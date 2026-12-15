@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T13:03:40.170Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/buyer-pages-publish-wire.test.ts",
+      "sha256": "1efe2a2e8bb46ce7b2c4ebe902c87257705a82a45bd1e3f806db99518fd092d5"
+    }
+  ]
+}

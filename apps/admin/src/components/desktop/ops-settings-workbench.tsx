@@ -4,7 +4,8 @@
 // 严格保留既有 <Changelog>（内含 <InquiryPreferences>）与 <LogoPreflight> 契约，不触碰其源码，空库诚实空态。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { z } from 'zod'
 import {
   getColumnSort,
   NOTIFICATION_EVENTS,
@@ -30,7 +31,7 @@ import { InfoPopover } from '@/components/ui/tooltip'
 
 type MemberSortKey = 'name' | 'mail' | 'role' | 'twoFactor' | 'lastLogin'
 type AuditSortKey = 'time' | 'actor' | 'action' | 'target' | 'ip'
-type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'verification' | 'quietHours' | null
+type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
 
 const COPY = {
   'zh-CN': {
@@ -95,14 +96,27 @@ const COPY = {
     // D19 企业验证
     verificationStatusTitle: '企业验证状态',
     verificationStepperAria: '企业验证流程进度',
-    verificationNotice: '当前尚未提交企业验证材料。T1 通过后可配置自定义域名并按授权自动发帖；在线收款须支付机构另行审核至 T2。',
+    verificationNotice: 'T1 通过后可配置自定义域名并按授权自动发帖；在线收款须支付机构另行审核至 T2。',
+    verificationState: {
+      loading: '正在读取企业验证进度…',
+      empty: '暂无企业验证记录。',
+      login: '登录已过期，请重新登录后查看。',
+      forbidden: '你无权查看企业验证进度。',
+      unavailable: '暂时无法读取企业验证进度，请稍后重试。',
+      NOT_SUBMITTED: '企业验证待提交。',
+      IN_REVIEW: '企业验证审核中。',
+      NEEDS_INFO: '企业验证需补件。请查看验证通知中的具体要求。',
+      APPROVED: '企业验证已通过。',
+      REJECTED: '企业验证未通过。请查看验证结果通知。',
+    },
+    retryStatus: '重试',
     verificationMaterialsTitle: '提交材料',
     matCompany: '公司名称（与执照一致）',
     matCreditCode: '统一社会信用代码',
     matLicense: '营业执照',
     matLegalId: '法定代表人身份证明',
     matLegalIdNote: '加密存储，仅审核员可见',
-    matEmpty: '未提交',
+    matUnknown: '未提供单项进度',
     resubmitBtn: '提交审核材料',
     saveDraftBtn: '保存草稿',
     // D28 通知
@@ -152,8 +166,37 @@ const COPY = {
     secTwoFactorValue: '未开启',
     secAlertLabel: '异地登录告警',
     secAlertValue: '默认强制开启（不受免打扰限制）',
+    secRecoveryLabel: '一次性恢复码',
+    secRecoveryValue: '未生成（需先开启两步验证）',
+    secEnableBtn: '开启两步验证',
+    secRecoveryBtn: '查看恢复码说明',
     secPolicyQ: '哪些操作强制二次确认？',
     secPolicyA: '签署常设自动化授权、修改收款信息、发起退款及删除企业账户均要求明确二次确认并记录审计日志。',
+    // 两步验证与恢复码抽屉
+    drawerTwoFactorTitle: '开启两步验证（TOTP）',
+    drawerTwoFactorDesc: '通过支持 TOTP 的身份验证器应用生成 6 位动态验证码，为登录与高敏操作提供双重保护。',
+    drawerTwoFactorPending: '后端 TOTP 绑定与校验服务待接入。当前仅展示开启步骤与 6 位验证码格式校验预览，提交后不会伪造“已开启”状态。',
+    totpStepperAria: '两步验证开启步骤',
+    totpStep1: '安装验证器应用',
+    totpStep2: '扫描绑定二维码',
+    totpStep3: '输入 6 位动态验证码',
+    totpQrLabel: '二维码与手动绑定密钥',
+    totpQrValue: '待后端 TOTP 服务接入后动态下发（当前不生成假密钥）',
+    totpInputLabel: '6 位动态验证码',
+    totpInputHint: '请输入验证器生成的 6 位数字验证码（允许前导零）。',
+    totpInputPlaceholder: '例如 012345',
+    totpInputError: '请输入完整的 6 位数字验证码。',
+    totpPendingResult: '验证码格式校验通过，但后端 TOTP 校验服务尚未接入，两步验证仍保持“未开启”状态。',
+    totpSubmitBtn: '校验并开启两步验证',
+    drawerRecoveryTitle: '恢复码管理',
+    drawerRecoveryDesc: '当手机遗失或无法访问验证器应用时，可使用一次性恢复码完成身份核验。',
+    drawerRecoveryPending: '后端 TOTP 与恢复码签发服务待接入。需接入服务端并完成两步验证绑定后，方可签发、下载或重置恢复码。',
+    recoveryStatusLabel: '当前恢复码状态',
+    recoveryStatusValue: '未生成（后端服务待接入）',
+    recoveryPolicyLabel: '签发与作废规则',
+    recoveryPolicyValue: '每次签发 10 组一次性恢复码，每组仅可使用一次；重新生成将立即作废旧恢复码。',
+    recoveryRegenBtn: '重新生成恢复码',
+    recoveryDisabledHint: '两步验证未开启且后端服务待接入，暂不可签发或重置恢复码。',
     // 抽屉文案
     drawerCompanyTitle: '编辑公司资料',
     drawerCompanyDesc: '公司中文名、英文名与工厂地址同步用于站点关于我们与报价抬头，须完成后端写入接口接入后提交。',
@@ -228,15 +271,27 @@ const COPY = {
     rbacNoteGrantA: 'Actions like publishing by Editors or sending quotes by Sales require explicit approval from an Owner or Admin.',
     verificationStatusTitle: 'Business Verification Status',
     verificationStepperAria: 'Verification progress',
-    verificationNotice:
-      'No verification documents submitted yet. T1 unlocks custom domains and granted auto-posting; online collections require T2 review by payment providers.',
+    verificationNotice: 'T1 unlocks custom domains and granted auto-posting; online collections require T2 review by payment providers.',
+    verificationState: {
+      loading: 'Loading business verification status…',
+      empty: 'No business verification record.',
+      login: 'Your session has expired. Sign in again to check your status.',
+      forbidden: 'You do not have permission to view business verification status.',
+      unavailable: 'Could not load business verification status. Try again later.',
+      NOT_SUBMITTED: 'Business verification is pending submission.',
+      IN_REVIEW: 'Business verification is under review.',
+      NEEDS_INFO: 'More information is needed. Check the verification notice for details.',
+      APPROVED: 'Business verification approved.',
+      REJECTED: 'Business verification was not approved. Check the decision notice for details.',
+    },
+    retryStatus: 'Retry',
     verificationMaterialsTitle: 'Verification Documents',
     matCompany: 'Legal Company Name',
     matCreditCode: 'Business Registration ID',
     matLicense: 'Business License',
     matLegalId: 'Legal Representative ID',
     matLegalIdNote: 'Encrypted at rest; reviewers only',
-    matEmpty: 'Not submitted',
+    matUnknown: 'Individual status unavailable',
     resubmitBtn: 'Submit Documents',
     saveDraftBtn: 'Save Draft',
     notifyHeading: 'Notification Settings',
@@ -283,9 +338,39 @@ const COPY = {
     secTwoFactorValue: 'Off',
     secAlertLabel: 'Unusual Login Alerts',
     secAlertValue: 'Always enabled (bypasses quiet hours)',
+    secRecoveryLabel: 'One-Time Recovery Codes',
+    secRecoveryValue: 'Not generated (enable 2FA first)',
+    secEnableBtn: 'Set Up Two-Factor Auth',
+    secRecoveryBtn: 'Recovery Codes',
     secPolicyQ: 'Which operations require explicit re-confirmation?',
     secPolicyA:
       'Signing automation grants, modifying payout details, issuing refunds, and deleting the company account all require confirmation and audit logging.',
+    drawerTwoFactorTitle: 'Set Up Two-Factor Auth (TOTP)',
+    drawerTwoFactorDesc: 'Generate 6-digit one-time codes with a TOTP authenticator app to protect sign-ins and sensitive actions.',
+    drawerTwoFactorPending:
+      'Backend TOTP enrollment and verification service is not connected yet. You can preview the setup steps and 6-digit code format validation below; submitting will not fabricate an enabled state.',
+    totpStepperAria: 'Two-factor authentication setup steps',
+    totpStep1: 'Install authenticator app',
+    totpStep2: 'Scan enrollment QR code',
+    totpStep3: 'Enter 6-digit code',
+    totpQrLabel: 'QR Code & Manual Setup Key',
+    totpQrValue: 'Issued dynamically once the backend TOTP service connects (no fake secret generated)',
+    totpInputLabel: '6-digit verification code',
+    totpInputHint: 'Enter the 6-digit numeric code from your authenticator app (leading zeros allowed).',
+    totpInputPlaceholder: 'e.g. 012345',
+    totpInputError: 'Please enter a complete 6-digit numeric verification code.',
+    totpPendingResult: 'Code format is valid, but the backend TOTP verification service is not connected yet. Two-factor authentication remains Off.',
+    totpSubmitBtn: 'Verify & Enable 2FA',
+    drawerRecoveryTitle: 'Recovery Codes',
+    drawerRecoveryDesc: 'Use one-time recovery codes to verify your identity if you lose access to your authenticator app.',
+    drawerRecoveryPending:
+      'Backend TOTP and recovery code issuance service is not connected yet. Recovery codes can only be issued, downloaded, or rotated after 2FA enrollment connects.',
+    recoveryStatusLabel: 'Recovery Code Status',
+    recoveryStatusValue: 'Not generated (backend service pending)',
+    recoveryPolicyLabel: 'Issuance & Rotation Policy',
+    recoveryPolicyValue: '10 single-use recovery codes are issued per batch; regenerating immediately invalidates all previous codes.',
+    recoveryRegenBtn: 'Regenerate Recovery Codes',
+    recoveryDisabledHint: 'Unavailable while 2FA is Off and the backend service is pending connection.',
     drawerCompanyTitle: 'Edit Company Profile',
     drawerCompanyDesc: 'Company names and factory details populate your About Us page and quote headers once write APIs are enabled.',
     drawerExportTitle: 'Export All Data (CSV / JSON)',
@@ -308,15 +393,45 @@ export interface OpsSettingsWorkbenchProps {
   title: string
   changelogSlot: ReactNode
   logoPreflightSlot: ReactNode
+  verificationScope: string
 }
 
-export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot }: OpsSettingsWorkbenchProps) {
+export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot, verificationScope }: OpsSettingsWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [section, setSection] = useState<SettingsSection>('company')
   const [memberSort, setMemberSort] = useState<SortState<MemberSortKey>>({ key: null, direction: 'none' })
   const [auditSort, setAuditSort] = useState<SortState<AuditSortKey>>({ key: null, direction: 'none' })
   const [auditDate, setAuditDate] = useState<string>('')
   const [drawer, setDrawer] = useState<SettingsDrawerKind>(null)
+  const [totpCode, setTotpCode] = useState<string>('')
+  const [totpTouched, setTotpTouched] = useState<boolean>(false)
+  const [totpPendingNotice, setTotpPendingNotice] = useState<boolean>(false)
+  const totpInputRef = useRef<HTMLInputElement>(null)
+  const totpInputId = useId()
+  const totpHintId = `${totpInputId}-hint`
+  const totpErrorId = `${totpInputId}-error`
+
+  const totpValidFormat = /^\d{6}$/.test(totpCode.trim())
+  const totpInvalid = totpTouched && !totpValidFormat
+  const totpDescribedBy = totpInvalid ? `${totpHintId} ${totpErrorId}` : totpHintId
+
+  const openDrawer = (kind: SettingsDrawerKind) => {
+    setTotpCode('')
+    setTotpTouched(false)
+    setTotpPendingNotice(false)
+    setDrawer(kind)
+  }
+
+  const handleTotpSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setTotpTouched(true)
+    if (!/^\d{6}$/.test(totpCode.trim())) {
+      setTotpPendingNotice(false)
+      totpInputRef.current?.focus()
+      return
+    }
+    setTotpPendingNotice(true)
+  }
 
   const currentNav = SETTINGS_NAV_SECTIONS.find((item) => item.id === section) ?? SETTINGS_NAV_SECTIONS[0]
   const toggleMemberSort = (key: MemberSortKey) => setMemberSort((prev) => nextSortState(prev, key))
@@ -345,10 +460,12 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         return { title: t.drawerDeleteTitle, desc: t.drawerDeleteDesc }
       case 'invite':
         return { title: t.drawerInviteTitle, desc: t.drawerInviteDesc }
-      case 'verification':
-        return { title: t.drawerVerifyTitle, desc: t.drawerVerifyDesc }
       case 'quietHours':
         return { title: t.drawerQuietTitle, desc: t.drawerQuietDesc }
+      case 'twoFactorSetup':
+        return { title: t.drawerTwoFactorTitle, desc: t.drawerTwoFactorDesc }
+      case 'recoveryCodes':
+        return { title: t.drawerRecoveryTitle, desc: t.drawerRecoveryDesc }
       default:
         return null
     }
@@ -580,42 +697,8 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
             </div>
           ) : null}
 
-          {/* D19 企业验证 */}
-          {section === 'verification' ? (
-            <div className="space-y-4">
-              <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
-                <Stepper aria-label={t.verificationStepperAria}>
-                  {VERIFICATION_STEPS.map((step, idx) => (
-                    <StepperItem key={step.id} step={idx + 1} label={pickText(step.label, locale)} state={step.state} />
-                  ))}
-                </Stepper>
-                <div className="rounded-[var(--radius-control)] bg-warn-soft px-4 py-3 type-body text-warn">{t.verificationNotice}</div>
-              </section>
-
-              <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <DataRow label={t.matCompany} value={t.matEmpty} />
-                  <DataRow label={t.matLicense} value={t.matEmpty} />
-                  <DataRow label={t.matCreditCode} value={t.matEmpty} />
-                  <DataRow
-                    label={t.matLegalId}
-                    value={t.matEmpty}
-                    trailing={<InfoPopover triggerLabel={t.matLegalId} title={t.matLegalId} body={t.matLegalIdNote} />}
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" onClick={() => setDrawer('verification')}>
-                    {t.resubmitBtn}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setDrawer('verification')}>
-                    {t.saveDraftBtn}
-                  </Button>
-                </div>
-              </section>
-            </div>
-          ) : null}
+          {/* 仅重建 D19：取消旧视图的查询，不改变其他设置分区及更新日志的挂载。 */}
+          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
 
           {/* D28 通知 */}
           {section === 'notifications' ? (
@@ -776,13 +859,24 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {/* 安全（两步验证） */}
           {section === 'security' ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-              <div className="space-y-1">
-                <h2 className="type-h2 text-ink">{t.securityHeading}</h2>
-                <p className="type-body text-ink-muted">{t.securitySubtitle}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 className="type-h2 text-ink">{t.securityHeading}</h2>
+                  <p className="type-body text-ink-muted">{t.securitySubtitle}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" onClick={() => openDrawer('twoFactorSetup')}>
+                    {t.secEnableBtn}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => openDrawer('recoveryCodes')}>
+                    {t.secRecoveryBtn}
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DataRow label={t.secTwoFactorLabel} value={t.secTwoFactorValue} />
                 <DataRow label={t.secAlertLabel} value={t.secAlertValue} />
+                <DataRow label={t.secRecoveryLabel} value={t.secRecoveryValue} />
               </div>
               <Accordion type="multiple">
                 <AccordionItem value="reconfirm-policy">
@@ -798,19 +892,219 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         </div>
       </div>
 
-      <Sheet open={drawer !== null} onOpenChange={(open) => !open && setDrawer(null)}>
-        <SheetContent side="right" closeLabel={t.closeDrawer}>
+      <Sheet open={drawer !== null} onOpenChange={(open) => !open && openDrawer(null)}>
+        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
           {drawerMeta ? (
             <>
               <SheetHeader>
                 <SheetTitle>{drawerMeta.title}</SheetTitle>
                 <SheetDescription>{drawerMeta.desc}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 space-y-3">
-                <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
-              </div>
+              {drawer === 'twoFactorSetup' ? (
+                <div className="mt-2 space-y-4">
+                  <div className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-3 type-caption text-warn">{t.drawerTwoFactorPending}</div>
+                  <Stepper aria-label={t.totpStepperAria}>
+                    <StepperItem step={1} label={t.totpStep1} state="current" />
+                    <StepperItem step={2} label={t.totpStep2} state="upcoming" />
+                    <StepperItem step={3} label={t.totpStep3} state="upcoming" />
+                  </Stepper>
+                  <DataRow label={t.totpQrLabel} value={t.totpQrValue} />
+                  <form noValidate onSubmit={handleTotpSubmit} className="space-y-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={totpInputId} className="type-body-strong text-ink">
+                        {t.totpInputLabel}
+                      </label>
+                      <p id={totpHintId} className="type-caption text-ink-muted">
+                        {t.totpInputHint}
+                      </p>
+                      <input
+                        ref={totpInputRef}
+                        id={totpInputId}
+                        name="totpCode"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="\d{6}"
+                        maxLength={6}
+                        required
+                        value={totpCode}
+                        placeholder={t.totpInputPlaceholder}
+                        aria-invalid={totpInvalid ? 'true' : 'false'}
+                        aria-describedby={totpDescribedBy}
+                        onChange={(event) => {
+                          setTotpCode(event.target.value)
+                          if (totpPendingNotice) setTotpPendingNotice(false)
+                        }}
+                        onBlur={() => {
+                          if (totpCode.length > 0) setTotpTouched(true)
+                        }}
+                        className="ui-interactive min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-base tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger"
+                      />
+                      {totpInvalid ? (
+                        <p id={totpErrorId} role="alert" className="type-caption text-danger">
+                          {t.totpInputError}
+                        </p>
+                      ) : null}
+                    </div>
+                    {totpPendingNotice ? (
+                      <div role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-3 type-caption text-ink">
+                        {t.totpPendingResult}
+                      </div>
+                    ) : null}
+                    <Button type="submit" className="w-full">
+                      {t.totpSubmitBtn}
+                    </Button>
+                  </form>
+                </div>
+              ) : drawer === 'recoveryCodes' ? (
+                <div className="mt-2 space-y-4">
+                  <div className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-3 type-caption text-warn">{t.drawerRecoveryPending}</div>
+                  <div className="space-y-3">
+                    <DataRow label={t.recoveryStatusLabel} value={t.recoveryStatusValue} />
+                    <DataRow label={t.recoveryPolicyLabel} value={t.recoveryPolicyValue} />
+                  </div>
+                  <div className="space-y-2">
+                    <Button type="button" variant="outline" className="w-full" disabled>
+                      {t.recoveryRegenBtn}
+                    </Button>
+                    <p className="type-caption text-ink-muted">{t.recoveryDisabledHint}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2 space-y-3">
+                  <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+                </div>
+              )}
             </>
           ) : null}
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
+}
+
+// D19：仅保留案件阶段。是否有权读取、是否有案件一律由当前会话的只读接口判定。
+const verificationCase = z.strictObject({
+  status: z.enum(['NOT_SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED']),
+  reviewRound: z.int32().positive(),
+  appealUsed: z.boolean(),
+  nextReviewAt: z.iso.datetime({ precision: 3 }).nullable(),
+})
+const verificationResponse = z.strictObject({ case: verificationCase.nullable() })
+type VerificationState = keyof (typeof COPY)['en']['verificationState']
+
+async function readVerification(signal: AbortSignal): Promise<VerificationState> {
+  const res = await fetch('/api/merchant/kyb/status', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+  if (res.status === 401) return 'login'
+  if (res.status === 403) return 'forbidden'
+  if (res.status !== 200) return 'unavailable'
+  const parsed = verificationResponse.safeParse(await res.json())
+  return parsed.success ? (parsed.data.case?.status ?? 'empty') : 'unavailable'
+}
+
+// 补件不是每个案件的必经步骤。只标注回包明确指向的当前步骤，不推断历史或材料状态。
+const currentStep: Partial<Record<VerificationState, string>> = {
+  NOT_SUBMITTED: 'pending',
+  IN_REVIEW: 'reviewing',
+  NEEDS_INFO: 'supplement',
+  APPROVED: 'verified',
+}
+
+function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
+  const t = COPY[locale]
+  const [status, setStatus] = useState<VerificationState>('loading')
+  const [showInfo, setShowInfo] = useState(false)
+  const feedback = useRef<HTMLParagraphElement>(null)
+  const loading = status === 'loading'
+  const failed = status === 'login' || status === 'forbidden' || status === 'unavailable'
+  const showMaterialActions = status === 'empty' || status === 'NOT_SUBMITTED' || status === 'NEEDS_INFO'
+
+  useEffect(() => {
+    if (!loading) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setStatus('unavailable')
+    }, 30_000)
+    // 同一轮已清理的挂载不发请求；超时包含回包解析，晚到结果不能覆盖新视图。
+    queueMicrotask(async () => {
+      if (signal.aborted) return
+      const next = await readVerification(signal).catch(() => 'unavailable' as const)
+      if (!signal.aborted) {
+        window.clearTimeout(timeout)
+        setStatus(next)
+      }
+    })
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [loading])
+
+  return (
+    <div className="space-y-4">
+      <section className="@container space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
+        <Stepper
+          aria-label={t.verificationStepperAria}
+          className="@max-3xl:[&>ol]:grid @md:[&>ol]:grid-cols-2 @max-3xl:[&_[data-slot=stepper-connector]]:hidden"
+        >
+          {VERIFICATION_STEPS.map((step, idx) => (
+            <StepperItem key={step.id} step={idx + 1} label={pickText(step.label, locale)} state={currentStep[status] === step.id ? 'current' : 'upcoming'} />
+          ))}
+        </Stepper>
+        <p ref={feedback} tabIndex={-1} role={failed ? 'alert' : 'status'} className="type-body-strong text-ink">
+          {t.verificationState[status]}
+        </p>
+        {status === 'unavailable' && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              feedback.current?.focus()
+              setStatus('loading')
+            }}
+          >
+            {t.retryStatus}
+          </Button>
+        )}
+        <div className="rounded-[var(--radius-control)] bg-warn-soft px-4 py-3 type-body text-warn">{t.verificationNotice}</div>
+      </section>
+
+      <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DataRow label={t.matCompany} value={t.matUnknown} />
+          <DataRow label={t.matLicense} value={t.matUnknown} />
+          <DataRow label={t.matCreditCode} value={t.matUnknown} />
+          <DataRow
+            label={t.matLegalId}
+            value={t.matUnknown}
+            trailing={<InfoPopover triggerLabel={t.matLegalId} title={t.matLegalId} body={t.matLegalIdNote} />}
+          />
+        </div>
+        {showMaterialActions && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => setShowInfo(true)}>
+              {t.resubmitBtn}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setShowInfo(true)}>
+              {t.saveDraftBtn}
+            </Button>
+          </div>
+        )}
+      </section>
+      <Sheet open={showInfo} onOpenChange={setShowInfo}>
+        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
+          <SheetHeader>
+            <SheetTitle>{t.drawerVerifyTitle}</SheetTitle>
+            <SheetDescription>{t.drawerVerifyDesc}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-2 space-y-3">
+            <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+          </div>
         </SheetContent>
       </Sheet>
     </div>

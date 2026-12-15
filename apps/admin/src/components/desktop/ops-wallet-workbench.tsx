@@ -72,7 +72,6 @@ const COPY = {
     billingHeading: '账单与发票',
     billingSubtitle: '平台功能免费，无套餐；按任务用量和第三方按次费用结算。',
     viewPricingBtn: '查看计费明细',
-    applyInvoiceBtn: '申请发票',
     invoiceTableTitle: '账单与发票',
     invoiceTableCaption: '历史账单与电子发票列表',
     invoiceRegionAria: '历史账单与发票表',
@@ -81,7 +80,7 @@ const COPY = {
     colMethod: '支付方式',
     colInvoice: '发票',
     colAction: '操作',
-    invoiceEmpty: '暂无历史账单与电子发票。实际发生结算或充值后可在此申请开票。',
+    invoiceHistoryNotLoaded: '尚未读取历史账单与发票记录。',
     priceNoticeTitle: '价格调整通知',
     priceNoticeBody: '涨价提前 30 天通知，降价立即生效；已发生用量按当时有效的价目表结算。',
     faqTitle: '计费规则说明',
@@ -95,8 +94,8 @@ const COPY = {
     drawerTopupDesc: '充值通道需在接入支付机构并完成企业核验后启用，所有充值记录均自动写入流水与可开票清单。',
     drawerUsageTitle: '本月用量明细',
     drawerUsageDesc: '当前租户本月累计模型用量与第三方按次费用均为 ¥ 0.00，暂无分项明细可导出。',
-    drawerInvoiceTitle: '申请电子发票',
-    drawerInvoiceDesc: '当前可开票金额为 ¥ 0.00。发生实际充值或结算账单后可在此提交抬头并开具电子发票。',
+    invoiceInfoTitle: '开票说明',
+    drawerInvoiceDesc: '尚未读取账单与发票记录。此处仅提供说明，不能申请或下载发票。',
     drawerCurrentBalanceLabel: '当前钱包余额',
     drawerCurrentSpendLabel: '本月累计消耗',
     drawerPolicyLabel: '零余额保护',
@@ -144,7 +143,6 @@ const COPY = {
     billingHeading: 'Billing & Invoices',
     billingSubtitle: 'Platform features are free with no subscription tiers; settled strictly by task usage and per-use third-party fees.',
     viewPricingBtn: 'Pricing Details',
-    applyInvoiceBtn: 'Request Invoice',
     invoiceTableTitle: 'Billing & Invoices',
     invoiceTableCaption: 'Billing statements and invoices table',
     invoiceRegionAria: 'Billing statements and invoices table',
@@ -153,7 +151,7 @@ const COPY = {
     colMethod: 'Method',
     colInvoice: 'Invoice',
     colAction: 'Action',
-    invoiceEmpty: 'No statements or invoices yet. Statements will appear here after settled usage or top-ups.',
+    invoiceHistoryNotLoaded: 'Billing statements and invoices have not been loaded.',
     priceNoticeTitle: 'Pricing Change Policy',
     priceNoticeBody:
       'Price increases are announced at least 30 days in advance; reductions take effect immediately. Past usage settles at the rate in effect when consumed.',
@@ -168,8 +166,8 @@ const COPY = {
     drawerTopupDesc: 'Top-up channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
     drawerUsageTitle: 'Monthly Usage Details',
     drawerUsageDesc: 'Current monthly metered model usage and third-party charges are both ¥ 0.00 with no line items to export.',
-    drawerInvoiceTitle: 'Request Electronic Invoice',
-    drawerInvoiceDesc: 'Invoiceable balance is currently ¥ 0.00. Eligible statements will appear after completed top-ups or settlements.',
+    invoiceInfoTitle: 'Invoicing information',
+    drawerInvoiceDesc: 'Billing and invoice history has not been loaded. This panel is for information only. You can’t request or download invoices here.',
     drawerCurrentBalanceLabel: 'Current Balance',
     drawerCurrentSpendLabel: 'Month-to-Date Spend',
     drawerPolicyLabel: 'Zero-Balance Safeguard',
@@ -204,7 +202,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
       case 'usageDetail':
         return { title: t.drawerUsageTitle, desc: t.drawerUsageDesc }
       case 'invoice':
-        return { title: t.drawerInvoiceTitle, desc: t.drawerInvoiceDesc }
+        return { title: t.invoiceInfoTitle, desc: t.drawerInvoiceDesc }
       default:
         return null
     }
@@ -404,7 +402,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 {t.viewPricingBtn}
               </Button>
               <Button type="button" onClick={() => setDrawer('invoice')}>
-                {t.applyInvoiceBtn}
+                {t.invoiceInfoTitle}
               </Button>
             </div>
           </div>
@@ -476,7 +474,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 <tbody>
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
-                      {t.invoiceEmpty}
+                      {t.invoiceHistoryNotLoaded}
                     </td>
                   </tr>
                 </tbody>
@@ -513,11 +511,13 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 <SheetTitle>{drawerMeta.title}</SheetTitle>
                 <SheetDescription>{drawerMeta.desc}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 space-y-3">
-                <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
-                <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
-                <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
-              </div>
+              {drawer !== 'invoice' ? (
+                <div className="mt-2 space-y-3">
+                  <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
+                  <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
+                  <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
+                </div>
+              ) : null}
             </>
           ) : null}
         </SheetContent>

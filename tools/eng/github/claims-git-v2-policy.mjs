@@ -1,5 +1,6 @@
 // Read only exact Git refs asserted in the PR title, never list a ledger.
 import { spawnSync } from 'node:child_process'
+import { reviewedTaskOf } from '../conductor/safety.mjs'
 import { sha256 } from '../lib/util.mjs'
 
 const active = '/git/ref/heads/eng-claim-v2-active'
@@ -112,6 +113,29 @@ export function createPolicyClaimGetter({ restGet, gitFallback, onError } = {}) 
   }
 }
 
+async function readLeaseRecord(get, id) {
+  const ref = await get(`/git/ref/heads/eng-claim-v2/${sha256(id)}`)
+  if (ref === null) return { status: 'missing', lease: null }
+  const commit = commitOf(ref)
+  if (!commit) return { status: 'invalid', error: 'Git 单任务领取引用无效' }
+  const payload = await get(`/contents/lease.json?ref=${commit}`)
+  if (payload?.encoding !== 'base64' || typeof payload.content !== 'string' || payload.content.length > 2048) {
+    return { status: 'invalid', error: 'Git 单任务领取内容无法核对' }
+  }
+  const d = JSON.parse(Buffer.from(payload.content, 'base64').toString('utf8'))
+  if (
+    d.schema !== 1 ||
+    Object.keys(d).sort().join() !== 'branch,expiry,owner,schema' ||
+    !digest.test(d.owner) ||
+    !digest.test(d.branch) ||
+    !Number.isSafeInteger(d.expiry) ||
+    d.expiry < 0
+  ) {
+    return { status: 'invalid', error: 'Git 单任务领取记录格式无效' }
+  }
+  return { status: 'ok', lease: d }
+}
+
 export async function readGitClaimPolicy(ids, branch, get, now = Date.now()) {
   try {
     const marker = await get(active)
@@ -123,25 +147,88 @@ export async function readGitClaimPolicy(ids, branch, get, now = Date.now()) {
     const branchHash = sha256(`eng-claim-branch-v2:${branch}`)
     const claims = Object.create(null)
     for (const id of new Set(ids)) {
-      const ref = await get(`/git/ref/heads/eng-claim-v2/${sha256(id)}`)
-      if (ref === null) continue
-      const commit = commitOf(ref)
-      if (!commit) return bad('Git 单任务领取引用无效')
-      const payload = await get(`/contents/lease.json?ref=${commit}`)
-      if (payload?.encoding !== 'base64' || typeof payload.content !== 'string' || payload.content.length > 2048) return bad('Git 单任务领取内容无法核对')
-      const d = JSON.parse(Buffer.from(payload.content, 'base64').toString('utf8'))
-      if (
-        d.schema !== 1 ||
-        Object.keys(d).sort().join() !== 'branch,expiry,owner,schema' ||
-        !digest.test(d.owner) ||
-        !digest.test(d.branch) ||
-        !Number.isSafeInteger(d.expiry) ||
-        d.expiry < 0
-      )
-        return bad('Git 单任务领取记录格式无效')
-      if (d.expiry > now && d.branch === branchHash) claims[id] = { branch }
+      const rec = await readLeaseRecord(get, id)
+      if (rec.status === 'invalid') return bad(rec.error)
+      if (rec.status === 'ok' && rec.lease.expiry > now && rec.lease.branch === branchHash) claims[id] = { branch }
     }
     return { mode: 'git-v2', claims, problems: [] }
+  } catch {
+    return bad('Git 单任务领取或切换状态无法核对')
+  }
+}
+
+/**
+ * ENG-26：在保留 readGitClaimPolicy 原有契约不变的前提下，补齐 Git-v2 下 XR-* 交叉评审独立身份核验：
+ * 1) XR-* 须由本分支在有效期内持有单任务租约；
+ * 2) 若被评审原任务在 eng-claim-v2/ 存在租约（即使已过期），必须同时满足 branch 与 owner 均与评审分支不同；
+ * 3) 上层 cli.mjs 同步传入全仓 PR 历史（pulls）核对同分支实现排除（7c）与评审文件白名单（M2）。
+ */
+export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(), options = {}) {
+  try {
+    const allowExpiredSameBranch = Boolean(options?.allowExpiredSameBranch)
+    const marker = await get(active)
+    if (marker === null) return { mode: 'legacy', claims: null, problems: [] }
+    if (!commitOf(marker) || (await get(legacy)) !== null) return bad('无法确认 Git 单任务领取是唯一写端')
+    if (!Array.isArray(ids) || ids.length > 20 || ids.some((id) => typeof id !== 'string' || id.length > 64 || !taskId.test(id))) {
+      return bad('声明的领取任务编号无法按项核对')
+    }
+    if (typeof branch !== 'string' || !branch) return bad('PR 分支名无效')
+    const uniqueIds = [...new Set(ids)]
+    if (!allowExpiredSameBranch && !uniqueIds.some((id) => id.startsWith('XR-'))) {
+      return readGitClaimPolicy(ids, branch, get, now)
+    }
+
+    const branchHash = sha256(`eng-claim-branch-v2:${branch}`)
+    const claims = Object.create(null)
+    const problems = []
+
+    for (const id of uniqueIds) {
+      if (!id.startsWith('XR-')) {
+        const rec = await readLeaseRecord(get, id)
+        if (rec.status === 'invalid') return bad(rec.error)
+        if (rec.status === 'ok' && rec.lease.branch === branchHash && (rec.lease.expiry > now || allowExpiredSameBranch)) {
+          claims[id] = { branch }
+        }
+        continue
+      }
+
+      const origId = reviewedTaskOf(id)
+      if (!origId || origId === id || origId.startsWith('XR-') || !taskId.test(origId)) {
+        return bad(`交叉评审任务编号无效：${id}`)
+      }
+      const xrRec = await readLeaseRecord(get, id)
+      if (xrRec.status === 'invalid') return bad(xrRec.error)
+      if (xrRec.status !== 'ok') continue
+      const dXr = xrRec.lease
+      if (dXr.expiry <= now && !(allowExpiredSameBranch && dXr.branch === branchHash)) continue
+      if (dXr.branch !== branchHash) {
+        claims[id] = { branch: '__git_v2_other_branch__', agent: dXr.owner }
+        continue
+      }
+
+      const origRec = await readLeaseRecord(get, origId)
+      if (origRec.status === 'invalid') return bad(origRec.error)
+      if (origRec.status === 'ok') {
+        const dOrig = origRec.lease
+        if (dOrig.branch === branchHash) {
+          claims[origId] = { branch, agent: dOrig.owner }
+          problems.push(`交叉评审 ${id} 不能由原任务 ${origId} 的实现分支 ${branch} 提交`)
+          continue
+        }
+        if (dOrig.owner === dXr.owner) {
+          claims[origId] = { branch: '__git_v2_other_branch__', agent: dOrig.owner }
+          claims[id] = { branch, agent: dXr.owner }
+          problems.push(`交叉评审 ${id} 的持有身份与原任务 ${origId} 相同，违反独立性`)
+          continue
+        }
+        if (!Object.hasOwn(claims, origId)) {
+          claims[origId] = { branch: '__git_v2_other_branch__', agent: dOrig.owner }
+        }
+      }
+      claims[id] = { branch, agent: dXr.owner }
+    }
+
+    return { mode: 'git-v2', claims, problems }
   } catch {
     return bad('Git 单任务领取或切换状态无法核对')
   }

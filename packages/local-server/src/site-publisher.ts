@@ -6,6 +6,7 @@ import type { EditorAssetDescriptor, EditorPageRecord, VisualEditorEngine } from
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import type { RenderAssetMeta, SiteSpec, StaticSiteRenderer } from '@platform/renderer'
 import {
+  type ComponentData,
   type Link,
   type PageData,
   type PageType,
@@ -298,6 +299,61 @@ function mirrorDefaultLocaleHtmlFiles(
   return out
 }
 
+function isExpiredFactRef(value: unknown, expiredFactIds: ReadonlySet<string>): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const rec = value as Record<string, unknown>
+  return typeof rec.$fact === 'string' && expiredFactIds.has(rec.$fact.toLowerCase())
+}
+
+function stripExpiredCertRefsFromBlocks(blocks: readonly unknown[], expiredFactIds: ReadonlySet<string>): unknown[] {
+  const next: unknown[] = []
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      next.push(raw)
+      continue
+    }
+    const block = raw as ComponentData
+    const props = block.props && typeof block.props === 'object' && !Array.isArray(block.props) ? (block.props as Record<string, unknown>) : {}
+    if (block.type === 'CertificateWall') {
+      const source = props.source && typeof props.source === 'object' && !Array.isArray(props.source) ? (props.source as Record<string, unknown>) : null
+      if (source && source.kind === 'selected' && Array.isArray(source.certificates)) {
+        const remaining = source.certificates.filter((entry) => !isExpiredFactRef(entry, expiredFactIds))
+        if (remaining.length === 0) {
+          continue
+        }
+        next.push({
+          ...block,
+          props: {
+            ...props,
+            source: {
+              ...source,
+              certificates: remaining,
+            },
+          },
+        })
+        continue
+      }
+    }
+    let changed = false
+    const updatedProps: Record<string, unknown> = { ...props }
+    for (const slotKey of ['children', 'first', 'second', 'third']) {
+      if (Array.isArray(props[slotKey])) {
+        updatedProps[slotKey] = stripExpiredCertRefsFromBlocks(props[slotKey] as readonly unknown[], expiredFactIds)
+        changed = true
+      }
+    }
+    next.push(changed ? { ...block, props: updatedProps } : block)
+  }
+  return next
+}
+
+function stripExpiredCertRefsFromPageData(pageData: PageData, expiredFactIds: ReadonlySet<string>): PageData {
+  return {
+    ...pageData,
+    content: stripExpiredCertRefsFromBlocks(pageData.content, expiredFactIds) as PageData['content'],
+  }
+}
+
 export async function compileAndPublishTenantSite(params: {
   readonly ctx: TenantContext
   readonly domainHostname: string
@@ -308,6 +364,7 @@ export async function compileAndPublishTenantSite(params: {
   readonly tracker: TenantEditorTracker
   readonly renderer: StaticSiteRenderer
   readonly now: () => Date
+  readonly withdrawnExpiredFactIds?: ReadonlySet<string>
 }): Promise<{
   readonly releaseId: string
   readonly domainHostname: string
@@ -315,7 +372,7 @@ export async function compileAndPublishTenantSite(params: {
   readonly pageCount: number
   readonly fileCount: number
 }> {
-  const { ctx, industry, reservedControlHosts, runtime, editor, tracker, renderer, now } = params
+  const { ctx, industry, reservedControlHosts, runtime, editor, tracker, renderer, now, withdrawnExpiredFactIds } = params
   const normalizedDomain = params.domainHostname.trim().toLowerCase().replace(/\.+$/, '')
 
   if (
@@ -359,10 +416,17 @@ export async function compileAndPublishTenantSite(params: {
   const usedRoutes = new Set<string>(editorRecords.map((r) => r.route))
   const presentTypes = new Set<PageType>(editorRecords.map((r) => r.pageType))
 
+  const normalizedWithdrawn =
+    withdrawnExpiredFactIds && withdrawnExpiredFactIds.size > 0 ? new Set<string>([...withdrawnExpiredFactIds].map((id) => id.toLowerCase())) : null
+
   const pages: SitePageInput[] = editorRecords.map((rec) => {
-    const docLocales: Partial<Record<SiteLocale, PageData>> = { ...rec.locales }
+    const docLocales: Partial<Record<SiteLocale, PageData>> = {}
+    for (const [loc, pageData] of Object.entries(rec.locales) as [SiteLocale, PageData | undefined][]) {
+      if (!pageData) continue
+      docLocales[loc] = normalizedWithdrawn ? stripExpiredCertRefsFromPageData(pageData, normalizedWithdrawn) : pageData
+    }
     if (!docLocales[defaultLocale]) {
-      const firstAvailable = Object.values(rec.locales).find((val): val is PageData => val !== undefined)
+      const firstAvailable = Object.values(docLocales).find((val): val is PageData => val !== undefined)
       docLocales[defaultLocale] = firstAvailable ?? buildDefaultCompliancePageData(rec.pageType)
     }
     return {
@@ -518,6 +582,13 @@ export async function compileAndPublishTenantSite(params: {
   const isFrozen = runtime.growthOps.isTenantEmergencyFrozen(ctx.tenantId)
   const servingState = isFrozen ? ('FROZEN_ABUSE' as const) : ('NORMAL' as const)
 
+  let configuredInquiryForm = null
+  try {
+    configuredInquiryForm = editor.getConfiguredInquiryFormSettings?.(ctx) ?? null
+  } catch {
+    configuredInquiryForm = null
+  }
+
   const compiled = renderer.compileStaticSiteRelease({
     tenantId: ctx.tenantId,
     releaseId,
@@ -529,6 +600,7 @@ export async function compileAndPublishTenantSite(params: {
     theme: selectedTheme,
     confirmedFacts,
     assets,
+    ...(configuredInquiryForm ? { inquiryForm: configuredInquiryForm } : {}),
   })
 
   const enrichedFiles = mirrorDefaultLocaleHtmlFiles(compiled.files, defaultLocale, localeSet)
@@ -580,6 +652,12 @@ export async function compileAndPublishTenantSite(params: {
     releaseId,
     storagePrefix,
   })
+
+  const usageRecorder = runtime.catalogFacts.usageRecorderForTenant(ctx.tenantId)
+  for (const page of pages) {
+    const pageScan = scanFactRefs(page.document)
+    await usageRecorder.replaceUsages({ type: 'PAGE_VERSION', id: page.id }, pageScan.refs)
+  }
 
   for (const rec of editorRecords) {
     if (rec.status !== 'PUBLISHED') {

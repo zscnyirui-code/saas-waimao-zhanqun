@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:56:00.393Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-support-ticket-submit.test.ts",
+      "sha256": "1ce5c779232d8b2787b740ffb79548b17be3dd2530b182712d501752fc04e96a"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T07:32:49.346Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/e4-evidence-refresh-dot5.test.ts",
+      "sha256": "69f39dd941d40623d4911dadc8e8ab26d91c30caa72c297b8ad9d1bd6351bbf3"
+    }
+  ]
+}
