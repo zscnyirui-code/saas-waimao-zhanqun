@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5011bf96c04c9d9c37fba6c9dbc0870955c88acad6810edbbd85c857ca3f2b8b",
+  "head": "9fec8db4cb4e134ab9c9ed8343d9054a7b6144ab8cbf1ae2dbd96de9068392df",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6249,
+  "seq": 6250,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57545,11 +57545,17 @@
       "id": "XR-LAUNCH-REAL-PG-E2E",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非 swarm 异体工位 gemini:agy4 完成 PR #1222（LAUNCH-REAL-PG-E2E，0a43568b）J2-04 六维独立交叉评审与本地实测（vitest 1/1 通过、typecheck 零错误、SHA-256 锁清单核验通过）：确认 edgeDb（app_public）列级只写无 SELECT 最小权限、Tenant A/B 发布与询盘/举报防伪造跨租户隔离、零写内存 Store 与未审批零外发断言均真实有效，记录 3 项低危非阻塞观察及待 B-024 生效后的 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT 真机双服务衔接边界，结论 APPROVED。",
+          "ts": "2026-12-15T11:54:56.673Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.789Z"
+      "updated_at": "2026-12-15T11:54:56.673Z"
     },
     "XR-M-I6": {
       "attempts": 1,
