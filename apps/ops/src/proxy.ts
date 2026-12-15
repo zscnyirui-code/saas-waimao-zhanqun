@@ -1,11 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import {
-  isOpsPublicPath,
-  OPS_SESSION_COOKIE,
-  resolveOpsSessionSecret,
-  sanitizeOpsRedirectPath,
-  verifyOpsSession,
-} from '@/server/staff-session'
+import { isOpsPublicPath, OPS_SESSION_COOKIE, resolveOpsSessionSecret, sanitizeOpsRedirectPath, verifyOpsSession } from '@/server/staff-session'
 
 /**
  * I1-08 运营台请求边界鉴权代理（Next.js 16 proxy）：
@@ -47,5 +41,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)'],
 }

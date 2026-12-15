@@ -33,5 +33,17 @@
     "RESOLVED": "已解决（RESOLVED）",
     "CLOSED": "已关闭（CLOSED）"
   },
-  "newTicket": "新建另一张工单"
+  "newTicket": "新建另一张工单",
+  "progressRefresh": "刷新处理进展",
+  "progressRefreshing": "正在刷新进展……",
+  "progressRetry": "重试刷新进展",
+  "progressUpdated": "已更新当前工单处理进展。",
+  "progressDueLabel": "首次响应期限",
+  "progressDueEmpty": "暂未分配期限",
+  "progressRespondedLabel": "实际首次响应",
+  "progressRespondedEmpty": "暂未收到首次响应",
+  "progressLogin": "登录状态已失效，请重新登录后再刷新处理进展。原工单回执已保留。",
+  "progressForbidden": "当前账号无权查询该工单的处理进展。原工单回执已保留。",
+  "progressNotFound": "未找到该工单的处理进展记录，请确认当前账号与工单归属。原工单回执已保留。",
+  "progressUnavailable": "暂时无法获取工单处理进展，原工单回执已保留，请稍后重试。"
 }

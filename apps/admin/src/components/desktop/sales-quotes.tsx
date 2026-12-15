@@ -2,7 +2,8 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D04 报价与收款完整交互工作台（6:578）+ D23 报价单编辑抽屉（11:1849）+ 三态（2288:113076/113342/113595）。
 // 严格保持既有锁测边界：首次挂载零 fetch、主视图零 <article>、零常驻 [role="status"]、按钮文案避开刷新/重试敏感词。
-import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,17 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import {
+  CURRENCY_OPTIONS,
+  evaluateQuoteSendReadiness,
+  INCOTERM_OPTIONS,
+  parseCompanyTradeTermsDefaults,
+  type QuotePriceSourceMode,
+  type QuoteValidationField,
+  type QuoteValidationReason,
+  resolveLineUnitPriceMinor,
+  validateQuoteDraftSubmission,
+} from './quote-price-guard'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type DesktopQuoteRow,
@@ -114,29 +126,114 @@ const LIVE_QUOTES_COPY = {
   'zh-CN': {
     // 避开 刷新/重新加载/重试 等锁测敏感字面量
     syncQuotes: '同步报价账本',
+    loadCompanyTerms: '读取企业贸易条款',
+    loadingCompanyTerms: '正在读取企业条款…',
+    archiveLoadedNotice: '已从企业贸易条款档案填入默认值，可按本单调整。',
+    archiveEmptyNotice: '企业档案尚未配置默认贸易条款，字段已诚实留空。',
+    archiveDeniedNotice: '当前账号无权读取企业贸易条款档案，请手动填写或联系管理员。',
+    archiveUnavailableNotice: '暂时无法读取企业贸易条款档案，已保留当前输入。',
+    configureIncotermsCta: '前往配置企业贸易条款',
+    currencyLabel: '币种',
+    currencyUnset: '未选择',
+    incotermLabel: '贸易术语',
+    incotermUnset: '未选择',
+    incotermPlaceLabel: '装运港 / 交货地点',
+    incotermPlacePlaceholder: '填写装运港或交货地点（留空不预设）',
+    paymentTermsLabel: '付款条件',
+    paymentTermsPlaceholder: '填写付款条件（留空不预设）',
+    leadTimeLabel: '交期',
+    leadTimePlaceholder: '填写交期说明（留空不预设）',
+    priceSourceLabel: '价格来源模式',
+    priceSourceApproved: '已批准价目',
+    priceSourceBlank: '保留空价草稿',
+    pricePendingBadge: '价格来源待定',
+    priceBlankHint: '当前为保留空价草稿模式：保存时单价将以 null 提交，发送按钮保持禁用。',
+    priceNullHint: '单价留空将以 null 保存（绝不静默写 0）；补齐已批准单价并保存后方可发送。',
     lineDescLabel: '货品名称与规格说明',
     lineQtyLabel: '数量',
-    linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = $18.50）',
+    linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = 18.50）',
+    totalPending: '待定',
+    sendSummaryTitle: '发送前守卫汇总',
+    sendReadySummary: '单价来源与草稿校验通过，可批准并发送。',
+    sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
+    sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
+    sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
+    sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
+    saveFailedNotice: '草稿保存失败，已完整保留你的全部输入，请核对后重新保存。',
+    checkPassed: '已通过',
+    checkBlocked: '已阻断',
+    checkPending: '待补全',
     createPaymentAction: '为已签发报价生成收款请求',
     sandboxEnvBadge: 'TEST 沙盒模式（未发生真实资金结算）',
     liveEnvBadge: 'LIVE 正式通道',
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
     noChannelHint: '当前租户尚未配置激活的支付机构或白名单收款链接。',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
+    validationErrors: {
+      missing_description: '请填写货品名称与规格说明。',
+      invalid_quantity: '请填写大于 0 的有效数量（不会默认回退为 1）。',
+      invalid_price: '单价须为非负整数最小货币单位，或留空以保留空价草稿。',
+      invalid_currency: '请选择有效的 3 位币种代码。',
+      invalid_incoterm: '请选择有效的国际贸易术语。',
+    } satisfies Record<QuoteValidationReason, string>,
   },
   en: {
     syncQuotes: 'Sync quote ledger',
+    loadCompanyTerms: 'Load company trade terms',
+    loadingCompanyTerms: 'Loading company terms…',
+    archiveLoadedNotice: 'Loaded defaults from your company trade terms archive. Adjust for this quote as needed.',
+    archiveEmptyNotice: 'No company trade terms archive configured yet; fields are left blank.',
+    archiveDeniedNotice: 'You do not have permission to read company trade terms. Fill fields manually or contact an admin.',
+    archiveUnavailableNotice: 'Could not load company trade terms right now; current inputs were preserved.',
+    configureIncotermsCta: 'Configure company trade terms',
+    currencyLabel: 'Currency',
+    currencyUnset: 'Select currency',
+    incotermLabel: 'Incoterm',
+    incotermUnset: 'Select Incoterm',
+    incotermPlaceLabel: 'Port / Named Place',
+    incotermPlacePlaceholder: 'Enter port or named place (no default)',
+    paymentTermsLabel: 'Payment Terms',
+    paymentTermsPlaceholder: 'Enter payment terms (no default)',
+    leadTimeLabel: 'Lead Time',
+    leadTimePlaceholder: 'Enter lead time (no default)',
+    priceSourceLabel: 'Price Source Mode',
+    priceSourceApproved: 'Approved price list',
+    priceSourceBlank: 'Keep blank-price draft',
+    pricePendingBadge: 'Price source pending',
+    priceBlankHint: 'Blank-price draft mode active: unit price submits as null and sending stays disabled.',
+    priceNullHint: 'Leaving unit price blank submits null (never 0). Enter an approved price and save before sending.',
     lineDescLabel: 'Line Item Description & Specs',
     lineQtyLabel: 'Quantity',
-    linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = $18.50)',
+    linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = 18.50)',
+    totalPending: 'Pending',
+    sendSummaryTitle: 'Pre-Send Guard Summary',
+    sendReadySummary: 'Unit pricing and draft checks passed; ready to approve & send.',
+    sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
+    sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
+    sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
+    sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
+    saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
+    checkPassed: 'Passed',
+    checkBlocked: 'Blocked',
+    checkPending: 'Pending',
     createPaymentAction: 'Create payment request for issued quote',
     sandboxEnvBadge: 'TEST Sandbox Mode (no real funds settled)',
     liveEnvBadge: 'LIVE PSP Mode',
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
     noChannelHint: 'No active PSP connection or allowlisted payment link configured yet.',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
+    validationErrors: {
+      missing_description: 'Enter a line item description and specifications.',
+      invalid_quantity: 'Enter a valid quantity greater than 0 (never silently defaults to 1).',
+      invalid_price: 'Unit price must be a non-negative minor-unit integer, or left blank for a blank-price draft.',
+      invalid_currency: 'Select a valid 3-letter currency code.',
+      invalid_incoterm: 'Select a valid Incoterm.',
+    } satisfies Record<QuoteValidationReason, string>,
   },
 } as const
+
+type TradeArchiveState = 'idle' | 'loading' | 'loaded' | 'empty' | 'denied' | 'unavailable'
+type QuoteGuardBannerState = 'idle' | 'saved' | 'save_failed' | 'denied'
 
 export function SalesQuotesDesktop({
   locale,
@@ -149,12 +246,18 @@ export function SalesQuotesDesktop({
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
-  const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
+  const lt = LIVE_QUOTES_COPY[lang]
 
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [activeTab, setActiveTab] = useState<QuoteTabKey>('quotes')
   const [validFilterDate, setValidFilterDate] = useState<string>('')
   const [draftValidUntil, setDraftValidUntil] = useState<string>('')
+  const [draftCurrency, setDraftCurrency] = useState<string>('')
+  const [draftIncoterm, setDraftIncoterm] = useState<string>('')
+  const [draftIncotermPlace, setDraftIncotermPlace] = useState<string>('')
+  const [draftPaymentTerms, setDraftPaymentTerms] = useState<string>('')
+  const [draftLeadTime, setDraftLeadTime] = useState<string>('')
   const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   const [editorOpen, setEditorOpen] = useState(false)
   const [providerOpen, setProviderOpen] = useState(false)
@@ -162,11 +265,24 @@ export function SalesQuotesDesktop({
   const [snapshot, setSnapshot] = useState<MerchantQuotesSnapshotView | null>(initialSnapshot)
   const [activeQuote, setActiveQuote] = useState<MerchantQuoteSummaryView | null>(null)
   const [lineDescription, setLineDescription] = useState('')
-  const [lineQty, setLineQty] = useState('100')
-  const [lineUnitPriceMinor, setLineUnitPriceMinor] = useState('1000')
+  const [lineQty, setLineQty] = useState('')
+  const [lineUnitPriceMinor, setLineUnitPriceMinor] = useState('')
+  const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
+  const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
+  const [draftDirty, setDraftDirty] = useState(false)
   const [createdPaymentReq, setCreatedPaymentReq] = useState<MerchantPaymentRequestSummaryView | null>(null)
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveError, setLiveError] = useState<string | null>(null)
+  const [guardState, setGuardState] = useState<QuoteGuardBannerState>('idle')
+  const [fieldError, setFieldError] = useState<{ readonly field: QuoteValidationField; readonly reason: QuoteValidationReason } | null>(null)
+  const [archiveState, setArchiveState] = useState<TradeArchiveState>('idle')
+
+  const errorBannerId = useId()
+  const descRef = useRef<HTMLInputElement>(null)
+  const qtyRef = useRef<HTMLInputElement>(null)
+  const priceRef = useRef<HTMLInputElement>(null)
+  const currencyRef = useRef<HTMLSelectElement>(null)
+  const incotermRef = useRef<HTMLSelectElement>(null)
 
   useEffect(() => {
     setViewState(initialState)
@@ -224,6 +340,70 @@ export function SalesQuotesDesktop({
 
   const sortedRows = useMemo(() => sortQuoteRows(filtered, sort), [filtered, sort])
 
+  const resolvedCurrentPrice = resolveLineUnitPriceMinor({
+    description: lineDescription,
+    quantity: lineQty,
+    unit: 'pcs',
+    unitPriceMinor: lineUnitPriceMinor,
+    priceSourceMode,
+  })
+  const currentLinePricePending = resolvedCurrentPrice.ok && resolvedCurrentPrice.value === null
+  const permissionDenied = guardState === 'denied'
+
+  const sendReadiness = evaluateQuoteSendReadiness({
+    hasActiveDraft: activeQuote !== null && activeQuote.status === 'DRAFT',
+    savedHasPendingPrice,
+    currentLinePricePending,
+    hasUnsavedChanges: draftDirty,
+    permissionDenied,
+  })
+
+  function focusInvalidField(field: QuoteValidationField) {
+    if (field === 'description') descRef.current?.focus()
+    else if (field === 'quantity') qtyRef.current?.focus()
+    else if (field === 'unitPriceMinor') priceRef.current?.focus()
+    else if (field === 'currency') currencyRef.current?.focus()
+    else incotermRef.current?.focus()
+  }
+
+  function resetDraftFormForNewQuote() {
+    setActiveQuote(null)
+    setCreatedPaymentReq(null)
+    setDraftCurrency('')
+    setDraftIncoterm('')
+    setDraftIncotermPlace('')
+    setDraftPaymentTerms('')
+    setDraftLeadTime('')
+    setDraftValidUntil('')
+    setLineDescription('')
+    setLineQty('')
+    setLineUnitPriceMinor('')
+    setPriceSourceMode('approved_catalog')
+    setSavedHasPendingPrice(false)
+    setDraftDirty(false)
+    setLiveError(null)
+    setFieldError(null)
+    setGuardState('idle')
+    setArchiveState('idle')
+  }
+
+  function hydrateDraftFormFromQuote(found: MerchantQuoteSummaryView | null) {
+    setActiveQuote(found)
+    setCreatedPaymentReq(null)
+    setDraftCurrency(found?.currency ?? '')
+    setDraftIncoterm(found?.incoterm ?? '')
+    setDraftIncotermPlace(found?.incotermPlace ?? '')
+    setDraftPaymentTerms(found?.paymentTerms ?? '')
+    setDraftLeadTime(found?.leadTime ?? '')
+    setDraftValidUntil(found?.validUntilIso ? found.validUntilIso.slice(0, 10) : '')
+    setSavedHasPendingPrice(false)
+    setDraftDirty(false)
+    setLiveError(null)
+    setFieldError(null)
+    setGuardState('idle')
+    setArchiveState('idle')
+  }
+
   function dirFor(key: QuoteSortKey): SortDirection {
     return sort.key === key ? sort.direction : 'none'
   }
@@ -246,18 +426,72 @@ export function SalesQuotesDesktop({
     }
   }
 
+  async function handleLoadCompanyTradeTerms() {
+    if (!liveEnabled || archiveState === 'loading') return
+    setArchiveState('loading')
+    try {
+      const [termsRes, incotermsRes] = await Promise.all([
+        fetch('/api/company/trade-terms', { method: 'GET', mode: 'same-origin', cache: 'no-store' }),
+        fetch('/api/merchant/company/trade-terms/incoterms', { method: 'GET', mode: 'same-origin', cache: 'no-store' }),
+      ])
+      if (termsRes.status === 403 || incotermsRes.status === 403) {
+        setArchiveState('denied')
+        return
+      }
+      if (!termsRes.ok && !incotermsRes.ok) {
+        setArchiveState('unavailable')
+        return
+      }
+      const termsJson = termsRes.ok ? ((await termsRes.json().catch(() => null)) as unknown) : null
+      const incotermsJson = incotermsRes.ok ? ((await incotermsRes.json().catch(() => null)) as unknown) : null
+      const defaults = parseCompanyTradeTermsDefaults(termsJson, incotermsJson)
+      if (!defaults.hasAnyArchive) {
+        setArchiveState('empty')
+        return
+      }
+      if (defaults.incoterm) setDraftIncoterm(defaults.incoterm)
+      if (defaults.incotermPlace) setDraftIncotermPlace(defaults.incotermPlace)
+      if (defaults.paymentTerms) setDraftPaymentTerms(defaults.paymentTerms)
+      setDraftDirty(true)
+      setArchiveState('loaded')
+    } catch {
+      setArchiveState('unavailable')
+    }
+  }
+
   async function handleSaveDraftQuote() {
     if (!liveEnabled || liveBusy) return
-    const desc = lineDescription.trim()
-    if (!desc) {
-      setLiveError(lt.errorGeneric)
+    const validation = validateQuoteDraftSubmission(
+      {
+        currency: draftCurrency,
+        incoterm: draftIncoterm,
+        incotermPlace: draftIncotermPlace,
+        paymentTerms: draftPaymentTerms,
+        leadTime: draftLeadTime,
+        validUntil: draftValidUntil,
+      },
+      [
+        {
+          description: lineDescription,
+          quantity: lineQty,
+          unit: 'pcs',
+          unitPriceMinor: lineUnitPriceMinor,
+          priceSourceMode,
+        },
+      ],
+    )
+    if (!validation.ok) {
+      setFieldError({ field: validation.field, reason: validation.reason })
+      setLiveError(lt.validationErrors[validation.reason])
+      focusInvalidField(validation.field)
       return
     }
+
     setLiveBusy(true)
     setLiveError(null)
+    setFieldError(null)
     try {
-      const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
-
+      const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : null
       const res =
         activeQuote && activeQuote.status === 'DRAFT'
           ? await fetch(`/api/merchant/quotes/${activeQuote.id}`, {
@@ -266,16 +500,12 @@ export function SalesQuotesDesktop({
               cache: 'no-store',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
+                incoterm: validation.incoterm,
+                incotermPlace: validation.incotermPlace,
+                paymentTerms: validation.paymentTerms,
+                leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: [
-                  {
-                    kind: 'ITEM',
-                    description: desc,
-                    quantity: lineQty.trim() || '1',
-                    unit: 'pcs',
-                    unitPriceMinor: lineUnitPriceMinor.trim() || '0',
-                  },
-                ],
+                lines: validation.lines,
               }),
             })
           : await fetch('/api/merchant/quotes', {
@@ -285,31 +515,32 @@ export function SalesQuotesDesktop({
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 kind: 'QUOTE',
-                currency: 'USD',
-                locale: 'en',
-                incoterm: 'FOB',
-                incotermPlace: 'Shenzhen',
-                paymentTerms: '30% deposit, 70% before shipment',
-                leadTime: '21 days',
+                ...(validation.currency ? { currency: validation.currency } : {}),
+                locale: lang,
+                incoterm: validation.incoterm,
+                incotermPlace: validation.incotermPlace,
+                paymentTerms: validation.paymentTerms,
+                leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: [
-                  {
-                    kind: 'ITEM',
-                    description: desc,
-                    quantity: lineQty.trim() || '1',
-                    unit: 'pcs',
-                    unitPriceMinor: lineUnitPriceMinor.trim() || '0',
-                  },
-                ],
+                lines: validation.lines,
               }),
             })
 
+      if (res.status === 403) {
+        setGuardState('denied')
+        setLiveError(lt.sendBlockedDenied)
+        return
+      }
       if (!res.ok) {
-        setLiveError(lt.errorGeneric)
+        setGuardState('save_failed')
+        setLiveError(lt.saveFailedNotice)
         return
       }
       const saved = (await res.json()) as { quote: MerchantQuoteSummaryView }
       setActiveQuote(saved.quote)
+      setSavedHasPendingPrice(validation.hasPendingUnitPrice)
+      setDraftDirty(false)
+      setGuardState('saved')
       setSnapshot((prev) => {
         const base = prev ?? {
           quotes: [],
@@ -323,14 +554,15 @@ export function SalesQuotesDesktop({
         }
       })
     } catch {
-      setLiveError(lt.errorGeneric)
+      setGuardState('save_failed')
+      setLiveError(lt.saveFailedNotice)
     } finally {
       setLiveBusy(false)
     }
   }
 
   async function handleApproveSendQuote() {
-    if (!liveEnabled || !activeQuote || liveBusy) return
+    if (!liveEnabled || !activeQuote || liveBusy || !sendReadiness.canSend) return
     setLiveBusy(true)
     setLiveError(null)
     try {
@@ -341,12 +573,19 @@ export function SalesQuotesDesktop({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
+      if (res.status === 403) {
+        setGuardState('denied')
+        setLiveError(lt.sendBlockedDenied)
+        return
+      }
       if (!res.ok) {
+        setGuardState('save_failed')
         setLiveError(lt.errorGeneric)
         return
       }
       const issued = (await res.json()) as { quote: MerchantQuoteSummaryView }
       setActiveQuote(issued.quote)
+      setGuardState('saved')
       setSnapshot((prev) =>
         prev
           ? {
@@ -356,6 +595,7 @@ export function SalesQuotesDesktop({
           : prev,
       )
     } catch {
+      setGuardState('save_failed')
       setLiveError(lt.errorGeneric)
     } finally {
       setLiveBusy(false)
@@ -472,11 +712,7 @@ export function SalesQuotesDesktop({
             variant="default"
             data-action="open-quote-editor"
             onClick={() => {
-              if (liveEnabled) {
-                setActiveQuote(null)
-                setCreatedPaymentReq(null)
-                setLiveError(null)
-              }
+              if (liveEnabled) resetDraftFormForNewQuote()
               setEditorOpen(true)
             }}
           >
@@ -623,7 +859,15 @@ export function SalesQuotesDesktop({
                           <div className="mx-auto flex max-w-md flex-col items-center gap-2">
                             <h2 className="type-h3 text-ink">{t.emptyTitle}</h2>
                             <p className="type-body text-ink-muted">{t.emptyBody}</p>
-                            <Button type="button" variant="default" className="mt-2" onClick={() => setEditorOpen(true)}>
+                            <Button
+                              type="button"
+                              variant="default"
+                              className="mt-2"
+                              onClick={() => {
+                                if (liveEnabled) resetDraftFormForNewQuote()
+                                setEditorOpen(true)
+                              }}
+                            >
                               {t.actions.newQuote}
                             </Button>
                           </div>
@@ -651,7 +895,7 @@ export function SalesQuotesDesktop({
                               size="sm"
                               onClick={() => {
                                 const found = snapshot?.quotes.find((q) => q.id === row.id) ?? null
-                                setActiveQuote(found)
+                                hydrateDraftFormFromQuote(found)
                                 setEditorOpen(true)
                               }}
                             >
@@ -679,7 +923,7 @@ export function SalesQuotesDesktop({
                 <SheetDescription className="type-body mt-1 text-ink-muted">{t.editor.subtitle}</SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" disabled>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled>
                   {t.editor.previewPdf}
                 </Button>
                 {liveEnabled ? (
@@ -688,6 +932,7 @@ export function SalesQuotesDesktop({
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11"
                       data-quote-live-action="save-draft"
                       disabled={liveBusy || (activeQuote !== null && activeQuote.status !== 'DRAFT')}
                       onClick={() => void handleSaveDraftQuote()}
@@ -698,8 +943,9 @@ export function SalesQuotesDesktop({
                       type="button"
                       variant="default"
                       size="sm"
+                      className="min-h-11"
                       data-quote-live-action="approve-send"
-                      disabled={liveBusy || !activeQuote || activeQuote.status !== 'DRAFT'}
+                      disabled={liveBusy || !sendReadiness.canSend}
                       onClick={() => void handleApproveSendQuote()}
                     >
                       {t.editor.approveSend}
@@ -707,10 +953,10 @@ export function SalesQuotesDesktop({
                   </>
                 ) : (
                   <>
-                    <Button type="button" variant="outline" size="sm" disabled>
+                    <Button type="button" variant="outline" size="sm" className="min-h-11" disabled>
                       {t.editor.saveDraft}
                     </Button>
-                    <Button type="button" variant="default" size="sm" disabled>
+                    <Button type="button" variant="default" size="sm" className="min-h-11" disabled>
                       {t.editor.approveSend}
                     </Button>
                   </>
@@ -723,55 +969,282 @@ export function SalesQuotesDesktop({
             {/* 左栏：基本信息 + 明细表 */}
             <div className="space-y-4">
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
-                <h3 className="type-h3 text-ink">{t.editor.basicInfoTitle}</h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <DataRow label={t.editor.incotermLabel} value={t.editor.incotermValue} />
-                  <DataRow label={t.editor.currencyLabel} value={t.editor.currencyValue} />
-                  <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
-                    <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
-                    <DatePicker
-                      value={draftValidUntil || undefined}
-                      onChange={setDraftValidUntil}
-                      placeholder={t.datePlaceholder}
-                      aria-label={t.editor.validUntilLabel}
-                    />
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="type-h3 text-ink">{t.editor.basicInfoTitle}</h3>
+                  {liveEnabled ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      data-quote-terms-action="load-company-defaults"
+                      disabled={archiveState === 'loading'}
+                      onClick={() => void handleLoadCompanyTradeTerms()}
+                    >
+                      {archiveState === 'loading' ? lt.loadingCompanyTerms : lt.loadCompanyTerms}
+                    </Button>
+                  ) : null}
                 </div>
+
+                {liveEnabled ? (
+                  <div className="space-y-3">
+                    {archiveState === 'loaded' ? (
+                      <p role="status" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok">
+                        {lt.archiveLoadedNotice}
+                      </p>
+                    ) : null}
+                    {archiveState === 'empty' ? (
+                      <div
+                        role="status"
+                        data-quote-archive-state="empty"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn"
+                      >
+                        <span>{lt.archiveEmptyNotice}</span>
+                        <Link href="/facts/incoterms" className="inline-flex min-h-9 items-center font-medium text-brand underline">
+                          {lt.configureIncotermsCta}
+                        </Link>
+                      </div>
+                    ) : null}
+                    {archiveState === 'denied' ? (
+                      <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+                        {lt.archiveDeniedNotice}
+                      </p>
+                    ) : null}
+                    {archiveState === 'unavailable' ? (
+                      <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+                        {lt.archiveUnavailableNotice}
+                      </p>
+                    ) : null}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.currencyLabel}</span>
+                        <select
+                          ref={currencyRef}
+                          data-quote-term-field="currency"
+                          value={draftCurrency}
+                          aria-invalid={fieldError?.field === 'currency' ? 'true' : 'false'}
+                          aria-describedby={fieldError?.field === 'currency' ? errorBannerId : undefined}
+                          onChange={(e) => {
+                            setDraftCurrency(e.target.value)
+                            setDraftDirty(true)
+                            if (fieldError?.field === 'currency') setFieldError(null)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
+                        >
+                          <option value="">{lt.currencyUnset}</option>
+                          {CURRENCY_OPTIONS.map((code) => (
+                            <option key={code} value={code}>
+                              {code}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.incotermLabel}</span>
+                        <select
+                          ref={incotermRef}
+                          data-quote-term-field="incoterm"
+                          value={draftIncoterm}
+                          aria-invalid={fieldError?.field === 'incoterm' ? 'true' : 'false'}
+                          aria-describedby={fieldError?.field === 'incoterm' ? errorBannerId : undefined}
+                          onChange={(e) => {
+                            setDraftIncoterm(e.target.value)
+                            setDraftDirty(true)
+                            if (fieldError?.field === 'incoterm') setFieldError(null)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
+                        >
+                          <option value="">{lt.incotermUnset}</option>
+                          {INCOTERM_OPTIONS.map((term) => (
+                            <option key={term} value={term}>
+                              {term}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                        <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
+                        <DatePicker
+                          value={draftValidUntil || undefined}
+                          onChange={(next) => {
+                            setDraftValidUntil(next)
+                            setDraftDirty(true)
+                          }}
+                          placeholder={t.datePlaceholder}
+                          aria-label={t.editor.validUntilLabel}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.incotermPlaceLabel}</span>
+                        <input
+                          type="text"
+                          data-quote-term-field="incotermPlace"
+                          value={draftIncotermPlace}
+                          placeholder={lt.incotermPlacePlaceholder}
+                          onChange={(e) => {
+                            setDraftIncotermPlace(e.target.value)
+                            setDraftDirty(true)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.paymentTermsLabel}</span>
+                        <input
+                          type="text"
+                          data-quote-term-field="paymentTerms"
+                          value={draftPaymentTerms}
+                          placeholder={lt.paymentTermsPlaceholder}
+                          onChange={(e) => {
+                            setDraftPaymentTerms(e.target.value)
+                            setDraftDirty(true)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.leadTimeLabel}</span>
+                        <input
+                          type="text"
+                          data-quote-term-field="leadTime"
+                          value={draftLeadTime}
+                          placeholder={lt.leadTimePlaceholder}
+                          onChange={(e) => {
+                            setDraftLeadTime(e.target.value)
+                            setDraftDirty(true)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <DataRow label={t.editor.incotermLabel} value={t.editor.incotermValue} />
+                    <DataRow label={t.editor.currencyLabel} value={t.editor.currencyValue} />
+                    <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                      <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
+                      <DatePicker
+                        value={draftValidUntil || undefined}
+                        onChange={setDraftValidUntil}
+                        placeholder={t.datePlaceholder}
+                        aria-label={t.editor.validUntilLabel}
+                      />
+                    </div>
+                  </div>
+                )}
               </section>
 
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
-                <h3 className="type-h3 text-ink">{t.editor.lineItemsTitle}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="type-h3 text-ink">{t.editor.lineItemsTitle}</h3>
+                  {liveEnabled && currentLinePricePending ? (
+                    <span
+                      data-quote-line-price-status="pending"
+                      className="type-caption inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 font-medium text-warn"
+                    >
+                      {lt.pricePendingBadge}
+                    </span>
+                  ) : null}
+                </div>
                 {liveEnabled ? (
                   <div className="space-y-3">
+                    <fieldset className="space-y-1.5">
+                      <legend className="text-xs font-medium text-ink">{lt.priceSourceLabel}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={priceSourceMode === 'approved_catalog' ? 'default' : 'outline'}
+                          className="min-h-11"
+                          data-quote-price-source="approved_catalog"
+                          aria-pressed={priceSourceMode === 'approved_catalog'}
+                          onClick={() => {
+                            setPriceSourceMode('approved_catalog')
+                            setDraftDirty(true)
+                          }}
+                        >
+                          {lt.priceSourceApproved}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={priceSourceMode === 'blank_draft' ? 'default' : 'outline'}
+                          className="min-h-11"
+                          data-quote-price-source="blank_draft"
+                          aria-pressed={priceSourceMode === 'blank_draft'}
+                          onClick={() => {
+                            setPriceSourceMode('blank_draft')
+                            setLineUnitPriceMinor('')
+                            setDraftDirty(true)
+                            if (fieldError?.field === 'unitPriceMinor') setFieldError(null)
+                          }}
+                        >
+                          {lt.priceSourceBlank}
+                        </Button>
+                      </div>
+                      <p className="text-xs text-ink-muted">{priceSourceMode === 'blank_draft' ? lt.priceBlankHint : lt.priceNullHint}</p>
+                    </fieldset>
+
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.lineDescLabel}</span>
                       <input
+                        ref={descRef}
                         type="text"
                         data-quote-line-field="description"
                         value={lineDescription}
-                        onChange={(e) => setLineDescription(e.target.value)}
-                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                        aria-invalid={fieldError?.field === 'description' ? 'true' : 'false'}
+                        aria-describedby={fieldError?.field === 'description' ? errorBannerId : undefined}
+                        onChange={(e) => {
+                          setLineDescription(e.target.value)
+                          setDraftDirty(true)
+                          if (fieldError?.field === 'description') setFieldError(null)
+                        }}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                       />
                     </label>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                         <span>{lt.lineQtyLabel}</span>
                         <input
+                          ref={qtyRef}
                           type="text"
+                          inputMode="decimal"
                           data-quote-line-field="quantity"
                           value={lineQty}
-                          onChange={(e) => setLineQty(e.target.value)}
-                          className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                          aria-invalid={fieldError?.field === 'quantity' ? 'true' : 'false'}
+                          aria-describedby={fieldError?.field === 'quantity' ? errorBannerId : undefined}
+                          onChange={(e) => {
+                            setLineQty(e.target.value)
+                            setDraftDirty(true)
+                            if (fieldError?.field === 'quantity') setFieldError(null)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                         />
                       </label>
                       <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                         <span>{lt.linePriceMinorLabel}</span>
                         <input
+                          ref={priceRef}
                           type="text"
+                          inputMode="numeric"
                           data-quote-line-field="unitPriceMinor"
-                          value={lineUnitPriceMinor}
-                          onChange={(e) => setLineUnitPriceMinor(e.target.value)}
-                          className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                          value={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor}
+                          disabled={priceSourceMode === 'blank_draft'}
+                          aria-invalid={fieldError?.field === 'unitPriceMinor' ? 'true' : 'false'}
+                          aria-describedby={fieldError?.field === 'unitPriceMinor' ? errorBannerId : undefined}
+                          onChange={(e) => {
+                            setLineUnitPriceMinor(e.target.value)
+                            setDraftDirty(true)
+                            if (fieldError?.field === 'unitPriceMinor') setFieldError(null)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink disabled:bg-surface-muted disabled:text-ink-subtle aria-invalid:border-danger"
                         />
                       </label>
                     </div>
@@ -812,7 +1285,12 @@ export function SalesQuotesDesktop({
                 <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
                   <span className="type-caption text-ink-muted">{t.editor.paymentTermsHint}</span>
                   <span className="type-h2 text-ink">
-                    {t.editor.totalLabel} {activeQuote ? formatMinorMoney(activeQuote.currency, activeQuote.totalMinor) : copy.common.dash}
+                    {t.editor.totalLabel}{' '}
+                    {liveEnabled && (currentLinePricePending || savedHasPendingPrice)
+                      ? lt.totalPending
+                      : activeQuote
+                        ? formatMinorMoney(activeQuote.currency, activeQuote.totalMinor)
+                        : copy.common.dash}
                   </span>
                 </div>
 
@@ -821,6 +1299,7 @@ export function SalesQuotesDesktop({
                     <Button
                       type="button"
                       variant="outline"
+                      className="min-h-11"
                       data-quote-live-action="create-payment-request"
                       disabled={liveBusy}
                       onClick={() => void handleCreatePaymentRequest()}
@@ -843,7 +1322,12 @@ export function SalesQuotesDesktop({
                 ) : null}
 
                 {liveError ? (
-                  <p role="alert" className="rounded-[var(--radius-control)] border border-danger px-3 py-2 text-xs text-danger">
+                  <p
+                    id={errorBannerId}
+                    role="alert"
+                    data-quote-guard-state={guardState === 'denied' ? 'denied' : guardState === 'save_failed' ? 'save_failed' : 'validation_error'}
+                    className="rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs text-danger"
+                  >
                     {liveError}
                   </p>
                 ) : null}
@@ -874,21 +1358,68 @@ export function SalesQuotesDesktop({
                 <ul className="space-y-2">
                   <li className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
                     <span className="type-caption text-ink">{t.editor.checks.priceValid}</span>
-                    <span className="type-caption shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-ink-muted">
-                      {t.editor.checkStatusPending}
+                    <span
+                      className={`type-caption shrink-0 rounded-[var(--radius-pill)] px-2 py-0.5 ${
+                        liveEnabled
+                          ? currentLinePricePending || savedHasPendingPrice
+                            ? 'bg-warn-soft text-warn'
+                            : 'bg-ok-soft text-ok'
+                          : 'bg-surface-muted text-ink-muted'
+                      }`}
+                    >
+                      {liveEnabled ? (currentLinePricePending || savedHasPendingPrice ? lt.pricePendingBadge : lt.checkPassed) : t.editor.checkStatusPending}
                     </span>
                   </li>
                   <li className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
                     <span className="type-caption text-ink">{t.editor.checks.factSource}</span>
-                    <span className="type-caption shrink-0 rounded-[var(--radius-pill)] bg-warn-soft px-2 py-0.5 text-warn">{t.editor.checkStatusPending}</span>
+                    <span
+                      className={`type-caption shrink-0 rounded-[var(--radius-pill)] px-2 py-0.5 ${
+                        liveEnabled && archiveState === 'loaded' ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'
+                      }`}
+                    >
+                      {liveEnabled && archiveState === 'loaded' ? lt.checkPassed : t.editor.checkStatusPending}
+                    </span>
                   </li>
                   <li className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
                     <span className="type-caption text-ink">{t.editor.checks.approvalGate}</span>
-                    <span className="type-caption shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-ink-muted">
-                      {t.editor.checkStatusPending}
+                    <span
+                      className={`type-caption shrink-0 rounded-[var(--radius-pill)] px-2 py-0.5 ${
+                        permissionDenied
+                          ? 'bg-danger-soft text-danger'
+                          : liveEnabled && sendReadiness.canSend
+                            ? 'bg-ok-soft text-ok'
+                            : 'bg-surface-muted text-ink-muted'
+                      }`}
+                    >
+                      {permissionDenied ? lt.checkBlocked : liveEnabled && sendReadiness.canSend ? lt.checkPassed : t.editor.checkStatusPending}
                     </span>
                   </li>
                 </ul>
+                {liveEnabled ? (
+                  <div
+                    data-quote-send-summary=""
+                    className={`rounded-[var(--radius-control)] border px-3 py-2 text-xs ${
+                      permissionDenied
+                        ? 'border-danger/30 bg-danger-soft text-danger'
+                        : sendReadiness.canSend
+                          ? 'border-ok/30 bg-ok-soft text-ok'
+                          : 'border-warn/30 bg-warn-soft text-warn'
+                    }`}
+                  >
+                    <p className="font-medium">{lt.sendSummaryTitle}</p>
+                    <p className="mt-1">
+                      {permissionDenied
+                        ? lt.sendBlockedDenied
+                        : sendReadiness.blockers.includes('missing_unit_price')
+                          ? lt.sendBlockedMissingPrice
+                          : sendReadiness.blockers.includes('unsaved_changes')
+                            ? lt.sendBlockedUnsaved
+                            : sendReadiness.blockers.includes('not_draft')
+                              ? lt.sendBlockedNotDraft
+                              : lt.sendReadySummary}
+                    </p>
+                  </div>
+                ) : null}
               </section>
             </div>
           </div>
