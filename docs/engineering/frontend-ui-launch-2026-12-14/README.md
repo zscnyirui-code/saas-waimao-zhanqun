@@ -58,6 +58,12 @@
 | 🟡 | **#1257** | `980c3bbd` | `CT-WORKBENCH-SHELL` | **UI-CT-01** (6 帧) | 新增 `/content` 总览页与 loading/error 边界（零假 `0`）；仅余 agy1 提供 `GET /api/merchant/content/summary` |
 | 🟡 | **#1258** | `26c33f16` | `ADM-AUTOMATION-KILL-SWITCH-UI` | **UI-DX-22** (4 帧) | 一键暂停自动化（`GALL/GKEEP/GALLOFF`）与询盘升级 `EAON` 回执已合入；仅余 agy1 提供 `GET/PUT /api/automation/pause` |
 | ✅ | **#1259** | `0bb553bb` | `WWW-STATUS-INCIDENTS` | **UI-WW-02** (9 帧) | `/status` 历史演练/维护清单与 `/status/incidents/[id]` 三阶段时间线（零假可用率，实时探针受 B-006 降级） |
+| ✅ | **#1266** | — | `WWW-MARKETING-SIGNUP-PLANS-UI` | 官网套餐 / 费率 / 案例 / 入驻交接 | W08 一次性令牌（UI-WW-01 主体）**未包含** |
+| 🟡 | **#1269** | — | `ADM-EDITOR-BLOCK-PROPS-I18N-UI` | 编辑器区块属性 / 事实绑定 / 多语种预览 | 组件已合入，**尚未挂载到 `/editor`**（见遗漏报告 §2-1） |
+| ✅ | **#1270** | — | `RENDERER-BUYER-RTL-THEME-QA` | 买家多模板 RTL 与对比度回归锁测 | 仅 `launch-readiness` 审计与测试 |
+| 🟡 | **#1272** | — | `ADM-INQUIRY-CATALOG-ACTIONS-WIRE` | UI-DK-02 / DK-11a / DK-04a（部分） | “接单”已接真实接口；其余状态按钮只改本地状态，等 agy1 的 `PATCH inquiries/[id]` |
+
+> **2026-12-15 遗漏核查**：剩余缺口、未挂载组件、写死按钮、Tokens v2 违规和台账未闭环问题，见 [frontend-ui-gap-audit-2026-12-15.md](../frontend-ui-gap-audit-2026-12-15.md)。
 
 ## 1. 复核新发现（必须先读，均有代码证据，详见各分段）
 
