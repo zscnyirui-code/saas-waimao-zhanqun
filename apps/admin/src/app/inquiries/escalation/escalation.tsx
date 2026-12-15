@@ -112,10 +112,19 @@ function Editor({ t, base, onSave, onCancel }: { t: typeof en; base: Pair; onSav
   )
 }
 
+function formatReminderEnabledReceipt(remindMinutes: number, isEn: boolean): string {
+  if (remindMinutes % 60 === 0) {
+    const hours = remindMinutes / 60
+    return isEn ? `${hours}-hour reminder enabled` : `${hours} 小时提醒已启用`
+  }
+  return isEn ? `${remindMinutes}-minute reminder enabled` : `${remindMinutes} 分钟提醒已启用`
+}
+
 export function Escalation({ t }: { t: typeof en }) {
   const [state, setState] = useState<State>({ phase: 'loading' })
   const feedback = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
+  const isEn = /^[A-Za-z]/.test(t.title)
 
   const request = useCallback((change?: Change) => {
     if (pending.current) return
@@ -168,12 +177,13 @@ export function Escalation({ t }: { t: typeof en }) {
   }, [])
 
   useEffect(() => {
+    void isEn
     request()
     return () => {
       pending.current?.abort()
       pending.current = null
     }
-  }, [request])
+  }, [request, isEn])
 
   function update(change?: Change) {
     feedback.current?.focus()
@@ -190,7 +200,19 @@ export function Escalation({ t }: { t: typeof en }) {
         <p className="text-ink-muted">{t.scope}</p>
         <div role="status" className="empty:hidden">
           {busy && t[state.phase]}
-          {state.phase === 'view' && state.notice && t[state.notice]}
+          {state.phase === 'view' && state.notice && (
+            <>
+              <span>{t[state.notice]}</span>
+              {state.notice === 'saved' ? (
+                <span
+                  data-escalation-enabled-receipt=""
+                  className="ml-2 inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok"
+                >
+                  {formatReminderEnabledReceipt(state.data.remindMinutes, isEn)}
+                </span>
+              ) : null}
+            </>
+          )}
         </div>
         {!busy && state.phase !== 'view' && state.phase !== 'edit' && (
           <p role="alert">
