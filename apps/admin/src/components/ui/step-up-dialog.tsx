@@ -6,7 +6,7 @@ import { validateStepUpTotpCode } from './toast-store'
 
 const COPY = {
   'zh-CN': {
-    badge: 'OX01 · 高敏操作二次验证（Step-up 2FA）',
+    badge: '高敏操作二次验证（Step-up 2FA）',
     codeLabel: '6 位 TOTP 动态验证码',
     codeHint: '请输入身份验证器生成的 6 位数字验证码以确认本次高敏操作。',
     invalidCode: '请输入 6 位数字验证码。',
@@ -14,7 +14,7 @@ const COPY = {
     confirm: '验证并继续',
   },
   en: {
-    badge: 'OX01 · Sensitive Action Verification (Step-up 2FA)',
+    badge: 'Sensitive Action Verification (Step-up 2FA)',
     codeLabel: '6-digit TOTP authenticator code',
     codeHint: 'Enter the 6-digit code from your authenticator app to authorize this sensitive action.',
     invalidCode: 'Enter a valid 6-digit numeric code.',
