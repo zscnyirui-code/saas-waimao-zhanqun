@@ -133,7 +133,7 @@ describe(`LAUNCH-P0-PUBLISH-ATOMIC-EDGE — 默认发布目标、回执目录对
 
   beforeAll(async () => {
     tempStaticRoot = await mkdtemp(path.join(os.tmpdir(), 'p0-publish-static-root-'))
-    fixture = await createTestDb({ engine: ENGINE, files: loadMigrations(), cache: false })
+    fixture = await createTestDb({ engine: ENGINE, files: loadMigrations(), cache: true })
     db = createEntryDb(fixture.appDriver, 'admin')
     getDbMock.mockResolvedValue(db)
 

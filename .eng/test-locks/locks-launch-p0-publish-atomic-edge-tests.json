@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "apps/admin/tests/launch-p0-publish-atomic-edge.test.ts",
-      "sha256": "86caac1fcffb5efc83035b367981a8556c6ad9ec62cf79120838631298f01d09"
+      "sha256": "a826d533cb6a21fa6c31ccedfe01084e825e50f8937fca4724e049db4b8079e2"
     }
   ]
 }
