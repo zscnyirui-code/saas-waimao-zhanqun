@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增通用路由加载骨架与出错恢复边界（覆盖 6 大核心业务段）（ADM-ROUTE-STATE-BOUNDARIES）</h3>
+      <p>新增 Tokens v2 通用路由状态边界原语 apps/admin/src/components/ui/route-state.tsx（RouteSkeleton / RouteError）及中英文成对文案，并为 site/pages、marketing、wallet、settings、live-chat、automation 六个路由目录补齐 loading.tsx 与 error.tsx；遵循 reduced-motion、零重复 &lt;main&gt;、零堆栈/凭据泄露与 &gt;=44px 可聚焦重试恢复，通过 40 项 Vitest 与双视口 Playwright 实测。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点发布台叠加 D08 定时发布排期本地预览工作台（SITE-DELIVERY-SCHEDULE-UI）</h3>
       <p>在保留现有真实版本发布、数据库质检与回滚控制台的前提下，新增未来 5 分钟至 30 天定时发布排期区，支持显式 IANA 时区换算、过去时间校验聚焦、取消排期与中英双语。</p>
     </article>

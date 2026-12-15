@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2e9d0c219e65ff7272b4114a265fdb291a8bbc9dab22c71d7f7fd04a774cefeb",
+  "head": "fc0dde5468bf9a75410e493b9dc0b5b669890a3a2dd04c7143dcbd75bbdb787d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6187,
+  "seq": 6189,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28374,6 +28374,28 @@
       "status": "pending",
       "title": "报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）",
       "updated_at": "2026-12-15T06:01:28.186Z"
+    },
+    "ADM-ROUTE-STATE-BOUNDARIES": {
+      "accept": "新增 components/ui/route-state.tsx（RouteSkeleton/RouteError）及中英文消息 JSON；site/pages、marketing、wallet、settings、live-chat、automation 6 个路由目录均具备 loading.tsx 与 'use client' error.tsx；零重复 <main>、支持 reduced-motion、role=alert 诚实错误提示零堆栈泄露、可聚焦 >=44px 重试按钮调用 reset() 且含首页入口；J2-03 锁测、Playwright 1440/390 双视口与全量本地门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T07:16:45.664Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ROUTE-STATE-BOUNDARIES",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, spinner, css-layout。严格零冲突隔离（未改动 components/ui/index.ts、app-shell.tsx、packages/i18n/** 或任何既有页面与锁测）：新增 apps/admin/src/components/ui/route-state.tsx 与 route-state-messages.{zh-CN,en}.json，以及 site/pages、marketing、wallet、settings、live-chat、automation 共 6 组 loading.tsx / error.tsx（共 15 业务文件 + 1 锁测 + 1 锁清单 + 1 分片）。RouteSkeleton 含 aria-busy=true、sr-only 原生 <progress>、motion-reduce:animate-none 与 Tokens v2 响应式栅格且不渲染重复 <main>；RouteError 含 role=alert、安全 digest 白名单过滤（绝不泄露 error.message/stack/连接串）、可聚焦 min-h-11（>=44px）重试按钮调用 reset() 与返回首页链接。J2-03 先锁后测：红基线 0/6 -> 绿 6/6；关联回归 4 文件 40/40 通过（含 ux-hygiene-guard 7/7、adm-desk-ops 9/9、adm-site-page-slot-guard 18/18）；真实 Chromium Playwright（1440x900 与 390x844）实测 6 路由全部 HTTP 200、单 <main>、含 <h1>、零 pageerror、零横向溢出（1440/1440 与 390/390）。",
+          "ts": "2026-12-15T07:16:45.842Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台通用路由加载/出错边界原语（RouteSkeleton / RouteError）及 6 核心路由分段挂载",
+      "updated_at": "2026-12-15T07:16:45.842Z"
     },
     "ADM-SEO-LOCALIZED-META": {
       "accept": "C9-01 / C5-09 的 /seo S02 本地编辑：仅在原有页面槽位与编辑语种内读写标题和描述，切换后预览匹配对应文案，不串用其他语种的编辑值、校验错误或保存提示。保留既有英文示例与页面共享路径、规范地址、收录、结构化数据和跳转逻辑；不新增启用语种、自动翻译、请求、持久化或发布。不改 #807 冻结测试，仅合成离线验收。",
