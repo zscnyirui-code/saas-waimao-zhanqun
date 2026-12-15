@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "72938baf6ddf6d06320d7d3f3cbd00ed30390e350b3d54019c223013c25a07e9",
+  "head": "2e9d0c219e65ff7272b4114a265fdb291a8bbc9dab22c71d7f7fd04a774cefeb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6185,
+  "seq": 6187,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54802,6 +54802,30 @@
       "status": "ready",
       "title": "为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头",
       "updated_at": "2026-12-14T17:46:53.772Z"
+    },
+    "SITE-DELIVERY-SCHEDULE-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-15T07:04:46.935Z",
+      "deps": [
+        "LAUNCH-P0-ADMIN-CORE-WIRING",
+        "UX-FIX-NAV-CLEANUP-P1P2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-DELIVERY-SCHEDULE-UI",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility（aria-invalid、aria-describedby、role=alert/status、44px 触控目标）、forms（noValidate 校验并精确聚焦首个错误字段、输入变更即时清错）、dialog（不覆盖既有回滚与质检流程）、coordinate-global-events（显式 IANA 时区换算、DST 跳变检测与标准 Intl.DateTimeFormat 展示）。改动仅限 apps/admin/src/app/site/releases/{release-schedule.ts,site-releases-console.tsx}（零改动 server/**、既有锁测、app-shell/layout/editor/settings）。J2-03 先锁后测：红基线 0/4 -> 实现后新锁测 4/4 + launch-p0-admin-core-wiring-ui 5/5 + adm-site-page-slot-guard 18/18 + ux-hygiene-guard 7/7 共 4 文件 34/34 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844 双视口）实测 /site/releases：HTTP 200、0 console.error、0 pageerror、0 额外 /api/ 请求、0 横向溢出（1440/1440 与 390/390）、全控件高度 44px、空值/过去时间聚焦 scheduleDate、合法未来时间展示目标 IANA 时区（如 Asia/Kuala_Lumpur GMT+8）与 UTC 基准时间、取消排期清空预览全通。",
+          "ts": "2026-12-15T07:04:47.205Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "站点交付 D08 定时发布排期工作台叠加集成至 /site/releases",
+      "updated_at": "2026-12-15T07:04:47.205Z"
     },
     "UX-FIX-LOGIN-PRODUCTS-QUOTES": {
       "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。",
