@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1232 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1238 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 84 |
-| 就绪（ready） | 963 |
+| 等待依赖（pending） | 87 |
+| 就绪（ready） | 966 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 963
+## 就绪（ready）· 966
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -49,6 +49,7 @@
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
 | ENG-24 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | ops | P0 |  |  |  |  |  |
 | ENG-25 | Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度） | ops | P0 | FRZ-05 |  |  |  |  |
+| ENG-25-AGY2-UI-DIRECTIVE | 新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由 | ops | P0 |  |  |  |  |  |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
 | FIX-BUYER-PAGES-INQUIRY | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C1 |  |  |  |
 | FIX-C6-PUBLISH-LOCAL-SEED | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | fix | P0 | FRZ-03、FRZ-04 | C6 |  |  |  |
@@ -64,6 +65,7 @@
 | FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
 | FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权 | fix | P0 |  | J2 |  |  |  |
 | FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
+| FIX-LOCKED-TESTS-CI-STABILITY | 将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断 | fix | P0 |  |  |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE | 缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告 | infra | P0 |  | J3 |  |  |  |
@@ -936,6 +938,7 @@
 | D5-CHAT-ZH-CN-LEAD-BOUNDARIES | D5 站点客服区分简体中文制造日期、退换货期限问答与真实商务需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-ZH-TW-LEAD-CAPTURE | D5 站点客服识别繁体中文询价、交期、起订量及定制需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
+| DOCS-UI-AUDIT-ROUND3-HANDOVER | 归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单 | feature | P2 |  |  |  |  |  |
 | DOMAIN-C8-UI | 商户后台自定义域名管理工作台（D07 / F03-C8 / OX14） | feature | P2 |  |  |  |  |  |
 | E1-PREFILL-CURRENCY | 为目录报价预填提供可核对来源币种的兼容契约 | feature | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |
 | E1-PREFILL-CURRENCY-INTAKE-DOT5 | 核对同一商品重定价后目录预填能否区分币种 | review | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |
@@ -1029,10 +1032,11 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 84
+## 等待依赖（pending）· 87
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| ADM-QUOTE-PRICE-SOURCE-GUARD | 报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13） | fix | P0 | LAUNCH-P0-ADMIN-CORE-WIRING、ADM-DESK-SALES | E1 |  |  |  |
 | CH-1 | 主链路 1：注册到发布（端到端） | chain | P0 | M-A1、M-A2、M-A3、M-A4、M-A5、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C3、M-C4、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-H1、M-H2、M-H3、M-H4、M-H5、M-H6、M-I3、M-I4、M-J3 |  |  |  |  |
 | CH-2 | 主链路 2：入账到扣费到对账（端到端） | chain | P0 | M-A5、M-G1、M-H1、M-H5、M-I1、M-I2、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
 | CH-3 | 主链路 3：询盘到通知到回复（端到端） | chain | P0 | M-A6、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-D1、M-D2、M-D3、M-D5、M-H1、M-H5、M-J3 |  |  |  |  |
@@ -1092,6 +1096,8 @@
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| OPS-LAUNCH-POLISH | 运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情） | feature | P1 | OPS-FULL-CONSOLE-SLICE、OPS-O05-O43-DETAILS | I1 |  |  |  |
+| WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |
 | XR-FIX-POLICY-CONCURRENCY | 交叉评审 FIX-POLICY-CONCURRENCY：agents-policy.yml 按 PR 并发去重（实现分支 agent/gemini-fix-policy-concurrency） | review | P1 | FIX-POLICY-CONCURRENCY |  |  |  |  |

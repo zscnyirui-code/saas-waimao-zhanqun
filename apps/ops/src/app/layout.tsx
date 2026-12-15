@@ -9,6 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t('title'), template: `%s · ${t('title')}` },
     robots: { index: false, follow: false },
+    icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }] },
   }
 }
 
