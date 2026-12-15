@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// 测试服务器上以生产模式运行买家站边缘网关（apps/storefront-worker/src/serve.ts），由 systemd 的 waimao-storefront 服务启动。
+// 测试服务器上以生产模式运行买家站边缘网关（由 systemd 的 waimao-storefront.service 启动）。
 // 经 tools/dev/app-env.mjs 的 buildAppEnv 使用最小权限登录角色 app_login_edge（db: 'edge'）连库，绝不暴露高权连接串；
-// 显式注入 STOREFRONT_SERVER_MODE=live 与 STOREFRONT_STATIC_ROOT，按真实 Host 头热读取商户已发布静态产物。
+// 在进程启动时刻读取一次 .release-commit 作为运行版本标识 APP_COMMIT 交给 infra/deploy/storefront-entry.mjs，
+// 从而只能反映当前在线进程启动时加载的代码版本，杜绝未重启旧进程冒充新提交。
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,8 +16,19 @@ if (profile !== 'local') {
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const PORT = 3200
+const PORT = Number(process.env.STOREFRONT_PORT || 3200)
 const staticRoot = (process.env.STOREFRONT_STATIC_ROOT || '/srv/waimao/storefront-static').trim()
+
+let releaseCommit
+try {
+  const rawCommit = fs.readFileSync(path.join(ROOT, '.release-commit'), 'utf8').trim().toLowerCase()
+  if (/^[0-9a-f]{40}$/.test(rawCommit)) {
+    releaseCommit = rawCommit
+  }
+} catch {
+  // 未提供 .release-commit 时不注入伪造版本；部署后核验将因读不到匹配运行版本而失败关闭
+}
+
 const def = {
   name: 'storefront-worker',
   port: PORT,
@@ -27,6 +39,7 @@ const def = {
     HOST: '127.0.0.1',
     STOREFRONT_SERVER_MODE: 'live',
     STOREFRONT_STATIC_ROOT: staticRoot,
+    ...(releaseCommit ? { APP_COMMIT: releaseCommit } : {}),
   },
 }
 
@@ -49,10 +62,14 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
+if (!releaseCommit) {
+  delete built.env.APP_COMMIT
+}
 
-const entry = path.join(ROOT, 'apps/storefront-worker/src/serve.ts')
-if (!fs.existsSync(entry)) {
-  console.error('缺少买家站入口文件 apps/storefront-worker/src/serve.ts。')
+const entry = path.join(ROOT, 'infra/deploy/storefront-entry.mjs')
+const workerServe = path.join(ROOT, 'apps/storefront-worker/src/serve.ts')
+if (!fs.existsSync(entry) || !fs.existsSync(workerServe)) {
+  console.error('缺少买家站入口文件 infra/deploy/storefront-entry.mjs 或 apps/storefront-worker/src/serve.ts。')
   process.exit(4)
 }
 

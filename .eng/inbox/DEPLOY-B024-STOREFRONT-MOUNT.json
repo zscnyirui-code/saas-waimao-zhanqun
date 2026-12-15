@@ -5,23 +5,23 @@
     {
       "op": "task_add",
       "id": "DEPLOY-B024-STOREFRONT-MOUNT",
-      "title": "测试服无损挂载 waimao-storefront.service、共享静态根目录与双服务失败关闭健康回执（B-024 / INIT_VERSION=5）",
+      "title": "测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=5）",
       "priority": "P0",
       "kind": "infra",
       "module": "J4",
-      "accept": "在不修改任何既有锁定测试的前提下，将 server-init.sh 升至 INIT_VERSION=5，创建 /srv/waimao/storefront-static 与 waimao-storefront.service（通过 PartOf/Wants 与 waimao-admin 同步启停，无需新增 sudoers 特权命令），新增 infra/deploy/run-storefront.mjs（app_login_edge 最小权限连库）与 verify-storefront.sh 双服务健康核验步骤。"
+      "accept": "严格遵循所有者 B-024 授权边界且零修改既有锁测与业务代码：server-init.sh 升至 INIT_VERSION=5，配置三段式 Nginx 分流（后台域保留 Basic Auth、测试买家域免后台登录直达 127.0.0.1:3200、未知域 default_server 边缘直接返回 421 不进应用），waimao-storefront 进程启动固化 .release-commit 并由 verify-storefront.sh 实际读回同版页面提取运行版本核对。"
     },
     {
       "op": "task_note",
       "id": "DEPLOY-B024-STOREFRONT-MOUNT",
-      "text": "所有者已拍板放行 B-024。采用 systemd PartOf=waimao-admin.service + Wants=waimao-storefront.service 联动架构，实现零修改既有锁定测试（fix-eng16-deploy-hardening / eng-deploy-workflow-receipt / eng-deploy-receipt / deploy-admin-profile 全部原样 100% 通过），新增 J2-03 锁测 b024-storefront-systemd-mount.test.mjs（红基线 0/3 -> 实现后 3/3 全绿）。合入后请所有者在 GitHub Actions 运行一次 deploy-init（输入 init）即可完成测试服 v5 升级。"
+      "text": "按所有者 #1228 与 #1263 授权边界重构：1) Nginx 拆为三段式（default_server 未知域边缘直接返回 421 不进任何应用；后台域含 DEPLOY_HOST/127.0.0.1/admin.neutral-host.test 保留 Basic Auth；测试买家域 *.sites.neutral-host.test / *.site.local / *.preview.local / storefront.local 关闭 auth_basic 直达 127.0.0.1:3200）；2) deploy.yml 同步 .release-commit，run-storefront.mjs + storefront-entry.mjs 在进程启动时刻编译发布带运行版本水印的同版买家页，verify-storefront.sh + verify-storefront-receipt.mjs 从 HTTP 页面响应实际提取运行版本 SHA 与磁盘产物 SHA-256 核对（绝不以入参 SHA 替代运行版本）；3) README.md 补齐 INIT_VERSION 4->5 自动部署暂停窗口、恢复办法与回滚步骤；4) 零修改 apps/* 业务源码与既有锁定测试，gate:secrets 0 告警，test:gates 401/401 全绿。"
     },
     {
       "op": "changelog",
       "date": "2026-12-15",
       "task": "DEPLOY-B024-STOREFRONT-MOUNT",
-      "title": "测试服挂载 waimao-storefront.service 买家站边缘服务与双服务健康回执（B-024）",
-      "summary": "升级 server-init.sh 至 INIT_VERSION=5，新增 run-storefront.mjs 与 verify-storefront.sh，打通 waimao-admin 与 waimao-storefront 共享 /srv/waimao/storefront-static 静态发布目录、nginx 域名分流与 pgEdge 失败关闭健康探针。"
+      "title": "测试服挂载买家站边缘服务、三段式 Nginx 域名分流与运行版本页面实测核验（B-024）",
+      "summary": "升级 server-init.sh 至 INIT_VERSION=5，实现后台保留认证、测试买家域免后台登录、未知域 421 边缘拦截三段式分流；新增 run-storefront.mjs、storefront-entry.mjs、verify-storefront.sh 与 verify-storefront-receipt.mjs 实测读回同版买家页与实际运行版本。"
     }
   ]
 }
