@@ -2,7 +2,7 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
-import '@puckeditor/core/puck.css'
+import '@puckeditor/core/no-external.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
