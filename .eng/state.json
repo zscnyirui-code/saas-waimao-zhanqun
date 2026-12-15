@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "754c04018ea48b51b75a23228866f7e6ed02d78150fa9f03d5e8caa2da7a13a5",
+  "head": "99c351f15f639d4256c40171b37368ba9396166dcb1d3bf5b1c0ff6e18b36ae2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6266,
+  "seq": 6267,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34997,11 +34997,17 @@
       "id": "C3-INQUIRY-SETTINGS-PG",
       "kind": "feature",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "现代 Web 指南（MWG ID: forms, accessibility）。已完成 C3-INQUIRY-SETTINGS-PG 商户询价表单必填与英简双语文案配置持久化及同站预览/发布编译共享组装：① 新增 packages/db-repositories/src/c3-inquiry-settings.ts（@platform/db-repositories/c3-inquiry-settings），复用已迁移的 site.settings JSONB 列（满足 0400_c1_site.sql site_settings_shape 约束与 app_user 列级授权），在 MEMBER 行级安全事务内校验 page.edit 读写权限、updated_at 乐观并发控制、固定必填字段（name / email / message / consent）不可削弱保护及审计落库，支持跨进程重启同库读回与跨租户严格隔离；② 新增 apps/admin/src/server/c3-inquiry-settings.ts 服务端持久化读写与同站同版编辑器预览（compileSitePreviewWithPersistedInquirySettings）/ 发布编译（compileSiteReleaseHtmlWithPersistedInquirySettings）共享组装服务及历史已发布快照读取（compileHistoricalReleaseSnapshotFromDb），确保英简双语首页与联系页采购数量控件唯一（联系页原可选 quantity 升级必填不重复）、required 属性、英简标签与 data-success-message 逐字一致，固定必填保留，历史旧版快照与未配置站点保持默认 HTML 输出不变，全程不切版、不部署、不提交询盘；③ 新增 apps/admin/src/app/api/merchant/site/inquiry-settings/route.ts（GET/PUT，复用 api-http 会话认证、同源 Origin、private no-store、UTF-8 字节上限与原型污染守卫）；④ J2-03 先锁测后实现（.eng/test-locks/c3-inquiry-settings-pg-tests.json），真实 PGlite 全迁移验收测试 3/3 全绿，既有锁测清单、typecheck、biome check、secret-scan 与 license-gate 全部通过。",
+          "ts": "2026-12-15T12:38:27.499Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "持久化商户询价表单必填设置并供预览和发布编译共用",
-      "updated_at": "2026-12-14T13:34:12.583Z"
+      "updated_at": "2026-12-15T12:38:27.499Z"
     },
     "C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5": {
       "accept": "静态核对 C3-09/12：区分 #1116 本地 RPC、商户后台草稿及站点配置，查明必填数量、双语标签和提示的重启读回及两处编译输入；只登记未覆盖缺口，不改实现或实际发布。",
