@@ -17,10 +17,11 @@ const COPY = {
     devHintPrefix: '本机开发档位（APP_PROFILE=local）测试动态码：',
     submit: '验证并进入运营台',
     submitting: '正在验证…',
-    unavailable: '当前档位未启用本机员工登录，须接入正式身份服务（Logto + TOTP）。',
+    unavailable: '当前档位未启用本机员工登录或真库未连接，须接入正式身份服务与平台数据库。',
     invalid_email: '请输入有效的内部员工邮箱地址。',
     invalid_totp: '请输入 6 位数字 TOTP 验证码。',
     totp_mismatch: 'TOTP 验证码不正确，请重试。',
+    forbidden: '该邮箱不是有效在职的平台运营员工账号，拒绝签发会话。',
   },
   en: {
     heading: 'Platform Ops Staff Sign-In',
@@ -32,10 +33,11 @@ const COPY = {
     devHintPrefix: 'Local development profile (APP_PROFILE=local) TOTP code: ',
     submit: 'Verify & Enter Ops Console',
     submitting: 'Verifying…',
-    unavailable: 'Local staff sign-in is disabled in this profile. Connect the production identity provider (Logto + TOTP).',
+    unavailable: 'Local staff sign-in or platform database is unavailable in this profile.',
     invalid_email: 'Enter a valid staff email address.',
     invalid_totp: 'Enter a 6-digit numeric TOTP code.',
     totp_mismatch: 'Invalid TOTP verification code. Please try again.',
+    forbidden: 'This email is not registered as an active platform operations staff member.',
   },
 } as const
 
@@ -62,7 +64,7 @@ export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: s
   const activeError: LoginErrorCode | null = clientError ?? activeServerError
   const errorMessage = activeError ? c[activeError] : null
 
-  const emailInvalid = activeError === 'invalid_email'
+  const emailInvalid = activeError === 'invalid_email' || activeError === 'forbidden'
   const totpInvalid = activeError === 'invalid_totp' || activeError === 'totp_mismatch'
 
   useEffect(() => {

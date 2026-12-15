@@ -16,6 +16,7 @@ export function OpsShell({
   title,
   skipToContentLabel,
   languageSwitcher,
+  staffStatusLabel,
   children,
 }: {
   current: string
@@ -23,6 +24,7 @@ export function OpsShell({
   title: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  staffStatusLabel?: string
   children?: ReactNode
 }) {
   const copy = locale === 'en' ? en : zhCN
@@ -79,7 +81,9 @@ export function OpsShell({
             />
           </search>
           <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-muted lg:inline-flex">{copy.staffStatus}</span>
+            <span className="hidden rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-muted lg:inline-flex">
+              {staffStatusLabel ?? copy.staffStatus}
+            </span>
             {languageSwitcher}
           </div>
         </header>
