@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
@@ -75,6 +75,11 @@ export function TenantDetailWorkbench({
   const ledgerReasonId = useId()
   const ledgerReasonErrorId = useId()
 
+  const jitReasonRef = useRef<HTMLTextAreaElement>(null)
+  const freezeReasonRef = useRef<HTMLTextAreaElement>(null)
+  const ledgerAmountRef = useRef<HTMLInputElement>(null)
+  const ledgerReasonRef = useRef<HTMLTextAreaElement>(null)
+
   useEffect(() => {
     setJitState(initialJitState)
     if (initialJitState === 'authorized') {
@@ -94,6 +99,7 @@ export function TenantDetailWorkbench({
     event.preventDefault()
     if (jitReason.trim() === '') {
       setJitReasonError(true)
+      jitReasonRef.current?.focus()
       return
     }
     setJitReasonError(false)
@@ -112,6 +118,7 @@ export function TenantDetailWorkbench({
     if (freezeReason.trim() === '') {
       setFreezeReasonError(true)
       setFreezeNotice('')
+      freezeReasonRef.current?.focus()
       return
     }
     setFreezeReasonError(false)
@@ -127,6 +134,8 @@ export function TenantDetailWorkbench({
     setLedgerReasonError(invalidReason)
     if (invalidAmount || invalidReason) {
       setLedgerNotice('')
+      if (invalidAmount) ledgerAmountRef.current?.focus()
+      else ledgerReasonRef.current?.focus()
       return
     }
     setLedgerNotice(td.actions.ledgerModal.pendingNotice)
@@ -304,11 +313,12 @@ export function TenantDetailWorkbench({
               {td.jit.modal.reasonLabel}
             </label>
             <textarea
+              ref={jitReasonRef}
               id={jitReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={jitReasonError ? 'true' : undefined}
+              aria-invalid={jitReasonError ? 'true' : 'false'}
               aria-describedby={jitReasonError ? jitReasonErrorId : undefined}
               value={jitReason}
               onChange={(e) => {
@@ -411,11 +421,12 @@ export function TenantDetailWorkbench({
               {td.actions.freezeModal.reasonLabel}
             </label>
             <textarea
+              ref={freezeReasonRef}
               id={freezeReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={freezeReasonError ? 'true' : undefined}
+              aria-invalid={freezeReasonError ? 'true' : 'false'}
               aria-describedby={freezeReasonError ? freezeReasonErrorId : undefined}
               value={freezeReason}
               onChange={(e) => {
@@ -507,13 +518,14 @@ export function TenantDetailWorkbench({
               {td.actions.ledgerModal.amountLabel}
             </label>
             <input
+              ref={ledgerAmountRef}
               id={ledgerAmountId}
               name="amount"
               type="number"
               min="0.01"
               step="0.01"
               required
-              aria-invalid={ledgerAmountError ? 'true' : undefined}
+              aria-invalid={ledgerAmountError ? 'true' : 'false'}
               aria-describedby={ledgerAmountError ? ledgerAmountErrorId : undefined}
               value={ledgerAmount}
               onChange={(e) => {
@@ -535,11 +547,12 @@ export function TenantDetailWorkbench({
               {td.actions.ledgerModal.reasonLabel}
             </label>
             <textarea
+              ref={ledgerReasonRef}
               id={ledgerReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={ledgerReasonError ? 'true' : undefined}
+              aria-invalid={ledgerReasonError ? 'true' : 'false'}
               aria-describedby={ledgerReasonError ? ledgerReasonErrorId : undefined}
               value={ledgerReason}
               onChange={(e) => {

@@ -81,7 +81,7 @@ export function resolveOpsSessionSecret(env: Readonly<Record<string, string | un
 export function isOpsPublicPath(pathname: string): boolean {
   if (pathname === '/login' || pathname.startsWith('/login/')) return true
   if (pathname === '/api/health') return true
-  if (pathname.startsWith('/_next/') || pathname === '/favicon.ico' || pathname === '/robots.txt') return true
+  if (pathname.startsWith('/_next/') || pathname === '/favicon.ico' || pathname === '/icon.svg' || pathname === '/robots.txt') return true
   return false
 }
 
@@ -104,11 +104,7 @@ export async function signOpsSession(session: OpsStaffSession, secret: string): 
   return `${payloadB64}.${sigB64}`
 }
 
-export async function verifyOpsSession(
-  token: string | undefined | null,
-  secret: string | null,
-  nowMs = Date.now(),
-): Promise<OpsStaffSession | null> {
+export async function verifyOpsSession(token: string | undefined | null, secret: string | null, nowMs = Date.now()): Promise<OpsStaffSession | null> {
   if (!token || !secret) return null
   const dotIdx = token.indexOf('.')
   if (dotIdx <= 0 || dotIdx !== token.lastIndexOf('.')) return null

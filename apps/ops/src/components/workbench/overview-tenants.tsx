@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 type OverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-payout' | 'compliance-dsar'
@@ -159,6 +159,7 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
   const durationInputId = useId()
   const reasonInputId = useId()
   const reasonErrorId = useId()
+  const reasonRef = useRef<HTMLTextAreaElement>(null)
 
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
   const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
@@ -186,6 +187,7 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
     if (reason.trim() === '') {
       setReasonError(true)
       setSubmitMessage('')
+      reasonRef.current?.focus()
       return
     }
     setReasonError(false)
@@ -368,11 +370,12 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
               {tn.drawer.reasonLabel}
             </label>
             <textarea
+              ref={reasonRef}
               id={reasonInputId}
               name="reason"
               rows={3}
               required
-              aria-invalid={reasonError ? 'true' : undefined}
+              aria-invalid={reasonError ? 'true' : 'false'}
               aria-describedby={reasonError ? reasonErrorId : undefined}
               value={reason}
               onChange={(e) => {

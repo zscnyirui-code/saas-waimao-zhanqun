@@ -62,7 +62,7 @@ export function OpsTriStatePanel({ section, locale, initialState: viewState = 'e
             type="button"
             data-ops-action="retry"
             onClick={retryAction}
-            className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reload}
           </button>
