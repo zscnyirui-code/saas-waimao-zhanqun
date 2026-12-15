@@ -1,11 +1,14 @@
-# 前端 UI 移交单（2026-12-14，同步至 `origin/main @ b6684314`）
+# 前端 UI 移交单（2026-12-14，2026-12-15 已同步至 `origin/main @ 4c6566eb`）
+
+> [!IMPORTANT]
+> **后续路线已由第四轮报告取代**：[前端 UI 上线全量需求报告](frontend-ui-launch-2026-12-14/README.md)（已于 **2026-12-15** 同步 `agy2` 合入 `main @ 4c6566eb` 的全部 **26 个 UI PR `#1231–#1260`**，详见主报告 §0.2 与 §7 索引状态，**已标 ✅ 的工作包无需重复核查**）。本单 §四 只留作历史参考。
 
 ## 一、审计报告与明细（已入库）
 - 第三轮前端 UI 缺口与漏洞任务报告：[frontend-ui-gaps-round3-2026-12-14.md](frontend-ui-gaps-round3-2026-12-14.md)
 - Figma 19 页 4428 帧逐帧覆盖表：[figma-coverage-2026-12-14.md](figma-coverage-2026-12-14.md)
 - Figma 文件：`7mr9fvY1SlHWP3QUu2ndvK`（通过环境变量 `FIGMA_PAT` 经只读 REST API `https://api.figma.com/v1/files/7mr9fvY1SlHWP3QUu2ndvK?depth=2` 拉取；严禁回显或落盘令牌）
 
-## 二、已完成并合入 `main` 的修复（共 8+1 个 PR，无需重复）
+## 二、已完成并合入 `main` 的修复（前序 8+1 个 PR，无需重复）
 | 批次 | 任务 ID | PR | 状态 | 说明 |
 |---|---|---|---|---|
 | A 批 P0 | `FIX-OPS-DETAIL-RSC-BOUNDARY` | #1195 | 已合入 | 修复 ops `/tenants/[tenantId]`、`/tickets/[ticketId]` 生产构建 500 |
@@ -18,9 +21,13 @@
 | 第一波核心 | `DOMAIN-C8-UI` | #1205 | 已合入 | `/site/domains` 升级为 D07/F03-C8 自定义域名工作台 |
 | 第一波核心 | `LEGAL-RESIGN-GATE` | #1206 | 已合入 | 新增 `/legal-hold`（L08 / A1-09 协议重大更新重签拦截与确认页） |
 
-## 三、接手后立即收尾的 2 个开放 PR
-1. **PR #1216**（`ADM-OVERLAY-TOAST-STEPUP`：OG05 全局 Toast + OX01 高敏二次验证弹窗）：`agents-ci` 已 **SUCCESS**，可直接合并进 `main`。
-2. **PR #1217**（`SITE-DELIVERY-ROLLBACK-UI`：D08 定时发布排期与回滚）：**不要直接覆盖合并**！主线已合入接通真接口的 `apps/admin/src/app/site/releases/site-releases-console.tsx` 与 `/api/releases/[releaseId]/rollback`。需基于最新 `main` 改造 #1217，只把“定时发布排期（D08）”叠加集成到现有 `site-releases-console.tsx` 上。
+## 二-B、2026-12-15 agy2 总攻已合入 `main @ 4c6566eb` 的 26 个 PR（无需重复核查）
+- **全部 5 个纯 UI P0 清零**：`#1240`（`UI-DX-13` 报价价格守卫）、`#1242`（`UI-OV-01` 共用 Dialog/ConfirmDialog/LeaveGuard）、`#1243`（`UI-MB-02` 手机询盘列表/详情/转交弹层）、`#1244`（`UI-MB-01` 手机首页真实待办与单卡错误隔离）、`#1245`（`UI-WW-03` 官网 `/join` 安全交接与 UTM 透传）。
+- **21 个全站 P1 闭环**：`#1231–#1233`（工单进度/预览多语/公司人数）、`#1235`（`apps/www` 全站打磨）、`#1236`（`apps/ops` 全站打磨）、`#1238`（`apps/renderer` 响应式/RTL/基线同步）、`#1239`（`apps/admin` 27 视图审计与 `/editor` CSP/favicon 修复）、`#1246`（第零波 `0-2` 定时发布排期）、`#1247`（`UI-DK-00` 6 路由边界）、`#1248`（`UI-DX-09` D36 事实复核队列）、`#1249`（`UI-HD-01` + `UI-CT-02a` F04/CT 挂载）、`#1250`（`UI-OV-02` ⌘K + `UI-OV-04` 分享）、`#1251`（`UI-DX-11` 资料抽取进度与重试）、`#1252`（`UI-OP-17` 运营台导航对齐与 O00）、`#1253`（`UI-DX-07` 通知偏好与免打扰编辑）、`#1255`（`UI-DS-02` radix-ui 表单原语与四态 Progress）、`#1256`（`UI-OV-05` 手机底部弹层 OG08–10）、`#1257`（`UI-CT-01` `/content` 内容工作台总览）、`#1258`（`UI-DX-22` 一键暂停自动化与 EAON 回执）、`#1259`（`UI-WW-02` 状态页事件时间线）、`#1260`（`UI-OV-01` 编辑器未保存离开守卫）。完整明细与精确 SHA 见 [主报告 §0.2](frontend-ui-launch-2026-12-14/README.md#02-已完成进度台账2026-12-15--agy2-合入-main--4c6566eb避免重复核查)。
+
+## 三、原接手收尾 PR 状态更新
+1. **PR #1216**（`ADM-OVERLAY-TOAST-STEPUP`：OG05 全局 Toast + OX01 高敏二次验证弹窗）：继续跟进合入。
+2. **PR #1217**（`SITE-DELIVERY-ROLLBACK-UI`）：**✅ 已由 PR `#1246`（`SITE-DELIVERY-SCHEDULE-UI`，`48ee56f3`）基于最新 `main` 改造完成并合入**——D08 定时发布排期已叠加至 `site-releases-console.tsx` 并完整保留真实 `/api/releases/[releaseId]/rollback`；旧 `#1217` 无需再合并。
 
 ## 四、后续三波 UI 剩余路线（基于 Figma 4428 帧审计：已实现 825 / 部分 1519 / 未实现 2084）
 - **第一波收尾（上线必做）**：
