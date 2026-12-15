@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "665dd391faac2b8935ff16fbac20c1e1cf2f6cdb9efacafa47d226d9d4ec0c5a",
+  "head": "32aa344e42f301c96c5acb2fc40e58b1938373e6b8c7cc48de9a71167581ffc7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6257,
+  "seq": 6259,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38476,6 +38476,30 @@
       "status": "ready",
       "title": "商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0）",
       "updated_at": "2026-12-15T09:08:10.116Z"
+    },
+    "CT-BRAND-PROFILE-VISIBILITY": {
+      "accept": "新增 /content/brand 路由及配套 loading.tsx（RouteSkeleton）/ error.tsx（RouteError），纯增量不改任何既有文件；针对企业与品牌 7 类核心字段提供显式公开范围开关（public vs private），设为 private 的字段从买家站关于我们页与页脚公开预览中彻底剔除，未确认数字事实诚实展示 — 不伪造默认值；接线真实品牌接口（color-contrast / logo-preflight / numeric-facts / story/edit-baseline / PUT brand/fonts）支持单接口失败降级与重试，低对比度（< 4.5:1）禁用提交并给出无障碍比值提示；完整支持 idle / review_pending / brand_saved / brand_denied（含原因保留输入重编）/ write_unconnected（PATCH /api/company/profile 404 诚实提示不伪造成功并保留输入）；全控件 min-h-11、Tokens v2、中英单语纯净零混排与 J2-03 锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T12:08:57.754Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-03"
+      ],
+      "id": "CT-BRAND-PROFILE-VISIBILITY",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：forms、contrast-color、color、accessibility。纯增量目录隔离：仅新增 apps/admin/src/app/content/brand/{page.tsx,loading.tsx,error.tsx,brand-visibility-model.ts,brand-profile-workbench.tsx,messages/brand.zh-CN.json,messages/brand.en.json}、apps/admin/tests/ct-brand-profile-visibility.test.ts、.eng/test-locks/ct-brand-profile-visibility-tests.json 与 .eng/inbox/CT-BRAND-PROFILE-VISIBILITY.json，零修改既有文件。严守 RSC 边界（brand-visibility-model.ts 不含 'use client' 且零硬编码色值）。J2-03 测试先行先锁后写实现：ct-brand-profile-visibility.test.ts（7/7）+ ux-hygiene-guard.test.ts（7/7）+ ct-workbench-shell.test.ts（4/4）共 18/18 全绿；全仓锁测 verify-tests 100% 通过、@platform/admin typecheck 0 错、pnpm lint 与 pnpm format:check 0 错 0 警、pnpm gate:secrets 0 泄漏、validateInboxFile ok:true 且 status:ready。",
+          "ts": "2026-12-15T12:08:58.000Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "企业与品牌档案、公开范围与品牌变更复核工作台（UI-CT-04a / P1）",
+      "updated_at": "2026-12-15T12:08:58.000Z"
     },
     "CT-WORKBENCH-SHELL": {
       "accept": "新增 /content 路由及配套 loading.tsx/error.tsx（纯增量不改 desktop-nav/app-shell/catalog-products），呈现产品目录（/products）、品牌与主题档案（/site/theme，辅以 /facts）、素材库（/assets）、页面草稿与编辑器（/editor，辅以 /site/pages）4 张入口卡；汇总接口未接入时严禁显示假数字 0，诚实展示「— · 未读取 / Not connected」；1440px 2x2 网格、390px 单列无溢出、全链接 >=44px、Tokens v2 与中英双语零泄漏；J2-03 锁测、ux-hygiene-guard、next build 与双视口 Playwright 全绿。",
