@@ -6,6 +6,7 @@ import { DataRow } from '@/components/ui/data-row'
 import { requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { SiteDomainsWorkbench } from './domains-workbench'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +41,8 @@ export default async function SiteDomainsPage() {
           <DataRow label={copy.httpsLabel} value={copy.httpsValue} />
           <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.tierNotice}</p>
         </section>
+
+        <SiteDomainsWorkbench locale={locale} />
 
         <section
           aria-labelledby="dns-guide-heading"

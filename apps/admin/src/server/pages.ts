@@ -5,6 +5,7 @@ import { readMemberTenantState } from '@platform/db-repositories/member-tenant-s
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
+import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
 export type PageSession = { tenantId: string; userId: string }
 
@@ -95,8 +96,11 @@ export function displayFactValue(value: unknown): string {
 
 export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const site = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [session.tenantId])
-    const siteId = site.rows[0]?.id
+    const site = await tx.query<{ id: string; settings?: unknown }>(`SELECT id, settings FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [
+      session.tenantId,
+    ])
+    const siteRow = site.rows[0]
+    const siteId = siteRow?.id
     if (!siteId) return { status: 'no_site' as const }
     const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
       `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
@@ -115,7 +119,9 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       )
       for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
     }
-    return { status: 'ok' as const, pageId: row.id, siteId, route: row.route, draftVersion: row.draft_version, page, factBindings, factValues }
+    const out = { status: 'ok' as const, pageId: row.id, siteId, route: row.route, draftVersion: row.draft_version, page, factBindings, factValues }
+    recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
+    return out
   })
 }
 

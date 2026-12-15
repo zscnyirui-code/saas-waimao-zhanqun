@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T05:10:27.186Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/i3-release-audit-cutover-dot5.test.ts",
+      "sha256": "a506e531d3bbc524c1121e279d37ceb9d78d9869f2531ccbebe99d12e26bf20f"
+    }
+  ]
+}

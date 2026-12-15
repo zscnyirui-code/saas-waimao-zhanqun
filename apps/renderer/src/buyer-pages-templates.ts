@@ -371,6 +371,59 @@ interface BuyerCopy {
   readonly reuploadSlip: string
   readonly openLatestPi: string
   readonly contactSales: string
+  readonly basketStepsLabel: string
+  readonly qtyLabel: string
+  readonly invalidEmailShort: string
+  readonly catalogItemsSuffix: string
+  readonly factoryKpisLabel: string
+  readonly certColName: string
+  readonly certColNumber: string
+  readonly certColIssuer: string
+  readonly certColValidUntil: string
+  readonly certColReport: string
+  readonly oemStepPrefix: string
+  readonly oemLightingOpticalLabel: string
+  readonly oemLightingOpticalPlaceholder: string
+  readonly oemLightingDriverLabel: string
+  readonly oemLightingDriverPlaceholder: string
+  readonly oemLightingCertsLabel: string
+  readonly oemLightingCertsPlaceholder: string
+  readonly oemApplianceVoltageLabel: string
+  readonly oemApplianceVoltagePlaceholder: string
+  readonly oemApplianceCapacityLabel: string
+  readonly oemApplianceCapacityPlaceholder: string
+  readonly oemApplianceCertsLabel: string
+  readonly oemApplianceCertsPlaceholder: string
+  readonly subProcColProvider: string
+  readonly subProcColPurpose: string
+  readonly subProcColResidency: string
+  readonly subProcColRetention: string
+  readonly cookieAllowStatus: string
+  readonly cookieDeclineStatus: string
+  readonly quoteMilestonePrefix: string
+  readonly quoteValidUntilPrefix: string
+  readonly quoteLineItemsLabel: string
+  readonly quoteColSku: string
+  readonly quoteColDesc: string
+  readonly quoteColQty: string
+  readonly quoteColUnitPrice: string
+  readonly quoteColSubtotal: string
+  readonly quoteTotalLabel: string
+  readonly checkoutSummaryLabel: string
+  readonly checkoutBeneficiaryLabel: string
+  readonly checkoutBankLabel: string
+  readonly checkoutSwiftLabel: string
+  readonly checkoutRefLabel: string
+  readonly verifyPiLabel: string
+  readonly verifyDepositLabel: string
+  readonly verifyEntityLabel: string
+  readonly verifyBankLabel: string
+  readonly verifySwiftLabel: string
+  readonly verifyLockedAccountLabel: string
+  readonly verifyLastChangeLabel: string
+  readonly outcomeFulfillmentLabel: string
+  readonly outcomeTxIdLabel: string
+  readonly outcomeUploadedSlipLabel: string
 }
 
 const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
@@ -497,6 +550,59 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     reuploadSlip: 'Upload Clearer Wire Slip',
     openLatestPi: 'Open Latest Proforma Invoice',
     contactSales: 'Contact Sales Representative',
+    basketStepsLabel: 'Inquiry steps',
+    qtyLabel: 'Qty',
+    invalidEmailShort: 'Invalid email',
+    catalogItemsSuffix: 'items',
+    factoryKpisLabel: 'Verified manufacturing KPIs',
+    certColName: 'Certification',
+    certColNumber: 'Number',
+    certColIssuer: 'Issuer',
+    certColValidUntil: 'Valid Until',
+    certColReport: 'Report',
+    oemStepPrefix: 'Step',
+    oemLightingOpticalLabel: 'Beam Angle / Optics & CCT',
+    oemLightingOpticalPlaceholder: 'e.g. 90° asymmetric, 4000K, CRI>90',
+    oemLightingDriverLabel: 'Driver & Smart Control Protocol',
+    oemLightingDriverPlaceholder: 'e.g. 0-10V / DALI-2 / Zigbee',
+    oemLightingCertsLabel: 'Target Market Certifications',
+    oemLightingCertsPlaceholder: 'e.g. ENEC / CE / UL Listed',
+    oemApplianceVoltageLabel: 'Voltage, Frequency & Regional Plug',
+    oemApplianceVoltagePlaceholder: 'e.g. 220-240V 50Hz EU Schuko / 120V US',
+    oemApplianceCapacityLabel: 'Capacity & Food-Contact Material',
+    oemApplianceCapacityPlaceholder: 'e.g. 5.5L basket, LFGB / FDA coating',
+    oemApplianceCertsLabel: 'Target Compliance Standards',
+    oemApplianceCertsPlaceholder: 'e.g. CB / CE / ETL / UKCA',
+    subProcColProvider: 'Provider',
+    subProcColPurpose: 'Purpose',
+    subProcColResidency: 'Data Residency',
+    subProcColRetention: 'Retention',
+    cookieAllowStatus: 'Analytics preference recorded',
+    cookieDeclineStatus: 'Essential cookies only',
+    quoteMilestonePrefix: 'Milestone',
+    quoteValidUntilPrefix: 'Valid until',
+    quoteLineItemsLabel: 'Quotation line items',
+    quoteColSku: 'SKU',
+    quoteColDesc: 'Description',
+    quoteColQty: 'Qty',
+    quoteColUnitPrice: 'Unit Price',
+    quoteColSubtotal: 'Subtotal',
+    quoteTotalLabel: 'Total',
+    checkoutSummaryLabel: 'Payment summary',
+    checkoutBeneficiaryLabel: 'Beneficiary',
+    checkoutBankLabel: 'Bank',
+    checkoutSwiftLabel: 'SWIFT',
+    checkoutRefLabel: 'Remittance Ref',
+    verifyPiLabel: 'PI',
+    verifyDepositLabel: 'Deposit',
+    verifyEntityLabel: 'Verified Entity',
+    verifyBankLabel: 'Bank',
+    verifySwiftLabel: 'SWIFT',
+    verifyLockedAccountLabel: 'Locked Account',
+    verifyLastChangeLabel: 'Last Change',
+    outcomeFulfillmentLabel: 'Fulfillment progress',
+    outcomeTxIdLabel: 'Transaction ID',
+    outcomeUploadedSlipLabel: 'Uploaded Slip',
   },
   'zh-CN': {
     skipToMain: '跳至正文内容',
@@ -620,6 +726,59 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     reuploadSlip: '补充上传更高清水单',
     openLatestPi: '打开最新版形式发票',
     contactSales: '联系卖家业务员重发链接',
+    basketStepsLabel: '询盘步骤',
+    qtyLabel: '数量',
+    invalidEmailShort: '邮箱格式无效',
+    catalogItemsSuffix: '项产品',
+    factoryKpisLabel: '核验制造核心指标',
+    certColName: '认证名称',
+    certColNumber: '证书编号',
+    certColIssuer: '发证机构',
+    certColValidUntil: '有效期至',
+    certColReport: '检测报告',
+    oemStepPrefix: '步骤',
+    oemLightingOpticalLabel: '光束角 / 光学与色温',
+    oemLightingOpticalPlaceholder: '例如 90° 非对称、4000K、CRI>90',
+    oemLightingDriverLabel: '驱动电源与智能调光协议',
+    oemLightingDriverPlaceholder: '例如 0-10V / DALI-2 / Zigbee',
+    oemLightingCertsLabel: '目标市场认证要求',
+    oemLightingCertsPlaceholder: '例如 ENEC / CE / UL Listed',
+    oemApplianceVoltageLabel: '电压、频率与区域插头',
+    oemApplianceVoltagePlaceholder: '例如 220-240V 50Hz 欧标 / 120V 美标',
+    oemApplianceCapacityLabel: '容量与食品接触材质',
+    oemApplianceCapacityPlaceholder: '例如 5.5L 炸篮、LFGB / FDA 涂层',
+    oemApplianceCertsLabel: '目标合规标准',
+    oemApplianceCertsPlaceholder: '例如 CB / CE / ETL / UKCA',
+    subProcColProvider: '服务商',
+    subProcColPurpose: '用途',
+    subProcColResidency: '数据驻留地',
+    subProcColRetention: '留存策略',
+    cookieAllowStatus: '已记录匿名统计偏好',
+    cookieDeclineStatus: '仅启用必要 Cookie',
+    quoteMilestonePrefix: '里程碑',
+    quoteValidUntilPrefix: '有效期至',
+    quoteLineItemsLabel: '报价明细项',
+    quoteColSku: '型号 SKU',
+    quoteColDesc: '项目说明',
+    quoteColQty: '数量',
+    quoteColUnitPrice: '单价',
+    quoteColSubtotal: '小计',
+    quoteTotalLabel: '总计',
+    checkoutSummaryLabel: '付款摘要',
+    checkoutBeneficiaryLabel: '收款主体',
+    checkoutBankLabel: '收款银行',
+    checkoutSwiftLabel: 'SWIFT 代码',
+    checkoutRefLabel: '汇款附言',
+    verifyPiLabel: '形式发票号',
+    verifyDepositLabel: '定金金额',
+    verifyEntityLabel: '已核验主体',
+    verifyBankLabel: '收款银行',
+    verifySwiftLabel: 'SWIFT 代码',
+    verifyLockedAccountLabel: '锁定账号',
+    verifyLastChangeLabel: '最近变更',
+    outcomeFulfillmentLabel: '履约进度',
+    outcomeTxIdLabel: '交易编号',
+    outcomeUploadedSlipLabel: '已上传水单',
   },
   'zh-TW': {
     skipToMain: '跳至主要內容',
@@ -743,6 +902,59 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     reuploadSlip: '補傳更清晰水單',
     openLatestPi: '開啟最新版形式發票',
     contactSales: '聯絡業務人員重發連結',
+    basketStepsLabel: '詢價步驟',
+    qtyLabel: '數量',
+    invalidEmailShort: '電子郵件格式無效',
+    catalogItemsSuffix: '項產品',
+    factoryKpisLabel: '核驗製造核心指標',
+    certColName: '認證名稱',
+    certColNumber: '證書編號',
+    certColIssuer: '發證機構',
+    certColValidUntil: '有效期限',
+    certColReport: '檢測報告',
+    oemStepPrefix: '步驟',
+    oemLightingOpticalLabel: '光束角 / 光學與色溫',
+    oemLightingOpticalPlaceholder: '例如 90° 非對稱、4000K、CRI>90',
+    oemLightingDriverLabel: '驅動電源與智慧調光協定',
+    oemLightingDriverPlaceholder: '例如 0-10V / DALI-2 / Zigbee',
+    oemLightingCertsLabel: '目標市場認證要求',
+    oemLightingCertsPlaceholder: '例如 ENEC / CE / UL Listed',
+    oemApplianceVoltageLabel: '電壓、頻率與區域插頭',
+    oemApplianceVoltagePlaceholder: '例如 220-240V 50Hz 歐規 / 120V 美規',
+    oemApplianceCapacityLabel: '容量與食品接觸材質',
+    oemApplianceCapacityPlaceholder: '例如 5.5L 炸籃、LFGB / FDA 塗層',
+    oemApplianceCertsLabel: '目標合規標準',
+    oemApplianceCertsPlaceholder: '例如 CB / CE / ETL / UKCA',
+    subProcColProvider: '服務商',
+    subProcColPurpose: '用途',
+    subProcColResidency: '資料駐留地',
+    subProcColRetention: '保存政策',
+    cookieAllowStatus: '已記錄匿名統計偏好',
+    cookieDeclineStatus: '僅啟用必要 Cookie',
+    quoteMilestonePrefix: '里程碑',
+    quoteValidUntilPrefix: '有效期至',
+    quoteLineItemsLabel: '報價明細項',
+    quoteColSku: '型號 SKU',
+    quoteColDesc: '項目說明',
+    quoteColQty: '數量',
+    quoteColUnitPrice: '單價',
+    quoteColSubtotal: '小計',
+    quoteTotalLabel: '總計',
+    checkoutSummaryLabel: '付款摘要',
+    checkoutBeneficiaryLabel: '收款主體',
+    checkoutBankLabel: '收款銀行',
+    checkoutSwiftLabel: 'SWIFT 代碼',
+    checkoutRefLabel: '匯款附言',
+    verifyPiLabel: '形式發票號',
+    verifyDepositLabel: '訂金金額',
+    verifyEntityLabel: '已核驗主體',
+    verifyBankLabel: '收款銀行',
+    verifySwiftLabel: 'SWIFT 代碼',
+    verifyLockedAccountLabel: '鎖定帳號',
+    verifyLastChangeLabel: '最近變更',
+    outcomeFulfillmentLabel: '履約進度',
+    outcomeTxIdLabel: '交易編號',
+    outcomeUploadedSlipLabel: '已上傳水單',
   },
   ar: {
     skipToMain: 'انتقل إلى المحتوى الرئيسي',
@@ -866,6 +1078,59 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     reuploadSlip: 'إعادة رفع إيصال أوضح',
     openLatestPi: 'فتح أحدث فاتورة مبدئية',
     contactSales: 'التواصل مع مسؤول المبيعات',
+    basketStepsLabel: 'خطوات الاستفسار',
+    qtyLabel: 'الكمية',
+    invalidEmailShort: 'بريد إلكتروني غير صالح',
+    catalogItemsSuffix: 'منتجات',
+    factoryKpisLabel: 'مؤشرات التصنيع الموثقة',
+    certColName: 'الشهادة',
+    certColNumber: 'الرقم',
+    certColIssuer: 'جهة الإصدار',
+    certColValidUntil: 'صالح حتى',
+    certColReport: 'التقرير',
+    oemStepPrefix: 'الخطوة',
+    oemLightingOpticalLabel: 'زاوية الإضاءة / البصريات ودرجة اللون',
+    oemLightingOpticalPlaceholder: 'مثال: 90° غير متماثل، 4000K، CRI>90',
+    oemLightingDriverLabel: 'مزود الطاقة وبروتوكول التحكم الذكي',
+    oemLightingDriverPlaceholder: 'مثال: 0-10V / DALI-2 / Zigbee',
+    oemLightingCertsLabel: 'شهادات السوق المستهدف',
+    oemLightingCertsPlaceholder: 'مثال: ENEC / CE / UL Listed',
+    oemApplianceVoltageLabel: 'الجهد والتردد والقابس الإقليمي',
+    oemApplianceVoltagePlaceholder: 'مثال: 220-240V 50Hz أوروبي / 120V أمريكي',
+    oemApplianceCapacityLabel: 'السعة ومواد ملامسة الغذاء',
+    oemApplianceCapacityPlaceholder: 'مثال: سلة 5.5 لتر، طلاء LFGB / FDA',
+    oemApplianceCertsLabel: 'معايير الامتثال المستهدفة',
+    oemApplianceCertsPlaceholder: 'مثال: CB / CE / ETL / UKCA',
+    subProcColProvider: 'المزود',
+    subProcColPurpose: 'الغرض',
+    subProcColResidency: 'مقر البيانات',
+    subProcColRetention: 'الاحتفاظ',
+    cookieAllowStatus: 'تم تسجيل تفضيل التحليلات',
+    cookieDeclineStatus: 'ملفات الارتباط الضرورية فقط',
+    quoteMilestonePrefix: 'المرحلة',
+    quoteValidUntilPrefix: 'صالح حتى',
+    quoteLineItemsLabel: 'بنود عرض السعر',
+    quoteColSku: 'الرمز SKU',
+    quoteColDesc: 'الوصف',
+    quoteColQty: 'الكمية',
+    quoteColUnitPrice: 'سعر الوحدة',
+    quoteColSubtotal: 'المجموع الفرعي',
+    quoteTotalLabel: 'الإجمالي',
+    checkoutSummaryLabel: 'ملخص الدفع',
+    checkoutBeneficiaryLabel: 'المستفيد',
+    checkoutBankLabel: 'البنك',
+    checkoutSwiftLabel: 'رمز SWIFT',
+    checkoutRefLabel: 'مرجع التحويل',
+    verifyPiLabel: 'الفاتورة المبدئية',
+    verifyDepositLabel: 'العربون',
+    verifyEntityLabel: 'الجهة الموثقة',
+    verifyBankLabel: 'البنك',
+    verifySwiftLabel: 'رمز SWIFT',
+    verifyLockedAccountLabel: 'الحساب المقفل',
+    verifyLastChangeLabel: 'آخر تغيير',
+    outcomeFulfillmentLabel: 'تقدم التنفيذ',
+    outcomeTxIdLabel: 'رقم المعاملة',
+    outcomeUploadedSlipLabel: 'الإيصال المرفوع',
   },
 }
 
@@ -1064,7 +1329,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
   }
 
   const stepsHtml = [
-    `<ol class="bt-steps" aria-label="Inquiry steps">`,
+    `<ol class="bt-steps" aria-label="${escapeHtml(copy.basketStepsLabel)}">`,
     `<li class="${stepClass('basket')}">${escapeHtml(copy.stepBasket)}</li>`,
     `<li class="${stepClass('review')}">${escapeHtml(copy.stepReview)}</li>`,
     `<li class="${stepClass('receipt')}">${escapeHtml(copy.stepReceipt)}</li>`,
@@ -1092,7 +1357,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
                     <p class="bt-field-hint">${escapeHtml(item.specSummary)} · MOQ ${Math.max(1, Math.trunc(item.moq))}</p>
                   </div>
                   <div class="bt-field" style="margin-block-end:0;inline-size:min(100%, 8.5rem)">
-                    <label for="qty-${idx}">Qty (${escapeHtml(item.unitLabel ?? 'pcs')})</label>
+                    <label for="qty-${idx}">${escapeHtml(copy.qtyLabel)} (${escapeHtml(item.unitLabel ?? 'pcs')})</label>
                     <input id="qty-${idx}" name="items[${idx}][quantity]" type="number" min="${Math.max(1, Math.trunc(item.moq))}" value="${Math.max(1, Math.trunc(item.quantity))}" data-qty-input>
                   </div>
                 </div>
@@ -1135,7 +1400,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.basketFormTitle)}">`,
     `<h2>${escapeHtml(copy.basketFormTitle)}</h2>`,
-    `<form method="post" action="${escapeHtml(formAction)}" data-basket-form novalidate>`,
+    `<form method="post" action="${escapeHtml(formAction)}" data-basket-form data-msg-invalid="${escapeHtml(copy.invalidEmailShort)}" novalidate>`,
     `<div style="position:absolute;inset-inline-start:-9999px;block-size:1px;inline-size:1px;overflow:hidden" aria-hidden="true"><label for="rfq-website">Website</label><input id="rfq-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>`,
     `<div class="bt-field"><label for="rfq-name">${escapeHtml(copy.contactName)}</label><input id="rfq-name" name="contactName" type="text" required autocomplete="name"></div>`,
     `<div class="bt-field"><label for="rfq-email">${escapeHtml(copy.businessEmail)}</label><input id="rfq-email" name="businessEmail" type="email" required autocomplete="email"><p class="bt-field-hint">${escapeHtml(copy.businessEmailHint)}</p></div>`,
@@ -1149,7 +1414,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const f=document.querySelector('[data-basket-form]');if(!f)return;const s=document.getElementById('basket-live-status');f.addEventListener('submit',e=>{const em=f.querySelector('input[type="email"]');if(em&&(!em.value||!em.value.includes('@'))){e.preventDefault();em.focus();if(s)s.textContent='Invalid email';}});})();`
+  const inlineJs = `(()=>{const f=document.querySelector('[data-basket-form]');if(!f)return;const s=document.getElementById('basket-live-status');f.addEventListener('submit',e=>{const em=f.querySelector('input[type="email"]');if(em&&(!em.value||!em.value.includes('@'))){e.preventDefault();em.focus();if(s)s.textContent=f.dataset.msgInvalid||'Invalid email';}});})();`
 
   return renderDocument({
     pageId: 'B05_INQUIRY_BASKET',
@@ -1221,13 +1486,13 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
       : '',
     `</aside>`,
     `<section aria-label="${escapeHtml(copy.navProducts)}">`,
-    `<p id="catalog-count" class="bt-field-hint" role="status" aria-live="polite" style="margin-block-end:0.75rem">${input.products.length} items</p>`,
+    `<p id="catalog-count" class="bt-field-hint" role="status" aria-live="polite" data-items-suffix="${escapeHtml(copy.catalogItemsSuffix)}" style="margin-block-end:0.75rem">${input.products.length} ${escapeHtml(copy.catalogItemsSuffix)}</p>`,
     `<div class="bt-grid" data-catalog-grid>${productsHtml}</div>`,
     `</section>`,
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const cs=(c.dataset.certs||'').split('|');const ok=(!kw||t.includes(kw))&&(!activeCat||t.includes(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' items';};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=(b.dataset.catFilter||'').toLowerCase();activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.catFilter||'').toLowerCase()===activeCat)));run();}));})();`
+  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const cs=(c.dataset.certs||'').split('|');const ok=(!kw||t.includes(kw))&&(!activeCat||t.includes(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=(b.dataset.catFilter||'').toLowerCase();activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.catFilter||'').toLowerCase()===activeCat)));run();}));})();`
 
   return renderDocument({
     pageId: 'B06_CATALOG_SEARCH',
@@ -1285,12 +1550,12 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     `<h1>${escapeHtml(copy.factoryTitle)}</h1>`,
     `<p class="bt-subtitle">${escapeHtml(copy.factorySubtitle)}</p>`,
     `</section>`,
-    `<section class="bt-section" aria-label="Verified manufacturing KPIs"><div class="bt-grid">${metricsHtml}</div></section>`,
+    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`,
     `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
     `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
     `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
     `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Certification</th><th>Number</th><th>Issuer</th><th>Valid Until</th><th>Report</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
+    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
     `</section>`,
   ].join('\n')
 
@@ -1312,14 +1577,14 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
   const defaultCustomFields =
     input.industry === 'lighting'
       ? [
-          { name: 'opticalSpec', label: 'Beam Angle / Optics & CCT', placeholder: 'e.g. 90° asymmetric, 4000K, CRI>90', required: true },
-          { name: 'driverProtocol', label: 'Driver & Smart Control Protocol', placeholder: 'e.g. 0-10V / DALI-2 / Zigbee', required: false },
-          { name: 'targetCerts', label: 'Target Market Certifications', placeholder: 'e.g. ENEC / CE / UL Listed', required: true },
+          { name: 'opticalSpec', label: copy.oemLightingOpticalLabel, placeholder: copy.oemLightingOpticalPlaceholder, required: true },
+          { name: 'driverProtocol', label: copy.oemLightingDriverLabel, placeholder: copy.oemLightingDriverPlaceholder, required: false },
+          { name: 'targetCerts', label: copy.oemLightingCertsLabel, placeholder: copy.oemLightingCertsPlaceholder, required: true },
         ]
       : [
-          { name: 'voltagePlug', label: 'Voltage, Frequency & Regional Plug', placeholder: 'e.g. 220-240V 50Hz EU Schuko / 120V US', required: true },
-          { name: 'capacityMaterial', label: 'Capacity & Food-Contact Material', placeholder: 'e.g. 5.5L basket, LFGB / FDA coating', required: false },
-          { name: 'targetCerts', label: 'Target Compliance Standards', placeholder: 'e.g. CB / CE / ETL / UKCA', required: true },
+          { name: 'voltagePlug', label: copy.oemApplianceVoltageLabel, placeholder: copy.oemApplianceVoltagePlaceholder, required: true },
+          { name: 'capacityMaterial', label: copy.oemApplianceCapacityLabel, placeholder: copy.oemApplianceCapacityPlaceholder, required: false },
+          { name: 'targetCerts', label: copy.oemApplianceCertsLabel, placeholder: copy.oemApplianceCertsPlaceholder, required: true },
         ]
 
   const fields = input.customFields ?? defaultCustomFields
@@ -1328,7 +1593,7 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     .map(
       (st) =>
         `<article class="bt-card bt-card-elevated">
-          <span class="bt-badge">Step ${Math.max(1, Math.trunc(st.stepNumber))}</span>
+          <span class="bt-badge">${escapeHtml(copy.oemStepPrefix)} ${Math.max(1, Math.trunc(st.stepNumber))}</span>
           <h3 style="margin-block:0.5rem 0.25rem">${escapeHtml(st.title)}</h3>
           <p style="margin:0;color:var(--bt-text-muted)">${escapeHtml(st.details)}</p>
         </article>`,
@@ -1455,7 +1720,7 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     `</section>`,
     `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.subProcessorsTitle)}">`,
     `<h2>${escapeHtml(copy.subProcessorsTitle)}</h2>`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>Provider</th><th>Purpose</th><th>Data Residency</th><th>Retention</th></tr></thead><tbody>${subProcessorRows}</tbody></table></div>`,
+    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.subProcColProvider)}</th><th>${escapeHtml(copy.subProcColPurpose)}</th><th>${escapeHtml(copy.subProcColResidency)}</th><th>${escapeHtml(copy.subProcColRetention)}</th></tr></thead><tbody>${subProcessorRows}</tbody></table></div>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
     `<section id="cookies" class="bt-card" data-cookie-preference="${escapeHtml(input.cookieConsentDefault ?? 'essential_only')}">`,
@@ -1465,7 +1730,7 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     `<button type="button" class="bt-btn bt-btn-secondary" data-cookie-choice="decline">${escapeHtml(copy.cookieDecline)}</button>`,
     `<button type="button" class="bt-btn bt-btn-primary" data-cookie-choice="allow">${escapeHtml(copy.cookieAllow)}</button>`,
     `</div>`,
-    `<p id="cookie-status" class="bt-field-hint" role="status" aria-live="polite" style="margin-block-start:0.65rem"></p>`,
+    `<p id="cookie-status" class="bt-field-hint" role="status" aria-live="polite" data-msg-allow="${escapeHtml(copy.cookieAllowStatus)}" data-msg-decline="${escapeHtml(copy.cookieDeclineStatus)}" style="margin-block-start:0.65rem"></p>`,
     `</section>`,
     `<section id="dsar" class="bt-card">`,
     `<h2>${escapeHtml(copy.dsarTitle)}</h2>`,
@@ -1478,7 +1743,7 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const st=document.getElementById('cookie-status');document.querySelectorAll('[data-cookie-choice]').forEach(b=>b.addEventListener('click',()=>{if(st)st.textContent=b.dataset.cookieChoice==='allow'?'Analytics preference recorded':'Essential cookies only';}));})();`
+  const inlineJs = `(()=>{const st=document.getElementById('cookie-status');document.querySelectorAll('[data-cookie-choice]').forEach(b=>b.addEventListener('click',()=>{if(st)st.textContent=b.dataset.cookieChoice==='allow'?(st.dataset.msgAllow||'Analytics preference recorded'):(st.dataset.msgDecline||'Essential cookies only');}));})();`
 
   return renderDocument({
     pageId: 'B11_PRIVACY_DSAR',
@@ -1554,7 +1819,7 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
       const badgeClass = m.status === 'paid' ? 'bt-badge-success' : m.status === 'due' ? 'bt-badge-warning' : ''
       return `<article class="bt-card bt-card-elevated" style="margin-block-end:0.75rem">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;align-items:center">
-          <span class="bt-badge ${badgeClass}">Milestone ${m.index} / ${m.totalMilestones} · ${m.percentage}%</span>
+          <span class="bt-badge ${badgeClass}">${escapeHtml(copy.quoteMilestonePrefix)} ${m.index} / ${m.totalMilestones} · ${m.percentage}%</span>
           <strong class="bt-mono">${escapeHtml(m.amount)}</strong>
         </div>
         <p style="margin-block:0.5rem 0;font-weight:600">${escapeHtml(m.title)}</p>
@@ -1569,12 +1834,12 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
     `<span class="bt-badge bt-mono">${escapeHtml(input.quoteNo)} · ${escapeHtml(input.versionLabel)}</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.5rem">${escapeHtml(copy.quoteTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(input.buyerCompany)} · ${escapeHtml(input.incoterms)} · ${escapeHtml(input.currency)} · Valid until ${escapeHtml(input.validUntil)}</p>`,
+    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(input.buyerCompany)} · ${escapeHtml(input.incoterms)} · ${escapeHtml(input.currency)} · ${escapeHtml(copy.quoteValidUntilPrefix)} ${escapeHtml(input.validUntil)}</p>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
-    `<section class="bt-card" aria-label="Quotation line items">`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead><tbody>${lineRows}</tbody></table></div>`,
-    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>Total (${escapeHtml(input.currency)})</strong><strong class="bt-mono">${escapeHtml(input.grandTotal)}</strong></div>`,
+    `<section class="bt-card" aria-label="${escapeHtml(copy.quoteLineItemsLabel)}">`,
+    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.quoteColSku)}</th><th>${escapeHtml(copy.quoteColDesc)}</th><th>${escapeHtml(copy.quoteColQty)}</th><th>${escapeHtml(copy.quoteColUnitPrice)}</th><th>${escapeHtml(copy.quoteColSubtotal)}</th></tr></thead><tbody>${lineRows}</tbody></table></div>`,
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>${escapeHtml(copy.quoteTotalLabel)} (${escapeHtml(input.currency)})</strong><strong class="bt-mono">${escapeHtml(input.grandTotal)}</strong></div>`,
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.milestonesTitle)}">`,
     `<h2>${escapeHtml(copy.milestonesTitle)}</h2>`,
@@ -1636,15 +1901,15 @@ export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): 
     `</div>`,
     `</form>`,
     `</section>`,
-    `<aside class="bt-card" aria-label="Payment summary">`,
+    `<aside class="bt-card" aria-label="${escapeHtml(copy.checkoutSummaryLabel)}">`,
     `<p class="bt-eyebrow">${escapeHtml(input.milestoneLabel)}</p>`,
     `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
     `<div class="bt-alert bt-alert-success"><strong>${escapeHtml(copy.pciNoticeTitle)}</strong><p style="margin:0.35rem 0 0">${escapeHtml(copy.pciNoticeBody)}</p></div>`,
     `<dl class="bt-kv-list">`,
-    `<div class="bt-kv-row"><dt>Beneficiary</dt><dd>${escapeHtml(input.legalEntityName)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Bank</dt><dd>${escapeHtml(input.bankWire.bankName)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>SWIFT</dt><dd class="bt-mono">${escapeHtml(input.bankWire.swiftCode)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Remittance Ref</dt><dd class="bt-mono">${escapeHtml(input.bankWire.remittanceRef)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.checkoutBeneficiaryLabel)}</dt><dd>${escapeHtml(input.legalEntityName)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.checkoutBankLabel)}</dt><dd>${escapeHtml(input.bankWire.bankName)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.checkoutSwiftLabel)}</dt><dd class="bt-mono">${escapeHtml(input.bankWire.swiftCode)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.checkoutRefLabel)}</dt><dd class="bt-mono">${escapeHtml(input.bankWire.remittanceRef)}</dd></div>`,
     `</dl>`,
     `</aside>`,
     `</div>`,
@@ -1670,11 +1935,13 @@ export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInpu
   const reportHref = sanitizeHref(input.reportMismatchHref, '/report-bank-mismatch')
 
   const warningText =
-    input.locale === 'zh-CN' || input.locale === 'zh-TW'
+    input.locale === 'zh-CN'
       ? `若您收到的邮件或聊天附件中银行账号尾号不是 ${input.tailDigits}，请立即停止汇款！卖家任何改绑账号均须 2FA + 24 小时冷静期同步至此页。`
-      : input.locale === 'ar'
-        ? `إذا لم تكن الأرقام الأخيرة لحساب البنك في البريد أو المحادثة ${input.tailDigits} فأوقف التحويل فوراً! أي تغيير للحساب يتطلب 2FA وفترة تهدئة 24 ساعة.`
-        : `If the bank account ending digits in your email or chat attachment are NOT ${input.tailDigits}, STOP wiring immediately! Any beneficiary account change requires 2FA + a 24-hour cooling period reflected on this page.`
+      : input.locale === 'zh-TW'
+        ? `若您收到的郵件或通訊附件中銀行帳號尾碼不是 ${input.tailDigits}，請立即停止匯款！賣家任何變更綁定帳號均須經由 2FA + 24 小時冷靜期同步至此頁。`
+        : input.locale === 'ar'
+          ? `إذا لم تكن الأرقام الأخيرة لحساب البنك في البريد أو المحادثة ${input.tailDigits} فأوقف التحويل فوراً! أي تغيير للحساب يتطلب 2FA وفترة تهدئة 24 ساعة.`
+          : `If the bank account ending digits in your email or chat attachment are NOT ${input.tailDigits}, STOP wiring immediately! Any beneficiary account change requires 2FA + a 24-hour cooling period reflected on this page.`
 
   const mainHtml = [
     `<section class="bt-card" style="max-inline-size:36rem;margin-inline:auto">`,
@@ -1682,13 +1949,13 @@ export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInpu
     `<h1 style="margin-block-start:0.65rem">${escapeHtml(copy.verifyTitle)}</h1>`,
     `<p class="bt-subtitle">${escapeHtml(copy.verifyFingerprintTitle)}</p>`,
     `<dl class="bt-kv-list" style="margin-block:1.15rem">`,
-    `<div class="bt-kv-row"><dt>PI</dt><dd class="bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</dd></div>`,
-    `<div class="bt-kv-row"><dt>Deposit</dt><dd class="bt-mono">${escapeHtml(input.depositAmount)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Verified Entity</dt><dd>${escapeHtml(input.legalEntityName)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Bank</dt><dd>${escapeHtml(input.bankName)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>SWIFT</dt><dd class="bt-mono">${escapeHtml(input.swiftCode)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Locked Account</dt><dd class="bt-mono">${escapeHtml(input.maskedAccount)}</dd></div>`,
-    `<div class="bt-kv-row"><dt>Last Change</dt><dd>${escapeHtml(input.lastLockedLabel)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyPiLabel)}</dt><dd class="bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyDepositLabel)}</dt><dd class="bt-mono">${escapeHtml(input.depositAmount)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyEntityLabel)}</dt><dd>${escapeHtml(input.legalEntityName)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyBankLabel)}</dt><dd>${escapeHtml(input.bankName)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifySwiftLabel)}</dt><dd class="bt-mono">${escapeHtml(input.swiftCode)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyLockedAccountLabel)}</dt><dd class="bt-mono">${escapeHtml(input.maskedAccount)}</dd></div>`,
+    `<div class="bt-kv-row"><dt>${escapeHtml(copy.verifyLastChangeLabel)}</dt><dd>${escapeHtml(input.lastLockedLabel)}</dd></div>`,
     `</dl>`,
     `<div class="bt-alert bt-alert-danger" role="alert"><strong>${escapeHtml(copy.verifyAlertTitle)}</strong><p style="margin:0.35rem 0 0">${escapeHtml(warningText)}</p></div>`,
     `<div class="bt-actions">`,
@@ -1720,7 +1987,7 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
 
   const stepsHtml =
     input.fulfillmentSteps && input.fulfillmentSteps.length > 0
-      ? `<ol class="bt-steps" aria-label="Fulfillment progress">${input.fulfillmentSteps
+      ? `<ol class="bt-steps" aria-label="${escapeHtml(copy.outcomeFulfillmentLabel)}">${input.fulfillmentSteps
           .map((s) => `<li class="bt-step ${s.state === 'done' ? 'bt-step-done' : s.state === 'active' ? 'bt-step-active' : ''}">${escapeHtml(s.label)}</li>`)
           .join('')}</ol>`
       : ''
@@ -1731,7 +1998,7 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
   if (input.outcome === 'paid') {
     detailHtml = [
       `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
-      input.transactionId ? `<p>Transaction ID: <strong class="bt-mono">${escapeHtml(input.transactionId)}</strong></p>` : '',
+      input.transactionId ? `<p>${escapeHtml(copy.outcomeTxIdLabel)}: <strong class="bt-mono">${escapeHtml(input.transactionId)}</strong></p>` : '',
       stepsHtml,
     ].join('\n')
     actionsHtml = `<div class="bt-actions"><a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(input.receiptPdfHref, '#receipt'))}">${escapeHtml(copy.downloadReceiptPdf)}</a></div>`
@@ -1739,8 +2006,12 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
     detailHtml = [
       `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
       `<dl class="bt-kv-list">`,
-      input.uploadedSlipFilename ? `<div class="bt-kv-row"><dt>Uploaded Slip</dt><dd class="bt-mono">${escapeHtml(input.uploadedSlipFilename)}</dd></div>` : '',
-      input.remittanceRef ? `<div class="bt-kv-row"><dt>Remittance Ref</dt><dd class="bt-mono">${escapeHtml(input.remittanceRef)}</dd></div>` : '',
+      input.uploadedSlipFilename
+        ? `<div class="bt-kv-row"><dt>${escapeHtml(copy.outcomeUploadedSlipLabel)}</dt><dd class="bt-mono">${escapeHtml(input.uploadedSlipFilename)}</dd></div>`
+        : '',
+      input.remittanceRef
+        ? `<div class="bt-kv-row"><dt>${escapeHtml(copy.checkoutRefLabel)}</dt><dd class="bt-mono">${escapeHtml(input.remittanceRef)}</dd></div>`
+        : '',
       `</dl>`,
     ].join('\n')
     actionsHtml = `<div class="bt-actions"><a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(input.reuploadSlipHref, '#upload'))}">${escapeHtml(copy.reuploadSlip)}</a></div>`

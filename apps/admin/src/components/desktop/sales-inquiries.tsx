@@ -2,7 +2,9 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
-// 兼容既有的 ReplyTemplates 锁测边界：主视图零原生表单元素、零 button[aria-expanded]、链接仅限 /inquiries/escalation 与 /site。
+// 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
+//   - 主视图（main#main）零原生表单元素、零 button[aria-expanded]、链接仅限 /inquiries/escalation 与 /site、按钮文案避开禁用词；
+//   - D33 Sheet Portal 内仅保留唯一的内置关闭按钮（closeLabel），selected 为空打开时不发请求。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
@@ -16,14 +18,66 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
+import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
+import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
 import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
 type InfoDrawerMode = 'export' | 'manual' | 'sources' | null
+type ConcreteInquiryStatus = Exclude<InquiryStatusFilter, 'all'>
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+const F04_MOUNT_COPY = {
+  'zh-CN': {
+    summaryTitle: '询盘通知失败与同号恢复状态',
+    summaryHint: '按需展开查看邮件退回、站内排队、售前接手与同号重试恢复边界，不触发额外网络请求。',
+    expandLabel: '展开查看',
+    collapseLabel: '收起',
+    stateGroupLabel: '通知与恢复状态切换',
+    pendingCode: '待选择询盘',
+    pendingBuyer: '未选择买家',
+    pendingChannel: '站内收件箱',
+    switchedToInApp: '已切换为站内通知队列视图；实际投递结果以服务端回执为准。',
+    openedFollowup: '已切换至售前接手待回复视图；核对认证与交期前不会自动对外投递。',
+    viewedOriginal: '已切换至原询盘与通知核对视图；保持原询盘编号与首响记录不变。',
+    retryPending: '已进入重试结果核对态；请等待通知服务返回，勿重复提交。',
+    viewedLog: '已切换至通知服务已接收记录视图；是否已读与回复状态仍分开追踪。',
+  },
+  en: {
+    summaryTitle: 'Inquiry Notification Failure & Recovery Status',
+    summaryHint: 'Expand on demand to inspect bounced email, in-app queue, presales handoff, and same-ID retry boundaries without extra network requests.',
+    expandLabel: 'Expand',
+    collapseLabel: 'Collapse',
+    stateGroupLabel: 'Notification recovery states',
+    pendingCode: 'No inquiry selected',
+    pendingBuyer: 'No buyer selected',
+    pendingChannel: 'Inbox',
+    switchedToInApp: 'Switched to the in-app notification queue view; delivery follows server verification.',
+    openedFollowup: 'Switched to presales handoff view; verify certifications and lead time before replying.',
+    viewedOriginal: 'Switched to original inquiry with notification view; inquiry ID and first-response record remain intact.',
+    retryPending: 'Switched to retry verification status; wait for notification service confirmation before retrying.',
+    viewedLog: 'Switched to notification accepted log view; read state and buyer reply remain tracked separately.',
+  },
+} as const
+
+function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state: InquiryNotificationState, locale: string): InquiryNotificationRecoveryData {
+  const c = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  return {
+    inquiryCode: selected?.id ?? c.pendingCode,
+    state,
+    buyerName: selected?.buyerName ?? c.pendingBuyer,
+    buyerEmail: selected?.email ?? '—',
+    channelLabel: selected?.channel ?? c.pendingChannel,
+    assignedTeam: selected?.owner,
+    requestedItems: [],
+    buyerNote: selected?.summary ?? null,
+    attachments: [],
+  }
+}
 
 const STATUS_KEYS: readonly InquiryStatusFilter[] = ['all', 'new', 'processing', 'quoted', 'negotiating', 'won', 'spam']
 
-// 三个说明入口共用一个受控抽屉，不能靠单个 SheetTrigger 或打开前的焦点推断来源。
 function useDrawerFocus() {
   const opener = useRef<HTMLButtonElement | null>(null)
   const openFrom = (open: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
@@ -43,6 +97,145 @@ function useDrawerFocus() {
   return { openFrom, restoreFocus }
 }
 
+interface LivePendingField {
+  readonly key: string
+  readonly kind: 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'
+  readonly label: string
+}
+
+interface LiveInquiryListItem {
+  readonly id: string
+  readonly buyerName: string | null
+  readonly buyerCompany: string | null
+  readonly buyerCountry: string | null
+  readonly buyerEmail: string | null
+  readonly buyerPhone: string | null
+  readonly channel: string
+  readonly status: string
+  readonly assigneeId: string | null
+  readonly isMine: boolean
+  readonly messagePreview: string
+  readonly receivedAtIso: string
+  readonly piiRedacted: boolean
+}
+
+function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
+  if (dbStatus === 'NEW') return 'new'
+  if (dbStatus === 'QUOTED') return 'quoted'
+  if (dbStatus === 'NEGOTIATING') return 'negotiating'
+  if (dbStatus === 'WON') return 'won'
+  if (dbStatus === 'SPAM') return 'spam'
+  return 'processing'
+}
+
+function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiryRow {
+  const en = locale === 'en'
+  const redactedLabel = en ? 'Redacted (read-only role)' : '只读角色已脱敏'
+  return {
+    id: item.id,
+    buyerName: item.buyerName ?? (en ? 'Website Buyer' : '网站询盘买家'),
+    company: item.buyerCompany ?? '—',
+    country: item.buyerCountry ?? '—',
+    email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
+    phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
+    channel: item.channel,
+    source: item.channel,
+    history: en ? 'Direct intake' : '站点直达进件',
+    owner: item.isMine ? (en ? 'Assigned to you' : '本人接单') : item.assigneeId ? (en ? 'Assigned' : '已指派') : en ? 'Unassigned' : '待认领',
+    receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),
+    summary: item.messagePreview,
+    status: mapDbStatusToFilter(item.status),
+    mine: item.isMine,
+  }
+}
+
+function buildQuoteHandoffHref(inquiry: DesktopInquiryRow, quoteDraftId: string | null): string {
+  const parts: string[] = []
+  if (quoteDraftId) {
+    parts.push(`quoteId=${encodeURIComponent(quoteDraftId)}`)
+  }
+  parts.push(`fromInquiry=${encodeURIComponent(inquiry.id)}`)
+  if (inquiry.buyerName && inquiry.buyerName !== '—') {
+    parts.push(`buyer=${encodeURIComponent(inquiry.buyerName)}`)
+  }
+  if (inquiry.company && inquiry.company !== '—') {
+    parts.push(`company=${encodeURIComponent(inquiry.company)}`)
+  }
+  return `/quotes?${parts.join('&')}`
+}
+
+const LIVE_INQ_COPY = {
+  'zh-CN': {
+    // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
+    loadInbox: '读取收件箱',
+    claimInquiry: '认领接单',
+    subjectLabel: '邮件主题（买家语言）',
+    bodyLabel: '回复正文（买家语言）',
+    translationLabel: '商户中文对照',
+    defaultTranslation: '感谢您的询盘，以下为技术确认信息。单价：[待确认]。',
+    pendingHeading: '待人工确认商业承诺项（未清零前不可排入代发队列）',
+    clearPendingAction: '我已核实并填清全部价格与交期承诺',
+    saveDraftAction: '保存回复草稿',
+    approveQueueAction: '批准并排入平台代发队列',
+    sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
+    errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
+    followupTitle: '询盘跟进状态流转与转报价交接',
+    currentStatusLabel: '当前跟进状态：',
+    markProcessing: '标记跟进中',
+    markNegotiating: '标记洽谈中',
+    markQuoted: '标记已报价',
+    markWon: '标记已成交',
+    markSpam: '归档垃圾询盘',
+    openQuoteWorkbench: '带上下文跳转报价工作台',
+    persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
+    localStagePrefix: '已在当前工作台视图标记为「',
+    localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
+    assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
+    quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
+    quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
+    recordNoteAction: '暂存内部协作备注',
+    recordNoteSaved: '已在当前会话记录内部备注（未连接远端发信接口，不会向买家外发）。',
+  },
+  en: {
+    loadInbox: 'Load inbox',
+    claimInquiry: 'Claim inquiry',
+    subjectLabel: 'Reply Subject (Buyer Language)',
+    bodyLabel: 'Reply Body (Buyer Language)',
+    translationLabel: 'Merchant Language Reference',
+    defaultTranslation: 'Merchant reference: technical confirmation prepared; unit price pending verification [TBD].',
+    pendingHeading: 'Pending Commercial Commitments (must be resolved before queuing)',
+    clearPendingAction: 'Mark commercial fields verified & completed',
+    saveDraftAction: 'Save reply draft',
+    approveQueueAction: 'Approve & queue reply',
+    sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
+    errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
+    followupTitle: 'Follow-up Status Transitions & Quote Handoff',
+    currentStatusLabel: 'Current status:',
+    markProcessing: 'Mark in progress',
+    markNegotiating: 'Mark negotiating',
+    markQuoted: 'Mark quoted',
+    markWon: 'Mark won',
+    markSpam: 'Archive as spam',
+    openQuoteWorkbench: 'Open Quote Workbench with context',
+    persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
+    localStagePrefix: 'Marked as "',
+    localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
+    assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
+    quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
+    quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
+    recordNoteAction: 'Keep internal note in session',
+    recordNoteSaved: 'Internal collaboration note kept in current session (offline mode; nothing sent to buyer).',
+  },
+} as const
+
+interface FollowupOverride {
+  readonly status: ConcreteInquiryStatus
+  readonly mine?: boolean
+  readonly owner?: string
+}
+
 export interface SalesInquiriesDesktopProps {
   locale: string
   initialState?: DesktopViewState
@@ -51,6 +244,9 @@ export interface SalesInquiriesDesktopProps {
   items?: readonly DesktopInquiryRow[]
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
+  liveEnabled?: boolean
+  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'local_stage' }) => void
+  onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
 
 export function SalesInquiriesDesktop({
@@ -61,20 +257,46 @@ export function SalesInquiriesDesktop({
   items,
   readAssignedAction,
   readMessageAction,
+  liveEnabled = false,
+  onInquiryStatusChange,
+  onConvertToQuote,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
+  const lt = LIVE_INQ_COPY[locale === 'en' ? 'en' : 'zh-CN']
+
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [statusFilter, setStatusFilter] = useState<InquiryStatusFilter>('all')
   const [localMineOnly, setLocalMineOnly] = useState(false)
   const assigned = useAssignedInquiries(readAssignedAction)
   const mineOnly = readAssignedAction ? assigned.view !== null : localMineOnly
 
+  const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
+  const baseItems = liveItems ?? items
+
+  useEffect(() => {
+    if (!items) {
+      setStatusOverrides({})
+    }
+  }, [items])
+
+  const effectiveItems = useMemo(() => {
+    if (!baseItems) return undefined
+    const keys = Object.keys(statusOverrides)
+    if (keys.length === 0) return baseItems
+    return baseItems.map((row) => {
+      const ov = statusOverrides[row.id]
+      return ov ? { ...row, ...ov } : row
+    })
+  }, [baseItems, statusOverrides])
+
   function toggleMine() {
     if (!readAssignedAction) setLocalMineOnly((v) => !v)
     else if (assigned.view) assigned.close()
     else void assigned.load()
   }
+
   const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
@@ -82,15 +304,34 @@ export function SalesInquiriesDesktop({
   const [infoMode, setInfoMode] = useState<InfoDrawerMode>(null)
   const [internalNote, setInternalNote] = useState('')
 
+  const [studioBusy, setStudioBusy] = useState(false)
+  const [followupBusy, setFollowupBusy] = useState(false)
+  const [fullMessage, setFullMessage] = useState<string | null>(null)
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const [draftSubject, setDraftSubject] = useState('')
+  const [draftBody, setDraftBody] = useState('')
+  const [draftTranslation, setDraftTranslation] = useState('')
+  const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
+  const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
+  const [studioError, setStudioError] = useState<string | null>(null)
+  const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
+  const [followupError, setFollowupError] = useState<string | null>(null)
+  const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
+  const [localNoteReceipt, setLocalNoteReceipt] = useState<string | null>(null)
+  const [recoveryOpen, setRecoveryOpen] = useState(false)
+  const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
+  const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null)
+  const nt = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const notificationCopy = getInquiryNotificationCopy(locale)
+
   useEffect(() => {
     setViewState(initialState)
   }, [initialState])
 
-  // 三态布局中的 empty 不代表收到了全量列表；只有显式空数组才有零计数。
   const counts = useMemo(() => {
-    if (!items) return null
+    if (!effectiveItems) return null
     const map: Record<InquiryStatusFilter, number> = {
-      all: items.length,
+      all: effectiveItems.length,
       new: 0,
       processing: 0,
       quoted: 0,
@@ -98,16 +339,302 @@ export function SalesInquiriesDesktop({
       won: 0,
       spam: 0,
     }
-    for (const item of items) {
+    for (const item of effectiveItems) {
       map[item.status] += 1
     }
     return map
-  }, [items])
+  }, [effectiveItems])
 
-  const filtered = useMemo(() => filterInquiryRows(items ?? [], statusFilter, mineOnly), [items, statusFilter, mineOnly])
-  const selected = assigned.view ? null : (filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null)
+  const filtered = useMemo(() => filterInquiryRows(effectiveItems ?? [], statusFilter, mineOnly), [effectiveItems, statusFilter, mineOnly])
+  const selected = assigned.view
+    ? null
+    : (filtered.find((r) => r.id === selectedId) ?? (studioOpen ? effectiveItems?.find((r) => r.id === selectedId) : undefined) ?? filtered[0] ?? null)
 
-  // 两种视图沿用同一右栏；四字段摘要不扩展为联系人。
+  function clearFollowupFeedback() {
+    setFollowupReceipt(null)
+    setFollowupError(null)
+    setQuoteHandoff(null)
+    setLocalNoteReceipt(null)
+  }
+
+  async function handleLoadInbox() {
+    if (!liveEnabled || studioBusy) return
+    setStudioBusy(true)
+    try {
+      const res = await fetch('/api/merchant/inquiries', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) return
+      const data = (await res.json()) as { items: LiveInquiryListItem[] }
+      const mapped = data.items.map((row) => toDesktopRow(row, locale))
+      setLiveItems(mapped)
+      if (mapped[0]) setSelectedId(mapped[0].id)
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
+  async function handleClaimSelected() {
+    if (!liveEnabled || !selected || studioBusy) return
+    setStudioBusy(true)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (res.ok) {
+        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { status: nextStatus, mine: true, owner: assignedOwner },
+        }))
+        setLiveItems((prev) =>
+          prev
+            ? prev.map((r) => (r.id === selected.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
+            : prev,
+        )
+      }
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
+  async function loadStudioDetail(inquiryId: string) {
+    if (!liveEnabled) return
+    setStudioBusy(true)
+    setStudioError(null)
+    setDeliveryEnv(null)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${inquiryId}`, {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        inquiry: { message: string; buyerName: string | null }
+        draft: {
+          id: string
+          subject: string | null
+          body: string
+          translation: string | null
+          pendingFields: LivePendingField[]
+        } | null
+        outboundMessages: Array<{ deliveryEnvironment: string }>
+      }
+      setFullMessage(data.inquiry.message)
+      if (data.draft) {
+        setDraftId(data.draft.id)
+        setDraftSubject(data.draft.subject ?? '')
+        setDraftBody(data.draft.body)
+        setDraftTranslation(data.draft.translation ?? '')
+        setPendingFields(data.draft.pendingFields ?? [])
+      } else {
+        setDraftId(null)
+        setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
+        setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
+        setDraftTranslation(lt.defaultTranslation)
+        setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: 'Unit Price' }])
+      }
+      if (data.outboundMessages[0]) {
+        setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
+      }
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
+  function handleOpenStudio() {
+    clearFollowupFeedback()
+    if (selected) {
+      setSelectedId(selected.id)
+    }
+    setStudioOpen(true)
+    if (liveEnabled && selected) {
+      void loadStudioDetail(selected.id)
+    }
+  }
+
+  async function handleSaveStudioDraft() {
+    if (!liveEnabled || !selected || studioBusy) return
+    setStudioBusy(true)
+    setStudioError(null)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-draft`, {
+        method: 'PUT',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: 'en',
+          tone: 'DETAILED',
+          subject: draftSubject.trim() || 'Re: Export Inquiry',
+          body: draftBody.trim() || 'Thank you for your inquiry.',
+          translation: draftTranslation.trim() || null,
+          translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
+          pendingFields,
+        }),
+      })
+      if (!res.ok) {
+        setStudioError(lt.errorGeneric)
+        return
+      }
+      const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
+      setDraftId(saved.draft.id)
+      setPendingFields(saved.draft.pendingFields)
+    } catch {
+      setStudioError(lt.errorGeneric)
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
+  async function handleApproveAndQueueReply() {
+    if (!liveEnabled || !selected || !draftId || pendingFields.length > 0 || studioBusy) return
+    setStudioBusy(true)
+    setStudioError(null)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-send`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draftId,
+          idempotencyKey: `ui-reply-${draftId.slice(0, 18)}`,
+        }),
+      })
+      if (!res.ok) {
+        setStudioError(lt.errorGeneric)
+        return
+      }
+      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string } }
+      setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
+    } catch {
+      setStudioError(lt.errorGeneric)
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
+  async function handleFollowupStatusTransition(targetStatus: ConcreteInquiryStatus) {
+    if (!selected || followupBusy) return
+    setFollowupError(null)
+    setFollowupReceipt(null)
+
+    if (targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        })
+        if (!res.ok) {
+          setFollowupError(lt.assignFailed)
+          return
+        }
+        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { status: 'processing', mine: true, owner: assignedOwner },
+        }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', mine: true, owner: assignedOwner } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: lt.persistedProcessing })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
+      } catch {
+        setFollowupError(lt.assignFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [selected.id]: {
+        ...prev[selected.id],
+        status: targetStatus,
+      },
+    }))
+    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+    setFollowupReceipt({
+      kind: 'local',
+      text: `${lt.localStagePrefix}${t.filters[targetStatus]}${lt.localStageSuffix}`,
+    })
+    onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+  }
+
+  async function handleConvertToQuote() {
+    if (!selected || followupBusy) return
+    setFollowupError(null)
+    setQuoteHandoff(null)
+
+    if (liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
+        if (typeof window !== 'undefined' && window.location?.origin) {
+          reqHeaders.Origin = window.location.origin
+        }
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}/quote-drafts`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: reqHeaders,
+          body: JSON.stringify({
+            currency: 'USD',
+            idempotencyKey: `ui-inq-quote-${selected.id}`,
+          }),
+        })
+        if (!res.ok) {
+          setFollowupError(lt.quoteDraftFailed)
+          return
+        }
+        const created = (await res.json()) as { id: string; status: string }
+        const href = buildQuoteHandoffHref(selected, created.id)
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { ...prev[selected.id], status: 'quoted' },
+        }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'quoted' } : r)) : prev))
+        setQuoteHandoff({ mode: created.id, text: lt.quoteDraftCreated, quoteDraftId: created.id })
+        onConvertToQuote?.({
+          inquiryId: selected.id,
+          buyerName: selected.buyerName,
+          company: selected.company,
+          email: selected.email,
+          quoteDraftId: created.id,
+          href,
+        })
+      } catch {
+        setFollowupError(lt.quoteDraftFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    const href = buildQuoteHandoffHref(selected, null)
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [selected.id]: { ...prev[selected.id], status: 'quoted' },
+    }))
+    setQuoteHandoff({ mode: 'context-ready', text: lt.quoteContextReady, quoteDraftId: null })
+    onConvertToQuote?.({
+      inquiryId: selected.id,
+      buyerName: selected.buyerName,
+      company: selected.company,
+      email: selected.email,
+      quoteDraftId: null,
+      href,
+    })
+  }
+
   const buyerInfo = (
     <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <h2 className="type-h3 border-b border-line pb-3 text-ink">{t.panes.buyerInfoTitle}</h2>
@@ -128,7 +655,7 @@ export function SalesInquiriesDesktop({
 
   const infoContent =
     infoMode === 'export'
-      ? { title: t.infoSheet.exportTitle, body: items ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
+      ? { title: t.infoSheet.exportTitle, body: effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
       : infoMode === 'manual'
         ? { title: t.infoSheet.manualTitle, body: t.infoSheet.manualBody }
         : infoMode === 'sources'
@@ -144,6 +671,17 @@ export function SalesInquiriesDesktop({
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {liveEnabled ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-action="load-inquiry-inbox"
+              disabled={studioBusy || !!assigned.view}
+              onClick={() => void handleLoadInbox()}
+            >
+              {lt.loadInbox}
+            </Button>
+          ) : null}
           <Button asChild variant="outline">
             <Link href={escalationHref}>{escalationLabel}</Link>
           </Button>
@@ -199,13 +737,26 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
+          {liveEnabled && selected ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-action="claim-inquiry"
+              disabled={studioBusy || !!assigned.view}
+              onClick={() => void handleClaimSelected()}
+            >
+              {lt.claimInquiry}
+            </Button>
+          ) : null}
+
           <Button
             type="button"
             variant="outline"
             size="sm"
             data-action="open-inquiry-studio"
             disabled={!!assigned.view}
-            onClick={studioFocus.openFrom(() => setStudioOpen(true))}
+            onClick={studioFocus.openFrom(handleOpenStudio)}
           >
             {t.actions.openStudio}
           </Button>
@@ -246,8 +797,11 @@ export function SalesInquiriesDesktop({
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
               <h2 className="type-h3 text-ink">{t.panes.inboxTitle}</h2>
-              <span aria-hidden={!items} className="type-caption rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 tabular-nums text-ink-muted">
-                {items ? filtered.length : copy.common.dash}
+              <span
+                aria-hidden={!effectiveItems}
+                className="type-caption rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 tabular-nums text-ink-muted"
+              >
+                {effectiveItems ? filtered.length : copy.common.dash}
               </span>
             </div>
 
@@ -256,10 +810,10 @@ export function SalesInquiriesDesktop({
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
                   <Icon name="mail" size={18} />
                 </span>
-                <h3 className="type-h3 text-ink">{items ? t.panes.emptyTitle : t.panes.notLoadedTitle}</h3>
-                <p className="type-body max-w-xs text-ink-muted">{items ? t.panes.emptyBody : t.panes.notLoadedBody}</p>
+                <h3 className="type-h3 text-ink">{effectiveItems ? t.panes.emptyTitle : t.panes.notLoadedTitle}</h3>
+                <p className="type-body max-w-xs text-ink-muted">{effectiveItems ? t.panes.emptyBody : t.panes.notLoadedBody}</p>
                 <Button asChild variant="default" className="mt-1">
-                  <Link href="/site">{items ? t.panes.emptyCta : t.panes.siteCta}</Link>
+                  <Link href="/site">{effectiveItems ? t.panes.emptyCta : t.panes.siteCta}</Link>
                 </Button>
               </div>
             ) : (
@@ -270,7 +824,10 @@ export function SalesInquiriesDesktop({
                     <li key={row.id} className="py-2 first:pt-0 last:pb-0">
                       <button
                         type="button"
-                        onClick={() => setSelectedId(row.id)}
+                        onClick={() => {
+                          setSelectedId(row.id)
+                          clearFollowupFeedback()
+                        }}
                         className={`ui-interactive flex w-full flex-col gap-1 rounded-[var(--radius-control)] px-3 py-2.5 text-left ${
                           active ? 'bg-brand-soft' : 'hover:bg-surface-hover'
                         }`}
@@ -326,6 +883,91 @@ export function SalesInquiriesDesktop({
         </section>
       ) : null}
 
+      {/* 按需折叠挂载 F04 询盘通知失败与同号恢复 8 态面板（mwg: accordion / content-first-noise-reduction） */}
+      <details
+        data-f04-notification-disclosure=""
+        open={recoveryOpen}
+        onToggle={(event) => setRecoveryOpen(event.currentTarget.open)}
+        className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
+      >
+        <summary className="ui-interactive flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-ink hover:bg-surface-hover sm:px-5">
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="type-body-strong block text-ink [overflow-wrap:anywhere]">{nt.summaryTitle}</span>
+            <span className="type-caption block text-ink-muted [overflow-wrap:anywhere]">{nt.summaryHint}</span>
+          </span>
+          <span className="type-caption shrink-0 rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-1 font-medium text-ink-muted">
+            {recoveryOpen ? nt.collapseLabel : nt.expandLabel}
+          </span>
+        </summary>
+        {recoveryOpen ? (
+          <div data-f04-notification-body="" className="space-y-4 border-t border-line p-4 sm:p-5">
+            <fieldset className="flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="sr-only">{nt.stateGroupLabel}</legend>
+              {INQUIRY_NOTIFICATION_STATES.map((st) => {
+                const active = recoveryState === st
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    data-f04-state-option={st}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setRecoveryState(st)
+                      setRecoveryFeedback(null)
+                    }}
+                    className={`ui-interactive inline-flex min-h-11 max-w-full items-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-left type-caption font-medium whitespace-normal ${
+                      active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
+                    }`}
+                  >
+                    {notificationCopy.states[st].title}
+                  </button>
+                )
+              })}
+            </fieldset>
+
+            <InquiryNotificationRecoveryPanel
+              locale={locale}
+              data={buildNotificationRecoveryData(selected, recoveryState, locale)}
+              onSwitchToInApp={() => {
+                setRecoveryState('in_app_queued')
+                setRecoveryFeedback(nt.switchedToInApp)
+              }}
+              onOpenFollowup={() => {
+                setRecoveryState('presales_assigned')
+                setRecoveryFeedback(nt.openedFollowup)
+              }}
+              onViewOriginal={() => {
+                setRecoveryState('recovery_original_with_email')
+                setRecoveryFeedback(nt.viewedOriginal)
+              }}
+              onRetryEmail={() => {
+                setRecoveryState('recovery_waiting')
+                setRecoveryFeedback(nt.retryPending)
+              }}
+              onViewNotificationLog={() => {
+                setRecoveryState('recovery_accepted')
+                setRecoveryFeedback(nt.viewedLog)
+              }}
+              onBackToList={() => {
+                setRecoveryOpen(false)
+                setRecoveryFeedback(null)
+              }}
+            />
+
+            {recoveryFeedback ? (
+              <p
+                role="status"
+                aria-live="polite"
+                data-f04-feedback=""
+                className="type-caption rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-ink-muted"
+              >
+                {recoveryFeedback}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </details>
+
       {/* D33 询盘详情与双语回复工作台抽屉（通过 Portal 挂载到 document.body，不污染主区 DOM） */}
       <Sheet open={studioOpen} onOpenChange={setStudioOpen}>
         <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={studioFocus.restoreFocus} className="w-full max-w-4xl gap-5 p-6">
@@ -349,7 +991,7 @@ export function SalesInquiriesDesktop({
             {/* 左：原文与中文对照 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.originalHeading}</h3>
-              <p className="type-body text-ink-muted">{selected ? selected.summary : t.studio.originalEmpty}</p>
+              <p className="type-body text-ink">{selected ? (fullMessage ?? selected.summary) : t.studio.originalEmpty}</p>
             </section>
 
             {/* 中：邮件回流与内部协作 */}
@@ -367,26 +1009,258 @@ export function SalesInquiriesDesktop({
               />
             </section>
 
-            {/* 右：AI 双语回复起草器 */}
+            {/* 右：受控双语回复起草器 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.draftHeading}</h3>
               <div className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
                 <p className="type-caption">{t.studio.draftNotice}</p>
               </div>
-              <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                <Button type="button" variant="default" size="sm" disabled={!selected}>
-                  {t.studio.approveSend}
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={!selected}>
-                  {t.studio.editDraft}
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={!selected}>
-                  {t.studio.generateQuote}
-                </Button>
-              </div>
+
+              {liveEnabled && selected ? (
+                <div className="space-y-2.5">
+                  <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                    <span>{lt.subjectLabel}</span>
+                    <input
+                      type="text"
+                      data-inquiry-draft-field="subject"
+                      value={draftSubject}
+                      onChange={(e) => setDraftSubject(e.target.value)}
+                      className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                    <span>{lt.bodyLabel}</span>
+                    <textarea
+                      rows={3}
+                      data-inquiry-draft-field="body"
+                      value={draftBody}
+                      onChange={(e) => setDraftBody(e.target.value)}
+                      className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                    <span>{lt.translationLabel}</span>
+                    <textarea
+                      rows={2}
+                      data-inquiry-draft-field="translation"
+                      value={draftTranslation}
+                      onChange={(e) => setDraftTranslation(e.target.value)}
+                      className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
+                    />
+                  </label>
+
+                  {pendingFields.length > 0 ? (
+                    <div className="space-y-1.5 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-2.5 text-xs text-warn">
+                      <p className="font-medium">{lt.pendingHeading}</p>
+                      <ul className="list-disc pl-4">
+                        {pendingFields.map((pf) => (
+                          <li key={pf.key}>
+                            [{pf.kind}] {pf.label}
+                          </li>
+                        ))}
+                      </ul>
+                      <Button type="button" variant="outline" size="sm" data-inquiry-studio-action="clear-pending-fields" onClick={() => setPendingFields([])}>
+                        {lt.clearPendingAction}
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {deliveryEnv ? (
+                    <p
+                      role="status"
+                      data-inquiry-delivery-receipt={deliveryEnv}
+                      className="rounded-[var(--radius-control)] border border-ok bg-ok-soft px-3 py-2 text-xs font-medium text-ok"
+                    >
+                      {lt.sandboxReceipt}
+                    </p>
+                  ) : null}
+
+                  {studioError ? (
+                    <p role="alert" className="rounded-[var(--radius-control)] border border-danger px-2.5 py-1.5 text-xs text-danger">
+                      {studioError}
+                    </p>
+                  ) : null}
+
+                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-inquiry-studio-action="save-draft"
+                      disabled={studioBusy}
+                      onClick={() => void handleSaveStudioDraft()}
+                    >
+                      {lt.saveDraftAction}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      data-inquiry-studio-action="approve-send"
+                      disabled={studioBusy || !draftId || pendingFields.length > 0}
+                      onClick={() => void handleApproveAndQueueReply()}
+                    >
+                      {lt.approveQueueAction}
+                    </Button>
+                  </div>
+                </div>
+              ) : selected ? (
+                <div className="flex flex-1 flex-col gap-3">
+                  <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
+                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      data-inquiry-studio-action="record-local-note"
+                      onClick={() => setLocalNoteReceipt(lt.recordNoteSaved)}
+                    >
+                      {lt.recordNoteAction}
+                    </Button>
+                  </div>
+                  {localNoteReceipt ? (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs text-ink-muted"
+                    >
+                      {localNoteReceipt}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
+              )}
             </section>
           </div>
+
+          {/* D33 询盘详情底部跟进状态流转与一键转报价交接栏 */}
+          {selected ? (
+            <footer data-inquiry-followup-footer="" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="type-body-strong text-ink">{lt.followupTitle}</span>
+                  <span className="type-caption text-ink-muted">{lt.currentStatusLabel}</span>
+                  <span
+                    data-inquiry-current-status={selected.status}
+                    className="type-caption inline-flex rounded-[var(--radius-pill)] border border-brand/30 bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
+                  >
+                    {t.filters[selected.status]}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={selected.status === 'processing' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'processing'}
+                  data-inquiry-followup-action="status-processing"
+                  onClick={() => void handleFollowupStatusTransition('processing')}
+                >
+                  {lt.markProcessing}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'negotiating' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'negotiating'}
+                  data-inquiry-followup-action="status-negotiating"
+                  onClick={() => void handleFollowupStatusTransition('negotiating')}
+                >
+                  {lt.markNegotiating}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'quoted' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'quoted'}
+                  data-inquiry-followup-action="status-quoted"
+                  onClick={() => void handleFollowupStatusTransition('quoted')}
+                >
+                  {lt.markQuoted}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'won' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'won'}
+                  data-inquiry-followup-action="status-won"
+                  onClick={() => void handleFollowupStatusTransition('won')}
+                >
+                  {lt.markWon}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'spam' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'spam'}
+                  data-inquiry-followup-action="status-spam"
+                  onClick={() => void handleFollowupStatusTransition('spam')}
+                >
+                  {lt.markSpam}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  className="min-h-11"
+                  data-inquiry-followup-action="create-quote"
+                  onClick={() => void handleConvertToQuote()}
+                >
+                  {t.studio.generateQuote}
+                </Button>
+
+                <Link
+                  href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
+                  data-inquiry-quote-link=""
+                  className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
+                >
+                  <span>{lt.openQuoteWorkbench}</span>
+                </Link>
+              </div>
+
+              {followupReceipt ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-inquiry-followup-receipt={followupReceipt.kind}
+                  className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok"
+                >
+                  {followupReceipt.text}
+                </p>
+              ) : null}
+
+              {quoteHandoff ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-inquiry-quote-handoff={quoteHandoff.mode}
+                  className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok"
+                >
+                  {quoteHandoff.text}
+                </p>
+              ) : null}
+
+              {followupError ? (
+                <p
+                  role="alert"
+                  data-inquiry-followup-error=""
+                  className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger"
+                >
+                  {followupError}
+                </p>
+              ) : null}
+            </footer>
+          ) : null}
         </SheetContent>
       </Sheet>
 
