@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：登记测试服挂载 storefront-worker 阻塞项（锁定测试与 deploy-init）（LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>总控巡检核对 #1218 后续挂载条件，因涉及锁定测试 fix-eng16-deploy-hardening.test.mjs 白名单及 server-init.sh INIT_VERSION 升级需所有者运行 deploy-init，按规程通过 .eng/inbox/ 登记 owner_approval 阻塞项汇总所有者。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：agents-ci 锁测 3 分片并行提速，并放宽开放 PR 同分支过期租约误拦（FIX-CI-SHARDING-AND-POLICY-LEASE）</h3>
       <p>将 agents-ci 拆为 accept-core + locked-tests 3 分片并行 + agents-ci 汇总门禁消除 45m 超时假红，并允许开放 PR 在同分支持有且未被抢占时免受 6 小时 Git-v2 租约过期误拦。</p>
     </article>
