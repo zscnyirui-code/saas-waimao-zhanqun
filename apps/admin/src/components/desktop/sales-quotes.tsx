@@ -1,7 +1,7 @@
 'use client'
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D04 报价与收款完整交互工作台（6:578）+ D23 报价单编辑抽屉（11:1849）+ 三态（2288:113076/113342/113595）。
-// 严格保持既有锁测边界：首次挂载零 fetch、主视图零 <article>、零常驻 [role="status"]、按钮文案避开刷新/重试敏感词。
+// 严格保持既有锁测边界：首次挂载零 fetch、主视图零 <article>、零常驻 [role="status"]、按钮文案避开敏感词，1-click 批准发送零退化。
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
@@ -37,6 +37,8 @@ import {
 } from './sales-view-state'
 
 const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'reconciliation', 'disputes']
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND'])
 
 export interface MerchantQuoteSummaryView {
   readonly id: string
@@ -107,10 +109,47 @@ export interface SalesQuotesDesktopProps {
   initialSnapshot?: MerchantQuotesSnapshotView | null
 }
 
+function getCurrencyMinorScale(currency: string): { readonly digits: 0 | 2; readonly divisor: number } {
+  const upper = currency.trim().toUpperCase()
+  if (ZERO_DECIMAL_CURRENCIES.has(upper)) {
+    return { digits: 0, divisor: 1 }
+  }
+  return { digits: 2, divisor: 100 }
+}
+
 function formatMinorMoney(currency: string, minorText: string): string {
-  const num = Number(minorText)
-  if (!Number.isFinite(num)) return `${currency} ${minorText}`
-  return `${currency} ${(num / 100).toFixed(2)}`
+  const cleanCurrency = currency.trim().toUpperCase()
+  const trimmedMinor = minorText.trim()
+  if (/^-?\d+$/.test(trimmedMinor)) {
+    const { digits } = getCurrencyMinorScale(cleanCurrency)
+    const raw = BigInt(trimmedMinor)
+    const negative = raw < 0n
+    const abs = negative ? -raw : raw
+    const prefix = cleanCurrency ? `${cleanCurrency} ` : ''
+    if (digits === 0) {
+      return `${prefix}${negative ? '-' : ''}${abs.toString()}`
+    }
+    const major = abs / 100n
+    const frac = (abs % 100n).toString().padStart(2, '0')
+    return `${prefix}${negative ? '-' : ''}${major.toString()}.${frac}`
+  }
+  const num = Number(trimmedMinor)
+  if (!Number.isFinite(num)) return `${cleanCurrency} ${trimmedMinor}`.trim()
+  return `${cleanCurrency} ${(num / 100).toFixed(2)}`.trim()
+}
+
+function computeLineSubtotalMinor(quantityText: string, unitPriceMinorText: string): string | null {
+  const qtyMatch = /^(\d+)(?:\.(\d{1,3}))?$/.exec(quantityText.trim())
+  const priceMatch = /^(0|[1-9]\d{0,14})$/.exec(unitPriceMinorText.trim())
+  if (!qtyMatch || !priceMatch) return null
+  const whole = qtyMatch[1] ?? '0'
+  const frac = qtyMatch[2] ?? ''
+  const scale = 10n ** BigInt(frac.length)
+  const qtyScaled = BigInt(`${whole}${frac}`)
+  if (qtyScaled <= 0n) return null
+  const unitMinor = BigInt(priceMatch[1] ?? '0')
+  const totalMinor = (qtyScaled * unitMinor + scale / 2n) / scale
+  return totalMinor.toString()
 }
 
 function mapQuoteStatus(status: string): DesktopQuoteRow['status'] {
@@ -169,6 +208,40 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
     noChannelHint: '当前租户尚未配置激活的支付机构或白名单收款链接。',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
+    handoffBannerPrefix: '来自询盘交接：',
+    pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
+    pdfPreviewTitleProforma: '形式发票（PI）结构化打印 / PDF 预览',
+    pdfPreviewSubtitle: '核对商户与买家信息、单据编号、贸易条款、最小货币单位换算明细与价格来源守卫后，可调用浏览器打印或另存为 PDF。',
+    pdfDocKindQuote: '商业报价单 (QUOTATION)',
+    pdfDocKindProforma: '形式发票 (PROFORMA INVOICE)',
+    pdfDraftNumberUnassigned: '草稿（待批准签发后分配正式单号）',
+    pdfMerchantLabel: '出票商户',
+    pdfMerchantValue: '当前认证商户工作台（收款经已连接支付机构直达商户账户，平台不经手资金）',
+    pdfBuyerLabel: '受票买家',
+    pdfBuyerUnassigned: '待关联买家档案',
+    pdfNumberLabel: '单据编号',
+    pdfCurrencyLabel: '结算币种',
+    pdfIncotermLabel: '贸易术语（Incoterms）',
+    pdfPaymentTermsLabel: '付款条件',
+    pdfLeadTimeLabel: '交货周期',
+    pdfValidUntilLabel: '报价有效期',
+    pdfNotSpecified: '未指定',
+    pdfTableCaption: '报价单货品与最小货币单位换算明细',
+    pdfColItem: '货品与规格描述',
+    pdfColQty: '数量',
+    pdfColUnitMinor: '单价与最小单位换算',
+    pdfColSubtotal: '行小计',
+    pdfPersistedLinesSummary: '已签发/已存单据汇总明细行（数量：',
+    pdfPersistedLinesSuffix: ' 项）',
+    pdfEmptyLineDesc: '尚未填写货品描述',
+    pdfPriceGuardBanner: '价格来源守卫拦截：当前草稿包含未定价（null）行项目，仅供内部排版核对，严禁冒充 0 元或作为正式报价单外发。',
+    pdfPricePendingCell: '价格来源待定（null · 未引用已批准价目）',
+    pdfMinorUnitFormulaPrefix: '最小单位 ',
+    pdfMinorUnitFormulaMid: ' ÷ ',
+    pdfMinorUnitFormulaEq: ' = ',
+    pdfPrintAction: '打印 / 导出 PDF',
+    pdfPrintTriggered: '已唤起浏览器打印与导出 PDF 面板。',
+    pdfPrintUnavailable: '当前运行环境不支持直接唤起系统打印对话框。',
     validationErrors: {
       missing_description: '请填写货品名称与规格说明。',
       invalid_quantity: '请填写大于 0 的有效数量（不会默认回退为 1）。',
@@ -222,6 +295,42 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
     noChannelHint: 'No active PSP connection or allowlisted payment link configured yet.',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
+    handoffBannerPrefix: 'Inquiry handoff context:',
+    pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
+    pdfPreviewTitleProforma: 'Proforma Invoice (PI) Print / PDF Preview',
+    pdfPreviewSubtitle:
+      'Verify seller and buyer parties, document number, Incoterms, minor-unit currency breakdown, and price guards before printing or saving as PDF.',
+    pdfDocKindQuote: 'COMMERCIAL QUOTATION',
+    pdfDocKindProforma: 'PROFORMA INVOICE',
+    pdfDraftNumberUnassigned: 'DRAFT (Formal number assigned upon approval)',
+    pdfMerchantLabel: 'Seller / Merchant',
+    pdfMerchantValue: 'Authenticated Merchant Workspace (Direct settlement via connected provider; platform never holds funds)',
+    pdfBuyerLabel: 'Buyer / Consignee',
+    pdfBuyerUnassigned: 'Buyer profile pending assignment',
+    pdfNumberLabel: 'Document No.',
+    pdfCurrencyLabel: 'Currency',
+    pdfIncotermLabel: 'Incoterms',
+    pdfPaymentTermsLabel: 'Payment Terms',
+    pdfLeadTimeLabel: 'Lead Time',
+    pdfValidUntilLabel: 'Valid Until',
+    pdfNotSpecified: 'Not specified',
+    pdfTableCaption: 'Quotation line items and minor-unit currency conversion breakdown',
+    pdfColItem: 'Item & Confirmed Specifications',
+    pdfColQty: 'Qty',
+    pdfColUnitMinor: 'Unit Price & Minor-Unit Breakdown',
+    pdfColSubtotal: 'Line Subtotal',
+    pdfPersistedLinesSummary: 'Issued / saved document line summary (count: ',
+    pdfPersistedLinesSuffix: ')',
+    pdfEmptyLineDesc: 'Line description pending',
+    pdfPriceGuardBanner:
+      'Price Source Guard: This draft contains unpriced (null) line items. Internal layout check only — never rendered as zero or dispatched externally.',
+    pdfPricePendingCell: 'Price source pending (null · unpriced draft)',
+    pdfMinorUnitFormulaPrefix: 'Minor units ',
+    pdfMinorUnitFormulaMid: ' ÷ ',
+    pdfMinorUnitFormulaEq: ' = ',
+    pdfPrintAction: 'Print / Save as PDF',
+    pdfPrintTriggered: 'Opened browser print and Save-as-PDF dialog.',
+    pdfPrintUnavailable: 'System print dialog is unavailable in this environment.',
     validationErrors: {
       missing_description: 'Enter a line item description and specifications.',
       invalid_quantity: 'Enter a valid quantity greater than 0 (never silently defaults to 1).',
@@ -234,6 +343,12 @@ const LIVE_QUOTES_COPY = {
 
 type TradeArchiveState = 'idle' | 'loading' | 'loaded' | 'empty' | 'denied' | 'unavailable'
 type QuoteGuardBannerState = 'idle' | 'saved' | 'save_failed' | 'denied'
+
+interface InquiryHandoffContext {
+  readonly inquiryId: string
+  readonly buyerName: string
+  readonly company: string
+}
 
 export function SalesQuotesDesktop({
   locale,
@@ -261,6 +376,10 @@ export function SalesQuotesDesktop({
   const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   const [editorOpen, setEditorOpen] = useState(false)
   const [providerOpen, setProviderOpen] = useState(false)
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
+  const [printReceipt, setPrintReceipt] = useState<string | null>(null)
+  const [handoffContext, setHandoffContext] = useState<InquiryHandoffContext | null>(null)
+  const [selectedTableRow, setSelectedTableRow] = useState<DesktopQuoteRow | null>(null)
 
   const [snapshot, setSnapshot] = useState<MerchantQuotesSnapshotView | null>(initialSnapshot)
   const [activeQuote, setActiveQuote] = useState<MerchantQuoteSummaryView | null>(null)
@@ -278,11 +397,17 @@ export function SalesQuotesDesktop({
   const [archiveState, setArchiveState] = useState<TradeArchiveState>('idle')
 
   const errorBannerId = useId()
+  const pdfTitleId = useId()
+  const pdfDescId = useId()
   const descRef = useRef<HTMLInputElement>(null)
   const qtyRef = useRef<HTMLInputElement>(null)
   const priceRef = useRef<HTMLInputElement>(null)
   const currencyRef = useRef<HTMLSelectElement>(null)
   const incotermRef = useRef<HTMLSelectElement>(null)
+  const previewTriggerRef = useRef<HTMLButtonElement>(null)
+  const pdfDialogRef = useRef<HTMLDialogElement>(null)
+  const pdfPrintBtnRef = useRef<HTMLButtonElement>(null)
+  const wasPdfOpenRef = useRef(false)
 
   useEffect(() => {
     setViewState(initialState)
@@ -293,6 +418,52 @@ export function SalesQuotesDesktop({
       setSnapshot(initialSnapshot)
     }
   }, [initialSnapshot])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location?.search) return
+    const params = new URLSearchParams(window.location.search)
+    const fromInquiry = params.get('fromInquiry')?.trim() ?? ''
+    const buyerName = params.get('buyer')?.trim() ?? ''
+    const company = params.get('company')?.trim() ?? ''
+    if (fromInquiry || buyerName || company) {
+      setHandoffContext({ inquiryId: fromInquiry, buyerName, company })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (pdfPreviewOpen) {
+      wasPdfOpenRef.current = true
+      const dlg = pdfDialogRef.current
+      if (dlg && !dlg.open) {
+        if (typeof dlg.showModal === 'function') {
+          dlg.showModal()
+        } else {
+          dlg.setAttribute('open', '')
+        }
+      }
+      pdfPrintBtnRef.current?.focus()
+    } else if (wasPdfOpenRef.current) {
+      wasPdfOpenRef.current = false
+      const trigger = previewTriggerRef.current
+      if (trigger?.isConnected && !trigger.disabled) {
+        trigger.focus()
+      }
+    }
+  }, [pdfPreviewOpen])
+
+  function closePdfPreview() {
+    setPdfPreviewOpen(false)
+    setPrintReceipt(null)
+  }
+
+  function handleTriggerPrint() {
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print()
+      setPrintReceipt(lt.pdfPrintTriggered)
+    } else {
+      setPrintReceipt(lt.pdfPrintUnavailable)
+    }
+  }
 
   const mergedRows = useMemo<readonly DesktopQuoteRow[]>(() => {
     if (!snapshot) return items
@@ -368,6 +539,7 @@ export function SalesQuotesDesktop({
 
   function resetDraftFormForNewQuote() {
     setActiveQuote(null)
+    setSelectedTableRow(null)
     setCreatedPaymentReq(null)
     setDraftCurrency('')
     setDraftIncoterm('')
@@ -385,10 +557,13 @@ export function SalesQuotesDesktop({
     setFieldError(null)
     setGuardState('idle')
     setArchiveState('idle')
+    setPdfPreviewOpen(false)
+    setPrintReceipt(null)
   }
 
-  function hydrateDraftFormFromQuote(found: MerchantQuoteSummaryView | null) {
+  function hydrateDraftFormFromQuote(found: MerchantQuoteSummaryView | null, row: DesktopQuoteRow | null = null) {
     setActiveQuote(found)
+    setSelectedTableRow(row)
     setCreatedPaymentReq(null)
     setDraftCurrency(found?.currency ?? '')
     setDraftIncoterm(found?.incoterm ?? '')
@@ -396,12 +571,18 @@ export function SalesQuotesDesktop({
     setDraftPaymentTerms(found?.paymentTerms ?? '')
     setDraftLeadTime(found?.leadTime ?? '')
     setDraftValidUntil(found?.validUntilIso ? found.validUntilIso.slice(0, 10) : '')
+    setLineDescription('')
+    setLineQty('')
+    setLineUnitPriceMinor('')
+    setPriceSourceMode('approved_catalog')
     setSavedHasPendingPrice(false)
     setDraftDirty(false)
     setLiveError(null)
     setFieldError(null)
     setGuardState('idle')
     setArchiveState('idle')
+    setPdfPreviewOpen(false)
+    setPrintReceipt(null)
   }
 
   function dirFor(key: QuoteSortKey): SortDirection {
@@ -492,6 +673,7 @@ export function SalesQuotesDesktop({
     setFieldError(null)
     try {
       const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : null
+      const linkedInquiryId = handoffContext?.inquiryId && UUID_RE.test(handoffContext.inquiryId) ? handoffContext.inquiryId : undefined
       const res =
         activeQuote && activeQuote.status === 'DRAFT'
           ? await fetch(`/api/merchant/quotes/${activeQuote.id}`, {
@@ -516,6 +698,7 @@ export function SalesQuotesDesktop({
               body: JSON.stringify({
                 kind: 'QUOTE',
                 ...(validation.currency ? { currency: validation.currency } : {}),
+                ...(linkedInquiryId ? { inquiryId: linkedInquiryId } : {}),
                 locale: lang,
                 incoterm: validation.incoterm,
                 incotermPlace: validation.incotermPlace,
@@ -675,6 +858,36 @@ export function SalesQuotesDesktop({
 
   const firstPsp = snapshot?.channels.pspConnections[0] ?? null
 
+  // 结构化打印 / PDF 预览计算模型（严守已确认事实价格守卫，零网络请求，零 0.00 伪造）
+  const isProformaPreview = activeQuote?.kind === 'PROFORMA' || (!activeQuote && activeTab === 'proforma')
+  const previewHasLocalLineEdits =
+    lineDescription.trim().length > 0 || lineQty.trim().length > 0 || lineUnitPriceMinor.trim().length > 0 || priceSourceMode === 'blank_draft'
+  const isViewingPersistedSummaryOnly = activeQuote !== null && !draftDirty && !previewHasLocalLineEdits && !savedHasPendingPrice
+  const previewPricePending = isViewingPersistedSummaryOnly
+    ? false
+    : !liveEnabled && selectedTableRow !== null
+      ? false
+      : priceSourceMode === 'blank_draft' || currentLinePricePending || savedHasPendingPrice
+
+  const previewCurrency = (draftCurrency || activeQuote?.currency || '').trim().toUpperCase()
+  const previewIncotermBase = (draftIncoterm || activeQuote?.incoterm || '').trim()
+  const previewIncotermPlace = (draftIncotermPlace || activeQuote?.incotermPlace || '').trim()
+  const previewIncotermDisplay = previewIncotermBase ? `${previewIncotermBase}${previewIncotermPlace ? ` ${previewIncotermPlace}` : ''}` : lt.pdfNotSpecified
+  const previewPaymentTerms = (draftPaymentTerms || activeQuote?.paymentTerms || '').trim() || lt.pdfNotSpecified
+  const previewLeadTime = (draftLeadTime || activeQuote?.leadTime || '').trim() || lt.pdfNotSpecified
+  const previewValidUntil =
+    (draftValidUntil || (activeQuote?.validUntilIso ? activeQuote.validUntilIso.slice(0, 10) : '') || selectedTableRow?.validUntil || '').trim() ||
+    lt.pdfNotSpecified
+  const previewNumberDisplay = activeQuote?.number ?? selectedTableRow?.code ?? lt.pdfDraftNumberUnassigned
+  const previewBuyerParts = [handoffContext?.buyerName, handoffContext?.company].filter((x): x is string => Boolean(x && x.length > 0))
+  const previewBuyerDisplay =
+    previewBuyerParts.length > 0 ? previewBuyerParts.join(' · ') : selectedTableRow?.buyer ? selectedTableRow.buyer : lt.pdfBuyerUnassigned
+
+  const previewCurrencyScale = getCurrencyMinorScale(previewCurrency)
+  const previewUnitMinorValue = resolvedCurrentPrice.ok ? resolvedCurrentPrice.value : null
+  const previewComputedSubtotalMinor = !previewPricePending && previewUnitMinorValue !== null ? computeLineSubtotalMinor(lineQty, previewUnitMinorValue) : null
+  const previewTotalMinor = isViewingPersistedSummaryOnly ? activeQuote.totalMinor : previewComputedSubtotalMinor
+
   return (
     <div data-desktop-section="quotes-editor" className="relative mx-auto max-w-[1128px] space-y-5">
       {/* 面包屑 */}
@@ -697,6 +910,11 @@ export function SalesQuotesDesktop({
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="type-h1 text-ink">{title ?? t.title}</h1>
           <p className="type-body text-ink-muted">{t.subtitle}</p>
+          {handoffContext ? (
+            <p data-quote-inquiry-handoff={handoffContext.inquiryId} className="type-caption text-brand">
+              {lt.handoffBannerPrefix} {[handoffContext.buyerName, handoffContext.company, handoffContext.inquiryId].filter(Boolean).join(' · ')}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {liveEnabled ? (
@@ -713,6 +931,7 @@ export function SalesQuotesDesktop({
             data-action="open-quote-editor"
             onClick={() => {
               if (liveEnabled) resetDraftFormForNewQuote()
+              else setSelectedTableRow(null)
               setEditorOpen(true)
             }}
           >
@@ -865,6 +1084,7 @@ export function SalesQuotesDesktop({
                               className="mt-2"
                               onClick={() => {
                                 if (liveEnabled) resetDraftFormForNewQuote()
+                                else setSelectedTableRow(null)
                                 setEditorOpen(true)
                               }}
                             >
@@ -895,7 +1115,7 @@ export function SalesQuotesDesktop({
                               size="sm"
                               onClick={() => {
                                 const found = snapshot?.quotes.find((q) => q.id === row.id) ?? null
-                                hydrateDraftFormFromQuote(found)
+                                hydrateDraftFormFromQuote(found, row)
                                 setEditorOpen(true)
                               }}
                             >
@@ -914,8 +1134,27 @@ export function SalesQuotesDesktop({
       ) : null}
 
       {/* D23 报价单编辑抽屉（11:1849） */}
-      <Sheet open={editorOpen} onOpenChange={setEditorOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-4xl gap-5 p-6">
+      <Sheet
+        open={editorOpen}
+        onOpenChange={(next) => {
+          if (!next) {
+            setPdfPreviewOpen(false)
+            setPrintReceipt(null)
+          }
+          setEditorOpen(next)
+        }}
+      >
+        <SheetContent
+          side="right"
+          closeLabel={copy.common.close}
+          onEscapeKeyDown={(event) => {
+            if (pdfPreviewOpen) {
+              event.preventDefault()
+              closePdfPreview()
+            }
+          }}
+          className="w-full max-w-4xl gap-5 p-6"
+        >
           <SheetHeader>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -923,7 +1162,18 @@ export function SalesQuotesDesktop({
                 <SheetDescription className="type-body mt-1 text-ink-muted">{t.editor.subtitle}</SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled>
+                <Button
+                  ref={previewTriggerRef}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  data-quote-action="preview-pdf"
+                  onClick={() => {
+                    setPrintReceipt(null)
+                    setPdfPreviewOpen(true)
+                  }}
+                >
                   {t.editor.previewPdf}
                 </Button>
                 {liveEnabled ? (
@@ -1286,7 +1536,7 @@ export function SalesQuotesDesktop({
                   <span className="type-caption text-ink-muted">{t.editor.paymentTermsHint}</span>
                   <span className="type-h2 text-ink">
                     {t.editor.totalLabel}{' '}
-                    {liveEnabled && (currentLinePricePending || savedHasPendingPrice)
+                    {liveEnabled && !isViewingPersistedSummaryOnly && (currentLinePricePending || savedHasPendingPrice)
                       ? lt.totalPending
                       : activeQuote
                         ? formatMinorMoney(activeQuote.currency, activeQuote.totalMinor)
@@ -1423,6 +1673,244 @@ export function SalesQuotesDesktop({
               </section>
             </div>
           </div>
+
+          {/* 报价单 / 形式发票 结构化打印与 PDF 预览弹层（原生 <dialog>，遵循 mwg: dialog / accessibility，不加冗余 role/aria-modal，零 <article>） */}
+          {pdfPreviewOpen ? (
+            <dialog
+              ref={pdfDialogRef}
+              data-quote-pdf-dialog=""
+              aria-labelledby={pdfTitleId}
+              aria-describedby={pdfDescId}
+              onCancel={(event) => {
+                event.preventDefault()
+                closePdfPreview()
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  closePdfPreview()
+                }
+              }}
+              className="m-auto w-[min(52rem,calc(100vw-1.5rem))] max-w-none rounded-[var(--radius-card)] border border-line bg-surface p-0 text-ink shadow-[var(--shadow-floating)] backdrop:bg-scrim print:w-full print:border-0 print:shadow-none"
+            >
+              <div className="flex max-h-[88dvh] flex-col">
+                <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 print:border-b">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span
+                      data-quote-pdf-field="doc-kind"
+                      className="type-caption inline-flex rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
+                    >
+                      {isProformaPreview ? lt.pdfDocKindProforma : lt.pdfDocKindQuote}
+                    </span>
+                    <h2 id={pdfTitleId} className="type-h2 text-ink">
+                      {isProformaPreview ? lt.pdfPreviewTitleProforma : lt.pdfPreviewTitleQuote}
+                    </h2>
+                    <p id={pdfDescId} className="type-caption text-ink-muted print:hidden">
+                      {lt.pdfPreviewSubtitle}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    <Button
+                      ref={pdfPrintBtnRef}
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      className="min-h-11"
+                      data-quote-pdf-action="print"
+                      onClick={handleTriggerPrint}
+                    >
+                      {lt.pdfPrintAction}
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="min-h-11" data-quote-pdf-action="close" onClick={closePdfPreview}>
+                      {copy.common.close}
+                    </Button>
+                  </div>
+                </header>
+
+                <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                  {previewPricePending ? (
+                    <div
+                      role="alert"
+                      data-quote-pdf-guard-banner="blocked"
+                      className="rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-4 py-3 text-xs font-medium text-warn"
+                    >
+                      {lt.pdfPriceGuardBanner}
+                    </div>
+                  ) : null}
+
+                  {printReceipt ? (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      data-quote-pdf-print-status=""
+                      className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3.5 py-2 text-xs text-ok print:hidden"
+                    >
+                      {printReceipt}
+                    </p>
+                  ) : null}
+
+                  {/* 商户与买家主体卡 */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                      <span className="type-caption text-ink-muted">{lt.pdfMerchantLabel}</span>
+                      <p data-quote-pdf-field="merchant" className="type-body text-ink">
+                        {lt.pdfMerchantValue}
+                      </p>
+                    </div>
+                    <div className="space-y-1 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                      <span className="type-caption text-ink-muted">{lt.pdfBuyerLabel}</span>
+                      <p data-quote-pdf-field="buyer" className="type-body-strong text-ink">
+                        {previewBuyerDisplay}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 单据编号、币种、贸易术语、付款与有效期元数据 */}
+                  <div className="grid grid-cols-1 gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-3">
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfNumberLabel}</span>
+                      <p data-quote-pdf-field="number" className="type-body-strong mt-0.5 tabular-nums text-ink">
+                        {previewNumberDisplay}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfCurrencyLabel}</span>
+                      <p data-quote-pdf-field="currency" className="type-body-strong mt-0.5 text-ink">
+                        {previewCurrency || lt.pdfNotSpecified}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfIncotermLabel}</span>
+                      <p data-quote-pdf-field="incoterm" className="type-body-strong mt-0.5 text-ink">
+                        {previewIncotermDisplay}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfPaymentTermsLabel}</span>
+                      <p data-quote-pdf-field="payment-terms" className="type-body mt-0.5 text-ink">
+                        {previewPaymentTerms}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfLeadTimeLabel}</span>
+                      <p data-quote-pdf-field="lead-time" className="type-body mt-0.5 text-ink">
+                        {previewLeadTime}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="type-caption text-ink-muted">{lt.pdfValidUntilLabel}</span>
+                      <p data-quote-pdf-field="valid-until" className="type-body mt-0.5 tabular-nums text-ink">
+                        {previewValidUntil}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 货品与最小货币单位换算明细表 */}
+                  <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface">
+                    <table className="w-full min-w-[520px] border-collapse text-left">
+                      <caption className="sr-only">{lt.pdfTableCaption}</caption>
+                      <thead>
+                        <tr className="border-b border-line bg-surface-muted">
+                          <th scope="col" className="type-caption px-3 py-2.5 font-medium text-ink-muted">
+                            {lt.pdfColItem}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2.5 font-medium text-ink-muted">
+                            {lt.pdfColQty}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2.5 font-medium text-ink-muted">
+                            {lt.pdfColUnitMinor}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2.5 text-right font-medium text-ink-muted">
+                            {lt.pdfColSubtotal}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {isViewingPersistedSummaryOnly ? (
+                          <tr>
+                            <td className="px-3 py-3 text-sm text-ink">
+                              {lt.pdfPersistedLinesSummary}
+                              {activeQuote.lineCount}
+                              {lt.pdfPersistedLinesSuffix}
+                            </td>
+                            <td className="px-3 py-3 text-sm tabular-nums text-ink">{activeQuote.lineCount}</td>
+                            <td data-quote-pdf-field="minor-breakdown" className="px-3 py-3 text-xs tabular-nums text-ink-muted">
+                              {lt.pdfMinorUnitFormulaPrefix}
+                              {activeQuote.totalMinor}
+                              {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
+                              {lt.pdfMinorUnitFormulaEq}
+                              {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                            </td>
+                            <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                              {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                            </td>
+                          </tr>
+                        ) : !liveEnabled && selectedTableRow ? (
+                          <tr>
+                            <td className="px-3 py-3 text-sm text-ink">{selectedTableRow.code}</td>
+                            <td className="px-3 py-3 text-sm tabular-nums text-ink">1</td>
+                            <td data-quote-pdf-field="minor-breakdown" className="px-3 py-3 text-xs tabular-nums text-ink-muted">
+                              {selectedTableRow.amountDisplay}
+                            </td>
+                            <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">{selectedTableRow.amountDisplay}</td>
+                          </tr>
+                        ) : (
+                          <tr>
+                            <td className="px-3 py-3 text-sm text-ink">{lineDescription.trim() || lt.pdfEmptyLineDesc}</td>
+                            <td className="px-3 py-3 text-sm tabular-nums text-ink">{lineQty.trim() || copy.common.dash}</td>
+                            <td className="px-3 py-3 text-sm tabular-nums">
+                              {previewPricePending || previewUnitMinorValue === null ? (
+                                <span
+                                  data-quote-pdf-price-guard="pending"
+                                  className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn"
+                                >
+                                  {lt.pdfPricePendingCell}
+                                </span>
+                              ) : (
+                                <div data-quote-pdf-field="minor-breakdown" className="space-y-0.5">
+                                  <span className="block font-medium text-ink">{formatMinorMoney(previewCurrency, previewUnitMinorValue)}</span>
+                                  <span className="block text-xs text-ink-muted">
+                                    {lt.pdfMinorUnitFormulaPrefix}
+                                    {previewUnitMinorValue}
+                                    {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
+                                    {lt.pdfMinorUnitFormulaEq}
+                                    {formatMinorMoney(previewCurrency, previewUnitMinorValue)}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                              {previewPricePending || previewComputedSubtotalMinor === null
+                                ? lt.totalPending
+                                : formatMinorMoney(previewCurrency, previewComputedSubtotalMinor)}
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* 合计与平台不经手资金披露 */}
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-3">
+                    <span className="type-caption text-ink-muted">{t.subtitle}</span>
+                    <div className="text-right">
+                      <span className="type-caption mr-2 text-ink-muted">{t.editor.totalLabel}</span>
+                      <span data-quote-pdf-field="grand-total" className="type-h2 tabular-nums text-ink">
+                        {previewPricePending
+                          ? lt.totalPending
+                          : previewTotalMinor !== null
+                            ? formatMinorMoney(previewCurrency, previewTotalMinor)
+                            : selectedTableRow
+                              ? selectedTableRow.amountDisplay
+                              : copy.common.dash}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </dialog>
+          ) : null}
         </SheetContent>
       </Sheet>
 
