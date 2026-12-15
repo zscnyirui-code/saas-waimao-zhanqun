@@ -1,10 +1,9 @@
-// FRZ-09 买家站点的本机启动入口：Node HTTP 服务 → 现有的 Fetch 网关（createStorefrontWorker）。
+// FRZ-09 / LAUNCH-P0-TESTSERVER-STOREFRONT 买家站点的 Node HTTP 启动入口 → Fetch 网关（createStorefrontWorker）：
 //
-//   node apps/storefront-worker/src/serve.ts [端口]     默认 3400，只监听 127.0.0.1
-//
-// 站点内容是 @platform/renderer 内置的演示数据（虚构公司、示例文案），编译后发布到进程内的本机实现
-// （site-engine 与 builtin 适配器，APP_PROFILE=local）。不连真实 Cloudflare，也不读任何商户资料。
-// 生产环境里同一份 fetch 入口跑在 Cloudflare Workers 上，不经过这个文件。
+//   1. 本机默认演示模式（APP_PROFILE=local 且未配置 STOREFRONT_STATIC_ROOT / STOREFRONT_SERVER_MODE=live）：
+//        node apps/storefront-worker/src/serve.ts [端口]     默认 3400，只监听 127.0.0.1，托管内置演示站点；
+//   2. 测试服 / 生产多租户静态发布模式（配置了 STOREFRONT_STATIC_ROOT、STOREFRONT_SERVER_MODE=live 或 APP_PROFILE=staging|production）：
+//        启动前先过 B-017 环境与密钥守卫（失败关闭，绝不回退演示站点），按真实 Host 头托管 STOREFRONT_STATIC_ROOT 已发布产物。
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -14,8 +13,20 @@ import { createPlatformBackendRuntime } from '@platform/orchestration'
 import { compileStaticSiteRelease } from '@platform/renderer/compiler'
 import { buildDemoCompileInput, DEMO_HOSTNAME } from '@platform/renderer/demo-site'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { assertStorefrontBootEnvironment, runStorefrontBootGuard } from './boot-guard.ts'
+import { assertDualHealthProbes, verifyDualHealthProbes } from './health-probe.ts'
 import { createStorefrontWorker } from './index.ts'
+import { createStaticRootStorefrontRuntime, startStorefrontServer } from './server-runtime.ts'
 import type { StorefrontWorkerApp } from './types.ts'
+
+export {
+  assertDualHealthProbes,
+  assertStorefrontBootEnvironment,
+  createStaticRootStorefrontRuntime,
+  runStorefrontBootGuard,
+  startStorefrontServer,
+  verifyDualHealthProbes,
+}
 
 /** 单个请求体上限与网关默认一致；本机演示用不到大请求 */
 const MAX_BODY_BYTES = 256 * 1024
@@ -125,7 +136,30 @@ export async function startStorefrontDevServer(opts?: { port?: number; host?: st
 
 const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 if (invokedDirectly) {
+  const spec = runStorefrontBootGuard({
+    nodeEnv: process.env.NODE_ENV,
+    env: process.env,
+    exit: (code) => process.exit(code),
+    log: (msg) => console.error(msg),
+  })
   const port = Number(process.argv[2] ?? process.env.PORT ?? 3400)
-  const server = await startStorefrontDevServer({ port })
-  console.log(`买家站点（演示数据）已启动：${server.url}/`)
+  const bindHost = (process.env.HOST ?? '').trim() || '127.0.0.1'
+  const useLiveServer =
+    (process.env.STOREFRONT_SERVER_MODE ?? '').trim() === 'live' ||
+    (process.env.STOREFRONT_STATIC_ROOT ?? '').trim() !== '' ||
+    (spec !== null && spec.key !== 'local') ||
+    process.env.NODE_ENV === 'production'
+
+  if (useLiveServer) {
+    const server = await startStorefrontServer({
+      port,
+      host: bindHost,
+      env: process.env,
+      connectEdgeDbFromEnv: Boolean(process.env.DATABASE_URL?.trim()),
+    })
+    console.log(`买家站点网关（${server.profile}）已启动：${server.url}/`)
+  } else {
+    const server = await startStorefrontDevServer({ port, host: bindHost })
+    console.log(`买家站点（演示数据）已启动：${server.url}/`)
+  }
 }

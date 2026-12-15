@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 type OverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-payout' | 'compliance-dsar'
@@ -126,7 +126,18 @@ export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function TenantsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export interface TenantDirectoryItem {
+  tenantId: string
+  name: string
+  billing: string
+  trustTier: string
+  domain: string
+  wallet: string
+  inquiries30d: string
+  status: string
+}
+
+export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenants?: readonly TenantDirectoryItem[] }) {
   const tn = wb.tenants
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
@@ -148,14 +159,35 @@ export function TenantsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   const durationInputId = useId()
   const reasonInputId = useId()
   const reasonErrorId = useId()
+  const reasonRef = useRef<HTMLTextAreaElement>(null)
 
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
+  const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
+  const tableRows = tenants?.map((item) => ({
+    id: item.tenantId,
+    cells: [
+      <a
+        key={`link-${item.tenantId}`}
+        href={`/tenants/${encodeURIComponent(item.tenantId)}`}
+        className="font-medium text-brand underline-offset-2 hover:underline"
+      >
+        {item.name}
+      </a>,
+      item.billing,
+      item.trustTier,
+      item.domain,
+      item.wallet,
+      item.inquiries30d,
+      item.status,
+    ],
+  }))
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (reason.trim() === '') {
       setReasonError(true)
       setSubmitMessage('')
+      reasonRef.current?.focus()
       return
     }
     setReasonError(false)
@@ -248,7 +280,17 @@ export function TenantsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <span>{hasFilter ? wb.common.filterActiveHint : tn.emptyRow}</span>
-          <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              data-ops-tenant-drilldown=""
+              href={`/tenants/${encodeURIComponent(drilldownTarget)}`}
+              title={tn.openDetailHint}
+              className="ui-interactive inline-flex min-h-8 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
+            >
+              {tn.openDetailButton}
+            </a>
+            <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+          </div>
         </div>
       </section>
 
@@ -256,6 +298,7 @@ export function TenantsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         caption={tn.tableCaption}
         columns={[tn.cols.tenant, tn.cols.billing, tn.cols.trustTier, tn.cols.domain, tn.cols.wallet, tn.cols.inquiries30d, tn.cols.status]}
         emptyMessage={tn.emptyRow}
+        rows={tableRows}
       />
 
       <OpsDrawerDialog
@@ -327,11 +370,12 @@ export function TenantsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               {tn.drawer.reasonLabel}
             </label>
             <textarea
+              ref={reasonRef}
               id={reasonInputId}
               name="reason"
               rows={3}
               required
-              aria-invalid={reasonError ? 'true' : undefined}
+              aria-invalid={reasonError ? 'true' : 'false'}
               aria-describedby={reasonError ? reasonErrorId : undefined}
               value={reason}
               onChange={(e) => {

@@ -231,6 +231,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={kyb.drawer.title}
         subtitle={kyb.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-ink">
           <li>{kyb.drawer.items.item1}</li>
@@ -385,6 +386,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={au.drawer.title}
         subtitle={au.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <dl className="space-y-4 text-sm">
           <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">

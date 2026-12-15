@@ -6,7 +6,7 @@ export const DEFAULT_MAX_JSON_BODY_BYTES = 256 * 1024
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'content-security-policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -108,7 +108,7 @@ export function errorResponse(err: unknown): Response {
   return jsonResponse(appErr.status, appErr.toJSON(), { noindex: true })
 }
 
-export async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
   const contentLengthHeader = request.headers.get('content-length')
   if (contentLengthHeader !== null) {
     const declaredLength = Number(contentLengthHeader)
@@ -121,7 +121,12 @@ export async function readBoundedBody(request: Request, maxBytes: number): Promi
   if (buffer.byteLength > maxBytes) {
     throw new PayloadTooLargeError(maxBytes)
   }
-  return new TextDecoder().decode(buffer)
+  return new Uint8Array(buffer)
+}
+
+export async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  const bytes = await readBoundedBytes(request, maxBytes)
+  return new TextDecoder().decode(bytes)
 }
 
 export async function parseJsonObjectBody(request: Request, maxBytes: number): Promise<Record<string, unknown>> {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type WwwRoutePath = '/' | '/features' | '/pricing' | '/rates' | '/cases' | '/templates' | '/help' | '/status' | '/join'
+export type WwwRoutePath = '/' | '/features' | '/pricing' | '/rates' | '/cases' | '/templates' | '/help' | '/status' | '/join' | '/action' | '/legal'
 
 export interface WwwNavItem {
   href: WwwRoutePath
@@ -28,7 +28,7 @@ export function WwwMobileDrawer({
   drawerLabel,
 }: {
   items: readonly WwwNavItem[]
-  activePath: WwwRoutePath
+  activePath?: WwwRoutePath
   brandName: string
   homeLabel: string
   loginHref: string
@@ -40,6 +40,7 @@ export function WwwMobileDrawer({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [isOpen, setIsOpen] = useState(false)
 
   const closeDrawer = useCallback(() => {
@@ -52,6 +53,7 @@ export function WwwMobileDrawer({
     if (!dialog || dialog.open) return
     dialog.showModal()
     setIsOpen(true)
+    closeButtonRef.current?.focus()
   }, [])
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function WwwMobileDrawer({
         aria-expanded={isOpen}
         aria-controls="www-mobile-drawer"
         aria-label={openMenuLabel}
-        className="ui-interactive inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-control)] border border-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/10"
+        className="ui-interactive inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/10"
       >
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">
           <path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -110,16 +112,17 @@ export function WwwMobileDrawer({
               href="/"
               onClick={closeDrawer}
               aria-current={activePath === '/' ? 'page' : undefined}
-              className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-white"
+              className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white"
             >
               <span aria-hidden="true" className="size-7 shrink-0 rounded-[var(--radius-control)] bg-brand" />
               <span className="truncate">{brandName}</span>
             </a>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={closeDrawer}
               aria-label={closeMenuLabel}
-              className="ui-interactive inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 text-white hover:bg-white/10"
+              className="ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 text-white hover:bg-white/10"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">
                 <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

@@ -10,9 +10,24 @@ export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePrese
 export * from './extended-sql-repos.ts'
 export { acceptFooterReportInDb } from './footer-report-intake.ts'
 export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
+export {
+  type InvoiceRefDocType,
+  listMerchantInvoiceRefsInDb,
+  type MerchantInvoiceRefItem,
+} from './invoice-refs.ts'
 export * from './local-demo-seed.ts'
 export * from './member-invite.ts'
 export * from './notification-preference.ts'
+export { confirmOnboardingMarkets, type OnboardingMarketsSelection } from './onboarding-markets.ts'
+export { acceptPublicInquiryInDb, type PublicInquirySubmission, type PublicInquiryTarget } from './public-inquiry-intake.ts'
+export {
+  type AssignOrdinaryTicketFirstResponseDueInput,
+  type AssignOrdinaryTicketFirstResponseDueResult,
+  assignOrdinaryTicketFirstResponseDueInDb,
+  computeOneWorkingDayDueAt,
+  type TicketWorkingCalendar,
+  type TicketWorkingHours,
+} from './support-ticket-first-due.ts'
 export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
 export * from './types.ts'
 

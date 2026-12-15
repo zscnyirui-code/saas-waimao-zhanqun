@@ -1,0 +1,38 @@
+{
+  "title": "Content Workbench",
+  "subtitle": "Central entry to your product catalog, brand theme profile, media assets, and visual page editor with honest status reporting.",
+  "summaryNotice": "The content summary counts endpoint is not connected yet. Pending counts display \"— · Not connected\" instead of placeholder zeroes.",
+  "notConnectedBadge": "Not connected",
+  "pendingCountLabel": "Pending items",
+  "cards": {
+    "products": {
+      "title": "Product Catalog",
+      "description": "Manage SKUs, technical specifications, packaging details, and multilingual product copy.",
+      "action": "Open product catalog"
+    },
+    "brand": {
+      "title": "Brand & Theme Profile",
+      "description": "Review brand palette, typography presets, and public storefront visual identity alongside confirmed company facts.",
+      "action": "Open brand & theme",
+      "secondaryAction": "View company facts"
+    },
+    "assets": {
+      "title": "Asset Library",
+      "description": "Organize factory photography, product visuals, certification PDFs, and localized alt text.",
+      "action": "Open asset library"
+    },
+    "editor": {
+      "title": "Page Drafts & Visual Editor",
+      "description": "Compose home, product, and landing page drafts in the visual editor before release verification.",
+      "action": "Open editor",
+      "secondaryAction": "View site pages"
+    }
+  },
+  "loadingLabel": "Loading Content Workbench",
+  "error": {
+    "title": "Unable to display Content Workbench",
+    "body": "An unexpected error occurred while loading this page. Retry below or return to the dashboard.",
+    "retry": "Retry",
+    "backHome": "Back to Home"
+  }
+}

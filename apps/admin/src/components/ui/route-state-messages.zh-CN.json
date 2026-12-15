@@ -1,0 +1,40 @@
+{
+  "loadingLabel": "正在加载页面数据",
+  "errorBadge": "加载受阻",
+  "retry": "重新加载",
+  "backHome": "返回首页",
+  "referenceCode": "参考编号",
+  "errorHint": "请检查网络连接后重试；若问题持续，可先返回首页继续处理其他业务。",
+  "sections": {
+    "site-pages": {
+      "loadingTitle": "正在加载站点页面列表",
+      "errorTitle": "暂时无法加载站点页面",
+      "errorDescription": "页面清单与发布状态读取失败，请点击下方按钮重新加载。"
+    },
+    "marketing": {
+      "loadingTitle": "正在加载营销工作台",
+      "errorTitle": "暂时无法加载营销与内容计划",
+      "errorDescription": "营销账号、内容计划与社媒授权状态读取失败，请重新加载重试。"
+    },
+    "wallet": {
+      "loadingTitle": "正在加载钱包与用量明细",
+      "errorTitle": "暂时无法加载钱包与账单信息",
+      "errorDescription": "钱包余额、用量流水或开票记录读取失败，请重新加载重试。"
+    },
+    "settings": {
+      "loadingTitle": "正在加载账户与团队设置",
+      "errorTitle": "暂时无法加载设置页面",
+      "errorDescription": "团队权限、验证状态或通知偏好读取失败，请重新加载重试。"
+    },
+    "live-chat": {
+      "loadingTitle": "正在加载在线接待会话",
+      "errorTitle": "暂时无法加载在线接待工作台",
+      "errorDescription": "会话列表或接待配置读取失败，请重新加载重试。"
+    },
+    "automation": {
+      "loadingTitle": "正在加载自动化与审批队列",
+      "errorTitle": "暂时无法加载自动化工作台",
+      "errorDescription": "常设授权、运行任务或人工审批列表读取失败，请重新加载重试。"
+    }
+  }
+}

@@ -32,7 +32,7 @@ export function OpsNavStrip({ current, locale, children }: { current: string; lo
   }, [current, locale])
 
   return (
-    <ul ref={strip} className="flex gap-1 overflow-x-auto md:block md:space-y-0.5 md:overflow-visible">
+    <ul ref={strip} className="flex items-center gap-1 overflow-x-auto md:block md:space-y-0.5 md:overflow-visible">
       {children}
     </ul>
   )
