@@ -652,11 +652,15 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const withVersion = rawProps._v === undefined ? { ...rawProps, _v: def?.version ?? 1 } : rawProps
-  const parsed = def ? def.schema.safeParse(withVersion) : null
+  const version = typeof rawProps._v === 'number' ? rawProps._v : (def?.version ?? 1)
+  const parsed = def ? def.props.safeParse(rawProps) : null
+  const mergedProps = parsed?.success ? { ...rawProps, ...(parsed.data as Record<string, unknown>) } : { ...rawProps }
   return {
     ...item,
-    props: (parsed?.success ? parsed.data : withVersion) as PageData['content'][number]['props'],
+    props: {
+      ...mergedProps,
+      _v: version,
+    } as PageData['content'][number]['props'],
   }
 }
 
