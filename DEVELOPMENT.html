@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台收款请求列表、状态筛选与无障碍详情抽屉闭环（ADM-PAYMENTS-LIST-DRAWER-UI）</h3>
+      <p>新增 /payments 收款请求工作台与无障碍详情抽屉、创建收款请求弹窗及路由三态边界，直连 /api/payment-requests 列表读写与单笔实时状态核验，覆盖全部 7 种状态筛选、BigInt 精确金额展示、诚实沙盒/线下水单非托管标识与中英双语零混排切换，并通过 J2-03 锁测、@platform/admin 331 文件全量测试与 1440x900/390x844 双视口零溢出核验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：交付商户后台右侧帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪专页（UI-AU-12）（ADM-HELP-DRAWER-TICKETS）</h3>
+      <p>纯增量新增右侧帮助中心原生 &lt;dialog&gt; 抽屉 HelpDrawer（按路由上下文请求 GET /api/help/guides、关键词过滤、三态重试与幂等回答反馈）、提交前敏感片段自动脱敏纯函数模块 help-redaction.ts，以及 /settings/tickets 本人工单创建与进度时间线跟踪专页（内置 D48 脱敏高亮对照预览、按工单号手动刷新时间线与换成员/403/404 权限隔离），通过 J2-03 锁测与全套门禁。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：修复编辑器换语发布时保留上一版已批准且仍启用的有效首页语言快照（C6-EDITOR-LOCALE-SNAPSHOT）</h3>
       <p>在 editor-publish.ts 中对齐候选发布版本的首页多语言快照来源：换语重发时沿用上一版唯一 LIVE 已批准且当前站点仍启用的其他首页语种，严防夹带 page.draft_data 中尚未批准发布的草稿或已停用语种；保留单语发布、页面版本守卫与受控质检原子边界，新增 J2-03 锁定验收测试 6 项及既有 11 份发布锁测全部通过。</p>
     </article>

@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6c1f78b4794ae553b912a2a1de54d4b1e6db7dcb961f68b4713e3ced2fa88886",
+  "head": "0f9cd13e9caf40d2f446e3bf4773c84286f938c605d75800a058d7598b82a5e1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6271,
+  "seq": 6274,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27320,6 +27320,28 @@
       "title": "商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层）",
       "updated_at": "2026-12-15T07:47:02.387Z"
     },
+    "ADM-HELP-DRAWER-TICKETS": {
+      "accept": "右侧帮助中心抽屉 HelpDrawer（原生 <dialog>）随当前路由 currentPath 请求 GET /api/help/guides 并支持关键词搜索过滤、加载/空/出错带重试三态、ESC 关闭归焦触发按钮及直达 /settings/tickets 链接；每篇指南下方折叠回答反馈表单带请求幂等锁与 POST /api/help/feedback 未接入诚实提示并保留草稿；纯函数模块 help-redaction.ts（无 'use client'）实时检测并结构化高亮邮箱、电话与凭据片段且不误伤 UUID/日期/型号；/settings/tickets 专页含 page.tsx/loading.tsx/error.tsx/tickets-tracker.tsx，内置 D48 脱敏预览确认创建真工单、按本人工单编号核验与手动刷新进度时间线、批量列表未接入诚实提示及换成员/403/404 权限隔离绝不泄露他人内容；100% Tokens v2 与中英单语纯净零违禁词。",
+      "attempts": 0,
+      "created_at": "2026-12-15T13:00:29.896Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HELP-DRAWER-TICKETS",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：已检索并遵循 dialog、navigation-drawer、forms、accessibility、accessible-error-announcement（原生 <dialog> 调用 showModal() 不加冗余 role=\"dialog\"/aria-modal，ESC/遮罩/关闭按钮退出后自动归焦触发按钮；<search> 包裹指南筛选框；显式 <label htmlFor> 与 input/textarea id 绑定，校验仅在 blur/submit 触发并将焦点路由至首个违规字段；全部交互按钮与输入框满足 min-h-11 >=44px 触控尺寸）。纯增量交付 apps/admin/src/components/ui/{help-drawer.tsx,help-redaction.ts,help-drawer-messages.zh-CN.json,help-drawer-messages.en.json} 与 apps/admin/src/app/settings/tickets/{page.tsx,loading.tsx,error.tsx,tickets-tracker.tsx,messages/tickets.zh-CN.json,messages/tickets.en.json}，零修改既有文件。J2-03 测试先行锁定 apps/admin/tests/adm-help-drawer-tickets.test.ts（SHA-256: f74eb0d5492fe01aca4497d386db33666bde510640fdbafdf35f298c59ba13af，红基线 7/7 失败 -> 实现后真 PGlite 联验 7/7 全绿，连同 ux-hygiene-guard、adm-support-ticket-progress 等相关回归全部通过）；typecheck、全仓 verify-tests、lint、format:check、gate:secrets 与 validateInboxFile 100% 全绿。",
+          "ts": "2026-12-15T13:00:30.059Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12）",
+      "updated_at": "2026-12-15T13:00:30.059Z"
+    },
     "ADM-HOME-UNCONNECTED-STATES": {
       "accept": "D01/M01 现有商户首页的自动化、网站、最新询盘三处在未获取业务数据时，复用中英文资源明确尚未接入，不断言未开启、未发布或零询盘，也不以成功图标暗示已核实。保留收件箱入口、原待办与技术自检；数据库连通及不可用两种情况下均不推断业务状态。不新增接口、查询或全局资源，不改既有锁。",
       "attempts": 0,
@@ -28211,11 +28233,17 @@
       "id": "ADM-PAYMENTS-LIST-DRAWER-UI",
       "kind": "feature",
       "module": "E3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog、responsive-table、forms、accessibility。1) 独占边界实现：在 apps/admin/src/app/payments/{page,loading,error}.tsx 与 apps/admin/src/components/sales/payment-{messages,model,status-badge,detail-drawer,create-dialog,requests-workbench}.{ts,tsx} 完成商户收款请求工作台闭环，零触碰 src/app/api/** 与全局 messages/*.json。2) 功能与平台不碰钱原则：直连 GET/POST /api/payment-requests 与 GET /api/payment-requests/[requestId]/status；支持后端 paymentRequestMachine 全 7 种状态筛选（ALL/PENDING/PROCESSING/SUCCEEDED/EXPIRED/FAILED/DISPUTED/REFUNDED）与加载骨架/空态/安全错误重试三态；纯 BigInt 精确分位金额格式化（零浮点精度损失、零伪造汇率与假结算余额），明确区分 PSP_SANDBOX（沙盒测试回执，未发生真实生产资金划转）、OFFLINE_MANUAL（电汇水单/外链待财务人工核销）与 PSP_LIVE；无障碍详情抽屉（role=dialog、aria-labelledby/describedby、Escape 与关闭按钮精准归焦触发行按钮、触控目标 min-h-11 >=44px、zh-CN/en 双语零混排）。3) J2-03 红绿一次锁测：新建并锁定 apps/admin/tests/adm-payments-list-drawer-ui.test.ts（SHA-256: 8193e6cb4b346fea8a10d4dd8103024180c9f96327ce9c90ce2a3a92eec37ec0），红基线 7 failed -> 绿基线 7/7 passed，verify-tests ok: true。4) 全量门禁与真机双视口核验：@platform/admin 全量 331/331 测试文件（3163/3163 用例）100% 通过，typecheck 0 error，biome/pnpm lint 0 error，secret-scan 通过；Headless Chrome 真浏览器 /payments 双视口（1440x900 scrollWidth 1425<=1440，390x844 scrollWidth 390<=390）列表与详情抽屉展开态均 overflowPx=0、交互按钮高 44px、consoleErrors=0、pageExceptions=0。",
+          "ts": "2026-12-15T13:00:31.389Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0）",
-      "updated_at": "2026-12-15T09:08:09.175Z"
+      "updated_at": "2026-12-15T13:00:31.389Z"
     },
     "ADM-PROD": {
       "attempts": 0,
