@@ -69,6 +69,7 @@ export function createSiteAndInquiryRepositories(
   db: Db,
 ): Pick<PgDatabaseRepositories, 'publishSiteReleaseInDb' | 'publishApprovedSiteReleaseInDb' | 'insertInquiryInDb' | 'listTenantInquiriesFromDb'> {
   const publishSiteReleaseInDb: PgDatabaseRepositories['publishSiteReleaseInDb'] = async (input) => {
+    const requestedReleaseId = input.releaseId !== undefined ? assertUuidInput(input.releaseId, 'releaseId') : null
     const tenantId = assertUuidInput(input.tenantId, 'tenantId')
     const userId = assertUuidInput(input.userId, 'userId')
     const defaultLocale = assertNonEmptyText(input.defaultLocale, 'defaultLocale')
@@ -80,9 +81,7 @@ export function createSiteAndInquiryRepositories(
     let outcome: PublishTransactionOutcome
     try {
       outcome = await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx): Promise<PublishTransactionOutcome> => {
-        const fnRes = await tx.query<{ has_fn: boolean }>(
-          `SELECT to_regprocedure('public.c6_member_publish_release(uuid,text)') IS NOT NULL AS has_fn`,
-        )
+        const fnRes = await tx.query<{ has_fn: boolean }>(`SELECT to_regprocedure('public.c6_member_publish_release(uuid,text)') IS NOT NULL AS has_fn`)
 
         if (!fnRes.rows[0]?.has_fn) {
           // 0001–0006 基线兼容路径：保持原有前缀与写入逻辑，满足历史锁定基线测试。
@@ -120,12 +119,19 @@ export function createSiteAndInquiryRepositories(
             throw new AppError('internal', 'failed to insert approved site_spec_version')
           }
 
-          const readyReleaseRes = await tx.query<{ id: string }>(
-            `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
-             VALUES ($1::uuid, $2::uuid, $3::uuid, 'READY', $4, $5::jsonb, $6::uuid, now())
-             RETURNING id`,
-            [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
-          )
+          const readyReleaseRes = requestedReleaseId
+            ? await tx.query<{ id: string }>(
+                `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'READY', $5, $6::jsonb, $7::uuid, now())
+                 RETURNING id`,
+                [requestedReleaseId, tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+              )
+            : await tx.query<{ id: string }>(
+                `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, 'READY', $4, $5::jsonb, $6::uuid, now())
+                 RETURNING id`,
+                [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+              )
           const releaseId = readyReleaseRes.rows[0]?.id
           if (!releaseId) {
             throw new AppError('internal', 'failed to create site_release')
@@ -176,15 +182,20 @@ export function createSiteAndInquiryRepositories(
             },
           })
 
+          const baselineSummary: PgSiteReleaseSummary = {
+            siteId,
+            specVersionId,
+            releaseId: liveRow.id,
+            status: liveRow.status,
+            storagePrefix: liveRow.storage_prefix,
+          }
+          if (input.beforeCommitLive) {
+            await input.beforeCommitLive(baselineSummary)
+          }
+
           return {
             ok: true,
-            summary: {
-              siteId,
-              specVersionId,
-              releaseId: liveRow.id,
-              status: liveRow.status,
-              storagePrefix: liveRow.storage_prefix,
-            },
+            summary: baselineSummary,
           }
         }
 
@@ -198,10 +209,7 @@ export function createSiteAndInquiryRepositories(
            ON CONFLICT (tenant_id) DO NOTHING`,
           [tenantId, defaultLocale, locales],
         )
-        const siteRes = await tx.query<{ id: string }>(
-          `SELECT id FROM site WHERE tenant_id = $1::uuid`,
-          [tenantId],
-        )
+        const siteRes = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = $1::uuid`, [tenantId])
         const siteId = siteRes.rows[0]?.id
         if (!siteId) {
           throw new AppError('internal', 'failed to resolve site record')
@@ -226,12 +234,19 @@ export function createSiteAndInquiryRepositories(
           throw new AppError('internal', 'failed to insert approved site_spec_version')
         }
 
-        const buildingReleaseRes = await tx.query<{ id: string }>(
-          `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by)
-           VALUES ($1::uuid, $2::uuid, $3::uuid, 'BUILDING', $4, $5::jsonb, $6::uuid)
-           RETURNING id`,
-          [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
-        )
+        const buildingReleaseRes = requestedReleaseId
+          ? await tx.query<{ id: string }>(
+              `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'BUILDING', $5, $6::jsonb, $7::uuid)
+               RETURNING id`,
+              [requestedReleaseId, tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+            )
+          : await tx.query<{ id: string }>(
+              `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, 'BUILDING', $4, $5::jsonb, $6::uuid)
+               RETURNING id`,
+              [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+            )
         const releaseId = buildingReleaseRes.rows[0]?.id
         if (!releaseId) {
           throw new AppError('internal', 'failed to create BUILDING site_release candidate')
@@ -279,15 +294,20 @@ export function createSiteAndInquiryRepositories(
           },
         })
 
+        const liveSummary: PgSiteReleaseSummary = {
+          siteId,
+          specVersionId,
+          releaseId,
+          status: promoted.release_status,
+          storagePrefix,
+        }
+        if (input.beforeCommitLive) {
+          await input.beforeCommitLive(liveSummary)
+        }
+
         return {
           ok: true,
-          summary: {
-            siteId,
-            specVersionId,
-            releaseId,
-            status: promoted.release_status,
-            storagePrefix,
-          },
+          summary: liveSummary,
         }
       })
     } catch (err) {

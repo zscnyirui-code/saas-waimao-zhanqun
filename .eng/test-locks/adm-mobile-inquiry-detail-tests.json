@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T05:20:22.861Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-mobile-inquiry-detail.test.ts",
+      "sha256": "125be0687f1a8a93737c06505af45462996db724e378300e2945bf945c725f6b"
+    }
+  ]
+}

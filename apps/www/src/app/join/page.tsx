@@ -1,17 +1,30 @@
+import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { JoinFunnel } from '@/components/join-funnel'
+import { pickAttributionParams } from '@/components/join-handoff'
 import { LanguageSwitcher } from '@/components/language-switcher'
-import { WwwShell } from '@/components/www-shell'
+import { getWwwCopy, WwwShell } from '@/components/www-shell'
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
 
-export default async function JoinPage() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  const copy = getWwwCopy(locale).join
+  return { title: copy.title, description: copy.subtitle }
+}
+
+export default async function JoinPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const [locale, t, query] = await Promise.all([
+    getLocale(),
+    getTranslations(),
+    searchParams ?? Promise.resolve<Record<string, string | string[] | undefined>>({}),
+  ])
+  const attributionParams = pickAttributionParams(query)
 
   return (
     <WwwShell locale={locale} activePath="/join" adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>
       <div className="mx-auto w-full max-w-4xl px-4 py-10 md:px-8 md:py-14">
-        <JoinFunnel locale={locale} adminUrl={ADMIN_URL} />
+        <JoinFunnel locale={locale} adminUrl={ADMIN_URL} attributionParams={attributionParams} />
       </div>
     </WwwShell>
   )

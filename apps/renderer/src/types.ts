@@ -88,6 +88,7 @@ export interface StaticSiteRenderer {
     readonly buyerPages?: BuyerPagesCompileInput
     readonly enableStorefrontChat?: boolean
     readonly inquiryForm?: CompileInquiryFormSettings
+    readonly turnstileSiteKey?: string
   }): CompiledReleaseArtifact
 
   /** C7-07/08 校验生成的 HTML 与脚本是否满足现代 Web 性能预算（首屏压缩脚本 <= 70 KB、首屏主图 fetchpriority="high" 且禁 lazy、屏下图片 loading="lazy"、显式宽高防 CLS、零第三方脚本） */

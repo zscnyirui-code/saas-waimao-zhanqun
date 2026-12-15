@@ -1,10 +1,13 @@
-// 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
+// 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
 import { randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
-import { jsonResponse, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
+import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
+import { jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'CONTACT_FORM',
@@ -202,6 +205,77 @@ async function resolveTenantIdByHost(runtime: PlatformBackendRuntime, hostname: 
   return pointer.tenantId
 }
 
+/**
+ * 按主机名与可信发布版本解析站点归属（仅信任 edgeKv + 已发布产物 + 可选真库映射，绝不采信买家载荷中的 tenantId/siteId/targetUrl）。
+ */
+async function resolvePublishedSiteByHost(
+  runtime: PlatformBackendRuntime,
+  hostname: string,
+  pgEdge: StorefrontPgEdgeConfig,
+): Promise<ResolvedPublishedSiteTarget> {
+  const normalizedRequestHost = normalizeHostname(hostname)
+  if (!normalizedRequestHost) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const pointer = await runtime.adapters.edgeKv.resolveHost(normalizedRequestHost)
+  if (!pointer?.tenantId || !pointer.releaseId || !pointer.storagePrefix) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const pointerHost = normalizeHostname(pointer.hostname || normalizedRequestHost)
+  if (!pointerHost || pointerHost !== normalizedRequestHost) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const cleanPrefix = pointer.storagePrefix.replace(/\/+$/, '')
+  if (!cleanPrefix.startsWith(`releases/${pointer.tenantId}/`)) {
+    throw new AppError('not_found', 'Untrusted release prefix for storefront host')
+  }
+
+  const liveIndex = await runtime.adapters.storage.getObject({
+    tenantId: pointer.tenantId,
+    path: `${cleanPrefix}/index.html`,
+  })
+  if (!liveIndex) {
+    throw new AppError('not_found', 'Published storefront release is not live')
+  }
+
+  const defaultTarget: ResolvedPublishedSiteTarget = {
+    tenantId: pointer.tenantId,
+    siteId: null,
+    releaseId: pointer.releaseId,
+    canonicalSiteUrl: `https://${pointerHost}/`,
+  }
+
+  if (!pgEdge.resolveSiteTarget) {
+    return defaultTarget
+  }
+
+  const resolved = await pgEdge.resolveSiteTarget({ hostname: pointerHost, pointer })
+  if (!resolved) {
+    throw new AppError('not_found', 'Published storefront site target not found')
+  }
+  if (resolved.tenantId !== pointer.tenantId || resolved.releaseId !== pointer.releaseId) {
+    throw new AppError('not_found', 'Storefront site ownership mismatch with published release')
+  }
+
+  return {
+    tenantId: resolved.tenantId,
+    siteId: resolved.siteId ?? null,
+    releaseId: resolved.releaseId,
+    canonicalSiteUrl: resolved.canonicalSiteUrl || defaultTarget.canonicalSiteUrl,
+  }
+}
+
+function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
+  if (!landingPath) return undefined
+  if (landingPath.startsWith('/')) {
+    return `${canonicalSiteUrl.replace(/\/+$/, '')}${landingPath}`
+  }
+  return undefined
+}
+
 async function submitAndRespondInquiry(runtime: PlatformBackendRuntime, tenantId: string, input: InquirySubmissionInput): Promise<Response> {
   const result = await runtime.crmInquiries.submitInquiry(input)
   // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
@@ -242,6 +316,7 @@ async function handleFormInquiry(
   runtime: PlatformBackendRuntime,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
   const fields = await parseFormFields(request, mediaType, maxBytes)
 
@@ -331,7 +406,7 @@ async function handleFormInquiry(
     )
   }
 
-  if (!verifyResult || verifyResult.verified !== true) {
+  if (verifyResult?.verified !== true) {
     return jsonResponse(
       403,
       {
@@ -340,6 +415,34 @@ async function handleFormInquiry(
       },
       { noindex: true },
     )
+  }
+
+  if (pgTarget) {
+    // 蜜罐触发时静默吞掉机器人请求，不污染真库并维持非识别回执
+    if (honeypotValue) {
+      return jsonResponse(202, { accepted: true }, { noindex: true })
+    }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const submission: PublicInquirySubmission = {
+      idempotencyKey,
+      message: baseMessage,
+      consent: { explicit: true, source: 'storefront_form', value: rawConsent },
+      buyerName,
+      buyerEmail,
+      buyerPhone: buyerPhone ?? null,
+      buyerCompany: companyName ?? null,
+      buyerCountry,
+      subject: subject ?? null,
+      landingUrl: buildLandingUrl(pgTarget.site.canonicalSiteUrl, landingPath) ?? null,
+      utm: utmSource ? { source: utmSource } : undefined,
+      intakeSignals:
+        requestedQuantity !== undefined
+          ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
+          : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
+    }
+    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
+    return jsonResponse(202, receipt, { noindex: true })
   }
 
   const input: InquirySubmissionInput = {
@@ -363,12 +466,19 @@ async function handleFormInquiry(
   return submitAndRespondInquiry(runtime, tenantId, input)
 }
 
-async function handleInquiry(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
-  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+async function handleInquiry(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  const resolvedSite = pgEdge ? await resolvePublishedSiteByHost(runtime, hostname, pgEdge) : null
+  const tenantId = resolvedSite ? resolvedSite.tenantId : await resolveTenantIdByHost(runtime, hostname)
   const mediaType = extractMediaType(request.headers.get('content-type'))
 
   if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
-    return handleFormInquiry(request, tenantId, runtime, mediaType, maxJsonBodyBytes)
+    return handleFormInquiry(request, tenantId, runtime, mediaType, maxJsonBodyBytes, pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined)
   }
 
   if (mediaType !== 'application/json') {
@@ -429,29 +539,123 @@ async function handleInquiry(request: Request, hostname: string, runtime: Platfo
     throw new AppError('invalid_input', 'syntheticProbe must be a boolean')
   }
 
+  const idempotencyKey = requireStringField(body, 'idempotencyKey')
+  const buyerName = requireStringField(body, 'buyerName')
+  const buyerEmail = requireStringField(body, 'buyerEmail')
+  const buyerPhone = optionalStringField(body, 'buyerPhone')
+  const companyName = optionalStringField(body, 'companyName')
+  const message = requireStringField(body, 'message')
+  const honeypotValue = optionalStringField(body, 'honeypotValue')
+  const utmSource = optionalStringField(body, 'utmSource')
+  const sourceSocialPostId = optionalStringField(body, 'sourceSocialPostId')
+  const landingPath = optionalStringField(body, 'landingPath')
+
+  if (pgEdge && resolvedSite) {
+    if (honeypotValue) {
+      return jsonResponse(202, { accepted: true }, { noindex: true })
+    }
+    const rawConsent = body.consent
+    const consent: Record<string, unknown> =
+      rawConsent !== null && typeof rawConsent === 'object' && !Array.isArray(rawConsent)
+        ? (rawConsent as Record<string, unknown>)
+        : { explicit: true, source: 'storefront_json' }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const submission: PublicInquirySubmission = {
+      idempotencyKey,
+      message,
+      consent,
+      buyerName,
+      buyerEmail,
+      buyerPhone: buyerPhone ?? null,
+      buyerCompany: companyName ?? null,
+      buyerCountry,
+      subject: optionalStringField(body, 'subject') ?? null,
+      landingUrl: buildLandingUrl(resolvedSite.canonicalSiteUrl, landingPath) ?? null,
+      utm: utmSource ? { source: utmSource } : undefined,
+      viewedProductIds: productIds,
+      sourcePostId: sourceSocialPostId ?? null,
+      isTest: body.syntheticProbe === true,
+      intakeSignals:
+        requestedQuantity !== undefined
+          ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
+          : { entryKind, releaseId: resolvedSite.releaseId },
+    }
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
+    return jsonResponse(202, receipt, { noindex: true })
+  }
+
   const input: InquirySubmissionInput = {
     tenantId,
-    idempotencyKey: requireStringField(body, 'idempotencyKey'),
+    idempotencyKey,
     entryKind,
-    buyerName: requireStringField(body, 'buyerName'),
-    buyerEmail: requireStringField(body, 'buyerEmail'),
-    buyerPhone: optionalStringField(body, 'buyerPhone'),
-    companyName: optionalStringField(body, 'companyName'),
-    message: requireStringField(body, 'message'),
+    buyerName,
+    buyerEmail,
+    buyerPhone,
+    companyName,
+    message,
     productIds,
     requestedQuantity,
     turnstileVerified: true,
-    honeypotValue: optionalStringField(body, 'honeypotValue'),
+    honeypotValue,
     hasValidMxRecord: body.hasValidMxRecord,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
     resolvedCountryCode: extractCountryCode(request),
-    utmSource: optionalStringField(body, 'utmSource'),
-    sourceSocialPostId: optionalStringField(body, 'sourceSocialPostId'),
-    landingPath: optionalStringField(body, 'landingPath'),
+    utmSource,
+    sourceSocialPostId,
+    landingPath,
     syntheticProbe: body.syntheticProbe,
   }
 
   return submitAndRespondInquiry(runtime, tenantId, input)
+}
+
+async function handleFooterReport(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Footer report persistence is not configured',
+      },
+      { noindex: true },
+    )
+  }
+
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  let category: string
+  let submissionId: string
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
+    category = requireFormString(fields, 'category')
+    submissionId = requireFormString(fields, 'submissionId')
+  } else if (mediaType === 'application/json') {
+    const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+    category = requireStringField(body, 'category')
+    submissionId = requireStringField(body, 'submissionId')
+  } else {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for footer report submission',
+      },
+      { noindex: true },
+    )
+  }
+
+  // 严格仅传入可信主机解析得到的 tenantId/canonicalSiteUrl 与白名单字段，忽略载荷中任何伪造租户或目标站点
+  const receipt = await acceptFooterReportInDb(pgEdge.edgeDb, { tenantId: site.tenantId, canonicalSiteUrl: site.canonicalSiteUrl }, { category, submissionId })
+  return jsonResponse(202, receipt, { noindex: true })
 }
 
 async function handlePageview(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
@@ -537,8 +741,9 @@ export async function handleApiRequest(ctx: {
   readonly hostname: string
   readonly runtime: PlatformBackendRuntime
   readonly maxJsonBodyBytes: number
+  readonly pgEdge?: StorefrontPgEdgeConfig
 }): Promise<Response> {
-  const { request, url, hostname, runtime, maxJsonBodyBytes } = ctx
+  const { request, url, hostname, runtime, maxJsonBodyBytes, pgEdge } = ctx
   const method = request.method.toUpperCase()
   const pathname = url.pathname
 
@@ -553,7 +758,14 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInquiry(request, hostname, runtime, maxJsonBodyBytes)
+    return handleInquiry(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === '/_api/report') {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    return handleFooterReport(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
   }
 
   if (pathname === '/_api/pageview') {
