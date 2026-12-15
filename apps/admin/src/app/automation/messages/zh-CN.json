@@ -23,5 +23,147 @@
       "desc": "管理页面发布后的 IndexNow 主动推送、sitemap.xml 生成及旧路径 301 自动跳转规则。",
       "cta": "进入 SEO 工作台"
     }
+  },
+  "recipesSection": {
+    "heading": "常用外贸自动化配方库",
+    "subheading": "像搭积木一样开启高频外贸跟进与巡检规则；切换配方即可在下方三栏流程画布核对触发条件、执行动作与授权边界。",
+    "globalPausedNotice": "顶部全局总开关已暂停全部自动化，以下已启用配方均处于挂起保护态；恢复总开关后将按原配置继续运行。",
+    "statusActive": "已启用",
+    "statusDisabled": "未启用",
+    "statusPausedGlobal": "全局已暂停",
+    "selectBtnActive": "当前画布查看中",
+    "selectBtnIdle": "在画布中查看流程",
+    "toggleAriaPrefix": "启用自动化配方：",
+    "canvasHeading": "三栏可视化流程画布",
+    "canvasSubheading": "清晰展示每条规则从触发条件、执行动作到人工确认边界的完整链路，开关与阈值调整即时生效。",
+    "canvasSwitchLabel": "启用当前配方",
+    "columns": {
+      "triggerStep": "第 1 栏 · 触发条件",
+      "actionStep": "第 2 栏 · 执行动作",
+      "scopeStep": "第 3 栏 · 授权与安全范围"
+    },
+    "thresholdLabel": "触发时间阈值",
+    "unitHours": "小时",
+    "unitDays": "天",
+    "localReceiptNote": "当前配方开关与阈值参数已在本页即时更新；工作流调度持久化接口接通后将同步写入服务端规则库。",
+    "recipes": {
+      "inquirySla": {
+        "tag": "询盘响应保障",
+        "title": "新询盘超时未回复自动提醒",
+        "cardSummary": "新询盘超过 {value} 小时未首次回复 → 自动提醒负责人",
+        "triggerTitle": "新询盘超过 {value} 小时仍未首次回复",
+        "triggerDesc": "持续巡检收件箱高意向与常规询盘，已进入垃圾隔离箱的记录不会误触发提醒。",
+        "actionTitle": "自动发送站内提醒与邮件通知负责人",
+        "actionDesc": "推送待回询盘摘要、买家所在国家与关联产品清单，超时仍未跟进则升级抄送主管。",
+        "actionLinkLabel": "前往询盘升级配置",
+        "autonomyBadge": "授权内自动提醒",
+        "scopeTitle": "仅限内部团队提醒，不越权对外发信",
+        "scopeDesc": "仅向商户内部跟单与主管发送超时提醒；绝不未经人工确认向海外买家自动发送报价或交期承诺。"
+      },
+      "expoCountdown": {
+        "tag": "展会获客预热",
+        "title": "展会前倒计时社媒草稿生成",
+        "cardSummary": "距离展会开幕前 {value} 天 → 生成倒计时社媒草稿待审",
+        "triggerTitle": "距离已登记行业展会开幕前 {value} 天",
+        "triggerDesc": "按内容日历登记的参展日期、展馆展位号与主打新品清单自动唤醒预热任务。",
+        "actionTitle": "生成多语种展位邀约帖子草稿送审",
+        "actionDesc": "引用已核实企业事实库生成 LinkedIn 与 Facebook 倒计时邀约图文草稿，排入待审队列。",
+        "actionLinkLabel": "前往社媒授权与待审队列",
+        "autonomyBadge": "人工确认后发布",
+        "scopeTitle": "起草待审草稿，未经人工审核批准不公开发布",
+        "scopeDesc": "仅在后台创建待审草稿并提醒营销负责人核对展位信息，确认无误后方可进入排期发布。"
+      },
+      "certExpiry": {
+        "tag": "合规与信任徽章",
+        "title": "证书到期预警与页面徽章复核",
+        "cardSummary": "认证证书到期前 {value} 天 → 预警续期并准备徽章复核",
+        "triggerTitle": "企业或产品认证距离有效期截止不足 {value} 天",
+        "triggerDesc": "每日核对事实库中已登记认证证书的有效期截止日及引用该证书的站点页面。",
+        "actionTitle": "通知负责人续期并生成页面徽章复核单",
+        "actionDesc": "提前提醒上传续期新证书；若到期仍未更新则准备撤下过期认证徽章并记录变更日志。",
+        "actionLinkLabel": "前往事实与证书台账",
+        "autonomyBadge": "人工确认与到期保护",
+        "scopeTitle": "新证书须人工确认，杜绝展示过期资质",
+        "scopeDesc": "任何新上传证书参数均需人工核实后才可上站展示；到期撤下过期徽章全程留存可追溯审计记录。"
+      }
+    }
+  },
+  "formDesigner": {
+    "heading": "询价表单字段设计器",
+    "subheading": "按外贸品类自由组合采购数量、计量单位、目标单价、目的港与买家类型；姓名、邮箱与需求详情作为核心留资项锁定保护。",
+    "summaryTemplate": "当前启用 {visible} 项字段（其中 {required} 项为必填）",
+    "resetBtn": "恢复默认字段组合",
+    "coreGroupHeading": "基础核心字段（锁定必选，防止误删丢单）",
+    "optionalGroupHeading": "外贸询价扩展字段（可自选显隐、必填与顺序）",
+    "lockedBadge": "核心必填锁定",
+    "visibleLabel": "显示字段",
+    "requiredLabel": "设为必填",
+    "moveUpLabelPrefix": "上移字段：",
+    "moveDownLabelPrefix": "下移字段：",
+    "previewHeading": "买家手机端实时预览",
+    "previewWidthBadge": "390px 手机视口",
+    "previewLangLabel": "预览标签语种",
+    "previewLangZh": "中文标签",
+    "previewLangEn": "英文标签",
+    "previewStoreHeader": "获取出厂报价单",
+    "previewSlaHint": "通常在 2 个工作小时内由专属外贸顾问回复",
+    "previewRequiredLegend": "带 * 号为买家提交必填项",
+    "previewOptionalTag": "选填",
+    "previewSubmitBtn": "提交询价需求",
+    "previewPrivacyNote": "您的采购信息仅用于本次报价核算，受反垃圾与隐私保护。",
+    "fields": {
+      "fullName": {
+        "label": "联系人姓名",
+        "desc": "买家称呼与职位，用于报价单抬头",
+        "placeholder": "例如：Alex Mercer"
+      },
+      "email": {
+        "label": "企业工作邮箱",
+        "desc": "接收自动确认回执与正式报价单的核心渠道",
+        "placeholder": "buyer@company.com"
+      },
+      "quantity": {
+        "label": "预计采购数量",
+        "desc": "辅助判断起订量匹配度与阶梯报价档位",
+        "placeholder": "例如：2,000"
+      },
+      "unit": {
+        "label": "计量单位",
+        "desc": "与采购数量配套的计价及包装单位",
+        "placeholder": "请选择单位"
+      },
+      "targetPrice": {
+        "label": "目标单价",
+        "desc": "买家期望目标价与币种参考，便于精准推荐方案",
+        "placeholder": "例如：USD 12.50 / FOB"
+      },
+      "destinationPort": {
+        "label": "目的港 / 交货国家",
+        "desc": "用于核算海运船期、贸易术语与清关认证要求",
+        "placeholder": "例如：Rotterdam / Los Angeles"
+      },
+      "buyerType": {
+        "label": "买家类型",
+        "desc": "区分渠道角色以匹配批发目录或定制工程支持",
+        "placeholder": "请选择您的业务类型"
+      },
+      "message": {
+        "label": "询盘规格与定制需求",
+        "desc": "材质、认证、包装定制或打样交期说明",
+        "placeholder": "请填写产品型号、定制规格或期望交期…"
+      }
+    },
+    "unitOptions": {
+      "pieces": "件 (Pieces)",
+      "sets": "套 (Sets)",
+      "cartons": "箱 (Cartons)",
+      "meters": "米 (Meters)"
+    },
+    "buyerTypeOptions": {
+      "distributor": "分销商",
+      "brandOwner": "品牌方",
+      "retailer": "零售商",
+      "projectContractor": "工程项目"
+    }
   }
 }

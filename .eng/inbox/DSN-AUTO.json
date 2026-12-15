@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "DSN-AUTO",
+      "text": "现代 Web 指南：switch, forms, accessibility, form-factor-adaptation, responsive-design。已在独占边界（apps/admin/src/app/automation/**）完成 A6 自动化配方库与三栏流程画布、A7 询价表单字段设计器及 390px 手机实时预览落地：① 渲染 3 张外贸核心自动化配方卡片（新询盘超时未回提醒、展会前倒计时社媒草稿、证书到期预警与页面徽章复核），支持 role=\"switch\" 即时启停、时间阈值参数联动与「触发条件 → 执行动作 → 授权与安全范围」三栏流程画布查看，并在 AutomationKillSwitchCardWorkbench 中与现有 AutomationKillSwitchCard（GALL / GKEEP / GALLOFF）一键暂停及恢复完整联动，零破坏既有测试契约；② 实现询价表单字段设计器，保护姓名、邮箱、询盘需求 3 项核心留资字段锁定必选不可误关，支持预计采购数量、计量单位、目标单价、目的港、买家类型（分销商/品牌方/零售商/工程项目）5 项外贸字段显隐勾选、必填开关与上下排序，右侧 390px 手机预览框实时同步可见字段顺序、必填星号与中英双语标签预览（fieldset + lang 局部语种声明）；③ 全量遵循 Tokens v2 零硬编码色值、min-h-11 触控目标与中英双语键集 100% 对称。J2-03 测试先行（红基线 5 failed -> 绿基线 5/5 passed）并锁定 .eng/test-locks/dsn-auto-tests.json；vitest（dsn-auto / adm-automation-kill-switch-ui / ux-hygiene-guard 17/17 全绿）、typecheck、lint、format:check、gate:secrets、gate:license 全部 0 错误通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "DSN-AUTO",
+      "title": "商户后台自动化配方库、三栏流程画布与询价表单字段设计器落地",
+      "summary": "在 /automation 页面新增三张外贸高频自动化配方卡片与「触发条件 → 执行动作 → 授权与安全范围」三栏可视化流程画布，支持开关即生效、阈值参数调整及与全局一键暂停总开关协同联动；新增询价表单字段设计器与右侧 390px 买家手机端中英双语实时效果预览框，锁定核心留资必填项并支持数量、单位、目标价、目的港、买家类型显隐、必填与排序。"
+    }
+  ]
+}

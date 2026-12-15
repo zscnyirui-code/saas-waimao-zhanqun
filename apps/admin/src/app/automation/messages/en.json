@@ -23,5 +23,147 @@
       "desc": "Configure post-publish IndexNow notifications, automatic sitemap.xml output, and legacy 301 redirect rules.",
       "cta": "Open SEO Workbench"
     }
+  },
+  "recipesSection": {
+    "heading": "Trade Automation Recipe Library",
+    "subheading": "Enable high-frequency export follow-up and compliance rules; select any recipe to inspect its trigger, action, and safety scope on the three-column flow canvas.",
+    "globalPausedNotice": "Global Kill Switch has paused all automations. Active recipes below are temporarily suspended and will resume once global automation is restored.",
+    "statusActive": "Active",
+    "statusDisabled": "Disabled",
+    "statusPausedGlobal": "Paused Globally",
+    "selectBtnActive": "Inspecting on Canvas",
+    "selectBtnIdle": "Inspect Flow Canvas",
+    "toggleAriaPrefix": "Enable automation recipe: ",
+    "canvasHeading": "Three-Column Visual Flow Canvas",
+    "canvasSubheading": "Inspect the end-to-end chain from trigger condition and execution action to human approval boundaries with instant parameter updates.",
+    "canvasSwitchLabel": "Enable selected recipe",
+    "columns": {
+      "triggerStep": "Column 1 · Trigger",
+      "actionStep": "Column 2 · Action",
+      "scopeStep": "Column 3 · Scope & Safety"
+    },
+    "thresholdLabel": "Trigger threshold",
+    "unitHours": "hours",
+    "unitDays": "days",
+    "localReceiptNote": "Recipe switches and threshold parameters update live on this canvas; persistent schedule storage syncs once backend rule APIs are connected.",
+    "recipes": {
+      "inquirySla": {
+        "tag": "Inquiry Response",
+        "title": "Unanswered Inquiry Auto-Reminder",
+        "cardSummary": "New inquiry unanswered for {value} hours -> alert assigned owner",
+        "triggerTitle": "New inquiry remains unanswered after {value} hours",
+        "triggerDesc": "Monitors active high-intent and standard leads while excluding quarantined spam records.",
+        "actionTitle": "Send workspace notification and email reminder to owner",
+        "actionDesc": "Delivers lead summary, buyer country, and requested product items, escalating to supervisor if still overdue.",
+        "actionLinkLabel": "Open Escalation Settings",
+        "autonomyBadge": "Authorized Auto-Alert",
+        "scopeTitle": "Internal team notification only, zero external messaging",
+        "scopeDesc": "Sends reminders strictly to internal staff; never sends quotes or delivery promises to overseas buyers without human approval."
+      },
+      "expoCountdown": {
+        "tag": "Trade Show Prep",
+        "title": "Trade Show Countdown Social Draft",
+        "cardSummary": "Scheduled {value} days before trade show -> prepare countdown post draft for approval",
+        "triggerTitle": "{value} days prior to registered trade exhibition",
+        "triggerDesc": "Triggers from registered exhibition dates, hall and booth details, and featured product lineup.",
+        "actionTitle": "Draft multilingual booth invitation posts for review",
+        "actionDesc": "Composes LinkedIn and Facebook countdown invitation drafts using verified company facts and queues them for review.",
+        "actionLinkLabel": "Open Social Grants & Queue",
+        "autonomyBadge": "Human Approval Required",
+        "scopeTitle": "Drafted for review; never published without human approval",
+        "scopeDesc": "Creates internal review drafts and alerts marketing staff; external publishing stays blocked until approved."
+      },
+      "certExpiry": {
+        "tag": "Compliance & Trust",
+        "title": "Certificate Expiry Alert & Badge Review",
+        "cardSummary": "Certificate expiring within {value} days -> send renewal warning and queue badge review",
+        "triggerTitle": "Company or product certificate expires within {value} days",
+        "triggerDesc": "Checks expiration dates of verified certificates in the fact ledger and identifies linked storefront pages.",
+        "actionTitle": "Notify compliance owner and prepare page badge review",
+        "actionDesc": "Prompts staff to upload renewed certificates and prepares expired badge removal to prevent outdated claims.",
+        "actionLinkLabel": "Open Facts & Certificates",
+        "autonomyBadge": "Human Fact Review",
+        "scopeTitle": "New certificates require human review; blocks expired badges",
+        "scopeDesc": "Updated certificate facts require manual confirmation before publishing, while expired badge removals keep full audit trails."
+      }
+    }
+  },
+  "formDesigner": {
+    "heading": "Inquiry Form Field Designer",
+    "subheading": "Customize order quantity, unit, target price, destination port, and buyer type for your storefront RFQ form while keeping core contact fields protected.",
+    "summaryTemplate": "{visible} active fields ({required} required)",
+    "resetBtn": "Reset Default Fields",
+    "coreGroupHeading": "Core Contact Fields (Locked required to prevent lost leads)",
+    "optionalGroupHeading": "Trade RFQ Optional Fields (Toggle visibility, required state, and order)",
+    "lockedBadge": "Core Locked",
+    "visibleLabel": "Show field",
+    "requiredLabel": "Required",
+    "moveUpLabelPrefix": "Move field up: ",
+    "moveDownLabelPrefix": "Move field down: ",
+    "previewHeading": "Mobile Buyer Live Preview",
+    "previewWidthBadge": "390px Mobile Viewport",
+    "previewLangLabel": "Preview label language",
+    "previewLangZh": "Chinese Labels",
+    "previewLangEn": "English Labels",
+    "previewStoreHeader": "Request Factory Quotation",
+    "previewSlaHint": "Typical reply within 2 business hours from our export team",
+    "previewRequiredLegend": "Fields marked with * are required",
+    "previewOptionalTag": "Optional",
+    "previewSubmitBtn": "Send Inquiry",
+    "previewPrivacyNote": "Your sourcing details are used strictly for quotation preparation.",
+    "fields": {
+      "fullName": {
+        "label": "Contact Name",
+        "desc": "Buyer name and title for quotation header",
+        "placeholder": "e.g. Alex Mercer"
+      },
+      "email": {
+        "label": "Business Email",
+        "desc": "Primary address for confirmation receipt and formal quote",
+        "placeholder": "buyer@company.com"
+      },
+      "quantity": {
+        "label": "Estimated Order Quantity",
+        "desc": "Helps match MOQ tiers and container volume",
+        "placeholder": "e.g. 2,000"
+      },
+      "unit": {
+        "label": "Measurement Unit",
+        "desc": "Counting or packaging unit paired with quantity",
+        "placeholder": "Select unit"
+      },
+      "targetPrice": {
+        "label": "Target Unit Price",
+        "desc": "Buyer target unit price for specification matching",
+        "placeholder": "e.g. USD 12.50 / FOB"
+      },
+      "destinationPort": {
+        "label": "Destination Port",
+        "desc": "Used for freight estimation, Incoterms, and compliance checks",
+        "placeholder": "e.g. Rotterdam / Los Angeles"
+      },
+      "buyerType": {
+        "label": "Buyer Type",
+        "desc": "Identifies buyer business role for lead scoring and routing",
+        "placeholder": "Select your business role"
+      },
+      "message": {
+        "label": "Specifications & Custom Requirements",
+        "desc": "Material, certification, packaging, or sample lead-time details",
+        "placeholder": "Describe product model, custom specs, or target delivery schedule..."
+      }
+    },
+    "unitOptions": {
+      "pieces": "Pieces (pcs)",
+      "sets": "Sets",
+      "cartons": "Cartons",
+      "meters": "Meters"
+    },
+    "buyerTypeOptions": {
+      "distributor": "Distributor",
+      "brandOwner": "Brand Owner",
+      "retailer": "Retailer",
+      "projectContractor": "Engineering Project"
+    }
   }
 }
