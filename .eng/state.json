@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "99c351f15f639d4256c40171b37368ba9396166dcb1d3bf5b1c0ff6e18b36ae2",
+  "head": "3e0e330c91ecb8cf2d0325a42006da7b00fbdfd9eaaebf4dea3327635747f98d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6267,
+  "seq": 6268,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45749,11 +45749,17 @@
       "id": "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY",
       "kind": "fix",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "闭合 XR-LAUNCH-P0-TESTSERVER-STOREFRONT 发现项（M1 与 L1..L3）：消除 apps/storefront-worker/src/server-runtime.ts 覆写 process.env.APP_PROFILE='local' 并透传参数注入的 PLATFORM_SIGNING_SECRET（staging 拒绝公开开发种子签名、production 严格触发 ADR-0003 沙盒禁令失败关闭）；拦截超界端口/畸形 IPv6/协议相对请求行（返回 400）；/_api/health 控制面域名统一经 normalizeHostname 剥离尾点；connectEdgeDbFromEnv 自建连接池在启动失败与 close() 时回收。新增独立锁定测试 apps/storefront-worker/tests/fix-launch-p0-testserver-storefront-b017.test.ts，未触碰既有锁测。",
+          "ts": "2026-12-15T12:39:49.312Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3）",
-      "updated_at": "2026-12-15T11:47:10.272Z"
+      "updated_at": "2026-12-15T12:39:49.312Z"
     },
     "FIX-LOCKED-TESTS-CI-STABILITY": {
       "accept": "1. .github/workflows/agents-ci.yml 的 locked-tests 分片作业显式配置 ACCEPT_LOCKED_CONCURRENCY: '1'，保持三片并行、accept-core timeout-minutes >= 110 与 agents-ci 汇总门禁不变；2. tools/accept/verify-locked-tests.mjs 保持本地默认并发 2 不变，导出 formatLockedTestsFailureDiagnostics 与 runVerifyLockedTestsCli，在 CLI 失败退出时写入脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error file= 注解、通过时不输出错误注解；3. 新增并锁定 tools/accept/tests/fix-locked-tests-ci-stability.test.mjs，门禁与相关工具测试全绿。",

@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY）</h3>
+      <p>修复 server-runtime.ts 中 M1（staging 签名密钥透传与 production ADR-0003 失败关闭）及 L1..L3（畸形 Host/协议相对路径 400、控制面尾点规范化 403、自建 edgeDb 连接池释放），新增 J2-03 独立锁测全绿通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：持久化商户询价表单必填与双语文案设置并供同站预览和发布编译共用（C3-INQUIRY-SETTINGS-PG）</h3>
       <p>新增商户站点询价表单配置 PostgreSQL 仓储（@platform/db-repositories/c3-inquiry-settings）、Admin HTTP GET/PUT 接口（/api/merchant/site/inquiry-settings）及同站预览与发布编译共享组装服务：支持开启采购数量必填、自定义英简标签与提交成功提示并跨进程重启同库读回；同站同版双语预览与发布编译 HTML 采购数量控件唯一、必填与文案逐字一致，固定必填完整保留，历史旧版快照与未配置站点保持不变（PGlite 全迁移锁测验证）。</p>
     </article>
