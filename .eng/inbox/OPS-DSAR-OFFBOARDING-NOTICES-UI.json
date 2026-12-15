@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DSAR-OFFBOARDING-NOTICES-UI",
+      "title": "运营台数据主体请求（DSAR）、租户停用跨系统清理与平台双语通知编排三大工作台闭环（UI-OP-07 / UI-OP-08 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I5",
+      "deps": [],
+      "accept": "在独占路径 apps/ops/src/components/compliance/**、apps/ops/src/app/[section]/page.tsx 与 apps/ops/tests/ops-dsar-offboarding-notices-ui.test.ts 内交付三大合规工作台并挂载至 dsar / offboarding / notices 扩展路由（严格保留 appeals 与 chargebacks、data-ops-extended-section=\"<slug>\" 及 href=\"/\" 返回总览入口）：1）DSAR 请求工作台支持 GDPR/CCPA 导出与永久擦除队列、30 天法定时限（SLA）倒计时（UTC+8）、身份/租户范围/法定豁免三项前置核验清单及 <ReviewGate> 双人复核永久擦除批准（拦截自审）；2）租户停用工作台支持 30 天保留冷静期倒计时、最终数据包导出确认、域名/DNS/SSL 释放清单、法律保全（Legal Hold）高优阻断守卫及 <ReviewGate> 终局双人确认；3）平台通知工作台支持计划维护/政策更新/安全通告编排、受众范围（全体租户/套餐层级/运营区域）、中英双语实时预览切换、发布/定时排程状态、UTC+8 生效窗口格式化及商户可见文案零原始内部 ID 泄漏拦截；Tokens v2 零硬编码 hex、全交互控件 min-h-11（>=44px）、中英双语键 100% 对称（en 零中文字符）且 J2-03 独立锁测与 apps/ops 全量测试 100% 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DSAR-OFFBOARDING-NOTICES-UI",
+      "text": "现代 Web 指南（MWG）：accessibility, forms, dialog（legacy-scan 0 findings）。在独占路径 apps/ops/src/components/compliance/** 与 apps/ops/src/app/[section]/page.tsx 完成 DSAR、租户退租清理与平台双语通知三大工作台闭环：1）构建无 'use client' 的纯净 RSC 领域模型 compliance-model.ts，实现吉隆坡 UTC+8 时间窗解析与格式化、DSAR 30 天法定时限（NORMAL/DUE_SOON/OVERDUE）倒计时与核验清单状态机、租户停用 30 天保留冷静期倒计时与 legal_hold_active 最高优先级互斥阻断、平台公告双语与内部原始 UUID/规格代号防泄漏校验（hasInternalIdLeakage + sanitizeMerchantNoticePreviewText）；2）新增 DsarRequestWorkbench 与 TenantOffboardingWorkbench 复用 <ReviewGate> 原生 <dialog> TOTP 二次验证双人复核（拦截发起人自审，第二位独立复核人批准后分别达成 ERASED_FINAL 与 OFFBOARDED_PURGED 终态回执）；3）新增 PlatformNoticesWorkbench 编排计划维护、政策更新与安全通告，支持全体租户/套餐层级/区域受众选择、中英双语实时预览切换（lang 属性声明）与 UTC+8 生效窗口排程/立即发布，校验失败自动聚焦首个错误控件并设置 aria-invalid + role=alert；4）挂载至 [section]/page.tsx 的 dsar、offboarding、notices 分支，完整保留 appeals 工作台、chargebacks 占位、data-ops-extended-section 与 href=\"/\" 契约；5）全组件遵循 Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）、中英双语字典 100% 键集对称且英文零中文残留。J2-03 测试先行一次锁定（.eng/test-locks/ops-dsar-offboarding-notices-ui-tests.json，红基线 -> 8/8 全绿，verify-tests ok:true），apps/ops 全量 22 个测试文件 204 条测试 100% 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "OPS-DSAR-OFFBOARDING-NOTICES-UI",
+      "title": "新增运营台 DSAR 请求、租户退租跨系统清理与平台双语通知编排三大工作台",
+      "summary": "在 apps/ops 新增 compliance 模块并在 /dsar、/offboarding、/notices 路由完成挂载，覆盖 GDPR/CCPA 30 天法定时限与双人复核擦除、30 天退租冷静期与法律保全互斥阻断、双语公告编排预览与 UTC+8 生效窗口排程及商户文案零内部 ID 泄漏守卫，通过 J2-03 锁测 8/8 与 apps/ops 全量 204/204 测试。"
+    }
+  ]
+}
