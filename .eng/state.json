@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "2a1ef1193e5663542b91594608f5706435ffed8ead31cce4112bc80fcc97f189",
+  "head": "6b3e627b15858e990610ba8ef3064c4758930f0dfab84e1ceff7d5b1a5386d45",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6138,
+  "seq": 6141,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43446,12 +43446,18 @@
       "in_progress_since": "2026-12-13T01:20:55.635Z",
       "kind": "infra",
       "last_claimed_by": "gemini",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "对应 XR-ENG-22（PR #1223）CHANGES_REQUESTED 的 P1 静态发现（tools/eng/github/inbox.mjs:491-517 与 .github/workflows/eng-ledger-rollup.yml:35-49）：总控已在独立受保护路径 PR FIX-ENG-22-ROLLUP-ATOMICITY 补齐分片原子回滚边界与工作流提交前 eng verify。",
+          "ts": "2026-12-15T01:06:00.428Z"
+        }
+      ],
       "passed_at": "2026-12-13T01:20:59.371Z",
       "priority": "P0",
       "status": "passed",
       "title": "无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并",
-      "updated_at": "2026-12-13T01:20:59.371Z"
+      "updated_at": "2026-12-15T01:06:00.428Z"
     },
     "ENG-23": {
       "accept": "1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿",
@@ -44482,6 +44488,27 @@
       "status": "passed",
       "title": "修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）",
       "updated_at": "2026-12-09T14:06:41.095Z"
+    },
+    "FIX-ENG-22-ROLLUP-ATOMICITY": {
+      "accept": "1. applyInboxRollup 按分片原子快照与回滚：任意操作、render 或 verify 失败时回滚 .eng/events.jsonl、.eng/state.json、DEVELOPMENT.html 与派生文档；2. eng-ledger-rollup.yml 与 agents-automerge.yml 提交前执行 eng verify；3. 锁定测试全绿",
+      "attempts": 0,
+      "created_at": "2026-12-15T01:05:59.675Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-ENG-22-ROLLUP-ATOMICITY",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成修复（总控 --actor gemini）：1) tools/eng/github/inbox.mjs 为 applyInboxRollup 增加分片级 snapshotRollupTargets/restoreRollupTargets 与 render+verify 提交边界（含基线复核以区分坏分片与全局环境故障）；2) .github/workflows/eng-ledger-rollup.yml 与 agents-automerge.yml 在提交推送前显式执行 node tools/eng/cli.mjs verify；3) 锁定测试 tools/eng/tests/fix-eng22-rollup-atomicity.test.mjs。",
+          "ts": "2026-12-15T01:06:00.037Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 inbox-rollup 多操作分片半写入未回滚与工作流提交前缺 verify（XR-ENG-22）",
+      "updated_at": "2026-12-15T01:06:00.037Z"
     },
     "FIX-ENG-25-POLICY-GATE": {
       "accept": "1. tools/eng/github/cli.mjs policy() 从基线 HEAD 读取 docs/engineering/agents/launch-directive.json 并实际调用 evaluatePolicyPriorityGate；2. 在 agy1/swarm P0 白名单未清零前拦截其 P2/P3 PR（含分片新增默认 P2 与 PR 内篡改作战令）；3. P0/P1/XR/dot/agents:manual 特批与 P0 清零后正常放行；4. 新增独立锁定测试 fix-eng25-policy-p0-gate-wiring.test.mjs 全绿。",

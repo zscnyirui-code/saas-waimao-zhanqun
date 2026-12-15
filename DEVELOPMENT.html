@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复分片台账归并原子回滚与提交前核验（XR-ENG-22）</h3>
+      <p>在 applyInboxRollup 中增加按分片字节级快照回滚及 post-op render/verify 边界，并在 eng-ledger-rollup 与 agents-automerge 归并提交前强制执行 node tools/eng/cli.mjs verify。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：ENG-22 独立交叉评审（XR-ENG-22）</h3>
       <p>正向验收通过；要求补齐分片拒绝时的归并原子性。评审不等同整改，原任务不由此分片标完成。</p>
     </article>
