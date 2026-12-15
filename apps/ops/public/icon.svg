@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>Platform Operations</title>
+  <rect width="32" height="32" rx="8" fill="#1a0f29"/>
+  <rect x="6" y="6" width="20" height="20" rx="5" fill="#4f46e5"/>
+  <path d="M12 16.5L15 19.5L20.5 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -67,6 +67,8 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - name: 锁定测试执行核验（分片 ${{ matrix.shard }}/3）
+        env:
+          ACCEPT_LOCKED_CONCURRENCY: '1'
         run: node tools/accept/verify-locked-tests.mjs --skip-tools-node --shard ${{ matrix.shard }}/3
 
   agents-ci:

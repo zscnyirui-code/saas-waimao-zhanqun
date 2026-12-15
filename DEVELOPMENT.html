@@ -10,6 +10,50 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：报价编辑器补齐价格来源守卫并移除硬编码贸易条款（ADM-QUOTE-PRICE-SOURCE-GUARD）</h3>
+      <p>移除报价草稿单价静默填 0、数量默认 1 及深圳/21天/美元等硬编码条款；支持按需读取企业贸易条款档案、保留空价草稿提交 null、空单价阻断发送以及 403/保存失败完整保稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断（FIX-LOCKED-TESTS-CI-STABILITY）</h3>
+      <p>在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：平台运营台上线前无障碍、错误聚焦、唯一页面标题与双视口 Playwright 实测打磨（OPS-LAUNCH-POLISH）</h3>
+      <p>补齐 apps/ops /login 表单无障碍校验、错误聚焦与邮箱保留，修复 O02/O42/O05/O43 全部表单错误聚焦、ResponsiveTable 键盘横滚（tabIndex=0）、OpsShell 跳至正文焦点目标（main tabIndex=-1）、只读抽屉遮罩轻触关闭、全站 5 类路由唯一 generateMetadata 标题及 /icon.svg / /robots.txt 静态资源（消除 /favicon.ico 404 console.error）；1440x900 与 390x844 双视口 Playwright 实测零报错零溢出。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页公司资料按需显示已确认员工人数（ADM-SETTINGS-COMPANY-NUMBERS）</h3>
+      <p>在设置页“公司资料”的员工人数栏接入既有只读接口 /api/company/numeric-facts，中英文店主与只读成员可区分未设置与有效零，未读取或失败绝不伪造零，不干扰首屏请求与 D19 企业验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：官网上线打磨、RFC 9116 security.txt 与双视口 Playwright 实测（WWW-LAUNCH-POLISH）</h3>
+      <p>新增符合 RFC 9116 的 /.well-known/security.txt 路由与 Indigo 令牌 icon.svg（消除 /favicon.ico 与 security.txt 404）；为 /join 补齐错误聚焦（company -&gt; email -&gt; inviteCode）与独立 generateMetadata；修复 WwwShell main#main tabindex=-1、页脚 h2 标题层级、价格/价目表 sr-only caption、手机抽屉打开聚焦关闭按钮，并新增全站 loading.tsx / not-found.tsx / error.tsx 双语三态边界；1440x900 与 390x844 Playwright 实测全站 0 报错 0 溢出。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：首页整页预览按主站启用语言列表与默认语言生成切换入口（C3-09 / C5-09）（C3-PREVIEW-SITE-LOCALES）</h3>
+      <p>修复 apps/admin/src/app/editor/actions.ts 中 previewAction 固定沿用演示双语设置的问题：只读查询本租户主站 default_locale 与 locales 并与本地发布编译对齐，单语站隐藏切换器、非英文默认站准确映射根路径 / 与次语前缀路径，保留主题覆盖与无库演示回退。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户设置支持工单回执内手动刷新本人处理进展（A7-02）（ADM-SUPPORT-TICKET-PROGRESS）</h3>
+      <p>在 apps/admin/src/app/settings/support-ticket.tsx 有效回执内接入同源 GET /api/support/tickets/[ticketId]/status 手动刷新，展示最新状态、首次响应期限与实际首次响应（空值显式留空不推算），覆盖 30s 响应头+正文读取超时、暂时失败保留原回执重试与切单防串写隔离，新增并锁定中英文独立验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：归档第三轮前端 UI 审计报告与移交单入库（DOCS-UI-AUDIT-ROUND3-HANDOVER）</h3>
+      <p>在 docs/engineering/ 归档第三轮前端审计报告、Figma 4428 帧覆盖明细表及最新 UI 移交单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 A6-INQUIRY-ESCALATION-THRESHOLDS-PG 独立交叉评审（APPROVED）（XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG）</h3>
+      <p>核对询盘提醒与升级时限接口的租户隔离、权限矩阵、幂等性、错误处理、敏感数据与 A6-05 规格一致性，确认无高/中级缺陷，提交草稿评审 PR。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 C1-BLK2 独立交叉评审（XR-C1-BLK2）</h3>
+      <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照六个维度完成独立交叉评审，结论 APPROVED，无阻塞缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：新增 UI 前端总攻工位 agy2 作战令与门禁路由（ENG-25-AGY2-UI-DIRECTIVE）</h3>
+      <p>新增 docs/engineering/agents/agy2-ui-frontend-brief.md，扩展 launch-directive.json 与 tools/eng/lib/directive.mjs 支持 agy2 专属角色路由与 ENG-25 档位 A P0 门禁，同步更新 agy1/swarm/dot 防撞车边界，并补充 J2-03 锁定测试 eng25-agy2-ui-directive.test.mjs。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复 agents-pr-healer 识别分片 agents-ci 失败（FIX-HEALER-SHARDED-CI）</h3>
       <p>修复 tools/eng/github/cli.mjs 与 healer.mjs，使 agents-pr-healer 能核对真实 agents-ci.yml 分片子作业（accept-core / locked-tests）的失败与后续汇总转绿覆盖，并补充 J2-03 锁定测试 fix-healer-sharded-ci.test.mjs。</p>
     </article>
