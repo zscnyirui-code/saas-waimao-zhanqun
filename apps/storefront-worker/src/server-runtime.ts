@@ -1,0 +1,465 @@
+// LAUNCH-P0-TESTSERVER-STOREFRONT：测试服/多租户买家站 Node HTTP 运行时入口（STOREFRONT_STATIC_ROOT 磁盘产物读取 + Host 透传 + B-017 失败关闭 + pgEdge 探库健康检查）。
+// 与 serve.ts 中的本机演示入口（startStorefrontDevServer）并存：
+//   - staging / production 或 live 模式下严禁回退内置演示站点；未提供 STOREFRONT_STATIC_ROOT（或显式 runtime）与合规签名密钥时直接失败关闭；
+//   - 按请求真实 Host 头（剥离端口，拒绝伪造转发头与非法 Host）经 site-engine 动态读取磁盘路由指针与静态版本产物，热发版无需重启进程。
+
+import { lstat, readFile } from 'node:fs/promises'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import path from 'node:path'
+import {
+  createAdapterSuite,
+  deriveSigningKey,
+  type EdgeKvAdapter,
+  type EdgeRoutePointer,
+  type ObjectStorageAdapter,
+  resolveHmacKeyMaterial,
+  type StoredObjectMeta,
+} from '@platform/adapters'
+import { AppError } from '@platform/core'
+import { createPlatformBackendRuntime, type PlatformBackendRuntime } from '@platform/orchestration'
+import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
+import { createSiteEngine } from '@platform/site-engine'
+import { connectFromEnv } from '../../../packages/db/src/connect.ts'
+import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
+import { runStorefrontBootGuard } from './boot-guard.ts'
+import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, SECURITY_HEADERS } from './http.ts'
+import { createStorefrontWorker } from './index.ts'
+import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
+
+const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
+const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
+
+export interface StaticRootStorefrontRuntimeOptions {
+  readonly staticRootDir: string
+  readonly env?: Readonly<Record<string, string | undefined>>
+  readonly signingSecret?: string
+  readonly platformSiteRootDomain?: string
+  readonly adminControlPlaneDomain?: string
+  readonly now?: () => Date
+}
+
+export interface StartStorefrontServerOptions {
+  readonly port?: number
+  readonly host?: string
+  readonly env?: Readonly<Record<string, string | undefined>>
+  readonly nodeEnv?: string
+  readonly staticRootDir?: string
+  readonly runtime?: PlatformBackendRuntime
+  readonly pgEdge?: StorefrontPgEdgeConfig
+  readonly connectEdgeDbFromEnv?: boolean
+  readonly signingSecret?: string
+  readonly platformSiteRootDomain?: string
+  readonly adminControlPlaneDomain?: string
+  readonly webhookApiDomain?: string
+  readonly maxBodyBytes?: number
+  readonly now?: () => Date
+}
+
+export interface RunningStorefrontServer {
+  readonly url: string
+  readonly port: number
+  readonly profile: string
+  readonly worker: StorefrontWorkerApp
+  close(): Promise<void>
+}
+
+async function assertExistingNonSymlinkStaticRoot(staticRootDir: string): Promise<string> {
+  const resolved = path.resolve(staticRootDir)
+  try {
+    const st = await lstat(resolved)
+    if (st.isSymbolicLink()) {
+      throw new AppError('precondition_failed', 'STOREFRONT_STATIC_ROOT must not be a symbolic link')
+    }
+    if (!st.isDirectory()) {
+      throw new AppError('precondition_failed', 'STOREFRONT_STATIC_ROOT must be a directory')
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new AppError('precondition_failed', 'STOREFRONT_STATIC_ROOT directory does not exist')
+    }
+    throw err
+  }
+  return resolved
+}
+
+function createReadOnlyDiskStorage<T extends ObjectStorageAdapter>(base: T, staticRootDir: string): T {
+  const root = path.resolve(staticRootDir)
+  const objectFileOf = (objectPath: string): string => path.resolve(root, 'objects', ...objectPath.replace(/^\/+/, '').split('/').filter(Boolean))
+  const metaFileOf = (objectPath: string): string => `${objectFileOf(objectPath)}.__meta__.json`
+
+  return {
+    ...base,
+    async getObject(input) {
+      const objFile = objectFileOf(input.path)
+      const metaFile = metaFileOf(input.path)
+      await assertSafeStaticRootPath(root, objFile)
+      await assertSafeStaticRootPath(root, metaFile)
+      try {
+        const [rawBody, rawMeta] = await Promise.all([readFile(objFile), readFile(metaFile, 'utf8')])
+        const parsedMeta = JSON.parse(rawMeta) as StoredObjectMeta
+        if (parsedMeta.tenantId !== input.tenantId) return null
+        return {
+          meta: parsedMeta,
+          body: new Uint8Array(rawBody),
+        }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+          return base.getObject(input)
+        }
+        throw err
+      }
+    },
+  }
+}
+
+function createReadOnlyDiskEdgeKv<T extends EdgeKvAdapter>(base: T, staticRootDir: string): T {
+  const root = path.resolve(staticRootDir)
+  const routeFileOf = (hostname: string): string => path.resolve(root, 'routes', `${encodeURIComponent(hostname.trim().toLowerCase())}.json`)
+
+  return {
+    ...base,
+    async resolveHost(hostname) {
+      const normalized = hostname.trim().toLowerCase().replace(/\.+$/, '')
+      if (!normalized) return null
+      const routeFile = routeFileOf(normalized)
+      await assertSafeStaticRootPath(root, routeFile)
+      try {
+        const raw = await readFile(routeFile, 'utf8')
+        return JSON.parse(raw) as EdgeRoutePointer
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+          return base.resolveHost(normalized)
+        }
+        throw err
+      }
+    },
+  }
+}
+
+async function readReleaseManifestIfPresent(staticRootDir: string, tenantId: string, releaseId: string): Promise<StaticReleaseDiskManifest | null> {
+  const manifestFile = path.resolve(staticRootDir, 'releases', tenantId, `${releaseId}.manifest.json`)
+  await assertSafeStaticRootPath(staticRootDir, manifestFile)
+  try {
+    const raw = await readFile(manifestFile, 'utf8')
+    return JSON.parse(raw) as StaticReleaseDiskManifest
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw err
+  }
+}
+
+/**
+ * 基于 STOREFRONT_STATIC_ROOT 构建买家站只读边缘服务运行时：
+ *   - 每次请求直接从磁盘 routes/<hostname>.json 与 objects/releases/<tenantId>/<releaseId>/... 解析最新发布版本；
+ *   - 若存在 releases/<tenantId>/<releaseId>.manifest.json，自动同步 trustLevel、servingState 与 redirectMap，无需重启服务。
+ */
+export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefrontRuntimeOptions): Promise<PlatformBackendRuntime> {
+  const env = opts.env ?? process.env
+  const spec = runStorefrontBootGuard({ nodeEnv: env.NODE_ENV, env })
+  const profileKey = spec?.key ?? 'local'
+  const resolvedRoot = await assertExistingNonSymlinkStaticRoot(opts.staticRootDir)
+
+  const effectiveKeyProfile = profileKey === 'production' ? 'production' : profileKey === 'staging' ? 'staging' : 'local'
+  const rawSecret = opts.signingSecret ?? env.PLATFORM_SIGNING_SECRET
+  // staging / production 强制通过 resolveHmacKeyMaterial 校验密钥存在且强度达标（禁止弱密钥或本地默认种子）
+  const masterKey =
+    effectiveKeyProfile === 'staging' || effectiveKeyProfile === 'production' || rawSecret?.trim()
+      ? resolveHmacKeyMaterial(effectiveKeyProfile, rawSecret)
+      : undefined
+  const siteSigningKey = masterKey === undefined ? undefined : deriveSigningKey(masterKey, 'site')
+
+  const prevProfile = process.env.APP_PROFILE
+  let baseRuntime: PlatformBackendRuntime
+  try {
+    // 底层进程内编排底座使用内置组件承载对象与路由接口，所有实际文件与路由指针均由磁盘存储层覆盖
+    process.env.APP_PROFILE = 'local'
+    baseRuntime = createPlatformBackendRuntime({ now: opts.now })
+  } finally {
+    if (prevProfile === undefined) delete process.env.APP_PROFILE
+    else process.env.APP_PROFILE = prevProfile
+  }
+
+  const localSuite = createAdapterSuite({ profile: 'local' })
+  const diskStorage = createReadOnlyDiskStorage(localSuite.storage, resolvedRoot)
+  const diskEdgeKv = createReadOnlyDiskEdgeKv(localSuite.edgeKv, resolvedRoot)
+
+  const platformSiteRootDomain = (opts.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'sites.neutral-host.test'
+  const adminControlPlaneDomain = (opts.adminControlPlaneDomain ?? env.ADMIN_CONTROL_PLANE_DOMAIN ?? '').trim() || 'admin.neutral-host.test'
+
+  const rawSiteEngine = createSiteEngine({
+    signingSecret: siteSigningKey,
+    edgeKv: diskEdgeKv,
+    storage: diskStorage,
+    customDomain: localSuite.customDomain,
+    blockRegistry: coreRegistry,
+    platformSiteRootDomain,
+    adminControlPlaneDomain,
+  })
+
+  const hydratedReleases = new Map<string, string>()
+
+  const siteEngine: typeof rawSiteEngine = {
+    ...rawSiteEngine,
+    async handleStorefrontRequest(req, nowMs) {
+      const normalizedHost = req.hostname.trim().toLowerCase().replace(/\.+$/, '')
+      if (normalizedHost) {
+        const pointer = await diskEdgeKv.resolveHost(normalizedHost).catch(() => null)
+        if (pointer?.tenantId && pointer.releaseId) {
+          const manifest = await readReleaseManifestIfPresent(resolvedRoot, pointer.tenantId, pointer.releaseId)
+          if (manifest) {
+            const stamp = `${manifest.trustLevel}::${manifest.servingState}::${manifest.writtenAtIso}`
+            const cacheKey = `${pointer.tenantId}::${pointer.releaseId}`
+            if (hydratedReleases.get(cacheKey) !== stamp) {
+              await rawSiteEngine.publishStaticRelease({
+                tenantId: pointer.tenantId,
+                releaseId: pointer.releaseId,
+                trustLevel: manifest.trustLevel,
+                servingState: manifest.servingState,
+                redirectMap: manifest.redirectMap,
+                files: {},
+              })
+              hydratedReleases.set(cacheKey, stamp)
+            } else {
+              rawSiteEngine.setServingState(pointer.tenantId, manifest.servingState)
+            }
+          }
+        }
+      }
+      return rawSiteEngine.handleStorefrontRequest(req, nowMs)
+    },
+  }
+
+  return {
+    ...baseRuntime,
+    adapters: {
+      ...baseRuntime.adapters,
+      storage: diskStorage,
+      edgeKv: diskEdgeKv,
+    },
+    siteEngine,
+  }
+}
+
+async function readBoundedIncomingBody(req: IncomingMessage, maxBytes: number): Promise<Uint8Array | undefined> {
+  if (req.method === 'GET' || req.method === 'HEAD') return undefined
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += buf.length
+    if (size > maxBytes) {
+      throw Object.assign(new Error('Payload too large'), { status: 413 })
+    }
+    chunks.push(buf)
+  }
+  return new Uint8Array(Buffer.concat(chunks))
+}
+
+function extractValidatedHostHeader(req: IncomingMessage): string {
+  const rawHost = req.headers.host
+  if (typeof rawHost !== 'string') {
+    throw Object.assign(new Error('Missing or duplicate Host header'), { status: 400 })
+  }
+  const trimmed = rawHost.trim()
+  if (!trimmed || trimmed.length > 260 || !VALID_HOST_HEADER_RE.test(trimmed)) {
+    throw Object.assign(new Error('Malformed Host header'), { status: 400 })
+  }
+  return trimmed
+}
+
+async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): Promise<Request> {
+  const hostHeader = extractValidatedHostHeader(req)
+  const headers = new Headers()
+  for (const [key, value] of Object.entries(req.headers)) {
+    const lower = key.toLowerCase()
+    if (value === undefined || lower === 'host' || lower.startsWith('cf-') || lower.startsWith('x-forwarded-') || lower === 'x-real-ip') {
+      continue
+    }
+    for (const item of Array.isArray(value) ? value : [value]) {
+      headers.append(key, item)
+    }
+  }
+  headers.set('host', hostHeader)
+  if (req.socket.remoteAddress) {
+    headers.set('cf-connecting-ip', req.socket.remoteAddress)
+  }
+  const body = await readBoundedIncomingBody(req, maxBodyBytes)
+  const rawUrl = req.url ?? '/'
+  if (!rawUrl.startsWith('/')) {
+    throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
+  }
+  const target = new URL(rawUrl, `https://${hostHeader}`)
+  return new Request(`https://${hostHeader}${target.pathname}${target.search}`, {
+    method: req.method ?? 'GET',
+    headers,
+    ...(body ? { body } : {}),
+  })
+}
+
+async function writeNodeResponse(res: ServerResponse, response: Response): Promise<void> {
+  res.statusCode = response.status
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() === 'set-cookie') return
+    res.setHeader(key, value)
+  })
+  const body = response.body ? Buffer.from(await response.arrayBuffer()) : undefined
+  res.end(body)
+}
+
+function writeEarlyError(res: ServerResponse, status: number, message: string): void {
+  if (!res.headersSent) {
+    res.statusCode = status
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+      res.setHeader(k, v)
+    }
+    res.setHeader('content-type', 'text/plain; charset=utf-8')
+    res.setHeader('cache-control', 'no-store')
+    res.setHeader('x-robots-tag', 'noindex, nofollow')
+  }
+  res.end(message)
+}
+
+/**
+ * 启动多租户/测试服买家站 HTTP 服务：
+ *   - 入口先跑 B-017 环境与档位启动守卫（staging/production 要求 ADAPTER_MODE=live + 合规签名密钥 + 真实 STOREFRONT_STATIC_ROOT 或 runtime，绝不回退演示站）；
+ *   - /_api/health 在接入 pgEdge 时执行 app_public 最小事务探库，库不可达时返回 503；
+ *   - 买家站请求严格按 Host 头路由到对应租户的已发布静态版本。
+ */
+export async function startStorefrontServer(opts?: StartStorefrontServerOptions): Promise<RunningStorefrontServer> {
+  const env = opts?.env ?? process.env
+  const spec = runStorefrontBootGuard({
+    nodeEnv: opts?.nodeEnv !== undefined ? opts.nodeEnv : env.NODE_ENV,
+    env,
+  })
+  const profile = spec?.key ?? 'local'
+  const isStrictLive = profile === 'staging' || profile === 'production' || (env.STOREFRONT_SERVER_MODE ?? '').trim() === 'live'
+
+  const staticRootCandidate = (opts?.staticRootDir ?? env.STOREFRONT_STATIC_ROOT ?? '').trim()
+  if (!opts?.runtime && !staticRootCandidate) {
+    throw new AppError(
+      'precondition_failed',
+      'Storefront live server requires STOREFRONT_STATIC_ROOT (or explicit runtime); refusing to fall back to demo site',
+    )
+  }
+
+  const adminControlPlaneDomain = (opts?.adminControlPlaneDomain ?? env.ADMIN_CONTROL_PLANE_DOMAIN ?? '').trim() || 'admin.neutral-host.test'
+  const platformSiteRootDomain = (opts?.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'sites.neutral-host.test'
+  const webhookApiDomain = (opts?.webhookApiDomain ?? env.WEBHOOK_API_DOMAIN ?? '').trim() || undefined
+  const maxBodyBytes =
+    typeof opts?.maxBodyBytes === 'number' && Number.isFinite(opts.maxBodyBytes) && opts.maxBodyBytes > 0
+      ? Math.floor(opts.maxBodyBytes)
+      : DEFAULT_MAX_JSON_BODY_BYTES
+
+  if (isStrictLive && opts?.runtime) {
+    const keyProfile = profile === 'production' ? 'production' : profile === 'staging' ? 'staging' : 'local'
+    if (keyProfile === 'staging' || keyProfile === 'production') {
+      resolveHmacKeyMaterial(keyProfile, opts?.signingSecret ?? env.PLATFORM_SIGNING_SECRET)
+    }
+  }
+
+  const runtime =
+    opts?.runtime ??
+    (await createStaticRootStorefrontRuntime({
+      staticRootDir: staticRootCandidate,
+      env,
+      signingSecret: opts?.signingSecret,
+      platformSiteRootDomain,
+      adminControlPlaneDomain,
+      now: opts?.now,
+    }))
+
+  let pgEdge = opts?.pgEdge
+  if (!pgEdge && opts?.connectEdgeDbFromEnv) {
+    const edgeDb = await connectFromEnv({ entry: 'edge', env: env as NodeJS.ProcessEnv })
+    pgEdge = { edgeDb }
+  }
+
+  const nowFn = opts?.now
+  const worker = createStorefrontWorker({
+    runtime,
+    pgEdge,
+    adminControlPlaneDomain,
+    webhookApiDomain,
+    maxJsonBodyBytes: maxBodyBytes,
+    nowMs: nowFn ? () => nowFn().getTime() : undefined,
+  })
+
+  const handleHealthWithOptionalDb = async (request: Request): Promise<Response> => {
+    const method = request.method.toUpperCase()
+    if (method !== 'GET' && method !== 'HEAD') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    if (pgEdge) {
+      try {
+        await pgEdge.edgeDb.asPublic({ tenantId: PROBE_TENANT_UUID }, (tx) => tx.query('SELECT 1 AS ok'))
+      } catch (err) {
+        console.error('[storefront-worker] health db probe failed:', err instanceof Error ? err.message : err)
+        const degraded = jsonResponse(503, { ok: false, service: 'storefront-worker', profile, db: 'down' }, { noindex: true })
+        return method === 'HEAD' ? new Response(null, { status: degraded.status, headers: degraded.headers }) : degraded
+      }
+      const healthyDb = jsonResponse(200, { ok: true, service: 'storefront-worker', profile, db: 'ok' }, { noindex: true })
+      return method === 'HEAD' ? new Response(null, { status: healthyDb.status, headers: healthyDb.headers }) : healthyDb
+    }
+    const healthyStatic = jsonResponse(200, { ok: true, service: 'storefront-worker', profile }, { noindex: true })
+    return method === 'HEAD' ? new Response(null, { status: healthyStatic.status, headers: healthyStatic.headers }) : healthyStatic
+  }
+
+  const server = createServer((req, res) => {
+    toLiveFetchRequest(req, maxBodyBytes)
+      .then((request) => {
+        const pathname = new URL(request.url).pathname
+        if (pathname === '/_api/health') {
+          const reqHost = request.headers.get('host')?.split(':', 1)[0]?.trim().toLowerCase() ?? ''
+          if (reqHost === adminControlPlaneDomain.toLowerCase()) {
+            return worker.fetch(request)
+          }
+          return handleHealthWithOptionalDb(request)
+        }
+        // 在 staging/production 或 live 模式下未配置 pgEdge 时，买家询盘提交同样失败关闭（503），绝不落内存假装成功
+        if (isStrictLive && !pgEdge && pathname === '/_api/inquiry') {
+          return jsonResponse(
+            503,
+            {
+              code: 'service_unavailable',
+              message: 'Public inquiry database persistence is not configured',
+            },
+            { noindex: true },
+          )
+        }
+        return worker.fetch(request)
+      })
+      .then((response) => writeNodeResponse(res, response))
+      .catch((err: unknown) => {
+        const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500
+        if (status === 500) {
+          console.error('[storefront-server] request failed:', err instanceof Error ? err.message : err)
+        }
+        writeEarlyError(res, status, status === 413 ? 'Payload too large' : status === 400 ? 'Bad Request' : 'Internal error')
+      })
+  })
+
+  const bindHost = opts?.host ?? '127.0.0.1'
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(opts?.port ?? 0, bindHost, () => {
+      server.off('error', reject)
+      resolve()
+    })
+  })
+  const { port } = server.address() as AddressInfo
+  const urlHost = bindHost.includes(':') ? `[${bindHost}]` : bindHost
+
+  return {
+    url: `http://${urlHost}:${port}`,
+    port,
+    profile,
+    worker,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()))
+        server.closeAllConnections()
+      }),
+  }
+}
