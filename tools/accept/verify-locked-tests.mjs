@@ -316,6 +316,18 @@ async function runVitestBatchesConcurrently(root, batches, concurrency, batchTim
  *   仍校验 tools/ 下的锁定 .test.mjs 真实存在且位于受保护目录内，避免重复跑 140s；所有 packages/ 与 apps/ 的锁定测试一律绕过子包 scripts.test 直接用 vitest 执行。
  * - 大包（>80 文件）自动分片并以有界并发（默认 2）执行，避免 20 分钟超时与单进程内存膨胀。
  */
+export function parseShardSpec(spec) {
+  const raw = String(spec ?? '').trim()
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  if (!m) throw new Error(`非法 --shard 参数：${raw}（格式必须为 <index>/<total>，如 1/3）`)
+  const shardIndex = Number.parseInt(m[1], 10)
+  const shardTotal = Number.parseInt(m[2], 10)
+  if (!Number.isSafeInteger(shardIndex) || !Number.isSafeInteger(shardTotal) || shardTotal < 1 || shardIndex < 1 || shardIndex > shardTotal) {
+    throw new Error(`非法 --shard 范围：${raw}（须满足 1 <= index <= total）`)
+  }
+  return { shardIndex, shardTotal }
+}
+
 export async function verifyLockedTestsExecuted({
   root = DEFAULT_ROOT,
   lockFiles,
@@ -323,11 +335,16 @@ export async function verifyLockedTestsExecuted({
   concurrency,
   batchSize = DEFAULT_VITEST_BATCH_SIZE,
   batchTimeoutMs,
+  shardIndex = 1,
+  shardTotal = 1,
 } = {}) {
+  if (!Number.isSafeInteger(shardIndex) || !Number.isSafeInteger(shardTotal) || shardTotal < 1 || shardIndex < 1 || shardIndex > shardTotal) {
+    throw new Error(`非法分片参数：${shardIndex}/${shardTotal}`)
+  }
   const startedAt = Date.now()
   const defaultLockDir = path.join(root, '.eng', 'test-locks')
   if (lockFiles === undefined && !fs.existsSync(defaultLockDir)) {
-    return { ok: true, checkedFiles: 0, executedFiles: [], failures: [], stats: { ms: 0, batches: 0, concurrency: 1, byPackage: [] } }
+    return { ok: true, checkedFiles: 0, executedFiles: [], failures: [], stats: { ms: 0, batches: 0, concurrency: 1, shard: `${shardIndex}/${shardTotal}`, byPackage: [] } }
   }
   const { files, failures } = collectLockedTestPaths(root, lockFiles)
   const executedFiles = []
@@ -342,7 +359,7 @@ export async function verifyLockedTestsExecuted({
     }
     if (rel.endsWith('.test.mjs') || rel.endsWith('.test.js')) {
       if (skipToolsNodeTests && (rel.startsWith('tools/eng/tests/') || rel.startsWith('tools/accept/tests/'))) {
-        executedFiles.push(rel)
+        if (shardIndex === 1) executedFiles.push(rel)
       } else {
         nodeTests.push(rel)
       }
@@ -354,12 +371,17 @@ export async function verifyLockedTestsExecuted({
     }
   }
 
-  const nodeRes = runNodeTestBatch(root, nodeTests)
+  const shardedNodeTests = shardTotal > 1 ? nodeTests.filter((_, idx) => idx % shardTotal === shardIndex - 1) : nodeTests
+  const nodeRes = runNodeTestBatch(root, shardedNodeTests)
   executedFiles.push(...nodeRes.executed)
   failures.push(...nodeRes.failures)
 
   const effectiveConcurrency = resolveConcurrency(concurrency)
-  const batches = buildVitestBatches(vitestByPkg, batchSize)
+  const allBatches = buildVitestBatches(vitestByPkg, batchSize)
+  const batches =
+    shardTotal > 1
+      ? allBatches.filter((_, idx) => idx % shardTotal === shardIndex - 1).map((b, i) => ({ ...b, index: i }))
+      : allBatches
   const batchResults = await runVitestBatchesConcurrently(root, batches, effectiveConcurrency, batchTimeoutMs)
   const byPkgMs = new Map()
   for (const res of batchResults) {
@@ -380,7 +402,9 @@ export async function verifyLockedTestsExecuted({
     stats: {
       ms: Date.now() - startedAt,
       batches: batches.length,
+      totalBatches: allBatches.length,
       concurrency: effectiveConcurrency,
+      shard: `${shardIndex}/${shardTotal}`,
       byPackage: [...byPkgMs.values()].sort((a, b) => b.ms - a.ms),
     },
   }
@@ -389,19 +413,21 @@ export async function verifyLockedTestsExecuted({
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const skipToolsNodeTests = process.argv.includes('--skip-tools-node')
-  const res = await verifyLockedTestsExecuted({ skipToolsNodeTests })
+  const shardFlagIdx = process.argv.indexOf('--shard')
+  const shardOpt = shardFlagIdx >= 0 ? parseShardSpec(process.argv[shardFlagIdx + 1]) : { shardIndex: 1, shardTotal: 1 }
+  const res = await verifyLockedTestsExecuted({ skipToolsNodeTests, ...shardOpt })
   const s = res.stats
   if (s && s.batches > 0) {
     const top = s.byPackage
       .slice(0, 5)
       .map((p) => `${p.pkg}:${(p.ms / 1000).toFixed(1)}s(${p.files}f/${p.batches}b)`)
       .join(', ')
-    process.stdout.write(`锁定测试分片统计：总耗时 ${(s.ms / 1000).toFixed(1)}s，并发=${s.concurrency}，批数=${s.batches}${top ? `，最慢包=[${top}]` : ''}\n`)
+    process.stdout.write(`锁定测试分片统计（分片 ${s.shard}）：总耗时 ${(s.ms / 1000).toFixed(1)}s，并发=${s.concurrency}，批数=${s.batches}/${s.totalBatches}${top ? `，最慢包=[${top}]` : ''}\n`)
   }
   if (!res.ok) {
-    process.stderr.write(`锁定测试执行核验失败（检查 ${res.checkedFiles} 个文件，失败 ${res.failures.length} 项）：\n`)
+    process.stderr.write(`锁定测试执行核验失败（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}，检查 ${res.checkedFiles} 个文件，失败 ${res.failures.length} 项）：\n`)
     for (const f of res.failures) process.stderr.write(`  ✗ ${f}\n`)
     process.exit(1)
   }
-  process.stdout.write(`锁定测试执行核验通过：共 ${res.executedFiles.length}/${res.checkedFiles} 个锁定测试文件全部真实执行并通过\n`)
+  process.stdout.write(`锁定测试执行核验通过（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}）：本分片共 ${res.executedFiles.length} 个（全仓 ${res.checkedFiles} 个）锁定测试文件全部真实执行并通过\n`)
 }
