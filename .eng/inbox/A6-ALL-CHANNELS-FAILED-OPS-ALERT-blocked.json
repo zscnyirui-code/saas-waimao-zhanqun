@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "A6-ALL-CHANNELS-FAILED-OPS-ALERT accept-core 连续失败（无远端日志权限且本机离线），熔断挂起待复跑",
+      "detail": "提交 f278b609f5 上 agents-policy 与 locked-tests (1/2/3) 全部通过，但 accept-core 仍失败（累计超过 2 次自动重试）。因云端无 GitHub Actions 日志拉取权限且本机处于离线状态，无法在线复跑 pnpm accept 定位具体报错；同时总控评论 #7693352821 提示需核对 notification-failed-ops-alert.ts 进程内 Map 是否满足规格持久状态要求。按 2 次重试第 3 次熔断铁律写阻塞分片并回退草稿，待本机在线后精准复跑修复。",
+      "needs": "待本机上线后在 agent/swarm-a-a6-all-channels-failed-ops-alert 分支复跑 pnpm --filter @platform/db-repositories run typecheck、pnpm lint 与 pnpm accept，确认报错并核对持久化规格后重新推进。",
+      "affects": [
+        "A6-ALL-CHANNELS-FAILED-OPS-ALERT"
+      ]
+    }
+  ]
+}
