@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "测试服挂载 waimao-storefront.service 触发锁定测试与 deploy-init 门禁待所有者裁定",
+      "detail": "PR #1218（LAUNCH-P0-TESTSERVER-STOREFRONT）已合入 renderer release-writer 与 storefront-worker server-runtime/boot-guard/health-probe 运行入口，并依规未改动受保护路径 infra/deploy/。总控核查挂载链路发现两项须所有者拍板的红线：1）既有锁定测试 tools/accept/tests/fix-eng16-deploy-hardening.test.mjs（.eng/test-locks/locks-fix-eng-16-tests.json）与 tools/accept/tests/eng-deploy-workflow-receipt.test.mjs 分别将 deploy.sh sudo 白名单锁死为仅 waimao-stack.service / waimao-admin.service / journalctl，并锁死 5 行部署回执；2）修改 infra/deploy/server-init.sh 增加 waimao-storefront.service 与买家站 nginx 路由须提升 INIT_VERSION（4→5，由锁定测试 deploy-admin-profile.test.mjs 强制），将暂停 deploy.yml 自动部署直至所有者在 Actions 运行 deploy-init。",
+      "needs": "请所有者确认并处理：1）是否授权调整并重锁 fix-eng16-deploy-hardening.test.mjs（及按需调整 eng-deploy-workflow-receipt.test.mjs）以放行 waimao-storefront.service；2）确认测试服买家站点 nginx 暴露方式（独立端口或按 Host 路由，且不加后台 auth_basic）；3）待挂载 PR 合入后在 GitHub Actions 运行一次 deploy-init（输入 init）升级服务器至 INIT_VERSION=5。",
+      "affects": [
+        "LAUNCH-P0-TESTSERVER-STOREFRONT"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "text": "总控巡检复核（--actor gemini）：已核实 #1218 运行入口与探针代码合入 main；受既有锁定测试 fix-eng16-deploy-hardening.test.mjs（限定 deploy.sh sudo 仅允许 stack/admin/journalctl）及 server-init.sh INIT_VERSION 升级需所有者执行 deploy-init 约束，已通过 blocker_add 登记所有者裁定与初始化阻塞项，未擅自改动锁定测试。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "title": "登记测试服挂载 storefront-worker 阻塞项（锁定测试与 deploy-init）",
+      "summary": "总控巡检核对 #1218 后续挂载条件，因涉及锁定测试 fix-eng16-deploy-hardening.test.mjs 白名单及 server-init.sh INIT_VERSION 升级需所有者运行 deploy-init，按规程通过 .eng/inbox/ 登记 owner_approval 阻塞项汇总所有者。"
+    }
+  ]
+}
