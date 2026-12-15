@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY",
+      "title": "修复商户移动审批登录态的后台生产构建边界",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I3",
+      "deps": [],
+      "accept": "仅修复已合并 PR #1274（ADM-MOBILE-APPROVAL-AUTH-LOOP）在 3a977c63e89c15b55cdf4f54d8db318a8c59c3bd 复现的生产构建回归：将安全回跳 URL 的纯函数与服务端会话守卫分离，移动客户端不得依赖会话、Cookie 或 next/headers 模块。确认站内回跳与双参数编码照常，外部和无效回跳仍拒绝，未登录重定向、会话过期提示、重登及在途输入保留不变；不放宽身份、授权或重定向规则，不改既有锁定测试。补独立回归验证，通过相关后台测试，并在无真实凭据、无外部网络的隔离环境对候选精确提交运行冻结安装和 APP_PROFILE=local pnpm --filter @platform/admin run build，记录通过结果；不部署、不访问服务器。"
+    }
+  ]
+}
