@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-FORM-QUANTITY-CONTEXT-CRM",
+      "text": "已按 J2-03 先锁测后实现完成未选品 CONTACT_FORM 采购数量上下文保留（衔接 D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5）：在 @platform/crm-inquiries InquiryRecord 新增可选只读 formQuantityContexts（InquiryFormQuantityContext[]），仅对正常（非垃圾隔离、非合成探针）未选品 CONTACT_FORM 且显式提供有限正数数量时按对应提交序号（submissionOrder）、表单来源（entryKind: 'CONTACT_FORM'）、数值（quantity）与提交时间（submittedAtIso）单独记录；同键幂等重放不重复追加、不覆盖原值；短时窗口新键补充按提交序号独立保留不串值，后选具体商品绝不追挂至单品 requestedQuantity；未填或非有限正数不猜，不推断单位、价格或报价，不改默认最少收集、原文、单品 requestedQuantity、角色权限（VIEWER 脱敏联系方式保留非 PII 数量上下文，EDITOR 维持 403）及 Worker 公开回执。（仅内存合成夹具与本地集群验证，无外发）"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "D1-FORM-QUANTITY-CONTEXT-CRM",
+      "title": "单独保留未选品联系表单的采购数量",
+      "summary": "在 @platform/crm-inquiries 中为未选品正常 CONTACT_FORM 显式填写的有效正数采购数量按对应提交保留数值与表单来源供授权商户查阅，同键重放不重复，新键补充不串值且不追挂后选商品，不推断单位/价格/报价，保持既有默认收集、原文、单品 requestedQuantity、权限与公开回执不变。"
+    }
+  ]
+}
