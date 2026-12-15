@@ -3,6 +3,8 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { TicketDispositionPanel } from '../queues/five-queues-panel'
+import type { OpsEmailChannelMode, OpsTicketRecord, OpsTicketStore } from '../queues/queues-tickets-model'
 import { parseTicketStatus, type SupportTicketStatus } from './detail-state'
 import { type BadgeTone, OpsModalDialog, ResponsiveTable, StatusBadge } from './primitives'
 
@@ -22,11 +24,23 @@ export function TicketDetailWorkbench({
   locale,
   tenantId,
   initialStatus = 'unassigned',
+  initialTicket,
+  ticketStore,
+  currentStaffId,
+  currentStaffDisplayName,
+  emailChannelMode,
+  nowMs,
 }: {
   ticketId: string
   locale: string
   tenantId?: string
   initialStatus?: SupportTicketStatus
+  initialTicket?: OpsTicketRecord
+  ticketStore?: OpsTicketStore
+  currentStaffId?: string
+  currentStaffDisplayName?: string
+  emailChannelMode?: OpsEmailChannelMode
+  nowMs?: number
 }) {
   const wb = locale === 'en' ? en.workbench : zhCN.workbench
   const td = wb.ticketDetail
@@ -85,7 +99,7 @@ export function TicketDetailWorkbench({
         <nav aria-label={td.backToOverview} className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <a
             href="/"
-            className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium text-ink hover:bg-surface-hover"
           >
             ← {td.backToOverview}
           </a>
@@ -106,7 +120,7 @@ export function TicketDetailWorkbench({
           <p className="text-xs font-medium text-ink-muted">{td.linkedTenantLabel}</p>
           <a
             href={`/tenants/${encodeURIComponent(linkedTenantId)}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand underline-offset-2 hover:underline [overflow-wrap:anywhere]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand underline-offset-2 hover:underline [overflow-wrap:anywhere]"
           >
             <span>{linkedTenantId}</span>
             <span className="text-xs">({td.openTenantLink})</span>
@@ -188,7 +202,7 @@ export function TicketDetailWorkbench({
                   setRetryEmailNotice('')
                   setRetryEmailModalOpen(true)
                 }}
-                className="ui-interactive ui-press-outline inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3.5 text-sm font-medium text-danger hover:bg-surface-hover"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3.5 text-sm font-medium text-danger hover:bg-surface-hover"
               >
                 {td.retryEmailButton}
               </button>
@@ -204,12 +218,24 @@ export function TicketDetailWorkbench({
               setClaimNotice('')
               setClaimModalOpen(true)
             }}
-            className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {td.claimButton}
           </button>
         </div>
       </section>
+
+      <TicketDispositionPanel
+        locale={locale}
+        ticketId={ticketId}
+        tenantId={linkedTenantId}
+        initialTicket={initialTicket}
+        ticketStore={ticketStore}
+        currentStaffId={currentStaffId}
+        currentStaffDisplayName={currentStaffDisplayName}
+        emailChannelMode={emailChannelMode}
+        nowMs={nowMs}
+      />
 
       <section
         aria-labelledby="ops-ticket-reply-heading"
@@ -238,7 +264,7 @@ export function TicketDetailWorkbench({
                 if (replyError && e.target.value.trim() !== '') setReplyError(false)
               }}
               placeholder={td.replyPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {replyError ? (
               <p id={replyErrorId} data-reply-error="" role="alert" className="mt-1 text-xs text-danger">
@@ -251,7 +277,7 @@ export function TicketDetailWorkbench({
             <button
               type="submit"
               data-ops-action="reply-submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {td.replySubmitButton}
             </button>
@@ -286,13 +312,13 @@ export function TicketDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside confirmation modals
               autoFocus
               onClick={() => setClaimModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {td.claimModal.confirmButton}
             </button>
@@ -327,13 +353,13 @@ export function TicketDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside confirmation modals
               autoFocus
               onClick={() => setReplyModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {td.replyModal.confirmButton}
             </button>
@@ -362,13 +388,13 @@ export function TicketDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside confirmation modals
               autoFocus
               onClick={() => setRetryEmailModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-white hover:opacity-95"
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-on-brand hover:opacity-95"
             >
               {td.retryEmailModal.confirmButton}
             </button>
