@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：页面编辑器接入未保存离开守卫与共用 ConfirmDialog 确认闭环（ADM-EDITOR-UNSAVED-LEAVE-GUARD）</h3>
+      <p>在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，追踪画布脏标记并在自动保存、手动保存与发布成功后及时清除；顶栏新增 min-h-11「返回站点页 / Back to site pages」受控离开入口，干净态直行、脏态拦截 beforeunload 并弹出中英文确认弹窗（取消/Esc 保稿归焦、确认释放编辑锁并离开）；19 份测试 212/212、Playwright 双视口零报错与全门禁全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：上线全局自动化一键暂停开关与询盘提醒启用语义回执（ADM-AUTOMATION-KILL-SWITCH-UI）</h3>
       <p>在自动化中心与营销工作台落地 FRZ09 全局暂停二次确认三态（GALL/GKEEP/GALLOFF）与常驻状态徽标，并在询盘提醒与升级页保存成功后展示 N 小时提醒已启用语义回执。</p>
     </article>

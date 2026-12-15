@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f81b94c7ffa82fc49b90dfdf541984437f2ec43050755a625e91b6b355e3a32f",
+  "head": "cb3993b00383ee444bafbd108e5bd11aab5fc69b79618438ec74cd6e5aed2b82",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6210,
+  "seq": 6212,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26721,6 +26721,30 @@
       "status": "ready",
       "title": "编辑器样式保存等待当前颜色校验，防止旧结果误清新输入",
       "updated_at": "2026-12-13T09:34:49.004Z"
+    },
+    "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
+      "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:50:42.357Z",
+      "deps": [
+        "ADM-OVERLAY-CONFIRM-DIALOG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, forms, accessibility（复用共用原生 <dialog> ConfirmDialog 置于预览 <dialog> 之后以零退化兼容 adm-editor-stale-preview，触发链接 min-h-11 44px，Esc 与取消精准归焦触发器）。J2-03 先锁后测（.eng/test-locks/adm-editor-unsaved-leave-guard-tests.json，红基线 0/4 -> 实现后 4/4；19 份编辑器/确认弹窗/审计/卫生全套回归共 212/212 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /editor：均 HTTP 200、0 console_errors、0 page_errors、零横向溢出（1440/1440 与 390/390）、离开链接实测高度 44px；1440px 干净态点击直跳 /site/pages；390px 改写内容进入脏态后点击离开弹 ConfirmDialog（无溢出）-> Esc 关闭归焦触发链接且停留在 /editor -> 再次确认成功跳转 /site/pages。说明：主 Publish、主 Send Quote 与主 Rollback 按钮若升级为二步 ConfirmDialog 确认，需所有者批准同步更新 4 份既有锁测清单（adm-editor-publish-release-tests.json、adm-editor-publish-page-revision-guard-tests.json、adm-quote-price-source-guard-tests.json、launch-p0-admin-core-wiring-tests.json），本单严格不触碰任何既有锁测。",
+          "ts": "2026-12-15T08:50:42.545Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "页面编辑器未保存离开守卫与共用确认弹窗接线（UI-OV-01）",
+      "updated_at": "2026-12-15T08:50:42.545Z"
     },
     "ADM-EDITOR-VERSION-SCOPE": {
       "accept": "在首页与自定义页展开历史时，按实际页面读取，不将自定义页描述成首页；中英文说明保持不限语言、设备时区，不改接口、权限、写入或发布。合成验收保留原有冻结。",
