@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
 import { Button } from '@/components/ui/button'
 import { CommandPalette } from '@/components/ui/command-palette'
+import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
 import { DesktopNavList } from './desktop-nav'
@@ -56,6 +57,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             ) : null}
             <CommandPalette items={DESKTOP_NAV} current={current} />
             <QuickShareDialog current={current} pageTitle={title} />
+            <NotificationDrawer />
             <Link
               href="/editor"
               aria-current={isCurrent('/editor') ? 'page' : undefined}
