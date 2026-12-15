@@ -54,3 +54,6 @@
 - **高内聚、限流**：每个正式 PR 交付完整页面/链路切片，不拆碎 PR 刷 25 分钟 CI；`agent/agy1-*` 同时在跑的正式 PR 控制在 **4–5 个以内**。
 - **开完即脱手**：正式 PR 交给 `agents-automerge.yml` 双绿自动合并；同错最多试 2 次，第 3 次按熔断铁律写 `.eng/inbox/<ID>-blocked.json` + 草稿 PR 并切下一个 P0 切片。
 - **停下等所有者的红线**：花钱、生产部署、真实密钥、第三方 OAuth、真实发信/社媒、改锁定测试或改仓库设置——一律 `blocker_add` 后立刻切下一个无阻塞 P0。
+
+
+> **2026-12-15 总控更新**：已全面开启 `carbon` 模型 + 蜂群模式 + **并发无限制**；多 AI 与新进 AI 六赛道零撞车矩阵详见 [new-ai-onboarding-and-swarm-matrix.md](new-ai-onboarding-and-swarm-matrix.md)。
