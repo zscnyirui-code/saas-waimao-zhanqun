@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-STATUS-INCIDENTS",
+      "title": "官网 /status 公开状态页历史演练/维护公告列表与 /status/incidents/[id] 时间线详情页",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "accept": "/status 严禁出现任何假可用性百分比（99.x% / 100% uptime），保留实时组件待接入状态、子处理方与安全披露，新增静态发布前基线演练/维护公告列表与 >=44px（min-h-11）详情入口；/status/incidents/[id] 以语义 <ol> 时间线展示三阶段节点、唯一 <h1>、generateMetadata 唯一标题与返回 /status 链接，未知 id 严格调用 notFound()；J2-03 锁测、@platform/www 全套测试与双视口 Playwright 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-STATUS-INCIDENTS",
+      "text": "现代 Web 指南：accessibility, typography, css-layout。严格目录隔离（仅改 www-status-page.tsx，新增 lib/status-incidents.ts 与 app/status/incidents/[id]/page.tsx，零触碰 join-funnel.tsx 与共用 messages/*.json，避开同波次并发分支）。新增 2 条中英双语发布前基线演练/维护静态记录（严守诚实数据红线，零 99.x%/100% uptime 假可用性数字、零假生产故障计数，实时组件状态继续标示待接入）；/status 新增 id=incidents 区块与 min-h-11（>=44px）详情及底栏链接；/status/incidents/[id] 渲染语义 <ol data-incident-timeline> 三阶段（detected/mitigating/resolved）、唯一 <h1>、唯一 generateMetadata 标题与 min-h-11 返回链接，未知 id 严格调用 notFound() 命中 Next.js NotFound 边界与 meta[name=robots][content*=noindex]（说明：因根级 apps/www/src/app/loading.tsx 流式 Suspense 边界先刷出响应头，流式场景下 HTTP 状态为流式 200 + NEXT_HTTP_ERROR_FALLBACK;404 + noindex，未改动根 loading.tsx 严守隔离）。J2-03 先锁后测：红基线 0/6 -> 绿 6/6；@platform/www 全部 11 份测试 162/162 通过（含 www-full-pages-slice 20/20、www-launch-polish 15/15、www-join-precheck-state 16/16）；真实 Chromium Playwright（1440x900 与 390x844）实测 /status、有效 /status/incidents/prelaunch-publish-drill-2026-12 与无效 /status/incidents/does-not-exist 均零 consoleError、零 pageError、零横向溢出、详情链接高度 44px、hasFakeUptime=false。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "WWW-STATUS-INCIDENTS",
+      "title": "官网 /status 新增发布前基线演练与维护公告列表及 /status/incidents/[id] 时间线详情页",
+      "summary": "新增静态双语状态公告源 apps/www/src/lib/status-incidents.ts 与详情路由 apps/www/src/app/status/incidents/[id]/page.tsx，并在 apps/www/src/components/www-status-page.tsx 挂载历史演练/维护公告列表与 >=44px 触控链接；严守零假可用率百分比与未知 id 触发 notFound()，通过 @platform/www 11 份 162 项测试与 1440/390 双视口 Playwright 实测。"
+    }
+  ]
+}
