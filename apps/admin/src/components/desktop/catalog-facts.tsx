@@ -26,6 +26,7 @@ import {
   type FactStatusKey,
   normalizeCatalogLocale,
 } from './catalog-data'
+import { FactReviewQueue } from './fact-review-queue'
 
 function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }) {
   const [count, setCount] = useState(0)
@@ -294,8 +295,8 @@ export function FactsDesktopWorkbench({
     }
   }
 
-  async function handleConfirmFact(factId: string) {
-    if (!liveEnabled || liveBusy) return
+  async function handleConfirmFact(factId: string): Promise<boolean> {
+    if (!liveEnabled || liveBusy) return false
     setLiveBusy(true)
     setLiveError(null)
     try {
@@ -308,11 +309,11 @@ export function FactsDesktopWorkbench({
       })
       if (res.status === 409) {
         setLiveError(lt.errorHighRisk)
-        return
+        return false
       }
       if (!res.ok) {
         setLiveError(lt.errorGeneric)
-        return
+        return false
       }
       const confirmed = (await res.json()) as { fact: MerchantFactRowView }
       setSnapshot((prev) => {
@@ -323,8 +324,10 @@ export function FactsDesktopWorkbench({
           counts: recomputeCounts(nextItems),
         }
       })
+      return true
     } catch {
       setLiveError(lt.errorGeneric)
+      return false
     } finally {
       setLiveBusy(false)
     }
@@ -539,6 +542,15 @@ export function FactsDesktopWorkbench({
         </Stepper>
 
         <DataRow label={f.auditRuleLabel} value={f.auditRuleValue} />
+
+        <FactReviewQueue
+          locale={normLocale}
+          snapshot={snapshot}
+          liveEnabled={liveEnabled}
+          busy={liveBusy}
+          onLoadLedger={handleLoadLedger}
+          onConfirmFact={handleConfirmFact}
+        />
       </section>
 
       {/* 新建候选事实抽屉（仅在 createOpen=true 时于 Portal 内挂载 input，确保初始 main#main 零表单元素） */}
@@ -629,10 +641,16 @@ export function FactsDesktopWorkbench({
 
           <DataRow label={f.auditSheet.ironRuleTitle} value={f.auditSheet.ironRuleBody} />
 
-          <div className="rounded-[var(--radius-card)] border border-line bg-canvas p-6 text-center">
-            <p className="type-body-strong text-ink">{f.auditSheet.emptyTitle}</p>
-            <p className="mt-1 type-body text-ink-muted">{f.auditSheet.emptyBody}</p>
-          </div>
+          {auditOpen ? (
+            <FactReviewQueue
+              locale={normLocale}
+              snapshot={snapshot}
+              liveEnabled={liveEnabled}
+              busy={liveBusy}
+              onLoadLedger={handleLoadLedger}
+              onConfirmFact={handleConfirmFact}
+            />
+          ) : null}
         </SheetContent>
       </Sheet>
     </div>
