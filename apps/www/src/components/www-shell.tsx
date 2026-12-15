@@ -40,7 +40,7 @@ export function WwwHeader({
   const loginHref = `${adminUrl.replace(/\/$/, '')}/login`
 
   return (
-    <header className="bg-[#090d16] text-sidebar-ink">
+    <header className="bg-sidebar text-sidebar-ink">
       <div className="mx-auto flex min-h-[66px] max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
         <a
           href="/"
@@ -101,7 +101,7 @@ export function WwwFooter({ locale }: { locale: string }) {
   const copy = getWwwCopy(locale)
 
   return (
-    <footer className="bg-[#090d16] px-4 py-12 text-sidebar-ink md:px-8">
+    <footer className="bg-sidebar px-4 py-12 text-sidebar-ink md:px-8">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <p className="text-base font-medium text-white">{copy.brandName}</p>

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-STATUS-404-CODE",
+      "title": "官网未知事件详情真实 HTTP 404 路由边界与组件 Tokens v2 色值变量收口（P1）",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "I7",
+      "deps": [],
+      "accept": "/status/incidents/[id] 未知事件 ID（含特殊字符、路径穿越、不存在 slug）在保留根级 loading.tsx 前提下通过 Next.js 16 proxy.ts 与页面 notFound() 双层保护返回真实 HTTP 404 状态码（零 HTTP 200 流式假回退）与 X-Robots-Tag: noindex 及双语 404 引导；apps/www/src 组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（保留 layout.tsx themeColor 标准豁免及 www-landing.tsx 对 www-ui-hero-funnel L27 锁测兼容单点并绑定 var(--color-sidebar)）；J2-03 独立锁测与全套门禁通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-STATUS-404-CODE",
+      "text": "闭合前端 UI 遗漏核查报告（#1277）§5-1 与 §5-3 官网收口项。现代 Web 指南（MWG）：color、accessibility、navbar、contrast-color（设计令牌集中定义避免硬编码散落色值，保留高对比度强制颜色模式 aria-current 语义与单页面唯一 main#main 地标及原生 <progress> 加载指示）。交付内容：① 针对 §5-3 根级 apps/www/src/app/loading.tsx（受 www-launch-polish 锁测保护不可删除）包裹动态段导致未知 /status/incidents/:id 在浏览器 UA 下先行刷出流式 HTTP 200（内嵌 NEXT_HTTP_ERROR_FALLBACK;404）的问题，在 apps/www/src/lib/status-incidents.ts 导出 STATIC_STATUS_INCIDENT_IDS 与严格单段 slug 校验 isKnownStatusIncidentId，并新增 Next.js 16 请求边界代理 apps/www/src/proxy.ts 对未知 slug、裸 /status/incidents、多段路径、编码特殊字符与路径穿越请求先行内部重写至顶层未匹配 404 路径且附带 X-Robots-Tag: noindex，配合 [id]/page.tsx 的 dynamicParams=false 与 notFound() 双层保护，经 next build + next start（PORT=13113）真实 curl 实测 GET/HEAD 均返回 HTTP/1.1 404 Not Found 与双语 WwwShell 404 引导页；② 针对 §5-1 Tokens v2 硬编码色值违规，将 loading.tsx、www-shell.tsx（WwwHeader/WwwFooter）、www-mobile-drawer.tsx、www-features-page.tsx 全部硬编码 bg-[#090d16] 迁移为 bg-sidebar（var(--color-sidebar)），清理 www-landing.tsx 注释硬编码色值，并对 www-landing.tsx 首屏 Hero 区诚实保留唯一 className 子串 bg-[#090d16] 以 100% 兼容既有锁测 www-ui-hero-funnel.test.ts L27，同时绑定 style={{ backgroundColor: 'var(--color-sidebar)' }} 由 Tokens v2 驱动真实背景色（layout.tsx viewport.themeColor 与 icon.svg 保持标准豁免）。J2-03 测试先行一次锁定（.eng/test-locks/www-status-404-code-tests.json，红基线 2/12 -> 绿 12/12），apps/www 全量测试与门禁全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "WWW-STATUS-404-CODE",
+      "title": "修复官网未知状态事件详情流式 200 假 404 并收口 apps/www 组件 Tokens v2 色值令牌",
+      "summary": "新增 Next.js 16 请求边界守卫 apps/www/src/proxy.ts 与 status-incidents 静态白名单校验，在保留根级 loading.tsx 无障碍骨架的前提下使未知或畸形 /status/incidents/:id 严格返回真实 HTTP 404 状态码、X-Robots-Tag: noindex 与中英双语 404 页面；将 loading.tsx、www-shell.tsx、www-mobile-drawer.tsx、www-features-page.tsx 等组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（www-landing.tsx 首屏同步绑定 var(--color-sidebar) 并兼容既有锁测）；新增 J2-03 独立锁测 12/12 与官网全量锁测 100% 通过。"
+    }
+  ]
+}

@@ -177,6 +177,16 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
   },
 ] as const
 
+export const STATIC_STATUS_INCIDENT_IDS: readonly string[] = Object.freeze(STATIC_INCIDENTS.map((record) => record.id))
+
+const KNOWN_STATUS_INCIDENT_ID_SET: ReadonlySet<string> = new Set(STATIC_STATUS_INCIDENT_IDS)
+const CANONICAL_INCIDENT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export function isKnownStatusIncidentId(id: string): boolean {
+  if (typeof id !== 'string' || !CANONICAL_INCIDENT_SLUG_RE.test(id)) return false
+  return KNOWN_STATUS_INCIDENT_ID_SET.has(id)
+}
+
 const SECTION_COPY = {
   'zh-CN': {
     heading: '历史演练与维护公告',
@@ -223,8 +233,7 @@ export function listStatusIncidents(locale: string): readonly StatusIncidentView
 }
 
 export function getStatusIncidentById(id: string, locale: string): StatusIncidentView | null {
-  const trimmed = id.trim()
-  if (!trimmed) return null
-  const found = STATIC_INCIDENTS.find((record) => record.id === trimmed)
+  if (!isKnownStatusIncidentId(id)) return null
+  const found = STATIC_INCIDENTS.find((record) => record.id === id)
   return found ? toView(found, locale) : null
 }
