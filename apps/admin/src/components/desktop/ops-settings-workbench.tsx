@@ -47,6 +47,19 @@ const COPY = {
     fieldEnName: '公司英文名',
     fieldFounded: '成立年份',
     fieldTeamSize: '员工人数',
+    teamSizeReadBtn: '读取已确认',
+    teamSizeReadAria: '读取已确认员工人数',
+    teamSizeLoadingBtn: '读取中…',
+    teamSizeReloadBtn: '重新读取',
+    teamSizeReloadAria: '重新读取员工人数',
+    teamSizeSignIn: '重新登录',
+    teamSizeState: {
+      loading: '正在读取员工人数…',
+      empty: '未设置',
+      login: '登录已过期，请重新登录后查看。',
+      forbidden: '你无权查看已确认的员工人数。',
+      unavailable: '暂时无法读取员工人数，请稍后重试。',
+    },
     fieldAddress: '工厂地址',
     fieldContact: '对外联络',
     fieldPhone: '对外电话',
@@ -225,6 +238,19 @@ const COPY = {
     fieldEnName: 'English Name',
     fieldFounded: 'Founded Year',
     fieldTeamSize: 'Team Size',
+    teamSizeReadBtn: 'Read confirmed',
+    teamSizeReadAria: 'Read confirmed team size',
+    teamSizeLoadingBtn: 'Loading…',
+    teamSizeReloadBtn: 'Reload',
+    teamSizeReloadAria: 'Reload team size',
+    teamSizeSignIn: 'Sign in',
+    teamSizeState: {
+      loading: 'Loading team size…',
+      empty: 'Not set',
+      login: 'Your session has expired. Sign in again to view this figure.',
+      forbidden: 'You do not have permission to view confirmed team size.',
+      unavailable: 'Could not load team size right now. Try again later.',
+    },
     fieldAddress: 'Factory Address',
     fieldContact: 'Public Contact',
     fieldPhone: 'Business Phone',
@@ -543,7 +569,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <DataRow label={t.fieldContact} value="—" />
                       <DataRow label={t.fieldFounded} value="—" />
                       <DataRow label={t.fieldPhone} value="—" />
-                      <DataRow label={t.fieldTeamSize} value="—" />
+                      <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />
                       <DataRow label={t.fieldTimezone} value="—" />
                     </div>
                   </section>
@@ -1108,5 +1134,130 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+// B3-01 / D27：仅员工人数栏按需复用 GET /api/company/numeric-facts 的 employee_count。
+// 未读取、加载中或任何失败态均显示“—”，绝不报零；区分无记录（未设置/Not set）与有效零（0）。
+const numericFactEntry = z.strictObject({
+  t: z.literal('number'),
+  n: z.number().finite(),
+  unit: z.string().min(1).max(32).optional(),
+})
+const employeeCountFact = z.strictObject({
+  t: z.literal('number'),
+  n: z.number().int().min(0),
+  unit: z.string().min(1).max(32).optional(),
+})
+const numericFactsResponse = z.strictObject({
+  numericFacts: z.strictObject({
+    founded_year: numericFactEntry.optional(),
+    employee_count: employeeCountFact.optional(),
+    factory_area_sqm: numericFactEntry.optional(),
+    production_lines: numericFactEntry.optional(),
+    annual_capacity: numericFactEntry.optional(),
+  }),
+})
+
+type EmployeeCountState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'empty' }
+  | { kind: 'value'; n: number; unit?: string }
+  | { kind: 'login' }
+  | { kind: 'forbidden' }
+  | { kind: 'unavailable' }
+
+async function readEmployeeCount(signal: AbortSignal): Promise<EmployeeCountState> {
+  const res = await fetch('/api/company/numeric-facts', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+  if (res.status === 401) return { kind: 'login' }
+  if (res.status === 403) return { kind: 'forbidden' }
+  if (res.status !== 200) return { kind: 'unavailable' }
+  const parsed = numericFactsResponse.safeParse(await res.json())
+  if (!parsed.success) return { kind: 'unavailable' }
+  const count = parsed.data.numericFacts.employee_count
+  if (!count) return { kind: 'empty' }
+  return { kind: 'value', n: count.n, unit: count.unit }
+}
+
+function CompanyEmployeeCountRow({ locale }: { locale: EnabledAdminLocale }) {
+  const t = locale === 'en' ? COPY.en : COPY['zh-CN']
+  const [state, setState] = useState<EmployeeCountState>({ kind: 'idle' })
+  const pending = useRef<AbortController | null>(null)
+  const loading = state.kind === 'loading'
+  const failed = state.kind === 'login' || state.kind === 'forbidden' || state.kind === 'unavailable'
+
+  useEffect(() => () => pending.current?.abort(), [])
+
+  async function load() {
+    if (pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
+    const { signal } = controller
+    setState({ kind: 'loading' })
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      pending.current = null
+      setState({ kind: 'unavailable' })
+    }, 30_000)
+    signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
+    const next = await readEmployeeCount(signal).catch((): EmployeeCountState => ({ kind: 'unavailable' }))
+    if (signal.aborted) return
+    window.clearTimeout(timeout)
+    pending.current = null
+    setState(next)
+  }
+
+  const displayValue =
+    state.kind === 'value'
+      ? `${new Intl.NumberFormat(locale).format(state.n)}${state.unit ? ` ${state.unit}` : ''}`
+      : state.kind === 'empty'
+        ? t.teamSizeState.empty
+        : '—'
+
+  const showAction = state.kind !== 'login' && state.kind !== 'forbidden'
+  const actionLabel = loading ? t.teamSizeLoadingBtn : state.kind === 'idle' ? t.teamSizeReadBtn : t.teamSizeReloadBtn
+  const actionAria = loading ? t.teamSizeLoadingBtn : state.kind === 'idle' ? t.teamSizeReadAria : t.teamSizeReloadAria
+
+  return (
+    <DataRow
+      label={t.fieldTeamSize}
+      value={
+        <span className="flex flex-col gap-1">
+          <span className="tabular-nums">{displayValue}</span>
+          {loading ? (
+            <span role="status" className="type-caption text-ink-muted">
+              {t.teamSizeState.loading}
+            </span>
+          ) : null}
+          {failed ? (
+            <span role="alert" className="type-caption text-danger">
+              {t.teamSizeState[state.kind]}
+            </span>
+          ) : null}
+          {state.kind === 'login' ? (
+            <Button asChild variant="outline" size="sm" className="mt-1 w-fit min-h-11">
+              <a href="/login">{t.teamSizeSignIn}</a>
+            </Button>
+          ) : null}
+        </span>
+      }
+      trailing={
+        showAction ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            aria-label={actionAria}
+            aria-disabled={loading ? 'true' : undefined}
+            aria-busy={loading ? 'true' : undefined}
+            onClick={loading ? undefined : () => void load()}
+          >
+            {actionLabel}
+          </Button>
+        ) : null
+      }
+    />
   )
 }
