@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-AUTOMATION-KILLSWITCH-GATEWAY-UI",
+      "title": "运营台平台自动化紧急总开关、功能开关渐进灰度控制器与模型网关准入安全评测门禁闭环（UI-OP-09 + UI-OP-14 + UI-OP-15 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "在独占路径 apps/ops/src/components/platform-governance/**、apps/ops/src/components/workbench/platform-ops.tsx 与 apps/ops/tests/ops-automation-killswitch-gateway-ui.test.ts 内交付 UI-OP-09 平台自动化紧急总开关、UI-OP-14 功能开关渐进灰度控制器与 UI-OP-15 模型网关端点准入评测门禁：1) 支持社媒自动发帖、外发邮件序列、AI 自动回复、Webhook 派发四通道及全平台/行业/单租户三类范围紧急暂停与恢复，强制事故原因去首尾空白 >= 10 字符，全平台范围强制接入 <ReviewGate> 双人 TOTP / 延时复核（严禁自审与直通），恢复时校验租户恢复资格并保持已取消排期不自动复活，产出吉隆坡 UTC+8 脱敏审计回执；2) 支持功能开关 0% -> 5% Canary -> 25% -> 100% GA 顺序晋级、错误预算超阈值或遥测缺失自动阻断扩量，以及任意阶段一键回退至 0%；3) 支持模型网关端点准入核验清单（数据驻留分级 L1-L3、零数据留存 DPA 核验、异构降级路由绑定、单日成本上限）与提示词攻击安全回归 >= 98% 硬门禁（遥测未接入时诚实展示待接入降级徽标并阻断主路由激活）；4) 无损挂载至 FeatureFlagsWorkbench 与 ModelGatewayWorkbench，100% 兼容既有 apps/ops 测试，满足 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及中英双语键集 100% 对称零混排。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-AUTOMATION-KILLSWITCH-GATEWAY-UI",
+      "text": "现代 Web 指南（MWG）：forms, dialog, accessibility, switch。在独占路径 apps/ops/src/components/platform-governance/{platform-governance-model.ts,automation-killswitch-rollout-panel.tsx,model-gateway-admission-panel.tsx,messages.zh-CN.json,messages.en.json} 与 apps/ops/src/components/workbench/platform-ops.tsx 内完成 UI-OP-09 / UI-OP-14 / UI-OP-15 治理工作台闭环：1) 建立无 use client 纯状态机模型 platform-governance-model.ts，实现四通道三范围自动化紧急暂停与恢复状态机（>=10 字原因校验、全平台强制联动 <ReviewGate> 双人 TOTP / 延时复核、恢复前租户资格过滤与已取消排期防复活守卫、吉隆坡 UTC+8 脱敏审计回执）、0%->5%->25%->100% 渐进灰度顺序晋级 + 错误预算守卫 + 一键回退 0%，以及模型端点六项上线硬门禁（L1-L3 驻留分级、零数据留存 DPA、异构备选降级路由、日成本熔断上限、评测遥测诚实待接入降级与 >=98% 攻击回归通过率门禁）；2) 实现 AutomationKillSwitchRolloutPanel（无缝复用 <ReviewGate> 原生 <dialog> TOTP 二次审批弹窗）与 ModelGatewayAdmissionPanel（校验失败精准设置 aria-invalid 并聚焦首个错误字段），无损挂载至 FeatureFlagsWorkbench 与 ModelGatewayWorkbench，保留全部既有 data-ops-drawer-trigger 与语义表格；3) J2-03 独立锁测 ops-automation-killswitch-gateway-ui.test.ts（SHA-256: 73fd3a0732403760bd5c9fbe98fe7cefc49172cd802d1b4ca54a457079ea40db）8/8 通过，@platform/ops 全量 22 个测试文件 204 条测试、typecheck、biome check 与 secret-scan 全部 100% 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "OPS-AUTOMATION-KILLSWITCH-GATEWAY-UI",
+      "title": "运营台新增平台自动化紧急总开关、功能开关渐进灰度控制器与模型网关准入安全评测门禁",
+      "summary": "新增 apps/ops/src/components/platform-governance/* 并无损挂载至 platform-ops.tsx（FeatureFlagsWorkbench 与 ModelGatewayWorkbench）：落地四通道自动化紧急暂停/恢复（全平台联动 <ReviewGate> 双人 TOTP 复核、恢复资格校验与已取消排期防复活保护）、0%->5%->25%->100% 灰度错误预算守卫与一键回退 0%，以及模型端点 L1-L3/ZDR-DPA/降级路由/日成本上限与 >=98% 提示词攻击回归门禁。"
+    }
+  ]
+}

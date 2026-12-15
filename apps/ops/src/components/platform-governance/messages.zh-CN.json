@@ -1,0 +1,161 @@
+{
+  "killSwitch": {
+    "title": "平台自动化紧急总开关与恢复闸门",
+    "subtitle": "按通道与影响范围执行自动化任务紧急暂停或有序恢复；全平台范围操作强制启用双人动态口令或延时复核，并保留不可篡改审计回执。",
+    "telemetryConnected": "队列状态遥测已连接",
+    "telemetryPending": "待接入",
+    "operationLabel": "处置动作",
+    "operations": {
+      "PAUSE": "紧急暂停自动化队列",
+      "RESUME": "校验资格并恢复自动化队列"
+    },
+    "scopeLabel": "作用范围",
+    "scopes": {
+      "PLATFORM_ALL": "全平台（强制复核闸门）",
+      "INDUSTRY": "指定行业能力包",
+      "TENANT": "指定单租户空间"
+    },
+    "scopeTargetLabel": "目标行业包或租户代号",
+    "scopeTargetPlaceholder": "输入行业包代号或租户业务代号",
+    "channelsLegend": "受控自动化通道（至少勾选一项）",
+    "channels": {
+      "SOCIAL_AUTO_PUBLISH": "社媒定时自动发帖",
+      "OUTBOUND_EMAIL_SEQUENCE": "外发触达邮件序列",
+      "AI_AUTO_REPLY": "智能客服自动回复",
+      "WEBHOOK_DISPATCH": "外部事件回调派发"
+    },
+    "reviewModeLabel": "全平台复核模式",
+    "reviewModes": {
+      "SECOND_PERSON": "双人即时复核（需独立复核员验证动态口令）",
+      "DELAYED": "单人值守延时窗口（15 分钟可撤销缓冲期）"
+    },
+    "reasonLabel": "事故与处置原因说明（不少于 10 个字符）",
+    "reasonPlaceholder": "说明触发上游异常、告警依据、预计影响窗口及恢复核验条件…",
+    "submitGlobal": "提交至全平台复核闸门",
+    "submitScoped": "立即执行范围开关并生成回执",
+    "resumeEligibilityTitle": "恢复资格预检与已取消排期保护",
+    "resumeEligibleSummary": "可恢复合规租户数",
+    "resumeBlockedSummary": "因凭证或合规失格阻断数",
+    "resumeCanceledNotice": "恢复过程中仅放行仍处有效资格的待执行排期；商户或系统已取消的历史排期将严格保持已取消状态，绝不自动复活。",
+    "awaitingGateBanner": "当前全平台自动化开关请求已锁定在复核队列，待第二位独立授权人员完成动态口令核验后方可生效。",
+    "receiptHeading": "自动化开关生效审计回执（吉隆坡时间）",
+    "receiptFields": {
+      "auditRef": "审计流水号",
+      "operation": "执行动作",
+      "scope": "生效范围",
+      "channels": "覆盖通道",
+      "effectiveAt": "生效时刻",
+      "reviewer": "核准人员",
+      "scheduleGuard": "排期防复活策略"
+    },
+    "scheduleGuardConfirmed": "已取消排期保持冻结不复活，失格租户已自动隔离",
+    "errors": {
+      "channels_required": "请至少勾选一个受控自动化通道。",
+      "invalid_channel": "包含未注册的自动化通道选项。",
+      "invalid_scope": "请选择有效的作用范围。",
+      "scope_target_required": "选择行业或单租户范围时，必须填写目标标识。",
+      "reason_too_short": "事故与处置原因去首尾空白后不得少于 10 个字符。",
+      "initiator_required": "当前操作人员身份缺失，无法提交。",
+      "review_bypass_forbidden": "全平台自动化开关严禁绕过复核闸门直接执行。",
+      "no_eligible_tenants_to_resume": "当前候选租户均未通过恢复资格校验，已阻断恢复操作。",
+      "review_gate_rejected": "复核闸门校验未通过，请检查必填说明。"
+    }
+  },
+  "rollout": {
+    "title": "功能开关渐进灰度与错误预算控制器",
+    "subtitle": "严格遵循 0% 关闭 -> 5% 金丝雀 -> 25% 扩展环 -> 100% 全量发布顺序推进；错误预算超阈值或监控未就绪时自动阻断扩量，任何时刻均支持一键回退至 0%。",
+    "flagLabel": "受控开关标识",
+    "currentStageLabel": "当前灰度阶段",
+    "stages": {
+      "STAGE_0_OFF": "0% 已关闭",
+      "STAGE_5_CANARY": "5% 金丝雀验证",
+      "STAGE_25_RING": "25% 扩展灰度环",
+      "STAGE_100_GA": "100% 全量可用"
+    },
+    "errorBudgetLabel": "实时错误率 / 预算上限",
+    "errorBudgetTelemetryPending": "错误率遥测待接入（扩量已保护锁定）",
+    "errorBudgetWithin": "错误预算健康",
+    "errorBudgetBreached": "超出错误预算上限（禁止扩量）",
+    "reasonLabel": "灰度推进或紧急回退原因（不少于 10 个字符）",
+    "reasonPlaceholder": "填写当前阶段观测指标摘要，或异常止损回退依据…",
+    "promoteButton": "按序推进至下一灰度阶段",
+    "promoteAtMaxButton": "已达 100% 全量阶段",
+    "rollbackButton": "一键紧急回退至 0%",
+    "receiptHeading": "灰度变更审计回执（吉隆坡时间）",
+    "transitionPromote": "顺序扩量生效",
+    "transitionRollback": "紧急回退 0% 生效",
+    "errors": {
+      "reason_too_short": "灰度变更或回退原因去首尾空白后不得少于 10 个字符。",
+      "already_at_full_ga": "当前功能开关已处于 100% 全量阶段，无需继续晋级。",
+      "non_sequential_stage_promotion": "禁止跨阶段跳级放量，必须按 0% -> 5% -> 25% -> 100% 顺序推进。",
+      "telemetry_unavailable": "实时错误率遥测尚未接入，错误预算守卫已阻断灰度扩量。",
+      "error_budget_exceeded": "当前观测错误率超出错误预算阈值，已自动阻断向下一阶段扩量，请排查或一键回退至 0%。",
+      "already_at_zero": "当前开关已处于 0% 关闭状态。"
+    }
+  },
+  "gateway": {
+    "title": "模型端点准入核验清单与提示词攻击回归门禁",
+    "subtitle": "新接入或切换主路由前，必须完成数据驻留分级、零数据留存协议核验、异构备选降级路由绑定、单日成本封顶及不低于 98% 的提示词注入安全回归评测。",
+    "telemetryConnected": "安全评测遥测已连接",
+    "telemetryPending": "待接入",
+    "attackGateTitle": "提示词注入与越狱回归门禁",
+    "attackThresholdLabel": "最低放行门槛",
+    "attackObservedLabel": "最近一次回归通过率",
+    "attackUnconnectedValue": "—",
+    "attackStatuses": {
+      "UNCONNECTED": "评测遥测待接入（主路由激活已锁定）",
+      "BLOCKED": "未达 98% 安全红线（禁止激活为主路由）",
+      "PASSED": "已满足 >= 98% 安全回归门槛"
+    },
+    "endpointAliasLabel": "主模型路由别名",
+    "endpointAliasPlaceholder": "例如：apac-sg-primary-chat",
+    "providerRegionLabel": "推理节点所在区域",
+    "providerRegionPlaceholder": "例如：ap-southeast-1",
+    "residencyTierLabel": "允许最高数据驻留分级",
+    "residencyTiers": {
+      "L1_PUBLIC": "L1 公开营销与商品目录数据",
+      "L2_BUSINESS": "L2 一般业务与脱敏询盘摘要",
+      "L3_CONFIDENTIAL": "L3 受控敏感商务凭证（严禁出境留存）"
+    },
+    "dpaCheckboxLabel": "已核验供应商零数据留存（Zero-Data-Retention）及数据处理附录（DPA）签署有效",
+    "fallbackRouteLabel": "异构降级备选路由别名（不得与主路由相同）",
+    "fallbackRoutePlaceholder": "例如：apac-sg-fallback-flash",
+    "dailyCostCapLabel": "单日成本熔断上限（USD）",
+    "operatorNoteLabel": "准入核验备注（不少于 10 个字符）",
+    "operatorNotePlaceholder": "记录合规条款编号、降级演练结果与回归测试批次说明…",
+    "checklistTitle": "六项上线硬门禁实时核验状态",
+    "checklistReady": "已就绪",
+    "checklistPending": "未就绪",
+    "checklistItems": {
+      "residencyValid": "数据驻留分级（L1–L3）已明确绑定",
+      "dpaVerified": "零数据留存（ZDR）与数据处理协议已核验",
+      "fallbackBound": "独立异构降级备选路由已绑定",
+      "costCapValid": "单日成本熔断上限已配置且在安全区间",
+      "telemetryReady": "网关与安全回归评测遥测已就绪",
+      "attackRegressionPassed": "提示词攻击回归通过率达到 >= 98%"
+    },
+    "activateButton": "通过门禁并激活为主路由",
+    "receiptHeading": "主模型路由准入生效回执（吉隆坡时间）",
+    "receiptFields": {
+      "auditRef": "准入审计号",
+      "endpoint": "已激活主路由",
+      "residency": "数据分级许可",
+      "fallback": "绑定降级路由",
+      "costCap": "单日成本上限",
+      "regressionScore": "安全回归通过率",
+      "activatedAt": "激活时刻"
+    },
+    "errors": {
+      "endpoint_alias_required": "请填写主模型路由别名。",
+      "provider_region_required": "请填写推理节点所在区域。",
+      "invalid_residency_tier": "请选择有效的数据驻留分级（L1–L3）。",
+      "dpa_unverified": "未勾选零数据留存与数据处理协议核验确认前，禁止激活模型端点。",
+      "fallback_route_required": "必须绑定降级备选路由别名。",
+      "fallback_route_self_reference": "降级备选路由不能指向主路由自身，请绑定独立备选端点。",
+      "invalid_daily_cost_cap": "单日成本熔断上限必须为大于 0 且不超过 50,000 的有效金额。",
+      "eval_telemetry_unconnected": "提示词安全评测遥测尚未接入，无法核验攻击回归通过率，已阻断主路由激活。",
+      "attack_regression_below_threshold": "提示词攻击回归通过率低于 98% 安全红线，已阻断该端点激活为主路由。",
+      "operator_note_too_short": "准入核验备注去首尾空白后不得少于 10 个字符。"
+    }
+  }
+}

@@ -1,12 +1,157 @@
 'use client'
 
-import { type FormEvent, useId, useRef, useState } from 'react'
-import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { AutomationKillSwitchRolloutPanel } from '@/components/platform-governance/automation-killswitch-rollout-panel'
+import { ModelGatewayAdmissionPanel } from '@/components/platform-governance/model-gateway-admission-panel'
+import type { FeatureFlagRolloutState } from '@/components/platform-governance/platform-governance-model'
+import { KpiCard, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const OSS_COMPONENTS = ['Logto', 'LiteLLM', 'Lago', 'Novu', 'Chatwoot', 'Umami', 'Langfuse', 'Hyperswitch', 'Trigger.dev'] as const
 
-export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function focusFirstDrawerControl(dialog: HTMLDialogElement): void {
+  if (dialog.contains(document.activeElement)) return
+  const preferred = dialog.querySelector<HTMLElement>('[data-safe-cancel], [autofocus]') ?? dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+  preferred?.focus()
+}
+
+function isPointerOutsideDrawer(event: { clientX: number; clientY: number }, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) return false
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+}
+
+function PlatformOpsDrawerDialog({
+  open,
+  onClose,
+  drawerId,
+  title,
+  subtitle,
+  closeLabel,
+  lightDismiss = false,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  drawerId: string
+  title: string
+  subtitle: string
+  closeLabel: string
+  lightDismiss?: boolean
+  children: ReactNode
+}) {
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const wasOpenRef = useRef(false)
+  const pressedOutsideRef = useRef(false)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (open) {
+      if (!wasOpenRef.current) {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      }
+      wasOpenRef.current = true
+      if (!dialog.hasAttribute('open')) {
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal()
+        } else {
+          dialog.setAttribute('open', '')
+        }
+      }
+      focusFirstDrawerControl(dialog)
+    } else {
+      pressedOutsideRef.current = false
+      if (dialog.hasAttribute('open')) {
+        if (typeof dialog.close === 'function') {
+          dialog.close()
+        } else {
+          dialog.removeAttribute('open')
+        }
+      }
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false
+        const opener = openerRef.current
+        openerRef.current = null
+        if (opener && document.contains(opener) && document.activeElement !== opener) {
+          opener.focus()
+        }
+      }
+    }
+  }, [open])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      data-ops-drawer={drawerId}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onPointerDown={(event) => {
+        if (!lightDismiss || !open || !dialogRef.current) return
+        pressedOutsideRef.current = isPointerOutsideDrawer(event, dialogRef.current)
+      }}
+      onPointerUp={(event) => {
+        if (!lightDismiss || !open || !dialogRef.current) return
+        const shouldClose = pressedOutsideRef.current && isPointerOutsideDrawer(event, dialogRef.current)
+        pressedOutsideRef.current = false
+        if (shouldClose) onClose()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault()
+          onClose()
+        }
+      }}
+      className="ops-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-md border-l border-line bg-surface p-0 text-ink shadow-[var(--shadow-floating)]"
+    >
+      <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="min-w-0">
+          <h2 id={titleId} className="text-base font-semibold text-ink">
+            {title}
+          </h2>
+          <p className="mt-1 text-xs text-ink-muted">{subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="ui-interactive ui-press-outline inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+        >
+          {closeLabel}
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+    </dialog>
+  )
+}
+
+function inferWorkbenchLocale(wb: OpsWorkbenchCopy, explicitLocale?: string): 'zh-CN' | 'en' {
+  if (explicitLocale === 'en') return 'en'
+  if (explicitLocale === 'zh-CN') return 'zh-CN'
+  return wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN'
+}
+
+export function ModelGatewayWorkbench({
+  wb,
+  locale,
+  isTelemetryConnected = false,
+  observedAttackPassRatePct = null,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  isTelemetryConnected?: boolean
+  observedAttackPassRatePct?: number | null
+}) {
   const mg = wb.modelGateway
+  const resolvedLocale = inferWorkbenchLocale(wb, locale)
   const [activeTab, setActiveTab] = useState<'routes' | 'onboarding' | 'featureCost'>('routes')
   const [dataLevel, setDataLevel] = useState('all')
   const [status, setStatus] = useState('all')
@@ -32,7 +177,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="button"
               aria-pressed={activeTab === tab}
               onClick={() => setActiveTab(tab)}
-              className={`ui-interactive inline-flex min-h-10 items-center rounded-[var(--radius-control)] border px-3.5 text-sm font-medium ${
+              className={`ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 text-sm font-medium ${
                 activeTab === tab ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:bg-surface-hover'
               }`}
             >
@@ -44,7 +189,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           type="button"
           data-ops-drawer-trigger="model-onboarding"
           onClick={() => setDrawerOpen(true)}
-          className="ui-interactive ui-press-outline inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           {mg.onboardingButton}
         </button>
@@ -62,7 +207,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                   id={dataLevelId}
                   value={dataLevel}
                   onChange={(e) => setDataLevel(e.target.value)}
-                  className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
                 >
                   {Object.entries(mg.dataLevelOptions).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -79,7 +224,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                   id={statusId}
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
                 >
                   {Object.entries(mg.statusOptions).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -136,7 +281,9 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         />
       )}
 
-      <OpsDrawerDialog
+      <ModelGatewayAdmissionPanel locale={resolvedLocale} isTelemetryConnected={isTelemetryConnected} observedAttackPassRatePct={observedAttackPassRatePct} />
+
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="model-onboarding"
@@ -150,7 +297,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           <li>{mg.drawer.step2}</li>
           <li>{mg.drawer.step3}</li>
         </ol>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
@@ -185,7 +332,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={dimId}
               value={dimension}
               onChange={(e) => setDimension(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(mt.dimensionOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -202,7 +349,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={periodId}
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(mt.periodOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -216,7 +363,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="button"
               data-ops-drawer-trigger="metering-review"
               onClick={() => setReviewOpen(true)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
             >
               {mt.reviewButton}
             </button>
@@ -230,7 +377,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         emptyMessage={mt.emptyRow}
       />
 
-      <OpsDrawerDialog
+      <PlatformOpsDrawerDialog
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
         drawerId="metering-review"
@@ -244,7 +391,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           <li>{mt.drawer.rule2}</li>
           <li>{mt.drawer.rule3}</li>
         </ul>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
@@ -275,7 +422,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             type="button"
             data-ops-drawer-trigger="compliance-subprocessor"
             onClick={() => setDrawerOpen(true)}
-            className="ui-interactive ui-press-outline inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
           >
             {cp.subprocessorButton}
           </button>
@@ -305,7 +452,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={jurId}
               value={jurisdiction}
               onChange={(e) => setJurisdiction(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(cp.jurisdictionFilterOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -322,7 +469,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={stageId}
               value={stage}
               onChange={(e) => setStage(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(cp.stageOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -340,7 +487,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         emptyMessage={cp.emptyRow}
       />
 
-      <OpsDrawerDialog
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="compliance-subprocessor"
@@ -353,7 +500,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           <p>{cp.drawer.body1}</p>
           <p>{cp.drawer.body2}</p>
         </div>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
@@ -418,7 +565,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={kb.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
           <div className="min-w-0">
@@ -429,7 +576,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={statusId}
               value={reviewStatus}
               onChange={(e) => setReviewStatus(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kb.statusOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -446,7 +593,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={domainId}
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kb.domainOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -464,7 +611,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 setSubmitNotice('')
                 setDrawerOpen(true)
               }}
-              className="ui-interactive ui-press-primary inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {kb.newEntryButton}
             </button>
@@ -481,7 +628,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         emptyMessage={kb.emptyRow}
       />
 
-      <OpsDrawerDialog
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="knowledge-new-entry"
@@ -507,7 +654,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 clearStaleFeedback(e.target.value, sourceRef)
               }}
               placeholder={kb.drawer.entryPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
           <div>
@@ -527,7 +674,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 clearStaleFeedback(entryName, e.target.value)
               }}
               placeholder={kb.drawer.sourcePlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
           <div>
@@ -538,7 +685,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={cycleId}
               value={cycle}
               onChange={(e) => setCycle(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kb.drawer.cycleOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -561,19 +708,19 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {kb.drawer.submitButton}
             </button>
           </div>
         </form>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
@@ -595,7 +742,7 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0 flex-1 max-w-xs">
+          <div className="min-w-0 max-w-xs flex-1">
             <label htmlFor={tierId} className="block text-xs font-medium text-ink-muted">
               {ob.tierLabel}
             </label>
@@ -603,7 +750,7 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={tierId}
               value={tier}
               onChange={(e) => setTier(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(ob.tierOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -616,7 +763,7 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             type="button"
             data-ops-drawer-trigger="social-kill-switch"
             onClick={() => setDrawerOpen(true)}
-            className="ui-interactive ui-press-outline inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-danger/35 bg-danger-soft px-3.5 text-xs font-medium text-danger"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-danger/35 bg-danger-soft px-3.5 text-xs font-medium text-danger"
           >
             {ob.emergencyButton}
           </button>
@@ -662,7 +809,7 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         }))}
       />
 
-      <OpsDrawerDialog
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="social-kill-switch"
@@ -672,13 +819,24 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         lightDismiss
       >
         <p className="text-sm leading-6 text-ink">{ob.drawer.body}</p>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
 
-export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function FeatureFlagsWorkbench({
+  wb,
+  locale,
+  isLiveTelemetryConnected = false,
+  initialRolloutFlag,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  isLiveTelemetryConnected?: boolean
+  initialRolloutFlag?: FeatureFlagRolloutState
+}) {
   const ff = wb.featureFlags
+  const resolvedLocale = inferWorkbenchLocale(wb, locale)
   const [tab, setTab] = useState<'packs' | 'flags'>('packs')
   const [packCategory, setPackCategory] = useState('all')
   const [flagScope, setFlagScope] = useState('all')
@@ -700,7 +858,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="button"
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              className={`ui-interactive inline-flex min-h-10 items-center rounded-[var(--radius-control)] border px-3.5 text-sm font-medium ${
+              className={`ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 text-sm font-medium ${
                 tab === key ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:bg-surface-hover'
               }`}
             >
@@ -712,7 +870,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           type="button"
           data-ops-drawer-trigger="flags-announce-policy"
           onClick={() => setDrawerOpen(true)}
-          className="ui-interactive ui-press-outline inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           {ff.announceButton}
         </button>
@@ -731,7 +889,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 id={catId}
                 value={packCategory}
                 onChange={(e) => setPackCategory(e.target.value)}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
               >
                 {Object.entries(ff.packCategoryOptions).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -749,7 +907,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 id={scopeId}
                 value={flagScope}
                 onChange={(e) => setFlagScope(e.target.value)}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
               >
                 {Object.entries(ff.flagScopeOptions).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -770,7 +928,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={ff.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
@@ -793,7 +951,9 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         />
       )}
 
-      <OpsDrawerDialog
+      <AutomationKillSwitchRolloutPanel locale={resolvedLocale} isLiveTelemetryConnected={isLiveTelemetryConnected} initialRolloutFlag={initialRolloutFlag} />
+
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="flags-announce-policy"
@@ -807,7 +967,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           <li>{ff.drawer.rule2}</li>
           <li>{ff.drawer.rule3}</li>
         </ul>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }
@@ -836,7 +996,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             type="button"
             data-ops-drawer-trigger="staff-role-policy"
             onClick={() => setDrawerOpen(true)}
-            className="ui-interactive ui-press-outline inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
           >
             {st.roleChangeButton}
           </button>
@@ -865,7 +1025,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={roleId}
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(st.roleOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -882,7 +1042,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={mfaId}
               value={mfa}
               onChange={(e) => setMfa(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(st.mfaOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -901,7 +1061,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={st.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
@@ -916,7 +1076,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         emptyMessage={st.emptyRow}
       />
 
-      <OpsDrawerDialog
+      <PlatformOpsDrawerDialog
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         drawerId="staff-role-policy"
@@ -926,7 +1086,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         lightDismiss
       >
         <p className="text-sm leading-6 text-ink">{st.drawer.body}</p>
-      </OpsDrawerDialog>
+      </PlatformOpsDrawerDialog>
     </div>
   )
 }

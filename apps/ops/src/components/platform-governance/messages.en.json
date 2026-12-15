@@ -1,0 +1,161 @@
+{
+  "killSwitch": {
+    "title": "Platform Automation Emergency Kill-Switch & Resume Gate",
+    "subtitle": "Pause or resume automated outbound queues by channel and blast radius; platform-wide switches enforce dual-person step-up TOTP or delayed review with an immutable audit receipt.",
+    "telemetryConnected": "Queue telemetry connected",
+    "telemetryPending": "Pending connection",
+    "operationLabel": "Switch action",
+    "operations": {
+      "PAUSE": "Emergency pause automation queues",
+      "RESUME": "Verify eligibility and resume automation queues"
+    },
+    "scopeLabel": "Blast radius scope",
+    "scopes": {
+      "PLATFORM_ALL": "Platform-wide (mandatory review gate)",
+      "INDUSTRY": "Specific industry capability pack",
+      "TENANT": "Specific single tenant workspace"
+    },
+    "scopeTargetLabel": "Target industry pack or tenant handle",
+    "scopeTargetPlaceholder": "Enter industry pack code or tenant business handle",
+    "channelsLegend": "Controlled automation channels (select at least one)",
+    "channels": {
+      "SOCIAL_AUTO_PUBLISH": "Scheduled social auto-publishing",
+      "OUTBOUND_EMAIL_SEQUENCE": "Outbound email sequences",
+      "AI_AUTO_REPLY": "Automated customer service replies",
+      "WEBHOOK_DISPATCH": "External webhook event dispatch"
+    },
+    "reviewModeLabel": "Platform-wide review mode",
+    "reviewModes": {
+      "SECOND_PERSON": "Dual-person immediate approval (independent TOTP step-up)",
+      "DELAYED": "Single on-call delayed window (15-minute cancelable buffer)"
+    },
+    "reasonLabel": "Incident & operational reason (minimum 10 characters)",
+    "reasonPlaceholder": "Document upstream outage signal, alert evidence, expected window, and verification criteria...",
+    "submitGlobal": "Submit to Platform Review Gate",
+    "submitScoped": "Execute Scoped Switch & Issue Receipt",
+    "resumeEligibilityTitle": "Resume Eligibility Pre-Check & Canceled Schedule Protection",
+    "resumeEligibleSummary": "Eligible tenants ready to resume",
+    "resumeBlockedSummary": "Blocked due to credential or policy ineligibility",
+    "resumeCanceledNotice": "Resuming only releases active queued jobs for eligible tenants; schedules previously canceled by merchants or operators strictly remain canceled and never auto-resurrect.",
+    "awaitingGateBanner": "This platform-wide automation switch is locked in the review queue until a second independent reviewer completes step-up TOTP verification.",
+    "receiptHeading": "Automation Switch Execution Audit Receipt (Kuala Lumpur Time)",
+    "receiptFields": {
+      "auditRef": "Audit reference",
+      "operation": "Executed action",
+      "scope": "Effective scope",
+      "channels": "Covered channels",
+      "effectiveAt": "Effective timestamp",
+      "reviewer": "Approved by",
+      "scheduleGuard": "Canceled schedule guard"
+    },
+    "scheduleGuardConfirmed": "Canceled schedules remain frozen; ineligible tenants isolated",
+    "errors": {
+      "channels_required": "Select at least one controlled automation channel.",
+      "invalid_channel": "Selection contains an unrecognized automation channel.",
+      "invalid_scope": "Select a valid blast radius scope.",
+      "scope_target_required": "Enter a target pack code or tenant handle for industry or tenant scope.",
+      "reason_too_short": "Incident reason must contain at least 10 characters after trimming.",
+      "initiator_required": "Current operator identity is missing.",
+      "review_bypass_forbidden": "Global automation switches cannot bypass the review gate.",
+      "no_eligible_tenants_to_resume": "No candidate tenants passed resume eligibility checks; resume blocked.",
+      "review_gate_rejected": "Review gate validation failed; verify required reason fields."
+    }
+  },
+  "rollout": {
+    "title": "Feature Flag Canary Rollout & Error-Budget Controller",
+    "subtitle": "Enforces sequential 0% Off -> 5% Canary -> 25% Ring -> 100% GA promotion; breaches in error budget or missing telemetry block promotion while instant rollback to 0% stays available anytime.",
+    "flagLabel": "Controlled flag key",
+    "currentStageLabel": "Current rollout stage",
+    "stages": {
+      "STAGE_0_OFF": "0% Disabled",
+      "STAGE_5_CANARY": "5% Canary Ring",
+      "STAGE_25_RING": "25% Expanded Ring",
+      "STAGE_100_GA": "100% General Availability"
+    },
+    "errorBudgetLabel": "Observed error rate / budget ceiling",
+    "errorBudgetTelemetryPending": "Error-rate telemetry pending connection (promotion locked)",
+    "errorBudgetWithin": "Within error budget",
+    "errorBudgetBreached": "Error budget exceeded (promotion blocked)",
+    "reasonLabel": "Rollout promotion or rollback reason (minimum 10 characters)",
+    "reasonPlaceholder": "Summarize canary health metrics or incident rollback justification...",
+    "promoteButton": "Promote to Next Rollout Stage",
+    "promoteAtMaxButton": "At 100% General Availability",
+    "rollbackButton": "Instant Rollback to 0%",
+    "receiptHeading": "Rollout Transition Audit Receipt (Kuala Lumpur Time)",
+    "transitionPromote": "Sequential stage promotion effective",
+    "transitionRollback": "Emergency rollback to 0% effective",
+    "errors": {
+      "reason_too_short": "Rollout change reason must contain at least 10 characters after trimming.",
+      "already_at_full_ga": "This feature flag is already at 100% General Availability.",
+      "non_sequential_stage_promotion": "Skipping rollout stages is forbidden; promote sequentially through 0% -> 5% -> 25% -> 100%.",
+      "telemetry_unavailable": "Live error-rate telemetry is pending connection; error-budget guard blocked promotion.",
+      "error_budget_exceeded": "Observed error rate exceeds the error-budget ceiling; stage promotion is blocked. Investigate or roll back to 0%.",
+      "already_at_zero": "This feature flag is already disabled at 0%."
+    }
+  },
+  "gateway": {
+    "title": "Model Endpoint Admission Checklist & Prompt-Attack Eval Gate",
+    "subtitle": "Activating a primary model route requires verified L1-L3 data residency, signed Zero-Data-Retention DPA, distinct fallback route binding, daily cost cap, and at least 98% prompt-injection regression pass rate.",
+    "telemetryConnected": "Eval telemetry connected",
+    "telemetryPending": "Pending connection",
+    "attackGateTitle": "Prompt-Injection & Jailbreak Regression Gate",
+    "attackThresholdLabel": "Minimum pass threshold",
+    "attackObservedLabel": "Latest regression pass rate",
+    "attackUnconnectedValue": "—",
+    "attackStatuses": {
+      "UNCONNECTED": "Eval telemetry pending connection (primary route activation locked)",
+      "BLOCKED": "Below 98% safety threshold (primary route activation blocked)",
+      "PASSED": "Meets >= 98% safety regression threshold"
+    },
+    "endpointAliasLabel": "Primary model route alias",
+    "endpointAliasPlaceholder": "e.g. apac-sg-primary-chat",
+    "providerRegionLabel": "Inference provider region",
+    "providerRegionPlaceholder": "e.g. ap-southeast-1",
+    "residencyTierLabel": "Maximum permitted data residency tier",
+    "residencyTiers": {
+      "L1_PUBLIC": "L1 Public marketing & catalog content",
+      "L2_BUSINESS": "L2 Standard business & redacted inquiry summaries",
+      "L3_CONFIDENTIAL": "L3 Controlled confidential commercial records (strictly no retention)"
+    },
+    "dpaCheckboxLabel": "Verified signed Zero-Data-Retention (ZDR) addendum and Data Processing Agreement (DPA)",
+    "fallbackRouteLabel": "Distinct fallback route alias (must differ from primary)",
+    "fallbackRoutePlaceholder": "e.g. apac-sg-fallback-flash",
+    "dailyCostCapLabel": "Daily cost circuit-breaker cap (USD)",
+    "operatorNoteLabel": "Admission verification note (minimum 10 characters)",
+    "operatorNotePlaceholder": "Record DPA addendum reference, failover drill outcome, and eval batch summary...",
+    "checklistTitle": "Six-Point Production Admission Gate Status",
+    "checklistReady": "Ready",
+    "checklistPending": "Incomplete",
+    "checklistItems": {
+      "residencyValid": "Data residency tier (L1-L3) explicitly bound",
+      "dpaVerified": "Zero-Data-Retention (ZDR) & DPA verified",
+      "fallbackBound": "Distinct heterogeneous fallback route bound",
+      "costCapValid": "Daily cost circuit-breaker cap within safe bounds",
+      "telemetryReady": "Gateway & safety regression telemetry connected",
+      "attackRegressionPassed": "Prompt-attack regression pass rate >= 98%"
+    },
+    "activateButton": "Pass Gate & Activate Primary Route",
+    "receiptHeading": "Primary Model Route Admission Receipt (Kuala Lumpur Time)",
+    "receiptFields": {
+      "auditRef": "Admission audit ref",
+      "endpoint": "Activated primary route",
+      "residency": "Permitted data tier",
+      "fallback": "Bound fallback route",
+      "costCap": "Daily cost cap",
+      "regressionScore": "Attack regression pass rate",
+      "activatedAt": "Activated timestamp"
+    },
+    "errors": {
+      "endpoint_alias_required": "Enter a primary model route alias.",
+      "provider_region_required": "Enter the inference provider region.",
+      "invalid_residency_tier": "Select a valid data residency tier (L1-L3).",
+      "dpa_unverified": "Confirm Zero-Data-Retention and DPA verification before activating an endpoint.",
+      "fallback_route_required": "Bind a fallback route alias.",
+      "fallback_route_self_reference": "Fallback route cannot reference the primary route itself.",
+      "invalid_daily_cost_cap": "Daily cost cap must be a valid amount greater than 0 and at most 50,000.",
+      "eval_telemetry_unconnected": "Prompt-safety evaluation telemetry is pending connection; primary route activation is blocked.",
+      "attack_regression_below_threshold": "Prompt-attack regression pass rate is below the 98% safety threshold; primary route activation is blocked.",
+      "operator_note_too_short": "Admission verification note must contain at least 10 characters after trimming."
+    }
+  }
+}
