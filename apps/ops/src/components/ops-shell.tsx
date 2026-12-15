@@ -84,7 +84,7 @@ export function OpsShell({
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
           <h1 className="text-[28px] font-bold leading-[36px] text-ink">{title}</h1>
           <p className="mt-1 text-xs text-ink-muted">{copy.timezoneNotice}</p>
           <div className="mt-6 min-w-0">{children}</div>

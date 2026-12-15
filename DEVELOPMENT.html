@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：报价编辑器补齐价格来源守卫并移除硬编码贸易条款（ADM-QUOTE-PRICE-SOURCE-GUARD）</h3>
+      <p>移除报价草稿单价静默填 0、数量默认 1 及深圳/21天/美元等硬编码条款；支持按需读取企业贸易条款档案、保留空价草稿提交 null、空单价阻断发送以及 403/保存失败完整保稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断（FIX-LOCKED-TESTS-CI-STABILITY）</h3>
+      <p>在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：平台运营台上线前无障碍、错误聚焦、唯一页面标题与双视口 Playwright 实测打磨（OPS-LAUNCH-POLISH）</h3>
+      <p>补齐 apps/ops /login 表单无障碍校验、错误聚焦与邮箱保留，修复 O02/O42/O05/O43 全部表单错误聚焦、ResponsiveTable 键盘横滚（tabIndex=0）、OpsShell 跳至正文焦点目标（main tabIndex=-1）、只读抽屉遮罩轻触关闭、全站 5 类路由唯一 generateMetadata 标题及 /icon.svg / /robots.txt 静态资源（消除 /favicon.ico 404 console.error）；1440x900 与 390x844 双视口 Playwright 实测零报错零溢出。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页公司资料按需显示已确认员工人数（ADM-SETTINGS-COMPANY-NUMBERS）</h3>
+      <p>在设置页“公司资料”的员工人数栏接入既有只读接口 /api/company/numeric-facts，中英文店主与只读成员可区分未设置与有效零，未读取或失败绝不伪造零，不干扰首屏请求与 D19 企业验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：官网上线打磨、RFC 9116 security.txt 与双视口 Playwright 实测（WWW-LAUNCH-POLISH）</h3>
+      <p>新增符合 RFC 9116 的 /.well-known/security.txt 路由与 Indigo 令牌 icon.svg（消除 /favicon.ico 与 security.txt 404）；为 /join 补齐错误聚焦（company -&gt; email -&gt; inviteCode）与独立 generateMetadata；修复 WwwShell main#main tabindex=-1、页脚 h2 标题层级、价格/价目表 sr-only caption、手机抽屉打开聚焦关闭按钮，并新增全站 loading.tsx / not-found.tsx / error.tsx 双语三态边界；1440x900 与 390x844 Playwright 实测全站 0 报错 0 溢出。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：首页整页预览按主站启用语言列表与默认语言生成切换入口（C3-09 / C5-09）（C3-PREVIEW-SITE-LOCALES）</h3>
       <p>修复 apps/admin/src/app/editor/actions.ts 中 previewAction 固定沿用演示双语设置的问题：只读查询本租户主站 default_locale 与 locales 并与本地发布编译对齐，单语站隐藏切换器、非英文默认站准确映射根路径 / 与次语前缀路径，保留主题覆盖与无库演示回退。</p>
     </article>

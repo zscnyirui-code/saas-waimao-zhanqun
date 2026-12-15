@@ -74,6 +74,7 @@ export function WwwRatesPage({
             </h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+                <caption className="sr-only">{copy.tableHeading}</caption>
                 <thead>
                   <tr className="border-b border-line text-xs text-ink-muted">
                     <th scope="col" className="py-2.5 pr-4 font-medium">
