@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台按需挂载 F04 询盘通知恢复 8 态与 CT 产品内容工作台 6 态（ADM-CONTENT-F04-MOUNT）</h3>
+      <p>在 apps/admin/src/components/desktop/sales-inquiries.tsx（/inquiries）与 catalog-products.tsx（/products、/products/catalog）中以默认折叠原生 &lt;details&gt; 按需挂载 F04 询盘通知失败与同号恢复 8 态面板和 CT 产品内容工作台 6 态面板，优先绑定真实询盘/SKU 数据且 100% 兼容既有 277 项锁测，双视口 Playwright 实测零溢出零报错。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台 /facts D36 事实复核队列上线（风险排序、二次确认、证书范围与临期影响）（ADM-FACT-REVIEW-QUEUE-UI）</h3>
       <p>从 apps/admin/src/components/desktop/catalog-facts.tsx 拆出独立 fact-review-queue.tsx 与中英文成对文案，替换 D36 占位区及批量复核抽屉内容；支持风险与到期日排序、高风险无证阻断、原生 &lt;dialog&gt; 二次确认接通真实 confirm 接口与真实回执、驳回原因枚举校验、B2-09 第三方持证范围守卫与 B2-10 到期当天影响说明，通过 16 份 256 项测试与 1440/390 双视口 Playwright 实测。</p>
     </article>
