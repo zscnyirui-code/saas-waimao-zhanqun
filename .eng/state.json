@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "345a5c930cde1470758d52c074abd9e8124fa9c25e59cad268f92dc99d03bf4e",
+  "head": "e8f91aea5625a4f0615250e73feba8cce122d44608f82fbb63d16fd24cdd3d02",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6286,
+  "seq": 6288,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56027,6 +56027,28 @@
       "status": "ready",
       "title": "修复官网 W08 确认页的 Next.js 服务端渲染边界",
       "updated_at": "2026-12-14T13:58:34.573Z"
+    },
+    "WWW-W08-TOKEN-CONSUME": {
+      "accept": "真实 HMAC-SHA256（node:crypto createHmac + timingSafeEqual）令牌签发与验证，GET 只验不消费 nonce（重复 GET 仍为 valid），伪造签名/篡改载荷/已过期严格返回 expired / invalid_signature；POST /api/quick-actions/consume 强制 Cache-Control: no-store、application/json、同源校验、32KB 限流与防原型污染，首次消费返回 200 与结构化回执（executed、receiptId、consumedAtIso），重放返回 409 / already_used，伪造或过期返回 400 / 410 且不落消费状态；NODE_ENV=production 严格忽略 ?state= 查询覆盖且缺失密钥 fail-closed；ActionConfirmClient 点击确认前零写请求、确认中防连点、already_used / expired 切入失效态并提供登录后台入口，中英双语零混排、Tokens v2 零硬编码色值、min-h-11。",
+      "attempts": 0,
+      "created_at": "2026-12-15T16:48:40.662Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-W08-TOKEN-CONSUME",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 UI-WW-01（04-ops-www-design-system.md L260–272）W08 一次性签名短链接真实令牌核验与一次性消费回执闭环。现代 Web 指南（MWG）：forms、accessibility、security、validate-origins（状态变更动作严格采用 POST 提交与显式按钮触发、提交中禁用按钮防重复提交、使用 role=\"status\" 与 role=\"alert\" 无障碍播报回执与失效告警、min-h-11 >=44px 触控区、严格校验 Origin 与 Sec-Fetch-Site 同源边界及 X-Content-Type-Options: nosniff）。交付内容：① 新增 apps/www/src/lib/quick-action-token.ts，使用 node:crypto createHmac + timingSafeEqual 兼容 notifications-hub-impl.ts v1 base64url.hex 令牌载荷结构，实现 issueQuickActionToken、只读不消费 nonce 的 verifyQuickActionToken 与一次性原子消费防重放的 consumeQuickActionToken；② 新增 apps/www/src/app/api/quick-actions/consume/route.ts，强制 Cache-Control: no-store、X-Content-Type-Options: nosniff、Origin/Sec-Fetch-Site 同源守卫、application/json 校验、32KB 流式字节上限与 __proto__/constructor/prototype 防原型污染，首次消费返回 200 结构化回执（qar_* 回执编号与 ISO 消费时间），重放返回 409 already_used，伪造签名返回 400、过期返回 410、缺失密钥返回 503 且均不污染消费状态；③ 升级 apps/www/src/app/action/[token]/{action-link-state.ts,page.tsx,confirm-client.tsx,quick-action-submit.ts}，在 NODE_ENV=production 下严格忽略 ?state= 与 ?action= 覆盖并在缺失密钥时 fail-closed，同时 100% 兼容离线开发既有锁测；ActionConfirmClient 挂载零写请求、useRef+disabled 双层防连点、真实回执展示与 already_used/expired 诚实失效降级。J2-03 测试先行一次锁定（.eng/test-locks/www-w08-token-consume-tests.json，红基线 0/10 -> 绿 10/10），apps/www 全量测试与门禁通过。",
+          "ts": "2026-12-15T16:48:40.896Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0）",
+      "updated_at": "2026-12-15T16:48:40.896Z"
     },
     "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
       "accept": "核对租户边界、管理员权限、参数范围、幂等、相邻偏好保留与审计回滚。验证不触发投递和计费；双驱动内存结果不得当作原生部署。",

@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：W08 一次性签名短链接接入真实 HMAC-SHA256 只读校验、POST 一次性消费回执与生产态防伪造守卫（WWW-W08-TOKEN-CONSUME）</h3>
+      <p>新增官网 quick-action-token HMAC-SHA256 校验核销引擎与 POST /api/quick-actions/consume 安全边界接口（同源校验、32KB 上限、防原型污染、no-store、409 already_used 防重放），升级 /action/[token] 实现 GET 只验不消费、生产态忽略 ?state= 与缺失密钥 fail-closed、客户端防连点确认与真实回执/失效后台引导，兼容全部既有 W08 锁测并通过 J2-03 独立验收锁测 10/10。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /settings/kyb 企业验证专页、T0/T1 信任阶梯与材料预检补件闭环（ADM-KYB-SUBMIT-PAGE）</h3>
       <p>交付 /settings/kyb 独立双语路由与工作台，直连 GET /api/merchant/kyb/status 呈现 T0/T1/T2 信任进阶、五态审核矩阵、补件对照与 T1 跳转 /site/domains 深链，并提供遵循无障碍错误播报规范的企业资质与营业执照附件预检表单及 B-011 未接入诚实草稿降级。</p>
     </article>
