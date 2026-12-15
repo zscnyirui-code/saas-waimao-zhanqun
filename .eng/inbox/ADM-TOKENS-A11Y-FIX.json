@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-TOKENS-A11Y-FIX",
+      "title": "编辑器 Tokens v2 色值变量统一、Button 触控目标 >=44px 与官网事件详情 404 状态码核验",
+      "kind": "fix",
+      "priority": "P1"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-TOKENS-A11Y-FIX",
+      "text": "处理遗漏核查报告（#1277）§5 的两项设计规范违规：1) 将 apps/admin/src/editor/{fields,block-preview,editor-overrides,placeholder,variant-picker}.tsx 中的 82 处硬编码 hex 色值统一迁移为 globals.css Tokens v2 CSS 变量（variant-picker 使用 var(--color-brand, #4f46e5) 保持与 c3-puck-dnd-canvas 锁测兼容）；2) 将共享 Button 原语（components/ui/button.tsx）sm / default / icon 统一升级为 >=44px（min-h-11 / size-11），一次性消除全站 55 处小号按钮触控不达标。核验 apps/www/src/app/status/incidents/[id]/page.tsx 已配置 dynamicParams=false 与 generateStaticParams。已查本地 modern-web-guidance：color、accessibility、form-factor-adaptation。J2-03 锁测 .eng/test-locks/adm-tokens-a11y-fix-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-TOKENS-A11Y-FIX",
+      "title": "编辑器 Tokens v2 变量统一与 Button >=44px 触控目标修复",
+      "summary": "清理 Puck 编辑器 5 个覆写文件的 82 处硬编码色值，并为 Button sm/default/icon 补齐 >=44px 触控目标。"
+    }
+  ]
+}
