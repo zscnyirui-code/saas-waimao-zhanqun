@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T16:52:33.149Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-jit-tenant-access.test.ts",
+      "sha256": "5d45f7887b223a72a79edba07554c5c4be7f349c5f82ac79aad4e1af9854a692"
+    }
+  ]
+}

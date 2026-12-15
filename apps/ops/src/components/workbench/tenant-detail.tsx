@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { JitAccessPanel } from '../jit-access/jit-access-panel'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { ReviewGate } from '../review-gate/review-gate'
@@ -480,6 +481,28 @@ export function TenantDetailWorkbench({
             </button>
           </div>
         </div>
+
+        <JitAccessPanel
+          locale={locale}
+          tenantId={tenantId}
+          currentStaffId={currentStaffId}
+          currentStaffDisplayName={currentStaffDisplayName}
+          isLiveConnected={isLive}
+          liveTenantSummary={
+            isLive && detail
+              ? {
+                  legalName: detail.tenant.legalName,
+                  slug: detail.tenant.slug,
+                  primaryDomain: detail.tenant.primaryDomain,
+                  country: detail.tenant.country,
+                  status: detail.tenant.status,
+                  siteStatus: detail.tenant.siteStatus,
+                  trustLevel: detail.tenant.trustLevel,
+                  openAbuseReportCount: detail.tenant.openAbuseReportCount,
+                }
+              : undefined
+          }
+        />
 
         <ReviewGate
           locale={locale}

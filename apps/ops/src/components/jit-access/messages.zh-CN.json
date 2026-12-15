@@ -1,0 +1,162 @@
+{
+  "title": "逐次申请临时只读访问与范围隔离控制",
+  "subtitle": "平台员工默认不可读取商户业务摘要；每次排障须单独选择唯一授权范围、填写不少于 4 个字的业务理由与有效时长，经双人复核（或单人值守延时生效并纳入事后复查）后限时开启，跨范围读取与无授权读取一律 403 硬拦截，每次读取均生成可见水印并写入只读审计日志。",
+  "liveHint": "已连接实时治理数据源",
+  "offlineHint": "本地状态机严格守卫（持久化通道待接入）",
+  "scopes": {
+    "inquiries": "询盘摘要（投递排障与脱敏状态）",
+    "profile": "企业资料（工商主体与经营联系人摘要）",
+    "kyb_documents": "验证文件（主体登记与证照核验摘要）",
+    "appeal_evidence": "申诉证据（一次申诉陈述与证据索引）",
+    "risk_records": "风控资料（争议账单与风控限制记录）"
+  },
+  "actionTypes": {
+    "TENANT_DATA_ACCESS": "租户受控数据读取（机密标记开启）",
+    "KYB_DOCUMENT_VIEW": "企业验证文件只读核验"
+  },
+  "durations": {
+    "15": "15 分钟",
+    "30": "30 分钟",
+    "60": "60 分钟"
+  },
+  "modes": {
+    "SECOND_PERSON": "双人独立复核（默认 · 第二位员工二次验证批准后生效）",
+    "DELAYED": "单人值守延时生效（延时内不可读，到点进入事后复查态）"
+  },
+  "states": {
+    "UNREQUESTED": "未申请",
+    "PENDING_REVIEW": "待第二人审批",
+    "SELF": "自审已拦截",
+    "MFA_FAILED": "动态验证码未通过",
+    "WAIT": "单人延时等待中（不可读）",
+    "ACT": "限时只读生效中",
+    "REV": "延时已生效 · 待事后复查",
+    "CANCEL": "已主动撤销",
+    "SCOPE": "跨范围访问已拦截",
+    "STALE": "授权已失效（已收回）",
+    "STOP": "已紧急中止"
+  },
+  "stateDescriptions": {
+    "UNREQUESTED": "当前未持有任何生效中的临时只读授权，尝试读取任意范围均返回 403。",
+    "PENDING_REVIEW": "临时只读申请已提交，正在等待第二位独立平台员工完成 6 位动态验证码复核。",
+    "SELF": "发起人不能批准自己提交的临时只读申请，请等待另一位独立员工复核。",
+    "MFA_FAILED": "复核人 6 位动态验证码核验失败，授权尚未生效，请核对身份验证器后重试。",
+    "WAIT": "当前处于单人值守延时等待窗口，倒计时结束前严禁读取任何商户摘要数据。",
+    "ACT": "当前单范围限时只读授权已生效，倒计时归零或关联工单关闭后自动收回访问权。",
+    "REV": "单人值守延时窗口已到点生效，允许在剩余时长内只读当前单一授权范围，并须由独立复核员完成事后复查。",
+    "CANCEL": "本次临时只读申请已被主动撤销，不会生效。",
+    "SCOPE": "检测到跨范围读取尝试并已按 403 拦截；单次授权绝不可挪用至其他数据范围。",
+    "STALE": "因倒计时归零或关联工单结案关闭，系统已自动收回临时只读访问权。",
+    "STOP": "当前临时只读访问已被紧急中止并立即收回视图，如需继续排障请重新发起申请。"
+  },
+  "staleReasons": {
+    "countdown_expired": "授权倒计时归零，访问权限已自动回收。",
+    "ticket_closed": "关联支持工单已关闭，访问权限已自动联动失效。"
+  },
+  "form": {
+    "heading": "发起逐次临时只读访问申请",
+    "scopeLegend": "单一授权范围（必选其一，严禁跨范围复用）",
+    "durationLegend": "授权有效时长（批准或延时到点后开始倒计时）",
+    "modeLegend": "审批与值守模式",
+    "scheduledAtLabel": "单人延时生效时刻（吉隆坡时区 UTC+8，必须晚于当前时刻）",
+    "scheduledAtHint": "延时等待期内不可读取，且可随时主动撤销申请。",
+    "ticketIdLabel": "关联工单编号（结案后自动联动收回权限）",
+    "ticketIdPlaceholder": "例如 TKT-2026-1001",
+    "reasonLabel": "业务排障理由（必填，至少 4 个字）",
+    "reasonPlaceholder": "请填写与当前工单直接对应的排障核查原因，切勿粘贴买家隐私原文…",
+    "submitButton": "提交临时只读申请"
+  },
+  "statusCard": {
+    "heading": "当前会话状态与复核控制",
+    "authorizedScopeLabel": "已申请单一范围",
+    "actionTypeLabel": "治理动作分类",
+    "ticketLabel": "关联工单",
+    "noTicket": "未绑定工单",
+    "ticketClosedTag": "已关闭",
+    "initiatorLabel": "申请员工",
+    "reviewerLabel": "独立复核员",
+    "pendingReviewer": "待独立员工复核",
+    "waitCountdownLabel": "距离延时生效剩余",
+    "activeCountdownLabel": "只读剩余有效时长",
+    "selfReviewBlocked": "安全规则拦截：发起人不能审批或事后复查自己提交的临时只读申请，请交由另一位独立值班员工操作。",
+    "nonLatinReasonNote": "已记录中文业务说明（共 {count} 字，切换至简体中文可查看原文）",
+    "approveButton": "二次验证并批准只读",
+    "postReviewButton": "二次验证完成事后复查",
+    "cancelButton": "主动撤销申请",
+    "stopButton": "紧急中止访问",
+    "closeTicketButton": "标记关联工单已关闭"
+  },
+  "reader": {
+    "heading": "按范围读取商户只读摘要（实时范围隔离校验）",
+    "scopeSelectLabel": "选择要读取的数据范围",
+    "readButton": "读取所选范围只读摘要",
+    "watermarkLead": "本次读取已留痕 · 审计号 {badge}",
+    "watermarkStaffLabel": "读取员工",
+    "watermarkScopeLabel": "授权范围",
+    "watermarkTimeLabel": "读取时刻（UTC+8）",
+    "summaryHeading": "受控只读摘要视图（严禁导出、下载或复制原文）",
+    "exportDisabledNotice": "严格只读隔离：页面已叠加员工与审计号水印，禁止批量导出或复制买家联系信息，倒计时结束或工单关闭即刻清空视图。",
+    "tenantLabel": "目标租户",
+    "legalNameLabel": "主体名称",
+    "domainLabel": "主域名",
+    "trustStatusLabel": "信任与站点状态",
+    "scopeContentLabel": "当前范围脱敏摘要",
+    "pendingDataValue": "待接入（实时仓储接入后在此只读展示脱敏摘要）",
+    "liveScopeReady": "实时租户元数据已核验，正文级敏感明细按最小权限脱敏受控读取（待接入细粒度只读仓储）。"
+  },
+  "auditTable": {
+    "caption": "临时只读访问留痕记录（每次成功读取追加一行）",
+    "empty": "当前会话尚无成功读取记录；未授权或跨范围拦截不会返回任何摘要数据。",
+    "cols": {
+      "time": "读取时间（UTC+8）",
+      "auditBadge": "审计号",
+      "reader": "读取员工",
+      "scope": "读取范围",
+      "actionType": "动作分类"
+    }
+  },
+  "approveModal": {
+    "title": "独立复核二次验证（6 位动态验证码）",
+    "subtitle": "批准临时只读访问或完成事后复查前，须校验复核人本人的 6 位纯数字动态码并填写不少于 4 个字的复核依据。",
+    "totpLabel": "6 位动态验证码（TOTP）",
+    "totpHint": "请打开身份验证器输入当前 6 位纯数字验证码；校验失败将转入动态验证失败拦截态。",
+    "totpPlaceholder": "请输入 6 位数字验证码",
+    "reasonLabel": "独立复核理由（必填，至少 4 个字）",
+    "reasonPlaceholder": "请说明核实的工单编号与准予只读范围依据…",
+    "cancelButton": "取消",
+    "closeButton": "关闭",
+    "confirmButton": "验证并批准生效"
+  },
+  "cancelModal": {
+    "title": "主动撤销临时只读申请",
+    "subtitle": "撤销后本次申请立即终止且不再进入生效窗口。",
+    "reasonLabel": "撤销原因（必填，至少 4 个字）",
+    "reasonPlaceholder": "请说明主动撤销本次只读申请的原因…",
+    "cancelButton": "返回保留",
+    "closeButton": "关闭",
+    "confirmButton": "确认撤销申请"
+  },
+  "stopModal": {
+    "title": "紧急中止生效中的临时只读访问",
+    "subtitle": "中止后将立即收回只读摘要视图并使当前授权永久失效。",
+    "reasonLabel": "紧急中止原因（必填，至少 4 个字）",
+    "reasonPlaceholder": "请填写紧急中止访问的安全或工单变更依据…",
+    "cancelButton": "继续保留",
+    "closeButton": "关闭",
+    "confirmButton": "立即紧急中止"
+  },
+  "errors": {
+    "invalid_scope": "请选择唯一且合法的受控只读数据范围。",
+    "invalid_duration": "请选择受支持的授权有效时长（15 / 30 / 60 分钟）。",
+    "reason_too_short": "业务理由说明不能少于 4 个字符，请补充完整依据。",
+    "staff_id_required": "缺少有效平台员工身份标识，操作已被拒绝。",
+    "effective_at_required": "单人值守延时模式必须填写有效的计划生效时刻（UTC+8）。",
+    "effective_at_must_be_future": "计划生效时刻必须严格晚于当前时刻。",
+    "self_review_forbidden": "403 自审拦截：发起人不能批准或复查自己的临时只读申请（self_review_forbidden）。",
+    "mfa_totp_failed": "401 动态验证码校验失败：请输入正确的 6 位纯数字动态验证码。",
+    "jit_access_required": "403 访问被拒绝：当前未持有有效临时只读授权，严禁读取商户摘要（jit_access_required）。",
+    "scope_mismatch": "403 范围隔离拦截：所选范围与当前已批准的单一范围不一致，严禁跨范围复用授权（scope_mismatch）。",
+    "effective_time_not_reached": "单人延时等待期尚未结束，暂不可提前激活。",
+    "invalid_state_transition": "当前临时只读会话状态已变更，无法执行该操作。"
+  }
+}
