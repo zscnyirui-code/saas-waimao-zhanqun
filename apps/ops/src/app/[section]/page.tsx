@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
@@ -10,6 +11,14 @@ import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }): Promise<Metadata> {
+  const [{ section }, locale] = await Promise.all([params, getLocale()])
+  const item = findOpsSection(section)
+  if (!item || item.slug === 'overview') return {}
+  const copy = locale === 'en' ? en : zhCN
+  return { title: copy.sections[item.slug].title }
+}
 
 /** 平台运营台 O02–O44（含 O42 平台知识库）核心路由：默认呈现真实业务切片，显式 ?state= 保留统一三态 */
 export default async function OpsSectionPage({

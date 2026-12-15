@@ -3,8 +3,10 @@
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D09 产品 (8:727) + D24 产品编辑 (26:1777) 完整交互桌面工作台。
 // 复用 13 个 Radix 共用原语中的 Breadcrumb、Button、SegmentedControl、MultiSelect、SortableHeader、
 // SkeletonTable、Sheet、DataRow、Stepper 与 UploadDropzone；遵循 MWG tabs / dialog / breadcrumbs / single-line-overflow。
+// 当 liveEnabled=false（默认单测挂载）时保持原样未连接抽屉态以兼容既有锁测；
+// 当 liveEnabled=true（真实 /products 与 /products/catalog 页面）时接入真实 PostgreSQL 商品与多语种文案接口。
 import Link from 'next/link'
-import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -28,8 +30,113 @@ import {
   type ProductFilterKey,
   type ProductSortKey,
 } from './catalog-data'
+import { getProductContentStateCopy, PRODUCT_CONTENT_STATE_KINDS, type ProductContentStateKind } from './products-content-messages'
+import { type ProductContentStateData, ProductsContentStatePanel } from './products-content-states'
 
-// 与抽屉同一次打开共用计数；关闭时连同原生输入一起卸载，不把选取视为导入。
+const CT_MOUNT_COPY = {
+  'zh-CN': {
+    summaryTitle: '产品内容工作台边界与状态视图',
+    summaryHint: '按需展开查看变体来源核验、包装字段、价格过期/不公开与版本对比规则，默认折叠不增加首屏请求。',
+    expandLabel: '展开查看',
+    collapseLabel: '收起',
+    stateGroupLabel: '产品内容状态切换',
+    pendingSku: '未选择型号',
+    pendingCandidate: '待补充候选型号',
+    pendingUnverified: '规格参数与原产地待绑定原件',
+    cartonSavedSummary: '已记录本地单位与缺项说明，等待原件绑定',
+    publicUnpublishedResult: '保持草稿状态，未同步至买家站',
+    nextAttachSource: '补充可核验原件后再提交复核',
+    currentVersionLabel: '当前草稿',
+    previousVersionLabel: '上一记录',
+    currentVersionSummary: '已确认参数与多语文案以当前台账为准',
+    previousVersionSummary: '历史快照保持只读，不覆盖既往报价证据',
+    keptCandidate: '已保留为未公开候选，不影响已发布主型号。',
+    viewedThreshold: '批量导入与变体发布须逐型号绑定可核验来源文件。',
+    savedPackagingDraft: '已切换至包装草稿保留视图；仅记录字段与缺项，未对外发布。',
+    attachSourceHint: '请在事实与资料库绑定可核验原件后再提交公开复核。',
+    addPriceEvidenceHint: '补充有效价格来源与有效期前，买家侧维持询价展示。',
+    restorePreviewHint: '恢复历史版本将创建新草稿，不会覆盖已有发布记录或报价快照。',
+    specSheetHint: '规格书仅汇总已确认参数，待核实字段不会写入公开输出。',
+  },
+  en: {
+    summaryTitle: 'Product Content Governance & State Views',
+    summaryHint:
+      'Expand on demand to inspect variant source verification, packaging fields, expired or private pricing, and version comparison without extra initial requests.',
+    expandLabel: 'Expand',
+    collapseLabel: 'Collapse',
+    stateGroupLabel: 'Product content states',
+    pendingSku: 'No SKU selected',
+    pendingCandidate: 'Candidate model pending',
+    pendingUnverified: 'Specifications and origin awaiting source files',
+    cartonSavedSummary: 'Units and missing fields recorded locally pending source binding',
+    publicUnpublishedResult: 'Remains in draft and hidden from buyer pages',
+    nextAttachSource: 'Attach verifiable source files before submitting for review',
+    currentVersionLabel: 'Current draft',
+    previousVersionLabel: 'Prior snapshot',
+    currentVersionSummary: 'Confirmed specs and localized copy follow the active ledger',
+    previousVersionSummary: 'Historical snapshots stay read-only without altering prior quote evidence',
+    keptCandidate: 'Kept as an unpublished candidate without affecting the published model.',
+    viewedThreshold: 'Batch import and variant publishing require verifiable source files per SKU.',
+    savedPackagingDraft: 'Switched to packaging draft recorded view; fields remain unpublished.',
+    attachSourceHint: 'Attach verifiable source files in the fact ledger before public review.',
+    addPriceEvidenceHint: 'Buyers continue seeing a quote prompt until valid pricing evidence is added.',
+    restorePreviewHint: 'Restoring an earlier version creates a new draft without overwriting published snapshots.',
+    specSheetHint: 'Spec sheets include confirmed specs only; unverified fields stay excluded.',
+  },
+} as const
+
+function buildProductContentStateData(product: MerchantProductRowView | null, kind: ProductContentStateKind, locale: 'zh-CN' | 'en'): ProductContentStateData {
+  const c = CT_MOUNT_COPY[locale]
+  const sku = product?.sku ?? product?.modelNo ?? product?.slug ?? c.pendingSku
+
+  switch (kind) {
+    case 'variant_source_required':
+      return {
+        kind,
+        seriesSku: sku,
+        candidateVariantLabel: product?.modelNo ?? c.pendingCandidate,
+        unverifiedFields: c.pendingUnverified,
+      }
+    case 'packaging_fields':
+      return {
+        kind,
+        sku,
+        dimensionsMm: null,
+        weightsKg: null,
+        cartonLoad: null,
+        hsAndOrigin: null,
+      }
+    case 'packaging_saved':
+      return {
+        kind,
+        sku,
+        cartonRecordSummary: c.cartonSavedSummary,
+        publicResultSummary: c.publicUnpublishedResult,
+        nextStepHint: c.nextAttachSource,
+      }
+    case 'price_expired':
+      return {
+        kind,
+        sku,
+        expiredAtIso: product?.updatedAtIso,
+      }
+    case 'price_private':
+      return {
+        kind,
+        sku,
+      }
+    case 'version_compare':
+      return {
+        kind,
+        sku,
+        currentVersion: product ? `v${Math.max(1, product.revisionCount)}` : c.currentVersionLabel,
+        currentSummary: c.currentVersionSummary,
+        previousVersion: product && product.revisionCount > 1 ? `v${product.revisionCount - 1}` : c.previousVersionLabel,
+        previousSummary: c.previousVersionSummary,
+      }
+  }
+}
+
 function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'] }) {
   const [count, setCount] = useState(0)
   return (
@@ -44,7 +151,6 @@ function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'
   )
 }
 
-// 新建入口有两个，不能按标题查找。详情和导入各自保留本次打开它的按钮。
 function useDrawerFocus(setOpen: (open: boolean) => void) {
   const opener = useRef<HTMLButtonElement | null>(null)
   function openFrom(event: MouseEvent<HTMLButtonElement>) {
@@ -55,7 +161,6 @@ function useDrawerFocus(setOpen: (open: boolean) => void) {
   function restoreFocus(event: Event) {
     const button = opener.current
     if (!button) return
-    // Radix 退出后才回调；若焦点已转到别处，不抢回。
     const { activeElement, body } = button.ownerDocument
     if (activeElement && activeElement !== body) return
     opener.current = null
@@ -68,19 +173,84 @@ function useDrawerFocus(setOpen: (open: boolean) => void) {
   return { openFrom, restoreFocus }
 }
 
+export interface MerchantProductRowView {
+  readonly id: string
+  readonly categoryId: string | null
+  readonly categoryNameZh: string | null
+  readonly sku: string | null
+  readonly modelNo: string | null
+  readonly nameZh: string
+  readonly slug: string
+  readonly status: string
+  readonly priceDisplay: string
+  readonly confirmedFactCount: number
+  readonly expiredFactCount: number
+  readonly mainAssetId: string | null
+  readonly localesWithCopy: readonly string[]
+  readonly revisionCount: number
+  readonly updatedAtIso: string
+}
+
+export interface MerchantProductsSnapshotView {
+  readonly products: readonly MerchantProductRowView[]
+  readonly categories: ReadonlyArray<{ readonly id: string; readonly nameZh: string; readonly slug: string }>
+  readonly uploadedImageAssets: ReadonlyArray<{ readonly id: string; readonly storageKey: string }>
+}
+
+const LIVE_PRODUCT_COPY = {
+  'zh-CN': {
+    loadProducts: '同步产品库',
+    editRow: '编辑',
+    nameZhLabel: '产品中文名称',
+    slugLabel: '网址标识 (slug)',
+    skuLabel: 'SKU 编码',
+    modelNoLabel: '型号',
+    statusLabel: '上架状态',
+    copyTitleEnLabel: '英文展示标题 (en)',
+    copyDescEnLabel: '英文产品简介 (en)',
+    saveAction: '保存产品与文案',
+    savingAction: '正在保存…',
+    savedNotice: '产品资料已写入服务端数据库。',
+    errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
+    confirmedSpecsLabel: '已确认有效参数',
+  },
+  en: {
+    loadProducts: 'Sync catalog',
+    editRow: 'Edit',
+    nameZhLabel: 'Product Internal Name',
+    slugLabel: 'URL Slug',
+    skuLabel: 'SKU Code',
+    modelNoLabel: 'Model No.',
+    statusLabel: 'Listing Status',
+    copyTitleEnLabel: 'English Storefront Title (en)',
+    copyDescEnLabel: 'English Description (en)',
+    saveAction: 'Save product & copy',
+    savingAction: 'Saving…',
+    savedNotice: 'Product and copy saved to PostgreSQL.',
+    errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
+    confirmedSpecsLabel: 'Confirmed valid specs',
+  },
+} as const
+
 export function ProductsCatalogWorkbench({
   locale,
   attributeEntry,
   initialState = 'empty',
   showBreadcrumb = true,
+  liveEnabled = false,
+  initialSnapshot = null,
 }: {
   locale: string
   attributeEntry?: { source: 'products' | 'catalog'; label: string }
   initialState?: CatalogViewState
   showBreadcrumb?: boolean
+  liveEnabled?: boolean
+  initialSnapshot?: MerchantProductsSnapshotView | null
 }) {
-  const copy = CATALOG_COPY[normalizeCatalogLocale(locale)]
+  const normLocale = normalizeCatalogLocale(locale)
+  const copy = CATALOG_COPY[normLocale]
   const p = copy.products
+  const lt = LIVE_PRODUCT_COPY[normLocale]
 
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [filter, setFilter] = useState<ProductFilterKey>('all')
@@ -88,15 +258,68 @@ export function ProductsCatalogWorkbench({
   const [sortColumn, setSortColumn] = useState<ProductSortKey | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection>('none')
 
+  const [snapshot, setSnapshot] = useState<MerchantProductsSnapshotView | null>(initialSnapshot)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [formNameZh, setFormNameZh] = useState('')
+  const [formSlug, setFormSlug] = useState('')
+  const [formSku, setFormSku] = useState('')
+  const [formModelNo, setFormModelNo] = useState('')
+  const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
+  const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
+  const [formCopyDescEn, setFormCopyDescEn] = useState('')
+  const [liveBusy, setLiveBusy] = useState(false)
+  const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailTab, setDetailTab] = useState<ProductDetailTabKey>('specs')
   const [importOpen, setImportOpen] = useState(false)
+  const [contentStatesOpen, setContentStatesOpen] = useState(false)
+  const [contentStateKind, setContentStateKind] = useState<ProductContentStateKind>('variant_source_required')
+  const [contentStateFeedback, setContentStateFeedback] = useState<string | null>(null)
+  const ctMountCopy = CT_MOUNT_COPY[normLocale]
+  const contentCopy = getProductContentStateCopy(normLocale)
   const detailFocus = useDrawerFocus(setDetailOpen)
   const importFocus = useDrawerFocus(setImportOpen)
 
   useEffect(() => {
     setViewState(initialState)
   }, [initialState])
+
+  useEffect(() => {
+    if (initialSnapshot !== null) {
+      setSnapshot(initialSnapshot)
+    }
+  }, [initialSnapshot])
+
+  const products = snapshot?.products ?? []
+
+  const categoryOptions = useMemo(() => {
+    if (liveEnabled && snapshot && snapshot.categories.length > 0) {
+      return snapshot.categories.map((c) => ({ value: c.id, label: c.nameZh }))
+    }
+    return p.categoryOptions
+  }, [liveEnabled, snapshot, p.categoryOptions])
+
+  const visibleProducts = useMemo(() => {
+    let list = [...products]
+    if (selectedCategories.length > 0) {
+      list = list.filter((item) => item.categoryId !== null && selectedCategories.includes(item.categoryId))
+    }
+    if (filter === 'incomplete') {
+      list = list.filter((item) => item.confirmedFactCount === 0 || item.localesWithCopy.length === 0)
+    } else if (filter === 'expiring') {
+      list = list.filter((item) => item.expiredFactCount > 0)
+    }
+    if (sortColumn && sortDir !== 'none') {
+      const factor = sortDir === 'asc' ? 1 : -1
+      list.sort((a, b) => {
+        const av = sortColumn === 'product' ? a.nameZh : sortColumn === 'sku' ? (a.sku ?? a.modelNo ?? '') : sortColumn === 'site' ? a.status : a.updatedAtIso
+        const bv = sortColumn === 'product' ? b.nameZh : sortColumn === 'sku' ? (b.sku ?? b.modelNo ?? '') : sortColumn === 'site' ? b.status : b.updatedAtIso
+        return av.localeCompare(bv) * factor
+      })
+    }
+    return list
+  }, [products, selectedCategories, filter, sortColumn, sortDir])
 
   const handleSort = (column: ProductSortKey) => {
     if (sortColumn !== column) {
@@ -107,6 +330,167 @@ export function ProductsCatalogWorkbench({
     const next = cycleSortDirection(sortDir)
     setSortDir(next)
     if (next === 'none') setSortColumn(null)
+  }
+
+  function handleOpenCreate(event: MouseEvent<HTMLButtonElement>) {
+    if (liveEnabled) {
+      setEditingId(null)
+      setFormNameZh('')
+      setFormSlug('')
+      setFormSku('')
+      setFormModelNo('')
+      setFormStatus('DRAFT')
+      setFormCopyTitleEn('')
+      setFormCopyDescEn('')
+      setLiveFeedback(null)
+    }
+    detailFocus.openFrom(event)
+  }
+
+  function handleOpenEdit(row: MerchantProductRowView, event: MouseEvent<HTMLButtonElement>) {
+    setEditingId(row.id)
+    setFormNameZh(row.nameZh)
+    setFormSlug(row.slug)
+    setFormSku(row.sku ?? '')
+    setFormModelNo(row.modelNo ?? '')
+    setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
+    setFormCopyTitleEn('')
+    setFormCopyDescEn('')
+    setLiveFeedback(null)
+    detailFocus.openFrom(event)
+  }
+
+  async function handleLoadSnapshot() {
+    if (!liveEnabled || liveBusy) return
+    setLiveBusy(true)
+    setLiveFeedback(null)
+    try {
+      const res = await fetch('/api/merchant/products', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) {
+        setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+        return
+      }
+      const data = (await res.json()) as MerchantProductsSnapshotView
+      setSnapshot(data)
+    } catch {
+      setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  async function handleSaveLiveProduct() {
+    if (!liveEnabled || liveBusy) return
+    const trimmedName = formNameZh.trim()
+    const trimmedSlug = formSlug.trim()
+    if (!trimmedName || !trimmedSlug) {
+      setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+      return
+    }
+
+    setLiveBusy(true)
+    setLiveFeedback(null)
+    try {
+      let targetId = editingId
+      let latestRow: MerchantProductRowView | null = null
+
+      if (!targetId) {
+        const createRes = await fetch('/api/merchant/products', {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nameZh: trimmedName,
+            slug: trimmedSlug,
+            sku: formSku.trim() || null,
+            modelNo: formModelNo.trim() || null,
+            status: 'DRAFT',
+            priceDisplay: 'INQUIRY',
+          }),
+        })
+        if (!createRes.ok) {
+          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          return
+        }
+        const created = (await createRes.json()) as { product: MerchantProductRowView }
+        targetId = created.product.id
+        latestRow = created.product
+      }
+
+      // 若填写了英文文案，确保在 DRAFT 状态保存文案后再切换目标上架状态
+      if (formCopyTitleEn.trim() && targetId) {
+        if (editingId && formStatus !== 'DRAFT') {
+          await fetch(`/api/merchant/products/${targetId}/basic`, {
+            method: 'PATCH',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'DRAFT' }),
+          })
+        }
+        const copyRes = await fetch(`/api/merchant/products/${targetId}/copy/en`, {
+          method: 'PUT',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            expected: null,
+            next: {
+              locale: 'en',
+              title: formCopyTitleEn.trim(),
+              description: formCopyDescEn.trim() || null,
+              sellingPoints: [],
+              applications: [],
+            },
+          }),
+        })
+        if (!copyRes.ok) {
+          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          return
+        }
+      }
+
+      if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim())) {
+        const patchRes = await fetch(`/api/merchant/products/${targetId}/basic`, {
+          method: 'PATCH',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nameZh: trimmedName,
+            slug: trimmedSlug,
+            sku: formSku.trim() || null,
+            modelNo: formModelNo.trim() || null,
+            status: formStatus,
+          }),
+        })
+        if (!patchRes.ok) {
+          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          return
+        }
+        const patched = (await patchRes.json()) as { product: MerchantProductRowView }
+        latestRow = patched.product
+      }
+
+      if (latestRow) {
+        const savedRow = latestRow
+        setEditingId(savedRow.id)
+        setSnapshot((prev) => {
+          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
+          const exists = base.products.some((x) => x.id === savedRow.id)
+          return {
+            ...base,
+            products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
+          }
+        })
+        setLiveFeedback({ kind: 'ok', text: lt.savedNotice })
+      }
+    } catch {
+      setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+    } finally {
+      setLiveBusy(false)
+    }
   }
 
   return (
@@ -143,10 +527,22 @@ export function ProductsCatalogWorkbench({
               </Link>
             </Button>
           ) : null}
+          {liveEnabled ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-product-live-action="refresh"
+              className="ui-press-outline"
+              disabled={liveBusy}
+              onClick={() => void handleLoadSnapshot()}
+            >
+              {lt.loadProducts}
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
             {p.batchImport}
           </Button>
-          <Button type="button" variant="default" className="ui-press-primary" onClick={detailFocus.openFrom}>
+          <Button type="button" variant="default" className="ui-press-primary" onClick={handleOpenCreate}>
             {p.createProduct}
           </Button>
         </div>
@@ -163,7 +559,7 @@ export function ProductsCatalogWorkbench({
         </SegmentedControl>
 
         <MultiSelect
-          options={p.categoryOptions}
+          options={categoryOptions}
           value={selectedCategories}
           onChange={setSelectedCategories}
           placeholder={p.categoryFilterPlaceholder}
@@ -176,7 +572,7 @@ export function ProductsCatalogWorkbench({
         <span className="ml-auto type-caption text-ink-muted">{p.summaryTemplate}</span>
       </div>
 
-      {/* D09 主表卡 (8:837) — loading / error / empty 三态 + 7 列 SortableHeader */}
+      {/* D09 主表卡 (8:837) — loading / error / empty-or-rows */}
       {viewState === 'loading' ? (
         <SkeletonTable rows={5} columns={7} label={copy.common.loadingLabel} />
       ) : viewState === 'error' ? (
@@ -205,25 +601,148 @@ export function ProductsCatalogWorkbench({
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td colSpan={PRODUCT_SORT_KEYS.length + 1} className="px-5 py-12 text-center">
-                    <div className="mx-auto max-w-md space-y-2">
-                      <p className="type-body-strong text-ink">{p.emptyTitle}</p>
-                      <p className="type-body text-ink-muted">{p.emptyBody}</p>
-                      <div className="pt-2">
-                        <Button type="button" variant="outline" className="ui-press-outline" onClick={detailFocus.openFrom}>
-                          {p.createProduct}
-                        </Button>
+              <tbody className="divide-y divide-line">
+                {visibleProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={PRODUCT_SORT_KEYS.length + 1} className="px-5 py-12 text-center">
+                      <div className="mx-auto max-w-md space-y-2">
+                        <p className="type-body-strong text-ink">{p.emptyTitle}</p>
+                        <p className="type-body text-ink-muted">{p.emptyBody}</p>
+                        <div className="pt-2">
+                          <Button type="button" variant="outline" className="ui-press-outline" onClick={handleOpenCreate}>
+                            {p.createProduct}
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                ) : (
+                  visibleProducts.map((row) => (
+                    <tr key={row.id} className="hover:bg-surface-hover">
+                      <td className="px-3 py-3 text-sm font-medium text-ink">{row.nameZh}</td>
+                      <td className="px-3 py-3 text-sm text-ink-muted">{row.sku ?? row.modelNo ?? '—'}</td>
+                      <td className="px-3 py-3 text-sm text-ink-muted">{row.categoryNameZh ?? '—'}</td>
+                      <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">
+                        {lt.confirmedSpecsLabel}: {row.confirmedFactCount}
+                      </td>
+                      <td className="px-3 py-3 text-sm text-ink-muted">{row.localesWithCopy.join(', ') || '—'}</td>
+                      <td className="px-3 py-3 text-sm">
+                        <span
+                          className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${
+                            row.status === 'ACTIVE' ? 'bg-ok-soft text-ok' : 'bg-surface-muted text-ink-muted'
+                          }`}
+                        >
+                          {row.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-xs tabular-nums text-ink-muted">{row.updatedAtIso.slice(0, 10)}</td>
+                      <td className="px-3 py-3 text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          data-product-live-action="edit"
+                          data-product-id={row.id}
+                          onClick={(e) => handleOpenEdit(row, e)}
+                        >
+                          {lt.editRow}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </section>
       )}
+
+      {/* 按需折叠挂载商户内容工作台 6 态面板（mwg: accordion / content-first-noise-reduction） */}
+      <details
+        data-ct-content-states-disclosure=""
+        open={contentStatesOpen}
+        onToggle={(event) => setContentStatesOpen(event.currentTarget.open)}
+        className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
+      >
+        <summary className="ui-interactive flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-ink hover:bg-surface-hover sm:px-5">
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="type-body-strong block text-ink [overflow-wrap:anywhere]">{ctMountCopy.summaryTitle}</span>
+            <span className="type-caption block text-ink-muted [overflow-wrap:anywhere]">{ctMountCopy.summaryHint}</span>
+          </span>
+          <span className="type-caption shrink-0 rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-1 font-medium text-ink-muted">
+            {contentStatesOpen ? ctMountCopy.collapseLabel : ctMountCopy.expandLabel}
+          </span>
+        </summary>
+        {contentStatesOpen ? (
+          <div data-ct-content-states-body="" className="space-y-4 border-t border-line p-4 sm:p-5">
+            <fieldset className="flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="sr-only">{ctMountCopy.stateGroupLabel}</legend>
+              {PRODUCT_CONTENT_STATE_KINDS.map((kind) => {
+                const active = contentStateKind === kind
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    data-ct-state-option={kind}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setContentStateKind(kind)
+                      setContentStateFeedback(null)
+                    }}
+                    className={`ui-interactive inline-flex min-h-11 max-w-full items-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-left type-caption font-medium whitespace-normal ${
+                      active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
+                    }`}
+                  >
+                    {contentCopy.states[kind].title}
+                  </button>
+                )
+              })}
+            </fieldset>
+
+            <ProductsContentStatePanel
+              locale={normLocale}
+              data={buildProductContentStateData(visibleProducts[0] ?? products[0] ?? null, contentStateKind, normLocale)}
+              onKeepCandidate={() => setContentStateFeedback(ctMountCopy.keptCandidate)}
+              onViewBatchThreshold={() => setContentStateFeedback(ctMountCopy.viewedThreshold)}
+              onSaveDraft={() => {
+                setContentStateKind('packaging_saved')
+                setContentStateFeedback(ctMountCopy.savedPackagingDraft)
+              }}
+              onBackToSpecs={() => {
+                setContentStateKind('variant_source_required')
+                setContentStateFeedback(null)
+              }}
+              onBackToProduct={() => {
+                setContentStatesOpen(false)
+                setContentStateFeedback(null)
+              }}
+              onAttachSource={() => setContentStateFeedback(ctMountCopy.attachSourceHint)}
+              onAddPriceEvidence={() => setContentStateFeedback(ctMountCopy.addPriceEvidenceHint)}
+              onBackToPricing={() => {
+                setContentStateKind('price_private')
+                setContentStateFeedback(null)
+              }}
+              onCompareVersions={() => {
+                setContentStateKind('version_compare')
+                setContentStateFeedback(null)
+              }}
+              onPreviewRestore={() => setContentStateFeedback(ctMountCopy.restorePreviewHint)}
+              onPreviewSpecSheet={() => setContentStateFeedback(ctMountCopy.specSheetHint)}
+            />
+
+            {contentStateFeedback ? (
+              <p
+                role="status"
+                aria-live="polite"
+                data-ct-feedback=""
+                className="type-caption rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-ink-muted"
+              >
+                {contentStateFeedback}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </details>
 
       {/* D24 产品详情抽屉 (26:1777) */}
       <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
@@ -250,9 +769,22 @@ export function ProductsCatalogWorkbench({
               <Button type="button" variant="outline" size="sm" disabled>
                 {p.detail.syncSite}
               </Button>
-              <Button type="button" variant="default" size="sm" disabled>
-                {p.detail.save}
-              </Button>
+              {liveEnabled ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  data-product-live-action="save"
+                  disabled={liveBusy}
+                  onClick={() => void handleSaveLiveProduct()}
+                >
+                  {liveBusy ? lt.savingAction : lt.saveAction}
+                </Button>
+              ) : (
+                <Button type="button" variant="default" size="sm" disabled>
+                  {p.detail.save}
+                </Button>
+              )}
             </div>
           </SheetHeader>
 
@@ -268,7 +800,100 @@ export function ProductsCatalogWorkbench({
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
-              {detailTab === 'specs' ? (
+              {liveEnabled ? (
+                <div data-product-live-form="" className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.nameZhLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="nameZh"
+                        value={formNameZh}
+                        onChange={(e) => setFormNameZh(e.target.value)}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.slugLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="slug"
+                        value={formSlug}
+                        onChange={(e) => setFormSlug(e.target.value)}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.skuLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="sku"
+                        value={formSku}
+                        onChange={(e) => setFormSku(e.target.value)}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.modelNoLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="modelNo"
+                        value={formModelNo}
+                        onChange={(e) => setFormModelNo(e.target.value)}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.copyTitleEnLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="copyTitleEn"
+                        value={formCopyTitleEn}
+                        onChange={(e) => setFormCopyTitleEn(e.target.value)}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.statusLabel}</span>
+                      <select
+                        data-product-field="status"
+                        value={formStatus}
+                        onChange={(e) => setFormStatus(e.target.value as 'DRAFT' | 'ACTIVE' | 'DISCONTINUED')}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      >
+                        <option value="DRAFT">DRAFT</option>
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="DISCONTINUED">DISCONTINUED</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                    <span>{lt.copyDescEnLabel}</span>
+                    <textarea
+                      rows={3}
+                      data-product-field="copyDescEn"
+                      value={formCopyDescEn}
+                      onChange={(e) => setFormCopyDescEn(e.target.value)}
+                      className="rounded-[var(--radius-control)] border border-line bg-surface p-3 text-sm text-ink"
+                    />
+                  </label>
+
+                  {liveFeedback ? (
+                    <p
+                      role={liveFeedback.kind === 'err' ? 'alert' : 'status'}
+                      className={`rounded-[var(--radius-control)] border px-3 py-2 text-xs ${
+                        liveFeedback.kind === 'ok' ? 'border-ok bg-ok-soft text-ok' : 'border-danger bg-danger-soft text-danger'
+                      }`}
+                    >
+                      {liveFeedback.text}
+                    </p>
+                  ) : null}
+                </div>
+              ) : detailTab === 'specs' ? (
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="type-h3 text-ink">{p.detail.paramsTitle}</h3>

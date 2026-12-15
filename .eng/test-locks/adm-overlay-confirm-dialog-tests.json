@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T05:20:38.019Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-overlay-confirm-dialog.test.ts",
+      "sha256": "d7814ee4b45cb647503e21eab639e7a103841022058ac5fda7af8e468ba5fb53"
+    }
+  ]
+}

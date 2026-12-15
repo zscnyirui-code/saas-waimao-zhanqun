@@ -26,6 +26,7 @@ export default async function SettingsPage() {
         changelogSlot={
           unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <Changelog key={randomUUID()} locale={locale} t={locale === 'en' ? en : zhCN} />
         }
+        verificationScope={randomUUID()}
         logoPreflightSlot={<LogoPreflight key={randomUUID()} locale={locale} />}
       />
     </AppShell>

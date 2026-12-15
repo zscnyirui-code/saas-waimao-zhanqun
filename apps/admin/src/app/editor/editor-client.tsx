@@ -2,7 +2,7 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
-import '@puckeditor/core/puck.css'
+import '@puckeditor/core/no-external.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
@@ -50,8 +50,8 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { pageId: string; draftVersion: number }
+  /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
+  persisted?: { siteId?: string; pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -454,7 +454,10 @@ export function EditorClient({
     if (isReadOnlyByLockRef.current) return
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishReleaseAction(d, locale).catch((e: unknown) => ({
+    const publishTarget = persisted
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      : { siteId: null, pageId: null, expectedDraftVersion: null }
+    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
       ok: false as const,
       code: 'failed' as const,
       message: String(e),

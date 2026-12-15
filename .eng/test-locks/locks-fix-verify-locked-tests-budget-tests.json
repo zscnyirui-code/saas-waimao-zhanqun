@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T22:23:50.819Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/fix-verify-locked-tests-budget.test.mjs",
+      "sha256": "39439f279964543a2a5db3d407090b527a4516503ab628e255ccd7839d16fa4a"
+    }
+  ]
+}

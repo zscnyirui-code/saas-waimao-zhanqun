@@ -3,7 +3,6 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { AppError } from '@platform/core'
 import type { Db, PlatformCtx, TenantCtx } from '@platform/db'
 
@@ -205,7 +204,7 @@ function lexSql(sql: string): SqlToken[] {
     if (/\s/.test(c)) {
       i++
     } else if (c === '-' && d === '-') {
-      while (i < n && sql[i] !== '\n') i++
+      while (i < n && sql[i] !== '\n' && sql[i] !== '\r') i++
     } else if (c === '/' && d === '*') {
       let depth = 1
       i += 2
@@ -266,9 +265,13 @@ function lexSql(sql: string): SqlToken[] {
   return out
 }
 
+/** 词法器已略过注释和空白；剩下的分号只分隔语句，不代表提供了动作。 */
+function hasStatement(tokens: readonly SqlToken[]): boolean {
+  return tokens.some((token) => token.kind !== 'punct' || token.text !== ';')
+}
+
 /** 收缩前的正向 SQL 只做词法检查，不执行计划，也不验证回退能力。 */
-function findDestructiveSql(sql: string, phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
-  const toks = lexSql(sql)
+function findDestructiveSql(toks: readonly SqlToken[], phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
   const found = new Set<string>()
   const w = (k: number) => (toks[k]?.kind === 'word' ? toks[k]?.text : undefined)
   let onConflict = false
@@ -324,18 +327,25 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   }
   if (previous !== 100) invalidMatrix('canaryPolicy.stagesPercent 必须以 100 结束')
   for (const k of ['maxErrorRateBps', 'maxP95LatencyMs'] as const) {
-    if (typeof cp[k] !== 'number' || !Number.isFinite(cp[k]) || (cp[k] as number) < 0) invalidMatrix(`canaryPolicy.${k} 非法`)
+    const limit = cp[k]
+    if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0 || (k === 'maxErrorRateBps' && limit > 10_000)) {
+      invalidMatrix(`canaryPolicy.${k} 非法`)
+    }
   }
   if (!Array.isArray(m.environments)) invalidMatrix('缺少 environments')
   const seen = new Set<string>()
   for (const e of m.environments as unknown[]) {
     const env = e as Record<string, unknown> | null
     if (!env || typeof env !== 'object') invalidMatrix('environments 项非法')
-    if (typeof env.key !== 'string' || !ENV_KEY_SET.has(env.key)) invalidMatrix(`未知环境键 ${String(env.key)}`)
+    if (typeof env.key !== 'string' || !ENV_KEY_SET.has(env.key)) invalidMatrix('未知环境键')
     if (seen.has(env.key)) invalidMatrix(`环境键重复 ${env.key}`)
     seen.add(env.key)
     if (env.dataPolicy !== 'SYNTHETIC_ONLY' && env.dataPolicy !== 'REAL_TENANT_ISOLATED') invalidMatrix(`${env.key} 的 dataPolicy 未知`)
     if (env.key === 'staging' && env.dataPolicy !== 'SYNTHETIC_ONLY') invalidMatrix('staging 仅允许使用合成数据（SYNTHETIC_ONLY）')
+    // 对象入口也要求显式的配置值，不能从原型或 getter 借来同构声明。
+    if (env.key === 'staging' && Object.getOwnPropertyDescriptor(env, 'parityWithProduction')?.value !== true) {
+      invalidMatrix('staging 必须显式声明与生产同构（parityWithProduction）')
+    }
     if (typeof env.allowSandboxAdapters !== 'boolean') invalidMatrix(`${env.key} 缺少 allowSandboxAdapters`)
     if ((env.key === 'staging' || env.key === 'production') && env.allowSandboxAdapters) invalidMatrix(`${env.key} 不得允许沙盒适配器`)
   }
@@ -388,7 +398,8 @@ export function assertBootEnvironmentFromConfig(input: {
 }
 
 // 惰性求值：模块顶层求值会在 Next 构建收集页面数据时抛错（FIX-M-J4-BOOT-B 预审 H1）
-const repoRoot = (): string => resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+// 直接取模块目录，避免 Turbopack 把目录 URL 解析成入口 index.ts 并复制为静态资源。
+const repoRoot = (): string => resolve(import.meta.dirname, '../../..')
 
 /** 创建 M-J4 四套环境拓扑、真库功能开关、数据库三步变更与金丝雀自动回滚治理服务 */
 export function createEnvAndReleaseGovernanceService(opts: {
@@ -420,7 +431,7 @@ export function createEnvAndReleaseGovernanceService(opts: {
       const violations: string[] = []
 
       if (!spec) {
-        violations.push(`未知环境标识: ${input.envKey}`)
+        violations.push('未知环境标识')
         return { allowed: false, violations }
       }
       if (input.sandboxEnabled && !spec.allowSandboxAdapters) {
@@ -572,15 +583,16 @@ export function createEnvAndReleaseGovernanceService(opts: {
       }
 
       for (const step of input.steps) {
-        if (!step.sql.trim()) {
+        const forward = lexSql(step.sql)
+        if (!hasStatement(forward)) {
           violations.push(`阶段 ${step.phase} 缺少正向执行 SQL`)
         }
-        if (!step.rollbackSql.trim()) {
+        if (!hasStatement(lexSql(step.rollbackSql))) {
           violations.push(`阶段 ${step.phase} 缺少可回退 rollbackSql`)
         }
 
         if (step.phase === 'EXPAND' || step.phase === 'MIGRATE_DUAL_WRITE') {
-          for (const label of findDestructiveSql(step.sql, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
+          for (const label of findDestructiveSql(forward, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
         }
 
         if (step.phase === 'MIGRATE_DUAL_WRITE' && !step.dualWriteFlagKey?.trim()) {

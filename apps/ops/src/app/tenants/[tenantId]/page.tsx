@@ -1,11 +1,19 @@
+import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
-import { parseJitState, TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
+import { parseJitState } from '@/components/workbench/detail-state'
+import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ tenantId: string }> }): Promise<Metadata> {
+  const [{ tenantId }, locale] = await Promise.all([params, getLocale()])
+  const copy = locale === 'en' ? en : zhCN
+  return { title: `${copy.workbench.tenantDetail.pageTitle} · ${decodeURIComponent(tenantId)}` }
+}
 
 /** 平台运营台 O05/O27 租户 360 详情页：展示五维概览、JIT 30 分钟受控临时只读状态机与合规二次确认操作 */
 export default async function OpsTenantDetailPage({
