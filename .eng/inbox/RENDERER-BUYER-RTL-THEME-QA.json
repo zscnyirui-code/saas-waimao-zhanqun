@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "RENDERER-BUYER-RTL-THEME-QA",
+      "text": "完成 Track-3 买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（J2-03 测试先行）。采用 Modern Web Guidance 指南 ID：color、contrast-color、accessibility、css、css-layout、forms、typography。在 packages/launch-readiness/src/buyer-rtl-theme-audit.ts（并于 index.ts 无损追加导出）新增 computeRelativeLuminance、computeWcagContrastRatio、auditThemeContrastWcagAa、checkCssLogicalRtlCompliance、auditBuyerPagesZeroDeadLinks、auditBuyerRtlAndThemeReadiness；在 apps/renderer/tests/buyer-rtl-theme-qa.test.ts 实测覆盖全部 14 套内置行业主题（原 6 套 + T03–T10 8 套，含 6 种 Figma 主题模式）+ 3 套买家页主题预设共 17 套主题，以及五大核心页面切片（首页 Home、产品目录列表 Products/Catalog B06、产品详情 Product Detail、询盘抽屉/询盘车 B05/三步询盘 Flow、合规页 Privacy/Terms/B11 DSAR/Report；单次编译产物审计 27 页 HTML）在 ar（dir=rtl）、en、zh-CN 下的正向全绿与反向故障注入拦截。测试通过数：buyer-rtl-theme-qa.test.ts 21/21 全绿，@platform/renderer 36 文件 406/406 全绿，@platform/launch-readiness 8 文件 79/79 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "RENDERER-BUYER-RTL-THEME-QA",
+      "title": "[RENDERER-BUYER-RTL-THEME-QA] 买家站多行业主题、阿拉伯语 RTL 镜像排版与零死链全链路回归锁测",
+      "summary": "新增 @platform/launch-readiness 买家站 RTL CSS 逻辑属性与 LTR 令牌双向隔离、17 套多行业主题 WCAG 2.2 AA 对比度数学核验及五大买家页面切片（首页/产品列表/产品详情/询盘抽屉与流程/合规页）跨语种零死链回归审计器，并完成 apps/renderer/tests/buyer-rtl-theme-qa.test.ts J2-03 锁定验收测试（正向全绿 + 反向故障注入拦截）。"
+    }
+  ]
+}
