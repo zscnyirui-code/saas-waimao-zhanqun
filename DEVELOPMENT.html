@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：修复官网未知状态事件详情流式 200 假 404 并收口 apps/www 组件 Tokens v2 色值令牌（WWW-STATUS-404-CODE）</h3>
+      <p>新增 Next.js 16 请求边界守卫 apps/www/src/proxy.ts 与 status-incidents 静态白名单校验，在保留根级 loading.tsx 无障碍骨架的前提下使未知或畸形 /status/incidents/:id 严格返回真实 HTTP 404 状态码、X-Robots-Tag: noindex 与中英双语 404 页面；将 loading.tsx、www-shell.tsx、www-mobile-drawer.tsx、www-features-page.tsx 等组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（www-landing.tsx 首屏同步绑定 var(--color-sidebar) 并兼容既有锁测）；新增 J2-03 独立锁测 12/12 与官网全量锁测 100% 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：域名工作台接入真实 C8 域名绑定/DNS 校验/解绑 API 与 KYB T0/T1 门禁（DOMAIN-C8-UI-WIRE）</h3>
       <p>升级 /site/domains 域名工作台对接真实 GET/POST /api/site/domains、POST /api/site/domains/[domainId]/verify、DELETE /api/site/domains/[domainId] 与 GET /api/merchant/kyb/status，补齐 KYB T0/T1 绑定门禁、诚实 DNS 探测状态矩阵、OX14 原生弹窗二次确认与 detached 解绑回执态及路由加载/错误边界。</p>
     </article>
