@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "COMPILE-MERCHANT-FACTS-FULL-INPUT",
+      "text": "完成 COMPILE-MERCHANT-FACTS-FULL-INPUT（P0 · C6 / B2 / B4 / B5）：1) 先按 J2-03 TDD 编写独立全量迁移 PGlite 验收测试 apps/admin/tests/compile-merchant-facts-full-input.test.ts 并锁定 SHA-256 指纹（.eng/test-locks/compile-merchant-facts-full-input-tests.json，d6e0da93f04ba3f024cd227f51a22353105d8c06513ee077431a1b16e70aea6a，先证 5/5 红灯基线）；2) 在真实所在文件 apps/admin/src/server/merchant-site-compile.ts 内保持既有调用方与既有锁测 100% 兼容，升级 assembleMerchantSiteSpecFromDb 与 buildMerchantBuyerPagesInput：完整接入真库 product_category 最多三级分类树（排序、多语名称、子树 ACTIVE 上架商品计数与商品 categoryPath，排除 DRAFT/DISCONTINUED）、人类已确认且未到 UTC 到期日（status = 'CONFIRMED' 且 valid_until IS NULL OR valid_until > UTC today）的 COMPANY/FACTORY 指标与 PRODUCT 事实（MOQ、功率、关联已确认事实的公开阶梯价标识）、有已确认未过期事实与 PASSED 证据支撑的未过期 certificate（严格遵循 B2-09 AS_HOLDER / MADE_BY_HOLDER 持证范围表述）、已确认且权利清晰的下载附件（ACTIVE 商品已确认 product_asset 的 DATASHEET/MANUAL/PHOTOMETRIC、二次确认公开且扫描 CLEAN 的 source_file 及已入库页面 DownloadList 区块）以及 FAQ（已入库页面 Faq / FAQ 页 Accordion 区块与自定义 x_faq_* 已确认事实，任一 $fact 引用未确认、缺失或已到期时整条剔除）；3) 全套 PGlite 发布与事实到期回归测试 14 个文件 58/58 全绿，tsc --noEmit、Biome lint/format、verify-tests、gate:secrets 与 inbox 分片校验全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "COMPILE-MERCHANT-FACTS-FULL-INPUT",
+      "title": "商户静态站点编译输入补齐真库分类、已确认未过期证书与事实、下载附件及 FAQ 完整映射",
+      "summary": "在 apps/admin/src/server/merchant-site-compile.ts 消除 buildMerchantBuyerPagesInput 的空数组退化，完整接入真库三级分类树、人类已确认且未过期的证书与企业/工厂/商品事实、已确认技术下载附件及 FAQ 映射，严禁未确认或已到期（valid_until <= UTC today）数据外发并确保跨租户严格隔离，新增 J2-03 PGlite 锁定验收测试 5/5 与发布回归套件 58/58 全绿。"
+    }
+  ]
+}

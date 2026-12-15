@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T11:57:34.806Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/compile-merchant-facts-full-input.test.ts",
+      "sha256": "d6e0da93f04ba3f024cd227f51a22353105d8c06513ee077431a1b16e70aea6a"
+    }
+  ]
+}
