@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CONTENT-SHOTLIST-METRICS-UI",
+      "title": "内容计划实拍清单处理与社媒帖子指标历史时间线工作台（UI-DK-14 + UI-DX-16..21 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "F2",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/marketing/shot-list/** 与 apps/admin/tests/adm-content-shotlist-metrics-ui.test.ts 内新增 /marketing/shot-list 路由与模块化客户端工作台：1) 内容计划实拍清单（UI-DK-14）直连 GET /api/merchant/content-plans/[planId]/shot-list（cache: 'no-store'，仅在翻页时携带唯一合法查询参数 ?after=<uuid>），支持客户端状态筛选（ALL / OPEN / FULFILLED / DISMISSED）、现场拍摄指导与画幅比例规格展示；忽略操作直连 POST /api/merchant/content-plans/[planId]/shot-list/[itemId]/dismiss（严格零请求体、零查询串），内置乐观状态过渡、503/异常即时回滚与 F2-09 服务端权威 GET 回读恢复；2) 社媒帖子指标历史时间线（UI-DX-16..21）直连 GET /api/merchant/social-posts/[postId]/metric-history（cache: 'no-store'），按真实存储快照以 64 位 BigInt 精确计算曝光触达、点击量与互动反馈相邻快照增量，严格区分显式 '0' 与 null（'—'），缺报自然日绝不补零并标注跨日间隔，同时在 LinkedIn / Facebook / YouTube 第三方社媒 OAuth 未配置（B-008）时展示显式 role=\"note\" 诚实降级横幅与 /marketing/accounts 跳转；3) 补齐 page.tsx（requireSession + LocalDemoNotice + AppShell）、loading.tsx（RouteSkeleton）与 error.tsx（RouteError），严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 双语键集 100% 对称且英文零中文残留、可见 DOM 与 HTML 属性零 36 位原始 UUID 泄漏，J2-03 独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CONTENT-SHOTLIST-METRICS-UI",
+      "text": "现代 Web 指南（MWG）：accessibility, forms, responsive-table, validate-input-after-interaction。在独占路径 apps/admin/src/app/marketing/shot-list/**、apps/admin/tests/adm-content-shotlist-metrics-ui.test.ts 与 .eng/test-locks/adm-content-shotlist-metrics-ui-tests.json 内完成 UI-DK-14 + UI-DX-16..21 实拍清单与社媒指标历史时间线闭环：1) 构建纯 RSC 安全领域模型 shot-list-metrics-model.ts（零 'use client'、零硬编码色值），严格校验 shot-list 分页载荷、dismiss 回执与 metric-history 快照（30 条上限、唯一日期、64 位无符号十进制字符串），全局剥离文本内嵌 36 位 UUID 并输出 8 位脱敏短码；2) ShotListChecklistSection 严格遵守后端 GET 路由仅接受 ?after=<uuid> 与 POST dismiss 路由零请求体（hasPayload 守卫）契约，实现客户端状态筛选、游标翻页追加去重，以及忽略失败时的乐观回滚 + 权威 GET 回读对齐（兼容 F2-09 断连已提交场景）；3) PostMetricHistorySection 基于 BigInt 精确计算正负与持平增量，保留超 Number.MAX_SAFE_INTEGER 精度、区分显式 0 与 null、标出跨日间隔且绝不补零，并在 LinkedIn / Facebook / YouTube 第三方 OAuth 未配置时呈现 role=\"note\" 诚实降级提示；4) 全量通过 J2-03 先红后锁再绿流程：adm-content-shotlist-metrics-ui.test.ts（0/7 红基线 -> 一次锁定 sha256:80f195c88be0bfcc54260adaee373b9c5cc34719c54a02689de501613913f28c -> 7/7 全绿，关联卫生/路由边界/令牌/i18n/F2/G3 回归套件 8 文件 56/56 全绿，typecheck / biome / secret-scan 零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-CONTENT-SHOTLIST-METRICS-UI",
+      "title": "新增 /marketing/shot-list 内容计划实拍清单与社媒帖子指标历史时间线工作台",
+      "summary": "交付商户后台 /marketing/shot-list 专页，打通 content-plans/[planId]/shot-list 游标分页与零请求体 dismiss 乐观回读恢复，以及 social-posts/[postId]/metric-history 64 位 BigInt 增量时间线与 LinkedIn/Facebook/YouTube 未配置诚实降级说明，全程满足 Tokens v2、min-h-11 触控目标、双语对称与零原始 UUID 泄漏。"
+    }
+  ]
+}
