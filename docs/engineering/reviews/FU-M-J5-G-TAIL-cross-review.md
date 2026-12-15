@@ -1,26 +1,47 @@
-# 独立评审：PR #107 · FU-M-J5-G-TAIL 租户流程重试与审计
+# 独立交叉评审报告：FU-M-J5-G-TAIL
 
-- 结论：**CHANGES_REQUESTED**。请保持草稿。删除复核的结果写入有尝试号保护，但新增的单系统补恢复路径没有同样的保护。
-- 范围：`codex/fu-m-j5-g-tail-cloud`，head `43587b6b028843d0969bd9d6f1320f8a5fe2e4fa`，base `c9d55f99f99e2cb1e135ba809ceb4c4e53a3fb25`。
-- 评审者：`codex-dot-eng19`（本次独立评审，非该 PR 的实现者）。这是离线评审意见，不是已向 GitHub 提交的 review。
-- 与既有评审的区别：#88 审的是前项 `FIX-M-J5-G`，不是本次 `FU-M-J5-G-TAIL`。在核查时，#107 是草稿，无已提交的 GitHub review 或讨论评论；基线已有前项报告，没有这项后续修复的报告。
+- **评审任务 ID**：`XR-FU-M-J5-G-TAIL`
+- **被评审任务**：`FU-M-J5-G-TAIL`（租户生命周期编排收尾：过期停用回执补偿、步骤 `started_at` 真实执行时钟、重放删除留痕及单系统补删租约归属）
+- **评审日期**：2026-12-14
+- **评审结论**：`APPROVED`（未发现高/中级缺陷，记录 1 项非阻塞低级观察，无需登记修复分片）
+- **核心核查文件**：
+  - `packages/oss-governance/src/db-governance.ts`
+  - `packages/oss-governance/src/repair-attempt.ts`
+  - `packages/oss-governance/tests/fu-m-j5-g-tail.test.ts`
+  - `packages/oss-governance/tests/fu-m-j5-g-tail-repair-attempt.test.ts`
 
-## 阻塞项 R1（高）：单系统补恢复重试没有独占执行权和结果写入保护
+## 1. 租户隔离
+- 所有 `provision_run` 写入、查询与租户映射检查均绑定 `tenant_id` 并通过 `db.asSystem` / `db.asPlatform` 作用域执行，删除重放与残留复核严格限定在目标租户内部。
+- 租户 `SUSPEND` 与 `RESUME` 冲突补偿仅影响当前租户的单个受影响系统映射（如 `umami`），不会波及同实例其他租户。
+- **结论**：通过。
 
-`packages/oss-governance/src/db-governance.ts:735–765,1449–1469,1502–1515` 将需要补恢复的系统记录为可重试的 RESUME 工作，并让相应请求只处理该系统。**限制系统范围与限制同时执行的尝试是两件事。**
+## 2. 权限矩阵
+- 平台操作（`listTenantMappings`、`seedComponentRegistry`）经 `db.asPlatform(staff, ...)` 执行并校验运营账号角色（`OPERATIONS`）；后台编排经 `db.asSystem(ctx, ...)` 执行，权限边界清晰。
+- `repair-attempt.ts` 的 `planRepairAttempt` / `mayFinalizeRepairAttempt` 严格校验 `attempt` 归属权，阻止过期或未领取的旧尝试回写终态。
+- **结论**：通过。
 
-- **领取：**同文件 `:570–612` 的 `beginStep` 检查已有步骤及租约，但没有把仍在有效租约内的 RUNNING 返回为“处理中”。同状态更新不会增加尝试号，函数仍能返回可执行的步骤。租户事务锁只保护登记阶段，外部适配器调用不在该事务内。
-- **写回：**`:1538–1566,1588–1592` 的恢复路径向适配器传递既有幂等键；完成或失败时按步骤 ID 写状态，未同时核对本次尝试号及当前状态。一般的请求重投或后台作业并行重试可能重复发起适配器调用；迟到结果也可能碰到已成功、不可再写的行，导致重放报错，或干扰较新尝试的结果登记。
-- **证据边界：**这是基于领取、调用和写回三段源码的判断，未复现并发时序。适配器拿到相同幂等键；没有证据表明真实外部对象被重复创建，也没有证据可据此保证外部操作只执行一次。`fu-m-j5-g-tail.test.ts:63–88` 的锁定用例 A 允许“已恢复”或“留有可重试工作”任一成立，并未验证并发重试的独占权。
-- **建议验收条件：**领取返回明确的“已完成 / 他人处理中 / 本次获权”，仅获权者能调用适配器；用本次尝试号或唯一标记约束成功、失败及关联审计的写回。已失去执行权的结果不得覆盖当前状态。保留租户和生命周期授权、单系统范围、已成功记录不可改和稳定幂等键；另加独立的离线契约用例验证执行权与结果归属，而不是放宽已有门禁。
+## 3. 幂等性
+- **重放删除正向对照（F0）**：无残留时重复调用 `deleteTenantSystems` 不触发外部清理 `purgeTenantData`，且不追加多余 `provision_run` 记录。
+- **二次残留补清与干净重放（F2）**：前次补清成功后再次出现残留时，本轮成功独立留痕且保留历史成功记录不变；随后干净重放不再追加新步骤。
+- **单系统补删租约边界（`repair-attempt.ts`）**：租约到期前及恰好等于 `expiresAtMs` 均返回 `{ kind: 'busy' }`；严格超期后（`expiresAtMs + 1`）或已失败状态才分配下一个 `attempt`；已 `SUCCEEDED` 的终态步骤永不重新打开（返回 `{ kind: 'done' }`）。
+- **结论**：通过。
 
-## 其他核验
+## 4. 错误处理
+- **过期停用回执补偿（A）**：当 `SUSPEND` 回执晚于已确认的 `RESUME` 时，编排返回 `completed: false`，保持映射 `ACTIVE`，并确保外部系统已恢复或留下 `PENDING`/`FAILED` 的 `RESUME`/`RECONCILE` 可重试步骤。
+- **删除复核与补清失败留痕（F1 / F3）**：首次状态检查抛错（F1）或二次补清 `purgeTenantData` 失败（F3）时，均返回 `completed: false`、`failedSystems` 包含目标系统，且独立写入带非空 `last_error` 的 `FAILED` 记录而不篡改历史 `SUCCEEDED` 记录。
+- **结论**：通过。
 
-| 项目 | 结论 |
-|---|---|
-| 迁移与时间戳 | PR 共改动 5 个文件。数据库只新增 `packages/db/migrations/0990_j5_provision_step_clock.sql`，没有修改已应用迁移。逐字比对 `0145_j5_oss_tenancy.sql` 的对应函数：除改为 `CREATE OR REPLACE`、两处状态流转时间由 `now()` 改为 `clock_timestamp()` 外，定义一致。 |
-| 锁定测试 | 两份旧清单 `locks-fix-m-j5-g-tests.json`、`locks-fix-m-j5-g-round2-tests.json` 在 base 与 head 字节相同；旧清单的 2 个文件及本 PR 新清单 `locks-fu-m-j5-g-tail-tests.json` 的 1 个文件，重新计算 SHA-256，3/3 匹配。指纹一致不等于已运行测试。 |
-| 删除复核与审计 | `db-governance.ts:784–873` 按系统和原步骤归组；无新情况的干净重放通常不新增步骤。进行中的轮次按尝试号及 RUNNING 状态写回，失败写经脱敏的错误；检测到残留且补清成功时，在同一结果事务内记录补清审计。此前未完成的轮次可复用同一行，因此不能称为“所有尝试均有独立、永久的审计事件”。数据库保护的也不是外部副作用的恰好一次执行。 |
-| 运行边界 | 本独立评审只做源码、迁移与摘要核查，未重跑运行时验收。PR 文档中的 6/6、187/187 等属于实现方记录，不是本评审的运行结果。没有接触真实租户、凭据、供应商或生产数据库，未连接服务，未执行删除或并发复现。 |
+## 5. 敏感数据
+- `provision_run.last_error` 与编排返回仅记录系统名、状态与清洗后的错误摘要，不落盘租户业务明文或外部系统凭据。
+- **结论**：通过。
 
-优先修复 R1，再对修订后的提交做独立复核。此报告不授予合并、部署或变更数据库的权限。
+## 6. 规格逐条对照
+- 对照 `FU-M-J5-G-TAIL` 全部收尾要求：
+  1. 写结果前判废且外部已停、映射仍 `ACTIVE` 时补恢复或留可重试步骤（用例 A）：已满足。
+  2. 步骤 `started_at` 记录实际转为 `RUNNING` 的 `clock_timestamp()` 而非事务开始时间（用例 B）：已满足。
+  3. 重放删除首次复核抛错（F1）、复核成功后再现残留（F2）、本轮补删失败（F3）及无残留对照（F0）：已全部满足。
+  4. 纯函数级单系统补删租约与 `attempt` 归属判定（`planRepairAttempt` / `mayFinalizeRepairAttempt`）：已由 `fu-m-j5-g-tail-repair-attempt.test.ts` 完整锁定。
+- **结论**：通过。
+
+## 遗留低级观察（非阻塞）
+1. `packages/oss-governance/tests/fu-m-j5-g-tail.test.ts` 当前在 PGlite 与本地适配器上运行（文件头已显式注明），上线前建议随 D 赛道真库端到端演练一并在真实 PostgreSQL 实例中复验 `clock_timestamp()` 触发器行为。
