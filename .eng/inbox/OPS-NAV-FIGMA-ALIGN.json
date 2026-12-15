@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-NAV-FIGMA-ALIGN",
+      "title": "运营台导航 Figma O 编号权威对齐、44px 点击区与仅本机 O00 研发验收页（UI-OP-17）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I1",
+      "accept": "OPS_NAV 保持 12 项兼容既有锁测且全部 code 与 Figma 权威 O 编号一致（kyb=O06/audit=O12/model-gateway=O04/staff=O14 等），新增 appeals(O31)/chargebacks(O32)/dsar(O36)/offboarding(O17)/notices(O35) 扩展空态占位路由；OpsShell 全部导航链接升级至 min-h-11（>=44px）；新增仅 APP_PROFILE=local 可访问的 O00 /dev-status 研发验收状态页（非 local 返回 404）；J2-03 锁测与全量 15 份 @platform/ops 测试、ux-hygiene-guard、next build 与真实 Playwright 1440px/390px 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-NAV-FIGMA-ALIGN",
+      "text": "现代 Web 指南（离线 mwg.mjs）：accessibility、navbar、css-layout。严格目录隔离：仅改 apps/ops/src/components/{ops-nav.ts,ops-shell.tsx,ops-nav-strip.tsx}、apps/ops/src/app/[section]/page.tsx，新增 apps/ops/src/app/dev-status/page.tsx 与 apps/ops/src/components/messages/ops-extended.{zh-CN,en}.json（零 admin/www/renderer/既有锁测/全局台账改动）。J2-03 先锁后测：apps/ops/tests/ops-nav-figma-align.test.ts（7/7）+ 全部 14 份既有 @platform/ops 测试合计 15 文件 158/158 通过，外加 ux-hygiene-guard 7/7、verify-tests ok、tsc --noEmit 0 错、biome check 0 错 0 警、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。真实 Chromium Playwright（/usr/bin/google-chrome，next start APP_PROFILE=local，1440x900 & 390x844 双视口，实测 12 路由含 5 个扩展占位与 /dev-status 共 24 视图 + 404 路由）：24/24 均 HTTP 200、console_errors=0、page_errors=0、sw/cw 1440/1440 与 390/390 零横向溢出、全部 12 项导航链接实测高度 44px（>=44px）、未知路由返回 404。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "OPS-NAV-FIGMA-ALIGN",
+      "title": "运营台导航 Figma O 编号对齐、44px 触控与 O00 研发验收页（UI-OP-17）",
+      "summary": "对齐 OPS_NAV 全部 12 屏 Figma O 编号（修正 kyb=O06、audit=O12、model-gateway=O04、staff=O14），新增 appeals/chargebacks/dsar/offboarding/notices 五条扩展空态占位路由，将窄屏与侧栏导航链接统一升级至 44px（min-h-11），并新增仅 APP_PROFILE=local 可访问的 O00 /dev-status 诚实状态总表。"
+    }
+  ]
+}

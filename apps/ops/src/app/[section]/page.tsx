@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
+import extEn from '@/components/messages/ops-extended.en.json'
+import extZh from '@/components/messages/ops-extended.zh-CN.json'
 import zhCN from '@/components/messages/zh-CN.json'
-import { findOpsSection } from '@/components/ops-nav'
+import { findOpsExtendedSection, findOpsSection } from '@/components/ops-nav'
 import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
@@ -14,13 +17,20 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ section: string }> }): Promise<Metadata> {
   const [{ section }, locale] = await Promise.all([params, getLocale()])
-  const item = findOpsSection(section)
-  if (!item || item.slug === 'overview') return {}
-  const copy = locale === 'en' ? en : zhCN
-  return { title: copy.sections[item.slug].title }
+  const coreItem = findOpsSection(section)
+  if (coreItem && coreItem.slug !== 'overview') {
+    const copy = locale === 'en' ? en : zhCN
+    return { title: copy.sections[coreItem.slug].title }
+  }
+  const extendedItem = findOpsExtendedSection(section)
+  if (extendedItem) {
+    const extCopy = locale === 'en' ? extEn : extZh
+    return { title: extCopy.extended[extendedItem.slug].title }
+  }
+  return {}
 }
 
-/** 平台运营台 O02–O44（含 O42 平台知识库）核心路由：默认呈现真实业务切片，显式 ?state= 保留统一三态 */
+/** 平台运营台核心 12 屏与扩展 5 屏（appeals/chargebacks/dsar/offboarding/notices）路由分发 */
 export default async function OpsSectionPage({
   params,
   searchParams,
@@ -34,24 +44,59 @@ export default async function OpsSectionPage({
     getTranslations(),
     searchParams ?? Promise.resolve<{ state?: string | string[] }>({}),
   ])
-  const item = findOpsSection(section)
-  if (!item || item.slug === 'overview') notFound()
-  const copy = locale === 'en' ? en : zhCN
-  const explicitState = parseExplicitOpsViewState(query.state)
+
+  const coreItem = findOpsSection(section)
+  if (coreItem && coreItem.slug !== 'overview') {
+    const copy = locale === 'en' ? en : zhCN
+    const explicitState = parseExplicitOpsViewState(query.state)
+
+    return (
+      <OpsShell
+        current={coreItem.href}
+        locale={locale}
+        title={copy.sections[coreItem.slug].title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        {explicitState ? (
+          <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
+        ) : (
+          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} />
+        )}
+      </OpsShell>
+    )
+  }
+
+  const extendedItem = findOpsExtendedSection(section)
+  if (!extendedItem) notFound()
+
+  const extCopy = locale === 'en' ? extEn : extZh
+  const sectionCopy = extCopy.extended[extendedItem.slug]
 
   return (
     <OpsShell
-      current={item.href}
+      current={extendedItem.href}
       locale={locale}
-      title={copy.sections[item.slug].title}
+      title={sectionCopy.title}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
     >
-      {explicitState ? (
-        <OpsRoutePanel section={item.slug} locale={locale} initialState={explicitState} />
-      ) : (
-        <OpsConsoleWorkbench section={item.slug} locale={locale} />
-      )}
+      <section
+        data-ops-extended-section={extendedItem.slug}
+        className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
+      >
+        <span className="inline-flex rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">{extCopy.pendingTag}</span>
+        <h2 className="mt-3 text-base font-semibold text-ink">{sectionCopy.emptyTitle}</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{sectionCopy.emptyBody}</p>
+        <div className="mt-5">
+          <Link
+            href="/"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+          >
+            {extCopy.backToOverview}
+          </Link>
+        </div>
+      </section>
     </OpsShell>
   )
 }
