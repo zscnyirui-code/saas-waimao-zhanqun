@@ -9,7 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const DEFAULT_VITEST_BATCH_SIZE = 80
+export const DEFAULT_VITEST_BATCH_SIZE = 30
 const DEFAULT_CONCURRENCY = 2
 const MAX_CONCURRENCY = 4
 export const DEFAULT_VITEST_BATCH_TIMEOUT_MS = 25 * 60_000
@@ -314,7 +314,7 @@ async function runVitestBatchesConcurrently(root, batches, concurrency, batchTim
  * 逐文件直接执行并校验锁定清单中的所有测试文件。
  * - skipToolsNodeTests=true（全仓 run.mjs 已直接通过 node --test 执行 tools/eng/tests 与 tools/accept/tests 时）：
  *   仍校验 tools/ 下的锁定 .test.mjs 真实存在且位于受保护目录内，避免重复跑 140s；所有 packages/ 与 apps/ 的锁定测试一律绕过子包 scripts.test 直接用 vitest 执行。
- * - 大包（>80 文件）自动分片并以有界并发（默认 2）执行，避免 20 分钟超时与单进程内存膨胀。
+ * - 大包（>30 文件）自动分片并以有界并发（默认 2）执行，避免单批超时与单进程内存膨胀。
  */
 export async function verifyLockedTestsExecuted({
   root = DEFAULT_ROOT,
