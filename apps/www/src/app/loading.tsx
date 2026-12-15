@@ -1,12 +1,12 @@
 /**
- * 官网路由切换加载态骨架（Tokens v2 + mwg: accessibility §1 & §8）：
+ * 官网路由切换加载态骨架（Tokens v2 + mwg: accessibility §1 & §8 / color）：
  * 不使用重复的 `<main>` 地标（避免流式 SSR 与真实页面 `<main id="main">` 冲突），
- * 使用原生 `<progress>` 表达加载进度，不滥用高干扰 live region。
+ * 使用原生 `<progress>` 表达加载进度，顶栏占位采用 Tokens v2 `bg-sidebar`（`var(--color-sidebar)`）。
  */
 export default function Loading() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink" aria-busy="true">
-      <div className="h-[66px] bg-[#090d16]" aria-hidden="true" />
+      <div className="h-[66px] bg-sidebar" aria-hidden="true" />
       <section className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 md:px-8">
         <progress className="sr-only" aria-label="Loading page content" />
         <div className="space-y-4">

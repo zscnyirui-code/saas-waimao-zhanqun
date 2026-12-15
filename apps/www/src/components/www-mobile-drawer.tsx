@@ -10,10 +10,11 @@ export interface WwwNavItem {
 }
 
 /**
- * 390px 手机端无障碍导航抽屉（mwg: navigation-drawer / dialog / navbar）：
+ * 390px 手机端无障碍导航抽屉（mwg: navigation-drawer / dialog / navbar / color）：
  * - 使用原生 `<dialog>` + `showModal()`，由浏览器原生提供页面 inert、焦点循环、Esc 关闭与焦点回退；
  * - 不加冗余 `role="dialog"` / `aria-modal`，不用 `display` 覆盖关闭态（仅 `open:flex` 作用域）；
- * - 触发按钮以 `aria-expanded` + `aria-controls="www-mobile-drawer"` 与抽屉状态同步。
+ * - 触发按钮以 `aria-expanded` + `aria-controls="www-mobile-drawer"` 与抽屉状态同步；
+ * - 背景采用 Tokens v2 `bg-sidebar`（`var(--color-sidebar)`）。
  */
 export function WwwMobileDrawer({
   items,
@@ -104,7 +105,7 @@ export function WwwMobileDrawer({
         id="www-mobile-drawer"
         ref={dialogRef}
         aria-label={drawerLabel}
-        className="www-drawer m-0 ml-auto h-dvh max-h-none w-[min(20rem,85dvw)] max-w-none border-l border-white/10 bg-[#090d16] p-0 text-sidebar-ink shadow-[var(--shadow-floating)] open:flex open:flex-col"
+        className="www-drawer m-0 ml-auto h-dvh max-h-none w-[min(20rem,85dvw)] max-w-none border-l border-white/10 bg-sidebar p-0 text-sidebar-ink shadow-[var(--shadow-floating)] open:flex open:flex-col"
       >
         <div ref={sheetRef} className="flex h-full flex-col overflow-y-auto p-5">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
