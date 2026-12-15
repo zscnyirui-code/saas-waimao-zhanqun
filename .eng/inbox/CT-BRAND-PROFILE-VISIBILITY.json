@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "CT-BRAND-PROFILE-VISIBILITY",
+      "title": "企业与品牌档案、公开范围与品牌变更复核工作台（UI-CT-04a / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "B3",
+      "fps": ["B3-03"],
+      "accept": "新增 /content/brand 路由及配套 loading.tsx（RouteSkeleton）/ error.tsx（RouteError），纯增量不改任何既有文件；针对企业与品牌 7 类核心字段提供显式公开范围开关（public vs private），设为 private 的字段从买家站关于我们页与页脚公开预览中彻底剔除，未确认数字事实诚实展示 — 不伪造默认值；接线真实品牌接口（color-contrast / logo-preflight / numeric-facts / story/edit-baseline / PUT brand/fonts）支持单接口失败降级与重试，低对比度（< 4.5:1）禁用提交并给出无障碍比值提示；完整支持 idle / review_pending / brand_saved / brand_denied（含原因保留输入重编）/ write_unconnected（PATCH /api/company/profile 404 诚实提示不伪造成功并保留输入）；全控件 min-h-11、Tokens v2、中英单语纯净零混排与 J2-03 锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "CT-BRAND-PROFILE-VISIBILITY",
+      "text": "现代 Web 指南（离线 mwg.mjs）：forms、contrast-color、color、accessibility。纯增量目录隔离：仅新增 apps/admin/src/app/content/brand/{page.tsx,loading.tsx,error.tsx,brand-visibility-model.ts,brand-profile-workbench.tsx,messages/brand.zh-CN.json,messages/brand.en.json}、apps/admin/tests/ct-brand-profile-visibility.test.ts、.eng/test-locks/ct-brand-profile-visibility-tests.json 与 .eng/inbox/CT-BRAND-PROFILE-VISIBILITY.json，零修改既有文件。严守 RSC 边界（brand-visibility-model.ts 不含 'use client' 且零硬编码色值）。J2-03 测试先行先锁后写实现：ct-brand-profile-visibility.test.ts（7/7）+ ux-hygiene-guard.test.ts（7/7）+ ct-workbench-shell.test.ts（4/4）共 18/18 全绿；全仓锁测 verify-tests 100% 通过、@platform/admin typecheck 0 错、pnpm lint 与 pnpm format:check 0 错 0 警、pnpm gate:secrets 0 泄漏、validateInboxFile ok:true 且 status:ready。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "CT-BRAND-PROFILE-VISIBILITY",
+      "title": "新增 /content/brand 企业与品牌档案、字段公开范围与变更复核工作台（UI-CT-04a）",
+      "summary": "交付商户内容工作台 /content/brand 路由及无障碍表单工作台，支持 7 类企业与品牌字段公开范围（public/private）控制与买家站关于我们页、页脚实时过滤预览，接线真实品牌对比度、标志预检、已确认数字事实、公司故事基线与品牌字体保存接口并支持单接口降级重试，落实 WCAG AA 4.5:1 对比度门禁与品牌变更复核状态机（含 PATCH /api/company/profile 未接入时的诚实 write_unconnected 保值反馈）。"
+    }
+  ]
+}
