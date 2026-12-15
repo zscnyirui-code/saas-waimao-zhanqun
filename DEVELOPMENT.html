@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台 Playwright 双视口全路由验收并修复编辑器 CSP 与图标 404（ADM-ADMIN-PLAYWRIGHT-AUDIT）</h3>
+      <p>将 /editor 样式切换为 @puckeditor/core/no-external.css 消除 rsms.me 外部样式表 CSP 拦截，新增 Tokens v2 矢量 icon.svg 消除 /favicon.ico 404，并同步 layout.tsx themeColor 至 #4f46e5；完成 19 桌面 + 8 移动路由真实 Chromium 实测全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：交付商户后台共用高危确认对话框原语与未保存离页/401安全守卫（ADM-OVERLAY-CONFIRM-DIALOG）</h3>
       <p>新增 apps/admin/src/components/ui/{dialog.tsx,confirm-dialog.tsx,confirm-dialog-messages.{zh-CN,en}.json,use-unsaved-leave-guard.ts} 并导出至 ui/index.ts；实现原生 &lt;dialog&gt; 响应式模态、danger 确认词精确校验、异步防重入与 role=alert 错误回显、beforeunload/站内离页状态机及 401 防开放重定向 /login?next= 校验；7 份 UI 与卫生锁测 77/77、tsc、biome、next build、pnpm lint、secret-scan 全绿。</p>
     </article>

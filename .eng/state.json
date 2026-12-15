@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "449e39816fa506a88783d0be5f0b4a4dd10e727d03ef8db9c2cbd8444d7112d8",
+  "head": "102f93409d7abc607ca88de82dbf1b33a87508501f4044f6be11f34777bd4c8a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6175,
+  "seq": 6177,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25319,6 +25319,32 @@
       "status": "ready",
       "title": "锁定商户恢复向导后十一步中英文帮助与单语换版",
       "updated_at": "2026-12-13T10:28:08.068Z"
+    },
+    "ADM-ADMIN-PLAYWRIGHT-AUDIT": {
+      "attempts": 0,
+      "created_at": "2026-12-15T06:31:11.334Z",
+      "deps": [
+        "ADM-UI",
+        "ADM-DESK-OPS",
+        "ADM-DESK-CATALOG",
+        "ADM-DESK-SALES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ADMIN-PLAYWRIGHT-AUDIT",
+      "kind": "fix",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility（唯一可见 h1、main#main、跳过导航与 Tab 键聚焦）、dialog、forms、css-layout（390px/1440px 零横向溢出）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，经 /login 真实邮箱+6位 devCode 登录）实测 27 个视图：桌面 1440x900（19 路由：/login、/、/onboarding、/products、/products/catalog、/facts、/assets、/site、/site/pages、/site/releases、/site/theme、/site/domains、/inquiries、/quotes、/customers、/seo、/settings、/wallet、/editor）与移动 390x844（8 路由：/login、/、/mobile/products、/mobile/chat、/mobile/quotes、/mobile/analytics、/more、/settings）。修复前实测捕获 3 处真实缺陷：(1) /editor 因导入 @puckeditor/core/puck.css 触发外部 https://rsms.me/inter/inter.css 被 CSP style-src 拦截报 console.error；(2) apps/admin 缺 icon.svg 导致 /login 首屏 /favicon.ico 404 报 console.error；(3) layout.tsx viewport.themeColor 仍为旧值 #0b57d0 未对齐 Tokens v2 #4f46e5。修复后重编译并复测 27/27 路由：HTTP 200、0 pageerror、0 404、0 CSP 报错、0 横向溢出（桌面 1440/1440、移动 390/390）、27/27 单一 main#main 与单一可见 h1、Tokens v2 令牌生效、全路由 Tab 可聚焦（/products、/facts、/quotes、/settings 在无 DATABASE_URL 离线模式下 4 个后端只读 API 预期返回 503/500 且前端优雅降级零崩溃）。J2-03 先锁后测：红基线 2 pass / 3 fail -> 修复后新锁测 5/5 + 回归 9 文件 74/74 全绿。",
+          "ts": "2026-12-15T06:31:11.501Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复",
+      "updated_at": "2026-12-15T06:31:11.501Z"
     },
     "ADM-ANALYTICS-TRAFFIC-SOURCES": {
       "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
