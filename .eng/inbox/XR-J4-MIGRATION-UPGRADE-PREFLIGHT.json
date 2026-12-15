@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "XR-J4-MIGRATION-UPGRADE-PREFLIGHT",
+      "text": "独立交叉评审完成（实现作者 codex，评审作者 gemini），结论：APPROVED。逐行复核 tools/accept/migration-upgrade-preflight.mjs、docs/engineering/runbooks/J4-migration-upgrade-preflight.md 与锁定测试（SHA-256 f887f01257ccb5a93ef5c2a2f9f03c39dd5274cbae1f39e02e90716f91b3bb15）：lstatSync 符号链接/管道拦截、fatal UTF-8 解码、冒号计数防重复键与原型链污染、#338 0990 倒序拦截、三态退出码（0/1/2）、零数据库/网络/文件写入及离线快照非真实部署声明均完备无缺陷。"
+    }
+  ]
+}
