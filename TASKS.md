@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1288 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1289 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1006 |
+| 就绪（ready） | 1007 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1006
+## 就绪（ready）· 1007
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -55,6 +55,7 @@
 | COMPILE-MERCHANT-FACTS-FULL-INPUT | 商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0） | feature | P0 |  | C6 |  |  |  |
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
 | DOCS-UI-LAUNCH-REQUIREMENTS | 前端 UI 上线全量需求报告（Figma 4428 帧复核，197 个工作包基线，对应 PR #1237） | ops | P0 |  | I3 |  |  |  |
+| DOMAIN-C8-UI-WIRE | 域名工作台接真实 C8 后端接口、KYB T0/T1 门禁与 OX14 解绑回执闭环（UI-DK-08 / P0） | feature | P0 |  |  |  |  |  |
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
 | ENG-24 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | ops | P0 |  |  |  |  |  |
 | ENG-25 | Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度） | ops | P0 | FRZ-05 |  |  |  |  |

@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：域名工作台接入真实 C8 域名绑定/DNS 校验/解绑 API 与 KYB T0/T1 门禁（DOMAIN-C8-UI-WIRE）</h3>
+      <p>升级 /site/domains 域名工作台对接真实 GET/POST /api/site/domains、POST /api/site/domains/[domainId]/verify、DELETE /api/site/domains/[domainId] 与 GET /api/merchant/kyb/status，补齐 KYB T0/T1 绑定门禁、诚实 DNS 探测状态矩阵、OX14 原生弹窗二次确认与 detached 解绑回执态及路由加载/错误边界。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：完成手机报价审批实连、发送确认弹层、无权角色提示与退回修订草稿闭环（UI-MB-04）（ADM-MOBILE-QUOTE-SEND）</h3>
       <p>在 apps/admin/src/app/mobile/quotes/** 实连接入 GET /api/merchant/quotes、GET/PATCH /api/merchant/quotes/[quoteId] 与 POST /api/merchant/quotes/[quoteId]/send：新增原生 &lt;dialog&gt; 发送前确认弹层、空单价（unitPriceMinor===null）硬阻断、防连点幂等提交、退回修订草稿 PATCH 闭环（保留原报价明细可对照）、403/只读角色无权说明、变体与有效期过期风险提示及路由 loading/error 边界，J2-03 锁定验收测试与既有样品单/卫生锁测全部通过。</p>
     </article>

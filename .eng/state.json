@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "536f2f2439558aa1aefe841311f1d4cb2fd5721097fefa21e46dfa434c4353bb",
+  "head": "2737daca7b04ee11799861f3722add7ae5a64315c43310b8efa5939f9d3abc58",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6278,
+  "seq": 6280,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -42482,6 +42482,26 @@
       "status": "ready",
       "title": "商户后台自定义域名管理工作台（D07 / F03-C8 / OX14）",
       "updated_at": "2026-12-14T17:46:52.246Z"
+    },
+    "DOMAIN-C8-UI-WIRE": {
+      "attempts": 0,
+      "created_at": "2026-12-15T13:36:45.225Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOMAIN-C8-UI-WIRE",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, forms, accessibility, accessible-error-announcement。在独占边界 apps/admin/src/app/site/domains/** 内完成 UI-DK-08 真接口闭环：1) 挂载与手动刷新接通真实 GET /api/site/domains（no-store）恢复持久化自定义域名列表、TXT/CNAME 验证记录与近期检查事件，并同步读取 GET /api/merchant/kyb/status 渲染实时域名/HTTPS/信任等级总览卡；2) 实装 KYB T0/T1 门禁：未达 T1 时禁用绑定提交按钮（disabled）并呈现双语 Tier 升级说明与 /settings 企业验证入口，达 T1（APPROVED）时按后端 z.strictObject 白名单提交 POST /api/site/domains；3) 接通 POST /api/site/domains/[domainId]/verify 状态矩阵：准确呈现 PENDING_DNS / PENDING_PROBE（诚实提示待 TXT/CNAME 实时探测核验，绝不伪造 HTTPS 已生效）、ACTIVE（主域徽标与 SSL ACTIVE 健康态）、FAILED（DNS_RECORD_MISMATCH / CAA_RESTRICTED 等 role=\"alert\" 诊断）与 409 conflict 域名占用告警；4) 实装 OX14 原生 <dialog> 二次确认（无冗余 role/aria-modal）与 DELETE /api/site/domains/[domainId]（携带 confirmHostname），成功后移除列表项并展示清晰 detached 解绑回执态；5) 补齐内聚双语消息 messages.{zh-CN,en}.json 及 loading.tsx / error.tsx 路由边界，严守 Tokens v2 零硬编码色值、全按钮与文本输入框 min-h-11（>=44px）、401/500 诚实告警与一键重试恢复。J2-03 先红后锁再绿：domain-c8-ui-wire.test.ts（7/7 通过，verify-tests ok:true），既有 domain-c8-ui.test.ts（2/2）、ux-hygiene-guard.test.ts（7/7）、site-domain-tls-rollback-pg.test.ts（2/2）与 @platform/admin 全部 152 个前端/UI 回归测试集（2327 tests）100% 全绿。",
+          "ts": "2026-12-15T13:36:45.385Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "域名工作台接真实 C8 后端接口、KYB T0/T1 门禁与 OX14 解绑回执闭环（UI-DK-08 / P0）",
+      "updated_at": "2026-12-15T13:36:45.385Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
