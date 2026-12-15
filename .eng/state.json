@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "1d50ab8b6f42878ba4942b80e62c69aea21f7ddbc1b33534c25b400735b2aace",
+  "head": "f07a5964409d344ad1c77c7c964e4e4e2aa36a384aa9fbf823ecc657f7350224",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6199,
+  "seq": 6200,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36320,11 +36320,17 @@
       "id": "C6-STALE-TRANSLATION-FINDING-PG",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 C6-03/04 冻结候选页过期译文质检警告持久化模块 packages/db-repositories/src/release-stale-translation-findings.ts：在平台授权事务（app_platform）对 BUILDING 候选的 release_page 与 page_version 同一快照仅筛选本租户已启用且存在译文的 STALE 项，幂等写入同版 RUNNING 报告为 WARNING stale_translation；保持 GET 白名单对外返回结构化 fixRef 不透出原始 fix_url；不改既有阻断项、不自动通过或发布、失败整笔回滚。新增全迁移库独立锁定验收测试 packages/db-repositories/tests/c6-stale-translation-finding-pg.test.ts。",
+          "ts": "2026-12-15T08:07:39.627Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "冻结候选页时将过期译文写入同版本质检警告",
-      "updated_at": "2026-12-13T11:30:13.339Z"
+      "updated_at": "2026-12-15T08:07:39.627Z"
     },
     "C6-UPLOAD-INTERRUPT-QA-DOT5": {
       "accept": "本地商户通过编辑器与发布 RPC 首发两页再改稿；候选部分对象已写入后一次合成存储失败，首选指针和买家两页仍为原版；恢复后的显式重试切换独立完整新版。非真实进程中断、外部存储或生产。",
