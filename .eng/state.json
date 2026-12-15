@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "34ec231923140520b782c4957d357cf02a0cb25749a67f7124f4bbce231e26af",
+  "head": "b10ca8fe72cedcb728d97314cc0f4d69f27bd05410c9db6e62a538e2f64366f5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6253,
+  "seq": 6256,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -42272,6 +42272,26 @@
       "title": "归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单",
       "updated_at": "2026-12-15T04:44:00.901Z"
     },
+    "DOCS-UI-GAP-AUDIT": {
+      "attempts": 0,
+      "created_at": "2026-12-15T12:05:48.825Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOCS-UI-GAP-AUDIT",
+      "kind": "ops",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "新增 docs/engineering/frontend-ui-gap-audit-2026-12-15.md：以 main @ e47a22a6 为基线，只读源码核查。结论：P0 剩 19 行（🟡2 + 未开工17，纯前端仅 OV-01/DK-09 收尾与 BY-04）；#1269 编辑器属性面板、mobile-action-sheets、/content 导航入口未挂载；DS-02 原语页面引用数为 0；8 处写死 disabled / 本地状态按钮；admin 编辑器 82 处硬编码色值、55 处 size=sm 低于 44px；已合入的 agy2 任务在台账中仍为 ready/pending，需补登 task_set。同步在 #1237 README §0.2 补登 #1266/#1269/#1270/#1272 并链接报告。纯文档，无 HTML/CSS/JS 改动，未查 mwg。",
+          "ts": "2026-12-15T12:05:48.994Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "前端 UI 遗漏核查报告（对照 #1237 197 WP 与 main 源码）",
+      "updated_at": "2026-12-15T12:05:48.994Z"
+    },
     "DOCS-UI-LAUNCH-REQUIREMENTS": {
       "accept": "产出 docs/engineering/UI-LAUNCH-REQUIREMENTS-2026-12-15.md 全站 UI 上线需求基线（23 个 P0 工作包与路径映射），供全编队前端与跨层接线对齐验收。",
       "attempts": 0,
@@ -56376,11 +56396,17 @@
       "fps": [],
       "id": "XR-FIX-ENG-19",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "独立交叉评审 FIX-ENG-19（merge-diff.mjs、plan.mjs、verify-locked-tests.mjs、run.mjs、CODEOWNERS）完成，全部 H1/H2/M1/M2/L1 加固项均已闭环且无高中危缺陷，结论 APPROVED。",
+          "ts": "2026-12-15T12:05:50.374Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固",
-      "updated_at": "2026-12-09T14:06:41.188Z"
+      "updated_at": "2026-12-15T12:05:50.374Z"
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,

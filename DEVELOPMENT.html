@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：FIX-ENG-19 独立交叉评审通过（XR-FIX-ENG-19）</h3>
+      <p>输出 docs/engineering/reviews/FIX-ENG-19-cross-review.md，核验真实合并树防交叉合并、包管理器与 .env* 配置保护、锁定测试直跑核验及 XR 白名单防同 agent 自审均达标，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：前端 UI 遗漏核查报告（DOCS-UI-GAP-AUDIT）</h3>
+      <p>对照 #1237 的 197 个工作包与 main 源码，列出剩余 P0/P1 缺口、未挂载组件、写死按钮、Tokens v2 违规、台账未闭环与待所有者裁定事项，并给出下一波排程。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）（SEC-B017-PROD-PROFILE-FAIL-CLOSED）</h3>
       <p>在 @platform/adapters、@platform/api-server 与 apps/ops/src/lib 全入口统一对齐 storefront-worker 的 B-017 失败关闭启动守卫（生产态漏设/空白/非法 APP_PROFILE 拒绝启动且脱敏报错，非生产态保持默认 local 零破坏 FRZ-09），新增 J2-03 锁定验收测试 36/36 通过。</p>
     </article>
