@@ -1,8 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  COMMON_SCHEDULE_TIMEZONES,
+  DEFAULT_SCHEDULE_TIMEZONE,
+  formatScheduledDisplay,
+  type ScheduleValidationField,
+  type ScheduleValidationReason,
+  validateScheduledWindow,
+} from './release-schedule'
 
 export interface SiteReleaseRowView {
   readonly id: string
@@ -63,6 +71,33 @@ const COPY = {
     qaReportHeading: '版本质检报告明细',
     qaPassedEmpty: '全部数据库事实绑定与到期检查均已通过，零阻断项。',
     errorGeneric: '发布操作暂未完成，请核对站点初始化状态与权限后重试。',
+    schedule: {
+      heading: '定时发布排期',
+      badge: '本地排期预览 · 待接调度接口',
+      desc: '可选择未来 5 分钟至 30 天内的发布窗口与目标 IANA 时区。当前仅在浏览器本地校验与预览排期，后台定时调度器接口待接入；正式上线请使用上方“立即发布新版本”。',
+      dateLabel: '发布日期',
+      timeLabel: '发布时间（24 小时制）',
+      tzLabel: '目标 IANA 时区',
+      noteLabel: '排期说明（选填）',
+      notePlaceholder: '例如：避开欧美工作日高峰期上线春季新品页',
+      submitBtn: '登记本地排期预览',
+      cancelBtn: '取消排期',
+      previewTag: '本地排期预览（尚未写入服务端调度队列）',
+      previewZoneLabel: '所选时区时间',
+      previewUtcLabel: 'UTC 基准时间',
+      previewNoteLabel: '排期说明',
+      dstHint: '所选时间落在夏令时跳变区间，已自动按目标时区顺延至有效时刻。',
+      registeredNotice: '已登记本地定时发布排期预览。后台自动调度接口待接入，不会在到期时自动上线，请届时以正式发布回执为准。',
+      cancelledNotice: '已取消当前本地定时发布排期预览。',
+      errors: {
+        empty_date: '请选择预约发布日期。',
+        empty_time: '请选择预约发布时间。',
+        invalid_datetime: '日期或时间格式无效，请重新选择。',
+        invalid_timezone: '请选择有效的 IANA 时区。',
+        past_or_too_soon: '预约时间须晚于当前时间至少 5 分钟，不能选择过去时间。',
+        too_far: '预约发布窗口不能超过未来 30 天。',
+      } satisfies Record<ScheduleValidationReason, string>,
+    },
   },
   en: {
     consoleTitle: 'Production Release & Rollback Console',
@@ -91,6 +126,34 @@ const COPY = {
     qaReportHeading: 'Release QA Report Details',
     qaPassedEmpty: 'All database fact bindings and UTC expiry checks passed with zero blockers.',
     errorGeneric: 'Could not complete release action. Verify site setup and publish permissions.',
+    schedule: {
+      heading: 'Scheduled Publish Window',
+      badge: 'Local preview · scheduler pending',
+      desc: 'Choose a publish window between 5 minutes and 30 days ahead in an explicit IANA time zone. Windows are validated and previewed locally while the backend scheduler API is pending; use “Publish new release” above for live releases.',
+      dateLabel: 'Publish date',
+      timeLabel: 'Publish time (24h)',
+      tzLabel: 'Target IANA time zone',
+      noteLabel: 'Release note (optional)',
+      notePlaceholder: 'e.g. Launch spring industrial lighting series outside peak buyer hours',
+      submitBtn: 'Preview scheduled window',
+      cancelBtn: 'Cancel schedule',
+      previewTag: 'Local schedule preview (not yet persisted to backend scheduler)',
+      previewZoneLabel: 'Target time zone',
+      previewUtcLabel: 'UTC reference',
+      previewNoteLabel: 'Release note',
+      dstHint: 'Selected wall-clock time fell in a DST transition gap and was adjusted to the next valid instant.',
+      registeredNotice:
+        'Scheduled publish window saved as a local preview. Automated scheduler execution is pending backend wiring and will not auto-publish; use live release above when ready.',
+      cancelledNotice: 'Local scheduled publish preview cancelled.',
+      errors: {
+        empty_date: 'Select a scheduled publish date.',
+        empty_time: 'Select a scheduled publish time.',
+        invalid_datetime: 'Invalid date or time format. Please choose again.',
+        invalid_timezone: 'Select a valid IANA time zone.',
+        past_or_too_soon: 'Scheduled time must be at least 5 minutes in the future (past times are not allowed).',
+        too_far: 'Scheduled window cannot be more than 30 days ahead.',
+      } satisfies Record<ScheduleValidationReason, string>,
+    },
   },
 } as const
 
@@ -314,6 +377,8 @@ export function SiteReleasesConsole({
         ) : null}
       </section>
 
+      <ScheduledPublishSection lang={lang} />
+
       <section
         aria-labelledby="release-history-heading"
         className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
@@ -437,5 +502,227 @@ export function SiteReleasesConsole({
         ) : null}
       </section>
     </div>
+  )
+}
+
+interface LocalSchedulePlan {
+  readonly scheduledAtIso: string
+  readonly timeZone: string
+  readonly note: string
+  readonly dstAdjusted: boolean
+}
+
+function ScheduledPublishSection({ lang }: { readonly lang: 'zh-CN' | 'en' }) {
+  const s = COPY[lang].schedule
+  const [dateValue, setDateValue] = useState('')
+  const [timeValue, setTimeValue] = useState('')
+  const [timeZone, setTimeZone] = useState<string>(DEFAULT_SCHEDULE_TIMEZONE)
+  const [noteValue, setNoteValue] = useState('')
+  const [errorState, setErrorState] = useState<{ readonly reason: ScheduleValidationReason; readonly field: ScheduleValidationField } | null>(null)
+  const [statusNotice, setStatusNotice] = useState<string | null>(null)
+  const [plan, setPlan] = useState<LocalSchedulePlan | null>(null)
+
+  const headingId = useId()
+  const dateId = useId()
+  const timeId = useId()
+  const tzId = useId()
+  const noteId = useId()
+  const errorId = useId()
+
+  const dateRef = useRef<HTMLInputElement>(null)
+  const timeRef = useRef<HTMLInputElement>(null)
+  const tzRef = useRef<HTMLSelectElement>(null)
+
+  const focusField = (field: ScheduleValidationField) => {
+    if (field === 'date') dateRef.current?.focus()
+    else if (field === 'time') timeRef.current?.focus()
+    else tzRef.current?.focus()
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const result = validateScheduledWindow({
+      date: dateValue,
+      time: timeValue,
+      timeZone,
+    })
+    if (!result.ok) {
+      setErrorState({ reason: result.reasonCode, field: result.field })
+      setStatusNotice(null)
+      focusField(result.field)
+      return
+    }
+    setErrorState(null)
+    setPlan({
+      scheduledAtIso: result.scheduledAtIso,
+      timeZone: result.timeZone,
+      note: noteValue.trim(),
+      dstAdjusted: result.dstAdjusted,
+    })
+    setStatusNotice(s.registeredNotice)
+  }
+
+  const handleCancel = () => {
+    setPlan(null)
+    setErrorState(null)
+    setStatusNotice(s.cancelledNotice)
+  }
+
+  const inputBase =
+    'ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger'
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-release-schedule-panel=""
+      className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={headingId} className="type-h2 text-ink">
+              {s.heading}
+            </h2>
+            <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 type-caption text-warn">{s.badge}</span>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">{s.desc}</p>
+        </div>
+      </div>
+
+      {errorState ? (
+        <p id={errorId} role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+          {s.errors[errorState.reason]}
+        </p>
+      ) : null}
+
+      {statusNotice ? (
+        <p role="status" className="rounded-[var(--radius-control)] border border-info/30 bg-info-soft px-3.5 py-2.5 text-xs text-info">
+          {statusNotice}
+        </p>
+      ) : null}
+
+      {plan ? (
+        <div data-schedule-preview="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 type-caption text-warn">{s.previewTag}</span>
+            <Button type="button" variant="outline" data-schedule-action="cancel" className="min-h-11" onClick={handleCancel}>
+              {s.cancelBtn}
+            </Button>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-xs text-ink-muted">
+                {s.previewZoneLabel} ({plan.timeZone})
+              </dt>
+              <dd className="mt-0.5 font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
+                {formatScheduledDisplay(plan.scheduledAtIso, plan.timeZone, lang)}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-ink-muted">{s.previewUtcLabel}</dt>
+              <dd className="mt-0.5 font-mono text-xs font-medium text-ink tabular-nums [overflow-wrap:anywhere]">{plan.scheduledAtIso}</dd>
+            </div>
+            {plan.note ? (
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="text-xs text-ink-muted">{s.previewNoteLabel}</dt>
+                <dd className="mt-0.5 text-sm text-ink [overflow-wrap:anywhere]">{plan.note}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {plan.dstAdjusted ? <p className="text-xs text-warn">{s.dstHint}</p> : null}
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor={dateId} className="block text-sm font-medium text-ink">
+              {s.dateLabel}
+            </label>
+            <input
+              ref={dateRef}
+              id={dateId}
+              name="scheduleDate"
+              type="date"
+              required
+              value={dateValue}
+              aria-invalid={errorState?.field === 'date' ? 'true' : 'false'}
+              aria-describedby={errorState?.field === 'date' ? errorId : undefined}
+              onChange={(event) => {
+                setDateValue(event.target.value)
+                if (errorState) setErrorState(null)
+              }}
+              className={inputBase}
+            />
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor={timeId} className="block text-sm font-medium text-ink">
+              {s.timeLabel}
+            </label>
+            <input
+              ref={timeRef}
+              id={timeId}
+              name="scheduleTime"
+              type="time"
+              required
+              value={timeValue}
+              aria-invalid={errorState?.field === 'time' ? 'true' : 'false'}
+              aria-describedby={errorState?.field === 'time' ? errorId : undefined}
+              onChange={(event) => {
+                setTimeValue(event.target.value)
+                if (errorState) setErrorState(null)
+              }}
+              className={inputBase}
+            />
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor={tzId} className="block text-sm font-medium text-ink">
+              {s.tzLabel}
+            </label>
+            <select
+              ref={tzRef}
+              id={tzId}
+              name="scheduleTimeZone"
+              value={timeZone}
+              aria-invalid={errorState?.field === 'timeZone' ? 'true' : 'false'}
+              aria-describedby={errorState?.field === 'timeZone' ? errorId : undefined}
+              onChange={(event) => {
+                setTimeZone(event.target.value)
+                if (errorState) setErrorState(null)
+              }}
+              className={inputBase}
+            >
+              {COMMON_SCHEDULE_TIMEZONES.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0 space-y-1.5 md:col-span-3">
+            <label htmlFor={noteId} className="block text-sm font-medium text-ink">
+              {s.noteLabel}
+            </label>
+            <input
+              id={noteId}
+              name="scheduleNote"
+              type="text"
+              maxLength={160}
+              value={noteValue}
+              placeholder={s.notePlaceholder}
+              onChange={(event) => setNoteValue(event.target.value)}
+              className={inputBase}
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <Button type="submit" data-schedule-action="submit" className="min-h-11">
+              {s.submitBtn}
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
