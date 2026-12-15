@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { buildJoinWizardHref } from './join-handoff'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
- * /rates 模型公开价目表与计量规则页（Figma 2:5 · 54:54 / 237:73497）：
- * 涨价提前 30 天公告承诺、原价 × 1.30 统一加价率、输入输出 token 分计、
- * 国际/境内模型独立核验、1.5 倍熔断确认与第三方按次规则（不伪造当日供应商报价）。
+ * /rates 模型公开价目表与资金不经手透明费率页（UI-WW-02 · Figma 2:5 · 54:54 / 237:73497）：
+ * - 严守“平台不碰钱”架构原则，清晰区分平台零月费/预充值钱包按量（原价 × 1.30）与第三方 PSP 直连收单费率说明；
+ * - 涨价提前 30 天公告承诺、输入输出 token 分计、国际/境内模型独立核验、1.5 倍熔断确认；
+ * - 零隐藏收费、零伪造当日供应商报价、零编造第三方支付机构手续费率承诺。
  */
 export function WwwRatesPage({
   locale,
@@ -17,7 +19,20 @@ export function WwwRatesPage({
   skipToContentLabel: string
   languageSwitcher: ReactNode
 }) {
-  const copy = getWwwCopy(locale).pages.rates
+  const normalizedLocale = locale === 'en' ? 'en' : 'zh-CN'
+  const copy = getWwwCopy(normalizedLocale).pages.rates
+
+  const pspCards = [
+    { title: copy.pspCard1Title, badge: copy.pspCard1Badge, body: copy.pspCard1Body },
+    { title: copy.pspCard2Title, badge: copy.pspCard2Badge, body: copy.pspCard2Body },
+    { title: copy.pspCard3Title, badge: copy.pspCard3Badge, body: copy.pspCard3Body },
+  ]
+
+  const pspBoundaryRows = [
+    { cat: copy.pspRow1Cat, collector: copy.pspRow1Collector, rule: copy.pspRow1Rule, flow: copy.pspRow1Flow },
+    { cat: copy.pspRow2Cat, collector: copy.pspRow2Collector, rule: copy.pspRow2Rule, flow: copy.pspRow2Flow },
+    { cat: copy.pspRow3Cat, collector: copy.pspRow3Collector, rule: copy.pspRow3Rule, flow: copy.pspRow3Flow },
+  ]
 
   const rules = [
     { title: copy.rule1Title, body: copy.rule1Body },
@@ -34,33 +49,105 @@ export function WwwRatesPage({
     { item: copy.row5Item, meter: copy.row5Meter, markup: copy.row5Markup, compliance: copy.row5Compliance },
   ]
 
+  const joinHref = buildJoinWizardHref({
+    plan: 'growth',
+    billing: 'monthly',
+    lang: normalizedLocale,
+    from: 'rates',
+  })
+
   return (
-    <WwwShell locale={locale} activePath="/rates" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
+    <WwwShell locale={normalizedLocale} activePath="/rates" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
       <section className="border-b border-line bg-surface px-4 py-12 md:px-8 md:py-16">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-xs font-medium text-brand-strong">{copy.eyebrow}</p>
+            <p className="type-caption font-medium text-brand-strong">{copy.eyebrow}</p>
             <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-3 py-0.5 text-xs font-medium text-ok">{copy.noticeBadge}</span>
           </div>
-          <h1 className="mt-2 max-w-4xl text-[28px] font-bold leading-[36px] text-ink md:text-[36px] md:leading-[44px]">{copy.title}</h1>
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
+          <h1 className="type-display-hero max-md:text-[1.75rem] max-md:leading-[2.25rem] mt-2 max-w-4xl text-ink">{copy.title}</h1>
+          <p className="type-body mt-4 max-w-3xl text-ink-muted md:text-base">{copy.subtitle}</p>
           <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
-            <p className="text-xs font-medium text-ink-muted">{copy.formulaLabel}</p>
-            <p className="mt-1 text-sm font-medium text-ink">{copy.formulaValue}</p>
+            <p className="type-caption font-medium text-ink-muted">{copy.formulaLabel}</p>
+            <p className="type-body-strong mt-1 text-ink">{copy.formulaValue}</p>
           </div>
+        </div>
+      </section>
+
+      <section id="psp-boundary" data-psp-disclosure="true" aria-labelledby="rates-psp-heading" className="border-b border-line bg-canvas px-4 py-12 md:px-8">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="rates-psp-heading" className="type-display-section text-ink">
+            {copy.pspHeading}
+          </h2>
+          <p className="type-body mt-3 max-w-4xl text-ink-muted">{copy.pspSubtitle}</p>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+            {pspCards.map((card) => (
+              <article key={card.title} className="flex flex-col rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+                <span className="inline-flex w-fit rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+                  {card.badge}
+                </span>
+                <h3 className="type-h2 mt-3 text-ink">{card.title}</h3>
+                <p className="type-body mt-2 flex-1 text-ink-muted">{card.body}</p>
+              </article>
+            ))}
+          </div>
+
+          <section
+            aria-labelledby="rates-boundary-table-heading"
+            className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+          >
+            <h3 id="rates-boundary-table-heading" className="type-h2 text-ink">
+              {copy.pspTableHeading}
+            </h3>
+            {/* biome-ignore lint/a11y/useSemanticElements: mwg responsive-table 可滚动表格区域需显式 role="region" */}
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: mwg responsive-table 要求窄屏横向滚动容器可由纯键盘聚焦滚动 */}
+            <div tabIndex={0} role="region" aria-labelledby="rates-boundary-table-heading" className="mt-4 overflow-x-auto">
+              <table data-rates-boundary-table="true" className="w-full min-w-[600px] border-collapse text-left text-sm">
+                <caption className="sr-only">{copy.pspTableHeading}</caption>
+                <thead>
+                  <tr className="border-b border-line text-xs text-ink-muted">
+                    <th scope="col" className="py-2.5 pr-4 font-medium">
+                      {copy.pspColCategory}
+                    </th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">
+                      {copy.pspColCollector}
+                    </th>
+                    <th scope="col" className="py-2.5 pr-4 font-medium">
+                      {copy.pspColRule}
+                    </th>
+                    <th scope="col" className="py-2.5 font-medium">
+                      {copy.pspColFundFlow}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {pspBoundaryRows.map((row) => (
+                    <tr key={row.cat}>
+                      <th scope="row" className="py-3 pr-4 font-medium text-ink">
+                        {row.cat}
+                      </th>
+                      <td className="py-3 pr-4 text-ink-muted">{row.collector}</td>
+                      <td className="py-3 pr-4 font-medium text-brand-strong">{row.rule}</td>
+                      <td className="py-3 text-ink-muted">{row.flow}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </section>
 
       <section id="rules" aria-labelledby="rates-rules-heading" className="px-4 py-12 md:px-8">
         <div className="mx-auto max-w-6xl">
-          <h2 id="rates-rules-heading" className="type-h1 text-ink">
+          <h2 id="rates-rules-heading" className="type-display-section text-ink">
             {copy.rulesHeading}
           </h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {rules.map((rule) => (
               <article key={rule.title} className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <h3 className="text-base font-bold text-ink">{rule.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-muted">{rule.body}</p>
+                <h3 className="type-h3 font-bold text-ink">{rule.title}</h3>
+                <p className="type-body mt-2 text-ink-muted">{rule.body}</p>
               </article>
             ))}
           </div>
@@ -69,10 +156,12 @@ export function WwwRatesPage({
             aria-labelledby="rates-table-heading"
             className="mt-8 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
           >
-            <h2 id="rates-table-heading" className="text-base font-bold text-ink">
+            <h2 id="rates-table-heading" className="type-h2 text-ink">
               {copy.tableHeading}
             </h2>
-            <div className="mt-4 overflow-x-auto">
+            {/* biome-ignore lint/a11y/useSemanticElements: mwg responsive-table 可滚动表格区域需显式 role="region" */}
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: mwg responsive-table 要求窄屏横向滚动容器可由纯键盘聚焦滚动 */}
+            <div tabIndex={0} role="region" aria-labelledby="rates-table-heading" className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                 <caption className="sr-only">{copy.tableHeading}</caption>
                 <thead>
@@ -94,7 +183,9 @@ export function WwwRatesPage({
                 <tbody className="divide-y divide-line">
                   {rows.map((row) => (
                     <tr key={row.item}>
-                      <td className="py-3 pr-4 font-medium text-ink">{row.item}</td>
+                      <th scope="row" className="py-3 pr-4 font-medium text-ink">
+                        {row.item}
+                      </th>
                       <td className="py-3 pr-4 text-ink-muted">{row.meter}</td>
                       <td className="py-3 pr-4 font-medium text-brand-strong">{row.markup}</td>
                       <td className="py-3 text-ink-muted">{row.compliance}</td>
@@ -105,14 +196,21 @@ export function WwwRatesPage({
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               <a
+                href={joinHref}
+                data-rates-join-cta="true"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              >
+                {copy.ctaJoinFromRates}
+              </a>
+              <a
                 href="/pricing"
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
               >
                 {copy.ctaPricing}
               </a>
               <a
                 href="/help"
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
               >
                 {copy.ctaHelp}
               </a>
