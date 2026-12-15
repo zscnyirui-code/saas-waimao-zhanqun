@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3e0e330c91ecb8cf2d0325a42006da7b00fbdfd9eaaebf4dea3327635747f98d",
+  "head": "9aa033c583133a3b05300ddf57263a6f4932b3857e71a5cf9f22e1af174deb5b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6268,
+  "seq": 6270,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45340,6 +45340,24 @@
       "title": "补齐 Git-v2 下 XR 交叉评审独立身份核验门禁（解锁 XR-* 评审 PR）",
       "updated_at": "2026-12-14T19:58:44.206Z"
     },
+    "FIX-ENG-DEPLOY-RECEIPT": {
+      "accept": "闭合 XR-ENG-DEPLOY-RECEIPT 指出的 M1 与 L1–L3：在 infra/deploy/deploy.sh、.github/workflows/deploy.yml 与 infra/deploy/check-deploy-run.mjs 中核对目标提交 packages/db/migrations 的实际最大迁移文件名与总文件数，拒绝旧迁移版本、同号异名文件与超界应用计数；统一 parseReceipt 与 verifyServerReceipt 的健康 JSON 严格判据与首行 UTF-8 BOM 剥离；修复重启后 503 早退轮询；由非实现方先行补充独立锁定测试，不改动既有锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T12:41:53.798Z",
+      "deps": [
+        "ENG-DEPLOY-RECEIPT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-ENG-DEPLOY-RECEIPT",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "测试服部署回执绑定目标提交实际迁移集合并统一两层健康判据",
+      "updated_at": "2026-12-15T12:41:53.798Z"
+    },
     "FIX-FRZ-06": {
       "attempts": 2,
       "created_at": "2026-12-02T23:25:16.106Z",
@@ -56356,11 +56374,17 @@
       "id": "XR-ENG-DEPLOY-RECEIPT",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "独立交叉评审完成（实现作者 codex，评审作者 gemini），结论：CHANGES_REQUESTED。肯定跳过/截断失败关闭、原子写 .deployed-commit 与三份锁定测试零篡改；查出 1 项中级缺陷 M1（infra/deploy/deploy.sh、check-deploy-run.mjs 与 .github/workflows/deploy.yml 仅按正则校验迁移文件名语法，未核对目标提交 TARGET_SHA 的 packages/db/migrations 实际最大迁移文件名与总文件数，#358 仅提供独立离线脚本未接入部署与回执校验主链路）及 3 项低级缺陷（L1 两层健康 JSON 解析口径不一致、L2 3100/api/health 首次 503 早退与 4000/health 旧快照竞态、L3 作业日志首行 UTF-8 BOM 未剥离）。已同步登记受保护路径修复任务 FIX-ENG-DEPLOY-RECEIPT。",
+          "ts": "2026-12-15T12:41:53.581Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）",
-      "updated_at": "2026-12-12T17:55:32.341Z"
+      "updated_at": "2026-12-15T12:41:53.581Z"
     },
     "XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-AUTOMERGE-CONCURRENCY-CATCHUP-cross-review.md，经 collab.mjs verify-review 通过",
