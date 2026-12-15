@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "RENDERER-VISUAL-RTL-PLAYWRIGHT",
+      "title": "买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C1",
+      "deps": ["C1-BLK2", "C1-MOTION-LAYER"],
+      "accept": "全 6 套 Site Theme 模式 + T01-T10 共 14 套内置主题及 3 套买家主题预设在 en/zh-CN/ar (dir=rtl) 与 1440x900/390x844 双视口下零报错、零横向溢出（含长 token 压力测试）、RTL 逻辑属性一致、触控目标 >=44px、WCAG 2.2 AA >=4.5:1、首屏 JS <=70KB、零第三方脚本、prefers-reduced-motion 降级，且 J2-03 锁定测试与全部既有渲染器测试全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "RENDERER-VISUAL-RTL-PLAYWRIGHT",
+      "text": "现代 Web 指南（离线 mwg.mjs）：css-layout、typography、accessibility、motion、form-factor-adaptation、css、responsive-design。防撞车检查（gh pr view #1209/#1208/#1207/#1202/#1181/#1158/#1157 及全部开放 PR #1197/#1172/#1159/#1156/#324）：严格将 compiler.ts、buyer-site-pages.ts、buyer-report-entry.ts、incremental.ts、types.ts、motion-layer.ts、buyer-chat-widget.ts、buyer-pages-templates.ts 列为只读禁区，仅在零冲突样式层 apps/renderer/src/round2-blocks-render.ts 与 apps/renderer/src/buyer-site-themes.ts 修复。真实 Chromium Playwright（/usr/bin/google-chrome，1440x900 + 390x844 双视口，覆盖全 14 套内置主题 6 套 Site Theme 模式 + 3 套买家主题预设在 en/zh-CN/ar 共 105 页 210 次视口访问）：修复前 105/105 页存在移动端 <44px 触控目标（nav-list a 19px、page-link 40px、social-link 40.4px、tab-btn 33px、summary 25.6px、bt-lang-pill/bt-chip/bt-details summary 36px），长 token 表格在 390px 下溢出至 498px，买家主题 success/danger/accent 对比度低于 4.5:1 且缺 :focus-visible 与 0.01ms 反模式，RTL 跑马灯缺少反向关键帧；修复后实测 105 页 210 次视口访问：console_errors=0、page_errors=0、http_4xx_5xx=0、overflow_desktop=0、overflow_mobile=0、stress_overflow_mobile=0（390px 长 URL 表格零溢出）、rtl_issues=0、small_touch_targets_pages=0（全部 >=44px）、reduced_motion_issues=0、third_party_scripts=0、max_js_gzip=1145B（<=70KB）。锁定测试 apps/renderer/tests/renderer-visual-rtl-playwright.test.ts（21/21）与全量 @platform/renderer 测试（35 文件 385/385）全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "RENDERER-VISUAL-RTL-PLAYWRIGHT",
+      "title": "买家模板全主题/RTL/双视口视觉与触控目标审计修复",
+      "summary": "在零冲突样式层（round2-blocks-render.ts 与 buyer-site-themes.ts）修复 390px 移动端长 token 表格与窄屏栅格溢出、全量交互控件 >=44px 触控目标、阿拉伯语 RTL 逻辑属性与反向跑马灯、买家主题 WCAG 2.2 AA >=4.5:1 对比度与 :focus-visible 焦点框并移除 0.01ms 反模式；新增 J2-03 锁定验收测试并通过真实 Chromium Playwright 105 页 210 次双视口实测。"
+    }
+  ]
+}
