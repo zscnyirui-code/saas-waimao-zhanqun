@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "67fd87d43fbee23f793ae5e6d7cd9256bc9449f4aa22a477c8fab161aa9bc84a",
+  "head": "f86accbd98c9be4f942bde6cd3033e1cb094e5e89546aa77380feb71df0b4888",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6204,
+  "seq": 6206,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27593,6 +27593,30 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.705Z"
+    },
+    "ADM-MOBILE-BOTTOM-SHEETS": {
+      "attempts": 0,
+      "created_at": "2026-12-15T08:25:03.811Z",
+      "deps": [
+        "ADM-UI",
+        "ADM-MOBILE-M06-M13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-BOTTOM-SHEETS",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog（原生 <dialog> + showModal()、无冗余 role=dialog/aria-modal、pointerdown+pointerup 遮罩轻触关闭）、navigation-drawer（底部滑入与 reduced-motion 禁用动效）、copy-button（剪贴板写入回执置按钮外 role=status 且不禁用复制按钮、VoiceOver 重复播报去重）、accessibility（装饰手柄 aria-hidden=true、全按钮 min-h-11 >=44px、打开进焦关闭精确归焦触发按钮）。纯新增 7 文件零既有文件改动（零触碰 components/ui/index.ts、sheet.tsx、app/inquiries/**、全局台账与旧锁）。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-ui-shell 21/21 + adm-mobile-m06-m13 7/7 + ux-hygiene-guard 7/7 共 4 文件 40/40 全绿；verify-tests ok、biome check 0 错 0 警、tsc --noEmit 0 错、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。",
+          "ts": "2026-12-15T08:25:04.032Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "手机底部操作弹层原语 ActionSheet 与 OG08/OG09/OG10 业务弹层（UI-OV-05）",
+      "updated_at": "2026-12-15T08:25:04.032Z"
     },
     "ADM-MOBILE-CHAT-PREVIEW": {
       "accept": "仅 #807 /mobile/chat 的本地回复预览表单：中英文表明提交只预览、规格书和询盘快捷按钮只填草稿，不能暗示已发出或登记。预览后手工编辑或点上述快捷按钮撤下旧成功提示，历史预览保留；下次明确提交后按实反馈。保持原未发送标识、空值校验、按钮和接管行为；不改模板内容、其他跳转、授权、渠道、后端和旧锁，不访问客户、不发送、不联网或持久化。仅合成组件验收。",

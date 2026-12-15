@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1252 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1253 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 94 |
+| 等待依赖（pending） | 95 |
 | 就绪（ready） | 973 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1039,7 +1039,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 94
+## 等待依赖（pending）· 95
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1093,6 +1093,7 @@
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
 | ADM-FACTS-COPY-2FA-UI | 修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI | feature | P1 | ADM-DESK-OPS、ADM-DESK-CATALOG |  |  |  |  |
+| ADM-MOBILE-BOTTOM-SHEETS | 手机底部操作弹层原语 ActionSheet 与 OG08/OG09/OG10 业务弹层（UI-OV-05） | feature | P1 | ADM-UI、ADM-MOBILE-M06-M13 | C5 |  |  |  |
 | ADM-NOTIFY-PREFS-EDIT-UI | 商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07） | feature | P1 | ADM-SETTINGS-INQUIRY-PREFS | A6 |  |  |  |
 | ADM-PARSE-JOB-PROGRESS-UI | 开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8） | feature | P1 | ADM-MOBILE-SEO-ONBOARDING、ADM-ONBOARDING-RESUME | B1 |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
