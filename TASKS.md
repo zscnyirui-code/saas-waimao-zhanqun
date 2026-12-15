@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1229 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1230 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 960 |
+| 就绪（ready） | 961 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 960
+## 就绪（ready）· 961
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -62,6 +62,7 @@
 | FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
 | FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权 | fix | P0 |  | J2 |  |  |  |
 | FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
+| FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE | 缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告 | infra | P0 |  | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-TIMEOUT | 优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |

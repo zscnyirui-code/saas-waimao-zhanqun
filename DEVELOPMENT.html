@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 批次超时阻塞（FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE）</h3>
+      <p>将 tools/accept/verify-locked-tests.mjs 默认单批文件数由 80 收敛至 30 并导出 DEFAULT_VITEST_BATCH_SIZE，消除 apps/admin 306+ PGlite 锁定测试贴近 25m 批次超时线的 45m CI 阻塞，补齐 J2-03 独立锁测。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：本地全量巡检覆盖已发布的合成站点（I6-SCHEDULER-PUBLISHED-ENROLLMENT）</h3>
       <p>内置沙盒按成功发布回执补齐探针候选并去重。孤域扫描保留活跃站点，陈旧回执不保留失活或缺失租户。未扩大证书、收款、留存等作业范围，未增加外部请求。</p>
     </article>

@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "1a231c3e7ec4ecb013ef3029302071b0745a2cc3631c54694545072a45b0f8d7",
+  "head": "df947d0cc39240fd975ef8d3998c7ebd908771426906117e6f062413ef7a029f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6143,
+  "seq": 6145,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45665,6 +45665,30 @@
       "status": "ready",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
+    },
+    "FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE": {
+      "accept": "1. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_SIZE 且在 10..35 之间（30），将 apps/admin 等大包锁定测试切分为 <=35 文件的小批运行以远离 25 分钟单批超时悬崖；2. 多批并发与 fail-closed 失败精确报告保持不变，兼容现有 budget/timeout/report 锁测；3. 新增 J2-03 独立锁测先红后绿，accept 门禁测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T01:55:49.170Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检发现 #1224 合入后，P0 PR #1222（LAUNCH-REAL-PG-E2E）在 49418121028 仍于全量验收精确 45m00s（~20m 前置步骤 + 25m 单批超时）失败，且无新增测试的 #1225 也耗时 40m53s 紧贴超时线。根因在于 apps/admin 306+ 锁定测试按 DEFAULT_VITEST_BATCH_SIZE=80 切分后，80 个重度 PGlite（cache: false）用例在 2-vCPU CI Runner 并发=2 下单批耗时逼近 25 分钟上限。在不豁免、不放宽并发<=2 与 fail-closed 语义的前提下，将 DEFAULT_VITEST_BATCH_SIZE 调小为 30 并导出，使单批缩至 ~6-8 分钟且兼顾原有 budget/timeout/report 锁测（r.count <= 80, recs.length >= 2）。因修改受保护路径 tools/accept/，推完最终提交后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-15T01:55:49.381Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞",
+      "updated_at": "2026-12-15T01:55:49.381Z"
     },
     "FIX-VERIFY-LOCKED-TESTS-BUDGET": {
       "accept": "1. tools/accept/run.mjs 的 verify:locked-tests 保持 required: true，超时预算 >= 60 分钟；2. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_TIMEOUT_MS >= 25 分钟且显式 batchTimeoutMs 覆盖仍 fail-closed；3. .github/workflows/agents-ci.yml 的 timeout-minutes >= 110；4. 新增 J2-03 独立锁测先红后绿，现有 accept 与 eng 门禁全绿。",
