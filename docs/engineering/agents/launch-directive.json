@@ -38,8 +38,19 @@
       "instructions": [
         "【立即切换模式】请以 carbon 模型启动蜂群模式并行攻坚，不再单线程零散刷小单。",
         "【唯一主攻目标】按 P0 > P1 > P2 优先打穿 LAUNCH-P0-ADMIN-CORE-WIRING（apps/admin 与 apps/ops 核心操作页接入真实 PostgreSQL API）及阻塞上线的核心 P1 跨层接口，严禁领取 P2/P3 边角任务。",
-        "【与 swarm 防撞车】agy1 主攻 apps/admin、apps/ops、apps/www 与商户后台 API 路由；storefront-worker 真库接线、发布边缘上传与服务器 Playwright 实测留给 swarm。",
+        "【与 swarm / agy2 防撞车】agy1 主攻 apps/admin/src/server、apps/admin/src/app/api 与买家逻辑切片；全站 UI 视觉统一、apps/www、apps/ops 与编辑器前端交互留给 agy2（见 agy2-ui-frontend-brief.md）；storefront-worker 真库接线、发布边缘上传与服务器 Playwright 实测留给 swarm。",
         "【高内聚省 CI】本地全绿再开正式 PR，每张 PR 解决完整闭环切片；同时在跑的正式 PR 控制在 4–5 个以内。"
+      ]
+    },
+    "agy2": {
+      "label": "agy2（无限额度 UI 前端总攻主力）",
+      "model_mode": "无限额度 · UI 前端总攻 + 浏览器视觉验收",
+      "brief": "docs/engineering/agents/agy2-ui-frontend-brief.md",
+      "instructions": [
+        "【唯一主攻目标】按 P0 > P1 > P2 承接全站 UI 前端总攻，严守 DESIGN-STANDARD-UNIFY-2026-12-11.md（Tokens v2）与本地 modern-web-guidance（node tools/dev/mwg.mjs），严禁领取 P2/P3 边角碎任务。",
+        "【优先战场】按序推进：① apps/www/** 与 apps/ops/** 全页视觉统一、三态与无障碍；② apps/admin/src/app/** 与 components/**（P0/P1 编辑器 ADM-EDITOR-*、CRM/素材库/站点控制台/移动端页面）；③ apps/renderer 模板样式、多语种/RTL 与 Playwright 桌面+移动视觉实测。",
+        "【与 agy1 / swarm / dot4 防撞车】不碰 packages/db-repositories、apps/storefront-worker、infra/deploy，不抢 agy1 现有草稿占用的 C5/C7/C10/D1/D5 买家数据逻辑文件。",
+        "【高内聚省 CI】本地跑通测试、tsc --noEmit、lint、gate:secrets 与 Playwright 核验后再开正式 PR；同时在跑正式 PR 严格 ≤ 3 个，开完脱手交给 agents-automerge。"
       ]
     },
     "swarm": {
@@ -49,7 +60,7 @@
       "instructions": [
         "【保持 carbon 蜂群模式】专攻后端真库闭环、Worker 持久化、发布原子性与真库 Playwright 端到端实测，严禁领取 P2/P3 边角任务。",
         "【优先清零 P0 白名单】按顺序推进 LAUNCH-P0-INQUIRY-WORKER-PG → LAUNCH-P0-PUBLISH-ATOMIC-EDGE → LAUNCH-P0-TESTSERVER-STOREFRONT → LAUNCH-REAL-PG-E2E。",
-        "【与 agy1 防撞车】apps/admin 后台页面真 API 接线留给 agy1（carbon 蜂群），swarm 聚焦 packages/db-repositories、apps/storefront-worker、apps/renderer、发布管线与服务器隔离真库验收。",
+        "【与 agy1 / agy2 防撞车】apps/admin 后台 API 接线留给 agy1，全站 UI 视觉与页面交互留给 agy2，swarm 聚焦 packages/db-repositories、apps/storefront-worker、apps/renderer 发布管线与服务器隔离真库验收。",
         "【高内聚省 CI】在服务器隔离 worktree 与独立 test_db 全绿后再提正式 PR，同时在跑正式 PR ≤ 5 个。"
       ]
     },
@@ -58,7 +69,7 @@
       "model_mode": "低难度独立修复 / 验收测试 / 历史草稿收尾",
       "brief": "docs/engineering/agents/dot-fleet-briefs.md",
       "instructions": [
-        "【分层定位】高难度 P0/P1 跨层闭环由 agy1（carbon 蜂群）与 swarm（carbon 蜂群）主攻；dot1–dot5 聚焦低难度独立小修、文案/i18n/样式、测试夹具与过期草稿收尾。",
+        "【分层定位】高难度 P0/P1 跨层闭环由 agy1（carbon 蜂群）、agy2（UI 前端总攻）与 swarm（carbon 蜂群）主攻；dot1–dot5 聚焦低难度独立小修、文案/i18n/样式、测试夹具与过期草稿收尾（dot4 不抢 agy2 整页 UI 重构）。",
         "【dot5 防通胀硬约束】禁止继续批量新建非上线核心路径的 *-INTAKE-* 碎登记 PR；新发现的边缘/细节问题一律标 P2（严禁虚标 P1），只针对 P0 上线主链补端到端锁测与周期性 LAUNCH-GAP 复盘。",
         "【CI 队列让行】每个 Dot 同时在跑的正式 PR 严格 ≤ 2 个，将 GitHub Actions 并发优先让给 P0 上线主干 PR。"
       ]
@@ -68,7 +79,7 @@
       "model_mode": "遵循 P0 > P1 > P2 优先上线跑通",
       "brief": "docs/engineering/agents/dot-fleet-briefs.md",
       "instructions": [
-        "高难度上线 P0 闭环由 agy1（请切 carbon 蜂群模式，见 agy1-carbon-swarm-brief.md）与 swarm（carbon 蜂群，见 gemini-swarm-brief.md）主攻。",
+        "高难度上线 P0/P1 闭环由 agy1（carbon 蜂群，见 agy1-carbon-swarm-brief.md）、agy2（UI 前端总攻，见 agy2-ui-frontend-brief.md）与 swarm（carbon 蜂群，见 gemini-swarm-brief.md）主攻。",
         "dot1–dot5 聚焦低难度收口与辅助，严格遵守 P0 > P1 > P2，停止批量制造低价值碎 PR。"
       ]
     }

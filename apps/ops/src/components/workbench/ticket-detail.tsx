@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { parseTicketStatus, type SupportTicketStatus } from './detail-state'
@@ -46,6 +46,7 @@ export function TicketDetailWorkbench({
 
   const replyTextareaId = useId()
   const replyErrorId = useId()
+  const replyTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     setStatus(initialStatus)
@@ -60,6 +61,7 @@ export function TicketDetailWorkbench({
     event.preventDefault()
     if (replyBody.trim() === '') {
       setReplyError(true)
+      replyTextareaRef.current?.focus()
       return
     }
     setReplyError(false)
@@ -223,11 +225,12 @@ export function TicketDetailWorkbench({
               {td.replyLabel}
             </label>
             <textarea
+              ref={replyTextareaRef}
               id={replyTextareaId}
               name="replyBody"
               rows={4}
               required
-              aria-invalid={replyError ? 'true' : undefined}
+              aria-invalid={replyError ? 'true' : 'false'}
               aria-describedby={replyError ? replyErrorId : undefined}
               value={replyBody}
               onChange={(e) => {
