@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:29:42.248Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/g4-report-retry-readback-dot5.test.ts",
+      "sha256": "782a5849e7caa285fd116177e6e4dd1c3309e7a2deffbd517e4b69098cc2895f"
+    }
+  ]
+}

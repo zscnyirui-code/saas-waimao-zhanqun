@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:19:02.798Z",
+  "files": [
+    {
+      "path": "packages/local-server/tests/i6-scheduler-published-enrollment.test.ts",
+      "sha256": "96025b546c2dc4c9b235670864c71c3dfc0a636ef7e38d7c2c4174d10290c9d5"
+    }
+  ]
+}

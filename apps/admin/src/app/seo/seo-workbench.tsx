@@ -139,6 +139,10 @@ const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
 
 const SLUG_RE = /^\/[a-z0-9/-]*$/
 const TARGET_RE = /^(\/[a-z0-9/._-]*|https:\/\/[^\s]+)$/i
+const TXT_RECORD_RE = /^(google-site-verification=[a-zA-Z0-9_-]{4,}|msvalidate\.01=[a-fA-F0-9]{8,})$/
+const SITEMAP_PATH_RE = /^\/[a-z0-9/_-]*\.xml$/i
+
+type WebmasterStep = 'idle' | 'seoVerify' | 'seoVerifyFail' | 'seoReceipt'
 
 export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: string; initialTab?: SeoTabKey }) {
   const copy = locale === 'en' ? en : zhCN
@@ -164,21 +168,36 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
     button.focus()
   }
 
-  // S02 state
+  // S01 webmaster verification & sitemap receipt state (seoVerify / seoVerifyFail / seoReceipt)
+  const [webmasterStep, setWebmasterStep] = useState<WebmasterStep>('idle')
+  const [verifyTxt, setVerifyTxt] = useState('')
+  const [verifySitemap, setVerifySitemap] = useState('/sitemap.xml')
+  const [verifyFailReason, setVerifyFailReason] = useState<string | null>(null)
+  const [queuedSitemap, setQueuedSitemap] = useState<string | null>(null)
+  const verifyTxtRef = useRef<HTMLInputElement | null>(null)
+
+  // S02 state (incl. seoReview / seoSaved)
   const [selectedSlot, setSelectedSlot] = useState<PageSlotKey>('products')
   const [editLocale, setEditLocale] = useState<SeoLocaleKey>('en')
   const [drafts, setDrafts] = useState<Record<PageSlotKey, PageDraft>>(DEFAULT_DRAFTS)
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop')
   const [metaErrors, setMetaErrors] = useState<{ title?: string; description?: string; slug?: string }>({})
   const [metaSaved, setMetaSaved] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const titleInputRef = useRef<HTMLInputElement | null>(null)
+  const slugInputRef = useRef<HTMLInputElement | null>(null)
 
-  // S03 state
+  // S03 state (incl. redirect / redirectFail)
   const [redirects, setRedirects] = useState<RedirectRule[]>([])
   const destinations = useMemo(() => previewDestinations(redirects), [redirects])
   const [fromPath, setFromPath] = useState('')
   const [toPath, setToPath] = useState('')
   const [redirectError, setRedirectError] = useState<string | null>(null)
   const [redirectStatus, setRedirectStatus] = useState<string | null>(null)
+  const [redirectFailOpen, setRedirectFailOpen] = useState(false)
+  const [redirectAttempt, setRedirectAttempt] = useState<{ from: string; to: string } | null>(null)
+  const redirectFromRef = useRef<HTMLInputElement | null>(null)
+  const redirectToRef = useRef<HTMLInputElement | null>(null)
 
   // 编辑语言独立于后台显示语言。英文示例仅供英文，路径与收录设置仍属于整页。
   const page = drafts[selectedSlot]
@@ -216,15 +235,46 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
     return errs
   }
 
-  function handleMetaSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  function commitMetaSave() {
     const errs = validateMeta(currentDraft)
     setMetaErrors(errs)
     if (Object.keys(errs).length > 0) {
       setMetaSaved(false)
+      if (errs.title) titleInputRef.current?.focus()
+      else if (errs.slug) slugInputRef.current?.focus()
       return
     }
+    setReviewOpen(false)
     setMetaSaved(true)
+  }
+
+  function handleMetaSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    commitMetaSave()
+  }
+
+  function handleWebmasterVerifyCheck() {
+    const txt = verifyTxt.trim()
+    if (!TXT_RECORD_RE.test(txt)) {
+      setVerifyFailReason(copy.overview.webmasterFlow.failReasonMissingTxt)
+      setWebmasterStep('seoVerifyFail')
+      return
+    }
+    // 外部站长验证连接尚未接入，如实返回未配置原因，不伪造验证通过。
+    setVerifyFailReason(copy.overview.webmasterFlow.failReasonUnconfigured)
+    setWebmasterStep('seoVerifyFail')
+  }
+
+  function handleQueueSitemap() {
+    const sitemap = verifySitemap.trim()
+    if (!SITEMAP_PATH_RE.test(sitemap)) {
+      setVerifyFailReason(copy.overview.webmasterFlow.failReasonBadSitemap)
+      setWebmasterStep('seoVerifyFail')
+      return
+    }
+    setVerifyFailReason(null)
+    setQueuedSitemap(sitemap)
+    setWebmasterStep('seoReceipt')
   }
 
   function handleAddRedirect(e: React.FormEvent<HTMLFormElement>) {
@@ -235,24 +285,34 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
 
     if (!SLUG_RE.test(from) || !TARGET_RE.test(to)) {
       setRedirectError(copy.redirects.errorFormat)
+      setRedirectAttempt({ from: from || '—', to: to || '—' })
+      setRedirectFailOpen(true)
       return
     }
     if (from === to) {
       setRedirectError(copy.redirects.errorLoop)
+      setRedirectAttempt({ from, to })
+      setRedirectFailOpen(true)
       return
     }
     if (destinations.has(from)) {
       setRedirectError(copy.redirects.errorDuplicate)
+      setRedirectAttempt({ from, to })
+      setRedirectFailOpen(true)
       return
     }
 
     // 新源尚无出边，因此只有目标链的终点正是新源时才会成环。
     if (destinations.get(to) === from) {
       setRedirectError(copy.redirects.errorCycle)
+      setRedirectAttempt({ from, to })
+      setRedirectFailOpen(true)
       return
     }
 
     setRedirectError(null)
+    setRedirectFailOpen(false)
+    setRedirectAttempt(null)
     setRedirects((prev) => [{ id: `${from}->${to}`, from, to }, ...prev])
     setFromPath('')
     setToPath('')
@@ -395,8 +455,186 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                   </li>
                 ))}
               </ul>
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-seo-action="open-webmaster-verify"
+                  className="min-h-11 w-full"
+                  onClick={() => {
+                    setVerifyFailReason(null)
+                    setWebmasterStep('seoVerify')
+                  }}
+                >
+                  {copy.overview.webmasterFlow.openAction}
+                </Button>
+              </div>
             </div>
           </div>
+
+          {webmasterStep === 'seoVerify' ? (
+            <section
+              data-seo-state="seoVerify"
+              aria-labelledby="seo-verify-heading"
+              className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+            >
+              <div className="space-y-1">
+                <h2 id="seo-verify-heading" className="type-h3 text-ink">
+                  {copy.overview.webmasterFlow.verifyTitle}
+                </h2>
+                <p className="text-sm text-ink-muted">{copy.overview.webmasterFlow.verifySubtitle}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                  <span className="inline-flex rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info">
+                    {copy.overview.webmasterFlow.verifyProviderTag}
+                  </span>
+                  <p className="mt-2 text-sm font-medium text-ink">{copy.overview.webmasterFlow.verifyProviderTitle}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{copy.overview.webmasterFlow.verifyProviderDesc}</p>
+                </div>
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                  <span className="inline-flex rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
+                    {copy.overview.webmasterFlow.verifySitemapTag}
+                  </span>
+                  <p className="mt-2 text-sm font-medium text-ink">{copy.overview.webmasterFlow.verifySitemapTitle}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{copy.overview.webmasterFlow.verifySitemapDesc}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor="seo-verify-txt" className="block text-sm font-medium text-ink">
+                    {copy.overview.webmasterFlow.txtLabel}
+                  </label>
+                  <p id="seo-verify-txt-hint" className="text-xs text-ink-muted">
+                    {copy.overview.webmasterFlow.txtHint}
+                  </p>
+                  <input
+                    ref={verifyTxtRef}
+                    id="seo-verify-txt"
+                    data-seo-field="verify-txt"
+                    type="text"
+                    value={verifyTxt}
+                    onChange={(e) => setVerifyTxt(e.target.value)}
+                    placeholder={copy.overview.webmasterFlow.txtPlaceholder}
+                    aria-invalid="false"
+                    aria-describedby="seo-verify-txt-hint"
+                    className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor="seo-verify-sitemap" className="block text-sm font-medium text-ink">
+                    {copy.overview.webmasterFlow.sitemapLabel}
+                  </label>
+                  <p id="seo-verify-sitemap-hint" className="text-xs text-ink-muted">
+                    {copy.overview.webmasterFlow.sitemapHint}
+                  </p>
+                  <input
+                    id="seo-verify-sitemap"
+                    data-seo-field="verify-sitemap"
+                    type="text"
+                    value={verifySitemap}
+                    onChange={(e) => setVerifySitemap(e.target.value)}
+                    placeholder={copy.overview.webmasterFlow.sitemapPlaceholder}
+                    aria-invalid="false"
+                    aria-describedby="seo-verify-sitemap-hint"
+                    className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" data-seo-action="verify-check" className="min-h-11" onClick={handleWebmasterVerifyCheck}>
+                  {copy.overview.webmasterFlow.checkAction}
+                </Button>
+                <Button type="button" variant="outline" data-seo-action="submit-sitemap-queue" className="min-h-11" onClick={handleQueueSitemap}>
+                  {copy.overview.webmasterFlow.queueSitemapAction}
+                </Button>
+                <Button type="button" variant="outline" data-seo-action="verify-close" className="min-h-11" onClick={() => setWebmasterStep('idle')}>
+                  {copy.overview.webmasterFlow.backOverview}
+                </Button>
+              </div>
+            </section>
+          ) : null}
+
+          {webmasterStep === 'seoVerifyFail' ? (
+            <section
+              data-seo-state="seoVerifyFail"
+              aria-labelledby="seo-verify-fail-heading"
+              className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-danger bg-surface p-5 shadow-[var(--shadow-card)]"
+            >
+              <div role="alert" className="space-y-1">
+                <h2 id="seo-verify-fail-heading" className="type-h3 text-danger">
+                  {copy.overview.webmasterFlow.failTitle}
+                </h2>
+                <p className="text-sm text-ink">{verifyFailReason ?? copy.overview.webmasterFlow.failReasonMissingTxt}</p>
+              </div>
+
+              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                <span className="inline-flex rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">
+                  {copy.overview.webmasterFlow.failRetryTag}
+                </span>
+                <p className="mt-2 text-sm font-medium text-ink">{copy.overview.webmasterFlow.failRetryTitle}</p>
+                <p className="mt-1 text-xs text-ink-muted">{copy.overview.webmasterFlow.failRetryDesc}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  data-seo-action="verify-retry"
+                  className="min-h-11"
+                  onClick={() => {
+                    setWebmasterStep('seoVerify')
+                    verifyTxtRef.current?.focus()
+                  }}
+                >
+                  {copy.overview.webmasterFlow.retryAction}
+                </Button>
+                <Button type="button" variant="outline" data-seo-action="verify-close" className="min-h-11" onClick={() => setWebmasterStep('idle')}>
+                  {copy.overview.webmasterFlow.backOverview}
+                </Button>
+              </div>
+            </section>
+          ) : null}
+
+          {webmasterStep === 'seoReceipt' ? (
+            <section
+              data-seo-state="seoReceipt"
+              aria-labelledby="seo-receipt-heading"
+              className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-ok bg-surface p-5 shadow-[var(--shadow-card)]"
+            >
+              <div role="status" className="space-y-1">
+                <h2 id="seo-receipt-heading" className="type-h3 text-ok">
+                  {copy.overview.webmasterFlow.receiptTitle}
+                </h2>
+                <p className="text-sm text-ink-muted">{copy.overview.webmasterFlow.receiptSubtitle}</p>
+              </div>
+
+              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                <span className="inline-flex rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok">{copy.overview.webmasterFlow.receiptTag}</span>
+                <p className="mt-2 text-sm font-medium text-ink">
+                  {copy.overview.webmasterFlow.receiptItemTitle} · <span className="font-mono [overflow-wrap:anywhere]">{queuedSitemap ?? '/sitemap.xml'}</span>
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">{copy.overview.webmasterFlow.receiptItemDesc}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-seo-action="receipt-back-verify"
+                  className="min-h-11"
+                  onClick={() => setWebmasterStep('seoVerify')}
+                >
+                  {copy.overview.webmasterFlow.backWebmaster}
+                </Button>
+                <Button type="button" data-seo-action="verify-close" className="min-h-11" onClick={() => setWebmasterStep('idle')}>
+                  {copy.overview.webmasterFlow.backSeoOverview}
+                </Button>
+              </div>
+            </section>
+          ) : null}
         </section>
       ) : null}
 
@@ -470,6 +708,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                   {copy.pages.titleHint}
                 </p>
                 <input
+                  ref={titleInputRef}
                   id="seo-page-title"
                   data-seo-field="title"
                   type="text"
@@ -508,6 +747,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                   {copy.pages.slugHint}
                 </p>
                 <input
+                  ref={slugInputRef}
                   id="seo-page-slug"
                   data-seo-field="slug"
                   type="text"
@@ -580,6 +820,109 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                 </Button>
               </div>
             </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" data-seo-action="open-review" className="min-h-11" onClick={() => setReviewOpen((prev) => !prev)}>
+                {copy.pages.reviewFlow.openAction}
+              </Button>
+            </div>
+
+            {reviewOpen ? (
+              <section
+                data-seo-state="seoReview"
+                aria-labelledby="seo-review-heading"
+                className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+              >
+                <div className="space-y-1">
+                  <h2 id="seo-review-heading" className="type-h3 text-ink">
+                    {copy.pages.reviewFlow.title}
+                  </h2>
+                  <p className="text-sm text-ink-muted">{copy.pages.reviewFlow.subtitle}</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                    <span className="inline-flex rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">{copy.pages.reviewFlow.currentTag}</span>
+                    <p className="mt-2 text-sm font-medium text-ink">
+                      {currentDraft.title.trim().length === 0
+                        ? copy.pages.reviewFlow.currentTitleMissing
+                        : currentDraft.title.trim().length > 60
+                          ? copy.pages.reviewFlow.currentTitleLong
+                          : copy.pages.reviewFlow.currentTitleDefault}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">{copy.pages.reviewFlow.currentDesc}</p>
+                  </div>
+
+                  <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                    <span className="inline-flex rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info">
+                      {copy.pages.reviewFlow.suggestionTag}
+                    </span>
+                    <p className="mt-2 text-sm font-medium text-ink">{copy.pages.reviewFlow.suggestionTitle}</p>
+                    <p className="mt-1 text-xs text-ink-muted">{copy.pages.reviewFlow.suggestionDesc}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" data-seo-action="review-save" className="min-h-11" onClick={commitMetaSave}>
+                    {copy.pages.reviewFlow.confirmSaveAction}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-seo-action="review-back-health"
+                    className="min-h-11"
+                    onClick={() => {
+                      setReviewOpen(false)
+                      setActiveTab('health')
+                    }}
+                  >
+                    {copy.pages.reviewFlow.backHealthAction}
+                  </Button>
+                </div>
+              </section>
+            ) : null}
+
+            {metaSaved ? (
+              <section
+                data-seo-state="seoSaved"
+                aria-labelledby="seo-saved-heading"
+                className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-ok bg-surface p-5 shadow-[var(--shadow-card)]"
+              >
+                <div className="space-y-1">
+                  <h2 id="seo-saved-heading" className="type-h3 text-ok">
+                    {copy.pages.savedFlow.title}
+                  </h2>
+                  <p className="text-sm text-ink-muted">{copy.pages.savedFlow.subtitle}</p>
+                </div>
+
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                  <span className="inline-flex rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok">{copy.pages.savedFlow.nextTag}</span>
+                  <p className="mt-2 text-sm font-medium text-ink">{copy.pages.savedFlow.nextTitle}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{copy.pages.savedFlow.nextDesc}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-seo-action="saved-continue-pages"
+                    className="min-h-11"
+                    onClick={() => {
+                      setMetaSaved(false)
+                      titleInputRef.current?.focus()
+                    }}
+                  >
+                    {copy.pages.savedFlow.continuePagesAction}
+                  </Button>
+                  <Button type="button" variant="outline" data-seo-action="saved-goto-redirects" className="min-h-11" onClick={() => setActiveTab('redirects')}>
+                    {copy.pages.savedFlow.gotoRedirectsAction}
+                  </Button>
+                  <Button type="button" variant="outline" data-seo-action="saved-goto-health" className="min-h-11" onClick={() => setActiveTab('health')}>
+                    {copy.pages.savedFlow.gotoHealthAction}
+                  </Button>
+                </div>
+              </section>
+            ) : null}
           </div>
 
           <div className="min-w-0 space-y-4 lg:col-span-4">
@@ -628,53 +971,145 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
       {/* S03: 301 Redirects & Structured Data */}
       {activeTab === 'redirects' ? (
         <section role="tabpanel" aria-labelledby="seo-tab-redirects" data-seo-panel="redirects" className="space-y-5">
-          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div data-seo-state="redirect" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="type-h3 text-ink">{copy.redirects.title}</h2>
             <p className="mt-1 text-sm text-ink-muted">{copy.redirects.subtitle}</p>
 
             <form data-seo-form="redirect" noValidate onSubmit={handleAddRedirect} className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-12">
-              <div className="md:col-span-4">
+              <div className="min-w-0 md:col-span-4">
                 <label htmlFor="seo-redirect-from" className="block text-xs font-medium text-ink">
                   {copy.redirects.fromLabel}
                 </label>
+                <p id="seo-redirect-from-hint" className="mt-0.5 text-xs text-ink-muted">
+                  {copy.redirects.fromHint}
+                </p>
                 <input
+                  ref={redirectFromRef}
                   id="seo-redirect-from"
                   data-seo-field="redirect-from"
                   type="text"
                   placeholder={copy.redirects.fromPlaceholder}
                   value={fromPath}
-                  onChange={(e) => setFromPath(e.target.value)}
+                  onChange={(e) => {
+                    setFromPath(e.target.value)
+                    setRedirectFailOpen(false)
+                  }}
                   aria-invalid={redirectError ? 'true' : 'false'}
-                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink"
+                  aria-describedby={redirectError ? 'seo-redirect-from-hint seo-redirect-error' : 'seo-redirect-from-hint'}
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink aria-invalid:border-danger"
                 />
               </div>
-              <div className="md:col-span-5">
+              <div className="min-w-0 md:col-span-5">
                 <label htmlFor="seo-redirect-to" className="block text-xs font-medium text-ink">
                   {copy.redirects.toLabel}
                 </label>
+                <p id="seo-redirect-to-hint" className="mt-0.5 text-xs text-ink-muted">
+                  {copy.redirects.toHint}
+                </p>
                 <input
+                  ref={redirectToRef}
                   id="seo-redirect-to"
                   data-seo-field="redirect-to"
                   type="text"
                   placeholder={copy.redirects.toPlaceholder}
                   value={toPath}
-                  onChange={(e) => setToPath(e.target.value)}
+                  onChange={(e) => {
+                    setToPath(e.target.value)
+                    setRedirectFailOpen(false)
+                  }}
                   aria-invalid={redirectError ? 'true' : 'false'}
-                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink"
+                  aria-describedby={redirectError ? 'seo-redirect-to-hint seo-redirect-error' : 'seo-redirect-to-hint'}
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink aria-invalid:border-danger"
                 />
               </div>
-              <div className="flex items-end md:col-span-3">
-                <Button type="submit" className="min-h-11 w-full">
+              <div className="flex flex-wrap items-end gap-2 md:col-span-3">
+                <Button type="submit" className="min-h-11 flex-1">
                   {copy.redirects.addAction}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-seo-action="redirect-reset"
+                  className="min-h-11"
+                  onClick={() => {
+                    setFromPath('')
+                    setToPath('')
+                    setRedirectError(null)
+                    setRedirectStatus(null)
+                    setRedirectFailOpen(false)
+                    setRedirectAttempt(null)
+                  }}
+                >
+                  {copy.redirects.resetAction}
                 </Button>
               </div>
             </form>
 
             {redirectError ? (
-              <p data-seo-error="redirect" role="alert" className="mt-3 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+              <p
+                id="seo-redirect-error"
+                data-seo-error="redirect"
+                role="alert"
+                className="mt-3 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger"
+              >
                 {redirectError}
               </p>
             ) : null}
+
+            {redirectFailOpen ? (
+              <section
+                data-seo-state="redirectFail"
+                aria-labelledby="seo-redirect-fail-heading"
+                className="mt-3 min-w-0 space-y-3 rounded-[var(--radius-control)] border border-danger bg-canvas p-4"
+              >
+                <div className="space-y-1">
+                  <h3 id="seo-redirect-fail-heading" className="text-sm font-semibold text-danger">
+                    {copy.redirects.failTitle}
+                  </h3>
+                  <p className="text-xs text-ink-muted">{copy.redirects.failSubtitle}</p>
+                </div>
+
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                  <span className="inline-flex rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">{copy.redirects.failFixTag}</span>
+                  {redirectAttempt ? (
+                    <p className="mt-2 font-mono text-xs text-ink [overflow-wrap:anywhere]">
+                      {redirectAttempt.from} → {redirectAttempt.to}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-xs text-ink-muted">{copy.redirects.failFixDesc}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    data-seo-action="redirect-fix"
+                    className="min-h-11"
+                    onClick={() => {
+                      setRedirectFailOpen(false)
+                      redirectToRef.current?.focus()
+                    }}
+                  >
+                    {copy.redirects.failFixAction}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-seo-action="redirect-back-list"
+                    className="min-h-11"
+                    onClick={() => {
+                      setFromPath('')
+                      setToPath('')
+                      setRedirectError(null)
+                      setRedirectFailOpen(false)
+                      setRedirectAttempt(null)
+                    }}
+                  >
+                    {copy.redirects.failBackListAction}
+                  </Button>
+                </div>
+              </section>
+            ) : null}
+
             {redirectStatus ? (
               <p role="status" className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">
                 {redirectStatus}

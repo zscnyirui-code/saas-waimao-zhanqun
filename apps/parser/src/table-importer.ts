@@ -64,6 +64,7 @@ const HEADER_ALIASES: Record<string, readonly string[]> = {
   lead_time_days: ['lead time', 'delivery time', '交期', '标准交期'],
   cut_length_mm: ['cut length', 'minimum cut length', '可裁剪长度', '裁剪长度'],
   certifications: ['certifications', 'certification', 'certs', '认证'],
+  suction_power_pa: ['suction', 'suction power', 'max suction', 'vacuum suction', '吸力', '最大吸力', '真空吸力'],
 }
 
 function canonicalizeUnit(rawUnit: string, attr?: AttributeDef): string {
@@ -89,6 +90,20 @@ function isApplianceVolume(attr: AttributeDef | null | undefined): attr is Attri
   )
 }
 
+// 清洁电器吸力只在家电包 cleaning_appliance 的 suction_power_pa 上识别 Pa / kPa / AW。
+function isCleaningApplianceSuction(attr: AttributeDef | null | undefined): attr is AttributeDef {
+  return (
+    attr?.familyCode === 'appliance' &&
+    attr.subcategoryCode === 'cleaning_appliance' &&
+    attr.key === 'suction_power_pa' &&
+    attr.valueType === 'number' &&
+    attr.unit === 'Pa' &&
+    attr.allowedUnits?.includes('Pa') === true &&
+    attr.allowedUnits.includes('kPa') &&
+    attr.allowedUnits.includes('AW')
+  )
+}
+
 function parseHeaderAndUnit(
   headerName: string,
   resolveAttribute: (baseName: string) => AttributeDef | null | undefined,
@@ -102,6 +117,10 @@ function parseHeaderAndUnit(
     if (/^m?l$/i.test(candidateUnit)) {
       const attr = resolveAttribute(baseName)
       if (isApplianceVolume(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
+    }
+    if (/^(?:k?pa|aw)$/i.test(candidateUnit)) {
+      const attr = resolveAttribute(baseName)
+      if (isCleaningApplianceSuction(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
     }
   }
   return { baseName: headerName.trim(), detectedUnit: null }
@@ -188,6 +207,10 @@ function convertUnitValue(value: number, fromUnit: string | null, attr?: Attribu
     if (fromUnit === 'mL' && toUnit === 'L') return { n: roundClean(value / 1000), unit: toUnit }
     if (fromUnit === 'L' && toUnit === 'mL') return { n: roundClean(value * 1000), unit: toUnit }
   }
+  if (isCleaningApplianceSuction(attr)) {
+    if (fromUnit === 'kPa' && toUnit === 'Pa') return { n: roundClean(value * 1000), unit: 'Pa' }
+    if (fromUnit === 'AW') return { n: roundClean(value), unit: 'AW' }
+  }
   const factor = UNIT_CONVERSION_FACTORS.get(`${fromUnit}->${toUnit}`)
   if (factor !== undefined) {
     return { n: roundClean(value * factor), unit: toUnit }
@@ -240,7 +263,12 @@ function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: Att
   }
   if (attr.valueType === 'boolean') {
     const lower = trimmed.toLowerCase()
-    return { t: 'boolean', b: lower === 'true' || lower === 'yes' || lower === '1' || lower === '是' }
+    const affirmative = lower === 'true' || lower === 'yes' || lower === '1' || lower === '是'
+    if (attr.layer !== 'GLOBAL' || attr.key !== 'oem_odm_supported') return { t: 'boolean', b: affirmative }
+    if (affirmative || trimmed === '支持') return { t: 'boolean', b: true }
+    if (lower === 'false' || lower === 'no' || lower === '0' || lower === '否' || lower === '不支持') return { t: 'boolean', b: false }
+    // 商户选列不代表已确认定制能力。未决答复保留原文供复核。
+    return { t: 'text', text: trimmed }
   }
   if (attr.valueType === 'enum') {
     const lower = trimmed.toLowerCase()

@@ -1,6 +1,7 @@
 // 手机简易模式（C3-02）：只对 content 顶层区块做上移、下移、隐藏，纯函数。
 import { AppError } from '@platform/core'
 import type { BlockRegistry, PageData } from '@platform/sitespec'
+import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot } from './factual-photo-guard.ts'
 
 export interface SimpleBlockRow {
   id: string
@@ -48,6 +49,38 @@ export function toggleHidden(page: PageData, blockId: string, requiredBlockIds: 
   const nowHidden = block.props.hidden === true
   if (!nowHidden && requiredBlockIds.includes(blockId)) throw new AppError('validation_failed', `block ${blockId} is required and cannot be hidden`)
   block.props.hidden = !nowHidden
+  return next
+}
+
+/** 识别区块在手机简易模式下可更换主图的实拍位字段名（如 Hero.media、Image.image） */
+export function factualPhotoFieldOf(block: { type: string; props: Record<string, unknown> }): string | null {
+  for (const key of Object.keys(block.props)) {
+    if (key === 'id' || key === '_v' || key === 'hidden') continue
+    if (isFactualPhotoSlot({ blockType: block.type, fieldName: key })) return key
+  }
+  return null
+}
+
+/** 手机简易模式更换主图：先经实拍位守卫校验来源，AI 合成图将被拦截 */
+export function applyBlockImageEdit(page: PageData, blockId: string, fieldName: string, asset: EditorMediaAsset, locale: 'zh-CN' | 'en' = 'zh-CN'): PageData {
+  const i = indexOf(page, blockId)
+  const next = structuredClone(page)
+  const block = tops(next)[i] as Top
+  const factualPhotoSlot = isFactualPhotoSlot({ blockType: block.type, fieldName })
+  const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'mobile' })
+  if (!decision.allowed) {
+    throw new AppError('validation_failed', decision.detail)
+  }
+  const cur = block.props[fieldName]
+  const fallbackAlt = asset.alt ?? asset.label ?? ''
+  if (fieldName === 'media') {
+    const existing = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Record<string, unknown>) : {}
+    const existingImg = existing.image && typeof existing.image === 'object' ? (existing.image as { alt?: string }) : undefined
+    block.props[fieldName] = { kind: 'image', image: { assetId: asset.assetId, alt: fallbackAlt || existingImg?.alt || '' } }
+  } else {
+    const existingImg = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as { alt?: string }) : undefined
+    block.props[fieldName] = { assetId: asset.assetId, alt: fallbackAlt || existingImg?.alt || '' }
+  }
   return next
 }
 

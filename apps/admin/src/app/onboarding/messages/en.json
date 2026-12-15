@@ -18,6 +18,31 @@
   "l09": {
     "badge": "Step 1 · Free Upload & Layout Parsing",
     "title": "Choose Industry Pack & Target Markets",
+    "resume": {
+      "action": "Start or resume setup",
+      "help": "Starting for the first time creates a progress record and logs entry into the first step. Otherwise, this only checks your saved progress. It won’t submit your choices or change steps.",
+      "loading": "Checking setup progress…",
+      "ongoing": "In progress",
+      "complete": "Completed",
+      "checkpoint": "Saved step:",
+      "login": "Sign in again to check your progress.",
+      "forbidden": "You do not have permission to start or resume setup.",
+      "invalid": "The request to check setup progress was rejected.",
+      "unknown": "We could not confirm your progress. Select “Start or resume setup” again to check.",
+      "steps": {
+        "INDUSTRY": "Industry and business type",
+        "MARKETS": "Target markets and languages",
+        "MATERIALS": "Upload or import materials",
+        "LAYOUT_PARSE": "Layout analysis",
+        "ESTIMATE_TOPUP": "Cost estimate and top-up",
+        "FACTS": "Review facts",
+        "STYLE": "Site style",
+        "PREVIEW": "Site preview",
+        "NOTIFICATIONS": "Notifications",
+        "PUBLISH": "Publish site",
+        "FOLLOW_UP": "Follow-up tasks"
+      }
+    },
     "industryLabel": "Primary Industry Pack",
     "industries": {
       "lighting": "Commercial & Industrial Lighting (High Bay / Outdoor / Strips / Solar)",
@@ -64,7 +89,33 @@
       "amazon": "Own Amazon storefront public pages",
       "social": "Authorized social account posts or export archive"
     },
-    "sampleToggle": "Materials not ready? Preview layout with watermarked sample data"
+    "sampleToggle": "Materials not ready? Preview layout with watermarked sample data",
+    "confirm": {
+      "heading": "Confirm Published Industry Pack & Business Type",
+      "help": "After starting setup above, load published pack choices, choose one pack and one business model, and save them to your onboarding session.",
+      "loadPacks": "Load pack choices",
+      "loadMorePacks": "Load next pack choices",
+      "loadingPacks": "Loading published pack choices…",
+      "emptyPacks": "No published industry packs are currently available.",
+      "packLegend": "Published industry pack (server catalog)",
+      "businessTypeLegend": "Business type for onboarding record",
+      "submit": "Save selection to server",
+      "saving": "Saving selection and verifying server step…",
+      "saved": "Selection saved and verified—server progress has advanced to Target markets and languages.",
+      "proceed": "Proceed to next step",
+      "errors": {
+        "missing-session": "Select “Start or resume setup” above before saving your industry and business type.",
+        "missing-selection": "Load and choose a published industry pack and a business type before saving.",
+        "login": "Your session expired. Sign in again to save your selection.",
+        "forbidden": "You do not have permission to confirm the onboarding industry.",
+        "not-found": "The current onboarding session was not found. Check setup progress above.",
+        "conflict": "An industry binding already exists or progress changed. Check setup progress above.",
+        "precondition": "The selected industry pack has no eligible published version.",
+        "invalid-receipt": "The server response could not confirm that this session reached Target markets and languages.",
+        "timeout": "Confirmation timed out before the server receipt arrived. Your choices are preserved—check setup progress before resending.",
+        "failed": "Could not confirm your selection right now. Your choices are preserved."
+      }
+    }
   },
   "l04": {
     "badge": "Step 2 · Source Upload & Free Layout Parsing",

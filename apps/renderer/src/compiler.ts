@@ -28,6 +28,7 @@ import {
   validateSite,
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
@@ -41,7 +42,14 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
-import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
+import type {
+  CompiledReleaseArtifact,
+  CompileInquiryFormFieldConfig,
+  CompileInquiryFormSettings,
+  RenderAssetMeta,
+  SearchIndexDocument,
+  SiteSpec,
+} from './types.ts'
 
 export interface CompileInput {
   readonly tenantId: string
@@ -55,6 +63,9 @@ export interface CompileInput {
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly buyerPages?: BuyerPagesCompileInput
+  readonly enableStorefrontChat?: boolean
+  readonly inquiryForm?: CompileInquiryFormSettings
+  readonly turnstileSiteKey?: string
 }
 
 interface CompileContext {
@@ -68,6 +79,10 @@ interface CompileContext {
   readonly theme: Theme
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
+  readonly hasPageInquiryForm: boolean
+  inquiryAnchorAssigned: boolean
+  readonly inquiryForm?: CompileInquiryFormSettings
+  readonly turnstileSiteKey?: string
   lcpAssigned: boolean
   // Per-page/locale, and absent unless this is an indexable FAQ page.
   readonly annotatedFaqQuestions?: Set<string>
@@ -449,7 +464,8 @@ function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): strin
 
 function renderBlock(block: ComponentData, ctx: CompileContext): string {
   const props = asRecord(block.props)
-  const idAttr = asString(props.id) ? ` id="${escapeHtml(asString(props.id))}"` : ''
+  const rawId = asString(props.id)
+  const idAttr = rawId && !(ctx.hasPageInquiryForm && rawId === 'inquiry') ? ` id="${escapeHtml(rawId)}"` : ''
 
   switch (block.type) {
     case 'Section': {
@@ -457,7 +473,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const width = asString(props.width, 'container')
       const padding = asString(props.padding, 'normal')
       const anchor = asString(props.anchor)
-      const secId = anchor ? ` id="${escapeHtml(anchor)}"` : idAttr
+      const secId = anchor && !(ctx.hasPageInquiryForm && anchor === 'inquiry') ? ` id="${escapeHtml(anchor)}"` : idAttr
       return `<section${secId} class="block-section bg-${escapeHtml(bg)} width-${escapeHtml(width)} pad-${escapeHtml(padding)}"><div class="container">${renderBlockList(asArray(props.children), ctx)}</div></section>`
     }
     case 'Columns': {
@@ -611,15 +627,83 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const submitLabel = asString(props.submitLabel, 'Send Inquiry')
       const successMsg = asString(props.successMessage, 'Thank you.')
       const consentText = asString(props.consentText)
-      const extraInputs = extraFields
+      const isPrimaryAnchor = !ctx.inquiryAnchorAssigned
+      if (isPrimaryAnchor) {
+        ctx.inquiryAnchorAssigned = true
+      }
+      const sectionIdAttr = isPrimaryAnchor ? ' id="inquiry"' : blockId && blockId !== 'inquiry' ? ` id="${escapeHtml(blockId)}"` : ''
+      const turnstileHtml = ctx.turnstileSiteKey
+        ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
+        : ''
+      const inquiryCfg = ctx.inquiryForm
+      if (!inquiryCfg) {
+        const extraInputs = extraFields
+          .map((field) => {
+            const fieldId = `${blockId}-${field}`
+            const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+            const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
+            return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
+          })
+          .join('')
+        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      }
+
+      const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
+      const fixedKeys = new Set(['name', 'email', 'message', 'consent'])
+      const validKeyPattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
+      const configuredByKey = new Map<string, CompileInquiryFormFieldConfig>()
+      for (const rawCfg of inquiryCfg.fields) {
+        const key = rawCfg.key.trim()
+        if (!validKeyPattern.test(key)) continue
+        const prev = configuredByKey.get(key)
+        configuredByKey.set(key, {
+          key,
+          labelZh: rawCfg.labelZh.trim() || prev?.labelZh || '',
+          labelEn: rawCfg.labelEn.trim() || prev?.labelEn || '',
+          required: Boolean(rawCfg.required) || Boolean(prev?.required),
+        })
+      }
+
+      const resolveFieldLabel = (key: string, fallback: string): string => {
+        const cfg = configuredByKey.get(key)
+        if (!cfg) return fallback
+        const primary = (isZh ? cfg.labelZh : cfg.labelEn).trim()
+        const secondary = (isZh ? cfg.labelEn : cfg.labelZh).trim()
+        return primary || secondary || fallback
+      }
+
+      const mergedExtraFields: string[] = []
+      const seenExtra = new Set<string>()
+      for (const rawField of extraFields) {
+        const key = rawField.trim()
+        if (!validKeyPattern.test(key) || fixedKeys.has(key) || seenExtra.has(key)) continue
+        seenExtra.add(key)
+        mergedExtraFields.push(key)
+      }
+      for (const rawCfg of inquiryCfg.fields) {
+        const key = rawCfg.key.trim()
+        if (!validKeyPattern.test(key) || fixedKeys.has(key) || seenExtra.has(key)) continue
+        seenExtra.add(key)
+        mergedExtraFields.push(key)
+      }
+
+      const extraInputs = mergedExtraFields
         .map((field) => {
           const fieldId = `${blockId}-${field}`
-          const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+          const defaultLabel = field.charAt(0).toUpperCase() + field.slice(1)
+          const labelText = resolveFieldLabel(field, defaultLabel)
           const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
-          return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
+          const requiredAttr = configuredByKey.get(field)?.required ? ' required' : ''
+          return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"${requiredAttr}></div>`
         })
         .join('')
-      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      const nameLabel = resolveFieldLabel('name', 'Name')
+      const emailLabel = resolveFieldLabel('email', 'Email')
+      const messageLabel = resolveFieldLabel('message', 'Message')
+      const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
+      const effectiveSuccessMsg = configuredSuccess || successMsg
+
+      return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const blockId = asString(props.id, 'contact-form')
@@ -627,7 +711,10 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const intro = asString(props.intro)
       const submitLabel = asString(props.submitLabel, 'Send Message')
       const consentText = asString(props.consentText)
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      const turnstileHtml = ctx.turnstileSiteKey
+        ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
+        : ''
+      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -644,7 +731,10 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const emptyText = asString(props.emptyText)
       const submitLabel = asString(props.submitLabel, 'Request Quote')
       const consentText = asString(props.consentText)
-      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button></form></div></section>`
+      const turnstileHtml = ctx.turnstileSiteKey
+        ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
+        : ''
+      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
@@ -836,6 +926,14 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'AiDisclosureBadge': {
       return `<p${idAttr} class="block-ai-badge container"><span>${escapeHtml(asString(props.label))}</span></p>`
     }
+    case 'ChatLauncher': {
+      const copy = getBuyerChatWidgetCopy(ctx.locale)
+      const title = asString(props.title) || copy.dialogTitle
+      const intro = asString(props.intro) || copy.welcomeMessage
+      const buttonLabel = asString(props.buttonLabel) || copy.launcherLabel
+      const variant = resolveVariant(block.type, props, ctx)
+      return `<section${idAttr} class="block-chat-launcher chat-launcher-${escapeHtml(variant)} container"><div class="chat-launcher-card"><div class="chat-launcher-copy"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(intro)}</p></div><button type="button" class="btn btn-primary" data-chat-open="true" command="show-modal" commandfor="buyer-chat-dialog">${escapeHtml(buttonLabel)}</button></div></section>`
+    }
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         escapeHtml,
@@ -869,6 +967,13 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
       for (const extra of extractRound2PlainText(block)) parts.push(extra)
+      if (block.type === 'OemProcess') {
+        // Index only the two step fields rendered on the page, in display order.
+        for (const rawStep of asArray(props.steps)) {
+          const step = asRecord(rawStep)
+          parts.push(asString(step.title), asString(step.description))
+        }
+      }
       if (block.type === 'VariantSelector') {
         parts.push(asString(props.attributeLabel))
         for (const option of asArray(props.options)) parts.push(asString(asRecord(option).label))
@@ -971,6 +1076,7 @@ interface InteractiveNeeds {
   readonly hasVideoTrigger: boolean
   readonly hasDialogFallback: boolean
   readonly hasShowcaseControls: boolean
+  readonly hasTurnstile: boolean
   readonly ga4MeasurementId: string | null
   readonly metaPixelId: string | null
 }
@@ -1216,7 +1322,62 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  });',
     )
   }
-  if (flags.hasForm) {
+  if (flags.hasForm && flags.hasTurnstile) {
+    parts.push(
+      '  var formLocale = (function () {',
+      '    var rootEl = typeof document !== "undefined" ? document.documentElement : null;',
+      '    var l = (rootEl && typeof rootEl.getAttribute === "function" ? rootEl.getAttribute("lang") || "en" : "en").toLowerCase();',
+      '    if (l.indexOf("zh-tw") === 0 || l.indexOf("zh-hk") === 0 || l.indexOf("zh-hant") === 0) return "zh-TW";',
+      '    if (l.indexOf("zh") === 0) return "zh-CN";',
+      '    return "en";',
+      '  })();',
+      '  var formMessages = {',
+      '    en: { submitted: "Submitted", subscribed: "Subscribed", turnstileRequired: "Please complete the human verification check before submitting.", forbidden: "Human verification failed. Please retry.", rateLimited: "Too many submissions. Please try again later.", unavailable: "Verification service is temporarily unavailable. Please try again shortly.", failed: "Submission failed. Please check your input and try again.", network: "Network error. Please check your connection and try again." },',
+      '    "zh-CN": { submitted: "已提交", subscribed: "已订阅", turnstileRequired: "请先完成人机验证后再提交。", forbidden: "人机验证未通过，请重试。", rateLimited: "提交过于频繁，请稍后再试。", unavailable: "验证服务暂不可用，请稍后再试。", failed: "提交失败，请检查填写内容后重试。", network: "网络异常，请检查网络连接后重试。" },',
+      '    "zh-TW": { submitted: "已提交", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" }',
+      '  };',
+      '  var fm = formMessages[formLocale] || formMessages.en;',
+      '  function statusForError(code) {',
+      '    if (code === 403) return fm.forbidden;',
+      '    if (code === 429) return fm.rateLimited;',
+      '    if (code === 503) return fm.unavailable;',
+      '    return fm.failed;',
+      '  }',
+      '  var turnstileLoaded = false;',
+      '  function ensureTurnstileScript() {',
+      '    if (turnstileLoaded || !document.querySelector("[data-turnstile-container][data-sitekey]")) return;',
+      '    turnstileLoaded = true;',
+      '    var s = document.createElement("script");',
+      '    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";',
+      '    s.async = true;',
+      '    s.defer = true;',
+      '    if (document.head) document.head.appendChild(s);',
+      '  }',
+      '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
+      '    var tsBox = form.querySelector("[data-turnstile-container][data-sitekey]");',
+      '    if (tsBox) {',
+      '      form.addEventListener("focusin", ensureTurnstileScript, { once: true });',
+      '      form.addEventListener("pointerenter", ensureTurnstileScript, { once: true });',
+      '    }',
+      '    form.addEventListener("submit", function (ev) {',
+      '      ev.preventDefault();',
+      '      var status = form.querySelector(".form-status");',
+      '      var body = new FormData(form);',
+      '      if (tsBox) {',
+      '        ensureTurnstileScript();',
+      '        var tsToken = String(body.get("cf-turnstile-response") || "").trim();',
+      '        if (!tsToken) {',
+      '          if (status) status.textContent = fm.turnstileRequired;',
+      '          return;',
+      '        }',
+      '      }',
+      '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
+      '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || fm.submitted) : statusForError(r.status); })',
+      '        .catch(function () { if (status) status.textContent = fm.network; });',
+      '    });',
+      '  });',
+    )
+  } else if (flags.hasForm) {
     parts.push(
       '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
       '    form.addEventListener("submit", function (ev) {',
@@ -1375,7 +1536,12 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry): InteractiveNeeds {
+function detectInteractiveNeeds(
+  settings: SiteSettings,
+  pages: readonly SitePageInput[],
+  registry: BlockRegistry,
+  hasTurnstile = false,
+): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
   let hasCarousel = false
@@ -1436,6 +1602,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
     hasVideoTrigger,
     hasDialogFallback,
     hasShowcaseControls,
+    hasTurnstile,
     ga4MeasurementId,
     metaPixelId,
   }
@@ -1497,6 +1664,37 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
   ko: '홈',
 }
 
+const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
+
+function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    if (blk.type === 'InquiryForm') return true
+    const props = asRecord(blk.props)
+    for (const slotKey of LAYOUT_SLOT_KEYS) {
+      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[])) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function resolveReachableContactInquiryHref(ctx: CompileContext): string | null {
+  const { settings, locale, pagesById } = ctx
+  for (const candidate of pagesById.values()) {
+    if (candidate.type !== 'CONTACT') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (!pageData || !blocksHaveInquiryForm(asArray(pageData.content))) continue
+    return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+  }
+  return null
+}
+
 function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -1525,8 +1723,9 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     langHtml = `<div class="lang-switcher" data-lang-switcher="true">${links}</div>`
   }
 
-  const inquiryBtnHtml = settings.header.inquiryButton.enabled
-    ? `<a class="btn btn-primary" href="#inquiry">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
+  const inquiryHref = settings.header.inquiryButton.enabled ? (ctx.hasPageInquiryForm ? '#inquiry' : resolveReachableContactInquiryHref(ctx)) : null
+  const inquiryBtnHtml = inquiryHref
+    ? `<a class="btn btn-primary" href="${escapeHtml(inquiryHref)}">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
@@ -1573,6 +1772,47 @@ function renderFooter(ctx: CompileContext): string {
   return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
+function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    const props = asRecord(blk.props)
+    if (blk.type === 'ChatLauncher') return props
+    for (const slotKey of ['children', 'first', 'second', 'third', 'items']) {
+      if (Array.isArray(props[slotKey])) {
+        const nested = findChatLauncherBlockProps(props[slotKey] as unknown[])
+        if (nested) return nested
+      }
+    }
+  }
+  return null
+}
+
+function siteHasChatLauncherBlock(pages: readonly SitePageInput[], locales: readonly SiteLocale[]): boolean {
+  for (const page of pages) {
+    const doc = asRecord(page.document)
+    const localesMap = asRecord(doc.locales)
+    for (const loc of locales) {
+      const pageData = localesMap[loc]
+      if (pageData && typeof pageData === 'object' && findChatLauncherBlockProps(asArray((pageData as PageData).content))) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, blockFacts?: readonly string[]): readonly string[] {
+  if (blockFacts && blockFacts.length > 0) {
+    return blockFacts.slice(0, 20)
+  }
+  const usable = [...input.confirmedFacts.values()]
+    .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, 12)
+  return usable.map((f) => formatFactValue(f.value, locale)).filter((v) => v.trim().length > 0)
+}
+
 export interface PreparedCompilePlan {
   readonly breadcrumbScopes: BreadcrumbScopes
   readonly validatedSettings: SiteSettings
@@ -1590,6 +1830,7 @@ export interface PreparedCompilePlan {
   readonly motionScriptGzipBytes: number
   readonly hasConsentBanner: boolean
   readonly siteNoindex: boolean
+  readonly chatAssets: BuyerChatWidgetAssets | null
 }
 
 export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry): PreparedCompilePlan {
@@ -1621,7 +1862,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const cssContent = buildThemeCss(input.theme, validation.settings)
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
-  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry)
+  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
   let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0
@@ -1637,6 +1878,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   const hasConsentBanner = needs.ga4MeasurementId !== null || needs.metaPixelId !== null
   const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
+  const chatEnabled = input.enableStorefrontChat === true || siteHasChatLauncherBlock(input.site.pages, validation.settings.locales)
+  const chatAssets = chatEnabled ? getBuyerChatWidgetAssets() : null
 
   return {
     validatedSettings: validation.settings,
@@ -1655,6 +1898,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     motionScriptGzipBytes,
     hasConsentBanner,
     siteNoindex,
+    chatAssets,
   }
 }
 
@@ -1707,6 +1951,10 @@ export function compileSinglePageForLocale(
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    hasPageInquiryForm: blocksHaveInquiryForm(asArray(resolvedPage.content)),
+    inquiryAnchorAssigned: false,
+    inquiryForm: input.inquiryForm,
+    turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
     lcpAssigned: false,
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
@@ -1765,6 +2013,33 @@ export function compileSinglePageForLocale(
   const footerHtml = renderFooter(ctx)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
 
+  const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
+  const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
+  let chatCssTag = ''
+  let chatWidgetHtml = ''
+  let chatScriptTag = ''
+  if (shouldInjectChat && plan.chatAssets) {
+    const blockFacts = Array.isArray(chatBlockProps?.publishedFactsSummary)
+      ? (chatBlockProps.publishedFactsSummary as unknown[]).filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : undefined
+    chatCssTag = `<link rel="stylesheet" href="/${escapeHtml(plan.chatAssets.cssPath)}">`
+    chatWidgetHtml = renderBuyerChatWidgetHtml({
+      locale,
+      launcherLabel: typeof chatBlockProps?.buttonLabel === 'string' ? chatBlockProps.buttonLabel : undefined,
+      welcomeMessage: typeof chatBlockProps?.welcomeMessage === 'string' ? chatBlockProps.welcomeMessage : undefined,
+      publishedFactsSummary: collectPublishedFactsSummary(input, locale, blockFacts),
+    })
+    chatScriptTag = `\n<script src="/${escapeHtml(plan.chatAssets.jsPath)}" defer></script>`
+  }
+
+  const needsFallbackH1 =
+    (page.type === 'CONTACT' || page.type === 'PRIVACY' || page.type === 'TERMS' || page.type === 'NOT_FOUND') &&
+    !/<h1\b/i.test(mainHtml) &&
+    rootTitle.trim().length > 0
+  const effectiveMainHtml = needsFallbackH1
+    ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
+    : mainHtml
+
   const html = [
     '<!doctype html>',
     `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
@@ -1778,13 +2053,15 @@ export function compileSinglePageForLocale(
     hreflangLinksHtml,
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
+    chatCssTag,
     `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
     '</head>',
     '<body>',
     headerHtml,
-    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${mainHtml}</main>`,
+    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
     consentHtml,
-    footerHtml + scriptTag,
+    chatWidgetHtml,
+    footerHtml + scriptTag + chatScriptTag,
     '</body>',
     '</html>',
   ]
@@ -1840,6 +2117,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const { input, plan, resolvedSettings, locale, route, title, description, mainHtml, extraHeadHtml, extraBodyEndHtml } = options
   const locRoute = localizedRoute(route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
+  const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)
   const ctx: CompileContext = {
     settings: resolvedSettings,
     breadcrumbScope: undefined,
@@ -1850,6 +2128,9 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    hasPageInquiryForm: shellHasInquiryAnchor,
+    inquiryAnchorAssigned: shellHasInquiryAnchor,
+    inquiryForm: input.inquiryForm,
     lcpAssigned: false,
   }
 
@@ -1929,6 +2210,11 @@ export function appendBuyerPagesToRelease(
   if (emittedInquiryPage) {
     files[inquiryAssets.cssPath] = { content: inquiryAssets.cssContent, contentType: 'text/css; charset=utf-8' }
     files[inquiryAssets.jsPath] = { content: inquiryAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
+  if (plan.chatAssets) {
+    files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent, contentType: 'text/css; charset=utf-8' }
+    files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
 
   appendBuyerTemplatePages({

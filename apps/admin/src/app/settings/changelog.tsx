@@ -7,6 +7,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button'
 import { Inbox } from './inbox'
 import { InquiryPreferences } from './inquiry-preferences'
+import { SupportTicketSubmit } from './support-ticket'
 import type zhCN from './zh-CN.json'
 
 const release = z.strictObject({
@@ -40,6 +41,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
   const feedback = useRef<HTMLDivElement>(null)
   const preferences = useRef<HTMLElement>(null)
   const inbox = useRef<HTMLElement>(null)
+  const supportTicket = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!loading) return
@@ -59,7 +61,8 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
             (next === 'login' || next === 'forbidden') &&
             (action.current === document.activeElement ||
               preferences.current?.contains(document.activeElement) ||
-              inbox.current?.contains(document.activeElement))
+              inbox.current?.contains(document.activeElement) ||
+              supportTicket.current?.contains(document.activeElement))
           )
             feedback.current?.focus()
           setResult(next)
@@ -134,11 +137,12 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
 
   return (
     <>
-      {/* 复用设置页的会话边界。日志请求确认失权时一起卸载站内消息和个人偏好，取消尚未结束的读取。 */}
+      {/* 复用设置页的会话边界。日志请求确认失权时一起卸载站内消息、个人偏好与工单入口，取消尚未结束的请求。 */}
       {result !== 'login' && result !== 'forbidden' && (
         <>
           <Inbox ref={inbox} locale={locale} />
           <InquiryPreferences ref={preferences} locale={locale} />
+          <SupportTicketSubmit ref={supportTicket} locale={locale} />
         </>
       )}
       {updates}

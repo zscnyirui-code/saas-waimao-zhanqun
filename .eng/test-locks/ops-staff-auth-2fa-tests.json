@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T13:06:54.251Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-staff-auth-2fa.test.ts",
+      "sha256": "0083f153003b08ab6f29c2c523881bc021304137bb7470591939d2de4ef62721"
+    }
+  ]
+}
