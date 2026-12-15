@@ -1,8 +1,11 @@
-// C6-MERCHANT-PUBLISH-PG：从 PostgreSQL 读取商户已保存草稿页与已确认上架商品（ACTIVE + product_copy + 已确认事实），
-// 组装完整的 SiteSpec 供数据库受控发布质检（1012/1013 c6_member_publish_release），并在通过后以同一发布编号编译静态产物切换边缘路由。
-import { createHash } from 'node:crypto'
-import type { EdgeKvAdapter } from '@platform/adapters'
-import { type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
+// C6-MERCHANT-PUBLISH-PG / LAUNCH-P0-PUBLISH-ATOMIC-EDGE：从 PostgreSQL 读取商户已保存草稿页与已确认上架商品（ACTIVE + product_copy + 已确认事实），
+// 组装完整的 SiteSpec 供数据库受控发布质检（1012/1013 c6_member_publish_release），并在通过后于同一数据库事务内以预分配的同一 releaseId
+// 编译静态产物、写入存储并切换边缘路由；提供冷启动默认发布目标（local/preview 内置运行时或 STOREFRONT_STATIC_ROOT 静态目录镜像，staging/production 未配真目标时失败关闭）。
+import { createHash, randomUUID } from 'node:crypto'
+import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
+import { AppError, type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -39,11 +42,23 @@ export interface StorefrontPublishTarget {
       files: Readonly<Record<string, { readonly content: string; readonly contentType: string }>>
     }): Promise<{ storagePrefix: string }>
   }
-  readonly edgeKv?: Pick<EdgeKvAdapter, 'putRoute'>
+  readonly edgeKv?: Pick<EdgeKvAdapter, 'putRoute'> & Partial<Pick<EdgeKvAdapter, 'resolveHost'>>
   readonly now?: () => Date
 }
 
-const globalForStorefront = globalThis as unknown as { __platformStorefrontTarget?: StorefrontPublishTarget | null }
+export interface DefaultStorefrontPublishBundle {
+  readonly cacheKey: string
+  readonly target: StorefrontPublishTarget
+  readonly siteEngine: StorefrontPublishTarget['siteEngine']
+  readonly storage: ObjectStorageAdapter
+  readonly edgeKv: EdgeKvAdapter
+  readonly staticRootDir: string | null
+}
+
+const globalForStorefront = globalThis as unknown as {
+  __platformStorefrontTarget?: StorefrontPublishTarget | null
+  __platformDefaultStorefrontBundle?: DefaultStorefrontPublishBundle | null
+}
 
 export function configureStorefrontPublishTarget(target: StorefrontPublishTarget | null): void {
   globalForStorefront.__platformStorefrontTarget = target
@@ -51,6 +66,253 @@ export function configureStorefrontPublishTarget(target: StorefrontPublishTarget
 
 export function getConfiguredStorefrontPublishTarget(): StorefrontPublishTarget | null {
   return globalForStorefront.__platformStorefrontTarget ?? null
+}
+
+export function resetDefaultStorefrontPublishBundle(): void {
+  globalForStorefront.__platformDefaultStorefrontBundle = null
+}
+
+async function assertSafeDiskTarget(rootDir: string, candidatePath: string): Promise<void> {
+  const resolvedRoot = path.resolve(rootDir)
+  const resolvedCandidate = path.resolve(candidatePath)
+  if (resolvedCandidate !== resolvedRoot && !resolvedCandidate.startsWith(`${resolvedRoot}${path.sep}`)) {
+    throw new AppError('invalid_input', 'refusing to access storefront artifact outside STOREFRONT_STATIC_ROOT')
+  }
+  try {
+    const st = await lstat(resolvedRoot)
+    if (st.isSymbolicLink()) {
+      throw new AppError('invalid_input', 'STOREFRONT_STATIC_ROOT must not be a symlink')
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+  }
+  const relParts = path.relative(resolvedRoot, resolvedCandidate).split(path.sep).filter(Boolean)
+  let current = resolvedRoot
+  for (const part of relParts) {
+    current = path.join(current, part)
+    try {
+      const st = await lstat(current)
+      if (st.isSymbolicLink()) {
+        throw new AppError('invalid_input', 'refusing to traverse symlink inside STOREFRONT_STATIC_ROOT')
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+    }
+  }
+}
+
+async function writeAtomicDiskFile(rootDir: string, targetFile: string, body: Uint8Array | string): Promise<void> {
+  await assertSafeDiskTarget(rootDir, targetFile)
+  await mkdir(path.dirname(targetFile), { recursive: true })
+  const tmpFile = `${targetFile}.tmp-${randomUUID()}`
+  await writeFile(tmpFile, body)
+  await rename(tmpFile, targetFile)
+}
+
+function createDiskMirroredStorage(base: ObjectStorageAdapter, staticRootDir: string): ObjectStorageAdapter {
+  const root = path.resolve(staticRootDir)
+  const objectFileOf = (objectPath: string): string => path.resolve(root, 'objects', ...objectPath.replace(/^\/+/, '').split('/').filter(Boolean))
+  const metaFileOf = (objectPath: string): string => `${objectFileOf(objectPath)}.__meta__.json`
+
+  return {
+    ...base,
+    async putObject(input) {
+      const meta = await base.putObject(input)
+      const bytes = typeof input.body === 'string' ? Buffer.from(input.body, 'utf8') : Buffer.from(input.body)
+      const objFile = objectFileOf(input.path)
+      await writeAtomicDiskFile(root, objFile, bytes)
+      await writeAtomicDiskFile(root, metaFileOf(input.path), JSON.stringify(meta))
+      return meta
+    },
+    async getObject(input) {
+      const mem = await base.getObject(input)
+      if (mem) return mem
+      const objFile = objectFileOf(input.path)
+      await assertSafeDiskTarget(root, objFile)
+      try {
+        const [rawBody, rawMeta] = await Promise.all([readFile(objFile), readFile(metaFileOf(input.path), 'utf8')])
+        const parsedMeta = JSON.parse(rawMeta) as StoredObjectMeta
+        if (parsedMeta.tenantId !== input.tenantId) return null
+        return { meta: parsedMeta, body: new Uint8Array(rawBody) }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw err
+      }
+    },
+  }
+}
+
+function createDiskMirroredEdgeKv(base: EdgeKvAdapter, staticRootDir: string): EdgeKvAdapter {
+  const root = path.resolve(staticRootDir)
+  const routeFileOf = (hostname: string): string => path.resolve(root, 'routes', `${encodeURIComponent(hostname.trim().toLowerCase())}.json`)
+
+  return {
+    ...base,
+    async putRoute(pointer) {
+      await base.putRoute(pointer)
+      const routeFile = routeFileOf(pointer.hostname)
+      await writeAtomicDiskFile(root, routeFile, JSON.stringify(pointer))
+    },
+    async resolveHost(hostname) {
+      const normalized = hostname.trim().toLowerCase()
+      if (!normalized) return null
+      const routeFile = routeFileOf(normalized)
+      await assertSafeDiskTarget(root, routeFile)
+      try {
+        const raw = await readFile(routeFile, 'utf8')
+        return JSON.parse(raw) as EdgeRoutePointer
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+      }
+      return base.resolveHost(normalized)
+    },
+    async deleteRoute(hostname, expectedTenantId) {
+      await base.deleteRoute(hostname, expectedTenantId)
+      const routeFile = routeFileOf(hostname)
+      await assertSafeDiskTarget(root, routeFile)
+      try {
+        const raw = await readFile(routeFile, 'utf8')
+        const existing = JSON.parse(raw) as EdgeRoutePointer
+        if (existing.tenantId === expectedTenantId) {
+          await rm(routeFile, { force: true })
+        }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+      }
+    },
+  }
+}
+
+const LOCAL_RESERVED_SUBDOMAINS = new Set(['admin', 'api', 'www', 'ops', 'mail', 'billing', 'support', 'cdn', 'static', 'edge', 'worker'])
+const LOCAL_SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$/
+
+function createLocalPublishTargetSiteEngine(params: {
+  readonly storage: ObjectStorageAdapter
+  readonly edgeKv: EdgeKvAdapter
+  readonly rootDomain: string
+}): StorefrontPublishTarget['siteEngine'] {
+  const trimmedRoot = params.rootDomain.trim().toLowerCase()
+  const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
+  const subdomainsByTenant = new Map<string, Set<string>>()
+  const ownerByHostname = new Map<string, string>()
+
+  const validatePlatformSubdomain: StorefrontPublishTarget['siteEngine']['validatePlatformSubdomain'] = (label) => {
+    const normalizedLabel = label.trim().toLowerCase()
+    if (normalizedLabel.length < 3 || normalizedLabel.length > 63) {
+      return { allowed: false, normalizedLabel, reasonCode: 'invalid_length' }
+    }
+    if (LOCAL_RESERVED_SUBDOMAINS.has(normalizedLabel)) {
+      return { allowed: false, normalizedLabel, reasonCode: 'reserved_word' }
+    }
+    if (!LOCAL_SUBDOMAIN_LABEL_RE.test(normalizedLabel)) {
+      return { allowed: false, normalizedLabel, reasonCode: 'invalid_chars' }
+    }
+    return { allowed: true, normalizedLabel }
+  }
+
+  return {
+    validatePlatformSubdomain,
+    allocatePlatformSubdomain(tenantId, label) {
+      const check = validatePlatformSubdomain(label)
+      if (!check.allowed) {
+        throw new AppError('validation_failed', `subdomain "${label}" rejected: ${check.reasonCode ?? 'invalid'}`)
+      }
+      const baseFqdn = `${check.normalizedLabel}.${normalizedRoot}`
+      const existingOwner = ownerByHostname.get(baseFqdn)
+      const fqdn =
+        existingOwner && existingOwner !== tenantId
+          ? `${check.normalizedLabel.slice(0, 54).replace(/-+$/g, '')}-${tenantId.slice(0, 8).toLowerCase()}.${normalizedRoot}`
+          : baseFqdn
+      ownerByHostname.set(fqdn, tenantId)
+      let bucket = subdomainsByTenant.get(tenantId)
+      if (!bucket) {
+        bucket = new Set<string>()
+        subdomainsByTenant.set(tenantId, bucket)
+      }
+      bucket.add(fqdn)
+      return fqdn
+    },
+    async publishStaticRelease(input) {
+      const storagePrefix = `releases/${input.tenantId}/${input.releaseId}`
+      for (const [rawPath, file] of Object.entries(input.files)) {
+        const cleanRelPath = rawPath.replace(/^\/+/, '')
+        await params.storage.putObject({
+          tenantId: input.tenantId,
+          path: `${storagePrefix}/${cleanRelPath}`,
+          body: file.content,
+          contentType: file.contentType,
+        })
+      }
+      for (const hostname of subdomainsByTenant.get(input.tenantId) ?? []) {
+        await params.edgeKv.putRoute({
+          hostname,
+          tenantId: input.tenantId,
+          releaseId: input.releaseId,
+          storagePrefix,
+        })
+      }
+      return { storagePrefix }
+    },
+  }
+}
+
+function isStorefrontPublishTargetDisabled(): boolean {
+  const raw = (process.env.STOREFRONT_PUBLISH_TARGET_DISABLED ?? '').trim().toLowerCase()
+  return raw === '1' || raw === 'true' || raw === 'yes'
+}
+
+export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBundle | null {
+  if (isStorefrontPublishTargetDisabled()) {
+    return null
+  }
+  const rawProfile = (process.env.APP_PROFILE ?? 'local').trim().toLowerCase() || 'local'
+  const staticRootRaw = (process.env.STOREFRONT_STATIC_ROOT ?? '').trim()
+  const isLiveProfile = rawProfile === 'staging' || rawProfile === 'production' || rawProfile === 'prod'
+
+  // staging / production 未显式注入真实 StorefrontPublishTarget 且未配置 STOREFRONT_STATIC_ROOT 时失败关闭，绝不静默落内存或谎报上线成功
+  if (isLiveProfile && !staticRootRaw) {
+    return null
+  }
+
+  const rootDomain = (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'sites.neutral-host.test'
+  const adminDomain = (process.env.ADMIN_CONTROL_PLANE_DOMAIN ?? '').trim() || 'admin.neutral-host.test'
+  const staticRootDir = staticRootRaw ? path.resolve(staticRootRaw) : null
+  const cacheKey = `${rawProfile}::${staticRootDir ?? ''}::${rootDomain}::${adminDomain}`
+
+  const existing = globalForStorefront.__platformDefaultStorefrontBundle
+  if (existing && existing.cacheKey === cacheKey) {
+    return existing
+  }
+
+  const suite = createAdapterSuite({ profile: 'local' })
+  const storage = staticRootDir ? createDiskMirroredStorage(suite.storage, staticRootDir) : suite.storage
+  const edgeKv = staticRootDir ? createDiskMirroredEdgeKv(suite.edgeKv, staticRootDir) : suite.edgeKv
+  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain })
+
+  const bundle: DefaultStorefrontPublishBundle = {
+    cacheKey,
+    target: {
+      siteEngine,
+      edgeKv,
+    },
+    siteEngine,
+    storage,
+    edgeKv,
+    staticRootDir,
+  }
+  globalForStorefront.__platformDefaultStorefrontBundle = bundle
+  return bundle
+}
+
+export function resolveEffectiveStorefrontPublishTarget(explicitOption?: StorefrontPublishTarget | null): StorefrontPublishTarget | null {
+  if (explicitOption !== undefined) {
+    return explicitOption
+  }
+  const configured = getConfiguredStorefrontPublishTarget()
+  if (configured) {
+    return configured
+  }
+  return getDefaultStorefrontPublishBundle()?.target ?? null
 }
 
 type PersistedPageDoc = { schemaVersion?: number; locales?: Record<string, PageData> }
@@ -386,6 +648,47 @@ function asServingState(rawSiteStatus: string | null | undefined): 'NORMAL' | 'F
   return 'NORMAL'
 }
 
+function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] {
+  if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
+  const def = FULL_BLOCK_REGISTRY.get(item.type)
+  const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
+  const { id, _v, _variant, ...rest } = rawProps
+  const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
+  const parsed = def ? def.props.safeParse(rest) : null
+  const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
+  for (const slot of def?.slots ?? []) {
+    const children = normalizedRest[slot]
+    if (Array.isArray(children)) {
+      normalizedRest[slot] = children.map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
+    }
+  }
+  return {
+    ...item,
+    props: {
+      ...normalizedRest,
+      ...(id !== undefined ? { id } : {}),
+      _v: version,
+      ...(_variant !== undefined ? { _variant } : {}),
+    } as PageData['content'][number]['props'],
+  }
+}
+
+/** 仅对传入静态编译器的 SiteSpec 页面补齐缺省 _v 与区块默认属性，保持落库 authoredSpecPages 原始快照不变 */
+function normalizePageDataForCompile(doc: PageData): PageData {
+  const rawZones = (doc as { zones?: Record<string, PageData['content']> }).zones
+  const normalizedZones =
+    rawZones && typeof rawZones === 'object'
+      ? Object.fromEntries(
+          Object.entries(rawZones).map(([zoneKey, items]) => [zoneKey, Array.isArray(items) ? items.map(normalizeBlockItemForCompile) : items]),
+        )
+      : undefined
+  return {
+    ...doc,
+    content: Array.isArray(doc.content) ? doc.content.map(normalizeBlockItemForCompile) : [],
+    ...(normalizedZones ? { zones: normalizedZones } : {}),
+  }
+}
+
 function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>): boolean {
   if (!link) return true
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
@@ -527,7 +830,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
-        homeLocales[loc] = doc
+        homeLocales[loc] = normalizePageDataForCompile(doc)
         if (loc !== activeLocale) {
           authoredSpecPages.push({
             id: authoredHomeId,
@@ -538,9 +841,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
     }
-    homeLocales[activeLocale] = effectiveActiveHomeDoc
+    const normalizedActiveHome = normalizePageDataForCompile(effectiveActiveHomeDoc)
+    homeLocales[activeLocale] = normalizedActiveHome
     if (!homeLocales[defaultLocale]) {
-      homeLocales[defaultLocale] = effectiveActiveHomeDoc
+      homeLocales[defaultLocale] = normalizedActiveHome
     }
     usedIds.add(homeId)
     usedRoutes.add(homeRoute)
@@ -556,7 +860,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const [loc, doc] of Object.entries(persistedHome.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
-        homeLocales[loc] = doc
+        homeLocales[loc] = normalizePageDataForCompile(doc)
         authoredSpecPages.push({
           id: persistedHome.id,
           route: homeRoute,
@@ -589,7 +893,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const isTargetRow = isPublishingNonHomePage && params.activePage?.pageId === row.id
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
     if (isTargetRow && params.activePage) {
-      docLocales[activeLocale] = params.activePage.document
+      docLocales[activeLocale] = normalizePageDataForCompile(params.activePage.document)
       authoredSpecPages.push({
         id: row.id,
         route: row.route,
@@ -600,7 +904,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
         if (isTargetRow && loc === activeLocale) continue
-        docLocales[loc] = doc
+        docLocales[loc] = normalizePageDataForCompile(doc)
         authoredSpecPages.push({
           id: row.id,
           route: row.route,
@@ -918,13 +1222,28 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 }
 
+export async function loadConfirmedFactsForSiteSpec(params: {
+  readonly repos: PgDatabaseRepositories
+  readonly session: AdminSession
+  readonly siteSpec: SiteSpec
+}): Promise<ReadonlyMap<string, FactRecord>> {
+  const { repos, session, siteSpec } = params
+  const scanned = scanFactRefs(siteSpec)
+  const uniqueFactIds = [...new Set(scanned.refs.map((r) => r.factId))]
+  if (uniqueFactIds.length === 0) {
+    return new Map<string, FactRecord>()
+  }
+  return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
   readonly session: AdminSession
   readonly releaseId: string
   readonly assembled: AssembledMerchantSitePayload
-}): Promise<{ readonly hostname: string; readonly storagePrefix: string }> {
+  readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
+}): Promise<{ readonly hostname: string; readonly storagePrefix: string; readonly filePaths: readonly string[] }> {
   const { target, repos, session, releaseId, assembled } = params
   const nowFn = target.now ?? (() => new Date())
   const today = nowFn().toISOString().slice(0, 10)
@@ -933,10 +1252,13 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const subLabel = check.allowed ? assembled.tenantSlug : `merchant-${session.tenantId.slice(0, 8)}`
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
-  const scanned = scanFactRefs(assembled.siteSpec)
-  const uniqueFactIds = [...new Set(scanned.refs.map((r) => r.factId))]
-  const confirmedFacts: ReadonlyMap<string, FactRecord> =
-    uniqueFactIds.length > 0 ? await repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds) : new Map<string, FactRecord>()
+  const confirmedFacts =
+    params.confirmedFacts ??
+    (await loadConfirmedFactsForSiteSpec({
+      repos,
+      session,
+      siteSpec: assembled.siteSpec,
+    }))
 
   const artifact = compileStaticSiteRelease(
     {
@@ -956,6 +1278,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
     FULL_BLOCK_REGISTRY,
   )
 
+  const previousRoute = target.edgeKv?.resolveHost ? await target.edgeKv.resolveHost(hostname).catch(() => null) : null
+
   const published = await target.siteEngine.publishStaticRelease({
     tenantId: session.tenantId,
     releaseId,
@@ -966,13 +1290,24 @@ export async function compileAndCutoverStorefrontRelease(params: {
   })
 
   if (target.edgeKv) {
-    await target.edgeKv.putRoute({
-      hostname,
-      tenantId: session.tenantId,
-      releaseId,
-      storagePrefix: published.storagePrefix,
-    })
+    try {
+      await target.edgeKv.putRoute({
+        hostname,
+        tenantId: session.tenantId,
+        releaseId,
+        storagePrefix: published.storagePrefix,
+      })
+    } catch (err) {
+      if (previousRoute && previousRoute.tenantId === session.tenantId) {
+        await target.edgeKv.putRoute(previousRoute).catch(() => {})
+      }
+      throw err
+    }
   }
 
-  return { hostname, storagePrefix: published.storagePrefix }
+  return {
+    hostname,
+    storagePrefix: `${published.storagePrefix.replace(/\/+$/, '')}/`,
+    filePaths: Object.keys(artifact.files).sort(),
+  }
 }
