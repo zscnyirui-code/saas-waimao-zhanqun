@@ -1,5 +1,8 @@
 # 前端 UI 移交单（2026-12-14，同步至 `origin/main @ b6684314`）
 
+> [!IMPORTANT]
+> **后续路线已由第四轮报告取代**：[前端 UI 上线全量需求报告](frontend-ui-launch-2026-12-14/README.md)。它按 `main @ 3c8fc54` 复核了 4428 帧，拆出 197 个可领取的工作包，并给出波次排期、去重裁定、接口依赖和统一完成定义。本单 §四 只留作历史参考。
+
 ## 一、审计报告与明细（已入库）
 - 第三轮前端 UI 缺口与漏洞任务报告：[frontend-ui-gaps-round3-2026-12-14.md](frontend-ui-gaps-round3-2026-12-14.md)
 - Figma 19 页 4428 帧逐帧覆盖表：[figma-coverage-2026-12-14.md](figma-coverage-2026-12-14.md)

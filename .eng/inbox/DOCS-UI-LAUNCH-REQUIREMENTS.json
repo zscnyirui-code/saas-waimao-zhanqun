@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DOCS-UI-LAUNCH-REQUIREMENTS",
+      "title": "前端 UI 上线全量需求报告：Figma 4428 帧按新主线复核并拆出可领取工作包",
+      "kind": "feature",
+      "priority": "P1"
+    },
+    {
+      "op": "task_note",
+      "id": "DOCS-UI-LAUNCH-REQUIREMENTS",
+      "text": "新增 docs/engineering/frontend-ui-launch-2026-12-14/（README 主报告 + 5 个分段 + Figma 逐帧清单 TSV）。基线 main@3c8fc54，Figma lastModified 2026-12-13T00:03:14Z 未变。复核后：已实现 836 / 部分 1612 / 未实现 1980；197 个工作包（P0 共 23 个），给出第零波到第三波排期、去重裁定、接口前置清单和统一完成定义。通过只读 REST API（FIGMA_PAT）读取，未回显令牌。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "DOCS-UI-LAUNCH-REQUIREMENTS",
+      "title": "前端 UI 上线全量需求报告入库",
+      "summary": "按新主线复核 Figma 19 页 4428 帧，拆出 197 个可直接领取的 UI 工作包，含 P0 清单、波次、去重、接口依赖与完成定义。"
+    }
+  ]
+}
