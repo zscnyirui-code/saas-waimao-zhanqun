@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "BUYER-WORKER-PUBLIC-ENDPOINTS-PG",
+      "text": "完成买家端公开接口真库持久化与页脚举报入口闭环：新增 apps/renderer/src/buyer-report-entry.ts 静态表单生成器并接入 GET/HEAD /_api/report 消除 405；在 apps/storefront-worker/src/api.ts 补齐 POST /_api/dsar（data_subject_request）、POST /_api/subscribe（显式 marketing_consent 校验并落库 inquiry）与 POST /_api/payments/wire-slip（凭买家报价令牌 RLS 校验写入 bank_transfer_claim 且不改写 payment_request.status），均按可信主机映射隔离租户、支持同键幂等重放，并新增独立真库锁测锁定 SHA-256。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "BUYER-WORKER-PUBLIC-ENDPOINTS-PG",
+      "title": "打通买家端公开接口 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库持久化并补齐 GET /_api/report 表单页",
+      "summary": "新增 apps/renderer/src/buyer-report-entry.ts 与 storefront-worker 四个买家公开端点真库接线（GET/HEAD /_api/report 消除 405，POST /_api/dsar 落库 data_subject_request，POST /_api/subscribe 落库 inquiry，POST /_api/payments/wire-slip 凭买家令牌落库 bank_transfer_claim），保持渲染器视觉基线零漂移并补齐独立锁测。"
+    }
+  ]
+}
