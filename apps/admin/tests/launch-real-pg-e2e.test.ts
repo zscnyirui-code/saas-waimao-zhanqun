@@ -223,7 +223,7 @@ describe(`LAUNCH-REAL-PG-E2E — 真库双主链路端到端验收（${ENGINE}�
         `INSERT INTO site (id, tenant_id, default_locale, locales)
          VALUES
            ($1::uuid, $2::uuid, 'en', ARRAY['en', 'zh-CN']::text[]),
-           ($3::uuid, $4::uuid, 'en', ARRAY['en', 'zh-CN']::text[])`,
+           ($3::uuid, $4::uuid, 'en', ARRAY['en']::text[])`,
         [SITE_A, TENANT_A, SITE_B, TENANT_B],
       )
       await tx.query(
