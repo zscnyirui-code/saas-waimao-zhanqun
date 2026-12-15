@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "298cec27c78ad846d5bc4d5989d3ab47718c6dc00112e8984dfcbcbac06b7f48",
+  "head": "72938baf6ddf6d06320d7d3f3cbd00ed30390e350b3d54019c223013c25a07e9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6184,
+  "seq": 6185,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -49304,11 +49304,17 @@
       "id": "I7-WWW-SIGNUP-HANDOFF",
       "kind": "fix",
       "module": "I7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：forms、accessibility、navbar。核查 apps/admin/src/app 路由后确认真实存在的受支持登录入口为 /login（无 /signup 避免 404/405）。新增纯函数模块 apps/www/src/components/join-handoff.ts（buildSignupHandoffUrl / resolveSafeAdminLoginUrl / pickAttributionParams）：仅允许 http/https adminUrl 防 javascript:/data:/开放重定向，固定落点 /login，仅透传格式合法 invite、白名单 locale 与白名单归因参数（utm_source/utm_medium/utm_campaign/utm_content/utm_term/ref），严禁将邮箱或公司明文拼入 URL。更新 apps/www/src/components/join-funnel.tsx、apps/www/src/app/join/page.tsx 与双语 messages/{zh-CN,en}.json：保留唯一 [role=\"status\"] 与既有预检锁测契约，预检通过后展示诚实双语下一步交接卡片（明示未开户/未发信/不写商户询盘），全部按钮与链接升级至 min-h-11（>=44px），编辑任意字段立即撤销交接卡，零网络请求与零本地存储。J2-03 先锁后测：apps/www/tests/i7-www-signup-handoff.test.ts（6/6）+ 全部 10 份既有 @platform/www 测试合计 11 文件 162/162 通过，外加 ux-hygiene-guard 7/7、verify-tests ok、tsc --noEmit 0 错、biome check 0 错 0 警、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。真实 Chromium Playwright（/usr/bin/google-chrome，next start APP_PROFILE=local，1440x900 & 390x844 双视口访问 / -> /join?utm_source=test&utm_campaign=launch&email=should-not-leak@example.invalid）：双视口均 HTTP 200、console_errors=0、page_errors=0、bad_responses=0、1440/1440 与 390/390 零横向溢出、最小触控高度 44px、交接链接精确指向 /login?invite=INV-2026-88&locale=en&utm_source=test&utm_campaign=launch 且邮箱零泄露。",
+          "ts": "2026-12-15T06:59:00.690Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "自举官网中英开户入口交接到可用流程",
-      "updated_at": "2026-12-14T08:27:51.929Z"
+      "updated_at": "2026-12-15T06:59:00.690Z"
     },
     "I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5": {
       "accept": "本地 WWW 跟随中英文首页的实际注册链接，按返回表单构造合成提交，核对两种语言的响应，区分商户站询盘接口与另一套官网 /join；只登记修复，不创建账号、发信或宣称线上行为。",

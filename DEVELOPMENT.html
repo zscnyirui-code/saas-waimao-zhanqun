@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：自举官网 /join 双语开户预检安全交接至商户工作台（UI-WW-03）（I7-WWW-SIGNUP-HANDOFF）</h3>
+      <p>新增 join-handoff.ts 安全交接 URL 构造器（防开放重定向、白名单透传 invite 与 utm_*/ref、绝不泄露邮箱明文，落点真实 /login），升级 JoinFunnel 预检通过后展示双语下一步交接卡片并将全表单按钮与链接提升至 44px 触控目标，通过 162/162 单元测试与 1440px/390px Playwright 实测。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通后台发布 DB 事务与静态产物编译上传原子性闭环（LAUNCH-P0-PUBLISH-ATOMIC-EDGE）</h3>
       <p>补齐后台冷启动默认静态发布目标与缺目标失败关闭门禁，统一发布回执 storagePrefix 与实际编译上传目录，并通过 publishSiteReleaseInDb 事务内 beforeCommitLive 钩子确保静态产物上传中断时整体回滚数据库并一致保留旧版 V1、重试成功后逐字节一致读回新版 V2。</p>
     </article>
