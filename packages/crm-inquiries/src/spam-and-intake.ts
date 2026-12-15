@@ -430,6 +430,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
+    const companyName = typeof input.companyName === 'string' && input.companyName.trim().length > 0 ? input.companyName.trim() : undefined
     const syntheticProbe = Boolean(input.syntheticProbe)
 
     // D2-07 短时窗口内同一买家换幂等键提交自动合并为同一会话（不建重复联系人）
@@ -445,10 +446,15 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
         }
+        if (!mergeTarget.companyName && companyName !== undefined) {
+          mergeTarget.companyName = companyName
+        }
         if (mergeTarget.intentTier === 'NORMAL' && intent.tier === 'HIGH_INTENT') {
           mergeTarget.intentTier = 'HIGH_INTENT'
         }
         mergeTarget.intentReasons = [...new Set([...mergeTarget.intentReasons, ...intent.reasons])]
+        const prevActivityMs = store.lastBuyerActivityMsById.get(mergeTarget.id) ?? Date.parse(mergeTarget.createdAtIso)
+        store.lastBuyerActivityMsById.set(mergeTarget.id, Math.max(prevActivityMs, nowMs))
 
         upsertContact(store, tenantId, buyerEmail, buyerName, inferredCompanyDomain, false)
         await sendBuyerAutoReceipt(store, { ...input, tenantId, idempotencyKey, buyerName }, buyerEmail)
@@ -497,6 +503,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       buyerName,
       buyerEmail,
       buyerPhone,
+      ...(companyName !== undefined ? { companyName } : {}),
       inferredCompanyDomain,
       buyerCountry,
       message,
@@ -509,6 +516,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       firstRespondedAtIso: null,
     }
     store.inquiriesById.set(inquiryId, record)
+    store.lastBuyerActivityMsById.set(inquiryId, nowMs)
 
     let merchantNotified = false
     let notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' = 'NONE'

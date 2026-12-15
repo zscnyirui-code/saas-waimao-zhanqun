@@ -101,6 +101,9 @@ h3 {
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
   }
+  :where(input, textarea, select)[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
 }
 
 /* 强制颜色模式（Windows 高对比度）会去掉背景色：当前页的标识改用边框，仍然看得见（指南 navbar） */
@@ -185,6 +188,11 @@ dialog::backdrop {
 }
 
 dialog.ops-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.ops-modal[open] {
   display: flex;
   flex-direction: column;
 }

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T01:25:00Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a7-merchant-ticket-create-pg.test.ts",
+      "sha256": "415a9039425aa8e6a9592188a848d6574a0e30fac760cbd6719247de9e9d19fe"
+    }
+  ]
+}

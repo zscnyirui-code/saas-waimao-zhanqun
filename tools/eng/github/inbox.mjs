@@ -1,8 +1,10 @@
 // ENG-22：分片台账（.eng/inbox/<name>.json）校验、策略对接与 main 串行归并。
 // 目标：连接器工位与并发云端工位无需直接修改 2.3MB 的 .eng/events.jsonl / 1.4MB 的 .eng/state.json 或抢写 DEVELOPMENT.html，
 // 只需在 PR 中新增一个 <= 64KB 的分片 JSON，由 agents-policy 严格校验，合并进 main 后由串行工作流回放、渲染并核验。
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { DONE, TRANSITIONS } from '../lib/reducer.mjs'
 
 export const INBOX_DIR = '.eng/inbox'
 export const INBOX_REJECTED_DIR = '.eng/inbox-rejected'
@@ -17,6 +19,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const KINDS = new Set(['infra', 'freeze', 'module', 'chain', 'feature', 'fix', 'review', 'ops'])
 const PRIORITIES = new Set(['P0', 'P1', 'P2', 'P3'])
 const BLOCKER_KINDS = new Set(['owner_approval', 'external_credential', 'external_review', 'environment', 'other'])
+export const AUTO_RESOLVABLE_BLOCKER_KINDS = new Set(['environment', 'other'])
 const ALLOWED_TASK_STATUSES = new Set(['ready', 'in_progress', 'testing', 'under_review', 'passed', 'blocked', 'interrupted'])
 
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
@@ -44,13 +47,35 @@ function validateBlockerId(id, label, problems) {
   return true
 }
 
+function checkBlockerResolveGuard(id, prefix, baseBlockers, problems) {
+  if (!isObj(baseBlockers)) {
+    problems.push(`${prefix}：无法读取 Git 主线权威阻塞项分类，拒绝经分片台账自动销项 ${id}`)
+    return false
+  }
+  const blocker = Object.hasOwn(baseBlockers, id) ? baseBlockers[id] : null
+  if (!isObj(blocker) || typeof blocker.kind !== 'string' || !BLOCKER_KINDS.has(blocker.kind)) {
+    problems.push(`${prefix}：权威台账中不存在阻塞项 ${id} 或无法确认其分类，拒绝经分片台账自动销项`)
+    return false
+  }
+  if (!AUTO_RESOLVABLE_BLOCKER_KINDS.has(blocker.kind)) {
+    problems.push(
+      `${prefix}：阻塞项 ${id} 分类为 ${blocker.kind}，仅普通工程阻塞（environment / other）允许分片自动销项；所有者专属或外部阻塞须走原有可核验授权流程`,
+    )
+    return false
+  }
+  return true
+}
+
 /**
  * 校验单个 .eng/inbox/<name>.json 文件（纯函数，失败关闭）。
- * baseTasks 若提供，会检查 task_add 是否与既有台账重号。
+ * baseTasks 若提供，会检查 task_add 是否与既有台账重号；
+ * enforceBlockerOwnerGuard 为真（或显式提供 baseBlockers）时，仅放行普通工程阻塞（environment / other）。
  */
-export function validateInboxFile(filePath, rawText, baseTasks = null) {
+export function validateInboxFile(filePath, rawText, baseTasks = null, options = {}) {
   const problems = []
   const addedTasks = {}
+  const enforceBlockerOwnerGuard = Boolean(options?.enforceBlockerOwnerGuard)
+  const baseBlockers = options?.baseBlockers
   if (!isInboxPath(filePath)) {
     return { ok: false, problems: [`分片台账路径不合法：${String(filePath ?? '')}`], entry: null, addedTasks }
   }
@@ -77,6 +102,8 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
     problems.push(`${filePath} 的 operations 必须是 1..${INBOX_MAX_OPS} 条的非空数组`)
     return { ok: false, problems, entry: null, addedTasks }
   }
+
+  const simStatus = Object.create(null)
 
   for (let i = 0; i < parsed.operations.length; i++) {
     const op = parsed.operations[i]
@@ -111,12 +138,22 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
           } else if (Object.hasOwn(addedTasks, op.id)) {
             problems.push(`${prefix}：任务 ${op.id} 在同一分片中重复登记`)
           } else {
+            const deps = Array.isArray(op.deps) ? op.deps : []
+            let initialStatus = 'ready'
+            if (isObj(baseTasks) && deps.length > 0) {
+              const allDone = deps.every((d) => {
+                const st = Object.hasOwn(simStatus, d) ? simStatus[d] : Object.hasOwn(baseTasks, d) ? baseTasks[d]?.status : undefined
+                return DONE.has(st)
+              })
+              if (!allDone) initialStatus = 'pending'
+            }
+            simStatus[op.id] = initialStatus
             addedTasks[op.id] = {
               id: op.id,
               title: typeof op.title === 'string' ? op.title : '',
               kind,
               priority,
-              status: 'ready',
+              status: initialStatus,
               addedInInbox: true,
             }
           }
@@ -132,8 +169,10 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
         const okId = validateTaskId(op.id, `${prefix}.id`, problems)
         const status = op.status
         const isXr = okId && op.id.startsWith('XR-')
+        let statusValid = false
         if (status === 'completed') {
           if (!isXr) problems.push(`${prefix}：非评审任务 ${String(op.id ?? '')} 禁止通过分片台账直接标 completed（需走独立交叉评审）`)
+          else statusValid = true
         } else if (!ALLOWED_TASK_STATUSES.has(status)) {
           problems.push(`${prefix}.status 不允许通过分片台账设置：${String(status ?? '')}`)
         } else if (status === 'passed' && okId) {
@@ -148,7 +187,29 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
               problems.push(
                 `${prefix}：任务 ${op.id} 当前状态不允许通过分片台账直接标为 passed（须先处于 testing 且具备 test run 证据；分片请仅保留 task_add / task_note / changelog）`,
               )
+            } else {
+              statusValid = true
             }
+          } else {
+            statusValid = true
+          }
+        } else {
+          statusValid = true
+        }
+        if (okId && statusValid) {
+          const curStatus = Object.hasOwn(simStatus, op.id)
+            ? simStatus[op.id]
+            : isObj(baseTasks) && Object.hasOwn(baseTasks, op.id) && typeof baseTasks[op.id]?.status === 'string'
+              ? baseTasks[op.id].status
+              : null
+          if (curStatus === null) {
+            if (isObj(baseTasks) && Object.keys(baseTasks).length > 0) {
+              problems.push(`${prefix}：任务 ${op.id} 在台账中不存在，无法设置状态为 ${status}`)
+            }
+          } else if (!Object.hasOwn(TRANSITIONS, curStatus) || !TRANSITIONS[curStatus].includes(status)) {
+            problems.push(`${prefix}：任务 ${op.id} 当前状态为 ${curStatus}，不允许流转到 ${status}（分片请仅保留 task_add / task_note / changelog）`)
+          } else {
+            simStatus[op.id] = status
           }
         }
         if (op.reason !== undefined && !isNonEmptyStr(op.reason, 2000)) problems.push(`${prefix}.reason 不合法`)
@@ -167,9 +228,12 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
         break
       }
       case 'blocker_resolve': {
-        validateBlockerId(op.id, `${prefix}.id`, problems)
+        const okId = validateBlockerId(op.id, `${prefix}.id`, problems)
         if (!isNonEmptyStr(op.resolution, 2000)) {
           problems.push(`${prefix}.resolution 必须为 1..2000 字符的非空字符串`)
+        }
+        if (okId && (enforceBlockerOwnerGuard || baseBlockers !== undefined)) {
+          checkBlockerResolveGuard(op.id, prefix, baseBlockers, problems)
         }
         break
       }
@@ -196,7 +260,13 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
  * - 任何读取失败、格式错误或跨文件重号一律失败关闭；
  * - 返回 addedTasks 供 effectiveStateTasks 合并，使纯分片登记的新任务可直接被策略认可。
  */
-export function inboxPolicyCheck({ files = [], readMergedFile, baseTasks = null } = {}) {
+export function inboxPolicyCheck({
+  files = [],
+  readMergedFile,
+  baseTasks = null,
+  baseBlockers = undefined,
+  enforceBlockerOwnerGuard = false,
+} = {}) {
   const problems = []
   const addedTasks = {}
   const list = Array.isArray(files) ? files : []
@@ -225,7 +295,7 @@ export function inboxPolicyCheck({ files = [], readMergedFile, baseTasks = null 
       problems.push(`无法读取合并树中的分片台账 ${p}，禁止自动放行`)
       continue
     }
-    const check = validateInboxFile(p, raw, baseTasks)
+    const check = validateInboxFile(p, raw, baseTasks, { enforceBlockerOwnerGuard, baseBlockers })
     if (!check.ok) {
       problems.push(...check.problems)
       continue
@@ -239,6 +309,17 @@ export function inboxPolicyCheck({ files = [], readMergedFile, baseTasks = null 
     }
   }
   return { problems, addedTasks }
+}
+
+/** 加固版 PR 分片策略检查：强制校验 blocker_resolve 的 Git 主线权威阻塞分类，读不到分类或非普通工程阻塞一律拒绝 */
+export function hardenedInboxPolicyCheck({ files = [], readMergedFile, baseTasks = null, baseBlockers = null } = {}) {
+  return inboxPolicyCheck({
+    files,
+    readMergedFile,
+    baseTasks,
+    baseBlockers,
+    enforceBlockerOwnerGuard: true,
+  })
 }
 
 function escapeHtml(s) {
@@ -279,7 +360,31 @@ function isolateRejected(root, filename, reason) {
   fs.writeFileSync(`${dst}.reason.txt`, `${String(reason)}\n`, 'utf8')
 }
 
-function runOp(runEng, root, htmlPath, actor, op) {
+function readAuthoritativeBlockersFromRepo(root) {
+  const isGitRoot = fs.existsSync(path.join(root, '.git'))
+  if (isGitRoot) {
+    const r = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', 'show', 'HEAD:.eng/state.json'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+    if (r.status !== 0 || r.error) return null
+    try {
+      const parsed = JSON.parse(r.stdout ?? '')
+      return isObj(parsed?.blockers) ? parsed.blockers : null
+    } catch {
+      return null
+    }
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(root, '.eng', 'state.json'), 'utf8'))
+    return isObj(parsed?.blockers) ? parsed.blockers : null
+  } catch {
+    return null
+  }
+}
+
+function runOp(runEng, root, htmlPath, actor, op, { enforceBlockerOwnerGuard = false, getAuthoritativeBlockers = null } = {}) {
   switch (op.op) {
     case 'task_add': {
       const args = ['task', 'add', '--id', op.id, '--title', op.title, '--kind', op.kind ?? 'feature', '--priority', op.priority ?? 'P2']
@@ -309,6 +414,12 @@ function runOp(runEng, root, htmlPath, actor, op) {
       return runEng(actor, args)
     }
     case 'blocker_resolve': {
+      if (enforceBlockerOwnerGuard) {
+        const authBlockers = typeof getAuthoritativeBlockers === 'function' ? getAuthoritativeBlockers() : null
+        const guardProblems = []
+        checkBlockerResolveGuard(op.id, '.eng/inbox', authBlockers, guardProblems)
+        if (guardProblems.length > 0) return { ok: false, error: guardProblems.join('；') }
+      }
       return runEng(actor, ['blocker', 'resolve', op.id, '--resolution', op.resolution])
     }
     case 'changelog': {
@@ -320,13 +431,45 @@ function runOp(runEng, root, htmlPath, actor, op) {
   }
 }
 
+const ROLLUP_SNAPSHOT_FILES = [
+  '.eng/events.jsonl',
+  '.eng/state.json',
+  '.eng/project.json',
+  'TASKS.md',
+  'PROGRESS.md',
+  'HANDOVER.md',
+  'BLOCKERS.md',
+  'docs/TRACEABILITY.md',
+]
+
+function snapshotRollupTargets(root, htmlPath) {
+  const htmlTarget = htmlPath ? path.resolve(root, htmlPath) : path.join(root, 'DEVELOPMENT.html')
+  const targets = [...new Set([...ROLLUP_SNAPSHOT_FILES.map((rel) => path.join(root, rel)), htmlTarget])]
+  return targets.map((absPath) => {
+    if (!fs.existsSync(absPath)) return { absPath, existed: false, content: null }
+    return { absPath, existed: true, content: fs.readFileSync(absPath) }
+  })
+}
+
+function restoreRollupTargets(snapshot) {
+  for (const item of snapshot) {
+    if (!item.existed) {
+      fs.rmSync(item.absPath, { force: true })
+      continue
+    }
+    fs.mkdirSync(path.dirname(item.absPath), { recursive: true })
+    fs.writeFileSync(item.absPath, item.content)
+  }
+}
+
 /**
  * 在 main 上串行回放 .eng/inbox/*.json：
  * - 按文件名排序逐个校验并调用 eng CLI 写入 .eng/events.jsonl + .eng/state.json；
- * - 合法分片执行后删除；损坏或冲突分片移入 .eng/inbox-rejected/ 并写 .reason.txt，绝不卡住后续分片；
- * - 只要有处理成功项，最后执行 eng render 与 eng verify（verify 失败则抛错阻断推送）。
+ * - 按分片整体快照与核验：任意操作、render 或 verify 失败时整片字节级回滚（不留半写入事件或 HTML）；
+ * - 若基线健康且本分片导致失败，移入 .eng/inbox-rejected/ 并写 .reason.txt，绝不卡住后续分片；
+ * - 若基线或全局 verify 持续失败，回滚当前分片、保留原分片于 .eng/inbox/ 并抛错阻断推送。
  */
-export function applyInboxRollup({ root, runEng, htmlPath = null } = {}) {
+export function applyInboxRollup({ root, runEng, htmlPath = null, enforceBlockerOwnerGuard = false, readAuthoritativeBlockers = null } = {}) {
   const inboxDir = path.join(root, INBOX_DIR)
   if (!fs.existsSync(inboxDir)) return { processed: [], rejected: [], changed: false }
   const names = fs
@@ -346,6 +489,8 @@ export function applyInboxRollup({ root, runEng, htmlPath = null } = {}) {
       return {}
     }
   }
+  const getAuthoritativeBlockers = () =>
+    typeof readAuthoritativeBlockers === 'function' ? readAuthoritativeBlockers(root) : readAuthoritativeBlockersFromRepo(root)
 
   for (const name of names) {
     const rel = `${INBOX_DIR}/${name}`
@@ -364,7 +509,10 @@ export function applyInboxRollup({ root, runEng, htmlPath = null } = {}) {
       continue
     }
 
-    const check = validateInboxFile(rel, raw, readBaseTasks())
+    const check = validateInboxFile(rel, raw, readBaseTasks(), {
+      enforceBlockerOwnerGuard,
+      baseBlockers: enforceBlockerOwnerGuard ? getAuthoritativeBlockers() : undefined,
+    })
     if (!check.ok || !check.entry) {
       const reason = check.problems.join('；')
       isolateRejected(root, name, reason)
@@ -372,31 +520,60 @@ export function applyInboxRollup({ root, runEng, htmlPath = null } = {}) {
       continue
     }
 
+    const preShard = snapshotRollupTargets(root, htmlPath)
     let failedReason = null
     for (let i = 0; i < check.entry.operations.length; i++) {
       const op = check.entry.operations[i]
-      const r = runOp(runEng, root, htmlPath, check.entry.actor, op)
-      if (!r?.ok) {
-        failedReason = `operations[${i}] (${op.op}) 失败：${r?.error ?? '未知错误'}`
+      try {
+        const r = runOp(runEng, root, htmlPath, check.entry.actor, op, { enforceBlockerOwnerGuard, getAuthoritativeBlockers })
+        if (!r?.ok) {
+          failedReason = `operations[${i}] (${op.op}) 失败：${r?.error ?? '未知错误'}`
+          break
+        }
+      } catch (e) {
+        failedReason = `operations[${i}] (${op.op}) 失败：${e?.message ?? e}`
         break
       }
     }
     if (failedReason) {
+      restoreRollupTargets(preShard)
       isolateRejected(root, name, failedReason)
       rejected.push({ file: name, reason: failedReason })
       continue
+    }
+
+    const ren = runEng('github', ['render'])
+    const ver = ren?.ok ? runEng('github', ['verify']) : null
+    if (!ren?.ok || !ver?.ok) {
+      const errKind = !ren?.ok ? 'render' : 'verify'
+      const errMsg = (!ren?.ok ? ren?.error : ver?.error) ?? '未知错误'
+      restoreRollupTargets(preShard)
+      const preVer = runEng('github', ['verify'])
+      const preRen = errKind === 'render' && preVer?.ok ? runEng('github', ['render']) : { ok: true }
+      restoreRollupTargets(preShard)
+      if (preVer?.ok && preRen?.ok) {
+        const reason = `post-op ${errKind} 失败：${errMsg}`
+        isolateRejected(root, name, reason)
+        rejected.push({ file: name, reason })
+        continue
+      }
+      throw new Error(`inbox-rollup ${errKind} 失败：${errMsg}`)
     }
 
     fs.rmSync(full, { force: true })
     processed.push(name)
   }
 
-  if (processed.length > 0) {
-    const ren = runEng('github', ['render'])
-    if (!ren?.ok) throw new Error(`inbox-rollup render 失败：${ren?.error ?? '未知错误'}`)
-    const ver = runEng('github', ['verify'])
-    if (!ver?.ok) throw new Error(`inbox-rollup verify 失败：${ver?.error ?? '未知错误'}`)
-  }
-
   return { processed, rejected, changed: processed.length > 0 || rejected.length > 0 }
+}
+
+/** 加固版分片归并：执行前重新以 Git 主线权威状态核查 blocker_resolve，拒绝项隔离且绝不写入事件或改变状态 */
+export function hardenedApplyInboxRollup({ root, runEng, htmlPath = null, readAuthoritativeBlockers = null } = {}) {
+  return applyInboxRollup({
+    root,
+    runEng,
+    htmlPath,
+    enforceBlockerOwnerGuard: true,
+    readAuthoritativeBlockers,
+  })
 }

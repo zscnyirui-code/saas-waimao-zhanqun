@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:49:57.349Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fix-c6-publish-spec-pages.test.ts",
+      "sha256": "5dbcc657e6fc58df9b5ec34387377e5afcaeaef55a3ecb07783d5867b21e8ab9"
+    }
+  ]
+}

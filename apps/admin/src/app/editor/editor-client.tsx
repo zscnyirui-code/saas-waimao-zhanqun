@@ -2,23 +2,27 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
-import '@puckeditor/core/puck.css'
+import '@puckeditor/core/no-external.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
+import { defaultBaseTheme } from '@/editor/block-preview'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
-import { previewAction, publishAction, saveDraftAction } from './actions'
+import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
@@ -38,6 +42,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { publishReleaseAction } from './publish-action'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -47,17 +52,23 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { pageId: string; draftVersion: number }
+  /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
+  persisted?: { siteId?: string; pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
   initialPages?: readonly SitePageSummary[]
   factValues?: Readonly<Record<string, string>>
+  /** 当前站点内置主题 ID（支持 ALL_BUILTIN_THEMES 全部 14 套主题） */
+  baseThemeId?: string
+  /** 站点媒体素材清单（用于桌面 editGuard 与手机 mobGuard 实拍位守卫） */
+  mediaAssets?: readonly EditorMediaAsset[]
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
   onNavigatePage?: (pageId: string) => void
   /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
   onVersionRestored?: (info: { pageId: string; draftVersion: number; restoredFrom: number }) => void
+  /** 离开编辑器导航回调（缺省走浏览器跳转，如 /site/pages） */
+  onLeaveEditor?: (targetPath: string) => void
 }
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type PreviewRequest = {
@@ -68,7 +79,14 @@ type PreviewRequest = {
   overrides: ThemeOverrides
   result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
 }
-type Panel = PreviewRequest | { kind: 'publish'; issues: string[] } | null
+type PublishFeedback =
+  | { kind: 'ok'; version: number; releaseId: string }
+  | { kind: 'validation_failed'; issues: string[] }
+  | { kind: 'no_site'; message: string }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'forbidden'; message: string }
+  | { kind: 'failed'; message: string }
+type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type PagesView = {
   pageId: string | undefined
@@ -106,8 +124,11 @@ export function EditorClient({
   currentRoute = '/',
   initialPages,
   factValues,
+  baseThemeId,
+  mediaAssets,
   onNavigatePage,
   onVersionRestored,
+  onLeaveEditor,
 }: Props) {
   const t = useTranslations('editor')
   const zh = locale !== 'en'
@@ -124,6 +145,7 @@ export function EditorClient({
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
   const [edit, setEdit] = useState(0)
+  const [cleanEdit, setCleanEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
   // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
   const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
@@ -144,6 +166,7 @@ export function EditorClient({
   const [lifecycleNotice, setLifecycleNotice] = useState<LifecycleNotice>(null)
 
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   const editRef = useRef(edit)
@@ -154,6 +177,27 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  const hasUnsavedChanges = edit > cleanEdit || autosaveState.kind === 'dirty' || autosaveState.kind === 'error'
+  const leaveGuard = useUnsavedLeaveGuard({
+    dirty: hasUnsavedChanges,
+    currentPath: '/editor',
+    onLeave: (targetPath) => {
+      if (heldByMeRef.current && persistedPageId) {
+        heldByMeRef.current = false
+        void releaseLockAction(persistedPageId).catch(() => {})
+      }
+      if (onLeaveEditor) {
+        onLeaveEditor(targetPath)
+      } else {
+        try {
+          window.location.assign(targetPath)
+        } catch {
+          // 非浏览器导航环境忽略
+        }
+      }
+    },
+  })
 
   // 只在视图提交后更换标记。离开不撤销服务端新建，但切回也不能再消费旧回执。
   const createScope = useRef<{ pageId: string; locale: EditorLocale } | null>(null)
@@ -253,9 +297,11 @@ export function EditorClient({
             issues: [zh ? '当前页面正在由他人编辑，已暂停自动保存' : 'Page is locked by another editor'],
           }
         }
+        const editAtSaveStart = editRef.current
         const r = await saveDraftAction(persistedPageId, locale, baseVersion, payload)
         if (r.ok) {
           setVersion(r.draftVersion)
+          setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
           void loadVersions(persistedPageId)
           return { ok: true, draftVersion: r.draftVersion }
         }
@@ -333,16 +379,20 @@ export function EditorClient({
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
 
+  const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
+
   const config = useMemo(
     () =>
       buildPuckConfig(coreRegistry, {
         locale,
         requiredBlockIds,
         factValues,
+        baseTheme,
         themeOverrides: overrides,
         depthByBlockId: treeMetrics.depthByBlockId,
+        mediaAssets,
       }),
-    [locale, requiredBlockIds, factValues, overrides, treeMetrics.depthByBlockId],
+    [locale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -432,11 +482,35 @@ export function EditorClient({
 
   const doPublish = async (d: Data): Promise<void> => {
     if (isReadOnlyByLockRef.current) return
+    const editAtPublishStart = editRef.current
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    const publishTarget = persisted
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      : { siteId: null, pageId: null, expectedDraftVersion: null }
+    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
+      ok: false as const,
+      code: 'failed' as const,
+      message: String(e),
+    }))
     setBusy(false)
-    setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
+    if (r.ok) {
+      setCleanEdit((prev) => Math.max(prev, editAtPublishStart))
+      if (editRef.current === editAtPublishStart) {
+        autosaveRef.current?.resetVersion(version)
+      }
+      setPanel({ kind: 'publish', result: { kind: 'ok', version: r.version, releaseId: r.releaseId } })
+    } else if (r.code === 'validation_failed') {
+      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues } })
+    } else if (r.code === 'no_site') {
+      setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
+    } else if (r.code === 'conflict') {
+      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message } })
+    } else if (r.code === 'forbidden') {
+      setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
+    } else {
+      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message } })
+    }
   }
 
   const doSave = async (d: Data): Promise<void> => {
@@ -450,6 +524,7 @@ export function EditorClient({
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
+      setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
       autosaveRef.current?.resetVersion(r.draftVersion)
@@ -721,6 +796,18 @@ export function EditorClient({
         className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            ref={leaveTriggerRef}
+            href="/site/pages"
+            data-editor-leave="true"
+            onClick={(event) => {
+              event.preventDefault()
+              leaveGuard.requestNavigation('/site/pages')
+            }}
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+          >
+            {zh ? '返回站点页' : 'Back to site pages'}
+          </a>
           {persisted && pages.some((p) => p.pageId === persisted.pageId) ? (
             <div className="flex items-center">
               <label htmlFor={pageSelectId} className="sr-only">
@@ -795,7 +882,7 @@ export function EditorClient({
 
         {busy ? (
           <p role="status" className="text-sm font-medium text-info">
-            {busyKind === 'publish' ? t('publishBusy') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
+            {busyKind === 'publish' ? (zh ? '正在发布…' : 'Publishing…') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
           </p>
         ) : null}
 
@@ -886,6 +973,7 @@ export function EditorClient({
           locale={locale}
           requiredBlockIds={requiredBlockIds}
           saveStatus={mobileSaveStatus}
+          mediaAssets={mediaAssets}
           onChange={(p) => replaceData(toPuckData(p))}
         />
       )}
@@ -920,23 +1008,99 @@ export function EditorClient({
             </p>
           ) : null}
           {panel?.kind === 'publish' ? (
-            panel.issues.length === 0 ? (
-              <p role="status" className="text-sm font-medium text-ok">
-                {t('publishOk')}
-              </p>
-            ) : (
-              <div role="alert">
-                <p className="text-sm font-medium text-danger">{t('publishIssues', { count: panel.issues.length })}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                  {panel.issues.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-              </div>
-            )
+            <div className="min-w-0 flex-1 overflow-y-auto">
+              {panel.result.kind === 'ok' ? (
+                <div
+                  role="status"
+                  data-publish-status="ok"
+                  className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
+                >
+                  <p className="font-medium">
+                    {zh ? `发布成功 · 版本 v${panel.result.version} 已上线` : `Published successfully · Version v${panel.result.version} is live`}
+                  </p>
+                  <p className="break-all text-xs text-ink-muted">{zh ? `发布编号：${panel.result.releaseId}` : `Release ID: ${panel.result.releaseId}`}</p>
+                </div>
+              ) : panel.result.kind === 'validation_failed' ? (
+                <div
+                  role="alert"
+                  data-publish-status="validation_failed"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3"
+                >
+                  <p className="text-sm font-medium text-danger">
+                    {zh
+                      ? `质检未通过，已阻断发布（${t('publishIssues', { count: panel.result.issues.length })}）`
+                      : `Quality check failed — publish blocked (${t('publishIssues', { count: panel.result.issues.length })})`}
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+                    {panel.result.issues.map((i) => (
+                      <li key={i} className="break-words">
+                        {i}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : panel.result.kind === 'conflict' ? (
+                <div
+                  role="alert"
+                  data-publish-status="conflict"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '发布冲突，请刷新最新草稿后重试' : 'Publish conflict — refresh the latest draft and try again'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : panel.result.kind === 'no_site' ? (
+                <div
+                  role="alert"
+                  data-publish-status="no_site"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '当前无可用站点，无法发布' : 'No site available to publish'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  data-publish-status={panel.result.kind}
+                  className="space-y-1 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+                >
+                  <p className="font-medium">
+                    {panel.result.kind === 'forbidden'
+                      ? zh
+                        ? '没有发布权限'
+                        : 'Permission denied for publishing'
+                      : zh
+                        ? '发布失败，请稍后重试'
+                        : 'Publish failed — please try again'}
+                  </p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              )}
+            </div>
           ) : null}
         </div>
       </dialog>
+
+      <ConfirmDialog
+        open={leaveGuard.leaveDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) leaveGuard.cancelLeave()
+        }}
+        locale={locale}
+        tone="danger"
+        title={zh ? '放弃未保存的修改并离开？' : 'Discard unsaved edits and leave?'}
+        description={
+          zh ? '当前画布仍有未保存的修改，离开编辑器后这些改动将不会被保留。' : 'You have unsaved canvas edits. Leaving the editor now will discard them.'
+        }
+        consequences={[
+          zh ? '未保存的区块内容与排版改动将丢失。' : 'Unsaved block content and layout edits will be lost.',
+          zh ? '若需保留，请先点击「保存草稿」后再离开。' : 'To keep your work, cancel and click Save draft first.',
+        ]}
+        cancelLabel={zh ? '留在编辑器' : 'Stay in editor'}
+        confirmLabel={zh ? '放弃修改并离开' : 'Discard and leave'}
+        returnFocusRef={leaveTriggerRef}
+        onCancel={leaveGuard.cancelLeave}
+        onConfirm={leaveGuard.confirmLeave}
+      />
     </div>
   )
 }

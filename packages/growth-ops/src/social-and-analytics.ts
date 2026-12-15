@@ -1,7 +1,7 @@
 // F1/F2/F4 社媒连接、周内容计划与媒体守卫 + G1..G4 无 Cookie 隐私统计、爬虫过滤、社媒归因与经营周报。
 
 import { randomUUID } from 'node:crypto'
-import { AppError, type FactRecord, isFactUsable } from '@platform/core'
+import { AppError, type FactRecord, isFactUsable, isoDateSchema } from '@platform/core'
 import type { SocialGatePlatform } from '@platform/guards'
 import type { ContentPillar } from '@platform/industry-packs'
 import type { ConnectedSocialAccount, GrowthOpsService, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
@@ -180,7 +180,9 @@ export function createSocialAndAnalyticsState(now: () => Date = () => new Date()
       }
 
       const weekStartMs = Date.parse(input.weekStartIso)
-      if (Number.isNaN(weekStartMs)) {
+      // Date.parse 会把不存在的日期顺延到下月。校验输入写的日历日，而非时区换算后的 UTC 日。
+      const calendarDay = /^\s*(\d{4}-\d{2}-\d{2})(?!\d)/.exec(input.weekStartIso)?.[1]
+      if (Number.isNaN(weekStartMs) || (calendarDay !== undefined && !isoDateSchema.safeParse(calendarDay).success)) {
         throw new AppError('invalid_input', 'weekStartIso must be a valid ISO-8601 timestamp')
       }
 

@@ -33,6 +33,7 @@ export interface MutableLedgerFact {
   readonly validUntil: string | null
   readonly sourceKind: LedgerFactEntry['sourceKind']
   readonly sourceFileId: string | null
+  readonly sourceRowOrRegion: string | null
   confirmedByUserId: string | null
   confirmedAtIso: string | null
   supersededByFactId: string | null
@@ -175,6 +176,7 @@ export function cloneFact(fact: MutableLedgerFact): LedgerFactEntry {
     validUntil: fact.validUntil,
     sourceKind: fact.sourceKind,
     sourceFileId: fact.sourceFileId,
+    sourceRowOrRegion: fact.sourceRowOrRegion,
     confirmedByUserId: fact.confirmedByUserId,
     confirmedAtIso: fact.confirmedAtIso,
     supersededByFactId: fact.supersededByFactId,

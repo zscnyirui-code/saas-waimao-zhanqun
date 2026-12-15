@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T17:24:00.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/launch-p0-publish-atomic-edge.test.ts",
+      "sha256": "f5a7f2257314ff587ff960876794f331faeea18e04bdab564e7a742321a8ca38"
+    }
+  ]
+}

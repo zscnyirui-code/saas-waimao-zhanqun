@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:26:25.468Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/a2-dual-invite-role-dot5.test.ts",
+      "sha256": "f941cd8a4af0c6c98733bb37c34d0280f141dfdf1a2d37b23f9878e581af2c24"
+    }
+  ]
+}
