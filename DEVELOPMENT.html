@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07）（OPS-APPEAL-REVIEW-WORKBENCH）</h3>
+      <p>新增 apps/ops/src/components/appeals/{appeal-review-model.ts,appeal-review-workbench.tsx,messages.zh-CN.json,messages.en.json} 并在 /appeals 路由完成挂载：实现诚实空态与三态兼容、申诉证据范围临时只读门禁（未授权 DOM 零正文泄漏并引导前往租户详情申请）、原处置人自审界面与模型双层拦截（original_decider_forbidden）、独立复核人原生 &lt;dialog&gt; 二次确认（&gt;=10 字说明 + 6 位 TOTP）、维持终态回执以及撤销后站点恢复成功回执与部分失败“仅重试失败子项”恢复闭环，通过 J2-03 锁测 6/6 与 apps/ops 全量 175/175 测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）（ADM-ANALYTICS-WEEKLY-UI）</h3>
       <p>交付 /analytics/weekly 真接口工作台（每日 UTC 浏览量趋势与时间窗切换、热门商品排行、周报收件人增删回读闭环）及 /analytics 概览深链入口，兼容既有锁测并通过 J2-03 测试锁定与全套门禁。</p>
     </article>
