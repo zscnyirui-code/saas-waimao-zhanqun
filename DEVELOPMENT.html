@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：完成手机报价审批实连、发送确认弹层、无权角色提示与退回修订草稿闭环（UI-MB-04）（ADM-MOBILE-QUOTE-SEND）</h3>
+      <p>在 apps/admin/src/app/mobile/quotes/** 实连接入 GET /api/merchant/quotes、GET/PATCH /api/merchant/quotes/[quoteId] 与 POST /api/merchant/quotes/[quoteId]/send：新增原生 &lt;dialog&gt; 发送前确认弹层、空单价（unitPriceMinor===null）硬阻断、防连点幂等提交、退回修订草稿 PATCH 闭环（保留原报价明细可对照）、403/只读角色无权说明、变体与有效期过期风险提示及路由 loading/error 边界，J2-03 锁定验收测试与既有样品单/卫生锁测全部通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台顶栏新增未读铃铛与右侧原生 dialog 通知中心抽屉（ADM-NOTIFICATION-DRAWER）</h3>
       <p>新增 apps/admin/src/components/ui/notification-drawer.tsx、notification-drawer-model.ts 及中英双语字典，并在 app-shell.tsx 顶栏无损挂载 NotificationDrawer：支持未读角标（0 隐藏 / 1..99 / 99+ 且未读取前不伪造 0）与动态 aria-label、/api/notifications 加载/空态/出错重试三态、四分类 role=tablist 键盘方向键切换、单条/全部已读服务端对账与回读同步、点击直达业务来源页及 Esc 关闭归焦。</p>
     </article>
