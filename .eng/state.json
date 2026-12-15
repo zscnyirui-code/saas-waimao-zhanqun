@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e2e2528e1338fcecc35e9de0c7f2835325205f2cc8467db0d4d415c7bea16bf5",
+  "head": "771a90f0276cd27fb7c635a1eac7829ebc986366fec797ff642669144db32986",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6251,
+  "seq": 6252,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33564,11 +33564,17 @@
       "id": "BUYER-WORKER-PUBLIC-ENDPOINTS-PG",
       "kind": "feature",
       "module": "C10",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成买家端公开接口真库持久化与页脚举报入口闭环：新增 apps/renderer/src/buyer-report-entry.ts 静态表单生成器并接入 GET/HEAD /_api/report 消除 405；在 apps/storefront-worker/src/api.ts 补齐 POST /_api/dsar（data_subject_request）、POST /_api/subscribe（显式 marketing_consent 校验并落库 inquiry）与 POST /_api/payments/wire-slip（凭买家报价令牌 RLS 校验写入 bank_transfer_claim 且不改写 payment_request.status），均按可信主机映射隔离租户、支持同键幂等重放，并新增独立真库锁测锁定 SHA-256。",
+          "ts": "2026-12-15T12:03:05.087Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0）",
-      "updated_at": "2026-12-15T09:08:09.927Z"
+      "updated_at": "2026-12-15T12:03:05.087Z"
     },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,

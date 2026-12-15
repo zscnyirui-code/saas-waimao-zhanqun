@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：打通买家端公开接口 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库持久化并补齐 GET /_api/report 表单页（BUYER-WORKER-PUBLIC-ENDPOINTS-PG）</h3>
+      <p>新增 apps/renderer/src/buyer-report-entry.ts 与 storefront-worker 四个买家公开端点真库接线（GET/HEAD /_api/report 消除 405，POST /_api/dsar 落库 data_subject_request，POST /_api/subscribe 落库 inquiry，POST /_api/payments/wire-slip 凭买家令牌落库 bank_transfer_claim），保持渲染器视觉基线零漂移并补齐独立锁测。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：打通商户移动工作台审批流、站点状态快捷动作与登录过期闭环（ADM-MOBILE-APPROVAL-AUTH-LOOP）</h3>
       <p>新增 /mobile/approvals 与 /mobile 移动工作台及双语重登闭环组件，接通真实报价审批签发/退回、发布前事实确认、站点质检预检/受控发布与自动化安全暂停确认，支持未登录安全回跳与 401 现场保留提示，全面满足 390x844 零溢出与 &gt;=44px 触控规范。</p>
     </article>
