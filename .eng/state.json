@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "de9ec2b478770f13631a8a3edb8a8a50f21660b8f618e02819d3956b4a90e2ba",
+  "head": "c319632c970280f0b7219ba91f1a5aaaa22cb4fc28331f908d8917b5ec4ceee1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6165,
+  "seq": 6167,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -53433,6 +53433,31 @@
       "status": "ready",
       "title": "运营台 O42 知识条目编辑后撤销过期的本地校验反馈",
       "updated_at": "2026-12-13T22:35:17.979Z"
+    },
+    "OPS-LAUNCH-POLISH": {
+      "accept": "真实 Chromium Playwright 1440x900 与 390x844 双视口全路由零 console.error/pageerror/横向溢出；/login 无障碍校验与错误聚焦且保留已填邮箱；全部工作台与详情表单错误聚焦；表格容器支持键盘横滚；全站唯一页面标题；只读抽屉支持遮罩轻触关闭与 Esc 焦点归位；J2-03 锁测与本地门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T05:30:28.591Z",
+      "deps": [
+        "OPS-FULL-CONSOLE-SLICE",
+        "OPS-O05-O43-DETAILS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-LAUNCH-POLISH",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, dialog, forms, responsive-table, accessible-error-announcement, light-dismiss-a-dialog（离线 mwg 检索与 legacy-scan 0 项遗留）。真机 Chromium Playwright（/usr/bin/google-chrome，生产构建 next start，APP_PROFILE=local）1440x900 与 390x844 双视口全量实测：/login、/ 及全部 12 屏 /[section]（含 / 与 /knowledge ?state=loading|empty|error 及原路重试）、/tenants/tnt-audit-01（含 ?jit=authorized）、/tickets/tkt-audit-43（含 ?status=email_failed_degraded）全部 HTTP 200；consoleErrors=0、pageErrors=0、failedRequests=0、overflows=0（desktop 1440px 与 mobile 390px 均零横向溢出）；uniqueTitlesCount=15；全部 10 个工作台原生 <dialog> 抽屉（showModal）打开进焦、无视口溢出、Esc 关闭准确回焦触发按钮，只读抽屉支持遮罩轻触关闭并回焦；/login TOTP 不匹配保留邮箱并将焦点移至 input[name=totp] 且设置 aria-invalid=true 与 aria-describedby；O02/O42/O05/O43 全部表单空提交均聚焦首个错误字段；全部 ResponsiveTable 容器具备 tabIndex=0 支持键盘横滚。Vitest 14 文件 151/151 通过，verify-tests ok。",
+          "ts": "2026-12-15T05:30:28.794Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情）",
+      "updated_at": "2026-12-15T05:30:28.794Z"
     },
     "OPS-NAV-CURRENT-VISIBILITY": {
       "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。",
