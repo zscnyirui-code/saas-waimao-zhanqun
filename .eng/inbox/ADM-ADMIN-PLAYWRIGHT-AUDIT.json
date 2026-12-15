@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ADMIN-PLAYWRIGHT-AUDIT",
+      "title": "商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复",
+      "priority": "P1",
+      "kind": "fix",
+      "module": "ADM",
+      "deps": [
+        "ADM-UI",
+        "ADM-DESK-OPS",
+        "ADM-DESK-CATALOG",
+        "ADM-DESK-SALES"
+      ],
+      "acceptance": "以 APP_PROFILE=local 启动 apps/admin 并经真实 Chromium Playwright 实测 19 个桌面路由（1440x900）与 8 个移动路由（390x844），确保零 pageerror、零 404/500 页面、零横向溢出、Tokens v2 与键盘焦点完整；消除 /editor 引入 rsms.me 外部样式表的 CSP 报错、补齐 icon.svg 消除 /favicon.ico 404，并将 layout.tsx themeColor 对齐 Tokens v2 #4f46e5。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ADMIN-PLAYWRIGHT-AUDIT",
+      "text": "现代 Web 指南：accessibility（唯一可见 h1、main#main、跳过导航与 Tab 键聚焦）、dialog、forms、css-layout（390px/1440px 零横向溢出）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，经 /login 真实邮箱+6位 devCode 登录）实测 27 个视图：桌面 1440x900（19 路由：/login、/、/onboarding、/products、/products/catalog、/facts、/assets、/site、/site/pages、/site/releases、/site/theme、/site/domains、/inquiries、/quotes、/customers、/seo、/settings、/wallet、/editor）与移动 390x844（8 路由：/login、/、/mobile/products、/mobile/chat、/mobile/quotes、/mobile/analytics、/more、/settings）。修复前实测捕获 3 处真实缺陷：(1) /editor 因导入 @puckeditor/core/puck.css 触发外部 https://rsms.me/inter/inter.css 被 CSP style-src 拦截报 console.error；(2) apps/admin 缺 icon.svg 导致 /login 首屏 /favicon.ico 404 报 console.error；(3) layout.tsx viewport.themeColor 仍为旧值 #0b57d0 未对齐 Tokens v2 #4f46e5。修复后重编译并复测 27/27 路由：HTTP 200、0 pageerror、0 404、0 CSP 报错、0 横向溢出（桌面 1440/1440、移动 390/390）、27/27 单一 main#main 与单一可见 h1、Tokens v2 令牌生效、全路由 Tab 可聚焦（/products、/facts、/quotes、/settings 在无 DATABASE_URL 离线模式下 4 个后端只读 API 预期返回 503/500 且前端优雅降级零崩溃）。J2-03 先锁后测：红基线 2 pass / 3 fail -> 修复后新锁测 5/5 + 回归 9 文件 74/74 全绿。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ADMIN-PLAYWRIGHT-AUDIT",
+      "title": "商户后台 Playwright 双视口全路由验收并修复编辑器 CSP 与图标 404",
+      "summary": "将 /editor 样式切换为 @puckeditor/core/no-external.css 消除 rsms.me 外部样式表 CSP 拦截，新增 Tokens v2 矢量 icon.svg 消除 /favicon.ico 404，并同步 layout.tsx themeColor 至 #4f46e5；完成 19 桌面 + 8 移动路由真实 Chromium 实测全绿。"
+    }
+  ]
+}
