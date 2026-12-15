@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a3ac6b556968dca292cc379f3da4c8ff4c57cbf2d9f611de7f8135dc4d06e81c",
+  "head": "218cf3f91d9172efdcd7bf2e2cba29b11da6a0ae60c46c85e1931c69a2368686",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6316,
+  "seq": 6318,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27428,6 +27428,28 @@
       "status": "ready",
       "title": "专有名词禁译表管理与文档资料解析任务诊断重试工作台（UI-DX-11 / UI-DK-12, P1）",
       "updated_at": "2026-12-15T21:13:05.542Z"
+    },
+    "ADM-HELP-CHANGELOG-SUPPORT-UI": {
+      "accept": "在独占路径 apps/admin/src/app/help/** 与 apps/admin/tests/adm-help-changelog-support-ui.test.ts 内新增 /help 路由与模块化客户端工作台：1) 帮助指南检索与分类筛选（UI-DK-21）直连 GET /api/help/guides?context=...（cache: 'no-store'），支持 9 类业务场景切换、关键词实时检索、可展开纯文本安全指南卡片及无匹配空态联动转交支持工单；2) 产品更新日志流（UI-DK-21）直连 GET /api/changelog（cache: 'no-store'），展示版本号、固定 UTC 时间戳与分类徽标，支持类型筛选、原文折叠展开及空态/加载态/503 独立降级重试；3) 支持工单创建与状态追踪（UI-AU-12）直连 GET/POST /api/support/tickets 与 GET /api/support/tickets/[ticketId]/status，覆盖严格五键载荷校验、D48 敏感信息高亮脱敏、幂等键复用与轮换、OPEN -> WAITING_CUSTOMER -> RESOLVED -> CLOSED 四阶段状态时间线刷新、按工单号查询、403/404 跨成员隔离清空及全 DOM 零原始内部 UUID 泄漏；4) 遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T21:17:47.822Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HELP-CHANGELOG-SUPPORT-UI",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accordion, forms, accessibility。在独占路径 apps/admin/src/app/help/**、apps/admin/tests/adm-help-changelog-support-ui.test.ts 与 .eng/test-locks/adm-help-changelog-support-ui-tests.json 内完成 UI-DK-21 + UI-AU-12 帮助中心、更新日志与支持工单工作台闭环：1) 构建纯 RSC 安全领域模型 help-changelog-support-model.ts（零客户端标记、零硬编码色值），严格校验指南上下文键、更新日志日历时间戳与 50 条上限、支持工单五键严格载荷、四阶段时间线演进及 36 位内部 UUID 全局剥离；2) 拆分为 help-guides-section.tsx、changelog-feed-section.tsx、support-tickets-section.tsx 与 help-workbench.tsx，补齐 page.tsx（requireSession + AppShell）、loading.tsx（RouteSkeleton）与 error.tsx（RouteError），单接口 503 独立降级重试互不拖垮；3) 工单卡片与时间线全程采用脱敏短参考编码，查询成功后自动清空输入框，确保 innerHTML 与可见文案零原始内部 UUID 泄漏；4) messages.zh-CN.json 与 messages.en.json 100% 键集对称、英文零中文残留、全交互控件满足 min-h-11（>=44px）且表单控件全部具备显式无障碍标签。J2-03 先红后锁再绿：adm-help-changelog-support-ui.test.ts（0/7 红基线 -> 一次锁定 sha256:01550880... -> 7/7 全绿，关联卫生/路由边界/令牌/工单/日志回归套件 17 个文件 106/106 全绿，typecheck / biome / secret-scan 全部零告警通过）。",
+          "ts": "2026-12-15T21:17:48.074Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台帮助中心指南检索、产品更新日志流与支持工单进度追踪工作台（UI-DK-21 + UI-AU-12 / P1）",
+      "updated_at": "2026-12-15T21:17:48.074Z"
     },
     "ADM-HELP-DRAWER-TICKETS": {
       "accept": "右侧帮助中心抽屉 HelpDrawer（原生 <dialog>）随当前路由 currentPath 请求 GET /api/help/guides 并支持关键词搜索过滤、加载/空/出错带重试三态、ESC 关闭归焦触发按钮及直达 /settings/tickets 链接；每篇指南下方折叠回答反馈表单带请求幂等锁与 POST /api/help/feedback 未接入诚实提示并保留草稿；纯函数模块 help-redaction.ts（无 'use client'）实时检测并结构化高亮邮箱、电话与凭据片段且不误伤 UUID/日期/型号；/settings/tickets 专页含 page.tsx/loading.tsx/error.tsx/tickets-tracker.tsx，内置 D48 脱敏预览确认创建真工单、按本人工单编号核验与手动刷新进度时间线、批量列表未接入诚实提示及换成员/403/404 权限隔离绝不泄露他人内容；100% Tokens v2 与中英单语纯净零违禁词。",
