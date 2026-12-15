@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：报价编辑器补齐价格来源守卫并移除硬编码贸易条款（ADM-QUOTE-PRICE-SOURCE-GUARD）</h3>
+      <p>移除报价草稿单价静默填 0、数量默认 1 及深圳/21天/美元等硬编码条款；支持按需读取企业贸易条款档案、保留空价草稿提交 null、空单价阻断发送以及 403/保存失败完整保稿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断（FIX-LOCKED-TESTS-CI-STABILITY）</h3>
       <p>在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。</p>
     </article>

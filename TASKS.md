@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1237 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1238 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 86 |
+| 等待依赖（pending） | 87 |
 | 就绪（ready） | 966 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1032,10 +1032,11 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 86
+## 等待依赖（pending）· 87
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| ADM-QUOTE-PRICE-SOURCE-GUARD | 报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13） | fix | P0 | LAUNCH-P0-ADMIN-CORE-WIRING、ADM-DESK-SALES | E1 |  |  |  |
 | CH-1 | 主链路 1：注册到发布（端到端） | chain | P0 | M-A1、M-A2、M-A3、M-A4、M-A5、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C3、M-C4、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-H1、M-H2、M-H3、M-H4、M-H5、M-H6、M-I3、M-I4、M-J3 |  |  |  |  |
 | CH-2 | 主链路 2：入账到扣费到对账（端到端） | chain | P0 | M-A5、M-G1、M-H1、M-H5、M-I1、M-I2、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
 | CH-3 | 主链路 3：询盘到通知到回复（端到端） | chain | P0 | M-A6、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-D1、M-D2、M-D3、M-D5、M-H1、M-H5、M-J3 |  |  |  |  |

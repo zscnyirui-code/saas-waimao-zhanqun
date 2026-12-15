@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a47054d7e5cb02550ef2b98fddaaf241d505de900bc7345824659911b361c874",
+  "head": "c6e8a8cc819428630ef2ce2866e062774986a84b468ad0a2d19eb05bbfa4c788",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6170,
+  "seq": 6172,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28278,6 +28278,30 @@
       "status": "ready",
       "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
       "updated_at": "2026-12-13T08:55:56.847Z"
+    },
+    "ADM-QUOTE-PRICE-SOURCE-GUARD": {
+      "attempts": 0,
+      "created_at": "2026-12-15T06:01:27.948Z",
+      "deps": [
+        "LAUNCH-P0-ADMIN-CORE-WIRING",
+        "ADM-DESK-SALES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-PRICE-SOURCE-GUARD",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility（aria-invalid、aria-describedby、role=alert/status、44px 触控目标）、forms（移除硬编码静默回退、无权/保存失败保稿、数量与价格前置校验）、accessible-error-announcement（初始 aria-invalid=\"false\"，提交失败仅在错误字段置 \"true\" 并自动聚焦）。改动仅限 apps/admin/src/components/desktop/{quote-price-guard.ts,sales-quotes.tsx}（零改动 server/**、sales-inquiries/catalog-products/ops-settings-workbench/app-shell/旧锁）。J2-03 先锁后测：红基线 0/4 -> 实现后新锁测 4/4 + launch-p0-admin-core-wiring-ui 5/5 + adm-desk-sales 10/10 + adm-quote-dispute-evidence 21/21 + adm-quote-dispute-view-refresh 2/2 + ux-hygiene-guard 7/7 共 6 文件 49/49 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844）实测 /quotes：HTTP 200、0 pageerror、0 横向溢出（1440/1440 与 390/390）、打开 D23 抽屉零额外请求、全条款字段初始为空、切至「保留空价草稿」行内标「Price source pending」且发送按钮 disabled、空数量拦截并聚焦 quantity 输入框全通。",
+          "ts": "2026-12-15T06:01:28.186Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "pending",
+      "title": "报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）",
+      "updated_at": "2026-12-15T06:01:28.186Z"
     },
     "ADM-SEO-LOCALIZED-META": {
       "accept": "C9-01 / C5-09 的 /seo S02 本地编辑：仅在原有页面槽位与编辑语种内读写标题和描述，切换后预览匹配对应文案，不串用其他语种的编辑值、校验错误或保存提示。保留既有英文示例与页面共享路径、规范地址、收录、结构化数据和跳转逻辑；不新增启用语种、自动翻译、请求、持久化或发布。不改 #807 冻结测试，仅合成离线验收。",
