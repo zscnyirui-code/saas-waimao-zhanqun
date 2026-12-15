@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { Icon, type IconName } from '@/components/icons'
 import { NumberTicker } from '@/components/magicui/number-ticker'
+import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
@@ -62,8 +63,7 @@ function Card({ labelledBy, className = '', children }: { labelledBy: string; cl
 
 export default async function HomePage() {
   await requireSession()
-  const t = await getTranslations()
-  const status = await databaseStatus()
+  const [locale, t, status] = await Promise.all([getLocale(), getTranslations(), databaseStatus()])
 
   return (
     <AppShell current="/" title={t('home.title')}>
@@ -95,6 +95,8 @@ export default async function HomePage() {
           </li>
         ))}
       </ul>
+
+      <MobileHomeWorklist locale={locale} />
 
       <div className="mt-4 grid gap-4 md:mt-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card labelledBy="todo-title">
