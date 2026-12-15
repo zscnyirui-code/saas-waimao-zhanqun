@@ -176,6 +176,8 @@ export function motionPresetForBlock(blockType: string, variant?: string): Motio
     case 'Consult':
     case 'Catalog':
     case 'GlobalTrade':
+    case 'TradeDetails':
+    case 'trade-details':
       return 'fade-up'
     default:
       return null

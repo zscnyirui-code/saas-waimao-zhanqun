@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "RENDER-TRADE-DETAILS-BLOCK",
+      "title": "买家站 Site/Trade Details 贸易条款语义 dl 区块、空档案隐藏与 RTL 镜像排版（UI-DS-05 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": []
+    },
+    {
+      "op": "task_note",
+      "id": "RENDER-TRADE-DETAILS-BLOCK",
+      "text": "完成 UI-DS-05（Figma Site/Trade Details 145:1929）买家站贸易条款区块开发与编译分发接入（检索离线 MWG 指南 id：html、accessibility、color、css、css-layout）：在 apps/renderer/src/extended-blocks.ts 新增 TradeDetails 区块定义（同时在 FULL_BLOCK_REGISTRY 与区块渲染分发处兼容 trade-details 别名）并在 apps/renderer/src/index.ts 导出；按固定顺序渲染已确认 MOQ、交期（Lead Time）、付款方式（Payment Terms）、Incoterms（含常用港口）与样品政策（支持读取已确认 company-incoterms / sample-policy 事实、CompileInput.tradeDetails 或显式 $fact / 属性），输出无障碍语义化 <section> + <dl>/<dt>/<dd> + <bdi> 双向隔离与全量 HTML/Bidi 防注入转义；未确认、DRAFT、已过期或空白项单行省略，绝不编造假默认值，空档案时整块返回空串且不污染搜索索引，并在 incremental.ts 中联动增量重编；内置全部 15 个买家站语种标签回退、阿拉伯语 dir=\"rtl\" 容器与 Tokens v2 var(--buyer-*) 逻辑属性样式（零硬编码色值、零物理 left/right 偏移），通过 checkCssLogicalRtlCompliance 与全套 J2-03 独立锁测（apps/renderer/tests/render-trade-details-block.test.ts）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "RENDER-TRADE-DETAILS-BLOCK",
+      "title": "新增买家站 Site/Trade Details 贸易条款语义 dl 区块、空档案隐藏与 RTL 镜像排版（UI-DS-05）",
+      "summary": "在 @platform/renderer 新增并导出 TradeDetails（trade-details）扩展区块，支持 MOQ、交期、付款方式、Incoterms/港口与样品政策语义化 <dl>/<dt>/<dd> 渲染、company-incoterms/sample-policy 已确认事实读取、空档案整块隐藏、15 语种标签与阿拉伯语 dir=\"rtl\" 逻辑属性排版及增量编译联动。"
+    }
+  ]
+}

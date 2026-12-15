@@ -4,6 +4,7 @@ import type { FactRecord, SiteLocale, TrustLevel } from '@platform/core'
 import type { StorefrontServingState } from '@platform/site-engine'
 import type { BlockRegistry, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
 import type { BuyerPagesCompileInput } from './buyer-site-pages.ts'
+import type { CompileTradeDetailsInput } from './extended-blocks.ts'
 
 export interface SiteSpec {
   readonly settings: SiteSettings
@@ -86,6 +87,7 @@ export interface StaticSiteRenderer {
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
     readonly buyerPages?: BuyerPagesCompileInput
+    readonly tradeDetails?: CompileTradeDetailsInput | null
     readonly enableStorefrontChat?: boolean
     readonly inquiryForm?: CompileInquiryFormSettings
     readonly turnstileSiteKey?: string

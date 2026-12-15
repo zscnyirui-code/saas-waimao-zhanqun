@@ -4,7 +4,9 @@
 //   - 原生 <details>/<summary>、<search>、<fieldset>/<legend>、显式 <label for>
 //   - 严守 E3-11（仅托管支付链接，禁收卡号）、C1-05（零第三方脚本）、C1-07（视频点击加载）、C10-03（营销订阅独立未勾选同意）、WCAG 2.2.2（跑马灯暂停钮）
 
+import type { FactRecord, SiteLocale } from '@platform/core'
 import type { ComponentData, Link } from '@platform/sitespec'
+import { type CompileTradeDetailsInput, renderTradeDetailsBlock, TRADE_DETAILS_CSS } from './extended-blocks.ts'
 
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
@@ -19,6 +21,11 @@ export interface Round2RenderHelpers {
   readonly renderRichText: (docInput: unknown) => string
   readonly localizedRoute: (route: string) => string
   readonly whatsapp: string
+  readonly locale?: SiteLocale
+  readonly defaultLocale?: SiteLocale
+  readonly today?: string
+  readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
+  readonly tradeDetails?: CompileTradeDetailsInput | null
 }
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
@@ -600,6 +607,29 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const title = asString(props.title)
       return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2></div></section>`
     }
+    case 'TradeDetails':
+    case 'trade-details': {
+      const variant = h.resolveVariant('TradeDetails', props)
+      const effectiveId = idAttr ? asString(props.id) : undefined
+      return renderTradeDetailsBlock({
+        id: effectiveId,
+        title: typeof props.title === 'string' ? props.title : undefined,
+        intro: typeof props.intro === 'string' ? props.intro : undefined,
+        variant,
+        locale: h.locale,
+        defaultLocale: h.defaultLocale,
+        today: h.today,
+        useProfileFacts: typeof props.useProfileFacts === 'boolean' ? props.useProfileFacts : undefined,
+        moq: props.moq,
+        leadTime: props.leadTime,
+        paymentTerms: props.paymentTerms,
+        incoterms: props.incoterms,
+        ports: props.ports,
+        samplePolicy: props.samplePolicy,
+        tradeDetails: h.tradeDetails,
+        confirmedFacts: h.confirmedFacts,
+      })
+    }
     default:
       return null
   }
@@ -764,6 +794,7 @@ export const ROUND2_STATIC_CSS: readonly string[] = [
   `.header-mega-menu, .header-transparent, .header-with-search, .product-grid-tiles, .product-grid-icon-list, .product-grid-large, .product-grid-sidebar { color: inherit; }`,
   `.block-accordion details, .block-faq details { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding-block: 0.65rem; padding-inline: 1rem; margin-block-end: 0.65rem; background: var(--color-surface); }`,
   `.block-accordion summary, .block-faq summary { display: flex; align-items: center; min-block-size: 44px; font-weight: 600; cursor: pointer; }`,
+  ...TRADE_DETAILS_CSS,
   // Site/Mobile (129:1273, 390px 移动断点，>= 48px 触控目标 per mwg: forms + 单列折叠防溢出)
   `@media (max-width: 47.99rem) { .container { padding-inline: 0.875rem; } .site-header .header-inner { gap: 0.65rem; } .btn, .form-field input, .form-field textarea, .page-link { min-block-size: 48px; } .page-link { min-inline-size: 48px; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .product-grid-side-by-side .card-grid, .product-grid-side-by-side .card, .subscribe-inline form { grid-template-columns: minmax(0, 1fr); } .subscribe-inline form > button[type="submit"] { grid-column: 1; grid-row: auto; } .purchase-sticky-bar { inset-inline: 0; padding-block: 0.65rem; } .purchase-actions .btn { flex: 1 1 100%; text-align: center; } .contact-dock-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }`,
 ]

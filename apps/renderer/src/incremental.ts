@@ -13,6 +13,7 @@ import {
   resolveLocalizedPageRoute,
   resolvePageFilePath,
 } from './compiler.ts'
+import { type CompileTradeDetailsInput, isTradeDetailsFactAttributeKey, TRADE_DETAILS_BLOCK_SLUG } from './extended-blocks.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument } from './types.ts'
 
 export interface IncrementalCompileResult {
@@ -136,11 +137,38 @@ function didAssetChange(assetId: string, prevAssets: ReadonlyMap<string, RenderA
   return canonicalJson(prev) !== canonicalJson(next)
 }
 
+function usesTradeDetailsBlock(root: unknown): boolean {
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === null || typeof node !== 'object') continue
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item)
+      continue
+    }
+    const obj = node as Record<string, unknown>
+    if (obj.type === 'TradeDetails' || obj.type === TRADE_DETAILS_BLOCK_SLUG) {
+      return true
+    }
+    for (const val of Object.values(obj)) {
+      stack.push(val)
+    }
+  }
+  return false
+}
+
 function usableCertificateSnapshot(facts: ReadonlyMap<string, FactRecord>, today: string): string {
   const certs = [...facts.values()]
     .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, today))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   return canonicalJson(certs)
+}
+
+function usableTradeDetailsSnapshot(facts: ReadonlyMap<string, FactRecord>, today: string, tradeDetails: CompileTradeDetailsInput | null | undefined): string {
+  const tradeFacts = [...facts.values()]
+    .filter((f) => isTradeDetailsFactAttributeKey(f.attributeKey) && isFactUsable({ status: f.status, valid_until: f.validUntil }, today))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return canonicalJson({ tradeDetails: tradeDetails ?? null, tradeFacts })
 }
 
 function parsePreviousSearchIndex(previousArtifact: CompiledReleaseArtifact, locales: readonly SiteLocale[]): Map<string, SearchIndexDocument> | null {
@@ -239,6 +267,7 @@ export function compileIncrementalSiteRelease(
 
   // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
   let certSnapshotChanged: boolean | null = null
+  let tradeDetailsSnapshotChanged: boolean | null = null
   const dirtyPageIds = new Set<string>()
   const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
   const changedLocales = nextPlan.siteNoindex ? [] : changedBreadcrumbLocales(prevBreadcrumbs, nextPlan.breadcrumbScopes)
@@ -266,6 +295,17 @@ export function compileIncrementalSiteRelease(
         certSnapshotChanged = usableCertificateSnapshot(prevFacts, previousInput.today) !== usableCertificateSnapshot(nextFacts, nextInput.today)
       }
       if (certSnapshotChanged) {
+        pageDirty = true
+      }
+    }
+
+    if (!pageDirty && usesTradeDetailsBlock(page.document)) {
+      if (tradeDetailsSnapshotChanged === null) {
+        tradeDetailsSnapshotChanged =
+          usableTradeDetailsSnapshot(prevFacts, previousInput.today, previousInput.tradeDetails) !==
+          usableTradeDetailsSnapshot(nextFacts, nextInput.today, nextInput.tradeDetails)
+      }
+      if (tradeDetailsSnapshotChanged) {
         pageDirty = true
       }
     }

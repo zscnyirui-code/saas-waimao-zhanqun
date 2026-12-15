@@ -1,5 +1,6 @@
 // C1 完整 40+ 区块注册表：无损复用 @platform/sitespec 的 16 个核心区块，并扩展至覆盖全部 9 个分组的外贸 B2B 区块目录。
 
+import { type FactRecord, formatFactValue, isFactRef, isFactUsable, isRtl, isSiteLocale, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import {
   type BlockDefinition,
   type BlockRegistry,
@@ -1106,6 +1107,455 @@ export const ChatLauncher = defineBlock({
   variants: ['launchers', 'floating', 'inline-card'],
 })
 
+export const TRADE_DETAILS_BLOCK_SLUG = 'trade-details' as const
+
+export const TRADE_DETAILS_FIELD_KEYS = ['moq', 'leadTime', 'paymentTerms', 'incoterms', 'samplePolicy'] as const
+export type TradeDetailsFieldKey = (typeof TRADE_DETAILS_FIELD_KEYS)[number]
+
+export interface TradeDetailsEntry {
+  readonly key: TradeDetailsFieldKey
+  readonly label: string
+  readonly value: string
+}
+
+export interface CompileTradeDetailsInput {
+  readonly moq?: string | null
+  readonly leadTime?: string | null
+  readonly lead_time?: string | null
+  readonly paymentTerms?: string | readonly string[] | null
+  readonly payment_terms?: string | readonly string[] | null
+  readonly paymentMethods?: readonly string[] | null
+  readonly payment_methods?: readonly string[] | null
+  readonly incoterms?: string | readonly string[] | null
+  readonly ports?: string | readonly string[] | null
+  readonly samplePolicy?: string | null
+  readonly sample_policy?: string | null
+}
+
+export interface RenderTradeDetailsOptions {
+  readonly id?: string
+  readonly title?: string
+  readonly intro?: string
+  readonly variant?: 'cards' | 'table' | string
+  readonly locale?: SiteLocale | string
+  readonly defaultLocale?: SiteLocale
+  readonly today?: string
+  readonly useProfileFacts?: boolean
+  readonly moq?: unknown
+  readonly leadTime?: unknown
+  readonly paymentTerms?: unknown
+  readonly incoterms?: unknown
+  readonly ports?: unknown
+  readonly samplePolicy?: unknown
+  readonly tradeDetails?: CompileTradeDetailsInput | null
+  readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
+}
+
+export type TradeDetailsLocaleCopy = Readonly<{
+  heading: string
+  moq: string
+  leadTime: string
+  paymentTerms: string
+  incoterms: string
+  samplePolicy: string
+}>
+
+export const TRADE_DETAILS_LABELS: Readonly<Record<SiteLocale, TradeDetailsLocaleCopy>> = Object.freeze({
+  en: Object.freeze({
+    heading: 'Trade & Commercial Terms',
+    moq: 'Minimum Order Quantity (MOQ)',
+    leadTime: 'Lead Time',
+    paymentTerms: 'Payment Terms',
+    incoterms: 'Incoterms & Ports',
+    samplePolicy: 'Sample Policy',
+  }),
+  'zh-CN': Object.freeze({
+    heading: '贸易与交易条款',
+    moq: '最小起订量 (MOQ)',
+    leadTime: '交期',
+    paymentTerms: '付款方式',
+    incoterms: '国际贸易术语 (Incoterms)',
+    samplePolicy: '样品政策',
+  }),
+  'zh-TW': Object.freeze({
+    heading: '貿易與交易條款',
+    moq: '最小起訂量 (MOQ)',
+    leadTime: '交期',
+    paymentTerms: '付款方式',
+    incoterms: '國際貿易術語 (Incoterms)',
+    samplePolicy: '樣品政策',
+  }),
+  ar: Object.freeze({
+    heading: 'شروط التجارة والتوريد',
+    moq: 'الحد الأدنى لكمية الطلب (MOQ)',
+    leadTime: 'مدة التسليم',
+    paymentTerms: 'شروط الدفع',
+    incoterms: 'شروط التجارة الدولية (Incoterms)',
+    samplePolicy: 'سياسة العينات',
+  }),
+  es: Object.freeze({
+    heading: 'Condiciones Comerciales',
+    moq: 'Cantidad mínima de pedido (MOQ)',
+    leadTime: 'Plazo de entrega',
+    paymentTerms: 'Condiciones de pago',
+    incoterms: 'Incoterms y puertos',
+    samplePolicy: 'Política de muestras',
+  }),
+  de: Object.freeze({
+    heading: 'Handels- und Lieferbedingungen',
+    moq: 'Mindestbestellmenge (MOQ)',
+    leadTime: 'Lieferzeit',
+    paymentTerms: 'Zahlungsbedingungen',
+    incoterms: 'Incoterms & Häfen',
+    samplePolicy: 'Musterpolitik',
+  }),
+  fr: Object.freeze({
+    heading: 'Conditions Commerciales',
+    moq: 'Quantité minimale de commande (MOQ)',
+    leadTime: 'Délai de livraison',
+    paymentTerms: 'Conditions de paiement',
+    incoterms: 'Incoterms et ports',
+    samplePolicy: 'Politique d’échantillons',
+  }),
+  pt: Object.freeze({
+    heading: 'Condições Comerciais',
+    moq: 'Quantidade mínima de pedido (MOQ)',
+    leadTime: 'Prazo de entrega',
+    paymentTerms: 'Condições de pagamento',
+    incoterms: 'Incoterms e portos',
+    samplePolicy: 'Política de amostras',
+  }),
+  ru: Object.freeze({
+    heading: 'Торговые условия',
+    moq: 'Минимальный объем заказа (MOQ)',
+    leadTime: 'Срок поставки',
+    paymentTerms: 'Условия оплаты',
+    incoterms: 'Инкотермс и порты',
+    samplePolicy: 'Политика образцов',
+  }),
+  ja: Object.freeze({
+    heading: '取引・貿易条件',
+    moq: '最小注文数量 (MOQ)',
+    leadTime: '納期・リードタイム',
+    paymentTerms: '支払条件',
+    incoterms: 'インコタームズ・積出港',
+    samplePolicy: 'サンプルポリシー',
+  }),
+  vi: Object.freeze({
+    heading: 'Điều khoản thương mại',
+    moq: 'Số lượng đặt hàng tối thiểu (MOQ)',
+    leadTime: 'Thời gian giao hàng',
+    paymentTerms: 'Phương thức thanh toán',
+    incoterms: 'Điều kiện Incoterms & cảng',
+    samplePolicy: 'Chính sách mẫu thử',
+  }),
+  id: Object.freeze({
+    heading: 'Ketentuan Perdagangan',
+    moq: 'Jumlah Pesanan Minimum (MOQ)',
+    leadTime: 'Waktu Pengerjaan',
+    paymentTerms: 'Ketentuan Pembayaran',
+    incoterms: 'Incoterms & Pelabuhan',
+    samplePolicy: 'Kebijakan Sampel',
+  }),
+  ms: Object.freeze({
+    heading: 'Syarat Perdagangan',
+    moq: 'Kuantiti Pesanan Minimum (MOQ)',
+    leadTime: 'Masa Penghantaran',
+    paymentTerms: 'Syarat Pembayaran',
+    incoterms: 'Incoterms & Pelabuhan',
+    samplePolicy: 'Polisi Sampel',
+  }),
+  th: Object.freeze({
+    heading: 'เงื่อนไขการค้าและการจัดส่ง',
+    moq: 'ปริมาณการสั่งซื้อขั้นต่ำ (MOQ)',
+    leadTime: 'ระยะเวลาจัดส่ง',
+    paymentTerms: 'เงื่อนไขการชำระเงิน',
+    incoterms: 'เงื่อนไข Incoterms และท่าเรือ',
+    samplePolicy: 'นโยบายตัวอย่างสินค้า',
+  }),
+  ko: Object.freeze({
+    heading: '무역 및 거래 조건',
+    moq: '최소 주문 수량 (MOQ)',
+    leadTime: '납기 (리드타임)',
+    paymentTerms: '결제 조건',
+    incoterms: '인코텀즈 (Incoterms)',
+    samplePolicy: '샘플 정책',
+  }),
+})
+
+/**
+ * Site/Trade Details 145:1929 样式规则：
+ * - 100% 采用 CSS 逻辑属性（margin-inline / padding-inline / border-inline-start / border-block-end / text-align: start）
+ * - 遵循 Tokens v2 var(--buyer-*) 与站点主题 CSS 变量链，零硬编码色值，原生兼容阿拉伯语 dir="rtl" 与 390px 窄屏
+ */
+export const TRADE_DETAILS_CSS: readonly string[] = Object.freeze([
+  `.block-trade-details { padding-block: var(--buyer-section-pad, var(--section-pad)); color: var(--buyer-text, var(--bt-text, var(--color-text))); text-align: start; }`,
+  `.block-trade-details .trade-details-header { margin-block: 0 1.25rem; margin-inline: 0; }`,
+  `.block-trade-details .trade-details-intro { margin-block: 0.35rem 0; margin-inline: 0; color: var(--buyer-text-muted, var(--bt-text-muted, var(--color-text-muted))); max-inline-size: 48rem; }`,
+  `.block-trade-details .trade-details-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; margin-block: 0; margin-inline: 0; padding-block: 0; padding-inline: 0; }`,
+  `.block-trade-details .trade-details-item { min-inline-size: 0; padding-block: 1rem; padding-inline: 1.125rem; border: 1px solid var(--buyer-border, var(--bt-border, var(--color-border))); border-inline-start: 3px solid var(--buyer-primary, var(--bt-primary, var(--color-primary))); border-radius: var(--buyer-radius-md, var(--bt-radius-md, var(--radius-md))); background: var(--buyer-surface, var(--bt-surface, var(--color-surface))); box-shadow: var(--buyer-shadow-card, var(--shadow-card)); text-align: start; }`,
+  `.block-trade-details .trade-details-term { margin-block: 0 0.35rem; margin-inline: 0; font-size: 0.85rem; font-weight: 600; color: var(--buyer-text-muted, var(--bt-text-muted, var(--color-text-muted))); text-align: start; }`,
+  `.block-trade-details .trade-details-value { margin-block: 0; margin-inline: 0; font-size: 1rem; font-weight: 600; color: var(--buyer-text, var(--bt-text, var(--color-text))); overflow-wrap: anywhere; unicode-bidi: isolate; text-align: start; }`,
+  `.block-trade-details.trade-details-table .trade-details-list { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--buyer-border, var(--bt-border, var(--color-border))); border-radius: var(--buyer-radius-md, var(--bt-radius-md, var(--radius-md))); background: var(--buyer-surface, var(--bt-surface, var(--color-surface))); overflow: clip; }`,
+  `.block-trade-details.trade-details-table .trade-details-item { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0.5rem 1.25rem; align-items: baseline; border: 0; border-inline-start: 3px solid var(--buyer-primary, var(--bt-primary, var(--color-primary))); border-radius: 0; box-shadow: none; }`,
+  `.block-trade-details.trade-details-table .trade-details-item:not(:last-child) { border-block-end: 1px solid var(--buyer-border, var(--bt-border, var(--color-border))); }`,
+  `@media (max-width: 47.99rem) { .block-trade-details.trade-details-table .trade-details-item { grid-template-columns: minmax(0, 1fr); } }`,
+])
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: 净化控制字符与 Unicode Bidi 覆盖控制符防伪造
+const UNSAFE_TEXT_CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g
+
+function sanitizeTradePlainText(raw: string): string {
+  return raw
+    .replace(UNSAFE_TEXT_CTRL_RE, '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function escapeTradeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+function escapeStaticTermHtml(label: string): string {
+  return label
+    .replace(/&(?=[#a-zA-Z0-9])/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function resolveTradeDetailsLocale(rawLocale: SiteLocale | string | undefined, defaultLocale?: SiteLocale): SiteLocale {
+  const fallback: SiteLocale = defaultLocale && isSiteLocale(defaultLocale) ? defaultLocale : 'en'
+  if (typeof rawLocale !== 'string') return fallback
+  const trimmed = rawLocale.trim()
+  if (!trimmed) return fallback
+  if (isSiteLocale(trimmed)) return trimmed
+
+  const lower = trimmed.toLowerCase()
+  for (const candidate of SITE_LOCALES) {
+    if (candidate.toLowerCase() === lower) return candidate
+  }
+  if (/^zh-(?:tw|hk|mo|hant)(?:-|$)/i.test(trimmed)) return 'zh-TW'
+  if (/^zh(?:-|$)/i.test(trimmed)) return 'zh-CN'
+
+  const base = lower.split('-')[0] ?? ''
+  for (const candidate of SITE_LOCALES) {
+    if (candidate.toLowerCase() === base) return candidate
+  }
+  return fallback
+}
+
+function isTradeDetailsRtlLocale(rawLocale: SiteLocale | string | undefined, resolvedLocale: SiteLocale): boolean {
+  if (isRtl(resolvedLocale)) return true
+  if (typeof rawLocale === 'string' && /^(?:ar|he|fa|ur)(?:-|$)/i.test(rawLocale.trim())) return true
+  return false
+}
+
+function listSeparatorForLocale(locale: SiteLocale): string {
+  if (locale === 'zh-CN' || locale === 'zh-TW' || locale === 'ja') return '、'
+  if (locale === 'ar') return '، '
+  return ', '
+}
+
+const TRADE_FACT_KEYS: Readonly<Record<'moq' | 'leadTime' | 'paymentTerms' | 'incoterms' | 'ports' | 'samplePolicy', ReadonlySet<string>>> = {
+  moq: new Set(['moq', 'company_moq', 'min_order_quantity', 'minimum_order_quantity']),
+  leadTime: new Set(['lead_time', 'company_lead_time', 'delivery_lead_time']),
+  paymentTerms: new Set(['payment_terms', 'payment_methods', 'company_payment_terms', 'company_payment_methods']),
+  incoterms: new Set(['company_incoterms', 'incoterms', 'trade_incoterms']),
+  ports: new Set(['company_ports', 'ports', 'loading_ports', 'port_of_loading']),
+  samplePolicy: new Set(['sample_policy', 'company_sample_policy']),
+}
+
+const PROFILE_SUBJECT_PRIORITY: Readonly<Record<string, number>> = {
+  COMPANY: 0,
+  BRAND: 1,
+  FACTORY: 2,
+}
+
+function normalizeFactAttrKey(rawKey: string): string {
+  return rawKey.trim().toLowerCase().replace(/-/g, '_')
+}
+
+export function isTradeDetailsFactAttributeKey(rawKey: string): boolean {
+  const norm = normalizeFactAttrKey(rawKey)
+  for (const keySet of Object.values(TRADE_FACT_KEYS)) {
+    if (keySet.has(norm)) return true
+  }
+  return false
+}
+
+function isFactRecordUsableNow(fact: FactRecord, today?: string): boolean {
+  if (fact.status !== 'CONFIRMED') return false
+  if (typeof today === 'string' && today.trim().length > 0) {
+    return isFactUsable({ status: fact.status, valid_until: fact.validUntil }, today)
+  }
+  return fact.validUntil === null
+}
+
+function findFactById(facts: ReadonlyMap<string, FactRecord> | undefined, factId: string): FactRecord | undefined {
+  if (!facts) return undefined
+  const direct = facts.get(factId) ?? facts.get(factId.toLowerCase())
+  if (direct) return direct
+  const target = factId.toLowerCase()
+  for (const [k, rec] of facts.entries()) {
+    if (k.toLowerCase() === target || rec.id.toLowerCase() === target) return rec
+  }
+  return undefined
+}
+
+function resolveExplicitOrProfileValue(
+  raw: unknown,
+  locale: SiteLocale,
+  facts: ReadonlyMap<string, FactRecord> | undefined,
+  today: string | undefined,
+): string {
+  if (raw === null || raw === undefined) return ''
+  if (typeof raw === 'string') return sanitizeTradePlainText(raw)
+  if (Array.isArray(raw)) {
+    const items = raw.map((item) => (typeof item === 'string' ? sanitizeTradePlainText(item) : '')).filter((item) => item.length > 0)
+    return items.join(listSeparatorForLocale(locale))
+  }
+  if (isFactRef(raw)) {
+    const rec = findFactById(facts, raw.$fact)
+    if (!rec || !isFactRecordUsableNow(rec, today)) return ''
+    return sanitizeTradePlainText(formatFactValue(rec.value, locale))
+  }
+  return ''
+}
+
+function readProfileFactText(
+  slot: keyof typeof TRADE_FACT_KEYS,
+  locale: SiteLocale,
+  facts: ReadonlyMap<string, FactRecord> | undefined,
+  today: string | undefined,
+): string {
+  if (!facts || facts.size === 0) return ''
+  const keySet = TRADE_FACT_KEYS[slot]
+  const candidates = [...facts.values()]
+    .filter((f) => {
+      if (!(f.subjectType in PROFILE_SUBJECT_PRIORITY)) return false
+      if (!keySet.has(normalizeFactAttrKey(f.attributeKey))) return false
+      return isFactRecordUsableNow(f, today)
+    })
+    .sort((a, b) => {
+      const pa = PROFILE_SUBJECT_PRIORITY[a.subjectType] ?? 9
+      const pb = PROFILE_SUBJECT_PRIORITY[b.subjectType] ?? 9
+      if (pa !== pb) return pa - pb
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+    })
+
+  const chosen = candidates[0]
+  if (!chosen) return ''
+  return sanitizeTradePlainText(formatFactValue(chosen.value, locale))
+}
+
+/**
+ * 解析已确认贸易条款条目（MOQ / 交期 / 付款方式 / Incoterms & 港口 / 样品政策）。
+ * 未确认、已过期或空白字段单行省略；严禁编造任何假默认值。
+ */
+export function resolveTradeDetailsEntries(options: RenderTradeDetailsOptions): readonly TradeDetailsEntry[] {
+  const locale = resolveTradeDetailsLocale(options.locale, options.defaultLocale)
+  const labels = TRADE_DETAILS_LABELS[locale]
+  const facts = options.confirmedFacts
+  const today = options.today
+  const allowProfile = options.useProfileFacts !== false
+  const td = allowProfile && options.tradeDetails ? options.tradeDetails : null
+
+  const pickField = (explicitVal: unknown, profileVal: unknown, factSlot: keyof typeof TRADE_FACT_KEYS): string => {
+    const fromExplicit = resolveExplicitOrProfileValue(explicitVal, locale, facts, today)
+    if (fromExplicit.length > 0) return fromExplicit
+    if (explicitVal !== undefined && !allowProfile) return ''
+    if (!allowProfile) return ''
+    const fromTd = resolveExplicitOrProfileValue(profileVal, locale, facts, today)
+    if (fromTd.length > 0) return fromTd
+    return readProfileFactText(factSlot, locale, facts, today)
+  }
+
+  const moq = pickField(options.moq, td?.moq, 'moq')
+  const leadTime = pickField(options.leadTime, td?.leadTime ?? td?.lead_time, 'leadTime')
+  const paymentTerms = pickField(options.paymentTerms, td?.paymentTerms ?? td?.payment_terms ?? td?.paymentMethods ?? td?.payment_methods, 'paymentTerms')
+  const incotermsRaw = pickField(options.incoterms, td?.incoterms, 'incoterms')
+  const portsRaw = pickField(options.ports, td?.ports, 'ports')
+  const samplePolicy = pickField(options.samplePolicy, td?.samplePolicy ?? td?.sample_policy, 'samplePolicy')
+
+  let incoterms = incotermsRaw
+  if (incotermsRaw.length > 0 && portsRaw.length > 0) {
+    incoterms = incotermsRaw.toLowerCase().includes(portsRaw.toLowerCase()) ? incotermsRaw : `${incotermsRaw} (${portsRaw})`
+  } else if (incotermsRaw.length === 0 && portsRaw.length > 0) {
+    incoterms = portsRaw
+  }
+
+  const resolvedByKey: Readonly<Record<TradeDetailsFieldKey, string>> = {
+    moq,
+    leadTime,
+    paymentTerms,
+    incoterms,
+    samplePolicy,
+  }
+
+  const entries: TradeDetailsEntry[] = []
+  for (const key of TRADE_DETAILS_FIELD_KEYS) {
+    const val = resolvedByKey[key]
+    if (val.length > 0) {
+      entries.push({ key, label: labels[key], value: val })
+    }
+  }
+  return entries
+}
+
+/**
+ * 渲染买家站 Site/Trade Details（Figma 145:1929 / UI-DS-05）区块：
+ * - 空档案（entries.length === 0）时整块隐藏，返回空串 ""（绝不输出空壳标题或假默认占位）
+ * - 存在至少一项已确认贸易条款时输出无障碍语义化 <section> + <dl>（成对 <dt>/<dd> + <bdi> 双向隔离）
+ * - RTL 语种（如 ar）输出 dir="rtl" 容器标记
+ */
+export function renderTradeDetailsBlock(options: RenderTradeDetailsOptions): string {
+  const locale = resolveTradeDetailsLocale(options.locale, options.defaultLocale)
+  const entries = resolveTradeDetailsEntries({ ...options, locale })
+  if (entries.length === 0) return ''
+
+  const labels = TRADE_DETAILS_LABELS[locale]
+  const rawTitle = typeof options.title === 'string' ? sanitizeTradePlainText(options.title) : ''
+  const headingText = rawTitle.length > 0 ? rawTitle : labels.heading
+  const introText = typeof options.intro === 'string' ? sanitizeTradePlainText(options.intro) : ''
+  const rawId = typeof options.id === 'string' ? sanitizeTradePlainText(options.id) : ''
+  const idAttr = rawId.length > 0 ? ` id="${escapeTradeHtml(rawId)}"` : ''
+  const rawVariant = typeof options.variant === 'string' ? options.variant.trim() : ''
+  const safeVariant = /^[a-z][a-z0-9-]{1,39}$/.test(rawVariant) ? rawVariant : 'cards'
+  const dirAttr = isTradeDetailsRtlLocale(options.locale, locale) ? ' dir="rtl"' : ''
+
+  const itemsHtml = entries
+    .map(
+      (entry) =>
+        `<div class="trade-details-item" data-trade-field="${escapeTradeHtml(entry.key)}"><dt class="trade-details-term">${escapeStaticTermHtml(entry.label)}</dt><dd class="trade-details-value"><bdi>${escapeTradeHtml(entry.value)}</bdi></dd></div>`,
+    )
+    .join('')
+
+  return `<section${idAttr} class="block-trade-details trade-details-${escapeTradeHtml(safeVariant)}" data-block-type="${TRADE_DETAILS_BLOCK_SLUG}"${dirAttr}><div class="container"><div class="trade-details-header"><h2 class="trade-details-title">${escapeTradeHtml(headingText)}</h2>${introText.length > 0 ? `<p class="trade-details-intro">${escapeTradeHtml(introText)}</p>` : ''}</div><dl class="trade-details-list">${itemsHtml}</dl></div></section>`
+}
+
+export const TradeDetails = defineBlock({
+  type: 'TradeDetails',
+  version: 1,
+  group: 'company',
+  label: { 'zh-CN': '贸易条款详情', en: 'Trade details' },
+  props: z.strictObject({
+    title: plainText(90).optional(),
+    intro: plainText(240).optional(),
+    moq: textOrFact(160).optional(),
+    leadTime: textOrFact(160).optional(),
+    paymentTerms: z.union([textOrFact(240), z.array(plainText(80, 1)).max(12)]).optional(),
+    incoterms: z.union([textOrFact(240), z.array(plainText(40, 1)).max(16)]).optional(),
+    ports: z.union([textOrFact(200), z.array(plainText(80, 1)).max(16)]).optional(),
+    samplePolicy: textOrFact(300).optional(),
+    useProfileFacts: z.boolean().optional(),
+  }),
+  defaults: {},
+  variants: ['cards', 'table'],
+})
+
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
@@ -1162,8 +1612,31 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   OverlayPanel,
   Showcase,
   ChatLauncher,
+  TradeDetails,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]
 
-export const FULL_BLOCK_REGISTRY: BlockRegistry = createRegistry(ALL_BLOCKS)
+const BASE_FULL_BLOCK_REGISTRY: BlockRegistry = createRegistry(ALL_BLOCKS)
+
+const BLOCK_TYPE_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  [TRADE_DETAILS_BLOCK_SLUG]: TradeDetails.type,
+})
+
+export const FULL_BLOCK_REGISTRY: BlockRegistry = {
+  size: BASE_FULL_BLOCK_REGISTRY.size,
+  has(type: string): boolean {
+    const canonical = BLOCK_TYPE_ALIASES[type] ?? type
+    return BASE_FULL_BLOCK_REGISTRY.has(canonical)
+  },
+  get(type: string): BlockDefinition | undefined {
+    const canonical = BLOCK_TYPE_ALIASES[type] ?? type
+    return BASE_FULL_BLOCK_REGISTRY.get(canonical)
+  },
+  list(): readonly BlockDefinition[] {
+    return BASE_FULL_BLOCK_REGISTRY.list()
+  },
+  types(): readonly string[] {
+    return BASE_FULL_BLOCK_REGISTRY.types()
+  },
+}

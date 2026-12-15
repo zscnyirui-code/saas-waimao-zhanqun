@@ -11,6 +11,22 @@ export * from './buyer-pages-templates.ts'
 export * from './buyer-site-pages.ts'
 export * from './buyer-site-themes.ts'
 export { type CompileInput, compileStaticSiteRelease, renderSiteShellDocument } from './compiler.ts'
+export {
+  ALL_BLOCKS,
+  type CompileTradeDetailsInput,
+  EXTENDED_BLOCKS,
+  FULL_BLOCK_REGISTRY,
+  type RenderTradeDetailsOptions,
+  renderTradeDetailsBlock,
+  resolveTradeDetailsEntries,
+  TRADE_DETAILS_BLOCK_SLUG,
+  TRADE_DETAILS_CSS,
+  TRADE_DETAILS_FIELD_KEYS,
+  TRADE_DETAILS_LABELS,
+  TradeDetails,
+  type TradeDetailsEntry,
+  type TradeDetailsFieldKey,
+} from './extended-blocks.ts'
 export * from './incremental.ts'
 export { MOTION_PRESETS, type MotionPresetId, type MotionPresetSpec } from './motion-layer.ts'
 export { MAX_COMPRESSED_SCRIPT_BYTES, MAX_DEFERRED_MOTION_BYTES } from './perf-audit.ts'

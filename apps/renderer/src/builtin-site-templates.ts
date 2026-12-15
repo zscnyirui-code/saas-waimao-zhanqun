@@ -64,6 +64,7 @@ export const FIGMA_BLOCK_TYPE_MAP: Readonly<Record<string, string | null>> = Obj
   Video: 'Video',
   Blog: 'ArticleList',
   'Global Trade': 'GlobalTrade',
+  'Trade Details': 'TradeDetails',
   Subscribe: 'Subscribe',
   Catalog: 'Catalog',
   Compare: 'ComparisonTable',

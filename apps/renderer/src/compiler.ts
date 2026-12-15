@@ -31,7 +31,14 @@ import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, pub
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
-import { ALL_BLOCKS } from './extended-blocks.ts'
+import {
+  ALL_BLOCKS,
+  type CompileTradeDetailsInput,
+  resolveTradeDetailsEntries,
+  TRADE_DETAILS_BLOCK_SLUG,
+  TRADE_DETAILS_LABELS,
+  TradeDetails,
+} from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
   buildDeferredMotionJs,
@@ -63,6 +70,7 @@ export interface CompileInput {
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly buyerPages?: BuyerPagesCompileInput
+  readonly tradeDetails?: CompileTradeDetailsInput | null
   readonly enableStorefrontChat?: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
@@ -74,6 +82,7 @@ interface CompileContext {
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
+  readonly tradeDetails?: CompileTradeDetailsInput | null
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly today: string
   readonly theme: Theme
@@ -316,7 +325,10 @@ function renderButton(btnInput: unknown, ctx: CompileContext, className = 'btn b
   return `<a class="${escapeHtml(className)}" href="${escapeHtml(href)}"${rel}>${escapeHtml(label)}</a>`
 }
 
-const VARIANTS_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map(ALL_BLOCKS.map((d) => [d.type, d.variants ?? []]))
+const VARIANTS_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map([
+  ...ALL_BLOCKS.map((d) => [d.type, d.variants ?? []] as const),
+  [TRADE_DETAILS_BLOCK_SLUG, TradeDetails.variants ?? []] as const,
+])
 
 /** 区块变体取值顺序：实例 _variant → 主题 blockVariants[type] → 定义里的第一个变体；定义没声明变体则为空串 */
 function resolveVariant(type: string, props: Record<string, unknown>, ctx: CompileContext): string {
@@ -455,10 +467,12 @@ function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): strin
     .map((raw) => {
       const blk = raw as ComponentData
       const html = renderBlock(blk, ctx)
+      if (!html) return ''
       const props = asRecord(blk.props)
       const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
       return annotateBlockMotionHtml(html, preset)
     })
+    .filter((html) => html.length > 0)
     .join('\n')
 }
 
@@ -945,6 +959,11 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         renderRichText: (doc) => renderRichText(doc, ctx),
         localizedRoute: (route) => localizedRoute(route, ctx.locale, ctx.settings.defaultLocale),
         whatsapp: asString(ctx.settings.contact.whatsapp),
+        locale: ctx.locale,
+        defaultLocale: ctx.settings.defaultLocale,
+        today: ctx.today,
+        confirmedFacts: ctx.confirmedFacts,
+        tradeDetails: ctx.tradeDetails,
       })
       if (rendered !== null) return rendered
       const title = asString(props.title) || asString(props.headline)
@@ -962,6 +981,34 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
     for (const raw of list) {
       const block = raw as ComponentData
       const props = asRecord(block.props)
+      if (block.type === 'TradeDetails' || block.type === TRADE_DETAILS_BLOCK_SLUG) {
+        const entries = resolveTradeDetailsEntries({
+          title: typeof props.title === 'string' ? props.title : undefined,
+          intro: typeof props.intro === 'string' ? props.intro : undefined,
+          locale: ctx.locale,
+          defaultLocale: ctx.settings.defaultLocale,
+          today: ctx.today,
+          useProfileFacts: typeof props.useProfileFacts === 'boolean' ? props.useProfileFacts : undefined,
+          moq: props.moq,
+          leadTime: props.leadTime,
+          paymentTerms: props.paymentTerms,
+          incoterms: props.incoterms,
+          ports: props.ports,
+          samplePolicy: props.samplePolicy,
+          tradeDetails: ctx.tradeDetails,
+          confirmedFacts: ctx.confirmedFacts,
+        })
+        if (entries.length > 0) {
+          const heading = asString(props.title).trim() || TRADE_DETAILS_LABELS[ctx.locale].heading
+          parts.push(heading)
+          const intro = asString(props.intro).trim()
+          if (intro.length > 0) parts.push(intro)
+          for (const entry of entries) {
+            parts.push(entry.label, entry.value)
+          }
+        }
+        continue
+      }
       for (const key of ['eyebrow', 'headline', 'subheadline', 'title', 'intro', 'summary', 'text', 'address', 'caption', 'templateDisclaimer']) {
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
@@ -1536,12 +1583,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(
-  settings: SiteSettings,
-  pages: readonly SitePageInput[],
-  registry: BlockRegistry,
-  hasTurnstile = false,
-): InteractiveNeeds {
+function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry, hasTurnstile = false): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
   let hasCarousel = false
@@ -1947,6 +1989,7 @@ export function compileSinglePageForLocale(
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
+    tradeDetails: input.tradeDetails,
     assets: input.assets,
     today: input.today,
     theme: input.theme,
@@ -2124,6 +2167,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
+    tradeDetails: input.tradeDetails,
     assets: input.assets,
     today: input.today,
     theme: input.theme,
