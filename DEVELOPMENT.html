@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/glossary 专有名词禁译表管理与文档解析任务诊断重试工作台（ADM-GLOSSARY-PARSEJOBS-UI）</h3>
+      <p>在内容工作台下新增 /content/glossary 专页，直连 /api/glossary/do-not-translate（GET 50+1 游标分页与 POST 严格加锁/指定译文解锁、重复词拦截）及零请求体 POST /api/parse-jobs/[jobId]/retry（含四态诊断、20 次重试上限、安全扫描冻结、429 冷却与外部解析引擎未配置诚实降级）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台 DSAR 请求、租户退租跨系统清理与平台双语通知编排三大工作台（OPS-DSAR-OFFBOARDING-NOTICES-UI）</h3>
       <p>在 apps/ops 新增 compliance 模块并在 /dsar、/offboarding、/notices 路由完成挂载，覆盖 GDPR/CCPA 30 天法定时限与双人复核擦除、30 天退租冷静期与法律保全互斥阻断、双语公告编排预览与 UTC+8 生效窗口排程及商户文案零内部 ID 泄漏守卫，通过 J2-03 锁测 8/8 与 apps/ops 全量 204/204 测试。</p>
     </article>

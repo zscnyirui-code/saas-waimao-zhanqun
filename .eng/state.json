@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f24d57b9dc135b8eb0db2d4b900a4c19d8487556ac11efe30cadb4753f947669",
+  "head": "a3ac6b556968dca292cc379f3da4c8ff4c57cbf2d9f611de7f8135dc4d06e81c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6314,
+  "seq": 6316,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27406,6 +27406,28 @@
       "status": "ready",
       "title": "商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层）",
       "updated_at": "2026-12-15T07:47:02.387Z"
+    },
+    "ADM-GLOSSARY-PARSEJOBS-UI": {
+      "accept": "在独占路径 apps/admin/src/app/content/glossary/** 与 apps/admin/tests/adm-glossary-parsejobs-ui.test.ts 内交付 /content/glossary 专有名词禁译表与文档解析任务工作台：1) 禁译词表管理直连真实 GET/POST /api/glossary/do-not-translate（cache: 'no-store'），支持源语言与目标语言对选择、语言方向互换与同语种拦截、50+1 ?after= 游标分页续查、<bdi> 原词无富文本注入展示、精确与大小写/空白归一化重复词前端拦截、严格 4 键锁定载荷（locked: true，4096 UTF-8 字节上限）与保留库内原词拼写的 5 键指定译文解除载荷（locked: false + target）；2) 文档资料解析任务与重试面板（UI-DX-11 / UI-DK-12）完整呈现排队/解析中/失败（含部分失败）/完成四态及分类失败诊断，直连零请求体 POST /api/parse-jobs/[jobId]/retry（严禁携带 body 或 query），覆盖 20 次尝试上限拦截、安全扫描未通过冻结、429 Retry-After 速率限制冷却、409 冲突提示、503 保态重试及外部 OCR/LLM 解析引擎未配置时的诚实降级说明（零虚构任务与零假数）；3) 配备 page.tsx（requireSession + LocalDemoNotice 守卫）、loading.tsx（RouteSkeleton）与 error.tsx（RouteError），遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对称且英文零中文残留、DOM innerHTML 零原始内部 UUID 泄漏，J2-03 先红后锁再绿独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T21:13:05.284Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-GLOSSARY-PARSEJOBS-UI",
+      "kind": "feature",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accessibility, forms, validate-input-after-interaction, accessible-error-announcement。在独占路径 apps/admin/src/app/content/glossary/**、apps/admin/tests/adm-glossary-parsejobs-ui.test.ts 与 .eng/test-locks/adm-glossary-parsejobs-ui-tests.json 内完成 UI-DX-11 / UI-DK-12 禁译词表管理与文档解析任务重试工作台闭环：1) 建立无 'use client' 纯领域模块 glossary-parsejobs-model.ts，实现 NFC 修剪与空白折叠去重键（精确与归一化双级去重）、品牌/型号 SKU/行业认证分类推断、4096 UTF-8 字节上限校验、严格匹配 z.strictObject 的 4 键加锁与 5 键原词精确解锁载荷、50+1 升序游标批次校验，以及解析任务 20 次上限/安全扫描/429 限流重试资格状态机；2) DntGlossarySection 直连 GET/POST /api/glossary/do-not-translate，使用 AbortController 与序号防竞态，原词经 <bdi lang dir=auto translate=no> 安全渲染，覆盖 401/403/503 独立恢复；3) ParseJobsSection 直连零请求体 POST /api/parse-jobs/[jobId]/retry，覆盖四态筛选、分类故障诊断、429 冷却计时、503 保态重试与外部解析器未配置诚实降级横幅；4) 全量满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、双语 100% 键对齐且英文零中文残留、DOM innerHTML 零原始 UUID 泄漏。J2-03 先红后锁再绿：adm-glossary-parsejobs-ui.test.ts（0/8 红基线 -> 一次锁定 sha256:1cdc21b0... -> 8/8 全绿，关联回归套件 77/77 全绿，typecheck / biome / secret-scan 全部零告警通过）。",
+          "ts": "2026-12-15T21:13:05.542Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "专有名词禁译表管理与文档资料解析任务诊断重试工作台（UI-DX-11 / UI-DK-12, P1）",
+      "updated_at": "2026-12-15T21:13:05.542Z"
     },
     "ADM-HELP-DRAWER-TICKETS": {
       "accept": "右侧帮助中心抽屉 HelpDrawer（原生 <dialog>）随当前路由 currentPath 请求 GET /api/help/guides 并支持关键词搜索过滤、加载/空/出错带重试三态、ESC 关闭归焦触发按钮及直达 /settings/tickets 链接；每篇指南下方折叠回答反馈表单带请求幂等锁与 POST /api/help/feedback 未接入诚实提示并保留草稿；纯函数模块 help-redaction.ts（无 'use client'）实时检测并结构化高亮邮箱、电话与凭据片段且不误伤 UUID/日期/型号；/settings/tickets 专页含 page.tsx/loading.tsx/error.tsx/tickets-tracker.tsx，内置 D48 脱敏预览确认创建真工单、按本人工单编号核验与手动刷新进度时间线、批量列表未接入诚实提示及换成员/403/404 权限隔离绝不泄露他人内容；100% Tokens v2 与中英单语纯净零违禁词。",

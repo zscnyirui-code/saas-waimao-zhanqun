@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1307 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1308 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1025 |
+| 就绪（ready） | 1026 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1025
+## 就绪（ready）· 1026
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -236,6 +236,7 @@
 | ADM-FACT-TRADE-POLICIES | 商户按需查看企业样品、质保和售后条款原文 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-FACT-UNCONNECTED-STATES | 资料与事实：进件、待人工确认与即将到期证书三项缺数据时不报空或零 | fix | P1 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-GLOBAL-OVERLAYS-CMDK | 商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层） | feature | P1 |  | B1 |  |  |  |
+| ADM-GLOSSARY-PARSEJOBS-UI | 专有名词禁译表管理与文档资料解析任务诊断重试工作台（UI-DX-11 / UI-DK-12, P1） | feature | P1 |  | B7 |  |  |  |
 | ADM-HELP-DRAWER-TICKETS | 帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12） | feature | P1 |  | A7 |  |  |  |
 | ADM-HOME-UNCONNECTED-STATES | 商户首页对未接入的自动化、网站与询盘不再误报空状态 | fix | P1 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-INQ-DRAWER-FOCUS | 桌面询盘抽屉关闭后回到实际触发按钮 | fix | P1 | FRZ-09、ADM-UI | D2 |  |  |  |
