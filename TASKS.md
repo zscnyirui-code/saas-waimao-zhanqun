@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1228 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1229 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 959 |
+| 就绪（ready） | 960 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 959
+## 就绪（ready）· 960
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -642,6 +642,7 @@
 | I6-SCHEDULER-INQUIRY-RECEIPT | 合成巡检只采信本租户且有有效询盘编号的自测回执 | fix | P1 | PKG-19、PKG-12、PKG-10 | I6 |  |  |  |
 | I6-SCHEDULER-LEASE-GENERATION | I6 巡检任务旧执行结束不得释放同名持有者的新租约 | fix | P1 | PKG-19、PKG-12 | I6 |  |  |  |
 | I6-SCHEDULER-PROBE-ISOLATION | I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样 | fix | P1 | PKG-19、PKG-12 |  |  |  |  |
+| I6-SCHEDULER-PUBLISHED-ENROLLMENT | 本地全量巡检自动覆盖成功发布且仍可服务的合成站点 | fix | P1 | PKG-19、PKG-25 | I6 |  |  |  |
 | I6-SCHEDULER-PUBLISHED-HOST | I6 合成巡检覆盖已发布的非默认主机 | fix | P1 | PKG-19、PKG-25 | I6 |  |  |  |
 | I6-SWEEP-INBOX-ISOLATION-DOT5 | 锁定例行合成巡检不会写入商户询盘 | review | P1 | PKG-25、FRZ-05 | I6 |  |  |  |
 | I7-FIRST-TOUCH-FUNNEL-DOT5 | 核对官网访客换渠道回访后运营漏斗的首访归因 | review | P1 | PKG-12、PKG-23、PKG-25、PKG-27 | I7 |  |  |  |
