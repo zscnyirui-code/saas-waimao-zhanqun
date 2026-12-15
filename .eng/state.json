@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "68bfcf5d039266d650042f5afd1b503e67d94b26b72bf4c8165cc1b2eb76fec6",
+  "head": "3b7e1e8b1292377615f499053269225627bf5f3cf92f8d9b006c230eebe439ea",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6160,
+  "seq": 6161,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28634,11 +28634,17 @@
       "id": "ADM-SUPPORT-TICKET-PROGRESS",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, coordinate-global-events（role=status 与 role=alert 分离、按钮 min-h-11 触控目标与 aria-busy、语义 <time dateTime> 与 Intl.DateTimeFormat UTC 格式化）。仅在有效工单回执内提供手动刷新处理进展入口，按原 UUID 调用同源 GET /api/support/tickets/[ticketId]/status，不重发 POST、不增首屏请求；空值显式提示不推算，暂时失败/30s 正文读取超时保留原回执并允许重试，切换新工单中止旧请求并按 epoch 隔离防止迟到响应串写。新增独立锁测 apps/admin/tests/adm-support-ticket-progress.test.ts（.eng/test-locks/adm-support-ticket-progress-tests.json），与既有支持工单测试套件 34/34 全绿，tsc/lint/gate:secrets 全绿。",
+          "ts": "2026-12-15T04:50:22.392Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot4：从普通工单回执手动刷新本人处理进展",
-      "updated_at": "2026-12-14T14:02:39.512Z"
+      "updated_at": "2026-12-15T04:50:22.392Z"
     },
     "ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5": {
       "accept": "静态核对 A7-02 商户回执、创建和本人状态查询，区分保存、进展与期限。仅为 Dot4 登记回执内主动刷新，不改界面、接口或锁，不实际建单或通知。",
