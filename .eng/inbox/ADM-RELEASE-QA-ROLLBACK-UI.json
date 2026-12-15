@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RELEASE-QA-ROLLBACK-UI",
+      "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C6",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/site/releases/qa/** 与 apps/admin/tests/adm-release-qa-rollback-ui.test.ts 内交付 /site/releases/qa 专页与模块化客户端工作台（零触碰既有 /site/releases/page.tsx）：1) 发布快照选择器（UI-DK-09）直连 GET /api/releases（cache: 'no-store'），展示版本号、线性序号、固定 UTC 时间戳、当前线上状态徽标与回滚溯源标识，支持任意版本切换检视且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 四维质检差距检视器（UI-DK-09）直连 GET /api/releases/[releaseId]/qa-report（精确匹配 readReleaseQaReport 载荷），按 facts / seo / compliance / performance 四维度结构化展示 PASS / WARNING / BLOCKER / PENDING 状态卡，支持按严重级别与质检维度筛选并提供对应站内修复入口（/facts、/seo、/site/pages、/editor）及 403/404/503 独立重试恢复；3) 安全回滚预检与原生 <dialog> 二次确认（UI-OV-12）直连 POST /api/releases/[releaseId]/rollback，拦截当前 LIVE 与未曾上线 FAILED 版本的非法回滚，点击触发器仅通过 showModal() 打开原生 <dialog>（零冗余 role/aria-modal、零提前 POST、取消归焦触发器），展示目标版本摘要与影响说明，强制校验必填回滚原因与目标版本号确认词（非法提交零 POST、aria-invalid、role=alert 并聚焦首错字段），完整覆盖 409 / 403 / 503 / 422（数据库事实与 UTC 到期质检门禁拦截）及 200 OK 上线回执与快照自动回读；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-RELEASE-QA-ROLLBACK-UI",
+      "text": "现代 Web 指南（MWG）：dialog, forms, accessibility。在独占路径 apps/admin/src/app/site/releases/qa/**、apps/admin/tests/adm-release-qa-rollback-ui.test.ts 与 .eng/test-locks/adm-release-qa-rollback-ui-tests.json 内完成 UI-DK-09 + UI-OV-12 版本质检四维差距检视与安全回滚工作台闭环：1) 构建纯 RSC 安全领域模型 release-qa-rollback-model.ts（零客户端指令、零硬编码色值），严格解析 GET /api/releases 与 GET /api/releases/[releaseId]/qa-report 载荷，全局剥离消息与路径指针内嵌的 36 位原始 UUID，确定性归类 facts / seo / compliance / performance 四维质检结果与修复跳转路径，并对齐服务端 rollbackSiteRelease 资格校验；2) 拆分为 release-history-selector.tsx、qa-gap-inspector.tsx、rollback-confirm-dialog.tsx 与 release-qa-workbench.tsx，补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx 与 'use client' error.tsx（绝不向 DOM 泄露堆栈或连接凭据）；3) 原生 <dialog> 通过 showModal() 顶层模态打开，无冗余 role/aria-modal，关闭精准归焦触发器，表单采用显式 label + aria-invalid + aria-describedby 与首错聚焦，完整处理 POST /api/releases/[releaseId]/rollback 的 409 冲突刷新、403 无权限、503 暂不可用、422 数据库质检阻断及 200 OK 上线回执回读。J2-03 先红后锁再绿：adm-release-qa-rollback-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:3a079707... -> 9/9 全绿，关联卫生/路由边界/令牌/发布回执/快照回归套件 10 个文件 53/53 全绿，typecheck / biome / secret-scan 全部零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-RELEASE-QA-ROLLBACK-UI",
+      "title": "新增 /site/releases/qa 版本质检四维差距检视与原生 <dialog> 安全回滚工作台",
+      "summary": "交付商户后台 /site/releases/qa 专页，打通 GET /api/releases 版本快照选择、GET /api/releases/[releaseId]/qa-report 四维（事实、SEO、合规、性能）质检差距筛选与站内修复跳转，以及经原生 <dialog> 原因与版本号二次确认的 POST /api/releases/[releaseId]/rollback 安全回滚与上线回执闭环。"
+    }
+  ]
+}
