@@ -30,6 +30,112 @@ import {
   type ProductFilterKey,
   type ProductSortKey,
 } from './catalog-data'
+import { getProductContentStateCopy, PRODUCT_CONTENT_STATE_KINDS, type ProductContentStateKind } from './products-content-messages'
+import { type ProductContentStateData, ProductsContentStatePanel } from './products-content-states'
+
+const CT_MOUNT_COPY = {
+  'zh-CN': {
+    summaryTitle: '产品内容工作台边界与状态视图',
+    summaryHint: '按需展开查看变体来源核验、包装字段、价格过期/不公开与版本对比规则，默认折叠不增加首屏请求。',
+    expandLabel: '展开查看',
+    collapseLabel: '收起',
+    stateGroupLabel: '产品内容状态切换',
+    pendingSku: '未选择型号',
+    pendingCandidate: '待补充候选型号',
+    pendingUnverified: '规格参数与原产地待绑定原件',
+    cartonSavedSummary: '已记录本地单位与缺项说明，等待原件绑定',
+    publicUnpublishedResult: '保持草稿状态，未同步至买家站',
+    nextAttachSource: '补充可核验原件后再提交复核',
+    currentVersionLabel: '当前草稿',
+    previousVersionLabel: '上一记录',
+    currentVersionSummary: '已确认参数与多语文案以当前台账为准',
+    previousVersionSummary: '历史快照保持只读，不覆盖既往报价证据',
+    keptCandidate: '已保留为未公开候选，不影响已发布主型号。',
+    viewedThreshold: '批量导入与变体发布须逐型号绑定可核验来源文件。',
+    savedPackagingDraft: '已切换至包装草稿保留视图；仅记录字段与缺项，未对外发布。',
+    attachSourceHint: '请在事实与资料库绑定可核验原件后再提交公开复核。',
+    addPriceEvidenceHint: '补充有效价格来源与有效期前，买家侧维持询价展示。',
+    restorePreviewHint: '恢复历史版本将创建新草稿，不会覆盖已有发布记录或报价快照。',
+    specSheetHint: '规格书仅汇总已确认参数，待核实字段不会写入公开输出。',
+  },
+  en: {
+    summaryTitle: 'Product Content Governance & State Views',
+    summaryHint:
+      'Expand on demand to inspect variant source verification, packaging fields, expired or private pricing, and version comparison without extra initial requests.',
+    expandLabel: 'Expand',
+    collapseLabel: 'Collapse',
+    stateGroupLabel: 'Product content states',
+    pendingSku: 'No SKU selected',
+    pendingCandidate: 'Candidate model pending',
+    pendingUnverified: 'Specifications and origin awaiting source files',
+    cartonSavedSummary: 'Units and missing fields recorded locally pending source binding',
+    publicUnpublishedResult: 'Remains in draft and hidden from buyer pages',
+    nextAttachSource: 'Attach verifiable source files before submitting for review',
+    currentVersionLabel: 'Current draft',
+    previousVersionLabel: 'Prior snapshot',
+    currentVersionSummary: 'Confirmed specs and localized copy follow the active ledger',
+    previousVersionSummary: 'Historical snapshots stay read-only without altering prior quote evidence',
+    keptCandidate: 'Kept as an unpublished candidate without affecting the published model.',
+    viewedThreshold: 'Batch import and variant publishing require verifiable source files per SKU.',
+    savedPackagingDraft: 'Switched to packaging draft recorded view; fields remain unpublished.',
+    attachSourceHint: 'Attach verifiable source files in the fact ledger before public review.',
+    addPriceEvidenceHint: 'Buyers continue seeing a quote prompt until valid pricing evidence is added.',
+    restorePreviewHint: 'Restoring an earlier version creates a new draft without overwriting published snapshots.',
+    specSheetHint: 'Spec sheets include confirmed specs only; unverified fields stay excluded.',
+  },
+} as const
+
+function buildProductContentStateData(product: MerchantProductRowView | null, kind: ProductContentStateKind, locale: 'zh-CN' | 'en'): ProductContentStateData {
+  const c = CT_MOUNT_COPY[locale]
+  const sku = product?.sku ?? product?.modelNo ?? product?.slug ?? c.pendingSku
+
+  switch (kind) {
+    case 'variant_source_required':
+      return {
+        kind,
+        seriesSku: sku,
+        candidateVariantLabel: product?.modelNo ?? c.pendingCandidate,
+        unverifiedFields: c.pendingUnverified,
+      }
+    case 'packaging_fields':
+      return {
+        kind,
+        sku,
+        dimensionsMm: null,
+        weightsKg: null,
+        cartonLoad: null,
+        hsAndOrigin: null,
+      }
+    case 'packaging_saved':
+      return {
+        kind,
+        sku,
+        cartonRecordSummary: c.cartonSavedSummary,
+        publicResultSummary: c.publicUnpublishedResult,
+        nextStepHint: c.nextAttachSource,
+      }
+    case 'price_expired':
+      return {
+        kind,
+        sku,
+        expiredAtIso: product?.updatedAtIso,
+      }
+    case 'price_private':
+      return {
+        kind,
+        sku,
+      }
+    case 'version_compare':
+      return {
+        kind,
+        sku,
+        currentVersion: product ? `v${Math.max(1, product.revisionCount)}` : c.currentVersionLabel,
+        currentSummary: c.currentVersionSummary,
+        previousVersion: product && product.revisionCount > 1 ? `v${product.revisionCount - 1}` : c.previousVersionLabel,
+        previousSummary: c.previousVersionSummary,
+      }
+  }
+}
 
 function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'] }) {
   const [count, setCount] = useState(0)
@@ -167,6 +273,11 @@ export function ProductsCatalogWorkbench({
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailTab, setDetailTab] = useState<ProductDetailTabKey>('specs')
   const [importOpen, setImportOpen] = useState(false)
+  const [contentStatesOpen, setContentStatesOpen] = useState(false)
+  const [contentStateKind, setContentStateKind] = useState<ProductContentStateKind>('variant_source_required')
+  const [contentStateFeedback, setContentStateFeedback] = useState<string | null>(null)
+  const ctMountCopy = CT_MOUNT_COPY[normLocale]
+  const contentCopy = getProductContentStateCopy(normLocale)
   const detailFocus = useDrawerFocus(setDetailOpen)
   const importFocus = useDrawerFocus(setImportOpen)
 
@@ -545,6 +656,93 @@ export function ProductsCatalogWorkbench({
           </div>
         </section>
       )}
+
+      {/* 按需折叠挂载商户内容工作台 6 态面板（mwg: accordion / content-first-noise-reduction） */}
+      <details
+        data-ct-content-states-disclosure=""
+        open={contentStatesOpen}
+        onToggle={(event) => setContentStatesOpen(event.currentTarget.open)}
+        className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
+      >
+        <summary className="ui-interactive flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-ink hover:bg-surface-hover sm:px-5">
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="type-body-strong block text-ink [overflow-wrap:anywhere]">{ctMountCopy.summaryTitle}</span>
+            <span className="type-caption block text-ink-muted [overflow-wrap:anywhere]">{ctMountCopy.summaryHint}</span>
+          </span>
+          <span className="type-caption shrink-0 rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-1 font-medium text-ink-muted">
+            {contentStatesOpen ? ctMountCopy.collapseLabel : ctMountCopy.expandLabel}
+          </span>
+        </summary>
+        {contentStatesOpen ? (
+          <div data-ct-content-states-body="" className="space-y-4 border-t border-line p-4 sm:p-5">
+            <fieldset className="flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="sr-only">{ctMountCopy.stateGroupLabel}</legend>
+              {PRODUCT_CONTENT_STATE_KINDS.map((kind) => {
+                const active = contentStateKind === kind
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    data-ct-state-option={kind}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setContentStateKind(kind)
+                      setContentStateFeedback(null)
+                    }}
+                    className={`ui-interactive inline-flex min-h-11 max-w-full items-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-left type-caption font-medium whitespace-normal ${
+                      active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
+                    }`}
+                  >
+                    {contentCopy.states[kind].title}
+                  </button>
+                )
+              })}
+            </fieldset>
+
+            <ProductsContentStatePanel
+              locale={normLocale}
+              data={buildProductContentStateData(visibleProducts[0] ?? products[0] ?? null, contentStateKind, normLocale)}
+              onKeepCandidate={() => setContentStateFeedback(ctMountCopy.keptCandidate)}
+              onViewBatchThreshold={() => setContentStateFeedback(ctMountCopy.viewedThreshold)}
+              onSaveDraft={() => {
+                setContentStateKind('packaging_saved')
+                setContentStateFeedback(ctMountCopy.savedPackagingDraft)
+              }}
+              onBackToSpecs={() => {
+                setContentStateKind('variant_source_required')
+                setContentStateFeedback(null)
+              }}
+              onBackToProduct={() => {
+                setContentStatesOpen(false)
+                setContentStateFeedback(null)
+              }}
+              onAttachSource={() => setContentStateFeedback(ctMountCopy.attachSourceHint)}
+              onAddPriceEvidence={() => setContentStateFeedback(ctMountCopy.addPriceEvidenceHint)}
+              onBackToPricing={() => {
+                setContentStateKind('price_private')
+                setContentStateFeedback(null)
+              }}
+              onCompareVersions={() => {
+                setContentStateKind('version_compare')
+                setContentStateFeedback(null)
+              }}
+              onPreviewRestore={() => setContentStateFeedback(ctMountCopy.restorePreviewHint)}
+              onPreviewSpecSheet={() => setContentStateFeedback(ctMountCopy.specSheetHint)}
+            />
+
+            {contentStateFeedback ? (
+              <p
+                role="status"
+                aria-live="polite"
+                data-ct-feedback=""
+                className="type-caption rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-ink-muted"
+              >
+                {contentStateFeedback}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </details>
 
       {/* D24 产品详情抽屉 (26:1777) */}
       <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
