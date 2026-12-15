@@ -3,6 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbench'
+import { DsarRequestWorkbench } from '@/components/compliance/dsar-workbench'
+import { PlatformNoticesWorkbench } from '@/components/compliance/notices-workbench'
+import { TenantOffboardingWorkbench } from '@/components/compliance/offboarding-workbench'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
@@ -78,9 +81,9 @@ export default async function OpsSectionPage({
 
   const extCopy = locale === 'en' ? extEn : extZh
   const sectionCopy = extCopy.extended[extendedItem.slug]
+  const explicitState = parseExplicitOpsViewState(query.state)
 
   if (extendedItem.slug === 'appeals') {
-    const explicitState = parseExplicitOpsViewState(query.state)
     return (
       <OpsShell
         current={extendedItem.href}
@@ -90,6 +93,48 @@ export default async function OpsSectionPage({
         languageSwitcher={<LanguageSwitcher />}
       >
         <AppealReviewWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'dsar') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <DsarRequestWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'offboarding') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <TenantOffboardingWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'notices') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <PlatformNoticesWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
