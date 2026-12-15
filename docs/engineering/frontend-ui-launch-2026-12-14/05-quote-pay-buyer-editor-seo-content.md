@@ -1,5 +1,7 @@
 > 本文件是《[前端 UI 上线全量需求报告](README.md)》的第 5 分段。通用完成定义、波次排期、去重裁定见 README；与 README 冲突时以 README 为准。
 
+> **2026-12-15 进度同步（`main @ 4c6566eb`，避免重复核查）**：本分段 **`UI-CT-02a`**（#1249 `bebc351e`）、**`UI-CT-01`**（#1257 `980c3bbd`，余 summary API）、编辑器预览多语（#1232 `2a674600`）、编辑器 CSP/未保存离开守卫（#1239/#1260）及 `apps/renderer` 全套响应式/RTL/视觉基线同步（#1238 `2e275785`）已合入 `main`，无需重复核查。
+
 ## 报价收款 · 买家站模板与编辑器 · SEO · 商户内容工作台（Figma 页：06 / 08 / 09 / 10 / 11 / 13 / 15 / 商户内容工作台；帧：已实现 552 / 部分 835 / 未实现 218，共 1605 帧，按 main @ 3c8fc54 复核后）
 
 > 审计基线是 546 / 835 / 224。上调的分组：BX factory/resources/faq 共 6 帧，部分 → 已实现（#1200 已在发布时生成这些页）；CT newsku/lang 共 6 帧，未实现 → 部分（#1213 已接商品新建、基本信息和 `copy/en`）。
@@ -295,6 +297,7 @@
 - **验收标准**：恢复以后文案和原文逐字一致。
 - **涉及路径 / 工位**：同上；**依赖**：B-005、B-006。
 #### UI-CT-01 内容工作台入口、总览与产品目录
+- **2026-12-15 进度**：🟡 /content 总览已合入 #1257 (`980c3bbd`)；待 agy1 补 summary API（已在 `main @ 4c6566eb` 验收合入，后续无需重复核查）
 - **优先级 / 波次**：P1 · 第二波；**建议任务 ID**：`CT-WORKBENCH-SHELL`
 - **Figma**：CT desk 2、cataloglist 2、item 2，合计 6 帧（桌面 1440 + 手机 390）。代表节点：312:192033、312:215127、312:192157
 - **现状**：没有 `/content`；产品目录和抽屉在 `components/desktop/catalog-products.tsx`（#1213 已接 PG）。
@@ -303,6 +306,7 @@
 - **验收标准**：未连接时不出现数字 0；手机 390 卡片单列排列。
 - **涉及路径 / 工位**：`apps/admin/src/app/content/**`、`components/desktop-nav.tsx`（agy2）；**依赖**：无。
 #### UI-CT-02a 挂载 products-content-states（来源、包装、过期、不公开、版本对比）
+- **2026-12-15 进度**：✅ 已合入 #1249 (`bebc351e`)（已在 `main @ 4c6566eb` 验收合入，后续无需重复核查）
 - **优先级 / 波次**：P1 · 第二波；**建议任务 ID**：`CT-PRODUCT-STATES-MOUNT`（组件任务 `ADM-CONTENT-F04-STATES` 已登记）
 - **Figma**：CT vsource、pack、packdone、expired、private、hist，共 6 态 × D/M = 12 帧。代表节点：312:192355、312:192439、312:192701、312:193789、312:193873
 - **现状**：`ProductsContentStatePanel`（`components/desktop/products-content-states.tsx#L92`）已写好，但没被任何页面引用。

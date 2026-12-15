@@ -12,14 +12,14 @@
     {
       "op": "task_note",
       "id": "DOCS-UI-LAUNCH-REQUIREMENTS",
-      "text": "新增 docs/engineering/frontend-ui-launch-2026-12-14/（README 主报告 + 5 个分段 + Figma 逐帧清单 TSV）。基线 main@3c8fc54，Figma lastModified 2026-12-13T00:03:14Z 未变。复核后：已实现 836 / 部分 1612 / 未实现 1980；197 个工作包（P0 共 23 个），给出第零波到第三波排期、去重裁定、接口前置清单和统一完成定义。通过只读 REST API（FIGMA_PAT）读取，未回显令牌。"
+      "text": "新增 docs/engineering/frontend-ui-launch-2026-12-14/（README 主报告 + 5 个分段 + Figma 逐帧清单 TSV）。初版基线 main@3c8fc54，Figma lastModified 2026-12-13T00:03:14Z 未变（复核：已实现 836 / 部分 1612 / 未实现 1980；197 个工作包，P0 共 23 个）。2026-12-15 已由 agy2 同步 main@4c6566eb 全部 26 个已合入前端 UI PR（#1231–#1260，含全部 5 个纯 UI P0 与 21 个 P1 切片）至主报告 §0.2/§1/§2/§7、全部 5 份分段报告与 handover-ui-2026-12-14.md，避免后续重复核查。"
     },
     {
       "op": "changelog",
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "task": "DOCS-UI-LAUNCH-REQUIREMENTS",
-      "title": "前端 UI 上线全量需求报告入库",
-      "summary": "按新主线复核 Figma 19 页 4428 帧，拆出 197 个可直接领取的 UI 工作包，含 P0 清单、波次、去重、接口依赖与完成定义。"
+      "title": "前端 UI 上线全量需求报告入库并同步 26 个已合入 PR 进度",
+      "summary": "按新主线复核 Figma 19 页 4428 帧拆出 197 个 UI 工作包，并同步标注 agy2 在 2026-12-15 已合入 main@4c6566eb 的全部 26 个 PR（#1231–#1260）与 4 份旧 1-click 锁测待裁定项。"
     }
   ]
 }
