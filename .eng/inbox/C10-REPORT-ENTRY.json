@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C10-REPORT-ENTRY",
+      "text": "查阅现代 Web 指南（MWG guide IDs: html, accessibility, breadcrumbs），采用语义化 <article class=\"block-legal container\">、唯一 <h1>、顺序说明列表 <ol> 与原生导航链接 <a>。J2-03 TDD 先锁定 apps/storefront-worker/tests/c10-report-entry.test.ts（SHA-256: d36f0546a2fc80e7cb1c1c0393a51ff920f1079c0dddbec1d902bda6d784fdcc，先证旧实现页脚举报链接命中未实现 /_api/report 404 的 3/3 红灯）。新增 apps/renderer/src/buyer-report-entry.ts 并更新 apps/renderer/src/compiler.ts、apps/renderer/src/buyer-site-pages.ts 与 packages/site-engine/src/release-and-ai-builder.ts：同版发布产物在站点外壳页脚（如 /、/zh-CN）与买家模板页脚（如 /products、/zh-CN/products）统一链接至本语种只读举报受理前说明页（/report-site、/zh-CN/report-site 等，带 ?from= 来源路由）；说明页复用站点外壳与法律区块样式，明示当前暂未提交且未进入受理流程、说明当前可用步骤、保留同语种隐私政策链接，外置同源哈希脚本安全解析并校验同站回跳地址（拒绝跨站/协议相对/_api/自环参数，安全回退本语种首页），零表单输入、零写入或外发、零伪造回执，并同步更新 packages/launch-readiness/visual-baselines.json 视觉基线（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C10-REPORT-ENTRY",
+      "title": "让买家从页脚打开本站同语种的举报说明并能返回",
+      "summary": "为买家站点各语种页脚（站点页与商品目录等买家模板页）接通本站同语种只读举报受理前说明页（/report-site），明示暂未提交未受理与当前可用步骤，保留隐私政策链接并支持安全取消返回原页面。"
+    }
+  ]
+}

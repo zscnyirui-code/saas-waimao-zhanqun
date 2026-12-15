@@ -30,6 +30,7 @@ import {
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
+import { getBuyerReportEntryAssets, renderBuyerReportEntryMainHtml } from './buyer-report-entry.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
@@ -1731,9 +1732,23 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
 }
 
-const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = { 'zh-CN': '条款', 'zh-TW': '條款' }
+const FOOTER_PRIVACY_LABEL: Partial<Record<SiteLocale, string>> = {
+  'zh-CN': '隐私政策',
+  'zh-TW': '隱私權政策',
+  ar: 'سياسة الخصوصية',
+}
+const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = {
+  'zh-CN': '条款',
+  'zh-TW': '條款',
+  ar: 'شروط الاستخدام',
+}
+const FOOTER_REPORT_LABEL: Partial<Record<SiteLocale, string>> = {
+  'zh-CN': '举报此网站',
+  'zh-TW': '檢舉此網站',
+  ar: 'الإبلاغ عن هذا الموقع',
+}
 
-function renderFooter(ctx: CompileContext): string {
+function renderFooter(ctx: CompileContext, currentLocalizedRoute?: string): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
 
@@ -1758,8 +1773,12 @@ function renderFooter(ctx: CompileContext): string {
 
   const privacyPage = ctx.pagesById.get(settings.footer.legal.privacyPageId)
   const termsPage = ctx.pagesById.get(settings.footer.legal.termsPageId)
-  const privacyHref = privacyPage ? localizedRoute(privacyPage.route, locale, defLoc) : '/privacy'
-  const termsHref = termsPage ? localizedRoute(termsPage.route, locale, defLoc) : '/terms'
+  const privacyHref = privacyPage ? localizedRoute(privacyPage.route, locale, defLoc) : localizedRoute('/privacy', locale, defLoc)
+  const termsHref = termsPage ? localizedRoute(termsPage.route, locale, defLoc) : localizedRoute('/terms', locale, defLoc)
+  const reportBaseHref = localizedRoute('/report-site', locale, defLoc)
+  const isOnReportPage = currentLocalizedRoute === reportBaseHref
+  const reportHref = currentLocalizedRoute && !isOnReportPage ? `${reportBaseHref}?from=${encodeURIComponent(currentLocalizedRoute)}` : reportBaseHref
+  const reportCurrentAttr = isOnReportPage ? ' aria-current="page"' : ''
 
   const contactItems: string[] = []
   if (typeof settings.contact.email === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.email)}</span>`)
@@ -1769,7 +1788,7 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? '<p class="ai-notice">Some visual materials may be AI-assisted.</p>' : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(FOOTER_PRIVACY_LABEL[locale] ?? 'Privacy Policy')}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="${escapeHtml(reportHref)}" rel="nofollow"${reportCurrentAttr}>${escapeHtml(FOOTER_REPORT_LABEL[locale] ?? 'Report this site')}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
@@ -2010,7 +2029,7 @@ export function compileSinglePageForLocale(
   const headerHtml = renderHeader(ctx, page.route)
   const mainHtml = renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
-  const footerHtml = renderFooter(ctx)
+  const footerHtml = renderFooter(ctx, route)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
 
   const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
@@ -2142,7 +2161,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
 
   const headerHtml = renderHeader(ctx, route)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
-  const footerHtml = renderFooter(ctx)
+  const footerHtml = renderFooter(ctx, locRoute)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
   const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
 
@@ -2210,6 +2229,41 @@ export function appendBuyerPagesToRelease(
   if (emittedInquiryPage) {
     files[inquiryAssets.cssPath] = { content: inquiryAssets.cssContent, contentType: 'text/css; charset=utf-8' }
     files[inquiryAssets.jsPath] = { content: inquiryAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
+  const reportAssets = getBuyerReportEntryAssets()
+  let emittedReportPage = false
+
+  for (const locale of plan.validatedSettings.locales) {
+    const locRoute = localizedRoute('/report-site', locale, plan.validatedSettings.defaultLocale)
+    const trimmed = locRoute.replace(/^\/+|\/+$/g, '')
+    const filePath = trimmed.length === 0 ? 'index.html' : `${trimmed}/index.html`
+    if (files[filePath]) continue
+
+    const resolvedSettings = resolveFactRefs(plan.validatedSettings, plan.resolvableFacts, { locale, today: input.today })
+    const defLoc = resolvedSettings.defaultLocale
+    const homeHref = localizedRoute('/', locale, defLoc)
+    const privacyPage = plan.pagesById.get(resolvedSettings.footer.legal.privacyPageId)
+    const privacyHref = privacyPage ? localizedRoute(privacyPage.route, locale, defLoc) : localizedRoute('/privacy', locale, defLoc)
+    const reportEntry = renderBuyerReportEntryMainHtml({ locale, homeHref, privacyHref })
+    const html = renderSiteShellDocument({
+      input,
+      plan,
+      resolvedSettings,
+      locale,
+      route: '/report-site',
+      title: reportEntry.title,
+      description: reportEntry.description,
+      noindex: true,
+      mainHtml: reportEntry.mainHtml,
+      extraBodyEndHtml: `<script src="/${escapeHtml(reportAssets.jsPath)}" defer></script>`,
+    })
+    files[filePath] = { content: html, contentType: 'text/html; charset=utf-8' }
+    emittedReportPage = true
+  }
+
+  if (emittedReportPage) {
+    files[reportAssets.jsPath] = { content: reportAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
 
   if (plan.chatAssets) {
