@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "SITE-DOMAIN-TLS-ROLLBACK-PG",
+      "text": "严格在 Track-1 独占路径边界（apps/admin/src/app/api/site/** 与新建 packages/db-repositories/src/site-domain-rollback.ts）内完成 C6/C8 站点自定义域名绑定校验状态持久化与历史版本一键原子静态路由回滚闭环：（1）实现 assertValidCustomDomainHostname 与 bindSiteCustomDomainInDb / verifySiteCustomDomainDnsInDb / unbindSiteCustomDomainInDb / listSiteCustomDomainsFromDb，严格拦截 IP/localhost/保留后缀与平台控制面或托管子域名，遵循 0450/0460/0965 数据库权限与触发器不变量，在 DB_ENTRY=admin（app_user）校验成员 domain.manage 权限、T1 信任等级与配额并落库 site_domain，配合系统角色持久化 domain_check（OWNERSHIP_TXT / CNAME / CERTIFICATE / SAFE_BROWSING 不可变记录）及 site_domain 状态机（PENDING_DNS / VERIFYING / FAILED + failure_reason / ACTIVE + ownership_verified_at + activated_at + ssl_status / REMOVED），激活时同步 PostgreSQL edge_route 与 STOREFRONT_STATIC_ROOT/routes/<hostname>.json，未接入实时探测时诚实返回 PENDING_PROBE 绝不伪造 HTTPS 已激活；（2）实现 rollbackSiteReleaseAtomicInDb，在单事务内经 c6_member_publish_release 受控质检推进新回滚版本 LIVE 并同步 site.current_release_id 与 edge_route.release_id，提交前校验 STOREFRONT_STATIC_ROOT 非符号链接与目标历史版本全部静态产物 SHA-256/tenantId 完整性，按 releaseId 目录对齐镜像对象后以临时文件 + rename 原子切换全部活动域名路由文件，若中途任何磁盘写入或符号链接校验失败则立即按快照逐字节恢复已切路由文件并回滚整个 PostgreSQL 事务，保证 DB 指针与原在线版本静态路由 100% 零脏写；（3）在 apps/admin/src/app/api/site/** 新增 domains、domains/[domainId]/verify、domains/[domainId]、releases、releases/[releaseId]/rollback 五组同源鉴权 JSON 路由，严禁客户端自报伪造 DNS 记录或 tenantId；（4）遵循 J2-03 先行编写并一次锁定 packages/db-repositories/tests/site-domain-tls-rollback-pg.test.ts 与 apps/admin/tests/site-domain-tls-rollback-pg.test.ts（红基线 6 项全红 → 实现后 6/6 全绿，verify-tests 零篡改通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "SITE-DOMAIN-TLS-ROLLBACK-PG",
+      "title": "实现站点自定义域名 DNS TXT/CNAME 校验状态持久化与历史版本一键原子静态路由回滚",
+      "summary": "新增 @platform/db-repositories/site-domain-rollback 与 apps/admin /api/site/** 路由，打通自定义域名合法性守卫、DNS TXT/CNAME 校验结果与失败原因落库，以及回滚至指定历史版本时 PostgreSQL 发布指针与 STOREFRONT_STATIC_ROOT 静态路由文件的原子同步切换与故障双重回滚保护，补齐 PGlite J2-03 锁测。"
+    }
+  ]
+}
