@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "102f93409d7abc607ca88de82dbf1b33a87508501f4044f6be11f34777bd4c8a",
+  "head": "af3cbc3b25ff5595df6a6445c3ce4e645529f0f7ac9c2ed5e63844c832741129",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6177,
+  "seq": 6179,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54698,6 +54698,31 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "RENDERER-VISUAL-RTL-PLAYWRIGHT": {
+      "accept": "全 6 套 Site Theme 模式 + T01-T10 共 14 套内置主题及 3 套买家主题预设在 en/zh-CN/ar (dir=rtl) 与 1440x900/390x844 双视口下零报错、零横向溢出（含长 token 压力测试）、RTL 逻辑属性一致、触控目标 >=44px、WCAG 2.2 AA >=4.5:1、首屏 JS <=70KB、零第三方脚本、prefers-reduced-motion 降级，且 J2-03 锁定测试与全部既有渲染器测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T06:32:10.129Z",
+      "deps": [
+        "C1-BLK2",
+        "C1-MOTION-LAYER"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "RENDERER-VISUAL-RTL-PLAYWRIGHT",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：css-layout、typography、accessibility、motion、form-factor-adaptation、css、responsive-design。防撞车检查（gh pr view #1209/#1208/#1207/#1202/#1181/#1158/#1157 及全部开放 PR #1197/#1172/#1159/#1156/#324）：严格将 compiler.ts、buyer-site-pages.ts、buyer-report-entry.ts、incremental.ts、types.ts、motion-layer.ts、buyer-chat-widget.ts、buyer-pages-templates.ts 列为只读禁区，仅在零冲突样式层 apps/renderer/src/round2-blocks-render.ts 与 apps/renderer/src/buyer-site-themes.ts 修复，并同步通过 updateVisualBaselines() 更新 packages/launch-readiness/visual-baselines.json（18/18 视觉快照基线）。真实 Chromium Playwright（/usr/bin/google-chrome，1440x900 + 390x844 双视口，覆盖全 14 套内置主题 6 套 Site Theme 模式 + 3 套买家主题预设在 en/zh-CN/ar 共 105 页 210 次视口访问）：修复前 105/105 页存在移动端 <44px 触控目标（nav-list a 19px、page-link 40px、social-link 40.4px、tab-btn 33px、summary 25.6px、bt-lang-pill/bt-chip/bt-details summary 36px），长 token 表格在 390px 下溢出至 498px，买家主题 success/danger/accent 对比度低于 4.5:1 且缺 :focus-visible 与 0.01ms 反模式，RTL 跑马灯缺少反向关键帧；修复后实测 105 页 210 次视口访问：console_errors=0、page_errors=0、http_4xx_5xx=0、overflow_desktop=0、overflow_mobile=0、stress_overflow_mobile=0（390px 长 URL 表格零溢出）、rtl_issues=0、small_touch_targets_pages=0（全部 >=44px）、reduced_motion_issues=0、third_party_scripts=0、max_js_gzip=1145B（<=70KB）。锁定测试 apps/renderer/tests/renderer-visual-rtl-playwright.test.ts（21/21）、全量 @platform/renderer 测试（35 文件 385/385）与 @platform/launch-readiness 测试（8 文件 79/79，视觉基线 18/18 零漂移）全绿。",
+          "ts": "2026-12-15T06:32:10.368Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复",
+      "updated_at": "2026-12-15T06:32:10.368Z"
     },
     "SEC-CSP-HEADERS": {
       "attempts": 0,

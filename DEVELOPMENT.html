@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：买家模板全主题/RTL/双视口视觉与触控目标审计修复（RENDERER-VISUAL-RTL-PLAYWRIGHT）</h3>
+      <p>在零冲突样式层（round2-blocks-render.ts 与 buyer-site-themes.ts）修复 390px 移动端长 token 表格与窄屏栅格溢出、全量交互控件 &gt;=44px 触控目标、阿拉伯语 RTL 逻辑属性与反向跑马灯、买家主题 WCAG 2.2 AA &gt;=4.5:1 对比度与 :focus-visible 焦点框并移除 0.01ms 反模式，同步更新 visual-baselines.json（18/18）；新增 J2-03 锁定验收测试并通过真实 Chromium Playwright 105 页 210 次双视口实测与 launch-readiness 79/79 全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台 Playwright 双视口全路由验收并修复编辑器 CSP 与图标 404（ADM-ADMIN-PLAYWRIGHT-AUDIT）</h3>
       <p>将 /editor 样式切换为 @puckeditor/core/no-external.css 消除 rsms.me 外部样式表 CSP 拦截，新增 Tokens v2 矢量 icon.svg 消除 /favicon.ico 404，并同步 layout.tsx themeColor 至 #4f46e5；完成 19 桌面 + 8 移动路由真实 Chromium 实测全绿。</p>
     </article>
