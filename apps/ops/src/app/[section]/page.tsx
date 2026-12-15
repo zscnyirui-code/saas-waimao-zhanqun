@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbench'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
@@ -77,6 +78,21 @@ export default async function OpsSectionPage({
 
   const extCopy = locale === 'en' ? extEn : extZh
   const sectionCopy = extCopy.extended[extendedItem.slug]
+
+  if (extendedItem.slug === 'appeals') {
+    const explicitState = parseExplicitOpsViewState(query.state)
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <AppealReviewWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
 
   return (
     <OpsShell
