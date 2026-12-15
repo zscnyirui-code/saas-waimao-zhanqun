@@ -6,6 +6,7 @@
     "30d": "Last 30 days",
     "90d": "Last 90 days"
   },
+  "weeklyLink": "Trends, Top Products & Weekly Report",
   "mobileLink": "Open mobile view",
   "pendingBadge": "Pending integration",
   "scopeHint": "The 4 summary cards below display — until summary pipelines connect. Recorded traffic sources below read the 30 complete UTC days endpoint.",

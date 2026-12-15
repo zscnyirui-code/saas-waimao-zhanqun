@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ANALYTICS-WEEKLY-UI",
+      "title": "商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [],
+      "accept": "新增 /analytics/weekly 独立工作台直连 GET /api/analytics/pageviews、GET /api/analytics/top-products 与 GET/POST/DELETE /api/reports/weekly/recipients，overview-panel 增加 /analytics/weekly 纯深链并严格兼容既有锁测，遵循 Tokens v2、min-h-11 与中英双语对称。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ANALYTICS-WEEKLY-UI",
+      "text": "遵循离线现代 Web 指南（MWG guide IDs: accessibility, forms, responsive-table, form-factor-adaptation）：1) 保持 /analytics 与 traffic-sources.tsx 零改动，仅在 overview-panel.tsx 增加 min-h-11 纯 Link 深链跳转 /analytics/weekly；2) 新增 /analytics/weekly/{page,loading,error,weekly-analytics-workbench,weekly-analytics-model,messages.zh-CN.json,messages.en.json}，以 BigInt 精确聚合 30 个完整 UTC 日浏览量并支持 7d/14d/30d 时间窗切换、figure 柱图与语义化 table 对照、热门商品排行及产品管理跳转、周报收件人 GET/POST/DELETE 全闭环（UUID 校验、防重复、防连点、服务端回读及外部邮件投递待通道开通诚实提示）；3) J2-03 TDD 一次锁定 .eng/test-locks/adm-analytics-weekly-ui-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-ANALYTICS-WEEKLY-UI",
+      "title": "商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）",
+      "summary": "交付 /analytics/weekly 真接口工作台（每日 UTC 浏览量趋势与时间窗切换、热门商品排行、周报收件人增删回读闭环）及 /analytics 概览深链入口，兼容既有锁测并通过 J2-03 测试锁定与全套门禁。"
+    }
+  ]
+}
