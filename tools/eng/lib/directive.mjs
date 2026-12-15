@@ -32,21 +32,23 @@ export function detectWorkerRole({ agent = '', actor = '', branch = '' } = {}) {
     .filter(Boolean)
     .join(' ')
   if (!tokens) return 'general'
-  if (/\bagy2\b|\/agy2[-_]|[:/-]agy2\b/.test(tokens)) return 'agy2'
-  if (/\bagy\d*\b|\/agy\d*[-_]|[:/-]agy\d*\b/.test(tokens)) return 'agy1'
-  if (/\bswarm\b|\/swarm[-_]|[:/-]swarm/.test(tokens)) return 'swarm'
+  const agyExpanded = /(?:\b|[/:_-])agy([2-9]|[1-9]\d+)(?:\b|[-_])/.exec(tokens)
+  if (agyExpanded) return `agy${agyExpanded[1]}`
+  if (/\bagy1?\b|\/agy1?[-_]|[:/-]agy1?\b/.test(tokens)) return 'agy1'
+  if (/\bswarm\d*\b|\/swarm\d*[-_]|[:/-]swarm\d*/.test(tokens)) return 'swarm'
   if (/\bdot[1-5]\b|\/dot[1-5][-_]|[:/-]dot[1-5]\b|\bcodex\b/.test(tokens)) return 'dot'
+  if (/(?:^|\s)claude\/|\bclaude(?:[-_](?!0zpn2c)|\b)/.test(tokens)) return 'claude'
   return 'general'
 }
 
-const HIGH_DIFFICULTY_ROLES = new Set(['agy1', 'agy2', 'swarm'])
+function isHighDifficultyRole(role) {
+  return role === 'swarm' || role === 'claude' || /^agy\d+$/.test(String(role ?? ''))
+}
 
 function roleWhitelist(directive, role) {
   const list = Array.isArray(directive?.launch_p0_whitelist) ? directive.launch_p0_whitelist : []
-  if (HIGH_DIFFICULTY_ROLES.has(role)) {
-    const owned = list.filter(
-      (item) => isObj(item) && (item.owner === role || item.owner === 'both' || (role === 'agy2' && item.owner === 'agy1')),
-    )
+  if (isHighDifficultyRole(role)) {
+    const owned = list.filter((item) => isObj(item) && (item.owner === role || item.owner === 'both' || (/^agy\d+$/.test(role) && item.owner === 'agy1')))
     if (owned.length > 0) return owned
   }
   return list.filter((item) => isObj(item) && typeof item.id === 'string')
@@ -87,7 +89,7 @@ export function formatDirectiveBanner(directive, { role = 'general', compact = f
  */
 export function evaluateClaimPriorityNotice(directive, { role = 'general', task = null, openP0Tasks = [] } = {}) {
   if (!isObj(directive) || !isObj(task)) return { warn: false, text: '' }
-  if (!HIGH_DIFFICULTY_ROLES.has(role)) return { warn: false, text: '' }
+  if (!isHighDifficultyRole(role)) return { warn: false, text: '' }
   const prio = String(task.priority ?? 'P2').toUpperCase()
   if (prio === 'P0') return { warn: false, text: '' }
 
@@ -134,7 +136,7 @@ export function evaluatePolicyPriorityGate({ directive, headRef = '', taskIds = 
   if (!isObj(directive) || !isObj(stateTasks)) return []
   if (typeof manualBy === 'string' && Array.isArray(owners) && owners.includes(manualBy)) return []
   const role = detectWorkerRole({ branch: headRef })
-  if (!HIGH_DIFFICULTY_ROLES.has(role)) return []
+  if (!isHighDifficultyRole(role)) return []
 
   const whitelist = roleWhitelist(directive, role)
   const openP0Ids = whitelist
@@ -149,11 +151,7 @@ export function evaluatePolicyPriorityGate({ directive, headRef = '', taskIds = 
   const roleCfg = isObj(directive.roles?.[role]) ? directive.roles[role] : null
   const briefHint = roleCfg?.brief ? `，详见 ${roleCfg.brief}` : ''
   const modeHint =
-    role === 'agy1'
-      ? '请立即切换为 carbon 模型并启动蜂群模式'
-      : role === 'agy2'
-        ? '请聚焦 P0/P1 全站 UI 前端与浏览器视觉验收'
-        : '请保持 carbon 蜂群模式'
+    role === 'agy1' ? '请立即切换为 carbon 模型并启动蜂群模式' : role === 'agy2' ? '请聚焦 P0/P1 全站 UI 前端与浏览器视觉验收' : '请保持 carbon 蜂群模式'
   const problems = []
   for (const id of Array.isArray(taskIds) ? taskIds : []) {
     if (typeof id !== 'string' || !id || id.startsWith('XR-')) continue
