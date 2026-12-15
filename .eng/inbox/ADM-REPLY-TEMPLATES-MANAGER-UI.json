@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-REPLY-TEMPLATES-MANAGER-UI",
+      "title": "商户后台询盘回复模板目录专页与多维筛选检视工作台（D3-07 + UI-DK-04 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D3",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/inquiries/templates/** 与 apps/admin/tests/adm-reply-templates-manager-ui.test.ts 内交付 /inquiries/templates 专页与模块化客户端工作台（100% 保持既有 zh-CN.json / en.json 与 /inquiries/page.tsx 原样不触碰）：1) 真实模板目录与游标续页：直连 GET /api/replies/templates（cache: 'no-store'）及 ?after=<nextCursor> 升序游标翻页，覆盖连点防重、不可信批次与游标重放拦截、200 空态、401 重新登录引导、403 无权限提示与 503 从第一页重试恢复，且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 多维筛选与分组统计：支持按五类沟通用途（FIRST_REPLY / QUOTE_FOLLOW_UP / SAMPLE_CONFIRMATION / PAYMENT_REMINDER / OTHER）、目标语种（en / zh-TW / es / de / ar 等）与标题关键词组合筛选、用途徽标及分组计数与一键清空筛选；3) 模板元数据摘要检视与干净深链回跳：支持点击任意模板检视其目录序号、标题（HTML 字面量安全渲染）、沟通阶段与目标语种摘要，并提供 /inquiries 与 /inquiries/escalation 干净导航深链（严守 D3-07 契约，零虚构正文/发送/变更接口）；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 workbench-messages.{zh-CN,en}.json 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-REPLY-TEMPLATES-MANAGER-UI",
+      "text": "现代 Web 指南（MWG）：forms, dynamic-sort。在独占路径 apps/admin/src/app/inquiries/templates/**、apps/admin/tests/adm-reply-templates-manager-ui.test.ts 与 .eng/test-locks/adm-reply-templates-manager-ui-tests.json 内完成 D3-07 / UI-DK-04 询盘回复模板目录专页闭环（既有 zh-CN.json / en.json 保持 100% 原样零改动）：1) 构建纯 RSC 安全领域模型 reply-templates-model.ts（无客户端指令、零硬编码色值），严格对齐 GET /api/replies/templates 与 ?after=<uuid> 50 条分页升序游标契约，拦截越界/重放/乱序/未知用途批次，剥离未授权字段并提供原始 UUID 脱敏、用途与多语种聚合计数及组合筛选；2) 拆分为 reply-templates-filter-bar.tsx（语义化 <fieldset>/<legend> 用途切换、语种选择器与标题检索）、reply-template-inspector.tsx（只读元数据摘要与 /inquiries 干净深链回跳，零虚构写接口）与 reply-templates-workbench.tsx（StrictMode 安全单次首读、连点防重、401/403/503 从首页重试恢复），补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx 与 'use client' error.tsx（安全错误摘要过滤，绝不向 DOM 泄露堆栈、凭据或原始 UUID）；3) J2-03 先红后锁再绿：adm-reply-templates-manager-ui.test.ts（0/10 红基线 -> 一次锁定 sha256:17d5b65cc4ef5c989581484c3939d746dd8a7b00440f3dae26ddcf8c02eb6ed8 -> 10/10 全绿，联合回归套件 7 个测试文件 68/68 全绿，typecheck / biome / secret-scan 全部零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-REPLY-TEMPLATES-MANAGER-UI",
+      "title": "新增 /inquiries/templates 询盘回复模板目录与多维筛选检视工作台",
+      "summary": "交付商户后台 /inquiries/templates 专页，打通 GET /api/replies/templates 与 ?after=<uuid> 游标续页清单、401/403/503 安全恢复、五类沟通用途与多语种及标题关键词组合筛选、只读元数据摘要检视面板与 /inquiries 收件箱深链回跳。"
+    }
+  ]
+}

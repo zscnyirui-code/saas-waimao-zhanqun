@@ -1,0 +1,89 @@
+{
+  "pageTitle": "Inquiry Reply Template Catalog",
+  "pageSubtitle": "Browse stored reply template metadata by stage, target language, and title keyword, then jump back to the inquiries inbox.",
+  "backToInquiries": "Back to inquiries inbox",
+  "openEscalationRules": "Escalation rules",
+  "stats": {
+    "loadedTotal": "Loaded templates",
+    "visibleMatches": "Matching items",
+    "languagesCount": "Target languages",
+    "paginationStatus": "Catalog pages",
+    "moreAvailable": "More pages available",
+    "allLoaded": "All records loaded"
+  },
+  "filters": {
+    "landmarkLabel": "Filter reply template catalog",
+    "keywordLabel": "Search by template title",
+    "keywordPlaceholder": "Type a title keyword…",
+    "languageLabel": "Target language",
+    "allLanguages": "All languages",
+    "purposeGroupLabel": "Filter by communication purpose",
+    "allPurposes": "All purposes",
+    "resetFilters": "Reset filters"
+  },
+  "purposes": {
+    "FIRST_REPLY": "First reply",
+    "QUOTE_FOLLOW_UP": "Quote follow-up",
+    "SAMPLE_CONFIRMATION": "Sample confirmation",
+    "PAYMENT_REMINDER": "Payment reminder",
+    "OTHER": "Other"
+  },
+  "languageNames": {
+    "en": "English",
+    "zh-CN": "Simplified Chinese",
+    "zh-TW": "Traditional Chinese",
+    "es": "Spanish",
+    "de": "German",
+    "fr": "French",
+    "ar": "Arabic",
+    "pt": "Portuguese",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "ru": "Russian"
+  },
+  "list": {
+    "heading": "Template catalog list",
+    "loading": "Loading reply template catalog…",
+    "loadingMore": "Loading next template page…",
+    "refresh": "Refresh catalog",
+    "loadMore": "Load more templates",
+    "emptyTitle": "No saved reply templates",
+    "emptyDescription": "No reply template records are stored for this workspace yet. You can return to the inquiries inbox to respond directly.",
+    "filteredEmptyTitle": "No templates match current filters",
+    "filteredEmptyDescription": "Adjust the selected purpose, target language, or title keyword, or reset filters below to view all loaded records."
+  },
+  "alerts": {
+    "loginTitle": "Sign-in required",
+    "loginDescription": "Your session has expired. Sign in again to view the reply template catalog.",
+    "signInAction": "Sign in",
+    "forbiddenTitle": "Access restricted",
+    "forbiddenDescription": "You do not have permission to view inquiry reply templates in this workspace. Contact your workspace administrator if access is required.",
+    "failedTitle": "Could not load template catalog",
+    "failedDescription": "The reply template inventory request failed or returned an unverifiable page. Retry from the first page.",
+    "retryAction": "Retry from page 1"
+  },
+  "inspector": {
+    "heading": "Template metadata summary",
+    "catalogCodeLabel": "Catalog index",
+    "titleLabel": "Template title",
+    "purposeLabel": "Communication stage",
+    "languageLabel": "Target language tag",
+    "scopeNotice": "This catalog inspects stored template titles, communication stages, and language tags without prefetching template body copy or dispatching messages. Open the inquiries inbox to handle buyer threads.",
+    "openInquiries": "Open inquiries inbox",
+    "openEscalation": "View escalation settings",
+    "noSelectionTitle": "No template selected",
+    "noSelectionDescription": "Select any matching template entry from the catalog list to inspect its stage and target language summary."
+  },
+  "routeState": {
+    "loadingLabel": "Loading reply template catalog page",
+    "loadingTitle": "Loading inquiry reply template catalog",
+    "errorBadge": "Page unavailable",
+    "errorTitle": "Unable to display inquiry reply template catalog",
+    "errorDescription": "An unexpected error occurred while rendering the reply template catalog. Reload the page or return to the inquiries inbox.",
+    "errorHint": "Share the reference code with support if the issue persists.",
+    "referenceCode": "Reference code",
+    "retry": "Reload page",
+    "backInquiries": "Back to inquiries inbox",
+    "backHome": "Back to home"
+  }
+}
