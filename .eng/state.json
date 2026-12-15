@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4bd7f1a2fa0c2f847b3903b25f37e87717e769c6c3a3b22695a74c834c078671",
+  "head": "67fd87d43fbee23f793ae5e6d7cd9256bc9449f4aa22a477c8fab161aa9bc84a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6202,
+  "seq": 6204,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29059,6 +29059,28 @@
       "status": "ready",
       "title": "商户后台：登录、语言切换与退出按钮按下态",
       "updated_at": "2026-12-13T02:17:24.924Z"
+    },
+    "ADM-UI-FORM-PROGRESS": {
+      "accept": "在 apps/admin/src/components/ui/ 新增基于 radix-ui 与 Tokens v2 的 Input/Select/Checkbox/Switch/Tabs/Progress（含 active/complete/unavailable/indicator 四态，未接入不伪造 0%）通用原语，支持 >=44px 触控与 prefers-reduced-motion，通过 J2-03 锁测与全量门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:12:23.843Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-FORM-PROGRESS",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：forms, accessibility, tabs, progress-ring。严格目录隔离（不改动 index.ts、dialog.tsx、sheet.tsx、data-row.tsx 及既有锁测 adm-ui-primitives.test.ts，零触碰 apps/ops）：新增 6 个缺失基础原语 apps/admin/src/components/ui/{input,select,checkbox,switch,tabs,progress}.tsx，其中 Select / Checkbox / Switch / Tabs / Progress 基于已安装 radix-ui 1.8.1，全部走 Tokens v2 语义变量（零硬编码 hex/rgb/hsl 与非标字号）、支持 prefers-reduced-motion（motion-reduce:transition-none / animate-none）、明确 focus-visible 焦环与 min-h-11（>=44px）触控目标；Progress 完整覆盖 active / complete / unavailable（不伪造 0%）/ indicator（aria-busy=true）四态；既有 DataRow（2286:261 / 312:169829）同步纳入回归验收。J2-03 先锁后测（新建 adm-ui-primitives-form-progress.test.ts，锁清单 .eng/test-locks/adm-ui-primitives-tests.json）：红基线 0/6 -> 绿 6/6；7 份 UI 测试 76/76 通过（含既有锁测 adm-ui-primitives 14/14、adm-ui-components 15/15、adm-ui-button-pressed 5/5、adm-ui-shell 21/21、adm-ui-tokens-sync 8/8、ux-hygiene-guard 7/7），tsc/build/biome/lint/secrets 全绿。",
+          "ts": "2026-12-15T08:12:24.075Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02）",
+      "updated_at": "2026-12-15T08:12:24.075Z"
     },
     "ADM-UI-PRIMITIVES": {
       "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",

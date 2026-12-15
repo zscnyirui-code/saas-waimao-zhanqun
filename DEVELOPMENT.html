@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台补齐 Input / Select / Checkbox / Switch / Tabs / Progress 通用组件原语（ADM-UI-FORM-PROGRESS）</h3>
+      <p>在 apps/admin/src/components/ui/ 新增 input.tsx、select.tsx、checkbox.tsx、switch.tsx、tabs.tsx 与 progress.tsx（基于 radix-ui 1.8.1 与 Tokens v2），完整覆盖 Progress active/complete/unavailable/indicator 四态、键盘与 ARIA 无障碍契约、&gt;=44px 触控目标及 prefers-reduced-motion 降级；零改动既有组件与锁测，通过 7 份 76 项测试与全量构建门禁。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页新增个人免打扰编辑器与 14 项通知事件渠道矩阵（ADM-NOTIFY-PREFS-EDIT-UI）</h3>
       <p>新增 apps/admin/src/app/settings/notify-prefs-editor.tsx 与中英文双语字典并在 inquiry-preferences.tsx 按需折叠挂载（零破坏既有只读锁测与 PGlite 回归）；接入真实 /api/notifications/quiet-hours 保存与清除及 /api/notifications/preferences/effective 回读，支持跨夜次日标注、同小时校验聚焦、失败保稿、beforeunload 未保存保护及 14 项真实通知事件渠道矩阵；8 份测试 114/114、Playwright 双视口与全门禁全绿。</p>
     </article>
