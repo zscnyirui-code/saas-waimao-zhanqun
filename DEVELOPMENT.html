@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页新增个人免打扰编辑器与 14 项通知事件渠道矩阵（ADM-NOTIFY-PREFS-EDIT-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/notify-prefs-editor.tsx 与中英文双语字典并在 inquiry-preferences.tsx 按需折叠挂载（零破坏既有只读锁测与 PGlite 回归）；接入真实 /api/notifications/quiet-hours 保存与清除及 /api/notifications/preferences/effective 回读，支持跨夜次日标注、同小时校验聚焦、失败保稿、beforeunload 未保存保护及 14 项真实通知事件渠道矩阵；8 份测试 114/114、Playwright 双视口与全门禁全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：C6-03/04 冻结候选页过期译文质检警告持久化（C6-STALE-TRANSLATION-FINDING-PG）</h3>
       <p>在平台授权事务冻结 BUILDING 候选页时按页与语种幂等写入 WARNING stale_translation 质检警告，排除异户/锁定/缺译/未启用语种并保持脱敏读取白名单。</p>
     </article>

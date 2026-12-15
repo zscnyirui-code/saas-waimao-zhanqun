@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f07a5964409d344ad1c77c7c964e4e4e2aa36a384aa9fbf823ecc657f7350224",
+  "head": "4bd7f1a2fa0c2f847b3903b25f37e87717e769c6c3a3b22695a74c834c078671",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6200,
+  "seq": 6202,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27758,6 +27758,30 @@
       "status": "ready",
       "title": "商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片",
       "updated_at": "2026-12-13T15:53:22.327Z"
+    },
+    "ADM-NOTIFY-PREFS-EDIT-UI": {
+      "accept": "在 apps/admin/src/app/settings/inquiry-preferences.tsx 按需折叠挂载 NotifyPrefsEditor（100% 保留既有 adm-settings-inquiry-prefs 锁测与 PGlite 回归），接入真实 GET /api/notifications/preferences/effective 与 POST /api/notifications/quiet-hours（设置与 {startHour:null,endHour:null} 清除），支持跨夜“次日/Next day”标注、startHour===endHour 前端校验报错并聚焦、保存后回读 effective 回执、失败保留草稿 + role=alert、未保存 beforeunload 守卫，以及 14 项 NOTIFIABLE_EVENTS 渠道矩阵（诚实标注按事件渠道保存待接入与 WhatsApp 等 R2 渠道未开放）。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:08:47.055Z",
+      "deps": [
+        "ADM-SETTINGS-INQUIRY-PREFS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFY-PREFS-EDIT-UI",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：forms, accessibility（校验失败将焦点移至结束时间选择框并设置 aria-invalid + role=alert，未保存草稿注册 beforeunload 守卫，全控件 min-h-11 >=44px，Tokens v2 零硬编码 hex 色值）。核对真实路由 apps/admin/src/app/api/notifications/quiet-hours/route.ts（POST 设置与 {startHour:null,endHour:null} 清除，无 DELETE 处理器）。J2-03 先锁后测（.eng/test-locks/adm-notify-prefs-edit-ui-tests.json，红基线 0/3 -> 实现后 3/3；8 份设置页/卫生/PGlite 回归共 114/114 通过，含 adm-settings-inquiry-prefs 与 a6-inquiry-pref-view-pg-dot5 零退化）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /settings：HTTP 200、0 pageerror、初始/展开/保存后全状态零横向溢出、同小时拦截并聚焦 #notify-quiet-end、跨夜显示次日、保存并回读 22:00-07:00 与 Asia/Shanghai、14 事件按钮就位且按事件渠道保存诚实禁用。",
+          "ts": "2026-12-15T08:08:47.219Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07）",
+      "updated_at": "2026-12-15T08:08:47.219Z"
     },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
