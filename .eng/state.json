@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "d4b5734073ab486c8bd719cbcb9fb11685b584f973c0fff2c0b88a018f3447ca",
+  "head": "de9ec2b478770f13631a8a3edb8a8a50f21660b8f618e02819d3956b4a90e2ba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6164,
+  "seq": 6165,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28448,11 +28448,17 @@
       "id": "ADM-SETTINGS-COMPANY-NUMBERS",
       "kind": "fix",
       "module": "B3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "D27 公司资料员工人数按原权限按需复用 GET /api/company/numeric-facts 的 employee_count（仅修改 apps/admin/src/components/desktop/ops-settings-workbench.tsx，未触碰 D19、API 路由、样式令牌或既有锁测）。未读取/加载中/401/403/503/断网/非法载荷一律显示“—”绝不报零；200 无记录显示“未设置/Not set”，有效零显示“0”，待确认沿用旧值、确认后重读显示新值，切换分区/成员/语言立即中止旧请求并丢弃迟到回包。现代 Web 指南：accessibility（原生 button、aria-disabled 保持可聚焦、aria-label 含可见文案 WCAG 2.5.3、role=status/alert、min-h-11 触控目标）、typography（tabular-nums 与本地化 Intl.NumberFormat）。J2-03 先锁后测：红基线 0/10 -> 接入后新锁测 10/10，连同全部 11 份既有设置/守卫测试共 12 文件 197/197 全绿。",
+          "ts": "2026-12-15T05:21:24.285Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot4：公司资料显示已确认的员工人数",
-      "updated_at": "2026-12-14T08:19:24.428Z"
+      "updated_at": "2026-12-15T05:21:24.285Z"
     },
     "ADM-SETTINGS-INBOX": {
       "accept": "A6-01 / OG1：设置页本人默认收起，明确展开才单次同源 GET /api/notifications；首屏仍只读原更新日志。最多 50 条原序，实际时间、已读与否、已知类型中英文名或通用通知；不显示 ID、原始类型或正文，不做已读写入、全量计数、分页或发送。失权、重建视图或收起时撤下旧值并忽略迟到结果。仅隔离合成验收，不修改原锁、已有 API、全局资源或其他通知功能。",

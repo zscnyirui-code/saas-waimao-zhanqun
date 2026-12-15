@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页公司资料按需显示已确认员工人数（ADM-SETTINGS-COMPANY-NUMBERS）</h3>
+      <p>在设置页“公司资料”的员工人数栏接入既有只读接口 /api/company/numeric-facts，中英文店主与只读成员可区分未设置与有效零，未读取或失败绝不伪造零，不干扰首屏请求与 D19 企业验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：官网上线打磨、RFC 9116 security.txt 与双视口 Playwright 实测（WWW-LAUNCH-POLISH）</h3>
       <p>新增符合 RFC 9116 的 /.well-known/security.txt 路由与 Indigo 令牌 icon.svg（消除 /favicon.ico 与 security.txt 404）；为 /join 补齐错误聚焦（company -&gt; email -&gt; inviteCode）与独立 generateMetadata；修复 WwwShell main#main tabindex=-1、页脚 h2 标题层级、价格/价目表 sr-only caption、手机抽屉打开聚焦关闭按钮，并新增全站 loading.tsx / not-found.tsx / error.tsx 双语三态边界；1440x900 与 390x844 Playwright 实测全站 0 报错 0 溢出。</p>
     </article>
