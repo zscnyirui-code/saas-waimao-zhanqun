@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-UI-FORM-PROGRESS",
+      "title": "补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02）",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "C5",
+      "deps": [],
+      "accept": "在 apps/admin/src/components/ui/ 新增基于 radix-ui 与 Tokens v2 的 Input/Select/Checkbox/Switch/Tabs/Progress（含 active/complete/unavailable/indicator 四态，未接入不伪造 0%）通用原语，支持 >=44px 触控与 prefers-reduced-motion，通过 J2-03 锁测与全量门禁。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-UI-FORM-PROGRESS",
+      "text": "现代 Web 指南：forms, accessibility, tabs, progress-ring。严格目录隔离（不改动 index.ts、dialog.tsx、sheet.tsx、data-row.tsx 及既有锁测 adm-ui-primitives.test.ts，零触碰 apps/ops）：新增 6 个缺失基础原语 apps/admin/src/components/ui/{input,select,checkbox,switch,tabs,progress}.tsx，其中 Select / Checkbox / Switch / Tabs / Progress 基于已安装 radix-ui 1.8.1，全部走 Tokens v2 语义变量（零硬编码 hex/rgb/hsl 与非标字号）、支持 prefers-reduced-motion（motion-reduce:transition-none / animate-none）、明确 focus-visible 焦环与 min-h-11（>=44px）触控目标；Progress 完整覆盖 active / complete / unavailable（不伪造 0%）/ indicator（aria-busy=true）四态；既有 DataRow（2286:261 / 312:169829）同步纳入回归验收。J2-03 先锁后测（新建 adm-ui-primitives-form-progress.test.ts，锁清单 .eng/test-locks/adm-ui-primitives-tests.json）：红基线 0/6 -> 绿 6/6；7 份 UI 测试 76/76 通过（含既有锁测 adm-ui-primitives 14/14、adm-ui-components 15/15、adm-ui-button-pressed 5/5、adm-ui-shell 21/21、adm-ui-tokens-sync 8/8、ux-hygiene-guard 7/7），tsc/build/biome/lint/secrets 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-UI-FORM-PROGRESS",
+      "title": "商户后台补齐 Input / Select / Checkbox / Switch / Tabs / Progress 通用组件原语",
+      "summary": "在 apps/admin/src/components/ui/ 新增 input.tsx、select.tsx、checkbox.tsx、switch.tsx、tabs.tsx 与 progress.tsx（基于 radix-ui 1.8.1 与 Tokens v2），完整覆盖 Progress active/complete/unavailable/indicator 四态、键盘与 ARIA 无障碍契约、>=44px 触控目标及 prefers-reduced-motion 降级；零改动既有组件与锁测，通过 7 份 76 项测试与全量构建门禁。"
+    }
+  ]
+}
