@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-ENG-22-ROLLUP-ATOMICITY",
+      "title": "修复 inbox-rollup 多操作分片半写入未回滚与工作流提交前缺 verify（XR-ENG-22）",
+      "kind": "infra",
+      "priority": "P1",
+      "accept": "1. applyInboxRollup 按分片原子快照与回滚：任意操作、render 或 verify 失败时回滚 .eng/events.jsonl、.eng/state.json、DEVELOPMENT.html 与派生文档；2. eng-ledger-rollup.yml 与 agents-automerge.yml 提交前执行 eng verify；3. 锁定测试全绿"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-ENG-22-ROLLUP-ATOMICITY",
+      "text": "完成修复（总控 --actor gemini）：1) tools/eng/github/inbox.mjs 为 applyInboxRollup 增加分片级 snapshotRollupTargets/restoreRollupTargets 与 render+verify 提交边界（含基线复核以区分坏分片与全局环境故障）；2) .github/workflows/eng-ledger-rollup.yml 与 agents-automerge.yml 在提交推送前显式执行 node tools/eng/cli.mjs verify；3) 锁定测试 tools/eng/tests/fix-eng22-rollup-atomicity.test.mjs。"
+    },
+    {
+      "op": "task_note",
+      "id": "ENG-22",
+      "text": "对应 XR-ENG-22（PR #1223）CHANGES_REQUESTED 的 P1 静态发现（tools/eng/github/inbox.mjs:491-517 与 .github/workflows/eng-ledger-rollup.yml:35-49）：总控已在独立受保护路径 PR FIX-ENG-22-ROLLUP-ATOMICITY 补齐分片原子回滚边界与工作流提交前 eng verify。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "title": "修复分片台账归并原子回滚与提交前核验（XR-ENG-22）",
+      "summary": "在 applyInboxRollup 中增加按分片字节级快照回滚及 post-op render/verify 边界，并在 eng-ledger-rollup 与 agents-automerge 归并提交前强制执行 node tools/eng/cli.mjs verify。"
+    }
+  ]
+}
