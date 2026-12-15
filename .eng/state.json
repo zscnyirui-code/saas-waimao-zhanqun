@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2a74c23475e3a92a7d107ee0a23b937d77f8215363864bf82b1eb1cad2a3d47f",
+  "head": "ccc649a9fba08e4e744e881f6f6c740da83f30d811f9f13e1d2d05f306897cf9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6195,
+  "seq": 6197,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27938,6 +27938,30 @@
       "status": "pending",
       "title": "商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01）",
       "updated_at": "2026-12-15T06:23:01.176Z"
+    },
+    "ADM-PARSE-JOB-PROGRESS-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-15T07:48:07.266Z",
+      "deps": [
+        "ADM-MOBILE-SEO-ONBOARDING",
+        "ADM-ONBOARDING-RESUME"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PARSE-JOB-PROGRESS-UI",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility（原生 details/summary 折叠不放标题标签、aria-pressed、role=alert/status、44px 触控目标）、forms（防重入、失败保留状态可重试）、spinner（原生 <progress> 语义进度条）。改动严格限定在 apps/admin/src/app/onboarding/{parse-progress-model.ts,parse-progress.tsx,onboarding-wizard.tsx}，零破坏既有 6 步向导聚焦/校验与所有锁测。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-onboarding-step-focus 28/28 + adm-onboarding-error-focus 16/16 + adm-onboarding-resume 45/45 + adm-onboarding-confirm-industry 9/9 + adm-onboarding-industry-directory 21/21 + adm-mobile-seo-onboarding 11/11 + launch-p0-admin-core-wiring-ui 5/5 + ux-hygiene-guard 7/7 共 9 文件 147/147 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844）实测 /onboarding：双视口 HTTP 200、0 console.error、0 pageerror、0 额外请求、展开前后零横向溢出（1440/1440 与 390/390）、默认折叠且 summary 高度 >= 44px。",
+          "ts": "2026-12-15T07:48:07.426Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8）",
+      "updated_at": "2026-12-15T07:48:07.426Z"
     },
     "ADM-PROD": {
       "attempts": 0,

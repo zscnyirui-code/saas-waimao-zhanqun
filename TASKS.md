@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1248 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1249 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 92 |
+| 等待依赖（pending） | 93 |
 | 就绪（ready） | 971 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1037,7 +1037,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 92
+## 等待依赖（pending）· 93
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1091,6 +1091,7 @@
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
 | ADM-FACTS-COPY-2FA-UI | 修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI | feature | P1 | ADM-DESK-OPS、ADM-DESK-CATALOG |  |  |  |  |
+| ADM-PARSE-JOB-PROGRESS-UI | 开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8） | feature | P1 | ADM-MOBILE-SEO-ONBOARDING、ADM-ONBOARDING-RESUME | B1 |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | D1-DETAIL-PRODUCT-CONTEXT | 让商户能识别买家在商品详情页询价的具体商品 | fix | P1 | D1-PUBLIC-INQUIRY-TARGET-READ-PG、PKG-10、PKG-14、PKG-16 | D1 |  |  |  |
 | D1-DURABLE-RECEIPT-CONTRACT | 联验三步询盘经同源 Worker 落库后的隐私保护回执 | feature | P1 | D1-PUBLIC-INQUIRY-TARGET-READ-PG、D1-PUBLIC-INQUIRY-INSERT-PG、D1-INQUIRY-FLOW-RECEIPT-UI | D1 |  |  |  |
