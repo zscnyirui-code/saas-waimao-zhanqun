@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：首页整页预览按主站启用语言列表与默认语言生成切换入口（C3-09 / C5-09）（C3-PREVIEW-SITE-LOCALES）</h3>
+      <p>修复 apps/admin/src/app/editor/actions.ts 中 previewAction 固定沿用演示双语设置的问题：只读查询本租户主站 default_locale 与 locales 并与本地发布编译对齐，单语站隐藏切换器、非英文默认站准确映射根路径 / 与次语前缀路径，保留主题覆盖与无库演示回退。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户设置支持工单回执内手动刷新本人处理进展（A7-02）（ADM-SUPPORT-TICKET-PROGRESS）</h3>
       <p>在 apps/admin/src/app/settings/support-ticket.tsx 有效回执内接入同源 GET /api/support/tickets/[ticketId]/status 手动刷新，展示最新状态、首次响应期限与实际首次响应（空值显式留空不推算），覆盖 30s 响应头+正文读取超时、暂时失败保留原回执重试与切单防串写隔离，新增并锁定中英文独立验收测试。</p>
     </article>

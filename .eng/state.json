@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "3b7e1e8b1292377615f499053269225627bf5f3cf92f8d9b006c230eebe439ea",
+  "head": "9ed0b78874abc37ce6077f6400f97340e3bad3b462e8db7cac820676ea842f99",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6161,
+  "seq": 6162,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34728,12 +34728,18 @@
       "id": "C3-PREVIEW-SITE-LOCALES",
       "kind": "fix",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：navbar, accessibility（使用唯一 aria-current=\"page\" 标识当前语言页，与编译端导航树和语种路径保持一致）。在 apps/admin/src/app/editor/actions.ts 的 previewAction 中新增只读主站语种解析 resolveTenantSiteLocales，与 merchant-site-compile.ts 一致地读取 site.default_locale 与 site.locales：仅 en 时不输出语言切换器；英简双语默认 zh-CN 时简中路径 /、英文路径 /en 且唯一当前语正确；保留站点基础主题/覆盖项与无库离线回退，只读不改库。新增独立锁测 apps/admin/tests/c3-preview-site-locales.test.ts（.eng/test-locks/c3-preview-site-locales-tests.json），与 c3-theme-preview-base.test.ts 及 adm-editor-stale-preview.test.ts 全绿，tsc/lint/gate:secrets 全绿。",
+          "ts": "2026-12-15T04:58:27.851Z"
+        }
+      ],
       "parent": "M-C3",
       "priority": "P1",
       "status": "ready",
       "title": "首页整页预览按主站语言列表和默认语言生成切换入口",
-      "updated_at": "2026-12-14T14:02:40.013Z"
+      "updated_at": "2026-12-15T04:58:27.851Z"
     },
     "C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5": {
       "accept": "按 C3-09、C5-09 静审已保存主站首页整页预览与同输入发布的语言入口、默认语言路径差异，排除主题、表单和发布快照；只登记。",
