@@ -3,6 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
 import { Button } from '@/components/ui/button'
+import { CommandPalette } from '@/components/ui/command-palette'
+import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
 import { DesktopNavList } from './desktop-nav'
 import { Icon } from './icons'
@@ -37,25 +39,27 @@ export async function AppShell({ current, title, children }: { current: string; 
         </nav>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:px-8">
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
-          <div className="truncate text-lg font-semibold md:hidden">{title}</div>
+          <div className="min-w-0 truncate text-base font-semibold md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn"
+                className="inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn sm:px-2.5"
               >
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                 {t('common.sandboxBadge')}
               </span>
             ) : null}
+            <CommandPalette items={DESKTOP_NAV} current={current} />
+            <QuickShareDialog current={current} pageTitle={title} />
             <Link
               href="/editor"
               aria-current={isCurrent('/editor') ? 'page' : undefined}
-              className="ui-interactive inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand"
+              className="ui-interactive hidden min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
             >
               {t('editor.entry')}
             </Link>

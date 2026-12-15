@@ -55,7 +55,7 @@ export function OpsShell({
                   <a
                     href={item.href}
                     aria-current={isCurrent ? 'page' : undefined}
-                    className="ui-interactive flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-sm text-sidebar-ink hover:bg-white/[0.06] hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+                    className="ui-interactive flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-sm text-sidebar-ink hover:bg-white/[0.06] hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
                   >
                     <span className="truncate">{copy.sections[item.slug].nav}</span>
                   </a>

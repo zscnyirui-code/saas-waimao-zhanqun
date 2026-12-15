@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "05eaadfce2782003cff84f2429c5bde485cb1e9a95d428b376e65a9f8c0f26b4",
+  "head": "89295e505d17ed2465642ae907cad248df8c092b786ac5d732e84f929ecdb488",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6193,
+  "seq": 6239,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25567,6 +25567,30 @@
       "title": "桌面素材库未读目录时不再误报零项、空库或零引用",
       "updated_at": "2026-12-13T19:49:06.152Z"
     },
+    "ADM-AUTOMATION-KILL-SWITCH-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-15T08:48:23.223Z",
+      "deps": [
+        "ADM-DESK-OPS",
+        "ADM-INQUIRY-ESCALATION"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTOMATION-KILL-SWITCH-UI",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog（原生 <dialog> + showModal()、无冗余 role/aria-modal、Esc/取消精准归焦触发器）、forms（二次确认词输入防误触、禁用未匹配提交按钮）、accessibility（全按钮与输入 min-h-11 >=44px、role=status 语义回执、Tokens v2 零硬编码色值）。严守目录隔离（仅改动 automation/{page,automation-kill-switch,messages/*}、ops-marketing-workbench.tsx、inquiries/escalation/escalation.tsx，零触碰 app/automation/{loading,error}.tsx、components/ui/index.ts 与既有锁测）。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-desk-ops 9/9 + adm-inquiry-escalation 30/30 + adm-inquiry-escalation-get 12/12 + ux-hygiene-guard 7/7 共 5 文件 63/63 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844）实测 /automation、/marketing、/inquiries/escalation：双视口 6/6 视图均 HTTP 200、0 pageerror、0 横向溢出（1440/1440 与 390/390），/automation 完成 GALL 弹窗打开→取消 GKEEP→输入确认词→GALLOFF 诚实回执→恢复全链路闭环。",
+          "ts": "2026-12-15T08:48:23.445Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "全局自动化一键停止开关与询盘提醒启用回执（UI-DX-22 / GALL·GKEEP·GALLOFF·EAON）",
+      "updated_at": "2026-12-15T08:48:23.445Z"
+    },
     "ADM-CONTENT-F04-MOUNT": {
       "accept": "SalesInquiriesDesktop（/inquiries）与 ProductsCatalogWorkbench（/products、/products/catalog）默认折叠原生 <details> 按需挂载 F04 8 态与 CT 6 态面板，零首屏额外 DOM/请求/锁测冲突，展开后支持全状态切换与动作流转、真实数据绑定、Tokens v2 与双语无混排；真实 Playwright 1440x900/390x844 零溢出零报错，J2-03 锁测与门禁全绿。",
       "attempts": 0,
@@ -26035,6 +26059,22 @@
       "title": "编辑器自动保存回执不得把仍在排队的更新显示为已保存",
       "updated_at": "2026-12-13T12:07:25.396Z"
     },
+    "ADM-EDITOR-BLOCK-PROPS-I18N-UI": {
+      "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/components/editor/**】支持编辑器区块属性编辑时强制通过 $fact 选择器绑定对外数值/证书（严禁手填未确认硬编码数值），支持桌面/移动视口与多语种实时预览切换，含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:11.035Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-BLOCK-PROPS-I18N-UI",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "站点可视化编辑器区块属性面板、事实选择器绑定与多语种预览对比闭环（P1）",
+      "updated_at": "2026-12-15T09:08:11.035Z"
+    },
     "ADM-EDITOR-CREATE-FORM": {
       "accept": "真实编辑器新建表单失败或拒绝后原路由和标题保留；等待时避免多次提交并保留更新输入；仅按现有成功回执导航，不自动重试，不改权限、接口、其他操作或数据层。合成验收不接真实页面。",
       "attempts": 0,
@@ -26455,12 +26495,17 @@
           "actor": "gemini",
           "text": "P0-1 修复完成：抽出 apps/admin/src/server/editor-publish.ts 共享预检与正式发布逻辑；保留 publishAction 仅预检不落库（兼容全部既有锁测）；新增 publishReleaseAction 调用 @platform/db-repositories 的 publishSiteReleaseInDb 走 1012 受控状态机落库并切换 LIVE 版本；EditorClient 接入 ./publish-action 并展示双语 Tokens v2 状态反馈（MWG: dialog）。独立锁测 adm-editor-publish-release.test.ts + adm-editor-publish-ui.test.ts 及既有编辑器回归测试全绿。",
           "ts": "2026-12-14T06:01:28.550Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "【总控 Wave-1 派单 · Track-2 优先 P0】【独占路径边界：apps/admin/src/app/editor/**、apps/admin/src/app/api/editor/**】请认领工位将编辑器顶栏「发布上线」按钮直连 #1215 已合入的 publishSiteReleaseInDb + STOREFRONT_STATIC_ROOT 原子静态落盘管线，严禁残留静态占位提示。",
+          "ts": "2026-12-15T09:08:08.984Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "修复后台编辑器发布按钮未真实落库",
-      "updated_at": "2026-12-14T06:01:28.550Z"
+      "updated_at": "2026-12-15T09:08:08.984Z"
     },
     "ADM-EDITOR-RENAME-RECEIPT": {
       "accept": "仅 C3-10 活动非首页的原改路由表单与反馈，等待同一次提交时防重，失败或冲突保留原输入，异常提示先核实不重放，不用晚包抹掉后续编辑；确认成功才清对应未变输入。按回执给中英文提示，空 redirectsCreated 不声称写入 301。沿用原请求参数、编辑锁与版本、手动取消和成功刷新；不改服务端、重定向逻辑、鉴权或其他编辑动作，只做独立合成验收，不接真实站点或发布。",
@@ -26697,6 +26742,30 @@
       "status": "ready",
       "title": "编辑器样式保存等待当前颜色校验，防止旧结果误清新输入",
       "updated_at": "2026-12-13T09:34:49.004Z"
+    },
+    "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
+      "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:50:42.357Z",
+      "deps": [
+        "ADM-OVERLAY-CONFIRM-DIALOG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, forms, accessibility（复用共用原生 <dialog> ConfirmDialog 置于预览 <dialog> 之后以零退化兼容 adm-editor-stale-preview，触发链接 min-h-11 44px，Esc 与取消精准归焦触发器）。J2-03 先锁后测（.eng/test-locks/adm-editor-unsaved-leave-guard-tests.json，红基线 0/4 -> 实现后 4/4；19 份编辑器/确认弹窗/审计/卫生全套回归共 212/212 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /editor：均 HTTP 200、0 console_errors、0 page_errors、零横向溢出（1440/1440 与 390/390）、离开链接实测高度 44px；1440px 干净态点击直跳 /site/pages；390px 改写内容进入脏态后点击离开弹 ConfirmDialog（无溢出）-> Esc 关闭归焦触发链接且停留在 /editor -> 再次确认成功跳转 /site/pages。说明：主 Publish、主 Send Quote 与主 Rollback 按钮若升级为二步 ConfirmDialog 确认，需所有者批准同步更新 4 份既有锁测清单（adm-editor-publish-release-tests.json、adm-editor-publish-page-revision-guard-tests.json、adm-quote-price-source-guard-tests.json、launch-p0-admin-core-wiring-tests.json），本单严格不触碰任何既有锁测。",
+          "ts": "2026-12-15T08:50:42.545Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "页面编辑器未保存离开守卫与共用确认弹窗接线（UI-OV-01）",
+      "updated_at": "2026-12-15T08:50:42.545Z"
     },
     "ADM-EDITOR-VERSION-SCOPE": {
       "accept": "在首页与自定义页展开历史时，按实际页面读取，不将自定义页描述成首页；中英文说明保持不限语言、设备时区，不改接口、权限、写入或发布。合成验收保留原有冻结。",
@@ -27190,6 +27259,28 @@
       "title": "双语询价表单字段盘点：核验已存多页草稿至当前页的跨批读取",
       "updated_at": "2026-12-14T00:56:10.280Z"
     },
+    "ADM-GLOBAL-OVERLAYS-CMDK": {
+      "accept": "新增原生 <dialog> 驱动的 CommandPalette（Cmd+K / Ctrl+K 快捷键且不劫持输入框/IME、中英关键词实时过滤 DESKTOP_NAV 全部真实路由、上下键选择与 Enter 跳转、Esc/关闭归焦）与 QuickShareDialog（复制当前页面链接、按钮外 role=status 成败反馈不禁用按钮、移动端底部弹层形态、关闭归焦），在 AppShell 轻量挂载触发入口（>=44px 触控目标、零外部依赖/零网络请求/零本地存储），并通过 1440x900 与 390x844 Playwright 实测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T07:47:02.124Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-GLOBAL-OVERLAYS-CMDK",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, accessibility, copy-button（严格遵循原生 <dialog> + showModal() 不加冗余 role=dialog/aria-modal、按钮外 role=status 复制播报与 VoiceOver 去重、不禁用复制按钮、type=text 规避 Chrome input[type=search] 吞首按 Esc 问题）。J2-03 先锁后测（.eng/test-locks/adm-global-overlays-cmdk-tests.json，红基线 0/8 -> 实现后 8/8；全量外壳/移动/卫生回归 12 文件 180/180 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 登录真实会话）1440x900 与 390x844 双视口实测通过：桌面 1440px 下 Ctrl+K 呼出并自动聚焦搜索框、输入 releases 实时命中 /site/releases、首按 Esc 立即关闭并精准归焦触发器（height=44px）、输入 wallet 回车跳转 /wallet、快捷分享弹层展示链接并支持 Esc 归焦；移动 390px 下 /、/site/releases、/wallet 全部零横向溢出（390/390）、双触发按钮均 >=44x44、命令面板与底部快捷分享弹层开闭归焦无溢出，0 pageerror。",
+          "ts": "2026-12-15T07:47:02.387Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层）",
+      "updated_at": "2026-12-15T07:47:02.387Z"
+    },
     "ADM-HOME-UNCONNECTED-STATES": {
       "accept": "D01/M01 现有商户首页的自动化、网站、最新询盘三处在未获取业务数据时，复用中英文资源明确尚未接入，不断言未开启、未发布或零询盘，也不以成功图标暗示已核实。保留收件箱入口、原待办与技术自检；数据库连通及不可用两种情况下均不推断业务状态。不新增接口、查询或全局资源，不改既有锁。",
       "attempts": 0,
@@ -27472,6 +27563,22 @@
       "title": "桌面询盘总列表尚未读取时不再把筛选、收件箱或导出误报为空",
       "updated_at": "2026-12-13T23:19:36.091Z"
     },
+    "ADM-INQUIRY-CATALOG-ACTIONS-WIRE": {
+      "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/components/sales/sales-inquiries.tsx、apps/admin/src/components/catalog/catalog-products.tsx、apps/admin/src/components/sales/sales-quotes.tsx】消除禁用无响应按钮，接通询盘状态流转/转报价、产品规格复制分享与跳转站点同步、报价单结构化打印/PDF 预览视图，含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:09.364Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-CATALOG-ACTIONS-WIRE",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0）",
+      "updated_at": "2026-12-15T09:08:09.364Z"
+    },
     "ADM-INQUIRY-ESCALATION": {
       "accept": "从 /inquiries 进入 /inquiries/escalation；默认只读 #453 两项实际生效值，明确本地调整，分别校验独立分钟边界。仅实际变化且用户明确保存时，复读检查后单次同源 POST 到 #267；失权清屏，变化或结果不确定须安全重读，不推断写权限、并发保护或自动重放。中英、键盘和窄屏，不修改后端，不涉及通知派发、计费和首响。",
       "attempts": 0,
@@ -27572,6 +27679,46 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.705Z"
     },
+    "ADM-MOBILE-APPROVAL-AUTH-LOOP": {
+      "accept": "【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:09.550Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-APPROVAL-AUTH-LOOP",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0）",
+      "updated_at": "2026-12-15T09:08:09.550Z"
+    },
+    "ADM-MOBILE-BOTTOM-SHEETS": {
+      "attempts": 0,
+      "created_at": "2026-12-15T08:25:03.811Z",
+      "deps": [
+        "ADM-UI",
+        "ADM-MOBILE-M06-M13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-BOTTOM-SHEETS",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog（原生 <dialog> + showModal()、无冗余 role=dialog/aria-modal、pointerdown+pointerup 遮罩轻触关闭）、navigation-drawer（底部滑入与 reduced-motion 禁用动效）、copy-button（剪贴板写入回执置按钮外 role=status 且不禁用复制按钮、VoiceOver 重复播报去重）、accessibility（装饰手柄 aria-hidden=true、全按钮 min-h-11 >=44px、打开进焦关闭精确归焦触发按钮）。纯新增 7 文件零既有文件改动（零触碰 components/ui/index.ts、sheet.tsx、app/inquiries/**、全局台账与旧锁）。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-ui-shell 21/21 + adm-mobile-m06-m13 7/7 + ux-hygiene-guard 7/7 共 4 文件 40/40 全绿；verify-tests ok、biome check 0 错 0 警、tsc --noEmit 0 错、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。",
+          "ts": "2026-12-15T08:25:04.032Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "手机底部操作弹层原语 ActionSheet 与 OG08/OG09/OG10 业务弹层（UI-OV-05）",
+      "updated_at": "2026-12-15T08:25:04.032Z"
+    },
     "ADM-MOBILE-CHAT-PREVIEW": {
       "accept": "仅 #807 /mobile/chat 的本地回复预览表单：中英文表明提交只预览、规格书和询盘快捷按钮只填草稿，不能暗示已发出或登记。预览后手工编辑或点上述快捷按钮撤下旧成功提示，历史预览保留；下次明确提交后按实反馈。保持原未发送标识、空值校验、按钮和接管行为；不改模板内容、其他跳转、授权、渠道、后端和旧锁，不访问客户、不发送、不联网或持久化。仅合成组件验收。",
       "attempts": 0,
@@ -27635,6 +27782,28 @@
       "status": "ready",
       "title": "M08 本地草稿修改展会区块可见性后清除先前的预览确认",
       "updated_at": "2026-12-13T17:30:11.902Z"
+    },
+    "ADM-MOBILE-HOME-WIRE": {
+      "accept": "补登 PR #1244（1c0e15137）已合入 main 的商户首页实时待办计数与单卡 500 故障隔离实现（修正原分片误填不存在依赖 ADM-UI-SHELL 导致的隔离问题）。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:07.251Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-HOME-WIRE",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "代码与测试锁（.eng/test-locks/adm-mobile-home-wire-tests.json）已随 PR #1244（1c0e15137）合入 main；总控已核验原分片被隔离原因为引用不存在的任务 ID ADM-UI-SHELL，现移除无效依赖补登归档。",
+          "ts": "2026-12-15T09:08:07.444Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果）",
+      "updated_at": "2026-12-15T09:08:07.444Z"
     },
     "ADM-MOBILE-INQUIRY-DETAIL": {
       "accept": "M02 复用真实 GET /api/merchant/inquiries（支持分类筛选 Tab、分页、加载/空/出错三态与手动刷新、失败或 403 不伪造 0 条、卡片跳转 /inquiries/[id] 且 100% 兼容既有 /inquiries 锁测）；新增 M03 /inquiries/[inquiryId] 详情页复用 GET 详情、POST .../assign（原生 <dialog> 底部操作弹层分给自己）、PUT .../reply-draft（生成/保存双语草稿与 RM24 待确认商业条款拦截）、POST .../reply-send（诚实 SANDBOX_QUEUE 回执、403 隐藏发送保稿、失败保留草稿并 role=alert）；中英双语零泄漏、Tokens v2、>=44px 触控目标、390px/1440px Playwright 实测零报错零溢出。",
@@ -27736,6 +27905,30 @@
       "status": "ready",
       "title": "商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片",
       "updated_at": "2026-12-13T15:53:22.327Z"
+    },
+    "ADM-NOTIFY-PREFS-EDIT-UI": {
+      "accept": "在 apps/admin/src/app/settings/inquiry-preferences.tsx 按需折叠挂载 NotifyPrefsEditor（100% 保留既有 adm-settings-inquiry-prefs 锁测与 PGlite 回归），接入真实 GET /api/notifications/preferences/effective 与 POST /api/notifications/quiet-hours（设置与 {startHour:null,endHour:null} 清除），支持跨夜“次日/Next day”标注、startHour===endHour 前端校验报错并聚焦、保存后回读 effective 回执、失败保留草稿 + role=alert、未保存 beforeunload 守卫，以及 14 项 NOTIFIABLE_EVENTS 渠道矩阵（诚实标注按事件渠道保存待接入与 WhatsApp 等 R2 渠道未开放）。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:08:47.055Z",
+      "deps": [
+        "ADM-SETTINGS-INQUIRY-PREFS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFY-PREFS-EDIT-UI",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：forms, accessibility（校验失败将焦点移至结束时间选择框并设置 aria-invalid + role=alert，未保存草稿注册 beforeunload 守卫，全控件 min-h-11 >=44px，Tokens v2 零硬编码 hex 色值）。核对真实路由 apps/admin/src/app/api/notifications/quiet-hours/route.ts（POST 设置与 {startHour:null,endHour:null} 清除，无 DELETE 处理器）。J2-03 先锁后测（.eng/test-locks/adm-notify-prefs-edit-ui-tests.json，红基线 0/3 -> 实现后 3/3；8 份设置页/卫生/PGlite 回归共 114/114 通过，含 adm-settings-inquiry-prefs 与 a6-inquiry-pref-view-pg-dot5 零退化）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /settings：HTTP 200、0 pageerror、初始/展开/保存后全状态零横向溢出、同小时拦截并聚焦 #notify-quiet-end、跨夜显示次日、保存并回读 22:00-07:00 与 Asia/Shanghai、14 事件按钮就位且按事件渠道保存诚实禁用。",
+          "ts": "2026-12-15T08:08:47.219Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07）",
+      "updated_at": "2026-12-15T08:08:47.219Z"
     },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
@@ -27916,6 +28109,62 @@
       "status": "pending",
       "title": "商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01）",
       "updated_at": "2026-12-15T06:23:01.176Z"
+    },
+    "ADM-OVERLAY-TOAST-STEPUP": {
+      "accept": "【独占路径边界：apps/admin/src/components/ui/{toast,step-up-dialog}*】提供无障碍 aria-live Toast 与高危操作 StepUpDialog 原语及双语字典、J2-03 锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:07.834Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-OVERLAY-TOAST-STEPUP",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216）",
+      "updated_at": "2026-12-15T09:08:07.834Z"
+    },
+    "ADM-PARSE-JOB-PROGRESS-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-15T07:48:07.266Z",
+      "deps": [
+        "ADM-MOBILE-SEO-ONBOARDING",
+        "ADM-ONBOARDING-RESUME"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PARSE-JOB-PROGRESS-UI",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility（原生 details/summary 折叠不放标题标签、aria-pressed、role=alert/status、44px 触控目标）、forms（防重入、失败保留状态可重试）、spinner（原生 <progress> 语义进度条）。改动严格限定在 apps/admin/src/app/onboarding/{parse-progress-model.ts,parse-progress.tsx,onboarding-wizard.tsx}，零破坏既有 6 步向导聚焦/校验与所有锁测。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-onboarding-step-focus 28/28 + adm-onboarding-error-focus 16/16 + adm-onboarding-resume 45/45 + adm-onboarding-confirm-industry 9/9 + adm-onboarding-industry-directory 21/21 + adm-mobile-seo-onboarding 11/11 + launch-p0-admin-core-wiring-ui 5/5 + ux-hygiene-guard 7/7 共 9 文件 147/147 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844）实测 /onboarding：双视口 HTTP 200、0 console.error、0 pageerror、0 额外请求、展开前后零横向溢出（1440/1440 与 390/390）、默认折叠且 summary 高度 >= 44px。",
+          "ts": "2026-12-15T07:48:07.426Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8）",
+      "updated_at": "2026-12-15T07:48:07.426Z"
+    },
+    "ADM-PAYMENTS-LIST-DRAWER-UI": {
+      "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/app/payments/**、apps/admin/src/components/sales/payment-*】补齐 #1213 仅能创建收款单无列表/详情的断点，直连 /api/payment-requests 真库读写列表、状态筛选、诚实沙盒/线下水单状态展示与双语无障碍抽屉，含 J2-03 锁测与 Playwright 双视口核验。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:09.175Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PAYMENTS-LIST-DRAWER-UI",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0）",
+      "updated_at": "2026-12-15T09:08:09.175Z"
     },
     "ADM-PROD": {
       "attempts": 0,
@@ -28989,6 +29238,28 @@
       "status": "ready",
       "title": "商户后台：登录、语言切换与退出按钮按下态",
       "updated_at": "2026-12-13T02:17:24.924Z"
+    },
+    "ADM-UI-FORM-PROGRESS": {
+      "accept": "在 apps/admin/src/components/ui/ 新增基于 radix-ui 与 Tokens v2 的 Input/Select/Checkbox/Switch/Tabs/Progress（含 active/complete/unavailable/indicator 四态，未接入不伪造 0%）通用原语，支持 >=44px 触控与 prefers-reduced-motion，通过 J2-03 锁测与全量门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:12:23.843Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-FORM-PROGRESS",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：forms, accessibility, tabs, progress-ring。严格目录隔离（不改动 index.ts、dialog.tsx、sheet.tsx、data-row.tsx 及既有锁测 adm-ui-primitives.test.ts，零触碰 apps/ops）：新增 6 个缺失基础原语 apps/admin/src/components/ui/{input,select,checkbox,switch,tabs,progress}.tsx，其中 Select / Checkbox / Switch / Tabs / Progress 基于已安装 radix-ui 1.8.1，全部走 Tokens v2 语义变量（零硬编码 hex/rgb/hsl 与非标字号）、支持 prefers-reduced-motion（motion-reduce:transition-none / animate-none）、明确 focus-visible 焦环与 min-h-11（>=44px）触控目标；Progress 完整覆盖 active / complete / unavailable（不伪造 0%）/ indicator（aria-busy=true）四态；既有 DataRow（2286:261 / 312:169829）同步纳入回归验收。J2-03 先锁后测（新建 adm-ui-primitives-form-progress.test.ts，锁清单 .eng/test-locks/adm-ui-primitives-tests.json）：红基线 0/6 -> 绿 6/6；7 份 UI 测试 76/76 通过（含既有锁测 adm-ui-primitives 14/14、adm-ui-components 15/15、adm-ui-button-pressed 5/5、adm-ui-shell 21/21、adm-ui-tokens-sync 8/8、ux-hygiene-guard 7/7），tsc/build/biome/lint/secrets 全绿。",
+          "ts": "2026-12-15T08:12:24.075Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02）",
+      "updated_at": "2026-12-15T08:12:24.075Z"
     },
     "ADM-UI-PRIMITIVES": {
       "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",
@@ -33259,6 +33530,22 @@
       "title": "买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer）",
       "updated_at": "2026-12-13T15:50:17.898Z"
     },
+    "BUYER-WORKER-PUBLIC-ENDPOINTS-PG": {
+      "accept": "【赛道 Track-5 · 独占路径边界：apps/storefront-worker/src/api.ts、apps/renderer/src/buyer-report-entry.ts】按可信已发布站点 Host 解析租户归属（app_public 最小权限写入），打通买家隐私权利申请 DSAR、邮件订阅与线下水单回执上传落库，并将页脚举报链接改为合规举报表单页或交互入口消除 GET /_api/report 405，含 PGlite J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:09.927Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-WORKER-PUBLIC-ENDPOINTS-PG",
+      "kind": "feature",
+      "module": "C10",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0）",
+      "updated_at": "2026-12-15T09:08:09.927Z"
+    },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:49.376Z",
@@ -36274,11 +36561,17 @@
       "id": "C6-STALE-TRANSLATION-FINDING-PG",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 C6-03/04 冻结候选页过期译文质检警告持久化模块 packages/db-repositories/src/release-stale-translation-findings.ts：在平台授权事务（app_platform）对 BUILDING 候选的 release_page 与 page_version 同一快照仅筛选本租户已启用且存在译文的 STALE 项，幂等写入同版 RUNNING 报告为 WARNING stale_translation；保持 GET 白名单对外返回结构化 fixRef 不透出原始 fix_url；不改既有阻断项、不自动通过或发布、失败整笔回滚。新增全迁移库独立锁定验收测试 packages/db-repositories/tests/c6-stale-translation-finding-pg.test.ts。",
+          "ts": "2026-12-15T08:07:39.627Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "冻结候选页时将过期译文写入同版本质检警告",
-      "updated_at": "2026-12-13T11:30:13.339Z"
+      "updated_at": "2026-12-15T08:07:39.627Z"
     },
     "C6-UPLOAD-INTERRUPT-QA-DOT5": {
       "accept": "本地商户通过编辑器与发布 RPC 首发两页再改稿；候选部分对象已写入后一次合成存储失败，首选指针和买家两页仍为原版；恢复后的显式重试切换独立完整新版。非真实进程中断、外部存储或生产。",
@@ -38137,6 +38430,44 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "COMPILE-MERCHANT-FACTS-FULL-INPUT": {
+      "accept": "【赛道 Track-1 · 独占路径边界：apps/admin/src/lib/merchant-site-compile.ts、apps/admin/tests/compile-merchant-facts-full-input.test.ts】消除 buildMerchantBuyerPagesInput 中 categories/certs/downloads/faqs 的空数组退化，仅将人类已确认（confirmed）的证书与事实喂入静态编译器，未确认事实严禁外发，含 PGlite J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:10.116Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "COMPILE-MERCHANT-FACTS-FULL-INPUT",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0）",
+      "updated_at": "2026-12-15T09:08:10.116Z"
+    },
+    "CT-WORKBENCH-SHELL": {
+      "accept": "新增 /content 路由及配套 loading.tsx/error.tsx（纯增量不改 desktop-nav/app-shell/catalog-products），呈现产品目录（/products）、品牌与主题档案（/site/theme，辅以 /facts）、素材库（/assets）、页面草稿与编辑器（/editor，辅以 /site/pages）4 张入口卡；汇总接口未接入时严禁显示假数字 0，诚实展示「— · 未读取 / Not connected」；1440px 2x2 网格、390px 单列无溢出、全链接 >=44px、Tokens v2 与中英双语零泄漏；J2-03 锁测、ux-hygiene-guard、next build 与双视口 Playwright 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:29:52.728Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "CT-WORKBENCH-SHELL",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：css-layout、accessibility。纯增量目录隔离：仅新增 apps/admin/src/app/content/{page.tsx,content-workbench.tsx,loading.tsx,error.tsx,messages/content.zh-CN.json,messages/content.en.json}，严守 RSC 边界（服务端 page.tsx 不从 'use client' 导入纯函数），零修改任何既有文件/锁测/全局台账。J2-03 先锁后测：apps/admin/tests/ct-workbench-shell.test.ts（4/4）+ ux-hygiene-guard.test.ts（7/7）合计 11/11 通过；verify-tests ok、tsc --noEmit 0 错、biome check 0 错 0 警、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。真实 Chromium Playwright（/usr/bin/google-chrome，next start APP_PROFILE=local，1440x900 & 390x844 双视口访问 /content）：双视口均 HTTP 200、console_errors=0、page_errors=0、bad_responses=0、1440/1440 精确 2x2 网格（504px×2）、390/390 精确单列（358px）零横向溢出、单 main/单 h1、4 卡待办值全为 \"—\" 无假 0、全部链接高度 >=44px。",
+          "ts": "2026-12-15T08:29:52.952Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户内容工作台 /content 总览壳与 4 张诚实入口卡（UI-CT-01）",
+      "updated_at": "2026-12-15T08:29:52.952Z"
     },
     "D1-BUYER-COMPANY-CRM": {
       "accept": "Dot3：本地 JSON 联系表单经 CRM 到授权店主 inquiries.list，同域不同邮箱分别填两家公司，按编号保留原名。未填不推断；域名、意向评分独立；同键重试编号、原值和时间不变。沿用现有资料权限，公开回执不得返回公司名。新增合成锁测，不改旧锁。",
@@ -41911,6 +42242,22 @@
       "title": "归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单",
       "updated_at": "2026-12-15T04:44:00.901Z"
     },
+    "DOCS-UI-LAUNCH-REQUIREMENTS": {
+      "accept": "产出 docs/engineering/UI-LAUNCH-REQUIREMENTS-2026-12-15.md 全站 UI 上线需求基线（23 个 P0 工作包与路径映射），供全编队前端与跨层接线对齐验收。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:07.630Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOCS-UI-LAUNCH-REQUIREMENTS",
+      "kind": "ops",
+      "module": "I3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "前端 UI 上线全量需求报告（Figma 4428 帧复核，197 个工作包基线，对应 PR #1237）",
+      "updated_at": "2026-12-15T09:08:07.630Z"
+    },
     "DOMAIN-C8-UI": {
       "attempts": 0,
       "created_at": "2026-12-14T17:46:52.015Z",
@@ -43774,6 +44121,28 @@
       "title": "新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由",
       "updated_at": "2026-12-15T04:38:47.909Z"
     },
+    "ENG-27-DIRECTIVE-MULTI-AI-ROUTING": {
+      "accept": "修复 tools/eng/lib/directive.mjs 中 agy3..agyN 被误识别为 agy1 以及 agent/swarm2-* 漏判为 general 绕过 P0 门禁的缺陷，支持任意扩容 Gemini carbon 蜂群与 Claude 工位精准路由及门禁保护，100% 兼容既有 ENG-25 锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:00:04.479Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-27-DIRECTIVE-MULTI-AI-ROUTING",
+      "kind": "infra",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "J2-03 先锁后测（.eng/test-locks/directive-multi-ai-routing-tests.json，红基线 0/2 -> 实现后 2/2 全绿），连同既有 eng25 全部 4 份锁测共 11/11 全绿，verify-tests 零篡改。",
+          "ts": "2026-12-15T09:00:04.711Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群",
+      "updated_at": "2026-12-15T09:00:04.711Z"
+    },
     "ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
       "attempts": 0,
@@ -43865,6 +44234,22 @@
       "status": "ready",
       "title": "总控逐项核对 Git-v2 租约、历史任务和工位状态",
       "updated_at": "2026-12-13T11:34:38.373Z"
+    },
+    "ENG-LAUNCH-WAVE1-DISPATCH": {
+      "accept": "更新 launch-directive.json、各工位手册与 new-ai-onboarding-and-swarm-matrix.md，开启 carbon 蜂群无限并发模式，补登 #1244 被隔离的 ADM-MOBILE-HOME-WIRE 及 #1237/#1216 任务 ID，并将 P0 剩余实战切片、5 项 P0 异体交叉评审 XR-* 与首批核心 P1 任务一次性注入台账供全体存量与新进 AI 并行认领。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:07.020Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-LAUNCH-WAVE1-DISPATCH",
+      "kind": "ops",
+      "module": "J2",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵",
+      "updated_at": "2026-12-15T09:08:07.020Z"
     },
     "F1-DISCONNECT-METRIC-HISTORY-DOT5": {
       "accept": "全迁移本地合成库执行正常商户断开事务，回滚不留取消；提交后仅撤指定账号待发帖，保留原因与审计；真实后台 GET 仍读已发指标、原回执和零与空，其他账号及租户不变，无外发。",
@@ -51187,6 +51572,22 @@
       "title": "测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③）",
       "updated_at": "2026-12-15T02:40:14.819Z"
     },
+    "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT": {
+      "accept": "【赛道 Track-5/6 · 独占路径边界：apps/admin/tests/launch-testserver-dual-e2e.test.ts、docs/engineering/LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT.md】在 B-024 测试服 deploy-init v5 生效后，针对测试服同一已部署 SHA 实测双服务健康检查、商户确认事实并发版落盘、买家站经独立 Host 浏览与提交询盘/举报、商户收件箱读回全链路，留存可复核回执。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:10.301Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
+      "kind": "chain",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "测试服同提交 SHA 双服务（waimao-admin + waimao-storefront）真机 PG 18.7 + Playwright 端到端验收回执（P0）",
+      "updated_at": "2026-12-15T09:08:10.301Z"
+    },
     "LEGAL-RESIGN-GATE": {
       "attempts": 0,
       "created_at": "2026-12-14T17:46:52.523Z",
@@ -53722,6 +54123,28 @@
       "title": "运营台窄屏横向导航只在当前项被裁切时将其显示出来",
       "updated_at": "2026-12-13T20:15:42.635Z"
     },
+    "OPS-NAV-FIGMA-ALIGN": {
+      "accept": "OPS_NAV 保持 12 项兼容既有锁测且全部 code 与 Figma 权威 O 编号一致（kyb=O06/audit=O12/model-gateway=O04/staff=O14 等），新增 appeals(O31)/chargebacks(O32)/dsar(O36)/offboarding(O17)/notices(O35) 扩展空态占位路由；OpsShell 全部导航链接升级至 min-h-11（>=44px）；新增仅 APP_PROFILE=local 可访问的 O00 /dev-status 研发验收状态页（非 local 返回 404）；J2-03 锁测与全量 15 份 @platform/ops 测试、ux-hygiene-guard、next build 与真实 Playwright 1440px/390px 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:02:44.700Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-NAV-FIGMA-ALIGN",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：accessibility、navbar、css-layout。严格目录隔离：仅改 apps/ops/src/components/{ops-nav.ts,ops-shell.tsx,ops-nav-strip.tsx}、apps/ops/src/app/[section]/page.tsx，新增 apps/ops/src/app/dev-status/page.tsx 与 apps/ops/src/components/messages/ops-extended.{zh-CN,en}.json（零 admin/www/renderer/既有锁测/全局台账改动）。J2-03 先锁后测：apps/ops/tests/ops-nav-figma-align.test.ts（7/7）+ 全部 14 份既有 @platform/ops 测试合计 15 文件 158/158 通过，外加 ux-hygiene-guard 7/7、verify-tests ok、tsc --noEmit 0 错、biome check 0 错 0 警、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。真实 Chromium Playwright（/usr/bin/google-chrome，next start APP_PROFILE=local，1440x900 & 390x844 双视口，实测 12 路由含 5 个扩展占位与 /dev-status 共 24 视图 + 404 路由）：24/24 均 HTTP 200、console_errors=0、page_errors=0、sw/cw 1440/1440 与 390/390 零横向溢出、全部 12 项导航链接实测高度 44px（>=44px）、未知路由返回 404。",
+          "ts": "2026-12-15T08:02:44.869Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "运营台导航 Figma O 编号权威对齐、44px 点击区与仅本机 O00 研发验收页（UI-OP-17）",
+      "updated_at": "2026-12-15T08:02:44.869Z"
+    },
     "OPS-O05-O43-DETAILS": {
       "attempts": 0,
       "created_at": "2026-12-14T06:01:31.743Z",
@@ -53741,6 +54164,22 @@
       "status": "ready",
       "title": "运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页",
       "updated_at": "2026-12-14T06:01:31.931Z"
+    },
+    "OPS-PLATFORM-CORE-PG-WIRING": {
+      "accept": "【赛道 Track-4 · 独占路径边界：apps/ops/src/**、packages/db-repositories/src/ops-platform-wiring.ts】彻底消灭 apps/ops 零 @platform/db 调用与非 UUID staffId 假绿，使用 DB_ENTRY=ops（app_platform）接通真实平台管理员会话校验、租户列表与状态冻结/应急下线、页脚举报工单处置与不可篡改审计日志落库，含 PGlite J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:09.739Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-PLATFORM-CORE-PG-WIRING",
+      "kind": "feature",
+      "module": "J1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0）",
+      "updated_at": "2026-12-15T09:08:09.739Z"
     },
     "OPS-STAFF-AUTH-2FA": {
       "attempts": 0,
@@ -54826,6 +55265,22 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "RENDERER-BUYER-RTL-THEME-QA": {
+      "accept": "【赛道 Track-3/5 · 独占路径边界：apps/renderer/tests/buyer-rtl-theme-qa.test.ts、packages/launch-readiness/src/**】覆盖买家站首页、产品列表/详情、询盘抽屉与合规页在阿拉伯语 dir=rtl 及多套行业主题下的 CSS 逻辑属性、对比度与零死链核验，含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:11.215Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "RENDERER-BUYER-RTL-THEME-QA",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（P1）",
+      "updated_at": "2026-12-15T09:08:11.215Z"
+    },
     "RENDERER-VISUAL-RTL-PLAYWRIGHT": {
       "accept": "全 6 套 Site Theme 模式 + T01-T10 共 14 套内置主题及 3 套买家主题预设在 en/zh-CN/ar (dir=rtl) 与 1440x900/390x844 双视口下零报错、零横向溢出（含长 token 压力测试）、RTL 逻辑属性一致、触控目标 >=44px、WCAG 2.2 AA >=4.5:1、首屏 JS <=70KB、零第三方脚本、prefers-reduced-motion 降级，且 J2-03 锁定测试与全部既有渲染器测试全绿。",
       "attempts": 0,
@@ -54850,6 +55305,22 @@
       "status": "pending",
       "title": "买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复",
       "updated_at": "2026-12-15T06:32:10.368Z"
+    },
+    "SEC-B017-PROD-PROFILE-FAIL-CLOSED": {
+      "accept": "【赛道 Track-1/4 · 独占路径边界：packages/adapters/src/**、packages/api-server/src/**、apps/ops/src/lib/**】对齐 storefront-worker 已落地的 B-017 守卫，在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动（单测与开发态 NODE_ENV!=production 仍保持默认 local，零破坏 FRZ-09 既有锁测），含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:10.488Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）",
+      "updated_at": "2026-12-15T09:08:10.488Z"
     },
     "SEC-CSP-HEADERS": {
       "attempts": 0,
@@ -54894,6 +55365,22 @@
       "status": "pending",
       "title": "站点交付 D08 定时发布排期工作台叠加集成至 /site/releases",
       "updated_at": "2026-12-15T07:04:47.205Z"
+    },
+    "SITE-DOMAIN-TLS-ROLLBACK-PG": {
+      "accept": "【赛道 Track-1 · 独占路径边界：apps/admin/src/app/api/site/**、packages/db-repositories/src/site-domain-rollback.ts】实现自定义域名 DNS TXT/CNAME 校验状态持久化，以及回滚至指定历史版本时 DB 当前发布指针与 STOREFRONT_STATIC_ROOT 路由文件原子同步切换，含 PGlite J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:10.669Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-DOMAIN-TLS-ROLLBACK-PG",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1）",
+      "updated_at": "2026-12-15T09:08:10.669Z"
     },
     "UX-FIX-LOGIN-PRODUCTS-QUOTES": {
       "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。",
@@ -55057,6 +55544,44 @@
       "status": "pending",
       "title": "官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收",
       "updated_at": "2026-12-15T05:16:20.231Z"
+    },
+    "WWW-MARKETING-SIGNUP-PLANS-UI": {
+      "accept": "【赛道 Track-3 · 独占路径边界：apps/www/src/**】严格遵循 Tokens v2 与无虚构客户案例红线，打通官网套餐/费率透明披露、中英双语切换、键盘无障碍与跳转商户入驻向导参数交接，1440px/390px 双视口 Playwright 零横向溢出，含 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:10.850Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-MARKETING-SIGNUP-PLANS-UI",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "营销官网 apps/www 套餐对比、透明费率、案例与入驻向导平滑交接闭环（UI-WW-01/02/04 / P1）",
+      "updated_at": "2026-12-15T09:08:10.850Z"
+    },
+    "WWW-STATUS-INCIDENTS": {
+      "accept": "/status 严禁出现任何假可用性百分比（99.x% / 100% uptime），保留实时组件待接入状态、子处理方与安全披露，新增静态发布前基线演练/维护公告列表与 >=44px（min-h-11）详情入口；/status/incidents/[id] 以语义 <ol> 时间线展示三阶段节点、唯一 <h1>、generateMetadata 唯一标题与返回 /status 链接，未知 id 严格调用 notFound()；J2-03 锁测、@platform/www 全套测试与双视口 Playwright 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T08:56:09.083Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-STATUS-INCIDENTS",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, typography, css-layout。严格目录隔离（仅改 www-status-page.tsx，新增 lib/status-incidents.ts 与 app/status/incidents/[id]/page.tsx，零触碰 join-funnel.tsx 与共用 messages/*.json，避开同波次并发分支）。新增 2 条中英双语发布前基线演练/维护静态记录（严守诚实数据红线，零 99.x%/100% uptime 假可用性数字、零假生产故障计数，实时组件状态继续标示待接入）；/status 新增 id=incidents 区块与 min-h-11（>=44px）详情及底栏链接；/status/incidents/[id] 渲染语义 <ol data-incident-timeline> 三阶段（detected/mitigating/resolved）、唯一 <h1>、唯一 generateMetadata 标题与 min-h-11 返回链接，未知 id 严格调用 notFound() 命中 Next.js NotFound 边界与 meta[name=robots][content*=noindex]（说明：因根级 apps/www/src/app/loading.tsx 流式 Suspense 边界先刷出响应头，流式场景下 HTTP 状态为流式 200 + NEXT_HTTP_ERROR_FALLBACK;404 + noindex，未改动根 loading.tsx 严守隔离）。J2-03 先锁后测：红基线 0/6 -> 绿 6/6；@platform/www 全部 11 份测试 162/162 通过（含 www-full-pages-slice 20/20、www-launch-polish 15/15、www-join-precheck-state 16/16）；真实 Chromium Playwright（1440x900 与 390x844）实测 /status、有效 /status/incidents/prelaunch-publish-drill-2026-12 与无效 /status/incidents/does-not-exist 均零 consoleError、零 pageError、零横向溢出、详情链接高度 44px、hasFakeUptime=false。",
+          "ts": "2026-12-15T08:56:09.321Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "官网 /status 公开状态页历史演练/维护公告列表与 /status/incidents/[id] 时间线详情页",
+      "updated_at": "2026-12-15T08:56:09.321Z"
     },
     "WWW-UI-HERO-FUNNEL": {
       "accept": "按 Figma 2:5（W01 15:2 / cnjoin 237:73937）补齐 apps/www 官网深色顶栏与 Hero（48/700、32/700）、示例行业（标明非客户背书）、四项核心能力、三步上线、底部 CTA/Footer 以及 /join 凭邀请码开户与登录漏斗（带无障碍校验与双语成对文案，不发真验证码、不触碰 globals.css）。",
@@ -56875,6 +57400,86 @@
       "status": "ready",
       "title": "独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight）",
       "updated_at": "2026-12-15T06:22:13.311Z"
+    },
+    "XR-LAUNCH-P0-ADMIN-CORE-WIRING": {
+      "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-ADMIN-CORE-WIRING-cross-review.md】由非 agy1 异体工位（swarm/agy2/agy3+/claude）按 J2-04 六维模板独立复核 #1213 真库会话角色、事实引用守卫与沙盒诚实回执，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:08.215Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-LAUNCH-P0-ADMIN-CORE-WIRING",
+      "kind": "review",
+      "module": "I3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：商户后台 5 核心操作页接真库 PostgreSQL API（评审 #1213，禁 agy1 自审）",
+      "updated_at": "2026-12-15T09:08:08.215Z"
+    },
+    "XR-LAUNCH-P0-INQUIRY-WORKER-PG": {
+      "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-INQUIRY-WORKER-PG-cross-review.md】由非 swarm 异体工位（agy1/agy2/agy3+/claude）按 J2-04 六维模板独立复核 #1212 真库写入、RLS 隔离与边界防伪，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:08.029Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-LAUNCH-P0-INQUIRY-WORKER-PG",
+      "kind": "review",
+      "module": "D1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：买家站 storefront-worker 询盘与举报直连真库闭环（评审 #1212，禁 swarm 自审）",
+      "updated_at": "2026-12-15T09:08:08.029Z"
+    },
+    "XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE": {
+      "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-PUBLISH-ATOMIC-EDGE-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1215 预分配 releaseId、中途失败回滚保留 V1 与重试逐字节一致性，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:08.410Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
+      "kind": "review",
+      "module": "C6",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：后台发布 DB 事务与静态产物原子落盘闭环（评审 #1215，禁 swarm 自审）",
+      "updated_at": "2026-12-15T09:08:08.410Z"
+    },
+    "XR-LAUNCH-P0-TESTSERVER-STOREFRONT": {
+      "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-TESTSERVER-STOREFRONT-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1218 软链穿越防护、Host 校验、B-017 失败关闭与 pgEdge 探库健康检查，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:08.595Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "kind": "review",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审）",
+      "updated_at": "2026-12-15T09:08:08.595Z"
+    },
+    "XR-LAUNCH-REAL-PG-E2E": {
+      "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-REAL-PG-E2E-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1222 app_public 最小权限、跨租户隔离与双主链路断言真实性，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:08:08.789Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-LAUNCH-REAL-PG-E2E",
+      "kind": "review",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审）",
+      "updated_at": "2026-12-15T09:08:08.789Z"
     },
     "XR-M-I6": {
       "attempts": 1,
