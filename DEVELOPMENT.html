@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台 DSAR 请求、租户退租跨系统清理与平台双语通知编排三大工作台（OPS-DSAR-OFFBOARDING-NOTICES-UI）</h3>
+      <p>在 apps/ops 新增 compliance 模块并在 /dsar、/offboarding、/notices 路由完成挂载，覆盖 GDPR/CCPA 30 天法定时限与双人复核擦除、30 天退租冷静期与法律保全互斥阻断、双语公告编排预览与 UTC+8 生效窗口排程及商户文案零内部 ID 泄漏守卫，通过 J2-03 锁测 8/8 与 apps/ops 全量 204/204 测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：单独保留未选品联系表单的采购数量（D1-FORM-QUANTITY-CONTEXT-CRM）</h3>
       <p>在 @platform/crm-inquiries 中为未选品正常 CONTACT_FORM 显式填写的有效正数采购数量按对应提交保留数值与表单来源供授权商户查阅，同键重放不重复，新键补充不串值且不追挂后选商品，不推断单位/价格/报价，保持既有默认收集、原文、单品 requestedQuantity、权限与公开回执不变。</p>
     </article>
