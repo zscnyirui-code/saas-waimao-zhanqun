@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/company 企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（ADM-COMPANY-STORY-TRADETERMS-UI）</h3>
+      <p>交付 /content/company 企业故事与贸易条款工作台，打通 story/edit-baseline、story/confirm（含 409 基线冲突合并与重载恢复）、trade-terms、trade-terms/payment-methods、trade-terms/incoterms、numeric-facts 与 pending-sync-pages（含游标翻页与零 UUID 泄露）完整闭环。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：运营台新增四级渐进违规处置台（联动双人复核闸门）与企业验证乐观锁 409 版本冲突消解器（OPS-ENFORCEMENT-KYB-CONFLICT-UI）</h3>
       <p>新增 apps/ops/src/components/enforcement/* 并集成至 moderation-audit.tsx：落地 L1-L4 渐进违规处置（结构化 policy_code 必选、&gt;=10 字商户说明校验、L3/L4 联动 &lt;ReviewGate&gt; 防自审二次验证及 UTC+8 脱敏审计回执）与 KYB 乐观锁 409 版本冲突并排差异对比及强制重载重审闭环。</p>
     </article>
