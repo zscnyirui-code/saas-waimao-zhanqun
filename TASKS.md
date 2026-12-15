@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1294 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1295 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1012 |
+| 就绪（ready） | 1013 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1012
+## 就绪（ready）· 1013
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -93,6 +93,7 @@
 | LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | chain | P0 | FRZ-04 |  |  |  |  |
 | LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 测试服同提交 SHA 双服务（waimao-admin + waimao-storefront）真机 PG 18.7 + Playwright 端到端验收回执（P0） | chain | P0 |  | J4 |  |  |  |
 | OPS-DUAL-REVIEW-GATE | 运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0） | feature | P0 |  | I1 |  |  |  |
+| OPS-JIT-TENANT-ACCESS | 运营台逐次申请临时只读访问 O39/O15 完整状态机、范围隔离与水印留痕闭环（UI-OP-02b / P0） | feature | P0 |  | I1 |  |  |  |
 | OPS-PLATFORM-CORE-PG-WIRING | 平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0） | feature | P0 |  | J1 |  |  |  |
 | UX-FIX-LOGIN-PRODUCTS-QUOTES | 修复 /login 原型按钮与 /products /quotes 主入口假控件 | fix | P0 | FRZ-04 |  |  |  |  |
 | UX-FIX-NAV-CLEANUP-P1P2 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验 | fix | P0 | FRZ-04 |  |  |  |  |

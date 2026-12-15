@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "770889cbf7ed20ba08b20c7166efba3aaee93bd1eeaf4bc4dedd7d9b8b8ccbea",
+  "head": "0b5349cb43797ad38cfd276c564003f7eb8894b292cb3a4998d09a66ecf5a144",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6289,
+  "seq": 6291,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54365,6 +54365,28 @@
       "status": "ready",
       "title": "平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉）",
       "updated_at": "2026-12-13T16:35:53.032Z"
+    },
+    "OPS-JIT-TENANT-ACCESS": {
+      "accept": "提供运营台逐次申请临时只读访问纯状态机模型与组件（apps/ops/src/components/jit-access/*）并零破坏集成至 TenantDetailWorkbench：申请表单强制选择唯一授权范围（inquiries / profile / kyb_documents / appeal_evidence / risk_records）、≥4 字业务理由与有效时长（15 / 30 / 60 分钟）；完整覆盖 9 态状态机（SELF 自审拦截 self_review_forbidden、MFA_FAILED 6 位 TOTP 校验失败拦截、WAIT 单人延时生效期内不可读取、ACT 限时只读生效倒计时、REV 单人延时生效后进入事后复查态、CANCEL 主动撤销申请、SCOPE 跨范围读取 403 scope_mismatch 拦截、STALE 关联工单关闭或倒计时归零自动收回访问权、STOP 紧急中止访问）；无有效授权读取严格返回 403 jit_access_required；有效读取渲染带可见水印只读摘要区（“本次读取已留痕 · 审计号 #...” + 员工标识 + 范围 + 吉隆坡 UTC+8 时间）并逐次追加 auditLog；Tokens v2 零硬编码 hex、全交互控件 min-h-11（>=44px）、中英双语键集对称零混排且无内部编号泄漏；J2-03 测试先行一次锁定与全套门禁通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T17:20:50.870Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-JIT-TENANT-ACCESS",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 UI-OP-02b（Figma O39 / O15，对应 I1-09）运营台逐次申请临时只读访问完整 9 态状态机、范围隔离与水印留痕闭环。现代 Web 指南（MWG）：dialog、forms、accessibility（使用原生 <dialog> showModal()/close() 管理 TOTP 二次验证、撤销确认与紧急中止模态弹层，不写冗余 role/aria-modal，Esc 关闭精准回焦触发按钮且确认弹层默认聚焦安全取消按钮；2–5 项单选范围/时长/值守模式采用 fieldset+legend 原生 radio 零点击扫描；6 位 TOTP 采用单框 input[type=text][inputmode=numeric][autocomplete=one-time-code] 并禁用自动纠错，工单编号输入同样禁用自动纠错；表单校验失败标记 aria-invalid 并聚焦首个错误字段；只读审计表提供 caption 与 th[scope=col] 及键盘滚动容器；全部交互触控目标 >=44px min-h-11）。交付内容：① 新增无 use client 纯状态机模型 apps/ops/src/components/jit-access/jit-access-model.ts，区分 TENANT_DATA_ACCESS（confidential=true）与 KYB_DOCUMENT_VIEW（confidential=false），完整实现 SELF/MFA_FAILED/WAIT/ACT/REV/CANCEL/SCOPE/STALE/STOP 9 态流转、无授权 403 jit_access_required、跨范围 403 scope_mismatch、到期与工单关闭自动失效 STALE、可见水印号生成及只增 auditLog；② 新增 apps/ops/src/components/jit-access/jit-access-panel.tsx 与对称中英双语文案 messages.{zh-CN,en}.json（Tokens v2 零硬编码 hex 色值、零内部编号泄漏、英文模式零中文字符）；③ 集成至 apps/ops/src/components/workbench/tenant-detail.tsx，与既有 initialJitState、ReviewGate 及全部真库/界面锁测 100% 零破坏兼容。J2-03 测试先行一次锁定（.eng/test-locks/ops-jit-tenant-access-tests.json，红基线 -> 6/6 绿），apps/ops 全量 18 个测试文件 175 条测试 100% 通过。",
+          "ts": "2026-12-15T17:20:51.230Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "运营台逐次申请临时只读访问 O39/O15 完整状态机、范围隔离与水印留痕闭环（UI-OP-02b / P0）",
+      "updated_at": "2026-12-15T17:20:51.230Z"
     },
     "OPS-KNOWLEDGE-VALIDATION": {
       "accept": "仅限 #798 KnowledgeWorkbench 新增条目抽屉：保留现有标题、来源必填及复核周期选项，明确操作时才作本地校验；改动被校验字段后不再宣称旧校验通过，也不残留已经修正的缺项错误。未修正的缺项仍可定位；双语、键盘及现有三态、锁测不变。不改真实知识内容、审批、权限、登记接口或全局文案，不请求、不持久化。",
