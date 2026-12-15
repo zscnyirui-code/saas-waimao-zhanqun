@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点交付冒烟回执、历史版本只读质检报告抽屉与手机发布质检归档页（UI-OV-12）（ADM-DELIVERY-RECEIPTS）</h3>
+      <p>在 /site/releases 增量交付冒烟核验三态（冒烟核验中、通过已上线、失败自动退回 vN 且线上 LIVE 版本回读对账不变）、诚实 TLS/平台预览子域状态、多语译文覆盖摘要、复制 CNAME/预览地址确定性回执及接入 GET /api/releases/[releaseId]/qa-report 的原生 &lt;dialog&gt; 只读质检报告抽屉；新增 /mobile/qa-archive 390px 手机端发布检查与历史质检归档页（含 RouteSkeleton/RouteError），J2-03 独立锁定验收测试 8/8 与关联锁测全部通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/brand 企业与品牌档案、字段公开范围与变更复核工作台（UI-CT-04a）（CT-BRAND-PROFILE-VISIBILITY）</h3>
       <p>交付商户内容工作台 /content/brand 路由及无障碍表单工作台，支持 7 类企业与品牌字段公开范围（public/private）控制与买家站关于我们页、页脚实时过滤预览，接线真实品牌对比度、标志预检、已确认数字事实、公司故事基线与品牌字体保存接口并支持单接口降级重试，落实 WCAG AA 4.5:1 对比度门禁与品牌变更复核状态机（含 PATCH /api/company/profile 未接入时的诚实 write_unconnected 保值反馈）。</p>
     </article>
