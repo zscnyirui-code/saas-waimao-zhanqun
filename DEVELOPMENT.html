@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：单独保留未选品联系表单的采购数量（D1-FORM-QUANTITY-CONTEXT-CRM）</h3>
+      <p>在 @platform/crm-inquiries 中为未选品正常 CONTACT_FORM 显式填写的有效正数采购数量按对应提交保留数值与表单来源供授权商户查阅，同键重放不重复，新键补充不串值且不追挂后选商品，不推断单位/价格/报价，保持既有默认收集、原文、单品 requestedQuantity、权限与公开回执不变。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /settings/notifications 推送设备管理、询盘超时升级路由与个人免打扰设置工作台（ADM-PUSH-DEVICES-ESCALATION-UI）</h3>
       <p>在商户设置下交付 /settings/notifications 专页，直连 push-devices、inquiry-escalation、preferences/effective 与 quiet-hours 四组通知接口，支持推送设备分页浏览与二次确认停用、Web Push 未配置诚实降级、iOS 主屏幕推送引导、询盘 SLA 提醒与升级阈值校验保存、合并生效偏好检视及跨夜免打扰配置。</p>
     </article>

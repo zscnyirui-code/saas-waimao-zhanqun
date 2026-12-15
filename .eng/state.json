@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9e5951262e9d701c4316e744dc479784e0dacc7f1a1da3a9e1e19e7f2d5151cf",
+  "head": "66d30b9ad437527f52501eb7bc8e171d0e59bb2cef22c0dc03d10c1606b1464b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6310,
+  "seq": 6311,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39291,11 +39291,17 @@
       "id": "D1-FORM-QUANTITY-CONTEXT-CRM",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "已按 J2-03 先锁测后实现完成未选品 CONTACT_FORM 采购数量上下文保留（衔接 D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5）：在 @platform/crm-inquiries InquiryRecord 新增可选只读 formQuantityContexts（InquiryFormQuantityContext[]），仅对正常（非垃圾隔离、非合成探针）未选品 CONTACT_FORM 且显式提供有限正数数量时按对应提交序号（submissionOrder）、表单来源（entryKind: 'CONTACT_FORM'）、数值（quantity）与提交时间（submittedAtIso）单独记录；同键幂等重放不重复追加、不覆盖原值；短时窗口新键补充按提交序号独立保留不串值，后选具体商品绝不追挂至单品 requestedQuantity；未填或非有限正数不猜，不推断单位、价格或报价，不改默认最少收集、原文、单品 requestedQuantity、角色权限（VIEWER 脱敏联系方式保留非 PII 数量上下文，EDITOR 维持 403）及 Worker 公开回执。（仅内存合成夹具与本地集群验证，无外发）",
+          "ts": "2026-12-15T19:17:36.473Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "单独保留未选品联系表单的采购数量",
-      "updated_at": "2026-12-14T13:34:14.903Z"
+      "updated_at": "2026-12-15T19:17:36.473Z"
     },
     "D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5": {
       "accept": "对照已合入映射、CRM 与商户读口，核对未选品数量是否只剩意向标识。仅登记独立上下文，不改商品数量、默认收集或权限。",
