@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "a656d964c8221f757d0e7a9fb8b7b3afd60437c3f2a62f5f3a5f76edb708bb9b",
+  "head": "49d53042eaed8186601a7242eff6e7ce1488b9308f736b3995732e59afea6df4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6151,
+  "seq": 6152,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56389,11 +56389,17 @@
       "fps": [],
       "id": "XR-FU-M-J5-G-TAIL",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 FU-M-J5-G-TAIL 六维独立交叉评审（docs/engineering/reviews/FU-M-J5-G-TAIL-cross-review.md），核查过期停用补偿、clock_timestamp() started_at、删除重放留痕与 repair-attempt 租约归属锁测。结论：APPROVED，记录 1 项非阻塞低级观察，无高中级缺陷。",
+          "ts": "2026-12-15T03:46:29.814Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "复核租户流程的重试归属与审计（PR #114 补登）",
-      "updated_at": "2026-12-12T14:50:52.758Z"
+      "updated_at": "2026-12-15T03:46:29.814Z"
     },
     "XR-FU-SITESPEC-PATCH-SIZE": {
       "accept": "undefined",
