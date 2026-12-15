@@ -20,7 +20,7 @@ import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
-import { previewAction, publishAction, saveDraftAction } from './actions'
+import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
@@ -40,6 +40,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { publishReleaseAction } from './publish-action'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -49,8 +50,8 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { pageId: string; draftVersion: number }
+  /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
+  persisted?: { siteId?: string; pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -74,7 +75,14 @@ type PreviewRequest = {
   overrides: ThemeOverrides
   result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
 }
-type Panel = PreviewRequest | { kind: 'publish'; issues: string[] } | null
+type PublishFeedback =
+  | { kind: 'ok'; version: number; releaseId: string }
+  | { kind: 'validation_failed'; issues: string[] }
+  | { kind: 'no_site'; message: string }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'forbidden'; message: string }
+  | { kind: 'failed'; message: string }
+type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type PagesView = {
   pageId: string | undefined
@@ -446,9 +454,28 @@ export function EditorClient({
     if (isReadOnlyByLockRef.current) return
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    const publishTarget = persisted
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      : { siteId: null, pageId: null, expectedDraftVersion: null }
+    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
+      ok: false as const,
+      code: 'failed' as const,
+      message: String(e),
+    }))
     setBusy(false)
-    setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
+    if (r.ok) {
+      setPanel({ kind: 'publish', result: { kind: 'ok', version: r.version, releaseId: r.releaseId } })
+    } else if (r.code === 'validation_failed') {
+      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues } })
+    } else if (r.code === 'no_site') {
+      setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
+    } else if (r.code === 'conflict') {
+      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message } })
+    } else if (r.code === 'forbidden') {
+      setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
+    } else {
+      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message } })
+    }
   }
 
   const doSave = async (d: Data): Promise<void> => {
@@ -807,7 +834,7 @@ export function EditorClient({
 
         {busy ? (
           <p role="status" className="text-sm font-medium text-info">
-            {busyKind === 'publish' ? t('publishBusy') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
+            {busyKind === 'publish' ? (zh ? '正在发布…' : 'Publishing…') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
           </p>
         ) : null}
 
@@ -933,20 +960,74 @@ export function EditorClient({
             </p>
           ) : null}
           {panel?.kind === 'publish' ? (
-            panel.issues.length === 0 ? (
-              <p role="status" className="text-sm font-medium text-ok">
-                {t('publishOk')}
-              </p>
-            ) : (
-              <div role="alert">
-                <p className="text-sm font-medium text-danger">{t('publishIssues', { count: panel.issues.length })}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                  {panel.issues.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-              </div>
-            )
+            <div className="min-w-0 flex-1 overflow-y-auto">
+              {panel.result.kind === 'ok' ? (
+                <div
+                  role="status"
+                  data-publish-status="ok"
+                  className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
+                >
+                  <p className="font-medium">
+                    {zh ? `发布成功 · 版本 v${panel.result.version} 已上线` : `Published successfully · Version v${panel.result.version} is live`}
+                  </p>
+                  <p className="break-all text-xs text-ink-muted">{zh ? `发布编号：${panel.result.releaseId}` : `Release ID: ${panel.result.releaseId}`}</p>
+                </div>
+              ) : panel.result.kind === 'validation_failed' ? (
+                <div
+                  role="alert"
+                  data-publish-status="validation_failed"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3"
+                >
+                  <p className="text-sm font-medium text-danger">
+                    {zh
+                      ? `质检未通过，已阻断发布（${t('publishIssues', { count: panel.result.issues.length })}）`
+                      : `Quality check failed — publish blocked (${t('publishIssues', { count: panel.result.issues.length })})`}
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+                    {panel.result.issues.map((i) => (
+                      <li key={i} className="break-words">
+                        {i}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : panel.result.kind === 'conflict' ? (
+                <div
+                  role="alert"
+                  data-publish-status="conflict"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '发布冲突，请刷新最新草稿后重试' : 'Publish conflict — refresh the latest draft and try again'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : panel.result.kind === 'no_site' ? (
+                <div
+                  role="alert"
+                  data-publish-status="no_site"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '当前无可用站点，无法发布' : 'No site available to publish'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  data-publish-status={panel.result.kind}
+                  className="space-y-1 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+                >
+                  <p className="font-medium">
+                    {panel.result.kind === 'forbidden'
+                      ? zh
+                        ? '没有发布权限'
+                        : 'Permission denied for publishing'
+                      : zh
+                        ? '发布失败，请稍后重试'
+                        : 'Publish failed — please try again'}
+                  </p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              )}
+            </div>
           ) : null}
         </div>
       </dialog>

@@ -12,12 +12,13 @@ import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
+import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
-import { createHomeDraft, loadHomeDraft, missingFactIssues, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { type PublishReleaseResult, preflightEditorPublish, runPublishRelease } from '@/server/editor-publish'
+import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -136,7 +137,8 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
     const settings = { ...input.site.settings, theme: baseTheme }
     const site = { settings, pages }
-    const next = { ...input, site }
+    // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
+    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }
@@ -150,51 +152,26 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
   }
 }
 
-/** 发布校验的依据由服务端决定：库里有首页且该语言有数据就用库里的旧数据、绑定与事实；只有无站点、数据库不可用时才按演示页 */
+export type { PublishReleaseResult }
+
+/** 发布校验（预检）的依据由服务端决定：库里有首页且该语言有数据就用库里的旧数据、绑定与事实；不写发布版本表 */
 export async function publishAction(data: unknown, localeInput: unknown): Promise<PublishResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, coreRegistry)
-    if (!parsed.ok) return { ok: false, issues: parsed.issues }
-    let before = demoHomePage(locale)
-    let bindings: FactBinding[] = []
-    const issues: string[] = []
-    let db: Awaited<ReturnType<typeof getDb>> | null = null
-    try {
-      db = await getDb()
-    } catch {
-      db = null
-    }
-    if (db) {
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        before = r.page
-        bindings = r.factBindings
-        const ui = await uiLocaleOf()
-        issues.push(
-          ...(await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, (tx) =>
-            missingFactIssues(tx, session.tenantId, parsed.page, ui),
-          )),
-        )
-      }
-    }
-    try {
-      assertRequiredBlocksKept(before, parsed.page, requiredBlockIdsOf(before))
-    } catch (e) {
-      issues.push(toAppError(e).message)
-    }
-    try {
-      // 演示页没有事实绑定；有绑定时由页面事实账本给出，这里同样兜底
-      assertFactBindingsUnchanged(before, parsed.page, bindings)
-    } catch (e) {
-      issues.push(toAppError(e).message)
-    }
-    return issues.length > 0 ? { ok: false, issues } : { ok: true }
+    const res = await preflightEditorPublish(session, data, locale)
+    return res.ok ? { ok: true } : { ok: false, issues: res.issues }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
+}
+
+/** 正式发布：执行与 publishAction 相同的完整预检，校验通过且 DB 有站点时调用 publishSiteReleaseInDb 落库并切换版本 */
+export async function publishReleaseAction(data: unknown, localeInput: unknown, ...rest: [targetInput?: unknown]): Promise<PublishReleaseResult> {
+  if (rest.length > 0) {
+    return runPublishRelease(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
+  }
+  return runPublishRelease(data, localeInput)
 }
 
 export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }

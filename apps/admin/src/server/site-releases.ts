@@ -1,0 +1,341 @@
+// Slice 3（C6 站点发布台）：
+// 读取站点草稿页摘要与发布历史（含质检状态与回滚溯源）、显式触发受控发布（含未确认/UTC 到期事实阻断报告保留）
+// 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
+import { randomUUID } from 'node:crypto'
+import { AppError, isAppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { z } from 'zod'
+import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
+import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
+import { assembleMerchantSiteSpecFromDb, compileAndCutoverStorefrontRelease, getConfiguredStorefrontPublishTarget } from '@/server/merchant-site-compile'
+import { loadHomeDraft } from '@/server/pages'
+import { readReleaseQaReport } from '@/server/release-qa-report'
+import type { AdminSession } from '@/server/session'
+
+const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
+
+export const publishReleaseBodySchema = z.strictObject({
+  locale: z.enum(['en', 'zh-CN']).optional(),
+})
+
+interface ReleaseSqlRow {
+  id: string
+  version: number
+  status: string
+  qa_status: string | null
+  blocking_count: number | null
+  warning_count: number | null
+  rollback_of_id: string | null
+  rollback_of_version: number | null
+  published_at: Date | null
+  created_at: Date
+}
+
+function toReleaseRowView(row: ReleaseSqlRow): SiteReleaseRowView {
+  return {
+    id: row.id,
+    version: Number(row.version ?? 1),
+    status: row.status,
+    qaStatus: row.qa_status,
+    blockingCount: Number(row.blocking_count ?? 0),
+    warningCount: Number(row.warning_count ?? 0),
+    rollbackOfId: row.rollback_of_id,
+    rollbackOfVersion: row.rollback_of_version === null ? null : Number(row.rollback_of_version),
+    publishedAt: row.published_at ? row.published_at.toISOString() : null,
+    createdAt: row.created_at.toISOString(),
+  }
+}
+
+const RELEASE_ROW_QUERY = `
+  SELECT r.id,
+         coalesce(v.version, 1)::int AS version,
+         r.status,
+         q.status AS qa_status,
+         q.blocking_count,
+         q.warning_count,
+         r.rollback_of_id,
+         rv.version::int AS rollback_of_version,
+         r.published_at,
+         r.created_at
+    FROM site_release r
+    LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+    LEFT JOIN qa_report q ON q.tenant_id = r.tenant_id AND q.id = r.qa_report_id
+    LEFT JOIN site_release rb ON rb.tenant_id = r.tenant_id AND rb.id = r.rollback_of_id
+    LEFT JOIN site_spec_version rv ON rv.tenant_id = rb.tenant_id AND rv.id = rb.spec_version_id
+`
+
+export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): Promise<SiteReleasesSnapshotView> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'page.edit', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view site releases')
+
+    const siteRes = await tx.query<{
+      id: string
+      default_locale: string
+      locales: string[]
+      current_release_id: string | null
+      draft_page_count: number
+    }>(
+      `SELECT s.id,
+              s.default_locale,
+              s.locales,
+              s.current_release_id,
+              coalesce((SELECT count(*)::int FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id), 0) AS draft_page_count
+         FROM site s
+        WHERE s.tenant_id = app_tenant_id()`,
+    )
+    const siteRow = siteRes.rows[0]
+    if (!siteRow) {
+      return { site: null, releases: [] }
+    }
+
+    const relRes = await tx.query<ReleaseSqlRow>(
+      `${RELEASE_ROW_QUERY}
+       WHERE r.tenant_id = app_tenant_id() AND r.site_id = $1::uuid
+       ORDER BY r.created_at DESC, v.version DESC NULLS LAST, r.id DESC
+       LIMIT 50`,
+      [siteRow.id],
+    )
+
+    return {
+      site: {
+        id: siteRow.id,
+        defaultLocale: siteRow.default_locale,
+        locales: siteRow.locales,
+        currentReleaseId: siteRow.current_release_id,
+        draftPageCount: Number(siteRow.draft_page_count ?? 0),
+      },
+      releases: relRes.rows.map(toReleaseRowView),
+    }
+  })
+}
+
+export type ExplicitPublishOutcome =
+  | { readonly ok: true; readonly release: SiteReleaseRowView }
+  | {
+      readonly ok: false
+      readonly code: 'validation_failed'
+      readonly releaseId: string
+      readonly qaReportId: string | null
+      readonly findings: ReadonlyArray<{
+        readonly id: string
+        readonly severity: 'BLOCKER' | 'WARNING'
+        readonly code: string
+        readonly message: string
+        readonly fixUrl: string
+      }>
+    }
+
+export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
+  const activeLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
+
+  const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to publish site')
+    const siteRes = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = app_tenant_id()`)
+    return siteRes.rows[0] ?? null
+  })
+
+  if (!siteMeta) {
+    throw new AppError('precondition_failed', 'no site configured for current tenant')
+  }
+
+  const homeLoaded = await loadHomeDraft(db, session, activeLocale)
+  const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
+  const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
+  const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
+
+  const assembled = await assembleMerchantSiteSpecFromDb({
+    db,
+    session,
+    siteId: siteMeta.id,
+    activeLocale,
+    activeHomePage: homePage,
+    activeHomePageId: homePageId,
+    activeHomeRoute: homeRoute,
+  })
+
+  const storagePrefix = `releases/${session.tenantId}/console-${randomUUID()}/`
+  const specJson: Record<string, unknown> = {
+    schemaVersion: '1.0',
+    locale: activeLocale,
+    pageId: homePageId ?? null,
+    route: homeRoute,
+    pages: assembled.authoredSpecPages,
+    ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
+  }
+
+  const storefrontTarget = getConfiguredStorefrontPublishTarget()
+  const checkedAtIso = (storefrontTarget?.now ? storefrontTarget.now() : new Date()).toISOString()
+  const repos = createPgDatabaseRepositories(db)
+
+  try {
+    const summary = await repos.publishSiteReleaseInDb({
+      tenantId: session.tenantId,
+      userId: session.userId,
+      defaultLocale: assembled.defaultLocale,
+      locales: assembled.locales,
+      specJson,
+      factCheckJson: { ok: true, checkedAt: checkedAtIso, locale: activeLocale },
+      storagePrefix,
+    })
+
+    if (storefrontTarget) {
+      await compileAndCutoverStorefrontRelease({
+        target: storefrontTarget,
+        repos,
+        session,
+        releaseId: summary.releaseId,
+        assembled,
+      })
+    }
+
+    const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [summary.releaseId])
+      return res.rows[0]
+    })
+    if (!row) throw new AppError('not_found', 'published release not found')
+    return { ok: true, release: toReleaseRowView(row) }
+  } catch (err) {
+    if (isAppError(err) && err.code === 'validation_failed') {
+      const details = (err.details ?? {}) as { releaseId?: unknown; qaReportId?: unknown }
+      const releaseId = typeof details.releaseId === 'string' ? details.releaseId : ''
+      const qaReportId = typeof details.qaReportId === 'string' ? details.qaReportId : null
+      if (releaseId) {
+        const qa = await readReleaseQaReport(db, session, releaseId)
+        return {
+          ok: false,
+          code: 'validation_failed',
+          releaseId,
+          qaReportId: qa.report?.id ?? qaReportId,
+          findings: (qa.report?.findings ?? []).map((f) => ({
+            id: f.id,
+            severity: f.severity,
+            code: f.code,
+            message: f.message,
+            fixUrl: '/facts',
+          })),
+        }
+      }
+    }
+    throw err
+  }
+}
+
+export async function rollbackSiteRelease(db: Db, session: AdminSession, targetReleaseId: string): Promise<ExplicitPublishOutcome> {
+  const txOutcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
+
+    const targetRes = await tx.query<{
+      id: string
+      site_id: string
+      status: string
+      spec_version_id: string | null
+      current_release_id: string | null
+    }>(
+      `SELECT r.id, r.site_id, r.status, r.spec_version_id, s.current_release_id
+         FROM site_release r
+         JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
+      [targetReleaseId],
+    )
+    const target = targetRes.rows[0]
+    if (!target) throw new AppError('not_found', 'target release not found')
+    if (!target.spec_version_id || !['LIVE', 'SUPERSEDED'].includes(target.status)) {
+      throw new AppError('conflict', 'only previously published releases can be rolled back')
+    }
+    if (target.current_release_id === target.id) {
+      throw new AppError('conflict', 'target release is already live')
+    }
+
+    const specRes = await tx.query<{ schema_version: string; spec: Record<string, unknown>; version: number }>(
+      `SELECT schema_version, spec, version
+         FROM site_spec_version
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND site_id = $2::uuid`,
+      [target.spec_version_id, target.site_id],
+    )
+    const targetSpec = specRes.rows[0]
+    if (!targetSpec) throw new AppError('not_found', 'target release specification not found')
+
+    const nextVerRes = await tx.query<{ next_version: number }>(
+      `SELECT (coalesce(max(version), 0) + 1)::int AS next_version FROM site_spec_version WHERE tenant_id = app_tenant_id() AND site_id = $1::uuid`,
+      [target.site_id],
+    )
+    const nextVersion = nextVerRes.rows[0]?.next_version ?? 1
+
+    const newSpecRes = await tx.query<{ id: string }>(
+      `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
+       VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
+       RETURNING id`,
+      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify(targetSpec.spec)],
+    )
+    const newSpecId = newSpecRes.rows[0]?.id
+    if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')
+
+    const storagePrefix = `releases/${session.tenantId}/rollback-${randomUUID()}/`
+    const newRelRes = await tx.query<{ id: string }>(
+      `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, rollback_of_id, published_by)
+       VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'BUILDING', $3, $4::uuid, app_user_id())
+       RETURNING id`,
+      [target.site_id, newSpecId, storagePrefix, target.id],
+    )
+    const newReleaseId = newRelRes.rows[0]?.id
+    if (!newReleaseId) throw new AppError('conflict', 'failed to create rollback release candidate')
+
+    const promoteRes = await tx.query<{
+      release_status: string
+      qa_report_id: string
+      qa_status: string
+    }>(
+      `SELECT release_status, qa_report_id, qa_status
+         FROM public.c6_member_publish_release($1::uuid, $2)`,
+      [newReleaseId, C6_CHECKER_VERSION],
+    )
+    const promoted = promoteRes.rows[0]
+    if (!promoted) throw new AppError('conflict', 'rollback release QA returned no rows')
+
+    if (promoted.release_status === 'FAILED' || promoted.qa_status !== 'PASSED') {
+      return { ok: false as const, releaseId: newReleaseId, qaReportId: promoted.qa_report_id }
+    }
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (
+         app_tenant_id(),
+         'USER',
+         app_user_id(),
+         'release.rollback',
+         'SITE_RELEASE',
+         $1::uuid,
+         jsonb_build_object('rollbackOfId', $2::text, 'rollbackOfVersion', $3::int, 'version', $4::int)
+       )`,
+      [newReleaseId, target.id, targetSpec.version, nextVersion],
+    )
+
+    const rowRes = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [newReleaseId])
+    const row = rowRes.rows[0]
+    if (!row) throw new AppError('not_found', 'rolled back release not found')
+    return { ok: true as const, release: toReleaseRowView(row) }
+  })
+
+  if (!txOutcome.ok) {
+    const qa = await readReleaseQaReport(db, session, txOutcome.releaseId)
+    return {
+      ok: false,
+      code: 'validation_failed',
+      releaseId: txOutcome.releaseId,
+      qaReportId: qa.report?.id ?? txOutcome.qaReportId,
+      findings: (qa.report?.findings ?? []).map((f) => ({
+        id: f.id,
+        severity: f.severity,
+        code: f.code,
+        message: f.message,
+        fixUrl: '/facts',
+      })),
+    }
+  }
+
+  return txOutcome
+}

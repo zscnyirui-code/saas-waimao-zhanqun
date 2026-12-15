@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:52:33.212Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/d1-form-turnstile-widget.test.ts",
+      "sha256": "67d87f0cd2ae86dc7b3b1a269725cd8f470c220840bed24c721dc4fe4af69834"
+    },
+    {
+      "path": "apps/storefront-worker/tests/d1-turnstile-csp.test.ts",
+      "sha256": "8c0c4eee38a116b618c8167cdd6e0ffee2f8ee3e638c7ed50919cddc745ea3fe"
+    }
+  ]
+}

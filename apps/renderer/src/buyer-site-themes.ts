@@ -77,8 +77,8 @@ const WARM_ARCHITECTURAL: BuyerThemePreset = Object.freeze({
     badgeText: '#29271f',
   }),
   font: Object.freeze({
-    heading: '"DM Serif Display", "Noto Serif", Georgia, serif',
-    body: '"Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    heading: '"DM Serif Display", "Noto Serif TC", "Noto Serif", Georgia, serif',
+    body: '"Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
     headingWeight: 600,
@@ -120,8 +120,8 @@ const MIDNIGHT_TECHNICAL: BuyerThemePreset = Object.freeze({
     badgeText: '#8fe2b9',
   }),
   font: Object.freeze({
-    heading: '"Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif',
-    body: '"Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif',
+    heading: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
+    body: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
     headingWeight: 600,
@@ -163,8 +163,8 @@ const INDUSTRIAL_CATALOG: BuyerThemePreset = Object.freeze({
     badgeText: '#4338ca',
   }),
   font: Object.freeze({
-    heading: '"Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif',
-    body: '"Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif',
+    heading: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
+    body: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
     headingWeight: 700,

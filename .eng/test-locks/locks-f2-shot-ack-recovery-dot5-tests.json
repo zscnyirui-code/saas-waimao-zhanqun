@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:34:35.017Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/f2-shot-ack-recovery-dot5.test.ts",
+      "sha256": "95c70ef26740b37fb94fded646fb564a102b46ea332c086ff27466d7cacef2ef"
+    }
+  ]
+}

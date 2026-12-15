@@ -19,6 +19,7 @@ export interface LedgerFactEntry extends FactRecord {
   readonly tenantId: string
   readonly sourceKind: FactSourceKind
   readonly sourceFileId: string | null
+  readonly sourceRowOrRegion: string | null
   readonly confirmedByUserId: string | null
   readonly confirmedAtIso: string | null
   readonly supersededByFactId: string | null
@@ -114,6 +115,7 @@ export interface CatalogFactsService {
     riskLevel?: FactRiskLevel
     sourceKind: FactSourceKind
     sourceFileId?: string | null
+    sourceRowOrRegion?: string | null
     validUntil?: string | null
     evidence?: FactEvidenceBinding | null
   }): Promise<LedgerFactEntry>

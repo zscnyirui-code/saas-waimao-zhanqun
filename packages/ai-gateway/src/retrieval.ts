@@ -118,9 +118,10 @@ interface IndexedChunk {
 }
 
 export function createKnowledgeRetrievalEngine(): KnowledgeRetrievalEngine {
-  // 按 (tenantId, docId) 隔离保存分块；chunkById 用于 O(1) 校验引用归属
+  // 按 (tenantId, docId) 隔离保存分块；chunkById 用于 O(1) 校验引用归属；docRevisionByKey 单调递增区分改稿与删后重建版本
   const chunksByTenant = new Map<string, IndexedChunk[]>()
   const chunkById = new Map<string, KnowledgeChunk>()
+  const docRevisionByKey = new Map<string, number>()
   const platformKnowledge = new Map<string, PlatformKnowledgeEntry>()
   const citationsByTenantGen = new Map<string, readonly string[]>()
 
@@ -146,10 +147,14 @@ export function createKnowledgeRetrievalEngine(): KnowledgeRetrievalEngine {
   }
 
   return {
-    // H4-02 / H4-05：重摄入先清理旧片段，再按页与段落切分并计算确定性 L2 向量
+    // H4-02 / H4-05：重摄入先清理旧片段，递增文档修订号，再按页与段落切分并计算确定性 L2 向量
     ingestDocument(doc: SourceDocumentInput): readonly KnowledgeChunk[] {
       assertValidTenantId(doc.tenantId)
       removeTenantDocChunks(doc.tenantId, doc.docId)
+
+      const docKey = `${doc.tenantId}::${doc.docId}`
+      const revision = (docRevisionByKey.get(docKey) ?? 0) + 1
+      docRevisionByKey.set(docKey, revision)
 
       const created: KnowledgeChunk[] = []
       const tenantList = chunksByTenant.get(doc.tenantId) ?? []
@@ -158,7 +163,7 @@ export function createKnowledgeRetrievalEngine(): KnowledgeRetrievalEngine {
         const paragraphs = splitPageParagraphs(page.text)
         for (let idx = 0; idx < paragraphs.length; idx++) {
           const text = paragraphs[idx] ?? ''
-          const chunkId = `${doc.tenantId}::${doc.docId}::p${page.pageNumber}::c${idx}`
+          const chunkId = `${doc.tenantId}::${doc.docId}::r${revision}::p${page.pageNumber}::c${idx}`
           const chunk: KnowledgeChunk = {
             chunkId,
             tenantId: doc.tenantId,
