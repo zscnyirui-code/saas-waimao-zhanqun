@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：站点编辑器顶栏发布按钮直连 #1215 publishSiteReleaseInDb 与 STOREFRONT_STATIC_ROOT 原子静态落盘管线闭环（ADM-EDITOR-PUBLISH-RELEASE）</h3>
+      <p>在 apps/admin/src/app/editor/** 与 apps/admin/src/app/api/editor/** 将编辑器顶栏发布动作与同源发布接口直连 #1215 受控发布状态机及 STOREFRONT_STATIC_ROOT 原子静态落盘（含 objects/、routes/ 与 .manifest.json 清单写入、中断回滚补偿与宿主机路径脱敏），并在 EditorClient 提供双语真实落盘版本/路径/域名回执与失败保留旧版提示，新增 J2-03 独立锁测 4/4 及关联回归 483/483 全部通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：实现站点自定义域名 DNS TXT/CNAME 校验状态持久化与历史版本一键原子静态路由回滚（SITE-DOMAIN-TLS-ROLLBACK-PG）</h3>
       <p>新增 @platform/db-repositories/site-domain-rollback 与 apps/admin /api/site/** 路由，打通自定义域名合法性守卫、DNS TXT/CNAME 校验结果与失败原因落库，以及回滚至指定历史版本时 PostgreSQL 发布指针与 STOREFRONT_STATIC_ROOT 静态路由文件的原子同步切换与故障双重回滚保护，补齐 PGlite J2-03 锁测。</p>
     </article>
