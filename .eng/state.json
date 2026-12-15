@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "cc31afc7e3bfdab1182381877aeb5a0d0a59f1ecad6f9b0ddb3067a9ae56f51a",
+  "head": "754c04018ea48b51b75a23228866f7e6ed02d78150fa9f03d5e8caa2da7a13a5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6265,
+  "seq": 6266,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57500,11 +57500,17 @@
       "fps": [],
       "id": "XR-FU-M-J5-B-TAIL",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 FU-M-J5-B-TAIL 六维独立交叉评审（docs/engineering/reviews/FU-M-J5-B-TAIL-cross-review.md），逐项核查 db-governance.ts 与 fu-m-j5-b-tail.test.ts 的 L1–L7 收尾加固。结论：APPROVED，记录 3 项非阻塞低级观察，无高中级缺陷。",
+          "ts": "2026-12-15T12:33:29.898Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理",
-      "updated_at": "2026-12-09T23:12:53.265Z"
+      "updated_at": "2026-12-15T12:33:29.898Z"
     },
     "XR-FU-M-J5-G-TAIL": {
       "attempts": 0,
