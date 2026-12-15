@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:23:51.314Z",
+  "files": [
+    {
+      "path": "packages/migration-auditor/tests/j4-env-key-diagnostic.test.ts",
+      "sha256": "0d56dcb10301a5ff4655db26eedc2cc5fbce0a3e4e72baae5ef1a65b6b87cd80"
+    }
+  ]
+}

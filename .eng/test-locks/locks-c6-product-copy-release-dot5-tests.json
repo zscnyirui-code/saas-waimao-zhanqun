@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:58:54.392Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c6-product-copy-release-dot5.test.ts",
+      "sha256": "809c9eb45bae274ef1d985671b0e66ca44453aaeb48d6ff5e01573800c98a47e"
+    }
+  ]
+}

@@ -1,6 +1,28 @@
 // C7 边缘路由 + D1/D5/G1/E1 买家端同域 /_api/* REST 接口 + E3 外部 Webhook 验签网关契约（Fetch 标准 Request -> Response）。
 
+import type { EdgeRoutePointer } from '@platform/adapters'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
+import type { Db } from '../../../packages/db/src/client.ts'
+
+export interface ResolvedPublishedSiteTarget {
+  readonly tenantId: string
+  readonly siteId?: string | null
+  readonly releaseId: string
+  readonly canonicalSiteUrl: string
+}
+
+export interface StorefrontPgEdgeConfig {
+  /** 边缘只写数据库连接（edge 入口，仅含 app_public 角色） */
+  readonly edgeDb: Db
+  /**
+   * 可选：将已解析的站点主机名与边缘发布指针映射为可信的已发布站点归属（tenantId、siteId、releaseId、canonicalSiteUrl）。
+   * 返回 null 或与指针不一致时拒绝写入。
+   */
+  readonly resolveSiteTarget?: (input: {
+    readonly hostname: string
+    readonly pointer: EdgeRoutePointer
+  }) => Promise<ResolvedPublishedSiteTarget | null> | ResolvedPublishedSiteTarget | null
+}
 
 export interface StorefrontWorkerConfig {
   readonly runtime: PlatformBackendRuntime
@@ -11,6 +33,12 @@ export interface StorefrontWorkerConfig {
   /** 单次请求体最大字节数（默认 256 KB，防慢速/超大包攻击） */
   readonly maxJsonBodyBytes?: number
   readonly nowMs?: () => number
+  /**
+   * 可选：买家站表单询盘与页脚举报直连真实 PostgreSQL（edge / app_public 只写入口）。
+   * 启用后 /_api/inquiry 与 /_api/report 按主机名与可信发布版本解析站点归属并直连
+   * acceptPublicInquiryInDb / acceptFooterReportInDb，不再写入内存 Store。
+   */
+  readonly pgEdge?: StorefrontPgEdgeConfig
 }
 
 export interface StorefrontWorkerApp {

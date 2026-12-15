@@ -16,7 +16,7 @@ concurrency:
 jobs:
   agents-ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
         with:

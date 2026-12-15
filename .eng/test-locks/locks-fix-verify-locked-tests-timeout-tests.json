@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T16:09:11.846Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/fix-verify-locked-tests-timeout.test.mjs",
+      "sha256": "d3fa170890a0d325ab97b852e8ba9923778300fc6518dbda25a504a9d94f8101"
+    }
+  ]
+}

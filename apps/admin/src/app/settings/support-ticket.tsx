@@ -119,8 +119,12 @@ function SupportTicketForm({ t }: { t: typeof en }) {
     const { signal } = controller
     setPhase('submitting')
 
+    // 响应头不等于有效回执。正文读取共用原期限，不能依赖中止后请求一定会自行结束。
     const timeout = window.setTimeout(() => {
+      if (pendingRef.current !== controller) return
+      pendingRef.current = null
       controller.abort()
+      setPhase('unavailable')
     }, 30_000)
     signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
 
@@ -140,8 +144,7 @@ function SupportTicketForm({ t }: { t: typeof en }) {
         }),
         signal,
       })
-      window.clearTimeout(timeout)
-      pendingRef.current = null
+      if (pendingRef.current !== controller) return
 
       if (response.status === 401) {
         setPhase('login')
@@ -165,7 +168,8 @@ function SupportTicketForm({ t }: { t: typeof en }) {
         return
       }
 
-      const rawJson: unknown = await response.json().catch(() => null)
+      const rawJson: unknown = await response.json()
+      if (pendingRef.current !== controller) return
       const parsed = ticketReceiptSchema.safeParse(rawJson)
       if (!parsed.success) {
         setPhase('unavailable')
@@ -179,9 +183,12 @@ function SupportTicketForm({ t }: { t: typeof en }) {
       })
       setPhase('idle')
     } catch {
-      window.clearTimeout(timeout)
-      pendingRef.current = null
-      setPhase('unavailable')
+      if (pendingRef.current === controller) setPhase('unavailable')
+    } finally {
+      if (pendingRef.current === controller) {
+        window.clearTimeout(timeout)
+        pendingRef.current = null
+      }
     }
   }
 
