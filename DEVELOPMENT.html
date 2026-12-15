@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：实现站点自定义域名 DNS TXT/CNAME 校验状态持久化与历史版本一键原子静态路由回滚（SITE-DOMAIN-TLS-ROLLBACK-PG）</h3>
+      <p>新增 @platform/db-repositories/site-domain-rollback 与 apps/admin /api/site/** 路由，打通自定义域名合法性守卫、DNS TXT/CNAME 校验结果与失败原因落库，以及回滚至指定历史版本时 PostgreSQL 发布指针与 STOREFRONT_STATIC_ROOT 静态路由文件的原子同步切换与故障双重回滚保护，补齐 PGlite J2-03 锁测。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点交付冒烟回执、历史版本只读质检报告抽屉与手机发布质检归档页（UI-OV-12）（ADM-DELIVERY-RECEIPTS）</h3>
       <p>在 /site/releases 增量交付冒烟核验三态（冒烟核验中、通过已上线、失败自动退回 vN 且线上 LIVE 版本回读对账不变）、诚实 TLS/平台预览子域状态、多语译文覆盖摘要、复制 CNAME/预览地址确定性回执及接入 GET /api/releases/[releaseId]/qa-report 的原生 &lt;dialog&gt; 只读质检报告抽屉；新增 /mobile/qa-archive 390px 手机端发布检查与历史质检归档页（含 RouteSkeleton/RouteError），J2-03 独立锁定验收测试 8/8 与关联锁测全部通过。</p>
     </article>
