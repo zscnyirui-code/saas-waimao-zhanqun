@@ -1,0 +1,149 @@
+{
+  "pageTitle": "帮助中心、更新日志与技术支持",
+  "pageSubtitle": "按业务模块检索操作指南、查阅平台产品版本更新记录，或提交技术支持工单并追踪处理进度。",
+  "nav": {
+    "backToSettings": "返回系统设置",
+    "openTicketsCenter": "独立工单专页",
+    "jumpToSupportForm": "提交支持工单",
+    "refreshAll": "刷新全部数据"
+  },
+  "common": {
+    "loading": "正在同步最新数据…",
+    "retry": "重新加载",
+    "refresh": "刷新",
+    "loginRequired": "当前登录会话已过期，请重新登录后继续查看。",
+    "goToLogin": "前往登录",
+    "forbidden": "当前账号暂无访问该企业帮助与支持资源的权限，请联系企业所有者或管理员。",
+    "unavailable": "服务暂时繁忙，未能读取最新内容，请稍后重试。"
+  },
+  "guides": {
+    "heading": "操作指南与常见问题检索",
+    "description": "切换业务场景分类并输入关键词筛选已发布指南，点击条目可展开阅读完整排查步骤。",
+    "categoryGroupLabel": "帮助指南业务分类",
+    "categories": {
+      "task:account_support": "账户与席位权限",
+      "task:edit_site": "站点装修与编辑器",
+      "task:bind_domain": "域名解析与证书",
+      "task:publish_site": "站点发布与版本",
+      "task:manage_products": "商品与素材管理",
+      "task:manage_inquiries": "询盘与客户跟进",
+      "task:connect_payments": "报价与收款钱包",
+      "task:connect_social": "社媒营销与自动化",
+      "wizard:FACTS": "建站向导与事实账本"
+    },
+    "searchLabel": "搜索当前分类指南",
+    "searchPlaceholder": "输入关键词（如 TXT、SSL、权限、报价）…",
+    "clearSearch": "清除关键词",
+    "resultCountPrefix": "当前匹配指南：",
+    "resultCountSuffix": " 篇",
+    "publishedLabel": "发布于",
+    "expandAction": "展开详情",
+    "collapseAction": "收起详情",
+    "emptyCategoryTitle": "当前分类暂无已发布指南",
+    "emptyCategoryBody": "您可切换其他业务分类查阅，或直接在下方提交支持工单获取人工协助。",
+    "emptySearchTitle": "未找到匹配的指南条目",
+    "emptySearchBody": "请尝试更换简短关键词、清空筛选条件，或直接提交技术支持工单。",
+    "escalatePrompt": "按上述步骤操作后仍未解决？",
+    "escalateAction": "转交技术支持工单"
+  },
+  "changelog": {
+    "heading": "产品更新日志",
+    "description": "按发布时间倒序展示平台功能新增、体验优化、问题修复与安全加固记录。",
+    "filterGroupLabel": "更新日志类型筛选",
+    "filters": {
+      "all": "全部更新",
+      "feature": "功能新增",
+      "improvement": "体验优化",
+      "fix": "问题修复",
+      "security": "安全加固",
+      "release": "常规发布"
+    },
+    "versionPrefix": "版本 ",
+    "expandNotes": "查看更新详情",
+    "collapseNotes": "收起更新详情",
+    "emptyAll": "当前语种暂无已发布的产品更新记录。",
+    "emptyFiltered": "该分类下暂无更新记录，可切换至“全部更新”查看其他版本说明。"
+  },
+  "support": {
+    "heading": "提交支持工单与进度追踪",
+    "description": "遇到站点故障、域名异常或账户权限问题时，可在此创建支持工单并实时刷新首次响应期限与处理里程碑。",
+    "unwiredListBanner": "历史工单批量列表接口暂未启用；您在当前会话新建或按工单编号核验的本人专属工单将显示在下方追踪面板中。",
+    "createHeading": "新建技术支持工单",
+    "categoryLegend": "问题归属分类",
+    "categories": {
+      "GENERAL": "账户与通用咨询",
+      "SITE": "独立站、域名与发布故障"
+    },
+    "priorityLabel": "处理优先级",
+    "priorities": {
+      "LOW": "低（常规建议）",
+      "NORMAL": "标准（日常业务咨询）",
+      "HIGH": "高（核心流程受阻）",
+      "URGENT": "紧急（线上站点不可访问）"
+    },
+    "subjectLabel": "工单主题",
+    "subjectPlaceholder": "简要概括遇到的问题（1 至 200 字符）…",
+    "subjectHint": "必填，最多 200 个字符。",
+    "bodyLabel": "问题详情与复现步骤",
+    "bodyPlaceholder": "请描述具体操作路径、报错提示或受影响的页面路径（1 至 8,000 字符）…",
+    "bodyHint": "必填，最多 8,000 个字符；系统会自动检测邮箱、电话与访问凭据。",
+    "redactionTitle": "已检测到敏感联系信息或访问凭据",
+    "redactionHint": "为保护账户与买家隐私，提交时默认将下列高亮片段替换为脱敏占位符：",
+    "redactionToggleLabel": "提交前自动脱敏邮箱、电话与访问凭据（推荐）",
+    "redactionLabels": {
+      "emailLabel": "电子邮箱",
+      "phoneLabel": "电话号码",
+      "authLabel": "访问凭据"
+    },
+    "submitAction": "提交支持工单",
+    "submittingAction": "正在提交工单…",
+    "submitSuccess": "工单已成功登记并纳入下方进度追踪列表。",
+    "submitDeduplicated": "已识别为同一提交请求，为您关联既有工单回执，未重复创建。",
+    "submitConflict": "幂等校验冲突：同一请求键已对应不同工单内容，请微调描述后重新提交。",
+    "validation": {
+      "category_invalid": "请选择有效的问题归属分类。",
+      "priority_invalid": "请选择有效的处理优先级。",
+      "subject_required": "请填写工单主题后再提交。",
+      "subject_too_long": "工单主题不能超过 200 个字符。",
+      "body_required": "请填写问题详情与复现步骤后再提交。",
+      "body_too_long": "问题详情不能超过 8,000 个字符。",
+      "lookup_invalid": "请输入有效的工单核验编号格式后再查询。"
+    },
+    "lookupHeading": "按工单核验编号查询进度",
+    "lookupLabel": "本人创建的工单核验编号",
+    "lookupPlaceholder": "粘贴保存的完整工单核验编号以同步最新进展",
+    "lookupHint": "仅支持查询当前登录成员本人提交的工单；查询成功后输入框将自动清空以防编号外泄。",
+    "lookupAction": "查询并追踪",
+    "lookupLoadingAction": "正在核验工单…",
+    "lookupDefaultSubject": "已核验的本人支持工单",
+    "trackerHeading": "本人工单进度时间线",
+    "emptyTracked": "当前暂无正在追踪的工单。您可以在左侧提交新工单，或在上方输入本人既有工单编号查询。",
+    "referencePrefix": "工单参考号 ",
+    "refreshStatusAction": "刷新进度",
+    "refreshingStatusAction": "刷新中…",
+    "statuses": {
+      "OPEN": "待受理",
+      "WAITING_CUSTOMER": "已响应·待您确认",
+      "RESOLVED": "已解决",
+      "CLOSED": "已关闭"
+    },
+    "slaDueLabel": "首次响应目标期限：",
+    "slaDuePending": "暂未分配期限",
+    "slaRespondedLabel": "实际首次响应时间：",
+    "slaRespondedPending": "等待技术支持首次响应",
+    "timelineLabel": "工单处理阶段里程碑",
+    "timelineSteps": {
+      "submitted": "工单已登记受理",
+      "first_response": "技术支持首次响应",
+      "waiting_customer": "处理跟进与信息确认",
+      "resolved": "问题解决与归档闭环"
+    },
+    "timelineStates": {
+      "completed": "已完成",
+      "current": "当前阶段",
+      "upcoming": "待推进"
+    },
+    "isolationNotFound": "未找到该工单或该工单不属于当前登录成员，已从当前视图安全移除。",
+    "isolationForbidden": "当前账号无权查看该工单状态，已从当前视图安全移除。"
+  }
+}

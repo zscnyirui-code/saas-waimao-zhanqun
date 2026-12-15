@@ -1,0 +1,149 @@
+{
+  "pageTitle": "Help Center, Product Changelog & Support",
+  "pageSubtitle": "Search operational guides by workspace area, review published product release notes, or submit and track technical support tickets.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openTicketsCenter": "Dedicated Tickets Page",
+    "jumpToSupportForm": "Submit Support Ticket",
+    "refreshAll": "Refresh All Data"
+  },
+  "common": {
+    "loading": "Syncing latest data...",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "loginRequired": "Your sign-in session has expired. Please sign in again to continue.",
+    "goToLogin": "Go to Sign In",
+    "forbidden": "Your account does not have permission to access help and support resources for this workspace. Contact an owner or administrator.",
+    "unavailable": "Service is temporarily unavailable and could not load the latest content. Please try again shortly."
+  },
+  "guides": {
+    "heading": "Operational Guides & Troubleshooting",
+    "description": "Switch workspace categories and filter published guides by keyword. Select any guide card to expand the full walkthrough.",
+    "categoryGroupLabel": "Help guide workspace categories",
+    "categories": {
+      "task:account_support": "Account & Seat Permissions",
+      "task:edit_site": "Site Builder & Visual Editor",
+      "task:bind_domain": "Custom Domains & SSL",
+      "task:publish_site": "Site Publishing & Releases",
+      "task:manage_products": "Products & Media Assets",
+      "task:manage_inquiries": "Inquiries & Customer Follow-up",
+      "task:connect_payments": "Quotes & Payment Wallet",
+      "task:connect_social": "Social Marketing & Automation",
+      "wizard:FACTS": "Onboarding & Facts Ledger"
+    },
+    "searchLabel": "Search guides in active category",
+    "searchPlaceholder": "Filter by keyword (e.g. TXT, SSL, roles, quotes)...",
+    "clearSearch": "Clear Search",
+    "resultCountPrefix": "Matching guides: ",
+    "resultCountSuffix": " found",
+    "publishedLabel": "Published",
+    "expandAction": "Read Guide",
+    "collapseAction": "Hide Guide",
+    "emptyCategoryTitle": "No published guides in this category yet",
+    "emptyCategoryBody": "Try switching to another workspace category above, or open a support ticket below for direct assistance.",
+    "emptySearchTitle": "No guides matched your search",
+    "emptySearchBody": "Try a broader keyword, clear the search filter, or submit a technical support ticket below.",
+    "escalatePrompt": "Still need assistance after following these steps?",
+    "escalateAction": "Open a Support Ticket"
+  },
+  "changelog": {
+    "heading": "Product Changelog",
+    "description": "Chronological release notes covering new capabilities, workflow improvements, bug fixes, and security hardening.",
+    "filterGroupLabel": "Filter changelog entries by category",
+    "filters": {
+      "all": "All Releases",
+      "feature": "New Features",
+      "improvement": "Improvements",
+      "fix": "Bug Fixes",
+      "security": "Security",
+      "release": "General Releases"
+    },
+    "versionPrefix": "Version ",
+    "expandNotes": "View Release Notes",
+    "collapseNotes": "Hide Release Notes",
+    "emptyAll": "No product release notes have been published for the current language yet.",
+    "emptyFiltered": "No release notes match this category. Switch back to All Releases to browse other updates."
+  },
+  "support": {
+    "heading": "Support Ticket Submission & Status Tracker",
+    "description": "Report storefront issues, domain verification problems, or account questions, and refresh first-response SLA deadlines and milestones.",
+    "unwiredListBanner": "Bulk historical ticket listing is not yet enabled; personal tickets created or verified during this session appear in the tracker below.",
+    "createHeading": "Create Support Ticket",
+    "categoryLegend": "Issue Category",
+    "categories": {
+      "GENERAL": "Account & General Inquiry",
+      "SITE": "Storefront, Domain & Publishing Issue"
+    },
+    "priorityLabel": "Priority Level",
+    "priorities": {
+      "LOW": "Low (General feedback)",
+      "NORMAL": "Normal (Standard operational help)",
+      "HIGH": "High (Core workflow blocked)",
+      "URGENT": "Urgent (Live storefront unreachable)"
+    },
+    "subjectLabel": "Ticket Subject",
+    "subjectPlaceholder": "Summarize the issue concisely (1 to 200 characters)...",
+    "subjectHint": "Required, up to 200 characters.",
+    "bodyLabel": "Issue Details & Reproduction Steps",
+    "bodyPlaceholder": "Describe what happened, affected routes, and steps already tried (1 to 8,000 characters)...",
+    "bodyHint": "Required, up to 8,000 characters. Emails, phone numbers, and access credentials are highlighted automatically.",
+    "redactionTitle": "Sensitive contact details or credentials detected",
+    "redactionHint": "To protect workspace and buyer privacy, highlighted segments will be replaced with redaction placeholders upon submit:",
+    "redactionToggleLabel": "Automatically redact emails, phone numbers, and credentials before sending (recommended)",
+    "redactionLabels": {
+      "emailLabel": "Email address",
+      "phoneLabel": "Phone number",
+      "authLabel": "Access item"
+    },
+    "submitAction": "Submit Support Ticket",
+    "submittingAction": "Submitting Ticket...",
+    "submitSuccess": "Your support ticket has been recorded and added to the status tracker below.",
+    "submitDeduplicated": "Recognized an identical submission attempt and linked your existing ticket receipt without creating a duplicate.",
+    "submitConflict": "Idempotency conflict: this request key was already used with different content. Adjust your description slightly and resubmit.",
+    "validation": {
+      "category_invalid": "Please select a valid issue category.",
+      "priority_invalid": "Please select a valid priority level.",
+      "subject_required": "Please enter a ticket subject before submitting.",
+      "subject_too_long": "Ticket subject must be 200 characters or fewer.",
+      "body_required": "Please enter issue details before submitting.",
+      "body_too_long": "Issue details must be 8,000 characters or fewer.",
+      "lookup_invalid": "Please enter a valid ticket verification identifier format."
+    },
+    "lookupHeading": "Track Existing Ticket by Verification Identifier",
+    "lookupLabel": "Your Personal Ticket Verification Identifier",
+    "lookupPlaceholder": "Paste your saved ticket identifier to sync its latest status",
+    "lookupHint": "Only tickets opened by your signed-in account can be viewed. The input clears automatically once verified.",
+    "lookupAction": "Verify & Track",
+    "lookupLoadingAction": "Verifying...",
+    "lookupDefaultSubject": "Verified Personal Support Ticket",
+    "trackerHeading": "Your Ticket Status Timeline",
+    "emptyTracked": "No tickets are being tracked in this session yet. Submit a new ticket or verify an existing personal ticket identifier above.",
+    "referencePrefix": "Ref ",
+    "refreshStatusAction": "Refresh Status",
+    "refreshingStatusAction": "Refreshing...",
+    "statuses": {
+      "OPEN": "Open",
+      "WAITING_CUSTOMER": "Responded - Awaiting Your Reply",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "slaDueLabel": "First-response target:",
+    "slaDuePending": "Target not yet assigned",
+    "slaRespondedLabel": "Actual first response:",
+    "slaRespondedPending": "Awaiting initial specialist response",
+    "timelineLabel": "Ticket resolution milestones",
+    "timelineSteps": {
+      "submitted": "Ticket Registered",
+      "first_response": "Initial Specialist Response",
+      "waiting_customer": "Follow-up & Confirmation",
+      "resolved": "Resolved & Closed"
+    },
+    "timelineStates": {
+      "completed": "Completed",
+      "current": "Current Step",
+      "upcoming": "Upcoming"
+    },
+    "isolationNotFound": "Ticket was not found or belongs to another member, and has been removed from this view.",
+    "isolationForbidden": "Your account does not have permission to inspect this ticket, and it has been removed from this view."
+  }
+}
