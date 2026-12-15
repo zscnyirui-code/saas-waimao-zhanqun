@@ -10,7 +10,7 @@ APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
 # 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
-INIT_VERSION=4
+INIT_VERSION=5
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -20,7 +20,7 @@ say "端口检查"
 busy() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
 if busy 80 && ! pgrep -x nginx >/dev/null; then echo "错误：80 端口已被别的程序占用，先确认它是什么再初始化" >&2; exit 1; fi
 if [ ! -f /srv/waimao/.initialized ]; then
-  for p in 3100 4000 54329; do
+  for p in 3100 3200 4000 54329; do
     if busy "$p"; then echo "错误：端口 $p 已被别的程序占用（后台 3100、状态页 4000、数据库 54329 都要用）" >&2; exit 1; fi
   done
 fi
@@ -54,7 +54,7 @@ fi
 echo "node $(node -v)"
 
 say "目录"
-install -d -o "$APP_USER" -g "$APP_USER" -m 0755 "$BASE" "$APP"
+install -d -o "$APP_USER" -g "$APP_USER" -m 0755 "$BASE" "$APP" "$BASE/storefront-static"
 
 say "防止登录会话结束时清掉数据库的共享内存（PostgreSQL 文档的建议）"
 install -d /etc/systemd/logind.conf.d
@@ -88,13 +88,14 @@ cat >/etc/systemd/system/waimao-admin.service <<UNIT
 [Unit]
 Description=waimao 测试环境：商户后台（next start，只监听 127.0.0.1:3100）
 After=waimao-stack.service
-Wants=waimao-stack.service
+Wants=waimao-stack.service waimao-storefront.service
 
 [Service]
 User=$APP_USER
 WorkingDirectory=$APP
 Environment=LC_ALL=C.UTF-8 TZ=UTC
 Environment=APP_PROFILE=local
+Environment=STOREFRONT_STATIC_ROOT=$BASE/storefront-static
 ExecStart=/usr/bin/env node infra/deploy/run-admin.mjs
 Restart=always
 RestartSec=5
@@ -102,8 +103,28 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 UNIT
+cat >/etc/systemd/system/waimao-storefront.service <<UNIT
+[Unit]
+Description=waimao 测试环境：买家站边缘服务（storefront-worker，只监听 127.0.0.1:3200）
+After=waimao-stack.service waimao-admin.service
+Wants=waimao-stack.service
+PartOf=waimao-admin.service
+
+[Service]
+User=$APP_USER
+WorkingDirectory=$APP
+Environment=LC_ALL=C.UTF-8 TZ=UTC
+Environment=APP_PROFILE=local
+Environment=STOREFRONT_STATIC_ROOT=$BASE/storefront-static
+ExecStart=/usr/bin/env node infra/deploy/run-storefront.mjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target waimao-admin.service
+UNIT
 systemctl daemon-reload
-systemctl enable waimao-stack.service waimao-admin.service >/dev/null 2>&1
+systemctl enable waimao-stack.service waimao-admin.service waimao-storefront.service >/dev/null 2>&1
 
 say "后台访问密码（共用账号 team；只在第一次生成）"
 if [ ! -s /etc/nginx/waimao.htpasswd ]; then
@@ -142,6 +163,28 @@ server {
         proxy_read_timeout 120s;
     }
 }
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name *.sites.neutral-host.test *.site.local *.preview.local storefront.local;
+    server_tokens off;
+    client_max_body_size 10m;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3200;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 60s;
+    }
+}
 NGINX
 ln -sfn /etc/nginx/sites-available/waimao /etc/nginx/sites-enabled/waimao
 rm -f /etc/nginx/sites-enabled/default
@@ -160,7 +203,7 @@ install -o root -g root -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/waimao-deploy
 rm -f "$SUDOERS_TMP"
 
 command -v node >/dev/null && command -v npm >/dev/null || { echo "错误：PATH 里找不到 node 或 npm" >&2; exit 1; }
-systemctl reset-failed waimao-stack.service waimao-admin.service 2>/dev/null || true
+systemctl reset-failed waimao-stack.service waimao-admin.service waimao-storefront.service 2>/dev/null || true
 printf '%s\n' "$INIT_VERSION" >"$BASE/.initialized"
 chown "$APP_USER:$APP_USER" "$BASE/.initialized"
 say "初始化完成。下一次合并到 main（或手动运行 deploy 流程）就会部署。"

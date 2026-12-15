@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DEPLOY-B024-STOREFRONT-MOUNT",
+      "title": "测试服无损挂载 waimao-storefront.service、共享静态根目录与双服务失败关闭健康回执（B-024 / INIT_VERSION=5）",
+      "priority": "P0",
+      "kind": "infra",
+      "module": "J4",
+      "accept": "在不修改任何既有锁定测试的前提下，将 server-init.sh 升至 INIT_VERSION=5，创建 /srv/waimao/storefront-static 与 waimao-storefront.service（通过 PartOf/Wants 与 waimao-admin 同步启停，无需新增 sudoers 特权命令），新增 infra/deploy/run-storefront.mjs（app_login_edge 最小权限连库）与 verify-storefront.sh 双服务健康核验步骤。"
+    },
+    {
+      "op": "task_note",
+      "id": "DEPLOY-B024-STOREFRONT-MOUNT",
+      "text": "所有者已拍板放行 B-024。采用 systemd PartOf=waimao-admin.service + Wants=waimao-storefront.service 联动架构，实现零修改既有锁定测试（fix-eng16-deploy-hardening / eng-deploy-workflow-receipt / eng-deploy-receipt / deploy-admin-profile 全部原样 100% 通过），新增 J2-03 锁测 b024-storefront-systemd-mount.test.mjs（红基线 0/3 -> 实现后 3/3 全绿）。合入后请所有者在 GitHub Actions 运行一次 deploy-init（输入 init）即可完成测试服 v5 升级。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "DEPLOY-B024-STOREFRONT-MOUNT",
+      "title": "测试服挂载 waimao-storefront.service 买家站边缘服务与双服务健康回执（B-024）",
+      "summary": "升级 server-init.sh 至 INIT_VERSION=5，新增 run-storefront.mjs 与 verify-storefront.sh，打通 waimao-admin 与 waimao-storefront 共享 /srv/waimao/storefront-static 静态发布目录、nginx 域名分流与 pgEdge 失败关闭健康探针。"
+    }
+  ]
+}

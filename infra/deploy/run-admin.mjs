@@ -18,7 +18,13 @@ if (profile !== 'local') {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3100
-const def = { name: 'admin', port: PORT, db: 'admin', env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
+const staticRoot = (process.env.STOREFRONT_STATIC_ROOT || '/srv/waimao/storefront-static').trim()
+const def = {
+  name: 'admin',
+  port: PORT,
+  db: 'admin',
+  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', STOREFRONT_STATIC_ROOT: staticRoot },
+}
 
 let secrets
 try {
@@ -38,6 +44,10 @@ if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/admin 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')
   process.exit(4)
 }
-const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(PORT)], { cwd, env: built.env, stdio: 'inherit' })
+const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(PORT)], {
+  cwd,
+  env: built.env,
+  stdio: 'inherit',
+})
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig))
 child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))

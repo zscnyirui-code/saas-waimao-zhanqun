@@ -85,6 +85,15 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$verified" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 核验买家站边缘服务与静态根目录健康回执
+        if: steps.ssh.outputs.ready == 'true'
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          if ! sf_receipt="$(ssh deploy-target "bash /srv/waimao/app/infra/deploy/verify-storefront.sh $GITHUB_SHA" 2>/dev/null)"; then
+            echo "::error::买家站边缘服务（waimao-storefront）部署健康检查未通过：$GITHUB_SHA。"
+            exit 1
+          fi
+          printf '%s\n' "$sf_receipt" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 清理密钥
         if: always()
         run: rm -rf ~/.ssh/deploy_key
