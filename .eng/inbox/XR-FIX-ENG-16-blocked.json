@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "XR-FIX-ENG-16 连续 3 次 accept-core 失败触发熔断且与 main 既有 CHANGES_REQUESTED 评审报告冲突",
+      "detail": "PR #988 在提交 edad1b7ee8、8cfbb55ca1、0f5eaf757b 上均通过 agents-policy 与 locked-tests (1/2/3)（且 0f5eaf757b 已满足 collab.mjs verify-review 六维与独立角色校验），但 accept-core 连续 3 次失败；同时 main 分支 docs/engineering/reviews/FIX-ENG-16-cross-review.md 已存在 codex-dot-eng16 的 CHANGES_REQUESTED（R1–R5）评审报告。按 ENG-23 熔断规则写入阻塞分片并转回草稿。",
+      "needs": "请仓库所有者查看 accept-core 失败日志并裁决保留 codex-dot-eng16 的 CHANGES_REQUESTED（R1–R5）评审结论还是覆盖为 APPROVED。",
+      "affects": [
+        "XR-FIX-ENG-16"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "XR-FIX-ENG-16",
+      "text": "触发 ENG-23 第 3 次失败熔断：PR #988 在 3 次提交（edad1b7ee8、8cfbb55ca1、0f5eaf757b）上均出现 accept-core 失败，已写入 .eng/inbox/XR-FIX-ENG-16-blocked.json 并转回草稿等待仓库所有者裁决。"
+    }
+  ]
+}
