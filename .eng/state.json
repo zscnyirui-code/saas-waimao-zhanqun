@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e5db0cbcbf659e4f294e164bdee8df4d7e15eb1db50d30abdbb812a5d08c3815",
+  "head": "79a5c67145c46bf0af9219755bac3d07b7daf176d43e1cc220c105a0c9644e7a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6296,
+  "seq": 6298,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25378,6 +25378,27 @@
       "status": "ready",
       "title": "商户后台：展示已记录的流量来源和浏览量",
       "updated_at": "2026-12-13T02:32:24.915Z"
+    },
+    "ADM-ANALYTICS-WEEKLY-UI": {
+      "accept": "新增 /analytics/weekly 独立工作台直连 GET /api/analytics/pageviews、GET /api/analytics/top-products 与 GET/POST/DELETE /api/reports/weekly/recipients，overview-panel 增加 /analytics/weekly 纯深链并严格兼容既有锁测，遵循 Tokens v2、min-h-11 与中英双语对称。",
+      "attempts": 0,
+      "created_at": "2026-12-15T17:47:36.214Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ANALYTICS-WEEKLY-UI",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "遵循离线现代 Web 指南（MWG guide IDs: accessibility, forms, responsive-table, form-factor-adaptation）：1) 保持 /analytics 与 traffic-sources.tsx 零改动，仅在 overview-panel.tsx 增加 min-h-11 纯 Link 深链跳转 /analytics/weekly；2) 新增 /analytics/weekly/{page,loading,error,weekly-analytics-workbench,weekly-analytics-model,messages.zh-CN.json,messages.en.json}，以 BigInt 精确聚合 30 个完整 UTC 日浏览量并支持 7d/14d/30d 时间窗切换、figure 柱图与语义化 table 对照、热门商品排行及产品管理跳转、周报收件人 GET/POST/DELETE 全闭环（UUID 校验、防重复、防连点、服务端回读及外部邮件投递待通道开通诚实提示）；3) J2-03 TDD 一次锁定 .eng/test-locks/adm-analytics-weekly-ui-tests.json。",
+          "ts": "2026-12-15T17:47:36.378Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）",
+      "updated_at": "2026-12-15T17:47:36.378Z"
     },
     "ADM-ASSET": {
       "attempts": 0,
