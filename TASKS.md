@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1254 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1255 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 95 |
+| 等待依赖（pending） | 96 |
 | 就绪（ready） | 974 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1040,7 +1040,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 95
+## 等待依赖（pending）· 96
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1090,6 +1090,7 @@
 | XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  |  |  |
 | XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  |  |  |
 | ADM-ADMIN-PLAYWRIGHT-AUDIT | 商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复 | fix | P1 | ADM-UI、ADM-DESK-OPS、ADM-DESK-CATALOG、ADM-DESK-SALES | ADM |  |  |  |
+| ADM-AUTOMATION-KILL-SWITCH-UI | 全局自动化一键停止开关与询盘提醒启用回执（UI-DX-22 / GALL·GKEEP·GALLOFF·EAON） | feature | P1 | ADM-DESK-OPS、ADM-INQUIRY-ESCALATION | H6 |  |  |  |
 | ADM-CONTENT-F04-MOUNT | 商户后台按需挂载 F04 询盘通知恢复 8 态面板与 CT 产品内容工作台 6 态面板 | feature | P1 | ADM-CONTENT-F04-STATES | D3 |  |  |  |
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
