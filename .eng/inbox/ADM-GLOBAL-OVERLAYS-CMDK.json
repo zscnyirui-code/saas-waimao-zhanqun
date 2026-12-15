@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-GLOBAL-OVERLAYS-CMDK",
+      "title": "商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层）",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "B1",
+      "deps": [],
+      "accept": "新增原生 <dialog> 驱动的 CommandPalette（Cmd+K / Ctrl+K 快捷键且不劫持输入框/IME、中英关键词实时过滤 DESKTOP_NAV 全部真实路由、上下键选择与 Enter 跳转、Esc/关闭归焦）与 QuickShareDialog（复制当前页面链接、按钮外 role=status 成败反馈不禁用按钮、移动端底部弹层形态、关闭归焦），在 AppShell 轻量挂载触发入口（>=44px 触控目标、零外部依赖/零网络请求/零本地存储），并通过 1440x900 与 390x844 Playwright 实测。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-GLOBAL-OVERLAYS-CMDK",
+      "text": "现代 Web 指南：dialog, accessibility, copy-button（严格遵循原生 <dialog> + showModal() 不加冗余 role=dialog/aria-modal、按钮外 role=status 复制播报与 VoiceOver 去重、不禁用复制按钮、type=text 规避 Chrome input[type=search] 吞首按 Esc 问题）。J2-03 先锁后测（.eng/test-locks/adm-global-overlays-cmdk-tests.json，红基线 0/8 -> 实现后 8/8；全量外壳/移动/卫生回归 12 文件 180/180 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 登录真实会话）1440x900 与 390x844 双视口实测通过：桌面 1440px 下 Ctrl+K 呼出并自动聚焦搜索框、输入 releases 实时命中 /site/releases、首按 Esc 立即关闭并精准归焦触发器（height=44px）、输入 wallet 回车跳转 /wallet、快捷分享弹层展示链接并支持 Esc 归焦；移动 390px 下 /、/site/releases、/wallet 全部零横向溢出（390/390）、双触发按钮均 >=44x44、命令面板与底部快捷分享弹层开闭归焦无溢出，0 pageerror。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-GLOBAL-OVERLAYS-CMDK",
+      "title": "商户后台新增全局 ⌘K 命令面板与快捷分享原生弹层",
+      "summary": "新增 apps/admin/src/components/ui/command-palette.tsx、quick-share-dialog.tsx 及双语字典，在 app-shell.tsx 顶栏轻量挂载 >=44px 触发入口，支持 Cmd/Ctrl+K 快捷呼出（输入框与 IME 不劫持）、中英文跨语过滤全部真实后台路由、方向键/Enter 跳转、当前链接一键复制与成败 live region 反馈，及 Esc/遮罩关闭自动归焦；1440px/390px Playwright 实测与 12 份外壳/移动/卫生测试全绿。"
+    }
+  ]
+}
