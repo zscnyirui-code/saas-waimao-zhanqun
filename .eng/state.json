@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "fc0dde5468bf9a75410e493b9dc0b5b669890a3a2dd04c7143dcbd75bbdb787d",
+  "head": "4ea302b30c96057f5892bb4907e7955b6b981dc7edd0fdecbf827bfc167f8c94",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6189,
+  "seq": 6191,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26963,6 +26963,28 @@
       "status": "ready",
       "title": "待同步页面清单：首批或续查超时后恢复手动重试",
       "updated_at": "2026-12-14T01:46:57.681Z"
+    },
+    "ADM-FACT-REVIEW-QUEUE-UI": {
+      "accept": "拆出 fact-review-queue.tsx 替换 catalog-facts.tsx 中 D36 占位区并同步接入批量复核抽屉；按风险等级与到期日排序复用真实 GET /api/merchant/facts；高风险无证据禁用确认并展示 errorHighRisk；合格事实经原生 <dialog> 二次确认后调用真实 POST /api/merchant/facts/[factId]/confirm 并展示真实回执（绝无模拟/演示字样）；驳回弹窗未选原因禁提交且诚实提示待接入接口；覆盖 B2-09 第三方持证范围守卫、B2-10 到期当天撤徽章/停贴影响与 B2-14 复核记录；J2-03 锁测、全部既有 facts/catalog/launch-p0 回归与双视口 Playwright 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T07:24:01.004Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT-REVIEW-QUEUE-UI",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, dialog, forms, tabs。严格零冲突目录隔离（只改 catalog-facts.tsx，新增 fact-review-queue.tsx 与 fact-review-queue-messages.{zh-CN,en}.json，零触碰 sales-*/catalog-products*/ops-settings-workbench/app-shell/components/ui/server/** 及旧锁）。拆出 FactReviewQueue 挂载于 D36 主区与批量复核抽屉，提供 sortFactsForReviewQueue（HIGH>MEDIUM>LOW + validUntil 升序）、isHighRiskEvidenceBlocked、isCertificateHolderMismatch（B2-09 第三方持证限制）、computeExpiryStatus（B2-10 到期当天影响）及 4 页签核对（出处摘录/证书范围/临期与影响/复核记录）；confirm 与 reject 均采用原生 <dialog>（showModal + Esc 关窗回焦），confirm 调真实 POST /api/merchant/facts/[factId]/confirm 并展示真实服务端回执（零模拟/演示字样），reject 使用语义 role=radiogroup 枚举原因且未选禁提交并诚实标注 reject/flags/history/impact 后端接口待接入；保持 main#main 初始零原生表单元素、零自动 fetch、零 alert。J2-03 先锁后测：红基线 0/4 -> 绿 4/4；16 份关联测试 256/256 全过（含 launch-p0-admin-core-wiring-ui 5/5、adm-desk-catalog 8/8、adm-fact-drawer-focus 40/40、adm-fact-unconnected-states 14/14、adm-fact-pending-sync 10/10、ux-hygiene-guard 7/7）。真实 Chromium Playwright（1440x900 与 390x844）实测 /facts：双视口 HTTP 200、initialForms=0、排序准确、高风险无证禁用确认并显告警、4 页签零溢出、原生 <dialog> 模态确认回执与驳回枚举/Esc 关闭全通、pageErrors=0、全程零横向溢出（1440/1440 与 390/390）。",
+          "ts": "2026-12-15T07:24:01.240Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D36 事实复核队列工作台：按风险与到期日排序、原生二次确认、驳回枚举、证书范围与临期影响",
+      "updated_at": "2026-12-15T07:24:01.240Z"
     },
     "ADM-FACT-STORY-BASELINE": {
       "accept": "只读 GET 由已认证会话接入 #430 仓储，限本租户有档案编辑权限的有效成员；仅原样返回 expectedStory 与 expectedRevision，全语种及空白不裁剪，空故事与无档案分离。隔离合成库核对 #259 HEAD；不暴露确认人，私有不缓存，不改确认、写入、界面或原有路由。",
