@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：修复编辑器换语发布时保留上一版已批准且仍启用的有效首页语言快照（C6-EDITOR-LOCALE-SNAPSHOT）</h3>
+      <p>在 editor-publish.ts 中对齐候选发布版本的首页多语言快照来源：换语重发时沿用上一版唯一 LIVE 已批准且当前站点仍启用的其他首页语种，严防夹带 page.draft_data 中尚未批准发布的草稿或已停用语种；保留单语发布、页面版本守卫与受控质检原子边界，新增 J2-03 锁定验收测试 6 项及既有 11 份发布锁测全部通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY）</h3>
       <p>修复 server-runtime.ts 中 M1（staging 签名密钥透传与 production ADR-0003 失败关闭）及 L1..L3（畸形 Host/协议相对路径 400、控制面尾点规范化 403、自建 edgeDb 连接池释放），新增 J2-03 独立锁测全绿通过。</p>
     </article>

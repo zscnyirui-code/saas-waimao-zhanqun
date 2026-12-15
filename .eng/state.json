@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9aa033c583133a3b05300ddf57263a6f4932b3857e71a5cf9f22e1af174deb5b",
+  "head": "6c1f78b4794ae553b912a2a1de54d4b1e6db7dcb961f68b4713e3ced2fa88886",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6270,
+  "seq": 6271,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36127,12 +36127,18 @@
       "id": "C6-EDITOR-LOCALE-SNAPSHOT",
       "kind": "fix",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "现代 Web 指南：html, accessibility（另查 language-detection, translator 属 .mwgrc 禁用的易变特性故不采用）。在独占边界 apps/admin/src/server/editor-publish.ts 完成换语发布首页已批准语言快照继承与未批准草稿/停用语种隔离闭环（不改 merchant-site-compile.ts）：① 新增 readLiveHomeLocaleContext 在只读租户事务中读取当前站点启用语言（site.locales）及唯一 LIVE 发布版本（site_release JOIN site_spec_version，兼容 0440 release_page）中已批准的首页各语种快照，同时在双参旧调用入口补齐站点未启用语种校验拦截；② 新增 reconcileAssembledHomeLocales 对候选发布快照（authoredSpecPages 与编译期 siteSpec.pages[HOME]）执行首页多语种对齐：仅保留本次经校验发布的语种及上一版 LIVE 已批准且当前站点仍启用的其他有效首页语种快照，绝不从 page.draft_data 夹带从未批准发布的其他语种草稿或已发布语种的新改未发草稿，站点移除某语种后重发自动剔除该停用语种，非默认语种先行发布时编译期默认语种回退到本次已批准页面而不泄漏未发默认语种草稿；③ 完整保留单语站点行为、页面草稿版本守卫与 1012/1013 c6_member_publish_release 受控质检，失败不切换 LIVE 且历史旧版快照（spec 与 xmin）不可变。J2-03 测试先行（红基线 2 failed -> 绿基线 6/6 passed）并锁定 .eng/test-locks/c6-editor-locale-snapshot-tests.json；新旧 12 个编辑器发布测试集 30 项全绿，typecheck、lint、format:check、gate:secrets、gate:license 与全仓 test-locks 校验全部通过。",
+          "ts": "2026-12-15T12:44:35.634Z"
+        }
+      ],
       "parent": "M-C6",
       "priority": "P1",
       "status": "ready",
       "title": "编辑器换语发布时保留其他已发布的有效首页语言",
-      "updated_at": "2026-12-14T08:25:16.663Z"
+      "updated_at": "2026-12-15T12:44:35.634Z"
     },
     "C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5": {
       "accept": "全迁移隔离库核对英简双向和同语发布、前版冻结及当前规格；只登记已证实的跨语言缺口，不推断买家可见性。",
