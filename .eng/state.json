@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c4016176fb13725c87e71684e480d252ce013fa21cb9b0f7d19507424d6a6571",
+  "head": "5011bf96c04c9d9c37fba6c9dbc0870955c88acad6810edbbd85c857ca3f2b8b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6247,
+  "seq": 6249,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45630,6 +45630,22 @@
       "title": "清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留、补登变更记录并拦截分片非法 task_set 状态流转",
       "updated_at": "2026-12-14T08:30:19.908Z"
     },
+    "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY": {
+      "accept": "【赛道 Track-5 · 独占路径边界：apps/storefront-worker/src/server-runtime.ts、apps/storefront-worker/tests/fix-launch-p0-testserver-storefront-b017.test.ts、.eng/test-locks/locks-fix-launch-p0-testserver-storefront-b017-tests.json】修复 XR-LAUNCH-P0-TESTSERVER-STOREFRONT 发现项：1）M1（apps/storefront-worker/src/server-runtime.ts:165-186）：消除 createStaticRootStorefrontRuntime 覆写全局 process.env.APP_PROFILE='local' 且漏传 signingSecret 导致的公开开发种子（local-dev-hmac-seed / local-trade-hmac-seed）回退与 APP_PROFILE=production ADR-0003 沙盒绕过（参数注入 env/signingSecret 时底层支付回调与令牌验签须严格使用该密钥，拒绝公开种子签名；APP_PROFILE=production 时不得静默放行沙盒 Turnstile 或未持久化内存接口）；2）L1..L3（server-runtime.ts:31,260-295,374-377,414-418,435-464）：拒绝 // 协议相对请求行并将超界端口/畸形 Host URL 归类为 HTTP 400、/_api/health 控制面域名统一用 normalizeHostname 剥离尾点、connectEdgeDbFromEnv 自建连接池在 close()/启动失败时调用 edgeDb.close()；新增独立 J2-03 锁测（严禁改动既有锁测 launch-p0-testserver-storefront.test.ts）。",
+      "attempts": 0,
+      "created_at": "2026-12-15T11:47:10.272Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3）",
+      "updated_at": "2026-12-15T11:47:10.272Z"
+    },
     "FIX-LOCKED-TESTS-CI-STABILITY": {
       "accept": "1. .github/workflows/agents-ci.yml 的 locked-tests 分片作业显式配置 ACCEPT_LOCKED_CONCURRENCY: '1'，保持三片并行、accept-core timeout-minutes >= 110 与 agents-ci 汇总门禁不变；2. tools/accept/verify-locked-tests.mjs 保持本地默认并发 2 不变，导出 formatLockedTestsFailureDiagnostics 与 runVerifyLockedTestsCli，在 CLI 失败退出时写入脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error file= 注解、通过时不输出错误注解；3. 新增并锁定 tools/accept/tests/fix-locked-tests-ci-stability.test.mjs，门禁与相关工具测试全绿。",
       "attempts": 0,
@@ -57507,11 +57523,17 @@
       "id": "XR-LAUNCH-P0-TESTSERVER-STOREFRONT",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由异体工位 gemini:agy4（w3）按 J2-04 六维独立复核 PR #1218（LAUNCH-P0-TESTSERVER-STOREFRONT）：锁测指纹与 242+385 条关联测试实测通过，软链穿越防护与 pgEdge app_public 探库达标；实测发现 server-runtime.ts:165-186 覆写全局 process.env.APP_PROFILE='local' 且未透传 opts.signingSecret/env.PLATFORM_SIGNING_SECRET，导致参数注入配置时支付回调/交易验签静默退回公开种子 local-dev-hmac-seed 并在 production 绕过 ADR-0003 沙盒禁令（M1），另附 L1..L3 边界问题 3 项，裁定 CHANGES_REQUESTED 并登记 P0 修复单 FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY。",
+          "ts": "2026-12-15T11:47:10.463Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.595Z"
+      "updated_at": "2026-12-15T11:47:10.463Z"
     },
     "XR-LAUNCH-REAL-PG-E2E": {
       "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-REAL-PG-E2E-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1222 app_public 最小权限、跨租户隔离与双主链路断言真实性，collab.mjs verify-review 通过。",
