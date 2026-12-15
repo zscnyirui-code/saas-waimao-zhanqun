@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C6-EDITOR-LOCALE-SNAPSHOT",
+      "text": "现代 Web 指南：html, accessibility（另查 language-detection, translator 属 .mwgrc 禁用的易变特性故不采用）。在独占边界 apps/admin/src/server/editor-publish.ts 完成换语发布首页已批准语言快照继承与未批准草稿/停用语种隔离闭环（不改 merchant-site-compile.ts）：① 新增 readLiveHomeLocaleContext 在只读租户事务中读取当前站点启用语言（site.locales）及唯一 LIVE 发布版本（site_release JOIN site_spec_version，兼容 0440 release_page）中已批准的首页各语种快照，同时在双参旧调用入口补齐站点未启用语种校验拦截；② 新增 reconcileAssembledHomeLocales 对候选发布快照（authoredSpecPages 与编译期 siteSpec.pages[HOME]）执行首页多语种对齐：仅保留本次经校验发布的语种及上一版 LIVE 已批准且当前站点仍启用的其他有效首页语种快照，绝不从 page.draft_data 夹带从未批准发布的其他语种草稿或已发布语种的新改未发草稿，站点移除某语种后重发自动剔除该停用语种，非默认语种先行发布时编译期默认语种回退到本次已批准页面而不泄漏未发默认语种草稿；③ 完整保留单语站点行为、页面草稿版本守卫与 1012/1013 c6_member_publish_release 受控质检，失败不切换 LIVE 且历史旧版快照（spec 与 xmin）不可变。J2-03 测试先行（红基线 2 failed -> 绿基线 6/6 passed）并锁定 .eng/test-locks/c6-editor-locale-snapshot-tests.json；新旧 12 个编辑器发布测试集 30 项全绿，typecheck、lint、format:check、gate:secrets、gate:license 与全仓 test-locks 校验全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "C6-EDITOR-LOCALE-SNAPSHOT",
+      "title": "修复编辑器换语发布时保留上一版已批准且仍启用的有效首页语言快照",
+      "summary": "在 editor-publish.ts 中对齐候选发布版本的首页多语言快照来源：换语重发时沿用上一版唯一 LIVE 已批准且当前站点仍启用的其他首页语种，严防夹带 page.draft_data 中尚未批准发布的草稿或已停用语种；保留单语发布、页面版本守卫与受控质检原子边界，新增 J2-03 锁定验收测试 6 项及既有 11 份发布锁测全部通过。"
+    }
+  ]
+}
