@@ -1,16 +1,46 @@
 'use client'
 
-import { type FormEvent, useId, useRef, useState } from 'react'
-import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import {
+  createClientIdempotencyKey,
+  OpsClientApiError,
+  type OpsLiveSectionData,
+  type OpsTenantRecord,
+  submitOpsGovernanceClientRequest,
+} from './ops-live-client'
+import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 type OverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-payout' | 'compliance-dsar'
 
 const OVERVIEW_QUEUE_ORDER: readonly OverviewQueueId[] = ['kyb', 'trust-safety', 'billing-dispute', 'high-risk-payout', 'compliance-dsar']
 
-export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const [activeQueue, setActiveQueue] = useState<OverviewQueueId>('kyb')
   const ov = wb.overview
   const currentQueue = ov.queues[activeQueue]
+
+  const isLive = Boolean(liveData?.connected)
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+
+  const liveTenants = liveData?.tenants ?? []
+  const liveReports = liveData?.reports ?? []
+  const activeTenantCount = liveTenants.filter((item) => item.status === 'ACTIVE').length
+  const openAbuseReports = liveReports.filter((item) => item.status === 'NEW' || item.status === 'IN_REVIEW')
+
+  const liveQueueRows =
+    isLive && activeQueue === 'trust-safety'
+      ? openAbuseReports.map((report) => ({
+          id: report.id,
+          cells: [
+            `${report.id.slice(0, 8)} · ${report.source}`,
+            `${report.category} · ${report.targetUrl}`,
+            report.receivedAt,
+            currentQueue.sla,
+            report.assigneeId ?? wb.common.emptyDash,
+          ],
+        }))
+      : undefined
 
   return (
     <div className="space-y-6">
@@ -19,7 +49,12 @@ export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           {ov.kpiSectionTitle}
         </h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label={ov.kpis.activeTenants.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.activeTenants.hint} />
+          <KpiCard
+            label={ov.kpis.activeTenants.label}
+            value={isLive ? String(activeTenantCount) : wb.common.emptyDash}
+            badge={isLive ? liveBadge : wb.common.pendingBadge}
+            hint={ov.kpis.activeTenants.hint}
+          />
           <KpiCard label={ov.kpis.inquiriesToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.inquiriesToday.hint} />
           <KpiCard label={ov.kpis.modelCostToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.modelCostToday.hint} />
           <KpiCard label={ov.kpis.siteAvailability.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.siteAvailability.hint} />
@@ -39,6 +74,7 @@ export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
           {OVERVIEW_QUEUE_ORDER.map((queueId) => {
             const q = ov.queues[queueId]
             const isSelected = activeQueue === queueId
+            const isLiveQueue = isLive && queueId === 'trust-safety'
             return (
               <button
                 key={queueId}
@@ -52,9 +88,9 @@ export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium text-ink">{q.label}</span>
-                  <StatusBadge tone={isSelected ? 'info' : 'pending'}>{wb.common.pendingBadge}</StatusBadge>
+                  <StatusBadge tone={isLiveQueue ? 'ok' : isSelected ? 'info' : 'pending'}>{isLiveQueue ? liveBadge : wb.common.pendingBadge}</StatusBadge>
                 </div>
-                <span className="type-metric text-ink">{wb.common.emptyDash}</span>
+                <span className="type-metric text-ink">{isLiveQueue ? String(openAbuseReports.length) : wb.common.emptyDash}</span>
                 <span className="text-xs text-ink-muted">{q.sla}</span>
               </button>
             )
@@ -85,6 +121,7 @@ export function OverviewWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             caption={`${ov.queueTableCaption} · ${currentQueue.label}`}
             columns={[ov.queueCols.ticket, ov.queueCols.subject, ov.queueCols.oldest, ov.queueCols.sla, ov.queueCols.owner]}
             emptyMessage={ov.queueEmptyRow}
+            rows={liveQueueRows}
           />
         </div>
       </section>
@@ -137,8 +174,22 @@ export interface TenantDirectoryItem {
   status: string
 }
 
-export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenants?: readonly TenantDirectoryItem[] }) {
+export function TenantsWorkbench({
+  wb,
+  tenants,
+  locale = 'zh-CN',
+  liveData,
+}: {
+  wb: OpsWorkbenchCopy
+  tenants?: readonly TenantDirectoryItem[]
+  locale?: string
+  liveData?: OpsLiveSectionData
+}) {
   const tn = wb.tenants
+  const isLive = Boolean(liveData?.connected) && !tenants
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [trust, setTrust] = useState('all')
@@ -151,6 +202,20 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
   const [reasonError, setReasonError] = useState(false)
   const [submitMessage, setSubmitMessage] = useState('')
 
+  const [liveTenants, setLiveTenants] = useState<readonly OpsTenantRecord[]>(liveData?.tenants ?? [])
+  const [emergencyModalOpen, setEmergencyModalOpen] = useState(false)
+  const [emergencyTenant, setEmergencyTenant] = useState<OpsTenantRecord | null>(null)
+  const [emergencyReason, setEmergencyReason] = useState('')
+  const [emergencyReasonError, setEmergencyReasonError] = useState(false)
+  const [emergencyNotice, setEmergencyNotice] = useState('')
+  const [emergencySubmitting, setEmergencySubmitting] = useState(false)
+
+  useEffect(() => {
+    if (liveData?.tenants) {
+      setLiveTenants(liveData.tenants)
+    }
+  }, [liveData?.tenants])
+
   const searchId = useId()
   const statusId = useId()
   const trustId = useId()
@@ -159,11 +224,78 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
   const durationInputId = useId()
   const reasonInputId = useId()
   const reasonErrorId = useId()
+  const emergencyReasonId = useId()
+  const emergencyReasonErrorId = useId()
   const reasonRef = useRef<HTMLTextAreaElement>(null)
+  const emergencyReasonRef = useRef<HTMLTextAreaElement>(null)
 
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
   const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
-  const tableRows = tenants?.map((item) => ({
+
+  const filteredLiveTenants = isLive
+    ? liveTenants.filter((item) => {
+        const q = query.trim().toLowerCase()
+        if (q) {
+          const hay = `${item.tenantId} ${item.slug} ${item.legalName} ${item.primaryDomain ?? ''}`.toLowerCase()
+          if (!hay.includes(q)) return false
+        }
+        if (status !== 'all') {
+          const normalized = status.toLowerCase()
+          if (normalized === 'frozen' || normalized === 'suspended') {
+            if (item.status !== 'SUSPENDED' && item.siteStatus !== 'FROZEN' && item.siteStatus !== 'OFFLINE') return false
+          } else if (item.status.toLowerCase() !== normalized) {
+            return false
+          }
+        }
+        if (trust !== 'all' && item.trustLevel.toLowerCase() !== trust.toLowerCase()) {
+          return false
+        }
+        return true
+      })
+    : []
+
+  const liveTableRows = isLive
+    ? filteredLiveTenants.map((item) => {
+        const isOffline = item.siteStatus === 'OFFLINE'
+        return {
+          id: item.tenantId,
+          cells: [
+            <div key={`name-${item.tenantId}`} className="space-y-0.5">
+              <a href={`/tenants/${encodeURIComponent(item.tenantId)}`} className="font-medium text-brand underline-offset-2 hover:underline">
+                {item.legalName}
+              </a>
+              <p className="text-xs text-ink-muted">{item.slug}</p>
+            </div>,
+            [item.country, item.industryPack, item.industryPackVersion].filter(Boolean).join(' · ') || wb.common.emptyDash,
+            <StatusBadge key={`trust-${item.tenantId}`} tone="info">
+              {item.trustLevel}
+            </StatusBadge>,
+            item.primaryDomain ?? item.slug,
+            wb.common.emptyDash,
+            String(item.inquiries30dCount),
+            <div key={`status-${item.tenantId}`} className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={item.status === 'ACTIVE' && !isOffline ? 'ok' : 'danger'}>{`${item.status} · ${item.siteStatus}`}</StatusBadge>
+              <button
+                type="button"
+                data-ops-emergency-tenant={item.tenantId}
+                onClick={() => {
+                  setEmergencyTenant(item)
+                  setEmergencyReason('')
+                  setEmergencyReasonError(false)
+                  setEmergencyNotice('')
+                  setEmergencyModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-8 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-2.5 text-xs font-medium text-danger hover:bg-danger-soft"
+              >
+                {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
+              </button>
+            </div>,
+          ],
+        }
+      })
+    : undefined
+
+  const staticTableRows = tenants?.map((item) => ({
     id: item.tenantId,
     cells: [
       <a
@@ -182,6 +314,8 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
     ],
   }))
 
+  const tableRows = isLive ? liveTableRows : staticTableRows
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (reason.trim() === '') {
@@ -192,6 +326,37 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
     }
     setReasonError(false)
     setSubmitMessage(wb.common.pendingSubmitNotice)
+  }
+
+  const handleEmergencySubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!emergencyTenant) return
+    const trimmed = emergencyReason.trim()
+    if (trimmed.length < 4) {
+      setEmergencyReasonError(true)
+      setEmergencyNotice('')
+      emergencyReasonRef.current?.focus()
+      return
+    }
+    setEmergencyReasonError(false)
+    setEmergencySubmitting(true)
+    setEmergencyNotice('')
+    try {
+      const nextOp = emergencyTenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
+      const result = await submitOpsGovernanceClientRequest(emergencyTenant.tenantId, {
+        operation: nextOp,
+        reason: trimmed,
+        idempotencyKey: createClientIdempotencyKey('ops-tnt-emg'),
+      })
+      setLiveTenants((prev) => prev.map((row) => (row.tenantId === result.tenant.tenantId ? result.tenant : row)))
+      setEmergencyModalOpen(false)
+      setEmergencyTenant(null)
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setEmergencyNotice(isEn ? `Request failed (${code}).` : `治理操作执行失败（${code}）。`)
+    } finally {
+      setEmergencySubmitting(false)
+    }
   }
 
   return (
@@ -279,7 +444,15 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-          <span>{hasFilter ? wb.common.filterActiveHint : tn.emptyRow}</span>
+          <span>
+            {hasFilter
+              ? wb.common.filterActiveHint
+              : isLive
+                ? isEn
+                  ? `${filteredLiveTenants.length} tenants loaded from app_platform`
+                  : `已从 app_platform 真库加载 ${filteredLiveTenants.length} 个租户`
+                : tn.emptyRow}
+          </span>
           <div className="flex flex-wrap items-center gap-2">
             <a
               data-ops-tenant-drilldown=""
@@ -289,7 +462,7 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
             >
               {tn.openDetailButton}
             </a>
-            <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+            <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
           </div>
         </div>
       </section>
@@ -415,6 +588,86 @@ export function TenantsWorkbench({ wb, tenants }: { wb: OpsWorkbenchCopy; tenant
           </div>
         </form>
       </OpsDrawerDialog>
+
+      {isLive ? (
+        <OpsModalDialog
+          open={emergencyModalOpen}
+          onClose={() => setEmergencyModalOpen(false)}
+          modalId="tenant-emergency-takedown"
+          title={
+            emergencyTenant?.siteStatus === 'OFFLINE'
+              ? isEn
+                ? 'Restore tenant site online'
+                : '恢复租户站点上线'
+              : isEn
+                ? 'Emergency site takedown'
+                : '站点应急下线开关'
+          }
+          subtitle={emergencyTenant ? `${emergencyTenant.legalName} (${emergencyTenant.primaryDomain ?? emergencyTenant.slug})` : ''}
+          closeLabel={wb.common.close}
+        >
+          <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
+            <PolicyNotice tone="warn">
+              {isEn
+                ? 'This action immediately updates tenant.site_status, edge_route.site_status, and appends an immutable audit_log record.'
+                : '该操作将立即同步变更租户与边缘域名路由状态（edge_route），并写入不可篡改审计日志（audit_log）。'}
+            </PolicyNotice>
+
+            <div>
+              <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">
+                {tn.drawer.reasonLabel}
+              </label>
+              <textarea
+                ref={emergencyReasonRef}
+                id={emergencyReasonId}
+                name="reason"
+                rows={3}
+                required
+                aria-invalid={emergencyReasonError ? 'true' : 'false'}
+                aria-describedby={emergencyReasonError ? emergencyReasonErrorId : undefined}
+                value={emergencyReason}
+                onChange={(e) => {
+                  setEmergencyReason(e.target.value)
+                  if (emergencyReasonError && e.target.value.trim().length >= 4) setEmergencyReasonError(false)
+                }}
+                placeholder={tn.drawer.reasonPlaceholder}
+                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              />
+              {emergencyReasonError ? (
+                <p id={emergencyReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
+                  {isEn ? 'Please enter an audit reason (at least 4 characters).' : '请填写不少于 4 个字符的审计原因。'}
+                </p>
+              ) : null}
+            </div>
+
+            {emergencyNotice ? (
+              <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                {emergencyNotice}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+              <button
+                type="button"
+                data-safe-cancel=""
+                // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe cancel button in destructive modal
+                autoFocus
+                onClick={() => setEmergencyModalOpen(false)}
+                className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {wb.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={emergencySubmitting}
+                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
+              >
+                {emergencyTenant?.siteStatus === 'OFFLINE' ? (isEn ? 'Confirm restore' : '确认恢复上线') : isEn ? 'Confirm takedown' : '确认应急下线'}
+              </button>
+            </div>
+          </form>
+        </OpsModalDialog>
+      ) : null}
     </div>
   )
 }

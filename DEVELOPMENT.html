@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/brand 企业与品牌档案、字段公开范围与变更复核工作台（UI-CT-04a）（CT-BRAND-PROFILE-VISIBILITY）</h3>
+      <p>交付商户内容工作台 /content/brand 路由及无障碍表单工作台，支持 7 类企业与品牌字段公开范围（public/private）控制与买家站关于我们页、页脚实时过滤预览，接线真实品牌对比度、标志预检、已确认数字事实、公司故事基线与品牌字体保存接口并支持单接口降级重试，落实 WCAG AA 4.5:1 对比度门禁与品牌变更复核状态机（含 PATCH /api/company/profile 未接入时的诚实 write_unconnected 保值反馈）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：平台运营台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与不可篡改审计（OPS-PLATFORM-CORE-PG-WIRING）</h3>
+      <p>新增 packages/db-repositories/src/ops-platform-wiring.ts 并打通 apps/ops 服务端加载器、同源守卫 API 路由（/api/ops/session、/api/ops/tenants、/api/ops/tenants/[tenantId]、/api/ops/tenants/[tenantId]/status、/api/ops/reports、/api/ops/reports/[reportId]/resolve、/api/ops/audit）、登录动作与工作台组件，实现真实 UUID 平台员工会话校验、高危冻结双人复核（R-044）、站点应急下线开关（同步 edge_route）、页脚举报处置闭环与不可篡改审计日志留痕。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：FIX-ENG-19 独立交叉评审通过（XR-FIX-ENG-19）</h3>
+      <p>输出 docs/engineering/reviews/FIX-ENG-19-cross-review.md，核验真实合并树防交叉合并、包管理器与 .env* 配置保护、锁定测试直跑核验及 XR 白名单防同 agent 自审均达标，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：前端 UI 遗漏核查报告（DOCS-UI-GAP-AUDIT）</h3>
+      <p>对照 #1237 的 197 个工作包与 main 源码，列出剩余 P0/P1 缺口、未挂载组件、写死按钮、Tokens v2 违规、台账未闭环与待所有者裁定事项，并给出下一波排程。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）（SEC-B017-PROD-PROFILE-FAIL-CLOSED）</h3>
+      <p>在 @platform/adapters、@platform/api-server 与 apps/ops/src/lib 全入口统一对齐 storefront-worker 的 B-017 失败关闭启动守卫（生产态漏设/空白/非法 APP_PROFILE 拒绝启动且脱敏报错，非生产态保持默认 local 零破坏 FRZ-09），新增 J2-03 锁定验收测试 36/36 通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：打通买家端公开接口 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库持久化并补齐 GET /_api/report 表单页（BUYER-WORKER-PUBLIC-ENDPOINTS-PG）</h3>
+      <p>新增 apps/renderer/src/buyer-report-entry.ts 与 storefront-worker 四个买家公开端点真库接线（GET/HEAD /_api/report 消除 405，POST /_api/dsar 落库 data_subject_request，POST /_api/subscribe 落库 inquiry，POST /_api/payments/wire-slip 凭买家令牌落库 bank_transfer_claim），保持渲染器视觉基线零漂移并补齐独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：打通商户移动工作台审批流、站点状态快捷动作与登录过期闭环（ADM-MOBILE-APPROVAL-AUTH-LOOP）</h3>
+      <p>新增 /mobile/approvals 与 /mobile 移动工作台及双语重登闭环组件，接通真实报价审批签发/退回、发布前事实确认、站点质检预检/受控发布与自动化安全暂停确认，支持未登录安全回跳与 401 现场保留提示，全面满足 390x844 零溢出与 &gt;=44px 触控规范。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：LAUNCH-REAL-PG-E2E 独立交叉评审通过（APPROVED）（XR-LAUNCH-REAL-PG-E2E）</h3>
+      <p>输出 docs/engineering/reviews/LAUNCH-REAL-PG-E2E-cross-review.md，异体工位 gemini:agy4 独立复核 PR #1222 app_public 最小权限、跨租户隔离与双主链路真库断言真实性，collab.mjs verify-review 通过，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：独立交叉评审 LAUNCH-P0-TESTSERVER-STOREFRONT（CHANGES_REQUESTED）（XR-LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>输出 docs/engineering/reviews/LAUNCH-P0-TESTSERVER-STOREFRONT-cross-review.md，完成 PR #1218 全量代码逐行审计、锁测核验与 Node 22 实测复现，登记 P0 修复任务 FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：实装询盘详情底部跟进流转、产品规格同步与报价单结构化打印/PDF预览（ADM-INQUIRY-CATALOG-ACTIONS-WIRE）</h3>
       <p>消除询盘详情 D33、商品目录 D24 与报价单 D23 抽屉无响应死按钮：接通询盘服务端认领跟进、阶段标记回执与一键带上下文转报价；实装已确认产品规格摘要复制守卫及跳转站点编辑器/发布台同步面板；实装原生无障碍 &lt;dialog&gt; 报价单结构化打印/PDF 预览（含最小货币单位换算、价格来源待定守卫与 Esc 归焦），新增 J2-03 锁定测试 9 项全绿且既有 1-click 发送锁测零退化。</p>
     </article>
