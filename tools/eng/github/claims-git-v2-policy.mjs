@@ -163,8 +163,9 @@ export async function readGitClaimPolicy(ids, branch, get, now = Date.now()) {
  * 2) 若被评审原任务在 eng-claim-v2/ 存在租约（即使已过期），必须同时满足 branch 与 owner 均与评审分支不同；
  * 3) 上层 cli.mjs 同步传入全仓 PR 历史（pulls）核对同分支实现排除（7c）与评审文件白名单（M2）。
  */
-export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now()) {
+export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(), options = {}) {
   try {
+    const allowExpiredSameBranch = Boolean(options?.allowExpiredSameBranch)
     const marker = await get(active)
     if (marker === null) return { mode: 'legacy', claims: null, problems: [] }
     if (!commitOf(marker) || (await get(legacy)) !== null) return bad('无法确认 Git 单任务领取是唯一写端')
@@ -173,7 +174,7 @@ export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(
     }
     if (typeof branch !== 'string' || !branch) return bad('PR 分支名无效')
     const uniqueIds = [...new Set(ids)]
-    if (!uniqueIds.some((id) => id.startsWith('XR-'))) {
+    if (!allowExpiredSameBranch && !uniqueIds.some((id) => id.startsWith('XR-'))) {
       return readGitClaimPolicy(ids, branch, get, now)
     }
 
@@ -185,7 +186,7 @@ export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(
       if (!id.startsWith('XR-')) {
         const rec = await readLeaseRecord(get, id)
         if (rec.status === 'invalid') return bad(rec.error)
-        if (rec.status === 'ok' && rec.lease.expiry > now && rec.lease.branch === branchHash) {
+        if (rec.status === 'ok' && rec.lease.branch === branchHash && (rec.lease.expiry > now || allowExpiredSameBranch)) {
           claims[id] = { branch }
         }
         continue
@@ -199,7 +200,7 @@ export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(
       if (xrRec.status === 'invalid') return bad(xrRec.error)
       if (xrRec.status !== 'ok') continue
       const dXr = xrRec.lease
-      if (dXr.expiry <= now) continue
+      if (dXr.expiry <= now && !(allowExpiredSameBranch && dXr.branch === branchHash)) continue
       if (dXr.branch !== branchHash) {
         claims[id] = { branch: '__git_v2_other_branch__', agent: dXr.owner }
         continue

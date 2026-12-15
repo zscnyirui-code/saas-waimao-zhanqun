@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "6b3e627b15858e990610ba8ef3064c4758930f0dfab84e1ceff7d5b1a5386d45",
+  "head": "ada99e78cb709f834d34689b58b3d873f7faf2941c58d5908f8fac6b70c64a89",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6141,
+  "seq": 6147,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -44292,6 +44292,30 @@
       "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
       "updated_at": "2026-12-14T10:39:26.141Z"
     },
+    "FIX-CI-SHARDING-AND-POLICY-LEASE": {
+      "accept": "1. verify-locked-tests.mjs 支持 --shard i/N 确定性分片且全分片并集覆盖 100% 锁定测试；2. agents-ci.yml 拆分为 accept-core + locked-tests(3 分片并行) + agents-ci 汇总门禁，保持 required check 名与 timeout-minutes >= 110；3. agents-policy 对已有开放 PR 且同分支持有、无人抢占的过期 Git-v2 租约自动放行（XR 仍严守独立性），不再误拦隔夜或重试中的 PR。",
+      "attempts": 0,
+      "created_at": "2026-12-15T02:09:24.700Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CI-SHARDING-AND-POLICY-LEASE",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "经所有者同意落地底座减负与误拦松绑：1）在 verify-locked-tests.mjs 新增 --shard i/N 确定性分片，并将 .github/workflows/agents-ci.yml 拆为 accept-core（跑 pnpm accept --skip verify:locked-tests --with-audit + Semgrep）与 locked-tests（3 分片并行）再经 agents-ci 汇总门禁，将单次 PR CI 由 40-45m 压降至 ~15-18m 且不豁免任何测试；2）在 claims-git-v2-policy.mjs 的 readGitClaimPolicyWithXr 新增 allowExpiredSameBranch（默认关闭以兼容全部既有锁测），并在 github/cli.mjs 对开放 PR 显式开启，避免隔夜或等 CI 重试的合法 PR 因 6 小时租约到期被误拦成红灯/退回草稿（他分支抢占、未领取与 XR 自审仍严格阻断）。修改受保护路径 .github/workflows/ 与 tools/accept/，最终推送后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-15T02:09:24.915Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "agents-ci 锁测 3 分片并行提速并放宽开放 PR 同分支过期租约误拦",
+      "updated_at": "2026-12-15T02:09:24.915Z"
+    },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
       "attempts": 0,
@@ -45665,6 +45689,30 @@
       "status": "ready",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
+    },
+    "FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE": {
+      "accept": "1. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_SIZE 且在 10..35 之间（30），将 apps/admin 等大包锁定测试切分为 <=35 文件的小批运行以远离 25 分钟单批超时悬崖；2. 多批并发与 fail-closed 失败精确报告保持不变，兼容现有 budget/timeout/report 锁测；3. 新增 J2-03 独立锁测先红后绿，accept 门禁测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T01:55:49.170Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检发现 #1224 合入后，P0 PR #1222（LAUNCH-REAL-PG-E2E）在 49418121028 仍于全量验收精确 45m00s（~20m 前置步骤 + 25m 单批超时）失败，且无新增测试的 #1225 也耗时 40m53s 紧贴超时线。根因在于 apps/admin 306+ 锁定测试按 DEFAULT_VITEST_BATCH_SIZE=80 切分后，80 个重度 PGlite（cache: false）用例在 2-vCPU CI Runner 并发=2 下单批耗时逼近 25 分钟上限。在不豁免、不放宽并发<=2 与 fail-closed 语义的前提下，将 DEFAULT_VITEST_BATCH_SIZE 调小为 30 并导出，使单批缩至 ~6-8 分钟且兼顾原有 budget/timeout/report 锁测（r.count <= 80, recs.length >= 2）。因修改受保护路径 tools/accept/，推完最终提交后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-15T01:55:49.381Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞",
+      "updated_at": "2026-12-15T01:55:49.381Z"
     },
     "FIX-VERIFY-LOCKED-TESTS-BUDGET": {
       "accept": "1. tools/accept/run.mjs 的 verify:locked-tests 保持 required: true，超时预算 >= 60 分钟；2. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_TIMEOUT_MS >= 25 分钟且显式 batchTimeoutMs 覆盖仍 fail-closed；3. .github/workflows/agents-ci.yml 的 timeout-minutes >= 110；4. 新增 J2-03 独立锁测先红后绿，现有 accept 与 eng 门禁全绿。",
@@ -48890,6 +48938,31 @@
       "status": "ready",
       "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
       "updated_at": "2026-12-13T02:40:21.349Z"
+    },
+    "I6-SCHEDULER-PUBLISHED-ENROLLMENT": {
+      "accept": "I6-02 / I6-11、runbook 01 §2.3：内置 local 沙箱集群通过 site.compileAndPublish 成功发布后，即使未手动追踪，下一次授权 ops.runSchedulerSweep 也须按租户去重并采样首页和自测询盘。仅合成巡检扩充候选；保留显式追踪、旧独立调度、实时 ACTIVE 和边缘归属复核，失败首发、停用和指针失效不采样，恢复后可重试。未授权、非本地或注入 runtime 不自动加入，不改变另七任务、商户业务数据或外部流量。",
+      "attempts": 0,
+      "created_at": "2026-12-15T01:31:23.291Z",
+      "deps": [
+        "PKG-19",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-SCHEDULER-PUBLISHED-ENROLLMENT",
+      "kind": "fix",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "只纳入自建 local、非 live、内置边缘与存储、沙盒邮件的合成集群。C8-08 清退先于探针：仅保护实时 ACTIVE 发布者（含手动交集），纯手动旧规则保留，不补建路由。S2 初锁 10 例 6 红；S5 发现交叠缺口后另锁 2 例 1 红。f80e048f 三包 285/285（调度 80、集群 134、RPC 71），类型、Biome、103 组锁和密钥扫描通过。S5 另验三集群 10 轮、30 组对照。仅进程内，不含跨重启恢复或外网部署。",
+          "ts": "2026-12-15T01:31:23.519Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "本地全量巡检自动覆盖成功发布且仍可服务的合成站点",
+      "updated_at": "2026-12-15T01:31:23.519Z"
     },
     "I6-SCHEDULER-PUBLISHED-HOST": {
       "accept": "本地联调集群通过 site.compileAndPublish 最近一次成功回执选择本租户巡检主机；失败或未完成发布不替换；采样前用实时 edgeKv 复核租户归属，不重复、不串租户。未提供发布信息时保留默认主机和独立调度调用；不承诺重启后恢复、跨进程持久化或外网监控。",

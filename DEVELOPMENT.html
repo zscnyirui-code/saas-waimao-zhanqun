@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：agents-ci 锁测 3 分片并行提速，并放宽开放 PR 同分支过期租约误拦（FIX-CI-SHARDING-AND-POLICY-LEASE）</h3>
+      <p>将 agents-ci 拆为 accept-core + locked-tests 3 分片并行 + agents-ci 汇总门禁消除 45m 超时假红，并允许开放 PR 在同分支持有且未被抢占时免受 6 小时 Git-v2 租约过期误拦。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 批次超时阻塞（FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE）</h3>
+      <p>将 tools/accept/verify-locked-tests.mjs 默认单批文件数由 80 收敛至 30 并导出 DEFAULT_VITEST_BATCH_SIZE，消除 apps/admin 306+ PGlite 锁定测试贴近 25m 批次超时线的 45m CI 阻塞，补齐 J2-03 独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：本地全量巡检覆盖已发布的合成站点（I6-SCHEDULER-PUBLISHED-ENROLLMENT）</h3>
+      <p>内置沙盒按成功发布回执补齐探针候选并去重。孤域扫描保留活跃站点，陈旧回执不保留失活或缺失租户。未扩大证书、收款、留存等作业范围，未增加外部请求。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复分片台账归并原子回滚与提交前核验（XR-ENG-22）</h3>
       <p>在 applyInboxRollup 中增加按分片字节级快照回滚及 post-op render/verify 边界，并在 eng-ledger-rollup 与 agents-automerge 归并提交前强制执行 node tools/eng/cli.mjs verify。</p>
     </article>

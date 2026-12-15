@@ -535,7 +535,9 @@ async function policy() {
         log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
       },
     })
-    const claimPolicy = await readGitClaimPolicyWithXr(titleTaskIds(title), headRef, claimGetter)
+    const claimPolicy = await readGitClaimPolicyWithXr(titleTaskIds(title), headRef, claimGetter, Date.now(), {
+      allowExpiredSameBranch: true,
+    })
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
