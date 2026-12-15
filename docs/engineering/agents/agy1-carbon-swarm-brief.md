@@ -30,13 +30,13 @@
 
 ---
 
-## 2. `agy1` 专属主攻战场（与 `swarm` 严格错峰防撞车）
+## 2. `agy1` 专属主攻战场（与 `agy2` / `swarm` 严格错峰防撞车）
 
-| 维度 | `agy1`（云端 `carbon` 蜂群） | `swarm`（本地 Mac `carbon` 蜂群） |
-|---|---|---|
-| **主攻 P0 任务** | `LAUNCH-P0-ADMIN-CORE-WIRING` 及阻塞上线的后台/API 核心 P1 | `LAUNCH-P0-INQUIRY-WORKER-PG`、`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`、`LAUNCH-P0-TESTSERVER-STOREFRONT`、`LAUNCH-REAL-PG-E2E` |
-| **主导路径** | `apps/admin/**`、`apps/ops/**`、`apps/www/**`、`packages/api-server/**`（商户后台路由） | `apps/storefront-worker/**`、`apps/renderer/**`、`packages/db-repositories/**`（买家/发布真库）、服务器隔离真库 + Playwright 实测 |
-| **严禁越界** | 不抢 `swarm` 正在改的 `storefront-worker` 与发布边缘上传管线 | 不抢 `agy1` 正在改的 `apps/admin` 核心页面接线 |
+| 维度 | `agy1`（云端 `carbon` 蜂群） | `agy2`（无限额度 UI 前端总攻） | `swarm`（本地 Mac `carbon` 蜂群） |
+|---|---|---|---|
+| **主攻 P0/P1** | `LAUNCH-P0-ADMIN-CORE-WIRING`（真库 API 接线）及跨层核心 P1 | `apps/www`、`apps/ops`、`apps/admin` 编辑器/工作台 UI 视觉统一与 Playwright 验收（详见 [agy2-ui-frontend-brief.md](agy2-ui-frontend-brief.md)） | `LAUNCH-P0-INQUIRY-WORKER-PG`、`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`、`LAUNCH-P0-TESTSERVER-STOREFRONT`、`LAUNCH-REAL-PG-E2E` |
+| **主导路径** | `apps/admin/src/server/**`、`apps/admin/src/app/api/**`、`packages/api-server/**`（商户后台路由）与现有买家数据逻辑草稿 | `apps/www/**`、`apps/ops/**`、`apps/admin/src/app/**`、`apps/admin/src/components/**`、`apps/renderer` 模板样式/排版/RTL | `apps/storefront-worker/**`、`apps/renderer/**`（发布写入）、`packages/db-repositories/**`、服务器隔离真库 + Playwright 实测 |
+| **严禁越界** | 不抢 `swarm` 的 `storefront-worker`/发布边缘上传；纯 UI 视觉统一、官网与运营台页面交由 `agy2` | 不碰 `db-repositories`/`storefront-worker`/`infra/deploy`，不抢 `agy1` 现有买家逻辑草稿 | 不抢 `agy1` 的后台 API 接线与 `agy2` 的页面 UI 组件 |
 
 ### `agy1` 蜂群子代理编排（首批 P0 必杀切片）
 围绕 **`LAUNCH-P0-ADMIN-CORE-WIRING`**（严守 `docs/engineering/DESIGN-STANDARD-UNIFY-2026-12-11.md` Tokens v2 视觉基准，不造假数据、不另起视觉体系），按以下高内聚切片并行攻克并合入主线：

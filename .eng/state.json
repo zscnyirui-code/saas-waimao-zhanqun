@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "53b6b4727703e16f56f9a6e46bae11cf3ad70c19740d9585600c633d77e4cc3a",
+  "head": "9ed0b78874abc37ce6077f6400f97340e3bad3b462e8db7cac820676ea842f99",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6154,
+  "seq": 6162,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28634,11 +28634,17 @@
       "id": "ADM-SUPPORT-TICKET-PROGRESS",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, coordinate-global-events（role=status 与 role=alert 分离、按钮 min-h-11 触控目标与 aria-busy、语义 <time dateTime> 与 Intl.DateTimeFormat UTC 格式化）。仅在有效工单回执内提供手动刷新处理进展入口，按原 UUID 调用同源 GET /api/support/tickets/[ticketId]/status，不重发 POST、不增首屏请求；空值显式提示不推算，暂时失败/30s 正文读取超时保留原回执并允许重试，切换新工单中止旧请求并按 epoch 隔离防止迟到响应串写。新增独立锁测 apps/admin/tests/adm-support-ticket-progress.test.ts（.eng/test-locks/adm-support-ticket-progress-tests.json），与既有支持工单测试套件 34/34 全绿，tsc/lint/gate:secrets 全绿。",
+          "ts": "2026-12-15T04:50:22.392Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot4：从普通工单回执手动刷新本人处理进展",
-      "updated_at": "2026-12-14T14:02:39.512Z"
+      "updated_at": "2026-12-15T04:50:22.392Z"
     },
     "ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5": {
       "accept": "静态核对 A7-02 商户回执、创建和本人状态查询，区分保存、进展与期限。仅为 Dot4 登记回执内主动刷新，不改界面、接口或锁，不实际建单或通知。",
@@ -34722,12 +34728,18 @@
       "id": "C3-PREVIEW-SITE-LOCALES",
       "kind": "fix",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：navbar, accessibility（使用唯一 aria-current=\"page\" 标识当前语言页，与编译端导航树和语种路径保持一致）。在 apps/admin/src/app/editor/actions.ts 的 previewAction 中新增只读主站语种解析 resolveTenantSiteLocales，与 merchant-site-compile.ts 一致地读取 site.default_locale 与 site.locales：仅 en 时不输出语言切换器；英简双语默认 zh-CN 时简中路径 /、英文路径 /en 且唯一当前语正确；保留站点基础主题/覆盖项与无库离线回退，只读不改库。新增独立锁测 apps/admin/tests/c3-preview-site-locales.test.ts（.eng/test-locks/c3-preview-site-locales-tests.json），与 c3-theme-preview-base.test.ts 及 adm-editor-stale-preview.test.ts 全绿，tsc/lint/gate:secrets 全绿。",
+          "ts": "2026-12-15T04:58:27.851Z"
+        }
+      ],
       "parent": "M-C3",
       "priority": "P1",
       "status": "ready",
       "title": "首页整页预览按主站语言列表和默认语言生成切换入口",
-      "updated_at": "2026-12-14T14:02:40.013Z"
+      "updated_at": "2026-12-15T04:58:27.851Z"
     },
     "C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5": {
       "accept": "按 C3-09、C5-09 静审已保存主站首页整页预览与同输入发布的语言入口、默认语言路径差异，排除主题、表单和发布快照；只登记。",
@@ -41697,6 +41709,26 @@
       "title": "接通自动合并后主线版本的受控测试服部署触发",
       "updated_at": "2026-12-13T13:15:02.562Z"
     },
+    "DOCS-UI-AUDIT-ROUND3-HANDOVER": {
+      "attempts": 0,
+      "created_at": "2026-12-15T04:44:00.703Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOCS-UI-AUDIT-ROUND3-HANDOVER",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "将第三轮前端 UI 缺口与漏洞任务报告（docs/engineering/frontend-ui-gaps-round3-2026-12-14.md）、Figma 19 页 4428 帧逐帧覆盖表（docs/engineering/figma-coverage-2026-12-14.md）与同步至最新主线的 UI 移交单（docs/engineering/handover-ui-2026-12-14.md）归档入库，便于后续会话直接从 Git 接手。",
+          "ts": "2026-12-15T04:44:00.901Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单",
+      "updated_at": "2026-12-15T04:44:00.901Z"
+    },
     "DOMAIN-C8-UI": {
       "attempts": 0,
       "created_at": "2026-12-14T17:46:52.015Z",
@@ -43537,6 +43569,28 @@
       "status": "ready",
       "title": "Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度）",
       "updated_at": "2026-12-14T14:06:25.731Z"
+    },
+    "ENG-25-AGY2-UI-DIRECTIVE": {
+      "accept": "1. 新增 docs/engineering/agents/agy2-ui-frontend-brief.md，明确 agy2 专属 UI 战场（apps/www、apps/ops、apps/admin 页面与组件、apps/renderer 样式/Playwright 视觉验收）与 agy1/swarm/dot4 的防撞车红线；2. docs/engineering/agents/launch-directive.json 增加 roles.agy2 并同步更新 agy1/swarm/dot/general 边界说明；3. tools/eng/lib/directive.mjs 识别 agy2 角色并接入专属横幅、优先级纠偏与 ENG-25 档位 A P0 硬门禁；4. 新增并锁定 tools/eng/tests/eng25-agy2-ui-directive.test.mjs，全部既有 ENG-25 测试与离线门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T04:38:47.751Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-25-AGY2-UI-DIRECTIVE",
+      "kind": "ops",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "经所有者 2026-12-15 批准，新增无限额度 UI 前端总攻主力 agy2：独立角色路由至 roles.agy2 与 docs/engineering/agents/agy2-ui-frontend-brief.md，沿用 ENG-25 档位 A P0 门禁（放行 P0/P1/XR/agents:manual，拦截 P2/P3），并与 agy1/swarm/dot4 明确目录防撞车边界。因修改受保护路径 tools/eng/lib/directive.mjs，按 §3.17/3.19 自贴 agents:manual，交由 agents-automerge 自动合并与归并。",
+          "ts": "2026-12-15T04:38:47.909Z"
+        }
+      ],
+      "parent": "ENG-25",
+      "priority": "P0",
+      "status": "ready",
+      "title": "新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由",
+      "updated_at": "2026-12-15T04:38:47.909Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
@@ -54761,11 +54815,17 @@
       "id": "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
       "kind": "review",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 A6-INQUIRY-ESCALATION-THRESHOLDS-PG 独立交叉评审（docs/engineering/reviews/A6-INQUIRY-ESCALATION-THRESHOLDS-PG-cross-review.md），六维必查项全部核验通过，结论 APPROVED。确认仅持久化租户级两项时限且不触发投递与计费，并已标明 TR-000288/TR-000289 为双驱动进程内结果、不可替代原生 PostgreSQL 部署证据。",
+          "ts": "2026-12-15T04:41:07.830Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
-      "updated_at": "2026-12-12T23:05:01.531Z"
+      "updated_at": "2026-12-15T04:41:07.830Z"
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
@@ -54800,12 +54860,18 @@
       "id": "XR-C1-BLK2",
       "kind": "review",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 C1-BLK2 六维独立交叉评审（docs/engineering/reviews/C1-BLK2-cross-review.md），核查首批与第二轮区块渲染、表单无障碍 DOM 标签唯一性及多语言搜索路由锁测。结论：APPROVED，无高中级缺陷。",
+          "ts": "2026-12-15T04:39:45.807Z"
+        }
+      ],
       "parent": "M-C1",
       "priority": "P2",
       "status": "ready",
       "title": "独立复核买家站首批区块（PR #113 补登）",
-      "updated_at": "2026-12-12T14:50:52.262Z"
+      "updated_at": "2026-12-15T04:39:45.807Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
