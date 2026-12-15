@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "XR-LAUNCH-P0-INQUIRY-WORKER-PG",
+      "text": "独立交叉评审 LAUNCH-P0-INQUIRY-WORKER-PG（PR #1212，合并提交 b197b09ae936205a53bb19f1307bb9abbba70131）完成，结论：CHANGES_REQUESTED。肯定项：edge/app_public 单角色列级只写 RLS 隔离、表单与页脚举报按主机名解析归属防伪、ON CONFLICT / dedupe_key 无读幂等、商户收件箱读回与受控回复草稿闭环及 SHA-256 锁测均实测通过。阻断缺陷（经内存 PGlite 实测复现）：(1) 高危 F-01/F-03：apps/storefront-worker/src/api.ts:498-507, 553-586 的 POST /_api/inquiry JSON 真库分支未调用服务端 turnstile.verifyToken 而直接采信客户端 turnstileVerified===true，在 consent 缺失或为 false 时主动伪造 {explicit:true} 落库，并放行未鉴权 syntheticProbe===true 写入 is_test=true 隐身记录；(2) 中危 F-02：resolvePublishedSiteByHost（api.ts:211-269）未核验 siteEngine 的 servingState（如 FROZEN_ABUSE / OFFLINE），站点冻结返回 451 后仍可经 /_api/inquiry 写入真库；另附 F-04/F-05 两项低危加固建议。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "XR-LAUNCH-P0-INQUIRY-WORKER-PG",
+      "title": "独立交叉评审 LAUNCH-P0-INQUIRY-WORKER-PG（CHANGES_REQUESTED：拦截 JSON 真库分支 Turnstile/同意绕过与冻结站点写入漏洞）",
+      "summary": "由异体工位 agy2 按 J2-04 六维完成 PR #1212 独立交叉评审并落盘 LAUNCH-P0-INQUIRY-WORKER-PG-cross-review.md：确认表单与页脚举报 app_public RLS 隔离及锁测全绿，但实测检出 /_api/inquiry JSON 真库路径绕过服务端 Turnstile 校验、伪造 consent 同意记录、放行未鉴权 is_test 标记以及 resolvePublishedSiteByHost 未拦截 FROZEN_ABUSE/OFFLINE 站点写入等高/中危缺陷，给出 CHANGES_REQUESTED 及精确修复指引。"
+    }
+  ]
+}
