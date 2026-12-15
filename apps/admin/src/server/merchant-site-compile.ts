@@ -194,6 +194,7 @@ function createLocalPublishTargetSiteEngine(params: {
   const trimmedRoot = params.rootDomain.trim().toLowerCase()
   const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
   const subdomainsByTenant = new Map<string, Set<string>>()
+  const ownerByHostname = new Map<string, string>()
 
   const validatePlatformSubdomain: StorefrontPublishTarget['siteEngine']['validatePlatformSubdomain'] = (label) => {
     const normalizedLabel = label.trim().toLowerCase()
@@ -216,7 +217,13 @@ function createLocalPublishTargetSiteEngine(params: {
       if (!check.allowed) {
         throw new AppError('validation_failed', `subdomain "${label}" rejected: ${check.reasonCode ?? 'invalid'}`)
       }
-      const fqdn = `${check.normalizedLabel}.${normalizedRoot}`
+      const baseFqdn = `${check.normalizedLabel}.${normalizedRoot}`
+      const existingOwner = ownerByHostname.get(baseFqdn)
+      const fqdn =
+        existingOwner && existingOwner !== tenantId
+          ? `${check.normalizedLabel.slice(0, 54).replace(/-+$/g, '')}-${tenantId.slice(0, 8).toLowerCase()}.${normalizedRoot}`
+          : baseFqdn
+      ownerByHostname.set(fqdn, tenantId)
       let bucket = subdomainsByTenant.get(tenantId)
       if (!bucket) {
         bucket = new Set<string>()
@@ -641,6 +648,34 @@ function asServingState(rawSiteStatus: string | null | undefined): 'NORMAL' | 'F
   return 'NORMAL'
 }
 
+function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] {
+  if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
+  const def = FULL_BLOCK_REGISTRY.get(item.type)
+  const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
+  const withVersion = rawProps._v === undefined ? { ...rawProps, _v: def?.version ?? 1 } : rawProps
+  const parsed = def ? def.schema.safeParse(withVersion) : null
+  return {
+    ...item,
+    props: (parsed?.success ? parsed.data : withVersion) as PageData['content'][number]['props'],
+  }
+}
+
+/** 仅对传入静态编译器的 SiteSpec 页面补齐缺省 _v 与区块默认属性，保持落库 authoredSpecPages 原始快照不变 */
+function normalizePageDataForCompile(doc: PageData): PageData {
+  const rawZones = (doc as { zones?: Record<string, PageData['content']> }).zones
+  const normalizedZones =
+    rawZones && typeof rawZones === 'object'
+      ? Object.fromEntries(
+          Object.entries(rawZones).map(([zoneKey, items]) => [zoneKey, Array.isArray(items) ? items.map(normalizeBlockItemForCompile) : items]),
+        )
+      : undefined
+  return {
+    ...doc,
+    content: Array.isArray(doc.content) ? doc.content.map(normalizeBlockItemForCompile) : [],
+    ...(normalizedZones ? { zones: normalizedZones } : {}),
+  }
+}
+
 function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>): boolean {
   if (!link) return true
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
@@ -782,7 +817,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
-        homeLocales[loc] = doc
+        homeLocales[loc] = normalizePageDataForCompile(doc)
         if (loc !== activeLocale) {
           authoredSpecPages.push({
             id: authoredHomeId,
@@ -793,9 +828,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
     }
-    homeLocales[activeLocale] = effectiveActiveHomeDoc
+    const normalizedActiveHome = normalizePageDataForCompile(effectiveActiveHomeDoc)
+    homeLocales[activeLocale] = normalizedActiveHome
     if (!homeLocales[defaultLocale]) {
-      homeLocales[defaultLocale] = effectiveActiveHomeDoc
+      homeLocales[defaultLocale] = normalizedActiveHome
     }
     usedIds.add(homeId)
     usedRoutes.add(homeRoute)
@@ -811,7 +847,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const [loc, doc] of Object.entries(persistedHome.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
-        homeLocales[loc] = doc
+        homeLocales[loc] = normalizePageDataForCompile(doc)
         authoredSpecPages.push({
           id: persistedHome.id,
           route: homeRoute,
@@ -844,7 +880,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const isTargetRow = isPublishingNonHomePage && params.activePage?.pageId === row.id
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
     if (isTargetRow && params.activePage) {
-      docLocales[activeLocale] = params.activePage.document
+      docLocales[activeLocale] = normalizePageDataForCompile(params.activePage.document)
       authoredSpecPages.push({
         id: row.id,
         route: row.route,
@@ -855,7 +891,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
         if (isTargetRow && loc === activeLocale) continue
-        docLocales[loc] = doc
+        docLocales[loc] = normalizePageDataForCompile(doc)
         authoredSpecPages.push({
           id: row.id,
           route: row.route,
