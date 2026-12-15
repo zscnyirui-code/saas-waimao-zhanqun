@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复 agents-pr-healer 识别分片 agents-ci 失败（FIX-HEALER-SHARDED-CI）</h3>
+      <p>修复 tools/eng/github/cli.mjs 与 healer.mjs，使 agents-pr-healer 能核对真实 agents-ci.yml 分片子作业（accept-core / locked-tests）的失败与后续汇总转绿覆盖，并补充 J2-03 锁定测试 fix-healer-sharded-ci.test.mjs。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 FU-M-J5-G-TAIL 独立交叉评审（XR-FU-M-J5-G-TAIL）</h3>
       <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照六个维度完成独立交叉评审，结论 APPROVED，无阻塞缺陷。</p>
     </article>

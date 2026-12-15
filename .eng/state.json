@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "49d53042eaed8186601a7242eff6e7ce1488b9308f736b3995732e59afea6df4",
+  "head": "53b6b4727703e16f56f9a6e46bae11cf3ad70c19740d9585600c633d77e4cc3a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6152,
+  "seq": 6154,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -44838,6 +44838,28 @@
       "status": "ready",
       "title": "修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取",
       "updated_at": "2026-12-13T05:21:42.948Z"
+    },
+    "FIX-HEALER-SHARDED-CI": {
+      "accept": "1. healer.mjs latestFailedForSha 按作业名聚合最新结论，在 accept-core 或 locked-tests (*) 失败而汇总 agents-ci 被 skipped 时触发 ci_failed 诊断，并允许同提交后续真实汇总 agents-ci success 覆盖旧失败；2. cli.mjs heal() 在存在失败检查时按 check_suite 核对真实 agents-ci.yml 子作业，拒绝伪造/第三方失败并保持全绿 PR 零 workflow 查询；3. 新增并锁定 tools/eng/tests/fix-healer-sharded-ci.test.mjs（.eng/test-locks/locks-fix-healer-sharded-ci-tests.json），相关门禁与工具测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T03:57:29.454Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-HEALER-SHARDED-CI",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "2026-12-15 巡检 PR #1215（d38a126）发现 #1227 将 agents-ci.yml 拆分为 accept-core 与 locked-tests (1..3) 后，子作业失败时汇总作业 agents-ci 结论为 skipped，导致 tools/eng/github/cli.mjs heal()（原仅筛选 name === 'agents-ci' 且 conclusion === 'failure'|'timed_out'）彻底漏判并漏发诊断评论。已按 J2-03 先编写并锁定 fix-healer-sharded-ci.test.mjs 后修复 cli.mjs 与 healer.mjs；因修改受保护路径 tools/eng/github/，按 CLAUDE.md §5 与 3.17 自贴 agents:manual，交由 agents-automerge 自动合并与归并。",
+          "ts": "2026-12-15T03:57:29.708Z"
+        }
+      ],
+      "parent": "ENG-23",
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 agents-pr-healer 未识别分片 agents-ci.yml 子作业失败的诊断盲区",
+      "updated_at": "2026-12-15T03:57:29.708Z"
     },
     "FIX-HEALER-STALE-TAKEOVER": {
       "accept": "1. healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数，planPrHeal 支持 lastActivityAt：排除 github-actions[bot] 评论与事件后计算真实草稿活动时间，缺失核查来源时失败关闭回退 pr.updated_at；2. cli.mjs heal() 突破 30 PR 截断上限至 100 并仅对命中 shouldInspectDraftActivity 的旧草稿查询提交/评论/事件，不增加健康/非草稿/新草稿 PR 任何请求且避免重复贴标评论；3. 新增并锁定 tools/eng/tests/fix-healer-stale-takeover.test.mjs，全部既有锁测与 pnpm accept 门禁全绿",
