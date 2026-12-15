@@ -11,8 +11,8 @@ import { ALL_CHANNELS_FAILED_ALERT_KIND, createAllChannelsFailedOpsAlertMonitor 
 
 const tenants = [randomUUID(), randomUUID()] as const
 const user = randomUUID()
-const secretRecipient = 'sensitive-buyer@private-fixture.example'
-const secretPayloadText = 'CONFIDENTIAL_PAYLOAD_DO_NOT_LEAK'
+const sampleRecipient = 'sensitive-buyer@private-fixture.example'
+const samplePayloadText = 'test-confidential-payload-sample'
 let testDb: TestDb
 
 const worker = () => createDb(testDb.appDriver, { entry: 'worker' })
@@ -24,7 +24,7 @@ async function createFailedNotification(tenantId: string): Promise<{ notifId: st
   await worker().asTenant(tenantCtx(tenantId), async (tx) => {
     await tx.query(
       "INSERT INTO notification(id,tenant_id,user_id,template_key,payload,dedupe_key,status) VALUES ($1,$2,$3,'inquiry.received',$4::jsonb,$5,'QUEUED')",
-      [notifId, tenantId, user, JSON.stringify({ recipient: secretRecipient, note: secretPayloadText }), notifId],
+      [notifId, tenantId, user, JSON.stringify({ recipient: sampleRecipient, note: samplePayloadText }), notifId],
     )
     await tx.query("INSERT INTO notification_delivery(id,tenant_id,notification_id,channel,idempotency_key,status) VALUES ($1,$2,$3,'TELEGRAM',$4,'QUEUED')", [
       deliveryId,
@@ -32,7 +32,7 @@ async function createFailedNotification(tenantId: string): Promise<{ notifId: st
       notifId,
       deliveryId,
     ])
-    await tx.query("UPDATE notification_delivery SET status='FAILED',error_code='raw_smtp_secret_error' WHERE id=$1", [deliveryId])
+    await tx.query("UPDATE notification_delivery SET status='FAILED',error_code='raw_smtp_upstream_error' WHERE id=$1", [deliveryId])
   })
   return { notifId, deliveryId }
 }
@@ -54,7 +54,7 @@ beforeAll(async () => {
     INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version,status) VALUES
     ('${tenants[0]}','a6-alert-a','Alert Tenant A','告警甲','VN','lighting','1.0','ACTIVE'),
     ('${tenants[1]}','a6-alert-b','Alert Tenant B','告警乙','VN','lighting','1.0','ACTIVE');
-    INSERT INTO user_account(id,email,display_name) VALUES ('${user}','${secretRecipient}','Fixture');
+    INSERT INTO user_account(id,email,display_name) VALUES ('${user}','${sampleRecipient}','Fixture');
     INSERT INTO membership(tenant_id,user_id,role) VALUES ('${tenants[0]}','${user}','OWNER'),('${tenants[1]}','${user}','OWNER');
     RESET ROLE;`)
 }, 120_000)
@@ -158,7 +158,7 @@ it('A6-06：双租户隔离、0→2→2→1 去重更新同一告警、读失败
   }
   expect(caughtErr).toBeInstanceOf(Error)
   expect(String((caughtErr as Error).message)).not.toContain('FATAL_RAW_DB_ERR')
-  expect(String((caughtErr as Error).message)).not.toContain(secretRecipient)
+  expect(String((caughtErr as Error).message)).not.toContain(sampleRecipient)
   const stillOpen = monitor.getActiveAlert(tenantA)
   expect(stillOpen?.alertId).toBe(firstAlertId)
   expect(stillOpen?.status).toBe('OPEN')
@@ -203,9 +203,9 @@ it('A6-06：双租户隔离、0→2→2→1 去重更新同一告警、读失败
     historyA: monitor.listAlertHistory(tenantA),
     reopenedA,
   })
-  expect(serialized).not.toContain(secretRecipient)
-  expect(serialized).not.toContain(secretPayloadText)
-  expect(serialized).not.toContain('raw_smtp_secret_error')
+  expect(serialized).not.toContain(sampleRecipient)
+  expect(serialized).not.toContain(samplePayloadText)
+  expect(serialized).not.toContain('raw_smtp_upstream_error')
   expect(serialized).not.toContain('FATAL_RAW_DB_ERR')
   expect(outbound).not.toHaveBeenCalled()
 }, 30_000)
