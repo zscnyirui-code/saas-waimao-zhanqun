@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-HELP-DRAWER-TICKETS",
+      "title": "帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A7",
+      "accept": "右侧帮助中心抽屉 HelpDrawer（原生 <dialog>）随当前路由 currentPath 请求 GET /api/help/guides 并支持关键词搜索过滤、加载/空/出错带重试三态、ESC 关闭归焦触发按钮及直达 /settings/tickets 链接；每篇指南下方折叠回答反馈表单带请求幂等锁与 POST /api/help/feedback 未接入诚实提示并保留草稿；纯函数模块 help-redaction.ts（无 'use client'）实时检测并结构化高亮邮箱、电话与凭据片段且不误伤 UUID/日期/型号；/settings/tickets 专页含 page.tsx/loading.tsx/error.tsx/tickets-tracker.tsx，内置 D48 脱敏预览确认创建真工单、按本人工单编号核验与手动刷新进度时间线、批量列表未接入诚实提示及换成员/403/404 权限隔离绝不泄露他人内容；100% Tokens v2 与中英单语纯净零违禁词。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-HELP-DRAWER-TICKETS",
+      "text": "现代 Web 指南（MWG）：已检索并遵循 dialog、navigation-drawer、forms、accessibility、accessible-error-announcement（原生 <dialog> 调用 showModal() 不加冗余 role=\"dialog\"/aria-modal，ESC/遮罩/关闭按钮退出后自动归焦触发按钮；<search> 包裹指南筛选框；显式 <label htmlFor> 与 input/textarea id 绑定，校验仅在 blur/submit 触发并将焦点路由至首个违规字段；全部交互按钮与输入框满足 min-h-11 >=44px 触控尺寸）。纯增量交付 apps/admin/src/components/ui/{help-drawer.tsx,help-redaction.ts,help-drawer-messages.zh-CN.json,help-drawer-messages.en.json} 与 apps/admin/src/app/settings/tickets/{page.tsx,loading.tsx,error.tsx,tickets-tracker.tsx,messages/tickets.zh-CN.json,messages/tickets.en.json}，零修改既有文件。J2-03 测试先行锁定 apps/admin/tests/adm-help-drawer-tickets.test.ts（SHA-256: f74eb0d5492fe01aca4497d386db33666bde510640fdbafdf35f298c59ba13af，红基线 7/7 失败 -> 实现后真 PGlite 联验 7/7 全绿，连同 ux-hygiene-guard、adm-support-ticket-progress 等相关回归全部通过）；typecheck、全仓 verify-tests、lint、format:check、gate:secrets 与 validateInboxFile 100% 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-HELP-DRAWER-TICKETS",
+      "title": "交付商户后台右侧帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪专页（UI-AU-12）",
+      "summary": "纯增量新增右侧帮助中心原生 <dialog> 抽屉 HelpDrawer（按路由上下文请求 GET /api/help/guides、关键词过滤、三态重试与幂等回答反馈）、提交前敏感片段自动脱敏纯函数模块 help-redaction.ts，以及 /settings/tickets 本人工单创建与进度时间线跟踪专页（内置 D48 脱敏高亮对照预览、按工单号手动刷新时间线与换成员/403/404 权限隔离），通过 J2-03 锁测与全套门禁。"
+    }
+  ]
+}
