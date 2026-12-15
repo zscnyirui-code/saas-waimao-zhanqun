@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SITE-DELIVERY-SCHEDULE-UI",
+      "title": "站点交付 D08 定时发布排期工作台叠加集成至 /site/releases",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "C6",
+      "deps": [
+        "LAUNCH-P0-ADMIN-CORE-WIRING",
+        "UX-FIX-NAV-CLEANUP-P1P2"
+      ],
+      "acceptance": "基于最新 main 保留现有 site-releases-console.tsx 真实发布、质检报告与 /api/releases/[releaseId]/rollback 接口不变，叠加 D08 定时发布排期区：支持选择发布日期/时间与显式 IANA 时区（5 分钟至 30 天）、过去/非法时间校验与错误聚焦、诚实标注本地排期预览/待接后台调度器（不伪造服务端排期）、取消排期与双语切换、Tokens v2 与 >=44px 触控目标。"
+    },
+    {
+      "op": "task_note",
+      "id": "SITE-DELIVERY-SCHEDULE-UI",
+      "text": "现代 Web 指南：accessibility（aria-invalid、aria-describedby、role=alert/status、44px 触控目标）、forms（noValidate 校验并精确聚焦首个错误字段、输入变更即时清错）、dialog（不覆盖既有回滚与质检流程）、coordinate-global-events（显式 IANA 时区换算、DST 跳变检测与标准 Intl.DateTimeFormat 展示）。改动仅限 apps/admin/src/app/site/releases/{release-schedule.ts,site-releases-console.tsx}（零改动 server/**、既有锁测、app-shell/layout/editor/settings）。J2-03 先锁后测：红基线 0/4 -> 实现后新锁测 4/4 + launch-p0-admin-core-wiring-ui 5/5 + adm-site-page-slot-guard 18/18 + ux-hygiene-guard 7/7 共 4 文件 34/34 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844 双视口）实测 /site/releases：HTTP 200、0 console.error、0 pageerror、0 额外 /api/ 请求、0 横向溢出（1440/1440 与 390/390）、全控件高度 44px、空值/过去时间聚焦 scheduleDate、合法未来时间展示目标 IANA 时区（如 Asia/Kuala_Lumpur GMT+8）与 UTC 基准时间、取消排期清空预览全通。"
+    },
+    {
+      "op": "changelog",
+      "task": "SITE-DELIVERY-SCHEDULE-UI",
+      "title": "站点发布台叠加 D08 定时发布排期本地预览工作台",
+      "summary": "在保留现有真实版本发布、数据库质检与回滚控制台的前提下，新增未来 5 分钟至 30 天定时发布排期区，支持显式 IANA 时区换算、过去时间校验聚焦、取消排期与中英双语。"
+    }
+  ]
+}
