@@ -24,6 +24,9 @@ import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
 type InfoDrawerMode = 'export' | 'manual' | 'sources' | null
+type ConcreteInquiryStatus = Exclude<InquiryStatusFilter, 'all'>
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const F04_MOUNT_COPY = {
   'zh-CN': {
@@ -116,7 +119,7 @@ interface LiveInquiryListItem {
   readonly piiRedacted: boolean
 }
 
-function mapDbStatusToFilter(dbStatus: string): Exclude<InquiryStatusFilter, 'all'> {
+function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
   if (dbStatus === 'NEW') return 'new'
   if (dbStatus === 'QUOTED') return 'quoted'
   if (dbStatus === 'NEGOTIATING') return 'negotiating'
@@ -146,6 +149,21 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
   }
 }
 
+function buildQuoteHandoffHref(inquiry: DesktopInquiryRow, quoteDraftId: string | null): string {
+  const parts: string[] = []
+  if (quoteDraftId) {
+    parts.push(`quoteId=${encodeURIComponent(quoteDraftId)}`)
+  }
+  parts.push(`fromInquiry=${encodeURIComponent(inquiry.id)}`)
+  if (inquiry.buyerName && inquiry.buyerName !== '—') {
+    parts.push(`buyer=${encodeURIComponent(inquiry.buyerName)}`)
+  }
+  if (inquiry.company && inquiry.company !== '—') {
+    parts.push(`company=${encodeURIComponent(inquiry.company)}`)
+  }
+  return `/quotes?${parts.join('&')}`
+}
+
 const LIVE_INQ_COPY = {
   'zh-CN': {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
@@ -154,12 +172,30 @@ const LIVE_INQ_COPY = {
     subjectLabel: '邮件主题（买家语言）',
     bodyLabel: '回复正文（买家语言）',
     translationLabel: '商户中文对照',
+    defaultTranslation: '感谢您的询盘，以下为技术确认信息。单价：[待确认]。',
     pendingHeading: '待人工确认商业承诺项（未清零前不可排入代发队列）',
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
+    followupTitle: '询盘跟进状态流转与转报价交接',
+    currentStatusLabel: '当前跟进状态：',
+    markProcessing: '标记跟进中',
+    markNegotiating: '标记洽谈中',
+    markQuoted: '标记已报价',
+    markWon: '标记已成交',
+    markSpam: '归档垃圾询盘',
+    openQuoteWorkbench: '带上下文跳转报价工作台',
+    persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
+    localStagePrefix: '已在当前工作台视图标记为「',
+    localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
+    assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
+    quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
+    quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
+    recordNoteAction: '暂存内部协作备注',
+    recordNoteSaved: '已在当前会话记录内部备注（未连接远端发信接口，不会向买家外发）。',
   },
   en: {
     loadInbox: 'Load inbox',
@@ -167,14 +203,38 @@ const LIVE_INQ_COPY = {
     subjectLabel: 'Reply Subject (Buyer Language)',
     bodyLabel: 'Reply Body (Buyer Language)',
     translationLabel: 'Merchant Language Reference',
+    defaultTranslation: 'Merchant reference: technical confirmation prepared; unit price pending verification [TBD].',
     pendingHeading: 'Pending Commercial Commitments (must be resolved before queuing)',
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
     errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
+    followupTitle: 'Follow-up Status Transitions & Quote Handoff',
+    currentStatusLabel: 'Current status:',
+    markProcessing: 'Mark in progress',
+    markNegotiating: 'Mark negotiating',
+    markQuoted: 'Mark quoted',
+    markWon: 'Mark won',
+    markSpam: 'Archive as spam',
+    openQuoteWorkbench: 'Open Quote Workbench with context',
+    persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
+    localStagePrefix: 'Marked as "',
+    localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
+    assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
+    quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
+    quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
+    recordNoteAction: 'Keep internal note in session',
+    recordNoteSaved: 'Internal collaboration note kept in current session (offline mode; nothing sent to buyer).',
   },
 } as const
+
+interface FollowupOverride {
+  readonly status: ConcreteInquiryStatus
+  readonly mine?: boolean
+  readonly owner?: string
+}
 
 export interface SalesInquiriesDesktopProps {
   locale: string
@@ -185,6 +245,8 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
+  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'local_stage' }) => void
+  onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
 
 export function SalesInquiriesDesktop({
@@ -196,6 +258,8 @@ export function SalesInquiriesDesktop({
   readAssignedAction,
   readMessageAction,
   liveEnabled = false,
+  onInquiryStatusChange,
+  onConvertToQuote,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -208,7 +272,24 @@ export function SalesInquiriesDesktop({
   const mineOnly = readAssignedAction ? assigned.view !== null : localMineOnly
 
   const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
-  const effectiveItems = liveItems ?? items
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
+  const baseItems = liveItems ?? items
+
+  useEffect(() => {
+    if (!items) {
+      setStatusOverrides({})
+    }
+  }, [items])
+
+  const effectiveItems = useMemo(() => {
+    if (!baseItems) return undefined
+    const keys = Object.keys(statusOverrides)
+    if (keys.length === 0) return baseItems
+    return baseItems.map((row) => {
+      const ov = statusOverrides[row.id]
+      return ov ? { ...row, ...ov } : row
+    })
+  }, [baseItems, statusOverrides])
 
   function toggleMine() {
     if (!readAssignedAction) setLocalMineOnly((v) => !v)
@@ -224,6 +305,7 @@ export function SalesInquiriesDesktop({
   const [internalNote, setInternalNote] = useState('')
 
   const [studioBusy, setStudioBusy] = useState(false)
+  const [followupBusy, setFollowupBusy] = useState(false)
   const [fullMessage, setFullMessage] = useState<string | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [draftSubject, setDraftSubject] = useState('')
@@ -232,6 +314,10 @@ export function SalesInquiriesDesktop({
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
+  const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
+  const [followupError, setFollowupError] = useState<string | null>(null)
+  const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
+  const [localNoteReceipt, setLocalNoteReceipt] = useState<string | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null)
@@ -260,7 +346,16 @@ export function SalesInquiriesDesktop({
   }, [effectiveItems])
 
   const filtered = useMemo(() => filterInquiryRows(effectiveItems ?? [], statusFilter, mineOnly), [effectiveItems, statusFilter, mineOnly])
-  const selected = assigned.view ? null : (filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null)
+  const selected = assigned.view
+    ? null
+    : (filtered.find((r) => r.id === selectedId) ?? (studioOpen ? effectiveItems?.find((r) => r.id === selectedId) : undefined) ?? filtered[0] ?? null)
+
+  function clearFollowupFeedback() {
+    setFollowupReceipt(null)
+    setFollowupError(null)
+    setQuoteHandoff(null)
+    setLocalNoteReceipt(null)
+  }
 
   async function handleLoadInbox() {
     if (!liveEnabled || studioBusy) return
@@ -289,13 +384,15 @@ export function SalesInquiriesDesktop({
         body: JSON.stringify({}),
       })
       if (res.ok) {
+        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { status: nextStatus, mine: true, owner: assignedOwner },
+        }))
         setLiveItems((prev) =>
           prev
-            ? prev.map((r) =>
-                r.id === selected.id
-                  ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: locale === 'en' ? 'Assigned to you' : '本人接单' }
-                  : r,
-              )
+            ? prev.map((r) => (r.id === selected.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
             : prev,
         )
       }
@@ -338,7 +435,7 @@ export function SalesInquiriesDesktop({
         setDraftId(null)
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
-        setDraftTranslation('感谢您的询盘，以下为技术确认信息。单价：[待确认]。')
+        setDraftTranslation(lt.defaultTranslation)
         setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: 'Unit Price' }])
       }
       if (data.outboundMessages[0]) {
@@ -350,6 +447,10 @@ export function SalesInquiriesDesktop({
   }
 
   function handleOpenStudio() {
+    clearFollowupFeedback()
+    if (selected) {
+      setSelectedId(selected.id)
+    }
     setStudioOpen(true)
     if (liveEnabled && selected) {
       void loadStudioDetail(selected.id)
@@ -372,7 +473,7 @@ export function SalesInquiriesDesktop({
           subject: draftSubject.trim() || 'Re: Export Inquiry',
           body: draftBody.trim() || 'Thank you for your inquiry.',
           translation: draftTranslation.trim() || null,
-          translationLocale: draftTranslation.trim() ? 'zh-CN' : null,
+          translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
           pendingFields,
         }),
       })
@@ -416,6 +517,122 @@ export function SalesInquiriesDesktop({
     } finally {
       setStudioBusy(false)
     }
+  }
+
+  async function handleFollowupStatusTransition(targetStatus: ConcreteInquiryStatus) {
+    if (!selected || followupBusy) return
+    setFollowupError(null)
+    setFollowupReceipt(null)
+
+    if (targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        })
+        if (!res.ok) {
+          setFollowupError(lt.assignFailed)
+          return
+        }
+        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { status: 'processing', mine: true, owner: assignedOwner },
+        }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', mine: true, owner: assignedOwner } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: lt.persistedProcessing })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
+      } catch {
+        setFollowupError(lt.assignFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [selected.id]: {
+        ...prev[selected.id],
+        status: targetStatus,
+      },
+    }))
+    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+    setFollowupReceipt({
+      kind: 'local',
+      text: `${lt.localStagePrefix}${t.filters[targetStatus]}${lt.localStageSuffix}`,
+    })
+    onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+  }
+
+  async function handleConvertToQuote() {
+    if (!selected || followupBusy) return
+    setFollowupError(null)
+    setQuoteHandoff(null)
+
+    if (liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
+        if (typeof window !== 'undefined' && window.location?.origin) {
+          reqHeaders.Origin = window.location.origin
+        }
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}/quote-drafts`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: reqHeaders,
+          body: JSON.stringify({
+            currency: 'USD',
+            idempotencyKey: `ui-inq-quote-${selected.id}`,
+          }),
+        })
+        if (!res.ok) {
+          setFollowupError(lt.quoteDraftFailed)
+          return
+        }
+        const created = (await res.json()) as { id: string; status: string }
+        const href = buildQuoteHandoffHref(selected, created.id)
+        setStatusOverrides((prev) => ({
+          ...prev,
+          [selected.id]: { ...prev[selected.id], status: 'quoted' },
+        }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'quoted' } : r)) : prev))
+        setQuoteHandoff({ mode: created.id, text: lt.quoteDraftCreated, quoteDraftId: created.id })
+        onConvertToQuote?.({
+          inquiryId: selected.id,
+          buyerName: selected.buyerName,
+          company: selected.company,
+          email: selected.email,
+          quoteDraftId: created.id,
+          href,
+        })
+      } catch {
+        setFollowupError(lt.quoteDraftFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    const href = buildQuoteHandoffHref(selected, null)
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [selected.id]: { ...prev[selected.id], status: 'quoted' },
+    }))
+    setQuoteHandoff({ mode: 'context-ready', text: lt.quoteContextReady, quoteDraftId: null })
+    onConvertToQuote?.({
+      inquiryId: selected.id,
+      buyerName: selected.buyerName,
+      company: selected.company,
+      email: selected.email,
+      quoteDraftId: null,
+      href,
+    })
   }
 
   const buyerInfo = (
@@ -607,7 +824,10 @@ export function SalesInquiriesDesktop({
                     <li key={row.id} className="py-2 first:pt-0 last:pb-0">
                       <button
                         type="button"
-                        onClick={() => setSelectedId(row.id)}
+                        onClick={() => {
+                          setSelectedId(row.id)
+                          clearFollowupFeedback()
+                        }}
                         className={`ui-interactive flex w-full flex-col gap-1 rounded-[var(--radius-control)] px-3 py-2.5 text-left ${
                           active ? 'bg-brand-soft' : 'hover:bg-surface-hover'
                         }`}
@@ -884,24 +1104,163 @@ export function SalesInquiriesDesktop({
                     </Button>
                   </div>
                 </div>
-              ) : (
-                <>
+              ) : selected ? (
+                <div className="flex flex-1 flex-col gap-3">
                   <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
                   <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                    <Button type="button" variant="default" size="sm" disabled={!selected}>
-                      {t.studio.approveSend}
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" disabled={!selected}>
-                      {t.studio.editDraft}
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" disabled={!selected}>
-                      {t.studio.generateQuote}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      data-inquiry-studio-action="record-local-note"
+                      onClick={() => setLocalNoteReceipt(lt.recordNoteSaved)}
+                    >
+                      {lt.recordNoteAction}
                     </Button>
                   </div>
-                </>
+                  {localNoteReceipt ? (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs text-ink-muted"
+                    >
+                      {localNoteReceipt}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
               )}
             </section>
           </div>
+
+          {/* D33 询盘详情底部跟进状态流转与一键转报价交接栏 */}
+          {selected ? (
+            <footer data-inquiry-followup-footer="" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="type-body-strong text-ink">{lt.followupTitle}</span>
+                  <span className="type-caption text-ink-muted">{lt.currentStatusLabel}</span>
+                  <span
+                    data-inquiry-current-status={selected.status}
+                    className="type-caption inline-flex rounded-[var(--radius-pill)] border border-brand/30 bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
+                  >
+                    {t.filters[selected.status]}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={selected.status === 'processing' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'processing'}
+                  data-inquiry-followup-action="status-processing"
+                  onClick={() => void handleFollowupStatusTransition('processing')}
+                >
+                  {lt.markProcessing}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'negotiating' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'negotiating'}
+                  data-inquiry-followup-action="status-negotiating"
+                  onClick={() => void handleFollowupStatusTransition('negotiating')}
+                >
+                  {lt.markNegotiating}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'quoted' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'quoted'}
+                  data-inquiry-followup-action="status-quoted"
+                  onClick={() => void handleFollowupStatusTransition('quoted')}
+                >
+                  {lt.markQuoted}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'won' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'won'}
+                  data-inquiry-followup-action="status-won"
+                  onClick={() => void handleFollowupStatusTransition('won')}
+                >
+                  {lt.markWon}
+                </Button>
+                <Button
+                  type="button"
+                  variant={selected.status === 'spam' ? 'default' : 'outline'}
+                  size="sm"
+                  className="min-h-11"
+                  aria-pressed={selected.status === 'spam'}
+                  data-inquiry-followup-action="status-spam"
+                  onClick={() => void handleFollowupStatusTransition('spam')}
+                >
+                  {lt.markSpam}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  className="min-h-11"
+                  data-inquiry-followup-action="create-quote"
+                  onClick={() => void handleConvertToQuote()}
+                >
+                  {t.studio.generateQuote}
+                </Button>
+
+                <Link
+                  href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
+                  data-inquiry-quote-link=""
+                  className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
+                >
+                  <span>{lt.openQuoteWorkbench}</span>
+                </Link>
+              </div>
+
+              {followupReceipt ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-inquiry-followup-receipt={followupReceipt.kind}
+                  className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok"
+                >
+                  {followupReceipt.text}
+                </p>
+              ) : null}
+
+              {quoteHandoff ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  data-inquiry-quote-handoff={quoteHandoff.mode}
+                  className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok"
+                >
+                  {quoteHandoff.text}
+                </p>
+              ) : null}
+
+              {followupError ? (
+                <p
+                  role="alert"
+                  data-inquiry-followup-error=""
+                  className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger"
+                >
+                  {followupError}
+                </p>
+              ) : null}
+            </footer>
+          ) : null}
         </SheetContent>
       </Sheet>
 

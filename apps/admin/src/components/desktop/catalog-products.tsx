@@ -2,9 +2,9 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D09 产品 (8:727) + D24 产品编辑 (26:1777) 完整交互桌面工作台。
 // 复用 13 个 Radix 共用原语中的 Breadcrumb、Button、SegmentedControl、MultiSelect、SortableHeader、
-// SkeletonTable、Sheet、DataRow、Stepper 与 UploadDropzone；遵循 MWG tabs / dialog / breadcrumbs / single-line-overflow。
+// SkeletonTable、Sheet、DataRow、Stepper 与 UploadDropzone；遵循 MWG tabs / dialog / copy-button / accessibility。
 // 当 liveEnabled=false（默认单测挂载）时保持原样未连接抽屉态以兼容既有锁测；
-// 当 liveEnabled=true（真实 /products 与 /products/catalog 页面）时接入真实 PostgreSQL 商品与多语种文案接口。
+// 当 liveEnabled=true（真实 /products 与 /products/catalog 页面）时接入真实 PostgreSQL 商品、已确认规格复制分享与站点同步入口。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -173,6 +173,13 @@ function useDrawerFocus(setOpen: (open: boolean) => void) {
   return { openFrom, restoreFocus }
 }
 
+export interface ConfirmedProductSpecItemView {
+  readonly key: string
+  readonly label?: string
+  readonly value: string
+  readonly status?: 'CONFIRMED' | 'DRAFT' | 'PENDING' | 'EXPIRED' | 'REJECTED'
+}
+
 export interface MerchantProductRowView {
   readonly id: string
   readonly categoryId: string | null
@@ -189,6 +196,7 @@ export interface MerchantProductRowView {
   readonly localesWithCopy: readonly string[]
   readonly revisionCount: number
   readonly updatedAtIso: string
+  readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
 }
 
 export interface MerchantProductsSnapshotView {
@@ -213,6 +221,25 @@ const LIVE_PRODUCT_COPY = {
     savedNotice: '产品资料已写入服务端数据库。',
     errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
     confirmedSpecsLabel: '已确认有效参数',
+    specSummaryHeading: '已确认产品规格摘要',
+    specProductField: '产品名称',
+    specSlugField: '产品路径',
+    specSkuField: 'SKU 编码',
+    specModelField: '产品型号',
+    specCategoryField: '所属分类',
+    specConfirmedCountField: '已确认事实参数数',
+    specLocalesField: '已就绪语种文案',
+    specExcludedExpiredField: '已排除过期事实项',
+    specGuardFooter: '说明：仅摘录已保存且经人工确认的事实账本记录，未确认草稿或过期参数均已排除。',
+    specCopiedReceipt: '已复制已确认产品规格摘要到剪贴板（未保存或未确认字段已自动排除）。',
+    specCopyFailedReceipt: '剪贴板访问受限，未能自动复制；你可直接选中下方已确认规格摘要手动复制。',
+    specBlockedReceipt: '当前产品尚无已确认事实参数（或尚未保存入库），已拒绝复制未核实字段。请先前往资料与事实完成人工确认。',
+    goToFactsCta: '前往资料与事实核验参数',
+    syncPanelTitle: '站点编辑器与发布台同步入口',
+    syncPanelHint: '保存产品资料后不会静默改写线上买家站；请前往可视化编辑器编排区块，并在站点发布台执行质检与静态编译上线。',
+    syncPanelIncompleteHint: '提示：当前产品尚未绑定已确认事实参数，上线质检门禁将阻断未核实产品公开展示。',
+    openSiteEditorCta: '前往站点编辑器编排产品',
+    openReleaseConsoleCta: '前往站点发布台编译上线',
   },
   en: {
     loadProducts: 'Sync catalog',
@@ -229,8 +256,64 @@ const LIVE_PRODUCT_COPY = {
     savedNotice: 'Product and copy saved to PostgreSQL.',
     errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
     confirmedSpecsLabel: 'Confirmed valid specs',
+    specSummaryHeading: 'Confirmed Product Specification Summary',
+    specProductField: 'Product',
+    specSlugField: 'Catalog Slug',
+    specSkuField: 'SKU',
+    specModelField: 'Model No.',
+    specCategoryField: 'Category',
+    specConfirmedCountField: 'Confirmed Fact Parameters',
+    specLocalesField: 'Confirmed Copy Locales',
+    specExcludedExpiredField: 'Excluded Expired Facts',
+    specGuardFooter: 'Provenance note: Includes saved, human-confirmed ledger facts only; unsaved or unverified parameters are excluded.',
+    specCopiedReceipt: 'Copied confirmed product specification summary to clipboard (unsaved and unverified fields excluded).',
+    specCopyFailedReceipt: 'Clipboard write was blocked by the browser. Select and copy the confirmed specification summary below.',
+    specBlockedReceipt: 'No confirmed fact parameters are bound to this product yet; copying unverified draft fields is blocked.',
+    goToFactsCta: 'Confirm specs in Facts & Ledger',
+    syncPanelTitle: 'Site Editor & Release Console Sync',
+    syncPanelHint:
+      'Catalog updates never silently mutate your live storefront. Arrange product blocks in Site Editor, then run QA and publish in Release Console.',
+    syncPanelIncompleteHint: 'Note: This product currently has 0 confirmed facts and will be held back by the release QA gate until verified.',
+    openSiteEditorCta: 'Open in Site Editor',
+    openReleaseConsoleCta: 'Open Release Console',
   },
 } as const
+
+function buildConfirmedProductSpecSummary(product: MerchantProductRowView, locale: 'zh-CN' | 'en'): string {
+  const lt = LIVE_PRODUCT_COPY[locale]
+  const lines: string[] = [`[${lt.specSummaryHeading}]`, `${lt.specProductField}: ${product.nameZh}`, `${lt.specSlugField}: /products/${product.slug}`]
+  if (product.sku && product.sku.trim().length > 0) {
+    lines.push(`${lt.specSkuField}: ${product.sku.trim()}`)
+  }
+  if (product.modelNo && product.modelNo.trim().length > 0) {
+    lines.push(`${lt.specModelField}: ${product.modelNo.trim()}`)
+  }
+  if (product.categoryNameZh && product.categoryNameZh.trim().length > 0) {
+    lines.push(`${lt.specCategoryField}: ${product.categoryNameZh.trim()}`)
+  }
+  lines.push(`${lt.specConfirmedCountField}: ${product.confirmedFactCount}`)
+  if (product.localesWithCopy.length > 0) {
+    lines.push(`${lt.specLocalesField}: ${product.localesWithCopy.join(', ')}`)
+  }
+  if (product.confirmedSpecs && product.confirmedSpecs.length > 0) {
+    for (const item of product.confirmedSpecs) {
+      if ((item.status === undefined || item.status === 'CONFIRMED') && item.value.trim().length > 0) {
+        lines.push(`- ${item.label ?? item.key}: ${item.value.trim()}`)
+      }
+    }
+  }
+  if (product.expiredFactCount > 0) {
+    lines.push(`${lt.specExcludedExpiredField}: ${product.expiredFactCount}`)
+  }
+  lines.push(lt.specGuardFooter)
+  return lines.join('\n')
+}
+
+interface SpecShareFeedback {
+  readonly status: 'copied' | 'copy_failed' | 'blocked'
+  readonly message: string
+  readonly summary: string | null
+}
 
 export function ProductsCatalogWorkbench({
   locale,
@@ -269,6 +352,9 @@ export function ProductsCatalogWorkbench({
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  const [specShareFeedback, setSpecShareFeedback] = useState<SpecShareFeedback | null>(null)
+  const [syncPanelOpen, setSyncPanelOpen] = useState(false)
+  const lastAnnouncedSpecRef = useRef('')
 
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailTab, setDetailTab] = useState<ProductDetailTabKey>('specs')
@@ -292,6 +378,11 @@ export function ProductsCatalogWorkbench({
   }, [initialSnapshot])
 
   const products = snapshot?.products ?? []
+
+  const activeEditingProduct = useMemo(() => {
+    if (!editingId) return null
+    return products.find((item) => item.id === editingId) ?? null
+  }, [editingId, products])
 
   const categoryOptions = useMemo(() => {
     if (liveEnabled && snapshot && snapshot.categories.length > 0) {
@@ -332,6 +423,11 @@ export function ProductsCatalogWorkbench({
     if (next === 'none') setSortColumn(null)
   }
 
+  function resetDrawerPanels() {
+    setSpecShareFeedback(null)
+    setSyncPanelOpen(false)
+  }
+
   function handleOpenCreate(event: MouseEvent<HTMLButtonElement>) {
     if (liveEnabled) {
       setEditingId(null)
@@ -343,6 +439,7 @@ export function ProductsCatalogWorkbench({
       setFormCopyTitleEn('')
       setFormCopyDescEn('')
       setLiveFeedback(null)
+      resetDrawerPanels()
     }
     detailFocus.openFrom(event)
   }
@@ -357,7 +454,57 @@ export function ProductsCatalogWorkbench({
     setFormCopyTitleEn('')
     setFormCopyDescEn('')
     setLiveFeedback(null)
+    resetDrawerPanels()
     detailFocus.openFrom(event)
+  }
+
+  async function handleShareConfirmedSpecs() {
+    if (!liveEnabled) return
+
+    const hasConfirmedSpecs =
+      activeEditingProduct !== null &&
+      (activeEditingProduct.confirmedFactCount > 0 ||
+        (activeEditingProduct.confirmedSpecs?.some((s) => (s.status === undefined || s.status === 'CONFIRMED') && s.value.trim().length > 0) ?? false))
+
+    if (!activeEditingProduct || !hasConfirmedSpecs) {
+      setSpecShareFeedback({
+        status: 'blocked',
+        message: lt.specBlockedReceipt,
+        summary: null,
+      })
+      return
+    }
+
+    const summary = buildConfirmedProductSpecSummary(activeEditingProduct, normLocale)
+    let copied = false
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary)
+        copied = true
+      }
+    } catch {
+      copied = false
+    }
+
+    if (copied) {
+      // 遵循 mwg: copy-button（VoiceOver 连续相同文本播报去重处理，且不禁用复制按钮）
+      let msg: string = lt.specCopiedReceipt
+      if (msg === lastAnnouncedSpecRef.current) {
+        msg = `${msg}\u00A0`
+      }
+      lastAnnouncedSpecRef.current = msg
+      setSpecShareFeedback({
+        status: 'copied',
+        message: msg,
+        summary,
+      })
+    } else {
+      setSpecShareFeedback({
+        status: 'copy_failed',
+        message: lt.specCopyFailedReceipt,
+        summary,
+      })
+    }
   }
 
   async function handleLoadSnapshot() {
@@ -492,6 +639,9 @@ export function ProductsCatalogWorkbench({
       setLiveBusy(false)
     }
   }
+
+  const editorSyncHref = activeEditingProduct ? `/editor?product=${encodeURIComponent(activeEditingProduct.slug)}` : '/editor'
+  const releasesSyncHref = activeEditingProduct ? `/site/releases?product=${encodeURIComponent(activeEditingProduct.slug)}` : '/site/releases'
 
   return (
     <div data-catalog-page="products-workbench" data-catalog-state={viewState} className="space-y-5">
@@ -745,7 +895,13 @@ export function ProductsCatalogWorkbench({
       </details>
 
       {/* D24 产品详情抽屉 (26:1777) */}
-      <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
+      <Sheet
+        open={detailOpen}
+        onOpenChange={(next) => {
+          setDetailOpen(next)
+          if (!next) resetDrawerPanels()
+        }}
+      >
         <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={detailFocus.restoreFocus} className="w-full max-w-4xl gap-5 p-6">
           <Breadcrumb aria-label={p.detail.title}>
             <BreadcrumbList>
@@ -754,7 +910,7 @@ export function ProductsCatalogWorkbench({
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{p.createProduct}</BreadcrumbPage>
+                <BreadcrumbPage>{activeEditingProduct ? activeEditingProduct.nameZh : p.createProduct}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -763,29 +919,136 @@ export function ProductsCatalogWorkbench({
             <SheetTitle className="type-h2 text-ink">{p.detail.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{p.detail.subtitle}</SheetDescription>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button type="button" variant="outline" size="sm" disabled>
-                {p.detail.shareSpec}
-              </Button>
-              <Button type="button" variant="outline" size="sm" disabled>
-                {p.detail.syncSite}
-              </Button>
               {liveEnabled ? (
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  data-product-live-action="save"
-                  disabled={liveBusy}
-                  onClick={() => void handleSaveLiveProduct()}
-                >
-                  {liveBusy ? lt.savingAction : lt.saveAction}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
+                    data-product-live-action="share-spec"
+                    onClick={() => void handleShareConfirmedSpecs()}
+                  >
+                    {p.detail.shareSpec}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={syncPanelOpen ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-h-11"
+                    aria-pressed={syncPanelOpen}
+                    data-product-live-action="sync-site"
+                    onClick={() => setSyncPanelOpen((v) => !v)}
+                  >
+                    {p.detail.syncSite}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="min-h-11"
+                    data-product-live-action="save"
+                    disabled={liveBusy}
+                    onClick={() => void handleSaveLiveProduct()}
+                  >
+                    {liveBusy ? lt.savingAction : lt.saveAction}
+                  </Button>
+                </>
               ) : (
-                <Button type="button" variant="default" size="sm" disabled>
-                  {p.detail.save}
-                </Button>
+                <>
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    {p.detail.shareSpec}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    {p.detail.syncSite}
+                  </Button>
+                  <Button type="button" variant="default" size="sm" disabled>
+                    {p.detail.save}
+                  </Button>
+                </>
               )}
             </div>
+
+            {/* 已确认规格摘要复制/阻断回执（置于按钮外部，使用 div 保持 Sheet 内唯一主 section 约束） */}
+            {liveEnabled && specShareFeedback ? (
+              <div className="mt-2 space-y-2 rounded-[var(--radius-card)] border border-line bg-canvas p-3.5">
+                {specShareFeedback.status === 'copied' ? (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    data-product-spec-share-receipt="copied"
+                    className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok"
+                  >
+                    {specShareFeedback.message}
+                  </p>
+                ) : specShareFeedback.status === 'copy_failed' ? (
+                  <p
+                    role="alert"
+                    data-product-spec-share-receipt="copy_failed"
+                    className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger"
+                  >
+                    {specShareFeedback.message}
+                  </p>
+                ) : (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    data-product-spec-share-receipt="blocked"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn"
+                  >
+                    <span>{specShareFeedback.message}</span>
+                    <Link
+                      href="/facts"
+                      data-product-facts-link=""
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 font-medium text-brand hover:bg-surface-hover"
+                    >
+                      {lt.goToFactsCta}
+                    </Link>
+                  </div>
+                )}
+
+                {specShareFeedback.summary ? (
+                  <pre
+                    data-product-spec-summary=""
+                    className="overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface p-3 text-xs whitespace-pre-wrap text-ink"
+                  >
+                    <code>{specShareFeedback.summary}</code>
+                  </pre>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* 跳转站点编辑器与站点发布台同步面板 */}
+            {liveEnabled && syncPanelOpen ? (
+              <div
+                data-product-sync-panel=""
+                role="status"
+                aria-live="polite"
+                className="mt-2 space-y-2.5 rounded-[var(--radius-card)] border border-line bg-canvas p-3.5"
+              >
+                <p className="type-body-strong text-ink">{lt.syncPanelTitle}</p>
+                <p className="type-caption text-ink-muted">{lt.syncPanelHint}</p>
+                {!activeEditingProduct || activeEditingProduct.confirmedFactCount === 0 ? (
+                  <p className="type-caption text-warn">{lt.syncPanelIncompleteHint}</p>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    href={editorSyncHref}
+                    data-product-sync-link="editor"
+                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
+                  >
+                    {lt.openSiteEditorCta}
+                  </Link>
+                  <Link
+                    href={releasesSyncHref}
+                    data-product-sync-link="releases"
+                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-brand bg-brand px-3.5 py-2 text-xs font-medium text-on-brand hover:opacity-95"
+                  >
+                    {lt.openReleaseConsoleCta}
+                  </Link>
+                </div>
+              </div>
+            ) : null}
           </SheetHeader>
 
           <div className="overflow-x-auto pb-1">

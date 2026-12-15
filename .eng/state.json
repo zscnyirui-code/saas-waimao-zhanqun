@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ca10dbaf3ab49d62f87c3fef1490d569ae7056d47c14fae6b18b8369c3ec9236",
+  "head": "c4016176fb13725c87e71684e480d252ce013fa21cb9b0f7d19507424d6a6571",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6241,
+  "seq": 6247,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26075,11 +26075,17 @@
       "id": "ADM-EDITOR-BLOCK-PROPS-I18N-UI",
       "kind": "feature",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：forms、tabs、accessibility、accessible-error-announcement、form-factor-adaptation（显式 <label htmlFor> 与 input/textarea id 一一绑定，仅在校验违规时挂载 aria-invalid=\"true\"、aria-describedby 与 role=\"alert\" 错误元素并在提交失败时将焦点路由至首个违规字段；横向 role=\"tablist\" 支持 ArrowLeft/ArrowRight/Home/End 漫游 tabIndex 与非纯色底边激活标识；全部交互控件满足 min-h-11 >=44px 触控尺寸；RTL 语种自动挂载 dir=\"rtl\" 与 CSS 逻辑对齐）。在独占目录 apps/admin/src/components/editor/ 交付完整编辑器区块属性、$fact 事实账本绑定选择器与多语双视口实时预览组件体系（fact-guard.ts、fact-binding-picker.tsx、block-props-panel.tsx、i18n-viewport-preview.tsx、editor-block-props-workbench.tsx、index.ts 及成对中英单语文案 JSON）：确定性拦截未确认硬编码客观数值与认证证书声明，严格遵循 B2-10 UTC 日界仅允许 confirmed 且未过期事实绑定为标准 { $fact } 引用，支持 Desktop 1440px / Mobile 390px 视口切换以及 en / zh-CN / zh-TW / ar（RTL）单语与双语并排对比实时解析预览、缺译与失效事实诚实标注。J2-03 测试先行锁测（.eng/test-locks/adm-editor-block-props-i18n-ui-tests.json，红基线 -> 9/9 全绿；连同编辑器与 UX 卫生相近回归共 6 个测试文件 56/56 通过）；typecheck、verify-tests（全仓锁测零破坏）、biome lint、format:check、gate:secrets 与 validateInboxFile 全部通过。",
+          "ts": "2026-12-15T11:21:25.536Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "站点可视化编辑器区块属性面板、事实选择器绑定与多语种预览对比闭环（P1）",
-      "updated_at": "2026-12-15T09:08:11.035Z"
+      "updated_at": "2026-12-15T11:21:25.536Z"
     },
     "ADM-EDITOR-CREATE-FORM": {
       "accept": "真实编辑器新建表单失败或拒绝后原路由和标题保留；等待时避免多次提交并保留更新输入；仅按现有成功回执导航，不自动重试，不改权限、接口、其他操作或数据层。合成验收不接真实页面。",
@@ -27579,11 +27585,17 @@
       "id": "ADM-INQUIRY-CATALOG-ACTIONS-WIRE",
       "kind": "feature",
       "module": "D2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, accessibility, forms, html, copy-button。已在独占边界（sales-inquiries.tsx / catalog-products.tsx / sales-quotes.tsx）完成三大闭环实装：① D33 询盘详情底部跟进区消除死按钮，接通 POST /api/merchant/inquiries/[inquiryId]/assign 服务端认领流转、本地阶段标记诚实回执与一键创建关联报价草稿（POST /api/merchant/inquiries/[inquiryId]/quote-drafts）及 /quotes?fromInquiry=... 上下文跳转；② D24 商品抽屉在 liveEnabled 下实装已确认保存的产品规格摘要复制分享（严守事实守卫，零已确认事实时阻断并引导 /facts，绝不编造 null 参数或泄露未保存草稿）与跳转 /editor、/site/releases 站点同步入口，保持未接通态禁用锁测零退化；③ D23 报价单实装原生 <dialog> 结构化打印 / PDF 预览视图（展示商户/买家、单号/形式发票号、币种与最小货币单位换算明细、Incoterms、有效期、window.print() 触发与 Esc 拦截关闭归焦），严守 null 待定价格守卫绝不伪造 0.00，且主 1-click Approve & Send 既有锁测零退化。J2-03 测试先行（红基线 8 failed -> 绿基线 9/9 passed）并锁定 .eng/test-locks/adm-inquiry-catalog-actions-wire-tests.json；@platform/admin typecheck、关联锁测与全量前端回归测试、biome check、pnpm lint 与 secret-scan 全部通过。",
+          "ts": "2026-12-15T11:31:26.808Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0）",
-      "updated_at": "2026-12-15T09:08:09.364Z"
+      "updated_at": "2026-12-15T11:31:26.808Z"
     },
     "ADM-INQUIRY-ESCALATION": {
       "accept": "从 /inquiries 进入 /inquiries/escalation；默认只读 #453 两项实际生效值，明确本地调整，分别校验独立分钟边界。仅实际变化且用户明确保存时，复读检查后单次同源 POST 到 #267；失权清屏，变化或结果不确定须安全重读，不推断写权限、并发保护或自动重放。中英、键盘和窄屏，不修改后端，不涉及通知派发、计费和首响。",
@@ -55281,11 +55293,17 @@
       "id": "RENDERER-BUYER-RTL-THEME-QA",
       "kind": "feature",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 Track-3 买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（J2-03 测试先行）。采用 Modern Web Guidance 指南 ID：color、contrast-color、accessibility、css、css-layout、forms、typography。在 packages/launch-readiness/src/buyer-rtl-theme-audit.ts（并于 index.ts 无损追加导出）新增 computeRelativeLuminance、computeWcagContrastRatio、auditThemeContrastWcagAa、checkCssLogicalRtlCompliance、auditBuyerPagesZeroDeadLinks、auditBuyerRtlAndThemeReadiness；在 apps/renderer/tests/buyer-rtl-theme-qa.test.ts 实测覆盖全部 14 套内置行业主题（原 6 套 + T03–T10 8 套，含 6 种 Figma 主题模式）+ 3 套买家页主题预设共 17 套主题，以及五大核心页面切片（首页 Home、产品目录列表 Products/Catalog B06、产品详情 Product Detail、询盘抽屉/询盘车 B05/三步询盘 Flow、合规页 Privacy/Terms/B11 DSAR/Report；单次编译产物审计 27 页 HTML）在 ar（dir=rtl）、en、zh-CN 下的正向全绿与反向故障注入拦截。测试通过数：buyer-rtl-theme-qa.test.ts 21/21 全绿，@platform/renderer 36 文件 406/406 全绿，@platform/launch-readiness 8 文件 79/79 全绿。",
+          "ts": "2026-12-15T11:21:26.911Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（P1）",
-      "updated_at": "2026-12-15T09:08:11.215Z"
+      "updated_at": "2026-12-15T11:21:26.911Z"
     },
     "RENDERER-VISUAL-RTL-PLAYWRIGHT": {
       "accept": "全 6 套 Site Theme 模式 + T01-T10 共 14 套内置主题及 3 套买家主题预设在 en/zh-CN/ar (dir=rtl) 与 1440x900/390x844 双视口下零报错、零横向溢出（含长 token 压力测试）、RTL 逻辑属性一致、触控目标 >=44px、WCAG 2.2 AA >=4.5:1、首屏 JS <=70KB、零第三方脚本、prefers-reduced-motion 降级，且 J2-03 锁定测试与全部既有渲染器测试全绿。",
@@ -55561,11 +55579,17 @@
       "id": "WWW-MARKETING-SIGNUP-PLANS-UI",
       "kind": "feature",
       "module": "I7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：responsive-table, accessibility, forms, typography, css-layout。严格在独占路径边界 apps/www/src/** 内完成 UI-WW-01/02/04 闭环实现：（1）/pricing 新增三档开通方案预设（starter/growth/scale）、语义对比矩阵表（<table> + <caption> + <th scope=\"col|row\"> + 键盘可滚动区域），支持 ArrowLeft/ArrowRight 键盘与点击切换按月/按年预算视图及高亮列，各档 CTA 携带准确 plan/billing/lang/from 跳入 /join；（2）/rates 新增“平台不碰钱”架构原则与第三方支付机构（Airwallex/PayPal）直连费率边界披露表，清晰区分平台零月费/用量钱包（原价 × 1.30、1.5 倍熔断确认）与 PSP 签约直收费用，零隐藏收费、零编造虚假 PSP 手续费率；（3）/cases 恪守无虚构客户案例红线（零虚构企业名、零假证言、零假 GMV/转化率涨幅百分比），呈现可核实内置行业架构矩阵并支持键盘行业筛选及一键带 industry 参数跳转 /join；（4）/join 与 join-handoff.ts 新增枚举白名单解析 parseMarketingJoinHandoff 与 buildJoinWizardHref，预填初始化偏好选择器、展示清晰交接摘要并在预检通过后安全透传至 /login（绝不含邮箱或公司明文）；（5）中英双语 563 键 1:1 对齐且同屏零混排，遵循 W01 Display/Hero (48B) / Display/Section (32B) 与 Tokens v2（零硬编码 hex），全部触控目标 >=44px（min-h-11）。J2-03 先行编写并一次锁定 apps/www/tests/www-marketing-signup-plans-ui.test.ts（红基线 12 项全红 → 实现后 12/12 全绿，verify-tests 校验通过），@platform/www 全套 13 个测试文件 180 项测试 100% 通过；通过 next build + next start 配合 /usr/bin/google-chrome headless CDP Fetch 桥接（绕过容器 Chrome 网络子进程直连限制）实测 /pricing、/rates、/cases、/join?plan=... 在 1440x900 与 390x844 双视口中英双语共 20 组组合：零 console.error、零 pageerror、零横向溢出（1440 下 scrollWidth=1425<=1440，390 下 scrollWidth=390<=390）、全部可见交互控件高度 >=44px。",
+          "ts": "2026-12-15T11:04:58.609Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "营销官网 apps/www 套餐对比、透明费率、案例与入驻向导平滑交接闭环（UI-WW-01/02/04 / P1）",
-      "updated_at": "2026-12-15T09:08:10.850Z"
+      "updated_at": "2026-12-15T11:04:58.609Z"
     },
     "WWW-STATUS-INCIDENTS": {
       "accept": "/status 严禁出现任何假可用性百分比（99.x% / 100% uptime），保留实时组件待接入状态、子处理方与安全披露，新增静态发布前基线演练/维护公告列表与 >=44px（min-h-11）详情入口；/status/incidents/[id] 以语义 <ol> 时间线展示三阶段节点、唯一 <h1>、generateMetadata 唯一标题与返回 /status 链接，未知 id 严格调用 notFound()；J2-03 锁测、@platform/www 全套测试与双视口 Playwright 全绿。",
@@ -57439,11 +57463,17 @@
       "id": "XR-LAUNCH-P0-INQUIRY-WORKER-PG",
       "kind": "review",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 LAUNCH-P0-INQUIRY-WORKER-PG（PR #1212，合并提交 b197b09ae936205a53bb19f1307bb9abbba70131）完成，结论：CHANGES_REQUESTED。肯定项：edge/app_public 单角色列级只写 RLS 隔离、表单与页脚举报按主机名解析归属防伪、ON CONFLICT / dedupe_key 无读幂等、商户收件箱读回与受控回复草稿闭环及 SHA-256 锁测均实测通过。阻断缺陷（经内存 PGlite 实测复现）：(1) 高危 F-01/F-03：apps/storefront-worker/src/api.ts:498-507, 553-586 的 POST /_api/inquiry JSON 真库分支未调用服务端 turnstile.verifyToken 而直接采信客户端 turnstileVerified===true，在 consent 缺失或为 false 时主动伪造 {explicit:true} 落库，并放行未鉴权 syntheticProbe===true 写入 is_test=true 隐身记录；(2) 中危 F-02：resolvePublishedSiteByHost（api.ts:211-269）未核验 siteEngine 的 servingState（如 FROZEN_ABUSE / OFFLINE），站点冻结返回 451 后仍可经 /_api/inquiry 写入真库；另附 F-04/F-05 两项低危加固建议。",
+          "ts": "2026-12-15T11:21:28.029Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：买家站 storefront-worker 询盘与举报直连真库闭环（评审 #1212，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.029Z"
+      "updated_at": "2026-12-15T11:21:28.029Z"
     },
     "XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE": {
       "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-PUBLISH-ATOMIC-EDGE-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1215 预分配 releaseId、中途失败回滚保留 V1 与重试逐字节一致性，collab.mjs verify-review 通过。",
@@ -57455,11 +57485,17 @@
       "id": "XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
       "kind": "review",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 LAUNCH-P0-PUBLISH-ATOMIC-EDGE（PR #1215，合并提交 abda8060e08115a0c82b15b341ed25898cc91d01，实现工位 swarm）异体独立交叉评审，结论 APPROVED（无高/中危缺陷，登记 3 项低危非阻断加固建议）。按 J2-04 六维逐行复核 editor-publish.ts、merchant-site-compile.ts、site-and-inquiry-repo.ts、types.ts 与 C6 规格：1) 预分配 candidateReleaseId 使回执 storagePrefix（releases/<tenantId>/<releaseId>/）、site_release.storage_prefix、对象存储路径与边缘 KV 指针严格对齐；2) 缺有效发布目标（staging/production 未配目标或显式禁用）时在写库前失败关闭；3) V2 静态产物上传中途失败经 beforeCommitLive 抛错整体回滚 PG 发布事务，数据库指针、边缘 KV 与买家正文一致保留 V1，恢复后重试 V2 与 Worker 响应逐字节一致；4) verify-tests 锁测 SHA-256 指纹核验、vitest 实测及 @platform/db-repositories、@platform/admin tsc --noEmit 全部 0 错误通过。",
+          "ts": "2026-12-15T11:21:29.154Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：后台发布 DB 事务与静态产物原子落盘闭环（评审 #1215，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.410Z"
+      "updated_at": "2026-12-15T11:21:29.154Z"
     },
     "XR-LAUNCH-P0-TESTSERVER-STOREFRONT": {
       "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-P0-TESTSERVER-STOREFRONT-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1218 软链穿越防护、Host 校验、B-017 失败关闭与 pgEdge 探库健康检查，collab.mjs verify-review 通过。",

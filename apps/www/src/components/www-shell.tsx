@@ -45,7 +45,7 @@ export function WwwHeader({
         <a
           href="/"
           aria-current={activePath === '/' ? 'page' : undefined}
-          className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-white sm:text-base"
+          className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white sm:text-base"
         >
           <span aria-hidden="true" className="size-8 shrink-0 rounded-[var(--radius-control)] bg-brand" />
           <span className="truncate">{copy.brandName}</span>
@@ -57,7 +57,7 @@ export function WwwHeader({
               key={item.href}
               href={item.href}
               aria-current={activePath === item.href ? 'page' : undefined}
-              className="ui-interactive inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-2.5 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+              className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-2.5 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
             >
               {item.label}
             </a>
@@ -68,14 +68,14 @@ export function WwwHeader({
           {languageSwitcher}
           <a
             href={loginHref}
-            className="ui-interactive hidden min-h-9 items-center rounded-[var(--radius-control)] border border-white/15 px-3 text-xs font-medium text-white hover:bg-white/10 sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-white/15 px-3 text-xs font-medium text-white hover:bg-white/10 sm:inline-flex"
           >
             {copy.nav.signIn}
           </a>
           <a
             href="/join"
             aria-current={activePath === '/join' ? 'page' : undefined}
-            className="ui-interactive hidden min-h-9 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
           >
             {copy.nav.join}
           </a>
