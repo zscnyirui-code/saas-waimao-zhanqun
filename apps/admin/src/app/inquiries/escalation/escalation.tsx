@@ -200,20 +200,13 @@ export function Escalation({ t }: { t: typeof en }) {
         <p className="text-ink-muted">{t.scope}</p>
         <div role="status" className="empty:hidden">
           {busy && t[state.phase]}
-          {state.phase === 'view' && state.notice && (
-            <>
-              <span>{t[state.notice]}</span>
-              {state.notice === 'saved' ? (
-                <span
-                  data-escalation-enabled-receipt=""
-                  className="ml-2 inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok"
-                >
-                  {formatReminderEnabledReceipt(state.data.remindMinutes, isEn)}
-                </span>
-              ) : null}
-            </>
-          )}
+          {state.phase === 'view' && state.notice && t[state.notice]}
         </div>
+        {state.phase === 'view' && state.notice === 'saved' ? (
+          <p data-escalation-enabled-receipt="" className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">
+            {formatReminderEnabledReceipt(state.data.remindMinutes, isEn)}
+          </p>
+        ) : null}
         {!busy && state.phase !== 'view' && state.phase !== 'edit' && (
           <p role="alert">
             {t[state.phase]}
