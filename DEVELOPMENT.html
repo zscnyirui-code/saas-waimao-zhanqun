@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /products/new-sku 新建产品完整度门禁、批量预检隔离与三语文案工作台（UI-CT-03）（CT-NEW-SKU-BATCH-GATE）</h3>
+      <p>新增 apps/admin/src/app/products/new-sku/** 独立路由（page/loading/error、纯 RSC 完整度评分与批量预检模型、单品门禁工作台、批量导入异常隔离面板、en/zh-CN/zh-TW 三语标签页文案编辑器与产品文件面板及 zh-CN/en 对称字典），完整落实 B4-08 低于行业包门槛严格阻断上架、批量发布零混入不达标项与 B-005 AI 翻译未连接诚实手动降级，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /seo/page-meta 页面级 SEO Meta 与站点标题模板配置专页工作台（UI-SEO-01）（ADM-SEO-PAGE-META）</h3>
       <p>新增 apps/admin/src/app/seo/page-meta/** 独立路由（page/loading/error、纯 RSC 领域模型与 SERP 合成引擎、主编辑工作台、站点标题/默认描述模板卡片、实时 SERP 预览面板及 zh-CN/en 对称双语字典），支持多语种 title/description/canonicalPath/noindex 配置、seo-guard 未核实声明拦截、缺失 Meta 筛选与一键定位，以及 PATCH /api/pages/[id]/meta 与 PATCH /api/sites/[id]/settings/seo 对接与 404/501 诚实降级回执，配套 10 项 J2-03 锁定测试全绿。</p>
     </article>
