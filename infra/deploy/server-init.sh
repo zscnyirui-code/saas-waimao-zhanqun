@@ -10,7 +10,7 @@ APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
 # 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
-INIT_VERSION=4
+INIT_VERSION=5
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -20,8 +20,8 @@ say "端口检查"
 busy() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
 if busy 80 && ! pgrep -x nginx >/dev/null; then echo "错误：80 端口已被别的程序占用，先确认它是什么再初始化" >&2; exit 1; fi
 if [ ! -f /srv/waimao/.initialized ]; then
-  for p in 3100 4000 54329; do
-    if busy "$p"; then echo "错误：端口 $p 已被别的程序占用（后台 3100、状态页 4000、数据库 54329 都要用）" >&2; exit 1; fi
+  for p in 3100 3200 3300 4000 54329; do
+    if busy "$p"; then echo "错误：端口 $p 已被别的程序占用（后台 3100、官网 3200、运营台 3300、状态页 4000、数据库 54329 都要用）" >&2; exit 1; fi
   done
 fi
 
@@ -102,8 +102,46 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 UNIT
+cat >/etc/systemd/system/waimao-www.service <<UNIT
+[Unit]
+Description=waimao 测试环境：平台官网（next start，只监听 127.0.0.1:3200）
+After=waimao-stack.service
+Wants=waimao-stack.service
+PartOf=waimao-admin.service
+
+[Service]
+User=$APP_USER
+WorkingDirectory=$APP
+Environment=LC_ALL=C.UTF-8 TZ=UTC
+Environment=APP_PROFILE=local
+ExecStart=/usr/bin/env node infra/deploy/run-www.mjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat >/etc/systemd/system/waimao-ops.service <<UNIT
+[Unit]
+Description=waimao 测试环境：平台运营台（next start，只监听 127.0.0.1:3300）
+After=waimao-stack.service
+Wants=waimao-stack.service
+PartOf=waimao-admin.service
+
+[Service]
+User=$APP_USER
+WorkingDirectory=$APP
+Environment=LC_ALL=C.UTF-8 TZ=UTC
+Environment=APP_PROFILE=local
+ExecStart=/usr/bin/env node infra/deploy/run-ops.mjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
-systemctl enable waimao-stack.service waimao-admin.service >/dev/null 2>&1
+systemctl enable waimao-stack.service waimao-admin.service waimao-www.service waimao-ops.service >/dev/null 2>&1
 
 say "后台访问密码（共用账号 team；只在第一次生成）"
 if [ ! -s /etc/nginx/waimao.htpasswd ]; then
@@ -119,7 +157,7 @@ else
   echo "已存在，沿用"
 fi
 
-say "nginx：80 端口转发到后台，要求访问密码"
+say "nginx：保留 80 default_server 给 127.0.0.1 401 检查，并配置 residential-agent.com 三端反代"
 cat >/etc/nginx/sites-available/waimao <<'NGINX'
 server {
     listen 80 default_server;
@@ -143,17 +181,174 @@ server {
     }
 }
 NGINX
+CERT_FULLCHAIN="/etc/letsencrypt/live/residential-agent.com/fullchain.pem"
+CERT_PRIVKEY="/etc/letsencrypt/live/residential-agent.com/privkey.pem"
+if [ -s "$CERT_FULLCHAIN" ] && [ -s "$CERT_PRIVKEY" ]; then
+  cat >/etc/nginx/sites-available/residential-agent.com <<'NGINX_DOMAIN_TLS'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name residential-agent.com www.residential-agent.com admin.residential-agent.com ops.residential-agent.com;
+    server_tokens off;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name residential-agent.com www.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 10m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3200;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name admin.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ops.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3300;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+NGINX_DOMAIN_TLS
+elif [ ! -f /etc/nginx/sites-available/residential-agent.com ]; then
+  cat >/etc/nginx/sites-available/residential-agent.com <<'NGINX_DOMAIN'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name residential-agent.com www.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 10m;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3200;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name admin.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ops.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3300;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+NGINX_DOMAIN
+fi
 ln -sfn /etc/nginx/sites-available/waimao /etc/nginx/sites-enabled/waimao
+ln -sfn /etc/nginx/sites-available/residential-agent.com /etc/nginx/sites-enabled/residential-agent.com
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable nginx >/dev/null 2>&1
 systemctl reload nginx || systemctl restart nginx
 
-say "最小权限 sudoers：日常部署用户 $APP_USER 仅允许重启两个服务与查看日志，严禁免密提权"
+say "最小权限 sudoers：日常部署用户 $APP_USER 仅允许重启 waimao-* 服务与查看对应日志，严禁免密提权"
 SUDOERS_TMP="$(mktemp)"
 cat >"$SUDOERS_TMP" <<SUDOERS
 # 由 infra/deploy/server-init.sh 生成（FIX-ENG-16 最小权限）
-$APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart waimao-stack.service, /usr/bin/systemctl restart waimao-admin.service, /usr/bin/journalctl -u waimao-stack.service *, /usr/bin/journalctl -u waimao-admin.service *
+$APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart waimao-*, /usr/bin/journalctl -u waimao-* *
 SUDOERS
 visudo -cf "$SUDOERS_TMP" >/dev/null
 install -o root -g root -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/waimao-deploy
