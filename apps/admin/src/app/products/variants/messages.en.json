@@ -1,0 +1,195 @@
+{
+  "pageTitle": "Variant Specification Source & Price Validity Workbench",
+  "pageSubtitle": "Verify required industry specifications and source evidence per SKU, configure public price validity, monitor expiring reminders, and enforce automatic RFQ fallback on expiry.",
+  "backToProducts": "Back to Products",
+  "goFactLedger": "Open Fact & Source Ledger",
+  "workspaceMeta": {
+    "workspaceLabel": "Workspace Ref",
+    "accountLabel": "Operator Ref",
+    "referenceDateLabel": "Verification Date (UTC)"
+  },
+  "routeState": {
+    "loadingLabel": "Loading variant specification and price validity workbench",
+    "loadingHint": "Preparing cross-category required attributes, variant source gates, and price validity rules",
+    "errorBadge": "Load Blocked",
+    "errorTitle": "Unable to load variant specification and pricing workbench",
+    "errorBody": "An unexpected error occurred while reading variant specifications or price validity status. Please reload or return to the product catalog.",
+    "referenceCode": "Reference Code",
+    "retry": "Reload Workbench",
+    "backProducts": "Back to Products"
+  },
+  "liveSync": {
+    "heading": "Live Catalog & Variant Ledger Connection",
+    "description": "Reads registered products and SKU combinations directly from the merchant catalog; unverified combinations remain internal drafts until source files are bound.",
+    "syncButton": "Resync Live Variants",
+    "syncing": "Syncing variant ledger...",
+    "loadMore": "Load More Variants",
+    "loadingMore": "Loading more variants...",
+    "switchToPackHint": "Select any industry pack baseline tab above to compare cross-category required rules.",
+    "activeSourceLive": "Active source: Live merchant product ledger",
+    "activeSourceSample": "Active source: Built-in cross-category baseline",
+    "selectLiveProductLabel": "Select registered live product",
+    "emptyCatalog": "No live products are registered in this workspace yet. Use the four cross-category industry pack baselines below to verify source gates and price expiry rules.",
+    "emptyVariants": "No child variants are registered for this product yet. Add SKU records before binding source documents.",
+    "degradedRead": "Live product or variant read endpoint is not connected yet (HTTP 404 / 501). Showing built-in cross-category baselines without fabricating remote persistence.",
+    "errorAuth": "Your session has expired. Please sign in again to load live catalog variants.",
+    "errorForbidden": "Your current role does not have permission to read variants in this workspace.",
+    "errorUnavailable": "Live variant service is temporarily unavailable. Retry to restore sync, or continue verifying industry pack baselines.",
+    "signInAction": "Sign In",
+    "retryAction": "Retry Sync"
+  },
+  "packs": {
+    "tablistLabel": "Cross-category industry pack baselines",
+    "sectionTitle": "Cross-Category Required Attributes & Variant Verification",
+    "sectionHint": "Switch across Lighting, Small Appliances, Industrial Hardware, and Home & Outdoor baselines to verify required pack attributes, source gates, and price lifecycles.",
+    "items": {
+      "lighting": {
+        "tabLabel": "Lighting · T3",
+        "industryLabel": "Lighting Industry Pack"
+      },
+      "appliance": {
+        "tabLabel": "Small Appliances · AF2",
+        "industryLabel": "Appliance Industry Pack"
+      },
+      "industrial_hardware": {
+        "tabLabel": "Industrial Hardware · PL66",
+        "industryLabel": "Industrial Hardware Pack"
+      },
+      "home_outdoor": {
+        "tabLabel": "Home & Outdoor · W8",
+        "industryLabel": "Home & Outdoor Pack"
+      }
+    }
+  },
+  "stage": {
+    "groupLabel": "Content view stage",
+    "catalog": "Catalog Data View",
+    "draft": "Draft Review View",
+    "catalogNote": "Displays confirmed variant attributes, verifiable source references, and buyer-visible output.",
+    "draftNote": "Bind missing variant source evidence and configure price validity in draft while keeping unverified specs internal."
+  },
+  "specs": {
+    "variantGroupLabel": "Select Variant (SKU)",
+    "panelTitle": "Per-Variant Specification & Source Verification",
+    "tableCaption": "Active variant specifications, required pack attributes, and verifiable source markers",
+    "modelNoLabel": "Model Code",
+    "skuLabel": "SKU Code",
+    "refLabel": "Internal Ref",
+    "verifiedProgress": "Source-verified specs",
+    "requiredBadge": "Pack Required",
+    "optionalBadge": "Optional",
+    "columns": {
+      "attribute": "Specification",
+      "value": "Recorded Value",
+      "sourceKind": "Source Marker",
+      "sourceRef": "Source / Ledger Ref"
+    },
+    "sourceLabels": {
+      "TEST_REPORT": "Test Report",
+      "FACTORY_MEASURED": "Factory Measured",
+      "CONFIRMED_FACT": "Confirmed Fact",
+      "MISSING": "Source Missing"
+    },
+    "sourceRefPlaceholder": "Enter report or ledger code",
+    "gateReadyBadge": "Sources Complete · Ready",
+    "gateBlockedBadge": "Missing Source · Listing Blocked",
+    "gateNoSpecsBadge": "No Specs · Listing Blocked",
+    "blockedAlertTitle": "Public listing is blocked because this variant has specifications without verifiable sources",
+    "blockedAlertGuidance": "Assign Test Report, Factory Measured, or Confirmed Fact with a reference code to every listed attribute below. Until sources are attached, this SKU stays in internal draft and is excluded from public buyer pages:",
+    "noSpecsGuidance": "No specifications are recorded for this variant yet. Populate required industry pack specs and attach verifiable sources before public listing.",
+    "publicListedActive": "Status: Approved for public listing",
+    "publicListedHeld": "Status: Held in internal draft",
+    "publishAction": "Enable Public Listing for SKU",
+    "unpublishAction": "Move SKU Back to Internal Draft"
+  },
+  "pricing": {
+    "panelTitle": "Public Price Validity & Automatic RFQ Fallback",
+    "panelSubtitle": "Public prices require an explicit validity date, surface expiring reminders ahead of time, and automatically switch to RFQ mode upon expiry without exposing stale prices or zero placeholders.",
+    "states": {
+      "VALID": {
+        "badge": "Active · Publicly Displayed",
+        "title": "Public price is within its active validity window",
+        "description": "Buyer pages display the confirmed public price while internal cost and floor prices remain strictly isolated."
+      },
+      "EXPIRING_SOON": {
+        "badge": "Expiring Within 7 Days · Review",
+        "title": "Public price expires soon — review and renew validity",
+        "description": "Seven or fewer days remain before expiry. If not renewed in time, buyer pages will automatically switch to RFQ mode on the expiry date."
+      },
+      "EXPIRED_AUTO_RFQ": {
+        "badge": "Expired · Auto-Switched to RFQ",
+        "title": "Public price has expired and buyer display automatically switched to RFQ mode",
+        "description": "Stale prices are excluded from buyer HTML and structured offers without zero placeholders. Prior quote snapshots and internal cost records remain preserved."
+      },
+      "UNSET_VALIDITY": {
+        "badge": "Validity Unset · Held as RFQ",
+        "title": "Validity date is not confirmed yet — protected in RFQ mode",
+        "description": "Public prices must carry a confirmed calendar expiry date before going live; buyers see an inquiry prompt meanwhile."
+      },
+      "MANUAL_RFQ": {
+        "badge": "Inquiry Mode Only (RFQ)",
+        "title": "Configured as private pricing (Request for Quote only)",
+        "description": "Buyer pages present a quote request action without unit prices or ranges, suited for custom or material-indexed orders."
+      }
+    },
+    "meta": {
+      "validUntilLabel": "Valid Until Date",
+      "unsetValue": "Not configured",
+      "daysRemainingLabel": "Remaining Validity",
+      "daysUnit": "days",
+      "expiredDaysPrefix": "Expired by",
+      "expiredToday": "Expires today (switched to RFQ)",
+      "internalIsolationLabel": "Internal Cost & Floor Isolation",
+      "internalIsolationValue": "Visible in internal quote ledger only, never emitted to public pages"
+    },
+    "form": {
+      "heading": "Configure or Renew Public Price Validity",
+      "modeLegend": "Public price display policy",
+      "modes": {
+        "TIERED_PUBLIC": "Public Tiered Unit Price (with validity)",
+        "RANGE_REFERENCE": "Public Reference Range (with validity)",
+        "INQUIRY_ONLY": "Private Price · Inquiry Only (RFQ)"
+      },
+      "currencyLabel": "Currency",
+      "minQtyLabel": "Minimum Order Qty (MOQ)",
+      "unitPriceLabel": "Public Unit Price (major units, zero forbidden)",
+      "rangeMinLabel": "Minimum Range Unit Price (zero forbidden)",
+      "rangeMaxLabel": "Maximum Range Unit Price (zero forbidden)",
+      "validUntilLabel": "Price Valid Until (YYYY-MM-DD)",
+      "validUntilHint": "Evaluated on UTC calendar day boundaries: automatically switches to RFQ mode when this date arrives.",
+      "quickExtend30": "Extend +30 Days",
+      "quickExtend90": "Extend +90 Days",
+      "submitSave": "Save Price & Validity Policy",
+      "submitting": "Saving price policy...",
+      "errors": {
+        "priceEmpty": "Enter a positive unit price greater than zero (up to 2 decimal places).",
+        "priceZero": "Public price cannot be zero. Switch to Inquiry Only (RFQ) when pricing is private.",
+        "priceFormat": "Invalid price format. Enter a positive decimal with up to 2 decimal places (e.g. 18.50).",
+        "rangeOrder": "Maximum range unit price cannot be lower than minimum range unit price.",
+        "dateEmpty": "An explicit calendar expiry date (YYYY-MM-DD) is required for public pricing.",
+        "dateFormat": "Date must follow YYYY-MM-DD format (e.g. 2027-02-15).",
+        "dateCalendar": "This calendar date does not exist (check month length or leap-year February days)."
+      },
+      "feedback": {
+        "savedLive": "Live public price and validity policy updated.",
+        "savedSample": "Updated price and validity state in the active baseline session; inspect the buyer output preview below.",
+        "degradedUnconnected": "Backend price validity write endpoint is not connected yet (HTTP 404 / 501). Your inputs are retained in this workbench session without faking database persistence.",
+        "saveFailed": "Failed to save price validity policy. Your entered values have been preserved for retry."
+      }
+    },
+    "projection": {
+      "heading": "Live Buyer Storefront Compile Projection",
+      "variantVisibilityLabel": "Variant Storefront Status",
+      "visibleValue": "Source Gate Passed · Publicly Visible",
+      "hiddenValue": "Source Gate Blocked · Excluded from Storefront",
+      "buyerPriceLabel": "Buyer-Visible Price Output",
+      "rfqDisplayValue": "Request a Quote (RFQ)",
+      "hiddenDisplayValue": "Variant not listed publicly (no price emitted)",
+      "jsonLdLabel": "Structured Data offers Node",
+      "jsonLdEmitted": "Active public offer emitted",
+      "jsonLdOmitted": "Safely omitted (stale or zero-placeholder offers excluded)",
+      "costGuardLabel": "Internal Cost & Floor Guard",
+      "costGuardValue": "Isolated (zero internal cost fields in public output)"
+    }
+  }
+}
