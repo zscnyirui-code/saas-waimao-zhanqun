@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "de43f4a6d49d280f09c03532482c5877c6b6114ddb4a08d48be02c056d812969",
+  "head": "755030ec7a99472d897478aba9f98fa13d8abfdb1e59270de0ca4b7d51362c8a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6362,
+  "seq": 6363,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34180,11 +34180,17 @@
       "fps": [],
       "id": "BUYER-FOOTER-I18N",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "UI-BY-04 收尾（BUYER-FOOTER-I18N）：查阅 MWG（accessibility, html），按 J2-03 TDD 先编写并锁定 apps/renderer/tests/buyer-footer-i18n.test.ts（SHA-256: 61d6afc0bdbcd10ec7bac08de17c0687069be19c4c6cf63ca3c9402cd06b8418，先验 4/4 红灯）。在 apps/renderer/src/compiler.ts 中为 renderFooter 补齐全部 15 个 SiteLocale 的本地化页脚合规栏文案（Legal 标题、隐私政策、条款、举报此网站及 AI 披露说明），严格对齐 buyer-pages-templates.ts 的 en / zh-CN / zh-TW / ar 文案与既有条款锁测，隐私与条款链接解析同语种路由（含非英文默认语言与自定义路由），举报入口指向 #1265 已落地的 GET /_api/report 静态表单页；en 输出保持零变更，@platform/renderer（37 文件 410 测试）与 @platform/launch-readiness（8 文件 79 测试，视觉基线零漂移）全绿。",
+          "ts": "2026-12-16T07:34:27.513Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾）",
-      "updated_at": "2026-12-16T00:34:37.340Z"
+      "updated_at": "2026-12-16T07:34:27.513Z"
     },
     "BUYER-PAGES-PUBLISH-WIRE": {
       "attempts": 0,
