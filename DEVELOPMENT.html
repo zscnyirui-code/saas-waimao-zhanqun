@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /help/diagnostics 商户后台一键自助诊断与自动脱敏工单升级工作台（ADM-SELF-DIAGNOSTICS-UI）</h3>
+      <p>交付商户后台 /help/diagnostics 专页，打通 GET /api/health、GET /api/site/domains 与 GET /api/site/releases 实时健康巡检分级、外部边缘 DNS/支付渠道边界诚实提示、自动脱敏诊断摘要预览复制及一键带参提交支持工单（POST /api/support/tickets）完整闭环。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：买家站页脚合规栏多语言化并衔接 GET 举报表单页（UI-BY-04 收尾）（BUYER-FOOTER-I18N）</h3>
       <p>修复 apps/renderer/src/compiler.ts 页脚合规栏硬编码英文问题：按页面语言输出全部 15 个 SiteLocale 的 Legal 标题、隐私政策、条款、举报此网站与 AI 披露文案（对齐 buyer-pages-templates.ts），链接指向 #1265 GET /_api/report 表单页，保持视觉基线零漂移。</p>
     </article>

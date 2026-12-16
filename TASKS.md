@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1341 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1342 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1057 |
+| 就绪（ready） | 1058 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1057
+## 就绪（ready）· 1058
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -291,6 +291,7 @@
 | ADM-QUOTE-DISPUTE-EVIDENCE | 商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间 | feature | P1 | ADM-UI、PKG-11 | E4 |  |  |  |
 | ADM-RELEASE-QA-ROLLBACK-UI | 商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1） | feature | P1 |  | C6 |  |  |  |
 | ADM-ROUTE-STATE-BOUNDARIES | 商户后台通用路由加载/出错边界原语（RouteSkeleton / RouteError）及 6 核心路由分段挂载 | feature | P1 |  | I3 |  |  |  |
+| ADM-SELF-DIAGNOSTICS-UI | 商户后台 /help/diagnostics 一键自助诊断工作台（UI-AU-13 / P1） | feature | P1 |  | A7 |  |  |  |
 | ADM-SEO-LOCALIZED-META | SEO 逐页编辑按页面与语种隔离本地标题、描述及预览反馈 | fix | P1 | FRZ-09、ADM-UI | C9 |  |  |  |
 | ADM-SEO-META-REDIRECT-API | SEO 逐页 meta 与 301 重定向读写接口 | feature | P1 |  |  |  |  |  |
 | ADM-SEO-REDIRECT-CHAINS | SEO 工作台手填 301 草稿阻止多跳成环并预览最终目标 | fix | P1 | FRZ-09、ADM-UI | C9 |  |  |  |
