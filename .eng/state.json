@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "40cd3b44117e83bd82ca7581b9898b8b2ecbadae126f6234abee18d358da7324",
+  "head": "c6c81894b30150bfefbb2be71fcdd277bb1e5bbb5e0a18ffc45492dabc80d111",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6391,
+  "seq": 6392,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25411,6 +25411,22 @@
       "status": "ready",
       "title": "签署或撤回 AI 处理同意书后只展示服务端确认结果",
       "updated_at": "2026-12-16T09:48:49.686Z"
+    },
+    "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY": {
+      "accept": "仅修正商户 /settings/ai/consent 的成员确认进度展示。常规页面缺少服务端成员进度时显示未接通或暂无可核验记录，不将样例成员或样例进度显示为真实。仅按现有服务端快照中同一成员、当前版本和有效确认时间的记录显示已确认并计入进度；所有者签署回执和本地点击不得代替成员确认、写入确认时间、增加人数或提示成功。保留原有进度区、成员交互入口和双语可访问性；无权威确认时仅说明暂不可确认，不发送新请求。保持 B-010 草案禁签、现有角色、签署撤回请求、既有锁测与后端职责不变。独立事前锁测用隔离组件和合成快照验证无数据、已有成员确认及未持久化点击；不进行真实确认或签署撤回，不改接口、数据库、权限、法律文本或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-16T10:37:46.494Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY",
+      "kind": "fix",
+      "module": "H1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户 AI 同意书成员进度不得把本地操作显示为已确认",
+      "updated_at": "2026-12-16T10:37:46.494Z"
     },
     "ADM-ANALYTICS-OVERVIEW-LIVE": {
       "accept": "在独占路径 apps/admin/src/app/analytics/performance/** 与 apps/admin/tests/adm-analytics-overview-live.test.ts 内交付 /analytics/performance 真接口工作台（保持 /analytics/page.tsx 与 /analytics/weekly/** 零改动）：1）直连 GET /api/analytics/pageviews（cache: 'no-store'，无参契约）支持 7d/14d/30d 时间窗切片与 ?period= URL 同步，以 BigInt 精确累加已记录日期浏览量并严格区分 N 已记录 UTC 日 / M 无记录 UTC 日（绝不向缺失日期补 0，保留服务端显式 '0' 记录）；2）直连 GET /api/analytics/top-products（cache: 'no-store'，严禁携带查询参数）展示 Top 10 商品排名（#1..#10）、精确浏览量、Progress 占比条，并彻底剥离原始 36 位 UUID（渲染 DOM textContent 与 innerHTML 零 UUID 泄漏）；3）具备 401/403/503 单面板独立故障隔离与单面板重试恢复；4）提供桌面转化漏斗与跨模块导航（/analytics、/analytics/weekly、/inquiries、/products）及未接入外部广告/归因平台诚实 role=\"note\" 说明；5）满足 requireSession()、loading.tsx/error.tsx、Tokens v2 零硬编码色值、RSC 纯模型、min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符）与 J2-03 测试先行一次锁定。",

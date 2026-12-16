@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1350 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1351 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1064 |
+| 就绪（ready） | 1065 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -40,7 +40,7 @@
 | ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1）（完成独占路径实现、J2-03 先红后锁再绿验收及全量门禁核验。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1064
+## 就绪（ready）· 1065
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -196,6 +196,7 @@
 | A7-WIZARD-HELP-LOCALES-DOT5 | 锁定商户恢复向导后十一步中英文帮助与单语换版 | review | P1 | FRZ-03、FRZ-04、FRZ-09 | A7 |  |  |  |
 | ADM-AI-CONSENT | 商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署阅读门禁、B-010 草案水印拦截、撤回影响矩阵与成员确认进度（UI-DK-23b / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT | 签署或撤回 AI 处理同意书后只展示服务端确认结果 | fix | P1 |  | H1 |  |  |  |
+| ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY | 商户 AI 同意书成员进度不得把本地操作显示为已确认 | fix | P1 |  | H1 |  |  |  |
 | ADM-ANALYTICS-OVERVIEW-LIVE | 商户后台数据分析经营表现总览：每日浏览量时间窗、Top 10 商品排行与桌面转化漏斗（UI-DK-16 / P1） | feature | P1 |  | G1 |  |  |  |
 | ADM-ANALYTICS-WEEKLY-UI | 商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1） | feature | P1 |  |  |  |  |  |
 | ADM-ASSET-FILE-PICKER | 桌面素材库按钮打开既有原生文件选择器 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
