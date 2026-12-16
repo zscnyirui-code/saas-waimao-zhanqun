@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "427e49ab667cea6104c434aee46422b88d58b3d777cd7dff600188e5cae6a57e",
+  "head": "103852b675e0bdd8056bc1f3899757cd6423d484bb416cef05599e2eec1ae16d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6408,
+  "seq": 6410,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28922,6 +28922,28 @@
       "status": "ready",
       "title": "商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216）",
       "updated_at": "2026-12-16T00:05:42.118Z"
+    },
+    "ADM-OWNERSHIP-SUPPORT-GRANT": {
+      "accept": "在独占路径 apps/admin/src/app/settings/ownership/** 交付 /settings/ownership 独立路由（page/loading/error、纯 RSC 领域模型、工作台组件与 zh-CN/en 双语字典）：1) 所有权转让（Access/transfer）：仅 OWNER 可发起（非 owner 或 403 显示明确无权态），选在任接收成员 + 勾选风险声明 + StepUpDialog（OX01 6 位 TOTP 再验证，未验证绝不发 POST /api/ownership-transfers），发起后展示 aria-live=polite 的 24 小时冷静期倒计时与接收人尚未获所有者权限提示，支持 DELETE /api/ownership-transfers 一键撤销，404/501 诚实提示未连接；2) 客服临时只读授权（supportgrant/grantlive/noaccess/OX11）：严格限制 <=120 分钟与只读范围（POST /api/support-grants），生效期间顶部常驻只读查看与倒计时状态条并提供 DELETE /api/support-grants 一键收回，收回或到期立即切换为 noaccess 回执态，附 OX11 违规/滥用举报与工单支持链接；Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出、36 位 UUID 脱敏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T13:08:56.763Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-OWNERSHIP-SUPPORT-GRANT",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：dialog, accessibility, forms, css-layout, form-factor-adaptation（legacy-scan 0 findings）。遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-ownership-support-grant-tests.json）：在 apps/admin/src/app/settings/ownership/** 交付 UI-AU-10 所有权转让 24h 冷静期与客服临时只读授权工作台：1) 纯 RSC 模型 ownership-support-model.ts 负责 36 位 UUID 严密脱敏（MBR/TRF/SUP/TKT 短码）、仅 OWNER 转让守卫、风险声明守卫、<=120 分钟与 READ_ONLY 强拦截、24h/2h 倒计时格式化及授权到期自动流转 NO_ACCESS；2) ownership-transfer-panel.tsx 复用 StepUpDialog（原生 <dialog> + showModal），未完成 6 位 TOTP 核验零 POST 请求，冷静期内 aria-live=\"polite\" 倒计时常驻并支持 DELETE /api/ownership-transfers 一键撤销，非 owner 或 403 展示明确无权态；3) ownership-support-workbench.tsx 与 support-grant-panel.tsx 采用 <fieldset>/<legend> 单选时长预设（零 <ul> 包裹 checkbox/radio），超过 120 分钟行内 role=\"alert\" 强拦截，生效期顶部常驻只读查看状态条与一键立即收回（DELETE /api/support-grants），收回或到期立即转入 noaccess 回执态，并附 OX11 违规滥用举报（/report）与安全工单（/settings/tickets）入口；4) 全部 9 个源码与字典文件零硬编码色值、双语 72 键 100% 对称、全交互控件 min-h-11（>=44px）；typecheck、adm-ownership-support-grant (10/10) + adm-devices-passkeys-ui (9/9) + adm-overlay-toast-stepup (2/2)、verify-tests、biome check 与 secret-scan 全部通过。",
+          "ts": "2026-12-16T13:08:56.955Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "所有权转让 24 小时冷静期与客服临时只读授权工作台（UI-AU-10）",
+      "updated_at": "2026-12-16T13:08:56.955Z"
     },
     "ADM-PARSE-JOB-PROGRESS-UI": {
       "attempts": 0,
