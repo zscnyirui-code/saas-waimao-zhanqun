@@ -1,0 +1,56 @@
+import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
+import { AppShell } from '@/components/app-shell'
+import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { requireSession } from '@/server/session'
+import en from './messages.en.json'
+import zhCN from './messages.zh-CN.json'
+import { normalizePerformancePeriod } from './performance-analytics-model'
+import { PerformanceAnalyticsWorkbench } from './performance-analytics-workbench'
+
+export const dynamic = 'force-dynamic'
+
+export default async function AnalyticsPerformancePage(props?: { searchParams?: Promise<{ period?: string }> }) {
+  const session = await requireSession()
+  const [locale, unprovisionedDemo, resolvedSearch] = await Promise.all([
+    getLocale(),
+    isUnprovisionedLocalDemoSession(session),
+    props?.searchParams ?? Promise.resolve<{ period?: string }>({}),
+  ])
+  const copy = locale === 'en' ? en : zhCN
+  const initialPeriod = normalizePerformancePeriod(resolvedSearch?.period)
+
+  return (
+    <AppShell current="/analytics/performance" title={copy.pageTitle}>
+      <div className="max-w-6xl space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="type-h1 text-ink">{copy.pageTitle}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/analytics"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink sm:text-sm"
+            >
+              {copy.nav.trafficSources}
+            </Link>
+            <Link
+              href="/analytics/weekly"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs font-medium text-brand hover:bg-surface-hover sm:text-sm"
+            >
+              {copy.nav.weeklyReports}
+            </Link>
+          </div>
+        </div>
+        <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
+      </div>
+
+      {unprovisionedDemo ? (
+        <div className="mt-5 max-w-6xl">
+          <LocalDemoNotice locale={locale} />
+        </div>
+      ) : (
+        <PerformanceAnalyticsWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} />
+      )}
+    </AppShell>
+  )
+}

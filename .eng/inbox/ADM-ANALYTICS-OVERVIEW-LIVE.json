@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ANALYTICS-OVERVIEW-LIVE",
+      "title": "商户后台数据分析经营表现总览：每日浏览量时间窗、Top 10 商品排行与桌面转化漏斗（UI-DK-16 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "G1",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/analytics/performance/** 与 apps/admin/tests/adm-analytics-overview-live.test.ts 内交付 /analytics/performance 真接口工作台（保持 /analytics/page.tsx 与 /analytics/weekly/** 零改动）：1）直连 GET /api/analytics/pageviews（cache: 'no-store'，无参契约）支持 7d/14d/30d 时间窗切片与 ?period= URL 同步，以 BigInt 精确累加已记录日期浏览量并严格区分 N 已记录 UTC 日 / M 无记录 UTC 日（绝不向缺失日期补 0，保留服务端显式 '0' 记录）；2）直连 GET /api/analytics/top-products（cache: 'no-store'，严禁携带查询参数）展示 Top 10 商品排名（#1..#10）、精确浏览量、Progress 占比条，并彻底剥离原始 36 位 UUID（渲染 DOM textContent 与 innerHTML 零 UUID 泄漏）；3）具备 401/403/503 单面板独立故障隔离与单面板重试恢复；4）提供桌面转化漏斗与跨模块导航（/analytics、/analytics/weekly、/inquiries、/products）及未接入外部广告/归因平台诚实 role=\"note\" 说明；5）满足 requireSession()、loading.tsx/error.tsx、Tokens v2 零硬编码色值、RSC 纯模型、min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符）与 J2-03 测试先行一次锁定。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ANALYTICS-OVERVIEW-LIVE",
+      "text": "遵循离线现代 Web 指南（MWG guide IDs: responsive-table, accessibility；legacy-scan 0 findings）：1）严守独占路径边界，零改动 /analytics/page.tsx 与 /analytics/weekly/**，完整保留 adm-analytics-traffic-sources 既有锁测；2）构建无 'use client' 的纯 RSC 领域模型 performance-analytics-model.ts，实现 7d/14d/30d UTC 窗口切片、64 位 BigInt 求和、最新观测日提取、N 已记录天数与 M 无记录天数（非零假设）精确分离以及原始 36 位商品 UUID 脱敏短码转换；3）实现 PerformanceAnalyticsWorkbench 客户端工作台：独立并发请求 GET /api/analytics/pageviews 与零参数 GET /api/analytics/top-products（cache: 'no-store'，卸载自动 abort），支持 401/403/503/畸形载荷单卡故障隔离与独立重试，Top 10 排行挂载 Tokens v2 <Progress> 占比条且 DOM 零 36 位 UUID 泄漏，桌面转化漏斗串联 /analytics、/products、/inquiries、/analytics/weekly 并以 role=\"note\" 诚实声明未连接外部广告与跨阶段归因；4）补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx 与 error.tsx（安全 digest 脱敏 + reset 重试）；5）J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-analytics-overview-live-tests.json，SHA-256: 0d6eb0425c7eef6ac718eb6183f03363b593fb1a36477518f215e5af88d3ee3f），typecheck、7 套 Vitest（61/61）、Biome check 与 secret-scan 全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-ANALYTICS-OVERVIEW-LIVE",
+      "title": "商户后台新增 /analytics/performance 经营表现总览真接口工作台（UI-DK-16 / P1）",
+      "summary": "在 apps/admin/src/app/analytics/performance 新增每日 UTC 浏览量与时间窗覆盖工作台（7d/14d/30d 切片、BigInt 求和、已记录/无记录天数诚实分离且绝不补零）、无参 Top 10 热门商品排行（Progress 占比条与零 36 位 UUID 泄漏）、401/403/503 单面板故障隔离重试及桌面转化漏斗跨页导航，严格遵循 J2-03 测试锁定与 Tokens v2 规范。"
+    }
+  ]
+}
