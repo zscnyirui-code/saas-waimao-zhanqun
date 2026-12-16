@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "title": "开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A3",
+      "deps": [],
+      "accept": "独占路径 apps/admin/src/app/onboarding/style-preview/**；实现 w7 三套风格方案（A 工业专业 / B 现代展厅 / C 简约目录）与 1440px 桌面 / 390px 手机双视口实时切换（关联 @platform/renderer/builtin-themes 内置行业主题与已确认商户事实）、Watermark 未付费/生成前水印预览诚实状态与示例水印开关（绝不伪造已上线或解锁商业导出）、w8/L05 生成预览草稿与 AI 受限诚实降级内置行业模板骨架预览（明确标注未经 AI 改写）、原生 <dialog> 放大预览弹层（无冗余 role/aria-modal）、前后步骤衔接入口（/onboarding/fact-review 与 /onboarding/preflight）、双语对称、Tokens v2 零硬编码色值、min-h-11 触控目标及 J2-03 锁测。"
+    },
+    {
+      "op": "task_set",
+      "id": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "status": "in_progress",
+      "note": "gemini:agy2 认领并实施开通向导 /onboarding/style-preview 风格选型 A/B/C、水印预览与草稿生成工作台（UI-AU-17a）。"
+    },
+    {
+      "op": "task_set",
+      "id": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "status": "testing",
+      "note": "完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "text": "现代 Web 指南（MWG）：accessibility, forms, dialog, css-layout, switch, tabs, form-factor-adaptation。在独占路径 apps/admin/src/app/onboarding/style-preview/**、apps/admin/tests/adm-onboarding-style-preview.test.ts 与 .eng/test-locks/adm-onboarding-style-preview-tests.json 内交付 /onboarding/style-preview 风格选型与生成预览工作台（UI-AU-17a / P1）：1) 纯 RSC 领域模型 style-preview-model.ts（无 use client、零硬编码色值）将 A（工业专业）/ B（现代展厅）/ C（简约目录）关联至 @platform/renderer/builtin-themes 内置行业主题结构参数，提供全量 36 位 UUID 脱敏与短参考码生成、未付费/未上线水印保护评估及 POST /api/onboarding/generate 回执诚实分类；2) style-scheme-selector.tsx 与 style-layout-stage.tsx 支持 A/B/C 三套版式（boxed/overlay/centered、split/side-by-side/compact、full-bleed/image-top/columns）及 1440px 桌面 / 390px 手机单栏视口（max-w-[390px] + min-w-0 + overflow-x-clip，零 100vw）实时切换，注入已确认商户事实并默认展示预览水印叠加层与未上线/商业导出锁定诚实横幅；3) draft-generation-panel.tsx 对接 POST /api/onboarding/generate，在 404/501/503 或 aiRewritten=false 时诚实降级为内置行业模板骨架直出预览（明确标注未经 AI 改写），403/500/网络异常渲染 role=alert，200 权威 AI 回执切入 ai_ready，并提供前往 /onboarding/preflight 与返回 /onboarding/fact-review 衔接入口；4) style-zoom-dialog.tsx 采用原生 <dialog> + showModal()/close() 放大预览（零冗余 role=dialog 与 aria-modal，关闭精准归焦触发器）。J2-03 先红后锁再绿：adm-onboarding-style-preview.test.ts（0/13 红基线 -> 一次锁定 sha256:3045cdd1c7a578e45a70b999ab91784b233397f6b3627c634fcecb861ed8e6a5 -> 13/13 全绿；关联 onboarding 9 个测试套件 170/170 全绿；typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "title": "新增 /onboarding/style-preview 开通向导风格选型 A/B/C、水印预览与生成预览工作台（UI-AU-17a）",
+      "summary": "交付开通向导 /onboarding/style-preview 独立路由工作台，支持工业专业/现代展厅/简约目录三套版式与桌面/390px 手机双视口实时切换、未付费与生成前诚实水印保护、站点草稿生成及 AI 受限内置模板骨架诚实降级与原生 <dialog> 放大检视。"
+    }
+  ]
+}
