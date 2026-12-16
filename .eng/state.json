@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "876ee8b6dab518935d645786ae370c31a99106d5fd4ada2f7b743a67113cee0f",
+  "head": "bb38ed7d8679af43117ebe7bd568d8a4bbe299b644e1004b6824919c5381cd1c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6412,
+  "seq": 6414,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25713,6 +25713,28 @@
       "status": "ready",
       "title": "素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（UI-CT-05a / P1）",
       "updated_at": "2026-12-15T17:25:17.485Z"
+    },
+    "ADM-AUDIT-LOG-UI": {
+      "accept": "在独占路径 apps/admin/src/app/settings/audit/** 与 apps/admin/tests/adm-audit-log-ui.test.ts 内交付 /settings/audit 工作台（UI-MB-08）：1）包含 page.tsx、loading.tsx、error.tsx、纯 RSC 模型 audit-log-model.ts、响应式表格/390px 卡片视图 audit-events-view.tsx、工作台 audit-log-workbench.tsx 及对称中英字典；2）直连 GET /api/audit/events 展示成员、动作类别、脱敏短码对象（OBJ-XXXXXX，全 DOM 零 36 位原始 UUID）、UTC 时间与来源 IP，支持按成员、动作类别、UTC 起止日期筛选、倒挂日期拦截、无匹配空态一键清空筛选及手动刷新；3）完备区分加载态、403 无权态（明确权限说明与返回设置入口，绝不伪造 0 条空表且隐藏导出入口）、404/501 后端未接通诚实态与 5xx 错误重试态；4）点击导出必须先通过 OX01 StepUpDialog 6 位 TOTP 二次验证，未验证前绝不发起 POST /api/audit/exports，验证通过后展示真实脱敏导出回执（EXP-XXXXXX），404/501 诚实告知导出服务未接通且绝不伪造假 CSV 下载；5）满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、zh-CN/en 零混排与 J2-03 测试先行一次锁定。",
+      "attempts": 0,
+      "created_at": "2026-12-16T13:29:32.700Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUDIT-LOG-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：responsive-table, dialog, accessibility, forms, css-layout, form-factor-adaptation（legacy-scan apps/admin/src/app/settings/audit 0 findings）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-audit-log-ui.test.ts 验证 9/9 红灯基线，一次锁定至 .eng/test-locks/adm-audit-log-ui-tests.json（sha256: fc66470ad34bd2ac21ffa0aa3e4cc09c391bb2920a2a7615774d68697d0f3c00），随后实现 apps/admin/src/app/settings/audit/** 全套路由与组件。筛选栏采用语义化 <search> + <form> 与显式 label htmlFor/id；列表采用单一语义化 <table>（<caption>、<th scope=\"col\">、<th scope=\"row\">）配合 390px 响应式卡片折行布局（零横向强撑与零重复 DOM 播报）；高敏导出复用原生 <dialog> StepUpDialog 严格阻断未验证请求；typecheck、vitest（adm-audit-log-ui / adm-devices-passkeys-ui / adm-overlay-toast-stepup 共 20/20 全绿）、verify-tests、biome check 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T13:29:32.864Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 /settings/audit 审计日志多维筛选、403 无权态与二次验证导出工作台（UI-MB-08 / P1）",
+      "updated_at": "2026-12-16T13:29:32.864Z"
     },
     "ADM-AUTOMATION-APPROVALS-UI": {
       "accept": "独占路径 apps/admin/src/app/automation/approvals/**、apps/admin/tests/adm-automation-approvals-ui.test.ts、.eng/test-locks/adm-automation-approvals-ui-tests.json 与 .eng/inbox/ADM-AUTOMATION-APPROVALS-UI.json（零触碰 apps/admin/src/app/automation/page.tsx 等兄弟路径）：1) 实现待人工审批队列（UI-DK-15），支持按风险等级（HIGH / MEDIUM / LOW）与四类动作（SITE_PATCH / QUOTE_FOLLOW_UP / SOCIAL_DRAFT / INQUIRY_ESCALATION）交叉筛选，展示拟执行动作预览、影响范围、到期倒计时与指向 /automation 全局急停开关的诚实深链，覆盖加载骨架、真实空态、筛选零匹配态、404 待接入兜底态与 503 错误就地重试；2) 实现基于原生 <dialog>（零冗余 role=dialog / aria-modal）的批准/驳回二次确认模态框，驳回强制要求 >= 4 字符非空原因，高风险批准强制要求显式勾选影响范围确认，关闭精准归还触发焦点；3) 展示 L0–L3 自动执行级别矩阵、升级建议与依据指标、常设授权摘要、询盘首封自动回复撤销窗口及运行中工作流列表；4) 满足 requireSession()、isUnprovisionedLocalDemoSession -> LocalDemoNotice 守卫、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、全 DOM（textContent 与 innerHTML）零原始 36 位 UUID 泄漏，J2-03 独立锁测全绿。",
