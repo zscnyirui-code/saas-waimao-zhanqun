@@ -181,7 +181,94 @@ server {
     }
 }
 NGINX
-if [ ! -f /etc/nginx/sites-available/residential-agent.com ]; then
+CERT_FULLCHAIN="/etc/letsencrypt/live/residential-agent.com/fullchain.pem"
+CERT_PRIVKEY="/etc/letsencrypt/live/residential-agent.com/privkey.pem"
+if [ -s "$CERT_FULLCHAIN" ] && [ -s "$CERT_PRIVKEY" ]; then
+  cat >/etc/nginx/sites-available/residential-agent.com <<'NGINX_DOMAIN_TLS'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name residential-agent.com www.residential-agent.com admin.residential-agent.com ops.residential-agent.com;
+    server_tokens off;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name residential-agent.com www.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 10m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3200;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name admin.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ops.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 25m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    auth_basic "waimao test";
+    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+
+    location / {
+        proxy_pass http://127.0.0.1:3300;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 120s;
+    }
+}
+NGINX_DOMAIN_TLS
+elif [ ! -f /etc/nginx/sites-available/residential-agent.com ]; then
   cat >/etc/nginx/sites-available/residential-agent.com <<'NGINX_DOMAIN'
 server {
     listen 80;
