@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "92101e5204677b4a21071ac8b764620b6c9146b7b0b486ebdb21bffa9e470c10",
+  "head": "ce40911b7656ba44f18f8d31648492d7405e80307c6edba5b69efd5b7f2f3fd4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6430,
+  "seq": 6432,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29831,6 +29831,30 @@
       "status": "ready",
       "title": "SEO 工作台手填 301 草稿阻止多跳成环并预览最终目标",
       "updated_at": "2026-12-13T22:23:59.449Z"
+    },
+    "ADM-SEO-REDIRECTS": {
+      "accept": "在独占路径 apps/admin/src/app/seo/redirects/** 与独立锁测 apps/admin/tests/adm-seo-redirects.test.ts 内交付 /seo/redirects 专页工作台（UI-SEO-02）：1) 完整补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型与有向图校验器 redirects-model.ts、原生 <dialog> 删除确认弹窗 redirects-delete-dialog.tsx、批量预检面板 redirects-batch-panel.tsx、在线模拟器 redirects-simulator-panel.tsx、主工作台 redirects-workbench.tsx 及对称双语字典 messages.{zh-CN,en}.json；2) 对接 GET/POST/DELETE /api/sites/[id]/redirects，覆盖 503 重试恢复、403 无权守卫、保存失败保留输入重试及 404/501 本地会话草稿诚实降级（绝不伪造已落库）；3) 严格路径规范化与有向图校验，阻断自重定向（含同路径带查询串死循环）、任意跳数循环环路、重复源冲突、非法协议（javascript:/data:/vbscript:/http:）与开放重定向（//、/\\、未授权外域），对多跳链式重定向输出告警与一键直连最终目标优化；4) 支持批量 CSV/逐行导入预检（展示通过条数、多跳告警数及逐行拒绝原因，含批内冲突与批内成环检测）与在线路径解析测试模拟器（离线演算最终目标、逐跳状态码、总跳数与查询串透传）；5) 遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、桌面语义化 <table> + 390px 卡片化零溢出、36 位 UUID 全量脱敏与 zh-CN/en 双语零混排。",
+      "attempts": 0,
+      "created_at": "2026-12-16T17:20:40.951Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C9-01"
+      ],
+      "id": "ADM-SEO-REDIRECTS",
+      "kind": "feature",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG guide IDs: responsive-table, forms, accessible-error-announcement, validate-input-after-interaction, dialog, light-dismiss-a-dialog, accessibility, css-layout, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/seo/redirects --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 10 项完整验收测试 apps/admin/tests/adm-seo-redirects.test.ts 验证 10/10 红灯基线，一次锁定至 .eng/test-locks/adm-seo-redirects-tests.json（sha256: 517b8ecd589daf42d1d03895c78432ea6bd94944b00b63f151c226e94e3f68ad），随后实现 apps/admin/src/app/seo/redirects/** 全套路由与组件：1) 纯 RSC 领域模型 redirects-model.ts 实现 36 位 UUID 确定性脱敏（WSP/ACT/SIT/RDR 短码）、零控制字符正则的路径规范化、危险协议与开放重定向拦截、有向函数图环路追踪、多跳链式告警归并、批量 CSV 递增图预检与查询参数透传的离线解析模拟；2) redirects-workbench.tsx 对接 GET/POST/DELETE /api/sites/[id]/redirects（no-store），遇 404/501 诚实进入本地会话草稿降级态并在回执中明确标注未写入数据库，支持多跳规则一键直连最终目标与原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal、零 100vw）二次确认删除；3) typecheck、vitest（adm-seo-redirects 10/10 + 5 套关联 SEO 回归共 88/88 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T17:20:41.183Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "301/302 重定向规则配置、有向图环路校验、批量 CSV 预检与在线路径解析模拟器工作台（UI-SEO-02）",
+      "updated_at": "2026-12-16T17:20:41.183Z"
     },
     "ADM-SEO-STATE-FRAMES": {
       "accept": "补齐 Figma 7mr9fvY1SlHWP3QUu2ndvK 页面 139:10226 的 7 个状态画框（seoVerify、seoVerifyFail、seoReceipt、redirect、redirectFail、seoReview、seoSaved），全部真实前置校验（不伪造外部站长已接入）、无原型腔、无障碍 role/aria 齐全、桌面 1440 与手机 390 无横向溢出且触控靶 >=44px、zh-CN/en 双语键一致，独立锁测与既有 SEO/卫生测试全绿。",
