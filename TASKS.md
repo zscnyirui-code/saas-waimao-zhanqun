@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1358 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1359 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1070 |
+| 就绪（ready） | 1071 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1070
+## 就绪（ready）· 1071
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -283,6 +283,7 @@
 | ADM-NOTIFY-PREFS-PUT-API | 通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType] | feature | P1 |  |  |  |  |  |
 | ADM-ONBOARDING-CONFIRM-INDUSTRY | 开通向导显式保存已发布行业和业务类型 | feature | P1 | FRZ-09、ADM-UI、PKG-13、PKG-18 | A3 |  |  |  |
 | ADM-ONBOARDING-ERROR-FOCUS | 开通向导点击下一步受阻时定位到站点语言或旧址错误字段 | fix | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
+| ADM-ONBOARDING-FIRST-FUND | 开通向导费用预估、首充币种锁定与对公转账待核对工作台（UI-AU-16） | feature | P1 |  | A3 |  |  |  |
 | ADM-ONBOARDING-INDUSTRY-DIRECTORY | 开通向导首步按需查看已启用且有发布版的行业目录 | feature | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-ONBOARDING-PLAN-ESTIMATE | 商户后台 /onboarding/plan-estimate 建站向导汇总条、B-005 标准费率费用预估与 RD42 候选事实风险分级门禁（UI-DK-22a / P1） | feature | P1 |  | A3 |  |  |  |
 | ADM-ONBOARDING-PREFLIGHT-DONE | 开通向导询盘渠道选择、发布前四项检查与阻断修复及发布后待办工作台（UI-AU-17b） | feature | P1 |  | A3 |  |  |  |
