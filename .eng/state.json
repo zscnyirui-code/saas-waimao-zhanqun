@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9225fb323390d929dfcc243fc0cf800a7955fd099912786cb11df36de56ceaac",
+  "head": "e4c6cc5c64405fb3d794baaea46e373ab19df92e5498269522193e4c7d96c4ca",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6358,
+  "seq": 6359,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25389,6 +25389,22 @@
       "status": "ready",
       "title": "商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署阅读门禁、B-010 草案水印拦截、撤回影响矩阵与成员确认进度（UI-DK-23b / P1）",
       "updated_at": "2026-12-16T01:45:29.488Z"
+    },
+    "ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT": {
+      "accept": "仅修正商户 /settings/ai/consent 的签署和撤回结果展示。仅当现有端点返回成功且 JSON 中有符合原锁契约的确认数据时，才更新对应状态和提示：签署必须有当前版本、服务端回执编号和有效签署时间，撤回必须有 REVOKED 状态和有效撤回时间。请求不可用、失败、非 JSON 或确认数据缺失时保留原状态并显示未确认，不在客户端生成替代回执、编号或时间，不把未确认操作显示为已生效。保留 B-010 草案禁止签署、既有角色与二次验证界面、原始标识脱敏、成员界面和已有锁定用例。独立事前锁测在隔离组件环境以合成正常回执和不可用响应验收；不执行真实签署或撤回，不改法律文本、服务器接口、数据库、权限、网关或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-16T02:27:50.509Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT",
+      "kind": "fix",
+      "module": "H1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "签署或撤回 AI 处理同意书后只展示服务端确认结果",
+      "updated_at": "2026-12-16T02:27:50.509Z"
     },
     "ADM-ANALYTICS-OVERVIEW-LIVE": {
       "accept": "在独占路径 apps/admin/src/app/analytics/performance/** 与 apps/admin/tests/adm-analytics-overview-live.test.ts 内交付 /analytics/performance 真接口工作台（保持 /analytics/page.tsx 与 /analytics/weekly/** 零改动）：1）直连 GET /api/analytics/pageviews（cache: 'no-store'，无参契约）支持 7d/14d/30d 时间窗切片与 ?period= URL 同步，以 BigInt 精确累加已记录日期浏览量并严格区分 N 已记录 UTC 日 / M 无记录 UTC 日（绝不向缺失日期补 0，保留服务端显式 '0' 记录）；2）直连 GET /api/analytics/top-products（cache: 'no-store'，严禁携带查询参数）展示 Top 10 商品排名（#1..#10）、精确浏览量、Progress 占比条，并彻底剥离原始 36 位 UUID（渲染 DOM textContent 与 innerHTML 零 UUID 泄漏）；3）具备 401/403/503 单面板独立故障隔离与单面板重试恢复；4）提供桌面转化漏斗与跨模块导航（/analytics、/analytics/weekly、/inquiries、/products）及未接入外部广告/归因平台诚实 role=\"note\" 说明；5）满足 requireSession()、loading.tsx/error.tsx、Tokens v2 零硬编码色值、RSC 纯模型、min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符）与 J2-03 测试先行一次锁定。",
