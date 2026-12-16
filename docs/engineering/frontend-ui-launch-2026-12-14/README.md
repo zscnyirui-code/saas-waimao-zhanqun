@@ -3,6 +3,7 @@
 > **用途**：以“最终上线全部前端 UI”为目标，把 Figma `7mr9fvY1SlHWP3QUu2ndvK` 的 19 页 4428 个顶层帧逐组对照**当前主线代码**，整理成 **197 个工作包（WP，含 a/b/c 拆分；§7 索引表 187 行）**。每个 WP 都能直接拆成一个任务、一个 PR。
 > **读者**：接手前端 UI 的任一 Agent（agy2 主攻；agy1 / swarm 负责其中列出的接口前置）。
 > **前序文档**：[第三轮缺口报告](../frontend-ui-gaps-round3-2026-12-14.md) · [UI 移交单](../handover-ui-2026-12-14.md) · [Figma 逐帧覆盖表（审计基线）](../figma-coverage-2026-12-14.md) · [agy2 上岗手册](../agents/agy2-ui-frontend-brief.md)。本报告以前序文档为输入，按新主线复核后**取代其中的“后续路线”部分**。
+> **2026-12-15 更新**：所有者裁定与按工位拆分的派工清单（含运营台四处迁移工作清单、`packages/design-tokens`、买家站“演示”字样）见 [DISPATCH-2026-12-15.md](DISPATCH-2026-12-15.md)。
 
 ## 0. 基线与方法
 
@@ -210,16 +211,16 @@ UI WP 里列为“需 agy1 / swarm 先提供”的接口，按阻塞面汇总。
 11. **工位边界**：agy2 只改 `apps/www/**`、`apps/ops/**`、`apps/admin/src/app/**`（API 路由除外）、`apps/admin/src/components/**`、renderer 的模板样式；接口归 agy1 / swarm。不碰 `packages/db-repositories/**`、`apps/storefront-worker/**`、`infra/deploy/**`。
 12. **令牌纪律**：不回显、不落盘 `$FIGMA_PAT`。需要节点细节时，用 `GET /v1/files/7mr9fvY1SlHWP3QUu2ndvK/nodes?ids=<逗号分隔>` 批量取，输出放到 `/tmp`，不进仓库。
 
-## 6. 待所有者裁定（已在对应 WP 标注，不阻塞其他 WP）
+## 6. 所有者裁定（2026-12-15 已裁定 1–5，#6 待定；派工清单见 [DISPATCH-2026-12-15.md](DISPATCH-2026-12-15.md)）
 
-| # | 事项 | 影响 WP |
-|---|---|---|
-| 1 | 是否允许新建 `packages/design-tokens` 包，统一三端的 37 个令牌 | UI-DS-01 |
-| 2 | 拒付专案要给 `staff_action` 新增收款限制类动作，需要新迁移扩展动作枚举（已应用的迁移不改） | UI-OP-08 |
-| 3 | 后台是否要支持 zh-TW（目前只启用 zh-CN / en） | 全部 admin WP |
-| 4 | 买家 zh-CN 页面的“演示”字样被 3 条锁定测试固定，要不要改 | UI-BY-* |
-| 5 | 运营台还需要四处新迁移：TOTP 密钥、O30 数据地图、O32 拒付证据清单、`kyb_case.version` | UI-OP-00 / 03 / 08 / 12a |
-| 6 | 是否允许经 `agents:manual` 同步更新 4 份既有 1-click 锁测（`adm-quote-price-source-guard.test.ts`、`launch-p0-admin-core-wiring-ui.test.ts` L560/L846、`adm-editor-publish-ui.test.ts`、`adm-editor-publish-page-revision-guard-ui.test.ts`），以便将发送报价 / 主发布 / 回滚按钮升级为 `<ConfirmDialog>` 二步确认 | UI-OV-01 / UI-DK-09 |
+| # | 事项 | 影响 WP | 裁定 |
+|---|---|---|---|
+| 1 | 是否允许新建 `packages/design-tokens` 包，统一三端的 37 个令牌 | UI-DS-01 | ✅ 同意（2026-12-15）→ `DS-DESIGN-TOKENS-PKG` |
+| 2 | 拒付专案要给 `staff_action` 新增收款限制类动作，需要新迁移扩展动作枚举（已应用的迁移不改） | UI-OP-08 | ⏸ 暂时不管（2026-12-15），UI-OP-08 只做只读与证据清单 |
+| 3 | 后台是否要支持 zh-TW（目前只启用 zh-CN / en） | 全部 admin WP | ⏸ 暂时不管（2026-12-15），后台维持 zh-CN / en |
+| 4 | 买家 zh-CN 页面的“演示”字样被 3 条锁定测试固定，要不要改 | UI-BY-* | ✅ 要改（2026-12-15）→ `BUYER-ZH-DEMO-WORDING`，经 `agents:manual` 更新锁测 |
+| 5 | 运营台还需要四处新迁移：TOTP 密钥、O30 数据地图、O32 拒付证据清单、`kyb_case.version` | UI-OP-00 / 03 / 08 / 12a | 📋 已出工作清单（2026-12-15），见 DISPATCH §2 |
+| 6 | 是否允许经 `agents:manual` 同步更新 4 份既有 1-click 锁测（`adm-quote-price-source-guard.test.ts`、`launch-p0-admin-core-wiring-ui.test.ts` L560/L846、`adm-editor-publish-ui.test.ts`、`adm-editor-publish-page-revision-guard-ui.test.ts`），以便将发送报价 / 主发布 / 回滚按钮升级为 `<ConfirmDialog>` 二步确认 | UI-OV-01 / UI-DK-09 | ⏳ 待定 |
 
 ## 7. 全量工作包索引（187 行，部分行合并了 a/b 拆分）
 
