@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户开通向导 /onboarding/preflight 发布前四项检查、阻断修复与上线后待办工作台（UI-AU-17b）（ADM-ONBOARDING-PREFLIGHT-DONE）</h3>
+      <p>新增 apps/admin/src/app/onboarding/preflight/** 完整路由（page/loading/error、纯 RSC 领域模型 preflight-done-model.ts、询盘接收渠道选择器、发布前四柱就绪与阻断面板、上线完成回执与真实待办面板及中英双语文案），直连 /api/notifications/*、/api/releases、/api/releases/[id]/qa-report、/api/site/domains、/api/merchant/site/inquiry-settings 与 /api/merchant/kyb/status，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户后台登录页支持连续输错限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01）（ADM-LOGIN-LIMITED-TIMEOUT）</h3>
       <p>在 apps/admin/src/app/login/** 实现连错 5 次后第 6 次进入 limited 锁定态与 aria-live=polite 解锁倒计时、/login?reason=expired 白名单会话过期横幅与安全站内 next 回跳净化，以及短信通道未接通整块降级提示与接通后 60 秒重发倒计时。</p>
     </article>

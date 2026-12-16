@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5a7d5118af814405de8a295ba694797f32d6dcc8bc815ba3600ab3b73e267532",
+  "head": "40cd3b44117e83bd82ca7581b9898b8b2ecbadae126f6234abee18d358da7324",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6389,
+  "seq": 6391,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28681,6 +28681,28 @@
       "status": "ready",
       "title": "商户后台 /onboarding/plan-estimate 建站向导汇总条、B-005 标准费率费用预估与 RD42 候选事实风险分级门禁（UI-DK-22a / P1）",
       "updated_at": "2026-12-16T02:06:57.877Z"
+    },
+    "ADM-ONBOARDING-PREFLIGHT-DONE": {
+      "accept": "交付 /onboarding/preflight：w9 询盘接收渠道选择（站内收件箱常驻基线、邮件即时/摘要、Web Push 与外部网关未接通诚实告知）；w10 发布前四项必检清单（qa_report、legal_agreement、domain、contact_info）与 qahold 阻断态修复直达链接；POST /api/releases 权威 2xx 回执切入 done 发布后真实待办；zh-CN/en 双语对称、Tokens v2 零硬编码色值、min-h-11 触控高度与 DOM 零原始 UUID 泄漏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T10:24:36.902Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-PREFLIGHT-DONE",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-onboarding-preflight-done-tests.json），编码前查阅 MWG 指南（accessibility、forms、dialog）：采用语义化 <form> + <fieldset>/<legend> 与显式 htmlFor/id 关联控件，严禁用 <ul> 包裹 checkbox/radio；异常与阻断采用 role=\"alert\"、保存回执采用 role=\"status\"；全部可交互按钮、链接与下拉满足 min-h-11（>=44px）；legacy-scan 与 secret-scan 零发现。",
+          "ts": "2026-12-16T10:24:37.175Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "开通向导询盘渠道选择、发布前四项检查与阻断修复及发布后待办工作台（UI-AU-17b）",
+      "updated_at": "2026-12-16T10:24:37.175Z"
     },
     "ADM-ONBOARDING-RESUME": {
       "accept": "仅 L09 增独立双语入口，明确首次将创建进度和进入记录；只有用户主动开始或继续，才经 #160 原无参无正文同源 POST /api/onboarding/session。按真实回执展示当前步骤和完成状态，区分 INDUSTRY、#931 后的 MARKETS 及已完成，不映射或跳转本地六步，不展示或存储任何身份或会话编号。挂载、目录、上下步不请求，防重复与晚回；失败明确且不自动重试。不调用行业确认、不推进、不重置、不改接口权限或旧锁；仅断网合成响应验收，不操作实际账户或开通。",
