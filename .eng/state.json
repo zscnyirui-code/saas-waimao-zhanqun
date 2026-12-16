@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "509d70e765f7bdba3b411b7134d2d17247b90297d53753c26d13ad6085aef01e",
+  "head": "32f2968ae2c0d57c124510f01188cbb9fc1c6d1627c0c3f11c96921fa1aa9ceb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6352,
+  "seq": 6354,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25367,6 +25367,28 @@
       "status": "pending",
       "title": "商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复",
       "updated_at": "2026-12-15T06:31:11.501Z"
+    },
+    "ADM-AI-CONSENT": {
+      "accept": "在独占路径 apps/admin/src/app/settings/ai/consent/**、apps/admin/tests/adm-ai-consent.test.ts、.eng/test-locks/adm-ai-consent-tests.json 与 .eng/inbox/ADM-AI-CONSENT.json 内交付 UI-DK-23b 同意书工作台（与 /settings/model/** 零路径重叠）：1) 滚动到底阅读门禁（未滚动至全文底部并显式勾选确认框前，签署按钮严格 disabled）；2) B-010 法务未定稿硬门禁（默认 legalTemplateFinalized === false 渲染 DRAFT / 草案（待法务定稿）水印徽标，即便滚到底并勾选确认框也严禁提交签署，并在 Vitest 中强制锁测）；3) 定稿态（legalTemplateFinalized === true）滚动到底并勾选后衔接 #1216 OX01 StepUpDialog 6 位 TOTP 二次验证，POST /api/merchant/consents/ai-processing 生成含租户时区时间戳与脱敏回执号的生效回执；4) 呈现 UP12（v1.2 -> v1.3）零留存范围、境内外路由边界与子处理方清单差异摘要，以及基于 Tokens v2 Progress 原语的工作区成员逐一确认进度；5) 提供原生 <dialog> ConfirmDialog 撤回同意二次确认流与停用 AI 能力影响矩阵（境内模型端点 / AI 草稿生成 / 智能回复建议暂停，人工建站发布与买家询盘收发不受影响）；6) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、DOM 零原始 UUID 泄漏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T01:45:29.267Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CONSENT",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accessibility, dialog, progress。在独占路径 apps/admin/src/app/settings/ai/consent/**、apps/admin/tests/adm-ai-consent.test.ts、.eng/test-locks/adm-ai-consent-tests.json 与 .eng/inbox/ADM-AI-CONSENT.json 内完成 UI-DK-23b 数据处理同意书 v1.3 签署、撤回与成员确认闭环：1) 构建 RSC-safe 纯领域模型 ai-consent-model.ts（无 use client、零硬编码色值），提供 isScrolledToConsentBottom（拒绝 0/0/0 未测量假阳性）、canSignAiConsent 多维门禁、summarizeMemberConfirmations 与全局 36 位 UUID 脱敏；2) 交付 ConsentReaderCard + AiConsentWorkbench，默认诚实处于 B-010 未定稿态（legalTemplateFinalized === false），显著展示 DRAFT / 草案（待法务定稿）水印并严格锁定提交；定稿态滚到底并显式勾选后经 StepUpDialog（OX01 6 位 TOTP）完成签署并输出租户时区时间戳回执；3) 交付 VersionDiffMemberPanel（v1.2 -> v1.3 三大条款差异对比 + Tokens v2 Progress 成员确认进度条 + 非所有者只读门禁）与 WithdrawalImpactPanel（原生 <dialog> ConfirmDialog 二次确认撤回流 + 暂停 AI 能力与不受影响人工主流程对照矩阵）；4) J2-03 先红后锁再绿：adm-ai-consent.test.ts（0/7 红基线 -> 一次锁定 sha256:59a5ae0b... -> 7/7 全绿；联动 ux-hygiene-guard / adm-route-state-boundaries / adm-tokens-a11y-fix / i18n-admin-language-zero-quality 共 32/32 全绿，typecheck / biome / secret-scan 全量零告警通过）。",
+          "ts": "2026-12-16T01:45:29.488Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署阅读门禁、B-010 草案水印拦截、撤回影响矩阵与成员确认进度（UI-DK-23b / P1）",
+      "updated_at": "2026-12-16T01:45:29.488Z"
     },
     "ADM-ANALYTICS-OVERVIEW-LIVE": {
       "accept": "在独占路径 apps/admin/src/app/analytics/performance/** 与 apps/admin/tests/adm-analytics-overview-live.test.ts 内交付 /analytics/performance 真接口工作台（保持 /analytics/page.tsx 与 /analytics/weekly/** 零改动）：1）直连 GET /api/analytics/pageviews（cache: 'no-store'，无参契约）支持 7d/14d/30d 时间窗切片与 ?period= URL 同步，以 BigInt 精确累加已记录日期浏览量并严格区分 N 已记录 UTC 日 / M 无记录 UTC 日（绝不向缺失日期补 0，保留服务端显式 '0' 记录）；2）直连 GET /api/analytics/top-products（cache: 'no-store'，严禁携带查询参数）展示 Top 10 商品排名（#1..#10）、精确浏览量、Progress 占比条，并彻底剥离原始 36 位 UUID（渲染 DOM textContent 与 innerHTML 零 UUID 泄漏）；3）具备 401/403/503 单面板独立故障隔离与单面板重试恢复；4）提供桌面转化漏斗与跨模块导航（/analytics、/analytics/weekly、/inquiries、/products）及未接入外部广告/归因平台诚实 role=\"note\" 说明；5）满足 requireSession()、loading.tsx/error.tsx、Tokens v2 零硬编码色值、RSC 纯模型、min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符）与 J2-03 测试先行一次锁定。",
