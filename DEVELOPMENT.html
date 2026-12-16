@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户 AI 数据处理同意书签署与撤回仅展示服务端权威确认结果（ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT）</h3>
+      <p>收紧 /settings/ai/consent 签署与撤回确认校验契约（applyAuthoritativeSignedConsent / applyAuthoritativeWithdrawnConsent / normalizeRemoteAiConsentSnapshot），剔除客户端生成替代回执编号与时间戳的乐观回退；未收到权威确认时保留原状态并展示双语未确认告警，通过 J2-03 事前锁测与既有锁测全量门禁。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b）（ADM-MODEL-ROUTING-TASK-EDIT-UI）</h3>
       <p>实现 site/assistant/reply/chat/image/video/check 七类任务 × R/EDIT/OK/BUDGET/BLOCK 五态（34 精确组合）TaskRouteCard 与交互工作台，支持估价差额试算、超预算跳 /wallet、合规门禁拦截无保存按钮、权威服务端确认回执对比与未接入诚实降级保留草稿。</p>
     </article>
