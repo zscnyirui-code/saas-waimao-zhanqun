@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增买家站 T02 小家电 8 页三语（en/zh-CN/zh-TW）内置模板、AF-55 询盘透传与双端条款预览页（TPL-T02-APPLIANCE-8P）</h3>
+      <p>按 UI-BY-07b 与 FRZ09-UI-DESKTOP-TERMS 在 @platform/renderer 新增 T02 小家电 8 页三语内置模板与编译输入构建器，绑定 appliance-minimal 主题并打通 productSku=&quot;AF-55&quot; 询盘上下文，交付桌面（2247:16880）与手机（2213:127891）双端条款预览页与缺文案诚实兜底状态，保持既有锁测与视觉基线零漂移。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户开通向导 /onboarding/preflight 发布前四项检查、阻断修复与上线后待办工作台（UI-AU-17b）（ADM-ONBOARDING-PREFLIGHT-DONE）</h3>
       <p>新增 apps/admin/src/app/onboarding/preflight/** 完整路由（page/loading/error、纯 RSC 领域模型 preflight-done-model.ts、询盘接收渠道选择器、发布前四柱就绪与阻断面板、上线完成回执与真实待办面板及中英双语文案），直连 /api/notifications/*、/api/releases、/api/releases/[id]/qa-report、/api/site/domains、/api/merchant/site/inquiry-settings 与 /api/merchant/kyb/status，配套 12 项 J2-03 锁定验收测试全绿。</p>
     </article>
