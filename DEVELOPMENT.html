@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/refund-dispute 未用余额原路退回、单笔消耗账单争议与超额预算授权工作台（UI-OV-06c）（ADM-WALLET-REFUND-DISPUTE）</h3>
+      <p>新增 apps/admin/src/app/wallet/refund-dispute/** 独立路由、纯 RSC BigInt 最小货币单位领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，严格保证待到账与冻结额不计入可退上限、OX01 6 位 TOTP 未通过绝不发 POST /api/wallet/refunds、B-007 未接入（404/501/503/pspConnected:false）隐藏原路退回按钮诚实守卫、单笔已结算消耗争议（POST /api/wallet/disputes）与任务超额授权确认/拒绝，配套 9 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /seo/redirects 301/302 重定向配置、图环路校验、批量导入预检与路径解析模拟工作台（UI-SEO-02）（ADM-SEO-REDIRECTS）</h3>
       <p>新增 apps/admin/src/app/seo/redirects/** 独立路由、纯 RSC 有向图校验领域模型与中英双语工作台，覆盖 GET/POST/DELETE /api/sites/[id]/redirects 持久化与 404/501 本地草稿诚实降级、自指/多跳闭环/重复源/非法协议/开放重定向实时拦截、多跳链告警一键直连、批量 CSV 预检提交及在线路径解析模拟器，配套 10 项 J2-03 锁定验收测试全绿。</p>
     </article>

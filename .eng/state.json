@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ce40911b7656ba44f18f8d31648492d7405e80307c6edba5b69efd5b7f2f3fd4",
+  "head": "c742abeee0ec7bdaf05d033fc2d2ba232e4f9a0a5caba2f9d38e28fb5c5e5353",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6432,
+  "seq": 6434,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30527,6 +30527,28 @@
       "status": "ready",
       "title": "钱包账单页区分未读取历史与真实空表，开票入口仅显示说明",
       "updated_at": "2026-12-14T14:06:23.856Z"
+    },
+    "ADM-WALLET-REFUND-DISPUTE": {
+      "accept": "在独占路径 apps/admin/src/app/wallet/refund-dispute/** 与独立锁测 apps/admin/tests/adm-wallet-refund-dispute.test.ts 内交付 /wallet/refund-dispute 专页工作台（UI-OV-06c）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 wallet-refund-dispute-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态交互原语 refund-dispute-overlay.tsx、主工作台 wallet-refund-dispute-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 原路退回未用余额全程采用 BigInt / @platform/core 最小货币单位精确计算，待到账与冻结额严禁计入可用与可退余额（0 < 退款金额 <= 可退上限），提交前强制走 OX01 StepUpDialog 6 位 TOTP 二次验证，未通过再验证前绝对不发出任何 POST /api/wallet/refunds 请求；3) 已结算单笔消耗账单争议（OX13）校验原因分类与核查说明并对接 POST /api/wallet/disputes，任务超额授权确认/拒绝对接 POST /api/wallet/holds/[id]/decision（拒绝后冻结额归零并同步回补可退上限）；4) B-007 支付机构未接入诚实守卫：接口返回 404/501/503 或 pspConnected: false 时隐藏自动原路退回按钮并诚实说明“支付机构未接入（仅支持账本核对与人工工单）”，绝不伪造已原路退款成功；5) 遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、390px 零横向溢出、36 位 UUID 全量脱敏及中英零混排。",
+      "attempts": 0,
+      "created_at": "2026-12-16T18:26:00.977Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-REFUND-DISPUTE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG guide IDs: dialog, light-dismiss-a-dialog, form-factor-adaptation, accessible-error-announcement, validate-input-after-interaction, responsive-table, forms, accessibility, css-layout；mwg legacy-scan apps/admin/src/app/wallet/refund-dispute --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项完整验收测试 apps/admin/tests/adm-wallet-refund-dispute.test.ts 验证 9/9 红灯基线，一次锁定至 .eng/test-locks/adm-wallet-refund-dispute-tests.json（sha256: 663d8714938c69c58783b00788594cf3ac75e95d2eb52a9b81aeaabef2dd895f），随后实现 apps/admin/src/app/wallet/refund-dispute/**：1) 纯 RSC 领域模型 wallet-refund-dispute-model.ts 基于 BigInt 与 @platform/core currencyExponent 精确核算余额，严格剔除待到账（pendingArrivalMinor）与冻结额（frozenHoldMinor），并实现 36 位 UUID 全量确定性脱敏；2) refund-dispute-overlay.tsx 实现 1440 桌面原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal、百分比流体宽度）与 390 移动底部弹层双形态原语；3) wallet-refund-dispute-workbench.tsx 集成 StepUpDialog 6 位 TOTP 强制门禁（未通过再验证 0 次 POST /api/wallet/refunds）、B-007 404/501/503 及 pspConnected:false 诚实隐藏原路退回按钮守卫、单笔消耗账单争议（POST /api/wallet/disputes）与任务超额授权确认/拒绝（POST /api/wallet/holds/[id]/decision）；4) typecheck、vitest（新锁测 9/9 + 4 套关联钱包回归共 41/41 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T18:26:01.176Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "钱包未用余额原路退回、单笔消耗账单争议、任务超额授权与高敏二次验证工作台（UI-OV-06c）",
+      "updated_at": "2026-12-16T18:26:01.176Z"
     },
     "ADM-WALLET-REFUND-INVOICE-API": {
       "accept": "钱包退款、争议、开票接口接 PG；供 UI-DX-03 / UI-OV-06 使用。",
