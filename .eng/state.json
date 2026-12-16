@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f4941dbd9a443e96be251c047b32ec1af57187d2e5a9344d01b59d4ad0819109",
+  "head": "de43f4a6d49d280f09c03532482c5877c6b6114ddb4a08d48be02c056d812969",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6360,
+  "seq": 6362,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29620,6 +29620,28 @@
       "status": "ready",
       "title": "商户设置按需预检当前品牌标志的像素尺寸与派生记录",
       "updated_at": "2026-12-13T11:05:02.454Z"
+    },
+    "ADM-SITE-MAINTENANCE-CONSOLE-UI": {
+      "accept": "在独占路径 apps/admin/src/app/site/maintenance/** 与 apps/admin/tests/adm-site-maintenance-console-ui.test.ts 内交付 /site/maintenance 路由与模块化客户端维护工作台（零触碰 /site/pages/** 等兄弟路径）：1) 站点维护状态总览（UI-DK-07 newNav & stat）直连 GET /api/site/releases 与 GET /api/site/domains（cache: 'no-store'），汇总当前线上发布版本与质检健康度、待发布草稿/排队与阻断计数、主绑定域名解析校验与 HTTPS/TLS 证书状态、只读第一方无 Cookie 统计与隐私同意横幅联动状态（stat），提供 /editor、/site/domains、/site/releases、/seo、/analytics 深链与单卡独立 403/503 故障隔离重试；2) 页面多语种覆盖检视器（UI-DK-07）前端先行校验 36 位 UUID（非法输入零网络请求、aria-invalid、role=alert、聚焦输入框），合法请求直连 GET /api/merchant/pages/[pageId]/locale-coverage，展示 en / zh-CN / zh-TW 站点启用、草稿存在性与翻译同步完整度徽标及 /editor 深链；3) 已保存页面版本与差异对比（UI-DK-07）直连 GET /api/merchant/pages/[pageId]/saved-versions（严格遵循 0 参数或唯一 ?before= 游标参数契约）与 GET /api/merchant/pages/[pageId]/saved-versions/compare（严格遵循 ?from=&to= 双正整数参数契约），展示并排语种差异表与独立故障恢复；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏，J2-03 独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-16T04:51:23.101Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-MAINTENANCE-CONSOLE-UI",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accessibility, forms, responsive-table。在独占路径 apps/admin/src/app/site/maintenance/**、apps/admin/tests/adm-site-maintenance-console-ui.test.ts 与 .eng/test-locks/adm-site-maintenance-console-ui-tests.json 内完成 UI-DK-07 站点维护台闭环：1) 构建无 'use client' 的纯 RSC 领域模型 maintenance-console-model.ts（零硬编码色值），提供严格 36 位 UUID 校验与全局脱敏、短页面参考码（PG-XXXXXX）、确定性 UTC 时间格式化，以及精确匹配 saved-versions/route.ts（0 参或单参 ?before=）与 saved-versions/compare/route.ts（严格双参 ?from=&to=）的 URL 生成器和载荷校验器；2) 拆分为 maintenance-overview-section.tsx、locale-coverage-section.tsx、saved-versions-compare-section.tsx 与 site-maintenance-workbench.tsx，补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx（RouteSkeleton）与 'use client' error.tsx（RouteError，零堆栈与连接串泄露）；3) 总览双卡片（releases / domains）与页面级三子态（locale-coverage / saved-versions / compare）各自维护请求序号防竞态与 403/404/503 独立降级重试，页面标识校验通过后立即清空输入框可见文本并在内存 ref 持有 UUID，确保全 DOM textContent 与 innerHTML 零 36 位原始 UUID 泄漏。J2-03 先红后锁再绿：adm-site-maintenance-console-ui.test.ts（0/11 红基线 -> 锁定 sha256:d88f7365... -> 11/11 全绿，关联卫生/路由边界/槽位守卫/语种/保存版本回归套件 11 个文件 123/123 全绿，typecheck / biome / secret-scan 全部零告警通过）。",
+          "ts": "2026-12-16T04:51:23.326Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台站点维护台：运行交付总览、单页语种覆盖检视与已保存版本差异对比工作台（UI-DK-07 / P1）",
+      "updated_at": "2026-12-16T04:51:23.326Z"
     },
     "ADM-SITE-PAGE-SLOT-GUARD": {
       "accept": "仅 /site/pages 与本地中英 pages、站点页管理入口说明。保留六个参考槽位和总入口编辑器、SEO、事实；不让各行无 pageId 误开默认首页，不伪造页面已存在、语言准备度、草稿或发布状态；引导在编辑器中选择真实页面。保 #855、#712 旧锁及原登录外壳，独立合成验收；不改编辑器、权限、全局资源，不新增查询、写入或外部动作。",
