@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b）（ADM-MODEL-ROUTING-TASK-EDIT-UI）</h3>
+      <p>实现 site/assistant/reply/chat/image/video/check 七类任务 × R/EDIT/OK/BUDGET/BLOCK 五态（34 精确组合）TaskRouteCard 与交互工作台，支持估价差额试算、超预算跳 /wallet、合规门禁拦截无保存按钮、权威服务端确认回执对比与未接入诚实降级保留草稿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：修复商户移动审批登录态的后台生产构建边界（P0）（FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY）</h3>
       <p>将移动端安全回跳 URL 纯函数（sanitizeMobileReturnPath、buildMobileLoginRedirectUrl）抽离至客户端安全模块 mobile-return-url.ts，切断 mobile-auth-loop.tsx 客户端组件对服务端会话与 next/headers 的传递依赖，保持服务端会话守卫、站内回跳双参数编码、防开放重定向与 401 在途草稿保留行为不变，并通过无凭据隔离环境 @platform/admin 生产构建验证。</p>
     </article>

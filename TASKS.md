@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1345 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1346 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1060 |
+| 就绪（ready） | 1061 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -39,7 +39,7 @@
 | ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）（完成独占路径实现与 J2-03 锁测及全门禁验收。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1060
+## 就绪（ready）· 1061
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -270,6 +270,7 @@
 | ADM-MOBILE-QUOTE-SEND | 手机报价审批、OS02 发送确认弹层、无权角色原因与版本修订草稿闭环（UI-MB-04 / P1） | feature | P1 |  | E1 |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
 | ADM-MODEL-ROUTING-OVERVIEW-UI | 商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
+| ADM-MODEL-ROUTING-TASK-EDIT-UI | 商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1） | feature | P1 |  |  |  |  |  |
 | ADM-NOTIFICATION-DRAWER | 商户后台通知中心抽屉与顶栏未读铃铛（UI-OV-03 / OG01） | feature | P1 |  | A6 |  |  |  |
 | ADM-NOTIFY-PREFS-PUT-API | 通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType] | feature | P1 |  |  |  |  |  |
 | ADM-ONBOARDING-CONFIRM-INDUSTRY | 开通向导显式保存已发布行业和业务类型 | feature | P1 | FRZ-09、ADM-UI、PKG-13、PKG-18 | A3 |  |  |  |

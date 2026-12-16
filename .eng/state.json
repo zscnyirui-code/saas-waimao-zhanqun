@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "afe8c2fb5c94e0b9356c00f7b600541e27f6414d6b89b60b57e97fd8649521ca",
+  "head": "b16def12ac9f73893531ee562cf1e3562fba150efe15f521f0be4c5bfaccf7cc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6376,
+  "seq": 6378,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28423,6 +28423,27 @@
       "status": "ready",
       "title": "商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1）",
       "updated_at": "2026-12-16T01:37:37.321Z"
+    },
+    "ADM-MODEL-ROUTING-TASK-EDIT-UI": {
+      "accept": "独占路径 apps/admin/src/app/settings/model/routing/**；实现 site/assistant/reply/chat/image/video/check 七类任务 × 五态（R/EDIT/OK/BUDGET/BLOCK，site 无 BLOCK 共 34 组合）TaskRouteCard 路由编辑矩阵、估价差额、超预算跳 /wallet、BLOCK 态不渲染保存按钮、OK 回执展示新旧模型对比、B-005 诚实提示与服务端确认回执、双语及 Tokens v2 闭环与 34 组合参数化 J2-03 锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-16T09:37:57.541Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-ROUTING-TASK-EDIT-UI",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 /settings/model/routing 七类任务 × 五态（site 无 BLOCK 共 34 精确组合）路由编辑矩阵与 TaskRouteCard 组件：整数微美元/美分计算单价与月度估价差额、BUDGET 超预算态展示预算缺口并直链 /wallet、BLOCK 合规拦截态严格移除保存按钮、PUT /api/model-routing/tasks/[task] 仅在 HTTP 2xx 且返回权威确认回执时进入 OK 新旧模型对比态（503/404/网络异常或残缺响应诚实保留草稿并以 role=alert 提示），全页面零原始 UUID 泄露、中英双语键 100% 对称、Tokens v2 与 min-h-11 全绿，J2-03 39 项锁测通过。",
+          "ts": "2026-12-16T09:37:57.810Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1）",
+      "updated_at": "2026-12-16T09:37:57.810Z"
     },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
