@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-NOTIFY-PREFS-MOBILE",
+      "title": "个人通知偏好矩阵编辑、免打扰时区窗口与 iPhone 主屏幕网页推送四步引导专页工作台（UI-MB-09）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A6",
+      "fps": ["A6-02", "A6-04"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/notify-preferences/** 与独立锁测 apps/admin/tests/adm-notify-prefs-mobile.test.ts 内端到端交付 /settings/notify-preferences 专页工作台（UI-MB-09）：1) 完整补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 notify-prefs-model.ts、事件×渠道矩阵面板 event-channel-matrix-panel.tsx、免打扰与时区面板 quiet-hours-editor-panel.tsx、推送终端与 iOS 主屏幕推送四步引导面板 push-devices-ios-panel.tsx、主工作台 notify-prefs-workbench.tsx 及对称双语字典 messages.{zh-CN,en}.json；2) 并发读取 /api/notifications/preferences/effective 展示新询盘、高优升级、报价状态、站点发布质检、账单提醒与安全告警在站内信/邮件/网页推送及每日摘要上的开关，支持 PUT /api/notifications/preferences 保存并重新回读校验一致，推送通道未连接（B-008）时诚实隐藏网页推送列并说明原因，后端 404/501 时保留输入诚实降级；3) 对接 POST /api/notifications/quiet-hours 支持 IANA 时区选择、起止整点（含跨午夜次日标识与同小时前端拦截聚焦）及高优升级穿透开关编辑保存与一键清除；4) 对接 GET/DELETE /api/notifications/push-devices（支持游标分页与二次确认停用），内置 iOS Safari 分享->添加到主屏幕->主屏图标独立打开->授权通知四步环境检测引导卡与浏览器权限 denied 恢复指引；5) 严格遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、390px 移动优先零横向溢出、36 位 UUID 全量确定性脱敏与 zh-CN/en 双语 100% 递归对称。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-NOTIFY-PREFS-MOBILE",
+      "text": "现代 Web 指南（MWG guide IDs: forms, accessible-error-announcement, validate-input-after-interaction, switch, responsive-table, form-factor-adaptation, dialog, accessibility；mwg legacy-scan apps/admin/src/app/settings/notify-preferences --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项完整验收测试 apps/admin/tests/adm-notify-prefs-mobile.test.ts 验证 9/9 红灯基线，一次锁定至 .eng/test-locks/adm-notify-prefs-mobile-tests.json（sha256: 9a80caac53b54a46dd6cc5ed70af88960e1a3a8cb118a99d01687fa79da8f8b5），随后实现 apps/admin/src/app/settings/notify-preferences/** 全部路由与组件：1) 纯 RSC 领域模型 notify-prefs-model.ts 对齐 @platform/core NOTIFIABLE_EVENTS 核心 8 事件，实现 36 位 UUID 确定性脱敏（WSP/MBR/DEV 短码）、IANA 时区与跨午夜免打扰时段校验、矩阵 PUT 请求体构造及 iOS Safari / standalone PWA 四步引导状态机；2) 事件×渠道矩阵并发读取 GET /api/notifications/preferences/effective?eventType=...，支持 PUT /api/notifications/preferences 保存后回读核验、推送网关未接通隐藏推送列及 404/501 保稿诚实降级，未保存修改激活 beforeunload 守卫；3) 免打扰编辑器对接 POST /api/notifications/quiet-hours 严格契约并同步时区与穿透扩展，推送设备管理支持游标分页、ConfirmDialog 二次确认停用、iOS 主屏幕推送四步检测引导与 denied 权限恢复指引；4) typecheck、vitest（新锁测 9/9 + 6 套关联回归共 73/73 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-NOTIFY-PREFS-MOBILE",
+      "title": "交付商户后台 /settings/notify-preferences 个人通知偏好矩阵、免打扰时区窗口与 iPhone 网页推送引导专页（UI-MB-09）",
+      "summary": "新增 apps/admin/src/app/settings/notify-preferences/** 专页工作台与纯 RSC 领域模型，支持 8 类核心经营事件在站内信/邮件/网页推送与每日摘要的开关编辑保存回读、推送未接通隐藏列与 404/501 保稿降级、免打扰时区与跨午夜时段及高优穿透配置、推送终端分页停用与 iOS Safari 主屏幕推送四步自检引导及权限被拒恢复指引，配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}

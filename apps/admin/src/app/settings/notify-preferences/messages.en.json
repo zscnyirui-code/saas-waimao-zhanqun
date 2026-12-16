@@ -1,0 +1,165 @@
+{
+  "pageTitle": "Personal Notification Preferences & Mobile Push",
+  "pageSubtitle": "Configure In-App, Email, and Web Push delivery toggles per business event, manage personal quiet hours and time zone, and review registered push devices with the iPhone Home Screen Web Push setup guide.",
+  "backToSettings": "Back to Settings",
+  "goToTeamEscalation": "Team Escalation & SLA Routing",
+  "workspaceRefLabel": "Workspace Ref",
+  "memberRefLabel": "Member Ref",
+  "dirtyBanner": "You have unsaved notification preference or quiet-hours edits. Save or reset your changes before leaving this page.",
+  "signInAction": "Sign in again",
+  "errorUnauthorized": "Your session has expired. Please sign in again to view or update notification preferences.",
+  "errorForbidden": "Your account does not have permission to view or update notification preferences in this workspace.",
+  "errorUnavailable": "Notification preference service is temporarily unavailable. Your current edits are preserved; please try again shortly.",
+  "matrix": {
+    "heading": "Event & Delivery Channel Matrix",
+    "subtitle": "Control delivery switches and daily digest batching across key merchant events; narrow mobile screens automatically stack into overflow-free event cards.",
+    "loadingStatus": "Loading effective notification preferences across events…",
+    "reloadButton": "Reload preferences",
+    "resetDraftButton": "Reset unsaved edits",
+    "saveButton": "Save channel preferences",
+    "savingButton": "Saving preferences…",
+    "pushUnconnectedTitle": "Web Push delivery gateway is not connected for this workspace",
+    "pushUnconnectedBody": "Because the Web Push delivery gateway is not connected yet, the Web Push toggle column is hidden automatically; In-App inbox and Email notifications remain fully active.",
+    "saveReceipt": "Event channel and digest preferences saved and verified against server readback.",
+    "saveDegradedTitle": "Per-event channel write endpoint is not active yet",
+    "saveDegradedBody": "The server database write endpoint for per-event channel overrides is not active yet. Your updated toggles are preserved in this page draft and have not been persisted to the database.",
+    "inheritedBadge": "Inherited default",
+    "customBadge": "Custom override",
+    "eventColHeader": "Business Event",
+    "digestLabel": "Daily digest batching",
+    "digestHint": "Batch non-urgent updates into a scheduled summary digest",
+    "channels": {
+      "IN_APP": "In-App",
+      "EMAIL": "Email",
+      "WEB_PUSH": "Web Push"
+    },
+    "events": {
+      "inquiry.received": {
+        "title": "New inquiry received",
+        "description": "Notify assignees immediately when a buyer submits a new inquiry or reply"
+      },
+      "inquiry.unattended": {
+        "title": "High-priority inquiry escalation",
+        "description": "Escalate urgent alerts when an inquiry exceeds unread or unattended thresholds"
+      },
+      "quote.accepted": {
+        "title": "Quote status accepted",
+        "description": "Alert sales owners when a buyer accepts a formal quotation online"
+      },
+      "site.published": {
+        "title": "Site release published",
+        "description": "Confirm when a storefront release passes checks and goes live on edge nodes"
+      },
+      "site.publish_failed": {
+        "title": "Site QA block & release fallback",
+        "description": "Alert when pre-publish QA blocks a release or automatic rollback is triggered"
+      },
+      "wallet.low_balance": {
+        "title": "Billing low-balance alert",
+        "description": "Remind billing owners before available wallet credit drops below threshold"
+      },
+      "payment.failed": {
+        "title": "Billing & payment failure alert",
+        "description": "Notify finance and account owners when a payment or auto-charge fails"
+      },
+      "security.alert": {
+        "title": "Account & security alert",
+        "description": "High-sensitivity alerts for new device sign-ins, two-factor updates, or ownership changes"
+      }
+    }
+  },
+  "quietHours": {
+    "heading": "Quiet Hours & Time Zone",
+    "subtitle": "Pause non-urgent external notifications during off-duty hours; overnight windows automatically roll into the next morning with optional urgent escalation bypass.",
+    "previewPrefix": "Active window preview: ",
+    "overnightBadge": "Next day",
+    "durationSuffix": "h",
+    "timezoneLabel": "Evaluation time zone (IANA)",
+    "timezoneHint": "Quiet hours start and end times are evaluated in this local time zone.",
+    "startHourLabel": "Quiet hours start hour",
+    "endHourLabel": "Quiet hours end hour",
+    "urgentBypassLabel": "Allow urgent inquiry escalations to bypass quiet hours",
+    "urgentBypassDescription": "When enabled, overdue high-priority inquiry escalations continue to alert immediately during quiet hours so critical buyers are not missed.",
+    "sameHourError": "Start hour and end hour cannot be identical. Choose a window of at least 1 hour.",
+    "invalidTimezoneError": "Select a valid IANA time zone before saving quiet hours.",
+    "saveButton": "Save quiet hours",
+    "savingButton": "Saving quiet hours…",
+    "clearButton": "Disable & clear quiet hours",
+    "clearingButton": "Clearing…",
+    "resetButton": "Reset quiet hours draft",
+    "savedReceipt": "Quiet hours saved and verified via effective preference readback.",
+    "savedPartialReceipt": "Quiet-hours start and end window saved and verified on server; time zone and bypass overrides remain in session draft until extended preference persistence is active.",
+    "clearedReceipt": "Personal quiet hours cleared. Notifications now follow normal all-day delivery.",
+    "degradedNotice": "Quiet-hours persistence endpoint is not ready yet. Your selected hours and time zone remain preserved in draft."
+  },
+  "pushDevices": {
+    "heading": "Push Devices & iPhone Web Push Setup Guide",
+    "subtitle": "Manage browsers and Home Screen apps registered to your account, revoke retired devices, and follow the 4-step iOS Safari Home Screen push checklist.",
+    "permissionLabel": "Browser notification permission",
+    "permissionGranted": "Permission granted",
+    "permissionDenied": "Blocked by browser or OS",
+    "permissionDefault": "Not requested yet",
+    "permissionUnsupported": "Web Push unsupported here",
+    "recheckPermissionButton": "Recheck permission",
+    "authorizePushButton": "Request & enable Web Push on this device",
+    "authorizingPushButton": "Requesting permission…",
+    "reloadButton": "Reload devices",
+    "iosGuideToggle": "iPhone / iPad Home Screen Push Guide",
+    "iosGuideTitle": "Enable Home Screen Web Push on iPhone & iPad (4 Steps)",
+    "iosGuideSubtitle": "iOS delivers Web Push only to web apps added to the Home Screen from Safari. Complete these steps in order:",
+    "iosEnvStandaloneReady": "Opened from Home Screen icon",
+    "iosEnvSafariTab": "In Safari tab (add to Home Screen first)",
+    "iosEnvNonSafari": "Non-Safari iOS browser (open in Safari first)",
+    "iosEnvGeneralBrowser": "Standard desktop or mobile browser",
+    "iosStepDone": "Completed",
+    "iosStepCurrent": "Current step",
+    "iosStepUpcoming": "Upcoming",
+    "iosSteps": [
+      "Open the merchant admin in Safari on your iPhone or iPad and tap the Share button at the bottom bar.",
+      "Scroll the system share sheet, tap Add to Home Screen, and confirm saving the icon.",
+      "Return to your Home Screen and launch the merchant admin from the newly added Home Screen icon.",
+      "Reopen this page from the Home Screen app, tap Request & enable Web Push below, and allow notifications."
+    ],
+    "iosRequiresHomescreenNotice": "You are currently viewing this page in a regular iOS browser tab. Tap Share -> Add to Home Screen first, then relaunch from the Home Screen icon to enable notification authorization.",
+    "gatewayUnconnectedTitle": "Web Push delivery gateway is not connected yet",
+    "gatewayUnconnectedBody": "Web Push keys and mobile delivery gateway are not configured for this workspace yet, so new device subscriptions cannot be registered right now; existing registered devices can still be reviewed and revoked below.",
+    "authorizedReceipt": "Browser notification permission granted on this device and device list refreshed.",
+    "deniedRecoveryTitle": "Notification permission is blocked. Follow these steps to restore alerts:",
+    "deniedRecoverySteps": [
+      "On iPhone or iPad Home Screen Web App: open iOS Settings -> Notifications, select this Home Screen app, and turn on Allow Notifications.",
+      "On desktop or Android browsers: click the site permissions icon next to the address bar and change Notifications from Block to Allow.",
+      "After updating OS or browser settings, click Recheck permission on this card to refresh your status."
+    ],
+    "loadingStatus": "Loading registered push devices…",
+    "emptyTitle": "No registered push devices",
+    "emptyBody": "No browser or Home Screen push devices are registered under your account yet. Once authorized and connected, active devices will appear here.",
+    "fallbackDevicePrefix": "Registered push device",
+    "deviceRefLabel": "Device Ref",
+    "platformLabel": "Platform",
+    "platformIos": "iOS / iPadOS",
+    "platformAndroid": "Android",
+    "platformDesktop": "Desktop Browser",
+    "platformUnknown": "General Device",
+    "lastSeenLabel": "Last active",
+    "lastSeenUnrecorded": "No recent activity timestamp",
+    "statusActive": "Active",
+    "statusExpired": "Expired",
+    "statusRevoked": "Revoked",
+    "revokeButton": "Deactivate device",
+    "loadMoreButton": "Load more devices",
+    "loadingMoreButton": "Loading…",
+    "revokeSuccessReceipt": "Selected push device deactivated and device list refreshed.",
+    "confirmRevokeTitle": "Deactivate this push device?",
+    "confirmRevokeDescription": "Web and mobile push notifications to this device will stop immediately while historical delivery audit logs remain intact.",
+    "confirmRevokeDeviceField": "Target device",
+    "confirmRevokePlatformField": "Platform",
+    "confirmRevokeStatusField": "Current status",
+    "confirmRevokeConsequences": [
+      "This browser or Home Screen device will immediately stop receiving new inquiry, escalation, quote, and security push alerts.",
+      "Deactivation cannot be undone directly; re-authorizing on the original device is required to resume push alerts."
+    ],
+    "confirmRevokeSubmit": "Confirm deactivation",
+    "confirmRevokeSubmitting": "Deactivating…",
+    "confirmRevokeCancel": "Cancel"
+  }
+}
