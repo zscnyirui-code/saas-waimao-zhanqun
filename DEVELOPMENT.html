@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /products/variants 型号规格来源核验、公开价格有效期与到期自动转询盘工作台（UI-CT-02b）（CT-VARIANT-PRICE-VALIDITY）</h3>
+      <p>新增 apps/admin/src/app/products/variants/** 独立路由（page/loading/error、纯 RSC 领域模型、型号来源门禁表格、价格有效期与 B4-05 到期自动转 RFQ 面板、四套跨品类行业包工作台及 zh-CN/en 双语字典），支持真实后台商品型号游标读取与价格有效期 404/501 诚实降级，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /products/new-sku 新建产品完整度门禁、批量预检隔离与三语文案工作台（UI-CT-03）（CT-NEW-SKU-BATCH-GATE）</h3>
       <p>新增 apps/admin/src/app/products/new-sku/** 独立路由（page/loading/error、纯 RSC 完整度评分与批量预检模型、单品门禁工作台、批量导入异常隔离面板、en/zh-CN/zh-TW 三语标签页文案编辑器与产品文件面板及 zh-CN/en 对称字典），完整落实 B4-08 低于行业包门槛严格阻断上架、批量发布零混入不达标项与 B-005 AI 翻译未连接诚实手动降级，配套 10 项 J2-03 锁定验收测试全绿。</p>
     </article>
