@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1354 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1355 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -11,7 +11,7 @@
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
-| 测试中（testing） | 5 |
+| 测试中（testing） | 6 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 18 |
 | 已通过（passed） | 20 |
@@ -31,7 +31,7 @@
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 测试中（testing）· 5
+## 测试中（testing）· 6
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）（完成独占路径实现与 J2-03 锁测及全门禁验收。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
 | ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1）（完成独占路径实现、J2-03 先红后锁再绿验收及全量门禁核验。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
 | ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14）（完成独占路径实现、J2-03 先红后锁再绿 14/14 验收与全量本地门禁校验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
 ## 就绪（ready）· 1067

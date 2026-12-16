@@ -96,6 +96,7 @@
 | ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1） | 测试中 | gemini:agy2 |  |  |
 | ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1） | 测试中 | gemini:agy2 |  |  |
 | ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a） | 测试中 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | 测试中 | codex-b2 |  |  |
 | B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | 进行中 | codex-b3 |  |  |
 | B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | 进行中 | dot-native-b3-story-read |  |  |

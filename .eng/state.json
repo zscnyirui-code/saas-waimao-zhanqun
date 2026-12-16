@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "76852e9e644bc55d736e0041effd4463b9242a87d22bb5943ecf036948a36894",
+  "head": "427e49ab667cea6104c434aee46422b88d58b3d777cd7dff600188e5cae6a57e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6402,
+  "seq": 6408,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28841,6 +28841,41 @@
       "status": "ready",
       "title": "开通向导前进或返回成功后将键盘焦点移到当前步骤标题",
       "updated_at": "2026-12-13T23:18:45.407Z"
+    },
+    "ADM-ONBOARDING-STYLE-PREVIEW": {
+      "accept": "独占路径 apps/admin/src/app/onboarding/style-preview/**；实现 w7 三套风格方案（A 工业专业 / B 现代展厅 / C 简约目录）与 1440px 桌面 / 390px 手机双视口实时切换（关联 @platform/renderer/builtin-themes 内置行业主题与已确认商户事实）、Watermark 未付费/生成前水印预览诚实状态与示例水印开关（绝不伪造已上线或解锁商业导出）、w8/L05 生成预览草稿与 AI 受限诚实降级内置行业模板骨架预览（明确标注未经 AI 改写）、原生 <dialog> 放大预览弹层（无冗余 role/aria-modal）、前后步骤衔接入口（/onboarding/fact-review 与 /onboarding/preflight）、双语对称、Tokens v2 零硬编码色值、min-h-11 触控目标及 J2-03 锁测。",
+      "attempts": 1,
+      "claimed_by": "gemini:agy2",
+      "created_at": "2026-12-16T12:40:12.921Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-STYLE-PREVIEW",
+      "in_progress_since": "2026-12-16T12:40:13.083Z",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "gemini:agy2 认领并实施开通向导 /onboarding/style-preview 风格选型 A/B/C、水印预览与草稿生成工作台（UI-AU-17a）。",
+          "ts": "2026-12-16T12:40:13.245Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。",
+          "ts": "2026-12-16T12:40:13.565Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accessibility, forms, dialog, css-layout, switch, tabs, form-factor-adaptation。在独占路径 apps/admin/src/app/onboarding/style-preview/**、apps/admin/tests/adm-onboarding-style-preview.test.ts 与 .eng/test-locks/adm-onboarding-style-preview-tests.json 内交付 /onboarding/style-preview 风格选型与生成预览工作台（UI-AU-17a / P1）：1) 纯 RSC 领域模型 style-preview-model.ts（无 use client、零硬编码色值）将 A（工业专业）/ B（现代展厅）/ C（简约目录）关联至 @platform/renderer/builtin-themes 内置行业主题结构参数，提供全量 36 位 UUID 脱敏与短参考码生成、未付费/未上线水印保护评估及 POST /api/onboarding/generate 回执诚实分类；2) style-scheme-selector.tsx 与 style-layout-stage.tsx 支持 A/B/C 三套版式（boxed/overlay/centered、split/side-by-side/compact、full-bleed/image-top/columns）及 1440px 桌面 / 390px 手机单栏视口（max-w-[390px] + min-w-0 + overflow-x-clip，零 100vw）实时切换，注入已确认商户事实并默认展示预览水印叠加层与未上线/商业导出锁定诚实横幅；3) draft-generation-panel.tsx 对接 POST /api/onboarding/generate，在 404/501/503 或 aiRewritten=false 时诚实降级为内置行业模板骨架直出预览（明确标注未经 AI 改写），403/500/网络异常渲染 role=alert，200 权威 AI 回执切入 ai_ready，并提供前往 /onboarding/preflight 与返回 /onboarding/fact-review 衔接入口；4) style-zoom-dialog.tsx 采用原生 <dialog> + showModal()/close() 放大预览（零冗余 role=dialog 与 aria-modal，关闭精准归焦触发器）。J2-03 先红后锁再绿：adm-onboarding-style-preview.test.ts（0/13 红基线 -> 一次锁定 sha256:3045cdd1c7a578e45a70b999ab91784b233397f6b3627c634fcecb861ed8e6a5 -> 13/13 全绿；关联 onboarding 9 个测试套件 170/170 全绿；typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
+          "ts": "2026-12-16T12:40:13.720Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "testing",
+      "status_reason": "完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。",
+      "title": "开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）",
+      "updated_at": "2026-12-16T12:40:13.720Z"
     },
     "ADM-OVERLAY-CONFIRM-DIALOG": {
       "accept": "交付原生 <dialog> 共用原语 ui/dialog.tsx、高危确认对话框 ui/confirm-dialog.tsx（支持 default/danger、不可逆摘要清单、可选 confirmPhrase 精确匹配禁用确认、未确认绝不触发 onConfirm、异步防重入与 role=alert 错误回显、>=44px 触控目标与中英双语）、未保存离页与 401 会话过期安全守卫 ui/use-unsaved-leave-guard.ts（严防开放重定向）并导出至 ui/index.ts。",
