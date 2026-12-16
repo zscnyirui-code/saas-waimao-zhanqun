@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "103852b675e0bdd8056bc1f3899757cd6423d484bb416cef05599e2eec1ae16d",
+  "head": "876ee8b6dab518935d645786ae370c31a99106d5fd4ada2f7b743a67113cee0f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6410,
+  "seq": 6412,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28198,6 +28198,28 @@
       "status": "ready",
       "title": "商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1）",
       "updated_at": "2026-12-16T10:18:59.350Z"
+    },
+    "ADM-MEMBERS-INVITE-UI": {
+      "accept": "独占路径交付 apps/admin/src/app/settings/members/** 与 apps/admin/src/app/invite/[token]/**：1) /settings/members 展示成员名录（姓名/邮箱/角色/最近登录/状态，390px 卡片化零横向溢出）与待接受邀请单独分组（支持重发 POST /api/members/invites/[id]/resend 与原生 <dialog> 二次确认撤回 DELETE /api/members/invites/[id]），只读角色或 403 隐藏全部邀请写按钮并呈现权限边界，满额（teamcap）禁用新增邀请且完整保留原待处理邀请（A2-INVITE-SEAT-RETRY-DOT5）；2) 原生 <dialog> 邀请弹窗（showModal + aria-labelledby，零冗余 role/aria-modal）校验邮箱、按 @platform/core canAssignRole 限制可授予角色（不含 OWNER）、提示 7 天有效期，B-008 未接通或 mailSent:false 时诚实显示邮件未发送并提供无障碍复制按钮；3) /invite/[token] 覆盖 valid -> POST /api/invites/[token]/accept -> memberok、expired、email_mismatch、already_member、seat_full 五态及 404/503 容错；全量遵守 Tokens v2、min-h-11、UUID 脱敏与 zh-CN/en 双语对称。",
+      "attempts": 0,
+      "created_at": "2026-12-16T13:25:59.918Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MEMBERS-INVITE-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：dialog, responsive-table, forms, accessibility, copy-button, css-layout, validate-input-after-interaction（mwg legacy-scan 双目录 totalFindings=0）。在独占物理路径 apps/admin/src/app/settings/members/**、apps/admin/src/app/invite/[token]/**、apps/admin/tests/adm-members-invite-ui.test.ts 与 .eng/test-locks/adm-members-invite-ui-tests.json 内完整交付 UI-AU-07（P1）：1) 纯 RSC 领域模型 members-invite-model.ts 与 invite-accept-model.ts（无客户端指令、零硬编码色值）复用 @platform/core can / canAssignRole 守卫可授予角色（排除 OWNER，VIEWER/SALES/EDITOR/FINANCE 零可授予角色），严格执行 36 位 UUID 脱敏（MBR-XXXXXX / INV-XXXXXX）与 A2-INVITE-SEAT-RETRY-DOT5 席位满额原待处理邀请保留规则；2) /settings/members 支持成员名录桌面语义表格与 390px 卡片化自适应、待接受邀请独立分组重发与原生 <dialog> 二次确认撤回、只读角色与 403 权限边界提示、席位上限禁用说明，以及原生 <dialog> 邀请弹窗（邮箱失焦/提交校验、fieldset/legend 原生 radio 角色单选、7 天有效期提示、mailSent!==true 诚实显示邮件未发送及外部 role=status 无障碍复制链接按钮）；3) /invite/[token] 完整覆盖 valid -> accept -> memberok、expired、email_mismatch、already_member、seat_full 五态及 404 待接入/503 重试恢复。J2-03 锁定验收测试 sha256:68fdf8c09399f1ed126af55c8599acc90f9e792bce3e714a10d1bd1f14bfe5a4（11/11 全绿，连同 adm-devices-passkeys-ui 9/9 共 20/20 全绿），typecheck、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全量零告警通过。",
+          "ts": "2026-12-16T13:26:00.181Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户成员名录、角色邀请弹窗与邀请接受五态工作台（UI-AU-07 / P1）",
+      "updated_at": "2026-12-16T13:26:00.181Z"
     },
     "ADM-MKT": {
       "attempts": 0,

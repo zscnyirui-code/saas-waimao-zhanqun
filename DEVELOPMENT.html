@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户成员名录、原生角色邀请弹窗与邀请接受五态工作台（UI-AU-07）（ADM-MEMBERS-INVITE-UI）</h3>
+      <p>新增 /settings/members 成员名录与待接受邀请工作台（支持角色权限边界、免费席位上限原邀请保留、原生 &lt;dialog&gt; 角色邀请弹窗与未发信诚实手动复制链接、390px 卡片化布局）及 /invite/[token] 邀请接受五态与回执工作台（valid/memberok/expired/email_mismatch/already_member/seat_full 及容错恢复），配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/ownership 所有权转让 24h 冷静期与客服临时只读授权工作台（UI-AU-10）（ADM-OWNERSHIP-SUPPORT-GRANT）</h3>
       <p>新增 apps/admin/src/app/settings/ownership/** 独立设置子路由（含 page/loading/error、纯函数模型、所有权转让面板、客服临时只读授权与违规举报指引面板及 zh-CN/en 双语字典），集成 StepUpDialog 6 位 TOTP 高敏核验、24 小时冷静期倒计时与一键撤销、最长 120 分钟只读客服授权顶部常驻提醒与一键收回/到期终止闭环，配套 10 项 J2-03 锁定测试全绿。</p>
     </article>
