@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1330 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1331 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1046 |
+| 就绪（ready） | 1047 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1046
+## 就绪（ready）· 1047
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -85,6 +85,7 @@
 | FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
 | FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY | 修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3） | fix | P0 |  | J4 |  |  |  |
 | FIX-LOCKED-TESTS-CI-STABILITY | 将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断 | fix | P0 |  |  |  |  |  |
+| FIX-UI-PR-POLICY-GATE | 放宽纯 UI 与 UI 文档 PR 的门禁误拦（缺失 Git-v2 租约与后端 P0 硬门禁） | fix | P0 |  |  |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE | 缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告 | infra | P0 |  | J3 |  |  |  |

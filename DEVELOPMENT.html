@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini：放宽纯 UI 与 UI 文档 PR 门禁误拦（免除无主租约与后端 P0 硬门禁阻塞）（FIX-UI-PR-POLICY-GATE）</h3>
+      <p>在 tools/eng/lib/directive.mjs、tools/eng/github/claims-git-v2-policy.mjs 与 tools/eng/github/cli.mjs 新增纯 UI PR 识别（isUiScopePath / isUiOnlyPrChange），放行纯 UI 及 UI 文档 PR 免受无主 Git-v2 租约和后端 P0 硬门禁阻挡，同时保持他支活跃占锁、混合 API/后端路径、XR-*、受保护路径及锁定测试 100% 严格拦截，并锁定 J2-03 独立验收测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：前端 UI 上线派工清单与所有者裁定入库（DOCS-UI-LAUNCH-DISPATCH）</h3>
       <p>记录 2026-12-15 所有者五项裁定，给出运营台四处迁移工作清单、design-tokens 包与买家站去“演示”字样方案，并按工位拆出待领任务与 197 个 WP 当前状态表。</p>
     </article>
