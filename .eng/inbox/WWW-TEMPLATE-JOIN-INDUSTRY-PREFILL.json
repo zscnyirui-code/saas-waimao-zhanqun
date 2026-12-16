@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-TEMPLATE-JOIN-INDUSTRY-PREFILL",
+      "title": "官网模板详情跳到注册时保留行业预填",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "I7",
+      "deps": [],
+      "accept": "在 #1318 已合入的官网模板详情与既有 /join 交接之间，仅补模板对行业的本地预填：/join?template=appliances 与 /join?template=lighting 分别映射到现有小家电和灯具行业值，仅当没有显式 industry 时补位；合法显式 industry 优先，非法显式或未知、重复且有歧义的模板参数不产生推断。只按既有白名单传递规范行业值，不传原始 template、邮箱或其他参数；保留现有 CTA URL、入口、语言和登录降级语义。独立事前锁测用合成参数经真实官网组件核对中英文、两个原 CTA、显式优先和无效值，验证旧锁不变。无写入、账号开通、模板生成、发布、接口或部署改动。"
+    }
+  ]
+}
