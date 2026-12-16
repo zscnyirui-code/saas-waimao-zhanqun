@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1359 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1360 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1071 |
+| 就绪（ready） | 1072 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1071
+## 就绪（ready）· 1072
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1109,6 +1109,7 @@
 | OPS-KNOWLEDGE-VALIDATION | 运营台 O42 知识条目编辑后撤销过期的本地校验反馈 | fix | P2 | FRZ-09 |  |  |  |  |
 | OPS-STAFF-AUTH-2FA | 平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08） | feature | P2 |  |  |  |  |  |
 | SEC-CSP-HEADERS | 为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头 | feature | P2 |  |  |  |  |  |
+| WWW-TEMPLATE-JOIN-INDUSTRY-PREFILL | 官网模板详情跳到注册时保留行业预填 | fix | P2 |  | I7 |  |  |  |
 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
 | XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
 | XR-D2-PLATFORM-FIRST-REPLY | 交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274） | review | P2 | D2-PLATFORM-FIRST-REPLY |  |  |  |  |

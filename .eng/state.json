@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5b24b56c5dbf80c3cafcde7bb42fda4c3c2f45cc2e6dd01bd49edd378e71075d",
+  "head": "ffc5792ad60b9a4ca575250319333e5321dd97b21ed867546023857703e52121",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6416,
+  "seq": 6417,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57287,6 +57287,22 @@
       "status": "ready",
       "title": "官网 /status 公开状态页历史演练/维护公告列表与 /status/incidents/[id] 时间线详情页",
       "updated_at": "2026-12-15T08:56:09.321Z"
+    },
+    "WWW-TEMPLATE-JOIN-INDUSTRY-PREFILL": {
+      "accept": "在 #1318 已合入的官网模板详情与既有 /join 交接之间，仅补模板对行业的本地预填：/join?template=appliances 与 /join?template=lighting 分别映射到现有小家电和灯具行业值，仅当没有显式 industry 时补位；合法显式 industry 优先，非法显式或未知、重复且有歧义的模板参数不产生推断。只按既有白名单传递规范行业值，不传原始 template、邮箱或其他参数；保留现有 CTA URL、入口、语言和登录降级语义。独立事前锁测用合成参数经真实官网组件核对中英文、两个原 CTA、显式优先和无效值，验证旧锁不变。无写入、账号开通、模板生成、发布、接口或部署改动。",
+      "attempts": 0,
+      "created_at": "2026-12-16T15:09:05.564Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-TEMPLATE-JOIN-INDUSTRY-PREFILL",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "官网模板详情跳到注册时保留行业预填",
+      "updated_at": "2026-12-16T15:09:05.564Z"
     },
     "WWW-TEMPLATES-HELP-DETAIL-UI": {
       "accept": "在独占路径 apps/www/src/app/templates/[slug]/**、apps/www/src/app/help/[slug]/**、apps/www/src/components/detail-pages/** 与 apps/www/tests/www-templates-help-detail-ui.test.ts 内交付官网两套动态详情路由：1) /templates/[slug]（lighting / appliances）支持静态/SSR 行业元数据查询、示例非背书声明徽标、4 大页面区块结构、多语言与原生 RTL 排版支持、Lighthouse/SEO 纯静态零追踪基线、预览亮点、/join?template=<slug> 入驻向导主 CTA、规范化 generateMetadata 与独立 templates/[slug]/not-found.tsx 双语友好 404 边界（返回 /templates）；2) /help/[slug]（domain-email / payments / social-push）提供独立「连接网站不影响企业邮箱（不删 MX / 保留 SPF·DKIM·DMARC）」等结构化分步指南、分类徽标、预计阅读时长、页内目录锚点导航、相关指南交叉导航、/help 与 /join CTA 及独立 help/[slug]/not-found.tsx 404 边界；3) 严守 Tokens v2 零硬编码色值、交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、语义地标（<main>、<article>、唯一 <nav aria-label>、唯一 <h1>），J2-03 独立锁测与全量 @platform/www 测试套件 100% 通过。",
