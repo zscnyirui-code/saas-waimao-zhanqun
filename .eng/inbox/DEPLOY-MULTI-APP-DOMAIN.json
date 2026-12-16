@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DEPLOY-MULTI-APP-DOMAIN",
+      "title": "测试服部署支持 admin/www/ops 三端与 residential-agent.com 域名反代"
+    },
+    {
+      "op": "task_note",
+      "id": "DEPLOY-MULTI-APP-DOMAIN",
+      "text": "新增 infra/deploy/run-www.mjs（3200）与 infra/deploy/run-ops.mjs（3300，ops 最小权限库角色，遵循 B-017 显式 APP_PROFILE=local 守卫）、infra/deploy/nginx-residential-agent.conf 三端域名反代配置；升级 server-init.sh（INIT_VERSION=5，新增 waimao-www/waimao-ops systemd 服务、sudoers 放行 waimao-*、保留默认 80 匿名 401 块并挂载 residential-agent.com 三端反代）与 deploy.sh（三端构建、重启与健康检查）；新增独立锁定验收测试 tools/accept/tests/deploy-multi-app-domain.test.mjs。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "DEPLOY-MULTI-APP-DOMAIN",
+      "title": "测试服自动部署支持 www/admin/ops 三端与 residential-agent.com 域名接入",
+      "summary": "补齐平台官网（www）与运营台（ops）启动器、systemd 服务、部署健康校验及 residential-agent.com 三端 nginx 反代配置。"
+    }
+  ]
+}

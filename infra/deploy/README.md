@@ -12,8 +12,16 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 | 部件 | 怎么跑 | 监听 |
 |---|---|---|
 | PostgreSQL 18 + pgvector | systemd `waimao-stack`：`tools/dev/stack.mjs` 只起数据库并在启动时跑全部迁移；二进制由 `tools/dev/setup.sh --with-pg` 装在项目目录 `.tools/pg` | `127.0.0.1:54329`，状态页 `127.0.0.1:4000` |
-| 商户后台 `apps/admin` | systemd `waimao-admin`：`infra/deploy/run-admin.mjs`（`next build` 后 `next start`） | `127.0.0.1:3100` |
-| nginx | 80 端口转发到后台，要求访问密码（共用账号 `team`） | `0.0.0.0:80` |
+| 商户后台 `apps/admin` | systemd `waimao-admin`：`infra/deploy/run-admin.mjs`（`next build` 后 `next start`） | `127.0.0.1:3100`（`admin.residential-agent.com`） |
+| 平台官网 `apps/www` | systemd `waimao-www`：`infra/deploy/run-www.mjs`（`next build` 后 `next start`） | `127.0.0.1:3200`（`residential-agent.com` / `www.residential-agent.com`） |
+| 平台运营台 `apps/ops` | systemd `waimao-ops`：`infra/deploy/run-ops.mjs`（`next build` 后 `next start`） | `127.0.0.1:3300`（`ops.residential-agent.com`） |
+| nginx | 保留 80 默认块（供 `127.0.0.1` 匿名 401 检查）+ `residential-agent.com` 三端反代（模板见 `infra/deploy/nginx-residential-agent.conf`，要求访问密码 `team`） | `0.0.0.0:80`（签发 Certbot 证书后启用 443） |
+
+### 域名接入与 HTTPS（`residential-agent.com`）
+1. 在域名商处新增 `A` 记录：`@`、`www`、`admin`、`ops` 指向测试服公网 IP。
+2. 合并后在 GitHub Actions 运行一次 `deploy-init`（初始化版本 5，安装 `waimao-www`/`waimao-ops` 服务与 nginx 域名配置，不会覆盖已签发的 443 配置），再运行一次 `deploy`。
+3. 在服务器上执行一次 Certbot 自动签发 HTTPS 证书：
+   `sudo apt-get install -y certbot python3-certbot-nginx && sudo certbot --nginx -d residential-agent.com -d www.residential-agent.com -d admin.residential-agent.com -d ops.residential-agent.com`
 
 `renderer`、`storefront-worker`、`parser` 目前没有可运行的入口，等有了再加。代码在 `/srv/waimao/app`，数据库与密钥在 `/srv/waimao/app/.data`（同步代码时不动它）。
 
