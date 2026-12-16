@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/payments 收款渠道只写掩码凭据、沙箱 Webhook 诊断、RD45 门禁与 OX01 切正式工作台（UI-DK-06）（ADM-PSP-ONBOARDING）</h3>
+      <p>新增 apps/admin/src/app/settings/payments/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 双形态工作台，闭环 Airwallex/Stripe/PayPal/线下对公电汇四渠道只写不读掩码凭据与 HTTPS 白名单防开放重定向校验、B-007 待平台开通诚实态、RD46 缺失必选 Webhook 事件诊断与 RD47 全绿回执、RD45 三项门禁 aria-describedby 阻断说明以及 OX01 6 位数字 TOTP 二次验证切正式（失败 0 请求保证），配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家报价段 7 状态模板、原生 &lt;dialog&gt; 接受确认、修订回执、失效隐私保护、样品单与 A4 打印预览（UI-PAY-01）（QUOTE-PAY-AC-QUOTE-STATES）</h3>
       <p>新增 apps/renderer/src/buyer-quote-ac-states.ts 并向后兼容接入 renderBuyerQuotePiPage，覆盖 open / accept_confirm / revision_form / revision_recorded / superseded / expired / revoked 七态、standard/sample 双版式与 qpdf/qpdfcn/pipdf A4 打印预览，严格执行 expired/revoked 零金额与零 SKU 泄露红线、MWG 原生 &lt;dialog&gt; 焦点回退与 PI 状态切换、en/zh-CN/zh-TW 三语对称及 Tokens v2 零硬编码色值，配套 10 项 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
     </article>
