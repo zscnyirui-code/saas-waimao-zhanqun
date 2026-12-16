@@ -1,0 +1,171 @@
+{
+  "pageTitle": "Automation Grants & Approvals Center",
+  "pageSubtitle": "Review pending site patches, quote follow-ups, social drafts, and inquiry escalations alongside autonomy tiers and standing grant caps. Every external action remains protected by human review and emergency pause.",
+  "headerLinks": {
+    "killswitch": "Automation Rules Center (Global Pause)",
+    "grants": "Manage Social & Standing Grants",
+    "escalation": "Configure Inquiry Escalation"
+  },
+  "standbyBanner": {
+    "badge": "Workflow Approval Service Standby",
+    "title": "Backend workflow approval endpoint is pending connection",
+    "description": "Displaying queue structure, risk tiers, and confirmation controls. Decisions recorded here will not trigger external emails or live site edits until the workflow service is connected. To halt active rules immediately, open Automation Rules Center."
+  },
+  "killswitchCallout": {
+    "badge": "Emergency Stop Protection",
+    "title": "Need to halt scheduled automation immediately?",
+    "description": "Open Automation Rules Center anytime to activate the global one-click pause across social posts, inquiry alerts, live-chat bot replies, and weekly digests.",
+    "cta": "Open Global Kill Switch"
+  },
+  "autonomy": {
+    "heading": "Autonomy Tiers (L0–L3) & Upgrade Evidence",
+    "subtitle": "Execution boundaries are governed by signed tenant grants and consecutive clean QA runs. Actions above your active tier always enter the human approval queue below.",
+    "currentBadgeLabel": "Active Tier",
+    "activeTag": "Active",
+    "levels": {
+      "L0": {
+        "name": "L0 Manual Only",
+        "desc": "Generates reminders only; never drafts or executes internal or external actions automatically."
+      },
+      "L1": {
+        "name": "L1 Draft Assist",
+        "desc": "Prepares site patches, reply drafts, and social posts; 100% require explicit human approval before execution."
+      },
+      "L2": {
+        "name": "L2 Guarded Auto",
+        "desc": "Runs low-risk internal alerts within signed standing grants while routing medium and high-risk actions to human review."
+      },
+      "L3": {
+        "name": "L3 Policy Autonomous",
+        "desc": "Executes routine scheduled tasks within grant caps while preserving first-reply undo windows and high-risk human confirmation."
+      }
+    },
+    "recommendation": {
+      "title": "Autonomy Upgrade Recommendation & Evidence",
+      "recommendedPrefix": "Eligible to evaluate upgrade to",
+      "maintainCurrent": "Recommended to keep current guarded tier",
+      "metricPasses": "Consecutive QA Passes",
+      "metricZeroBlockDays": "Zero-Block Days",
+      "metricAvgReviewMinutes": "Avg Human Review (min)"
+    }
+  },
+  "standingGrants": {
+    "heading": "Standing Grants & First-Reply Undo Window",
+    "subtitle": "Summary of active standing authorization scopes, rate caps, expiration dates, and signing roles.",
+    "undoWindowLabel": "First Auto-Reply Undo Window",
+    "undoWindowUnit": "min revocation window",
+    "manageGrantsCta": "Renew or Revoke Standing Grants",
+    "empty": "No standing automation grants are signed yet. Every automated workflow action requires per-item human approval.",
+    "columns": {
+      "ref": "Grant Ref",
+      "scope": "Scope",
+      "cap": "Rate Cap",
+      "validUntil": "Valid Until",
+      "signer": "Signer Role",
+      "status": "Status"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "EXPIRING_SOON": "Expiring Soon",
+      "PAUSED": "Paused"
+    }
+  },
+  "filters": {
+    "searchLabel": "Filter pending automation approvals",
+    "riskLegend": "Filter by risk tier",
+    "categoryLegend": "Filter by action category",
+    "resetBtn": "Reset Filters",
+    "riskOptions": {
+      "ALL": "All Risks",
+      "HIGH": "High Risk",
+      "MEDIUM": "Medium Risk",
+      "LOW": "Low Risk"
+    },
+    "categoryOptions": {
+      "ALL": "All Categories",
+      "SITE_PATCH": "Site Patch",
+      "QUOTE_FOLLOW_UP": "Quote Follow-up",
+      "SOCIAL_DRAFT": "Social Draft",
+      "INQUIRY_ESCALATION": "Inquiry Escalation"
+    }
+  },
+  "queue": {
+    "heading": "Pending Human Approval Queue",
+    "subtitle": "Inspect the proposed action preview, impact scope, and expiry countdown before approving or rejecting with an audit reason.",
+    "pendingCountSuffix": "pending",
+    "loadingLabel": "Loading pending workflow approvals…",
+    "errorTitle": "Unable to load workflow approval queue",
+    "errorDesc": "The workflow approval service is temporarily unavailable or timed out. No automated actions were released. Please retry shortly.",
+    "retryBtn": "Retry Loading Queue",
+    "emptyTitle": "No pending automation approvals right now",
+    "emptyDesc": "All active workflows are either resolved or operating within signed standing grants. New review items will appear here automatically.",
+    "filteredEmptyTitle": "No pending items match your current filters",
+    "filteredEmptyDesc": "Switch risk tier or action category, or reset filters to view all pending approvals.",
+    "fields": {
+      "proposedAction": "Proposed Action Preview",
+      "impactScope": "Impact Scope",
+      "affectedTarget": "Target Scope",
+      "requestedBy": "Triggered By",
+      "createdAt": "Queued At"
+    },
+    "expiry": {
+      "urgentPrefix": "Expiring soon ·",
+      "normalPrefix": "Expires in",
+      "expired": "Expired · manual fallback",
+      "unscheduled": "No expiry · awaiting review",
+      "hoursShort": "h",
+      "minutesShort": "m"
+    },
+    "actions": {
+      "approve": "Approve Action",
+      "reject": "Reject with Reason"
+    }
+  },
+  "workflows": {
+    "heading": "Active Workflow Runs",
+    "subtitle": "Live step status for workflow instances awaiting human approval or executing scheduled checks.",
+    "empty": "No active automation workflow runs at the moment.",
+    "columns": {
+      "ref": "Run Ref",
+      "title": "Workflow",
+      "step": "Current Step",
+      "status": "Status",
+      "updatedAt": "Updated"
+    },
+    "statuses": {
+      "AWAITING_APPROVAL": "Awaiting Approval",
+      "RUNNING": "Running",
+      "PAUSED": "Paused",
+      "COMPLETED": "Completed"
+    }
+  },
+  "receipts": {
+    "heading": "Session Approval Receipts",
+    "decisionApproved": "Approved",
+    "decisionRejected": "Rejected",
+    "reasonPrefix": "Rejection reason: ",
+    "standbyNote": "(Pending backend service persistence)",
+    "persistedNote": "(Synced to workflow engine)",
+    "statusBannerApproved": "Approval confirmed: ",
+    "statusBannerRejected": "Rejection recorded and execution blocked: "
+  },
+  "dialog": {
+    "approveTitle": "Confirm Automation Approval",
+    "approveDesc": "Verify the proposed action preview and impact scope below before releasing this workflow step.",
+    "rejectTitle": "Reject Automation Action",
+    "rejectDesc": "Rejecting immediately halts this workflow step and routes it to manual handling. Enter at least 4 characters explaining why for the audit log.",
+    "highRiskWarningTitle": "High-Risk External or Cross-Page Action",
+    "highRiskWarningBody": "This action stages public landing-page changes or sends external buyer communication. Explicit scope acknowledgment is required before approval.",
+    "highRiskAckLabel": "I have reviewed the proposed action preview and impact scope, and authorize this high-risk task",
+    "highRiskAckError": "You must acknowledge the impact scope before approving a high-risk automation task.",
+    "reasonLabel": "Rejection Reason (required, at least 4 characters)",
+    "reasonHint": "Describe the parameter mismatch, compliance concern, or manual edit needed (minimum 4 non-whitespace characters).",
+    "reasonPlaceholder": "e.g. Lead-time figures must be checked against factory schedule first…",
+    "reasonTooShortError": "Please enter a rejection reason with at least 4 non-whitespace characters.",
+    "submitFailedError": "Could not submit your decision. The workflow remains paused awaiting review; please try again.",
+    "cancelBtn": "Cancel",
+    "confirmApproveBtn": "Confirm & Approve",
+    "confirmRejectBtn": "Confirm Rejection",
+    "submittingBtn": "Submitting…"
+  }
+}
