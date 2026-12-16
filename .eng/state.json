@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "bbdb652e246690c8cea459e100dee5d2327e7778cc636cda67cb28b7f5d67115",
+  "head": "ff43c07536cac3065d535a9c48f93fbf8624e440ba8c032931b60bdf70fa1f53",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6322,
+  "seq": 6342,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25656,6 +25656,36 @@
       "title": "全局自动化一键停止开关与询盘提醒启用回执（UI-DX-22 / GALL·GKEEP·GALLOFF·EAON）",
       "updated_at": "2026-12-15T08:48:23.445Z"
     },
+    "ADM-AUTOMATION-PAUSE-API": {
+      "accept": "暂停状态落库、租户隔离；供 UI-DX-22 / UI-MB-07 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.260Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTOMATION-PAUSE-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "自动化一键暂停读写接口 GET/PUT /api/automation/pause",
+      "updated_at": "2026-12-16T00:34:38.260Z"
+    },
+    "ADM-BUTTON-SM-TOUCH-TARGET": {
+      "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.731Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BUTTON-SM-TOUCH-TARGET",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "admin 按钮 sm 尺寸点击区补到 44px",
+      "updated_at": "2026-12-16T00:34:38.731Z"
+    },
     "ADM-COMPANY-STORY-TRADETERMS-UI": {
       "accept": "在独占路径 apps/admin/src/app/content/company/** 与 apps/admin/tests/adm-company-story-tradeterms-ui.test.ts 内交付 /content/company 企业故事与贸易条款工作台：1) 品牌故事与编辑基线直连 GET /api/company/story/edit-baseline（cache: 'no-store'）与 POST /api/company/story/confirm（严格三键载荷 expectedStory/story/expectedRevision 并保留全部基线语种），具备乐观基线脏态追踪、重置以及 409 基线冲突“合并我的修改到最新基线 / 放弃草稿并载入最新基线”双路径无损恢复；2) 贸易条款与收款方式直连 GET /api/company/trade-terms、PUT /api/company/trade-terms/payment-methods 与 GET/PUT /api/merchant/company/trade-terms/incoterms，支持 Incoterms 2020 勾选顺序保留、参考起订量 MOQ 与标准交期天数校验、预设与自定义收款方式增删及 409 冲突重读；3) 数字事实与待同步页面直连 GET /api/company/numeric-facts、GET /api/merchant/facts?subjectType=COMPANY（已确认资质证书）与 GET /api/company/pending-sync-pages（支持 ?after= 游标翻页且绝不泄露内部 UUID）；4) 全量遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键对齐且英文零中文残留，J2-03 独立锁测全绿。",
       "attempts": 0,
@@ -26885,6 +26915,23 @@
       "title": "编辑器样式保存等待当前颜色校验，防止旧结果误清新输入",
       "updated_at": "2026-12-13T09:34:49.004Z"
     },
+    "ADM-EDITOR-TOKENS-V2": {
+      "accept": "82 处硬编码色值改为 var(--color-*)，视觉无漂移。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.884Z",
+      "deps": [
+        "DS-DESIGN-TOKENS-PKG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-TOKENS-V2",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "Puck 编辑器覆盖层硬编码色值改用设计令牌变量",
+      "updated_at": "2026-12-16T00:34:38.884Z"
+    },
     "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
       "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
       "attempts": 0,
@@ -27489,6 +27536,21 @@
       "title": "帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12）",
       "updated_at": "2026-12-15T13:00:30.059Z"
     },
+    "ADM-HOME-SUMMARY-API": {
+      "accept": "字段为 null 表示该模块未接入，不返回伪造 0；供 UI-DK-01 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.950Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HOME-SUMMARY-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户首页汇总接口 GET /api/merchant/home/summary",
+      "updated_at": "2026-12-16T00:34:37.950Z"
+    },
     "ADM-HOME-UNCONNECTED-STATES": {
       "accept": "D01/M01 现有商户首页的自动化、网站、最新询盘三处在未获取业务数据时，复用中英文资源明确尚未接入，不断言未开启、未发布或零询盘，也不以成功图标暗示已核实。保留收件箱入口、原待办与技术自检；数据库连通及不可用两种情况下均不推断业务状态。不新增接口、查询或全局资源，不改既有锁。",
       "attempts": 0,
@@ -27706,6 +27768,21 @@
       "status": "ready",
       "title": "Dot4：桌面询盘仅看我的按状态筛选与同态分页",
       "updated_at": "2026-12-14T14:02:39.163Z"
+    },
+    "ADM-INQ-PATCH-EVENTS-API": {
+      "accept": "PATCH /api/merchant/inquiries/[id]（状态、备注）与 GET …/deliveries、…/events 接 PG，租户隔离，有接口测试；供 UI-DK-02 / UI-MB-02 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.490Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQ-PATCH-EVENTS-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口",
+      "updated_at": "2026-12-16T00:34:37.490Z"
     },
     "ADM-INQ-REPLY-TEMPLATES": {
       "accept": "仅在 /inquiries 复用现有壳与组件，保留 M02 和升级入口；D33 模板选前只读清单，首屏不预读，用户展开时明确同源 GET /api/replies/templates。按 #293 返回顺序每页最多 50 条，仅显示名称、用途和原语言；仅按 nextCursor 手动翻页，关闭、换会话、拒绝时清空，空与错误分开。中英、键盘、窄屏。隔离合成锁测保留 #568 同名异语言。不读正文、主题或买家，不编辑、套用、起草、通知或发送，不改共享组件、后端、旧锁。",
@@ -28216,6 +28293,21 @@
       "title": "商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07）",
       "updated_at": "2026-12-15T08:08:47.219Z"
     },
+    "ADM-NOTIFY-PREFS-PUT-API": {
+      "accept": "按事件类型保存通知偏好并接 PG；供 UI-DX-07 收尾。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.105Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFY-PREFS-PUT-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType]",
+      "updated_at": "2026-12-16T00:34:38.105Z"
+    },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
       "attempts": 0,
@@ -28441,6 +28533,21 @@
       "status": "pending",
       "title": "开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8）",
       "updated_at": "2026-12-15T07:48:07.426Z"
+    },
+    "ADM-PAYMENT-REQUEST-DETAIL-API": {
+      "accept": "收款单详情、水单核销、退款与争议状态接口接 PG，诚实返回未接入字段；供 UI-DK-04b / UI-DK-05 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.644Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PAYMENT-REQUEST-DETAIL-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "收款单详情接口：水单、退款、争议四态",
+      "updated_at": "2026-12-16T00:34:37.644Z"
     },
     "ADM-PAYMENTS-LIST-DRAWER-UI": {
       "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/app/payments/**、apps/admin/src/components/sales/payment-*】补齐 #1213 仅能创建收款单无列表/详情的断点，直连 /api/payment-requests 真库读写列表、状态筛选、诚实沙盒/线下水单状态展示与双语无障碍抽屉，含 J2-03 锁测与 Playwright 双视口核验。",
@@ -29066,6 +29173,21 @@
       "status": "ready",
       "title": "SEO 逐页编辑按页面与语种隔离本地标题、描述及预览反馈",
       "updated_at": "2026-12-13T17:00:08.127Z"
+    },
+    "ADM-SEO-META-REDIRECT-API": {
+      "accept": "逐页 meta 与 301 规则读写接 PG 并进入发布产物；供 UI-SEO-01 / 02 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.576Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SEO-META-REDIRECT-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "SEO 逐页 meta 与 301 重定向读写接口",
+      "updated_at": "2026-12-16T00:34:38.576Z"
     },
     "ADM-SEO-REDIRECT-CHAINS": {
       "accept": "S03 仅 /seo 已有内存草稿：以原格式校验和去除首尾空白后的精确路径为准，拒绝会使草稿成环的新规则，不污染旧规则。保留原用户输入关系；展示手填多跳的最终目标，增删按已有草稿重新计算，明确仅为本地预览。原自循环、重复源、格式校验与顺序不改。中英双语、合成离线验收；不访问目标、不执行跳转、不加链接、不处理真实站点或生产规则，不发请求、不持久化、不改发布、鉴权、旧锁或其他页签。",
@@ -29710,6 +29832,21 @@
       "status": "ready",
       "title": "钱包账单页区分未读取历史与真实空表，开票入口仅显示说明",
       "updated_at": "2026-12-14T14:06:23.856Z"
+    },
+    "ADM-WALLET-REFUND-INVOICE-API": {
+      "accept": "钱包退款、争议、开票接口接 PG；供 UI-DX-03 / UI-OV-06 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:38.413Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-REFUND-INVOICE-API",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "钱包退款、争议与开票接口",
+      "updated_at": "2026-12-16T00:34:38.413Z"
     },
     "ADM-WALLET-TRANSFER-BUDGET-UI": {
       "accept": "新增 apps/admin/src/app/wallet/transfer/{page.tsx,loading.tsx,error.tsx,wallet-governance-panel.tsx,wallet-governance-model.ts,messages.zh-CN.json,messages.en.json} 并在 ops-wallet-workbench.tsx 无缝衔接（保持既有锁测 100% 零破坏）：实现线下对公转账水单凭证预检（未配置收款专户诚实标注待财务下发、整数分精确换算拒绝 <=0 与非数字、PDF/JPG/PNG <=10MB 校验、同流水幂等回执且核销前余额严格不变、在线支付诚实标注待支付通道开通）；实现月度预算上限（整数分）、80% 预警提醒与 100% 自动冻结按量 AI/第三方任务守卫（承诺绝不影响买家站正常访问与免费收询盘）；实现批次超预算时原生 <dialog> 二次确认单次超额额度与授权说明放行（未确认零放行）、自动充值禁用态 aria-describedby 原因说明及透明按量计费价目表（免费基线项 vs 待公布按量项，零假费率）；全控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。",
@@ -33870,6 +34007,21 @@
       "title": "翻译记忆读写统一校验站点语言对（PR #251 补登）",
       "updated_at": "2026-12-12T14:51:22.785Z"
     },
+    "BUYER-FOOTER-I18N": {
+      "accept": "按 DISPATCH-2026-12-15 §1：compiler.ts 页脚改用各语言文案，举报链接指向 #1265 的举报表单页；先与在途 #1209 衔接避免重复；launch-readiness 视觉基线零漂移。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.340Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-FOOTER-I18N",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾）",
+      "updated_at": "2026-12-16T00:34:37.340Z"
+    },
     "BUYER-PAGES-PUBLISH-WIRE": {
       "attempts": 0,
       "created_at": "2026-12-14T17:46:51.502Z",
@@ -33935,6 +34087,21 @@
       "status": "ready",
       "title": "买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0）",
       "updated_at": "2026-12-15T12:03:05.087Z"
+    },
+    "BUYER-ZH-DEMO-WORDING": {
+      "accept": "按 DISPATCH-2026-12-15 §3：改 apps/renderer/src/demo-site.ts 文案，同步更新 3 份锁测并重锁 SHA-256，PR 贴 agents:manual；launch-readiness 视觉基线确认。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.191Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-ZH-DEMO-WORDING",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准）",
+      "updated_at": "2026-12-16T00:34:37.191Z"
     },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,
@@ -42710,6 +42877,27 @@
       "title": "前端 UI 遗漏核查报告（对照 #1237 197 WP 与 main 源码）",
       "updated_at": "2026-12-15T12:05:48.994Z"
     },
+    "DOCS-UI-LAUNCH-DISPATCH": {
+      "accept": "docs/engineering/frontend-ui-launch-2026-12-14/DISPATCH-2026-12-15.md 入库；README §6 标注裁定 1–5；新任务全部登记进台账。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.108Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOCS-UI-LAUNCH-DISPATCH",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "所有者 2026-12-15 裁定：① 同意新建 packages/design-tokens；② 拒付专案扩展 staff_action 动作枚举的迁移暂时不管；③ 商户后台 zh-TW 暂时不管；④ 买家站简中“演示”字样要改（授权更新 3 份锁测）；⑤ 运营台四处迁移出工作清单（M1 TOTP、M2 O30 数据地图、M3 O32 证据清单、M4 kyb_case.version）。README §6 #6（4 份 1-click 锁测改二步确认）仍待定。已合并 #1216；#1217 已被 #1246/#1315 取代关闭。",
+          "ts": "2026-12-16T00:34:39.036Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "前端 UI 上线派工清单：记录所有者 2026-12-15 裁定并按工位拆分待领任务",
+      "updated_at": "2026-12-16T00:34:39.036Z"
+    },
     "DOCS-UI-LAUNCH-REQUIREMENTS": {
       "accept": "产出 docs/engineering/UI-LAUNCH-REQUIREMENTS-2026-12-15.md 全站 UI 上线需求基线（23 个 P0 工作包与路径映射），供全编队前端与跨层接线对齐验收。",
       "attempts": 0,
@@ -42765,6 +42953,21 @@
       "status": "ready",
       "title": "域名工作台接真实 C8 后端接口、KYB T0/T1 门禁与 OX14 解绑回执闭环（UI-DK-08 / P0）",
       "updated_at": "2026-12-15T13:36:45.385Z"
+    },
+    "DS-DESIGN-TOKENS-PKG": {
+      "accept": "按 DISPATCH-2026-12-15 §4：令牌单一来源对齐 Tokens v2，三端改为引用该包，视觉基线零漂移。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.038Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DS-DESIGN-TOKENS-PKG",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "新建 packages/design-tokens 统一 admin、www、ops 三端设计令牌（UI-DS-01，所有者已批准）",
+      "updated_at": "2026-12-16T00:34:37.038Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -52168,6 +52371,21 @@
       "title": "商户后台 L08 / A1-09 协议重大更新重签拦截与确认页",
       "updated_at": "2026-12-14T17:46:52.750Z"
     },
+    "LEGAL-RESIGN-GATE-ENFORCE": {
+      "accept": "协议版本与接受记录写入 PG，未接受最新版本不能发布网站；/legal-hold 不再只写 Cookie。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:37.798Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LEGAL-RESIGN-GATE-ENFORCE",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "协议版本与接受记录落库并在发布前强制校验（UI-AU-06 前置）",
+      "updated_at": "2026-12-16T00:34:37.798Z"
+    },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
       "attempts": 0,
@@ -54600,6 +54818,21 @@
       "title": "运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1）",
       "updated_at": "2026-12-15T17:48:30.941Z"
     },
+    "OPS-DISPUTE-EVIDENCE-PG": {
+      "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.728Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DISPUTE-EVIDENCE-PG",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
+      "updated_at": "2026-12-16T00:34:36.728Z"
+    },
     "OPS-DSAR-OFFBOARDING-NOTICES-UI": {
       "accept": "在独占路径 apps/ops/src/components/compliance/**、apps/ops/src/app/[section]/page.tsx 与 apps/ops/tests/ops-dsar-offboarding-notices-ui.test.ts 内交付三大合规工作台并挂载至 dsar / offboarding / notices 扩展路由（严格保留 appeals 与 chargebacks、data-ops-extended-section=\"<slug>\" 及 href=\"/\" 返回总览入口）：1）DSAR 请求工作台支持 GDPR/CCPA 导出与永久擦除队列、30 天法定时限（SLA）倒计时（UTC+8）、身份/租户范围/法定豁免三项前置核验清单及 <ReviewGate> 双人复核永久擦除批准（拦截自审）；2）租户停用工作台支持 30 天保留冷静期倒计时、最终数据包导出确认、域名/DNS/SSL 释放清单、法律保全（Legal Hold）高优阻断守卫及 <ReviewGate> 终局双人确认；3）平台通知工作台支持计划维护/政策更新/安全通告编排、受众范围（全体租户/套餐层级/运营区域）、中英双语实时预览切换、发布/定时排程状态、UTC+8 生效窗口格式化及商户可见文案零原始内部 ID 泄漏拦截；Tokens v2 零硬编码 hex、全交互控件 min-h-11（>=44px）、中英双语键 100% 对称（en 零中文字符）且 J2-03 独立锁测与 apps/ops 全量测试 100% 全绿。",
       "attempts": 0,
@@ -54764,6 +54997,36 @@
       "title": "运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情）",
       "updated_at": "2026-12-15T05:30:28.794Z"
     },
+    "OPS-MIG-KYB-CASE-VERSION": {
+      "accept": "按 DISPATCH-2026-12-15 §2-M4：新增迁移加 version 列（默认 1），更新时按版本比对，冲突返回可识别错误供 #1306 冲突消解界面使用；PG 集成测试覆盖并发更新。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.579Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-MIG-KYB-CASE-VERSION",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "kyb_case 新增 version 乐观锁列及仓储并发冲突返回（M4）",
+      "updated_at": "2026-12-16T00:34:36.579Z"
+    },
+    "OPS-MIG-PROCESSING-ACTIVITY": {
+      "accept": "按 DISPATCH-2026-12-15 §2-M2：新增迁移建 processing_activity（含 RLS 与平台角色授权），提供平台只读仓储与 PG 集成测试，供 UI-OP-12a 使用。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.881Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-MIG-PROCESSING-ACTIVITY",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "O30 数据地图 processing_activity 新表迁移与平台只读仓储（M2）",
+      "updated_at": "2026-12-16T00:34:36.881Z"
+    },
     "OPS-NAV-CURRENT-VISIBILITY": {
       "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。",
       "attempts": 0,
@@ -54898,6 +55161,38 @@
       "status": "ready",
       "title": "平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08）",
       "updated_at": "2026-12-14T17:46:53.257Z"
+    },
+    "OPS-STAFF-AUTH-FACTOR-PG": {
+      "accept": "按 DISPATCH-2026-12-15 §2-M1：先核实 auth_factor（user_id 作用域）能否承载员工 TOTP，能则不新建表；密钥加密存储、不回显；仓储有 PG 集成测试；如确需新迁移，只新增编号、不改已应用迁移。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.272Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-STAFF-AUTH-FACTOR-PG",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1）",
+      "updated_at": "2026-12-16T00:34:36.272Z"
+    },
+    "OPS-STAFF-IDENTITY-PG": {
+      "accept": "按 DISPATCH-2026-12-15 §1：会话 staffId 为 user_account.id；角色映射 STAFF_ROLES 替换 OPS_*；TOTP 用员工本人因子，5 次失败锁定 15 分钟；生产档位可用；O14 员工目录与三种无权状态。",
+      "attempts": 0,
+      "created_at": "2026-12-16T00:34:36.433Z",
+      "deps": [
+        "OPS-STAFF-AUTH-FACTOR-PG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-STAFF-IDENTITY-PG",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00）",
+      "updated_at": "2026-12-16T00:34:36.433Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
