@@ -1536,12 +1536,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(
-  settings: SiteSettings,
-  pages: readonly SitePageInput[],
-  registry: BlockRegistry,
-  hasTurnstile = false,
-): InteractiveNeeds {
+function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry, hasTurnstile = false): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
   let hasCarousel = false
@@ -1731,7 +1726,124 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
 }
 
-const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = { 'zh-CN': '条款', 'zh-TW': '條款' }
+interface FooterLegalCopy {
+  readonly heading: string
+  readonly privacy: string
+  readonly terms: string
+  readonly report: string
+  readonly aiNotice: string
+}
+
+// BUYER-FOOTER-I18N (UI-BY-04): 对齐 buyer-pages-templates.ts 的各语种隐私与举报文案，并指向 #1265 GET /_api/report 表单页
+const BUYER_REPORT_FORM_HREF = '/_api/report'
+
+const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
+  en: {
+    heading: 'Legal',
+    privacy: 'Privacy Policy',
+    terms: 'Terms of Use',
+    report: 'Report this site',
+    aiNotice: 'Some visual materials may be AI-assisted.',
+  },
+  'zh-CN': {
+    heading: '法律',
+    privacy: '隐私政策',
+    terms: '条款',
+    report: '举报此网站',
+    aiNotice: '部分视觉素材可能由 AI 辅助生成。',
+  },
+  'zh-TW': {
+    heading: '法律',
+    privacy: '隱私權政策',
+    terms: '條款',
+    report: '檢舉此網站',
+    aiNotice: '部分視覺素材可能由 AI 輔助生成。',
+  },
+  es: {
+    heading: 'Legal',
+    privacy: 'Política de privacidad',
+    terms: 'Términos de uso',
+    report: 'Denunciar este sitio',
+    aiNotice: 'Algunos materiales visuales pueden contar con asistencia de IA.',
+  },
+  de: {
+    heading: 'Rechtliches',
+    privacy: 'Datenschutzerklärung',
+    terms: 'Nutzungsbedingungen',
+    report: 'Diese Website melden',
+    aiNotice: 'Einige visuelle Materialien können KI-gestützt sein.',
+  },
+  fr: {
+    heading: 'Mentions légales',
+    privacy: 'Politique de confidentialité',
+    terms: 'Conditions d’utilisation',
+    report: 'Signaler ce site',
+    aiNotice: 'Certains éléments visuels peuvent être assistés par l’IA.',
+  },
+  pt: {
+    heading: 'Legal',
+    privacy: 'Política de privacidade',
+    terms: 'Termos de uso',
+    report: 'Denunciar este site',
+    aiNotice: 'Alguns materiais visuais podem contar com assistência de IA.',
+  },
+  ar: {
+    heading: 'قانوني',
+    privacy: 'سياسة الخصوصية',
+    terms: 'شروط الاستخدام',
+    report: 'الإبلاغ عن هذا الموقع',
+    aiNotice: 'قد تكون بعض المواد المرئية مدعومة بالذكاء الاصطناعي.',
+  },
+  ru: {
+    heading: 'Правовая информация',
+    privacy: 'Политика конфиденциальности',
+    terms: 'Условия использования',
+    report: 'Пожаловаться на сайт',
+    aiNotice: 'Некоторые визуальные материалы могут быть созданы с помощью ИИ.',
+  },
+  ja: {
+    heading: '法務情報',
+    privacy: 'プライバシーポリシー',
+    terms: '利用規約',
+    report: 'このサイトを通報する',
+    aiNotice: '一部の視覚素材はAI支援により作成されている場合があります。',
+  },
+  vi: {
+    heading: 'Pháp lý',
+    privacy: 'Chính sách bảo mật',
+    terms: 'Điều khoản sử dụng',
+    report: 'Báo cáo trang web này',
+    aiNotice: 'Một số tư liệu hình ảnh có thể được hỗ trợ bởi AI.',
+  },
+  id: {
+    heading: 'Hukum',
+    privacy: 'Kebijakan Privasi',
+    terms: 'Ketentuan Penggunaan',
+    report: 'Laporkan situs ini',
+    aiNotice: 'Beberapa materi visual mungkin dibantu oleh AI.',
+  },
+  ms: {
+    heading: 'Undang-undang',
+    privacy: 'Dasar Privasi',
+    terms: 'Terma Penggunaan',
+    report: 'Laporkan laman ini',
+    aiNotice: 'Sesetengah bahan visual mungkin dibantu oleh AI.',
+  },
+  th: {
+    heading: 'ข้อมูลทางกฎหมาย',
+    privacy: 'นโยบายความเป็นส่วนตัว',
+    terms: 'ข้อกำหนดการใช้งาน',
+    report: 'รายงานเว็บไซต์นี้',
+    aiNotice: 'สื่อภาพบางส่วนอาจได้รับการช่วยเหลือจาก AI',
+  },
+  ko: {
+    heading: '법적 고지',
+    privacy: '개인정보 처리방침',
+    terms: '이용약관',
+    report: '이 사이트 신고하기',
+    aiNotice: '일부 시각 자료는 AI의 도움을 받아 제작되었을 수 있습니다.',
+  },
+}
 
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
@@ -1758,8 +1870,9 @@ function renderFooter(ctx: CompileContext): string {
 
   const privacyPage = ctx.pagesById.get(settings.footer.legal.privacyPageId)
   const termsPage = ctx.pagesById.get(settings.footer.legal.termsPageId)
-  const privacyHref = privacyPage ? localizedRoute(privacyPage.route, locale, defLoc) : '/privacy'
-  const termsHref = termsPage ? localizedRoute(termsPage.route, locale, defLoc) : '/terms'
+  const privacyHref = localizedRoute(privacyPage?.route ?? '/privacy', locale, defLoc)
+  const termsHref = localizedRoute(termsPage?.route ?? '/terms', locale, defLoc)
+  const legalCopy = FOOTER_LEGAL_COPY[locale] ?? FOOTER_LEGAL_COPY.en
 
   const contactItems: string[] = []
   if (typeof settings.contact.email === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.email)}</span>`)
@@ -1767,9 +1880,9 @@ function renderFooter(ctx: CompileContext): string {
   if (typeof settings.contact.address === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.address)}</span>`)
 
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
-  const aiNote = settings.footer.aiNotice ? '<p class="ai-notice">Some visual materials may be AI-assisted.</p>' : ''
+  const aiNote = settings.footer.aiNotice ? `<p class="ai-notice">${escapeHtml(legalCopy.aiNotice)}</p>` : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
