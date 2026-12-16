@@ -6,6 +6,7 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
 
@@ -158,34 +159,7 @@ export interface NotFoundOrSuspendedPageInput extends BuyerPageShellOptions {
   readonly supportEmail?: string
 }
 
-export interface BuyerQuotePiPageInput extends BuyerPageShellOptions {
-  readonly quoteNo: string
-  readonly versionLabel: string
-  readonly buyerCompany: string
-  readonly trustBadgeLabel: string
-  readonly incoterms: string
-  readonly currency: string
-  readonly validUntil: string
-  readonly lineItems: readonly {
-    readonly sku: string
-    readonly description: string
-    readonly quantity: number
-    readonly unitPrice: string
-    readonly lineTotal: string
-  }[]
-  readonly grandTotal: string
-  readonly milestones: readonly {
-    readonly index: number
-    readonly totalMilestones: number
-    readonly title: string
-    readonly percentage: number
-    readonly amount: string
-    readonly status: 'due' | 'upcoming' | 'paid'
-  }[]
-  readonly checkoutHref?: string
-  readonly pdfHref?: string
-  readonly revisionActionHref?: string
-}
+export interface BuyerQuotePiPageInput extends BuyerQuoteAcPageInput {}
 
 export interface MilestoneCheckoutPageInput extends BuyerPageShellOptions {
   readonly piNumber: string
@@ -1169,6 +1143,21 @@ function safeJsonLd(value: unknown): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
+export function renderBuyerShellDocument(params: {
+  readonly pageId: BuyerPageTemplateId
+  readonly figmaNodeId: string
+  readonly title: string
+  readonly description: string
+  readonly noindex?: boolean
+  readonly shell: BuyerPageShellOptions
+  readonly mainHtml: string
+  readonly jsonLd?: unknown
+  readonly inlineJs?: string
+  readonly extraCss?: string
+}): RenderedBuyerPageArtifact {
+  return renderDocument(params)
+}
+
 function renderDocument(params: {
   readonly pageId: BuyerPageTemplateId
   readonly figmaNodeId: string
@@ -1179,12 +1168,14 @@ function renderDocument(params: {
   readonly mainHtml: string
   readonly jsonLd?: unknown
   readonly inlineJs?: string
+  readonly extraCss?: string
 }): RenderedBuyerPageArtifact {
   const { shell } = params
   const copy = getCopy(shell.locale)
   const dir: 'ltr' | 'rtl' = isRtl(shell.locale) ? 'rtl' : 'ltr'
   const includeSticky = shell.includeStickyMobileBar ?? true
-  const css = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
+  const baseCss = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
+  const css = params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss
   const js = params.inlineJs?.trim() ?? ''
 
   const navItems: readonly { key: BuyerPageShellOptions['activeNav']; label: string; href: string }[] = [
@@ -1794,14 +1785,26 @@ export function renderNotFoundOrSuspendedPage(input: NotFoundOrSuspendedPageInpu
   })
 }
 
-// 8. P01 买家在线报价单 & 形式发票 PI 签名页（45:3 / 237:65866）
+// 8. P01 买家在线报价单 & 形式发票 PI 签名页（45:3 / 237:65866；传 state / variant / printMode 时分派至 UI-PAY-01 多状态渲染器）
 export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBuyerPageArtifact {
+  if (input.state !== undefined || input.variant !== undefined || input.printMode !== undefined || input.piAccepted !== undefined) {
+    return renderBuyerQuoteAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const checkoutHref = sanitizeHref(input.checkoutHref, '#checkout')
   const pdfHref = sanitizeHref(input.pdfHref, '#pdf')
   const revisionHref = sanitizeHref(input.revisionActionHref, '#revision')
+  const lineItems = input.lineItems ?? []
+  const milestones = input.milestones ?? []
+  const trustBadgeLabel = input.trustBadgeLabel ?? ''
+  const buyerCompany = input.buyerCompany ?? ''
+  const incoterms = input.incoterms ?? ''
+  const currency = input.currency ?? ''
+  const validUntil = input.validUntil ?? ''
+  const grandTotal = input.grandTotal ?? ''
 
-  const lineRows = input.lineItems
+  const lineRows = lineItems
     .map(
       (row) =>
         `<tr>
@@ -1814,7 +1817,7 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
     )
     .join('\n')
 
-  const milestonesHtml = input.milestones
+  const milestonesHtml = milestones
     .map((m) => {
       const badgeClass = m.status === 'paid' ? 'bt-badge-success' : m.status === 'due' ? 'bt-badge-warning' : ''
       return `<article class="bt-card bt-card-elevated" style="margin-block-end:0.75rem">
@@ -1830,16 +1833,16 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
-    `<span class="bt-badge bt-badge-success">${escapeHtml(input.trustBadgeLabel)}</span>`,
+    `<span class="bt-badge bt-badge-success">${escapeHtml(trustBadgeLabel)}</span>`,
     `<span class="bt-badge bt-mono">${escapeHtml(input.quoteNo)} · ${escapeHtml(input.versionLabel)}</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.5rem">${escapeHtml(copy.quoteTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(input.buyerCompany)} · ${escapeHtml(input.incoterms)} · ${escapeHtml(input.currency)} · ${escapeHtml(copy.quoteValidUntilPrefix)} ${escapeHtml(input.validUntil)}</p>`,
+    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(buyerCompany)} · ${escapeHtml(incoterms)} · ${escapeHtml(currency)} · ${escapeHtml(copy.quoteValidUntilPrefix)} ${escapeHtml(validUntil)}</p>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.quoteLineItemsLabel)}">`,
     `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.quoteColSku)}</th><th>${escapeHtml(copy.quoteColDesc)}</th><th>${escapeHtml(copy.quoteColQty)}</th><th>${escapeHtml(copy.quoteColUnitPrice)}</th><th>${escapeHtml(copy.quoteColSubtotal)}</th></tr></thead><tbody>${lineRows}</tbody></table></div>`,
-    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>${escapeHtml(copy.quoteTotalLabel)} (${escapeHtml(input.currency)})</strong><strong class="bt-mono">${escapeHtml(input.grandTotal)}</strong></div>`,
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>${escapeHtml(copy.quoteTotalLabel)} (${escapeHtml(currency)})</strong><strong class="bt-mono">${escapeHtml(grandTotal)}</strong></div>`,
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.milestonesTitle)}">`,
     `<h2>${escapeHtml(copy.milestonesTitle)}</h2>`,
@@ -1857,7 +1860,7 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
     pageId: 'P01_QUOTE_PI',
     figmaNodeId: '45:3',
     title: `${copy.quoteTitle} ${input.quoteNo}`,
-    description: `${input.quoteNo} (${input.versionLabel}) · ${input.grandTotal}`,
+    description: `${input.quoteNo} (${input.versionLabel}) · ${grandTotal}`,
     noindex: true,
     shell: { ...input, activeNav: 'quote' },
     mainHtml,
