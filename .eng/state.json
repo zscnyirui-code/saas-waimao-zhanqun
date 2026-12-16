@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "30854d5bc7a5f91b172a23df71bed06827b30702882206963e33e98a08606b77",
+  "head": "deb9bf490607e37ab76d82656d065c1cb72b9c08b29a4758ff9f229479c17266",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6452,
+  "seq": 6453,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26126,6 +26126,22 @@
       "status": "ready",
       "title": "D4 在客户页按所选截止日查看本人最早到期的商机跟进",
       "updated_at": "2026-12-13T10:34:26.826Z"
+    },
+    "ADM-CRM-IMPORT-AGGREGATE-RECEIPT": {
+      "accept": "仅修复 #1361 的 /customers/import/preview 首次导入与单行重试回执。现有同源导入后端只返回新增和跳过总数，只有汇总时展示可信总数，把未逐行确认的已提交条目标为结果待核实，不按提交次序推测具体成功、重复或失败行；无权威单行失败回执时不开放该行重试，不在后台重发。保留本地已明确的校验/文件内重复显示，保留服务端确实可匹配的逐行结果与已确认的失败行操作，分页与现有中英文及原确认机制不变。独立事前锁测用合成混合批次、纯汇总、不完整逐行回执和合法逐行回执验证，中英双语，旧锁不改。不改 API、dryRun 行为、租户权限、查询门禁、对外通知或真实资料，不部署。",
+      "attempts": 0,
+      "created_at": "2026-12-16T23:36:56.630Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CRM-IMPORT-AGGREGATE-RECEIPT",
+      "kind": "fix",
+      "module": "D4",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "联系人导入只把已确认的结果归到具体行",
+      "updated_at": "2026-12-16T23:36:56.630Z"
     },
     "ADM-CRM-IMPORT-PREVIEW": {
       "accept": "在独占路径 apps/admin/src/app/customers/import/preview/** 交付 /customers/import/preview 独立专页工作台（page/loading/error、纯 RSC 领域模型 import-preview-model.ts、交互工作台与双形态表格/卡片组件及 zh-CN/en 双语字典）：1) RFC-4180 + UTF-8 BOM CSV 解析、6 类目标字段列映射（邮箱必填 + 姓名/公司/国家/电话/来源备注 + 不导入）自动推断与必填/重复目标冲突阻断、超过 20 行时严格截断展示前 20 行结构化预览及 POST /api/crm/contacts/import?dryRun=1 服务端预检；2) 提交导入后展示逐行导入结果清单（imported / skipped_duplicate / validation_failed + 行号与具体原因），已成功与跳过重复行锁定，仅失败行开放行内字段修正与单独重试（重试请求体严禁重复提交已成功与已跳过行），修正重试成功后展示脱敏批次参考回执；3) 完整覆盖 403 无权导入只读阻断态、404/501/503 诚实降级保留修正草稿态、桌面语义化 <table> + 390px 移动卡片化零溢出双形态；遵循 Tokens v2 零硬编码色值、min-h-11 触控目标、36 位 UUID 全量脱敏与 zh-CN/en 100% 递归对称。",
