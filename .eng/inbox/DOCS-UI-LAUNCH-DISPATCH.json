@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DOCS-UI-LAUNCH-DISPATCH",
+      "title": "前端 UI 上线派工清单：记录所有者 2026-12-15 裁定并按工位拆分待领任务",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "docs/engineering/frontend-ui-launch-2026-12-14/DISPATCH-2026-12-15.md 入库；README §6 标注裁定 1–5；新任务全部登记进台账。"
+    },
+    {
+      "op": "task_add",
+      "id": "OPS-STAFF-AUTH-FACTOR-PG",
+      "title": "运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1）",
+      "kind": "infra",
+      "priority": "P0",
+      "accept": "按 DISPATCH-2026-12-15 §2-M1：先核实 auth_factor（user_id 作用域）能否承载员工 TOTP，能则不新建表；密钥加密存储、不回显；仓储有 PG 集成测试；如确需新迁移，只新增编号、不改已应用迁移。"
+    },
+    {
+      "op": "task_add",
+      "id": "OPS-STAFF-IDENTITY-PG",
+      "title": "运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00）",
+      "kind": "feature",
+      "priority": "P0",
+      "deps": [
+        "OPS-STAFF-AUTH-FACTOR-PG"
+      ],
+      "accept": "按 DISPATCH-2026-12-15 §1：会话 staffId 为 user_account.id；角色映射 STAFF_ROLES 替换 OPS_*；TOTP 用员工本人因子，5 次失败锁定 15 分钟；生产档位可用；O14 员工目录与三种无权状态。"
+    },
+    {
+      "op": "task_add",
+      "id": "OPS-MIG-KYB-CASE-VERSION",
+      "title": "kyb_case 新增 version 乐观锁列及仓储并发冲突返回（M4）",
+      "kind": "infra",
+      "priority": "P1",
+      "accept": "按 DISPATCH-2026-12-15 §2-M4：新增迁移加 version 列（默认 1），更新时按版本比对，冲突返回可识别错误供 #1306 冲突消解界面使用；PG 集成测试覆盖并发更新。"
+    },
+    {
+      "op": "task_add",
+      "id": "OPS-DISPUTE-EVIDENCE-PG",
+      "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
+      "kind": "infra",
+      "priority": "P1",
+      "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。"
+    },
+    {
+      "op": "task_add",
+      "id": "OPS-MIG-PROCESSING-ACTIVITY",
+      "title": "O30 数据地图 processing_activity 新表迁移与平台只读仓储（M2）",
+      "kind": "infra",
+      "priority": "P1",
+      "accept": "按 DISPATCH-2026-12-15 §2-M2：新增迁移建 processing_activity（含 RLS 与平台角色授权），提供平台只读仓储与 PG 集成测试，供 UI-OP-12a 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "DS-DESIGN-TOKENS-PKG",
+      "title": "新建 packages/design-tokens 统一 admin、www、ops 三端设计令牌（UI-DS-01，所有者已批准）",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "按 DISPATCH-2026-12-15 §4：令牌单一来源对齐 Tokens v2，三端改为引用该包，视觉基线零漂移。"
+    },
+    {
+      "op": "task_add",
+      "id": "BUYER-ZH-DEMO-WORDING",
+      "title": "买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准）",
+      "kind": "fix",
+      "priority": "P1",
+      "accept": "按 DISPATCH-2026-12-15 §3：改 apps/renderer/src/demo-site.ts 文案，同步更新 3 份锁测并重锁 SHA-256，PR 贴 agents:manual；launch-readiness 视觉基线确认。"
+    },
+    {
+      "op": "task_add",
+      "id": "BUYER-FOOTER-I18N",
+      "title": "买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾）",
+      "kind": "fix",
+      "priority": "P0",
+      "accept": "按 DISPATCH-2026-12-15 §1：compiler.ts 页脚改用各语言文案，举报链接指向 #1265 的举报表单页；先与在途 #1209 衔接避免重复；launch-readiness 视觉基线零漂移。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-INQ-PATCH-EVENTS-API",
+      "title": "商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口",
+      "kind": "feature",
+      "priority": "P0",
+      "accept": "PATCH /api/merchant/inquiries/[id]（状态、备注）与 GET …/deliveries、…/events 接 PG，租户隔离，有接口测试；供 UI-DK-02 / UI-MB-02 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-PAYMENT-REQUEST-DETAIL-API",
+      "title": "收款单详情接口：水单、退款、争议四态",
+      "kind": "feature",
+      "priority": "P0",
+      "accept": "收款单详情、水单核销、退款与争议状态接口接 PG，诚实返回未接入字段；供 UI-DK-04b / UI-DK-05 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "LEGAL-RESIGN-GATE-ENFORCE",
+      "title": "协议版本与接受记录落库并在发布前强制校验（UI-AU-06 前置）",
+      "kind": "feature",
+      "priority": "P0",
+      "accept": "协议版本与接受记录写入 PG，未接受最新版本不能发布网站；/legal-hold 不再只写 Cookie。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-HOME-SUMMARY-API",
+      "title": "商户首页汇总接口 GET /api/merchant/home/summary",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "字段为 null 表示该模块未接入，不返回伪造 0；供 UI-DK-01 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-NOTIFY-PREFS-PUT-API",
+      "title": "通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType]",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "按事件类型保存通知偏好并接 PG；供 UI-DX-07 收尾。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-AUTOMATION-PAUSE-API",
+      "title": "自动化一键暂停读写接口 GET/PUT /api/automation/pause",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "暂停状态落库、租户隔离；供 UI-DX-22 / UI-MB-07 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-REFUND-INVOICE-API",
+      "title": "钱包退款、争议与开票接口",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "钱包退款、争议、开票接口接 PG；供 UI-DX-03 / UI-OV-06 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-SEO-META-REDIRECT-API",
+      "title": "SEO 逐页 meta 与 301 重定向读写接口",
+      "kind": "feature",
+      "priority": "P1",
+      "accept": "逐页 meta 与 301 规则读写接 PG 并进入发布产物；供 UI-SEO-01 / 02 使用。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-BUTTON-SM-TOUCH-TARGET",
+      "title": "admin 按钮 sm 尺寸点击区补到 44px",
+      "kind": "fix",
+      "priority": "P2",
+      "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。"
+    },
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-TOKENS-V2",
+      "title": "Puck 编辑器覆盖层硬编码色值改用设计令牌变量",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "DS-DESIGN-TOKENS-PKG"
+      ],
+      "accept": "82 处硬编码色值改为 var(--color-*)，视觉无漂移。"
+    },
+    {
+      "op": "task_note",
+      "id": "DOCS-UI-LAUNCH-DISPATCH",
+      "text": "所有者 2026-12-15 裁定：① 同意新建 packages/design-tokens；② 拒付专案扩展 staff_action 动作枚举的迁移暂时不管；③ 商户后台 zh-TW 暂时不管；④ 买家站简中“演示”字样要改（授权更新 3 份锁测）；⑤ 运营台四处迁移出工作清单（M1 TOTP、M2 O30 数据地图、M3 O32 证据清单、M4 kyb_case.version）。README §6 #6（4 份 1-click 锁测改二步确认）仍待定。已合并 #1216；#1217 已被 #1246/#1315 取代关闭。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "DOCS-UI-LAUNCH-DISPATCH",
+      "title": "前端 UI 上线派工清单与所有者裁定入库",
+      "summary": "记录 2026-12-15 所有者五项裁定，给出运营台四处迁移工作清单、design-tokens 包与买家站去“演示”字样方案，并按工位拆出待领任务与 197 个 WP 当前状态表。"
+    }
+  ]
+}
