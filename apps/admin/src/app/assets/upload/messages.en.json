@@ -1,0 +1,158 @@
+{
+  "pageTitle": "Asset Upload, Deduplication & Folder Workbench",
+  "pageSubtitle": "Monitor direct-transfer progress, intercept duplicate files by content digest for one-click reuse, retry failed items individually, organize folders, and verify asset provenance.",
+  "workspaceRefLabel": "Workspace ref",
+  "backToAssets": "Back to asset library",
+  "viewStorageUsage": "Storage usage details",
+  "loading": {
+    "title": "Loading asset upload and folder workbench",
+    "progressLabel": "Reading asset catalog and folder settings"
+  },
+  "errorBoundary": {
+    "badge": "Load interrupted",
+    "title": "Unable to load asset upload workbench",
+    "body": "An unexpected problem occurred while initializing the upload and folder workspace. Reload below or return to the asset library overview.",
+    "referenceLabel": "Diagnostic reference",
+    "retry": "Reload workbench",
+    "backAssets": "Back to asset library"
+  },
+  "catalogLoad": {
+    "loadingLabel": "Syncing asset catalog and storage connection state…",
+    "unauthorizedTitle": "Session expired",
+    "unauthorizedBody": "Your sign-in session has expired. Sign in again to transfer assets and manage folders.",
+    "signInAction": "Sign in again",
+    "forbiddenTitle": "Insufficient asset write permissions",
+    "forbiddenBody": "Your member role does not currently grant asset transfer or catalog read access. Contact a workspace administrator.",
+    "errorTitle": "Asset catalog temporarily unreachable",
+    "errorBody": "The catalog endpoint could not be reached right now. You can prepare folders locally or retry syncing below.",
+    "retryAction": "Retry catalog sync"
+  },
+  "storageUnconnected": {
+    "badge": "Connection pending",
+    "title": "Object storage not connected",
+    "body": "Object storage write credentials are not configured in this environment. Your selected files remain preserved in the pending transfer queue below without fabricating completion; resume transfer once storage is connected.",
+    "recheckAction": "Recheck storage and resume"
+  },
+  "intake": {
+    "sectionTitle": "Select or drop files for transfer",
+    "sectionSubtitle": "Choose a target folder and default provenance badge before selecting files; content digests are computed automatically to prevent duplicate transfers.",
+    "targetFolderLabel": "Target folder",
+    "uncategorizedOption": "Uncategorized root",
+    "provenanceLabel": "Default provenance badge",
+    "dropzoneTitle": "Drop photos, certificate scans, or videos here, or click to browse",
+    "dropzoneHint": "Supports JPG / PNG / WebP / PDF / MP4 up to 50 MB per file; private photo location metadata is stripped automatically.",
+    "dropzoneInputAria": "Select asset files for transfer"
+  },
+  "queue": {
+    "sectionTitle": "Transfer queue & deduplication preflight",
+    "emptyHint": "No transfer items in queue yet. Select files above to view live direct-transfer progress, duplicate checks, and per-item retry controls.",
+    "retryAllFailedAction": "Retry all recoverable items",
+    "clearFinishedAction": "Clear finished entries",
+    "folderBadgePrefix": "Folder: ",
+    "statusBadges": {
+      "queued": "Queued",
+      "uploading": "Transferring",
+      "uploaded": "Uploaded",
+      "pending_storage": "Storage not connected · Queued",
+      "duplicate": "Duplicate intercepted",
+      "reused": "Existing asset reused",
+      "failed": "Transfer failed",
+      "rejected": "Preflight rejected"
+    },
+    "progressUploading": "Streaming file payload directly to object storage",
+    "progressUploaded": "Direct transfer verified · Uploaded to catalog",
+    "progressPendingStorage": "Object storage not connected; preserved in pending queue",
+    "progressPendingStorageHint": "Not written to cloud storage yet. Resume once object storage credentials are active.",
+    "duplicateTitle": "Identical content digest or matching filename and byte size found in catalog — duplicate transfer skipped:",
+    "duplicateSummaryMeta": "Existing ref {ref} · Folder: {folder} · Provenance: {provenance}",
+    "reuseOriginalAction": "Reuse existing asset",
+    "reusedReceipt": "Linked and highlighted existing asset \"{name}\" with zero duplicate network transfer.",
+    "retryItemAction": "Retry this file",
+    "errors": {
+      "INVALID_FORMAT": "Unsupported file format. Only JPG / PNG / WebP / PDF / MP4 are permitted.",
+      "EMPTY_FILE": "File payload is empty (0 B) and cannot be transferred.",
+      "OVERSIZE": "File exceeds the 50 MB single-file limit.",
+      "UNAUTHORIZED": "Your session expired. Sign in again before retrying transfer.",
+      "FORBIDDEN": "Your account lacks asset write permission; transfer halted.",
+      "TRANSFER_FAILED": "Presigned direct transfer failed. Check network or storage health and retry this item."
+    }
+  },
+  "folders": {
+    "sectionTitle": "Asset folders & grouping",
+    "sectionSubtitle": "Newly saved folders can immediately receive incoming files or organize existing catalog items.",
+    "inputLabel": "New folder name",
+    "inputHint": "Enter 1–40 characters without slashes or relative path traversal sequences.",
+    "inputPlaceholder": "e.g. Spring Fair 2027 Hero Shots",
+    "saveAction": "Create & save folder",
+    "savedReceipt": "Folder \"{name}\" saved and ready for asset assignment and filtering.",
+    "filterToolbarAria": "Filter catalog by asset folder",
+    "filterAll": "All folders",
+    "filterUncategorized": "Uncategorized",
+    "assignSelectAria": "Assign folder for asset {name}",
+    "movedReceipt": "Moved \"{name}\" to folder: {folder}",
+    "errors": {
+      "EMPTY": "Enter a non-empty folder name.",
+      "TOO_LONG": "Folder name must be 40 characters or fewer.",
+      "INVALID_CHARS": "Folder name cannot contain / \\ : * ? \" < > | or .. path traversal sequences.",
+      "DUPLICATE": "A folder with this name already exists. Choose a distinct name."
+    }
+  },
+  "catalog": {
+    "sectionTitle": "Asset catalog & folder archive",
+    "sectionSubtitle": "Select \"Inspect details\" on any item to review its provenance badge, pixel dimensions, content digest, and folder assignment.",
+    "emptyAllTitle": "No catalog assets stored yet",
+    "emptyAllBody": "Once object storage is connected, select files above to transfer them directly into your catalog.",
+    "emptyFilteredTitle": "No assets in this folder",
+    "emptyFilteredBody": "Move existing catalog items into this folder or select it above before transferring new files.",
+    "highlightedBadge": "Highlighted match",
+    "cloudStoredBadge": "Stored in cloud",
+    "inspectDetailAction": "Inspect details",
+    "mediaKinds": {
+      "IMAGE": "Image asset",
+      "DOCUMENT": "Document scan",
+      "VIDEO": "Video clip"
+    }
+  },
+  "provenance": {
+    "badgePrefix": "Provenance: ",
+    "labels": {
+      "FACTORY_SHOOT": "Factory shoot",
+      "CERT_SCAN": "Certificate scan",
+      "RENDER_3D": "3D render",
+      "AI_COMPOSITE": "AI composite",
+      "UNVERIFIED": "Unverified"
+    },
+    "descriptions": {
+      "FACTORY_SHOOT": "Authentic on-site photography of production lines, workshops, or physical products; eligible for primary product photo slots.",
+      "CERT_SCAN": "Original scan of third-party lab reports or compliance certificates; eligible for credential verification slots.",
+      "RENDER_3D": "CAD or procedural 3D rendered visual; restricted from authentic factory photo or original certificate slots.",
+      "AI_COMPOSITE": "Contains generative scene synthesis or AI retouching; requires visible synthetic provenance disclosure.",
+      "UNVERIFIED": "Provenance has not yet been verified; restricted from authentic product or certificate proof slots until confirmed."
+    },
+    "realSlotEligible": "Authentic proof slot eligibility: Eligible for real product primary photo and certificate slots.",
+    "realSlotRestricted": "Authentic proof slot eligibility: Restricted (non-authentic or unverified visuals cannot fill real product or certificate proof slots)."
+  },
+  "detail": {
+    "drawerTitle": "Asset details & provenance verification",
+    "drawerSubtitle": "Review provenance badge, media dimensions, content digest summary, and folder assignment.",
+    "closeAria": "Close asset details drawer",
+    "closeAction": "Close details",
+    "provenanceHeading": "Provenance badge & slot compliance",
+    "fields": {
+      "assetRef": "Asset ref",
+      "fileName": "File name",
+      "mediaType": "Media type",
+      "dimensions": "Pixel dimensions",
+      "dimensionsUnavailable": "Non-raster file or pixel dimensions not reported",
+      "fileSize": "File size",
+      "folder": "Associated folder",
+      "fingerprint": "Content digest summary",
+      "fingerprintUnavailable": "Content hash not recorded",
+      "updatedAt": "Last updated",
+      "storageStatus": "Storage persistence",
+      "storageCloud": "Persisted in cloud object storage",
+      "storageLocalOnly": "Awaiting object storage connection"
+    },
+    "folderEditLabel": "Reassign folder"
+  }
+}
