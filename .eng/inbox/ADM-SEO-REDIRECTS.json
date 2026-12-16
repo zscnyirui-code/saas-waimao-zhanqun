@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SEO-REDIRECTS",
+      "title": "301/302 重定向规则配置、有向图环路校验、批量 CSV 预检与在线路径解析模拟器工作台（UI-SEO-02）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C9",
+      "fps": ["C9-01"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/seo/redirects/** 与独立锁测 apps/admin/tests/adm-seo-redirects.test.ts 内交付 /seo/redirects 专页工作台（UI-SEO-02）：1) 完整补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型与有向图校验器 redirects-model.ts、原生 <dialog> 删除确认弹窗 redirects-delete-dialog.tsx、批量预检面板 redirects-batch-panel.tsx、在线模拟器 redirects-simulator-panel.tsx、主工作台 redirects-workbench.tsx 及对称双语字典 messages.{zh-CN,en}.json；2) 对接 GET/POST/DELETE /api/sites/[id]/redirects，覆盖 503 重试恢复、403 无权守卫、保存失败保留输入重试及 404/501 本地会话草稿诚实降级（绝不伪造已落库）；3) 严格路径规范化与有向图校验，阻断自重定向（含同路径带查询串死循环）、任意跳数循环环路、重复源冲突、非法协议（javascript:/data:/vbscript:/http:）与开放重定向（//、/\\、未授权外域），对多跳链式重定向输出告警与一键直连最终目标优化；4) 支持批量 CSV/逐行导入预检（展示通过条数、多跳告警数及逐行拒绝原因，含批内冲突与批内成环检测）与在线路径解析测试模拟器（离线演算最终目标、逐跳状态码、总跳数与查询串透传）；5) 遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、桌面语义化 <table> + 390px 卡片化零溢出、36 位 UUID 全量脱敏与 zh-CN/en 双语零混排。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-REDIRECTS",
+      "text": "现代 Web 指南（MWG guide IDs: responsive-table, forms, accessible-error-announcement, validate-input-after-interaction, dialog, light-dismiss-a-dialog, accessibility, css-layout, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/seo/redirects --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 10 项完整验收测试 apps/admin/tests/adm-seo-redirects.test.ts 验证 10/10 红灯基线，一次锁定至 .eng/test-locks/adm-seo-redirects-tests.json（sha256: 517b8ecd589daf42d1d03895c78432ea6bd94944b00b63f151c226e94e3f68ad），随后实现 apps/admin/src/app/seo/redirects/** 全套路由与组件：1) 纯 RSC 领域模型 redirects-model.ts 实现 36 位 UUID 确定性脱敏（WSP/ACT/SIT/RDR 短码）、零控制字符正则的路径规范化、危险协议与开放重定向拦截、有向函数图环路追踪、多跳链式告警归并、批量 CSV 递增图预检与查询参数透传的离线解析模拟；2) redirects-workbench.tsx 对接 GET/POST/DELETE /api/sites/[id]/redirects（no-store），遇 404/501 诚实进入本地会话草稿降级态并在回执中明确标注未写入数据库，支持多跳规则一键直连最终目标与原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal、零 100vw）二次确认删除；3) typecheck、vitest（adm-seo-redirects 10/10 + 5 套关联 SEO 回归共 88/88 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-SEO-REDIRECTS",
+      "title": "交付商户后台 /seo/redirects 301/302 重定向配置、图环路校验、批量导入预检与路径解析模拟工作台（UI-SEO-02）",
+      "summary": "新增 apps/admin/src/app/seo/redirects/** 独立路由、纯 RSC 有向图校验领域模型与中英双语工作台，覆盖 GET/POST/DELETE /api/sites/[id]/redirects 持久化与 404/501 本地草稿诚实降级、自指/多跳闭环/重复源/非法协议/开放重定向实时拦截、多跳链告警一键直连、批量 CSV 预检提交及在线路径解析模拟器，配套 10 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
