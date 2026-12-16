@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /dialogs/export-spam-product 数据导出隐私脱敏、垃圾询盘拉黑与商品生命周期高危确认工作台（UI-OV-09a）（ADM-DIALOGS-EXPORT-SPAM-PRODUCT）</h3>
+      <p>新增 apps/admin/src/app/dialogs/export-spam-product/** 独立路由、纯 RSC 领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，闭环 OT07 默认 PII 隐私脱敏导出（CSV/JSON、OX01 TOTP 再验证、403 无权阻断与 404/501 诚实态）、OT08 垃圾询盘仅归档 vs 永久拉黑来源邮箱/域名二次确认与撤销回执、OT11 新建产品与商品上下架/归档/删除生命周期关联报价单及询盘影响防误触门禁，配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /customers/import/preview 客户 CSV 导入前 20 行预览、列映射与失败行单独重试工作台（UI-MB-11a）（ADM-CRM-IMPORT-PREVIEW）</h3>
       <p>新增 apps/admin/src/app/customers/import/preview/** 独立路由（page/loading/error、纯 RSC 领域模型、双形态预览与逐行结果工作台及 zh-CN/en 双语字典），支持 CSV 解析、列映射必填与冲突校验、前 20 行结构化预览、?dryRun=1 服务端预检、逐行导入结果行内修正与失败行单独重试（严格排除已成功行）、403 无权只读阻断与 404/501/503 保留草稿诚实降级，配套 10 项 J2-03 锁定测试全绿。</p>
     </article>

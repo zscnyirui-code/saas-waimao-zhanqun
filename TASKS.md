@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1376 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1377 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1088 |
+| 就绪（ready） | 1089 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1088
+## 就绪（ready）· 1089
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -223,6 +223,7 @@
 | ADM-CRM-OPEN-DEALS | 客户页按需查看本人未关闭商机、跟进日和内部预计金额 | feature | P1 | FRZ-09、ADM-UI、PKG-10 | D4 |  |  |  |
 | ADM-CUSTOMERS-CRM-LIVE | 客户工作台直连 CRM 随访与商机基线 API、详情抽屉与隐私导出删除确认闭环（UI-DK-03 / P1） | feature | P1 |  | D4 |  |  |  |
 | ADM-DELIVERY-RECEIPTS | 站点交付冒烟回执、历史只读质检报告抽屉与手机发布质检归档页（UI-OV-12 / MOBILE-QA-ARCHIVE） | feature | P1 |  | C6 |  |  |  |
+| ADM-DIALOGS-EXPORT-SPAM-PRODUCT | 客户数据导出隐私脱敏、垃圾询盘归档/永久拉黑、新建产品与商品上下架/归档/删除生命周期确认工作台（UI-OV-09a） | feature | P1 |  | G6 |  |  |  |
 | ADM-DISPUTE-BANKSLIP | 拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1） | feature | P1 |  | E4 |  |  |  |
 | ADM-EDITOR-AI-SANDBOX-HINT | 修复英文编辑器开发模式下沙盒指令提示误显示为翻译键 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-AI-STALE-PROPOSAL | 编辑器应用 AI 提案前核对草稿，避免覆盖后续手工修改 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |

@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2e15ce8b5976a055684f310a18895e16def4285c02b9363c898fa7ef25993b75",
+  "head": "39438fc20a7cbf04e26414f867d3b641c331a4ebe4911211f1ea3cb80f3b1e34",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6448,
+  "seq": 6450,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26330,6 +26330,28 @@
       "status_reason": "完成独占路径实现与 J2-03 锁测及全门禁验收。",
       "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
       "updated_at": "2026-12-16T09:24:36.781Z"
+    },
+    "ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
+      "accept": "在独占路径 apps/admin/src/app/dialogs/export-spam-product/** 与独立锁测 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 内交付 /dialogs/export-spam-product 专页工作台（UI-OV-09a）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 export-spam-product-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 export-spam-product-overlay.tsx、主工作台 export-spam-product-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) OT07 客户/数据导出隐私脱敏确认弹窗：支持选择导出范围与 CSV/JSON 格式、默认勾选 PII 隐私脱敏选项与掩码效果预览、取消脱敏时强制勾选明文导出合规责任声明、OX01 6 位 TOTP 再验证门禁、403 无权导出阻断与 404/501 后端未接入诚实态；3) OT08 垃圾询盘标记与拉黑确认弹窗：清晰区分仅归档垃圾箱与永久拉黑来源邮箱/域名，永久拉黑强制二次确认防误触，支持取消与一键撤销回执及未接入诚实态；4) OT11 新建产品与商品上架/下架/归档/删除生命周期确认弹窗：新建草稿商品调用 POST /api/merchant/products，上下架/归档调用 PATCH /api/merchant/products/[id]/basic，高危归档与删除前强制输入精确确认词并核实关联报价单/活跃询盘影响与不可逆警告；5) 原生 <dialog> 无冗余 ARIA、Escape 关闭与焦点归还、Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T23:07:37.177Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DIALOGS-EXPORT-SPAM-PRODUCT",
+      "kind": "feature",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, agent=gemini-agy2, taskId=ADM-DIALOGS-EXPORT-SPAM-PRODUCT（UI-OV-09a / P1）。现代 Web 指南核验（MWG guide IDs: dialog, light-dismiss-a-dialog, platform-controls-dismiss-dialog, form-factor-adaptation, accessible-error-announcement, privacy；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/dialogs/export-spam-product --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项全红线验收单元测试 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 验证 8/8 红灯基线，一次性锁定至 .eng/test-locks/adm-dialogs-export-spam-product-tests.json（sha256: d6c0661b6c96587f5c23241445e024fb26d8410e65bb65e88c94b1d0aff8f33c），随后交付文件清单：apps/admin/src/app/dialogs/export-spam-product/{page.tsx,loading.tsx,error.tsx,export-spam-product-model.ts,export-spam-product-overlay.tsx,export-spam-product-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 8/8 全绿 + 关联 6 套弹窗/文案卫生/双语回归共 57/57 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-16T23:07:37.432Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "客户数据导出隐私脱敏、垃圾询盘归档/永久拉黑、新建产品与商品上下架/归档/删除生命周期确认工作台（UI-OV-09a）",
+      "updated_at": "2026-12-16T23:07:37.432Z"
     },
     "ADM-DISPUTE-BANKSLIP": {
       "accept": "在独占路径 apps/admin/src/app/finance/disputes/** 与 apps/admin/tests/adm-dispute-bankslip.test.ts 内交付 /finance/disputes 工作台（UI-MB-13b）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 dispute-bankslip-model.ts、原生 <dialog> 退款二次确认组件 refund-confirm-dialog.tsx、主工作台 dispute-bankslip-workbench.tsx 与对称中英字典；2）落实财务/所有者角色守卫与 HTTP 403 无权态，非财务/所有者角色或接口 403 时渲染明确无权提示并隐藏全部举证、水单核销与退款写入按钮；3）拒付举证面板接通 GET /api/merchant/disputes/evidence-queue，支持补传签收证明与举证摘要，已过机构截止时间（deadline_passed）强拦截禁用提交并提示截止已过，完整呈现裁决状态（支持商户 won / 维持拒付 lost / 人工录入审核中 under_review），B-007 未接通时诚实说明“裁决状态仅展示人工录入结果”；4）水单与流水匹配面板接通 GET/POST /api/finance/bank-slips，采用单一语义化响应式表格（390px 卡片化折行）与 BigInt 分位金额精确比对，区分可手工核销态与不可手工核销态（金额不符、币种不符、已核销、渠道托管单、流水未到账），禁用按钮并说明阻断原因；5）退款金额与授权检查全程采用 BigInt 整数分位（结合 @platform/core currencyExponent 支持多币种精度），严格校验 > 0n 且 <= 可退余额上限（超额实时 role=\"alert\" 拦截），提交前经原生 <dialog> 二次确认，200 成功后进入 awaiting_issuer_receipt（等待机构退款回执）诚实态，404/501 诚实告知后端未接通且绝不伪造已退款到账；6）全 DOM 36 位原始 UUID 脱敏、全交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值、中英零混排与 J2-03 测试先行一次锁定。",
