@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T05:41:25.597Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/buyer-footer-i18n.test.ts",
+      "sha256": "61d6afc0bdbcd10ec7bac08de17c0687069be19c4c6cf63ca3c9402cd06b8418"
+    }
+  ]
+}
