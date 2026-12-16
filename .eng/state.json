@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "46e160e20fab5ed283577c1055838ae8d32824ce247707d0c74bf80ce63fd5cb",
+  "head": "39be5eee0c7c9a4e0f3f20d2a131c9a6e5edd920f3d36f2ec2afe95b43995586",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6369,
+  "seq": 6375,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26207,6 +26207,41 @@
       "status": "pending",
       "title": "商户后台桌面销售组 3 页（询盘 D02/D33、客户 D03/D25、报价与收款 D04/D23）",
       "updated_at": "2026-12-13T13:14:16.298Z"
+    },
+    "ADM-DEVICES-PASSKEYS-UI": {
+      "accept": "独占路径 apps/admin/src/app/settings/devices/**；实现活跃设备会话列表、单设备/全端下线原生 <dialog> 确认、通行密钥（Passkey）登记引导与诚实未接入降级提示、双语与 Tokens v2 闭环及 J2-03 锁测。",
+      "attempts": 1,
+      "claimed_by": "gemini:agy2",
+      "created_at": "2026-12-16T09:24:35.629Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEVICES-PASSKEYS-UI",
+      "in_progress_since": "2026-12-16T09:24:35.904Z",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "gemini:agy2 认领并实施 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20）。",
+          "ts": "2026-12-16T09:24:36.124Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "完成独占路径实现与 J2-03 锁测及全门禁验收。",
+          "ts": "2026-12-16T09:24:36.566Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：dialog, passkey-management。在独占路径 apps/admin/src/app/settings/devices/**、apps/admin/tests/adm-devices-passkeys-ui.test.ts 与 .eng/test-locks/adm-devices-passkeys-ui-tests.json 内交付 /settings/devices 设备会话与通行密钥工作台（UI-DK-20 / P1）：1) 纯 RSC 领域模型 devices-passkeys-model.ts（无 use client、零硬编码色值）提供 36 位 UUID 确定性短码脱敏（SES-XXXXXX / PK-XXXXXX）、无填充 Base64URL 校验、User-Agent 与 AAGUID 提供方解析（含全零 AAGUID 回退）及当前会话禁退守卫；2) 活跃设备会话面板展示当前会话徽标与防误退保护，其他设备展示浏览器/OS/地区/最近活跃时间，退出单设备与退出其他全部设备均经原生 <dialog>（ConfirmDialog）二次确认后才发起 DELETE；3) 通行密钥（WebAuthn）面板展示 4 项登记前置核对清单、浏览器 PublicKeyCredential 能力诚实检测（不支持时自动隐藏登记按钮并说明原因）、服务端未接入诚实降级提示（零伪造已登记通行密钥）、已接入时 Signal API 被动同步与删除 <dialog> 确认，以及返回 /settings 链接；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / error.tsx 边界、Tokens v2、min-h-11 触控尺寸、zh-CN/en 100% 键集对称与全 DOM 零 36 位 UUID 泄漏。J2-03 先红后锁再绿：adm-devices-passkeys-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:901212b3e9c8310240262af3863cc37bbc9e9ab9d5119929fe85dc0f2a7dea38 -> 9/9 全绿，关联卫生/路由边界/令牌/外壳/i18n 回归套件共 6 文件 55/55 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
+          "ts": "2026-12-16T09:24:36.781Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "testing",
+      "status_reason": "完成独占路径实现与 J2-03 锁测及全门禁验收。",
+      "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
+      "updated_at": "2026-12-16T09:24:36.781Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
