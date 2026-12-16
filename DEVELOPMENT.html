@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：修复商户移动审批登录态的后台生产构建边界（P0）（FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY）</h3>
+      <p>将移动端安全回跳 URL 纯函数（sanitizeMobileReturnPath、buildMobileLoginRedirectUrl）抽离至客户端安全模块 mobile-return-url.ts，切断 mobile-auth-loop.tsx 客户端组件对服务端会话与 next/headers 的传递依赖，保持服务端会话守卫、站内回跳双参数编码、防开放重定向与 401 在途草稿保留行为不变，并通过无凭据隔离环境 @platform/admin 生产构建验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /settings/devices 登录设备会话与通行密钥（WebAuthn）管理工作台（UI-DK-20）（ADM-DEVICES-PASSKEYS-UI）</h3>
       <p>交付商户后台 /settings/devices 专页，支持活跃设备会话展示与当前会话防误退保护、单设备及全端远程下线原生 &lt;dialog&gt; 二次确认、WebAuthn 通行密钥登记前置核对清单、PublicKeyCredential 能力诚实检测、后端待接入诚实降级与 Signal API 被动同步。</p>
     </article>
