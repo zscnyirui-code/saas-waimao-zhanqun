@@ -159,6 +159,8 @@
     "signedSuccess": "已完成 AI 数据处理同意书 v1.3 签署并生成回执。",
     "withdrawnNotice": "已撤回 AI 数据处理同意书，相关智能辅助能力已暂停。",
     "memberConfirmed": "已更新成员 v1.3 知悉确认进度。",
-    "requestFailed": "操作未能保存，请稍后重试。"
+    "requestFailed": "操作未能保存，请稍后重试。",
+    "signUnconfirmed": "未收到服务端有效签署确认回执，当前同意书状态未变更，尚未生效。",
+    "withdrawUnconfirmed": "未收到服务端有效撤回确认结果，当前生效签署状态保持不变。"
   }
 }

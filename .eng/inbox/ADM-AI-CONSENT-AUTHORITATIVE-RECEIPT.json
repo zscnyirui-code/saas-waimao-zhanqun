@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT",
+      "text": "修正商户 /settings/ai/consent 签署与撤回结果展示：移除客户端伪造回执编号与 new Date() 降级时间逻辑，仅当现有端点返回 HTTP 2xx 且 JSON 具备匹配当前版本（v1.3）、非空服务端回执编号与真实日历范围 ISO-8601 签署时间时才更新为 SIGNED，仅当撤回端点返回 HTTP 2xx 且 JSON 显式具备 REVOKED 状态与有效撤回时间时才更新为 REVOKED；异常、404/5xx、非 JSON 或确认字段缺失时一律保留原状态并呈现 role=alert 未确认提示，同时完整保留 B-010 草案禁签水印、所有者与 StepUp 二次验证门禁、非所有者只读视图、原始 36 位 UUID 脱敏、成员确认界面与既有锁定测试。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT",
+      "title": "商户 AI 数据处理同意书签署与撤回仅展示服务端权威确认结果",
+      "summary": "收紧 /settings/ai/consent 签署与撤回确认校验契约（applyAuthoritativeSignedConsent / applyAuthoritativeWithdrawnConsent / normalizeRemoteAiConsentSnapshot），剔除客户端生成替代回执编号与时间戳的乐观回退；未收到权威确认时保留原状态并展示双语未确认告警，通过 J2-03 事前锁测与既有锁测全量门禁。"
+    }
+  ]
+}

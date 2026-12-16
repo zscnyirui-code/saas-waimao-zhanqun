@@ -5,14 +5,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
 import { useToast } from '@/components/ui/toast-viewport'
 import {
-  AI_CONSENT_CURRENT_VERSION,
   type AiConsentSnapshot,
+  applyAuthoritativeSignedConsent,
+  applyAuthoritativeWithdrawnConsent,
   buildDefaultAiConsentSnapshot,
   canSignAiConsent,
   computeConsentScrollPercent,
   confirmMemberVersionSnapshot,
-  createSignedConsentSnapshot,
-  createWithdrawnConsentSnapshot,
   isScrolledToConsentBottom,
   normalizeRemoteAiConsentSnapshot,
 } from './ai-consent-model'
@@ -26,6 +25,23 @@ export interface AiConsentWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialSnapshot?: AiConsentSnapshot
   readonly autoFetch?: boolean
+}
+
+async function readAuthoritativeJsonObject(res: Response): Promise<unknown | null> {
+  if (!res.ok) return null
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase()
+  if (contentType.includes('text/html') || contentType.includes('xml')) {
+    return null
+  }
+  try {
+    const rawText = typeof res.text === 'function' ? await res.text() : JSON.stringify(await res.json())
+    const trimmed = rawText.trim()
+    if (!trimmed.startsWith('{')) return null
+    const parsed: unknown = JSON.parse(trimmed)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
 }
 
 export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false }: AiConsentWorkbenchProps) {
@@ -51,10 +67,8 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
     const loadRemote = async () => {
       try {
         const res = await fetch('/api/merchant/consents/ai-processing', { cache: 'no-store' })
-        if (!res.ok) return
-        const contentType = res.headers.get('content-type') ?? ''
-        if (!contentType.includes('application/json')) return
-        const payload = (await res.json()) as unknown
+        const payload = await readAuthoritativeJsonObject(res)
+        if (!payload) return
         if (!cancelled) {
           setSnapshot((prev) => normalizeRemoteAiConsentSnapshot(payload, prev))
         }
@@ -118,41 +132,36 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
     setStepUpOpen(false)
     setSubmitting(true)
     setActionError(null)
-    const nowIso = new Date().toISOString()
 
     try {
-      let remotePayload: unknown = null
-      if (typeof fetch === 'function') {
-        const res = await fetch('/api/merchant/consents/ai-processing', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            version: AI_CONSENT_CURRENT_VERSION,
-            totpCode,
-            acknowledgedAt: nowIso,
-          }),
-        })
-        if (!res.ok && res.status !== 404) {
-          setActionError(copy.toasts.requestFailed)
-          pushToast({ tone: 'danger', message: copy.toasts.requestFailed })
-          return
-        }
-        if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
-          remotePayload = await res.json()
-        }
+      if (typeof fetch !== 'function') {
+        setActionError(copy.toasts.signUnconfirmed)
+        pushToast({ tone: 'danger', message: copy.toasts.signUnconfirmed })
+        return
       }
 
-      setSnapshot((prev) =>
-        createSignedConsentSnapshot(prev, {
-          signedAtIso: nowIso,
-          locale,
-          remotePayload,
+      const res = await fetch('/api/merchant/consents/ai-processing', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          version: snapshot.currentVersion,
+          totpCode,
         }),
-      )
+      })
+
+      const remotePayload = await readAuthoritativeJsonObject(res)
+      const confirmedSnapshot = remotePayload !== null ? applyAuthoritativeSignedConsent(snapshot, { locale, remotePayload }) : null
+      if (!confirmedSnapshot) {
+        setActionError(copy.toasts.signUnconfirmed)
+        pushToast({ tone: 'danger', message: copy.toasts.signUnconfirmed })
+        return
+      }
+
+      setSnapshot((prev) => applyAuthoritativeSignedConsent(prev, { locale, remotePayload }) ?? prev)
       pushToast({ tone: 'success', message: copy.toasts.signedSuccess })
     } catch {
-      setActionError(copy.toasts.requestFailed)
-      pushToast({ tone: 'danger', message: copy.toasts.requestFailed })
+      setActionError(copy.toasts.signUnconfirmed)
+      pushToast({ tone: 'danger', message: copy.toasts.signUnconfirmed })
     } finally {
       setSubmitting(false)
     }
@@ -165,42 +174,44 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
   }
 
   const handleConfirmWithdraw = async () => {
-    if (!snapshot.isOwner) return
-    const nowIso = new Date().toISOString()
-    let remotePayload: unknown = null
+    if (!snapshot.isOwner || snapshot.status !== 'SIGNED') return
 
-    if (typeof fetch === 'function') {
+    if (typeof fetch !== 'function') {
+      setActionError(copy.toasts.withdrawUnconfirmed)
+      throw new Error(copy.toasts.withdrawUnconfirmed)
+    }
+
+    let remotePayload: unknown | null = null
+    try {
       const res = await fetch('/api/merchant/consents/ai-processing/withdraw', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          version: AI_CONSENT_CURRENT_VERSION,
-          withdrawnAt: nowIso,
+          version: snapshot.currentVersion,
         }),
       })
-      if (!res.ok && res.status !== 404) {
-        throw new Error(copy.toasts.requestFailed)
-      }
-      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
-        remotePayload = await res.json()
-      }
+      remotePayload = await readAuthoritativeJsonObject(res)
+    } catch {
+      setActionError(copy.toasts.withdrawUnconfirmed)
+      throw new Error(copy.toasts.withdrawUnconfirmed)
     }
 
-    setSnapshot((prev) =>
-      createWithdrawnConsentSnapshot(prev, {
-        withdrawnAtIso: nowIso,
-        locale,
-        remotePayload,
-      }),
-    )
+    const confirmedSnapshot = remotePayload !== null ? applyAuthoritativeWithdrawnConsent(snapshot, { locale, remotePayload }) : null
+    if (!confirmedSnapshot) {
+      setActionError(copy.toasts.withdrawUnconfirmed)
+      throw new Error(copy.toasts.withdrawUnconfirmed)
+    }
+
+    setSnapshot((prev) => applyAuthoritativeWithdrawnConsent(prev, { locale, remotePayload }) ?? prev)
+    setActionError(null)
     setAcknowledged(false)
     pushToast({ tone: 'warn', message: copy.toasts.withdrawnNotice })
   }
 
   const handleConfirmMember = (memberCode: string) => {
     if (snapshot.status !== 'SIGNED') return
-    const nowIso = new Date().toISOString()
-    setSnapshot((prev) => confirmMemberVersionSnapshot(prev, memberCode, nowIso))
+    const confirmedAt = snapshot.receipt?.signedAt ?? ''
+    setSnapshot((prev) => confirmMemberVersionSnapshot(prev, memberCode, confirmedAt))
     pushToast({ tone: 'info', message: copy.toasts.memberConfirmed })
   }
 
@@ -219,6 +230,7 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
           acknowledged={acknowledged}
           submitting={submitting}
           actionError={actionError}
+          modalOpen={stepUpOpen || withdrawDialogOpen}
           withdrawTriggerRef={withdrawTriggerRef}
           onReaderScroll={handleReaderScroll}
           onAcknowledgeChange={setAcknowledged}
