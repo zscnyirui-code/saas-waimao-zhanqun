@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /mobile/lists 移动端联系人/产品/素材三列网格接真、客户交接与到期跟进工作台（UI-MB-03）（ADM-MOBILE-LISTS-WIRE）</h3>
+      <p>新增 apps/admin/src/app/mobile/lists/** 独立路由与工作台（page/loading/error、纯 RSC 领域模型、RM08 原生 &lt;dialog&gt; 客户交接组件及 zh-CN/en 对称字典），接通 M10 /api/crm/contacts、M11 /api/merchant/products、M12 /api/merchant/assets 三列网格与 RM09 /api/crm/deals/due-followups?throughOn=YYYY-MM-DD，严格区分 loading / empty 0 / 500 error+retry / 404-501 unconnected 四态，全量脱敏 36 位 UUID 并配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini：测试服自动部署支持 www/admin/ops 三端与 residential-agent.com 域名接入（DEPLOY-MULTI-APP-DOMAIN）</h3>
       <p>补齐平台官网（www）与运营台（ops）启动器、systemd 服务、部署健康校验及 residential-agent.com 三端 nginx 反代配置。</p>
     </article>

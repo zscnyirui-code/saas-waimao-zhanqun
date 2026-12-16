@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d15cb812b62949082f38f6af0df1eef157402f7a0f7fbf72940c1473a5761709",
+  "head": "6c0189868637b3a1d5d1e7fe12f78bf79830111d7014227bddc3e94d02a29607",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6438,
+  "seq": 6440,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28476,6 +28476,28 @@
       "status": "ready",
       "title": "手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02）",
       "updated_at": "2026-12-15T06:43:48.754Z"
+    },
+    "ADM-MOBILE-LISTS-WIRE": {
+      "accept": "在独占路径 apps/admin/src/app/mobile/lists/** 与独立锁测 apps/admin/tests/adm-mobile-lists-wire.test.ts 内交付 /mobile/lists 移动端名录工作台（UI-MB-03）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 mobile-lists-model.ts、RM08 原生 <dialog> 客户交接弹窗 customer-handover-dialog.tsx、主工作台 mobile-lists-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2）三 Tab 真实接线：M10 联系人列表直连 GET /api/crm/contacts、M11 商品列表直连 GET /api/merchant/products、M12 素材库 3 列网格直连 GET /api/merchant/assets，支持分页与键盘 Tab 导航；3）严格区分四种状态（绝不伪装为空数据 0）：loading（骨架 + progress）、empty（HTTP 200 且列表为空 -> 明确空态 0）、error（HTTP 500 等 -> role=\"alert\" 错误态 + 单模块隔离重试）、unconnected（HTTP 404/501 -> 诚实未接入态，严禁静默降级为空列表 0）；4）RM08 原生 <dialog> 客户交接（POST /api/crm/contacts/[id]/handover）：showModal() 顶层模态（零冗余 role/aria-modal）、必填校验、同步防重复提交锁、Escape(cancel) 关闭恢复焦点及 200/500/404-501 清晰状态反馈；5）RM09 到期跟进列表直连 GET /api/crm/deals/due-followups?throughOn=YYYY-MM-DD 并遵循相同四态诚实区分；6）遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、390x844 零横向溢出与 36 位 UUID 全量脱敏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T21:57:59.864Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-LISTS-WIRE",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位 agent=gemini-agy2（actor=gemini:agy2）。现代 Web 指南（MWG guide IDs: dialog, forms, accessibility, light-dismiss-a-dialog, platform-controls-dismiss-dialog, tabs, form-factor-adaptation, css-layout；mwg legacy-scan apps/admin/src/app/mobile/lists --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-mobile-lists-wire.test.ts 验证红灯基线，一次锁定至 .eng/test-locks/adm-mobile-lists-wire-tests.json（sha256: 94f46a8e29e909a3fe4dbea5fc48d109ed7a8464586ad45f6f784dfa843090ad），随后在独占路径新增 apps/admin/src/app/mobile/lists/{page.tsx,loading.tsx,error.tsx,mobile-lists-model.ts,customer-handover-dialog.tsx,mobile-lists-workbench.tsx,messages.zh-CN.json,messages.en.json}。验证结果：@platform/admin typecheck 0 错误；vitest 新锁测 8/8 全绿及 11 套移动端/全局门禁回归共 89/89 全绿；verify-tests 与 verify-locked-tests 全绿；pnpm biome check 0 告警；mwg legacy-scan 0 findings；secret-scan 5253 文件 0 疑似密钥。",
+          "ts": "2026-12-16T21:58:00.048Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户移动端客户 / 产品 / 素材三栏名录接真、原生客户交接弹窗与到期商机跟进工作台（UI-MB-03 / P1）",
+      "updated_at": "2026-12-16T21:58:00.048Z"
     },
     "ADM-MOBILE-M06-M13": {
       "accept": "按 Figma 2:3 落地 M06 更多分组卡片（身份/经营/账户）、M10 客户、M11 产品、M12 素材、M13 数据移动视图与 M02 询盘加载/空/出错三态，保留既有无障碍外壳测试与双语成对文案，不造假业务数据。",
