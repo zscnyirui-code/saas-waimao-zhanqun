@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增 /analytics/performance 经营表现总览真接口工作台（UI-DK-16 / P1）（ADM-ANALYTICS-OVERVIEW-LIVE）</h3>
+      <p>在 apps/admin/src/app/analytics/performance 新增每日 UTC 浏览量与时间窗覆盖工作台（7d/14d/30d 切片、BigInt 求和、已记录/无记录天数诚实分离且绝不补零）、无参 Top 10 热门商品排行（Progress 占比条与零 36 位 UUID 泄漏）、401/403/503 单面板故障隔离重试及桌面转化漏斗跨页导航，严格遵循 J2-03 测试锁定与 Tokens v2 规范。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台 /compliance-map 知识产权下架与官方来函受限证据流及五维合规数据地图登记册专页（OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI）</h3>
       <p>在 apps/ops 新增 /compliance-map 路由与 legal-compliance 模块，落地 RESTRICTED 受限法务证据库角色门禁启封、吉隆坡 UTC+8 法定响应 SLA 倒计时、官方来函核验与反通知 14 天恢复窗口、&lt;ReviewGate&gt; 双人 TOTP 复核下架/法律保全回执，以及覆盖 MAP/JUR（EU·UK·US·SG·CN）/SUB（30 天公告 SUBHOLD 守卫）/POLICY/CONTACT 的合规登记册与零原始 UUID 泄漏 CSV/JSON 审计快照。</p>
     </article>
