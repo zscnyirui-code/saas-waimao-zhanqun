@@ -1,0 +1,252 @@
+{
+  "page": {
+    "title": "Legal Takedown & Compliance Data Map Center",
+    "subtitle": "Restricted legal evidence vault, dual-reviewer takedown and legal-hold gates, cross-jurisdiction data residency, and subprocessor registry (all timestamps anchored to Kuala Lumpur UTC+8)."
+  },
+  "common": {
+    "backToOverview": "Back to Overview",
+    "reload": "Reload",
+    "loadingLabel": "Loading legal requests and compliance registry…",
+    "errorMessage": "Unable to load the restricted legal stream and compliance registry right now. Please try again.",
+    "emptyTitle": "No active legal notices or overdue compliance reviews",
+    "emptyBody": "Incoming intellectual property takedowns, judicial orders, and scheduled registry review alerts appear here."
+  },
+  "takedown": {
+    "heading": "IP Takedown & Official Legal Request Restricted Evidence Stream",
+    "lead": "Raw complainant PII and sealed evidence digests remain redacted inside the restricted vault by default; executing a takedown or placing a legal hold requires second-person TOTP approval.",
+    "filterLabel": "Filter by request source",
+    "filters": {
+      "ALL": "All Legal Requests",
+      "IP_ONLY": "IP Takedowns (DMCA / Trademark)",
+      "OFFICIAL_ONLY": "Court & Law-Enforcement Orders"
+    },
+    "queue": {
+      "caption": "Active intellectual property takedown notices and official authority orders",
+      "empty": "No legal requests match the selected filter.",
+      "colCaseRef": "Case Ref",
+      "colCategory": "Category",
+      "colTenant": "Target Tenant & Path",
+      "colStatutorySla": "Statutory SLA (UTC+8)",
+      "colStatus": "Status",
+      "colAction": "Inspect",
+      "inspectCta": "Open Dossier",
+      "selectedCta": "Active Dossier"
+    },
+    "categories": {
+      "DMCA_TAKEDOWN": "DMCA Copyright Takedown",
+      "TRADEMARK_TAKEDOWN": "Trademark Infringement Notice",
+      "COURT_ORDER": "Judicial Preservation Order",
+      "LAW_ENFORCEMENT_ORDER": "Law-Enforcement Official Request"
+    },
+    "statuses": {
+      "INTAKE_REVIEW": "Pending Verification",
+      "AUTHORITY_REJECTED": "Authority Rejected",
+      "PENDING_DUAL_REVIEW": "Pending Dual Review",
+      "TAKEDOWN_EXECUTED": "Takedown Executed",
+      "LEGAL_HOLD_ACTIVE": "Legal Hold Active",
+      "COUNTER_NOTICE_PENDING": "Counter-Notice Window"
+    },
+    "sla": {
+      "cardTitle": "Statutory Response Deadline (Kuala Lumpur UTC+8)",
+      "submittedAtLabel": "Intake Timestamp",
+      "deadlineLabel": "Statutory Deadline",
+      "remainingLabel": "Remaining Window",
+      "remainingFormat": "{hours}h {minutes}m remaining",
+      "overdueText": "Statutory window exceeded — immediate action required",
+      "urgency": {
+        "NORMAL": "Within Window",
+        "DUE_SOON": "Due Soon (<=12h)",
+        "OVERDUE": "Overdue"
+      }
+    },
+    "vault": {
+      "title": "Restricted Evidence Vault (Role-Gated & Audited)",
+      "restrictedBadge": "RESTRICTED",
+      "sealedNotice": "Complainant contact PII and sealed SHA-256 evidence digest are masked. Only authorized risk or senior legal staff may unseal with an audit reason.",
+      "entityLabel": "Claimant / Issuing Authority",
+      "emailLabel": "Contact Email",
+      "phoneLabel": "Verification Phone",
+      "hashLabel": "Sealed Evidence Digest",
+      "reasonLabel": "Audit reason to unseal (minimum 4 characters)",
+      "reasonPlaceholder": "e.g. Verify power-of-attorney reference and notarized snapshot digest",
+      "unsealCta": "Log Reason & Unseal Vault",
+      "resealCta": "Re-seal Evidence Vault",
+      "receiptTitle": "Vault unseal event recorded in immutable platform audit log",
+      "receiptRefLabel": "Vault Access Ref",
+      "receiptTimeLabel": "Accessed At (UTC+8)",
+      "receiptActorLabel": "Accessor Seat",
+      "errors": {
+        "vault_role_forbidden": "Your current staff role is not permitted to unseal restricted legal evidence. Escalate to Risk or Super Admin.",
+        "vault_reason_too_short": "Enter an explicit audit reason of at least 4 characters."
+      }
+    },
+    "authority": {
+      "confidentialBanner": "Confidential Sealing Order: This official authority request is marked confidential and excluded from merchant-visible audit exports.",
+      "offlineReplyNotice": "Formal external legal responses are dispatched offline through verified counsel channels; this console records intake verification and internal execution receipts only.",
+      "verifyTitle": "Official Authority Source & Jurisdiction Scope Verification",
+      "statusLabel": "Verification State",
+      "statuses": {
+        "NOT_REQUIRED": "Commercial IP Notice (No judicial warrant check required)",
+        "PENDING_VERIFICATION": "Pending issuing authority & scope verification",
+        "VERIFIED_VALID": "Verified Authentic & Within Scope",
+        "REJECTED_INVALID": "Verification Rejected (Execution Blocked)"
+      },
+      "noteLabel": "Verification note (minimum 4 characters)",
+      "notePlaceholder": "Record court registry callback reference, docket number, or rejection ground",
+      "verifyApproveCta": "Confirm Valid Official Order",
+      "verifyRejectCta": "Reject Invalid Request",
+      "errors": {
+        "verification_note_too_short": "Enter an official verification note of at least 4 characters."
+      }
+    },
+    "gate": {
+      "dispositionLegend": "Select High-Risk Legal Disposition (Dual-Person Review Gate)",
+      "dispositions": {
+        "EXECUTE_TAKEDOWN": "Execute Target Page / Storefront Takedown",
+        "PLACE_LEGAL_HOLD": "Place Mandatory Tenant Legal Hold (Blocks Erasure & Offboarding)"
+      },
+      "lockedPendingTitle": "Awaiting Official Authority Source Verification",
+      "lockedPendingBody": "Takedown and legal-hold review gates remain locked until the judicial or law-enforcement instrument is verified.",
+      "lockedRejectedTitle": "Official Request Rejected — Execution Gate Closed",
+      "lockedRejectedBody": "This authority request failed verification and cannot trigger a takedown or legal hold.",
+      "gateLead": "A second distinct staff reviewer must confirm with a 6-digit step-up TOTP code; self-approval by the initiator is blocked.",
+      "receiptTitle": "Legal Disposition Effective Receipt",
+      "receiptRefLabel": "Legal Receipt Ref",
+      "auditRefLabel": "Dual-Review Audit Ref",
+      "dispositionLabel": "Effective Action",
+      "effectiveAtLabel": "Effective At (UTC+8)",
+      "reviewerLabel": "Approving Reviewer"
+    },
+    "counterNotice": {
+      "title": "Counter-Notice Intake & Statutory Restoration Window",
+      "lead": "A counter-notice must match the parent takedown reference and confirm judicial jurisdiction consent, starting a 14-day statutory restoration clock.",
+      "parentRefLabel": "Linked Parent Notice Reference",
+      "parentRefPlaceholder": "Enter the exact parent notice reference",
+      "statementLabel": "Respondent Statement & Ownership Basis (minimum 10 characters)",
+      "statementPlaceholder": "Summarize original design ownership, license chain, or prior lawful use (no raw internal UUIDs)",
+      "consentLabel": "Verified merchant penalty-of-perjury statement and consent to judicial jurisdiction service",
+      "submitCta": "Register Counter-Notice & Start 14-Day Clock",
+      "receiptTitle": "Counter-Notice Registered",
+      "counterRefLabel": "Counter-Notice Ref",
+      "filedAtLabel": "Filed At (UTC+8)",
+      "restorationEndsLabel": "Restoration Window Ends (UTC+8)",
+      "errors": {
+        "counter_notice_not_allowed_for_official_order": "Commercial counter-notices cannot be filed against judicial court orders or law-enforcement directives.",
+        "counter_notice_parent_mismatch": "Parent notice reference does not match the active takedown case reference.",
+        "jurisdiction_consent_required": "Confirm statutory perjury declaration and judicial jurisdiction consent before filing.",
+        "statement_too_short": "Provide a respondent ownership statement of at least 10 characters.",
+        "raw_uuid_forbidden": "Raw internal UUID identifiers are forbidden in counter-notice statements."
+      }
+    }
+  },
+  "registry": {
+    "heading": "Compliance Data Map & Subprocessor / Jurisdiction Registry",
+    "lead": "Centralized inventory of personal data processing categories, supported market jurisdictions, subprocessor DPA renewals with 30-day advance notice guards, active policy versions, and public legal contact channels.",
+    "kpi": {
+      "totalLabel": "Registered Compliance Items",
+      "totalBadge": "5-Tab Registry",
+      "totalHint": "Across data map, jurisdictions, subprocessors, policies, and contacts",
+      "overdueLabel": "Overdue Review Entries",
+      "overdueBadge": "Review Cycle",
+      "overdueHint": "Past scheduled review deadline and requiring immediate sign-off",
+      "jurisdictionsLabel": "Supported Jurisdictions",
+      "jurisdictionsBadge": "Cross-Border",
+      "jurisdictionsHint": "EU / UK / US / SG / CN compliance baselines",
+      "dpaVersionLabel": "Active DPA Baseline",
+      "dpaVersionBadge": "In Force",
+      "dpaVersionHint": "Synchronized with public status subprocessor disclosures"
+    },
+    "controls": {
+      "tablistLabel": "Compliance registry sections",
+      "searchLabel": "Filter by code, name, region, or framework",
+      "searchPlaceholder": "Search data category, jurisdiction code, vendor, or policy version…",
+      "overdueOnlyCta": "Overdue Reviews Only",
+      "overdueBadgeSuffix": "overdue"
+    },
+    "tabs": {
+      "MAP": "MAP · Data Categories & Residency",
+      "JUR": "JUR · Supported Jurisdictions",
+      "SUB": "SUB · Subprocessors & DPA",
+      "POLICY": "POLICY · Active Policy Versions",
+      "CONTACT": "CONTACT · DPO & Legal Channels"
+    },
+    "reviewHealth": {
+      "CURRENT": "Current",
+      "DUE_SOON": "Due Within 30d",
+      "OVERDUE": "Overdue Review"
+    },
+    "tables": {
+      "emptyFiltered": "No compliance registry entries match the active filter.",
+      "mapCaption": "Data processing categories and storage residency inventory",
+      "mapCols": {
+        "code": "Code",
+        "category": "Data Category & Purpose",
+        "legalBasis": "Legal Basis",
+        "residency": "Primary Residency & Recipients",
+        "retention": "Retention Period",
+        "review": "Review Due (UTC+8)"
+      },
+      "jurCaption": "Supported jurisdictions regulatory frameworks and transfer mechanisms",
+      "jurCols": {
+        "code": "Jurisdiction",
+        "framework": "Governing Framework",
+        "transfer": "Transfer Mechanism",
+        "residency": "Residency & Traffic Policy",
+        "breachSla": "Breach Notice SLA",
+        "review": "Review Status (UTC+8)"
+      },
+      "subCaption": "Subprocessor DPA status, renewal dates, and 30-day advance notice guard",
+      "subCols": {
+        "vendor": "Subprocessor Vendor",
+        "scope": "Processing Scope & Region",
+        "dpaStatus": "DPA Status & Renewal",
+        "noticeGuard": "30-Day Notice Guard",
+        "review": "Review Status (UTC+8)"
+      },
+      "policyCaption": "Active Terms of Service, Privacy Notice, and Data Processing Addendum versions",
+      "policyCols": {
+        "code": "Code",
+        "title": "Policy Document",
+        "version": "Active Version",
+        "effectiveAt": "Effective At (UTC+8)",
+        "reconsent": "Merchant Re-consent",
+        "review": "Review Status (UTC+8)"
+      },
+      "contactCaption": "Public DPO, IP takedown, judicial authority, and security incident channels",
+      "contactCols": {
+        "role": "Channel Role",
+        "endpoint": "Public Endpoint & Key Fingerprint",
+        "sla": "Target SLA",
+        "verifiedAt": "Last Verified (UTC+8)",
+        "review": "Review Status (UTC+8)"
+      }
+    },
+    "subprocessor": {
+      "dpaStatuses": {
+        "ACTIVE": "DPA Active",
+        "RENEWAL_REQUIRED": "DPA Renewal Due",
+        "PENDING_30D_NOTICE": "Pending 30-Day Notice"
+      },
+      "subholdBadge": "Notice Held (<30d Lead Window)",
+      "readyNoticeBadge": "30-Day Window Satisfied",
+      "noPendingChange": "No Pending Change",
+      "checkNoticeCta": "Check Notice Eligibility",
+      "subholdAlert": "Subprocessor change effective date is less than 30 calendar days away ({days}d remaining) — advance notice dispatch is blocked.",
+      "noticeReadyStatus": "Subprocessor entry satisfies the 30-day advance notice requirement."
+    },
+    "policy": {
+      "reconsentRequired": "Re-consent Required",
+      "reconsentNotRequired": "Notice Only (No Re-sign)"
+    },
+    "hoursUnit": "{hours}h",
+    "snapshot": {
+      "title": "Compliance Audit Snapshot Summary (CSV / JSON · Zero Raw UUID Sanitized)",
+      "lead": "Prepared for internal compliance audits and regulatory inspection packets with automatic raw internal UUID scrubbing.",
+      "formatJson": "JSON Snapshot",
+      "formatCsv": "CSV Table Snapshot",
+      "refLabel": "Snapshot Ref",
+      "generatedAtLabel": "Generated At (UTC+8)",
+      "summaryStatsFormat": "{total} entries · {overdue} overdue · {dueSoon} due soon"
+    }
+  }
+}
