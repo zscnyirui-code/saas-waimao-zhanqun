@@ -159,6 +159,8 @@
     "signedSuccess": "AI Data Processing Consent v1.3 signed and receipt recorded.",
     "withdrawnNotice": "AI Data Processing Consent withdrawn; dependent AI features are now paused.",
     "memberConfirmed": "Updated workspace member v1.3 acknowledgment progress.",
-    "requestFailed": "Unable to complete the consent update. Please try again."
+    "requestFailed": "Unable to complete the consent update. Please try again.",
+    "signUnconfirmed": "Valid server signature confirmation was not received. Your consent status remains unchanged and has not taken effect.",
+    "withdrawUnconfirmed": "Valid server withdrawal confirmation was not received. Your active signed consent remains unchanged."
   }
 }

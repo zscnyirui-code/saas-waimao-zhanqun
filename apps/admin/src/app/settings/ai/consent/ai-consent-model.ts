@@ -70,6 +70,7 @@ export interface SignConsentGateInput {
 }
 
 const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+const ISO_TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):?(\d{2}))$/i
 
 const DEFAULT_DIFF_CLAUSES: readonly AiConsentDiffClause[] = [
   { id: 'zeroRetentionScope', changeKind: 'EXPANDED' },
@@ -112,6 +113,10 @@ const DEFAULT_MEMBERS: readonly AiConsentMemberEntry[] = [
   },
 ]
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
 function shortDeterministicHash(seed: string): string {
   let hash = 2166136261
   for (let i = 0; i < seed.length; i++) {
@@ -119,6 +124,35 @@ function shortDeterministicHash(seed: string): string {
     hash = Math.imul(hash, 16777619) >>> 0
   }
   return (hash % 1679616).toString(36).toUpperCase().padStart(4, '0')
+}
+
+/** 校验服务端返回的签署或撤回时间是否为真实日历范围内的有效 ISO-8601 时间戳。 */
+export function isValidConsentTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  const match = ISO_TIMESTAMP_RE.exec(trimmed)
+  if (!match) return false
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = Number(match[6])
+
+  if (month < 1 || month > 12) return false
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  if (day < 1 || day > maxDay) return false
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return false
+
+  if (match[7] && match[7].toUpperCase() !== 'Z') {
+    const offsetHour = Number(match[9])
+    const offsetMinute = Number(match[10])
+    if (offsetHour < 0 || offsetHour > 23 || offsetMinute < 0 || offsetMinute > 59) return false
+  }
+
+  return Number.isFinite(Date.parse(trimmed))
 }
 
 /** 将任意包含原始 36 位 UUID 的标识符或展示文本脱敏为短业务编号，确保 DOM 零原始 UUID 泄漏。 */
@@ -184,8 +218,9 @@ export function summarizeMemberConfirmations(members: readonly AiConsentMemberEn
 }
 
 export function formatTimestampInTimeZone(iso: string, timeZone: string, locale: 'zh-CN' | 'en' = 'zh-CN'): string {
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return '2026-12-15 17:00'
+  if (!isValidConsentTimestamp(iso)) return ''
+  const parsed = new Date(iso.trim())
+  if (Number.isNaN(parsed.getTime())) return ''
   try {
     return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
       timeZone: timeZone || 'Asia/Shanghai',
@@ -220,18 +255,33 @@ function sanitizeMemberEntry(raw: Partial<AiConsentMemberEntry>, index: number):
   }
 }
 
-function sanitizeReceipt(raw: unknown, fallbackTimeZone: string, fallbackSigner: string): AiConsentReceipt | null {
-  if (!raw || typeof raw !== 'object') return null
-  const r = raw as Record<string, unknown>
-  const signedAt = typeof r.signedAt === 'string' && r.signedAt.trim() ? r.signedAt : '2026-12-15T09:00:00.000Z'
-  const tenantTimeZone = typeof r.tenantTimeZone === 'string' && r.tenantTimeZone.trim() ? r.tenantTimeZone : fallbackTimeZone
-  const signerDisplayName = redactRawUuid(typeof r.signerDisplayName === 'string' && r.signerDisplayName.trim() ? r.signerDisplayName : fallbackSigner, 'USR')
-  const receiptCode = redactRawUuid(typeof r.receiptCode === 'string' && r.receiptCode.trim() ? r.receiptCode : 'RCP-20261215-V13', 'RCP')
-  const version = typeof r.version === 'string' && r.version.trim() ? redactRawUuid(r.version, 'VER') : AI_CONSENT_CURRENT_VERSION
+function sanitizeReceipt(
+  raw: unknown,
+  fallbackTimeZone: string,
+  fallbackSigner: string,
+  expectedVersion = AI_CONSENT_CURRENT_VERSION,
+): AiConsentReceipt | null {
+  if (!isPlainRecord(raw)) return null
+
+  const rawCode = typeof raw.receiptCode === 'string' ? raw.receiptCode.trim() : ''
+  const rawVersion = typeof raw.version === 'string' ? raw.version.trim() : ''
+  if (!rawCode || !rawVersion || rawVersion !== expectedVersion) return null
+  if (!isValidConsentTimestamp(raw.signedAt)) return null
+
+  const signedAt = raw.signedAt.trim()
+  const tenantTimeZone = typeof raw.tenantTimeZone === 'string' && raw.tenantTimeZone.trim() ? raw.tenantTimeZone.trim() : fallbackTimeZone
+  const signerDisplayName = redactRawUuid(
+    typeof raw.signerDisplayName === 'string' && raw.signerDisplayName.trim() ? raw.signerDisplayName : fallbackSigner,
+    'USR',
+  )
+  const receiptCode = redactRawUuid(rawCode, 'RCP')
+  const version = redactRawUuid(rawVersion, 'VER')
   const formattedSignedAt =
-    typeof r.formattedSignedAt === 'string' && r.formattedSignedAt.trim()
-      ? redactRawUuid(r.formattedSignedAt, 'TS')
+    typeof raw.formattedSignedAt === 'string' && raw.formattedSignedAt.trim()
+      ? redactRawUuid(raw.formattedSignedAt, 'TS')
       : formatTimestampInTimeZone(signedAt, tenantTimeZone, 'en')
+  if (!formattedSignedAt) return null
+
   return {
     receiptCode,
     version,
@@ -249,15 +299,15 @@ export interface DefaultConsentSnapshotOverrides extends Partial<AiConsentSnapsh
 
 /**
  * 构建默认 AI 数据处理同意书状态快照。
- * 默认严格保持 `legalTemplateFinalized: false`（诚实表达 B-010 法务文本待定稿门禁）。
+ * 默认严格保持 `legalTemplateFinalized: false`（诚实表达 B-010 法务文本待定稿门禁），且绝不伪造缺省签署回执或撤回时间。
  */
 export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotOverrides = {}): AiConsentSnapshot {
-  const tenantTimeZone = typeof overrides.tenantTimeZone === 'string' && overrides.tenantTimeZone.trim() ? overrides.tenantTimeZone : 'Asia/Shanghai'
+  const tenantTimeZone = typeof overrides.tenantTimeZone === 'string' && overrides.tenantTimeZone.trim() ? overrides.tenantTimeZone.trim() : 'Asia/Shanghai'
   const signerDisplayName = redactRawUuid(
     typeof overrides.signerDisplayName === 'string' && overrides.signerDisplayName.trim() ? overrides.signerDisplayName : 'Workspace Owner',
     'USR',
   )
-  const status: AiConsentStatus =
+  const requestedStatus: AiConsentStatus =
     overrides.status === 'UNSIGNED' || overrides.status === 'UPGRADE_REQUIRED' || overrides.status === 'SIGNED' || overrides.status === 'REVOKED'
       ? overrides.status
       : 'UPGRADE_REQUIRED'
@@ -265,13 +315,20 @@ export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotO
   const isOwner = overrides.isOwner !== undefined ? Boolean(overrides.isOwner) : true
   const members = Array.isArray(overrides.members) ? overrides.members.map((m, idx) => sanitizeMemberEntry(m, idx)) : DEFAULT_MEMBERS
   const receipt = overrides.receipt ? sanitizeReceipt(overrides.receipt, tenantTimeZone, signerDisplayName) : null
-  const withdrawnAt = typeof overrides.withdrawnAt === 'string' ? overrides.withdrawnAt : null
+  const withdrawnAt = typeof overrides.withdrawnAt === 'string' && isValidConsentTimestamp(overrides.withdrawnAt) ? overrides.withdrawnAt.trim() : null
   const formattedWithdrawnAt =
-    typeof overrides.formattedWithdrawnAt === 'string'
-      ? redactRawUuid(overrides.formattedWithdrawnAt, 'TS')
-      : withdrawnAt
-        ? formatTimestampInTimeZone(withdrawnAt, tenantTimeZone, 'en')
-        : null
+    withdrawnAt !== null
+      ? typeof overrides.formattedWithdrawnAt === 'string' && overrides.formattedWithdrawnAt.trim()
+        ? redactRawUuid(overrides.formattedWithdrawnAt, 'TS')
+        : formatTimestampInTimeZone(withdrawnAt, tenantTimeZone, 'en')
+      : null
+
+  const status: AiConsentStatus =
+    requestedStatus === 'SIGNED' && receipt === null
+      ? 'UPGRADE_REQUIRED'
+      : requestedStatus === 'REVOKED' && withdrawnAt === null
+        ? 'UPGRADE_REQUIRED'
+        : requestedStatus
 
   return {
     currentVersion: AI_CONSENT_CURRENT_VERSION,
@@ -281,35 +338,57 @@ export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotO
     isOwner,
     tenantTimeZone,
     signerDisplayName,
-    receipt,
-    withdrawnAt,
-    formattedWithdrawnAt,
+    receipt: status === 'SIGNED' ? receipt : null,
+    withdrawnAt: status === 'REVOKED' ? withdrawnAt : null,
+    formattedWithdrawnAt: status === 'REVOKED' ? formattedWithdrawnAt : null,
     members,
     diffClauses: overrides.diffClauses ?? DEFAULT_DIFF_CLAUSES,
     impactEntries: overrides.impactEntries ?? DEFAULT_IMPACT_ENTRIES,
   }
 }
 
-/** 归一化服务端返回的同意书载荷并彻底剥离任何原始 UUID。 */
+/** 归一化服务端返回的同意书载荷并彻底剥离任何原始 UUID；确认数据缺失时保留原状态，不伪造替代回执或时间。 */
 export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiConsentSnapshot): AiConsentSnapshot {
   const base = fallback ?? buildDefaultAiConsentSnapshot()
-  if (!raw || typeof raw !== 'object') return base
-  const data = raw as Record<string, unknown>
+  if (!isPlainRecord(raw)) return base
 
-  const tenantTimeZone = typeof data.tenantTimeZone === 'string' && data.tenantTimeZone.trim() ? data.tenantTimeZone : base.tenantTimeZone
+  const tenantTimeZone = typeof raw.tenantTimeZone === 'string' && raw.tenantTimeZone.trim() ? raw.tenantTimeZone.trim() : base.tenantTimeZone
   const signerDisplayName = redactRawUuid(
-    typeof data.signerDisplayName === 'string' && data.signerDisplayName.trim() ? data.signerDisplayName : base.signerDisplayName,
+    typeof raw.signerDisplayName === 'string' && raw.signerDisplayName.trim() ? raw.signerDisplayName : base.signerDisplayName,
     'USR',
   )
-  const status: AiConsentStatus =
-    data.status === 'UNSIGNED' || data.status === 'UPGRADE_REQUIRED' || data.status === 'SIGNED' || data.status === 'REVOKED' ? data.status : base.status
-  const legalTemplateFinalized = typeof data.legalTemplateFinalized === 'boolean' ? data.legalTemplateFinalized : base.legalTemplateFinalized
-  const isOwner = typeof data.isOwner === 'boolean' ? data.isOwner : base.isOwner
-  const members = Array.isArray(data.members)
-    ? data.members.map((item, idx) => sanitizeMemberEntry((item ?? {}) as Partial<AiConsentMemberEntry>, idx))
+  const legalTemplateFinalized = typeof raw.legalTemplateFinalized === 'boolean' ? raw.legalTemplateFinalized : base.legalTemplateFinalized
+  const isOwner = typeof raw.isOwner === 'boolean' ? raw.isOwner : base.isOwner
+  const members = Array.isArray(raw.members)
+    ? raw.members.map((item, idx) => sanitizeMemberEntry((item ?? {}) as Partial<AiConsentMemberEntry>, idx))
     : base.members
-  const receipt = data.receipt !== undefined ? sanitizeReceipt(data.receipt, tenantTimeZone, signerDisplayName) : base.receipt
-  const withdrawnAt = typeof data.withdrawnAt === 'string' ? data.withdrawnAt : base.withdrawnAt
+
+  const candidateReceipt = raw.receipt !== undefined ? sanitizeReceipt(raw.receipt, tenantTimeZone, signerDisplayName, base.currentVersion) : base.receipt
+  const candidateWithdrawnAt = raw.withdrawnAt !== undefined ? (isValidConsentTimestamp(raw.withdrawnAt) ? raw.withdrawnAt.trim() : null) : base.withdrawnAt
+  const candidateFormattedWithdrawnAt =
+    typeof raw.formattedWithdrawnAt === 'string' && raw.formattedWithdrawnAt.trim() ? redactRawUuid(raw.formattedWithdrawnAt, 'TS') : undefined
+
+  let status: AiConsentStatus = base.status
+  let receipt: AiConsentReceipt | null = base.receipt
+  let withdrawnAt: string | null = base.withdrawnAt
+
+  if (raw.status === 'SIGNED') {
+    if (candidateReceipt !== null) {
+      status = 'SIGNED'
+      receipt = candidateReceipt
+      withdrawnAt = null
+    }
+  } else if (raw.status === 'REVOKED') {
+    if (candidateWithdrawnAt !== null) {
+      status = 'REVOKED'
+      receipt = null
+      withdrawnAt = candidateWithdrawnAt
+    }
+  } else if (raw.status === 'UNSIGNED' || raw.status === 'UPGRADE_REQUIRED') {
+    status = raw.status
+    receipt = null
+    withdrawnAt = null
+  }
 
   return buildDefaultAiConsentSnapshot({
     ...base,
@@ -321,39 +400,49 @@ export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiCons
     members,
     receipt,
     withdrawnAt,
+    formattedWithdrawnAt: status === 'REVOKED' ? (candidateFormattedWithdrawnAt ?? base.formattedWithdrawnAt ?? undefined) : null,
   })
 }
 
-export function createSignedConsentSnapshot(
+/**
+ * 仅当签署端点返回符合契约的权威确认载荷（当前版本、非空服务端回执编号与有效签署时间）时生成新快照；
+ * 任一字段缺失或非法一律返回 `null`，绝不在客户端伪造回执编号或时间戳。
+ */
+export function applyAuthoritativeSignedConsent(
   prev: AiConsentSnapshot,
   input: {
-    readonly signedAtIso: string
     readonly locale: 'zh-CN' | 'en'
-    readonly remotePayload?: unknown
+    readonly remotePayload: unknown
   },
-): AiConsentSnapshot {
-  const remoteObj = input.remotePayload && typeof input.remotePayload === 'object' ? (input.remotePayload as Record<string, unknown>) : null
-  const rawReceipt = remoteObj?.receipt && typeof remoteObj.receipt === 'object' ? (remoteObj.receipt as Record<string, unknown>) : remoteObj
+): AiConsentSnapshot | null {
+  if (!isPlainRecord(input.remotePayload)) return null
+  const remoteObj = input.remotePayload
 
-  const signedAt = typeof rawReceipt?.signedAt === 'string' && rawReceipt.signedAt.trim() ? rawReceipt.signedAt : input.signedAtIso
-  const tenantTimeZone = typeof rawReceipt?.tenantTimeZone === 'string' && rawReceipt.tenantTimeZone.trim() ? rawReceipt.tenantTimeZone : prev.tenantTimeZone
-  const signerDisplayName = redactRawUuid(
-    typeof rawReceipt?.signerDisplayName === 'string' && rawReceipt.signerDisplayName.trim() ? rawReceipt.signerDisplayName : prev.signerDisplayName,
-    'USR',
-  )
-  const receiptCode = redactRawUuid(
-    typeof rawReceipt?.receiptCode === 'string' && rawReceipt.receiptCode.trim() ? rawReceipt.receiptCode : `RCP-${shortDeterministicHash(signedAt)}-V13`,
-    'RCP',
-  )
-  const formattedSignedAt = formatTimestampInTimeZone(signedAt, tenantTimeZone, input.locale)
+  if ('status' in remoteObj && remoteObj.status !== undefined && remoteObj.status !== 'SIGNED') {
+    return null
+  }
+  if (
+    'version' in remoteObj &&
+    remoteObj.version !== undefined &&
+    (typeof remoteObj.version !== 'string' || remoteObj.version.trim() !== prev.currentVersion)
+  ) {
+    return null
+  }
+
+  const rawReceipt = 'receipt' in remoteObj ? remoteObj.receipt : remoteObj
+  const validatedReceipt = sanitizeReceipt(rawReceipt, prev.tenantTimeZone, prev.signerDisplayName, prev.currentVersion)
+  if (!validatedReceipt) return null
+
+  const formattedSignedAt = formatTimestampInTimeZone(validatedReceipt.signedAt, validatedReceipt.tenantTimeZone, input.locale)
+  if (!formattedSignedAt) return null
 
   const updatedMembers = prev.members.map((m) =>
     m.role === 'OWNER'
       ? {
           ...m,
           confirmationState: 'CONFIRMED_V13' as const,
-          confirmedVersion: AI_CONSENT_CURRENT_VERSION,
-          confirmedAt: signedAt,
+          confirmedVersion: prev.currentVersion,
+          confirmedAt: validatedReceipt.signedAt,
         }
       : m,
   )
@@ -361,36 +450,47 @@ export function createSignedConsentSnapshot(
   return {
     ...prev,
     status: 'SIGNED',
+    tenantTimeZone: validatedReceipt.tenantTimeZone,
     withdrawnAt: null,
     formattedWithdrawnAt: null,
     members: updatedMembers,
     receipt: {
-      receiptCode,
-      version: AI_CONSENT_CURRENT_VERSION,
-      signedAt,
+      ...validatedReceipt,
       formattedSignedAt,
-      tenantTimeZone,
-      signerDisplayName,
     },
   }
 }
 
-export function createWithdrawnConsentSnapshot(
+/**
+ * 仅当撤回端点返回显式 `status === 'REVOKED'` 与有效撤回时间时切换为 `REVOKED`；
+ * 确认数据缺失或非法时一律返回 `null`，绝不伪造客户端撤回时间或误标为已撤回。
+ */
+export function applyAuthoritativeWithdrawnConsent(
   prev: AiConsentSnapshot,
   input: {
-    readonly withdrawnAtIso: string
     readonly locale: 'zh-CN' | 'en'
-    readonly remotePayload?: unknown
+    readonly remotePayload: unknown
   },
-): AiConsentSnapshot {
-  const remoteObj = input.remotePayload && typeof input.remotePayload === 'object' ? (input.remotePayload as Record<string, unknown>) : null
-  const withdrawnAt = typeof remoteObj?.withdrawnAt === 'string' && remoteObj.withdrawnAt.trim() ? remoteObj.withdrawnAt : input.withdrawnAtIso
+): AiConsentSnapshot | null {
+  if (!isPlainRecord(input.remotePayload)) return null
+  const remoteObj = input.remotePayload
+
+  if (remoteObj.status !== 'REVOKED' || !isValidConsentTimestamp(remoteObj.withdrawnAt)) {
+    return null
+  }
+
+  const withdrawnAt = remoteObj.withdrawnAt.trim()
+  const tenantTimeZone = typeof remoteObj.tenantTimeZone === 'string' && remoteObj.tenantTimeZone.trim() ? remoteObj.tenantTimeZone.trim() : prev.tenantTimeZone
+  const formattedWithdrawnAt = formatTimestampInTimeZone(withdrawnAt, tenantTimeZone, input.locale)
+  if (!formattedWithdrawnAt) return null
+
   return {
     ...prev,
     status: 'REVOKED',
+    tenantTimeZone,
     receipt: null,
     withdrawnAt,
-    formattedWithdrawnAt: formatTimestampInTimeZone(withdrawnAt, prev.tenantTimeZone, input.locale),
+    formattedWithdrawnAt,
   }
 }
 

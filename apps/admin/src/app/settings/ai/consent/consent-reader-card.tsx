@@ -25,6 +25,7 @@ export interface ConsentReaderCardProps {
   readonly acknowledged: boolean
   readonly submitting: boolean
   readonly actionError: string | null
+  readonly modalOpen?: boolean
   readonly withdrawTriggerRef: RefObject<HTMLButtonElement | null>
   readonly onReaderScroll: (event: UIEvent<HTMLDivElement>) => void
   readonly onAcknowledgeChange: (checked: boolean) => void
@@ -40,6 +41,7 @@ export function ConsentReaderCard({
   acknowledged,
   submitting,
   actionError,
+  modalOpen = false,
   withdrawTriggerRef,
   onReaderScroll,
   onAcknowledgeChange,
@@ -124,12 +126,10 @@ export function ConsentReaderCard({
         </div>
       ) : null}
 
-      {snapshot.status === 'REVOKED' ? (
+      {snapshot.status === 'REVOKED' && snapshot.formattedWithdrawnAt ? (
         <div role="status" data-consent-revoked="true" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4">
           <p className="text-sm font-semibold text-danger">{copy.revoked.heading}</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink">
-            {copy.revoked.body.replace('{time}', snapshot.formattedWithdrawnAt ?? snapshot.tenantTimeZone)}
-          </p>
+          <p className="mt-1 text-sm leading-relaxed text-ink">{copy.revoked.body.replace('{time}', snapshot.formattedWithdrawnAt)}</p>
         </div>
       ) : null}
 
@@ -201,7 +201,10 @@ export function ConsentReaderCard({
       ) : null}
 
       {actionError ? (
-        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+        <p
+          role={modalOpen ? 'note' : 'alert'}
+          className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger"
+        >
           {actionError}
         </p>
       ) : null}
