@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0da327d5242ed7db32ca32d600370efaab724357365571ce533f387760f3bc31",
+  "head": "5a7d5118af814405de8a295ba694797f32d6dcc8bc815ba3600ab3b73e267532",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6387,
+  "seq": 6389,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28138,6 +28138,28 @@
       "status": "ready",
       "title": "商户后台企业验证 KYB 专页、T0/T1 进度清单与材料提交补件闭环（UI-AU-11 / P1）",
       "updated_at": "2026-12-15T14:57:54.764Z"
+    },
+    "ADM-LOGIN-LIMITED-TIMEOUT": {
+      "accept": "独占路径 apps/admin/src/app/login/**；连错 5 次后第 6 次进入 limited 锁定态并显示 aria-live=polite 实时解锁倒计时、换邮箱与联系支持且禁用提交按钮；/login?reason=expired 白名单过滤显示登录已过期横幅并安全保留站内 next 回跳；短信未接通整块展示降级提示引导回邮箱、已接通显示 60 秒重发倒计时；中英文键集 100% 对称与 390px 触控规范及 J2-03 锁测闭环。",
+      "attempts": 0,
+      "created_at": "2026-12-16T10:18:59.131Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-LOGIN-LIMITED-TIMEOUT",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：forms, accessibility, sms-otp-form, validate-input-after-interaction, accessible-error-announcement。在独占路径 apps/admin/src/app/login/**、apps/admin/tests/adm-login-limited-timeout.test.ts 与 .eng/test-locks/adm-login-limited-timeout-tests.json 内完整交付 UI-AU-01（P1）：1) 纯同构守卫模型 login-guard-model.ts 与 actions.ts / state.ts 双轨计数（同时覆盖 prev.failedAttempts 链式累加与非空 challengeId 内存计数，新发码及登录成功后重置），确保第 1..5 次错误保持 invalidCode（100% 兼容既有 frz09-login-actions 锁测），第 6 次起返回 error='limited' 与 retryAfterSec=900；LoginForm 渲染 data-login-limited='true' 锁定卡片、aria-live='polite' 每秒实时递减倒计时、换邮箱重置回邮箱步按钮与联系客服 /help 链接，主提交按钮 disabled 且绝不混显 invalidCode；2) parseLoginReason 严格白名单仅放行 'expired'（role='status' 会话过期横幅，不污染 role='alert'），sanitizeLoginNextPath 严格仅放行单斜杠站内相对路径并拦截 //evil.com、协议绝对地址、反斜杠、控制字符、路径穿越与 /login 自循环，经 hidden next 透传至 verifyCode 安全回跳（无 next 时保持跳转 '/'）；3) 短信通道支持 b008-disabled（SMS_PROVIDER_MODE=disabled 整块渲染 smsNoSendNotice 降级卡与 44px 返回邮箱按钮）、connected（60 秒 aria-live='polite' 重发冷却倒计时与归零重发）及默认 interactive-fallback（100% 兼容既有 frz09-ui-sms-error 锁测）；4) 满足 Tokens v2 零硬编码 hex 色值、min-h-11（>=44px）触控尺寸、390px 防溢出布局与 zh-CN/en 100% 键集对称零中文残留。J2-03 先红后锁再绿：adm-login-limited-timeout.test.ts（红基线 -> 一次锁定 sha256:3b2e98d80cd1b6fb6c5c6e3275276302e55b6a1fe3acc55ba6c30686446e3420 -> 5/5 全绿，连同 frz09-login-actions / frz09-auth / frz09-ui-sms-error / frz09-nav-locale / ux-hygiene-guard / adm-tokens-a11y-fix / i18n-admin-language-zero-quality / adm-ui-button-pressed 共 9 文件 121/121 全绿）。",
+          "ts": "2026-12-16T10:18:59.350Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1）",
+      "updated_at": "2026-12-16T10:18:59.350Z"
     },
     "ADM-MKT": {
       "attempts": 0,

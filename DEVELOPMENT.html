@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户后台登录页支持连续输错限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01）（ADM-LOGIN-LIMITED-TIMEOUT）</h3>
+      <p>在 apps/admin/src/app/login/** 实现连错 5 次后第 6 次进入 limited 锁定态与 aria-live=polite 解锁倒计时、/login?reason=expired 白名单会话过期横幅与安全站内 next 回跳净化，以及短信通道未接通整块降级提示与接通后 60 秒重发倒计时。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /onboarding/fact-review 免费版面解析结果预览与逐卡确认事实工作台（UI-AU-15）（ADM-ONBOARDING-FACT-SWIPE）</h3>
       <p>交付开通向导 /onboarding/fact-review 专页，支持免费版面解析额度与抽取汇总预览、候选事实卡片触屏滑动与按钮及键盘 1:1 等价逐条确认（服务端 2xx 权威确认后待确认计数减 1）、证据不足硬阻断补料引导与缺实拍图真实拍摄上传引导。</p>
     </article>
