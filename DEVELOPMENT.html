@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /payments/refund-payout 收款原路退款、OX01 TOTP 门禁、水单二步对账与 24h 冷静期工作台（UI-OV-09c）（ADM-PAYMENT-REFUND-DIALOGS）</h3>
+      <p>新增 apps/admin/src/app/payments/refund-payout/** 独立路由、纯 RSC BigInt 最小货币单位领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，闭环 OT06 BigInt 退款上限核验、OX01 6 位 TOTP 门禁与 RM44 失败态 0 请求保证、OX02 线下水单凭证与要素二步防误触核销、OX03/OT05 收款账户 24 小时防诈冷静期锁定及 OT03/RM45-RM47 PSP 沙箱/离线/B-007 未接入诚实态，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /mobile/lists 移动端联系人/产品/素材三列网格接真、客户交接与到期跟进工作台（UI-MB-03）（ADM-MOBILE-LISTS-WIRE）</h3>
       <p>新增 apps/admin/src/app/mobile/lists/** 独立路由与工作台（page/loading/error、纯 RSC 领域模型、RM08 原生 &lt;dialog&gt; 客户交接组件及 zh-CN/en 对称字典），接通 M10 /api/crm/contacts、M11 /api/merchant/products、M12 /api/merchant/assets 三列网格与 RM09 /api/crm/deals/due-followups?throughOn=YYYY-MM-DD，严格区分 loading / empty 0 / 500 error+retry / 404-501 unconnected 四态，全量脱敏 36 位 UUID 并配套 8 项 J2-03 锁定验收测试全绿。</p>
     </article>

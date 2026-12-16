@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6c0189868637b3a1d5d1e7fe12f78bf79830111d7014227bddc3e94d02a29607",
+  "head": "ca0d819ddb16c7c47caaf36c0eb53825037638f99985b46194da395177b751fc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6440,
+  "seq": 6442,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29122,6 +29122,28 @@
       "status": "pending",
       "title": "开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8）",
       "updated_at": "2026-12-15T07:48:07.426Z"
+    },
+    "ADM-PAYMENT-REFUND-DIALOGS": {
+      "accept": "在独占路径 apps/admin/src/app/payments/refund-payout/** 与独立锁测 apps/admin/tests/adm-payment-refund-dialogs.test.ts 内交付 /payments/refund-payout 专页工作台（UI-OV-09c）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 refund-payout-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 refund-payout-overlay.tsx、主工作台 refund-payout-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) BigInt 退款金额校验：严格使用 BigInt 整数最小货币单位校验 0n < refundMinor <= refundableMinor（支持 0/2/3 位小数币种与 >53 位超大整数），拦截超额、零/负数与非法精度输入；3) OX01 6 位数字 TOTP 二次验证门禁：高危退款与收款账户变更前强制通过 6 位 TOTP 校验，校验失败呈现标准 RM44 拒绝/失败态并确保 0 请求发出；4) OX02 线下银行水单人工对账确认弹窗：支持水单凭证勾选、币种/BigInt 金额/流水号核对及防误触二步确认；5) OX03/OT05 收款/提现账户 24 小时冷静期锁定：24h 内新绑或刚修改的账户严格阻止创建收款/提现请求并展示剩余冷静期；6) OT03/RM45-RM47 诚实展示 PSP sandbox、offline 手动与 B-007 未接入态，遵循 Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T21:59:56.920Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PAYMENT-REFUND-DIALOGS",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, agent=gemini-agy2, taskId=ADM-PAYMENT-REFUND-DIALOGS（UI-OV-09c / P1）。现代 Web 指南核验（MWG guide IDs: dialog, light-dismiss-a-dialog, form-factor-adaptation, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/payments/refund-payout --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 10 项全红线单元测试 apps/admin/tests/adm-payment-refund-dialogs.test.ts 验证 10/10 红灯基线，一次锁定至 .eng/test-locks/adm-payment-refund-dialogs-tests.json（sha256: c01e43ba37e855df3773b2f1e9ec7ae84874c98537cb740a87f51b198551ed3c），随后交付文件清单：apps/admin/src/app/payments/refund-payout/{page.tsx,loading.tsx,error.tsx,refund-payout-model.ts,refund-payout-overlay.tsx,refund-payout-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 10/10 全绿 + 关联 7 套支付/钱包/文案卫生回归共 58/58 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-16T21:59:57.084Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "收款原路退款、OX01 6位TOTP二次验证门禁、线下水单二步对账、24h冷静期与PSP诚实态工作台（UI-OV-09c）",
+      "updated_at": "2026-12-16T21:59:57.084Z"
     },
     "ADM-PAYMENT-REQUEST-DETAIL-API": {
       "accept": "收款单详情、水单核销、退款与争议状态接口接 PG，诚实返回未接入字段；供 UI-DK-04b / UI-DK-05 使用。",
