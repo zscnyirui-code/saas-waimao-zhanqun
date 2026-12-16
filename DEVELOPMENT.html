@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /seo/page-meta 页面级 SEO Meta 与站点标题模板配置专页工作台（UI-SEO-01）（ADM-SEO-PAGE-META）</h3>
+      <p>新增 apps/admin/src/app/seo/page-meta/** 独立路由（page/loading/error、纯 RSC 领域模型与 SERP 合成引擎、主编辑工作台、站点标题/默认描述模板卡片、实时 SERP 预览面板及 zh-CN/en 对称双语字典），支持多语种 title/description/canonicalPath/noindex 配置、seo-guard 未核实声明拦截、缺失 Meta 筛选与一键定位，以及 PATCH /api/pages/[id]/meta 与 PATCH /api/sites/[id]/settings/seo 对接与 404/501 诚实降级回执，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/verification 企业验证专页多阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11）（ADM-KYB-CASE-SCREENS）</h3>
       <p>新增 apps/admin/src/app/settings/verification/** 独立路由（page/loading/error、纯 RSC 领域模型、多阶段状态工作台、T0/T1/T2 四维能力对照表、UBO 10000 基点精确求和提交面板及 zh-CN/en 双语字典），完整覆盖 kybwait/kybpending/kybmore/kybdeny/appealed/recheck/trust 状态分支、申诉单次门控、matUnknown 零前端推断与人工审核队列诚实回执，配套 10 项 J2-03 锁定测试全绿。</p>
     </article>
