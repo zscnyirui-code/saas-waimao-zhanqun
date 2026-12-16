@@ -6,6 +6,7 @@ import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { auditCompiledReleasePerformance } from './perf-audit.ts'
 import type { StaticSiteRenderer } from './types.ts'
 
+export * from './builtin-site-templates.ts'
 export * from './buyer-inquiry-flow.ts'
 export * from './buyer-pages-templates.ts'
 export * from './buyer-site-pages.ts'

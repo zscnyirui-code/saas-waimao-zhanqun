@@ -6,12 +6,14 @@
 
 import type { Theme } from '@platform/sitespec'
 import { T01_LIGHTING_TEMPLATE } from './builtin-template-t01.ts'
+import { T02_APPLIANCE_TEMPLATE } from './builtin-template-t02.ts'
 import { getBuiltinThemeById } from './builtin-themes.ts'
 
 export * from './builtin-template-t01.ts'
+export * from './builtin-template-t02.ts'
 
 export type LegacySiteTemplateId = 'T03' | 'T04' | 'T05' | 'T06' | 'T07' | 'T08' | 'T09' | 'T10'
-export type SiteTemplateId = 'T01' | LegacySiteTemplateId
+export type SiteTemplateId = 'T01' | 'T02' | LegacySiteTemplateId
 export type SitePageKind = 'home' | 'products' | 'product' | 'factory' | 'oem' | 'certifications' | 'resources' | 'contact'
 /** Figma 主题变量集 VariableCollectionId:96:254 的 6 个模式 */
 export type FigmaSiteThemeMode = 'Studio' | 'Fresh' | 'Midnight' | 'Warm' | 'Ruby' | 'Forest'
@@ -1155,13 +1157,37 @@ export function getSiteTemplatesForIndustry(industry: string): readonly BuiltinS
   return BUILTIN_SITE_TEMPLATES.filter((t) => t.industry === industry)
 }
 
-/** 模板对应的内置主题；主题缺失属于数据错误，直接抛出 */
+/**
+ * 向后兼容集合：
+ * - BUILTIN_SITE_TEMPLATES 保持既有 8 套（T03..T10），兼容 buyer-rtl-theme-qa / c1-tpl-t03-t10-themes 锁测；
+ * - ALL_BUILTIN_SITE_TEMPLATES 保持 9 套（T01 + T03..T10），兼容 tpl-t01-lighting-8p 锁测；
+ * - FULL_BUILTIN_SITE_TEMPLATES 包含完整 10 套（T01 + T02 + T03..T10），供统一查找函数检索。
+ */
 export const ALL_BUILTIN_SITE_TEMPLATES: readonly BuiltinSiteTemplate[] = Object.freeze([T01_LIGHTING_TEMPLATE, ...BUILTIN_SITE_TEMPLATES])
 
+export const FULL_BUILTIN_SITE_TEMPLATES: readonly BuiltinSiteTemplate[] = Object.freeze([
+  T01_LIGHTING_TEMPLATE,
+  T02_APPLIANCE_TEMPLATE,
+  ...BUILTIN_SITE_TEMPLATES,
+])
+
 export function findBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
-  return ALL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
 }
 
+export function getBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+}
+
+export function resolveBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+}
+
+export function findBuiltinSiteTemplatesForIndustry(industry: string): readonly BuiltinSiteTemplate[] {
+  return FULL_BUILTIN_SITE_TEMPLATES.filter((t) => t.industry === industry)
+}
+
+/** 模板对应的内置主题；主题缺失属于数据错误，直接抛出 */
 export function getSiteTemplateTheme(template: BuiltinSiteTemplate): Theme {
   const theme = getBuiltinThemeById(template.themeId)
   if (!theme) throw new Error(`site template ${template.id} references missing theme ${template.themeId}`)
