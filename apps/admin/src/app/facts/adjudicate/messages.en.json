@@ -1,0 +1,147 @@
+{
+  "pageTitle": "Fact Source Comparison & Conflict Adjudication",
+  "pageSubtitle": "Compare newly extracted document claims side by side against active catalog baselines. Country-of-origin and high-risk compliance claims require an explicit certificate or customs document number before confirmation.",
+  "nav": {
+    "factsLedger": "Back to Facts Ledger",
+    "incoterms": "Trade Incoterms"
+  },
+  "routeState": {
+    "loadingLabel": "Loading fact conflict adjudication queue...",
+    "errorBadge": "Route Load Error",
+    "errorTitle": "Unable to open Fact Adjudication Workbench",
+    "errorDescription": "An unexpected error occurred while retrieving merchant fact records. Please retry or return to the facts ledger.",
+    "referenceCode": "Digest Reference",
+    "reload": "Reload Workbench"
+  },
+  "summary": {
+    "pendingConflicts": "Pending Conflict Groups",
+    "highRiskGuards": "High-Risk Evidence Guards",
+    "confirmedLedger": "Confirmed Ledger Facts",
+    "deferredItems": "Deferred for Verification",
+    "utcDate": "Ledger Date",
+    "refresh": "Refresh Ledger"
+  },
+  "filters": {
+    "all": "All Pending",
+    "highRisk": "High-Risk Guarded",
+    "deferred": "Deferred"
+  },
+  "queue": {
+    "heading": "Conflicting & Candidate Facts Queue",
+    "loading": "Synchronizing latest merchant facts snapshot...",
+    "emptyAll": "No pending candidate or conflicting facts require adjudication right now.",
+    "emptyFiltered": "No fact groups match the active filter.",
+    "conflictBadge": "Value Conflict",
+    "candidateOnlyBadge": "New Candidate Claim",
+    "deferredBadge": "Deferred",
+    "evidenceRequiredBadge": "Evidence Required"
+  },
+  "risk": {
+    "HIGH": "High Risk",
+    "MEDIUM": "Medium Risk",
+    "LOW": "Low Risk"
+  },
+  "highRiskCategory": {
+    "origin": "High-Risk Country of Origin & Customs Claim",
+    "certification": "High-Risk Regulatory Certification Claim",
+    "compliance": "High-Risk Export & Regulatory Compliance Claim",
+    "general-high": "High-Risk Commercial Commitment",
+    "standard": "Standard Catalog Attribute"
+  },
+  "subjectType": {
+    "COMPANY": "Company Profile",
+    "PRODUCT": "Product Specification",
+    "BRAND": "Brand Authorization",
+    "FACTORY": "Factory Line",
+    "OTHER": "Scoped Subject"
+  },
+  "status": {
+    "DRAFT": "Pending Draft",
+    "CONFIRMED": "Confirmed Active",
+    "EXPIRED": "Expired Record",
+    "REJECTED": "Rejected",
+    "SUPERSEDED": "Superseded"
+  },
+  "comparison": {
+    "heading": "Side-by-Side Source Comparison",
+    "selectPrompt": "Select a conflicting or candidate fact group from the queue to inspect sources.",
+    "referenceLabel": "Ledger Reference",
+    "attributeLabel": "Attribute Key",
+    "subjectLabel": "Subject Scope",
+    "updatedLabel": "Last Updated",
+    "validUntilLabel": "Valid Until",
+    "noExpiry": "No Expiration",
+    "sourceDocumentLabel": "Source Document",
+    "sourcePageUnit": "Page {page}",
+    "sourceFallbackDoc": "Structured Document Extraction",
+    "sourceATitle": "Source A · Extracted Document Candidate",
+    "sourceASubtitle": "Pending claim extracted from newly uploaded brochure, certificate, or customs filing",
+    "sourceAEmpty": "No pending draft extraction exists for this attribute group.",
+    "sourceBTitle": "Source B · Active Profile & Catalog Baseline",
+    "sourceBSubtitle": "Currently confirmed baseline entry in company profile or product catalog",
+    "sourceBEmpty": "No prior confirmed baseline exists for this attribute; confirming Source A establishes the initial ledger record."
+  },
+  "evidence": {
+    "guardTitle": "Mandatory Evidence Guard for High-Risk Claim",
+    "originHint": "Country-of-origin declarations carry customs tariff and compliance liability. Provide a certificate of origin, customs declaration, or official filing number before confirming.",
+    "certificationHint": "Regulatory certifications require an explicit test report number, certificate reference, or issuing body registry ID before confirmation.",
+    "inputLabel": "Evidence Document / Certificate Number (Required)",
+    "optionalInputLabel": "Supporting Document Reference (Optional)",
+    "placeholder": "e.g. CO-VN-2026-88901 or TUV-CE-2026-5509",
+    "errorMissing": "Country-of-origin and high-risk claims require a valid certificate or evidence reference (at least 4 characters) before confirmation."
+  },
+  "actions": {
+    "adoptA": "Adopt Source A",
+    "adoptB": "Adopt Source B (Keep Baseline)",
+    "keepBoth": "Keep Both Scoped Entries",
+    "keepBothDisabledHint": "Single-valued attributes (such as country of origin or items without a baseline) only allow a single active value",
+    "reject": "Reject Extraction",
+    "defer": "Verify Later"
+  },
+  "confirmDialog": {
+    "adoptATitle": "Confirm Adopting Source A into Active Ledger",
+    "adoptASubtitle": "Confirming promotes this candidate fact to active status and immediately verifies consistent ledger readback.",
+    "adoptBTitle": "Confirm Retaining Source B Catalog Baseline",
+    "adoptBSubtitle": "Retains the existing confirmed catalog baseline without adopting the Source A draft, and verifies baseline readback consistency.",
+    "keepBothTitle": "Confirm Keeping Both Scoped Entries",
+    "keepBothSubtitle": "This multi-valued attribute supports concurrent scoped records. Source A will be confirmed alongside Source B with immediate readback verification.",
+    "targetValueLabel": "Confirmed Claim Value",
+    "evidenceSummaryLabel": "Recorded Evidence Reference",
+    "noEvidenceProvided": "No supplementary reference entered",
+    "cancel": "Cancel",
+    "submit": "Confirm & Verify Readback",
+    "submitting": "Confirming & verifying readback..."
+  },
+  "rejectDialog": {
+    "title": "Reject Invalid Extraction",
+    "subtitle": "Select a rejection category and provide a verification note so extraction quality issues remain auditable.",
+    "reasonLabel": "Rejection Category",
+    "reasonOcrError": "Incorrect OCR or value extraction",
+    "reasonOutdatedDoc": "Outdated or superseded source document",
+    "reasonScopeMismatch": "Certificate holder or SKU scope mismatch",
+    "reasonUnverifiable": "Missing stamped evidence for verification",
+    "noteLabel": "Verification Rejection Note (Required)",
+    "notePlaceholder": "Describe why this extracted claim is invalid, such as mismatched model scope or table column shift...",
+    "errorMissingNote": "Enter a rejection verification note of at least 4 characters before submitting.",
+    "cancel": "Cancel",
+    "submit": "Record Rejection Decision"
+  },
+  "receipt": {
+    "adoptAConsistent": "Adopted Source A and verified consistent active ledger readback.",
+    "adoptBConsistent": "Retained Source B baseline and verified consistent active ledger readback.",
+    "keepBothConsistent": "Confirmed Source A alongside Source B with consistent ledger readback.",
+    "rejectedLocal": "Recorded extraction rejection note locally (draft excluded from confirmation pending server-side draft rejection endpoint).",
+    "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
+    "evidenceTag": "Evidence Ref",
+    "noteTag": "Verification Note"
+  },
+  "errors": {
+    "status401": "Your session has expired. Please sign in again to adjudicate facts.",
+    "status403": "Your account lacks fact management write permission. Contact a workspace administrator.",
+    "status409": "Ledger constraint blocked confirmation: this fact is expired or lacks verified database evidence.",
+    "status503": "The merchant facts ledger service is temporarily unavailable. Please retry shortly.",
+    "network": "Network request failed while synchronizing merchant facts. Please retry.",
+    "readbackMismatch": "Readback consistency alert: the ledger readback did not reflect CONFIRMED status. Re-verify ledger state immediately.",
+    "retry": "Retry Now"
+  }
+}
