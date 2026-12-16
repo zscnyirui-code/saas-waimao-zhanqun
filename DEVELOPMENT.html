@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /customers/import/preview 客户 CSV 导入前 20 行预览、列映射与失败行单独重试工作台（UI-MB-11a）（ADM-CRM-IMPORT-PREVIEW）</h3>
+      <p>新增 apps/admin/src/app/customers/import/preview/** 独立路由（page/loading/error、纯 RSC 领域模型、双形态预览与逐行结果工作台及 zh-CN/en 双语字典），支持 CSV 解析、列映射必填与冲突校验、前 20 行结构化预览、?dryRun=1 服务端预检、逐行导入结果行内修正与失败行单独重试（严格排除已成功行）、403 无权只读阻断与 404/501/503 保留草稿诚实降级，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /assets/upload 素材预签名上传、内容指纹去重、单条重试、分组管理与 B5-01 来源标记工作台（UI-CT-05a）（CT-ASSET-UPLOAD-FOLDERS）</h3>
       <p>新增 apps/admin/src/app/assets/upload/** 独立路由（page/loading/error、纯 RSC 领域模型、交互工作台、素材详情无障碍抽屉与 zh-CN/en 双语字典），覆盖预签名直传进度、B-006 对象存储未连接诚实保留队列（零伪造已上传）、SHA-256 与同名同字节摘要去重拦截及一键复用原素材、单条失败重试、文件夹新建保存与筛选归类、B5-01 五类来源标记详情核验，配套 10 项 J2-03 锁定验收测试全绿。</p>
     </article>
