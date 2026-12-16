@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1342 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1343 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1058 |
+| 就绪（ready） | 1059 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1058
+## 就绪（ready）· 1059
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -202,6 +202,7 @@
 | ADM-ASSET-STORAGE-USAGE-GET | 商户后台：只读查询本租户素材与派生文件的逻辑存储字节数 | feature | P1 | FRZ-09、PKG-04、PKG-08 | B5 |  |  |  |
 | ADM-ASSET-UNCONNECTED-STATES | 桌面素材库未读目录时不再误报零项、空库或零引用 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
 | ADM-ASSETS-STORAGE-LIVE | 素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（UI-CT-05a / P1） | feature | P1 |  | B5 |  |  |  |
+| ADM-AUTOMATION-APPROVALS-UI | 商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15 / P1） | feature | P1 |  | G1 |  |  |  |
 | ADM-AUTOMATION-PAUSE-API | 自动化一键暂停读写接口 GET/PUT /api/automation/pause | feature | P1 |  |  |  |  |  |
 | ADM-COMPANY-STORY-TRADETERMS-UI | 企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（UI-DK-19 / P1） | feature | P1 |  | B3 |  |  |  |
 | ADM-CONTENT-F04-STATES | 补齐商户内容工作台与 F04 询盘通知恢复状态画框 | fix | P1 |  |  |  |  |  |
