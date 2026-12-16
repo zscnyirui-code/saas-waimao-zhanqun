@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MODEL-ROUTING-OVERVIEW-UI",
+      "title": "商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "H1",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/model/** 新增只读模型路由总览专页（page.tsx、loading.tsx、error.tsx、model-routing-overview-model.ts、model-routing-workbench.tsx、domestic-consent-gate-card.tsx、supplier-qualification-cards.tsx、messages.zh-CN.json、messages.en.json）：1) 展示七类任务（site/assistant/reply/chat/image/video/check）当前模型层级、境内/跨境驻留徽标、严格 4 位小数带币种单价（如 USD 0.0025）及兜底状态，无合资格备用端点（NOFALL）时显式提示停在人工复核；2) 实现版本化价目表切换与标准/高质量预设对比（展示受限资格阻断原因）；3) 落地境内数据处理同意书门禁（v1.3），未签署、旧版 v1.2 待重签或已撤回时禁用全部境内路由选项（disabled + aria-disabled=true），诚实说明法务文本待审定（B-010）及实时模型密钥未接入（B-005 role=note 只读登记表模式）；4) 渲染供应商资格 Class A-D 四档准入说明卡；5) 全控件 min-h-11、Tokens v2 零硬编码色值、中英双语 100% 键对称零混排、零内部 UUID 泄露，J2-03 独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MODEL-ROUTING-OVERVIEW-UI",
+      "text": "现代 Web 指南（MWG）：responsive-table, tabs, accessibility。在独占路径 apps/admin/src/app/settings/model/** 与 apps/admin/tests/adm-model-routing-overview-ui.test.ts 内完成 UI-DX-06a + UI-DX-05（B-005 只读可交付）闭环：1) 建立 /settings/model 服务端入口（requireSession() 会话守卫、零内部 UUID DOM 泄露）、loading.tsx 骨架与 error.tsx 防泄密恢复边界；2) 新增对齐 @platform/core 数据分级守卫与 packages/ai-gateway/src/routing.ts 规则的 RSC-safe 纯领域模型 model-routing-overview-model.ts（不修改任何 package.json），实现微美元整数四舍五入的严格 4 位小数带币种格式化 formatModelPrice4（如 USD 0.0025）；3) 完整呈现七类智能任务（site、assistant、reply、chat、image、video、check）的模型层级、境内/跨境驻留徽标、4 位小数计费单价与兜底策略，对无合资格备用端点任务显式展示停在人工复核提示；4) 落地境内数据处理同意书 v1.3 门禁卡（覆盖 UNSIGNED、OUTDATED_VERSION v1.2->v1.3 重签提示、REVOKED 受影响任务清单与 SIGNED_CURRENT 四态），未生效时全部境内候选控件 disabled 且 aria-disabled=\"true\"，并以温和 role=\"note\" 诚实告知同意书法务定稿待接入（B-010）与实时模型密钥未接入（B-005 只读端点登记表模式）；5) 支持 2026-Q4.v2 / 2026-Q3.v1 版本化价目表切换、标准与高质量预设对比预览（含受限资格阻断原因）及 Class A–D 四档供应商资格说明卡；6) 全控件 min-h-11（>=44px）、Tokens v2 语义令牌零硬编码色值、双语键 100% 对称且英文零中文残留。J2-03 先红后锁再绿：adm-model-routing-overview-ui.test.ts（0/6 红基线 -> 一次锁定 -> 6/6 全绿，verify-tests ok:true）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-MODEL-ROUTING-OVERVIEW-UI",
+      "title": "新增商户后台 /settings/model 模型路由只读总览、版本化价目表、境内同意书门禁与供应商资格卡片",
+      "summary": "交付 /settings/model 独立双语路由与只读登记表工作台，完整呈现七类任务路由分配、四位小数带币种版本价目表、无兜底任务人工复核提示、境内处理同意书 v1.3 门禁及供应商资格 Class A–D 四档准入说明。"
+    }
+  ]
+}

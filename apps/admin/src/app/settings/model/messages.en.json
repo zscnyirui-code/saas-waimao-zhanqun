@@ -1,0 +1,219 @@
+{
+  "pageTitle": "Model Routing, Price Schedules & Supplier Eligibility",
+  "pageSubtitle": "Review read-only routing assignments across all seven AI task categories, versioned unit price schedules, domestic processing consent gates, and supplier qualification rules.",
+  "backToSettings": "Back to Settings",
+  "readonlyBanner": {
+    "badge": "Read-Only Registry Mode",
+    "title": "Live model gateway API keys are not connected; showing read-only endpoint registry",
+    "description": "Production API credentials for third-party model providers are not mounted in this environment. This page displays the registered endpoint ledger, versioned price schedules, and routing policies in read-only mode without invoking external models or incurring charges."
+  },
+  "consentGate": {
+    "sectionTitle": "Domestic Data-Processing Consent Gate",
+    "sectionSubtitle": "Before non-public business materials or redacted buyer inquiries can route to mainland China direct endpoints, the workspace owner must sign the current consent version.",
+    "versionLabel": "Required Consent Version",
+    "signedVersionLabel": "Previously Signed Version",
+    "scopeLabel": "Covered Data Scope",
+    "scopeValue": "Internal business documents and PII-redacted buyer inquiries (public marketing copy is exempt; restricted high-sensitivity data is never sent to third-party models)",
+    "ownerOnlyHint": "Only active workspace owners can sign or withdraw consent; other members have read-only visibility.",
+    "legalPendingTitle": "Formal consent legal template pending finalization",
+    "legalPendingDesc": "The formal legal text for Domestic Data-Processing Consent v1.3 is pending final legal counsel sign-off, so online signing and withdrawal remain locked. All domestic endpoints for non-public tasks stay disabled and traffic remains routed to compliant cross-border endpoints.",
+    "states": {
+      "UNSIGNED": {
+        "badge": "Unsigned",
+        "summary": "This workspace has not signed Domestic Data-Processing Consent v1.3. All domestic routing options requiring consent are disabled."
+      },
+      "OUTDATED_VERSION": {
+        "badge": "Re-Sign Required",
+        "summary": "The consent policy version has been upgraded and your prior signature is superseded. Domestic routing options remain disabled until the owner re-signs the current version."
+      },
+      "REVOKED": {
+        "badge": "Withdrawn",
+        "summary": "The workspace owner withdrew domestic processing consent, and domestic endpoints have been removed from the virtual gateway key allowlist."
+      },
+      "SIGNED_CURRENT": {
+        "badge": "Signed & Active",
+        "summary": "The current Domestic Data-Processing Consent is active. Authorized domestic direct endpoints can be previewed in the task matrix below."
+      }
+    },
+    "upgradePromptPrefix": "Version upgrade notice: upgraded from prior version ",
+    "upgradePromptMiddle": " to current version ",
+    "upgradePromptSuffix": ". Owner re-signing is required before domestic endpoint access can resume.",
+    "signedAtLabel": "Signed timestamp (tenant time zone)",
+    "revokedAtLabel": "Withdrawn timestamp (tenant time zone)",
+    "coveredProvidersLabel": "Authorized domestic providers",
+    "affectedTasksLabel": "Non-public tasks locked to cross-border routing after withdrawal",
+    "signCtaDisabled": "Sign v1.3 Consent (Pending Legal Template)",
+    "signCtaReadonly": "Consent Status Read-Only Preview"
+  },
+  "taskMatrix": {
+    "sectionTitle": "Seven-Task Model Routing Overview",
+    "sectionSubtitle": "Shows the active model tier, data residency jurisdiction, four-decimal unit price, and fallback policy for every AI task category.",
+    "tableCaption": "Seven-task model routing assignments and unit pricing table",
+    "nofallBannerTitle": "Execution pauses for manual human review when no eligible fallback exists",
+    "nofallBannerDesc": "Whenever a task lacks a backup endpoint that satisfies the same compliance rules and minimum evaluation score threshold, the gateway never silently degrades to an unverified or lower-score model—execution pauses for manual staff or merchant review.",
+    "columns": {
+      "task": "Task Category",
+      "modelAndTier": "Assigned Model & Tier",
+      "residency": "Data Residency",
+      "unitPrice": "Unit Price",
+      "fallback": "Fallback Policy",
+      "domesticOption": "Domestic Endpoint Gate"
+    },
+    "residency": {
+      "DOMESTIC": "Domestic Direct (CN)",
+      "CROSS_BORDER": "Cross-Border Hosted"
+    },
+    "dataHandling": {
+      "redactedPersonal": "Two-way PII redaction",
+      "internalScoped": "Internal data isolation",
+      "minEval90": "Min eval score 90"
+    },
+    "billingUnits": {
+      "per1kTokens": "per 1K input tokens",
+      "perImage": "per generated image",
+      "perSecond": "per video second"
+    },
+    "fallback": {
+      "eligiblePrefix": "Auto-fallback to: ",
+      "nofallBadge": "No Fallback · Manual Review",
+      "nofallDetail": "No eligible backup endpoint; pauses for manual human review on outage or rate limit instead of degrading."
+    },
+    "domesticControl": {
+      "blockedLabel": "Domestic disabled (requires v1.3 consent)",
+      "previewDomestic": "Preview domestic direct endpoint",
+      "usingDomesticPreview": "Previewing domestic direct (click for cross-border)",
+      "jumpToConsent": "Review consent gate"
+    },
+    "tiers": {
+      "flagshipWriting": "Flagship Multilingual Long-Form",
+      "balancedWriting": "Standard Site Writing",
+      "reasoningTool": "Structured Reasoning & Editing",
+      "salesDrafting": "B2B Inquiry Drafting",
+      "lowLatencyChat": "Low-Latency Live Chat",
+      "commercialImage": "Commercial Product Visuals",
+      "shortVideo": "Short Product Video Synthesis",
+      "highPrecisionGuard": "High-Precision Compliance Guard"
+    },
+    "tasks": {
+      "site": {
+        "name": "Site Copy & Multilingual Writing (site)",
+        "desc": "Generates structured product pages, company profiles, and landing copy grounded in verified facts."
+      },
+      "assistant": {
+        "name": "Conversational Site Assistant (assistant)",
+        "desc": "Assists merchants with block layout properties, value-proposition refinement, and revision proposals."
+      },
+      "reply": {
+        "name": "Buyer Inquiry Reply Drafting (reply)",
+        "desc": "Applies two-way PII redaction on buyer contact fields before drafting multilingual B2B follow-ups."
+      },
+      "chat": {
+        "name": "Storefront Buyer Live Chat (chat)",
+        "desc": "Handles low-latency visitor Q&A on catalog specifications and escalates complex negotiations to staff."
+      },
+      "image": {
+        "name": "Product Image & Scene Synthesis (image)",
+        "desc": "Generates studio cutouts and trade-show backdrops while preserving verified product geometry."
+      },
+      "video": {
+        "name": "Short Product Video Generation (video)",
+        "desc": "Synthesizes fixed-duration product showcase clips from approved assets for merchant review prior to publish."
+      },
+      "check": {
+        "name": "Compliance Claim Scan & Spam Gate (check)",
+        "desc": "Runs pre-publish risk claim checks, release gate verification, and spam filtering under strict score thresholds."
+      }
+    }
+  },
+  "presets": {
+    "sectionTitle": "Routing Preset Comparison Preview (Standard vs. High-Quality)",
+    "sectionSubtitle": "Compare model assignments and eligibility prerequisites across platform presets in read-only preview mode.",
+    "activePreviewBadge": "Active Preview",
+    "switchPreviewBtn": "Preview This Preset",
+    "previewingBtn": "Currently Previewing",
+    "blockedTitle": "Preset activation blocked for current workspace",
+    "blockedReasons": {
+      "ELIGIBILITY_REQUIRED": "Restricted supplier eligibility not verified: High-Quality includes restricted flagship cross-border endpoints requiring verified business credentials and approved provider eligibility.",
+      "CONSENT_REQUIRED": "Domestic processing consent inactive: Domestic non-public routing tracks cannot be enabled until Consent v1.3 is signed."
+    },
+    "readonlySaveHint": "Preset persistence is disabled while operating in read-only registry mode.",
+    "items": {
+      "standard": {
+        "name": "Standard Preset (Balanced Cost & Latency)",
+        "badge": "Platform Default Baseline",
+        "summary": "Routes all seven task categories to approved regional subprocessor cross-border endpoints without requiring restricted vendor eligibility.",
+        "highlights": "Uses zero-training cross-border endpoints by default, with regional backups for text workloads and manual human handoff for visual and strict gate tasks."
+      },
+      "high": {
+        "name": "High-Quality Preset (Flagship Reasoning & Multilingual Polish)",
+        "badge": "Requires Supplier Eligibility",
+        "summary": "Upgrades site writing, editing assistant, and inquiry drafting to zero-retention enterprise flagship endpoints for complex technical catalogs.",
+        "highlights": "Requires active, non-expired restricted supplier eligibility for your workspace; blocked automatically when eligibility is unverified."
+      }
+    }
+  },
+  "priceSchedule": {
+    "sectionTitle": "Versioned Model Endpoint Price Schedule",
+    "sectionSubtitle": "Displays registered unit prices per immutable schedule version, formatted to four decimal places with settlement currency codes.",
+    "versionSwitcherLabel": "Select Price Schedule Version",
+    "effectiveDateLabel": "Effective Date",
+    "tableCaption": "Versioned model endpoint unit prices and admission ledger",
+    "versions": {
+      "2026-Q4.v2": "2026-Q4.v2 (Current Effective)",
+      "2026-Q3.v1": "2026-Q3.v1 (Archived Reference)"
+    },
+    "columns": {
+      "endpoint": "Endpoint & Provider",
+      "residency": "Data Residency & Region",
+      "qualification": "Qualification Class",
+      "primaryPrice": "Input / Primary Unit Price",
+      "outputPrice": "Output Token Price",
+      "cachedPrice": "Cached Input Price",
+      "status": "Admission Status"
+    },
+    "notApplicable": "Billed per unit",
+    "statuses": {
+      "AVAILABLE": "Cross-Border Available",
+      "CONSENT_LOCKED": "Locked (Needs v1.3 Consent)",
+      "ELIGIBILITY_LOCKED": "Locked (Needs Eligibility)",
+      "SANDBOX_ONLY": "Sandbox Eval Only",
+      "HARD_BLOCKED": "Unverified & Blocked"
+    }
+  },
+  "qualifications": {
+    "sectionTitle": "Supplier Data-Processing Qualification Tiers (Class A–D)",
+    "sectionSubtitle": "Providers are classified into four admission tiers based on direct enterprise DPAs, zero-retention enforcement, and no-training guarantees.",
+    "retentionLabel": "Retention & Training Terms",
+    "ruleLabel": "Production Routing Eligibility Rule",
+    "tiers": {
+      "A": {
+        "code": "Class A",
+        "title": "Zero-Retention Direct Enterprise DPA",
+        "badge": "Eligible for Flagship Production",
+        "retention": "Signed direct enterprise Data Processing Addendum with zero-day retention enforced technically and zero training use.",
+        "rule": "Permitted for public copy, internal business documents, and PII-redacted buyer inquiries; restricted-region vendors additionally require verified tenant eligibility."
+      },
+      "B": {
+        "code": "Class B",
+        "title": "Regional Subprocessor Approved",
+        "badge": "Default Cross-Border Production",
+        "retention": "Hosted in approved offshore regions (such as Singapore or EU) under contractual no-training terms and bounded abuse-audit retention.",
+        "rule": "Available to all active workspaces as default primary and regional fallback endpoints without requiring domestic processing consent."
+      },
+      "C": {
+        "code": "Class C",
+        "title": "Sandbox / Eval Only",
+        "badge": "Excluded from Live Traffic",
+        "retention": "Provisioned strictly for offline benchmark suites and synthetic prompt evaluations pending zero-retention audit completion.",
+        "rule": "Prohibited from receiving live merchant internal records or buyer inquiry payloads and excluded from production primary or fallback selection."
+      },
+      "D": {
+        "code": "Class D",
+        "title": "Blocked / Unverified",
+        "badge": "Hard-Blocked at Gateway & DB",
+        "retention": "Missing contractual training opt-out, unverified data-processing terms, or expired tenant eligibility review date.",
+        "rule": "Rejected fail-closed by both the pure gateway routing guard and PostgreSQL admission triggers before any payload leaves the platform."
+      }
+    }
+  }
+}
