@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增官网 /templates/[slug] 行业模板详情页与 /help/[slug] 独立帮助文档详情页（WWW-TEMPLATES-HELP-DETAIL-UI）</h3>
+      <p>交付平台官网工程灯饰与小家电动态模板详情页（含 /join?template=&lt;slug&gt; 衔接、多语/RTL 与 SEO 静态基线说明）及「连接网站不影响企业邮箱」等 3 篇独立帮助指南专页（含页内目录锚点、相关指南导航与专属双语 404 边界），全量满足 Tokens v2 与 min-h-11 无障碍规范。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini：放宽纯 UI 与 UI 文档 PR 门禁误拦（免除无主租约与后端 P0 硬门禁阻塞）（FIX-UI-PR-POLICY-GATE）</h3>
       <p>在 tools/eng/lib/directive.mjs、tools/eng/github/claims-git-v2-policy.mjs 与 tools/eng/github/cli.mjs 新增纯 UI PR 识别（isUiScopePath / isUiOnlyPrChange），放行纯 UI 及 UI 文档 PR 免受无主 Git-v2 租约和后端 P0 硬门禁阻挡，同时保持他支活跃占锁、混合 API/后端路径、XR-*、受保护路径及锁定测试 100% 严格拦截，并锁定 J2-03 独立验收测试。</p>
     </article>
