@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-OVERLAY-TOAST-STEPUP",
+      "text": "新增纯逻辑模块 apps/admin/src/components/ui/toast-store.ts（最大 4 条队列限流、去重与 6 位 TOTP 格式校验）、无障碍 ToastProvider/ToastViewport（aria-live=\"polite\"、danger 使用 role=\"alert\"、44px 关闭按钮）并挂载至 RootLayout，以及高敏操作二次验证原生 <dialog> StepUpDialog；新增独立锁定测试 apps/admin/tests/adm-overlay-toast-stepup.test.ts 并导出至 ui/index.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-OVERLAY-TOAST-STEPUP",
+      "title": "落地全局 Toast 通知与高敏操作二次验证组件",
+      "summary": "补齐商户后台全局弹层 ToastProvider/ToastViewport 与 Step-up 2FA 原生 dialog（StepUpDialog），挂载至商户后台根布局。"
+    }
+  ]
+}
