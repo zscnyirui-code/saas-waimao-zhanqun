@@ -21,7 +21,7 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
-import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate } from '../lib/directive.mjs'
+import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate, isUiOnlyPrChange } from '../lib/directive.mjs'
 import {
   DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
@@ -535,12 +535,15 @@ async function policy() {
         log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
       },
     })
-    const claimPolicy = await readGitClaimPolicyWithXr(titleTaskIds(title), headRef, claimGetter, Date.now(), {
+    const titleIds = titleTaskIds(title)
+    const uiOnlyPr = isUiOnlyPrChange({ files, taskIds: titleIds })
+    const claimPolicy = await readGitClaimPolicyWithXr(titleIds, headRef, claimGetter, Date.now(), {
       allowExpiredSameBranch: true,
+      allowUnclaimedNonXr: uiOnlyPr,
     })
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
-    const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
+    const pulls = titleIds.some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
       ...hardenedClaimedPrProblems({
         headRef,
@@ -562,7 +565,7 @@ async function policy() {
     // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
     if (typeof manualBy === 'string' && owners.includes(manualBy))
       problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
-    // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR
+    // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR（纯 UI PR 豁免）
     let directive = null
     try {
       const parsedDirective = JSON.parse(gitRaw(['show', `HEAD:${DIRECTIVE_REL_PATH}`]))
@@ -583,10 +586,11 @@ async function policy() {
       ...evaluatePolicyPriorityGate({
         directive,
         headRef,
-        taskIds: titleTaskIds(title),
+        taskIds: titleIds,
         stateTasks,
         manualBy,
         owners,
+        files,
       }),
     )
     policyReport(
