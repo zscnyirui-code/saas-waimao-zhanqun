@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f2cbf1a60ba0be760eee2ef69441ba3b4ea6176139957eed90afc683075aa3af",
+  "head": "509d70e765f7bdba3b411b7134d2d17247b90297d53753c26d13ad6085aef01e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6350,
+  "seq": 6352,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28268,6 +28268,28 @@
       "status": "ready",
       "title": "商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片",
       "updated_at": "2026-12-13T15:53:22.327Z"
+    },
+    "ADM-MODEL-ROUTING-OVERVIEW-UI": {
+      "accept": "在独占路径 apps/admin/src/app/settings/model/** 新增只读模型路由总览专页（page.tsx、loading.tsx、error.tsx、model-routing-overview-model.ts、model-routing-workbench.tsx、domestic-consent-gate-card.tsx、supplier-qualification-cards.tsx、messages.zh-CN.json、messages.en.json）：1) 展示七类任务（site/assistant/reply/chat/image/video/check）当前模型层级、境内/跨境驻留徽标、严格 4 位小数带币种单价（如 USD 0.0025）及兜底状态，无合资格备用端点（NOFALL）时显式提示停在人工复核；2) 实现版本化价目表切换与标准/高质量预设对比（展示受限资格阻断原因）；3) 落地境内数据处理同意书门禁（v1.3），未签署、旧版 v1.2 待重签或已撤回时禁用全部境内路由选项（disabled + aria-disabled=true），诚实说明法务文本待审定（B-010）及实时模型密钥未接入（B-005 role=note 只读登记表模式）；4) 渲染供应商资格 Class A-D 四档准入说明卡；5) 全控件 min-h-11、Tokens v2 零硬编码色值、中英双语 100% 键对称零混排、零内部 UUID 泄露，J2-03 独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-16T01:37:37.127Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-ROUTING-OVERVIEW-UI",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：responsive-table, tabs, accessibility。在独占路径 apps/admin/src/app/settings/model/** 与 apps/admin/tests/adm-model-routing-overview-ui.test.ts 内完成 UI-DX-06a + UI-DX-05（B-005 只读可交付）闭环：1) 建立 /settings/model 服务端入口（requireSession() 会话守卫、零内部 UUID DOM 泄露）、loading.tsx 骨架与 error.tsx 防泄密恢复边界；2) 新增对齐 @platform/core 数据分级守卫与 packages/ai-gateway/src/routing.ts 规则的 RSC-safe 纯领域模型 model-routing-overview-model.ts（不修改任何 package.json），实现微美元整数四舍五入的严格 4 位小数带币种格式化 formatModelPrice4（如 USD 0.0025）；3) 完整呈现七类智能任务（site、assistant、reply、chat、image、video、check）的模型层级、境内/跨境驻留徽标、4 位小数计费单价与兜底策略，对无合资格备用端点任务显式展示停在人工复核提示；4) 落地境内数据处理同意书 v1.3 门禁卡（覆盖 UNSIGNED、OUTDATED_VERSION v1.2->v1.3 重签提示、REVOKED 受影响任务清单与 SIGNED_CURRENT 四态），未生效时全部境内候选控件 disabled 且 aria-disabled=\"true\"，并以温和 role=\"note\" 诚实告知同意书法务定稿待接入（B-010）与实时模型密钥未接入（B-005 只读端点登记表模式）；5) 支持 2026-Q4.v2 / 2026-Q3.v1 版本化价目表切换、标准与高质量预设对比预览（含受限资格阻断原因）及 Class A–D 四档供应商资格说明卡；6) 全控件 min-h-11（>=44px）、Tokens v2 语义令牌零硬编码色值、双语键 100% 对称且英文零中文残留。J2-03 先红后锁再绿：adm-model-routing-overview-ui.test.ts（0/6 红基线 -> 一次锁定 -> 6/6 全绿，verify-tests ok:true）。",
+          "ts": "2026-12-16T01:37:37.321Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1）",
+      "updated_at": "2026-12-16T01:37:37.321Z"
     },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
