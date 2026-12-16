@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DEVICES-PASSKEYS-UI",
+      "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "独占路径 apps/admin/src/app/settings/devices/**；实现活跃设备会话列表、单设备/全端下线原生 <dialog> 确认、通行密钥（Passkey）登记引导与诚实未接入降级提示、双语与 Tokens v2 闭环及 J2-03 锁测。"
+    },
+    {
+      "op": "task_set",
+      "id": "ADM-DEVICES-PASSKEYS-UI",
+      "status": "in_progress",
+      "note": "gemini:agy2 认领并实施 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20）。"
+    },
+    {
+      "op": "task_set",
+      "id": "ADM-DEVICES-PASSKEYS-UI",
+      "status": "testing",
+      "note": "完成独占路径实现与 J2-03 锁测及全门禁验收。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DEVICES-PASSKEYS-UI",
+      "text": "现代 Web 指南（MWG）：dialog, passkey-management。在独占路径 apps/admin/src/app/settings/devices/**、apps/admin/tests/adm-devices-passkeys-ui.test.ts 与 .eng/test-locks/adm-devices-passkeys-ui-tests.json 内交付 /settings/devices 设备会话与通行密钥工作台（UI-DK-20 / P1）：1) 纯 RSC 领域模型 devices-passkeys-model.ts（无 use client、零硬编码色值）提供 36 位 UUID 确定性短码脱敏（SES-XXXXXX / PK-XXXXXX）、无填充 Base64URL 校验、User-Agent 与 AAGUID 提供方解析（含全零 AAGUID 回退）及当前会话禁退守卫；2) 活跃设备会话面板展示当前会话徽标与防误退保护，其他设备展示浏览器/OS/地区/最近活跃时间，退出单设备与退出其他全部设备均经原生 <dialog>（ConfirmDialog）二次确认后才发起 DELETE；3) 通行密钥（WebAuthn）面板展示 4 项登记前置核对清单、浏览器 PublicKeyCredential 能力诚实检测（不支持时自动隐藏登记按钮并说明原因）、服务端未接入诚实降级提示（零伪造已登记通行密钥）、已接入时 Signal API 被动同步与删除 <dialog> 确认，以及返回 /settings 链接；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / error.tsx 边界、Tokens v2、min-h-11 触控尺寸、zh-CN/en 100% 键集对称与全 DOM 零 36 位 UUID 泄漏。J2-03 先红后锁再绿：adm-devices-passkeys-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:901212b3e9c8310240262af3863cc37bbc9e9ab9d5119929fe85dc0f2a7dea38 -> 9/9 全绿，关联卫生/路由边界/令牌/外壳/i18n 回归套件共 6 文件 55/55 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-DEVICES-PASSKEYS-UI",
+      "title": "新增 /settings/devices 登录设备会话与通行密钥（WebAuthn）管理工作台（UI-DK-20）",
+      "summary": "交付商户后台 /settings/devices 专页，支持活跃设备会话展示与当前会话防误退保护、单设备及全端远程下线原生 <dialog> 二次确认、WebAuthn 通行密钥登记前置核对清单、PublicKeyCredential 能力诚实检测、后端待接入诚实降级与 Signal API 被动同步。"
+    }
+  ]
+}
