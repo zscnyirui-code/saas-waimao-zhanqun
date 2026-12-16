@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1373 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1374 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1085 |
+| 就绪（ready） | 1086 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1085
+## 就绪（ready）· 1086
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -284,6 +284,7 @@
 | ADM-MODEL-ROUTING-OVERVIEW-UI | 商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-TASK-EDIT-UI | 商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1） | feature | P1 |  |  |  |  |  |
 | ADM-NOTIFICATION-DRAWER | 商户后台通知中心抽屉与顶栏未读铃铛（UI-OV-03 / OG01） | feature | P1 |  | A6 |  |  |  |
+| ADM-NOTIFY-PREFS-MOBILE | 个人通知偏好矩阵编辑、免打扰时区窗口与 iPhone 主屏幕网页推送四步引导专页工作台（UI-MB-09） | feature | P1 |  | A6 |  |  |  |
 | ADM-NOTIFY-PREFS-PUT-API | 通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType] | feature | P1 |  |  |  |  |  |
 | ADM-ONBOARDING-CONFIRM-INDUSTRY | 开通向导显式保存已发布行业和业务类型 | feature | P1 | FRZ-09、ADM-UI、PKG-13、PKG-18 | A3 |  |  |  |
 | ADM-ONBOARDING-ERROR-FOCUS | 开通向导点击下一步受阻时定位到站点语言或旧址错误字段 | fix | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
