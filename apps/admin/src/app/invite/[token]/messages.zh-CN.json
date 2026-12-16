@@ -1,0 +1,90 @@
+{
+  "pageBadge": "工作区协作邀请",
+  "pageTitle": "确认企业工作区成员邀请",
+  "pageSubtitle": "核对受邀工作区名称、授予岗位角色与受邀邮箱一致后即可加入团队。",
+  "roles": {
+    "ADMIN": "管理员",
+    "EDITOR": "内容编辑",
+    "SALES": "外贸业务",
+    "FINANCE": "财务对账",
+    "VIEWER": "只读成员"
+  },
+  "fields": {
+    "workspaceLabel": "受邀工作区",
+    "roleLabel": "授予岗位角色",
+    "invitedEmailLabel": "受邀工作邮箱",
+    "currentEmailLabel": "当前登录邮箱",
+    "expiresAtLabel": "邀请有效期至",
+    "fallbackWorkspace": "待核验企业工作区",
+    "fallbackRole": "成员角色待确认",
+    "fallbackExpiry": "自签发后 7 天内有效"
+  },
+  "loading": {
+    "title": "正在核验邀请凭证",
+    "body": "正在向服务端校验邀请有效期、席位名额与账号匹配状态，请稍候。"
+  },
+  "valid": {
+    "badge": "有效邀请",
+    "title": "您受邀加入该企业工作区",
+    "body": "确认加入后将立即激活对应岗位权限，您的接受动作会记入工作区安全审计。",
+    "signInHint": "请先使用受邀邮箱登录后台，登录完成后将自动回到当前邀请页继续确认。",
+    "signInButton": "使用受邀邮箱登录",
+    "acceptButton": "确认接受并加入工作区",
+    "acceptingButton": "正在确认加入…",
+    "acceptFailedError": "接受邀请请求暂时未能完成，请检查网络后重试。"
+  },
+  "accepted": {
+    "badge": "已成功加入",
+    "title": "您已正式加入该工作区",
+    "body": "岗位角色权限现已生效，您可以立即进入商户工作台开展协作。",
+    "enterWorkspaceButton": "进入商户工作台",
+    "membersDirectoryButton": "查看团队成员名录"
+  },
+  "expired": {
+    "badge": "邀请已过期",
+    "title": "此邀请链接已过期或已被撤回",
+    "body": "成员邀请自发出起 7 天内有效。请联系该工作区的所有者或管理员为您重新发送邀请链接。",
+    "backToLoginButton": "前往登录页",
+    "backToHomeButton": "返回工作台首页"
+  },
+  "emailMismatch": {
+    "badge": "登录邮箱不符",
+    "title": "当前登录账号与受邀邮箱不一致",
+    "body": "为保障租户边界安全，仅受邀邮箱本人可接受此邀请。请切换至受邀工作邮箱重新登录。",
+    "switchAccountButton": "切换账号并重新登录",
+    "backToHomeButton": "返回当前账号工作台"
+  },
+  "alreadyMember": {
+    "badge": "已是工作区成员",
+    "title": "您已经是该企业工作区的在任成员",
+    "body": "无需重复接受邀请，可直接返回商户工作台继续处理日常业务。",
+    "enterWorkspaceButton": "返回商户工作台"
+  },
+  "seatFull": {
+    "badge": "工作区席位已满",
+    "title": "该工作区在任成员席位已达上限，暂时无法加入",
+    "body": "您的有效邀请在 7 天有效期内仍予以保留。请联系工作区管理员释放空闲席位后，点击下方按钮重新核验即可加入。",
+    "retryCheckButton": "重新核验席位与邀请",
+    "backToHomeButton": "返回首页"
+  },
+  "backendPending": {
+    "badge": "核验服务待接入",
+    "title": "邀请令牌核验与接受接口尚未接通",
+    "body": "当前环境暂未启用邀请核验服务，不会伪造已加入状态。待服务端接通后可重新打开本链接完成加入。",
+    "retryCheckButton": "重新检查服务状态",
+    "backToLoginButton": "返回登录页"
+  },
+  "invalidToken": {
+    "badge": "链接格式无效",
+    "title": "邀请链接不完整或格式无效",
+    "body": "请核对您收到的完整邀请链接是否被截断，或联系工作区管理员重新获取最新邀请链接。",
+    "backToLoginButton": "前往登录页"
+  },
+  "loadError": {
+    "badge": "核验暂时受阻",
+    "title": "暂时无法核验此邀请链接",
+    "body": "服务端连接超时或暂时不可用，原邀请链接未被消耗，请点击下方按钮重试。",
+    "retryCheckButton": "重新核验邀请",
+    "backToHomeButton": "返回首页"
+  }
+}
