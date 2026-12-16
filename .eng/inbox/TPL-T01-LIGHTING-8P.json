@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TPL-T01-LIGHTING-8P",
+      "title": "买家站 T01 灯饰 8 页三语内置模板与 DL-12 型号询盘上下文（UI-BY-07a / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C1",
+      "deps": [],
+      "accept": "独占路径 apps/renderer/src/builtin-template-t01.ts 与 apps/renderer/src/builtin-site-templates.ts；按 UI-BY-07a 新增 T01 灯饰 8 页（Home/Collection/Model/About/Customization/Evidence/FAQ/Contact）三语（en/zh-CN/zh-TW）内置模板，携带 DL-12 型号询盘上下文，兼容既有 BUILTIN_SITE_TEMPLATES 锁测且视觉基线零漂移。"
+    },
+    {
+      "op": "task_note",
+      "id": "TPL-T01-LIGHTING-8P",
+      "text": "现代 Web 指南（MWG）：html, navbar。在独占路径 apps/renderer/src/builtin-template-t01.ts、apps/renderer/src/builtin-site-templates.ts、apps/renderer/tests/tpl-t01-lighting-8p.test.ts 与 .eng/test-locks/tpl-t01-lighting-8p-tests.json 内交付 UI-BY-07a 买家站 T01 灯饰照明 8 页三语内置模板：1) 新增 T01_LIGHTING_TEMPLATE（绑定内置主题 lighting-studio 与 Figma 页 10 112:255..112:1964 / 页 15 BM/T01 24 个三语移动帧），由既有 FULL_BLOCK_REGISTRY 区块拼装 Home、Collection、Model、About、Customization、Evidence、FAQ、Contact 八页；2) 在 builtin-site-templates.ts 导出 T01_LIGHTING_TEMPLATE、ALL_BUILTIN_SITE_TEMPLATES（9 套：T01 + T03..T10）与 findBuiltinSiteTemplate(id)，严格保持 BUILTIN_SITE_TEMPLATES 为既有 8 套（T03..T10）以 100% 兼容现有锁测；3) 提供 buildT01LightingSiteSpec、buildT01LightingCompileInput 与 buildT01ModelInquiryHref，全站 8 页 × en/zh-CN/zh-TW 共 24 张静态编译 HTML 全部输出非空本地化 H1、完整语义地标、首屏 LCP 图片（fetchpriority=\"high\"）、零第三方脚本、零外链图片、零“演示/demo/placeholder”文本且 zh-TW 零简体字泄漏，旗舰型号 DL-12 上下文通过 ?model=DL-12#inquiry 深链、SKU 元信息、已确认光学事实参数与表单 model 字段完整贯穿 Model (/products/dl-12) 与 Contact (/contact) 询盘闭环。J2-03 先红后锁再绿：tpl-t01-lighting-8p.test.ts 7/7 全绿，@platform/renderer 全量 38 个测试文件 417/417 全绿，@platform/launch-readiness 8 个测试文件 79/79 全绿（视觉基线零漂移），typecheck / biome / secret-scan 全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "TPL-T01-LIGHTING-8P",
+      "title": "新增买家站 T01 灯饰照明 8 页三语（en/zh-CN/zh-TW）内置模板与 DL-12 型号询盘上下文",
+      "summary": "按 UI-BY-07a 在 @platform/renderer 新增 T01 灯饰照明 8 页（Home/Collection/Model/About/Customization/Evidence/FAQ/Contact）三语内置模板与编译输入构建器，绑定 lighting-studio 主题并通过 ?model=DL-12#inquiry 与表单 model 字段打通旗舰型号 DL-12 询盘上下文，保持既有 BUILTIN_SITE_TEMPLATES 8 套模板与视觉基线零漂移。"
+    }
+  ]
+}
