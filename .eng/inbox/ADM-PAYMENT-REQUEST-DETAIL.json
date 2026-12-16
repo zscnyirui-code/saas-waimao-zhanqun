@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PAYMENT-REQUEST-DETAIL",
+      "title": "商户 D26 收款单详情、6×4=24 操作态矩阵、角色/OX01 二次验证门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E3",
+      "fps": ["E3-02", "E3-03", "E3-06", "E3-09", "E3-10"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/quotes/payments/[requestId]/** 与独立锁测 apps/admin/tests/adm-payment-request-detail.test.ts 内端到端交付 D26 收款单详情主工作台（UI-PAY-07 / UI-DK-04b）：1) 完整交付 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 payment-request-detail-model.ts、原生 <dialog> 双形态弹层 payment-request-detail-overlay.tsx、主工作台 payment-request-detail-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) BigInt 整数最小货币单位按语言与币种无损格式化（zh-CN 货币符号 ¥/US$/JP¥，en 3 位代码 CNY/USD/JPY/KWD，兼容 >53 位超大整数），完整展示里程碑、到期日、E3-03 链接属性、状态时间线（创建→已发送→已查看→已付/部分付/过期/取消）与审计事件日志，接线 GET /api/payment-requests/[requestId]/status 与详情/操作接口，404/501 时诚实展示未接入降级态，document.hidden === true 时自动暂停轮询并在恢复可见时立即恢复；3) 完整实现 copy/share/remind/edit/offline/cancel 6 个动作 × confirm/loading/receipt/error 4 种状态 = 24 个操作态矩阵（data-pr-action × data-pr-state），回执携带确定性脱敏短编号；4) 非财务角色（sales/viewer/editor）禁止执行标记线下收款并展示原因，高危动作（edit/cancel）必过二次确认 + OX01 6 位 TOTP（失败 0 请求），B-007 受限展示 RD26 横幅引导 /settings/payments 并禁用 share/remind，B-008 无发信凭据时 remind 诚实显示发信通道未连接；5) 遵循原生 <dialog> 无冗余 ARIA、Tokens v2 零硬编码色值、min-h-11 触控目标、1440/390 双形态零横向溢出与 36 位 UUID 全量脱敏。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PAYMENT-REQUEST-DETAIL",
+      "text": "现代 Web 指南（MWG guide IDs: dialog, copy-button, accessible-error-announcement, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/quotes/payments --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 测试先行并一次性锁定：先编写 9 项完整验收测试 apps/admin/tests/adm-payment-request-detail.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-payment-request-detail-tests.json（sha256: 7b51e850917759724e3e173915505c05cf05594467ab88e0d093537920c4a43e），随后完成 apps/admin/src/app/quotes/payments/[requestId]/** 全套实现：1) 纯领域模型 payment-request-detail-model.ts 实现无损 BigInt 多币种多语言金额格式化、36 位 UUID 确定性短码脱敏（PRQ/QTE/EVT/RCP）、状态时间线四阶段推导及角色/通道门禁矩阵；2) 原生 <dialog> + showModal() 双形态弹层驱动 copy/share/remind/edit/offline/cancel × confirm/loading/receipt/error 全部 24 种 DOM 变体组合逐一真实交互断言；3) 严格落实财务角色线下收款隔离、edit/cancel 二次确认 + OX01 6 位 TOTP 二次验证（失败 0 请求）、RD26 收款通道受限横幅与 B-008 发信未连接诚实门禁，以及 visibilitychange 驱动的后台轮询自动暂停/恢复；4) typecheck、vitest（新锁测 9/9 + 关联收款/弹窗回归共 38/38 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-PAYMENT-REQUEST-DETAIL",
+      "title": "交付商户后台 /quotes/payments/[requestId] D26 收款单详情、24 态操作矩阵、角色/OX01 门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）",
+      "summary": "新增 apps/admin/src/app/quotes/payments/[requestId]/** 专页工作台与纯 RSC 领域模型，支持 BigInt 多语言金额格式化、里程碑/到期日/E3-03 链接属性/状态时间线/事件日志展示、6×4=24 个操作态完整变体矩阵、财务角色线下核销隔离、高危编辑与取消二次确认加 OX01 6 位 TOTP 门禁、RD26/B-008 诚实态横幅与后台不可见自动暂停轮询，配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
