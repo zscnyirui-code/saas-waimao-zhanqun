@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DISPUTE-BANKSLIP",
+      "title": "拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E4",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/finance/disputes/** 与 apps/admin/tests/adm-dispute-bankslip.test.ts 内交付 /finance/disputes 工作台（UI-MB-13b）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 dispute-bankslip-model.ts、原生 <dialog> 退款二次确认组件 refund-confirm-dialog.tsx、主工作台 dispute-bankslip-workbench.tsx 与对称中英字典；2）落实财务/所有者角色守卫与 HTTP 403 无权态，非财务/所有者角色或接口 403 时渲染明确无权提示并隐藏全部举证、水单核销与退款写入按钮；3）拒付举证面板接通 GET /api/merchant/disputes/evidence-queue，支持补传签收证明与举证摘要，已过机构截止时间（deadline_passed）强拦截禁用提交并提示截止已过，完整呈现裁决状态（支持商户 won / 维持拒付 lost / 人工录入审核中 under_review），B-007 未接通时诚实说明“裁决状态仅展示人工录入结果”；4）水单与流水匹配面板接通 GET/POST /api/finance/bank-slips，采用单一语义化响应式表格（390px 卡片化折行）与 BigInt 分位金额精确比对，区分可手工核销态与不可手工核销态（金额不符、币种不符、已核销、渠道托管单、流水未到账），禁用按钮并说明阻断原因；5）退款金额与授权检查全程采用 BigInt 整数分位（结合 @platform/core currencyExponent 支持多币种精度），严格校验 > 0n 且 <= 可退余额上限（超额实时 role=\"alert\" 拦截），提交前经原生 <dialog> 二次确认，200 成功后进入 awaiting_issuer_receipt（等待机构退款回执）诚实态，404/501 诚实告知后端未接通且绝不伪造已退款到账；6）全 DOM 36 位原始 UUID 脱敏、全交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值、中英零混排与 J2-03 测试先行一次锁定。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DISPUTE-BANKSLIP",
+      "text": "现代 Web 指南（MWG guide IDs: dialog, light-dismiss-a-dialog, responsive-table, forms, accessible-error-announcement, accessibility, css-layout, form-factor-adaptation；legacy-scan apps/admin/src/app/finance/disputes --json 0 findings across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-dispute-bankslip.test.ts 验证 8/8 红灯基线，一次锁定至 .eng/test-locks/adm-dispute-bankslip-tests.json（sha256: 8b410d4c5cfd08949ee90a10d19b57afa3c15777e565b55c5639806db7f5e2a8），随后实现 apps/admin/src/app/finance/disputes/** 全套路由与组件。纯 RSC 领域模型结合 @platform/core currencyExponent 与 BigInt 整数分位实现多币种零浮点运算及 36 位 UUID 全量脱敏；水单核对采用单一语义化 <table>（<caption>、<th scope=\"col\">、<th scope=\"row\">）配合 390px 卡片折行；原路退款授权复用原生 <dialog> + showModal()（零冗余 role=\"dialog\"/aria-modal），超可退上限 1 分即实时触发 role=\"alert\" 拦截，404/501 诚实降级且 200 进入 awaiting_issuer_receipt 等待机构回执诚实态。typecheck、vitest（adm-dispute-bankslip + adm-cost-cap-dialog 共 15/15 全绿）、verify-tests、biome check 与 secret-scan 全部零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-DISPUTE-BANKSLIP",
+      "title": "交付商户后台 /finance/disputes 拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b）",
+      "summary": "新增 apps/admin/src/app/finance/disputes/** 独立路由、纯 RSC BigInt 分位金额领域模型与双语工作台，覆盖财务角色 403 守卫、拒付签收证明补传与机构截止强拦截、B-007 人工裁决诚实说明、对公水单与入账流水多阻断原因核销，以及原生 <dialog> 二次确认与 awaiting_issuer_receipt 等待机构退款回执闭环，配套 8 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
