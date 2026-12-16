@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ROLES-DEVICES-UI",
+      "title": "角色权限矩阵、全局无权说明与移除成员会话吊销工作台（UI-AU-08）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A2",
+      "deps": [],
+      "accept": "独占路径交付 apps/admin/src/app/settings/security/**：1) 独立路由 /settings/security（含 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、三模块主工作台及 zh-CN/en 双语字典）；2) 权限矩阵（Access/roles）优先读取 GET /api/permissions/matrix，未接通 404/501 时诚实回退展示 @platform/core 二十二项×六角色权威静态权限矩阵并标注来源，审批人配置（A2-07）严格标注“R2 开放 / Available in R2”只读占位且零假保存；3) ForbiddenStateCard（Access/forbidden）支持页面级与动作级复用，清晰指明缺失权限、当前角色、应联系管理员类型（OWNER_ONLY vs OWNER_OR_ADMIN）与防开放重定向安全返回入口；4) 移除成员与会话吊销（Access/manage & removed）非管理员或 403 隐藏移除按钮并渲染 ForbiddenStateCard，移除经原生 <dialog> 二次确认警告立即吊销全部活动会话，DELETE /api/members/[id] 成功后展示诚实 removed 回执；5) 本人设备会话与最近 20 条登录事件（Access/devices & deviceout）读取 GET /api/account/sessions 过滤他人会话、保护当前设备，支持单台与全部其他设备经原生 <dialog> 确认调用 DELETE /api/account/sessions/[id] 退出并展示回执，登录事件严格截断最多 20 条并脱敏 IP 与 36 位 UUID；全量遵守 Tokens v2、min-h-11、390px 卡片化零横向溢出与中英零混排。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ROLES-DEVICES-UI",
+      "text": "现代 Web 指南（MWG）：dialog, responsive-table, accessibility, forms, css-layout, form-factor-adaptation（mwg legacy-scan apps/admin/src/app/settings/security --json totalFindings=0）。遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-roles-devices-ui-tests.json，sha256:08acab6ceff2a9388cb1d477c24e8e820c32f81343e0367f65b9f878608ed701）：1) 纯 RSC 领域模型 roles-devices-model.ts 复用 @platform/core 权威 PERMISSION_MATRIX/ROLES/PERMISSIONS/can/grantablePermissions，严格执行 36 位 UUID 确定性脱敏（MBR-XXXXXX / SES-XXXXXX / EVT-XXXXXX）、IPv4/IPv6 尾段脱敏、开放重定向拦截、禁退当前与严禁操作他人会话守卫及最近 20 条登录事件倒序截断；2) 可导出 ForbiddenStateCard 支持页面级与动作级复用，按权威矩阵自动推导联系工作区所有者或管理员；3) 三个核心表（角色权限矩阵、成员移除表、最近登录事件表）均采用语义 <table> 桌面布局与 @container 390px 卡片化零横向溢出，移除成员与设备下线二次确认均基于原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal）；4) typecheck、30/30 锁定测试（adm-roles-devices-ui 10/10 + adm-members-invite-ui 11/11 + adm-devices-passkeys-ui 9/9）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全量零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-ROLES-DEVICES-UI",
+      "title": "交付商户角色权限矩阵、可复用全局无权说明与移除成员会话吊销工作台（UI-AU-08）",
+      "summary": "新增 /settings/security 完整路由（page/loading/error、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、权威角色权限矩阵与 R2 审批人只读占位面板、移除成员即时会话吊销面板、本人活动设备退出与最近 20 条脱敏登录事件面板及 zh-CN/en 双语字典），配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
