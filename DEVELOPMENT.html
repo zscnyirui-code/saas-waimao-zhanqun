@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付开通向导 /onboarding/resume-import 断点续办、四类来源去重导入、RM33-RM41 异常恢复与语种规则专页（UI-AU-14）（ADM-ONBOARDING-RESUME-IMPORT）</h3>
+      <p>新增 apps/admin/src/app/onboarding/resume-import/** 完整双语工作台路由，接通会话断点读取与一键跨步恢复、四类资料导入客户端幂等去重、解析失败重试与未就绪诚实降级、RM33-RM41 及 sourcefail 全部 9 种异常恢复引导与行业示例之外语种人工确认及术语表兜底说明，配套 14 项 J2-03 锁测全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /wallet/cost-cap 任务额度 1.5x 成本上限确认弹窗、暂停恢复与诚实放行回执工作台（ADM-COST-CAP-DIALOG）</h3>
       <p>在 apps/admin/src/app/wallet/cost-cap 交付基于 BigInt 整数分的 1.5x 成本上限熔断守卫、原生 &lt;dialog&gt; 二次确认弹窗、一键立即暂停与拒绝中止释放冻结额为 0 状态机、执行前预检评估器及外部计费未接通诚实回执。</p>
     </article>
