@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /finance/disputes 拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b）（ADM-DISPUTE-BANKSLIP）</h3>
+      <p>新增 apps/admin/src/app/finance/disputes/** 独立路由、纯 RSC BigInt 分位金额领域模型与双语工作台，覆盖财务角色 403 守卫、拒付签收证明补传与机构截止强拦截、B-007 人工裁决诚实说明、对公水单与入账流水多阻断原因核销，以及原生 &lt;dialog&gt; 二次确认与 awaiting_issuer_receipt 等待机构退款回执闭环，配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户角色权限矩阵、可复用全局无权说明与移除成员会话吊销工作台（UI-AU-08）（ADM-ROLES-DEVICES-UI）</h3>
       <p>新增 /settings/security 完整路由（page/loading/error、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、权威角色权限矩阵与 R2 审批人只读占位面板、移除成员即时会话吊销面板、本人活动设备退出与最近 20 条脱敏登录事件面板及 zh-CN/en 双语字典），配套 J2-03 锁定验收测试全绿。</p>
     </article>
