@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MODEL-ROUTING-TASK-EDIT-UI",
+      "title": "商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [],
+      "accept": "独占路径 apps/admin/src/app/settings/model/routing/**；实现 site/assistant/reply/chat/image/video/check 七类任务 × 五态（R/EDIT/OK/BUDGET/BLOCK，site 无 BLOCK 共 34 组合）TaskRouteCard 路由编辑矩阵、估价差额、超预算跳 /wallet、BLOCK 态不渲染保存按钮、OK 回执展示新旧模型对比、B-005 诚实提示与服务端确认回执、双语及 Tokens v2 闭环与 34 组合参数化 J2-03 锁测。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MODEL-ROUTING-TASK-EDIT-UI",
+      "text": "完成 /settings/model/routing 七类任务 × 五态（site 无 BLOCK 共 34 精确组合）路由编辑矩阵与 TaskRouteCard 组件：整数微美元/美分计算单价与月度估价差额、BUDGET 超预算态展示预算缺口并直链 /wallet、BLOCK 合规拦截态严格移除保存按钮、PUT /api/model-routing/tasks/[task] 仅在 HTTP 2xx 且返回权威确认回执时进入 OK 新旧模型对比态（503/404/网络异常或残缺响应诚实保留草稿并以 role=alert 提示），全页面零原始 UUID 泄露、中英双语键 100% 对称、Tokens v2 与 min-h-11 全绿，J2-03 39 项锁测通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-MODEL-ROUTING-TASK-EDIT-UI",
+      "title": "新增商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b）",
+      "summary": "实现 site/assistant/reply/chat/image/video/check 七类任务 × R/EDIT/OK/BUDGET/BLOCK 五态（34 精确组合）TaskRouteCard 与交互工作台，支持估价差额试算、超预算跳 /wallet、合规门禁拦截无保存按钮、权威服务端确认回执对比与未接入诚实降级保留草稿。"
+    }
+  ]
+}
