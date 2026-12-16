@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1346 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1347 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1061 |
+| 就绪（ready） | 1062 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -39,7 +39,7 @@
 | ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）（完成独占路径实现与 J2-03 锁测及全门禁验收。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1061
+## 就绪（ready）· 1062
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -800,6 +800,7 @@
 | RENDERER-BUYER-RTL-THEME-QA | 买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（P1） | feature | P1 |  | C1 |  |  |  |
 | SEC-B017-PROD-PROFILE-FAIL-CLOSED | 全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1） | fix | P1 |  | J4 |  |  |  |
 | SITE-DOMAIN-TLS-ROLLBACK-PG | 站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1） | feature | P1 |  | C6 |  |  |  |
+| TPL-T01-LIGHTING-8P | 买家站 T01 灯饰 8 页三语内置模板与 DL-12 型号询盘上下文（UI-BY-07a / P1） | feature | P1 |  | C1 |  |  |  |
 | WWW-DRAWER-BREAKPOINT | 官网窄屏导航切到桌面断点时关闭原生抽屉并释放模态 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |
 | WWW-JOIN-PRECHECK-STATE | 官网开户表单编辑时撤销已过时的本地格式反馈 | fix | P1 | FRZ-09 | I7 |  |  |  |

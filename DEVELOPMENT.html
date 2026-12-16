@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增买家站 T01 灯饰照明 8 页三语（en/zh-CN/zh-TW）内置模板与 DL-12 型号询盘上下文（TPL-T01-LIGHTING-8P）</h3>
+      <p>按 UI-BY-07a 在 @platform/renderer 新增 T01 灯饰照明 8 页（Home/Collection/Model/About/Customization/Evidence/FAQ/Contact）三语内置模板与编译输入构建器，绑定 lighting-studio 主题并通过 ?model=DL-12#inquiry 与表单 model 字段打通旗舰型号 DL-12 询盘上下文，保持既有 BUILTIN_SITE_TEMPLATES 8 套模板与视觉基线零漂移。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户 AI 数据处理同意书签署与撤回仅展示服务端权威确认结果（ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT）</h3>
       <p>收紧 /settings/ai/consent 签署与撤回确认校验契约（applyAuthoritativeSignedConsent / applyAuthoritativeWithdrawnConsent / normalizeRemoteAiConsentSnapshot），剔除客户端生成替代回执编号与时间戳的乐观回退；未收到权威确认时保留原状态并展示双语未确认告警，通过 J2-03 事前锁测与既有锁测全量门禁。</p>
     </article>

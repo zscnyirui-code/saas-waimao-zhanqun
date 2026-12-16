@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "bd201f0706e8b8eadc3de5b1eb05f889b62f2f8be860907effd44280df8dc1c6",
+  "head": "bb2b5ae6f40487c19e852613f21e68beed9e68210d4af91522913fecebe4d0b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6379,
+  "seq": 6381,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56739,6 +56739,28 @@
       "status": "ready",
       "title": "站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1）",
       "updated_at": "2026-12-15T12:16:36.690Z"
+    },
+    "TPL-T01-LIGHTING-8P": {
+      "accept": "独占路径 apps/renderer/src/builtin-template-t01.ts 与 apps/renderer/src/builtin-site-templates.ts；按 UI-BY-07a 新增 T01 灯饰 8 页（Home/Collection/Model/About/Customization/Evidence/FAQ/Contact）三语（en/zh-CN/zh-TW）内置模板，携带 DL-12 型号询盘上下文，兼容既有 BUILTIN_SITE_TEMPLATES 锁测且视觉基线零漂移。",
+      "attempts": 0,
+      "created_at": "2026-12-16T09:55:41.771Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TPL-T01-LIGHTING-8P",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：html, navbar。在独占路径 apps/renderer/src/builtin-template-t01.ts、apps/renderer/src/builtin-site-templates.ts、apps/renderer/tests/tpl-t01-lighting-8p.test.ts 与 .eng/test-locks/tpl-t01-lighting-8p-tests.json 内交付 UI-BY-07a 买家站 T01 灯饰照明 8 页三语内置模板：1) 新增 T01_LIGHTING_TEMPLATE（绑定内置主题 lighting-studio 与 Figma 页 10 112:255..112:1964 / 页 15 BM/T01 24 个三语移动帧），由既有 FULL_BLOCK_REGISTRY 区块拼装 Home、Collection、Model、About、Customization、Evidence、FAQ、Contact 八页；2) 在 builtin-site-templates.ts 导出 T01_LIGHTING_TEMPLATE、ALL_BUILTIN_SITE_TEMPLATES（9 套：T01 + T03..T10）与 findBuiltinSiteTemplate(id)，严格保持 BUILTIN_SITE_TEMPLATES 为既有 8 套（T03..T10）以 100% 兼容现有锁测；3) 提供 buildT01LightingSiteSpec、buildT01LightingCompileInput 与 buildT01ModelInquiryHref，全站 8 页 × en/zh-CN/zh-TW 共 24 张静态编译 HTML 全部输出非空本地化 H1、完整语义地标、首屏 LCP 图片（fetchpriority=\"high\"）、零第三方脚本、零外链图片、零“演示/demo/placeholder”文本且 zh-TW 零简体字泄漏，旗舰型号 DL-12 上下文通过 ?model=DL-12#inquiry 深链、SKU 元信息、已确认光学事实参数与表单 model 字段完整贯穿 Model (/products/dl-12) 与 Contact (/contact) 询盘闭环。J2-03 先红后锁再绿：tpl-t01-lighting-8p.test.ts 7/7 全绿，@platform/renderer 全量 38 个测试文件 417/417 全绿，@platform/launch-readiness 8 个测试文件 79/79 全绿（视觉基线零漂移），typecheck / biome / secret-scan 全部通过。",
+          "ts": "2026-12-16T09:55:41.939Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站 T01 灯饰 8 页三语内置模板与 DL-12 型号询盘上下文（UI-BY-07a / P1）",
+      "updated_at": "2026-12-16T09:55:41.939Z"
     },
     "UX-FIX-LOGIN-PRODUCTS-QUOTES": {
       "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。",
