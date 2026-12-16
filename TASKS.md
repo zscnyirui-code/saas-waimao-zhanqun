@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1370 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1371 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1082 |
+| 就绪（ready） | 1083 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1082
+## 就绪（ready）· 1083
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1057,6 +1057,7 @@
 | D5-CHAT-ZH-CN-LEAD-BOUNDARIES | D5 站点客服区分简体中文制造日期、退换货期限问答与真实商务需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-ZH-TW-LEAD-CAPTURE | D5 站点客服识别繁体中文询价、交期、起订量及定制需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
+| DEPLOY-MULTI-APP-DOMAIN | 测试服部署支持 admin/www/ops 三端与 residential-agent.com 域名反代 | feature | P2 |  |  |  |  |  |
 | DOCS-UI-AUDIT-ROUND3-HANDOVER | 归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单 | feature | P2 |  |  |  |  |  |
 | DOMAIN-C8-UI | 商户后台自定义域名管理工作台（D07 / F03-C8 / OX14） | feature | P2 |  |  |  |  |  |
 | E1-PREFILL-CURRENCY | 为目录报价预填提供可核对来源币种的兼容契约 | feature | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |

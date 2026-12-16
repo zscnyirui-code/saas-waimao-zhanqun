@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2ce0f4fb510d15324630d63ba966a7de5fe938715da35f10274362a84a54938c",
+  "head": "d15cb812b62949082f38f6af0df1eef157402f7a0f7fbf72940c1473a5761709",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6436,
+  "seq": 6438,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43632,6 +43632,26 @@
       "status": "ready",
       "title": "接通自动合并后主线版本的受控测试服部署触发",
       "updated_at": "2026-12-13T13:15:02.562Z"
+    },
+    "DEPLOY-MULTI-APP-DOMAIN": {
+      "attempts": 0,
+      "created_at": "2026-12-16T20:41:56.647Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-MULTI-APP-DOMAIN",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "新增 infra/deploy/run-www.mjs（3200）与 infra/deploy/run-ops.mjs（3300，ops 最小权限库角色，遵循 B-017 显式 APP_PROFILE=local 守卫）、infra/deploy/nginx-residential-agent.conf 三端域名反代配置；升级 server-init.sh（INIT_VERSION=5，新增 waimao-www/waimao-ops systemd 服务、sudoers 放行 waimao-*、保留默认 80 匿名 401 块并挂载 residential-agent.com 三端反代）与 deploy.sh（三端构建、重启与健康检查）；新增独立锁定验收测试 tools/accept/tests/deploy-multi-app-domain.test.mjs。",
+          "ts": "2026-12-16T20:41:56.947Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "测试服部署支持 admin/www/ops 三端与 residential-agent.com 域名反代",
+      "updated_at": "2026-12-16T20:41:56.947Z"
     },
     "DOCS-UI-AUDIT-ROUND3-HANDOVER": {
       "attempts": 0,
