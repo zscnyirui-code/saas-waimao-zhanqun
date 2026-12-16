@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1343 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1344 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 99 |
-| 就绪（ready） | 1059 |
+| 就绪（ready） | 1060 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1059
+## 就绪（ready）· 1060
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -313,6 +313,7 @@
 | ADM-THEMES-EDITGUARD | 后台主题接入 T03-T10 与编辑器实拍位素材守卫 | feature | P1 |  |  |  |  |  |
 | ADM-TOKENS-A11Y-FIX | 编辑器 Tokens v2 色值变量统一、Button 触控目标 >=44px 与官网事件详情 404 状态码核验 | fix | P1 |  |  |  |  |  |
 | ADM-UI-FORM-PROGRESS | 补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02） | feature | P1 |  | C5 |  |  |  |
+| ADM-WALLET-BILLING-INVOICES-UI | 商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-INVOICE-UNCONNECTED | 钱包账单页区分未读取历史与真实空表，开票入口仅显示说明 | fix | P1 | FRZ-09、ADM-UI | A5 |  |  |  |
 | ADM-WALLET-REFUND-INVOICE-API | 钱包退款、争议与开票接口 | feature | P1 |  |  |  |  |  |
 | ADM-WALLET-TRANSFER-BUDGET-UI | 商户后台钱包转账水单凭证预检、月度预算冻结阈值与超额授权闭环（UI-DX-01..02 / P1） | feature | P1 |  | A5 |  |  |  |
