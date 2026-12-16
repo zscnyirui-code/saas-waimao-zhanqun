@@ -1,0 +1,197 @@
+{
+  "pageTitle": "Dispute Evidence, Bank-Slip Matching & Refund Authorization",
+  "pageSubtitle": "Manage chargeback delivery proof submissions, minor-unit bank slip reconciliation, and original-route refund balance checks.",
+  "nav": {
+    "backToQuotes": "Back to Quotes & Payments",
+    "openWallet": "Open Wallet & Billing"
+  },
+  "headerBar": {
+    "workspaceRefLabel": "Workspace Ref",
+    "roleBadgeLabel": "Finance Desk",
+    "refreshAllBtn": "Refresh Queue & Slips",
+    "refreshingBtn": "Refreshing…"
+  },
+  "forbidden": {
+    "badge": "Access Restricted · 403",
+    "title": "You do not have permission to manage disputes, bank slips, or refunds",
+    "description": "Dispute evidence uploads, manual bank-slip write-offs, and original-route refunds are restricted to Workspace Owners and Finance members. Contact your Workspace Owner to request Finance access.",
+    "backToQuotesBtn": "Back to Quotes"
+  },
+  "disputes": {
+    "heading": "Chargeback Evidence & Ruling Tracker",
+    "description": "Review buyer dispute checklists and upload signed delivery proofs before the institution deadline; expired cases are locked automatically.",
+    "manualRulingNoticeTitle": "Live Acquirer Dispute Feed Not Connected",
+    "manualRulingNoticeBody": "Real-time acquirer dispute webhooks are not configured yet. Ruling statuses display manually recorded results only and do not mutate ledger balances automatically.",
+    "loading": "Loading dispute evidence queue…",
+    "backendPendingTitle": "Dispute Evidence Service Pending",
+    "backendPendingBody": "The dispute queue endpoint is not connected in this environment yet. No external acquirer filings were transmitted.",
+    "loadError": "Unable to load the dispute evidence queue. Use the refresh button above to retry.",
+    "empty": "No open chargeback or dispute evidence cases for this workspace.",
+    "hasMoreNotice": "Showing the first 20 dispute cases ordered by institution due time.",
+    "caseRefLabel": "Dispute Ref",
+    "amountLabel": "Disputed Amount",
+    "deadlineLabel": "Institution Deadline",
+    "noDeadline": "No institution deadline recorded",
+    "deadlinePassedAlertTitle": "Institution Evidence Deadline Passed",
+    "deadlinePassedAlertBody": "The acquirer submission window for this dispute has closed. Online evidence uploads are locked; refer to your acquirer statement for the final ruling.",
+    "rulingStatuses": {
+      "open": "Evidence Pending",
+      "under_review": "Under Review (Manual Entry)",
+      "won": "Merchant Won",
+      "lost": "Chargeback Upheld"
+    },
+    "rulingDescriptions": {
+      "open": "Upload missing signed delivery proof and fulfillment summary before the institution deadline.",
+      "under_review": "Delivery proof and summary are archived; awaiting manually recorded acquirer ruling.",
+      "won": "Ruling in favor of merchant (chargeback rejected and original captured payment stands).",
+      "lost": "Ruling upheld buyer chargeback (amount offset per acquirer settlement terms)."
+    },
+    "checklistHeading": "Required Evidence Checklist",
+    "noChecklist": "No itemized checklist entries recorded",
+    "checklistItems": {
+      "PROFORMA_INVOICE": "Proforma Invoice & Contract Terms",
+      "COMMUNICATION": "Buyer Confirmation & Communication Log",
+      "DELIVERY_PROOF": "Signed Proof of Delivery (POD)",
+      "OTHER": "Supplemental Fulfillment Document"
+    },
+    "checklistStates": {
+      "READY": "Ready",
+      "MISSING": "Missing"
+    },
+    "form": {
+      "proofLabel": "Carrier Waybill or Signed POD Reference",
+      "proofHint": "Enter the carrier tracking number and signed delivery receipt code (at least 3 characters).",
+      "proofPlaceholder": "e.g. DHL-POD-20261216-9081",
+      "summaryLabel": "Fulfillment Evidence Summary",
+      "summaryHint": "Summarize shipment batch, signed delivery date, and proforma invoice alignment (at least 8 characters).",
+      "summaryPlaceholder": "Describe signed delivery confirmation and contract fulfillment…",
+      "submitBtn": "Submit Delivery Proof & Summary",
+      "submittingBtn": "Submitting Evidence…",
+      "lockedDeadlineBtn": "Deadline Passed · Submission Locked",
+      "errors": {
+        "DEADLINE_PASSED": "Institution evidence deadline has passed; additional submissions are blocked.",
+        "CASE_NOT_EDITABLE": "This dispute is already under review or closed and cannot be resubmitted.",
+        "PROOF_REQUIRED": "Enter a valid signed delivery proof reference (at least 3 characters).",
+        "SUMMARY_TOO_SHORT": "Enter a fulfillment summary of at least 8 characters.",
+        "SUBMIT_FAILED": "Unable to submit dispute evidence right now. Please try again."
+      },
+      "submitBackendPending": "The dispute evidence submission endpoint is not connected yet. No files were sent to an external acquirer."
+    },
+    "receipt": {
+      "badge": "Evidence Filing Receipt",
+      "title": "Delivery proof and summary recorded; case moved to manual ruling review",
+      "receiptRefLabel": "Filing Receipt Ref",
+      "caseRefLabel": "Dispute Ref",
+      "proofRefLabel": "Delivery Proof Ref",
+      "submittedAtLabel": "Recorded At",
+      "manualHonestyNote": "Automated acquirer dispute transmission is not connected; ruling statuses display manually recorded outcomes only."
+    }
+  },
+  "bankSlips": {
+    "heading": "Bank-Slip & Incoming Ledger Matching",
+    "description": "Compare buyer bank transfer slips against incoming ledger entries in exact integer minor units; mismatches, currency conflicts, reconciled slips, and escrow orders block manual write-off.",
+    "loading": "Loading bank slips and incoming ledger entries…",
+    "backendPendingTitle": "Bank-Slip Reconciliation Endpoint Not Connected",
+    "backendPendingBody": "The bank-slip ledger sync endpoint is not connected in this environment yet. No simulated deposits or fabricated write-offs are shown.",
+    "loadError": "Unable to load bank-slip matching records. Refresh to try again.",
+    "empty": "No bank transfer slips awaiting ledger matching.",
+    "submitBackendPending": "The bank-slip write-off endpoint is not connected yet. This slip remains pending and no ledger balances were changed.",
+    "submitFailed": "Manual write-off request failed. Please check your connection and retry.",
+    "table": {
+      "caption": "Bank transfer slips compared against incoming ledger amounts in integer minor units",
+      "colSlipOrder": "Slip / Order Ref",
+      "colPayerRef": "Payer & Bank Reference",
+      "colAmounts": "Slip Amount vs Ledger Entry",
+      "colStatusReason": "Match Verdict & Block Reason",
+      "colAction": "Reconciliation Note & Action",
+      "slipAmountPrefix": "Slip Declared",
+      "ledgerAmountPrefix": "Ledger Credited",
+      "ledgerPendingText": "Incoming ledger entry not posted yet",
+      "deltaPrefix": "Minor-Unit Delta",
+      "exactMatchText": "Exact zero-delta minor-unit match",
+      "noteLabel": "Finance Write-Off Note",
+      "notePlaceholder": "Enter bank advice verification note…",
+      "noteError": "Enter a finance verification note of at least 4 characters before write-off.",
+      "writeOffBtn": "Confirm Manual Write-Off",
+      "writingOffBtn": "Writing Off…",
+      "writeOffBlockedBtn": "Manual Write-Off Blocked"
+    },
+    "blockReasons": {
+      "NONE": "Eligible for Manual Write-Off · Currency and minor-unit amounts match",
+      "AMOUNT_MISMATCH": "Manual Write-Off Blocked · Minor-unit amount mismatch between slip and ledger",
+      "CURRENCY_MISMATCH": "Manual Write-Off Blocked · Declared slip currency differs from credited ledger currency",
+      "ALREADY_RECONCILED": "Manual Write-Off Blocked · Bank slip has already been reconciled",
+      "CHANNEL_ESCROW": "Manual Write-Off Blocked · Acquirer escrow order settles automatically via PSP",
+      "LEDGER_PENDING": "Manual Write-Off Blocked · Incoming bank ledger entry has not arrived yet"
+    },
+    "receipt": {
+      "badge": "Write-Off Receipt",
+      "title": "Bank slip manual write-off recorded",
+      "receiptRefLabel": "Write-Off Receipt Ref",
+      "slipRefLabel": "Bank Slip Ref",
+      "reconciledAmountLabel": "Reconciled Amount",
+      "reconciledAtLabel": "Reconciled At",
+      "noteLabel": "Verification Note"
+    }
+  },
+  "refunds": {
+    "heading": "Refund Amount & Authorization Check",
+    "description": "All refunds return via the original payment route. Requested minor-unit amounts must be positive and within the refundable balance ceiling, followed by secondary modal confirmation.",
+    "empty": "No captured payment records currently eligible for refund.",
+    "capturedLabel": "Original Captured Total",
+    "alreadyRefundedLabel": "Cumulative Refunded",
+    "refundableBalanceLabel": "Max Refundable Balance",
+    "statusBadges": {
+      "refundable": "Eligible for Original-Route Refund",
+      "awaiting_issuer_receipt": "Awaiting Issuer Refund Receipt"
+    },
+    "form": {
+      "amountLabel": "Requested Refund Amount",
+      "amountHint": "Enter a positive decimal amount within currency minor-unit precision and not exceeding the refundable balance.",
+      "fillMaxBtn": "Fill Max Refundable Balance",
+      "overlimitAlertPrefix": "Requested amount exceeds the refundable balance ceiling by ",
+      "overlimitAlertSuffix": ". Reduce the amount within the refundable limit.",
+      "reasonLabel": "Refund Reason",
+      "reasonHint": "Record the buyer-agreed refund reason for audit trail (at least 4 characters).",
+      "reasonPlaceholder": "e.g. Agreed partial sample testing fee adjustment",
+      "openDialogBtn": "Verify Authorization & Review Refund",
+      "awaitingLockedNotice": "An active refund request is awaiting payment institution and card-issuer receipt; duplicate submissions are locked.",
+      "errors": {
+        "EMPTY": "Enter a refund amount.",
+        "INVALID_FORMAT": "Invalid amount format. Enter a positive standard decimal number.",
+        "TOO_MANY_DECIMALS": "Decimal places exceed the minor-unit precision of this currency.",
+        "NON_POSITIVE": "Refund amount must be greater than zero.",
+        "OUT_OF_RANGE": "Refund amount exceeds the single-transaction safety ceiling.",
+        "EXCEEDS_REFUNDABLE_BALANCE": "Refund amount cannot exceed the current refundable balance ceiling.",
+        "REASON_REQUIRED": "Enter a refund reason of at least 4 characters.",
+        "AUTH_NOT_CONFIRMED": "Confirm original-route refund authorization and irreversibility acknowledgment first."
+      }
+    },
+    "backendPendingNotice": "The backend refund execution endpoint is not connected yet. No live refund instruction was transmitted and no funds were returned.",
+    "dialog": {
+      "title": "Confirm Original-Route Refund Authorization",
+      "description": "Review the exact minor-unit refund amount and remaining refundable balance before registering this refund request.",
+      "closeLabel": "Close refund confirmation dialog",
+      "orderLabel": "Payment Record",
+      "maxRefundableLabel": "Current Refundable Ceiling",
+      "requestedRefundLabel": "Requested Refund Amount",
+      "remainingAfterLabel": "Remaining Balance After Submission",
+      "reasonLabel": "Refund Reason",
+      "authCheckboxLabel": "I verified the buyer agreement and refundable balance, and authorize returning funds via the original payment route",
+      "authCheckboxDesc": "Once accepted by the payment institution and card issuer, a refund instruction cannot be reversed; final buyer credit depends on issuer settlement receipt.",
+      "cancelBtn": "Cancel & Edit",
+      "confirmBtn": "Confirm & Authorize Refund",
+      "submittingBtn": "Submitting Refund Authorization…",
+      "submitFailed": "Unable to submit refund authorization. No funds were deducted; please retry shortly."
+    },
+    "awaitingReceipt": {
+      "badge": "Awaiting Issuer Refund Receipt",
+      "title": "Refund request registered; awaiting payment institution and issuer refund receipt",
+      "refundRefLabel": "Refund Tracking Ref",
+      "paymentRefLabel": "Payment Ref",
+      "refundAmountLabel": "Requested Refund Amount",
+      "requestedAtLabel": "Submitted At",
+      "honestyDisclaimer": "Status is awaiting_issuer_receipt only and does not mean funds have arrived in the buyer account; final settlement requires official acquirer receipt."
+    }
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "pageTitle": "拒付举证、水单匹配与退款授权",
+  "pageSubtitle": "集中处理买方拒付签收举证、对公银行水单流水比对核销，以及原路退款余额与二次授权校验。",
+  "nav": {
+    "backToQuotes": "返回报价与收款",
+    "openWallet": "前往钱包与账单"
+  },
+  "headerBar": {
+    "workspaceRefLabel": "工作区标识",
+    "roleBadgeLabel": "财务核销专席",
+    "refreshAllBtn": "刷新队列与水单",
+    "refreshingBtn": "刷新中…"
+  },
+  "forbidden": {
+    "badge": "访问受限 · 403",
+    "title": "当前账号无权执行拒付举证、水单核销与退款操作",
+    "description": "拒付材料提交、银行水单手工核销及原路退款仅向工作区所有者（Owner）与财务角色（Finance）开放。请联系工作区所有者调整成员角色权限后再试。",
+    "backToQuotesBtn": "返回报价单列表"
+  },
+  "disputes": {
+    "heading": "拒付举证与裁决进度",
+    "description": "核对买方争议证据清单、补传物流签收证明与举证摘要；超过收单机构截止时间的案件将自动锁定提交。",
+    "manualRulingNoticeTitle": "外部收单机构争议推送尚未接通",
+    "manualRulingNoticeBody": "当前尚未配置收单机构实时争议回调凭据，裁决状态仅展示人工录入结果，不会自动变更资金账本。",
+    "loading": "正在读取待举证争议队列…",
+    "backendPendingTitle": "争议举证服务尚未就绪",
+    "backendPendingBody": "当前环境尚未开放争议队列写入端点，未产生任何对外机构举证申报。",
+    "loadError": "读取争议举证队列失败，请点击上方按钮重试。",
+    "empty": "当前租户暂无待处理的拒付举证记录。",
+    "hasMoreNotice": "当前仅展示前 20 条按截止时间排序的争议案件。",
+    "caseRefLabel": "争议短码",
+    "amountLabel": "争议金额",
+    "deadlineLabel": "机构举证截止",
+    "noDeadline": "未登记机构截止时间",
+    "deadlinePassedAlertTitle": "已过收单机构举证截止时间",
+    "deadlinePassedAlertBody": "该笔争议已超过机构受理截止时间，平台已锁定线上补传入口；请勿重复提交，裁决结果以机构最终账单为准。",
+    "rulingStatuses": {
+      "open": "待补传举证",
+      "under_review": "人工录入审核中",
+      "won": "支持商户",
+      "lost": "维持拒付"
+    },
+    "rulingDescriptions": {
+      "open": "请于机构截止时间前补齐缺失的签收证明与举证说明。",
+      "under_review": "签收证明与举证摘要已记录归档，等待人工录入收单机构最终裁决结果。",
+      "won": "机构裁决支持商户（买方拒付不成立，原收款金额保持有效）。",
+      "lost": "机构裁决维持拒付（款项按收单机构规则从待结算额冲抵）。"
+    },
+    "checklistHeading": "要求核验的证据材料",
+    "noChecklist": "未附加细分材料项",
+    "checklistItems": {
+      "PROFORMA_INVOICE": "形式发票与合同条款",
+      "COMMUNICATION": "买方确认与沟通记录",
+      "DELIVERY_PROOF": "物流签收证明（POD）",
+      "OTHER": "其他补充履约凭证"
+    },
+    "checklistStates": {
+      "READY": "已齐备",
+      "MISSING": "待补传"
+    },
+    "form": {
+      "proofLabel": "物流签收单号或签收凭证编号",
+      "proofHint": "填写承运商运单号及买方签收凭证编号（至少 3 个字符）。",
+      "proofPlaceholder": "例如：DHL-POD-20261216-9081",
+      "summaryLabel": "举证履约摘要",
+      "summaryHint": "简述发货批次、签收日期及与形式发票的对应关系（至少 8 个字符）。",
+      "summaryPlaceholder": "请填写买方签收回执与合同履约对照说明…",
+      "submitBtn": "提交签收证明与举证摘要",
+      "submittingBtn": "提交举证中…",
+      "lockedDeadlineBtn": "已过机构截止 · 禁止提交",
+      "errors": {
+        "DEADLINE_PASSED": "已过机构举证截止时间，禁止提交补充材料。",
+        "CASE_NOT_EDITABLE": "当前争议处于审核或已裁决状态，不可重复提交。",
+        "PROOF_REQUIRED": "请填写至少 3 个字符的有效物流签收凭证编号。",
+        "SUMMARY_TOO_SHORT": "请填写至少 8 个字符的举证履约摘要。",
+        "SUBMIT_FAILED": "提交举证材料失败，请稍后重试。"
+      },
+      "submitBackendPending": "后端争议补传接口尚未接通，本次未向外部支付机构发送任何材料。"
+    },
+    "receipt": {
+      "badge": "举证归档回执",
+      "title": "签收证明与举证摘要已登记，案件转为人工录入审核中",
+      "receiptRefLabel": "举证回执号",
+      "caseRefLabel": "关联争议",
+      "proofRefLabel": "签收凭证编号",
+      "submittedAtLabel": "登记时间",
+      "manualHonestyNote": "外部支付机构自动申诉通道未接通，后续裁决状态仅展示人工录入结果。"
+    }
+  },
+  "bankSlips": {
+    "heading": "银行水单与入账流水匹配",
+    "description": "按最小货币单位（整数分位）精确比对买方水单与银行入账流水；存在差额、币种不一致、已核销或属线上渠道托管单时自动阻断手工核销。",
+    "loading": "正在读取水单与入账流水列表…",
+    "backendPendingTitle": "对公水单流水核销接口尚未接通",
+    "backendPendingBody": "当前环境尚未接通银行水单流水同步服务，列表暂不展示任何模拟入账或假核销数字。",
+    "loadError": "读取银行水单匹配列表失败，请刷新重试。",
+    "empty": "暂无待核对的银行水单与入账流水记录。",
+    "submitBackendPending": "后端水单核销写入接口尚未接通，该笔水单仍保持待核对状态，未改动账本余额。",
+    "submitFailed": "手工核销请求失败，请核对网络后重试。",
+    "table": {
+      "caption": "银行水单与实际入账流水分位金额匹配明细表",
+      "colSlipOrder": "水单 / 订单短码",
+      "colPayerRef": "付款方与银行附言",
+      "colAmounts": "水单金额 vs 入账流水",
+      "colStatusReason": "匹配判定与阻断原因",
+      "colAction": "核销备注与操作",
+      "slipAmountPrefix": "水单申报",
+      "ledgerAmountPrefix": "实收流水",
+      "ledgerPendingText": "银行流水尚未到账",
+      "deltaPrefix": "分位差额",
+      "exactMatchText": "分位金额零差额匹配",
+      "noteLabel": "财务核销备注",
+      "notePlaceholder": "填写银行回单核验备注…",
+      "noteError": "手工核销必须填写至少 4 个字符的财务核验备注。",
+      "writeOffBtn": "确认手工核销",
+      "writingOffBtn": "核销中…",
+      "writeOffBlockedBtn": "不可手工核销"
+    },
+    "blockReasons": {
+      "NONE": "可手工核销 · 币种与分位金额完全一致",
+      "AMOUNT_MISMATCH": "不可手工核销 · 水单与实收流水存在分位金额差额",
+      "CURRENCY_MISMATCH": "不可手工核销 · 水单申报币种与银行入账币种不符",
+      "ALREADY_RECONCILED": "不可手工核销 · 该笔水单已完成核销归档",
+      "CHANNEL_ESCROW": "不可手工核销 · 线上收单渠道托管单由机构自动清分",
+      "LEDGER_PENDING": "不可手工核销 · 银行入账流水尚未确认到账"
+    },
+    "receipt": {
+      "badge": "水单核销回执",
+      "title": "银行水单已完成手工核销登记",
+      "receiptRefLabel": "核销回执号",
+      "slipRefLabel": "水单短码",
+      "reconciledAmountLabel": "核销入账金额",
+      "reconciledAtLabel": "核销时间",
+      "noteLabel": "核销备注"
+    }
+  },
+  "refunds": {
+    "heading": "退款金额与原路授权检查",
+    "description": "所有退款按原支付路径退回，分位金额必须大于零且不超过当前可退余额上限，并在提交前完成模态弹窗二次确认。",
+    "empty": "当前暂无可发起退款的已收款记录。",
+    "capturedLabel": "原始实收总额",
+    "alreadyRefundedLabel": "累计已退金额",
+    "refundableBalanceLabel": "当前可退余额上限",
+    "statusBadges": {
+      "refundable": "可发起原路退款",
+      "awaiting_issuer_receipt": "等待机构退款回执"
+    },
+    "form": {
+      "amountLabel": "本次申请退款金额",
+      "amountHint": "输入正数金额，精确到当前币种最小货币单位，不得超过可退余额上限。",
+      "fillMaxBtn": "填入全部可退余额",
+      "overlimitAlertPrefix": "退款金额超出可退余额上限，超额部分：",
+      "overlimitAlertSuffix": "请下调金额至可退余额以内。",
+      "reasonLabel": "退款原因说明",
+      "reasonHint": "记录与买方确认的退款事由，供审计留痕（至少 4 个字符）。",
+      "reasonPlaceholder": "例如：协商退回部分样品测试差价",
+      "openDialogBtn": "检查授权并二次确认退款",
+      "awaitingLockedNotice": "该笔收款已有退款指令正在等待支付机构与发卡行回执，回执确认前锁定重复提交。",
+      "errors": {
+        "EMPTY": "请输入本次退款金额。",
+        "INVALID_FORMAT": "金额格式无效，请输入标准十进制正数金额。",
+        "TOO_MANY_DECIMALS": "小数位数超出该币种最小货币单位精度，禁止截断。",
+        "NON_POSITIVE": "退款金额必须大于零。",
+        "OUT_OF_RANGE": "退款金额超出单笔安全上限。",
+        "EXCEEDS_REFUNDABLE_BALANCE": "退款金额不得超过当前可退余额上限。",
+        "REASON_REQUIRED": "请填写至少 4 个字符的退款原因说明。",
+        "AUTH_NOT_CONFIRMED": "请先勾选确认原路退款授权与不可撤销风险提示。"
+      }
+    },
+    "backendPendingNotice": "后端退款执行接口尚未接通，本次未向支付机构发送真实退款指令，款项未发生任何退回。",
+    "dialog": {
+      "title": "二次确认原路退款授权",
+      "description": "请逐项复核本次退款分位金额与剩余可退额度；确认提交后将向收单机构登记退款请求。",
+      "closeLabel": "关闭退款确认弹窗",
+      "orderLabel": "关联收款单",
+      "maxRefundableLabel": "当前可退余额上限",
+      "requestedRefundLabel": "本次申请退款金额",
+      "remainingAfterLabel": "提交后剩余可退额度",
+      "reasonLabel": "退款原因",
+      "authCheckboxLabel": "我已核实买方协议与可退余额，确认按原支付路径发起该笔退款",
+      "authCheckboxDesc": "退款指令一旦被收单机构与发卡行受理即不可撤销，实际到账时间取决于发卡行清算回执。",
+      "cancelBtn": "取消返回修改",
+      "confirmBtn": "确认授权并提交退款",
+      "submittingBtn": "正在提交退款授权…",
+      "submitFailed": "退款授权请求提交失败，未扣减任何资金，请稍后重试。"
+    },
+    "awaitingReceipt": {
+      "badge": "等待机构退款回执",
+      "title": "退款指令已登记，正在等待支付机构与发卡行退款回执",
+      "refundRefLabel": "退款追踪短码",
+      "paymentRefLabel": "关联收款短码",
+      "refundAmountLabel": "申请退款金额",
+      "requestedAtLabel": "提交时间",
+      "honestyDisclaimer": "当前状态仅为等待机构退款回执（awaiting_issuer_receipt），不代表买方账户已退款到账；最终结算以收单机构正式回执为准。"
+    }
+  }
+}
