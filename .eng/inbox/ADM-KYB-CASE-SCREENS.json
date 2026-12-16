@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-KYB-CASE-SCREENS",
+      "title": "企业验证 KYB 专页五阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A4",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/verification/** 交付 /settings/verification 独立路由（page/loading/error、纯 RSC 领域模型、工作台组件与 zh-CN/en 双语字典）：1) 直连 GET /api/merchant/kyb/status（no-store）覆盖 kybwait（前置条件未满足逐条列出缺项并锁定提审）、kybpending（审核轮次与 nextReviewAt）、kybmore（逐条补件要求）、kybdeny（拒绝原因类别，且仅当 appealUsed=false 时开放申诉调用 POST /api/merchant/kyb/appeals）、appealed（申诉待人工复核）、recheck（定期复核提醒）、trust 与 case:null 无记录态，遵循 matUnknown 原则绝不在前端推断未上报单项材料状态；2) Access/tiers T0/T1/T2 能力分级对照表（自定义域名绑定、自动化社媒发帖、在线收款、单笔限额），桌面端语义化表格、390px 卡片化无溢出；3) UBO 受益人持股十进制基点整数（10000 = 100.00%，零浮点误差）精确求和，合计 !== 10000 时严格禁用提交并实时 role=\"alert\" 提示差额，调用 POST /api/merchant/kyb/submissions 返回回执时明确标注“已进入人工审核队列”（404/501 诚实提示未就绪，绝不伪造自动通过）；36 位 UUID 全量脱敏、min-h-11、Tokens v2 零硬编码色值、双语零混排。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-KYB-CASE-SCREENS",
+      "text": "现代 Web 指南（MWG）：responsive-table, forms, accessible-error-announcement, validate-input-after-interaction, accessibility, css-layout, form-factor-adaptation（legacy-scan 0 findings）。遵循 J2-03 TDD 先写先锁再实现（.eng/test-locks/adm-kyb-case-screens-tests.json）：在 apps/admin/src/app/settings/verification/** 交付 UI-AU-11 企业验证专页五阶段及衍生状态与 T0/T1/T2 能力对照工作台：1) 纯 RSC 模型 verification-model.ts 实现 36 位 UUID 脱敏（WSP/ACT/KYB/SUB/APL 短码）、纯字符串转整数基点（10000 = 100.00%，消除 33.33+33.33+33.34 浮点精度陷阱）、全阶段状态分支归一化（kyb/kybwait/kybpending/kybmore/kybdeny/appealed/recheck/trust）与 matUnknown 零推断材料清单；2) verification-workbench.tsx 直连 GET /api/merchant/kyb/status（no-store），处理 401/403/503 与重试，在 kybdeny 严格仅对 appealUsed===false 开放 POST /api/merchant/kyb/appeals（201 流转 appealed，404/501 诚实降级）；3) verification-tiers-table.tsx 提供桌面语义化 <table>（caption + scope=\"col\"/\"row\"）与 390px 堆叠卡片双形态四维能力对照；4) verification-submission-panel.tsx 实现 UBO 动态增删行、!== 10000 基点实时 role=\"alert\" 差额提示与提交按钮强制 disabled，POST /api/merchant/kyb/submissions 成功明确展示“已进入人工审核队列”，404/501 诚实提示接口未就绪；typecheck、adm-kyb-case-screens (10/10) + adm-kyb-submit-page (6/6) + adm-settings-kyb-status (30/30)、verify-tests、biome check 与 secret-scan 全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-KYB-CASE-SCREENS",
+      "title": "交付商户后台 /settings/verification 企业验证专页多阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11）",
+      "summary": "新增 apps/admin/src/app/settings/verification/** 独立路由（page/loading/error、纯 RSC 领域模型、多阶段状态工作台、T0/T1/T2 四维能力对照表、UBO 10000 基点精确求和提交面板及 zh-CN/en 双语字典），完整覆盖 kybwait/kybpending/kybmore/kybdeny/appealed/recheck/trust 状态分支、申诉单次门控、matUnknown 零前端推断与人工审核队列诚实回执，配套 10 项 J2-03 锁定测试全绿。"
+    }
+  ]
+}
