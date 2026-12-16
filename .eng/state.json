@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4835003d4eba1990369c9011a6d0dab9da0506fabe4d2c7566c740bc34a4c3b6",
+  "head": "bbdb652e246690c8cea459e100dee5d2327e7778cc636cda67cb28b7f5d67115",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6321,
+  "seq": 6322,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28406,11 +28406,17 @@
       "id": "ADM-OVERLAY-TOAST-STEPUP",
       "kind": "feature",
       "module": "I3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "新增纯逻辑模块 apps/admin/src/components/ui/toast-store.ts（最大 4 条队列限流、去重与 6 位 TOTP 格式校验）、无障碍 ToastProvider/ToastViewport（aria-live=\"polite\"、danger 使用 role=\"alert\"、44px 关闭按钮）并挂载至 RootLayout，以及高敏操作二次验证原生 <dialog> StepUpDialog；新增独立锁定测试 apps/admin/tests/adm-overlay-toast-stepup.test.ts 并导出至 ui/index.ts。",
+          "ts": "2026-12-16T00:05:42.118Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216）",
-      "updated_at": "2026-12-15T09:08:07.834Z"
+      "updated_at": "2026-12-16T00:05:42.118Z"
     },
     "ADM-PARSE-JOB-PROGRESS-UI": {
       "attempts": 0,
