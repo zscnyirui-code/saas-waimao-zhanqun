@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "32f2968ae2c0d57c124510f01188cbb9fc1c6d1627c0c3f11c96921fa1aa9ceb",
+  "head": "fae881b096163923553f93d5777a4fd5f82fd38020790135f82a2cb50cea3643",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6354,
+  "seq": 6356,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28464,6 +28464,28 @@
       "status": "ready",
       "title": "开通向导首步按需查看已启用且有发布版的行业目录",
       "updated_at": "2026-12-13T21:43:13.629Z"
+    },
+    "ADM-ONBOARDING-PLAN-ESTIMATE": {
+      "accept": "在独占路径 apps/admin/src/app/onboarding/plan-estimate/**、apps/admin/tests/adm-onboarding-plan-estimate.test.ts、.eng/test-locks/adm-onboarding-plan-estimate-tests.json 与 .eng/inbox/ADM-ONBOARDING-PLAN-ESTIMATE.json 内交付 UI-DK-22a 建站汇总与费用预估工作台（与 /onboarding/page.tsx、onboarding-wizard.tsx 及开放 PR #1323..#1325 零路径重叠）：1) 向导汇总条直连 POST /api/onboarding/session、GET /api/onboarding/markets 与 GET /api/merchant/industry-packs（cache: 'no-store'），展示已确认行业包、目标市场、站点语言、所选主题摘要与返回 /onboarding 入口；2) 站点规划与标准费率费用预估（UI-DK-22a #2 + B-005 诚实降级）渲染 6 类规划站点页面清单（home/products/company/certificates/faq/contact）与按公布标准价核算的预计 Token/USD 区间，显式呈现「按标准价估算 / Estimated at standard schedule rates」徽标及 /wallet 与 /wallet/transfer 充值入口，并执行单卡故障隔离（预估/行业包接口 503 或网络异常仅在该卡内报错并提供重试，当高风险候选事实已清零时绝不阻断商户继续向导）；3) RD42 候选事实按风险分级复核直连 GET /api/merchant/facts 与 POST /api/merchant/facts/[factId]/confirm（application/json + {} 请求体），按 HIGH 与 STANDARD 分组，100% 高风险候选事实确认清零前严格禁用「进入下一步 / Proceed to Editor」按钮；4) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、RSC 纯模型、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符与全角标点）及 DOM textContent/innerHTML 零原始 36 位 UUID 泄漏。",
+      "attempts": 0,
+      "created_at": "2026-12-16T02:06:57.707Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-PLAN-ESTIMATE",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：accessibility, forms（legacy-scan 0 findings）。在独占路径 apps/admin/src/app/onboarding/plan-estimate/**、apps/admin/tests/adm-onboarding-plan-estimate.test.ts、.eng/test-locks/adm-onboarding-plan-estimate-tests.json 与 .eng/inbox/ADM-ONBOARDING-PLAN-ESTIMATE.json 内完成 UI-DK-22a 闭环：1) 构建 RSC-safe 纯领域模型 plan-estimate-model.ts（无客户端指令、零硬编码色值），提供 36 位 UUID 校验与全局脱敏（redactUuidText）、会话与市场语言汇总归并、6 大核心页面标准公布价目表 Token/USD 区间计算、HIGH vs STANDARD 候选事实风险分组与 canProceedPastFactGate 高风险门禁计算；2) 模块化拆分 wizard-summary-strip.tsx、site-plan-estimator-card.tsx、fact-risk-review-panel.tsx 与 plan-estimate-workbench.tsx，补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx 与 'use client' error.tsx；3) 严格执行单卡故障隔离铁律：GET /api/merchant/industry-packs 返回 503 时仅在预估卡片内显示告警与重试按钮，绝不阻塞高风险事实已清零的商户进入 /editor；同时 GET /api/merchant/facts 失败或存在未确认 HIGH 风险事实时严格保持下一步 disabled，POST /api/merchant/facts/[factId]/confirm 遇到 409 缺证据冲突时展示 /facts 补件指引且不泄漏底层详情；4) J2-03 TDD 核验：verify-tests 通过（sha256:641306772c911f962d9f156ad72675d3d21fe50bcdc13fdbaa52a3d55722e451），adm-onboarding-plan-estimate（12/12）及关联 6 套 Vitest 合计 82/82 全绿，typecheck、biome check 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T02:06:57.877Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 /onboarding/plan-estimate 建站向导汇总条、B-005 标准费率费用预估与 RD42 候选事实风险分级门禁（UI-DK-22a / P1）",
+      "updated_at": "2026-12-16T02:06:57.877Z"
     },
     "ADM-ONBOARDING-RESUME": {
       "accept": "仅 L09 增独立双语入口，明确首次将创建进度和进入记录；只有用户主动开始或继续，才经 #160 原无参无正文同源 POST /api/onboarding/session。按真实回执展示当前步骤和完成状态，区分 INDUSTRY、#931 后的 MARKETS 及已完成，不映射或跳转本地六步，不展示或存储任何身份或会话编号。挂载、目录、上下步不请求，防重复与晚回；失败明确且不自动重试。不调用行业确认、不推进、不重置、不改接口权限或旧锁；仅断网合成响应验收，不操作实际账户或开通。",
