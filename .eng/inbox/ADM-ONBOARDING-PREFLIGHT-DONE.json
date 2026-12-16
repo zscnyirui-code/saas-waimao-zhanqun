@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-PREFLIGHT-DONE",
+      "title": "开通向导询盘渠道选择、发布前四项检查与阻断修复及发布后待办工作台（UI-AU-17b）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A3",
+      "deps": [],
+      "accept": "交付 /onboarding/preflight：w9 询盘接收渠道选择（站内收件箱常驻基线、邮件即时/摘要、Web Push 与外部网关未接通诚实告知）；w10 发布前四项必检清单（qa_report、legal_agreement、domain、contact_info）与 qahold 阻断态修复直达链接；POST /api/releases 权威 2xx 回执切入 done 发布后真实待办；zh-CN/en 双语对称、Tokens v2 零硬编码色值、min-h-11 触控高度与 DOM 零原始 UUID 泄漏。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-PREFLIGHT-DONE",
+      "text": "遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-onboarding-preflight-done-tests.json），编码前查阅 MWG 指南（accessibility、forms、dialog）：采用语义化 <form> + <fieldset>/<legend> 与显式 htmlFor/id 关联控件，严禁用 <ul> 包裹 checkbox/radio；异常与阻断采用 role=\"alert\"、保存回执采用 role=\"status\"；全部可交互按钮、链接与下拉满足 min-h-11（>=44px）；legacy-scan 与 secret-scan 零发现。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-ONBOARDING-PREFLIGHT-DONE",
+      "title": "交付商户开通向导 /onboarding/preflight 发布前四项检查、阻断修复与上线后待办工作台（UI-AU-17b）",
+      "summary": "新增 apps/admin/src/app/onboarding/preflight/** 完整路由（page/loading/error、纯 RSC 领域模型 preflight-done-model.ts、询盘接收渠道选择器、发布前四柱就绪与阻断面板、上线完成回执与真实待办面板及中英双语文案），直连 /api/notifications/*、/api/releases、/api/releases/[id]/qa-report、/api/site/domains、/api/merchant/site/inquiry-settings 与 /api/merchant/kyb/status，配套 12 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
