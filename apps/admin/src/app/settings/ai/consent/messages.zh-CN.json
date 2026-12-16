@@ -1,0 +1,164 @@
+{
+  "pageTitle": "AI 数据处理同意书（v1.3）",
+  "pageSubtitle": "审阅内部资料与买家询盘的智能处理边界、零留存承诺、版本差异摘要及工作区成员确认进度。",
+  "backToSettings": "返回系统设置",
+  "draftWatermarkBadge": "DRAFT / 草案（待法务定稿）",
+  "draftBannerTitle": "正式法律文本待法务终审定稿",
+  "draftBannerBody": "当前展示为 v1.3 结构化草案预览，供团队提前核对数据处理边界与停用影响。在法务终审定稿发布前，在线签署提交保持锁定。",
+  "readonlyMemberBanner": "当前账号为工作区普通成员（只读视图）。仅工作区所有者可执行企业级同意书签署或撤回操作。",
+  "statusBadges": {
+    "UNSIGNED": "待签署 v1.3",
+    "UPGRADE_REQUIRED": "待升级重签（v1.2 -> v1.3）",
+    "SIGNED": "已签署生效（v1.3）",
+    "REVOKED": "已撤回同意（AI 能力已暂停）"
+  },
+  "reader": {
+    "heading": "AI 数据处理与境内模型连接同意书 · v1.3 全文",
+    "scopeSummaryLabel": "适用数据范围",
+    "scopeSummaryValue": "企业内部产品事实库、规格资料、建站草稿，以及买家询盘正文、附件摘要与报价草稿",
+    "scrollPendingBadge": "请先滚动阅读至全文底部以解锁签署（当前进度 {percent}%）",
+    "scrollCompleteBadge": "已阅读至全文底部（100%）",
+    "clauses": {
+      "scope": {
+        "title": "第一条 · 处理范围与最小必要原则",
+        "body": "本平台仅在商户主动发起建站草稿生成、多语种商品翻译、询盘摘要或智能回复建议时，调用受控企业级模型接口处理所选定的内部资料与买家询盘上下文，绝不在后台无触发批量抓取无关业务数据。"
+      },
+      "zeroRetention": {
+        "title": "第二条 · 企业级零留存与禁止训练承诺",
+        "body": "商户输入提示词、商品事实、买家联系方式及模型输出内容均严格启用企业级零训练留存策略（Zero-Retention），任何推理供应商均不得将商户或买家数据用于公共基础模型训练、微调或跨租户共享。"
+      },
+      "routingBoundary": {
+        "title": "第三条 · 境内直连与跨境合规路由边界",
+        "body": "启用境内模型直连端点前须持有生效中的 v1.3 同意书；未签署或撤回同意期间，所有依赖境内直连端点的推理请求将自动阻断并停在人工处理，绝不静默绕行未授权节点。"
+      },
+      "subprocessors": {
+        "title": "第四条 · 授权算力子处理方与变更提前告知",
+        "body": "平台仅接入通过零留存协议核验的准入推理集群，并在设置中心公示算力驻留区域与子处理方名录；新增或替换子处理方将提前至少 30 个自然日向工作区所有者发出版本升级重签通知。"
+      },
+      "withdrawal": {
+        "title": "第五条 · 随时撤回权与业务连续性保障",
+        "body": "工作区所有者可随时撤回本同意书。撤回立即生效并暂停相关 AI 辅助能力，但商户独立站展示、人工页面编辑发布、买家询盘人工收发与报价履约流程不受任何限制。"
+      }
+    },
+    "acknowledgeLabel": "我已完整阅读上述 v1.3 条款全文，并代表本工作区确认数据处理范围与随时撤回机制。",
+    "signButton": "二次验证并签署 v1.3 同意书",
+    "signingButton": "正在保存签署记录…",
+    "disabledReasonDraft": "正式法务文本尚未定稿，当前仅支持阅读预览，暂不可提交签署。",
+    "disabledReasonReadonly": "仅工作区所有者可提交企业级签署。",
+    "disabledReasonScroll": "请先将同意书正文滚动阅读至底部，并勾选明确同意确认框。",
+    "disabledReasonAcknowledge": "请勾选上方确认框以明确表达签署意愿。",
+    "disabledReasonAlreadySigned": "当前工作区已持有生效中的 v1.3 签署记录。"
+  },
+  "stepUp": {
+    "actionTitle": "确认签署 AI 数据处理同意书 v1.3",
+    "riskSummary": "签署后将立即为本工作区启用受控企业级模型路由与境内处理授权，并生成带租户时区时间戳的审计回执。"
+  },
+  "receipt": {
+    "heading": "生效签署回执",
+    "versionLabel": "签署版本",
+    "signedAtLabel": "签署时间（租户时区）",
+    "timeZoneLabel": "租户时区",
+    "signerLabel": "签署代表",
+    "receiptCodeLabel": "回执编号",
+    "withdrawButton": "撤回数据处理同意"
+  },
+  "revoked": {
+    "heading": "数据处理同意已撤回",
+    "body": "本工作区已于 {time} 撤回 AI 数据处理同意。境内模型端点、AI 草稿生成与询盘智能回复建议均已暂停；人工站点维护与询盘收发照常运行。"
+  },
+  "withdrawDialog": {
+    "title": "确认撤回 AI 数据处理同意书 v1.3？",
+    "description": "撤回后将立即暂停以下依赖本同意书的 AI 辅助功能，人工建站与买家询盘收发不受影响。您可随时重新阅读并签署恢复。",
+    "summaryVersionLabel": "当前生效版本",
+    "summaryScopeLabel": "受影响工作区范围",
+    "summaryScopeValue": "全部智能辅助任务与境内模型直连路由",
+    "summaryManualLabel": "人工主流程状态",
+    "summaryManualValue": "站点发布、询盘收发与报价单保持正常运行",
+    "confirmLabel": "确认撤回并暂停 AI 能力",
+    "confirmingLabel": "正在撤回同意…",
+    "cancelLabel": "保留当前同意书"
+  },
+  "versionDiff": {
+    "heading": "版本升级差异摘要（v1.2 -> v1.3）",
+    "subtitle": "相较上一版 v1.2，本次 v1.3 重点细化零留存覆盖边界、境内外路由隔离与子处理方名录公示规则。",
+    "colPrevious": "v1.2 原条款",
+    "colCurrent": "v1.3 升级要点",
+    "changeKinds": {
+      "EXPANDED": "范围扩充",
+      "TIGHTENED": "边界收紧",
+      "ADDED": "新增公示"
+    },
+    "clauses": {
+      "zeroRetentionScope": {
+        "title": "零留存保护范围",
+        "previous": "仅覆盖公开商品目录文案与基础多语翻译输入。",
+        "current": "扩充覆盖买家询盘附件摘要、报价单草稿与内部事实核验上下文，全链路零训练留存。"
+      },
+      "routingBoundary": {
+        "title": "境内直连与跨境路由边界",
+        "previous": "按任务默认路由自动切换候选模型节点。",
+        "current": "明确划分境内直连端点与跨境脱敏路由边界；无生效 v1.3 同意书时严禁调用境内端点并停在人工复核。"
+      },
+      "subprocessorRegistry": {
+        "title": "子处理方清单与变更通知",
+        "previous": "在通用平台隐私说明中概述云服务类别。",
+        "current": "独立列出准入推理子处理方与算力区域等级，新增 30 天提前告知与重签拦截机制。"
+      }
+    }
+  },
+  "memberProgress": {
+    "heading": "工作区成员逐一确认进度",
+    "subtitle": "企业级同意书签署生效后，各协作成员需在工作台确认知悉 AI 数据输入规范与脱敏要求。",
+    "progressLabel": "v1.3 成员知悉确认完成度",
+    "progressValueTemplate": "已确认 {confirmed} / {total} 人（{percent}%）",
+    "progressHint": "未完成 v1.3 知悉确认的成员在使用智能草稿前将收到内联规范提示。",
+    "roles": {
+      "OWNER": "所有者",
+      "ADMIN": "管理员",
+      "MEMBER": "协作成员"
+    },
+    "states": {
+      "CONFIRMED_V13": "已确认 v1.3",
+      "OUTDATED_V12": "仅确认旧版 v1.2",
+      "PENDING": "待确认 v1.3"
+    },
+    "confirmMemberButton": "记录 v1.3 知悉确认",
+    "confirmedBadge": "已完成 v1.3 知悉"
+  },
+  "impactMatrix": {
+    "heading": "撤回同意后的功能影响清单",
+    "subtitle": "清晰区分依赖本同意书的智能辅助功能与始终可用的人工核心经营流程。",
+    "pausedGroupTitle": "撤回或未签署期间暂停的 AI 能力",
+    "pausedBadge": "撤回后暂停",
+    "unaffectedGroupTitle": "始终正常可用的人工经营流程",
+    "unaffectedBadge": "不受影响",
+    "items": {
+      "domesticEndpoints": {
+        "title": "境内模型直连推理端点",
+        "desc": "所有配置为境内直连模型的智能路由自动置灰拦截，不会静默改走未授权节点。"
+      },
+      "aiDraftGeneration": {
+        "title": "AI 建站页面与商品文案草稿生成",
+        "desc": "基于企业事实库的自动文案起草、卖点提炼与多语种自动初稿生成暂停使用。"
+      },
+      "smartReplySuggestions": {
+        "title": "买家询盘智能回复建议与摘要",
+        "desc": "收件箱内的询盘自动要点提炼、回复语气润色与推荐话术生成暂停。"
+      },
+      "manualStorefront": {
+        "title": "人工站点编辑、主题排版与发布回滚",
+        "desc": "可视化区块拖拽、手动多语文案录入、域名证书与线上版本发布完全正常。"
+      },
+      "manualInquiryOps": {
+        "title": "买家询盘人工收发、报价单与客户跟进",
+        "desc": "独立站询盘表单接收、人工回复邮件、标准回复模板插入与报价收款流程不受影响。"
+      }
+    }
+  },
+  "toasts": {
+    "signedSuccess": "已完成 AI 数据处理同意书 v1.3 签署并生成回执。",
+    "withdrawnNotice": "已撤回 AI 数据处理同意书，相关智能辅助能力已暂停。",
+    "memberConfirmed": "已更新成员 v1.3 知悉确认进度。",
+    "requestFailed": "操作未能保存，请稍后重试。"
+  }
+}

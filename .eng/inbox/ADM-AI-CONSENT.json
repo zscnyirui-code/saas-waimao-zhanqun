@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AI-CONSENT",
+      "title": "商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署阅读门禁、B-010 草案水印拦截、撤回影响矩阵与成员确认进度（UI-DK-23b / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "H1",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/ai/consent/**、apps/admin/tests/adm-ai-consent.test.ts、.eng/test-locks/adm-ai-consent-tests.json 与 .eng/inbox/ADM-AI-CONSENT.json 内交付 UI-DK-23b 同意书工作台（与 /settings/model/** 零路径重叠）：1) 滚动到底阅读门禁（未滚动至全文底部并显式勾选确认框前，签署按钮严格 disabled）；2) B-010 法务未定稿硬门禁（默认 legalTemplateFinalized === false 渲染 DRAFT / 草案（待法务定稿）水印徽标，即便滚到底并勾选确认框也严禁提交签署，并在 Vitest 中强制锁测）；3) 定稿态（legalTemplateFinalized === true）滚动到底并勾选后衔接 #1216 OX01 StepUpDialog 6 位 TOTP 二次验证，POST /api/merchant/consents/ai-processing 生成含租户时区时间戳与脱敏回执号的生效回执；4) 呈现 UP12（v1.2 -> v1.3）零留存范围、境内外路由边界与子处理方清单差异摘要，以及基于 Tokens v2 Progress 原语的工作区成员逐一确认进度；5) 提供原生 <dialog> ConfirmDialog 撤回同意二次确认流与停用 AI 能力影响矩阵（境内模型端点 / AI 草稿生成 / 智能回复建议暂停，人工建站发布与买家询盘收发不受影响）；6) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、DOM 零原始 UUID 泄漏。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CONSENT",
+      "text": "现代 Web 指南（MWG）：accessibility, dialog, progress。在独占路径 apps/admin/src/app/settings/ai/consent/**、apps/admin/tests/adm-ai-consent.test.ts、.eng/test-locks/adm-ai-consent-tests.json 与 .eng/inbox/ADM-AI-CONSENT.json 内完成 UI-DK-23b 数据处理同意书 v1.3 签署、撤回与成员确认闭环：1) 构建 RSC-safe 纯领域模型 ai-consent-model.ts（无 use client、零硬编码色值），提供 isScrolledToConsentBottom（拒绝 0/0/0 未测量假阳性）、canSignAiConsent 多维门禁、summarizeMemberConfirmations 与全局 36 位 UUID 脱敏；2) 交付 ConsentReaderCard + AiConsentWorkbench，默认诚实处于 B-010 未定稿态（legalTemplateFinalized === false），显著展示 DRAFT / 草案（待法务定稿）水印并严格锁定提交；定稿态滚到底并显式勾选后经 StepUpDialog（OX01 6 位 TOTP）完成签署并输出租户时区时间戳回执；3) 交付 VersionDiffMemberPanel（v1.2 -> v1.3 三大条款差异对比 + Tokens v2 Progress 成员确认进度条 + 非所有者只读门禁）与 WithdrawalImpactPanel（原生 <dialog> ConfirmDialog 二次确认撤回流 + 暂停 AI 能力与不受影响人工主流程对照矩阵）；4) J2-03 先红后锁再绿：adm-ai-consent.test.ts（0/7 红基线 -> 一次锁定 sha256:59a5ae0b... -> 7/7 全绿；联动 ux-hygiene-guard / adm-route-state-boundaries / adm-tokens-a11y-fix / i18n-admin-language-zero-quality 共 32/32 全绿，typecheck / biome / secret-scan 全量零告警通过）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-AI-CONSENT",
+      "title": "新增商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署、B-010 草案门禁、撤回影响与成员确认工作台",
+      "summary": "交付 AI 数据处理同意书 v1.3 滚动到底阅读门禁、B-010 法务未定稿草案水印硬拦截、OX01 二次验证签署与租户时区回执、v1.2->v1.3 条款差异摘要、工作区成员确认进度条及原生 <dialog> 撤回确认与停用 AI 能力影响矩阵。"
+    }
+  ]
+}
