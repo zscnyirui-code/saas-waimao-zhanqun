@@ -3,7 +3,7 @@
 import { ActionSheet } from '@/components/ui/action-sheet'
 import enCopy from './messages/approval-auth.en.json'
 import zhCopy from './messages/approval-auth.zh-CN.json'
-import { buildMobileLoginRedirectUrl } from './mobile-auth-guard'
+import { buildMobileLoginRedirectUrl } from './mobile-return-url'
 
 export interface MobileSessionExpiredBannerProps {
   readonly locale: string
