@@ -1,0 +1,276 @@
+{
+  "pageTitle": "收款退款、水单核销与提现账户工作台",
+  "pageSubtitle": "基于最小货币单位精确校验线上原路退款、线下银行水单人工对账及收款账户 24 小时防诈冷静期保护。",
+  "nav": {
+    "backToPayments": "返回收款请求",
+    "openQuotes": "报价与形式发票",
+    "openDisputes": "拒付举证与争议",
+    "createPayoutRequest": "发起收款/提现请求"
+  },
+  "states": {
+    "loadingTitle": "正在加载收款退款与结算账户状态",
+    "loadingDescription": "正在同步支付通道连接、可退收款流水、待核销银行水单与收款账户冷静期信息。",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法读取收款退款工作台",
+    "errorDescription": "支付通道状态或对账数据读取失败，请检查网络连接后重试。",
+    "errorReferenceLabel": "参考编号",
+    "retryLoad": "重新加载",
+    "backHome": "返回收款总览",
+    "forbiddenBadge": "权限受限",
+    "forbiddenTitle": "当前账号无权操作退款与结算账户",
+    "forbiddenDescription": "原路退款、水单人工核销与收款银行账户变更仅限工作区所有者或财务管理员执行。"
+  },
+  "channelBanner": {
+    "modes": {
+      "PSP_LIVE": {
+        "badge": "线上支付通道已接通（正式清算）",
+        "title": "线上原路退款与银行水单人工对账均已就绪",
+        "description": "线上支付款项支持在剩余可退额度内发起原路退回；线下电汇款项通过水单凭证人工核对入账。"
+      },
+      "PSP_SANDBOX": {
+        "badge": "支付机构沙箱模式（无真实资金交割）",
+        "title": "当前处于支付沙箱测试环境，所有交易均不产生真实资金清算",
+        "description": "切换至正式收款前，必须完成回调签名、测试扣款与测试退款三项沙箱回执检查。"
+      },
+      "OFFLINE_MANUAL": {
+        "badge": "线下电汇人工对账模式",
+        "title": "当前仅启用对公银行电汇与人工水单核销",
+        "description": "线上支付机构自动扣款与自动原路退回未启用；请通过下方银行水单人工对账流程核实到账。"
+      },
+      "B007_UNCONNECTED": {
+        "badge": "外部支付机构尚未接入",
+        "title": "线上支付与自动原路退款通道未接通",
+        "description": "平台尚未配置外部支付机构生产凭据，线上原路退回操作已锁定；您仍可核对线下银行电汇水单与收款账户信息。"
+      }
+    },
+    "inspectSandboxBtn": "检查沙箱与正式切换条件",
+    "providerLabel": "当前通道"
+  },
+  "sandboxDialog": {
+    "title": "支付机构连接与沙箱回执核验",
+    "description": "在切换至正式资金清算环境前，逐项核实沙箱回调回执与生产密钥就绪状态。",
+    "closeLabel": "关闭沙箱检查弹窗",
+    "states": {
+      "RM45_CHECK_REQUIRED": {
+        "badge": "切换正式前需检查沙箱",
+        "summary": "尚未执行支付沙箱联通性核验，请先完成回调签名、试扣款与试退款验证后再申请切换正式环境。"
+      },
+      "RM46_RECEIPT_INCOMPLETE": {
+        "badge": "沙箱回执不完整",
+        "summary": "部分必需的沙箱交易回执尚未齐备，正式环境切换已阻断以防线上掉单或退款失联。"
+      },
+      "RM47_SANDBOX_VERIFIED": {
+        "badge": "沙箱验证已通过",
+        "summary": "全部三项沙箱回执均已核验通过。"
+      }
+    },
+    "checks": {
+      "WEBHOOK_SIGNATURE": "异步通知签名验签回执",
+      "TEST_CAPTURE": "沙箱测试收款入账回执",
+      "TEST_REFUND_CALLBACK": "沙箱测试原路退款回调回执"
+    },
+    "checkPassed": "已通过",
+    "checkMissing": "缺失待补",
+    "liveCredentialsReady": "生产清算凭据已配置就绪",
+    "liveCredentialsPending": "生产清算凭据尚未配置，暂不可切至正式模式",
+    "cancelBtn": "关闭",
+    "switchToLiveBtn": "切换至正式清算模式",
+    "switchedLiveNotice": "已切换至正式清算模式。"
+  },
+  "payments": {
+    "sectionTitle": "已入账收款流水与原路退款",
+    "sectionSubtitle": "严格按整数最小货币单位核算剩余可退上限，单笔或累计退款绝不超过已收净额。",
+    "emptyHonest": "当前筛选范围内暂无已登记的收款流水记录。",
+    "columns": {
+      "paymentRef": "收款单号",
+      "quoteNumber": "关联报价单",
+      "buyer": "买方主体",
+      "method": "结算方式",
+      "paidAmount": "实收总额",
+      "refundedAmount": "已退金额",
+      "refundableCap": "剩余可退上限",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "methods": {
+      "PSP": "线上支付机构",
+      "BANK_TRANSFER": "线下银行电汇"
+    },
+    "statuses": {
+      "SUCCEEDED": "已收款入账",
+      "PARTIALLY_REFUNDED": "部分已退款",
+      "REFUNDED": "已全额退款",
+      "PENDING": "待入账"
+    },
+    "refundBtn": "发起退款",
+    "refundDisabledUnconnected": "线上通道未接入",
+    "refundDisabledOffline": "线下模式不支持自动退回",
+    "refundDisabledExhausted": "无可退余额",
+    "receiptTitle": "原路退款指令已受理",
+    "receiptRefLabel": "退款回执号",
+    "receiptAmountLabel": "本次退款金额",
+    "receiptRemainingLabel": "剩余可退额度"
+  },
+  "refundDialog": {
+    "title": "发起收款原路退款",
+    "description": "退款金额必须大于零且不超过当前收款单剩余可退上限，下一步须完成 6 位动态码本人验证。",
+    "closeLabel": "关闭退款弹窗",
+    "paymentRefLabel": "目标收款单",
+    "refundableCapLabel": "当前最大可退金额",
+    "amountLabel": "本次退款金额",
+    "amountHint": "请按原收款币种输入精确金额，系统将以最小货币单位整数核验。",
+    "fillMaxBtn": "填入全部可退额",
+    "reasonLabel": "退款原因分类",
+    "reasons": {
+      "BUYER_ORDER_CANCELLED": "买方订单协商取消",
+      "PARTIAL_SHIPMENT_SHORTAGE": "分批出货短装差额退回",
+      "QUALITY_CONCESSION": "质量检验折让退款",
+      "DUPLICATE_REMITTANCE": "重复付款原路退回"
+    },
+    "noteLabel": "财务备注（选填）",
+    "notePlaceholder": "填写合同补充协议编号或客户沟通记录摘要",
+    "cancelBtn": "取消",
+    "proceedStepUpBtn": "下一步：本人二次验证",
+    "errors": {
+      "PAYMENT_NOT_SELECTED": "请先选择需要退款的收款流水。",
+      "PSP_CHANNEL_UNAVAILABLE": "当前外部支付机构未接通或处于纯线下模式，无法发起线上自动退款。",
+      "PAYMENT_NOT_REFUNDABLE": "该笔收款当前无剩余可退额度或尚未入账。",
+      "AMOUNT_EMPTY": "请输入本次退款金额。",
+      "AMOUNT_INVALID_FORMAT": "金额格式不合法，或小数位数超出该币种允许精度。",
+      "AMOUNT_NON_POSITIVE": "退款金额必须大于 0。",
+      "AMOUNT_OUT_OF_RANGE": "输入的金额超出系统单笔安全上限。",
+      "AMOUNT_EXCEEDS_REFUNDABLE": "退款金额超出当前收款单剩余可退上限，已拦截提交。",
+      "REASON_REQUIRED": "请选择有效的退款原因分类。"
+    }
+  },
+  "stepUpGate": {
+    "title": "验证本人身份后继续执行",
+    "description": "高敏资金与收款账户变更操作须经身份验证器 6 位数字动态码校验。",
+    "closeLabel": "关闭二次验证弹窗",
+    "rm43Badge": "待验证本人身份",
+    "rm43Prompt": "核对下方资金操作摘要无误后，请输入身份验证器生成的 6 位数字验证码。",
+    "rm44Badge": "验证未通过，操作未提交",
+    "rm44Title": "二次验证未通过，本次请求未发出",
+    "rm44Description": "动态验证码格式无效或核验未通过，系统未向支付机构或财务账本发送任何变更请求。请核对验证器时间同步后重新输入。",
+    "actionSummaryLabel": "待授权操作",
+    "codeLabel": "6 位 TOTP 数字动态验证码",
+    "codePlaceholder": "000000",
+    "codeHint": "仅限输入 6 位阿拉伯数字验证码；未通过验证前不会提交任何网络变更请求。",
+    "cancelBtn": "取消并返回",
+    "verifySubmitBtn": "验证并立即提交",
+    "submittingBtn": "正在核验提交...",
+    "actions": {
+      "REFUND": "原路退款提交",
+      "ACCOUNT_UPDATE": "收款银行账户变更"
+    }
+  },
+  "bankSlips": {
+    "sectionTitle": "线下银行水单人工对账队列",
+    "sectionSubtitle": "逐笔核对电汇水单原件、到账币种、精确金额与银行流水号，经二次确认后登记入账。",
+    "emptyHonest": "当前暂无待人工核对的线下银行电汇水单。",
+    "payerLabel": "汇款方与开户行",
+    "expectedAmountLabel": "应收币种与金额",
+    "voucherLabel": "水单凭证文件",
+    "uploadedSerialLabel": "买方填报流水号",
+    "statusPending": "待人工核对",
+    "statusReconciled": "已核销入账",
+    "reconcileBtn": "核对水单并入账",
+    "reconciledDoneBtn": "已完成核销",
+    "receiptTitle": "线下银行水单已完成人工对账入账",
+    "receiptRefLabel": "核销回执号",
+    "receiptSerialLabel": "核定银行流水号",
+    "receiptAmountLabel": "核定入账金额"
+  },
+  "reconcileDialog": {
+    "title": "财务银行水单人工核销确认",
+    "description": "请对照网银实际到账回单逐项录入核验，系统将严格比对币种与最小货币单位金额。",
+    "closeLabel": "关闭水单核销弹窗",
+    "step1Badge": "第 1 步 / 共 2 步：凭证与要素核对",
+    "step2Badge": "第 2 步 / 共 2 步：防误触最终入账确认",
+    "expectedSummaryLabel": "应收单据基准",
+    "voucherFileLabel": "水单凭证附件",
+    "serialLabel": "网银实际到账流水号",
+    "serialHint": "请输入 5 至 64 位银行电汇参考号或报文流水号（字母、数字、连字符）。",
+    "currencyLabel": "实收币种",
+    "amountLabel": "网银实收金额",
+    "voucherCheckboxLabel": "我已打开并核实银行到账水单凭证原件，汇款主体与单据一致",
+    "nextStepBtn": "要素无误，进入二次确认",
+    "backStepBtn": "返回修改核对要素",
+    "cancelBtn": "取消",
+    "finalWarningTitle": "请再次确认以下人工核销入账信息",
+    "finalWarningBody": "确认入账后将更新关联报价单收款状态并记入财务台账，无法在前端单方面自动撤回。",
+    "finalCheckboxLabel": "我已二次复核币种、实收金额及银行流水号完全一致，确认执行人工核销入账",
+    "confirmSubmitBtn": "确认人工核销入账",
+    "submittingBtn": "正在写入核销回执...",
+    "errors": {
+      "SLIP_ALREADY_RECONCILED": "该笔银行水单已完成核销，请勿重复提交。",
+      "VOUCHER_CHECK_REQUIRED": "请先勾选确认已核实银行水单凭证原件。",
+      "SERIAL_INVALID": "请输入合法的银行到账流水号（5-64 位字母、数字或连字符）。",
+      "CURRENCY_MISMATCH": "实收币种与收款单应收币种不一致，无法直接核销入账。",
+      "AMOUNT_EMPTY": "请输入网银实收金额。",
+      "AMOUNT_INVALID_FORMAT": "实收金额格式无效或小数精度不匹配。",
+      "AMOUNT_MISMATCH": "实收金额与收款单应收金额不完全一致，请走差额异常处理而非直接全额核销。",
+      "FINAL_CONFIRM_REQUIRED": "请勾选最终二次复核确认框后再提交入账。",
+      "SUBMIT_FAILED": "水单核销请求未能完成，请稍后重试。"
+    }
+  },
+  "payoutAccounts": {
+    "sectionTitle": "收款与提现银行账户（24 小时防诈冷静期保护）",
+    "sectionSubtitle": "新绑定或刚修改的银行账户在 24 小时冷静期内自动锁定，严禁用于发起收款单或提现打款。",
+    "lockedBadge": "24 小时冷静期锁定中",
+    "unlockedBadge": "已过冷静期 · 正常可用",
+    "cooldownRemainingTemplate": "距离冷静期解锁还剩 {hours} 小时 {minutes} 分钟",
+    "accountHolderLabel": "开户主体",
+    "accountTailLabel": "账号尾号",
+    "updateAccountBtn": "修改收款账户",
+    "createRequestWithAccountBtn": "使用该账户发起请求",
+    "receiptTitle": "收款/提现请求已创建",
+    "receiptRefLabel": "请求回执号",
+    "receiptAccountLabel": "目标结算账户",
+    "receiptAmountLabel": "请求金额"
+  },
+  "updateAccountDialog": {
+    "title": "修改收款银行账户（触发 24 小时冷静期）",
+    "description": "为防范账户篡改与电信欺诈，账户信息保存后将立即进入 24 小时锁定冷静期，期间不可创建收款或提现请求。",
+    "closeLabel": "关闭修改收款账户弹窗",
+    "cooldownAlertTitle": "24 小时防诈冷静期强制锁定提醒",
+    "cooldownAlertBody": "提交变更需验证本人 6 位动态码；变更生效后 24 小时内，该账户将被暂停一切收款单签发与提现打款，并向全体工作区管理员发送安全通知。",
+    "bankNameLabel": "开户银行全称",
+    "accountHolderLabel": "收款企业开户名",
+    "currencyLabel": "结算币种",
+    "accountLast4Label": "银行账号末 4 位",
+    "ackCheckboxLabel": "我已知晓修改收款账户将立即触发 24 小时冷静期锁定",
+    "cancelBtn": "取消",
+    "proceedStepUpBtn": "下一步：本人二次验证",
+    "errors": {
+      "BANK_NAME_REQUIRED": "请输入完整的开户银行名称（至少 2 个字符）。",
+      "HOLDER_REQUIRED": "请输入收款企业开户名（至少 2 个字符）。",
+      "LAST4_INVALID": "请输入精确的 4 位数字银行账号尾号。",
+      "ACK_REQUIRED": "请先勾选确认知晓 24 小时冷静期锁定规则。"
+    }
+  },
+  "createRequestDialog": {
+    "title": "发起收款/提现结算请求",
+    "description": "仅允许选用已完成 24 小时防诈冷静期的已验证收款银行账户。",
+    "closeLabel": "关闭发起收款提现弹窗",
+    "accountLabel": "目标收款/提现银行账户",
+    "quoteRefLabel": "关联报价单或结算批次号",
+    "quoteRefPlaceholder": "例如 PI-2026-0301",
+    "amountLabel": "请求结算金额",
+    "cooldownBlockedTitle": "所选账户处于 24 小时防诈冷静期锁定中",
+    "cooldownBlockedBody": "该账户刚完成绑定或信息变更，在冷静期结束前系统严格禁止创建收款或提现请求。请等待解锁或切换至其他已过冷静期的成熟账户。",
+    "cancelBtn": "取消",
+    "submitBtn": "确认发起请求",
+    "submittingBtn": "正在提交请求...",
+    "errors": {
+      "ACCOUNT_REQUIRED": "请选择目标收款/提现账户。",
+      "ACCOUNT_COOLDOWN_LOCKED": "该收款账户仍处于 24 小时冷静期锁定期内，严禁发起收款或提现请求。",
+      "QUOTE_REF_REQUIRED": "请输入关联报价单号或结算批次编号。",
+      "AMOUNT_EMPTY": "请输入请求金额。",
+      "AMOUNT_INVALID_FORMAT": "金额格式不合法或超出该币种小数精度。",
+      "AMOUNT_NON_POSITIVE": "请求金额必须大于 0。",
+      "AMOUNT_OUT_OF_RANGE": "请求金额超出单笔安全上限。",
+      "SUBMIT_FAILED": "收款/提现请求提交失败，请稍后重试。"
+    }
+  }
+}
