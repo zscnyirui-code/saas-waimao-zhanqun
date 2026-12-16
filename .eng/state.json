@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "045daad449a2cb01e8230a6b9fabf4b3a53625a7b88f94bf7818e30ec06d0ed7",
+  "head": "3230d64a642a154fbeb11e637a4ad413e148615d27c880c0b35661b846d4c555",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6346,
+  "seq": 6348,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -55017,6 +55017,28 @@
       "status": "pending",
       "title": "运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情）",
       "updated_at": "2026-12-15T05:30:28.794Z"
+    },
+    "OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI": {
+      "accept": "在独占路径 apps/ops/src/components/legal-compliance/**、apps/ops/src/app/compliance-map/page.tsx 与 apps/ops/tests/ops-legal-takedown-compliance-map-ui.test.ts 内交付 /compliance-map 专页（OpsShell + requireOpsSession 2FA 会话强制守卫）：1）侵权通知与官方来函受限证据流（UI-OP-10 / O35 / I2-04 / I2-08）支持 DMCA/商标下架与法院/执法机关来函队列、RESTRICTED 证据库角色门禁脱敏与留痕启封/重封、吉隆坡 UTC+8 法定响应 SLA 倒计时（NORMAL/DUE_SOON/OVERDUE）、官方来函来源核验与对商户保密（confidential）标记、反通知原单号强绑定与 14 天恢复窗口追踪，以及联动既有 <ReviewGate> 双人复核 + 6 位 TOTP 二次验证执行下架或施加强制法律保全（拦截自审并产出 LGL-* UTC+8 生效回执）；2）合规数据地图与子处理方/司法辖区登记册（UI-OP-12a / O30 / O46）支持 MAP（数据分类与驻留）、JUR（EU/UK/US/SG/CN 五大辖区）、SUB（子处理方 DPA 状态、续期日与不足 30 天变更公告 SUBHOLD 硬拦截）、POLICY（ToS/Privacy/DPA 现行版本）、CONTACT（DPO 与法务通知通道）五标签 WAI-ARIA tablist/tabpanel 键盘导航与逾期筛选、逾期复审警告徽标及零原始 36 位内部 UUID 泄漏的 CSV/JSON 审计快照摘要；3）满足 Tokens v2 零硬编码色值、RSC 纯模型边界、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对称（en 零中文字符）及 J2-03 独立锁测与 @platform/ops 全量测试 100% 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-16T01:15:37.421Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：tabs, responsive-table, privacy, dialog, forms, accessibility（legacy-scan 0 findings）。在独占路径 apps/ops/src/components/legal-compliance/** 与 apps/ops/src/app/compliance-map/page.tsx 内完成 UI-OP-10 + UI-OP-12a 闭环：1）构建无 use client 纯 RSC 领域模型 legal-compliance-model.ts 与服务端 2FA 会话守卫 ops-route-session.ts（requireOpsSession 未登录 fail-closed 307 跳转 /login?next=%2Fcompliance-map）；2）实现 LegalTakedownEvidencePanel：RESTRICTED 证据库默认脱敏原始投诉方邮箱/电话与 64 位 SHA-256 哈希，仅风控/超管角色填写 >=4 字审计理由方可临时启封并生成 VLT-* UTC+8 留痕回执（切换席位或角色自动重封），覆盖吉隆坡 UTC+8 法定响应 SLA 倒计时、官方司法来函前置核验与对商户审计保密标记、反通知原通知单号强绑定与 14 天恢复窗口追踪，并复用 <ReviewGate> 原生 <dialog> TOTP 二次验证双人复核（拦截发起人自审）执行页面下架与租户级法律保全；3）实现 ComplianceDataMapRegistryPanel：WAI-ARIA 单行横向滚动 tablist（ArrowLeft/ArrowRight/Home/End 键盘导航 + 非仅靠颜色的底边下划线选中态）与 MAP / JUR（EU·UK·US·SG·CN）/ SUB（含 <30 天变更公告 SUBHOLD 拦截告警）/ POLICY / CONTACT 五标签语义数据表，支持检索、仅看逾期复审过滤以及全局剥离原始 36 位内部 UUID 的 JSON / CSV 审计快照摘要；4）全组件严守 Tokens v2 语义类（零 hex/rgb/hsl）、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留。J2-03 先红后锁再绿（.eng/test-locks/ops-legal-takedown-compliance-map-ui-tests.json，6/6 全绿，verify-tests ok:true），@platform/ops 全量 23 个测试文件 210/210 测试、typecheck、biome check 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T01:15:37.594Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "运营台知识产权下架与官方来函受限证据流及五维合规数据地图登记册专页闭环（UI-OP-10 + UI-OP-12a / P1）",
+      "updated_at": "2026-12-16T01:15:37.594Z"
     },
     "OPS-MIG-KYB-CASE-VERSION": {
       "accept": "按 DISPATCH-2026-12-15 §2-M4：新增迁移加 version 列（默认 1），更新时按版本比对，冲突返回可识别错误供 #1306 冲突消解界面使用；PG 集成测试覆盖并发更新。",
