@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c742abeee0ec7bdaf05d033fc2d2ba232e4f9a0a5caba2f9d38e28fb5c5e5353",
+  "head": "2ce0f4fb510d15324630d63ba966a7de5fe938715da35f10274362a84a54938c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6434,
+  "seq": 6436,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28300,6 +28300,28 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.705Z"
+    },
+    "ADM-MOBILE-ANALYTICS-WIRE": {
+      "accept": "在独占路径 apps/admin/src/app/mobile/analytics/funnel/** 与独立锁定测试 apps/admin/tests/adm-mobile-analytics-wire.test.ts 内交付 /mobile/analytics/funnel 专页工作台（UI-MB-05a）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 mobile-funnel-model.ts、交互组件 mobile-funnel-workbench.tsx 及递归对称双语字典 messages.{zh-CN,en}.json；2）并发读取 GET /api/analytics/pageviews、GET /api/analytics/traffic-sources、GET /api/analytics/top-products（no-store、零查询参数、卸载自动 abort），支持 7d/30d/90d 时间窗口与来源渠道筛选并展示移动转化漏斗卡（浏览 -> 产品查看 -> 询盘转化）、热门产品与流量来源排行、首次响应时长与表单流失卡；3）严格区分真实零值 0（显示 \"0\"）、null/undefined/未接入观测（显示 \"未知\" / \"Unknown\"，绝不伪造 \"0\" 或 \"0%\"）、500/503 取数失败（A08 单模块故障隔离 + 一键重试，仅重发失败接口）；4）筛选条件下无匹配记录时渲染专属 A09「筛选无记录 + 一键重置筛选」空态；5）遵循 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、390x844 零横向溢出、36 位 UUID 全量脱敏与 J2-03 测试先行一次锁定。",
+      "attempts": 0,
+      "created_at": "2026-12-16T19:47:59.111Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-ANALYTICS-WIRE",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG guide IDs: progress, responsive-table, accessibility, forms, css-layout, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/mobile/analytics/funnel --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-mobile-analytics-wire.test.ts（显式覆盖 0 / null / 500 三态断言与 A09 筛选无记录重置闭环）验证红灯基线，一次锁定至 .eng/test-locks/adm-mobile-analytics-wire-tests.json（sha256: 8def1e50e163e9439a4f072fa4fc34940b28a9dfddd8fecbed4985e2ac732b28），随后在 apps/admin/src/app/mobile/analytics/funnel/** 完成全套路由与组件实现。纯 RSC 模型 mobile-funnel-model.ts 基于 64 位 BigInt 运算实现 7d/30d/90d 时间窗切片、渠道过滤、0/未知/失败三态精确解析与 36 位 UUID 全量脱敏；工作台 mobile-funnel-workbench.tsx 并发零参数请求三大统计接口并支持单模块故障隔离重试与 A09 一键重置。typecheck、锁定测试（adm-mobile-analytics-wire 10/10 + 关联 mobile/analytics 回归共 63/63 全绿）、verify-tests、biome check 与 secret-scan 全部零告警通过。",
+          "ts": "2026-12-16T19:47:59.334Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户移动端转化漏斗与经营指标专页接真工作台（UI-MB-05a / P1）",
+      "updated_at": "2026-12-16T19:47:59.334Z"
     },
     "ADM-MOBILE-APPROVAL-AUTH-LOOP": {
       "accept": "【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。",
