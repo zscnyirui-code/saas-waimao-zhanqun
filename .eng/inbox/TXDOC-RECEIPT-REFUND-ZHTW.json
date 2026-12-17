@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TXDOC-RECEIPT-REFUND-ZHTW",
+      "title": "交易单据扩展：RC- 付款收据、RF- 退款确认单与 en/zh-CN/zh-TW 三语繁简可打印渲染器（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E1",
+      "fps": ["E1-05", "E1-08", "E1-11"],
+      "deps": [],
+      "accept": "在独占路径 packages/transactional-docs/src/receipt-refund-zhtw.ts 与独立锁测 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 内交付三语四类交易单据渲染扩展（零修改既有文件）：1) 导出 renderPaymentReceiptDocument（强制校验 RC- 连续编号前缀，输出商户法定名称、收据号、关联合同或形式发票号、已收金额与币种、付款方式与流水号、平台核验二维码链接及贸易术语税费提示）与 renderRefundConfirmationDocument（强制校验 RF- 连续编号前缀与 RC- 原收款单号，输出退款金额与币种、原路退回说明、退款原因、平台核验二维码链接及贸易术语税费提示）；2) 导出 renderTransactionalDocLocalized 与 renderProformaInvoiceDocumentLocalized，完整支持 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类单据共 12 组合打印 HTML 与纯文本渲染，其中 zh-TW 采用地道繁体中文（報價單、形式發票、付款收據、退款確認單、總計、稅費說明、核驗連結）且零简体字混入；3) 全量金额基于无损 BigInt 最小货币单位格式化千分位（零浮点运算，兼容 0/2/3 位小数币种及超大整数精度），全部 11 项 Incoterms 仅作清关与进口税费责任提示（不虚构税率或法定税票编号）；4) 复用 sanitize.ts 严格转义全部动态字段并拦截非 http/https 核验链接协议，使用语义化 <main>、<table>（含 <caption> 与 <th scope=\"col\">）、Tokens v2 CSS 变量与 @media print 样式且零内部规格代号泄露。"
+    },
+    {
+      "op": "task_note",
+      "id": "TXDOC-RECEIPT-REFUND-ZHTW",
+      "text": "工位记录：actor=gemini:agy2, taskId=TXDOC-RECEIPT-REFUND-ZHTW（E1 / P1）。现代 Web 指南核验（MWG guide IDs: responsive-table, html, accessibility；node tools/dev/mwg.mjs legacy-scan packages/transactional-docs/src/receipt-refund-zhtw.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：编写 11 项完整验收测试 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 锁定至 .eng/test-locks/txdoc-receipt-refund-zhtw-tests.json（sha256: de2fb3ea14e8e836afce6d7990160aa6e45ff2b146295410f2c18421aab5f68c），并在独占路径新增 packages/transactional-docs/src/receipt-refund-zhtw.ts，零修改既有文件。全量本地门禁通过：1) pnpm --filter @platform/transactional-docs typecheck 0 error；2) pnpm --filter @platform/transactional-docs test 11 套 105 项全绿（含新增 11/11）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 2/2 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587+ 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "TXDOC-RECEIPT-REFUND-ZHTW",
+      "title": "交付交易收据 RC-、退款确认单 RF- 与 en/zh-CN/zh-TW 三语四类单据可打印渲染器",
+      "summary": "在 @platform/transactional-docs 新增 receipt-refund-zhtw.ts 与 J2-03 锁定验收测试，交付 RC- 前缀付款收据、RF- 前缀退款确认单以及 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类共 12 组打印 HTML 与纯文本渲染器，实现无损 BigInt 千分位金额格式化、11 项贸易术语税费责任提示、zh-TW 地道繁体零简体字泄露及全字段 HTML 实体转义与协议白名单防注入。"
+    }
+  ]
+}
