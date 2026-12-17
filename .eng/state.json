@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "735ae476ff7cf91ff3aa09f4944cb9d81c1ff8c2ac1d66d3b9054a01e9f4793d",
+  "head": "8316de02237858d95263e842348b56d09ee35a95040104abb565ab677e536f79",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6488,
+  "seq": 6490,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30663,6 +30663,33 @@
       "status": "ready",
       "title": "商户后台提交普通工单并显示真实回执",
       "updated_at": "2026-12-14T08:31:32.708Z"
+    },
+    "ADM-TEAM-ROLES-INVITE": {
+      "accept": "在独占路径 apps/admin/src/app/team/roles-invite/** 与独立锁测 apps/admin/tests/adm-team-roles-invite.test.ts 内交付 UI-DK-10 团队成员角色权限矩阵与邮箱邀请工作台（零改动既有路由与全局 messages/*.json）：1) 清晰展示 owner/admin/member/viewer 四类角色在站点编辑发布、询盘报价审批、钱包充值开票、团队成员管理四大业务域的能力边界单一真源矩阵，支持 <search> 地标下按角色筛选与关键词搜索，修改成员角色调用 PATCH /api/team/members/:memberId/role（携带 expectedVersion 乐观锁并在 409 并发冲突时保持原状态、弹出告警与刷新名录入口）；2) 最后一位所有者防锁定硬保护（Last-Owner Lockout Guard）：当组织仅剩 1 位活跃 owner 时，前端与模型层双重禁止将其降权或移除（禁用对应控件、0 写请求并清晰解释组织至少需保留一位所有者请先委任其他成员为所有者），移除成员或委任/降权 owner 前弹出原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认，member/viewer（及 403）访问自动切换只读权限视图且 0 写操作入口；3) 邀请新成员提交 POST /api/team/invitations，提交前拦截非法邮箱格式、已存在成员与待接受重复邀请（0 写请求），展示待接受邀请队列（目标邮箱、预设角色、过期倒计时、重发与撤销），emailConfigured === false 时诚实展示系统发信未接入并生成一次性邀请链接供手动复制发送，闭环 409/404·501/429 冷却/500 保留输入重试；4) 满足 loading/empty/500/404·501 四态守卫、Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-17T14:03:59.031Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "A2-01",
+        "A2-02",
+        "A2-03",
+        "A2-04"
+      ],
+      "id": "ADM-TEAM-ROLES-INVITE",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-TEAM-ROLES-INVITE（UI-DK-10 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/team/roles-invite --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 11 项完整红线验收测试 apps/admin/tests/adm-team-roles-invite.test.ts 验证 11/11 红灯基线，一次性锁定至 .eng/test-locks/adm-team-roles-invite-tests.json（sha256: e750de5e60c391ee029041b16583af19fef6aeefe1e2c97e8e42a4375a24e21f），随后在独占路径新增 apps/admin/src/app/team/roles-invite/{page.tsx,loading.tsx,error.tsx,team-roles-invite-model.ts,team-confirm-dialog.tsx,team-roles-invite-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 33 项（含 adm-team-roles-invite 11/11、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5467 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T14:03:59.322Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：团队成员角色权限矩阵、最后一位所有者防锁定硬保护与邮箱邀请撤销重发工作台（UI-DK-10 / P1）",
+      "updated_at": "2026-12-17T14:03:59.322Z"
     },
     "ADM-THEMES-EDITGUARD": {
       "attempts": 0,

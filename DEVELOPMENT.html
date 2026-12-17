@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /team/roles-invite 团队成员角色权限矩阵、最后一位所有者防锁定保护与成员邀请工作台（UI-DK-10）（ADM-TEAM-ROLES-INVITE）</h3>
+      <p>新增 apps/admin/src/app/team/roles-invite/** 路由、骨架/错误边界、纯同构权限矩阵与防锁定领域模型及原生 &lt;dialog&gt; 二次确认模态框，闭环 owner/admin/member/viewer 四角色 × 四业务域权限矩阵、按角色筛选与搜索、PATCH 乐观锁 expectedVersion 与 409 并发冲突刷新、唯一活跃所有者防锁定硬保护、member/viewer 只读权限视图、邮箱邀请重复拦截、发信通道未接入一次性邀请链接诚实态及待接受队列倒计时/重发/撤销，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/switch-org 多租户工作区切换、跨租户残留清零与账号安全菜单专页（UI-AU-09）（ADM-ORG-SWITCH-MENU）</h3>
       <p>新增 apps/admin/src/app/settings/switch-org/** 路由、状态边界、原生 &lt;dialog&gt; 未保存草稿拦截弹窗与纯同构领域模型，闭环单组织诚实隐藏切换列表、多组织切换调用 POST /api/auth/switch-org、换签成功后强制清零旧租户缓存/未读/头像/草稿/筛选残留并即时重载新组织角色权限（owner -&gt; viewer 立即收回写操作入口）、403/423/500 失败防污染保护及 404·501 未接入诚实守卫，配套 J2-03 锁定验收测试全绿。</p>
     </article>
