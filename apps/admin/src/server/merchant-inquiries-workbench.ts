@@ -9,6 +9,7 @@ import { AppError, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
+import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -81,7 +82,10 @@ export interface MerchantInquiryDetailView {
     readonly status: string
     readonly assigneeId: string | null
     readonly message: string
+    readonly internalNote: string | null
+    readonly notes: readonly MerchantInquiryNoteSummary[]
     readonly receivedAtIso: string
+    readonly updatedAtIso: string
     readonly piiRedacted: boolean
   }
   readonly draft: MerchantReplyDraftView | null
@@ -205,6 +209,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       assignee_id: string | null
       message: string
       received_at: Date
+      updated_at: Date
     }>(
       `SELECT id,
               buyer_name,
@@ -216,7 +221,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               status,
               assignee_id,
               message,
-              received_at
+              received_at,
+              updated_at
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
@@ -226,6 +232,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     )
     const inq = inqRes.rows[0]
     if (!inq) throw new AppError('not_found', 'inquiry not found')
+
+    const notes = await readInquiryNotesInTx(tx, inquiryId, ctx.piiRedacted)
 
     const draftRes = await tx.query<{
       id: string
@@ -277,7 +285,10 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         status: inq.status,
         assigneeId: inq.assignee_id,
         message: inq.message,
+        internalNote: notes[0]?.body ?? null,
+        notes,
         receivedAtIso: inq.received_at.toISOString(),
+        updatedAtIso: inq.updated_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
       },
       draft: d

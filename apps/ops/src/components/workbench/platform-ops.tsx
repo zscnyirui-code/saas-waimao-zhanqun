@@ -1,6 +1,10 @@
 'use client'
 
+import { STAFF_ROLES, type StaffRole } from '@platform/core'
 import { type FormEvent, useId, useRef, useState } from 'react'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import { OpsAccessDeniedPanel } from '../ops-access-denied'
+import { OpsClientApiError, type OpsLiveSectionData, type OpsStaffDirectoryEntry, submitOpsStaffRoleUpdateClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const OSS_COMPONENTS = ['Logto', 'LiteLLM', 'Lago', 'Novu', 'Chatwoot', 'Umami', 'Langfuse', 'Hyperswitch', 'Trigger.dev'] as const
@@ -812,16 +816,218 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+const LIVE_STAFF_COPY = {
+  'zh-CN': {
+    liveBadge: '真库已连接',
+    loadedCount: (count: number) => `已加载 ${count} 位在职平台运营员工（只读目录）`,
+    emptyFiltered: '当前筛选条件下没有匹配的平台员工记录。',
+    lastLoginCol: '最近登录时间（UTC+8）',
+    neverSignedIn: '尚未登录',
+    mfaEnabledBadge: '已启用 2FA',
+    mfaPendingBadge: '待完成绑定',
+    dualReviewYes: '具备独立复核资格',
+    dualReviewNo: '仅发起 · 无复核权',
+    roleLabels: {
+      PLATFORM_ADMIN: '平台管理员（PLATFORM_ADMIN）',
+      OPERATIONS: '风控与运营（OPERATIONS）',
+      SUPPORT: '商户客服支持（SUPPORT）',
+      FINANCE_OPS: '账务与结算运营（FINANCE_OPS）',
+      REVIEWER: '独立复核与只读审计（REVIEWER）',
+    } as Readonly<Record<StaffRole, string>>,
+    adjustRoleBtn: '调整角色',
+    adjustDialogTitle: '变更平台员工角色权限',
+    adjustDialogSubtitle: '仅平台管理员可执行角色变更，所有调整写入不可篡改审计日志。',
+    nextRoleLabel: '目标 STAFF_ROLES 角色',
+    reasonLabel: '变更依据与审批单号（必填，4–500 字）',
+    reasonPlaceholder: '请填写岗位变更依据与审批记录编号…',
+    reasonError: '请输入 4 至 500 字的角色变更原因。',
+    confirmBtn: '确认变更角色',
+    savingBtn: '正在提交…',
+    requestError: '角色变更请求未能完成，请稍后重试。',
+    backToDirectory: '返回员工目录',
+  },
+  en: {
+    liveBadge: 'Database Connected',
+    loadedCount: (count: number) => `${count} active platform staff loaded (read-only directory)`,
+    emptyFiltered: 'No active platform staff members match the current filters.',
+    lastLoginCol: 'Last Sign-In (UTC+8)',
+    neverSignedIn: 'Never signed in',
+    mfaEnabledBadge: '2FA Enabled',
+    mfaPendingBadge: 'Enrollment Pending',
+    dualReviewYes: 'Eligible Reviewer',
+    dualReviewNo: 'Requester Only',
+    roleLabels: {
+      PLATFORM_ADMIN: 'Platform Admin (PLATFORM_ADMIN)',
+      OPERATIONS: 'Operations & Risk (OPERATIONS)',
+      SUPPORT: 'Customer Support (SUPPORT)',
+      FINANCE_OPS: 'Finance Operations (FINANCE_OPS)',
+      REVIEWER: 'Independent Reviewer (REVIEWER)',
+    } as Readonly<Record<StaffRole, string>>,
+    adjustRoleBtn: 'Adjust Role',
+    adjustDialogTitle: 'Update Platform Staff Role',
+    adjustDialogSubtitle: 'Only PLATFORM_ADMIN can mutate staff roles; every change writes an immutable audit log entry.',
+    nextRoleLabel: 'Target STAFF_ROLES role',
+    reasonLabel: 'Justification & approval reference (required, 4–500 chars)',
+    reasonPlaceholder: 'Enter the role assignment basis and ticket reference…',
+    reasonError: 'Enter a justification between 4 and 500 characters.',
+    confirmBtn: 'Confirm Role Change',
+    savingBtn: 'Saving…',
+    requestError: 'Unable to update staff role. Please try again.',
+    backToDirectory: 'Back to Staff Directory',
+  },
+} as const
+
+export function StaffWorkbench({
+  wb,
+  locale = 'zh-CN',
+  liveData,
+  fetcher,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  liveData?: OpsLiveSectionData
+  fetcher?: typeof fetch
+}) {
   const st = wb.staff
+  const isEn = locale === 'en'
+  const lc = isEn ? LIVE_STAFF_COPY.en : LIVE_STAFF_COPY['zh-CN']
+  const isLive = Boolean(liveData?.connected && liveData.staffDirectory)
+
   const [role, setRole] = useState('all')
   const [mfa, setMfa] = useState('all')
   const [query, setQuery] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [directoryOverrides, setDirectoryOverrides] = useState<Readonly<Record<string, OpsStaffDirectoryEntry>>>({})
+  const [forbiddenWriteBlocked, setForbiddenWriteBlocked] = useState(false)
+
+  const [editingMember, setEditingMember] = useState<OpsStaffDirectoryEntry | null>(null)
+  const [nextRole, setNextRole] = useState<StaffRole>('SUPPORT')
+  const [mutationReason, setMutationReason] = useState('')
+  const [reasonInvalid, setReasonInvalid] = useState(false)
+  const [mutationError, setMutationError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const roleId = useId()
   const mfaId = useId()
   const searchId = useId()
+  const nextRoleId = useId()
+  const mutationReasonId = useId()
+  const mutationErrorId = useId()
+  const reasonInputRef = useRef<HTMLTextAreaElement>(null)
+
+  if (forbiddenWriteBlocked) {
+    return (
+      <OpsAccessDeniedPanel
+        variant="no_read"
+        locale={locale}
+        currentRole={liveData?.staff?.staffRole ?? null}
+        backLabelOverride={lc.backToDirectory}
+        onBack={() => setForbiddenWriteBlocked(false)}
+      />
+    )
+  }
+
+  const rawDirectory = liveData?.staffDirectory ?? []
+  const mergedDirectory = rawDirectory.map((entry) => directoryOverrides[entry.staffId] ?? entry)
+
+  const filteredDirectory = mergedDirectory.filter((entry) => {
+    if (role !== 'all') {
+      const upper = role.toUpperCase()
+      if ((STAFF_ROLES as readonly string[]).includes(upper)) {
+        if (entry.role !== upper) return false
+      } else if (role === 'reviewer' && entry.role !== 'REVIEWER') {
+        return false
+      } else if (role === 'operator' && entry.role !== 'OPERATIONS' && entry.role !== 'SUPPORT') {
+        return false
+      }
+    }
+    if (mfa === 'enabled' && !entry.mfaEnabled) return false
+    if (mfa === 'pending' && entry.mfaEnabled) return false
+    const trimmedQuery = query.trim().toLowerCase()
+    if (trimmedQuery) {
+      const hay = `${entry.displayName} ${entry.email ?? ''} ${entry.role}`.toLowerCase()
+      if (!hay.includes(trimmedQuery)) return false
+    }
+    return true
+  })
+
+  const handleRoleUpdateSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!editingMember) return
+    const trimmedReason = mutationReason.trim()
+    if (trimmedReason.length < 4 || trimmedReason.length > 500) {
+      setReasonInvalid(true)
+      reasonInputRef.current?.focus()
+      return
+    }
+    setReasonInvalid(false)
+    setMutationError(null)
+    setSubmitting(true)
+    try {
+      const res = await submitOpsStaffRoleUpdateClientRequest(
+        {
+          targetStaffId: editingMember.staffId,
+          nextRole,
+          reason: trimmedReason,
+        },
+        fetcher,
+      )
+      setDirectoryOverrides((prev) => ({ ...prev, [res.member.staffId]: res.member }))
+      setEditingMember(null)
+      setMutationReason('')
+    } catch (err) {
+      if (err instanceof OpsClientApiError && err.status === 403) {
+        setEditingMember(null)
+        setForbiddenWriteBlocked(true)
+        return
+      }
+      setMutationError(lc.requestError)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const liveRows = isLive
+    ? filteredDirectory.map((entry) => ({
+        id: entry.staffId,
+        cells: [
+          <div key={`${entry.staffId}-who`} className="space-y-0.5">
+            <p className="font-medium text-ink">{entry.displayName}</p>
+            <p className="font-mono text-xs text-ink-muted">{entry.email ?? '—'}</p>
+          </div>,
+          <div key={`${entry.staffId}-role`} className="space-y-1">
+            <StatusBadge tone={entry.role === 'PLATFORM_ADMIN' ? 'info' : 'neutral'}>{entry.role}</StatusBadge>
+            <p className="text-xs text-ink-muted">{lc.roleLabels[entry.role]}</p>
+          </div>,
+          <StatusBadge key={`${entry.staffId}-mfa`} tone={entry.mfaEnabled ? 'ok' : 'warn'}>
+            {entry.mfaEnabled ? lc.mfaEnabledBadge : lc.mfaPendingBadge}
+          </StatusBadge>,
+          <StatusBadge key={`${entry.staffId}-review`} tone={entry.dualReviewEligible ? 'info' : 'neutral'}>
+            {entry.dualReviewEligible ? lc.dualReviewYes : lc.dualReviewNo}
+          </StatusBadge>,
+          <div key={`${entry.staffId}-login`} className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-xs text-ink">{entry.lastLoginAt ? formatOpsMalaysiaDateTime(entry.lastLoginAt, true) : lc.neverSignedIn}</span>
+            {liveData?.staff && liveData.staff.staffId !== entry.staffId ? (
+              <button
+                type="button"
+                data-ops-action="open-role-update"
+                data-ops-target-staff={entry.staffId}
+                onClick={() => {
+                  setEditingMember(entry)
+                  setNextRole(entry.role)
+                  setMutationReason('')
+                  setReasonInvalid(false)
+                  setMutationError(null)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              >
+                {lc.adjustRoleBtn}
+              </button>
+            ) : null}
+          </div>,
+        ],
+      }))
+    : undefined
 
   return (
     <div className="space-y-5">
@@ -865,13 +1071,24 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={roleId}
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
-              {Object.entries(st.roleOptions).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {isLive ? (
+                <>
+                  <option value="all">{st.roleOptions.all}</option>
+                  {STAFF_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {lc.roleLabels[r]}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                Object.entries(st.roleOptions).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))
+              )}
             </select>
           </div>
           <div className="min-w-0">
@@ -882,7 +1099,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={mfaId}
               value={mfa}
               onChange={(e) => setMfa(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(st.mfaOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -901,19 +1118,21 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={st.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-end">
-          <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>{isLive ? lc.loadedCount(filteredDirectory.length) : ''}</span>
+          <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? lc.liveBadge : wb.common.pendingBadge}</StatusBadge>
         </div>
       </section>
 
       <ResponsiveTable
         caption={st.tableCaption}
-        columns={[st.cols.staff, st.cols.roleScope, st.cols.mfa, st.cols.dualReview, st.cols.tempAccess]}
-        emptyMessage={st.emptyRow}
+        columns={[st.cols.staff, st.cols.roleScope, st.cols.mfa, st.cols.dualReview, isLive ? lc.lastLoginCol : st.cols.tempAccess]}
+        emptyMessage={isLive ? lc.emptyFiltered : st.emptyRow}
+        rows={liveRows}
       />
 
       <OpsDrawerDialog
@@ -926,6 +1145,90 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         lightDismiss
       >
         <p className="text-sm leading-6 text-ink">{st.drawer.body}</p>
+      </OpsDrawerDialog>
+
+      <OpsDrawerDialog
+        open={editingMember !== null}
+        onClose={() => setEditingMember(null)}
+        drawerId="staff-role-mutation"
+        title={lc.adjustDialogTitle}
+        subtitle={
+          editingMember
+            ? `${editingMember.displayName} (${editingMember.email ?? editingMember.staffId}) · ${lc.adjustDialogSubtitle}`
+            : lc.adjustDialogSubtitle
+        }
+        closeLabel={wb.common.close}
+      >
+        <form onSubmit={handleRoleUpdateSubmit} noValidate className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor={nextRoleId} className="block text-sm font-medium text-ink">
+              {lc.nextRoleLabel}
+            </label>
+            <select
+              id={nextRoleId}
+              value={nextRole}
+              onChange={(e) => setNextRole(e.target.value as StaffRole)}
+              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+            >
+              {STAFF_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {lc.roleLabels[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={mutationReasonId} className="block text-sm font-medium text-ink">
+              {lc.reasonLabel}
+            </label>
+            <textarea
+              ref={reasonInputRef}
+              id={mutationReasonId}
+              name="reason"
+              rows={3}
+              required
+              value={mutationReason}
+              onChange={(e) => {
+                setMutationReason(e.target.value)
+                if (reasonInvalid) setReasonInvalid(false)
+              }}
+              aria-invalid={reasonInvalid ? 'true' : 'false'}
+              aria-describedby={reasonInvalid ? mutationErrorId : undefined}
+              placeholder={lc.reasonPlaceholder}
+              className="ui-interactive w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm text-ink placeholder:text-ink-subtle"
+            />
+            {reasonInvalid ? (
+              <p id={mutationErrorId} role="alert" className="text-xs text-danger">
+                {lc.reasonError}
+              </p>
+            ) : null}
+          </div>
+
+          {mutationError ? (
+            <p role="alert" className="text-xs text-danger">
+              {mutationError}
+            </p>
+          ) : null}
+
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              data-safe-cancel=""
+              onClick={() => setEditingMember(null)}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {wb.common.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
+            >
+              {submitting ? lc.savingBtn : lc.confirmBtn}
+            </button>
+          </div>
+        </form>
       </OpsDrawerDialog>
     </div>
   )

@@ -35,7 +35,7 @@ export default async function OpsTenantDetailPage({
   const initialJitState = parseJitState(query.jit)
   const liveDetail = await loadOpsLiveTenantDetailData(decodedTenantId)
   const staffStatusLabel =
-    liveDetail.connected && liveDetail.staff ? `${liveDetail.staff.email ?? liveDetail.staff.displayName} · ${liveDetail.staff.opsRole}` : undefined
+    liveDetail.connected && liveDetail.staff ? `${liveDetail.staff.email ?? liveDetail.staff.displayName} · ${liveDetail.staff.staffRole}` : undefined
 
   return (
     <OpsShell
