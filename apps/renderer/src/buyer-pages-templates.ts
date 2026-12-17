@@ -6,6 +6,7 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import { BUYER_AFTER_AC_STATES, type BuyerAfterAcPageInput, type BuyerAfterAcState, renderBuyerAfterAcPage } from './buyer-quote-ac-after.ts'
 import {
   type BuyerBankVerifyAcPageInput,
   type BuyerCheckoutAcPageInput,
@@ -172,10 +173,14 @@ export interface MilestoneCheckoutPageInput extends BuyerCheckoutAcPageInput {}
 
 export interface AntiFraudBankVerifyPageInput extends BuyerBankVerifyAcPageInput {}
 
+export interface OrderProgressAfterPageInput extends BuyerAfterAcPageInput {}
+
 export type BuyerLegacyOutcomeState = 'pending_verification' | 'expired_or_failed'
 
-export interface PaymentOutcomeReceiptPageInput extends Omit<BuyerOutcomeAcPageInput, 'outcome'> {
-  readonly outcome: BuyerOutcomeAcState | BuyerLegacyOutcomeState
+export interface PaymentOutcomeReceiptPageInput
+  extends Omit<BuyerOutcomeAcPageInput, 'outcome'>,
+    Partial<Omit<BuyerAfterAcPageInput, keyof BuyerOutcomeAcPageInput | 'state'>> {
+  readonly outcome: BuyerOutcomeAcState | BuyerLegacyOutcomeState | BuyerAfterAcState
 }
 
 export interface BuyerTemplateAuditResult {
@@ -1972,8 +1977,14 @@ export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInpu
   })
 }
 
-// 11. P04 支付结果与电子收据页（45:229；传 UI-PAY-03 七态或扩展参数时分派至多状态渲染器，默认三态 100% 向后兼容）
+// 11. P04 支付结果与电子收据页（45:229；传 UI-PAY-03 七态、UI-PAY-04 十二态或扩展参数时分派至多状态渲染器，默认三态 100% 向后兼容）
 export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPageInput): RenderedBuyerPageArtifact {
+  if ((BUYER_AFTER_AC_STATES as readonly string[]).includes(input.outcome)) {
+    return renderBuyerAfterAcPage({
+      ...input,
+      state: input.outcome as BuyerAfterAcState,
+    })
+  }
   const isNewOutcomeState =
     input.outcome === 'processing' ||
     input.outcome === 'failed' ||
@@ -2073,6 +2084,11 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
     shell: { ...input, activeNav: 'payment', includeStickyMobileBar: false },
     mainHtml,
   })
+}
+
+// 12. UI-PAY-04 买家订单进度与售后段 12 态页面（/q/:token/order · 237:125666）
+export function renderOrderProgressAfterPage(input: OrderProgressAfterPageInput): RenderedBuyerPageArtifact {
+  return renderBuyerAfterAcPage(input)
 }
 
 /**
