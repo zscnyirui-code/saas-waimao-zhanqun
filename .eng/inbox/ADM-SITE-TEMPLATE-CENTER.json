@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-TEMPLATE-CENTER",
+      "title": "商户后台：站点模板中心十行业 × 明暗双维筛选、询盘强调配色切换、八页套件预览与原生 dialog 换用草稿确认专页（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C1",
+      "fps": ["C1-01", "C1-04", "C1-05"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/site/templates/** 与独立锁测 apps/admin/tests/adm-site-template-center.test.ts 内交付商户后台 /site/templates 站点模板中心专页（零修改既有路由、theme 目录、renderer 及全局 messages/*.json）：1) 十行业 × 明暗风格（不限 / 浅色 / 深色）双维即时筛选与完整 10 行业 × 8 页套件索引矩阵（80 页槽位），筛选计数与内置主题常量严格一致，0 匹配组合展示清晰空态与一键重置筛选，桌面 1440 四列网格（lg:grid-cols-4）、移动 390 单列（grid-cols-1 + min-w-0）零横向溢出；2) 点击任意模板进入八页完整详情预览态，全部缩略预览图具备非空语义化 alt 文本，顶部动态返回面包屑（如「返回 灯饰照明 · 浅色」或「返回 全部行业 · 不限」）点击后精确恢复进入前筛选条件；3) 当前已启用模板支持切换询盘强调配色预设（仅更新配色 token 预设并调用 PUT /api/merchant/sites/[siteId]/theme，不重排页面区块、不直接发布），换用其他模板必须先经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认警告重排草稿区块，确认后写入站点草稿主题并回执「已写入站点草稿，需发布后对外生效」，绝不调用发布接口，覆盖 403 只读禁用、500 失败保留目标可重试与防连点同步互斥锁；4) 满足 Tokens v2 零硬编码色值、全部交互控件 min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框代号泄露）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-TEMPLATE-CENTER",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-SITE-TEMPLATE-CENTER（P1 · C1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, css-layout, accessibility；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/site/templates --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整红线验收测试 apps/admin/tests/adm-site-template-center.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-site-template-center-tests.json（sha256: d291abf66394de576f7691bcb6adf7b0d3f771058f604900117f8557c035b4fb），随后在独占路径新增 apps/admin/src/app/site/templates/{page.tsx,loading.tsx,error.tsx,template-center-model.ts,template-switch-dialog.tsx,template-center-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（adm-site-template-center 12/12、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5594 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-SITE-TEMPLATE-CENTER",
+      "title": "交付商户后台 /site/templates 站点模板中心十行业 × 明暗筛选、询盘配色切换、八页套件预览与换用草稿确认专页",
+      "summary": "新增 apps/admin/src/app/site/templates/** 路由、加载/错误边界、纯同构模板矩阵模型及原生 <dialog> 换用二次确认组件，支持十行业 × 明暗双维即时筛选（含 0 匹配空态一键重置）与 10 行业 × 8 页套件索引视图、八页语义化 alt 缩略预览与动态返回面包屑、当前模板询盘强调配色 token 切换及换用模板仅写入草稿回执（覆盖 403 只读、500 重试、防连点互斥锁与 36 位 UUID 脱敏），配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
