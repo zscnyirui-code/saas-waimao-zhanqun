@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "QUOTE-PAY-AC-OUTCOME-STATES",
+      "title": "买家结果与链接失效段：7 态结果模板、processing 无障碍轮询不自动跳转、收据 PDF 下载与三失效态隐私防重付守卫（UI-PAY-03）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E3",
+      "fps": [],
+      "deps": [],
+      "accept": "在 apps/renderer/src/buyer-quote-ac-outcome.ts 交付 UI-PAY-03 买家支付结果与链接失效段 7 状态模块化渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-outcome-states.test.ts：1) 完整覆盖 processing / failed / paid / receipt / link_expired / link_disabled / link_used 七种状态（兼容既有 P04 三态默认调用与视觉基线）；2) processing 处理中状态区域带 role=\"status\" 与 aria-live=\"polite\"，明确提示“正在向支付机构确认结果”，严禁自动跳转（零 meta refresh、零自动 window.location 重定向），提供手动刷新/查看状态按钮；3) failed 展示清晰失败原因摘要与安全重试支付入口（自动对堆栈、内部路径、密钥与银行卡号 PAN/CVV 安全脱敏），paid 展示支付完成确认、交易参考号与金额摘要，receipt 展示正式电子收款回执、平台防篡改核验二维码占位/编号与下载收据 PDF 链接；4) link_expired / link_disabled / link_used 三种失效态统一中性引导“联系销售重新发链接”，HTML 全文严禁显示任何金额或 SKU，且严禁出现任何付款按钮或付款提交表单；5) en / zh-CN / zh-TW 三语对称（兼容 ar RTL 兜底、zh-TW 零简体残留）、1280/390 响应式与 >=44px 触控目标、全页 noindex, nofollow、零第三方脚本、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 门禁。"
+    },
+    {
+      "op": "task_note",
+      "id": "QUOTE-PAY-AC-OUTCOME-STATES",
+      "text": "工位记录：actor=gemini:agy2, taskId=QUOTE-PAY-AC-OUTCOME-STATES（UI-PAY-03 / P1）。现代 Web 指南核验（MWG guide IDs: accessible-error-announcement, form-factor-adaptation, privacy, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-quote-ac-outcome.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 测试先行：先编写 8 项完整验收测试 apps/renderer/tests/quote-ac-outcome-states.test.ts 验证 7/7 新特性红灯基线，一次性锁定至 .eng/test-locks/quote-pay-ac-outcome-states-tests.json（sha256: e85f52a0856fc886615083dff3a83f4983b48e9bb46d2bdc804975bb3477bc60），随后交付 apps/renderer/src/buyer-quote-ac-outcome.ts 并向后兼容接入 buyer-pages-templates.ts 与 index.ts。本地门禁全绿：1) pnpm --filter @platform/renderer typecheck 0 error；2) pnpm --filter @platform/renderer test 42/42 文件 457/457 测试全绿；3) pnpm --filter @platform/launch-readiness test 8/8 文件 79/79 测试全绿（视觉与发布基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 0 warning / 0 error；6) mwg legacy-scan 0 findings；7) secret-scan 5324 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "QUOTE-PAY-AC-OUTCOME-STATES",
+      "title": "交付买家结果与链接失效段 7 状态模板、无障碍轮询提示、收据 PDF 下载与失效态隐私防重复付款守卫（UI-PAY-03）",
+      "summary": "新增 apps/renderer/src/buyer-quote-ac-outcome.ts 并向后兼容接入 renderPaymentOutcomeReceiptPage，完整覆盖 processing / failed / paid / receipt / link_expired / link_disabled / link_used 共 7 态，严格执行 processing 无障碍 role=status + aria-live=polite 轮询提示且零自动跳转、failed 堆栈与卡号安全脱敏及安全重试、paid/receipt 交易参考号与平台核验二维码占位及下载收据 PDF 链接，以及三种失效态零金额/零 SKU/零付款按钮隐私防重付保护，配套 J2-03 锁定测试与 launch-readiness 全量门禁全绿。"
+    }
+  ]
+}

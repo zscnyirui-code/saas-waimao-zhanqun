@@ -12,6 +12,7 @@ import {
   renderBuyerBankVerifyAcPage,
   renderBuyerCheckoutAcPage,
 } from './buyer-quote-ac-checkout.ts'
+import { type BuyerOutcomeAcPageInput, type BuyerOutcomeAcState, renderBuyerOutcomeAcPage } from './buyer-quote-ac-outcome.ts'
 import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
@@ -171,19 +172,10 @@ export interface MilestoneCheckoutPageInput extends BuyerCheckoutAcPageInput {}
 
 export interface AntiFraudBankVerifyPageInput extends BuyerBankVerifyAcPageInput {}
 
-export interface PaymentOutcomeReceiptPageInput extends BuyerPageShellOptions {
-  readonly outcome: 'paid' | 'pending_verification' | 'expired_or_failed'
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly amountDisplay: string
-  readonly transactionId?: string
-  readonly uploadedSlipFilename?: string
-  readonly remittanceRef?: string
-  readonly fulfillmentSteps?: readonly { readonly label: string; readonly state: 'done' | 'active' | 'pending' }[]
-  readonly receiptPdfHref?: string
-  readonly latestPiHref?: string
-  readonly reuploadSlipHref?: string
-  readonly contactSalesHref?: string
+export type BuyerLegacyOutcomeState = 'pending_verification' | 'expired_or_failed'
+
+export interface PaymentOutcomeReceiptPageInput extends Omit<BuyerOutcomeAcPageInput, 'outcome'> {
+  readonly outcome: BuyerOutcomeAcState | BuyerLegacyOutcomeState
 }
 
 export interface BuyerTemplateAuditResult {
@@ -1980,9 +1972,45 @@ export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInpu
   })
 }
 
-// 11. P04 支付结果与电子收据三态页（45:229）
+// 11. P04 支付结果与电子收据页（45:229；传 UI-PAY-03 七态或扩展参数时分派至多状态渲染器，默认三态 100% 向后兼容）
 export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPageInput): RenderedBuyerPageArtifact {
+  const isNewOutcomeState =
+    input.outcome === 'processing' ||
+    input.outcome === 'failed' ||
+    input.outcome === 'receipt' ||
+    input.outcome === 'link_expired' ||
+    input.outcome === 'link_disabled' ||
+    input.outcome === 'link_used'
+  const hasAcPaidExtensions =
+    input.outcome === 'paid' &&
+    (input.acMode === true ||
+      input.trustBadgeLabel !== undefined ||
+      input.milestoneLabel !== undefined ||
+      input.buyerCompany !== undefined ||
+      input.lineItems !== undefined ||
+      input.paymentMethodLabel !== undefined ||
+      input.paidAtLabel !== undefined ||
+      input.receiptNumber !== undefined ||
+      input.receiptViewHref !== undefined ||
+      input.statusRefreshHref !== undefined ||
+      input.statusEndpointPath !== undefined ||
+      input.failureReason !== undefined ||
+      input.failureCode !== undefined ||
+      input.retryCheckoutHref !== undefined ||
+      input.orderProgressHref !== undefined ||
+      input.verificationCode !== undefined ||
+      input.verificationPath !== undefined)
+
+  if (isNewOutcomeState || hasAcPaidExtensions) {
+    return renderBuyerOutcomeAcPage({
+      ...input,
+      outcome: input.outcome as BuyerOutcomeAcState,
+    })
+  }
+
   const copy = getCopy(input.locale)
+  const versionLabel = input.versionLabel ?? ''
+  const amountDisplay = input.amountDisplay ?? ''
   const badgeClass = input.outcome === 'paid' ? 'bt-badge-success' : input.outcome === 'pending_verification' ? 'bt-badge-warning' : 'bt-badge-danger'
   const badgeLabel =
     input.outcome === 'paid' ? copy.outcomePaidBadge : input.outcome === 'pending_verification' ? copy.outcomePendingBadge : copy.outcomeExpiredBadge
@@ -2001,14 +2029,14 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
 
   if (input.outcome === 'paid') {
     detailHtml = [
-      `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
+      `<p class="bt-kpi-value bt-mono">${escapeHtml(amountDisplay)}</p>`,
       input.transactionId ? `<p>${escapeHtml(copy.outcomeTxIdLabel)}: <strong class="bt-mono">${escapeHtml(input.transactionId)}</strong></p>` : '',
       stepsHtml,
     ].join('\n')
     actionsHtml = `<div class="bt-actions"><a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(input.receiptPdfHref, '#receipt'))}">${escapeHtml(copy.downloadReceiptPdf)}</a></div>`
   } else if (input.outcome === 'pending_verification') {
     detailHtml = [
-      `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
+      `<p class="bt-kpi-value bt-mono">${escapeHtml(amountDisplay)}</p>`,
       `<dl class="bt-kv-list">`,
       input.uploadedSlipFilename
         ? `<div class="bt-kv-row"><dt>${escapeHtml(copy.outcomeUploadedSlipLabel)}</dt><dd class="bt-mono">${escapeHtml(input.uploadedSlipFilename)}</dd></div>`
@@ -2028,7 +2056,7 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
     `<section class="bt-card" style="max-inline-size:44rem;margin-inline:auto" data-outcome="${escapeHtml(input.outcome)}">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
     `<span class="bt-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>`,
-    `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</span>`,
+    `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(versionLabel)})</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.65rem">${escapeHtml(heading)}</h1>`,
     detailHtml,
