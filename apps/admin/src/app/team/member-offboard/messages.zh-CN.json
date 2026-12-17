@@ -1,0 +1,171 @@
+{
+  "pageTitle": "成员离任交接与会话即时吊销",
+  "pageSubtitle": "在停用成员工作区访问资格前，逐项核对其名下未完成的买家询盘与跟进事项，移交至同工作区合格接手人并立即吊销全部活跃登录会话。",
+  "nav": {
+    "backToSettings": "返回设置中心",
+    "openRolesInvite": "成员角色与邀请",
+    "openOwnership": "所有权转让"
+  },
+  "states": {
+    "loadingTitle": "正在加载成员离任交接工作台",
+    "loadingDescription": "正在同步工作区成员名录、询盘处理权限边界与离任归档记录…",
+    "openWorkLoading": "正在读取该成员名下未完成的询盘与跟进清单…",
+    "errorBadge": "离任工作台加载异常",
+    "errorTitle": "暂时无法读取工作区成员与离任交接数据",
+    "errorDescription": "网络波动或服务暂时繁忙，当前未修改任何成员资格、未移交任何询盘，也未吊销任何会话。请稍后重试。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重新加载工作台",
+    "backToSettings": "返回设置中心",
+    "unconnectedBadge": "成员离任接口待接入",
+    "unconnectedTitle": "当前环境尚未接入成员离任与会话吊销存储接口",
+    "unconnectedDescription": "服务端返回接口未开通状态，页面不会展示虚构成员清单或伪造交接与吊销回执。待后端接口连通后可在此直接办理离任交接。",
+    "emptyMembersTitle": "当前筛选条件下暂无匹配成员",
+    "emptyMembersDescription": "可清除搜索关键词或切换为全部状态以查看完整工作区成员列表。"
+  },
+  "roles": {
+    "owner": "所有者",
+    "admin": "管理员",
+    "sales": "业务跟进",
+    "member": "普通成员",
+    "editor": "内容编辑",
+    "finance": "财务专员",
+    "viewer": "只读成员"
+  },
+  "statuses": {
+    "all": "全部状态",
+    "active": "在职活跃",
+    "offboarded": "已离任归档"
+  },
+  "capabilities": {
+    "inquiryEligible": "可接手询盘跟进",
+    "inquiryIneligible": "无询盘跟进权限"
+  },
+  "directory": {
+    "title": "第一步：选择待离任成员或查阅离任归档",
+    "subtitle": "共 {total} 位成员（在职 {active} 位 · 已离任归档 {offboarded} 位）",
+    "searchLabel": "搜索工作区成员",
+    "searchPlaceholder": "按姓名、工作邮箱或成员短编号搜索…",
+    "statusFilterLegend": "按在职状态筛选",
+    "clearFilters": "清除筛选",
+    "columns": {
+      "member": "成员信息",
+      "role": "组织角色与询盘资格",
+      "status": "账户状态",
+      "openWork": "待跟进参考",
+      "actions": "离任与归档操作"
+    },
+    "currentUserTag": "当前登录",
+    "versionTag": "版本 v{version}",
+    "openCountTag": "{count} 项未完事项",
+    "openCountUnknown": "核对时实时拉取",
+    "ownerProtectedNote": "所有者受工作区防锁定保护，如需交接请先完成所有权转让",
+    "startOffboardButton": "办理离任交接",
+    "reviewSelectedButton": "正在核对该成员",
+    "viewArchiveButton": "查看离任归档"
+  },
+  "handoff": {
+    "title": "第二步：核对未完询盘清单与指定合格接手人",
+    "departingLabel": "待离任成员",
+    "versionBadge": "快照版本 v{version}",
+    "slaCommitmentTitle": "首次响应时限防重置红线承诺",
+    "slaCommitmentBody": "移交接手人后严格保留原首次响应截止时间，不重新起算；客户沟通上下文与历史报价草稿原样延续。",
+    "sessionRevokeNotice": "通过二次动态码验证并提交后，系统将在同一事务内立即吊销该成员全部活跃登录会话与设备访问凭证。",
+    "openWorkHeading": "名下未完询盘与待办跟进（共 {count} 项）",
+    "emptyOpenWorkTitle": "该成员名下当前暂无未完成的询盘或待办跟进",
+    "emptyOpenWorkBody": "仍需指定一位同工作区合格接手人承接后续可能回流的客户回信，并经动态码验证后立即吊销其活跃登录会话。",
+    "workKinds": {
+      "inquiry": "待首响询盘",
+      "followup": "跟进事项"
+    },
+    "workColumns": {
+      "refAndKind": "事项编号与类型",
+      "buyerAndSubject": "买家与询盘主题",
+      "originalDeadline": "原首次响应截止时间",
+      "slaRule": "时限保护规则"
+    },
+    "deadlinePreservedTag": "保留原截止时间 · 不重置",
+    "assigneeLabel": "指定同工作区合格接手人",
+    "assigneeHint": "仅列出同工作区在职、非待离任本人且具备询盘跟进处理权限的成员（只读成员、已离任成员及本人已自动排除）。",
+    "assigneePlaceholder": "请选择接手未完询盘的在职合格成员…",
+    "noEligibleAssignees": "当前工作区暂无满足条件的其他在职询盘处理成员，请先在角色与邀请页配置合格接手人后再办理离任。",
+    "assigneeRequiredError": "请先选择一位同工作区合格接手人，再继续进行离任二次验证。",
+    "cancelButton": "取消离任操作",
+    "submitButton": "核对无误，进入动态码验证",
+    "submittingButton": "正在提交交接与吊销会话…"
+  },
+  "stale": {
+    "badge": "并发变更拦截",
+    "alertMessage": "待移交事项已发生变化，请重新核对最新清单后再提交。",
+    "helperText": "系统已自动为你拉取最新未完询盘快照与最新版本号，请确认下方更新后的事项清单与接手人后重新提交验证。",
+    "refreshButton": "手动刷新最新清单"
+  },
+  "cancelled": {
+    "badge": "已取消离任",
+    "title": "已取消本次离任交接，成员在职资格保持不变",
+    "description": "本次未发出任何离任或会话吊销请求；{name}（{email}）仍保持在职状态，其名下询盘归属与登录会话均未受影响。",
+    "reopenButton": "重新核对该成员离任事项",
+    "backToStartButton": "返回成员选择列表"
+  },
+  "receipt": {
+    "badge": "离任交接已完成",
+    "title": "已完成工作移交并立即吊销全部活跃登录会话",
+    "subtitle": "交接回执号 {receiptRef} · 完成时间 {completedAt}",
+    "departingTitle": "已离任归档成员",
+    "assigneeTitle": "询盘承接负责人",
+    "sessionStatusTitle": "活跃登录会话处置",
+    "sessionRevokedValue": "全部活跃会话已立即吊销（共吊销 {count} 个活跃会话）",
+    "sessionRevokedImmediate": "全部活跃会话已立即吊销，后续访问已即时阻断",
+    "deadlineAuditHeading": "已移交事项原首次响应截止时间核验明细（共 {count} 项）",
+    "deadlineAuditEmpty": "本次离任无待移交未完询盘，仅执行成员停用与活跃登录会话即时吊销。",
+    "auditColumns": {
+      "item": "事项编号与主题",
+      "originalDeadline": "移交前原首响截止时刻",
+      "transferredDeadline": "移交后生效首响截止时刻",
+      "verification": "时限一致性核验"
+    },
+    "deadlineExactMatchBadge": "与原首响截止时刻完全一致（未重新起算）",
+    "backToStartButton": "返回成员列表查看归档状态"
+  },
+  "forbidden": {
+    "badge": "仅工作区所有者可操作",
+    "title": "当前账号无权办理成员离任交接与会话吊销",
+    "description": "成员离任涉及未完买家询盘强制改派与活跃登录会话即时吊销，仅工作区所有者可执行此操作。如需办理离任交接，请联系工作区所有者处理。"
+  },
+  "archived": {
+    "badge": "已离任只读归档",
+    "title": "已离任历史成员只读归档记录",
+    "description": "该成员已从当前工作区停用归档，所有历史登录会话均已吊销，当前页面仅提供只读审计归档查阅，不可重复发起离任提交。",
+    "memberLabel": "历史成员",
+    "offboardedAtLabel": "离任归档时间",
+    "offboardedAtFallback": "已归档记录",
+    "assigneeLabel": "历史交接接手人",
+    "assigneeFallback": "无历史待移交事项或由所有者承接",
+    "transferredCountLabel": "归档移交事项数",
+    "transferredCountValue": "{count} 项询盘与跟进事项（原首响截止时限保留）",
+    "sessionArchiveLabel": "会话吊销状态",
+    "sessionArchiveValue": "全部历史会话已永久失效",
+    "backToStartButton": "返回成员选择列表"
+  },
+  "degraded": {
+    "unconnected501Title": "成员离任写接口当前尚未接入",
+    "unconnected501Body": "服务端返回接口未开通状态，系统未伪造任何会话吊销或询盘移交成功回执，你已选择的接手人草稿已保留。",
+    "error500Title": "离任交接请求暂时未能完成",
+    "error500Body": "服务暂时繁忙或网络超时，当前未执行部分移交，已完整保留你选择的待离任成员与接手人，可直接点击重试。",
+    "retryButton": "立即重试提交"
+  },
+  "dialog": {
+    "badge": "高敏离任交接二次验证",
+    "title": "确认移交未完工作并立即吊销成员会话？",
+    "description": "即将把 {departingName}（{departingEmail}）名下 {count} 项未完事项移交给 {assigneeName}（{assigneeEmail}），并立即停用其工作区访问权限。",
+    "closeAriaLabel": "关闭离任确认弹窗",
+    "slaSummary": "移交接手人后严格保留原首次响应截止时间，不重新起算。",
+    "sessionSummary": "确认提交后立即吊销该成员全部活跃登录会话，操作不可撤销。",
+    "codeLabel": "6 位动态验证码",
+    "codeHint": "请输入身份验证器当前显示的 6 位纯数字动态码（含前导零）以授权执行本次离任交接。",
+    "codePlaceholder": "请输入 6 位数字验证码",
+    "codeInvalidError": "请输入完整的 6 位纯数字动态验证码后再提交。",
+    "cancelButton": "取消并保留在职",
+    "confirmButton": "验证动态码并立即离任交接",
+    "processingButton": "正在核验并执行交接…"
+  }
+}
