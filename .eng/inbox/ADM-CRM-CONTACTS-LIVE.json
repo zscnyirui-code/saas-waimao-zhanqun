@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CRM-CONTACTS-LIVE",
+      "title": "商户后台客户名录分页检索、详情抽屉、隐私二次验证导出删除、导入失败行下载与跟进移交专页",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D3",
+      "accept": "对接 GET /api/crm/contacts 分页筛选且切租户自动清零重拉；客户详情抽屉展示关联询盘/报价/商机时间线；隐私导出删除四态闭环且缺 6 位二次验证零写请求；导入失败行分页与防公式注入 CSV 下载；跟进移交原生 dialog 回执与 handoffFrom 筛选；403 只读门禁、Tokens v2 与双语卫生门禁全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-CONTACTS-LIVE",
+      "text": "完成 apps/admin/src/app/customers/directory/** 专页交付与 J2-03 先红后锁 12 项独立验收测试（.eng/test-locks/adm-crm-contacts-live-tests.json），typecheck、vitest（34/34）、biome、mwg legacy-scan（totalFindings: 0）与 secret-scan 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-CRM-CONTACTS-LIVE",
+      "title": "交付商户后台客户名录检索详情、隐私二次验证导出删除、失败行下载与跟进移交专页",
+      "summary": "新增 /customers/directory 专页与纯同构模型，支持分页检索、切租户立即清零重拉、客户详情询盘报价商机时间线、原生 dialog 6 位动态码隐私导出删除四态闭环、防公式注入失败行 CSV 下载及跟进移交回执过滤。"
+    }
+  ]
+}
