@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "dc7001ab484a959f26d5f4fc9ad1fdd2a807a9d5444e88696986546ac675e144",
+  "head": "02b1055782001d2aed9a50be670a288d02159bc1b8d4573bef4d00014f391978",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6471,
+  "seq": 6473,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56083,6 +56083,28 @@
       "status": "ready",
       "title": "运营台 O42 知识条目编辑后撤销过期的本地校验反馈",
       "updated_at": "2026-12-13T22:35:17.979Z"
+    },
+    "OPS-KYB-REVIEW-VERSIONED": {
+      "accept": "在独占路径 apps/ops/src/app/kyb/** 与独立锁定测试 apps/ops/tests/ops-kyb-review-versioned.test.ts 内交付 UI-OP-03（O06 / O20 / O45 / F07 共 23 帧）企业验证例外复核与并发版本复核工作台：1) KYB 例外队列与案件摘要（/kyb/[caseId]）：支持待处理（PENDING）、补件中（NEEDS_INFO）、已结（RESOLVED）三档队列筛选与关键词检索，案件切换、500 重试及提交后严格保持原筛选条件不丢失，详情页仅展示脱敏企业主体摘要、受益所有人摘要与制裁筛查摘要（自动剥离原始证件正文，查看原始证件走临时只读授权门禁提示）；2) 三类 KYB 复核决定与审计门禁：支持放行（APPROVE）、要求补件（REQUEST_MORE_INFO，不放行且产出商户后台可回读的结构化补件清单）、拒绝（REJECT）三类决定，强制校验 4–2000 字复核原因并携带读取时的 expectedVersion 提交 KYB_DECISION，原因不足、未选补件项或 403/只读岗位/锁定案件严格 0 写请求拦截；3) 乐观并发版本 409 冲突比对与草稿保护：命中 409 Conflict 时立即展示“这次复核没有写入 / This review was not saved”且绝不覆盖服务端最新决定，提供原生 <dialog> 并排高亮两版差异（对比两版依据）、完整保留本地未提交草稿（localDraft）以及“按最新版本重新复核”一键重载闭环；4) 制裁筛查服务商未接入高风险拦截诚实态：screeningProviderConnected === false 时诚实显示“服务商未接入，不可放行高风险项”，高风险案件（riskLevel === 'high'）放行控件与提交按钮严格 disabled、说明原因且 0 写请求；5) 严格区分 loading、200 empty、500 按原筛选重试 error、404/501 not_connected 与 403/423/只读锁定无权态，符合 Tokens v2、原生 <dialog>（零冗余 role/aria-modal、Escape 焦点回退）、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏、吉隆坡时区（UTC+8）及 zh-CN/en 双语 100% 递归对称且通过三端可见文案卫生守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-17T04:34:52.564Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KYB-REVIEW-VERSIONED",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-KYB-REVIEW-VERSIONED（UI-OP-03 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/kyb --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项核心红线验收测试 apps/ops/tests/ops-kyb-review-versioned.test.ts 验证红灯基线，一次性锁定至 .eng/test-locks/ops-kyb-review-versioned-tests.json（sha256: cbdc3fd68116573980cba3568760a824d769091a0c3e22bc5fd9c7cb37ae1313），随后在独占路径交付 apps/ops/src/app/kyb/{messages.zh-CN.json,messages.en.json,ops-route-session.ts,kyb-review-model.ts,kyb-version-compare-dialog.tsx,kyb-review-workbench.tsx,[caseId]/page.tsx,[caseId]/loading.tsx,[caseId]/error.tsx}。本地门禁全绿：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 25/25 套 226/226 项全绿（新锁测 8/8 全绿）；3) pnpm --filter @platform/admin ux-hygiene-guard.test.ts 7/7 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 10/10 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-17T04:34:52.869Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台：企业验证例外复核、乐观并发版本 409 比对与未接入筛查高风险拦截工作台（UI-OP-03 / O06·O20·O45·F07）",
+      "updated_at": "2026-12-17T04:34:52.869Z"
     },
     "OPS-LAUNCH-POLISH": {
       "accept": "真实 Chromium Playwright 1440x900 与 390x844 双视口全路由零 console.error/pageerror/横向溢出；/login 无障碍校验与错误聚焦且保留已填邮箱；全部工作台与详情表单错误聚焦；表格容器支持键盘横滚；全站唯一页面标题；只读抽屉支持遮罩轻触关闭与 Esc 焦点归位；J2-03 锁测与本地门禁全绿。",
