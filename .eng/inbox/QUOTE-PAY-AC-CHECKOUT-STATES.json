@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "QUOTE-PAY-AC-CHECKOUT-STATES",
+      "title": "买家付款段：托管跳付离站确认、防诈收款核验三态、水单预览与失败保留附言、外部白名单链接守卫（UI-PAY-02）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E3",
+      "fps": [],
+      "deps": [],
+      "accept": "在 apps/renderer/src/buyer-quote-ac-checkout.ts 交付 UI-PAY-02 买家付款段 13 状态模块化渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-checkout-states.test.ts：1) 完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 种付款、核验、水单与外链状态；2) 选择 Airwallex 或 PayPal 时弹出 MWG 原生 <dialog closedby=\"any\" aria-labelledby> 离站确认（无冗余 role/aria-modal，关闭后焦点回到触发按钮），写明即将跳转的目标支付机构域名并提示“卡号只在支付机构页面输入”（E3-02）；无支付通道凭据（B-007）时跳付按钮诚实显示“支付通道未连接”并禁用外跳，仅开放银行转账核验与水单前端校验；3) 防诈骗银行收款核验三态支持 verify（一致通过）、mismatch（不一致醒目警示“停止转账 Stop Transfer”+安全举报）、flagged（已记录差异回执并阻断继续汇款展示）；4) 银行水单上传带 accept=\"image/*,application/pdf\" 与移动端 capture=\"environment\"，支持上传前预览（proof）与文件大小上限/白名单类型校验，失败停在 prooffail 且 100% 完整保留买家已填写的汇款附言（remittanceMemo）并提供重试，提交后进入 pending；5) 外部白名单链接守卫仅放行商户已登记白名单域名的 HTTPS 链接，无白名单、越权域名、伪造子域或非 HTTPS 协议时强制渲染 blocked 态且 HTML 严禁输出任何指向未授权外链的 href，支付机构回跳渲染 externalreturn；6) en / zh-CN / zh-TW 三语对称且 zh-TW 零简体残留，全页 noindex, nofollow，零第三方外链脚本，Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 视觉基线。"
+    },
+    {
+      "op": "task_note",
+      "id": "QUOTE-PAY-AC-CHECKOUT-STATES",
+      "text": "工位记录：actor=gemini:agy2, taskId=QUOTE-PAY-AC-CHECKOUT-STATES（UI-PAY-02 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, light-dismiss-a-dialog, forms, accessible-error-announcement, privacy, validate-origins；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-quote-ac-checkout.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 测试先行：先编写 12 项完整验收测试 apps/renderer/tests/quote-ac-checkout-states.test.ts 验证 11/11 新特性红灯基线，一次性锁定至 .eng/test-locks/quote-pay-ac-checkout-states-tests.json（sha256: d82197884a0c32465ac91fb624f20c27d8682a269d691e21ba4f723b0fe99b48），随后交付 apps/renderer/src/buyer-quote-ac-checkout.ts 并向后兼容接入 buyer-pages-templates.ts 与 index.ts。本地门禁全绿：1) pnpm --filter @platform/renderer typecheck 0 error；2) pnpm --filter @platform/renderer test 41/41 文件 449/449 测试全绿；3) pnpm --filter @platform/launch-readiness test 8/8 文件 79/79 测试全绿（视觉与发布基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 0 warning / 0 error；6) mwg legacy-scan 0 findings；7) secret-scan 5311 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "QUOTE-PAY-AC-CHECKOUT-STATES",
+      "title": "交付买家付款段 13 状态模板、离站确认原生 <dialog>、防诈核验三态、水单失败保值与外部白名单链接守卫（UI-PAY-02）",
+      "summary": "新增 apps/renderer/src/buyer-quote-ac-checkout.ts 并向后兼容接入 renderMilestoneCheckoutPage 与 renderAntiFraudBankVerifyPage，完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 态，严格执行 E3-02 托管跳付原生 <dialog> 域名提示与焦点回退、B-007 支付通道未连接诚实禁用态、防诈骗核验三态、P05 水单超限/非白名单进入 prooffail 完整保留汇款附言以及外部白名单 HTTPS 守卫（blocked 页零外链 href），配套 12 项 J2-03 锁定测试与 launch-readiness 全量门禁全绿。"
+    }
+  ]
+}

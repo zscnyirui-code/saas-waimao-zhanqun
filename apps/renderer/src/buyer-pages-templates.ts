@@ -6,6 +6,12 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import {
+  type BuyerBankVerifyAcPageInput,
+  type BuyerCheckoutAcPageInput,
+  renderBuyerBankVerifyAcPage,
+  renderBuyerCheckoutAcPage,
+} from './buyer-quote-ac-checkout.ts'
 import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
@@ -161,37 +167,9 @@ export interface NotFoundOrSuspendedPageInput extends BuyerPageShellOptions {
 
 export interface BuyerQuotePiPageInput extends BuyerQuoteAcPageInput {}
 
-export interface MilestoneCheckoutPageInput extends BuyerPageShellOptions {
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly milestoneLabel: string
-  readonly amountDisplay: string
-  readonly remainingValidityLabel: string
-  readonly trustBadgeLabel: string
-  readonly bankWire: Readonly<{
-    readonly bankName: string
-    readonly swiftCode: string
-    readonly maskedAccount: string
-    readonly tailDigits: string
-    readonly remittanceRef: string
-  }>
-  readonly verifyAccountHref: string
-  readonly wireSlipUploadAction?: string
-  readonly enabledMethods?: readonly ('airwallex' | 'paypal' | 'bank_wire')[]
-}
+export interface MilestoneCheckoutPageInput extends BuyerCheckoutAcPageInput {}
 
-export interface AntiFraudBankVerifyPageInput extends BuyerPageShellOptions {
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly depositAmount: string
-  readonly bankName: string
-  readonly swiftCode: string
-  readonly maskedAccount: string
-  readonly tailDigits: string
-  readonly lastLockedLabel: string
-  readonly returnToCheckoutHref: string
-  readonly reportMismatchHref: string
-}
+export interface AntiFraudBankVerifyPageInput extends BuyerBankVerifyAcPageInput {}
 
 export interface PaymentOutcomeReceiptPageInput extends BuyerPageShellOptions {
   readonly outcome: 'paid' | 'pending_verification' | 'expired_or_failed'
@@ -1867,22 +1845,41 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
   })
 }
 
-// 9. P02 / P05 里程碑收款结账与水单上传页（45:119 / 45:284）
+// 9. P02 / P05 里程碑收款结账与水单上传页（45:119 / 45:284；传 UI-PAY-02 状态参数时分派至多状态渲染器）
 export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): RenderedBuyerPageArtifact {
+  if (
+    input.state !== undefined ||
+    input.pspConnected !== undefined ||
+    input.airwallexConnected !== undefined ||
+    input.paypalConnected !== undefined ||
+    input.airwallexHostedUrl !== undefined ||
+    input.paypalHostedUrl !== undefined ||
+    input.wireMemo !== undefined ||
+    input.proofDraft !== undefined ||
+    input.proofErrorReason !== undefined ||
+    input.allowedExternalDomains !== undefined ||
+    input.externalPaymentUrl !== undefined
+  ) {
+    return renderBuyerCheckoutAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const methods = input.enabledMethods ?? ['airwallex', 'paypal', 'bank_wire']
   const verifyHref = sanitizeHref(input.verifyAccountHref, '/verify-bank')
   const uploadAction = sanitizeHref(input.wireSlipUploadAction, '/api/payments/wire-slip')
+  const trustBadgeLabel = input.trustBadgeLabel ?? ''
+  const remainingValidityLabel = input.remainingValidityLabel ?? ''
+  const milestoneLabel = input.milestoneLabel ?? ''
 
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
-    `<span class="bt-badge bt-badge-success">${escapeHtml(input.trustBadgeLabel)}</span>`,
+    `<span class="bt-badge bt-badge-success">${escapeHtml(trustBadgeLabel)}</span>`,
     `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</span>`,
-    `<span class="bt-badge bt-badge-warning">${escapeHtml(input.remainingValidityLabel)}</span>`,
+    `<span class="bt-badge bt-badge-warning">${escapeHtml(remainingValidityLabel)}</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.5rem">${escapeHtml(copy.checkoutTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(input.milestoneLabel)} · ${escapeHtml(input.legalEntityName)}</p>`,
+    `<p class="bt-subtitle">${escapeHtml(milestoneLabel)} · ${escapeHtml(input.legalEntityName)}</p>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.paymentMethodTitle)}">`,
@@ -1905,7 +1902,7 @@ export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): 
     `</form>`,
     `</section>`,
     `<aside class="bt-card" aria-label="${escapeHtml(copy.checkoutSummaryLabel)}">`,
-    `<p class="bt-eyebrow">${escapeHtml(input.milestoneLabel)}</p>`,
+    `<p class="bt-eyebrow">${escapeHtml(milestoneLabel)}</p>`,
     `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
     `<div class="bt-alert bt-alert-success"><strong>${escapeHtml(copy.pciNoticeTitle)}</strong><p style="margin:0.35rem 0 0">${escapeHtml(copy.pciNoticeBody)}</p></div>`,
     `<dl class="bt-kv-list">`,
@@ -1924,15 +1921,19 @@ export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): 
     pageId: 'P02_MILESTONE_CHECKOUT',
     figmaNodeId: '45:119',
     title: `${copy.checkoutTitle} ${input.piNumber}`,
-    description: `${input.milestoneLabel} · ${input.amountDisplay}`,
+    description: `${milestoneLabel} · ${input.amountDisplay}`,
     noindex: true,
     shell: { ...input, activeNav: 'payment', includeStickyMobileBar: false },
     mainHtml,
   })
 }
 
-// 10. P03 收款账户防诈骗扫码核验页（45:191）
+// 10. P03 收款账户防诈骗扫码核验页（45:191；传 verifyState 时分派至 UI-PAY-02 三态核验渲染器）
 export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInput): RenderedBuyerPageArtifact {
+  if (input.verifyState !== undefined) {
+    return renderBuyerBankVerifyAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const returnHref = sanitizeHref(input.returnToCheckoutHref, '#checkout')
   const reportHref = sanitizeHref(input.reportMismatchHref, '/report-bank-mismatch')
