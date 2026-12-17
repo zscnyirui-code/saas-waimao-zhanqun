@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini：测试服挂载买家站边缘服务（3400）、三段式 Nginx 域名分流与运行版本页面实测核验（B-024）（DEPLOY-B024-STOREFRONT-MOUNT）</h3>
+      <p>升级 server-init.sh 至 INIT_VERSION=6，挂载 waimao-storefront.service（127.0.0.1:3400）与 www(3200)/ops(3300)/admin(3100) 无冲突共存，实现后台保留认证、买家域免后台登录、未知域 421 边缘拦截三段式分流及同版页面运行版本实测回执。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/two-factor 两步验证真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02）（ADM-SETTINGS-TOTP-RECOVERY）</h3>
       <p>新增 apps/admin/src/app/settings/two-factor/** 路由、加载/错误边界、纯同构 TOTP 领域模型与本地确定性 ISO/IEC 18004 SVG 二维码矩阵编码器及原生 &lt;dialog&gt; 二次验证与恢复码确认弹窗，闭环 GET /api/account/2fa 五态读取（含 501/404 未接入防伪造守卫）、三步开启与连错 5 次锁定、10 个一次性 xxxx-xxxx 恢复码复制/本地 Blob 下载/必勾确认与关闭后 DOM 彻底抹除，以及重新生成恢复码和关闭两步验证的高敏二次验证门禁，配套 J2-03 锁定验收测试全绿。</p>
     </article>

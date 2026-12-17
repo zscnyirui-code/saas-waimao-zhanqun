@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f6682dc370cb244f2d759e159446b4f266978cb61621b88d9ff89eb2edb7760f",
+  "head": "c37df640fce35189147c680dc91261aee559ed535d59deaaf9679238fe81a843",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6492,
+  "seq": 6494,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -44094,6 +44094,28 @@
       "status": "ready",
       "title": "接通自动合并后主线版本的受控测试服部署触发",
       "updated_at": "2026-12-13T13:15:02.562Z"
+    },
+    "DEPLOY-B024-STOREFRONT-MOUNT": {
+      "accept": "严格遵循所有者 B-024 推荐拓扑且零修改既有锁测与业务代码：server-init.sh 升至 INIT_VERSION=6，waimao-storefront 独立监听 127.0.0.1:3400（与 admin:3100、www:3200、ops:3300、stack:4000 零冲突共存），配置三段式 Nginx 分流（后台域保留 Basic Auth、买家域免后台登录直达 127.0.0.1:3400、未知域 default_server 边缘直接返回 421 不进应用），waimao-storefront 进程启动固化 .release-commit 并由 verify-storefront.sh 实际读回同版页面提取运行版本核对。",
+      "attempts": 0,
+      "created_at": "2026-12-17T15:33:15.329Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-B024-STOREFRONT-MOUNT",
+      "kind": "infra",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "按所有者授权采用推荐五服务拓扑合入：1) waimao-storefront 监听 127.0.0.1:3400，与 #1365 合入的 waimao-www(3200)、waimao-ops(3300) 及既有 waimao-admin(3100)、waimao-stack(4000) 零端口冲突共存，INIT_VERSION 升至 6；2) Nginx 80 拆为三段式（default_server 未知域边缘直接返回 421；后台域含 DEPLOY_HOST/127.0.0.1/admin.neutral-host.test 保留 Basic Auth 401；买家域 *.sites.neutral-host.test / *.site.local / *.preview.local / storefront.local / storefront.residential-agent.com 关闭 auth_basic 直达 127.0.0.1:3400），并完整保留 residential-agent.com 官网/后台/运营台 HTTPS 反代；3) deploy.yml 同步 .release-commit，run-storefront.mjs + storefront-entry.mjs 在进程启动时刻编译发布带运行版本水印的同版买家页，verify-storefront.sh + verify-storefront-receipt.mjs 从 HTTP 页面响应实际提取运行版本 SHA 与磁盘产物 SHA-256 核对。",
+          "ts": "2026-12-17T15:33:15.574Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=6）",
+      "updated_at": "2026-12-17T15:33:15.574Z"
     },
     "DEPLOY-MULTI-APP-DOMAIN": {
       "attempts": 0,
