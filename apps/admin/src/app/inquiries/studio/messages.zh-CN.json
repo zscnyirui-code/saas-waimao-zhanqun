@@ -1,0 +1,246 @@
+{
+  "pageTitle": "询盘双语回复与送达恢复工作台",
+  "pageSubtitle": "集中处理买家询盘十类流转状态、受控双语草稿编辑、人工批准入队发送、一键生成关联报价草稿及分渠道送达恢复。",
+  "nav": {
+    "backToInbox": "返回询盘收件箱",
+    "openEscalation": "超时升级规则设置",
+    "openTemplates": "双语回复模板库",
+    "openQuotes": "前往报价工作台"
+  },
+  "mobileSplit": {
+    "groupLabel": "询盘工作台视图切换",
+    "listPane": "询盘列表",
+    "detailPane": "回复与送达详情",
+    "backToList": "返回询盘列表"
+  },
+  "states": {
+    "loadingTitle": "正在加载询盘回复工作台",
+    "loadingDescription": "正在同步询盘队列、双语回复草稿、分渠道送达记录与生命周期时间线…",
+    "errorBadge": "询盘工作台加载异常",
+    "errorTitle": "暂时无法读取询盘回复工作台数据",
+    "errorDescription": "网络波动或服务暂时不可用，当前未更改任何回复草稿与发送队列状态。请稍后重试。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重新加载工作台",
+    "backToInbox": "返回询盘收件箱",
+    "unconnectedBadge": "询盘接口待接入",
+    "unconnectedTitle": "当前环境尚未接入询盘工作台数据接口",
+    "unconnectedDescription": "服务端返回未开通状态，工作台不会展示虚构买家询盘或伪造邮件送达记录。",
+    "emptyInquiriesTitle": "当前筛选条件下暂无买家询盘",
+    "emptyInquiriesDescription": "可清空搜索关键词或切换至全部状态筛选查看收件箱询盘。",
+    "noSelectionTitle": "请先从左侧列表选择一条买家询盘",
+    "noSelectionDescription": "未选中询盘前，底部「编辑草稿」「批准发送」「生成报价」三大操作保持锁定禁用，防止误发。",
+    "deliveriesEmptyTitle": "当前暂无分渠道通知送达记录",
+    "deliveriesEmptyDescription": "服务端尚未产生外发或通知投递回执，此处仅如实展示真实渠道记录。",
+    "eventsEmptyTitle": "当前暂无询盘生命周期事件记录",
+    "eventsEmptyDescription": "询盘流转、草稿保存、超时升级与代发入队事件将按时间顺序记录在此。"
+  },
+  "list": {
+    "title": "买家询盘列表",
+    "subtitle": "共 {count} 条询盘",
+    "searchLabel": "搜索询盘买家或内容",
+    "searchPlaceholder": "按买家姓名、公司、国家或短编号筛选…",
+    "clearFilter": "重置筛选",
+    "clearSelection": "取消当前选中",
+    "filterLegend": "按流转阶段筛选询盘",
+    "filters": {
+      "all": "全部",
+      "actionable": "待跟进",
+      "quoted": "已转报价",
+      "flagged": "垃圾与隔离"
+    },
+    "mineBadge": "本人负责",
+    "otherAssigneeBadge": "他人负责",
+    "unassignedBadge": "待认领"
+  },
+  "detail": {
+    "buyerCardTitle": "买家原始询盘与联系信息",
+    "companyLabel": "买家公司",
+    "countryLabel": "国家或地区",
+    "emailLabel": "联系邮箱",
+    "phoneLabel": "联系电话",
+    "channelLabel": "进件渠道",
+    "assigneeLabel": "当前负责人",
+    "receivedAtLabel": "收件时间",
+    "redactedValue": "只读权限已脱敏",
+    "originalMessageTitle": "买家询盘原文",
+    "attachmentsTitle": "询盘附件清单",
+    "noAttachments": "买家本次未附带规格书或图纸附件。",
+    "previewAttachmentBtn": "安全预览",
+    "quickStateToolsLabel": "询盘协作与安全治理",
+    "openInternalNoteBtn": "内部协作备注",
+    "openQuarantineBtn": "标记安全隔离",
+    "openSpamBtn": "归档垃圾询盘"
+  },
+  "substates": {
+    "badges": {
+      "spam": "垃圾标记",
+      "quarantine": "安全隔离",
+      "converted_quote": "已转报价",
+      "internal_note": "内部备注",
+      "attachment_preview": "附件安全预览",
+      "needs_approval": "需人工审批确认",
+      "blocked": "内容合规拦截",
+      "send_failed_retry": "发送失败待重试",
+      "sent_receipt": "已发送回执",
+      "readonly_non_assignee": "非负责人只读"
+    },
+    "spam": {
+      "title": "该询盘已被标记为垃圾询盘",
+      "description": "系统已暂停该询盘的自动提醒与外发通道；如核实为有效买家询盘，可恢复至正常跟进队列。",
+      "restoreAction": "恢复为正常跟进"
+    },
+    "quarantine": {
+      "title": "该询盘正处于安全隔离核验态",
+      "description": "检测到可疑外链或高风险附件特征，外发回复与直接下载已隔离锁定；人工核验无误后可解除隔离。",
+      "releaseAction": "解除隔离并恢复跟进"
+    },
+    "converted_quote": {
+      "title": "已生成关联私有报价草稿",
+      "description": "当前询盘已关联报价单 {quoteRef}，可前往报价工作台继续核填阶梯单价、贸易术语与有效期。",
+      "openQuoteAction": "前往关联报价单"
+    },
+    "internal_note": {
+      "title": "内部团队协作备注（仅商户内部可见）",
+      "description": "记录船期核实、底价确认或跨部门交接说明；保存后直接写入询盘档案，绝不向买家外发。",
+      "noteLabel": "内部备注内容",
+      "notePlaceholder": "输入仅内部团队可见的跟进备注…",
+      "noteRequiredError": "请输入内部备注内容后再保存。",
+      "saveNoteAction": "保存内部备注",
+      "savingNoteAction": "正在保存备注…",
+      "savedNotePrefix": "最新已存备注："
+    },
+    "attachment_preview": {
+      "title": "附件沙盒安全预览",
+      "description": "在受控沙盒内仅提取纯文本摘要与文件元数据，阻断宏脚本与自动二进制执行。",
+      "fileNameLabel": "文件名",
+      "mimeLabel": "文件类型",
+      "sizeLabel": "文件大小",
+      "scanStatusLabel": "安全扫描状态",
+      "scanClean": "扫描通过（无宏与可执行脚本）",
+      "scanPending": "正在排队扫描",
+      "scanQuarantined": "高风险已隔离",
+      "summaryLabel": "安全摘要提取",
+      "closePreviewAction": "收起附件预览"
+    },
+    "needs_approval": {
+      "title": "存在待人工核实的商业承诺项",
+      "description": "发送前须由负责人逐项核实价格、交期或认证承诺，严禁未经确认直接对外承诺。",
+      "pendingListTitle": "待核实商业条款清单",
+      "defaultPendingItem": "价格与交期商业条款需人工复核确认",
+      "confirmCommitmentsAction": "我已核实并填清待确认商业条款"
+    },
+    "blocked": {
+      "title": "回复内容触发合规与事实核验拦截",
+      "description": "系统在提交前拦下了未经证实的认证、赔付或受限承诺，本次未向买家发出任何消息。",
+      "reasonLabel": "拦截原因",
+      "suggestionLabel": "修改建议",
+      "defaultReason": "回复草稿包含尚未在事实账本中核实的商业或认证声明。",
+      "defaultSuggestion": "请删除未经核实的承诺措辞，或补充已认证的规格依据后重新提交。",
+      "rewriteAction": "改写后再发",
+      "handoffHumanAction": "转人工处理"
+    },
+    "send_failed_retry": {
+      "title": "提交发送未成功，已完整保留你的双语草稿",
+      "description": "上游发信网关或网络暂时异常，你刚才编辑的主题、外文正文与中文对照均未丢失，可直接重试。",
+      "retrySendAction": "保留草稿并立即重试发送"
+    },
+    "sent_receipt": {
+      "queuedUnconfiguredTitle": "已入发送队列（发信通道尚未配置）",
+      "queuedUnconfiguredDescription": "回复记录已持久化写入平台待发队列；当前环境发信通道尚未配置，系统如实标记为排队待发，不会伪造外部邮件已送达状态。",
+      "liveSentTitle": "回复已提交至外部发信通道",
+      "liveSentDescription": "已由发信通道受理投递，可在右侧分渠道送达面板持续追踪最终回执。",
+      "sentAtLabel": "入队或提交时间"
+    },
+    "readonly_non_assignee": {
+      "title": "当前为非负责人只读视图",
+      "description": "该询盘由其他销售成员负责或你当前为只读角色；你可查阅买家原文、草稿与时间线，所有编辑与外发操作已隐藏。"
+    }
+  },
+  "draftEditor": {
+    "sectionTitle": "受控双语回复草稿区",
+    "sectionSubtitle": "同时维护买家语种正文与商户母语对照，修改后提交保存至服务端草稿。",
+    "readonlyPreviewTitle": "当前回复草稿预览",
+    "noDraftYet": "当前尚未创建回复草稿，点击下方「编辑草稿」即可开始撰写双语回复。",
+    "toneLabel": "回复语气",
+    "tones": {
+      "SHORT": "简明扼要",
+      "DETAILED": "详尽专业",
+      "FOLLOW_UP": "主动跟进"
+    },
+    "subjectLabel": "邮件主题（买家语种）",
+    "subjectPlaceholder": "输入回复买家邮件的主题…",
+    "bodyLabel": "回复正文（买家语种）",
+    "bodyPlaceholder": "输入发给买家的完整外文回复正文…",
+    "translationLabel": "商户母语对照（仅供内部核对）",
+    "translationPlaceholder": "输入对应的母语对照译文，便于团队审阅…",
+    "validation": {
+      "SUBJECT_REQUIRED": "请填写买家语种邮件主题后再保存草稿。",
+      "BODY_REQUIRED": "请填写买家语种回复正文后再保存草稿。"
+    },
+    "saveDraftButton": "保存双语草稿",
+    "savingDraftButton": "正在保存草稿…",
+    "collapseEditorButton": "收起草稿编辑区"
+  },
+  "primaryActions": {
+    "barLabel": "询盘工作台核心业务操作",
+    "editDraft": "编辑草稿",
+    "approveSend": "批准发送",
+    "approvingSend": "正在提交发送…",
+    "createQuote": "生成报价",
+    "creatingQuote": "正在生成报价…"
+  },
+  "telemetry": {
+    "refreshAction": "刷新送达与事件",
+    "deliveriesTitle": "分渠道通知送达与恢复",
+    "deliveriesSubtitle": "实时读取各通知与邮件渠道投递状态，失败通道支持同号重试恢复。",
+    "channels": {
+      "email": "邮件通道",
+      "in_app": "站内收件箱",
+      "web_push": "网页推送",
+      "whatsapp": "即时通讯 WhatsApp",
+      "telegram": "即时通讯 Telegram",
+      "wechat": "微信通知",
+      "zalo": "即时通讯 Zalo"
+    },
+    "deliveryStatuses": {
+      "delivered": "已送达",
+      "queued": "队列等待中",
+      "failed": "投递失败",
+      "retrying": "正在重试",
+      "unconfigured": "通道未配置"
+    },
+    "attemptsLabel": "尝试 {count} 次",
+    "retryDeliveryAction": "重试该渠道投递",
+    "eventsTitle": "询盘生命周期与升级时间线",
+    "eventsSubtitle": "完整追踪进件、认领、草稿审批、超时升级与报价转化全链路记录。",
+    "escalatedBadge": "超时提醒已升级",
+    "escalationLevelPrefix": "升级级别："
+  },
+  "feedback": {
+    "draftSaved": "已保存双语回复草稿至服务端。",
+    "internalNoteSaved": "已保存内部协作备注（仅内部团队可见）。",
+    "markedSpam": "已将该询盘归档为垃圾询盘并暂停外发提醒。",
+    "markedQuarantine": "已将该询盘置入安全隔离态。",
+    "restoredNormal": "已恢复该询盘至正常跟进状态。",
+    "handedOffToHuman": "已将该询盘转交人工复核队列跟进处理。",
+    "quoteCreated": "已生成关联报价草稿 {quoteRef}，正在跳转报价工作台。",
+    "deliveryRetryQueued": "已提交该渠道投递重试请求。",
+    "pendingCleared": "已标记待确认商业条款核实完成，可继续保存或批准发送。",
+    "actionError": "当前操作暂未成功，请核对网络连接或稍后重试。"
+  },
+  "dialogs": {
+    "closeAriaLabel": "关闭确认弹窗",
+    "cancelButton": "取消并返回",
+    "processingButton": "正在提交…",
+    "markSpam": {
+      "title": "确认归档为垃圾询盘？",
+      "description": "归档后将停止针对买家 {buyer} 的首响计时与通知升级；后续仍可在垃圾筛选视图中恢复。",
+      "confirmButton": "确认归档垃圾询盘"
+    },
+    "quarantine": {
+      "title": "确认将该询盘置入安全隔离？",
+      "description": "隔离后将锁定买家 {buyer} 询盘中的外链与回复外发操作，直至人工复核解除隔离。",
+      "confirmButton": "确认执行安全隔离"
+    }
+  }
+}
