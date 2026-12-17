@@ -65,7 +65,7 @@ export const OPS_EXTENDED_SECTIONS: readonly OpsExtendedSectionItem[] = [
   { slug: 'notices', href: '/notices', code: 'O35', figmaNodeId: '312:137356' },
 ] as const
 
-const LIVE_CORE_SLUGS: ReadonlySet<OpsSectionSlug> = new Set(['overview', 'tenants', 'trust-safety', 'audit'])
+const LIVE_CORE_SLUGS: ReadonlySet<OpsSectionSlug> = new Set(['overview', 'tenants', 'trust-safety', 'audit', 'staff'])
 
 /** O00 研发验收状态矩阵：诚实登记每个路由当前为真实接口、本机鉴权还是只读/空态占位 */
 export const OPS_MODULE_STATUS_MATRIX: readonly OpsModuleStatusEntry[] = [
