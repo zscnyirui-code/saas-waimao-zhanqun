@@ -1,8 +1,8 @@
-// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD / LAUNCH-P0-PUBLISH-ATOMIC-EDGE / C6-EDITOR-LOCALE-SNAPSHOT）：
+// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD / LAUNCH-P0-PUBLISH-ATOMIC-EDGE / C6-EDITOR-LOCALE-SNAPSHOT / LEGAL-RESIGN-GATE-ENFORCE）：
 // 预检（preflightEditorPublish）只做结构、必需区块、事实绑定与已确认事实校验，不落库、不切版；
 // 发布准备边界（prepareGuardedEditorPublish）：在创建任何数据库发布候选之前，于当前可信成员会话与 site.publish 权限内
-// 只读核对授权站点、页面、启用语种与预期已保存草稿版本（以及画布与该已存草稿版本的一致性）；
-// 不可确认、页面不受支持、草稿并发更新/版本过期或异站时立即拒绝，绝不退回发布首页或当前最新版，也不产生任何数据库发布状态；
+// 只读核对授权站点、页面、启用语种、预期已保存草稿版本（以及画布与该已存草稿版本的一致性）与必签协议最新生效版本接受记录；
+// 不可确认、页面不受支持、草稿并发更新/版本过期、未接受最新必签协议或异站时立即拒绝，绝不退回发布首页或当前最新版，也不产生任何数据库发布状态；
 // 换语发布快照继承边界（C6-EDITOR-LOCALE-SNAPSHOT）：组装新版发布候选时，首页仅纳入本次经校验发布的语种与上一版唯一 LIVE 已批准
 // 且当前站点（site.locales）仍启用的其他有效首页语言快照，绝不夹带任何尚未批准发布的草稿或已停用语种，历史旧版快照不可变；
 // 正式发布（runPublishRelease）在校验有效发布目标后，预分配候选 releaseId 与严格对齐的 storagePrefix（releases/<tenantId>/<releaseId>/），
@@ -24,6 +24,7 @@ import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/edito
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { deepEqual } from '@/editor/tree'
 import { getDb } from '@/server/db'
+import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
   type AssembledMerchantSitePayload,
   type AuthoredSpecPageEntry,
@@ -47,6 +48,7 @@ export {
   type DefaultStorefrontPublishBundle,
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
+  type PendingLegalDocItem,
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
@@ -75,6 +77,14 @@ export type PublishReleaseResult =
       issues: string[]
       releaseId?: string
       qaReportId?: string
+    }
+  | {
+      ok: false
+      code: 'legal_reconsent_required'
+      message: string
+      issues: string[]
+      pendingDocs: readonly PendingLegalDocItem[]
+      reconsentUrl: string
     }
   | { ok: false; code: 'no_site'; message: string }
   | { ok: false; code: 'conflict'; message: string }
@@ -532,8 +542,9 @@ async function prepareGuardedEditorPublish(params: {
   readonly locale: EditorLocale
   readonly targetInput: unknown
   readonly ui: 'zh-CN' | 'en'
+  readonly asOf?: Date
 }): Promise<GuardedPreparationOutcome> {
-  const { session, data, locale, targetInput, ui } = params
+  const { session, data, locale, targetInput, ui, asOf } = params
 
   const parsed = fromPuckData(data, coreRegistry)
   if (!parsed.ok) {
@@ -774,6 +785,26 @@ async function prepareGuardedEditorPublish(params: {
         }
       }
 
+      const legalGate = await evaluateTenantLegalPublishGateInTx(tx, {
+        tenantId: session.tenantId,
+        uiLocale: ui,
+        returnPath: '/editor',
+        asOf,
+      })
+      if (!legalGate.allowed) {
+        return {
+          ok: false,
+          result: {
+            ok: false,
+            code: 'legal_reconsent_required',
+            message: legalGate.message,
+            issues: legalGate.issues,
+            pendingDocs: legalGate.pendingDocs,
+            reconsentUrl: legalGate.reconsentUrl,
+          },
+        }
+      }
+
       return {
         ok: true,
         db,
@@ -820,6 +851,7 @@ export async function runPublishRelease(
   }
   const locale = parsedLocale
   const useTargetGuard = options?.hasExplicitTarget === true || options?.target !== undefined
+  const gateAsOf = options?.storefrontTarget?.now ? options.storefrontTarget.now() : undefined
   let dbRef: Db | null = null
 
   try {
@@ -838,6 +870,7 @@ export async function runPublishRelease(
         locale,
         targetInput: options?.target,
         ui,
+        asOf: gateAsOf,
       })
       if (!prepared.ok) {
         return prepared.result
@@ -870,6 +903,29 @@ export async function runPublishRelease(
       activePageType = preflight.pageType ?? 'HOME'
       activeRoute = preflight.route
       activeDocument = preflight.page
+
+      const permAndLegal = await checkPublishPermissionAndLegalGate(db, session, {
+        uiLocale: ui,
+        returnPath: '/editor',
+        asOf: gateAsOf,
+      })
+      if (permAndLegal.kind === 'forbidden') {
+        return {
+          ok: false,
+          code: 'forbidden',
+          message: ui === 'en' ? 'Current member does not have site.publish permission.' : '当前成员没有发布站点的权限（site.publish）。',
+        }
+      }
+      if (permAndLegal.kind === 'legal_blocked') {
+        return {
+          ok: false,
+          code: 'legal_reconsent_required',
+          message: permAndLegal.gate.message,
+          issues: permAndLegal.gate.issues,
+          pendingDocs: permAndLegal.gate.pendingDocs,
+          reconsentUrl: permAndLegal.gate.reconsentUrl,
+        }
+      }
     }
 
     const liveHomeCtx = await readLiveHomeLocaleContext({
