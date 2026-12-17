@@ -1,0 +1,142 @@
+{
+  "pageTitle": "站点 301 重定向持久化与结构化数据规则",
+  "pageSubtitle": "管理服务端持久化的站点 301 永久跳转规则，实时阻断自跳与多跳闭环，并核对公开页面 JSON-LD 结构化数据系统生成策略。",
+  "backToSeo": "返回 SEO 工作台",
+  "goDomains": "域名绑定设置",
+  "demoWorkspaceHint": "当前处于未开通正式企业的演示会话，暂不拉取站点重定向规则；完成企业开通后即可启用服务端持久化配置。",
+  "contextBar": {
+    "workspaceLabel": "工作区短码",
+    "siteLabel": "站点短码",
+    "modeConnected": "服务端持久化已连接",
+    "modeDegraded": "持久化服务暂未开通",
+    "modeForbidden": "只读角色权限",
+    "modeLoading": "正在读取规则",
+    "modeError": "规则读取异常"
+  },
+  "banners": {
+    "degradedTitle": "当前站点重定向持久化接口暂未开通",
+    "degradedBody": "服务端尚未为此站点启用重定向规则存储接口，当前列表不生成任何预设假规则；待后端存储就绪后可点击重新读取恢复管理。",
+    "forbiddenTitle": "当前账号仅具只读查看权限",
+    "forbiddenBody": "您的成员角色未授予站点路由与重定向写入权限，系统已隐藏新增、编辑与删除入口；如需变更规则请联系工作区管理员。",
+    "loadErrorTitle": "读取站点 301 重定向规则失败",
+    "loadErrorBody": "暂时无法从服务端获取已保存的 301 重定向列表，请检查网络连接或稍后重试。",
+    "retryLoadBtn": "重新读取规则",
+    "multiHopTitle": "检测到 {count} 条多跳链式 301 规则",
+    "multiHopBody": "编译后的路由映射表会自动将多跳旧路径解析至末端目标，但建议直接编辑源规则指向最终路径以降低抓取跳数。"
+  },
+  "metrics": {
+    "totalLabel": "当前生效 301 规则总数",
+    "multiHopLabel": "多跳链式规则数",
+    "updatedAtLabel": "最近一次持久化时间",
+    "notSavedYet": "尚未产生新写入记录"
+  },
+  "receipt": {
+    "savedCreate": "已持久化新增规则 {from} → {to}。当前生效规则总数：{count} 条 · 更新时间：{updatedAt} · 站点发布后旧路径即返回 301 跳转。",
+    "savedUpdate": "已持久化更新规则 {from} → {to}。当前生效规则总数：{count} 条 · 更新时间：{updatedAt} · 站点发布后旧路径即返回 301 跳转。",
+    "savedDelete": "已持久化移除源路径 {from} 的跳转规则。当前生效规则总数：{count} 条 · 更新时间：{updatedAt} · 站点发布后旧路径即返回 301 跳转。"
+  },
+  "editor": {
+    "createTitle": "新增 301 永久重定向规则",
+    "editTitle": "编辑 301 永久重定向规则（{ref}）",
+    "subtitle": "所有规则统一按 HTTP 301 永久重定向写入服务端；保存前自动核验路径合法性及全图成环风险，失败时完整保留表单草稿。",
+    "statusBadge": "固定状态码：301 永久跳转",
+    "fromLabel": "源路径（旧页面相对路径）",
+    "fromHint": "须以单个 / 开头，不含域名、查询参数、锚点或 .. 越级路径，末尾多余斜杠会自动归一。",
+    "fromPlaceholder": "/legacy/industrial-pump",
+    "toLabel": "目标路径（新页面地址）",
+    "toHint": "填写以 / 开头的站内目标路径（可携带安全查询参数），严禁指向自身或与现有规则闭合形成跳转环。",
+    "toPlaceholder": "/products/industrial-pump",
+    "submitCreateBtn": "保存并持久化 301 规则",
+    "submitUpdateBtn": "更新并持久化 301 规则",
+    "submittingBtn": "正在保存...",
+    "retrySaveBtn": "一键重试保存",
+    "resetBtn": "清空表单",
+    "cancelEditBtn": "取消编辑",
+    "saveFailedKeepDraft": "保存至服务端失败，您的源路径与目标路径草稿已完整保留，可直接点击一键重试保存。"
+  },
+  "errors": {
+    "EMPTY_SOURCE": "请填写源路径（须以 / 开头）。",
+    "EMPTY_TARGET": "请填写目标路径（须以 / 开头）。",
+    "INVALID_SOURCE_PATH": "源路径格式无效：必须是以单个 / 开头的站内净路径，不含空格、查询串、片段或 .. 越级段。",
+    "INVALID_TARGET_PATH": "目标路径格式无效：必须是以单个 / 开头的合法路径（可带安全查询参数），不含空格、反斜杠或 .. 越级段。",
+    "ILLEGAL_PROTOCOL": "已拦截不安全协议：严禁使用 javascript:、data:、vbscript: 或明文 http:// 作为跳转地址。",
+    "OPEN_REDIRECT": "已拦截开放重定向风险：严禁使用 // 协议相对地址或未授权外部域名。",
+    "SELF_REDIRECT": "源路径与目标路径规范化后指向同一页面，已拦截自重定向死循环。",
+    "DUPLICATE_SOURCE": "该源路径已存在 301 规则，请直接编辑对应规则或更换源路径。",
+    "CYCLE_DETECTED": "已拦截多跳成环规则（{cycle}）：提交该规则会导致浏览器陷入无限重定向循环。",
+    "SERVER_LOOP_DETECTED": "服务端拒绝保存成环规则（{cycle}），已阻断写入并保留原有生效规则列表。",
+    "SERVER_LOOP_DETECTED_GENERIC": "服务端检测到成环重定向冲突，已阻断写入并保留原有生效规则列表。"
+  },
+  "rulesList": {
+    "sectionTitle": "服务端已生效 301 重定向规则清单",
+    "searchLabel": "按源路径、目标路径或短码检索",
+    "searchPlaceholder": "输入路径关键字或规则短码...",
+    "clearSearchBtn": "清除检索",
+    "tableCaption": "当前站点已持久化的 301 永久重定向规则及编译落点对照表",
+    "colRef": "规则短码",
+    "colFrom": "旧源路径",
+    "colTo": "直接目标路径",
+    "colCompiled": "编译后 301 最终 Location",
+    "colActions": "操作",
+    "status301Tag": "301 永久",
+    "directHopTag": "1 跳直达",
+    "multiHopTag": "{hops} 跳归一",
+    "editBtn": "编辑",
+    "deleteBtn": "删除",
+    "emptyRules": "当前站点尚未保存任何 301 重定向规则。",
+    "emptyFiltered": "未找到匹配当前检索词的 301 重定向规则。"
+  },
+  "deleteDialog": {
+    "title": "确认删除该 301 重定向规则？",
+    "description": "确认后将立即同步更新服务端持久化规则表；站点下次发布后该旧路径不再执行 301 跳转。",
+    "closeLabel": "关闭删除确认弹窗",
+    "ruleRefLabel": "规则短码",
+    "statusLabel": "HTTP 状态码",
+    "fromLabel": "旧源路径",
+    "toLabel": "目标路径",
+    "cancelBtn": "取消",
+    "confirmBtn": "确认删除并保存",
+    "deletingBtn": "正在同步删除...",
+    "deleteFailed": "删除同步失败，原生效规则仍安全保留在列表中，请稍后重试。"
+  },
+  "structuredData": {
+    "sectionTitle": "站点结构化数据（JSON-LD）系统生成规则核对表",
+    "readonlyBadge": "只读系统规则",
+    "subtitle": "结构化数据由发布引擎依据已核实企业与产品事实自动注入公开页面，不支持人工手改脚本，杜绝虚构评分与未核实商业承诺。",
+    "offersPolicyCallout": "核心合规铁律：产品未开启公开标价或处于询盘议价模式时，价格不公开时自动省略 offers 字段，绝不输出零元假价或占位报价。",
+    "tableCaption": "公开站点各页面类型 JSON-LD 结构化数据只读生成与字段缺省规则表",
+    "colPageScope": "适用页面范围",
+    "colSchemaType": "JSON-LD 类型",
+    "colFactSource": "事实取值来源与生成逻辑",
+    "colOmissionRule": "字段缺省与合规省略规则",
+    "colControlMode": "管控模式",
+    "readonlyModeValue": "只读系统规则",
+    "rows": {
+      "organization": {
+        "pageScope": "全站首页与关于我们页",
+        "factSource": "读取企业档案中已核实的法定名称、官方站点主域名、标识图与公开联系邮箱。",
+        "omissionRule": "未核实的资质证书编号、社交媒体主页或电话字段自动省略，不输出空字符串。"
+      },
+      "website": {
+        "pageScope": "站点全局根布局",
+        "factSource": "绑定当前站点首选主域名与已发布多语言站点名称，生成标准站点实体声明。",
+        "omissionRule": "站内公开搜索页未启用时自动省略 SearchAction 节点。"
+      },
+      "breadcrumb": {
+        "pageScope": "分类目录、产品详情与文章内页",
+        "factSource": "按已发布层级路由树按序生成从首页到当前规范化 URL 的位置链路。",
+        "omissionRule": "单层独立落地页或未纳入目录树的页面自动省略面包屑节点。"
+      },
+      "product": {
+        "pageScope": "公开产品详情页",
+        "factSource": "读取已发布产品标题、主图、SKU/型号与经核实规格属性生成 Product 节点。",
+        "omissionRule": "价格不公开时自动省略 offers 字段；无真实第三方评价存证时一律省略 aggregateRating 与 review。"
+      },
+      "article": {
+        "pageScope": "技术指南、新闻与行业文章页",
+        "factSource": "提取文章标题、摘要、首图、首次发布时间与最近修订时间戳。",
+        "omissionRule": "未配置署名作者档案时退回企业主体作为发布方，不伪造个人作者信息。"
+      }
+    }
+  }
+}
