@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f4eab07785e11c79158a89e621b38edda700f27eb2e3c48056aa35c523ccf51f",
+  "head": "b24853bd0ff85bb229d4ab40c7b7ef2417e0b2b23ff332c3834f0148f19a1206",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6455,
+  "seq": 6457,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57297,6 +57297,28 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "QUOTE-PAY-AC-CHECKOUT-STATES": {
+      "accept": "在 apps/renderer/src/buyer-quote-ac-checkout.ts 交付 UI-PAY-02 买家付款段 13 状态模块化渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-checkout-states.test.ts：1) 完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 种付款、核验、水单与外链状态；2) 选择 Airwallex 或 PayPal 时弹出 MWG 原生 <dialog closedby=\"any\" aria-labelledby> 离站确认（无冗余 role/aria-modal，关闭后焦点回到触发按钮），写明即将跳转的目标支付机构域名并提示“卡号只在支付机构页面输入”（E3-02）；无支付通道凭据（B-007）时跳付按钮诚实显示“支付通道未连接”并禁用外跳，仅开放银行转账核验与水单前端校验；3) 防诈骗银行收款核验三态支持 verify（一致通过）、mismatch（不一致醒目警示“停止转账 Stop Transfer”+安全举报）、flagged（已记录差异回执并阻断继续汇款展示）；4) 银行水单上传带 accept=\"image/*,application/pdf\" 与移动端 capture=\"environment\"，支持上传前预览（proof）与文件大小上限/白名单类型校验，失败停在 prooffail 且 100% 完整保留买家已填写的汇款附言（remittanceMemo）并提供重试，提交后进入 pending；5) 外部白名单链接守卫仅放行商户已登记白名单域名的 HTTPS 链接，无白名单、越权域名、伪造子域或非 HTTPS 协议时强制渲染 blocked 态且 HTML 严禁输出任何指向未授权外链的 href，支付机构回跳渲染 externalreturn；6) en / zh-CN / zh-TW 三语对称且 zh-TW 零简体残留，全页 noindex, nofollow，零第三方外链脚本，Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 视觉基线。",
+      "attempts": 0,
+      "created_at": "2026-12-17T00:13:26.228Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "QUOTE-PAY-AC-CHECKOUT-STATES",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=QUOTE-PAY-AC-CHECKOUT-STATES（UI-PAY-02 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, light-dismiss-a-dialog, forms, accessible-error-announcement, privacy, validate-origins；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-quote-ac-checkout.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 测试先行：先编写 12 项完整验收测试 apps/renderer/tests/quote-ac-checkout-states.test.ts 验证 11/11 新特性红灯基线，一次性锁定至 .eng/test-locks/quote-pay-ac-checkout-states-tests.json（sha256: d82197884a0c32465ac91fb624f20c27d8682a269d691e21ba4f723b0fe99b48），随后交付 apps/renderer/src/buyer-quote-ac-checkout.ts 并向后兼容接入 buyer-pages-templates.ts 与 index.ts。本地门禁全绿：1) pnpm --filter @platform/renderer typecheck 0 error；2) pnpm --filter @platform/renderer test 41/41 文件 449/449 测试全绿；3) pnpm --filter @platform/launch-readiness test 8/8 文件 79/79 测试全绿（视觉与发布基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 0 warning / 0 error；6) mwg legacy-scan 0 findings；7) secret-scan 5311 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T00:13:26.469Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家付款段：托管跳付离站确认、防诈收款核验三态、水单预览与失败保留附言、外部白名单链接守卫（UI-PAY-02）",
+      "updated_at": "2026-12-17T00:13:26.469Z"
     },
     "QUOTE-PAY-AC-QUOTE-STATES": {
       "accept": "在 apps/renderer/src/buyer-quote-ac-states.ts 交付 UI-PAY-01 买家报价多状态渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-states.test.ts：1) 完整支持 state: 'open' | 'accept_confirm' | 'revision_form' | 'revision_recorded' | 'superseded' | 'expired' | 'revoked'、variant: 'standard' | 'sample' 样品单简化版式（E1-02）与 qpdf / qpdfcn / pipdf A4 打印预览（@media print、210mm 版心、平台防篡改核验二维码占位 SVG）；2) 接受确认采用 MWG 原生 <dialog closedby=\"any\" aria-labelledby>（无冗余 role/aria-modal、含 overscroll-behavior: contain），写清版本号、总金额与条款摘要，确认后流转至 PI 状态，取消或关闭后焦点回到触发按钮；3) revision_form 含数量、交期、备注三类无障碍字段（初始 aria-invalid=\"false\" + data-error），revision_recorded 展示修订回执号；4) superseded 清晰提示“已被 vN 取代”并指向最新版链接；expired 与 revoked 采用中性安全页，HTML 全文严禁泄露任何金额与 SKU，仅提供安全联系供应商（contactsafe）主入口；5) en / zh-CN / zh-TW 三语对称且 zh-TW 零简体残留，全页 noindex, nofollow，零第三方脚本，Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 视觉基线。",
