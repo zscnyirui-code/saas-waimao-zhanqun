@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/switch-org 多租户工作区切换、跨租户残留清零与账号安全菜单专页（UI-AU-09）（ADM-ORG-SWITCH-MENU）</h3>
+      <p>新增 apps/admin/src/app/settings/switch-org/** 路由、状态边界、原生 &lt;dialog&gt; 未保存草稿拦截弹窗与纯同构领域模型，闭环单组织诚实隐藏切换列表、多组织切换调用 POST /api/auth/switch-org、换签成功后强制清零旧租户缓存/未读/头像/草稿/筛选残留并即时重载新组织角色权限（owner -&gt; viewer 立即收回写操作入口）、403/423/500 失败防污染保护及 404·501 未接入诚实守卫，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /quotes/editor/[quoteId] 报价单详情编辑器无损 BigInt、PDF 双预览重试、409 冲突弹窗与权限门禁工作台（UI-DK-04a）（ADM-QUOTE-EDITOR-STATES）</h3>
       <p>新增 apps/admin/src/app/quotes/editor/[quoteId]/** 动态路由、骨架/错误边界、纯同构无损 BigInt 领域模型与原生 &lt;dialog&gt; 双形态弹窗，闭环多币种与 Incoterms 行项目无损整数汇总、正式报价单/形式发票双类 PDF 预览与失败零数据丢失重试、expectedVersion 乐观锁 409 版本冲突对比与拉取新版、旧版 SUPERSEDED 锁定与跳最新版、VIEWER/403 只读及超限额审批门禁、买家邮箱脱敏与发信未接入站内分享链接诚实确认，配套 J2-03 锁定验收测试全绿。</p>
     </article>

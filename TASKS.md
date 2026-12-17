@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1396 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1397 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1107 |
+| 就绪（ready） | 1108 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1107
+## 就绪（ready）· 1108
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -301,6 +301,7 @@
 | ADM-ONBOARDING-PLAN-ESTIMATE | 商户后台 /onboarding/plan-estimate 建站向导汇总条、B-005 标准费率费用预估与 RD42 候选事实风险分级门禁（UI-DK-22a / P1） | feature | P1 |  | A3 |  |  |  |
 | ADM-ONBOARDING-PREFLIGHT-DONE | 开通向导询盘渠道选择、发布前四项检查与阻断修复及发布后待办工作台（UI-AU-17b） | feature | P1 |  | A3 |  |  |  |
 | ADM-ONBOARDING-RESUME | 开通向导：显式开始或续读并显示服务端断点 | feature | P1 | FRZ-09、ADM-UI、PKG-13 | A3 |  |  |  |
+| ADM-ORG-SWITCH-MENU | 商户后台：多租户工作区切换、会话权限即时重载、跨租户前端残留清零与账号安全菜单专页（UI-AU-09 / P1） | feature | P1 |  | A2 |  |  |  |
 | ADM-OWNERSHIP-SUPPORT-GRANT | 所有权转让 24 小时冷静期与客服临时只读授权工作台（UI-AU-10） | feature | P1 |  | A2 |  |  |  |
 | ADM-PAYMENT-REFUND-DIALOGS | 收款原路退款、OX01 6位TOTP二次验证门禁、线下水单二步对账、24h冷静期与PSP诚实态工作台（UI-OV-09c） | feature | P1 |  | E3 |  |  |  |
 | ADM-PAYMENT-REQUEST-DETAIL | 商户 D26 收款单详情、6×4=24 操作态矩阵、角色/OX01 二次验证门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b） | feature | P1 |  | E3 |  |  |  |
