@@ -40,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
     if (outcome.ok) {
       return jsonOk(outcome, 200)
     }
-    if (outcome.code === 'forbidden') {
+    if (outcome.code === 'forbidden' || outcome.code === 'legal_reconsent_required') {
       return jsonOk(outcome, 403)
     }
     if (outcome.code === 'conflict') {

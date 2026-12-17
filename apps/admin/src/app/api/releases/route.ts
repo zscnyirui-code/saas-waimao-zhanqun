@@ -1,5 +1,6 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import { listSiteReleasesSnapshot, publishReleaseBodySchema, triggerExplicitSitePublish } from '@/server/site-releases'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,28 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = publishReleaseBodySchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
 
-    const outcome = await triggerExplicitSitePublish(await getDb(), auth.session, parsed.data.locale)
+    const db = await getDb()
+    const permAndLegal = await checkPublishPermissionAndLegalGate(db, auth.session, {
+      returnPath: '/site/releases',
+    })
+    if (permAndLegal.kind === 'forbidden') {
+      return jsonFailure('forbidden')
+    }
+    if (permAndLegal.kind === 'legal_blocked') {
+      return jsonOk(
+        {
+          ok: false,
+          code: 'legal_reconsent_required',
+          message: permAndLegal.gate.message,
+          issues: permAndLegal.gate.issues,
+          pendingDocs: permAndLegal.gate.pendingDocs,
+          reconsentUrl: permAndLegal.gate.reconsentUrl,
+        },
+        403,
+      )
+    }
+
+    const outcome = await triggerExplicitSitePublish(db, auth.session, parsed.data.locale)
     if (!outcome.ok) {
       return jsonOk(outcome, 422)
     }
