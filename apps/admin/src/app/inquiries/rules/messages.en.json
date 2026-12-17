@@ -1,0 +1,227 @@
+{
+  "pageTitle": "Inquiry Quarantine, Routing Rules & Suppressions",
+  "pageSubtitle": "Review high-risk quarantined inquiries, configure region and category sales routing priorities, and manage bounce or complaint email suppressions.",
+  "nav": {
+    "backToInquiries": "Back to Inquiry Inbox",
+    "openEscalation": "Escalation Thresholds"
+  },
+  "states": {
+    "loadingTitle": "Loading inquiry risk and routing rules workbench",
+    "loadingDescription": "Synchronizing quarantined inquiries, automatic routing priorities, and bounce suppression records.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to open the inquiry rules workbench",
+    "errorDescription": "Workbench initialization could not finish. Retry loading or return to the main inquiry inbox.",
+    "errorReferenceLabel": "Diagnostic Reference",
+    "retryLoad": "Reload Page",
+    "backToInbox": "Back to Inquiry Inbox"
+  },
+  "kpi": {
+    "quarantineCountLabel": "Quarantined Inquiries",
+    "quarantineCountHint": "Inbound leads held by risk screening before entering the main inbox",
+    "activeRulesCountLabel": "Active Routing Rules",
+    "activeRulesCountHint": "Evaluated top-down by priority across buyer region and product category",
+    "suppressionCountLabel": "Suppressed Fingerprints",
+    "suppressionCountHint": "Redacted digests blocking outbound mail to protect sender reputation"
+  },
+  "tabs": {
+    "ariaLabel": "Workbench section navigation",
+    "quarantine": "Quarantine Box",
+    "rules": "Auto-Assignment Rules",
+    "suppressions": "Bounce Suppressions"
+  },
+  "quarantine": {
+    "sectionTitle": "Inquiry Quarantine Review Queue",
+    "sectionSubtitle": "Inspect inbound leads flagged by anti-spam guards: release verified buyers back to the main inbox, or confirm spam and optionally add the sender digest to the suppression list.",
+    "loadingLabel": "Loading quarantined inquiry queue",
+    "emptyTitle": "No quarantined inquiries awaiting review",
+    "emptyDescription": "Verified buyer inquiries flow directly to your main inbox. High-risk inbound leads will appear here for manual verification.",
+    "errorTitle": "Failed to load quarantine queue",
+    "errorDescription": "The server could not return the quarantined inquiry list. Please try again shortly.",
+    "forbiddenTitle": "Insufficient permission to view quarantined inquiries",
+    "forbiddenDescription": "Ask a workspace administrator to grant inquiry risk-review access.",
+    "notConnectedTitle": "Quarantine box backend endpoint is not connected",
+    "notConnectedDescription": "The quarantine query service returned HTTP 404/501 in this environment. It is never disguised as an empty queue; recheck once the endpoint is deployed.",
+    "mutationNotConnected": "The quarantine disposition write endpoint is not connected yet (HTTP 404/501). This item remains unchanged in the queue.",
+    "mutationForbidden": "Your current role does not have permission to release or confirm spam on quarantined inquiries.",
+    "mutationError": "Could not complete the quarantine disposition request. Check your connection and retry.",
+    "retryBtn": "Reload Quarantine Queue",
+    "recheckBtn": "Recheck Endpoint Status",
+    "releaseBtn": "Release to Inbox",
+    "releasingBtn": "Releasing...",
+    "confirmSpamBtn": "Confirm Spam",
+    "releasedReceiptPrefix": "Inquiry released back to main inbox:",
+    "openMainInboxLink": "View in Main Inbox",
+    "spamReceiptPrefix": "Confirmed and archived spam inquiry:",
+    "spamReceiptWithSuppression": "Confirmed spam and synced digest to suppression list:",
+    "table": {
+      "caption": "Quarantined inquiries awaiting manual review",
+      "colRefAndRegion": "Quarantine Ref / Region",
+      "colBuyerSummary": "Redacted Buyer Summary",
+      "colHitReason": "Hit Reason / Risk Score",
+      "colReceivedAt": "Received (UTC)",
+      "colActions": "Disposition"
+    },
+    "riskTier": {
+      "HIGH": "High Risk",
+      "MEDIUM": "Medium Risk",
+      "LOW": "Low Risk",
+      "scoreSuffix": "pts"
+    },
+    "hitReasons": {
+      "HIGH_RISK_SCORE": "Elevated composite fraud score",
+      "DISPOSABLE_DOMAIN": "Disposable temporary email domain",
+      "HONEYPOT_TRIGGERED": "Hidden honeypot field triggered",
+      "LINK_FLOOD": "Excessive promotional external links",
+      "SUSPICIOUS_CONTENT": "Suspected bulk solicitation pattern"
+    },
+    "spamDialog": {
+      "title": "Confirm this quarantined inquiry as spam?",
+      "description": "Confirming removes this entry from the quarantine queue and suppresses SLA escalation alerts. Optionally add the sender digest to your outbound suppression list.",
+      "closeLabel": "Close confirm spam dialog",
+      "refLabel": "Quarantine Ref",
+      "regionLabel": "Source Region",
+      "riskLabel": "Risk Score",
+      "summaryLabel": "Redacted Summary",
+      "syncSuppressionLabel": "Also add sender redacted digest to the bounce and complaint suppression list",
+      "syncSuppressionHint": "Stores only irreversible hash fingerprints and masked domain hints without retaining plaintext personal emails.",
+      "cancelBtn": "Cancel & Keep",
+      "confirmBtn": "Confirm Spam",
+      "submittingBtn": "Submitting..."
+    }
+  },
+  "rules": {
+    "sectionTitle": "Region & Category Auto-Assignment Rules",
+    "sectionSubtitle": "Inbound inquiries match from Priority 1 downward by buyer region and product category, routing to the first matched sales representative or falling back to the default owner.",
+    "loadingLabel": "Loading automatic assignment rules",
+    "emptyTitle": "No region or category routing rules configured",
+    "emptyDescription": "Add your first rule above. Until specific routing rules exist, new inquiries route to the fallback owner.",
+    "errorTitle": "Failed to load auto-assignment rules",
+    "errorDescription": "Unable to retrieve routing rules for this workspace right now. Click retry to reload.",
+    "notConnectedTitle": "Auto-assignment rules backend endpoint is not connected",
+    "notConnectedDescription": "The inquiry routing rules service returned HTTP 404/501 in this environment. Local edits are not falsely marked as saved; recheck after deployment.",
+    "saveNotConnected": "The routing rules write endpoint is not connected yet (HTTP 404/501). Your changes have not been persisted.",
+    "saveError": "Failed to save assignment rules. Your reordered queue is preserved so you can retry.",
+    "savedReceipt": "Assignment rules and priority order saved and verified against read-back order.",
+    "readOnlyTitle": "Read-Only Role Protection",
+    "readOnlyDescription": "Your account has read-only viewer permissions for routing rules. You can inspect rule priorities and fallback ownership, while rule edits, reordering, and saving are disabled.",
+    "retryBtn": "Reload Rules",
+    "recheckBtn": "Recheck Rules Endpoint",
+    "saveBtn": "Save Rules & Priority Order",
+    "savingBtn": "Saving...",
+    "unsavedBadge": "Unsaved rule or priority changes",
+    "fallback": {
+      "label": "Default Fallback Owner",
+      "hint": "Receives inbound inquiries that do not match any region or category rule above",
+      "unassignedOption": "Unassigned (keep in unclaimed inbox)"
+    },
+    "form": {
+      "heading": "Add or Edit Auto-Assignment Rule",
+      "editingHeading": "Edit Existing Assignment Rule",
+      "regionLabel": "Buyer Region Condition",
+      "categoryLabel": "Product Category Condition",
+      "assigneeLabel": "Assigned Sales Member",
+      "assigneePlaceholder": "Select a sales member to receive matches",
+      "addBtn": "Add to Rule Queue",
+      "updateBtn": "Update Rule",
+      "cancelEditBtn": "Cancel Edit",
+      "errorAssigneeRequired": "Select an active sales member to receive matched inquiries.",
+      "errorInvalidMember": "The selected sales member is no longer active. Choose a valid member.",
+      "errorDuplicateCondition": "A routing rule with the same buyer region and product category already exists. Reorder or edit that rule instead."
+    },
+    "regions": {
+      "ALL": "All Regions (Global)",
+      "EU": "European Economic Area (EU)",
+      "NA": "North America (NA)",
+      "MEA": "Middle East & Africa (MEA)",
+      "SEA": "Southeast Asia (SEA)",
+      "LATAM": "Latin America (LATAM)",
+      "DE": "Germany (DE)",
+      "US": "United States (US)",
+      "GB": "United Kingdom (GB)",
+      "JP": "Japan (JP)"
+    },
+    "categories": {
+      "ALL": "All Product Categories",
+      "SOLAR_STORAGE": "Solar & Energy Storage",
+      "INDUSTRIAL_LIGHTING": "Industrial & Hazardous-Area Lighting",
+      "CNC_MACHINERY": "CNC Machinery & Precision Parts",
+      "PACKAGING": "Sustainable Packaging & Print",
+      "ELECTRONICS": "Electronic Components & Sensors"
+    },
+    "table": {
+      "caption": "Priority-ordered inquiry auto-assignment rules",
+      "colPriority": "Priority",
+      "colRegion": "Buyer Region",
+      "colCategory": "Product Category",
+      "colAssignee": "Assigned Member",
+      "colActions": "Order & Actions"
+    },
+    "reorder": {
+      "dragHandleLabel": "Drag handle or use Up and Down arrow keys to change rule priority",
+      "dragBadge": "Drag",
+      "moveUpBtn": "Move Up",
+      "moveDownBtn": "Move Down",
+      "moveUpAriaPrefix": "Move rule up in priority:",
+      "moveDownAriaPrefix": "Move rule down in priority:",
+      "editBtn": "Edit",
+      "deleteBtn": "Remove",
+      "liveMovedTemplate": "Rule {ref} moved to priority position {priority}."
+    }
+  },
+  "suppressions": {
+    "sectionTitle": "Bounce & Complaint Suppression List",
+    "sectionSubtitle": "Displays redacted recipient fingerprints blocked from outbound delivery due to hard bounces, spam complaints, unsubscribes, or privacy erasure tombstones without exposing plaintext emails.",
+    "loadingLabel": "Loading bounce and complaint suppression list",
+    "emptyTitle": "No bounce or complaint suppression records",
+    "emptyDescription": "Outbound mail reputation is healthy. Redacted suppression digests appear here automatically when mail servers report hard bounces or complaints.",
+    "filteredEmptyTitle": "No suppression records match your filter",
+    "filteredEmptyDescription": "Try searching by masked domain fragment, short reference, hash prefix, or suppression reason.",
+    "errorTitle": "Failed to load suppression list",
+    "errorDescription": "Unable to retrieve suppression records right now. Click retry to reload.",
+    "forbiddenTitle": "Insufficient permission to view suppressions",
+    "forbiddenDescription": "Contact a workspace administrator for outbound mail compliance access.",
+    "notConnectedTitle": "Suppression list backend endpoint is not connected",
+    "notConnectedDescription": "The suppression list service returned HTTP 404/501 in this environment. No simulated empty state is shown; recheck after deployment.",
+    "deleteNotConnected": "The suppression removal endpoint is not connected yet (HTTP 404/501). This protection record remains active.",
+    "deleteForbidden": "Your current role does not have permission to remove suppression records.",
+    "deleteError": "Failed to remove the suppression record. Please retry shortly.",
+    "removedReceiptPrefix": "Removed record from suppression list:",
+    "retryBtn": "Reload Suppressions",
+    "recheckBtn": "Recheck Suppressions Endpoint",
+    "search": {
+      "heading": "Filter Suppression Records",
+      "keywordLabel": "Filter by masked hint, hash fingerprint, or reason",
+      "keywordPlaceholder": "Enter domain hint, hash prefix, or reference...",
+      "clearBtn": "Clear Filter"
+    },
+    "reasons": {
+      "HARD_BOUNCE": "Hard Bounce (invalid or permanently rejected mailbox)",
+      "SPAM_COMPLAINT": "Recipient Spam Complaint",
+      "BUYER_UNSUBSCRIBE": "Buyer Unsubscribe Opt-Out",
+      "GDPR_ERASURE_TOMBSTONE": "Privacy Erasure Permanent Tombstone"
+    },
+    "table": {
+      "caption": "Redacted email bounce and complaint suppression records",
+      "colTarget": "Masked Hint / Hash Fingerprint",
+      "colReason": "Suppression Reason",
+      "colCreatedAt": "Recorded (UTC)",
+      "colActions": "Actions",
+      "removeBtn": "Remove",
+      "privacyRedactedTag": "One-way hash digest only"
+    },
+    "removeDialog": {
+      "title": "Remove this bounce suppression protection record?",
+      "description": "Removing unblocks outbound delivery to this recipient digest. Proceed only after confirming the mailbox issue is resolved and the buyer explicitly requested communication.",
+      "closeLabel": "Close suppression removal dialog",
+      "riskWarningTitle": "Sender Reputation & Deliverability Risk",
+      "riskWarningBody": "Sending again to an invalid or complaining mailbox triggers repeat hard bounces or spam traps, which can throttle or suspend shared inquiry mail subdomains.",
+      "refLabel": "Suppression Ref",
+      "fingerprintLabel": "Redacted Digest",
+      "reasonLabel": "Reason",
+      "createdAtLabel": "Recorded At",
+      "cancelBtn": "Cancel & Keep Protected",
+      "confirmBtn": "Acknowledge Risk & Remove",
+      "removingBtn": "Removing..."
+    }
+  }
+}
