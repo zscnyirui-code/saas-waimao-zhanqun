@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a23f12b4500e5c91118df856fb92e71537d75697bf1b3fa8ca7ba7e0b4ef2747",
+  "head": "62cca8493dbf69fd19c28a6c27e1ee962cc7964e1507aa813e725b5afd5e0130",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6475,
+  "seq": 6477,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56010,6 +56010,28 @@
       "status": "ready",
       "title": "运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0）",
       "updated_at": "2026-12-15T14:53:22.889Z"
+    },
+    "OPS-ENFORCEMENT-ACTIONS": {
+      "accept": "在独占路径 apps/ops/src/app/enforcement/** 与独立锁定测试 apps/ops/tests/ops-enforcement-actions.test.ts 内交付 UI-OP-06（O03 / O16 / O21 / O26 共 8 帧）举报分拣与四级合规处置工作台：1) 入站举报分拣与四级处置（/enforcement）：支持将入站举报队列条目分拣绑定至目标租户（已绑定租户防篡改，边界全量剥离举报人姓名、邮箱、电话与 URL 查询令牌，零泄露举报人敏感明文），支持 WARNING（警告）、PAGE_TAKEDOWN（下线页面）、SITE_FREEZE（冻结站点）、SERVICE_TERMINATION（终止服务）四级渐进处置，强制校验 policy_code 必选、发给商户的处置说明（merchantNotice）至少 10 个有效字符（少于 10 字严格拦截且 0 写请求）及内部审计原因 4–2000 字必填；2) 高危处置双人复核与延时生效闸门（ReviewGate）：提交 SITE_FREEZE 或 SERVICE_TERMINATION 时自动进入 PENDING_DUAL_REVIEW 或 DELAYED 闸门（未经第二人复核或未到延时生效时刻绝不直接标为 ACTIVE），内置发起人自审拦截（self_review_forbidden）与第二人原生 <dialog> 6 位数字 TOTP 验证门禁（校验失败严格 0 写请求）；3) 强制双关联结案与单次申诉权利告知：举报结案动作必须同时关联有效的已生效 enforcementAction 与同租户原举报队列条目（缺失任一关联或跨租户错配严格禁止结案），处置与结案回执清晰告知“商户可针对本次处置发起一次申诉（Eligible for a single appeal）”及脱敏审计编号与吉隆坡（UTC+8）时间；4) 严格区分 loading、200 empty、500 按原筛选重试 error、404/501 not_connected 与 REVIEWER/OPS_READONLY/403 只读无权态，符合 Tokens v2、原生 <dialog>（零冗余 role/aria-modal、Escape 焦点回退）、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称且通过三端可见文案卫生守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-17T06:38:10.246Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-ENFORCEMENT-ACTIONS",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-ENFORCEMENT-ACTIONS（UI-OP-06 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/enforcement --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项核心红线验收测试 apps/ops/tests/ops-enforcement-actions.test.ts 验证红灯基线，一次性锁定至 .eng/test-locks/ops-enforcement-actions-tests.json（sha256: 076334968a00ac9049d906d75116ac00107463eef4e003c47f09b4e0749eee59），随后在独占路径交付 apps/ops/src/app/enforcement/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,enforcement-model.ts,enforcement-dialog.tsx,enforcement-triage-panel.tsx,enforcement-closure-panel.tsx,enforcement-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 25/25 套 226/226 项全绿（新锁测 8/8 全绿）；3) pnpm --filter @platform/admin ux-hygiene-guard.test.ts 7/7 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 12/12 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5396 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T06:38:10.414Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台：举报分拣、四级合规处置、高危双人复核闸门与强制双关联结案工作台（UI-OP-06 / O03·O16·O21·O26）",
+      "updated_at": "2026-12-17T06:38:10.414Z"
     },
     "OPS-ENFORCEMENT-KYB-CONFLICT-UI": {
       "accept": "在独占路径 apps/ops/src/components/enforcement/**、apps/ops/src/components/workbench/moderation-audit.tsx 与 apps/ops/tests/ops-enforcement-kyb-conflict-ui.test.ts 内交付 UI-OP-06 四级违规处置台与 UI-OP-03 企业验证乐观锁 409 冲突消解器：1) 四级渐进违规处置（L1_WARNING / L2_THROTTLE / L3_SUSPEND / L4_BAN），强制必选结构化 policy_code 与去首尾空白 >= 10 字符商户整改通知说明，L3/L4 高影响处置强制联动既有 <ReviewGate> 双人复核/延时闸门（禁止自审与直通），生效后产出吉隆坡时区 UTC+8 结构化审计回执（含 14 天一次性申诉截止时刻，商户端通知副本零内部 UUID / 员工号 / 审计号泄漏）；2) 企业验证 KYB 乐观锁版本复核携带 expectedVersion 提交，命中 HTTP 409 / 版本不一致时阻断盲目覆盖，并排展示复核员本地旧版快照与服务端最新版本差异表（UTC+8 更新时刻、复核人/状态与变更字段明细），强制执行“按最新版本重新加载并复核”后方可提交新版本；3) 无损挂载至 TrustSafetyWorkbench 与 KybWorkbench，100% 兼容全部既有 apps/ops 测试，满足 Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）与中英双语键集对称零混排。",

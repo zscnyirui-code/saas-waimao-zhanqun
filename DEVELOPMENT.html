@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /enforcement 举报分拣、四级合规处置、高危双人动态口令复核闸门与强制双关联结案工作台（UI-OP-06）（OPS-ENFORCEMENT-ACTIONS）</h3>
+      <p>新增 apps/ops/src/app/enforcement/** 独立 2FA 受保护路由与纯 RSC 合规处置领域模型，闭环入站举报分拣绑定与举报人敏感信息边界剥离、四级处置（WARNING / PAGE_TAKEDOWN / SITE_FREEZE / SERVICE_TERMINATION）policy_code 必选与商户说明 &gt;=10 字硬校验、高危处置双人动态口令复核与延时生效闸门（含发起人自审拦截）、举报强制双关联结案与单次申诉权利回执告知及五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台公开路由 /signup 开户邮箱 6 位码验证、协议逐份勾选与建租户工作台（UI-AU-05b）（ADM-SIGNUP-VERIFY-TENANT）</h3>
       <p>新增 apps/admin/src/app/signup/** 公开开户路由与纯 RSC 领域模型，闭环 URL handoff 令牌防 UUID/XSS 净化、POST /api/signup/email-code 6 位码核验与过期冷却重发、发信未接入生产禁用与本地 devCode 诚实标注、工作区名称与子域 slug 保留词/双连字符校验、必签协议版本台账逐份勾选硬门禁、POST /api/signup/complete 建租户事务进度与 /onboarding 跳转、风控拒绝零内部规则泄漏脱敏态及同设备 24h 第 4 次开户限次拦截，配套 11 项 J2-03 锁定测试全绿。</p>
     </article>
