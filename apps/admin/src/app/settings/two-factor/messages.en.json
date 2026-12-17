@@ -1,0 +1,133 @@
+{
+  "pageTitle": "Two-Factor Authentication & Recovery Codes",
+  "pageSubtitle": "Bind a time-based one-time passcode (TOTP) authenticator to your account and store offline emergency recovery codes.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openDevices": "Devices & Passkeys",
+    "openSecurity": "Workspace Security"
+  },
+  "accountBar": {
+    "workspaceLabel": "Workspace",
+    "accountLabel": "Account ID",
+    "protectionScope": "Personal sign-in second factor"
+  },
+  "statusCard": {
+    "heading": "Two-Factor Protection Status",
+    "loadingTitle": "Loading two-factor authentication status",
+    "loadingDescription": "Checking authenticator enrollment details and remaining recovery codes with the account security service…",
+    "badges": {
+      "disabled": "Disabled",
+      "enabled": "Enabled",
+      "loadError": "Load Failed",
+      "forbidden": "Access Denied",
+      "unconnected": "Not Connected"
+    },
+    "disabled": {
+      "title": "Two-factor authentication is currently turned off",
+      "description": "Once enabled, signing in and confirming high-sensitivity workspace changes will require a 6-digit code from your authenticator app.",
+      "startButton": "Enable Two-Factor Auth",
+      "startingButton": "Initializing key…"
+    },
+    "enabled": {
+      "title": "Your account is protected with two-factor authentication",
+      "description": "Sign-ins and sensitive security actions require a 6-digit authenticator code. Recovery codes are shown only once at generation time; regenerate them if lost or running low.",
+      "boundAtLabel": "Enrolled at",
+      "boundAtUnknown": "Enrollment recorded",
+      "remainingCodesLabel": "Remaining recovery codes",
+      "remainingCodesValue": "{remaining} of {total} available",
+      "lowCodesWarning": "Fewer than 4 recovery codes remain. Regenerate a fresh set of 10 one-time recovery codes soon.",
+      "regenerateButton": "Regenerate Recovery Codes",
+      "disableButton": "Disable Two-Factor Auth"
+    },
+    "loadError": {
+      "title": "Unable to load two-factor authentication status",
+      "description": "A network interruption or temporary service issue occurred. Your security configuration has not been changed. Please retry below.",
+      "retryButton": "Retry Loading Status"
+    },
+    "forbidden": {
+      "title": "Current session is not permitted to modify two-factor settings",
+      "description": "The server returned a forbidden response (such as a read-only support session). All enrollment, regeneration, and disable controls are hidden."
+    },
+    "unconnected": {
+      "title": "Two-factor persistence API is not connected in this environment",
+      "description": "The backend account factor endpoint returned an unimplemented status. To remain honest and secure, this page never fabricates an enabled badge or fake recovery codes."
+    }
+  },
+  "enroll": {
+    "heading": "Bind Your Authenticator in Three Steps",
+    "subheading": "Works with standard time-based authenticator apps. The QR matrix is rendered locally in your browser with zero external requests.",
+    "cancelButton": "Cancel Setup",
+    "steps": {
+      "step1Title": "Step 1: Scan the local QR code or enter the setup key",
+      "step1Description": "Open your authenticator app, choose to add an account, and scan the QR code below—or copy the manual Base32 key.",
+      "step2Title": "Step 2: Enter the 6-digit verification code",
+      "step2Description": "Codes refresh every 30 seconds. Enter the current 6-digit numeric code shown in your app to confirm binding.",
+      "step3Title": "Step 3: Save your 10 one-time recovery codes",
+      "step3Description": "Right after verification succeeds, you will receive 10 single-view recovery codes for emergency sign-in."
+    },
+    "qrAriaLabel": "Local one-time passcode QR code for authenticator enrollment",
+    "qrLocalNotice": "Pure local vector matrix · Zero external network requests",
+    "issuerLabel": "Issuer",
+    "accountNameLabel": "Account label",
+    "manualKeyLabel": "Manual setup key (Base32)",
+    "copyKeyButton": "Copy Setup Key",
+    "copiedKeyButton": "Setup Key Copied",
+    "codeLabel": "6-digit verification code",
+    "codeHint": "Enter the 6-digit numeric code currently displayed in your authenticator app (keep leading zeros).",
+    "codePlaceholder": "000000",
+    "confirmButton": "Verify & Enable Two-Factor Auth",
+    "confirmingButton": "Verifying code…",
+    "errors": {
+      "required": "Enter the 6-digit numeric code from your authenticator app.",
+      "invalidFormat": "Invalid format. Enter an exact 6-digit numeric code.",
+      "verifyFailed": "The verification code was rejected or expired. Check your device clock and try again ({remaining} attempts left).",
+      "locked": "Too many attempts. Please try again later.",
+      "enrollFailed": "Unable to initialize a two-factor enrollment key. Please try again.",
+      "serverError": "The security service is temporarily busy. Please try again shortly."
+    }
+  },
+  "recoveryDialog": {
+    "title": "Save These 10 One-Time Recovery Codes Now",
+    "description": "Each recovery code can be used once. Once you close this dialog, all plaintext codes are permanently purged from memory and the page DOM and cannot be viewed again.",
+    "securityWarning": "If you lose access to your authenticator device, use any unused recovery code to sign in. Regenerating codes immediately invalidates all previous codes.",
+    "copyAllButton": "Copy All Codes",
+    "copiedAllButton": "Copied All 10 Codes",
+    "downloadTxtButton": "Download .txt Backup",
+    "downloadedTxtNotice": "Downloaded local plain-text backup of your recovery codes.",
+    "acknowledgeLabel": "I have safely saved these 10 recovery codes",
+    "closeButton": "Finish & Purge Plaintext Codes"
+  },
+  "stepUpDialog": {
+    "closeAriaLabel": "Close identity verification dialog",
+    "cancelButton": "Cancel",
+    "processingButton": "Verifying & applying…",
+    "codeLabel": "Current 6-digit authenticator code",
+    "codeHint": "Sensitive security changes require re-verifying your current 6-digit authenticator code. No request is sent if you cancel.",
+    "codePlaceholder": "000000",
+    "regenerate": {
+      "title": "Re-verify Identity to Regenerate Recovery Codes",
+      "description": "Confirming issues 10 new one-time recovery codes and immediately invalidates all previously saved codes.",
+      "confirmButton": "Verify & Regenerate"
+    },
+    "disable": {
+      "title": "Re-verify Identity to Disable Two-Factor Auth",
+      "description": "Disabling removes dynamic passcode protection on sign-in and revokes your current authenticator key and remaining recovery codes.",
+      "confirmButton": "Verify & Disable Two-Factor Auth"
+    },
+    "errors": {
+      "required": "Enter your 6-digit numeric authenticator code to continue.",
+      "invalidFormat": "Invalid format. Enter an exact 6-digit numeric code.",
+      "verifyFailed": "Verification code rejected. No changes were applied ({remaining} attempts left).",
+      "locked": "Too many attempts. Please try again later.",
+      "serverError": "Service temporarily unavailable. Your existing two-factor protection remains unchanged."
+    }
+  },
+  "feedback": {
+    "enabledSuccess": "Two-factor authentication is now enabled. Keep your saved one-time recovery codes in a secure place.",
+    "regeneratedSuccess": "Generated 10 new one-time recovery codes and invalidated all previous codes.",
+    "disabledSuccess": "Two-factor authentication has been turned off for your account.",
+    "manualKeyCopied": "Copied manual setup key to clipboard.",
+    "recoveryCodesCopied": "Copied all 10 one-time recovery codes to clipboard.",
+    "clipboardUnavailable": "Clipboard write is restricted in this browser. Select the text directly or download the backup file."
+  }
+}
