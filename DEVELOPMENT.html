@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /wallet-metering 钱包人工调账、冲正、双人动态口令复核与每日计量对账工作台（UI-OP-13）（OPS-WALLET-ADJUST-METERING）</h3>
+      <p>新增 apps/ops/src/app/wallet-metering/** 独立 2FA 受保护路由与纯 RSC 无损 BigInt 领域模型，闭环人工入账外部流水幂等防重拦截、冲正原流水强关联与可冲正余额校验、补偿额度与免费上限调整、双人复核自审拦截 + 原生 &lt;dialog&gt; 6 位 TOTP 门禁及脱敏回执，同时交付 &gt;1%（&gt;100 bps）每日计量差异告警、“有差异，暂不调账”留痕、供应商报告未接入诚实态、第三方费用垫付回收月表及五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/topup 钱包充值支付全状态机、对公转账水单核对队列与待到账隔离工作台（UI-OV-06a）（ADM-WALLET-TOPUP）</h3>
       <p>新增 apps/admin/src/app/wallet/topup/** 独立路由、纯 RSC 无损 BigInt 领域模型与原生 &lt;dialog&gt; 1440/390 双形态工作台，覆盖 OW01–04 在线扫码充值等待/成功/失败状态机、OW09–10 对公银行转账水单校验与 pending_settlement 待到账人工核对队列（严守待到账金额绝不计入当前可用余额财务红线）、B-007 支付机构未接入诚实态、404/501 接口未接入诚实态、500 重试态及 viewer/403 只读权限门禁，配套 7 项 J2-03 锁定验收测试全绿。</p>
     </article>
