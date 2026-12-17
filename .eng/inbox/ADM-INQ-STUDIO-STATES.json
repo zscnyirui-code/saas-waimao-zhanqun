@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQ-STUDIO-STATES",
+      "title": "商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0）",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "fps": ["D2-02", "D2-03", "D2-06", "D3-01", "D3-06", "D3-08", "D3-10", "A6-05", "A6-06", "E1-01"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/inquiries/studio/** 与独立锁测 apps/admin/tests/adm-inq-studio-states.test.ts 内交付 UI-DK-02 询盘双语回复工作台与分渠道送达恢复专页（零改动既有路由与全局 messages/*.json）：1) 三大真实业务动作闭环（未选中询盘时全部 disabled 且 0 请求，选中可写询盘后真实发请求）：「编辑草稿」进入可编辑双语草稿区并提交 PUT /api/merchant/inquiries/:id/reply-draft、「批准发送」提交 POST /api/merchant/inquiries/:id/reply-send（发信通道未配置时诚实展示“已入发送队列（发信通道尚未配置）”，绝不伪造“已送达”）、「生成报价」提交 POST /api/merchant/inquiries/:id/quote-drafts 并在成功后跳转 /quotes?quote=<id>；2) 完整覆盖并由 data-inq-state 驱动可断言 10 个询盘子状态：spam（垃圾标记原生 <dialog> 二次确认）、quarantine（安全隔离原生 <dialog> 二次确认）、converted_quote（已转报价）、internal_note（内部备注 PATCH /api/merchant/inquiries/:id 保存）、attachment_preview（附件沙盒安全预览）、needs_approval（待人工核实商业承诺）、blocked（内容被拦截：展示原因与建议，提供「改写后再发」与「转人工处理」，并将焦点自动移至拦截卡片标题）、send_failed_retry（失败完整保留草稿重试）、sent_receipt（已发送/入队回执）、readonly_non_assignee（非负责人只读态且严格 0 写操作入口）；3) 分渠道送达恢复与升级事件时间线：读取 GET /api/merchant/inquiries/:id/deliveries 展示分渠道状态与失败重试（空数据诚实展示空态），读取 GET /api/merchant/inquiries/:id/events 展示生命周期与「超时提醒已升级」事件时间线；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 三栏与 390 列表/详情分屏零横向溢出、原生 <dialog> 无冗余 ARIA、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框编号泄露）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-STUDIO-STATES",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-INQ-STUDIO-STATES（UI-DK-02 / P0）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/inquiries/studio --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 9 项完整红线验收测试 apps/admin/tests/adm-inq-studio-states.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-inq-studio-states-tests.json（sha256: 80c8e5fc9dc5e861c8266b184e02272002616f5720a8d0d97bddc09c22261585），随后在独占路径新增 apps/admin/src/app/inquiries/studio/{page.tsx,loading.tsx,error.tsx,inquiry-studio-model.ts,inquiry-studio-dialog.tsx,inquiry-studio-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 31 项（含 adm-inq-studio-states 9/9、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5487 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-INQ-STUDIO-STATES",
+      "title": "交付商户后台 /inquiries/studio 询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02）",
+      "summary": "新增 apps/admin/src/app/inquiries/studio/** 路由、骨架/错误边界、纯同构询盘领域模型及原生 <dialog> 二次确认模态框，闭环未选中禁用与选中发请求的编辑草稿 PUT、批准发送 POST（未配置发信通道诚实展示入队待发）及生成报价跳转 /quotes?quote=<id>，完整覆盖 10 类 data-inq-state 子状态（含被拦截焦点自动移至卡片标题、失败保留草稿重试及非负责人只读 0 写入口），接通 GET .../deliveries 分渠道送达恢复与 GET .../events 超时提醒已升级时间线，配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
