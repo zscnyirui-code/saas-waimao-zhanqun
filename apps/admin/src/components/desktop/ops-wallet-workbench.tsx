@@ -4,6 +4,7 @@
 // 严格遵循 Tokens v2、7 档字号、MWG sortable-table/responsive-table，零虚构余额与假账单。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useState } from 'react'
 import {
   formatCnyAmount,
@@ -34,6 +35,7 @@ const COPY = {
   'zh-CN': {
     heading: '钱包与用量',
     subtitle: '建站、托管、询盘和统计免费。钱包只扣模型用量及第三方按次费用；零余额不影响收询盘。',
+    transferGovernanceCta: '转账水单与预算授权',
     setBudget: '设置预算上限',
     topUp: '充值',
     tabsAria: '钱包视图切换',
@@ -100,11 +102,13 @@ const COPY = {
     drawerCurrentSpendLabel: '本月累计消耗',
     drawerPolicyLabel: '零余额保护',
     drawerPolicyValue: '零余额绝不中断买家站访问与询盘接收',
+    drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
   },
   en: {
     heading: 'Wallet & Usage',
     subtitle:
       'Site builder, hosting, inquiries, and analytics are free. Wallet only covers model usage and pass-through third-party fees; zero balance never blocks inquiries.',
+    transferGovernanceCta: 'Transfer Slip & Budget',
     setBudget: 'Set Budget Cap',
     topUp: 'Top Up',
     tabsAria: 'Wallet views',
@@ -172,6 +176,7 @@ const COPY = {
     drawerCurrentSpendLabel: 'Month-to-Date Spend',
     drawerPolicyLabel: 'Zero-Balance Safeguard',
     drawerPolicyValue: 'Buyer site access and inquiry intake stay unaffected at zero balance',
+    drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
   },
 } as const
 
@@ -216,6 +221,9 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/wallet/transfer">{t.transferGovernanceCta}</Link>
+          </Button>
           <Button type="button" variant="outline" onClick={() => setDrawer('budget')}>
             {t.setBudget}
           </Button>
@@ -241,7 +249,11 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           <Breadcrumb aria-label={t.billingCrumbRoot}>
             <BreadcrumbList>
               <BreadcrumbItem>
-                <button type="button" onClick={() => setTab('overview')} className="ui-interactive rounded-[4px] font-normal text-ink-muted hover:text-ink">
+                <button
+                  type="button"
+                  onClick={() => setTab('overview')}
+                  className="ui-interactive min-h-11 rounded-[4px] font-normal text-ink-muted hover:text-ink"
+                >
                   {t.billingCrumbRoot}
                 </button>
               </BreadcrumbItem>
@@ -330,8 +342,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                           onClick={() => setLedgerFilter(key)}
                           className={
                             active
-                              ? 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-ink bg-ink px-2.5 py-1 type-caption text-on-brand'
-                              : 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-line-strong bg-surface px-2.5 py-1 type-caption text-ink hover:bg-surface-hover'
+                              ? 'ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-ink bg-ink px-3 py-1 type-caption text-on-brand'
+                              : 'ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line-strong bg-surface px-3 py-1 type-caption text-ink hover:bg-surface-hover'
                           }
                         >
                           {label}
@@ -516,6 +528,13 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                   <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
                   <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
                   <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
+                  {drawer === 'topup' || drawer === 'budget' ? (
+                    <div className="pt-2">
+                      <Button asChild variant="outline" className="min-h-11 w-full">
+                        <Link href="/wallet/transfer">{t.drawerTransferEntryCta}</Link>
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </>

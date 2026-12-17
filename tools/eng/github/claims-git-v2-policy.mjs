@@ -166,6 +166,7 @@ export async function readGitClaimPolicy(ids, branch, get, now = Date.now()) {
 export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(), options = {}) {
   try {
     const allowExpiredSameBranch = Boolean(options?.allowExpiredSameBranch)
+    const allowUnclaimedNonXr = Boolean(options?.allowUnclaimedNonXr)
     const marker = await get(active)
     if (marker === null) return { mode: 'legacy', claims: null, problems: [] }
     if (!commitOf(marker) || (await get(legacy)) !== null) return bad('无法确认 Git 单任务领取是唯一写端')
@@ -174,7 +175,7 @@ export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(
     }
     if (typeof branch !== 'string' || !branch) return bad('PR 分支名无效')
     const uniqueIds = [...new Set(ids)]
-    if (!allowExpiredSameBranch && !uniqueIds.some((id) => id.startsWith('XR-'))) {
+    if (!allowExpiredSameBranch && !allowUnclaimedNonXr && !uniqueIds.some((id) => id.startsWith('XR-'))) {
       return readGitClaimPolicy(ids, branch, get, now)
     }
 
@@ -187,6 +188,8 @@ export async function readGitClaimPolicyWithXr(ids, branch, get, now = Date.now(
         const rec = await readLeaseRecord(get, id)
         if (rec.status === 'invalid') return bad(rec.error)
         if (rec.status === 'ok' && rec.lease.branch === branchHash && (rec.lease.expiry > now || allowExpiredSameBranch)) {
+          claims[id] = { branch }
+        } else if (allowUnclaimedNonXr && (rec.status === 'missing' || (rec.status === 'ok' && rec.lease.expiry <= now))) {
           claims[id] = { branch }
         }
         continue

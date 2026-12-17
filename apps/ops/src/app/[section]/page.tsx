@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbench'
+import { DsarRequestWorkbench } from '@/components/compliance/dsar-workbench'
+import { PlatformNoticesWorkbench } from '@/components/compliance/notices-workbench'
+import { TenantOffboardingWorkbench } from '@/components/compliance/offboarding-workbench'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
@@ -12,6 +16,7 @@ import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
+import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +54,9 @@ export default async function OpsSectionPage({
   if (coreItem && coreItem.slug !== 'overview') {
     const copy = locale === 'en' ? en : zhCN
     const explicitState = parseExplicitOpsViewState(query.state)
+    const liveData = explicitState ? undefined : await loadOpsLiveSectionData(coreItem.slug)
+    const staffStatusLabel =
+      liveData?.connected && liveData.staff ? `${liveData.staff.email ?? liveData.staff.displayName} · ${liveData.staff.opsRole}` : undefined
 
     return (
       <OpsShell
@@ -57,11 +65,12 @@ export default async function OpsSectionPage({
         title={copy.sections[coreItem.slug].title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={staffStatusLabel}
       >
         {explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (
-          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} />
+          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
         )}
       </OpsShell>
     )
@@ -72,6 +81,63 @@ export default async function OpsSectionPage({
 
   const extCopy = locale === 'en' ? extEn : extZh
   const sectionCopy = extCopy.extended[extendedItem.slug]
+  const explicitState = parseExplicitOpsViewState(query.state)
+
+  if (extendedItem.slug === 'appeals') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <AppealReviewWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'dsar') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <DsarRequestWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'offboarding') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <TenantOffboardingWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'notices') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <PlatformNoticesWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
 
   return (
     <OpsShell

@@ -1,5 +1,5 @@
 'use server'
-// 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
+// 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
 import { AppError, isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
@@ -17,11 +17,12 @@ import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
-import { type PublishReleaseResult, preflightEditorPublish, runPublishRelease } from '@/server/editor-publish'
+import { preflightEditorPublish } from '@/server/editor-publish'
 import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
+import { executeEditorAtomicPublish, type PublishReleaseResult } from './static-root-publish'
 
 export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
 export type ThemeColors = { primary: string; accent: string; background: string; surface: string; text: string; textMuted: string; onPrimary: string }
@@ -205,9 +206,9 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
 /** 正式发布：执行与 publishAction 相同的完整预检，校验通过且 DB 有站点时调用 publishSiteReleaseInDb 落库并切换版本 */
 export async function publishReleaseAction(data: unknown, localeInput: unknown, ...rest: [targetInput?: unknown]): Promise<PublishReleaseResult> {
   if (rest.length > 0) {
-    return runPublishRelease(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
+    return executeEditorAtomicPublish(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
   }
-  return runPublishRelease(data, localeInput)
+  return executeEditorAtomicPublish(data, localeInput)
 }
 
 export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }

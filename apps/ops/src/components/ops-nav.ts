@@ -65,6 +65,8 @@ export const OPS_EXTENDED_SECTIONS: readonly OpsExtendedSectionItem[] = [
   { slug: 'notices', href: '/notices', code: 'O35', figmaNodeId: '312:137356' },
 ] as const
 
+const LIVE_CORE_SLUGS: ReadonlySet<OpsSectionSlug> = new Set(['overview', 'tenants', 'trust-safety', 'audit'])
+
 /** O00 研发验收状态矩阵：诚实登记每个路由当前为真实接口、本机鉴权还是只读/空态占位 */
 export const OPS_MODULE_STATUS_MATRIX: readonly OpsModuleStatusEntry[] = [
   ...OPS_NAV.map((item) => ({
@@ -72,7 +74,7 @@ export const OPS_MODULE_STATUS_MATRIX: readonly OpsModuleStatusEntry[] = [
     href: item.href,
     code: item.code,
     figmaNodeId: item.figmaNodeId,
-    status: 'READONLY_PLACEHOLDER' as const,
+    status: LIVE_CORE_SLUGS.has(item.slug) ? ('LIVE_ENDPOINT' as const) : ('READONLY_PLACEHOLDER' as const),
   })),
   ...OPS_EXTENDED_SECTIONS.map((item) => ({
     slug: item.slug,
@@ -81,9 +83,9 @@ export const OPS_MODULE_STATUS_MATRIX: readonly OpsModuleStatusEntry[] = [
     figmaNodeId: item.figmaNodeId,
     status: 'PLACEHOLDER_ROUTE' as const,
   })),
-  { slug: 'tenant-detail', href: '/tenants/tnt-audit-01', code: 'O05', figmaNodeId: '50:278', status: 'READONLY_PLACEHOLDER' },
+  { slug: 'tenant-detail', href: '/tenants/tnt-audit-01', code: 'O05', figmaNodeId: '50:278', status: 'LIVE_ENDPOINT' },
   { slug: 'ticket-detail', href: '/tickets/tkt-audit-43', code: 'O43', figmaNodeId: '415:185080', status: 'READONLY_PLACEHOLDER' },
-  { slug: 'login', href: '/login', code: 'O14', figmaNodeId: '237:31527', status: 'LOCAL_AUTH_ONLY' },
+  { slug: 'login', href: '/login', code: 'O14', figmaNodeId: '237:31527', status: 'LIVE_ENDPOINT' },
   { slug: 'api-health', href: '/api/health', code: 'O00', figmaNodeId: '237:29910', status: 'LIVE_ENDPOINT' },
 ] as const
 

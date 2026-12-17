@@ -1,0 +1,190 @@
+{
+  "page": {
+    "title": "Wallet Manual Adjustments & Metering Reconciliation",
+    "subtitle": "Execute high-risk integer minor-unit ledger adjustments with dual-person passcode verification, upstream provider usage reconciliation, and monthly third-party fee recovery tracking."
+  },
+  "states": {
+    "loadingTitle": "Synchronizing wallet ledger and metering reconciliation records…",
+    "emptyTitle": "No wallet entries or metering reconciliation records match the active filters",
+    "emptyBody": "Records appear once tenants generate ledger activity or daily metering rollups; you can also switch the billing period above.",
+    "errorTitle": "Unable to load wallet and metering reconciliation data",
+    "errorBody": "The upstream ledger or reconciliation service is temporarily unavailable. Retry while keeping your current filters.",
+    "retryAction": "Retry with active filters",
+    "notConnectedTitle": "Wallet adjustment and metering reconciliation endpoints are not connected",
+    "notConnectedBody": "Ledger mutation and daily metering rollup backends are not wired in this environment. Placeholder balances or zero-variance estimates are never fabricated.",
+    "forbiddenTitle": "You do not have permission to access wallet adjustments and metering",
+    "forbiddenBody": "Only authorized finance operations and risk staff roles can access this console. Request elevation from a platform administrator if needed.",
+    "backToOverview": "Back to operations overview",
+    "readonlyBannerTitle": "Read-only auditor mode active",
+    "readonlyBannerBody": "Your staff role permits viewing ledger and reconciliation records only. All manual credit, reversal, quota cap, and variance acknowledgement mutations are disabled."
+  },
+  "filters": {
+    "heading": "Reconciliation Period & Tenant Search",
+    "keywordLabel": "Search tenant or reference",
+    "keywordPlaceholder": "Enter tenant name, short ref, or bank reference",
+    "periodMonthLabel": "Billing month",
+    "allPeriodsOption": "All months",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters"
+  },
+  "wallet": {
+    "sectionTitle": "Wallet Manual Adjustments & Quota Controls",
+    "sectionSubtitle": "All monetary amounts and quota caps use lossless minor-unit integer arithmetic and require second-person passcode approval before taking effect.",
+    "accountsTableCaption": "Tenant main wallet balances, compensation balances, and free quota caps",
+    "cols": {
+      "tenant": "Tenant entity",
+      "currency": "Currency",
+      "mainBalance": "Main wallet balance",
+      "compBalance": "Compensation balance",
+      "freeQuotaCap": "Free quota cap",
+      "entryRef": "Entry ref",
+      "entryType": "Entry type",
+      "amount": "Amount",
+      "reversible": "Remaining reversible",
+      "externalRef": "External bank or payment ref",
+      "auditRef": "Audit reference",
+      "createdAt": "Posted at (Kuala Lumpur)"
+    },
+    "quotaUnitsSuffix": "units",
+    "formHeading": "Submit High-Risk Ledger or Quota Adjustment",
+    "actionLegend": "Select financial operation type",
+    "actions": {
+      "MANUAL_CREDIT": "Manual Credit",
+      "REVERSAL": "Reversal",
+      "COMPENSATION_GRANT": "Compensation Grant",
+      "FREE_QUOTA_CAP_ADJUST": "Free Quota Cap Adjustment"
+    },
+    "tenantLabel": "Target tenant account",
+    "externalRefLabel": "External bank or payment reference (required for idempotency)",
+    "externalRefPlaceholder": "e.g. MAYBANK-20261216-8801",
+    "originalEntryLabel": "Original posted entry (required for reversal)",
+    "originalEntryPlaceholder": "Select an eligible posted entry to reverse",
+    "remainingReversibleHint": "Remaining reversible:",
+    "amountLabel": "Adjustment amount (major currency units, converted losslessly to minor integer units)",
+    "amountPlaceholder": "e.g. 1250.55",
+    "minorPreviewPrefix": "Exact minor integer units:",
+    "quotaCapLabel": "New free quota cap (non-negative integer units)",
+    "quotaCapPlaceholder": "e.g. 200000",
+    "reasonLabel": "Operation reason & voucher summary (4–2000 characters required)",
+    "reasonPlaceholder": "Document bank remittance verification, chargeback voucher, or incident compensation approval",
+    "submitForReview": "Submit for dual review",
+    "ledgerTableCaption": "Recent posted ledger entries and remaining reversible balances",
+    "ledgerEmpty": "No posted ledger entries yet",
+    "entryTypes": {
+      "MANUAL_CREDIT": "Manual credit",
+      "USAGE_DEBIT": "Usage debit",
+      "COMPENSATION_GRANT": "Compensation grant",
+      "REVERSAL": "Reversal"
+    },
+    "pendingHeading": "Pending Second-Person Passcode Review Queue",
+    "pendingEmpty": "No pending wallet or quota adjustments awaiting review",
+    "selfReviewBlocked": "You cannot approve a ledger adjustment that you initiated. Another authorized finance or risk staff member must complete passcode review.",
+    "openTotpApprove": "Verify passcode & execute",
+    "initiatorPrefix": "Initiator:",
+    "requestedAtPrefix": "Requested:",
+    "totpDialog": {
+      "title": "Dual Review & 6-Digit One-Time Passcode Verification",
+      "description": "Verify the target tenant, minor-unit amount, and voucher summary, then enter your 6-digit passcode to commit the ledger entry.",
+      "closeLabel": "Close review dialog",
+      "totpLabel": "6-digit one-time passcode",
+      "totpPlaceholder": "Enter 6-digit numeric code",
+      "reviewReasonLabel": "Independent review verification note (4–2000 characters required)",
+      "reviewReasonPlaceholder": "Record independent verification of bank remittance, original ledger entry, or quota approval",
+      "cancelButton": "Cancel",
+      "confirmButton": "Approve & commit ledger change"
+    },
+    "receipt": {
+      "heading": "Ledger Adjustment Execution Receipt",
+      "receiptRefLabel": "Receipt reference",
+      "auditRefLabel": "Redacted audit reference",
+      "actionLabel": "Executed action",
+      "tenantLabel": "Target tenant",
+      "amountLabel": "Effective amount or cap",
+      "updatedBalanceLabel": "Updated account balance",
+      "reviewerLabel": "Independent reviewer",
+      "effectiveAtLabel": "Effective timestamp (Kuala Lumpur)"
+    },
+    "errors": {
+      "TENANT_REQUIRED": "Select a valid target tenant account.",
+      "EXTERNAL_REF_REQUIRED": "Manual credit requires an external bank or payment reference for idempotency enforcement.",
+      "DUPLICATE_EXTERNAL_REFERENCE": "This external bank or payment reference has already been credited. Duplicate posting blocked; existing entry:",
+      "ORIGINAL_ENTRY_REQUIRED": "Reversal requires selecting a valid original credit or debit ledger entry.",
+      "REVERSAL_EXCEEDS_REMAINING": "Reversal amount cannot exceed the remaining reversible balance of the original entry:",
+      "AMOUNT_REQUIRED": "Enter a valid adjustment amount.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal with up to two fractional digits.",
+      "AMOUNT_MUST_BE_POSITIVE": "Adjustment amount in minor integer units must be greater than zero.",
+      "QUOTA_REQUIRED": "Enter a free quota cap value.",
+      "QUOTA_INVALID_FORMAT": "Free quota cap must be a non-negative integer.",
+      "REASON_TOO_SHORT": "Operation or review reason must contain at least 4 characters.",
+      "REASON_TOO_LONG": "Operation or review reason cannot exceed 2000 characters.",
+      "RAW_UUID_FORBIDDEN": "Do not paste raw 36-character internal identifiers in notes; use short entity references instead.",
+      "FORBIDDEN_READONLY_ROLE": "Your current staff role is read-only and cannot submit or approve ledger mutations.",
+      "SELF_REVIEW_FORBIDDEN": "Initiators cannot review their own financial adjustments. A second authorized reviewer is required.",
+      "INVALID_TOTP_FORMAT": "Enter a complete 6-digit numeric one-time passcode.",
+      "TOTP_MISMATCH": "One-time passcode verification failed. Zero write requests were sent; check your authenticator and retry.",
+      "WRITE_REQUEST_FAILED": "Ledger mutation request failed. Local balances remain unchanged; please retry shortly."
+    }
+  },
+  "metering": {
+    "sectionTitle": "Daily Metering Reconciliation & Monthly Third-Party Fee Recovery",
+    "sectionSubtitle": "Compare daily platform ledger cost against upstream provider usage bills and trigger alerts whenever absolute variance exceeds 1% (100 bps).",
+    "providerUnconnectedNotice": "Upstream provider usage credentials are not configured in this environment. Provider bill and variance columns honestly state 'Provider report not connected' without fabricating zero variance.",
+    "reconTableCaption": "Daily platform ledger cost versus upstream provider usage reconciliation",
+    "cols": {
+      "billingDate": "Billing date",
+      "tenant": "Tenant entity",
+      "provider": "Upstream channel",
+      "platformCost": "Platform ledger cost",
+      "providerUsage": "Provider usage bill",
+      "variance": "Delta & variance rate",
+      "status": "Reconciliation status",
+      "actions": "Verification actions"
+    },
+    "reconEmpty": "No daily metering reconciliation items match the active filters",
+    "providerUnconnectedLabel": "Provider report not connected",
+    "statuses": {
+      "MATCHED": "Matched (<=1%)",
+      "VARIANCE_ALERT": "Variance alert (>1%)",
+      "VARIANCE_ACKNOWLEDGED_NO_ADJUST": "Variance acknowledged, no adjustment",
+      "ADJUSTMENT_INITIATED": "Transferred to adjustment",
+      "PROVIDER_UNCONNECTED": "Provider report not connected"
+    },
+    "ackButton": "Acknowledge variance without adjustment",
+    "transferToAdjustButton": "Transfer to manual adjustment",
+    "ackAuditTrailPrefix": "Verification trail:",
+    "ackDialog": {
+      "title": "Acknowledge Variance Without Adjustment",
+      "description": "Confirm that this >1% variance has a verified root cause (such as UTC cut-off timing or upstream rounding) and requires no tenant wallet adjustment.",
+      "closeLabel": "Close variance dialog",
+      "noteLabel": "Variance investigation note & no-adjustment rationale (4–2000 characters required)",
+      "notePlaceholder": "Document upstream invoice check, billing window explanation, and why no adjustment is needed",
+      "cancelButton": "Cancel",
+      "confirmButton": "Acknowledge variance & record trail"
+    },
+    "monthlyFeesTitle": "Monthly Third-Party Fee Advance & Recovery Ledger",
+    "monthlyFeesSubtitle": "Monthly summary of platform-advanced upstream fees, wallet-recovered amounts, net pending recovery, and rate-limit calibration health.",
+    "monthlyFeesCaption": "Monthly third-party channel fee advances, wallet recoveries, and rate-limit calibration status",
+    "feeCols": {
+      "periodMonth": "Billing month",
+      "channel": "Third-party fee channel",
+      "advanced": "Platform advanced",
+      "recovered": "Wallet recovered",
+      "netPending": "Net pending recovery",
+      "calibration": "Rate-limit calibration",
+      "lastCalibratedAt": "Last calibrated (Kuala Lumpur)"
+    },
+    "feeTotalsLabel": "Cumulative total across months",
+    "calibrationStatuses": {
+      "CALIBRATED": "Rate limits calibrated",
+      "THROTTLED": "Protective throttling active",
+      "RECALIBRATION_NEEDED": "Recalibration required"
+    }
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Updated metering reconciliation filters",
+    "reviewSubmitted": "Submitted wallet adjustment for second-person review",
+    "reviewApproved": "Passcode review approved and ledger change committed",
+    "varianceAcknowledged": "Variance acknowledged without adjustment and audit trail recorded",
+    "transferredToAdjust": "Loaded reconciliation variance into wallet manual adjustment form"
+  }
+}

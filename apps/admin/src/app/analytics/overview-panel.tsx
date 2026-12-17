@@ -1,6 +1,6 @@
 'use client'
 
-// 数据概览升级区：4 张诚实指标卡（访客 / 询盘 / 转化 / 报价，未接数据源统一显示 — + 待接入）+ 时间区间切换器。
+// 数据概览升级区：4 张诚实指标卡（访客 / 询盘 / 转化 / 报价，未接数据源统一显示 — + 待接入）+ 时间区间切换器 + 趋势与周报工作台跳转入口。
 // 严格兼容 adm-analytics-traffic-sources.test.ts：不额外发起 fetch、不使用 form/input/select/table、不引入禁用词。
 import Link from 'next/link'
 import { useState } from 'react'
@@ -50,6 +50,12 @@ export function AnalyticsOverviewPanel({ locale }: { locale: string }) {
               )
             })}
           </div>
+          <Link
+            href="/analytics/weekly"
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover sm:text-sm"
+          >
+            {copy.weeklyLink}
+          </Link>
           <Link
             href="/mobile/analytics"
             className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover md:hidden"

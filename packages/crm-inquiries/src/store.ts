@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { AuditEntry, TenantContext } from '@platform/core'
 import { AppError } from '@platform/core'
-import type { AssignmentPolicy, ContactRecord, CrmInquiriesDeps, InquiryIntentTier, InquiryRecord, InquiryStatus } from './types.ts'
+import type { AssignmentPolicy, ContactRecord, CrmInquiriesDeps, InquiryFormQuantityContext, InquiryIntentTier, InquiryRecord, InquiryStatus } from './types.ts'
 
 export interface MutableInquiry {
   id: string
@@ -26,6 +26,7 @@ export interface MutableInquiry {
   mergedSubmissionCount: number
   productIds: string[]
   requestedQuantity?: number
+  formQuantityContexts?: InquiryFormQuantityContext[]
   sourceSocialPostId: string | null
   utmSource?: string
   landingPath?: string
@@ -91,10 +92,12 @@ export function getRegisteredCrmServiceStore(service: object): CrmInquiriesStore
 }
 
 export function cloneInquiry(rec: MutableInquiry | InquiryRecord): InquiryRecord {
+  const { formQuantityContexts, ...rest } = rec
   return {
-    ...rec,
+    ...rest,
     intentReasons: [...rec.intentReasons],
     productIds: [...rec.productIds],
+    ...(formQuantityContexts && formQuantityContexts.length > 0 ? { formQuantityContexts: formQuantityContexts.map((ctx) => ({ ...ctx })) } : {}),
   }
 }
 

@@ -93,6 +93,10 @@
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | 测试中 | dot-native-a6-mail-subject |  |  |
+| ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a） | 测试中 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | 测试中 | codex-b2 |  |  |
 | B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | 进行中 | codex-b3 |  |  |
 | B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | 进行中 | dot-native-b3-story-read |  |  |
@@ -135,14 +139,14 @@
 |---|---|---|---|
 | ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | P0 | 编辑器发布准备必须匹配当前页面与已保存草稿版本 | 独立的后台发布输入边界：准备候选之前，在现有可信成员会话与权限内，核对当前授权的站点、页面、语言和预期已保存草稿版本；不可确认、页面不受支持、草稿已更新或跨站时明确拒绝，不改为发布首页或当前最新版本，也不创建候选或改变既有指针。独立先锁合成验收，再覆盖有效当前页、缺失、异站、并发保存、过期版本；对可验证失败不产生数据库发布状态。只修准备边界，不替代 #1052 多语快照、#1046 到期规则、#1050 署名验收或 #980 买家同版发布，不改旧锁、权限、部署或生产。 |
 | ADM-EDITOR-PUBLISH-RELEASE | P0 | 修复后台编辑器发布按钮未真实落库 | 保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。 |
+| ADM-INQ-PATCH-EVENTS-API | P0 | 商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口 | PATCH /api/merchant/inquiries/[id]（状态、备注）与 GET …/deliveries、…/events 接 PG，租户隔离，有接口测试；供 UI-DK-02 / UI-MB-02 使用。 |
 | ADM-INQUIRY-CATALOG-ACTIONS-WIRE | P0 | 询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0） | 【赛道 Track-2 · 独占路径边界：apps/admin/src/components/sales/sales-inquiries.tsx、apps/admin/src/components/catalog/catalog-products.tsx、apps/admin/src/components/sales/sales-quotes.tsx】消除禁用无响应按钮，接通询盘状态流转/转报价、产品规格复制分享与跳转站点同步、报价单结构化打印/PDF 预览视图，含 J2-03 锁测。 |
+| ADM-LOGIN-FACTOR-RECOVERY | P0 | 商户后台：登录第二因素动态码、一次性恢复码核验与 72 小时安全冷静期恢复申诉工作台（UI-AU-03 / P0） | 在独占路径 apps/admin/src/app/login/recover/** 与独立锁定测试 apps/admin/tests/adm-login-factor-recovery.test.ts 内交付 UI-AU-03 登录第二因素核验与恢复申诉公开工作台（零修改既有 login/{actions.ts,state.ts,login-form.tsx,page.tsx}）：1) /login/recover 公开路由（未完成完整会话可访问，使用 <main id="main" className="... bg-canvas ...">，对 URL next 查询参数与服务端 redirectTo 执行严格站内白名单净化拦截 //evil 开放重定向）及统一 loading.tsx / 'use client' error.tsx 边界；2) 6 位动态码（TOTP）核验模式：仅过邮箱码未过第二因素前严格保持会话未完成，输入框具备 inputMode="numeric" 与 autocomplete="one-time-code"，核验通过后安全跳回净化后的站内路径；3) 一次性恢复码（xxxx-xxxx）核验模式：同页一键切换、严格校验 xxxx-xxxx 格式、单次消耗并在核验成功后清晰展示当前剩余可用恢复码数量（<=3 时提示及时前往安全设置重新生成），重复使用已消耗恢复码明确报错拦截；4) 无恢复码 72 小时冷静期人工申诉：四字段（工作区标识、注册邮箱、企业验证文件编号、备用联系方式）完整必填与格式校验，提交 POST /api/account/recovery/appeals 后展示 72 小时倒计时、“已通知工作区全部管理员”（邮件通道未接通时诚实注明已通过站内安全通知送达管理员）与脱敏工单号，且存在/不存在邮箱保持 100% 统一中性防枚举回执；5) 覆盖连错 5 次后第 6 次进入 limited 限次锁定态、404/501 未接入诚实态与 500 保留输入可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、390 单栏零溢出与 zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。 |
 | ADM-MOBILE-APPROVAL-AUTH-LOOP | P0 | 商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0） | 【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。 |
 | ADM-MOBILE-HOME-WIRE | P0 | 商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果） | 补登 PR #1244（1c0e15137）已合入 main 的商户首页实时待办计数与单卡 500 故障隔离实现（修正原分片误填不存在依赖 ADM-UI-SHELL 导致的隔离问题）。 |
 | ADM-MOBILE-INQUIRY-DETAIL | P0 | 手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02） | M02 复用真实 GET /api/merchant/inquiries（支持分类筛选 Tab、分页、加载/空/出错三态与手动刷新、失败或 403 不伪造 0 条、卡片跳转 /inquiries/[id] 且 100% 兼容既有 /inquiries 锁测）；新增 M03 /inquiries/[inquiryId] 详情页复用 GET 详情、POST .../assign（原生 <dialog> 底部操作弹层分给自己）、PUT .../reply-draft（生成/保存双语草稿与 RM24 待确认商业条款拦截）、POST .../reply-send（诚实 SANDBOX_QUEUE 回执、403 隐藏发送保稿、失败保留草稿并 role=alert）；中英双语零泄漏、Tokens v2、>=44px 触控目标、390px/1440px Playwright 实测零报错零溢出。 |
 | ADM-OVERLAY-TOAST-STEPUP | P0 | 商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216） | 【独占路径边界：apps/admin/src/components/ui/{toast,step-up-dialog}*】提供无障碍 aria-live Toast 与高危操作 StepUpDialog 原语及双语字典、J2-03 锁定测试。 |
-| ADM-PAYMENTS-LIST-DRAWER-UI | P0 | 商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0） | 【赛道 Track-2 · 独占路径边界：apps/admin/src/app/payments/**、apps/admin/src/components/sales/payment-*】补齐 #1213 仅能创建收款单无列表/详情的断点，直连 /api/payment-requests 真库读写列表、状态筛选、诚实沙盒/线下水单状态展示与双语无障碍抽屉，含 J2-03 锁测与 Playwright 双视口核验。 |
-| BUYER-WORKER-PUBLIC-ENDPOINTS-PG | P0 | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0） | 【赛道 Track-5 · 独占路径边界：apps/storefront-worker/src/api.ts、apps/renderer/src/buyer-report-entry.ts】按可信已发布站点 Host 解析租户归属（app_public 最小权限写入），打通买家隐私权利申请 DSAR、邮件订阅与线下水单回执上传落库，并将页脚举报链接改为合规举报表单页或交互入口消除 GET /_api/report 405，含 PGlite J2-03 锁测。 |
-| C6-PUBLISH-FACT-EXPIRY-UTC | P0 | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | 用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。 |
+| ADM-PAYMENT-REQUEST-DETAIL-API | P0 | 收款单详情接口：水单、退款、争议四态 | 收款单详情、水单核销、退款与争议状态接口接 PG，诚实返回未接入字段；供 UI-DK-04b / UI-DK-05 使用。 |
 
 ### 恢复指令
 

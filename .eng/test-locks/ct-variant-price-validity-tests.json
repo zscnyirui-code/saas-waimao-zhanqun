@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T16:31:04.706Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/ct-variant-price-validity.test.ts",
+      "sha256": "1518e27d27fe63faec09518e06b9c43dbb481baf03a3e2b13d6f326dc5d51020"
+    }
+  ]
+}

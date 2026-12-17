@@ -1,5 +1,6 @@
-// B024-STOREFRONT-SYSTEMD-MOUNT（J2-03 测试先行）：验证测试服 waimao-storefront.service 挂载、INIT_VERSION=5、
-// 三段式 Nginx 域名分流（后台保留 Basic Auth、测试买家域免后台登录直达 3200、未知域边缘 421 拦截不进应用）、
+// B024-STOREFRONT-SYSTEMD-MOUNT（J2-03 测试先行）：验证测试服 waimao-storefront.service 挂载、INIT_VERSION=6、
+// 五服务回环端口零冲突（admin:3100、www:3200、ops:3300、storefront:3400、stack:4000）、
+// 三段式 Nginx 域名分流（后台保留 Basic Auth、测试买家域免后台登录直达 3400、未知域边缘 421 拦截不进应用）、
 // run-storefront.mjs 最小权限 app_login_edge 角色与运行版本固化，以及 verify-storefront.sh 实际读回同版页面核验运行版本（绝不以入参 SHA 替代）。
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -17,6 +18,16 @@ import { verifyStorefrontReceipt } from '../../../infra/deploy/verify-storefront
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const readText = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+
+function extractWaimaoSiteHeredoc(script) {
+  const marker = 'cat >"$NGINX_TMP" <<\'NGINX\'\n'
+  const start = script.indexOf(marker)
+  assert.notEqual(start, -1, 'server-init.sh 必须通过 NGINX_TMP heredoc 生成 /etc/nginx/sites-available/waimao')
+  const rest = script.slice(start + marker.length)
+  const end = rest.indexOf('\nNGINX\n')
+  assert.notEqual(end, -1, '未找到 NGINX heredoc 结束标记')
+  return rest.slice(0, end)
+}
 
 function extractNginxServerBlocks(script) {
   const blocks = []
@@ -64,25 +75,28 @@ function spawnAsync(command, args, opts) {
   })
 }
 
-test('B-024(1): server-init.sh 升级至 INIT_VERSION=5，配置三段式 Nginx 分流（后台保留认证、测试买家域免后台登录、未知域 default_server 421 不进应用）', () => {
+test('B-024(1): server-init.sh 升级至 INIT_VERSION=6，五服务端口零冲突，配置三段式 Nginx 分流（后台保留认证、买家域免后台登录直达 3400、未知域 default_server 421 不进应用）', () => {
   const init = readText('infra/deploy/server-init.sh')
   const ver = init.match(/^INIT_VERSION=(\d+)$/m)?.[1]
-  assert.equal(ver, '5', 'server-init.sh 必须将 INIT_VERSION 升级为 5')
+  assert.equal(ver, '6', 'server-init.sh 必须将 INIT_VERSION 升级为 6（区分 V5 三端与 V6 四应用+数据库）')
   assert.match(init, /storefront-static/, 'server-init.sh 必须初始化 /srv/waimao/storefront-static 静态产物目录')
-  assert.match(init, /waimao-storefront\.service/, 'server-init.sh 必须安装并启用 waimao-storefront.service')
-  assert.match(init, /PartOf=waimao-admin\.service/, 'waimao-storefront.service 必须声明 PartOf=waimao-admin.service 随后台同步重启')
-  assert.match(init, /Wants=waimao-stack\.service waimao-storefront\.service/, 'waimao-admin.service 必须声明 Wants 拉起买家站服务')
+  assert.match(init, /waimao-www\.service/, 'server-init.sh 必须保留 waimao-www.service（3200）')
+  assert.match(init, /waimao-ops\.service/, 'server-init.sh 必须保留 waimao-ops.service（3300）')
+  assert.match(init, /waimao-storefront\.service/, 'server-init.sh 必须安装并启用 waimao-storefront.service（3400）')
+  assert.match(init, /PartOf=waimao-admin\.service/, '从属服务必须声明 PartOf=waimao-admin.service 随后台同步重启')
+  assert.match(init, /^Wants=.*\bwaimao-stack\.service\b.*\bwaimao-storefront\.service\b/m, 'waimao-admin.service 必须声明 Wants 拉起买家站服务')
   assert.match(init, /ExecStart=\/usr\/bin\/env node infra\/deploy\/run-storefront\.mjs/, 'waimao-storefront 必须通过 run-storefront.mjs 启动')
 
-  const blocks = extractNginxServerBlocks(init)
-  assert.equal(blocks.length, 3, 'nginx 配置必须恰好包含 3 个 server 块（未知域拦截块 + 后台认证块 + 买家公开块）')
+  const waimaoConf = extractWaimaoSiteHeredoc(init)
+  const blocks = extractNginxServerBlocks(waimaoConf)
+  assert.equal(blocks.length, 3, '/etc/nginx/sites-available/waimao 必须恰好包含 3 个 server 块（未知域拦截块 + 后台认证块 + 买家公开块）')
 
   const defaultBlock = blocks.find((b) => /default_server/.test(b))
   const adminBlock = blocks.find((b) => /127\.0\.0\.1:3100/.test(b))
-  const buyerBlock = blocks.find((b) => /127\.0\.0\.1:3200/.test(b))
+  const buyerBlock = blocks.find((b) => /127\.0\.0\.1:3400/.test(b))
   assert.ok(defaultBlock, '必须存在 default_server 未知域兜底 server 块')
   assert.ok(adminBlock, '必须存在转发 127.0.0.1:3100 的后台 server 块')
-  assert.ok(buyerBlock, '必须存在转发 127.0.0.1:3200 的测试买家域 server 块')
+  assert.ok(buyerBlock, '必须存在转发 127.0.0.1:3400 的买家域 server 块（与 www:3200、ops:3300 零冲突）')
 
   // 1) 未知域 default_server 必须在边缘直接拒绝，不套后台登录也不转发任何应用
   assert.doesNotMatch(defaultBlock, /proxy_pass/, '未知域 default_server 不得 proxy_pass 到后台或买家应用')
@@ -95,21 +109,21 @@ test('B-024(1): server-init.sh 升级至 INIT_VERSION=5，配置三段式 Nginx 
   assert.match(adminBlock, /auth_basic\s+"waimao test";/, '后台 server 块必须保留 Basic Auth')
   assert.match(adminBlock, /auth_basic_user_file\s+\/etc\/nginx\/waimao\.htpasswd;/, '后台 server 块必须保留 waimao.htpasswd')
 
-  // 3) 测试买家域块必须关闭 auth_basic，严禁引用后台密码文件，且只转发 127.0.0.1:3200
+  // 3) 买家域块必须关闭 auth_basic，严禁引用后台密码文件，且只转发 127.0.0.1:3400
   assert.doesNotMatch(buyerBlock, /default_server/, '买家 server 块不得作为 default_server')
-  assert.match(buyerBlock, /server_name\s+__STOREFRONT_SERVER_NAMES__;/, '买家 server 块必须绑定已批准的测试买家域名清单')
-  assert.match(buyerBlock, /auth_basic\s+off;/, '测试买家域必须显式关闭 auth_basic（买家入口不套后台登录）')
-  assert.doesNotMatch(buyerBlock, /waimao\.htpasswd/, '测试买家域严禁引用后台密码文件 waimao.htpasswd')
-  assert.doesNotMatch(buyerBlock, /127\.0\.0\.1:3100/, '测试买家域严禁转发至后台 3100 端口')
+  assert.match(buyerBlock, /server_name\s+__STOREFRONT_SERVER_NAMES__;/, '买家 server 块必须绑定已批准的买家域名清单')
+  assert.match(buyerBlock, /auth_basic\s+off;/, '买家域必须显式关闭 auth_basic（买家入口不套后台登录）')
+  assert.doesNotMatch(buyerBlock, /waimao\.htpasswd/, '买家域严禁引用后台密码文件 waimao.htpasswd')
+  assert.doesNotMatch(buyerBlock, /127\.0\.0\.1:3[123]00/, '买家域严禁转发至后台 3100、官网 3200 或运营台 3300 端口')
 
-  // deploy-init.yml 透传 DEPLOY_HOST，README 说明 INIT_VERSION 4 -> 5 暂停窗口与恢复办法
+  // deploy-init.yml 透传 DEPLOY_HOST，README 说明 INIT_VERSION 5 -> 6 暂停窗口与恢复办法
   const deployInitYml = readText('.github/workflows/deploy-init.yml')
   assert.match(deployInitYml, /DEPLOY_HOST=\$DEPLOY_HOST/, 'deploy-init.yml 必须向 server-init.sh 透传 DEPLOY_HOST')
   const readme = readText('infra/deploy/README.md')
   assert.match(readme, /自动部署暂停窗口/, 'infra/deploy/README.md 必须明确说明 INIT_VERSION 提升后的自动部署暂停窗口与恢复办法')
 })
 
-test('B-024(2): run-storefront.mjs 严格执行 APP_PROFILE=local 启动前守卫、使用 app_login_edge 角色、剥离高权变量并固化 .release-commit', (t) => {
+test('B-024(2): run-storefront.mjs 严格执行 APP_PROFILE=local 启动前守卫、监听 127.0.0.1:3400、使用 app_login_edge 角色、剥离高权变量并固化 .release-commit', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'storefront-launcher-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const put = (rel, body) => {
@@ -156,7 +170,7 @@ test('B-024(2): run-storefront.mjs 严格执行 APP_PROFILE=local 启动前守�
   assert.notEqual(bad.status, 0)
   assert.equal(existsSync(join(dir, 'launched.json')), false)
 
-  // 显式 APP_PROFILE=local 时使用 app_login_edge、固化 .release-commit 且覆盖外部伪造 APP_COMMIT
+  // 显式 APP_PROFILE=local 时使用 app_login_edge、默认端口 3400、固化 .release-commit 且覆盖外部伪造 APP_COMMIT
   const good = spawnSync(process.execPath, ['infra/deploy/run-storefront.mjs'], {
     cwd: dir,
     env: {
@@ -175,7 +189,7 @@ test('B-024(2): run-storefront.mjs 严格执行 APP_PROFILE=local 启动前守�
   assert.equal(launched.picked.APP_PROFILE, 'local')
   assert.equal(launched.picked.NODE_ENV, 'production')
   assert.equal(launched.picked.HOST, '127.0.0.1')
-  assert.equal(launched.picked.PORT, '3200')
+  assert.equal(launched.picked.PORT, '3400')
   assert.equal(launched.picked.DB_ENTRY, 'edge')
   assert.equal(launched.picked.STOREFRONT_SERVER_MODE, 'live')
   assert.equal(launched.picked.STOREFRONT_STATIC_ROOT, join(dir, 'static-root'))

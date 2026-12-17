@@ -1,0 +1,175 @@
+{
+  "pageTitle": "站点维护台",
+  "pageSubtitle": "统一巡检当前线上发布版本、待发布草稿与质检健康度、自定义域名与证书连通状态、访问统计与同意横幅联动配置，并按页面核查多语种覆盖与历史保存版本差异。",
+  "links": {
+    "openEditor": "打开页面编辑器",
+    "openReleases": "前往版本与发布",
+    "openDomains": "前往域名与证书",
+    "openSeo": "前往搜索与收录",
+    "openAnalytics": "查看访问统计"
+  },
+  "overview": {
+    "heading": "站点运行与交付总览",
+    "description": "实时读取站点发布快照与自定义域名绑定记录，单卡异常独立隔离并支持就地重试。",
+    "refreshAll": "刷新总览状态",
+    "releasesCard": {
+      "title": "线上版本与发布健康度",
+      "loading": "正在读取站点发布与质检记录…",
+      "liveLabel": "当前线上版本",
+      "noLiveRelease": "尚未发布线上版本",
+      "noSiteProvisioned": "当前工作区尚未初始化站点记录",
+      "publishedAtLabel": "上线时间",
+      "rollbackOriginPrefix": "回滚来源版本 v",
+      "defaultLocaleLabel": "默认语种",
+      "configuredLocalesLabel": "已启用站点语种",
+      "pendingDraftLabel": "待发布草稿或排队版本",
+      "blockedOrFailedLabel": "质检阻断或失败记录",
+      "totalReleasesLabel": "累计版本快照",
+      "qaStatusLabel": "线上版本质检",
+      "qaPassed": "质检通过",
+      "qaFailed": "存在阻断项",
+      "qaPending": "待质检",
+      "qaUnknown": "未登记报告",
+      "retryAction": "重试读取版本状态"
+    },
+    "domainsCard": {
+      "title": "绑定域名校验与证书状态",
+      "loading": "正在读取自定义域名与证书记录…",
+      "primaryDomainLabel": "主绑定域名",
+      "noBoundDomains": "尚未绑定自定义域名",
+      "boundCountLabel": "已绑定域名数",
+      "activeCountLabel": "校验已生效",
+      "pendingCountLabel": "待解析核验",
+      "tlsActiveCountLabel": "HTTPS 证书已生效",
+      "recentChecksLabel": "近期探测记录",
+      "cnameTargetLabel": "目标解析别名",
+      "domainStatus": {
+        "ACTIVE": "解析已生效",
+        "VERIFYING": "正在核验解析",
+        "PENDING_DNS": "待配置解析",
+        "FAILED": "解析校验受阻"
+      },
+      "sslStatus": {
+        "ACTIVE": "证书有效",
+        "ISSUING": "证书签发中",
+        "PENDING": "等待域名生效",
+        "FAILED": "证书签发受阻",
+        "EXPIRED": "证书已过期",
+        "NONE": "尚未签发"
+      },
+      "retryAction": "重试读取域名状态"
+    },
+    "analyticsCard": {
+      "title": "站点统计与同意横幅联动",
+      "readonlyBadge": "只读状态",
+      "description": "汇总本站第一方无追踪统计、第三方统计标识接入与访客隐私同意横幅联动状态。",
+      "firstPartyLabel": "第一方无 Cookie 访问统计",
+      "firstPartyActive": "已随线上版本启用",
+      "firstPartyAwaiting": "待首次发布后自动启用",
+      "thirdPartyLabel": "第三方统计脚本标识",
+      "thirdPartyNotConfigured": "未配置外部统计标识（零第三方追踪脚本注入）",
+      "consentBannerLabel": "隐私同意横幅联动",
+      "consentBannerStandby": "按需待命（仅在接入第三方追踪脚本时自动联动展示）"
+    }
+  },
+  "pageInspector": {
+    "heading": "单页语种覆盖与历史版本核查",
+    "description": "输入页面唯一标识码，检视该页面的三语种草稿覆盖状态、已保存版本时间线与跨版本差异对比。页面标识在核查后自动转为短参考码展示。",
+    "inputLabel": "页面标识码",
+    "inputPlaceholder": "输入 36 位十六进制页面标识（8-4-4-4-12 格式）",
+    "inputHint": "请在页面编辑器中确认目标页面后粘贴标识码；格式不合法时不会发起网络查询。",
+    "inspectAction": "核查页面状态",
+    "validationError": "请输入有效的 36 位十六进制页面标识码（8-4-4-4-12 标准格式）。",
+    "activePageLabel": "当前核查页面参考码"
+  },
+  "localeCoverage": {
+    "heading": "页面多语种覆盖检视",
+    "description": "核对各语种是否在站点启用、是否已存有草稿结构，以及相对源语种的翻译同步状态。",
+    "idlePrompt": "在上方输入并提交有效的页面标识码后，此处将展示该页的多语种覆盖详情。",
+    "loading": "正在读取页面语种覆盖状态…",
+    "tableCaption": "当前核查页面的语种启用与翻译完整度明细",
+    "colLocale": "语种",
+    "colSiteEnabled": "站点启用",
+    "colDraftSaved": "草稿对象",
+    "colCompleteness": "同步与完整度",
+    "colSourceLocale": "翻译源语种",
+    "enabledYes": "已启用",
+    "enabledNo": "未启用",
+    "draftPresent": "已保存草稿",
+    "draftMissing": "暂无草稿",
+    "noSourceLocale": "源语种本身或未登记",
+    "localeNames": {
+      "en": "英语（en）",
+      "zh-CN": "简体中文（zh-CN）",
+      "zh-TW": "繁体中文（zh-TW）"
+    },
+    "completeness": {
+      "READY": "译文已同步",
+      "STALE": "源稿更新待重译",
+      "MANUAL_LOCKED": "人工锁定保护",
+      "DRAFT_UNTRACKED": "源语种草稿就绪",
+      "MISSING_DRAFT": "缺少该语种草稿",
+      "DISABLED": "站点未启用该语种"
+    },
+    "retryAction": "重试读取语种覆盖"
+  },
+  "savedVersions": {
+    "heading": "已保存页面版本与差异对比",
+    "description": "按版本号倒序浏览已保存的页面快照（支持游标分页加载更早记录），并任选两个历史版本执行语种级并排差异核对。",
+    "idlePrompt": "提交页面标识码后，此处将加载该页面的当前草稿序号与历史保存版本记录。",
+    "loading": "正在读取已保存的页面版本…",
+    "draftVersionLabel": "当前草稿序号",
+    "emptyVersions": "该页面暂无已保存的历史版本快照。",
+    "refreshAction": "刷新版本列表",
+    "loadOlderAction": "加载更早版本",
+    "loadingOlder": "正在加载更早版本…",
+    "versionPrefix": "版本 v",
+    "authorLabel": "保存来源",
+    "savedAtLabel": "保存时间",
+    "authors": {
+      "USER": "成员手动保存",
+      "AI": "智能生成草稿",
+      "SYSTEM": "系统自动快照"
+    },
+    "retryAction": "重试读取版本列表",
+    "compare": {
+      "heading": "跨版本语种差异对比",
+      "description": "选择基准版本（起始）与目标版本（对比），按语种并排核对内容结构的新增、修改或移除变化。",
+      "needMoreVersions": "至少需要存在已保存版本后方可发起版本对比。",
+      "fromLabel": "基准版本（起始）",
+      "toLabel": "目标版本（对比）",
+      "compareAction": "对比所选版本",
+      "comparing": "正在对比版本差异…",
+      "tableCaption": "所选两个保存版本之间的各语种内容变化对比表",
+      "colLocale": "语种",
+      "colBaselineState": "基准版本状态",
+      "colTargetState": "目标版本状态",
+      "colChangeBadge": "差异结论",
+      "baselinePresent": "存有页面结构",
+      "baselineAbsent": "无该语种内容",
+      "baselineUnavailable": "非对象载荷不可比",
+      "targetPresent": "存有页面结构",
+      "targetModified": "内容结构已变更",
+      "targetAdded": "新增该语种结构",
+      "targetRemoved": "已移除该语种内容",
+      "targetAbsent": "无该语种内容",
+      "targetUnavailable": "非对象载荷不可比",
+      "changes": {
+        "ADDED": "新增语种内容",
+        "REMOVED": "已移除内容",
+        "CHANGED": "内容有更新",
+        "UNCHANGED": "内容完全一致",
+        "ABSENT_BOTH": "两版均未建立",
+        "UNAVAILABLE": "结构不可比较"
+      },
+      "retryAction": "重试版本对比"
+    }
+  },
+  "faults": {
+    "unauthenticated": "当前登录会话已失效，请重新登录后再试。",
+    "forbidden": "当前账号暂无权限读取该站点或页面的维护记录。",
+    "not_found": "未找到对应的页面或历史版本记录，请核对后重试。",
+    "invalid_input": "请求参数未通过格式校验，请检查页面标识与版本号。",
+    "unavailable": "维护数据服务暂时不可用，请稍后点击重试。"
+  }
+}

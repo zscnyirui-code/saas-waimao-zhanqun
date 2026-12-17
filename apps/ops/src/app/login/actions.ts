@@ -1,8 +1,9 @@
 'use server'
 
-import { createHash } from 'node:crypto'
+import { isAppError } from '@platform/core'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import {
   getLocalDevExpectedTotp,
   isOpsLocalProfile,
@@ -14,9 +15,10 @@ import {
   sanitizeOpsRedirectPath,
   signOpsSession,
 } from '@/server/staff-session'
+import { authenticateOpsStaffByEmailInDb } from '../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 export interface OpsLoginFormState {
-  readonly errorCode?: 'unavailable' | 'invalid_email' | 'invalid_totp' | 'totp_mismatch'
+  readonly errorCode?: 'unavailable' | 'invalid_email' | 'invalid_totp' | 'totp_mismatch' | 'forbidden'
 }
 
 async function shouldUseSecureCookie(): Promise<boolean> {
@@ -31,11 +33,13 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     return { errorCode: 'unavailable' }
   }
   const secret = resolveOpsSessionSecret()
-  if (!secret) {
+  if (!secret || !hasConfiguredOpsDatabase()) {
     return { errorCode: 'unavailable' }
   }
 
-  const rawEmail = String(formData.get('email') ?? '').trim().toLowerCase()
+  const rawEmail = String(formData.get('email') ?? '')
+    .trim()
+    .toLowerCase()
   const rawTotp = String(formData.get('totp') ?? '').trim()
   const safeNext = sanitizeOpsRedirectPath(String(formData.get('next') ?? '/'))
 
@@ -51,13 +55,38 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     return { errorCode: 'totp_mismatch' }
   }
 
+  const h = await headers()
+  const forwardedIp = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
+  const userAgent = h.get('user-agent')
+  const store = await cookies()
+
+  let authenticated: Awaited<ReturnType<typeof authenticateOpsStaffByEmailInDb>>
+  try {
+    const db = await getOpsDb()
+    authenticated = await authenticateOpsStaffByEmailInDb(db, {
+      email: rawEmail,
+      ip: forwardedIp,
+      userAgent,
+    })
+  } catch (error) {
+    store.set(OPS_SESSION_COOKIE, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    })
+    if (isAppError(error) && (error.code === 'forbidden' || error.code === 'unauthenticated')) {
+      return { errorCode: 'forbidden' }
+    }
+    return { errorCode: 'unavailable' }
+  }
+
   const nowSec = Math.floor(Date.now() / 1000)
-  const staffId = `staff-${createHash('sha256').update(rawEmail).digest('hex').slice(0, 12)}`
   const token = await signOpsSession(
     {
-      staffId,
-      email: rawEmail,
-      role: 'OPS_SUPER_ADMIN',
+      staffId: authenticated.staff.staffId,
+      email: authenticated.staff.email ?? rawEmail,
+      role: authenticated.staff.opsRole,
       mfaVerified: true,
       iat: nowSec,
       exp: nowSec + OPS_SESSION_TTL_SEC,
@@ -65,7 +94,6 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     secret,
   )
 
-  const store = await cookies()
   store.set(OPS_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',

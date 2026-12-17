@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T01:17:55.749Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-ai-consent.test.ts",
+      "sha256": "59a5ae0bcefa1268eaa940cd53c84335783758447f6ceee28d2348270da24f91"
+    }
+  ]
+}

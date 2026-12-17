@@ -1,0 +1,124 @@
+{
+  "pageTitle": "1.5x Task Cost-Cap Confirmation, Pause & Release Receipts",
+  "pageSubtitle": "Long-running metered tasks automatically trip a circuit breaker when estimated cost exceeds 1.5x the original budget; explicit risk confirmation or an adjusted cap is required before resuming, or you can pause or abort immediately to release any frozen hold.",
+  "nav": {
+    "backToWallet": "Back to Wallet Overview",
+    "openBilling": "Billing & Sample Statements",
+    "openTransfer": "Transfer Slip & Monthly Budget"
+  },
+  "notices": {
+    "externalBillingTitle": "External Model Metering & Online Payment Settlement Not Connected",
+    "externalBillingBody": "Live external AI model metering gateways and online payment processor deductions are not connected yet; confirming a cap, pausing, or aborting here records platform task budget guard state and releases pre-estimated holds without executing real wallet deductions or external payment settlement.",
+    "externalBillingCta": "Open Transfer Slip & Monthly Budget Guard",
+    "freeCoreTitle": "Circuit-Breaker Holds Never Affect Free Storefront or Buyer Inquiries",
+    "freeCoreBody": "Cost-cap circuit breakers apply strictly to metered batch tasks such as bulk multilingual generation; storefront building, global hosting, SSL certificates, product catalogs, and buyer inquiry inboxes remain permanently free and online."
+  },
+  "metrics": {
+    "unconnectedValue": "—",
+    "unconnectedHint": "Live task metering queue not connected yet",
+    "balanceLabel": "Available Wallet Balance",
+    "balanceConnectedHint": "Unverified slips and unconnected gateways never deduct funds",
+    "frozenHoldLabel": "Active Pre-Estimated Hold",
+    "frozenHoldHint": "Drops to zero immediately upon task pause or abort",
+    "trippedCountLabel": "Tripped Tasks Awaiting Confirmation",
+    "trippedCountHint": "Exceeding 1.5x original budget and held before release",
+    "activeCapCeilingLabel": "Highest Effective Task Cap",
+    "activeCapCeilingHint": "Includes single-task caps raised after confirmation"
+  },
+  "preflight": {
+    "sectionTitle": "Preflight 1.5x Cost-Cap Threshold Evaluator",
+    "sectionSubtitle": "Enter a planned batch task's original budget and estimated total cost in CNY to evaluate exact minor-unit 1.5x circuit-breaker thresholds and verify confirmation, pause, and honest receipt flows.",
+    "taskTitleLabel": "Task Summary Title",
+    "taskTitlePlaceholder": "e.g., Quad-Language European Catalog Manual Generation",
+    "originalBudgetLabel": "Original Task Budget (CNY)",
+    "originalBudgetPlaceholder": "e.g., 200.00",
+    "estimatedCostLabel": "Estimated Total Cost (CNY)",
+    "estimatedCostPlaceholder": "e.g., 360.00",
+    "amountHint": "Accepts positive CNY amounts with up to two decimal places, computed strictly in integer minor units.",
+    "evaluateBtn": "Evaluate 1.5x Cost-Cap Gate",
+    "defaultScopeLabel": "Preflight Evaluation Batch",
+    "errors": {
+      "TITLE_TOO_SHORT": "Enter a task summary title with at least 2 characters.",
+      "BUDGET_INVALID": "Enter a valid positive original budget amount (up to two decimal places).",
+      "ESTIMATE_INVALID": "Enter a valid positive estimated total cost amount (up to two decimal places)."
+    }
+  },
+  "queue": {
+    "sectionTitle": "Metered Long-Task Cost-Cap Guard Queue",
+    "sectionSubtitle": "Compares each task's estimated cost against 1.5x its original budget; tasks exceeding the threshold are intercepted until confirmed, and rejecting a new cap aborts the task and resets frozen holds to zero.",
+    "unconnectedEmpty": "Live long-task metering feed is not connected yet; use the preflight 1.5x cost-cap evaluator above to calculate task thresholds and verify confirmation or pause receipts.",
+    "emptyQueue": "No metered long-running tasks are currently queued under cost-cap guard.",
+    "jobRefPrefix": "Task Ref: ",
+    "updatedAtPrefix": "Last Updated: ",
+    "originalBudgetLabel": "Original Task Budget",
+    "cap150Label": "1.5x Circuit-Breaker Cap",
+    "estimatedCostLabel": "Estimated Total Cost",
+    "effectiveCapLabel": "Effective Approved Cap",
+    "frozenHoldLabel": "Pre-Estimated Frozen Hold",
+    "multiplierLabel": "Estimate vs. Budget Ratio",
+    "circuitBreakerAlert": "Estimated cost exceeds the 1.5x original budget circuit-breaker threshold and execution is intercepted; open the confirmation dialog to approve a new cap, or pause/abort to release the frozen hold.",
+    "statusLabels": {
+      "RUNNING_WITHIN_CAP": "Running Within Cap",
+      "BREACHED_PENDING_CONFIRM": "Tripped >1.5x · Pending Confirmation",
+      "PAUSED": "Paused Immediately (Hold Released)",
+      "RESUMED_AT_NEW_CAP": "Resumed Under Confirmed New Cap",
+      "ABORTED_RELEASED": "Aborted & Frozen Hold Released"
+    },
+    "actions": {
+      "openConfirmDialog": "Confirm 1.5x New Cap & Release",
+      "adjustCapDialog": "Review or Adjust Cost Cap",
+      "pauseImmediate": "Pause Task Immediately",
+      "resumeTask": "Resume & Release Task",
+      "abortReleaseHold": "Abort & Release Frozen Hold"
+    },
+    "actionFailedError": "Task state transition could not be confirmed by the server; current status and frozen hold remain unchanged. Please retry."
+  },
+  "dialog": {
+    "title": "Confirm Cost Cap Above 1.5x Original Budget",
+    "description": "Estimated consumption for this long-running task exceeds 1.5x its original budget threshold. Review the variance below, confirm or raise the new budget cap with explicit risk acknowledgment, or reject the new cap to abort immediately and release the frozen hold.",
+    "closeLabel": "Close cost-cap confirmation dialog",
+    "jobLabel": "Intercepted Task",
+    "originalBudgetLabel": "Original Task Budget",
+    "cap150Label": "1.5x Circuit-Breaker Line",
+    "estimatedCostLabel": "Current Estimated Cost",
+    "overCapDeltaLabel": "Excess Above 1.5x Line",
+    "currentFrozenLabel": "Current Pre-Estimated Hold",
+    "honestyNoticeTitle": "Honest Notice: External Billing Unconnected",
+    "honestyNoticeBody": "External model metering and online payment settlement gateways are not connected; confirming release only updates the task cost-cap guard receipt and never triggers real wallet charges or external payment settlement.",
+    "adjustedCapLabel": "Approved New Budget Cap (CNY)",
+    "adjustedCapHint": "The approved new cap must be at least the current estimated cost; you may raise it further for safety headroom.",
+    "presetMatchEstimate": "Match Estimated Cost",
+    "presetDoubleOriginal": "Set to 2.0x Original Budget",
+    "riskCheckboxLabel": "I have reviewed the cost variance above 1.5x original budget and confirm releasing this task under the approved new budget cap above",
+    "riskCheckboxDesc": "If you do not approve raising the budget cap, select Reject New Cap & Abort below to terminate the task and reset the frozen hold to zero.",
+    "errors": {
+      "RISK_NOT_ACCEPTED": "Check the risk acknowledgment box to explicitly confirm the overrun cost cap before releasing.",
+      "CAP_EMPTY": "Enter an approved new budget cap amount.",
+      "CAP_INVALID_FORMAT": "Invalid budget cap format: enter a positive number with up to two decimal places.",
+      "CAP_BELOW_ESTIMATE": "Approved new budget cap cannot be lower than the current estimated total cost; raise the cap or reject and abort.",
+      "CAP_OUT_OF_RANGE": "Entered budget cap exceeds the maximum single-task safety ceiling.",
+      "SUBMIT_FAILED": "Cost-cap confirmation was not acknowledged by the server and no release receipt was issued; the task remains intercepted. Please retry."
+    },
+    "cancelBtn": "Keep Intercepted",
+    "rejectAbortBtn": "Reject New Cap & Abort",
+    "confirmApproveBtn": "Confirm New Cap & Release",
+    "submittingBtn": "Confirming..."
+  },
+  "receipt": {
+    "title": "Task Cost-Cap Action Honest Receipt",
+    "receiptRefLabel": "Receipt Reference",
+    "jobRefLabel": "Related Task Reference",
+    "statusLabel": "Resulting Task Status",
+    "effectiveCapLabel": "Effective Cost Cap",
+    "frozenHoldLabel": "Frozen Hold Readback",
+    "actedAtLabel": "Action Timestamp",
+    "actionLabels": {
+      "APPROVE_NEW_CAP": "Confirmed new cost cap and released task for execution",
+      "PAUSE_IMMEDIATE": "Paused task immediately and released unspent frozen hold",
+      "ABORT_RELEASE_HOLD": "Rejected new cap, aborted task, and released all frozen hold to zero",
+      "RESUME_WITHIN_CAP": "Resumed task execution within approved cost cap"
+    },
+    "honestyUnconnectedBadge": "External metering & payment gateway unconnected: no real wallet deduction or payment processor settlement occurred",
+    "honestyConnectedBadge": "Task pre-authorization cap updated only: final accounting relies strictly on authoritative post-completion ledger entries"
+  }
+}

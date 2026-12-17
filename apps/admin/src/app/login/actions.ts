@@ -14,6 +14,7 @@ import {
   startEmailLogin,
 } from '@/server/auth'
 import { cookieSecure } from '@/server/profile'
+import { checkPreLockedChallenge, recordFailedChallengeAttempt, resetChallengeAttempts, sanitizeLoginNextPath } from './login-guard-model'
 import type { LoginState } from './state'
 
 /** 验证码 10 分钟内有效，记着它的 Cookie 也只留 10 分钟 */
@@ -28,6 +29,7 @@ export async function requestCode(_prev: LoginState, formData: FormData): Promis
   const email = typeof raw === 'string' ? normalizeEmail(raw) : ''
   try {
     const { challengeId, devCode } = await startEmailLogin(email)
+    resetChallengeAttempts(challengeId)
     const store = await cookies()
     store.set(CHALLENGE_COOKIE, challengeId, { ...(await cookieBase()), maxAge: CHALLENGE_MAX_AGE_SEC })
     return devCode ? { step: 'code', email, devCode } : { step: 'code', email }
@@ -38,20 +40,50 @@ export async function requestCode(_prev: LoginState, formData: FormData): Promis
   }
 }
 
-/** 第二步：填验证码，建会话，进首页 */
+/** 第二步：填验证码，建会话，跳回安全站内目标页或首页 */
 export async function verifyCode(prev: LoginState, formData: FormData): Promise<LoginState> {
   if (!isLoginAvailable()) return { step: 'email', error: 'unavailable' }
   const raw = formData.get('code')
   const code = typeof raw === 'string' ? raw.trim() : ''
+  const safeNext = sanitizeLoginNextPath(formData.get('next'))
   const store = await cookies()
   const challengeId = store.get(CHALLENGE_COOKIE)?.value ?? ''
+
+  const preLocked = checkPreLockedChallenge({
+    challengeId,
+    prevFailedAttempts: prev.failedAttempts,
+  })
+  if (preLocked.locked) {
+    return {
+      step: 'code',
+      ...(prev.email ? { email: prev.email } : {}),
+      ...(prev.devCode ? { devCode: prev.devCode } : {}),
+      error: 'limited',
+      failedAttempts: preLocked.failedAttempts,
+      retryAfterSec: preLocked.retryAfterSec,
+    }
+  }
+
   const result = await completeEmailLogin(challengeId, code)
   if (!result) {
-    return { step: 'code', ...(prev.email ? { email: prev.email } : {}), ...(prev.devCode ? { devCode: prev.devCode } : {}), error: 'invalidCode' }
+    const tracked = recordFailedChallengeAttempt({
+      challengeId,
+      prevFailedAttempts: prev.failedAttempts,
+    })
+    return {
+      step: 'code',
+      ...(prev.email ? { email: prev.email } : {}),
+      ...(prev.devCode ? { devCode: prev.devCode } : {}),
+      error: tracked.error,
+      failedAttempts: tracked.failedAttempts,
+      ...(tracked.retryAfterSec !== undefined ? { retryAfterSec: tracked.retryAfterSec } : {}),
+    }
   }
+
+  resetChallengeAttempts(challengeId)
   store.set(SESSION_COOKIE, result.token, { ...(await cookieBase()), maxAge: SESSION_TTL_SEC })
   store.delete(CHALLENGE_COOKIE)
-  redirect('/')
+  redirect(safeNext ?? '/')
 }
 
 /** 退出：会话在服务端作废，再删 Cookie */

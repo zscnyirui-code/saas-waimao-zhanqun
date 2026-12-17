@@ -1,0 +1,327 @@
+{
+  "pageTitle": "企业验证与信任分级工作台",
+  "pageSubtitle": "管理企业法定主体核验、受益人股权申报、复核申诉及信任等级能力对照。",
+  "backToSettings": "返回设置总览",
+  "goDomainsHeader": "自定义域名工作台",
+  "loading": {
+    "ariaLabel": "正在读取企业验证状态",
+    "title": "正在同步企业验证案件进度…",
+    "subtitle": "正在从当前工作区会话读取主体核验阶段、审核轮次与信任等级。"
+  },
+  "errors": {
+    "unauthenticatedTitle": "登录会话已过期",
+    "unauthenticatedDesc": "请重新登录后继续查看企业验证进度或递交核验档案。",
+    "forbiddenTitle": "当前账号无权访问企业验证专页",
+    "forbiddenDesc": "企业验证涉及高敏主体证照与受益人档案，仅向当前工作区在任所有者开放。",
+    "unavailableTitle": "暂时无法读取企业验证状态",
+    "unavailableDesc": "企业验证状态接口响应异常或暂不可用，当前不会猜测案件阶段，请稍后重试。",
+    "signInCta": "前往重新登录",
+    "retryCta": "重试读取状态"
+  },
+  "overview": {
+    "workspaceLabel": "工作区参考号",
+    "caseRefLabel": "案件参考号",
+    "currentTierLabel": "当前信任等级",
+    "refreshBtn": "刷新案件状态",
+    "refreshingBtn": "正在刷新…",
+    "phaseStepperAria": "企业验证阶段总览",
+    "steps": {
+      "prepare": "材料准备",
+      "review": "合规审核",
+      "supplement": "补件或申诉",
+      "verified": "核验生效"
+    }
+  },
+  "prerequisites": {
+    "FIRST_TOPUP_REQUIRED": "需先完成钱包首次充值并确保余额足以抵扣企业核验服务费。",
+    "LEGAL_TERMS_REQUIRED": "需先由工作区所有者完成最新平台服务协议与合规条款签署。",
+    "VERIFIED_EMAIL_REQUIRED": "需先完成企业主联系邮箱有效性验证。",
+    "WALLET_FEE_BALANCE": "当前钱包可用余额不足以支付单次企业验证核查费用，请先充值。",
+    "GENERIC_PREREQUISITE": "请先在开通向导或账户设置中完成前置开通条件。"
+  },
+  "branches": {
+    "noCaseTitle": "当前工作区尚无企业验证案件记录",
+    "noCaseDesc": "系统尚未检测到已创建的企业验证案件记录。你可以在下方填写企业主体信息与最终受益人股权明细并发起首次核验。",
+    "kyb": {
+      "badge": "待提交档案",
+      "title": "准备并提交企业主体与受益人核验档案",
+      "desc": "请确保企业法定全称、注册编码、营业执照原件扫描件及持股合计 100.00% 的受益人明细真实一致。"
+    },
+    "kybwait": {
+      "badge": "前置条件未满足",
+      "title": "暂未满足启动企业验证的前置条件",
+      "desc": "请先逐项完成以下前置准备，满足全部条件后将自动开放企业验证材料递交：",
+      "lockedHint": "前置条件未完成前，材料提审入口保持锁定，不会提前扣费或建档。",
+      "goOnboardingCta": "前往开通向导核查",
+      "goLegalCta": "查看待签署协议"
+    },
+    "kybpending": {
+      "badge": "合规审核中",
+      "title": "企业验证档案正在合规审核队列中",
+      "desc": "审核期间主体资料与受益人记录已锁定，无需重复提交。审核结果将通过站内通知实时告知。",
+      "reviewRoundLabel": "当前审核轮次",
+      "reviewRoundUnit": "第 {round} 轮",
+      "reviewRoundFallback": "第 1 轮",
+      "nextReviewLabel": "预计复核完成时间",
+      "nextReviewFallback": "待审核队列排期分配"
+    },
+    "kybmore": {
+      "badge": "需补充材料",
+      "title": "请按审核意见补充或修正核验材料",
+      "desc": "合规审核员要求补充以下证明项，请逐条核对并在下方表单重新上传与提交：",
+      "itemsHeading": "待补件项目清单",
+      "defaultItem": "请核对最新营业执照原件扫描件、注册地址及最终受益人持股证明是否清晰完整。",
+      "reviewerNoteLabel": "审核补件说明"
+    },
+    "kybdeny": {
+      "badge": "核验未通过",
+      "title": "本次企业验证申请未获通过",
+      "desc": "请查看下方拒绝原因类别。每轮审核仅提供一次补件申诉复核机会。",
+      "reasonCategoryLabel": "拒绝原因类别",
+      "reasonNoteLabel": "复核结果附注",
+      "categories": {
+        "ENTITY_MISMATCH": "主体信息不一致（填报名称、注册号或法定代表人与登记证照不符）",
+        "LICENSE_UNVERIFIABLE": "登记证明文件无法核验（扫描件模糊、过期、缺章或非彩色原件）",
+        "UBO_INCOMPLETE": "最终受益人或实际控制人股权穿透资料不完整",
+        "COMPLIANCE_RESTRICTED": "受限辖区或贸易合规筛查未获准入",
+        "GENERAL_COMPLIANCE": "企业资质综合合规复核未达准入标准"
+      },
+      "appealAvailableNotice": "当前轮次尚有 1 次线上申诉机会，补充权威证明说明后可提交人工复核。",
+      "appealExhaustedNotice": "当前审核轮次的线上申诉次数已用尽（每轮限申诉一次）。如企业工商登记信息发生实质变更，请提交客服工单申请人工协助。",
+      "contactSupportCta": "前往支持工单中心",
+      "appealForm": {
+        "title": "提交企业验证人工复核申诉",
+        "subtitle": "申诉提交后将转入平台合规团队人工复核队列，本轮仅可提交一次，请仔细核对。",
+        "errorSummaryTitle": "请先完善以下申诉必填内容：",
+        "reasonLabel": "申诉陈述与变更说明",
+        "reasonPlaceholder": "请详细说明证照更正情况、官方商事登记核查路径或股权结构补充依据（至少 10 个字符）",
+        "reasonHint": "请提供可核实的客观登记事实（10–1000 个字符），勿填入密码或支付密钥。",
+        "evidenceLabel": "补充佐证文件摘要或登记编号",
+        "evidencePlaceholder": "例如：最新商事登记簿摘录编号、章程公证件编号",
+        "evidenceHint": "填写补充证明文件名称或官方查询回执编号（2–200 个字符）。",
+        "truthLabel": "本人确认本次申诉陈述及所附企业登记依据真实完整，并知悉每轮审核仅限申诉一次。",
+        "submitBtn": "提交申诉并进入人工复核",
+        "submittingBtn": "正在提交申诉…",
+        "validation": {
+          "reasonRequired": "请填写至少 10 个字符的申诉陈述与核查说明。",
+          "reasonTooLong": "申诉陈述不能超过 1000 个字符。",
+          "evidenceRequired": "请填写补充佐证文件摘要或官方登记编号（至少 2 个字符）。",
+          "evidenceTooLong": "佐证摘要不能超过 200 个字符。",
+          "truthRequired": "请先勾选申诉真实性与单次申诉确认声明。"
+        },
+        "endpointUnreadyTitle": "线上申诉提交接口暂未就绪",
+        "endpointUnreadyDesc": "当前环境尚未接通企业验证申诉写入接口，已完整保留你填写的申诉内容，系统不会伪造申诉已受理状态。",
+        "submitFailedDesc": "申诉提交暂时失败，请检查网络或稍后重试。"
+      }
+    },
+    "appealed": {
+      "badge": "申诉待人工复核",
+      "title": "申诉已提交，正在等待人工合规复核",
+      "desc": "你的企业验证复核申诉已进入平台合规专员人工审核队列，本轮申诉名额已锁定，请耐心等待复核通知。",
+      "receiptCodeLabel": "申诉回执编号",
+      "reviewRoundLabel": "所属审核轮次",
+      "nextReviewLabel": "预计人工复核时间",
+      "nextReviewFallback": "人工合规队列排期中"
+    },
+    "recheck": {
+      "badge": "定期复核提醒",
+      "title": "企业资质即将或已到达定期复核周期",
+      "desc": "为保障自定义域名与对外分发合规有效，平台每 12 个月或主体信息变更时执行定期复核。在复核裁定变更前，当前已解锁等级保持有效。",
+      "overdueTag": "已到复核期限，请尽快核对更新",
+      "upcomingTag": "临近年度复核窗口",
+      "nextReviewLabel": "计划复核截止时间",
+      "toggleUpdateOpen": "主体或股权有变更，展开复核资料提交表单",
+      "toggleUpdateClose": "收起复核资料提交表单",
+      "goDomainsCta": "查看自定义域名状态"
+    },
+    "trust": {
+      "badge": "主体核验已通过",
+      "title": "企业主体资质核验已生效",
+      "desc": "当前工作区已完成企业主体合规核验，现已开放自有品牌域名绑定、自动证书签发及授权社媒自动分发。",
+      "nextAnnualReviewLabel": "下次年度例行复核时间",
+      "nextAnnualReviewFallback": "按生效周期自动排期",
+      "goDomainsCta": "前往绑定自定义域名"
+    }
+  },
+  "materials": {
+    "sectionTitle": "核验材料存证状态清单",
+    "sectionSubtitle": "严格展示服务端明确上报的单项状态；状态接口未返回单项结论时统一标注为未提供单项进度，绝不在前端凭案件阶段猜测证照齐备情况。",
+    "statusLabels": {
+      "UNKNOWN": "未提供单项进度",
+      "PENDING": "待人工核验",
+      "ACCEPTED": "单项已核实",
+      "REJECTED": "单项需更正"
+    },
+    "slots": {
+      "REGISTRATION_CERT": {
+        "title": "营业执照 / 商业登记证原件",
+        "note": "独立高敏存储桶字段级加密保管"
+      },
+      "LEGAL_REP_ID": {
+        "title": "法定代表人或授权董事登记信息",
+        "note": "仅授权合规审核专员只读核查"
+      },
+      "UBO_DECLARATION": {
+        "title": "最终受益人与实际控制人股权穿透表",
+        "note": "按十进制基点核验持股总额 100.00%"
+      },
+      "CONTROL_PROOF": {
+        "title": "企业域名或企业邮箱控制权凭证",
+        "note": "访问全程写入合规审计日志"
+      }
+    }
+  },
+  "tiers": {
+    "sectionTitle": "T0 / T1 / T2 信任等级能力对照表",
+    "sectionSubtitle": "高风险对外发布与跨境收款能力随主体核验与支付合规复核深度逐级开放。",
+    "caption": "企业信任等级 T0、T1 与 T2 在自定义域名绑定、自动化社媒发帖、在线收款及单笔限额上的能力差异对照表",
+    "colCapability": "平台能力项",
+    "currentTag": "当前所处等级",
+    "tierHeaders": {
+      "T0": "T0 邮箱已验证",
+      "T1": "T1 企业已验证",
+      "T2": "T2 支付合规核准"
+    },
+    "tierSummaries": {
+      "T0": "开通工作区初始等级，开放内容编辑与平台预览子域。",
+      "T1": "通过企业主体与受益人核验后解锁自有域名与社媒自动化。",
+      "T2": "通过支付机构结算与受益人尽调后解锁在线收单额度。"
+    },
+    "rows": {
+      "customDomain": {
+        "label": "自定义域名绑定",
+        "T0": "不可绑定（仅限平台预览子域，页面附带搜索引擎不收录标记）",
+        "T1": "已解锁（支持绑定自有品牌域名、自动签发证书并开放搜索引擎收录）",
+        "T2": "已解锁（支持自有品牌域名及支付收单结算域名合规校验）"
+      },
+      "socialAutoPost": {
+        "label": "自动化社媒发帖",
+        "T0": "未开放（仅支持站内编写与预览内容草稿）",
+        "T1": "已解锁（支持已授权社媒账号按计划自动发布内容）",
+        "T2": "已解锁（支持全渠道自动化分发与转化归因追踪）"
+      },
+      "onlinePayment": {
+        "label": "在线收款",
+        "T0": "未开放（仅支持接收买家询盘与发送离线报价单）",
+        "T1": "未开放（需另行完成支付合作机构结算账户与受益人复核）",
+        "T2": "已解锁（支持在线收款链接、国际卡收单与对公结算入账）"
+      },
+      "singleTxLimit": {
+        "label": "单笔限额",
+        "T0": "无在线收款额度（0 额度，不支持发起线上支付请求）",
+        "T1": "无在线收款额度（仅开放线下外贸合同与水单核对）",
+        "T2": "按支付机构核准档位执行（依结算币种与行业风控核定单笔上限）"
+      }
+    }
+  },
+  "submission": {
+    "sectionTitle": "企业主体与最终受益人核验材料提交",
+    "supplementTitle": "企业验证补件与股权材料重新提交",
+    "recheckTitle": "定期复核企业变更材料提交",
+    "sectionSubtitle": "所有带星号字段均为必填项。外部企业核验服务商未自动直连时，提交后将统一进入平台合规人工审核队列。",
+    "requiredMark": "必填",
+    "errorSummaryTitle": "请修正以下材料填写问题后再提交：",
+    "fields": {
+      "legalName": {
+        "label": "企业法定全称",
+        "placeholder": "请输入与登记证照逐字一致的企业法定名称",
+        "hint": "须与营业执照或商业登记证完全一致（2–200 个字符）。"
+      },
+      "countryRegion": {
+        "label": "注册国家或地区",
+        "placeholder": "请选择企业注册所在国家或地区",
+        "hint": "系统按注册地规则校验注册编码格式。"
+      },
+      "registrationNumber": {
+        "label": "统一社会信用代码 / 商业注册号",
+        "placeholder": "例如 18 位统一社会信用代码、UEN 或商业登记证号",
+        "hint": "中国大陆填写 18 位（或 15 位）信用代码；其他国家或地区填写 4–32 位字母数字编码。"
+      },
+      "legalRepresentative": {
+        "label": "法定代表人 / 授权董事姓名",
+        "placeholder": "请输入证照登记的法定代表人或授权董事全名",
+        "hint": "填写自然人法定全名（2–100 个字符）。"
+      },
+      "registeredAddress": {
+        "label": "企业注册地址",
+        "placeholder": "请输入营业执照或商业登记证上记载的完整注册地址",
+        "hint": "须与登记证明文件地址一致（5–300 个字符）。"
+      },
+      "licenseFile": {
+        "label": "登记证明文件（营业执照 / 商业登记证）",
+        "hint": "仅支持彩色原件扫描件或清晰实拍图（格式 PDF、JPG、PNG，单文件不超过 10MB）。",
+        "selectedPrefix": "已选文件：",
+        "clearBtn": "移除所选附件"
+      },
+      "uboDeclaration": {
+        "label": "企业主体与最终受益人合规真实性声明",
+        "statement": "本人确认上述企业主体、法定代表人及全部股权合计 100.00% 的最终受益人/实际控制人信息真实有效，且均不在国际贸易制裁或受限名单内。"
+      },
+      "supplementRemark": {
+        "label": "材料补充说明（选填）",
+        "placeholder": "如有企业更名、换证或跨境多层架构说明，请在此备注（最多 500 字）",
+        "hint": "仅供合规审核员参阅，请勿填写账户密码或私钥。"
+      }
+    },
+    "countries": {
+      "CN": "中国大陆（CN）",
+      "HK": "中国香港（HK）",
+      "SG": "新加坡（SG）",
+      "MY": "马来西亚（MY）",
+      "VN": "越南（VN）",
+      "US": "美国（US）",
+      "GB": "英国（GB）",
+      "DE": "德国（DE）",
+      "JP": "日本（JP）",
+      "OTHER": "其他国家或地区"
+    },
+    "ubo": {
+      "legend": "最终受益人（UBO）与股权结构明细（十进制精确求和须等于 100.00%）",
+      "helper": "请完整录入全部股东或受益人持股比例（最多保留两位小数，按整数基点 10000 = 100.00% 精确核算）；合计不等于 100.00% 时无法提交。",
+      "rowTitle": "受益人 / 股东 #{index}",
+      "fullNameLabel": "自然人或股东全名",
+      "fullNamePlaceholder": "请输入真实姓名或持股主体名称",
+      "nationalityLabel": "国籍 / 注册辖区",
+      "residenceLabel": "常住国家或地区",
+      "sharePctLabel": "持股比例（%）",
+      "sharePctPlaceholder": "例如 33.33",
+      "isControllerLabel": "同时为企业实际控制人",
+      "addBtn": "新增受益人或股东行",
+      "removeBtn": "移除此行",
+      "totalLabel": "当前已录入股权合计",
+      "targetLabel": "法定目标合计 100.00%（10000 基点）",
+      "exactBadge": "股权合计已精确等于 100.00%",
+      "underAlert": "受益人持股合计当前为 {total}，距离 100.00% 还差 {delta}，补齐前已禁用提交。",
+      "overAlert": "受益人持股合计当前为 {total}，已超出 100.00% 共 {delta}，修正至精确 100.00% 前已禁用提交。",
+      "invalidAlert": "部分受益人持股比例格式无效（须为 0.01 至 100.00 之间且最多两位小数），修正前已禁用提交。"
+    },
+    "validation": {
+      "legal_name_required": "请填写企业法定全称（2–200 个字符）。",
+      "country_required": "请选择企业注册国家或地区。",
+      "reg_number_required": "请填写统一社会信用代码或商业注册号。",
+      "reg_number_invalid": "注册编码格式不符合所选国家或地区规范。",
+      "representative_required": "请填写法定代表人或授权董事姓名（2–100 个字符）。",
+      "address_required": "请填写完整的企业注册地址（5–300 个字符）。",
+      "license_required": "请上传营业执照或商业登记证原件扫描件。",
+      "license_invalid": "证照文件须为非空 PDF、JPG 或 PNG 格式，且大小不超过 10MB。",
+      "ubo_rows_invalid": "请完整填写每位受益人姓名、国籍、常住地及有效持股比例。",
+      "ubo_sum_mismatch": "受益人持股比例十进制合计必须精确等于 100.00%。",
+      "ubo_declaration_required": "请阅读并勾选企业主体与最终受益人合规真实性声明。"
+    },
+    "actions": {
+      "submitBtn": "提交企业验证审核",
+      "submitSupplementBtn": "提交补件材料复核",
+      "submittingBtn": "正在提交至审核队列…"
+    },
+    "receipts": {
+      "manualQueueTitle": "企业验证档案已进入人工审核队列",
+      "manualQueueDesc": "由于当前通过平台合规人工复核通道受理，你的企业主体与受益人材料已进入人工审核队列。人工核验完成前不会自动变更为通过状态，请留意站内通知。",
+      "submissionRefLabel": "提交回执参考号",
+      "submittedAtLabel": "入队记录时间",
+      "endpointUnreadyTitle": "企业验证材料提交接口暂未就绪",
+      "endpointUnreadyDesc": "当前环境尚未接通企业验证档案正式写入与上传签名接口，已完整保留你录入的主体与受益人信息，系统绝不会伪造自动通过结论。",
+      "submitFailedTitle": "企业验证材料提交失败",
+      "submitFailedDesc": "提交请求暂时未能完成处理，已保留当前表单填写内容，请稍后重试。"
+    }
+  }
+}

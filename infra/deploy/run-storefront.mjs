@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 测试服务器上以生产模式运行买家站边缘网关（由 systemd 的 waimao-storefront.service 启动）。
+// 测试服务器上以生产模式运行买家站边缘网关（由 systemd 的 waimao-storefront.service 启动，默认回环端口 3400）。
 // 经 tools/dev/app-env.mjs 的 buildAppEnv 使用最小权限登录角色 app_login_edge（db: 'edge'）连库，绝不暴露高权连接串；
 // 在进程启动时刻读取一次 .release-commit 作为运行版本标识 APP_COMMIT 交给 infra/deploy/storefront-entry.mjs，
 // 从而只能反映当前在线进程启动时加载的代码版本，杜绝未重启旧进程冒充新提交。
@@ -16,7 +16,7 @@ if (profile !== 'local') {
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const PORT = Number(process.env.STOREFRONT_PORT || 3200)
+const PORT = Number(process.env.STOREFRONT_PORT || 3400)
 const staticRoot = (process.env.STOREFRONT_STATIC_ROOT || '/srv/waimao/storefront-static').trim()
 
 let releaseCommit

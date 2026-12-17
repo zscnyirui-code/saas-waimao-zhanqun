@@ -1,0 +1,178 @@
+{
+  "pageTitle": "Pre-Publish Readiness & Launch Checklist",
+  "pageSubtitle": "Confirm buyer inquiry notification channels and verify all four mandatory pre-publish checks before promoting your site live.",
+  "backToWizard": "Back to Onboarding Wizard",
+  "openReleaseConsole": "Open Release History",
+  "routeState": {
+    "loadingLabel": "Loading pre-publish readiness checks and inquiry channel preferences...",
+    "errorBadge": "Route Error",
+    "errorTitle": "Pre-publish readiness workbench is temporarily unavailable",
+    "errorDescription": "A temporary issue occurred while loading your pre-publish verification status. Reload this page or return to the onboarding wizard.",
+    "referenceCode": "Reference",
+    "reload": "Reload Page",
+    "backHome": "Back to Dashboard"
+  },
+  "channels": {
+    "stepBadge": "Step 1 - Inquiry Receiving Channels",
+    "title": "Select and confirm buyer inquiry notification channels",
+    "description": "Every buyer inquiry submitted on your live storefront is recorded in your in-app inbox immediately. Add email and browser push alerts to match your sales team workflow.",
+    "loadingLabel": "Loading current notification preferences and registered push devices...",
+    "loadErrorTitle": "Unable to load inquiry notification channels",
+    "loadErrorBody": "Notification preference service is temporarily unreachable. Retry loading before confirming your channels.",
+    "retryLoad": "Retry Loading Channels",
+    "fieldsetLegend": "Inquiry arrival notification channels",
+    "inAppTitle": "In-App Inquiry Inbox (Mandatory Baseline)",
+    "inAppDescription": "Every buyer inquiry is stored immediately and listed in your merchant inquiry inbox. Always active and cannot be turned off.",
+    "inAppLockedBadge": "Always Active",
+    "emailTitle": "Business Email Alerts",
+    "emailDescription": "Send email notifications to your member account address when new inquiries arrive or remain unread.",
+    "emailModeLegend": "Email delivery cadence",
+    "emailModeInstant": "Instant alert per inquiry",
+    "emailModeDigest": "Scheduled digest summary",
+    "webPushTitle": "Mobile and Desktop Web Push",
+    "webPushDescription": "Receive system-level push alerts on authorized browsers or installed home-screen web apps.",
+    "activeDevicesCountLabel": "Active authorized push devices:",
+    "noActivePushDeviceHint": "No active push device is registered for your account yet. Authorize a browser or mobile device in Notification Settings.",
+    "gatewayNoticeTitle": "External Email and Push Gateway Status",
+    "gatewayNoticeBody": "External email and push delivery gateways are currently in sandbox or unconfigured mode: every new inquiry arrives in the in-app inbox immediately, and external delivery is never marked as sent until a live gateway is connected.",
+    "escalationLegend": "Unread reminder and escalation timers",
+    "remindLabel": "First unread reminder threshold",
+    "escalateLabel": "Manager escalation threshold",
+    "minutesUnit": "min",
+    "escalationOrderError": "The first reminder threshold must be shorter than the escalation threshold.",
+    "confirmButton": "Confirm Inquiry Receiving Settings",
+    "confirmingButton": "Saving settings...",
+    "confirmedReceipt": "Inquiry receiving and escalation timers are saved. Your in-app inbox remains the authoritative baseline while external gateways are in sandbox mode.",
+    "unconfirmedError": "Inquiry notification timers could not be confirmed at this moment. Retry shortly or inspect Notification Settings.",
+    "openNotificationSettings": "Open Notification Settings"
+  },
+  "checklist": {
+    "stepBadge": "Step 2 - Four-Pillar Pre-Publish Check",
+    "title": "Controlled Site Publish Readiness Checklist",
+    "description": "The platform verifies your release QA report, legal agreements, domain routing, and inquiry contact setup in real time before allowing live promotion.",
+    "recheckButton": "Re-verify All Four Checks",
+    "recheckingButton": "Verifying...",
+    "loadErrorTitle": "Some mandatory checks could not be verified",
+    "loadErrorBody": "Complete QA, domain, or inquiry settings data could not be retrieved from the server. Publishing remains locked fail-closed until re-verification succeeds.",
+    "statusLabels": {
+      "loading": "Checking",
+      "error": "Check Failed",
+      "passedStatus": "Ready",
+      "warning": "Ready with Notes",
+      "blocked": "Action Required"
+    },
+    "pillars": {
+      "qa_report": {
+        "title": "Release QA Report",
+        "passDetail": "Candidate release passed all automated fact, layout, and compliance checks with zero blocking issues.",
+        "warningDetail": "Candidate release has zero blocking issues and can go live; non-blocking optimization notes can be addressed after launch.",
+        "blockedDetail": "Candidate release contains blocking QA findings or no valid candidate release exists yet. Resolve blockers before publishing.",
+        "errorDetail": "Unable to retrieve candidate release or QA report. Publishing is paused fail-closed.",
+        "loadingDetail": "Inspecting candidate release and QA report...",
+        "manageLabel": "Inspect in Editor"
+      },
+      "legal_agreement": {
+        "title": "Legal Terms & Data Processing Consent",
+        "passDetail": "Latest mandatory Terms of Service, Data Processing Addendum, and Privacy Policy acceptances are active.",
+        "warningDetail": "Core agreements are active; review optional AI processing notices as needed.",
+        "blockedDetail": "Required legal agreements or data processing terms are pending acceptance. Publishing is disabled until signed.",
+        "errorDetail": "Unable to verify agreement acceptance status. Review Consent Settings.",
+        "loadingDetail": "Checking legal agreement status...",
+        "manageLabel": "Review Legal & Consent"
+      },
+      "domain": {
+        "title": "Domain Routing",
+        "passCustomDetail": "Primary custom domain and TLS certificate are active and ready to serve live buyer traffic.",
+        "passSubdomainDetail": "Platform default subdomain routing is ready for immediate launch. You can bind a custom domain anytime after publishing.",
+        "warningDetail": "Platform default subdomain is ready for launch while your custom domain awaits DNS propagation.",
+        "blockedDetail": "Site routing is unprovisioned or your primary custom domain failed verification. Fix routing in Domain Management.",
+        "errorDetail": "Unable to read site domain routing status. Retry or inspect Domain Management.",
+        "loadingDetail": "Checking domain routing status...",
+        "manageLabel": "Manage Domains"
+      },
+      "contact_info": {
+        "title": "Business & Inquiry Contact Setup",
+        "passDetail": "Storefront inquiry form required fields and confirmation message are configured to receive buyer inquiries.",
+        "warningDetail": "In-app inquiry form is ready, while external notification alerts are turned off. Consider enabling email alerts.",
+        "blockedDetail": "Storefront inquiry form or receiving contact target is not configured yet. Complete setup before going live.",
+        "errorDetail": "Unable to read storefront inquiry settings. Retry or inspect Settings.",
+        "loadingDetail": "Checking inquiry form and contact configuration...",
+        "manageLabel": "Open Settings"
+      }
+    },
+    "qahold": {
+      "badge": "Publish Hold Active",
+      "title": "Resolve the following blocking items before publishing",
+      "description": "Whenever any mandatory check has a blocking item, live promotion stays locked so unverified claims, expired certificates, or broken contact forms never go public.",
+      "severityBlocker": "BLOCKER",
+      "locationLabel": "Location:",
+      "fixFacts": "Review Facts & Certificates",
+      "fixEditor": "Fix Page Layout in Editor",
+      "fixDomains": "Fix Domain & Certificate",
+      "fixConsent": "Review & Sign Agreements",
+      "fixSettings": "Configure Contact Settings",
+      "fixSeo": "Inspect SEO Settings"
+    },
+    "warningsTitle": "Non-blocking optimization notes (safe to publish now)",
+    "publishBarTitle": "Controlled Live Promotion",
+    "publishReadyHint": "All four mandatory checks passed. Trigger controlled compilation and cut over your live storefront version.",
+    "publishBlockedHint": "One or more mandatory checks are blocked or unverified. The publish action remains disabled.",
+    "publishButton": "Publish Storefront Live",
+    "publishingButton": "Publishing live release...",
+    "publishValidationFailedAlert": "Server-side pre-publish verification detected blocking QA findings. Your live version was not changed; resolve the blockers below and retry.",
+    "publishServerFailedAlert": "The publish request could not be completed due to a temporary server error. Your live version remains unchanged; please retry."
+  },
+  "done": {
+    "stepBadge": "Launch Complete - Release Receipt & Next Steps",
+    "title": "Your storefront is now published live",
+    "description": "Live release cutover succeeded. Review your authoritative release receipt and complete the recommended post-launch follow-up tasks derived from your live workspace state.",
+    "receiptTitle": "Authoritative Live Release Receipt",
+    "versionLabel": "Live Version",
+    "releaseRefLabel": "Release Reference",
+    "publishedAtLabel": "Published At (UTC)",
+    "routingLabel": "Active Storefront Entry",
+    "platformSubdomainActive": "Platform default subdomain active (bind a custom domain anytime)",
+    "visitLiveDomain": "Open Live Domain",
+    "viewInquiries": "Open Inquiry Inbox",
+    "backToChecklist": "View Readiness Details",
+    "todosTitle": "Post-Launch Follow-Up Checklist",
+    "todosSubtitle": "Each status reflects real server state; unavailable records are never marked as completed.",
+    "refreshTodos": "Refresh Follow-Up Status",
+    "refreshingTodos": "Refreshing...",
+    "todoStatuses": {
+      "pending": "Pending",
+      "completed": "Completed",
+      "unknown": "Status Unavailable"
+    },
+    "todos": {
+      "custom_domain": {
+        "title": "Bind and verify a custom brand domain",
+        "pendingDesc": "Your site is currently served on the platform subdomain. Connect your own corporate domain and DNS records to strengthen buyer trust.",
+        "completedDesc": "Your custom domain and TLS certificate are verified and active.",
+        "unknownDesc": "Custom domain status could not be loaded right now. Open Domain Management to inspect.",
+        "actionLabel": "Manage Custom Domains"
+      },
+      "kyb_verification": {
+        "title": "Complete KYB corporate verification",
+        "pendingDesc": "Submit business registration and beneficial owner records to unlock higher trust-tier domain, social publishing, and payment capabilities.",
+        "completedDesc": "Corporate KYB verification is approved.",
+        "unknownDesc": "KYB verification status is unavailable or restricted to the workspace owner. Check KYB Verification.",
+        "actionLabel": "Open KYB Verification"
+      },
+      "inquiry_escalation": {
+        "title": "Verify inquiry escalation timers and push devices",
+        "pendingDesc": "Confirm unread reminder timers and register push notifications on active sales devices for faster first response.",
+        "completedDesc": "Inquiry reminder and escalation thresholds are confirmed.",
+        "unknownDesc": "Escalation rule status could not be read right now. Inspect Notification Settings.",
+        "actionLabel": "Configure Notifications"
+      },
+      "seo_review": {
+        "title": "Review SEO metadata and structured snippets",
+        "pendingDesc": "Your published release carried non-blocking SEO optimization notes. Refine page meta descriptions to improve search click-through.",
+        "completedDesc": "Zero SEO warnings remain on the live release. Review sitemaps and multilingual keywords anytime.",
+        "unknownDesc": "QA warning details are currently unavailable. Open the SEO workbench to inspect.",
+        "actionLabel": "Open SEO Workbench"
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "pageTitle": "Mobile Contacts, Products & Assets",
+  "pageSubtitle": "Browse buyer contacts, active product specs, media asset grids, and due deal follow-ups on mobile, with direct colleague handover.",
+  "nav": {
+    "mobileHub": "Mobile Hub",
+    "desktopCustomers": "Desktop CRM"
+  },
+  "routeState": {
+    "loadingLabel": "Loading mobile directories and due follow-ups...",
+    "errorBadge": "Page Load Error",
+    "errorTitle": "Unable to open mobile directories right now",
+    "errorDescription": "A temporary rendering error occurred. Please retry or return to the mobile hub.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page"
+  },
+  "tabs": {
+    "ariaLabel": "Mobile directory categories",
+    "sectionTitle": "Business Directories & Asset Grid",
+    "refreshAction": "Refresh active list",
+    "contacts": "Contacts",
+    "products": "Products",
+    "assets": "Assets"
+  },
+  "states": {
+    "loading": "Syncing live records from server...",
+    "retry": "Retry loading",
+    "recheck": "Recheck endpoint",
+    "signIn": "Sign in",
+    "unconnectedShort": "Unwired",
+    "unconnectedBadge": "Endpoint not connected",
+    "errorBadge": "Load failed",
+    "unauthenticated": "Your session has expired. Please sign in again to continue.",
+    "forbidden": "Your member role does not have permission to view this directory.",
+    "serverError": "Unable to load server records. Check your connection or tap retry below."
+  },
+  "pagination": {
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {current} of {total} ({count} total)"
+  },
+  "contacts": {
+    "fallbackItem": "Buyer Contact",
+    "emptyTitle": "No buyer contacts yet",
+    "emptyBody": "The server returned zero records. Contacts will appear once inquiries arrive or a CSV list is imported.",
+    "emptyAction": "View inquiries",
+    "unconnectedTitle": "Contacts directory endpoint not connected",
+    "unconnectedBody": "The contacts endpoint is not wired yet. It is shown honestly instead of masquerading as 0 contacts.",
+    "companyFallback": "Company not specified",
+    "ownerLabel": "Assigned owner",
+    "unassigned": "Unassigned",
+    "updatedLabel": "Last updated",
+    "handoverAction": "Hand over follow-up",
+    "stages": {
+      "NEW_LEAD": "New lead",
+      "ACTIVE": "Active",
+      "WON": "Won",
+      "DORMANT": "Dormant",
+      "BLOCKED": "Blocked"
+    },
+    "defaultMembers": {
+      "salesLead": "Export Sales Lead",
+      "keyAccount": "Key Account Specialist",
+      "regionalRep": "Regional Sales Rep"
+    }
+  },
+  "products": {
+    "fallbackItem": "Catalog Product",
+    "emptyTitle": "No catalog products yet",
+    "emptyBody": "The server returned zero products. Newly created or imported SKUs will sync here automatically.",
+    "emptyAction": "Open mobile product publish",
+    "unconnectedTitle": "Product catalog endpoint not connected",
+    "unconnectedBody": "The product directory endpoint is not wired yet and is never disguised as an empty catalog.",
+    "skuLabel": "SKU",
+    "modelLabel": "Model",
+    "categoryFallback": "Uncategorized",
+    "confirmedFactsLabel": "Confirmed specs",
+    "expiredFactsLabel": "Expired specs",
+    "localesLabel": "Locales",
+    "publishEntry": "Mobile product publish",
+    "statuses": {
+      "ACTIVE": "Active",
+      "DRAFT": "Draft",
+      "DISCONTINUED": "Discontinued"
+    },
+    "priceModes": {
+      "AUTO": "Tiered pricing",
+      "INQUIRY": "Quote on inquiry"
+    }
+  },
+  "assets": {
+    "fallbackItem": "Media Asset",
+    "emptyTitle": "No media assets yet",
+    "emptyBody": "The server returned zero assets. Uploaded factory photos, product videos, and certificates render in a 3-column grid.",
+    "emptyAction": "Open asset center",
+    "unconnectedTitle": "Asset library endpoint not connected",
+    "unconnectedBody": "The media assets endpoint is not wired yet and will not silently degrade to 0 assets.",
+    "mediaKinds": {
+      "IMAGE": "Image",
+      "VIDEO": "Video",
+      "PDF": "PDF",
+      "CAD": "CAD",
+      "OTHER": "File"
+    },
+    "sourceKinds": {
+      "REAL_SHOOT": "Real shoot",
+      "RENDER_3D": "3D render",
+      "CATALOG": "Catalog",
+      "OTHER": "Archived"
+    }
+  },
+  "handover": {
+    "title": "Hand over customer follow-up",
+    "description": "Transfer ongoing quote and inquiry follow-up for this buyer contact to a teammate with a clear handover note.",
+    "closeLabel": "Close handover dialog",
+    "targetCustomerLabel": "Customer",
+    "currentOwnerLabel": "Current owner",
+    "assigneeLabel": "Receiving colleague *",
+    "assigneePlaceholder": "Select receiving colleague",
+    "assigneeRequiredError": "Please select a receiving colleague for this handover.",
+    "noteLabel": "Handover context & next action *",
+    "noteHint": "Summarize buyer requirements, quote progress, or agreed callback timing (at least 4 characters).",
+    "notePlaceholder": "Example: Buyer approved sample specs; send formal proforma invoice before Thursday.",
+    "noteRequiredError": "Please enter at least 4 characters of handover instructions.",
+    "unconnectedNotice": "The customer handover write endpoint is not connected yet. Your drafted note is preserved.",
+    "forbiddenError": "Your account does not have permission to reassign this customer.",
+    "submitError": "Customer handover could not be completed. Your input is preserved; please retry.",
+    "cancelAction": "Cancel",
+    "submitAction": "Confirm handover",
+    "submittingAction": "Submitting handover...",
+    "receiptTitle": "Customer handover recorded",
+    "receiptSummary": "Transferred {customer} to {assignee} for ongoing follow-up.",
+    "dismissReceipt": "Dismiss"
+  },
+  "followUps": {
+    "title": "Due deal follow-ups",
+    "scope": "Lists your open deals due on or before the selected calendar date without implicit browser timezone conversion.",
+    "dateLabel": "Cutoff calendar date",
+    "applyDate": "Load due deals",
+    "invalidDateError": "Enter a valid calendar date in YYYY-MM-DD format (year 0000 is not allowed).",
+    "emptyTitle": "No deals due by cutoff date",
+    "emptyBody": "There are zero open deals scheduled for follow-up on or before the selected date.",
+    "unconnectedTitle": "Due follow-ups endpoint not connected",
+    "unconnectedBody": "The due follow-ups endpoint is not wired yet and is never disguised as 0 due tasks.",
+    "dueDateLabel": "Next follow-up",
+    "dealPrefix": "Deal",
+    "rescheduleAction": "Reschedule"
+  }
+}

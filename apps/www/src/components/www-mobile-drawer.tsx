@@ -10,10 +10,11 @@ export interface WwwNavItem {
 }
 
 /**
- * 390px 手机端无障碍导航抽屉（mwg: navigation-drawer / dialog / navbar）：
+ * 390px 手机端无障碍导航抽屉（mwg: navigation-drawer / dialog / navbar / color）：
  * - 使用原生 `<dialog>` + `showModal()`，由浏览器原生提供页面 inert、焦点循环、Esc 关闭与焦点回退；
  * - 不加冗余 `role="dialog"` / `aria-modal`，不用 `display` 覆盖关闭态（仅 `open:flex` 作用域）；
- * - 触发按钮以 `aria-expanded` + `aria-controls="www-mobile-drawer"` 与抽屉状态同步。
+ * - 触发按钮以 `aria-expanded` + `aria-controls="www-mobile-drawer"` 与抽屉状态同步；
+ * - 背景采用 Tokens v2 `bg-sidebar`（`var(--color-sidebar)`）。
  */
 export function WwwMobileDrawer({
   items,
@@ -93,7 +94,7 @@ export function WwwMobileDrawer({
         aria-expanded={isOpen}
         aria-controls="www-mobile-drawer"
         aria-label={openMenuLabel}
-        className="ui-interactive inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-control)] border border-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/10"
+        className="ui-interactive inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-white/15 px-2.5 text-xs font-medium text-white hover:bg-white/10"
       >
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">
           <path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -104,7 +105,7 @@ export function WwwMobileDrawer({
         id="www-mobile-drawer"
         ref={dialogRef}
         aria-label={drawerLabel}
-        className="www-drawer m-0 ml-auto h-dvh max-h-none w-[min(20rem,85dvw)] max-w-none border-l border-white/10 bg-[#090d16] p-0 text-sidebar-ink shadow-[var(--shadow-floating)] open:flex open:flex-col"
+        className="www-drawer m-0 ml-auto h-dvh max-h-none w-[min(20rem,85dvw)] max-w-none border-l border-white/10 bg-sidebar p-0 text-sidebar-ink shadow-[var(--shadow-floating)] open:flex open:flex-col"
       >
         <div ref={sheetRef} className="flex h-full flex-col overflow-y-auto p-5">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -112,7 +113,7 @@ export function WwwMobileDrawer({
               href="/"
               onClick={closeDrawer}
               aria-current={activePath === '/' ? 'page' : undefined}
-              className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-white"
+              className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white"
             >
               <span aria-hidden="true" className="size-7 shrink-0 rounded-[var(--radius-control)] bg-brand" />
               <span className="truncate">{brandName}</span>
@@ -122,7 +123,7 @@ export function WwwMobileDrawer({
               type="button"
               onClick={closeDrawer}
               aria-label={closeMenuLabel}
-              className="ui-interactive inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 text-white hover:bg-white/10"
+              className="ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 text-white hover:bg-white/10"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">
                 <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
