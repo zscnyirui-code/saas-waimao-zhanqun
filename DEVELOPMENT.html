@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/budget-invoice 月度预算与零余额提醒、自动充值阈值、税务开票抬头与版本价目表工作台（UI-OV-06b）（ADM-WALLET-BUDGET-INVOICE）</h3>
+      <p>新增 apps/admin/src/app/wallet/budget-invoice/** 独立路由、纯 RSC 无损 BigInt 领域模型与原生 &lt;dialog&gt; 1440/390 双形态工作台，覆盖月度消耗预算上限与零/低余额横幅+Toast+站内信三端联动、自动充值阈值与月度熔断上限校验、支付机构未接入诚实守卫（禁用自动充值同时保持月度预算与税务开票抬头表单正常可保存）、企业税务开票抬头校验与归档回执、含提前 30 天调价通知的版本化按量计费价目表，以及 404/501 未接入态、500 重试态与 viewer/403 只读权限拦截，配套 7 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /login/recover 公开第二因素动态口令、一次性恢复码核验与 72 小时防枚举恢复申诉工作台（UI-AU-03）（ADM-LOGIN-FACTOR-RECOVERY）</h3>
       <p>新增 apps/admin/src/app/login/recover/** 公开路由、状态边界与纯同构领域模型，闭环 6 位 TOTP 动态口令核验与 next 站内白名单回跳净化、xxxx-xxxx 一次性恢复码单次消耗与剩余可用数/低余量提醒及重复使用拦截、四字段校验 72 小时安全冷静期恢复申诉（含 72h 实时倒计时、通知工作区全部管理员、邮件未接通站内信诚实披露、脱敏工单号与存在/不存在邮箱统一防枚举回执）以及 limited/404·501/500 诚实守卫，配套 J2-03 锁定验收测试全绿。</p>
     </article>
