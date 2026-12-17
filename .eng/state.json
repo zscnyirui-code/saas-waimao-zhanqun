@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "af0d6875227d4ea579b0e2ed03988dc8e806a1e6c722195d96ba8041527b468b",
+  "head": "f01870e4dae4fda518fe59ea19ecbfaf9413946dc072618d33b6c538a5080224",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6461,
+  "seq": 6463,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29842,6 +29842,28 @@
       "status": "pending",
       "title": "报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）",
       "updated_at": "2026-12-15T06:01:28.186Z"
+    },
+    "ADM-RECON-REFUNDS": {
+      "accept": "在独占路径 apps/admin/src/app/quotes/reconciliation/** 与独立锁测 apps/admin/tests/adm-recon-refunds.test.ts 内交付 /quotes/reconciliation 对账流水、水单核销与原路退款工作台（UI-DK-05 / D40 / RD13 / RD14 / RD15 / RD27 / RD28 / RD43 / RD44 / B-007 / OX01）：1) 对接 GET /api/merchant/ledger/transactions 展示入账流水表（入账时间、无损 BigInt 整数最小货币单位金额、付款方脱敏摘要、渠道来源、匹配状态），支持“全部 / 未匹配 / 已匹配 / 不可手工核销”四档筛选，完整覆盖加载骨架屏、真实空态、500 错误可重试态及 404/501 后端接口未接入诚实态（绝不把 404/501 伪装为空表）；2) 水单核销三态：RD13 选择未匹配流水并关联水单凭证调用 POST /api/merchant/ledger/matches 核销，RD14 自动入账或锁定流水禁用核销并通过 aria-describedby 关联展示不可手工核销原因，RD15 核销成功后立即变更为“已匹配”并展示脱敏核销回执；3) RD27 原路退款采用无损 BigInt 最小货币单位校验（<= 0 或超出可退余额时展示内联报错并禁用提交按钮）并执行财务角色授权检查（非店主/财务角色拦截），B-007 无 PSP 连接时诚实提示“支付机构未连接”；4) RD43/RD44 提交前弹出原生 <dialog> 强制 6 位数字 TOTP 二次验证（未通过或取消时严格 0 次 POST /api/payment-requests/[id]/refunds 请求），提交后及 GET /api/payment-requests/[id]/refunds 展示 RD28 等待机构退款回执状态时间线（已提交 → 机构处理中 → 原路退回完成/异常）；5) 遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440 桌面表格 + 390 移动卡片双形态零横向溢出、36 位 UUID 全局脱敏与 zh-CN/en 双语 100% 递归对称。",
+      "attempts": 0,
+      "created_at": "2026-12-17T01:22:16.599Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RECON-REFUNDS",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, agent=gemini-agy2, taskId=ADM-RECON-REFUNDS（UI-DK-05 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/quotes/reconciliation --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 7 项全红线验收测试 apps/admin/tests/adm-recon-refunds.test.ts 验证 7/7 红灯基线，一次锁定至 .eng/test-locks/adm-recon-refunds-tests.json（sha256: 3d47d12d0df6436d0a6c552b0c95b70c5ac34a6b72f10aabe7efd81571d2f41a），随后交付文件清单：apps/admin/src/app/quotes/reconciliation/{page.tsx,loading.tsx,error.tsx,reconciliation-model.ts,reconciliation-overlay.tsx,reconciliation-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 7/7 全绿 + 关联 7 套支付/退款/争议/渠道/路由/文案卫生回归共 77/77 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-17T01:22:16.845Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "对账流水主工作台、水单核销三态、无损 BigInt 退款上限校验、OX01 二次验证与机构回执时间线（UI-DK-05）",
+      "updated_at": "2026-12-17T01:22:16.845Z"
     },
     "ADM-RELEASE-QA-ROLLBACK-UI": {
       "accept": "在独占路径 apps/admin/src/app/site/releases/qa/** 与 apps/admin/tests/adm-release-qa-rollback-ui.test.ts 内交付 /site/releases/qa 专页与模块化客户端工作台（零触碰既有 /site/releases/page.tsx）：1) 发布快照选择器（UI-DK-09）直连 GET /api/releases（cache: 'no-store'），展示版本号、线性序号、固定 UTC 时间戳、当前线上状态徽标与回滚溯源标识，支持任意版本切换检视且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 四维质检差距检视器（UI-DK-09）直连 GET /api/releases/[releaseId]/qa-report（精确匹配 readReleaseQaReport 载荷），按 facts / seo / compliance / performance 四维度结构化展示 PASS / WARNING / BLOCKER / PENDING 状态卡，支持按严重级别与质检维度筛选并提供对应站内修复入口（/facts、/seo、/site/pages、/editor）及 403/404/503 独立重试恢复；3) 安全回滚预检与原生 <dialog> 二次确认（UI-OV-12）直连 POST /api/releases/[releaseId]/rollback，拦截当前 LIVE 与未曾上线 FAILED 版本的非法回滚，点击触发器仅通过 showModal() 打开原生 <dialog>（零冗余 role/aria-modal、零提前 POST、取消归焦触发器），展示目标版本摘要与影响说明，强制校验必填回滚原因与目标版本号确认词（非法提交零 POST、aria-invalid、role=alert 并聚焦首错字段），完整覆盖 409 / 403 / 503 / 422（数据库事实与 UTC 到期质检门禁拦截）及 200 OK 上线回执与快照自动回读；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
