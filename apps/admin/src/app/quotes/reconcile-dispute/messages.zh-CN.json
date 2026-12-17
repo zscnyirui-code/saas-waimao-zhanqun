@@ -1,0 +1,233 @@
+{
+  "pageTitle": "水单核销、原路退款与争议举证工作台",
+  "pageSubtitle": "统一核对线下银行水单收款金额与付款附言、办理二次验证原路全额或部分退款，并按截止倒计时归档争议举证回执。",
+  "nav": {
+    "backToQuotes": "返回报价与收款",
+    "openLedger": "前往对账流水",
+    "openPaymentSettings": "支付通道设置"
+  },
+  "states": {
+    "loadingTitle": "正在加载水单核销与争议举证工作台",
+    "loadingDescription": "正在同步待核销水单、可退收款单与争议案件清单，请稍候。",
+    "errorBadge": "页面加载受阻",
+    "errorTitle": "水单核销与争议举证工作台暂时无法打开",
+    "errorDescription": "读取账务快照时遇到临时服务异常，未变更任何收款、退款或举证数据，请稍后重试。",
+    "errorReferenceLabel": "诊断摘要码",
+    "retryLoad": "重新加载",
+    "backToQuotes": "返回报价与收款",
+    "unconnectedTitle": "财务数据服务暂未连通",
+    "unconnectedDescription": "当前环境尚未连通实时收款与争议查询接口，请完成通道配置后刷新。"
+  },
+  "statusBar": {
+    "roleLabel": "当前成员角色",
+    "gatewayLabel": "在线支付通道",
+    "gatewayConnected": "已连接",
+    "gatewayOfflineOnly": "未连接（仅线下水单）",
+    "roles": {
+      "owner": "所有者",
+      "finance": "财务专员",
+      "sales": "销售顾问",
+      "editor": "内容编辑",
+      "viewer": "只读成员"
+    },
+    "financeRoleNoticeTitle": "财务专属核销与退款门禁生效中",
+    "financeRoleNoticeBody": "当前账号为非财务角色，仅开放只读水单状态与账务查阅；水单入账核销与在线退款仅限所有者或财务专员执行。"
+  },
+  "receipts": {
+    "centerTitle": "业务受理回执中心",
+    "centerSubtitle": "本页完成的线下水单核销、在线原路退款与争议举证回执将在此留存备查。",
+    "reconcile": {
+      "badge": "水单核销回执",
+      "title": "线下银行水单已完成入账核销",
+      "receiptNoLabel": "核销回执编号",
+      "paymentRefLabel": "关联收款单号",
+      "quoteNoLabel": "报价单号",
+      "slipSerialLabel": "银行水单流水号",
+      "amountLabel": "核销入账金额",
+      "memoLabel": "匹配付款附言",
+      "noteLabel": "财务核销备注",
+      "timestampLabel": "核销完成时间"
+    },
+    "refund": {
+      "badge": "原路退款回执",
+      "title": "在线原路退款申请已受理",
+      "confirmationNoLabel": "退款确认单号",
+      "paymentRefLabel": "原收款单号",
+      "modeLabel": "退款方式",
+      "modeFull": "全额退款",
+      "modePartial": "部分退款",
+      "refundAmountLabel": "本次退回金额",
+      "remainingBalanceLabel": "剩余可退余额",
+      "reasonLabel": "退款原因说明",
+      "timestampLabel": "受理时间",
+      "originalRouteNotice": "款项将按买方原付款渠道与卡组织路径原路退回，实际到账时效以收单机构清算通知为准。",
+      "downloadPdfLabel": "下载/打印退款确认单 PDF"
+    },
+    "dispute": {
+      "badge": "争议举证回执",
+      "title": "商户争议举证材料已提交归档",
+      "receiptNoLabel": "举证回执编号",
+      "caseRefLabel": "争议案件编号",
+      "quoteNoLabel": "关联报价单号",
+      "readyItemsLabel": "已就绪证据清单",
+      "statementLabel": "举证陈述摘要",
+      "timestampLabel": "举证提交时间",
+      "followupHint": "证据包已锁定并推送至收单争议处理队列，后续裁决更新将同步至案件记录。"
+    }
+  },
+  "reconcileSection": {
+    "title": "线下银行水单核销队列",
+    "subtitle": "按最小货币单位精确核对水单实收金额与买方付款附言，核验无误后登记入账回执。",
+    "tableCaption": "待核对与已核销银行水单明细表，包含水单编号、付款方摘要、收款金额比对、付款附言比对及操作列",
+    "emptyTitle": "暂无待处理银行水单",
+    "emptyDescription": "买方上传线下电汇水单后将自动汇总至此队列。",
+    "columns": {
+      "slipAndQuote": "水单与报价单",
+      "payer": "付款方脱敏摘要",
+      "amountCheck": "收款金额核对",
+      "memoCheck": "付款附言核对",
+      "status": "核销状态",
+      "actions": "操作"
+    },
+    "expectedPrefix": "应收",
+    "actualPrefix": "水单",
+    "expectedMemoPrefix": "要求附言",
+    "actualMemoPrefix": "水单附言",
+    "matchOk": "已匹配",
+    "matchDiff": "存在差异",
+    "statuses": {
+      "PENDING_REVIEW": "待财务核销",
+      "RECONCILED": "已完成核销"
+    },
+    "actions": {
+      "openReconcile": "核对并核销",
+      "viewReadonly": "查看水单状态",
+      "viewReconciled": "查看核销详情"
+    }
+  },
+  "reconcileDrawer": {
+    "title": "银行水单金额与附言核销抽屉",
+    "description": "核对银行水单凭证摘要、最小货币单位收款金额及付款附言，确认一致后生成核销回执。",
+    "closeLabel": "关闭水单核销抽屉",
+    "slipRefLabel": "水单短编号",
+    "paymentRefLabel": "收款单编号",
+    "quoteNoLabel": "关联报价单",
+    "payerLabel": "付款方账户摘要",
+    "voucherFileLabel": "水单凭证文件",
+    "voucherSerialLabel": "银行流水号",
+    "expectedAmountLabel": "应收单据金额",
+    "slipAmountLabel": "水单实收金额",
+    "amountMatchedBadge": "收款金额完全一致",
+    "amountMismatchBadge": "收款金额与应收不一致，已阻断手工入账",
+    "expectedMemoLabel": "应收付款附言",
+    "slipMemoLabel": "水单实际附言",
+    "memoMatchedBadge": "付款附言核对一致",
+    "memoMismatchBadge": "付款附言不一致，请先联系买方补充确认函",
+    "readonlyRoleTitle": "当前为只读水单预览模式",
+    "readonlyRoleBody": "您的成员角色无财务核销写权限，系统已隐藏核销提交入口；如需入账请转交财务专员或所有者处理。",
+    "alreadyReconciledNotice": "该笔银行水单已完成核销入账，无需重复提交。",
+    "noteLabel": "财务核销备注",
+    "notePlaceholder": "请记录银行到账流水复核意见与付款附言核验结论",
+    "cancelBtn": "关闭窗口",
+    "submitBtn": "确认核销并生成回执",
+    "submittingBtn": "核销提交中...",
+    "errors": {
+      "ROLE_FORBIDDEN": "仅财务专员或所有者可执行水单核销。",
+      "ALREADY_RECONCILED": "该笔水单已核销完成，不可重复入账。",
+      "AMOUNT_MISMATCH": "水单金额与应收金额不符，无法执行核销。",
+      "MEMO_MISMATCH": "水单付款附言与应收附言不匹配，无法执行核销。",
+      "NOTE_REQUIRED": "请填写财务核销备注后再提交。",
+      "SUBMIT_FAILED": "水单核销请求暂未成功，已保留您填写的核销备注，请直接重试。"
+    }
+  },
+  "refundSection": {
+    "title": "在线全额与部分原路退款",
+    "subtitle": "按无损最小货币单位核算剩余可退余额，经 6 位动态二次验证后发起原路退回并出具退款确认单 PDF。",
+    "gatewayDisconnectedTitle": "在线退款通道未就绪",
+    "gatewayDisconnectedText": "在线退款通道未连接，当前仅开放线下水单核销。请先前往支付通道设置完成收单凭据绑定。",
+    "configureGatewayBtn": "前往配置支付通道",
+    "roleReadonlyNotice": "在线原路退款属于高敏资金出账操作，仅限所有者或财务专员发起。",
+    "emptyOrders": "当前暂无可发起在线退款的已结算收款单。",
+    "orderSelectLabel": "选择已结算在线收款单",
+    "paidAmountLabel": "订单实收总额",
+    "refundedAmountLabel": "累计已退金额",
+    "refundableBalanceLabel": "当前剩余可退余额",
+    "channelLabel": "收单结算通道",
+    "modeLegend": "选择退款类型",
+    "modeFull": "全额退款",
+    "modePartial": "部分退款",
+    "fullAmountLockedHint": "全额退款将一次性原路退回当前全部剩余可退余额。",
+    "partialAmountLabel": "部分退款金额",
+    "partialAmountPlaceholder": "请输入不超过剩余可退余额的退款金额",
+    "reasonLabel": "退款原因说明",
+    "reasonPlaceholder": "请填写与买方达成一致的退款事由（如部分短装退差、订单取消等）",
+    "inlineStepUpLabel": "6 位动态二次验证码（选填，未填将在提交时弹窗验证）",
+    "inlineStepUpPlaceholder": "例如 654321",
+    "submitBtn": "发起原路退款",
+    "submittingBtn": "退款处理中...",
+    "errors": {
+      "GATEWAY_DISCONNECTED": "在线退款通道未连接，当前仅开放线下水单核销。",
+      "ROLE_FORBIDDEN": "当前角色无权发起在线退款。",
+      "ORDER_REQUIRED": "请先选择一笔可退收款单。",
+      "REFUNDABLE_EXHAUSTED": "该笔收款单剩余可退余额为零，无法继续退款。",
+      "AMOUNT_EMPTY": "请输入部分退款金额。",
+      "AMOUNT_INVALID_FORMAT": "退款金额格式不正确或超出该币种小数精度。",
+      "AMOUNT_NON_POSITIVE": "退款金额必须大于零。",
+      "AMOUNT_OUT_OF_RANGE": "输入的退款金额超出安全核算上限。",
+      "AMOUNT_EXCEEDS_BALANCE": "输入的部分退款金额超过当前剩余可退余额，已阻断提交。",
+      "REASON_REQUIRED": "请填写退款原因说明后再提交。",
+      "SUBMIT_FAILED": "退款提交暂未成功，已保留您填写的退款金额与原因草稿，请重试。"
+    },
+    "stepUpDialog": {
+      "title": "资金出账动态二次验证",
+      "description": "服务端要求完成本人 6 位动态二次验证后方可执行原路退款出账。",
+      "closeLabel": "关闭二次验证弹窗",
+      "summaryOrderLabel": "目标收款单",
+      "summaryAmountLabel": "待退回金额",
+      "codeLabel": "6 位数字动态验证码",
+      "codePlaceholder": "请输入认证器中的 6 位数字",
+      "codeInvalidError": "请输入完整的 6 位数字动态验证码后再确认续提。",
+      "codeRejectedError": "动态验证码核验未通过或提交异常，草稿已保留，请核对后重试。",
+      "cancelBtn": "暂不退款",
+      "confirmBtn": "验证并确认退款",
+      "confirmingBtn": "验证续提中..."
+    }
+  },
+  "disputeSection": {
+    "title": "商户争议举证清单与截止倒计时",
+    "subtitle": "在收单机构举证截止时间前逐项确认合同发票、沟通记录与物流凭证就绪状态并提交归档。",
+    "emptyTitle": "当前暂无待举证争议案件",
+    "emptyDescription": "当收单通道收到买方争议调单时，案件及截止倒计时将在此自动呈现。",
+    "caseRefLabel": "争议案件编号",
+    "quoteNoLabel": "关联报价单",
+    "disputedAmountLabel": "争议涉及金额",
+    "deadlineLabel": "举证截止时刻",
+    "countdownActivePrefix": "距截止剩余",
+    "countdownUnits": {
+      "days": "天",
+      "hours": "小时",
+      "minutes": "分"
+    },
+    "countdownExpiredBadge": "举证已逾期",
+    "expiredBlockNotice": "该案件已超过机构举证截止时间，在线提交入口已自动关闭，已归档记录仅供查阅。",
+    "checklistLegend": "证据材料逐项就绪核对清单",
+    "evidenceKinds": {
+      "CONTRACT_INVOICE": "合同与形式发票",
+      "COMMUNICATION_LOG": "买卖双方沟通记录",
+      "LOGISTICS_PROOF": "物流发运与签收凭证"
+    },
+    "stateReady": "已就绪",
+    "stateMissing": "待补齐",
+    "evidenceRefPlaceholder": "填写对应单据编号或归档摘要（选填）",
+    "statementLabel": "商户举证综合陈述",
+    "statementPlaceholder": "请概述履约时间线、交付签收事实及与买方的协商记录",
+    "submitBtn": "提交争议举证材料",
+    "submittingBtn": "举证提交中...",
+    "submittedBtn": "已生成举证回执（可更新重提）",
+    "errors": {
+      "EXPIRED": "该争议案件已过举证截止时间，无法提交。",
+      "NO_READY_EVIDENCE": "请至少标记一项已就绪的证据材料后再提交举证。",
+      "SUBMIT_FAILED": "争议举证提交暂未成功，已完整保留勾选状态与陈述草稿，请重试。"
+    }
+  }
+}
