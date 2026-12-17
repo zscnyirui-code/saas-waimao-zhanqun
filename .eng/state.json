@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ceb23dc42ab3a0506cc56c23e6571b791de1a7a23c8edf800735894c7b0bde7e",
+  "head": "3a09b80677655f38d460cce48d4de958835b49f2b74da1b2955ab96608c8a7b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6481,
+  "seq": 6483,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57984,6 +57984,28 @@
       "status": "ready",
       "title": "营销官网 apps/www 套餐对比、透明费率、案例与入驻向导平滑交接闭环（UI-WW-01/02/04 / P1）",
       "updated_at": "2026-12-15T11:04:58.609Z"
+    },
+    "WWW-SIGNUP-INVITE-WIRE": {
+      "accept": "在独占路径 apps/www/src/app/join/invite-wire/** 与独立锁定测试 apps/www/tests/www-signup-invite-wire.test.ts 内交付 UI-AU-05a 官网邀请码开户核验与安全交接页（不破坏既有 /join 任何锁测）：1) 邀请码服务端四态真实判定（POST /api/signup/invite/verify）：完整区分 valid（有效）、invalid（无效）、used（已被使用）、expired（已过期）四态，空值或非法字符客户端先行拦截 0 请求并聚焦输入框，严禁前端凭正则或硬编码邀请码清单放行；2) Turnstile 人机验证门禁与未配置降级守卫：缺失 Turnstile token 时拦截提交且 0 写请求，生产模式下未配置站点密钥时诚实提示“人机验证服务未配置，暂不可提交”并禁用提交，本地开发模式下清晰标注开发态提示并须勾选确认后方可请求；3) 一次性开户 Handoff 令牌安全交接至 apps/admin /signup：仅使用服务端返回的一次性非 UUID handoffToken 构造 ADMIN_URL/signup?handoff=<token>，严格校验目标源为受信任白名单 ADMIN_URL 防止开放重定向，保留白名单 UTM/ref 归因参数并剔除邮箱、公司与原始邀请码，严禁在交接 URL 或 DOM 展示文本中暴露原始邀请码明文或 36 位 UUID；4) 严格区分 404/501 后端接口未接入诚实态、429 频率限制冷却倒计时态与 500 网络故障保留输入一键重试态，完整支持 en / zh-CN / zh-TW 三语 100% 递归对称（zh-TW 零简体残留、英文零中文残留）、Tokens v2 零硬编码色值、min-h-11（>=44px）触控目标、1440/390 零横向溢出及 ux-hygiene-guard 守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-17T12:00:16.144Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-SIGNUP-INVITE-WIRE",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=WWW-SIGNUP-INVITE-WIRE（UI-AU-05a / P0）。现代 Web 指南核验（MWG guide IDs: forms, accessible-error-announcement, form-factor-adaptation, privacy；node tools/dev/mwg.mjs legacy-scan apps/www/src/app/join/invite-wire --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项全红线验收测试 apps/www/tests/www-signup-invite-wire.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/www-signup-invite-wire-tests.json（sha256: 21d4d4b79ede1b59b3c97cde85ea0ca4961be638f2f29fc25d56df0eeee397d3），随后在独占路径交付 apps/www/src/app/join/invite-wire/{page.tsx,loading.tsx,error.tsx,invite-wire-model.ts,invite-wire-workbench.tsx,messages.en.json,messages.zh-CN.json,messages.zh-TW.json}。本地门禁全绿：1) pnpm --filter @platform/www typecheck 0 error；2) pnpm --filter @platform/www test 17/17 套 230/230 项全绿（新锁测 9/9 全绿，既有 i7-www-signup-handoff / www-join-precheck-state / www-marketing-signup-plans-ui 等全绿）；3) pnpm --filter @platform/admin ux-hygiene-guard.test.ts 7/7 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 9/9 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5426 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T12:00:16.378Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a）",
+      "updated_at": "2026-12-17T12:00:16.378Z"
     },
     "WWW-STATUS-404-CODE": {
       "accept": "/status/incidents/[id] 未知事件 ID（含特殊字符、路径穿越、不存在 slug）在保留根级 loading.tsx 前提下通过 Next.js 16 proxy.ts 与页面 notFound() 双层保护返回真实 HTTP 404 状态码（零 HTTP 200 流式假回退）与 X-Robots-Tag: noindex 及双语 404 引导；apps/www/src 组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（保留 layout.tsx themeColor 标准豁免及 www-landing.tsx 对 www-ui-hero-funnel L27 锁测兼容单点并绑定 var(--color-sidebar)）；J2-03 独立锁测与全套门禁通过。",

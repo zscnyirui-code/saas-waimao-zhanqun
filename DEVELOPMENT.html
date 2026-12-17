@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台官网 /join/invite-wire 开户邀请码服务端四态核验、Turnstile 门禁与一次性 Handoff 令牌交接（UI-AU-05a）（WWW-SIGNUP-INVITE-WIRE）</h3>
+      <p>新增 apps/www/src/app/join/invite-wire/** 独立三语（en / zh-CN / zh-TW）路由与纯 RSC 领域模型，闭环 POST /api/signup/invite/verify 服务端四态（valid / invalid / used / expired）真实核验、Turnstile 人机门禁与生产未配置诚实禁用及本地开发态标注、白名单 ADMIN_URL/signup?handoff=&lt;token&gt; 安全交接（防开放重定向、保留 UTM 归因、零邀请码明文与零 36 位 UUID 暴露）以及 404/501 未接入、429 冷却与 500 保留输入重试，配套 9 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/budget-invoice 月度预算与零余额提醒、自动充值阈值、税务开票抬头与版本价目表工作台（UI-OV-06b）（ADM-WALLET-BUDGET-INVOICE）</h3>
       <p>新增 apps/admin/src/app/wallet/budget-invoice/** 独立路由、纯 RSC 无损 BigInt 领域模型与原生 &lt;dialog&gt; 1440/390 双形态工作台，覆盖月度消耗预算上限与零/低余额横幅+Toast+站内信三端联动、自动充值阈值与月度熔断上限校验、支付机构未接入诚实守卫（禁用自动充值同时保持月度预算与税务开票抬头表单正常可保存）、企业税务开票抬头校验与归档回执、含提前 30 天调价通知的版本化按量计费价目表，以及 404/501 未接入态、500 重试态与 viewer/403 只读权限拦截，配套 7 项 J2-03 锁定验收测试全绿。</p>
     </article>
