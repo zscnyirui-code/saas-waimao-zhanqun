@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1405 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1406 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1116 |
+| 就绪（ready） | 1117 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1116
+## 就绪（ready）· 1117
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -63,6 +63,7 @@
 | ADM-SIGNUP-VERIFY-TENANT | 商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b） | feature | P0 |  | A1 |  |  |  |
 | BUYER-DSAR-IMPRINT | 买家站点：DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b / P0） | feature | P0 |  | C10 |  |  |  |
 | BUYER-FOOTER-I18N | 买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾） | fix | P0 |  |  |  |  |  |
+| BUYER-REPORT-FORM-RECEIPT | 买家站：三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04 / P0） | feature | P0 |  | C10 |  |  |  |
 | BUYER-WORKER-PUBLIC-ENDPOINTS-PG | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0） | feature | P0 |  | C10 |  |  |  |
 | C6-PUBLISH-FACT-EXPIRY-UTC | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C6 |  |  |  |
 | COMPILE-MERCHANT-FACTS-FULL-INPUT | 商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0） | feature | P0 |  | C6 |  |  |  |
