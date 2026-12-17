@@ -1,6 +1,6 @@
 // 运营台服务端页面真库数据装配器：
 // - 当未配置 DATABASE_URL（如纯静态离线单测或构建阶段）时，不读取 Cookie、不触发伪造数据，诚实返回 { connected: false }；
-// - 当已配置 DATABASE_URL 且存在有效 UUID 平台员工会话时，经 DB_ENTRY=ops（app_platform）读取真实租户、页脚举报与不可篡改审计记录。
+// - 当已配置 DATABASE_URL 且存在有效 UUID 平台员工会话时，经 DB_ENTRY=ops（app_platform / app_auth）读取真实租户、页脚举报、不可篡改审计与 O14 员工目录。
 
 import type { OpsSectionSlug } from '@/components/ops-nav'
 import type { OpsLiveSectionData, OpsLiveTenantDetailData } from '@/components/workbench/ops-live-client'
@@ -14,6 +14,7 @@ import {
   listOpsTenantsFromDb,
   verifyOpsPlatformStaffInDb,
 } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { listOpsStaffDirectoryInDb } from '../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
 export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<OpsLiveSectionData> {
   if (!hasConfiguredOpsDatabase()) {
@@ -54,6 +55,11 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
     if (section === 'audit') {
       const auditLogs = await listOpsAuditLogsFromDb(db, { staffId: staff.staffId, limit: 100 })
       return { connected: true, staff, auditLogs }
+    }
+
+    if (section === 'staff') {
+      const staffDirectory = await listOpsStaffDirectoryInDb(db, { staffId: staff.staffId, limit: 100 })
+      return { connected: true, staff, staffDirectory }
     }
 
     return { connected: true, staff }

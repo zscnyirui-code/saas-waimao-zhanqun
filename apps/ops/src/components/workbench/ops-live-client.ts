@@ -1,5 +1,6 @@
 // 运营台前后端共享的真库快照数据结构与同源 JSON 变更请求客户端（不加 'use client' 以严格满足 RSC 边界契约）。
 
+import type { StaffRole } from '@platform/core'
 import type {
   OpsAbuseReportRecord,
   OpsAuditLogRecord,
@@ -9,11 +10,13 @@ import type {
   OpsTenantRecord,
   OpsVerifiedStaff,
 } from '../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import type { OpsStaffDirectoryEntry } from '../../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
 export type {
   OpsAbuseReportRecord,
   OpsAuditLogRecord,
   OpsGovernanceOperation,
+  OpsStaffDirectoryEntry,
   OpsTenantDetailSnapshot,
   OpsTenantGovernanceMutationResult,
   OpsTenantRecord,
@@ -26,6 +29,7 @@ export interface OpsLiveSectionData {
   readonly tenants?: readonly OpsTenantRecord[]
   readonly reports?: readonly OpsAbuseReportRecord[]
   readonly auditLogs?: readonly OpsAuditLogRecord[]
+  readonly staffDirectory?: readonly OpsStaffDirectoryEntry[]
 }
 
 export interface OpsLiveTenantDetailData {
@@ -48,6 +52,12 @@ export interface OpsReportResolutionClientPayload {
   readonly resolutionNote?: string
   readonly assignTenantId?: string
   readonly emergencyOfflineTenant?: boolean
+}
+
+export interface OpsStaffRoleUpdateClientPayload {
+  readonly targetStaffId: string
+  readonly nextRole: StaffRole
+  readonly reason: string
 }
 
 export class OpsClientApiError extends Error {
@@ -103,4 +113,20 @@ export async function submitOpsReportResolutionClientRequest(
     throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed')
   }
   return { report: json.report }
+}
+
+export async function submitOpsStaffRoleUpdateClientRequest(
+  payload: OpsStaffRoleUpdateClientPayload,
+  fetcher: typeof fetch = fetch,
+): Promise<{ readonly member: OpsStaffDirectoryEntry }> {
+  const res = await fetcher('/api/ops/staff', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const json = (await res.json().catch(() => ({}))) as { member?: OpsStaffDirectoryEntry; code?: string; error?: string }
+  if (!res.ok || !json.member) {
+    throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed')
+  }
+  return { member: json.member }
 }

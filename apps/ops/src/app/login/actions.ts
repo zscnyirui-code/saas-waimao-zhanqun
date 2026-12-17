@@ -14,11 +14,17 @@ import {
   resolveOpsSessionSecret,
   sanitizeOpsRedirectPath,
   signOpsSession,
+  verifyOpsSession,
 } from '@/server/staff-session'
-import { authenticateOpsStaffByEmailInDb } from '../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import {
+  authenticateOpsStaffWithTotpInDb,
+  revokeOpsStaffSessionInDb,
+} from '../../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
 export interface OpsLoginFormState {
-  readonly errorCode?: 'unavailable' | 'invalid_email' | 'invalid_totp' | 'totp_mismatch' | 'forbidden'
+  readonly errorCode?: 'unavailable' | 'invalid_email' | 'invalid_totp' | 'totp_mismatch' | 'forbidden' | 'locked'
+  readonly lockedUntil?: string
+  readonly remainingAttempts?: number
 }
 
 async function shouldUseSecureCookie(): Promise<boolean> {
@@ -29,11 +35,8 @@ async function shouldUseSecureCookie(): Promise<boolean> {
 }
 
 export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: FormData): Promise<OpsLoginFormState> {
-  if (!isOpsLocalProfile()) {
-    return { errorCode: 'unavailable' }
-  }
-  const secret = resolveOpsSessionSecret()
-  if (!secret || !hasConfiguredOpsDatabase()) {
+  const signingKeyMaterial = resolveOpsSessionSecret()
+  if (!signingKeyMaterial || !hasConfiguredOpsDatabase()) {
     return { errorCode: 'unavailable' }
   }
 
@@ -50,23 +53,22 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     return { errorCode: 'invalid_totp' }
   }
 
-  const expectedTotp = getLocalDevExpectedTotp()
-  if (!expectedTotp || rawTotp !== expectedTotp) {
-    return { errorCode: 'totp_mismatch' }
-  }
-
   const h = await headers()
   const forwardedIp = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
   const userAgent = h.get('user-agent')
   const store = await cookies()
+  const localProfile = isOpsLocalProfile()
 
-  let authenticated: Awaited<ReturnType<typeof authenticateOpsStaffByEmailInDb>>
+  let authOutcome: Awaited<ReturnType<typeof authenticateOpsStaffWithTotpInDb>>
   try {
     const db = await getOpsDb()
-    authenticated = await authenticateOpsStaffByEmailInDb(db, {
+    authOutcome = await authenticateOpsStaffWithTotpInDb(db, {
       email: rawEmail,
+      totpCode: rawTotp,
       ip: forwardedIp,
       userAgent,
+      allowLocalDevFallback: localProfile,
+      localDevExpectedTotp: localProfile ? getLocalDevExpectedTotp() : null,
     })
   } catch (error) {
     store.set(OPS_SESSION_COOKIE, '', {
@@ -81,20 +83,38 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     return { errorCode: 'unavailable' }
   }
 
+  if (!authOutcome.ok) {
+    store.set(OPS_SESSION_COOKIE, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    })
+    return {
+      errorCode: authOutcome.errorCode,
+      ...(authOutcome.lockedUntil ? { lockedUntil: authOutcome.lockedUntil } : {}),
+      remainingAttempts: authOutcome.remainingAttempts,
+    }
+  }
+
   const nowSec = Math.floor(Date.now() / 1000)
-  const token = await signOpsSession(
+  // 真实员工本人 auth_factor 登录统一签发权威 STAFF_ROLES；仅未预置因子的本机旧锁测兜底保留 opsRole 兼容
+  const sessionRole = authOutcome.factorSource === 'auth_factor' ? authOutcome.staff.role : authOutcome.staff.opsRole
+  const signedCookie = await signOpsSession(
     {
-      staffId: authenticated.staff.staffId,
-      email: authenticated.staff.email ?? rawEmail,
-      role: authenticated.staff.opsRole,
+      staffId: authOutcome.staff.staffId,
+      email: authOutcome.staff.email,
+      role: sessionRole,
+      staffRole: authOutcome.staff.role,
+      sessionId: authOutcome.sessionId,
       mfaVerified: true,
       iat: nowSec,
       exp: nowSec + OPS_SESSION_TTL_SEC,
     },
-    secret,
+    signingKeyMaterial,
   )
 
-  store.set(OPS_SESSION_COOKIE, token, {
+  store.set(OPS_SESSION_COOKIE, signedCookie, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
@@ -105,13 +125,49 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
   redirect(safeNext)
 }
 
-export async function signOutOpsStaffAction(): Promise<void> {
+export async function signOutOpsStaffAction(formData?: FormData): Promise<void> {
   const store = await cookies()
+  const h = await headers()
+  const signingKeyMaterial = resolveOpsSessionSecret()
+  const existingCookie = store.get(OPS_SESSION_COOKIE)?.value
+
+  if (existingCookie && signingKeyMaterial && hasConfiguredOpsDatabase()) {
+    try {
+      const verified = await verifyOpsSession(existingCookie, signingKeyMaterial)
+      if (verified) {
+        const db = await getOpsDb()
+        await revokeOpsStaffSessionInDb(db, {
+          staffId: verified.staffId,
+          sessionId: verified.sessionId ?? null,
+        })
+      }
+    } catch {
+      // 登出路径容错：即便数据库短暂不可达也必须清除客户端会话 Cookie
+    }
+  }
+
   store.set(OPS_SESSION_COOKIE, '', {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
     maxAge: 0,
   })
+
+  let candidateNext: string | null = formData ? String(formData.get('next') ?? '') : null
+  if (!candidateNext) {
+    const referer = h.get('referer')
+    if (referer) {
+      try {
+        const parsed = new URL(referer)
+        candidateNext = `${parsed.pathname}${parsed.search}`
+      } catch {
+        candidateNext = null
+      }
+    }
+  }
+  const safeNext = sanitizeOpsRedirectPath(candidateNext)
+  if (safeNext !== '/') {
+    redirect(`/login?next=${encodeURIComponent(safeNext)}`)
+  }
   redirect('/login')
 }
