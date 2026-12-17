@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-directory 租户目录零隐私检索与租户 360 五维只读巡检工作台（UI-OP-04 / P0）（OPS-TENANT-360-READ-PG）</h3>
+      <p>新增 apps/ops/src/app/tenant-directory/** 独立 2FA 受保护路由与纯同构领域模型，闭环总览 KPI 诚实未接入态（null 严禁伪造为 0）、跨租户零 email/phone 白名单检索筛选、无损 BigInt 整数分多币种钱包余额格式化、原生 &lt;dialog&gt; 必填 &gt;=4 字巡检理由闸门与审计回执记录、租户 360 五维只读元数据卡（账户状态、钱包余额、信任等级、模型资格、最近工作流失败）及 404/403/500·501 保留筛选原路重试态，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /automation-control 自动化紧急暂停、合格租户延时恢复与已撤排期防复活工作台（UI-OP-09）（OPS-AUTOMATION-PAUSE-RESUME）</h3>
+      <p>新增 apps/ops/src/app/automation-control/** 独立 2FA 受保护路由、纯同构防复活排期余量领域模型与原生 &lt;dialog&gt; 高危确认模态框，闭环全平台/行业/租户三层紧急暂停（原因 &gt;=10 字硬拦截与强制授权复核审计回执）、恢复前不合格租户（冻结/授权撤销/违规处置中）硬剔除、商户已撤排期与历史回执防复活余量守卫、DELAYED 延时恢复三阶段生命周期（delayed_pending 可取消不执行 -&gt; executed_pending_post_review -&gt; 非发起人 post_reviewed 自审拦截）及五态原路重试守卫，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/pages/live 站点真实页面清单、主题深链、页面级 Meta 保存与统计同意联动工作台（UI-DK-07）（ADM-SITE-PAGES-LIVE）</h3>
       <p>新增 apps/admin/src/app/site/pages/live/** 路由、加载/错误边界、纯同构领域模型及原生 &lt;dialog&gt; 页面 Meta 编辑弹窗，闭环 GET /api/merchant/pages 真实页面清单与 /editor?page=&lt;encodeURIComponent(pageId)&gt; 精准深链、零假槽位空态、站点维护总览（未接入项诚实展示待接入）与主题样式深链、PATCH /api/merchant/pages/:id/meta 乐观锁保存（空标题拦截、409 冲突刷新、403 只读零写入口、500/501 保草稿重试）及 GET /api/merchant/sites/:siteId/analytics-settings 第三方标识掩码脱敏与买家同意横幅联动明示，配套 J2-03 锁定验收测试全绿。</p>
     </article>

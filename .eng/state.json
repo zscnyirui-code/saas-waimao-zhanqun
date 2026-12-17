@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "1acf5fae32f8d12d6d28db56208a646702bb7354f5562ab13f34c745b6307271",
+  "head": "95fe351f55c42bbdf5c917a7f8bbd8737718a12e1081c190aeaac99674d04e07",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6507,
+  "seq": 6511,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56259,6 +56259,28 @@
       "title": "运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1）",
       "updated_at": "2026-12-15T17:48:30.941Z"
     },
+    "OPS-AUTOMATION-PAUSE-RESUME": {
+      "accept": "在独占路径 apps/ops/src/app/automation-control/** 与独立锁测 apps/ops/tests/ops-automation-pause-resume.test.ts 内交付 UI-OP-09 运营台自动化紧急暂停与延时恢复工作台（零修改 platform-ops.tsx 及任何既有路由与包）：1) 三层作用范围紧急暂停（PLATFORM 全平台 / INDUSTRY 指定行业 / TENANT 指定租户）：提交 POST /api/ops/automation/pause 前硬校验原因 >= 10 个有效字符、幂等键与目标标识（不足或缺失时前端拦截且 0 请求发出），经原生 <dialog> 高危确认后生成正式审计回执（含脱敏动作单号、影响剩余待发排期数量，并明确标注「恢复前必须通过授权范围复核」）；2) 恢复前授权核对与不合格租户硬剔除 + 已撤排期防复活硬守卫：清晰区分合格可恢复租户与不可恢复租户（冻结、授权已撤销、违规处置中：展示「此租户当前不得恢复自动化」并强制从恢复提交集合中剔除，请求载荷绝对不包含不合格租户），模型与界面仅针对未撤单的剩余有效排期余量（remainingActiveSlots）计算与提交恢复，商户已主动撤单（cancelledByMerchantSlots）或历史旧回执排期绝不计入恢复数、绝不复活；3) 延时生效（DELAYED）恢复生命周期闭环：提交 POST /api/ops/automation/resume 强制校验 effectiveAt > now（<= now 双重拒绝且 0 请求），覆盖 delayed_pending（可填原因调用 POST /api/ops/automation/resume/:actionId/cancel 取消排程变为 cancelled 且绝不执行）-> executed_pending_post_review（到期仅解除合格租户排期余量并进入待事后复查）-> post_reviewed（非发起人完成事后复查闭环，发起人自审硬拦截）；4) 完整覆盖 loading/empty/403 无权限态/REVIEWER 只读态/500·501 原路重试态，满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、原生 <dialog>（showModal、aria-labelledby、无冗余 role/aria-modal）、36 位 UUID 脱敏与 zh-CN/en 双语 100% 递归对称（零内部规格/画框编号泄漏）。",
+      "attempts": 0,
+      "created_at": "2026-12-17T16:09:13.567Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-AUTOMATION-PAUSE-RESUME",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-AUTOMATION-PAUSE-RESUME（UI-OP-09 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/automation-control --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 7 项全链路红线验收测试 apps/ops/tests/ops-automation-pause-resume.test.ts 验证红灯基线，一次性锁定至 .eng/test-locks/ops-automation-pause-resume-tests.json（sha256: f746f019449f757e411d5063d0d43ef9464fa880c0faf397b91c92ee516d1039），随后在独占目录新增 apps/ops/src/app/automation-control/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,automation-control-model.ts,automation-confirm-dialog.tsx,automation-pause-panel.tsx,automation-resume-panel.tsx,automation-control-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。本地门禁全绿：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 27/27 套 241/241 项全绿（新锁测 7/7、ops-ui-retry-state 12/12、ops-ui-tristate 6/6）；3) pnpm --filter @platform/admin ux-hygiene-guard.test.ts 7/7 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) biome check 12/12 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5490 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T16:09:13.817Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1）",
+      "updated_at": "2026-12-17T16:09:13.817Z"
+    },
     "OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
       "attempts": 0,
@@ -56712,6 +56734,31 @@
       "status": "pending",
       "title": "运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00）",
       "updated_at": "2026-12-17T15:36:46.511Z"
+    },
+    "OPS-TENANT-360-READ-PG": {
+      "accept": "在独占路径 apps/ops/src/app/tenant-directory/** 与独立锁定测试 apps/ops/tests/ops-tenant-360-read-pg.test.ts 内交付 UI-OP-04 租户目录与租户 360 五维只读巡检工作台（零改动既有路由与组件）：1) 总览 KPI 诚实指标栏（GET /api/ops/tenants/overview）：仅展示真实可算指标（租户总数、待处理队列数、今日失败工作流数），任何返回 null 或未接入指标一律诚实展示「待接入 / Not connected」，严禁伪造为 0；2) 租户目录检索与零 PII 外泄红线（GET /api/ops/tenants?q=...&status=...&tier=...）：支持按商户名称、绑定主域名、脱敏租户短码检索及按账户状态与信任分级（T0/T1/T2）筛选，采用无损 BigInt 整数分格式化多币种钱包余额与风险标记，模型层对入参执行严格白名单裁剪与敏感串擦除，确保序列化对象与 DOM 零 email/phone 外泄；3) 租户 360 五维只读巡检与必填理由审计留痕：打开任一租户 360 前强制通过原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）选择预设或填写巡检理由（默认预设「租户巡检 / Routine tenant inspection」，严格拦截 reason.trim().length < 4 且 0 请求发出），确认后请求 GET /api/ops/tenants/:tenantId/360?reason=... 并记录本次审计回执号，展示五维只读元数据卡（账户状态、钱包余额、信任等级、模型资格、最近工作流失败）并明示「查看正文或敏感资料需先申请临时只读授权」；4) 完整覆盖 404 未知租户提示、403 无权限态、500/501 保留筛选条件与巡检理由原路重试态，满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部编号泄漏）。",
+      "attempts": 0,
+      "created_at": "2026-12-17T16:09:15.638Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I1-01",
+        "I1-02"
+      ],
+      "id": "OPS-TENANT-360-READ-PG",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-TENANT-360-READ-PG（UI-OP-04 / P0）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/tenant-directory --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 7 项核心红线验收测试 apps/ops/tests/ops-tenant-360-read-pg.test.ts 验证红灯基线，一次性锁定至 .eng/test-locks/ops-tenant-360-read-pg-tests.json（sha256: 887763890dd10a04ce319b7ff82eb22067c17ec18ec4e075ba2f51aec94e05e7），随后在独占路径新增 apps/ops/src/app/tenant-directory/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,tenant-directory-model.ts,tenant-directory-dialog.tsx,tenant-360-panel.tsx,tenant-directory-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 27/27 套 241/241 项全绿（含新锁测 7/7、ops-ui-tristate 6/6、ops-ui-retry-state 12/12）；3) pnpm --filter @platform/admin ux-hygiene-guard.test.ts 7/7 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) biome check 11/11 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5489 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T16:09:15.889Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）",
+      "updated_at": "2026-12-17T16:09:15.889Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
