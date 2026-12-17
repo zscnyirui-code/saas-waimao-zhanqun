@@ -1,11 +1,14 @@
-// C6-MERCHANT-PUBLISH-PG / LAUNCH-P0-PUBLISH-ATOMIC-EDGE：从 PostgreSQL 读取商户已保存草稿页与已确认上架商品（ACTIVE + product_copy + 已确认事实），
-// 组装完整的 SiteSpec 供数据库受控发布质检（1012/1013 c6_member_publish_release），并在通过后于同一数据库事务内以预分配的同一 releaseId
-// 编译静态产物、写入存储并切换边缘路由；提供冷启动默认发布目标（local/preview 内置运行时或 STOREFRONT_STATIC_ROOT 静态目录镜像，staging/production 未配真目标时失败关闭）。
+// C6-MERCHANT-PUBLISH-PG / LAUNCH-P0-PUBLISH-ATOMIC-EDGE / COMPILE-MERCHANT-FACTS-FULL-INPUT：
+// 从 PostgreSQL 读取商户已保存草稿页、三级产品分类树（product_category）、已确认上架商品（ACTIVE + product_copy + product_variant）、
+// 人类已确认且未到 UTC 到期日的事实与证书（CONFIRMED + confirmed_by + valid_until > UTC today + 高风险 PASSED 证据）、
+// 经确认公开的技术下载附件（product_asset / PUBLIC CLEAN source_file）及已确认 FAQ，
+// 组装完整的 SiteSpec 与 BuyerPagesCompileInput 供数据库受控发布质检（1012/1013 c6_member_publish_release）与静态站点编译器使用；
+// 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
-import { AppError, type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
+import { AppError, type FactRecord, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -341,10 +344,33 @@ interface PageRow {
 
 interface ProductRow {
   id: string
+  category_id: string | null
   sku: string | null
   model_no: string | null
   name_zh: string
   slug: string
+  price_display: string
+}
+
+interface ProductVariantRow {
+  id: string
+  product_id: string
+  model_no: string
+  sku: string | null
+}
+
+interface ProductSettingRow {
+  price_display: string
+  show_moq: boolean
+}
+
+interface ProductCategoryRow {
+  id: string
+  parent_id: string | null
+  name_zh: string
+  slug: string
+  sort_order: number
+  names: Record<string, string> | null
 }
 
 interface ProductCopyRow {
@@ -358,6 +384,66 @@ interface ProductFactRow {
   id: string
   subject_id: string
   attribute_key: string
+}
+
+interface ConfirmedTenantFactRow {
+  id: string
+  subject_type: string
+  subject_id: string | null
+  attribute_key: string
+  value: unknown
+  status: string
+  confirmed_by: string | null
+  valid_until: string | null
+  risk_level: string
+  custom_names: Record<string, string> | null
+  has_passed_evidence: boolean
+}
+
+interface PassedFactEvidenceRow {
+  fact_id: string
+  kind: string
+  certificate_id: string | null
+  source_file_id: string | null
+  check_status: string
+}
+
+interface ActiveCertificateRow {
+  id: string
+  scheme_code: string
+  cert_number: string
+  standard: string | null
+  issuer: string | null
+  applicable_models: string[] | null
+  holder_name: string
+  holder_is_self: boolean
+  claim_scope: string
+  valid_until: string | null
+  display_asset_storage_key: string | null
+}
+
+interface ConfirmedProductAssetDownloadRow {
+  product_id: string
+  asset_id: string
+  role: 'DATASHEET' | 'MANUAL' | 'PHOTOMETRIC'
+  sort_order: number
+  product_status: string
+  storage_key: string
+  mime_type: string
+  size_bytes: string
+  alt_text: Record<string, string> | null
+  source_file_name: string | null
+  source_scan_status: string | null
+}
+
+interface PublicSourceFileDownloadRow {
+  id: string
+  kind: string
+  file_name: string
+  mime_type: string
+  size_bytes: string
+  storage_key: string
+  category: string | null
 }
 
 export interface AuthoredSpecPageEntry {
@@ -381,48 +467,530 @@ export interface AssembledMerchantSitePayload {
   readonly buyerPages: BuyerPagesCompileInput
 }
 
+export interface MerchantBuyerPagesCategorySource {
+  readonly id: string
+  readonly parentId?: string | null
+  readonly nameZh: string
+  readonly slug?: string
+  readonly sortOrder?: number
+  readonly names?: Readonly<Record<string, string>> | null
+}
+
+export interface MerchantBuyerPagesFactSource {
+  readonly id: string
+  readonly subjectType: string
+  readonly subjectId: string | null
+  readonly attributeKey: string
+  readonly label?: string | null
+  readonly value: unknown
+  readonly status: string
+  readonly confirmedBy?: string | null
+  readonly validUntil?: string | null
+  readonly riskLevel?: string | null
+  readonly hasPassedEvidence?: boolean
+}
+
+export interface MerchantBuyerPagesFactEvidenceSource {
+  readonly factId: string
+  readonly kind: string
+  readonly certificateId?: string | null
+  readonly sourceFileId?: string | null
+  readonly checkStatus: string
+}
+
+export interface MerchantBuyerPagesCertificateSource {
+  readonly id: string
+  readonly schemeCode: string
+  readonly certNumber: string
+  readonly standard?: string | null
+  readonly issuer?: string | null
+  readonly applicableModels?: readonly string[]
+  readonly holderName: string
+  readonly holderIsSelf?: boolean
+  readonly claimScope?: string
+  readonly validUntil?: string | null
+  readonly downloadHref?: string | null
+  readonly linkedProductIds?: readonly string[]
+}
+
+export interface MerchantBuyerPagesDownloadSource {
+  readonly id: string
+  readonly title: string
+  readonly format: 'IES' | 'PDF' | 'CAD' | 'DOC'
+  readonly sizeLabel: string
+  readonly category: string
+  readonly href: string
+  readonly confirmed?: boolean
+  readonly productStatus?: string | null
+  readonly rightsClean?: boolean
+  readonly validUntil?: string | null
+}
+
+export interface MerchantBuyerPagesFaqSource {
+  readonly question: string
+  readonly answer: string
+  readonly referencedFactIds?: readonly string[]
+  readonly confirmed?: boolean
+  readonly validUntil?: string | null
+}
+
 export interface MerchantBuyerPagesSource {
   readonly brandName: string
   readonly legalEntityName: string
   readonly contactEmail: string
+  readonly defaultLocale?: SiteLocale
+  readonly utcToday?: string
   readonly industryPack?: string | null
+  readonly showMoq?: boolean
   readonly products: readonly {
     readonly id: string
     readonly sku: string
+    readonly modelNo?: string | null
+    readonly variantModels?: readonly string[]
+    readonly variantIds?: readonly string[]
     readonly name: string
+    readonly categoryId?: string | null
+    readonly status?: string | null
+    readonly priceDisplay?: string | null
+    readonly hasConfirmedPriceTier?: boolean
     readonly detailHref: string
   }[]
+  readonly categories?: readonly MerchantBuyerPagesCategorySource[]
+  readonly facts?: readonly MerchantBuyerPagesFactSource[]
+  readonly factEvidences?: readonly MerchantBuyerPagesFactEvidenceSource[]
+  readonly certificates?: readonly MerchantBuyerPagesCertificateSource[]
+  readonly downloads?: readonly MerchantBuyerPagesDownloadSource[]
+  readonly faqs?: readonly MerchantBuyerPagesFaqSource[]
 }
 
-/** 将商户真实租户信息与上架商品组装为 @platform/renderer 的 BuyerPagesCompileInput（零虚假证书、零编造事实） */
+type CatalogCategoryNode = NonNullable<BuyerPagesCompileInput['catalog']>['categories'][number]
+type DownloadFormat = MerchantBuyerPagesDownloadSource['format']
+
+const FAQ_ATTRIBUTE_KEY_RE = /^(?:x_)?faq_/i
+const PRIVATE_CONTACT_KEY_RE = /^(?:x_)?contact_(?:phone|email|whatsapp|wechat|address)$/i
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+function hasControlOrWhitespace(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x20 || code === 0x7f) return true
+  }
+  return /\s/.test(value)
+}
+const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
+
+function formatBuyerFactValue(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (typeof value !== 'object' || Array.isArray(value)) return ''
+  const v = value as Record<string, unknown>
+  if (typeof v.text === 'string') return v.text.trim()
+  if (typeof v.n === 'number') {
+    const unit = typeof v.unit === 'string' && v.unit.trim().length > 0 ? ` ${v.unit.trim()}` : ''
+    return `${v.n}${unit}`
+  }
+  if (typeof v.min === 'number' || typeof v.max === 'number') {
+    const unit = typeof v.unit === 'string' && v.unit.trim().length > 0 ? ` ${v.unit.trim()}` : ''
+    if (typeof v.min === 'number' && typeof v.max === 'number') return `${v.min}–${v.max}${unit}`
+    if (typeof v.min === 'number') return `>= ${v.min}${unit}`
+    return `<= ${v.max}${unit}`
+  }
+  if (typeof v.code === 'string') return v.code.trim()
+  if (typeof v.date === 'string') return v.date.trim()
+  if (typeof v.b === 'boolean') return v.b ? 'Yes' : 'No'
+  if (Array.isArray(v.items)) {
+    return v.items
+      .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item).trim() : ''))
+      .filter(Boolean)
+      .join(', ')
+  }
+  return ''
+}
+
+function resolveLocalizedName(names: Readonly<Record<string, string>> | null | undefined, locale: SiteLocale, fallback: string, maxLen = 80): string {
+  const candidates = [names?.[locale], names?.en, names?.['zh-CN'], fallback]
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim().length > 0) {
+      return sanitizePlainText(c, maxLen)
+    }
+  }
+  return sanitizePlainText(fallback, maxLen)
+}
+
+function normalizePublicHref(rawHref: string): string {
+  const trimmed = rawHref.trim()
+  if (!trimmed || hasControlOrWhitespace(trimmed)) return ''
+  // 拦截协议相对地址（//evil.example 或 /\evil.example）与路径穿越段（..）
+  if (/^\/[/\\]/.test(trimmed) || /(?:^|\/)\.\.(?:\/|$)/.test(trimmed)) return ''
+  if (URI_SCHEME_RE.test(trimmed)) {
+    if (!/^https?:\/\//i.test(trimmed)) return ''
+    try {
+      const parsed = new URL(trimmed)
+      if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !parsed.hostname || parsed.username || parsed.password) {
+        return ''
+      }
+      return trimmed
+    } catch {
+      return ''
+    }
+  }
+  if (trimmed.startsWith('/')) return trimmed
+  return `/${trimmed}`
+}
+
+function formatByteSizeLabel(rawBytes: string | number): string {
+  const parsed = typeof rawBytes === 'number' ? rawBytes : Number.parseInt(rawBytes, 10)
+  if (!Number.isFinite(parsed) || parsed <= 0) return 'Document'
+  if (parsed < 1024) return `${parsed} B`
+  if (parsed < 1024 * 1024) return `${Math.max(1, Math.round(parsed / 1024))} KB`
+  return `${(parsed / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`
+}
+
+function inferDownloadFormat(params: { role?: string | null; mimeType?: string | null; fileNameOrKey?: string | null }): DownloadFormat {
+  const key = (params.fileNameOrKey ?? '').trim().toLowerCase()
+  const mime = (params.mimeType ?? '').trim().toLowerCase()
+  if (params.role === 'PHOTOMETRIC' || key.endsWith('.ies') || key.endsWith('.ldt') || mime.includes('ies')) {
+    return 'IES'
+  }
+  if (key.endsWith('.dwg') || key.endsWith('.dxf') || key.endsWith('.step') || key.endsWith('.stp') || key.endsWith('.cad')) {
+    return 'CAD'
+  }
+  if (mime === 'application/pdf' || key.endsWith('.pdf') || params.role === 'DATASHEET' || params.role === 'MANUAL') {
+    return 'PDF'
+  }
+  return 'DOC'
+}
+
+function isDateUnexpiredUtc(validUntil: string | null | undefined, utcToday: string): boolean {
+  if (validUntil === null || validUntil === undefined || validUntil === '') return true
+  return isFactUsable({ status: 'CONFIRMED', valid_until: validUntil }, utcToday)
+}
+
+/** 将商户真实租户信息、三级分类树、人类已确认未过期的证书与事实、下载附件与 FAQ 组装为 @platform/renderer 的 BuyerPagesCompileInput */
 export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
   const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
-  const catalogProducts = source.products.map((p) => ({
-    id: p.id,
-    sku: p.sku,
-    name: p.name,
-    categoryPath: [] as readonly string[],
-    certifications: [] as readonly string[],
-    moqLabel: '',
-    detailHref: p.detailHref,
-  }))
+  const locale: SiteLocale = source.defaultLocale && isSiteLocale(source.defaultLocale) ? source.defaultLocale : 'en'
+  const utcToday = source.utcToday && ISO_DAY_RE.test(source.utcToday) ? source.utcToday : new Date().toISOString().slice(0, 10)
+  const showMoq = source.showMoq !== false
+
+  const activeProducts = source.products.filter((p) => p.status === undefined || p.status === null || p.status === 'ACTIVE')
+  const activeProductIds = new Set(activeProducts.map((p) => p.id))
+  const productIdByVariantId = new Map<string, string>()
+  for (const prod of activeProducts) {
+    for (const vid of prod.variantIds ?? []) {
+      productIdByVariantId.set(vid, prod.id)
+    }
+  }
+
+  const expiredCertIds = new Set<string>()
+  for (const cert of source.certificates ?? []) {
+    if (!isDateUnexpiredUtc(cert.validUntil, utcToday)) {
+      expiredCertIds.add(cert.id)
+    }
+  }
+
+  const passedEvidences = (source.factEvidences ?? []).filter((e) => {
+    if (e.checkStatus !== 'PASSED') return false
+    const hasValidCert = Boolean(e.certificateId && !expiredCertIds.has(e.certificateId))
+    const hasSourceFile = Boolean(e.sourceFileId)
+    return hasValidCert || hasSourceFile
+  })
+  const passedEvidenceFactIds = new Set(passedEvidences.map((e) => e.factId.toLowerCase()))
+
+  // 1. 严格筛选人类已确认（CONFIRMED）且未到期（valid_until IS NULL OR valid_until > utcToday）的有效事实
+  const usableFacts: MerchantBuyerPagesFactSource[] = []
+  const usableFactsById = new Map<string, MerchantBuyerPagesFactSource>()
+  for (const fact of source.facts ?? []) {
+    if (typeof fact.status !== 'string' || fact.status.toUpperCase() !== 'CONFIRMED') continue
+    if (fact.confirmedBy !== undefined && (fact.confirmedBy === null || fact.confirmedBy.trim().length === 0)) continue
+    if (!isDateUnexpiredUtc(fact.validUntil, utcToday)) continue
+    const requiresHighEvidence = fact.riskLevel === 'HIGH' || fact.subjectType === 'CERTIFICATE'
+    if (
+      requiresHighEvidence &&
+      (fact.hasPassedEvidence === false ||
+        (fact.hasPassedEvidence !== true && source.factEvidences !== undefined && !passedEvidenceFactIds.has(fact.id.toLowerCase())))
+    ) {
+      continue
+    }
+    usableFacts.push(fact)
+    usableFactsById.set(fact.id.toLowerCase(), fact)
+  }
+
+  // 2. 构建真库最多三级产品分类树（含排序、多语名称与子树上架商品计数）及每个分类的祖先路径
+  const rawCategories = [...(source.categories ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id.localeCompare(b.id))
+  const categoryById = new Map<string, MerchantBuyerPagesCategorySource>()
+  const categoryNameById = new Map<string, string>()
+  const childrenByParent = new Map<string | null, MerchantBuyerPagesCategorySource[]>()
+  for (const cat of rawCategories) {
+    categoryById.set(cat.id, cat)
+    categoryNameById.set(cat.id, resolveLocalizedName(cat.names, locale, cat.nameZh, 80))
+  }
+  for (const cat of rawCategories) {
+    const parentKey = cat.parentId && categoryById.has(cat.parentId) && cat.parentId !== cat.id ? cat.parentId : null
+    const bucket = childrenByParent.get(parentKey) ?? []
+    bucket.push(cat)
+    childrenByParent.set(parentKey, bucket)
+  }
+
+  const directProductCountByCat = new Map<string, number>()
+  for (const prod of activeProducts) {
+    if (prod.categoryId && categoryById.has(prod.categoryId)) {
+      directProductCountByCat.set(prod.categoryId, (directProductCountByCat.get(prod.categoryId) ?? 0) + 1)
+    }
+  }
+
+  const buildCategoryNodes = (parentId: string | null, depth: number, ancestry: ReadonlySet<string>): CatalogCategoryNode[] => {
+    if (depth > 3) return []
+    const siblings = childrenByParent.get(parentId) ?? []
+    const nodes: CatalogCategoryNode[] = []
+    for (const cat of siblings) {
+      if (ancestry.has(cat.id)) continue
+      const nextAncestry = new Set(ancestry)
+      nextAncestry.add(cat.id)
+      const childNodes = buildCategoryNodes(cat.id, depth + 1, nextAncestry)
+      const childSum = childNodes.reduce((acc, child) => acc + child.count, 0)
+      const count = (directProductCountByCat.get(cat.id) ?? 0) + childSum
+      nodes.push({
+        id: cat.id,
+        name: categoryNameById.get(cat.id) ?? sanitizePlainText(cat.nameZh, 80),
+        count,
+        ...(childNodes.length > 0 ? { children: childNodes } : {}),
+      })
+    }
+    return nodes
+  }
+  const categoryTree = buildCategoryNodes(null, 1, new Set())
+
+  const resolveCategoryPath = (categoryId: string | null | undefined): readonly string[] => {
+    if (!categoryId || !categoryById.has(categoryId)) return []
+    const chain: string[] = []
+    const seen = new Set<string>()
+    let curId: string | null | undefined = categoryId
+    while (curId && categoryById.has(curId) && !seen.has(curId) && chain.length < 3) {
+      seen.add(curId)
+      const cat = categoryById.get(curId)
+      if (!cat) break
+      chain.unshift(categoryNameById.get(curId) ?? sanitizePlainText(cat.nameZh, 80))
+      curId = cat.parentId
+    }
+    return chain
+  }
+
+  // 3. 核验已确认且未到期的证书（certificate 本身不对外，必须有已确认且未过期的事实支撑，且证书与事实均未到 UTC 到期日）
+  interface VerifiedCertificateEntry {
+    readonly cert: MerchantBuyerPagesCertificateSource
+    readonly schemeLabel: string
+    readonly effectiveValidUntil: string
+    readonly linkedProducts: ReadonlySet<string>
+  }
+
+  const verifiedCerts: VerifiedCertificateEntry[] = []
+  for (const cert of source.certificates ?? []) {
+    if (!isDateUnexpiredUtc(cert.validUntil, utcToday)) continue
+
+    const directCertFacts = usableFacts.filter((f) => f.subjectType === 'CERTIFICATE' && f.subjectId === cert.id)
+    const evidenceLinkedFacts = passedEvidences
+      .filter((e) => e.certificateId === cert.id)
+      .map((e) => usableFactsById.get(e.factId.toLowerCase()))
+      .filter((f): f is MerchantBuyerPagesFactSource => {
+        if (!f) return false
+        if (f.subjectType === 'PRODUCT') return Boolean(f.subjectId && activeProductIds.has(f.subjectId))
+        if (f.subjectType === 'VARIANT') return Boolean(f.subjectId && productIdByVariantId.has(f.subjectId))
+        return f.subjectType === 'COMPANY' || f.subjectType === 'FACTORY' || f.subjectType === 'CERTIFICATE'
+      })
+
+    const backingFacts = [...directCertFacts, ...evidenceLinkedFacts]
+    if (backingFacts.length === 0) continue
+
+    const expiryCandidates = [cert.validUntil, ...backingFacts.map((f) => f.validUntil)].filter((d): d is string => typeof d === 'string' && ISO_DAY_RE.test(d))
+    expiryCandidates.sort()
+    const effectiveValidUntil = expiryCandidates[0] ?? '—'
+    if (effectiveValidUntil !== '—' && !isDateUnexpiredUtc(effectiveValidUntil, utcToday)) continue
+
+    const linkedProducts = new Set<string>((cert.linkedProductIds ?? []).filter((pid) => activeProductIds.has(pid)))
+    for (const f of evidenceLinkedFacts) {
+      if (f.subjectType === 'PRODUCT' && f.subjectId && activeProductIds.has(f.subjectId)) {
+        linkedProducts.add(f.subjectId)
+      } else if (f.subjectType === 'VARIANT' && f.subjectId) {
+        const parentPid = productIdByVariantId.get(f.subjectId)
+        if (parentPid) linkedProducts.add(parentPid)
+      }
+    }
+    const modelTokens = new Set((cert.applicableModels ?? []).map((m) => m.trim().toLowerCase()).filter(Boolean))
+    if (modelTokens.size > 0 && (directCertFacts.length > 0 || evidenceLinkedFacts.some((f) => f.subjectType !== 'PRODUCT' && f.subjectType !== 'VARIANT'))) {
+      for (const prod of activeProducts) {
+        const candidateTokens = [prod.sku, prod.modelNo ?? '', ...(prod.variantModels ?? [])].map((t) => t.trim().toLowerCase()).filter(Boolean)
+        if (candidateTokens.some((tok) => modelTokens.has(tok))) {
+          linkedProducts.add(prod.id)
+        }
+      }
+    }
+
+    verifiedCerts.push({
+      cert,
+      schemeLabel: sanitizePlainText(cert.schemeCode.replace(/_/g, ' '), 40),
+      effectiveValidUntil,
+      linkedProducts,
+    })
+  }
+
+  const factoryCertifications: NonNullable<BuyerPagesCompileInput['factory']>['certifications'] = verifiedCerts.map((entry) => {
+    const { cert, schemeLabel, effectiveValidUntil } = entry
+    const scopeParts: string[] = []
+    if (cert.standard && cert.standard.trim().length > 0) {
+      scopeParts.push(cert.standard.trim())
+    }
+    if (cert.applicableModels && cert.applicableModels.length > 0) {
+      scopeParts.push(`Models: ${cert.applicableModels.join(', ')}`)
+    }
+    const holderTrimmed = cert.holderName.trim()
+    if (holderTrimmed) {
+      if (cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')) {
+        scopeParts.push(`Manufactured by certified partner (${holderTrimmed})`)
+      } else {
+        scopeParts.push(`Holder: ${holderTrimmed}`)
+      }
+    }
+    const dlHref = cert.downloadHref ? normalizePublicHref(cert.downloadHref) : ''
+    return {
+      name: schemeLabel,
+      certificateNo: sanitizePlainText(cert.certNumber, 80),
+      issuer: sanitizePlainText(cert.issuer?.trim() || 'Self-declaration', 80),
+      validUntil: effectiveValidUntil,
+      scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
+      ...(dlHref ? { downloadHref: dlHref } : {}),
+    }
+  })
+
+  // 4. 组装上架商品（categoryPath / 已确认认证徽章 / MOQ / 功率 / 已确认公开阶梯价标识）
+  const productFactsByProduct = new Map<string, MerchantBuyerPagesFactSource[]>()
+  for (const f of usableFacts) {
+    if (f.subjectType === 'PRODUCT' && f.subjectId) {
+      const bucket = productFactsByProduct.get(f.subjectId) ?? []
+      bucket.push(f)
+      productFactsByProduct.set(f.subjectId, bucket)
+    }
+  }
+
+  const allProductCertFilterSet = new Set<string>()
+  const catalogProducts = activeProducts.map((p) => {
+    const pFacts = productFactsByProduct.get(p.id) ?? []
+    const moqFact = showMoq ? pFacts.find((f) => f.attributeKey === 'moq' || f.attributeKey === 'min_order_qty') : undefined
+    const moqDisplay = moqFact ? formatBuyerFactValue(moqFact.value) : ''
+    const moqLabel = moqDisplay ? sanitizePlainText(moqDisplay.toUpperCase().startsWith('MOQ') ? moqDisplay : `MOQ ${moqDisplay}`, 60) : ''
+
+    const powerFact = pFacts.find((f) => f.attributeKey === 'wattage' || f.attributeKey === 'rated_power' || f.attributeKey === 'power')
+    const powerDisplay = powerFact ? formatBuyerFactValue(powerFact.value) : ''
+    const powerLabel = powerDisplay ? sanitizePlainText(powerDisplay, 40) : undefined
+
+    const prodCertSet = new Set<string>()
+    for (const vc of verifiedCerts) {
+      if (vc.linkedProducts.has(p.id)) {
+        prodCertSet.add(vc.schemeLabel)
+        allProductCertFilterSet.add(vc.schemeLabel)
+      }
+    }
+    const tieredPricingConfirmed = p.priceDisplay !== 'INQUIRY' && p.hasConfirmedPriceTier === true
+
+    return {
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
+      categoryPath: resolveCategoryPath(p.categoryId),
+      ...(powerLabel ? { powerLabel } : {}),
+      certifications: [...prodCertSet],
+      moqLabel,
+      ...(tieredPricingConfirmed ? { tieredPricingConfirmed: true } : {}),
+      detailHref: p.detailHref,
+    }
+  })
+
+  for (const vc of verifiedCerts) {
+    allProductCertFilterSet.add(vc.schemeLabel)
+  }
+  const certificationFilters = [...allProductCertFilterSet]
+
+  // 5. 组装工厂/企业级已确认未过期核心指标（排除自定义 FAQ 问答事实与非公开联系方式键）
+  const confirmedMetrics: NonNullable<BuyerPagesCompileInput['factory']>['confirmedMetrics'][number][] = []
+  for (const f of usableFacts) {
+    if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
+    if (FAQ_ATTRIBUTE_KEY_RE.test(f.attributeKey) || PRIVATE_CONTACT_KEY_RE.test(f.attributeKey)) continue
+    const formattedValue = formatBuyerFactValue(f.value)
+    if (!formattedValue) continue
+    confirmedMetrics.push({
+      label: f.label && f.label.trim().length > 0 ? sanitizePlainText(f.label, 80) : humanizeAttributeKey(f.attributeKey),
+      value: sanitizePlainText(formattedValue, 120),
+      detail: f.validUntil ? `Verified · valid until ${f.validUntil}` : 'Verified ledger fact',
+      factRefId: f.id,
+    })
+  }
+
+  // 6. 组装技术下载附件（仅已确认、权利清晰、未过期、安全链接且关联上架商品或公开清洁文档）
+  const seenDownloadHrefs = new Set<string>()
+  const downloads: NonNullable<BuyerPagesCompileInput['downloadsFaq']>['downloads'][number][] = []
+  for (const dl of source.downloads ?? []) {
+    if (dl.confirmed === false || dl.rightsClean === false) continue
+    if (dl.productStatus !== undefined && dl.productStatus !== null && dl.productStatus !== 'ACTIVE') continue
+    if (!isDateUnexpiredUtc(dl.validUntil, utcToday)) continue
+    const href = normalizePublicHref(dl.href)
+    const title = dl.title.trim()
+    if (!href || !title || seenDownloadHrefs.has(href)) continue
+    seenDownloadHrefs.add(href)
+    downloads.push({
+      id: sanitizePlainText(dl.id, 80),
+      title: sanitizePlainText(title, 120),
+      format: dl.format,
+      sizeLabel: sanitizePlainText(dl.sizeLabel || 'Document', 40),
+      category: sanitizePlainText(dl.category || 'Technical', 60),
+      href,
+    })
+  }
+
+  // 7. 组装已确认 FAQ（任一引用的事实未确认、不存在或已过期时整条剔除，严禁外发）
+  const seenQuestions = new Set<string>()
+  const faqs: NonNullable<BuyerPagesCompileInput['downloadsFaq']>['faqs'][number][] = []
+  for (const item of source.faqs ?? []) {
+    if (item.confirmed === false) continue
+    if (!isDateUnexpiredUtc(item.validUntil, utcToday)) continue
+    if (item.referencedFactIds && item.referencedFactIds.length > 0) {
+      const allRefsUsable = item.referencedFactIds.every((refId) => usableFactsById.has(refId.toLowerCase()))
+      if (!allRefsUsable) continue
+    }
+    const q = item.question
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const a = item.answer
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!q || !a || q.includes('$fact') || a.includes('$fact')) continue
+    const dedupeKey = q.toLowerCase()
+    if (seenQuestions.has(dedupeKey)) continue
+    seenQuestions.add(dedupeKey)
+    faqs.push({
+      question: sanitizePlainText(q, 240),
+      answer: sanitizePlainText(a, 1200),
+    })
+  }
 
   return {
     brandName: source.brandName,
     legalEntityName: source.legalEntityName,
     contactEmail: source.contactEmail,
     catalog: {
-      categories: [],
+      categories: categoryTree,
       products: catalogProducts,
+      ...(certificationFilters.length > 0 ? { certificationFilters } : {}),
     },
     factory: {
-      confirmedMetrics: [],
+      confirmedMetrics,
       qcStages: [
         { title: 'IQC · Incoming Inspection', description: 'Raw material and component verification before production.' },
         { title: 'IPQC · In-Process Control', description: 'Line inspection during assembly and functional checkpoints.' },
         { title: 'OQC · Pre-Shipment Audit', description: 'Final functional, packaging, and shipping mark inspection before dispatch.' },
       ],
-      certifications: [],
+      certifications: factoryCertifications,
     },
     oemOdm: {
       industry,
@@ -435,8 +1003,8 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       formAction: '/_api/inquiry',
     },
     downloadsFaq: {
-      downloads: [],
-      faqs: [],
+      downloads,
+      faqs,
     },
     privacyCenter: {
       controllerName: source.legalEntityName,
@@ -448,7 +1016,22 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   }
 }
 
-const USABLE_PRODUCT_FACT_SQL = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
+const USABLE_FACT_EVIDENCE_SQL = `EXISTS (
+  SELECT 1 FROM fact_evidence e
+  LEFT JOIN certificate ec ON ec.tenant_id = e.tenant_id AND ec.id = e.certificate_id
+  WHERE e.tenant_id = f.tenant_id
+    AND e.fact_id = f.id
+    AND e.check_status = 'PASSED'
+    AND (
+      e.source_file_id IS NOT NULL
+      OR (ec.id IS NOT NULL AND (ec.valid_until IS NULL OR ec.valid_until > (now() AT TIME ZONE 'UTC')::date))
+    )
+)`
+
+const USABLE_PRODUCT_FACT_SQL = `f.status = 'CONFIRMED'
+  AND f.confirmed_by IS NOT NULL
+  AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+  AND (f.risk_level <> 'HIGH' OR ${USABLE_FACT_EVIDENCE_SQL})`
 
 const FALLBACK_ROUTE_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
   HOME: ['/'],
@@ -728,8 +1311,21 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
     )
+    const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)
+    const utcToday = utcTodayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
+
+    const productSettingRes = await tx.query<ProductSettingRow>(`SELECT price_display, show_moq FROM product_setting WHERE tenant_id = $1::uuid`, [
+      session.tenantId,
+    ])
+    const categoryRes = await tx.query<ProductCategoryRow>(
+      `SELECT id, parent_id, name_zh, slug, sort_order, names
+       FROM product_category
+       WHERE tenant_id = $1::uuid
+       ORDER BY sort_order ASC, id ASC`,
+      [session.tenantId],
+    )
     const productRes = await tx.query<ProductRow>(
-      `SELECT id, sku, model_no, name_zh, slug
+      `SELECT id, category_id, sku, model_no, name_zh, slug, price_display
        FROM product
        WHERE tenant_id = $1::uuid AND status = 'ACTIVE'
        ORDER BY created_at ASC, id ASC`,
@@ -737,11 +1333,22 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     )
     const productIds = productRes.rows.map((p) => p.id)
 
+    let variantRows: ProductVariantRow[] = []
     let copyRows: ProductCopyRow[] = []
     let productFactRows: ProductFactRow[] = []
-    let assetRows: { id: string; storage_key: string; sha256: string }[] = []
+    let confirmedTierProductIds: string[] = []
+    let productAssetDownloadRows: ConfirmedProductAssetDownloadRow[] = []
 
     if (productIds.length > 0) {
+      variantRows = (
+        await tx.query<ProductVariantRow>(
+          `SELECT id, product_id, model_no, sku
+           FROM product_variant
+           WHERE tenant_id = $1::uuid AND product_id = ANY($2::uuid[])
+           ORDER BY sort_order ASC, id ASC`,
+          [session.tenantId, productIds],
+        )
+      ).rows
       copyRows = (
         await tx.query<ProductCopyRow>(
           `SELECT product_id, locale, title, description
@@ -752,19 +1359,183 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       productFactRows = (
         await tx.query<ProductFactRow>(
-          `SELECT id, subject_id, attribute_key
-           FROM fact
-           WHERE tenant_id = $1::uuid
-             AND subject_type = 'PRODUCT'
-             AND subject_id = ANY($2::uuid[])
+          `SELECT f.id, f.subject_id, f.attribute_key
+           FROM fact f
+           WHERE f.tenant_id = $1::uuid
+             AND f.subject_type = 'PRODUCT'
+             AND f.subject_id = ANY($2::uuid[])
              AND ${USABLE_PRODUCT_FACT_SQL}
-           ORDER BY attribute_key ASC, id ASC`,
+           ORDER BY f.attribute_key ASC, f.id ASC`,
+          [session.tenantId, productIds],
+        )
+      ).rows
+      confirmedTierProductIds = (
+        await tx.query<{ product_id: string }>(
+          `SELECT DISTINCT pt.product_id
+           FROM price_tier pt
+           JOIN fact f ON f.tenant_id = pt.tenant_id AND f.id = pt.fact_id
+           WHERE pt.tenant_id = $1::uuid
+             AND pt.product_id = ANY($2::uuid[])
+             AND pt.kind = 'TIER'
+             AND ${USABLE_PRODUCT_FACT_SQL}`,
+          [session.tenantId, productIds],
+        )
+      ).rows.map((r) => r.product_id)
+      productAssetDownloadRows = (
+        await tx.query<ConfirmedProductAssetDownloadRow>(
+          `SELECT pa.product_id,
+                  pa.asset_id,
+                  pa.role,
+                  pa.sort_order,
+                  p.status AS product_status,
+                  a.storage_key,
+                  a.mime_type,
+                  a.size_bytes::text AS size_bytes,
+                  a.alt_text,
+                  sf.file_name AS source_file_name,
+                  sf.scan_status AS source_scan_status
+           FROM product_asset pa
+           JOIN product p ON p.tenant_id = pa.tenant_id AND p.id = pa.product_id
+           JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
+           LEFT JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+           WHERE pa.tenant_id = $1::uuid
+             AND pa.product_id = ANY($2::uuid[])
+             AND p.status = 'ACTIVE'
+             AND pa.role IN ('DATASHEET', 'MANUAL', 'PHOTOMETRIC')
+             AND pa.confirmed_by IS NOT NULL
+             AND pa.confirmed_at IS NOT NULL
+             AND a.origin = 'UPLOADED'
+             AND (
+               cardinality(a.rights_issues) = 0
+               OR (
+                 a.rights_confirmed_at IS NOT NULL
+                 AND NOT EXISTS (
+                   SELECT 1 FROM asset_rights ar
+                   WHERE ar.tenant_id = a.tenant_id
+                     AND ar.asset_id = a.id
+                     AND ar.valid_until IS NOT NULL
+                     AND ar.valid_until <= (now() AT TIME ZONE 'UTC')::date
+                 )
+               )
+             )
+             AND (
+               sf.id IS NULL
+               OR (
+                 sf.scan_status = 'CLEAN'
+                 AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
+               )
+             )
+           ORDER BY pa.sort_order ASC, pa.product_id ASC, pa.asset_id ASC`,
           [session.tenantId, productIds],
         )
       ).rows
     }
 
-    assetRows = (
+    const confirmedFacts = (
+      await tx.query<ConfirmedTenantFactRow>(
+        `SELECT f.id,
+                f.subject_type,
+                f.subject_id,
+                f.attribute_key,
+                f.value,
+                f.status,
+                f.confirmed_by,
+                to_char(f.valid_until, 'YYYY-MM-DD') AS valid_until,
+                f.risk_level,
+                cad.names AS custom_names,
+                (${USABLE_FACT_EVIDENCE_SQL}) AS has_passed_evidence
+         FROM fact f
+         LEFT JOIN custom_attribute_def cad
+           ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
+         WHERE f.tenant_id = $1::uuid
+           AND f.status = 'CONFIRMED'
+           AND f.confirmed_by IS NOT NULL
+           AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+           AND (
+             f.risk_level <> 'HIGH'
+             OR ${USABLE_FACT_EVIDENCE_SQL}
+           )
+         ORDER BY f.attribute_key ASC, f.created_at ASC, f.id ASC`,
+        [session.tenantId],
+      )
+    ).rows
+
+    const passedFactEvidences = (
+      await tx.query<PassedFactEvidenceRow>(
+        `SELECT e.fact_id, e.kind, e.certificate_id, e.source_file_id, e.check_status
+         FROM fact_evidence e
+         LEFT JOIN certificate ec ON ec.tenant_id = e.tenant_id AND ec.id = e.certificate_id
+         WHERE e.tenant_id = $1::uuid
+           AND e.check_status = 'PASSED'
+           AND (
+             e.source_file_id IS NOT NULL
+             OR (ec.id IS NOT NULL AND (ec.valid_until IS NULL OR ec.valid_until > (now() AT TIME ZONE 'UTC')::date))
+           )`,
+        [session.tenantId],
+      )
+    ).rows
+
+    const activeCertificates = (
+      await tx.query<ActiveCertificateRow>(
+        `SELECT c.id,
+                c.scheme_code,
+                c.cert_number,
+                c.standard,
+                c.issuer,
+                c.applicable_models,
+                c.holder_name,
+                c.holder_is_self,
+                c.claim_scope,
+                to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
+                da.storage_key AS display_asset_storage_key
+         FROM certificate c
+         LEFT JOIN asset da
+           ON da.tenant_id = c.tenant_id
+          AND da.id = c.display_asset_id
+          AND da.origin = 'UPLOADED'
+          AND (
+            cardinality(da.rights_issues) = 0
+            OR (
+              da.rights_confirmed_at IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM asset_rights ar
+                WHERE ar.tenant_id = da.tenant_id
+                  AND ar.asset_id = da.id
+                  AND ar.valid_until IS NOT NULL
+                  AND ar.valid_until <= (now() AT TIME ZONE 'UTC')::date
+              )
+            )
+          )
+         WHERE c.tenant_id = $1::uuid
+           AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date)
+         ORDER BY c.scheme_code ASC, c.cert_number ASC, c.id ASC`,
+        [session.tenantId],
+      )
+    ).rows
+
+    const publicSourceFiles = (
+      await tx.query<PublicSourceFileDownloadRow>(
+        `SELECT sf.id,
+                sf.kind,
+                sf.file_name,
+                sf.mime_type,
+                sf.size_bytes::text AS size_bytes,
+                sf.storage_key,
+                sf.category
+         FROM source_file sf
+         WHERE sf.tenant_id = $1::uuid
+           AND sf.data_level = 'PUBLIC'
+           AND sf.data_level_confirmed_by IS NOT NULL
+           AND sf.data_level_confirmed_at IS NOT NULL
+           AND sf.scan_status = 'CLEAN'
+           AND sf.kind IN ('PDF', 'DOCUMENT', 'OTHER')
+           AND (sf.category IS NULL OR sf.category IN ('CATALOG', 'SPEC_SHEET', 'COMPANY_INTRO', 'TEST_REPORT', 'OTHER'))
+         ORDER BY sf.created_at ASC, sf.id ASC`,
+        [session.tenantId],
+      )
+    ).rows
+
+    const assetRows = (
       await tx.query<{ id: string; storage_key: string; sha256: string }>(
         `SELECT id, storage_key, sha256
          FROM asset
@@ -774,12 +1545,22 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     ).rows
 
     return {
+      utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
+      productSetting: productSettingRes.rows[0] ?? null,
       pages: pageRes.rows,
+      categories: categoryRes.rows,
       products: productRes.rows,
+      variants: variantRows,
       copies: copyRows,
       productFacts: productFactRows,
+      confirmedTierProductIds,
+      productAssetDownloads: productAssetDownloadRows,
+      confirmedFacts,
+      passedFactEvidences,
+      activeCertificates,
+      publicSourceFiles,
       assets: assetRows,
     }
   })
@@ -980,6 +1761,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   let catalogPageId: string | null = null
   const generatedCatalogPages: SitePageInput[] = []
+  const detailRouteByProduct = new Map<string, string>()
+
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -993,6 +1776,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       usedIds.add(detailPageId)
       usedRoutes.add(detailRoute)
       detailPageIdByProduct.set(product.id, detailPageId)
+      detailRouteByProduct.set(product.id, detailRoute)
 
       const productFacts = (factsByProduct.get(product.id) ?? []).slice(0, 60)
       const detailLocales: Partial<Record<SiteLocale, PageData>> = {}
@@ -1194,17 +1978,329 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     })
   }
 
+  // 4. 从已入库站点页面与已确认事实组装 BuyerPagesCompileInput（零未确认事实、零过期证书、零越权附件）
+  const confirmedFactMap = new Map<string, ConfirmedTenantFactRow>()
+  for (const cf of snapshot.confirmedFacts) {
+    confirmedFactMap.set(cf.id.toLowerCase(), cf)
+  }
+
+  const resolveGuardedRichText = (rawDoc: unknown): { readonly text: string; readonly referencedFactIds: readonly string[] } | null => {
+    if (!rawDoc || typeof rawDoc !== 'object') return null
+    const scanned = scanFactRefs(rawDoc)
+    if (scanned.malformed.length > 0) return null
+    const referencedFactIds = [...new Set(scanned.refs.map((r) => r.factId.toLowerCase()))]
+    for (const refId of referencedFactIds) {
+      if (!confirmedFactMap.has(refId)) return null
+    }
+    const blocks = (rawDoc as { blocks?: unknown }).blocks
+    if (!Array.isArray(blocks)) return null
+
+    const renderInlines = (nodes: unknown): string | null => {
+      if (!Array.isArray(nodes)) return ''
+      let acc = ''
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue
+        const rec = node as Record<string, unknown>
+        if (typeof rec.text === 'string') {
+          acc += rec.text
+        } else if (typeof rec.$fact === 'string') {
+          const matched = confirmedFactMap.get(rec.$fact.toLowerCase())
+          if (!matched) return null
+          acc += formatBuyerFactValue(matched.value)
+        }
+      }
+      return acc
+    }
+
+    const lines: string[] = []
+    for (const blk of blocks) {
+      if (!blk || typeof blk !== 'object') continue
+      const bRec = blk as Record<string, unknown>
+      if (Array.isArray(bRec.items)) {
+        for (const itemNodes of bRec.items) {
+          const rendered = renderInlines(itemNodes)
+          if (rendered === null) return null
+          if (rendered.trim()) lines.push(rendered.trim())
+        }
+      } else {
+        const rendered = renderInlines(bRec.children)
+        if (rendered === null) return null
+        if (rendered.trim()) lines.push(rendered.trim())
+      }
+    }
+
+    const combined = lines
+      .join(' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!combined || combined.includes('$fact')) return null
+    return { text: combined, referencedFactIds }
+  }
+
+  const pageRouteById = new Map<string, string>()
+  for (const p of pages) {
+    pageRouteById.set(p.id, p.route)
+  }
+
+  const authoredIds = new Set(authoredSpecPages.map((entry) => entry.id).filter((id): id is string => typeof id === 'string'))
+  const authoredSitePages = pages
+    .filter((p) => authoredIds.has(p.id) || (p.type === 'HOME' && authoredSpecPages.some((a) => a.route === p.route)))
+    .sort((a, b) => {
+      const rank = (t: PageType): number => (t === 'FAQ' ? 0 : t === 'DOWNLOADS' ? 1 : 2)
+      return rank(a.type) - rank(b.type)
+    })
+
+  const extractedFaqs: MerchantBuyerPagesFaqSource[] = []
+  const extractedPageDownloads: MerchantBuyerPagesDownloadSource[] = []
+
+  const walkBlocksForBuyerContent = (items: unknown, pageType: PageType): void => {
+    if (!Array.isArray(items)) return
+    for (const raw of items) {
+      if (!raw || typeof raw !== 'object') continue
+      const block = raw as { type?: unknown; props?: Record<string, unknown> }
+      const props = block.props && typeof block.props === 'object' ? block.props : {}
+
+      if (block.type === 'Faq' && Array.isArray(props.items)) {
+        for (const rawFaq of props.items) {
+          if (!rawFaq || typeof rawFaq !== 'object') continue
+          const faqRec = rawFaq as { question?: unknown; answer?: unknown }
+          if (typeof faqRec.question !== 'string' || !faqRec.question.trim()) continue
+          const resolvedAnswer = resolveGuardedRichText(faqRec.answer)
+          if (!resolvedAnswer) continue
+          extractedFaqs.push({
+            question: faqRec.question.trim(),
+            answer: resolvedAnswer.text,
+            referencedFactIds: resolvedAnswer.referencedFactIds,
+            confirmed: true,
+          })
+        }
+      } else if (block.type === 'Accordion' && pageType === 'FAQ' && Array.isArray(props.items)) {
+        for (const rawAcc of props.items) {
+          if (!rawAcc || typeof rawAcc !== 'object') continue
+          const accRec = rawAcc as { heading?: unknown; body?: unknown }
+          if (typeof accRec.heading !== 'string' || !accRec.heading.trim()) continue
+          const resolvedBody = resolveGuardedRichText(accRec.body)
+          if (!resolvedBody) continue
+          extractedFaqs.push({
+            question: accRec.heading.trim(),
+            answer: resolvedBody.text,
+            referencedFactIds: resolvedBody.referencedFactIds,
+            confirmed: true,
+          })
+        }
+      } else if (block.type === 'DownloadList' && Array.isArray(props.items)) {
+        const sectionTitle = typeof props.title === 'string' && props.title.trim() ? props.title.trim() : 'Technical'
+        for (const [idx, rawDl] of props.items.entries()) {
+          if (!rawDl || typeof rawDl !== 'object') continue
+          const dlRec = rawDl as { title?: unknown; fileType?: unknown; fileSizeLabel?: unknown; link?: Link }
+          if (typeof dlRec.title !== 'string' || !dlRec.title.trim() || !dlRec.link) continue
+          const rawHref =
+            dlRec.link.kind === 'url'
+              ? dlRec.link.href
+              : dlRec.link.kind === 'page'
+                ? (pageRouteById.get(dlRec.link.pageId) ?? '')
+                : dlRec.link.kind === 'product'
+                  ? (detailRouteByProduct.get(dlRec.link.productId) ?? '')
+                  : ''
+          const safeHref = normalizePublicHref(rawHref)
+          if (!safeHref) continue
+          const rawFt = typeof dlRec.fileType === 'string' ? dlRec.fileType.toUpperCase() : ''
+          const format: DownloadFormat = rawFt === 'IES' ? 'IES' : rawFt === 'CAD' || rawFt === 'STEP' ? 'CAD' : rawFt === 'PDF' ? 'PDF' : 'DOC'
+          extractedPageDownloads.push({
+            id: `page-dl-${idx}-${sanitizeSlugSegment(dlRec.title, String(idx))}`,
+            title: dlRec.title.trim(),
+            format,
+            sizeLabel: typeof dlRec.fileSizeLabel === 'string' && dlRec.fileSizeLabel.trim() ? dlRec.fileSizeLabel.trim() : format,
+            category: sectionTitle,
+            href: safeHref,
+            confirmed: true,
+          })
+        }
+      }
+
+      for (const slotKey of ['children', 'first', 'second', 'third', 'columns']) {
+        if (Array.isArray(props[slotKey])) {
+          walkBlocksForBuyerContent(props[slotKey], pageType)
+        }
+      }
+    }
+  }
+
+  for (const sitePage of authoredSitePages) {
+    // 若正在通过编辑器显式发布首页（effectiveActiveHomeDoc），仅从当前批准发布的首页文档提取，绝不误读其它语种未批准草稿
+    if (sitePage.type === 'HOME' && effectiveActiveHomeDoc) {
+      const normalizedHome = normalizePageDataForCompile(effectiveActiveHomeDoc)
+      walkBlocksForBuyerContent(normalizedHome.content, sitePage.type)
+      const zones = (normalizedHome as { zones?: Record<string, unknown> }).zones
+      if (zones && typeof zones === 'object') {
+        for (const zoneItems of Object.values(zones)) {
+          walkBlocksForBuyerContent(zoneItems, sitePage.type)
+        }
+      }
+      continue
+    }
+
+    const pageDoc =
+      sitePage.document && typeof sitePage.document === 'object'
+        ? (sitePage.document as { locales?: Partial<Record<SiteLocale, PageData>> }).locales
+        : undefined
+    const isTargetPage = isPublishingNonHomePage && params.activePage?.pageId === sitePage.id
+    const docForLocale = isTargetPage
+      ? pageDoc?.[activeLocale]
+      : (pageDoc?.[defaultLocale] ?? pageDoc?.[activeLocale] ?? locales.map((loc) => pageDoc?.[loc]).find((d): d is PageData => d !== undefined))
+    if (!docForLocale) continue
+    walkBlocksForBuyerContent(docForLocale.content, sitePage.type)
+    const zones = (docForLocale as { zones?: Record<string, unknown> }).zones
+    if (zones && typeof zones === 'object') {
+      for (const zoneItems of Object.values(zones)) {
+        walkBlocksForBuyerContent(zoneItems, sitePage.type)
+      }
+    }
+  }
+
+  for (const cf of snapshot.confirmedFacts) {
+    if (!FAQ_ATTRIBUTE_KEY_RE.test(cf.attribute_key)) continue
+    const answer = formatBuyerFactValue(cf.value)
+    if (!answer) continue
+    const fallbackQuestion = `${humanizeAttributeKey(cf.attribute_key.replace(FAQ_ATTRIBUTE_KEY_RE, ''))}?`
+    const question = resolveLocalizedName(cf.custom_names, defaultLocale, fallbackQuestion, 240)
+    extractedFaqs.push({
+      question,
+      answer,
+      referencedFactIds: [cf.id],
+      confirmed: true,
+      validUntil: cf.valid_until,
+    })
+  }
+
+  const productById = new Map(snapshot.products.map((p) => [p.id, p]))
+  const variantsByProductId = new Map<string, ProductVariantRow[]>()
+  for (const v of snapshot.variants) {
+    const bucket = variantsByProductId.get(v.product_id) ?? []
+    bucket.push(v)
+    variantsByProductId.set(v.product_id, bucket)
+  }
+
+  const roleCategoryLabel: Readonly<Record<ConfirmedProductAssetDownloadRow['role'], string>> = {
+    DATASHEET: 'Datasheet',
+    MANUAL: 'Manual',
+    PHOTOMETRIC: 'Photometric',
+  }
+  const sourceFileCategoryLabel: Readonly<Record<string, string>> = {
+    CATALOG: 'Catalog',
+    SPEC_SHEET: 'Datasheet',
+    COMPANY_INTRO: 'Brochure',
+    TEST_REPORT: 'Test Report',
+    OTHER: 'Technical',
+  }
+
+  const dbDownloads: MerchantBuyerPagesDownloadSource[] = [
+    ...snapshot.productAssetDownloads.map((row) => {
+      const prod = productById.get(row.product_id)
+      const fallbackTitle = prod
+        ? `${productTitleFor(prod, defaultLocale)} · ${roleCategoryLabel[row.role]}`
+        : (row.source_file_name ?? path.posix.basename(row.storage_key))
+      return {
+        id: row.asset_id,
+        title: resolveLocalizedName(row.alt_text, defaultLocale, row.source_file_name || fallbackTitle, 120),
+        format: inferDownloadFormat({
+          role: row.role,
+          mimeType: row.mime_type,
+          fileNameOrKey: row.source_file_name ?? row.storage_key,
+        }),
+        sizeLabel: formatByteSizeLabel(row.size_bytes),
+        category: roleCategoryLabel[row.role],
+        href: normalizePublicHref(row.storage_key),
+        confirmed: true,
+        productStatus: row.product_status,
+        rightsClean: true,
+      }
+    }),
+    ...snapshot.publicSourceFiles.map((sf) => ({
+      id: sf.id,
+      title: sanitizePlainText(sf.file_name.replace(/\.[a-z0-9]{1,8}$/i, '') || sf.file_name, 120),
+      format: inferDownloadFormat({ mimeType: sf.mime_type, fileNameOrKey: sf.file_name || sf.storage_key }),
+      sizeLabel: formatByteSizeLabel(sf.size_bytes),
+      category: sourceFileCategoryLabel[sf.category ?? 'OTHER'] ?? 'Technical',
+      href: normalizePublicHref(sf.storage_key),
+      confirmed: true,
+      rightsClean: true,
+    })),
+    ...extractedPageDownloads,
+  ]
+
+  const confirmedTierSet = new Set(snapshot.confirmedTierProductIds)
+  const tenantPriceDisplay = snapshot.productSetting?.price_display
+  const showMoq = snapshot.productSetting?.show_moq !== false
+
   const buyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
     legalEntityName: brandEn,
     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
+    defaultLocale,
+    utcToday: snapshot.utcToday,
     industryPack: snapshot.tenant?.industry_pack,
-    products: snapshot.products.slice(0, 48).map((product) => ({
-      id: product.id,
-      sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
-      name: productTitleFor(product, defaultLocale),
-      detailHref: `/products/${encodeURIComponent(product.slug)}`,
+    showMoq,
+    categories: snapshot.categories.map((cat) => ({
+      id: cat.id,
+      parentId: cat.parent_id,
+      nameZh: cat.name_zh,
+      slug: cat.slug,
+      sortOrder: cat.sort_order,
+      names: cat.names,
     })),
+    products: snapshot.products.slice(0, 500).map((product) => {
+      const pVariants = variantsByProductId.get(product.id) ?? []
+      return {
+        id: product.id,
+        sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+        modelNo: product.model_no,
+        variantModels: pVariants.flatMap((v) => [v.model_no, ...(v.sku ? [v.sku] : [])]),
+        variantIds: pVariants.map((v) => v.id),
+        name: productTitleFor(product, defaultLocale),
+        categoryId: product.category_id,
+        status: 'ACTIVE',
+        priceDisplay: tenantPriceDisplay === 'INQUIRY' ? 'INQUIRY' : product.price_display,
+        hasConfirmedPriceTier: confirmedTierSet.has(product.id),
+        detailHref: detailRouteByProduct.get(product.id) ?? `/products/${sanitizeSlugSegment(product.slug, product.id)}`,
+      }
+    }),
+    facts: snapshot.confirmedFacts.map((f) => ({
+      id: f.id,
+      subjectType: f.subject_type,
+      subjectId: f.subject_id,
+      attributeKey: f.attribute_key,
+      label: f.custom_names ? resolveLocalizedName(f.custom_names, defaultLocale, humanizeAttributeKey(f.attribute_key), 80) : null,
+      value: f.value,
+      status: f.status,
+      confirmedBy: f.confirmed_by,
+      validUntil: f.valid_until,
+      riskLevel: f.risk_level,
+      hasPassedEvidence: f.has_passed_evidence,
+    })),
+    factEvidences: snapshot.passedFactEvidences.map((e) => ({
+      factId: e.fact_id,
+      kind: e.kind,
+      certificateId: e.certificate_id,
+      sourceFileId: e.source_file_id,
+      checkStatus: e.check_status,
+    })),
+    certificates: snapshot.activeCertificates.map((c) => ({
+      id: c.id,
+      schemeCode: c.scheme_code,
+      certNumber: c.cert_number,
+      standard: c.standard,
+      issuer: c.issuer,
+      applicableModels: c.applicable_models ?? [],
+      holderName: c.holder_name,
+      holderIsSelf: c.holder_is_self,
+      claimScope: c.claim_scope,
+      validUntil: c.valid_until,
+      downloadHref: c.display_asset_storage_key ? normalizePublicHref(c.display_asset_storage_key) : null,
+    })),
+    downloads: dbDownloads,
+    faqs: extractedFaqs,
   })
 
   return {
