@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /inquiries/rules 询盘隔离箱、地区/品类自动分配规则与退信抑制工作台（UI-DK-26）（ADM-INQ-RULES）</h3>
+      <p>新增 apps/admin/src/app/inquiries/rules/** 独立路由与纯 RSC 领域模型，闭环询盘隔离箱放行回主收件箱与确认垃圾原生 &lt;dialog&gt; 弹窗（可选同步加入抑制名单）、地区/品类销售自动分配规则增删改与指针拖拽+无障碍键盘上下移优先级排序（保存回读顺序 100% 一致、viewer/403 只读保护）、R-057 零明文退信抑制名单检索与风险确认移除，以及 loading/empty/500+retry/404-501 未接入四态严格区分，配套 9 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /quotes/reconciliation 对账流水、水单核销三态、无损 BigInt 退款上限、OX01 二次验证与回执时间线工作台（UI-DK-05）（ADM-RECON-REFUNDS）</h3>
       <p>新增 apps/admin/src/app/quotes/reconciliation/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 双形态工作台，闭环 D40 对账流水四档筛选与四态（含 404/501 未接入诚实态）、RD13/RD14/RD15 水单关联核销与脱敏回执、RD27 无损 BigInt 退款余额上限与角色授权拦截、B-007 支付机构未连接诚实提示、RD43/RD44 OX01 6 位 TOTP 二次验证（失败 0 请求保证）及 RD28 机构退款回执时间线，配套 7 项 J2-03 锁定验收测试全绿。</p>
     </article>
