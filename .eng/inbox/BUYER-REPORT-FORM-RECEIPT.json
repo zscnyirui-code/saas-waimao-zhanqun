@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "BUYER-REPORT-FORM-RECEIPT",
+      "title": "买家站：三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04 / P0）",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C10",
+      "fps": ["C10-05", "I2-03"],
+      "deps": [],
+      "accept": "在独占路径 apps/renderer/src/buyer-report-form-receipt.ts 与独立锁测 apps/renderer/tests/buyer-report-form-receipt.test.ts 内交付 UI-BY-04 买家站合规举报表单与回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) form 态完整支持 8 类合规举报枚举、必填违规情况说明（minlength=10、maxlength<=512 对齐 Worker 标量字段限长）、可选举报人联系邮箱、同源无外链人机验证槽位（cf-turnstile-response / verificationToken），以 method=post action=/_api/report 提交并经跨包测试核验 storefront-worker POST /_api/report 路由契约；2) 内置 buildLocalizedBuyerReportHref 与 sanitizeBuyerReportNavHref 链接净化器，全页扫描所有 <a href> 严格断言零 /_api/* 命中，彻底消除 GET 405 死链风险；3) receipt / reportok 态采用 role=status + aria-live=polite 清晰播报 36 位 UUID 确定性脱敏短码（RPT-XXXX-XXXX，零原始 UUID 泄露）、举报分类摘要、受理时间、平台信任与安全团队独立保密处理说明，并提供本地化返回首页与再次提交举报链接；4) validation_error 态保留已选分类与已填说明/邮箱草稿，渲染 role=alert 错误摘要并按 MWG accessible-error-announcement 关联 aria-invalid 与 aria-describedby 字段错误；5) 完整支持 en / zh-CN / zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、全页零内部编号泄露、noindex、1280/390 响应式 >=44px 触控目标、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml。"
+    },
+    {
+      "op": "task_note",
+      "id": "BUYER-REPORT-FORM-RECEIPT",
+      "text": "工位记录：actor=gemini:agy2, taskId=BUYER-REPORT-FORM-RECEIPT（UI-BY-04 / P0）。现代 Web 指南核验（MWG guide IDs: forms, accessible-error-announcement, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-report-form-receipt.ts --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：编写 8 项验收测试 apps/renderer/tests/buyer-report-form-receipt.test.ts 并锁定至 .eng/test-locks/buyer-report-form-receipt-tests.json（sha256: bc2f11d1d58ef6c9ac20fae6e0a7f8551a473a0212a4f9e264ee68c891e4ffae），随后在独占路径新增 apps/renderer/src/buyer-report-form-receipt.ts，零修改既有文件确保视觉基线零漂移。全量本地门禁通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest tests/buyer-report-form-receipt.test.ts (8/8) 与 tests/quote-ac-after-states.test.ts (9/9) 17/17 全绿；3) pnpm --filter @platform/launch-readiness test 8 套 79/79 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) biome check 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5496 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "BUYER-REPORT-FORM-RECEIPT",
+      "title": "交付买家站三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04）",
+      "summary": "新增 apps/renderer/src/buyer-report-form-receipt.ts 与 J2-03 独立锁定验收测试，闭环 form / validation_error / receipt（含 reportok）三态渲染、8 类合规举报枚举、跨包 POST /_api/report 契约核验、全页 <a href> 零 /_api/* 死链硬净化、36 位 UUID 确定性脱敏回执号 role=status 播报、校验失败草稿保留与 MWG 无障碍错误关联，以及 en/zh-CN/zh-TW/ar 多语对称与 auditBuyerTemplateHtml 零违规。"
+    }
+  ]
+}
