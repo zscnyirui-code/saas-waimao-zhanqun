@@ -19,8 +19,10 @@ import {
   type NormalizedWalletInAppAlertMessage,
   type NormalizedWalletRateScheduleVersion,
   normalizeWalletBudgetInvoiceSnapshot,
+  parseAutoTopupSaveConfirmation,
+  parseBudgetSaveConfirmation,
+  parseInvoiceSaveConfirmation,
   parseWalletBudgetInvoiceApiResponse,
-  redactRawUuids,
   toShortEntityRef,
   validateAutoTopupFormInput,
   validateBudgetFormInput,
@@ -57,6 +59,7 @@ type FieldErrorKey =
 
 interface SavedBudgetReceipt {
   readonly shortRef: string
+  readonly version: string
   readonly monthlyCapMinor: bigint
   readonly warningRatioPct: number
   readonly lowBalanceThresholdMinor: bigint
@@ -65,6 +68,7 @@ interface SavedBudgetReceipt {
 
 interface SavedAutoTopupReceipt {
   readonly shortRef: string
+  readonly version: string
   readonly enabled: boolean
   readonly triggerBelowMinor: bigint
   readonly rechargeAmountMinor: bigint
@@ -74,6 +78,7 @@ interface SavedAutoTopupReceipt {
 
 interface SavedInvoiceReceipt {
   readonly shortRef: string
+  readonly version: string
   readonly legalName: string
   readonly taxId: string
   readonly billingEmail: string
@@ -226,6 +231,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   const [snapshot, setSnapshot] = useState<NormalizedWalletBudgetInvoiceSnapshot>(() =>
     initialSnapshot ? normalizeWalletBudgetInvoiceSnapshot(initialSnapshot) : createUnconnectedBudgetInvoiceSnapshot(),
   )
+  const [reloading, setReloading] = useState(false)
 
   const fetchSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
@@ -259,10 +265,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   const [billingEmail, setBillingEmail] = useState(snapshot.invoiceProfile.billingEmail)
   const [invoiceReceipt, setInvoiceReceipt] = useState<SavedInvoiceReceipt | null>(null)
 
-  // 校验、提交与提醒联动状态
+  // 校验、提交与服务端确认状态追踪
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldErrorKey, BudgetInvoiceValidationErrorCode>>>({})
   const [apiUnconnectedNotice, setApiUnconnectedNotice] = useState(false)
   const [submitFailedError, setSubmitFailedError] = useState(false)
+  const [providerUnavailableSaveError, setProviderUnavailableSaveError] = useState(false)
+  const [unconfirmedReceiptNotice, setUnconfirmedReceiptNotice] = useState(false)
   const [submitForbiddenError, setSubmitForbiddenError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [lastRetryTarget, setLastRetryTarget] = useState<'budget' | 'auto_topup' | 'invoice' | null>(null)
@@ -289,7 +297,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
     setZeroBalanceToastEnabled(nextSnap.budget.zeroBalanceToastEnabled)
     setZeroBalanceInboxEnabled(nextSnap.budget.zeroBalanceInboxEnabled)
 
-    setAutoTopupEnabled(nextSnap.pspConnected ? nextSnap.autoTopup.enabled : false)
+    setAutoTopupEnabled(nextSnap.autoTopup.enabled)
     setTriggerBelowMajor(formatMinorToPlainMajor(nextSnap.autoTopup.triggerBelowMinor, nextSnap.currency))
     setRechargeAmountMajor(formatMinorToPlainMajor(nextSnap.autoTopup.rechargeAmountMinor, nextSnap.currency))
     setMonthlyAutoCapMajor(formatMinorToPlainMajor(nextSnap.autoTopup.monthlyAutoCapMinor, nextSnap.currency))
@@ -298,6 +306,16 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
     setTaxId(nextSnap.invoiceProfile.taxId)
     setRegisteredAddress(nextSnap.invoiceProfile.registeredAddress)
     setBillingEmail(nextSnap.invoiceProfile.billingEmail)
+  }, [])
+
+  const clearTransientDialogNotices = useCallback(() => {
+    setFieldErrors({})
+    setApiUnconnectedNotice(false)
+    setSubmitFailedError(false)
+    setProviderUnavailableSaveError(false)
+    setUnconfirmedReceiptNotice(false)
+    setSubmitForbiddenError(false)
+    setLiveErrorAnnouncement('')
   }, [])
 
   if (appliedInitialSnapshot !== initialSnapshot && !shouldAutoFetch) {
@@ -314,6 +332,8 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
     setFieldErrors({})
     setApiUnconnectedNotice(false)
     setSubmitFailedError(false)
+    setProviderUnavailableSaveError(false)
+    setUnconfirmedReceiptNotice(false)
     setSubmitForbiddenError(false)
     setToastAlertEmitted(false)
   }
@@ -368,6 +388,67 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
     }
   }, [syncFormDraftsFromSnapshot])
 
+  // 在不卸载当前界面与打开弹层的前提下，向服务端发起 GET 回读以核实最新持久化确认态
+  const reloadConfirmedSnapshot = useCallback(async () => {
+    if (reloading || submitting) return
+    setReloading(true)
+    try {
+      const res = await fetch('/api/wallet/budget-invoice', {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+      })
+      if (res.status === 403) {
+        setSubmitForbiddenError(true)
+        return
+      }
+      if (res.status === 404 || res.status === 501) {
+        setApiUnconnectedNotice(true)
+        return
+      }
+      if (!res.ok) {
+        if (res.status === 503) {
+          setProviderUnavailableSaveError(true)
+          setSnapshot((prev) => ({ ...prev, providerUnavailable: true }))
+        }
+        setSubmitFailedError(true)
+        return
+      }
+      const parsed = parseWalletBudgetInvoiceApiResponse(await res.json().catch(() => null))
+      if (!parsed) {
+        setSubmitFailedError(true)
+        return
+      }
+      setSnapshot(parsed)
+      syncFormDraftsFromSnapshot(parsed)
+      clearTransientDialogNotices()
+    } catch {
+      setSubmitFailedError(true)
+    } finally {
+      setReloading(false)
+    }
+  }, [reloading, submitting, syncFormDraftsFromSnapshot, clearTransientDialogNotices])
+
+  // 保存收到服务端确认载荷后，在真实接口模式下自动执行一次 GET 回读对齐服务端持久化版本与状态
+  const reconcileFromServerGet = useCallback(async (): Promise<NormalizedWalletBudgetInvoiceSnapshot | null> => {
+    if (!shouldAutoFetch) return null
+    try {
+      const res = await fetch('/api/wallet/budget-invoice', {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!res.ok) return null
+      const parsed = parseWalletBudgetInvoiceApiResponse(await res.json().catch(() => null))
+      if (!parsed) return null
+      setSnapshot(parsed)
+      syncFormDraftsFromSnapshot(parsed)
+      return parsed
+    } catch {
+      return null
+    }
+  }, [shouldAutoFetch, syncFormDraftsFromSnapshot])
+
   useEffect(() => {
     const fetchOnMount = props.autoFetch ?? props.initialSnapshot === undefined
     if (fetchOnMount) {
@@ -399,14 +480,6 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   }, [snapshot])
 
   const alertCopy = getAlertCopy(alertState.level, copy)
-
-  const clearTransientDialogNotices = () => {
-    setFieldErrors({})
-    setApiUnconnectedNotice(false)
-    setSubmitFailedError(false)
-    setSubmitForbiddenError(false)
-    setLiveErrorAnnouncement('')
-  }
 
   const clearSingleFieldError = (key: FieldErrorKey) => {
     if (!fieldErrors[key]) return
@@ -499,27 +572,44 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         return
       }
       if (!res.ok) {
+        if (res.status === 503) {
+          setProviderUnavailableSaveError(true)
+        }
         setSubmitFailedError(true)
         return
       }
 
-      const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-      const rawId = typeof rawJson?.budgetId === 'string' ? rawJson.budgetId : `bdg-${String(check.monthlyCapMinor)}`
-      const shortRef = toShortEntityRef(rawId, 'BDG')
-      const updatedAt = redactRawUuids(typeof rawJson?.updatedAt === 'string' ? rawJson.updatedAt : '2026-12-16 14:00 UTC', 'TIM')
+      const rawJson = await res.json().catch(() => null)
+      const confirmation = parseBudgetSaveConfirmation({
+        status: res.status,
+        rawBody: rawJson,
+        submitted: {
+          monthlyCapMinor: check.monthlyCapMinor,
+          warningRatioPct: check.warningRatioPct,
+          lowBalanceThresholdMinor: check.lowBalanceThresholdMinor,
+          hardStopOnCap: check.hardStopOnCap,
+          zeroBalanceToastEnabled: check.zeroBalanceToastEnabled,
+          zeroBalanceInboxEnabled: check.zeroBalanceInboxEnabled,
+        },
+      })
 
+      if (!confirmation.confirmed) {
+        setUnconfirmedReceiptNotice(true)
+        return
+      }
+
+      const confirmedBudget = confirmation.budget
       const nextAlertEval = evaluateWalletAlertState({
         availableBalanceMinor: snapshot.availableBalanceMinor ?? 0n,
         monthUsedMinor: snapshot.monthUsedMinor ?? 0n,
-        monthlyCapMinor: check.monthlyCapMinor,
-        warningRatioPct: check.warningRatioPct,
-        lowBalanceThresholdMinor: check.lowBalanceThresholdMinor,
-        zeroBalanceToastEnabled: check.zeroBalanceToastEnabled,
-        zeroBalanceInboxEnabled: check.zeroBalanceInboxEnabled,
+        monthlyCapMinor: confirmedBudget.monthlyCapMinor,
+        warningRatioPct: confirmedBudget.warningRatioPct,
+        lowBalanceThresholdMinor: confirmedBudget.lowBalanceThresholdMinor,
+        zeroBalanceToastEnabled: confirmedBudget.zeroBalanceToastEnabled,
+        zeroBalanceInboxEnabled: confirmedBudget.zeroBalanceInboxEnabled,
       })
 
-      const rawMsgId = typeof rawJson?.inAppNotificationId === 'string' ? rawJson.inAppNotificationId : `msg-${shortRef}`
-      const msgShortRef = toShortEntityRef(rawMsgId, 'MSG')
+      const msgShortRef = confirmation.inAppNotificationShortRef || toShortEntityRef(`msg-${confirmation.shortRef || confirmation.version || 'budget'}`, 'MSG')
 
       setSnapshot((prev) => {
         let nextMessages = [...prev.inAppMessages]
@@ -527,32 +617,29 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           const newEntry: NormalizedWalletInAppAlertMessage = {
             shortRef: msgShortRef,
             kind: nextAlertEval.level,
-            createdAt: updatedAt,
+            createdAt: confirmedBudget.updatedAt,
             unread: true,
           }
           nextMessages = [newEntry, ...nextMessages.filter((m) => m.kind !== nextAlertEval.level && m.shortRef !== msgShortRef)]
         }
         return {
           ...prev,
-          budget: {
-            monthlyCapMinor: check.monthlyCapMinor,
-            warningRatioPct: check.warningRatioPct,
-            lowBalanceThresholdMinor: check.lowBalanceThresholdMinor,
-            hardStopOnCap: check.hardStopOnCap,
-            zeroBalanceToastEnabled: check.zeroBalanceToastEnabled,
-            zeroBalanceInboxEnabled: check.zeroBalanceInboxEnabled,
-            updatedAt,
-          },
+          version: confirmation.version || prev.version,
+          budget: confirmedBudget,
           inAppMessages: nextMessages,
         }
       })
 
+      const reconciled = await reconcileFromServerGet()
+      const activeBudget = reconciled?.budget ?? confirmedBudget
+
       setBudgetReceipt({
-        shortRef,
-        monthlyCapMinor: check.monthlyCapMinor,
-        warningRatioPct: check.warningRatioPct,
-        lowBalanceThresholdMinor: check.lowBalanceThresholdMinor,
-        updatedAt,
+        shortRef: confirmation.shortRef,
+        version: activeBudget.version || confirmation.version,
+        monthlyCapMinor: activeBudget.monthlyCapMinor,
+        warningRatioPct: activeBudget.warningRatioPct,
+        lowBalanceThresholdMinor: activeBudget.lowBalanceThresholdMinor,
+        updatedAt: activeBudget.updatedAt || confirmation.updatedAt,
       })
 
       const nextAlertCopy = getAlertCopy(nextAlertEval.level, copy)
@@ -628,7 +715,14 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         return
       }
       if (res.status === 503) {
-        setSnapshot((prev) => ({ ...prev, pspConnected: false, autoTopup: { ...prev.autoTopup, enabled: false } }))
+        // 严格分离支付服务商暂时不可用（providerUnavailable）与自动充值策略启停（autoTopup.enabled）：
+        // 绝不覆写最后一次服务端确认的 autoTopup 配置，亦绝不把 pspConnected 误设为未接入
+        setSnapshot((prev) => ({
+          ...prev,
+          providerUnavailable: true,
+        }))
+        setProviderUnavailableSaveError(true)
+        setSubmitFailedError(true)
         return
       }
       if (!res.ok) {
@@ -636,30 +730,43 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         return
       }
 
-      const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-      const rawId = typeof rawJson?.autoTopupId === 'string' ? rawJson.autoTopupId : `atp-${String(check.rechargeAmountMinor)}`
-      const shortRef = toShortEntityRef(rawId, 'ATP')
-      const updatedAt = redactRawUuids(typeof rawJson?.updatedAt === 'string' ? rawJson.updatedAt : '2026-12-16 15:00 UTC', 'TIM')
-
-      setSnapshot((prev) => ({
-        ...prev,
-        autoTopup: {
-          ...prev.autoTopup,
+      const rawJson = await res.json().catch(() => null)
+      const confirmation = parseAutoTopupSaveConfirmation({
+        status: res.status,
+        rawBody: rawJson,
+        submitted: {
           enabled: check.enabled,
           triggerBelowMinor: check.triggerBelowMinor,
           rechargeAmountMinor: check.rechargeAmountMinor,
           monthlyAutoCapMinor: check.monthlyAutoCapMinor,
-          updatedAt,
         },
+        currentMonthAutoTopupUsedMinor: snapshot.autoTopup.monthAutoTopupUsedMinor,
+      })
+
+      if (!confirmation.confirmed) {
+        setUnconfirmedReceiptNotice(true)
+        return
+      }
+
+      const confirmedAutoTopup = confirmation.autoTopup
+      setSnapshot((prev) => ({
+        ...prev,
+        providerUnavailable: false,
+        version: confirmation.version || prev.version,
+        autoTopup: confirmedAutoTopup,
       }))
 
+      const reconciled = await reconcileFromServerGet()
+      const activeAutoTopup = reconciled?.autoTopup ?? confirmedAutoTopup
+
       setAutoTopupReceipt({
-        shortRef,
-        enabled: check.enabled,
-        triggerBelowMinor: check.triggerBelowMinor,
-        rechargeAmountMinor: check.rechargeAmountMinor,
-        monthlyAutoCapMinor: check.monthlyAutoCapMinor,
-        updatedAt,
+        shortRef: confirmation.shortRef,
+        version: activeAutoTopup.version || confirmation.version,
+        enabled: activeAutoTopup.enabled,
+        triggerBelowMinor: activeAutoTopup.triggerBelowMinor,
+        rechargeAmountMinor: activeAutoTopup.rechargeAmountMinor,
+        monthlyAutoCapMinor: activeAutoTopup.monthlyAutoCapMinor,
+        updatedAt: activeAutoTopup.updatedAt || confirmation.updatedAt,
       })
 
       pushToast({
@@ -724,43 +831,52 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         return
       }
       if (!res.ok) {
+        if (res.status === 503) {
+          setProviderUnavailableSaveError(true)
+        }
         setSubmitFailedError(true)
         return
       }
 
-      const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-      const rawId =
-        typeof rawJson?.receiptId === 'string'
-          ? rawJson.receiptId
-          : typeof rawJson?.invoiceProfileId === 'string'
-            ? rawJson.invoiceProfileId
-            : `inv-${check.taxId}`
-      const shortRef = toShortEntityRef(rawId, 'INV')
-      const updatedAt = redactRawUuids(typeof rawJson?.updatedAt === 'string' ? rawJson.updatedAt : '2026-12-16 16:00 UTC', 'TIM')
-
-      setSnapshot((prev) => ({
-        ...prev,
-        invoiceProfile: {
-          configured: true,
+      const rawJson = await res.json().catch(() => null)
+      const confirmation = parseInvoiceSaveConfirmation({
+        status: res.status,
+        rawBody: rawJson,
+        submitted: {
           legalName: check.legalName,
           taxId: check.taxId,
           registeredAddress: check.registeredAddress,
           billingEmail: check.billingEmail,
-          updatedAt,
         },
+      })
+
+      if (!confirmation.confirmed) {
+        setUnconfirmedReceiptNotice(true)
+        return
+      }
+
+      const confirmedInvoice = confirmation.invoiceProfile
+      setSnapshot((prev) => ({
+        ...prev,
+        version: confirmation.version || prev.version,
+        invoiceProfile: confirmedInvoice,
       }))
 
-      setLegalName(check.legalName)
-      setTaxId(check.taxId)
-      setRegisteredAddress(check.registeredAddress)
-      setBillingEmail(check.billingEmail)
+      setLegalName(confirmedInvoice.legalName)
+      setTaxId(confirmedInvoice.taxId)
+      setRegisteredAddress(confirmedInvoice.registeredAddress)
+      setBillingEmail(confirmedInvoice.billingEmail)
+
+      const reconciled = await reconcileFromServerGet()
+      const activeInvoice = reconciled?.invoiceProfile ?? confirmedInvoice
 
       setInvoiceReceipt({
-        shortRef,
-        legalName: check.legalName,
-        taxId: check.taxId,
-        billingEmail: check.billingEmail,
-        updatedAt,
+        shortRef: confirmation.shortRef,
+        version: activeInvoice.version || confirmation.version,
+        legalName: activeInvoice.legalName,
+        taxId: activeInvoice.taxId,
+        billingEmail: activeInvoice.billingEmail,
+        updatedAt: activeInvoice.updatedAt || confirmation.updatedAt,
       })
 
       pushToast({
@@ -901,6 +1017,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           : copy.cards.channelsMuted
 
   const availableTabs: readonly BudgetInvoiceDialogMode[] = snapshot.canManage ? ['budget', 'auto_topup', 'invoice', 'rates'] : ['rates']
+  const lastConfirmedAutoTopupBadge = snapshot.autoTopup.enabled ? copy.cards.lastConfirmedEnabledBadge : copy.cards.lastConfirmedDisabledBadge
 
   return (
     <div className="min-w-0 space-y-6">
@@ -909,7 +1026,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         {liveErrorAnnouncement}
       </div>
 
-      {/* 顶部诚实状态横幅：接口未接入 / 支付机构未接入（保留预算与开票开放） / 只读权限 / 零余额核心免费保障 */}
+      {/* 顶部诚实状态横幅：接口未接入 / 支付机构未接入 / 支付服务商暂时不可用（保留最后确认策略） / 只读权限 / 零余额核心免费保障 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {!snapshot.apiConnected ? (
           <div
@@ -954,6 +1071,38 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           </div>
         ) : null}
 
+        {snapshot.apiConnected && snapshot.pspConnected && snapshot.providerUnavailable ? (
+          <div
+            data-notice="provider-unavailable"
+            role="status"
+            className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4"
+          >
+            <div className="min-w-0 space-y-1">
+              <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.notices.providerUnavailableTitle}</h2>
+              <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.notices.providerUnavailableBody}</p>
+              <p className="type-caption font-medium text-ink [overflow-wrap:anywhere]">{lastConfirmedAutoTopupBadge}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-action="reload-from-banner"
+                disabled={reloading || submitting}
+                onClick={() => void reloadConfirmedSnapshot()}
+                className="min-h-11"
+              >
+                {reloading ? copy.notices.reloadingBtn : copy.notices.refreshBtn}
+              </Button>
+              <Button asChild variant="outline" size="sm" className="min-h-11">
+                <Link href="/wallet/topup" className="min-h-11">
+                  {copy.notices.openTopupBtn}
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {!snapshot.canManage ? (
           <div
             data-notice="readonly-role"
@@ -967,10 +1116,27 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
 
         <div
           data-notice="free-core-unaffected"
-          className="flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-card)] border border-line bg-surface-muted p-4"
+          className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface-muted p-4"
         >
-          <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.notices.freeCoreTitle}</h2>
-          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.notices.freeCoreBody}</p>
+          <div className="min-w-0 space-y-1">
+            <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.notices.freeCoreTitle}</h2>
+            <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.notices.freeCoreBody}</p>
+          </div>
+          {snapshot.apiConnected ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-action="refresh-wallet-state"
+                disabled={reloading || submitting}
+                onClick={() => void reloadConfirmedSnapshot()}
+                className="min-h-11"
+              >
+                {reloading ? copy.notices.reloadingBtn : copy.notices.refreshBtn}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -1030,7 +1196,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           <p data-wallet-metric="auto-topup-status" className="type-h2 text-ink [overflow-wrap:anywhere]">
             {!snapshot.apiConnected
               ? copy.metrics.unconnectedValue
-              : snapshot.pspConnected && snapshot.autoTopup.enabled
+              : snapshot.autoTopup.enabled
                 ? copy.metrics.autoTopupEnabledValue
                 : copy.metrics.autoTopupDisabledValue}
           </p>
@@ -1039,7 +1205,9 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
               ? copy.metrics.unconnectedHint
               : !snapshot.pspConnected
                 ? copy.metrics.autoTopupPspBlockedHint
-                : `${copy.metrics.autoTopupTriggerPrefix}${formatMinorAmount(snapshot.autoTopup.triggerBelowMinor, locale, snapshot.currency)}`}
+                : snapshot.providerUnavailable
+                  ? copy.metrics.autoTopupProviderUnavailableHint
+                  : `${copy.metrics.autoTopupTriggerPrefix}${formatMinorAmount(snapshot.autoTopup.triggerBelowMinor, locale, snapshot.currency)}`}
           </p>
         </article>
 
@@ -1058,7 +1226,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         </article>
       </section>
 
-      {/* 三大配置卡片：月度预算与零余额提醒 / 自动充值阈值（含支付未接入守卫） / 企业税务开票抬头 */}
+      {/* 三大配置卡片：月度预算与零余额提醒 / 自动充值阈值（严格区分服务商暂时不可用、未接入与策略启停） / 企业税务开票抬头 */}
       {snapshot.apiConnected ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* 1. 月度预算与零余额提醒卡（pspConnected=false 时依然正常开放可编辑保存） */}
@@ -1092,6 +1260,14 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <dt className="text-ink-muted">{copy.cards.alertChannelsRow}</dt>
                   <dd className="text-ink [overflow-wrap:anywhere]">{channelSummaryLabel}</dd>
                 </div>
+                {snapshot.budget.version ? (
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt className="text-ink-muted">{copy.cards.confirmedVersionRow}</dt>
+                    <dd data-budget-version={snapshot.budget.version} className="font-mono text-ink">
+                      {snapshot.budget.version}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
             {snapshot.canManage ? (
@@ -1101,18 +1277,34 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
             ) : null}
           </section>
 
-          {/* 2. 自动充值阈值与月度熔断上限卡（pspConnected=false 时严格禁用并说明“支付机构未接入”） */}
+          {/* 2. 自动充值阈值与月度熔断上限卡 */}
           <section
             data-card="auto-topup"
             className="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
           >
             <div className="min-w-0 space-y-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.cards.autoTopupTitle}</h2>
                   {!snapshot.pspConnected ? (
                     <span className="rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 type-caption font-medium text-warn">
                       {copy.cards.pspGuardBadge}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    data-auto-topup-confirmed-state={snapshot.autoTopup.enabled ? 'enabled' : 'disabled'}
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 type-caption font-medium',
+                      snapshot.autoTopup.enabled ? 'border-ok/30 bg-ok-soft text-ok' : 'border-line bg-surface-muted text-ink-muted',
+                    )}
+                  >
+                    {lastConfirmedAutoTopupBadge}
+                  </span>
+                  {snapshot.pspConnected && snapshot.providerUnavailable ? (
+                    <span className="inline-flex items-center rounded-full border border-warn/30 bg-warn-soft px-2.5 py-0.5 type-caption font-medium text-warn">
+                      {copy.cards.providerUnavailableBadge}
                     </span>
                   ) : null}
                 </div>
@@ -1125,6 +1317,13 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 type-caption text-ink [overflow-wrap:anywhere]"
                 >
                   {copy.cards.pspGuardDetail}
+                </p>
+              ) : snapshot.providerUnavailable ? (
+                <p
+                  data-provider-status="unavailable"
+                  className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 type-caption text-ink [overflow-wrap:anywhere]"
+                >
+                  {copy.cards.providerUnavailableDetail}
                 </p>
               ) : null}
 
@@ -1141,6 +1340,22 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <dt className="text-ink-muted">{copy.cards.autoMonthlyCapRow}</dt>
                   <dd className="font-mono text-ink">{formatMinorAmount(snapshot.autoTopup.monthlyAutoCapMinor, locale, snapshot.currency)}</dd>
                 </div>
+                {snapshot.autoTopup.version ? (
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt className="text-ink-muted">{copy.cards.confirmedVersionRow}</dt>
+                    <dd data-auto-topup-version={snapshot.autoTopup.version} className="font-mono text-ink">
+                      {snapshot.autoTopup.version}
+                    </dd>
+                  </div>
+                ) : null}
+                {snapshot.autoTopup.updatedAt ? (
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt className="text-ink-muted">{copy.cards.confirmedUpdatedAtRow}</dt>
+                    <dd data-auto-topup-updated-at={snapshot.autoTopup.updatedAt} className="font-mono text-ink">
+                      {snapshot.autoTopup.updatedAt}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
             {snapshot.canManage ? (
@@ -1184,6 +1399,14 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <dt className="text-ink-muted">{copy.cards.billingEmailRow}</dt>
                   <dd className="font-mono text-ink [overflow-wrap:anywhere]">{snapshot.invoiceProfile.billingEmail || copy.cards.notConfiguredText}</dd>
                 </div>
+                {snapshot.invoiceProfile.version ? (
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt className="text-ink-muted">{copy.cards.confirmedVersionRow}</dt>
+                    <dd data-invoice-version={snapshot.invoiceProfile.version} className="font-mono text-ink">
+                      {snapshot.invoiceProfile.version}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
             {snapshot.canManage ? (
@@ -1313,19 +1536,66 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
             </div>
           ) : null}
 
+          {unconfirmedReceiptNotice ? (
+            <div
+              data-dialog-notice="unconfirmed-receipt"
+              role="alert"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.dialog.unconfirmedReceiptTitle}</h3>
+                <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.dialog.unconfirmedReceiptBody}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                data-action="reload-confirmed-state"
+                disabled={reloading || submitting}
+                onClick={() => void reloadConfirmedSnapshot()}
+                className="min-h-11"
+              >
+                {reloading ? copy.notices.reloadingBtn : copy.dialog.reloadConfirmedBtn}
+              </Button>
+            </div>
+          ) : null}
+
           {submitFailedError ? (
             <div
               data-dialog-error="submit-failed"
+              data-provider-unavailable={providerUnavailableSaveError ? 'true' : undefined}
               role="alert"
               className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5"
             >
               <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="type-h3 text-danger [overflow-wrap:anywhere]">{copy.dialog.submitFailedTitle}</h3>
-                <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.dialog.submitFailedBody}</p>
+                <h3 className="type-h3 text-danger [overflow-wrap:anywhere]">
+                  {providerUnavailableSaveError ? copy.dialog.providerUnavailableSubmitTitle : copy.dialog.submitFailedTitle}
+                </h3>
+                <p className="type-caption text-ink [overflow-wrap:anywhere]">
+                  {providerUnavailableSaveError ? copy.dialog.providerUnavailableSubmitBody : copy.dialog.submitFailedBody}
+                </p>
               </div>
-              <Button type="button" variant="outline" data-action="retry-submit" disabled={submitting} onClick={handleRetryFailedSave} className="min-h-11">
-                {copy.dialog.retryBtn}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-action="reload-confirmed-state"
+                  disabled={reloading || submitting}
+                  onClick={() => void reloadConfirmedSnapshot()}
+                  className="min-h-11"
+                >
+                  {reloading ? copy.notices.reloadingBtn : copy.dialog.reloadConfirmedBtn}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-action="retry-submit"
+                  disabled={submitting || reloading}
+                  onClick={handleRetryFailedSave}
+                  className="min-h-11"
+                >
+                  {copy.dialog.retryBtn}
+                </Button>
+              </div>
             </div>
           ) : null}
 
@@ -1338,7 +1608,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           {/* 面板 1：月度预算表单与零余额提醒设置 */}
           {dialogMode === 'budget' ? (
             budgetReceipt ? (
-              <div data-budget-flow="saved" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
+              <div
+                data-budget-flow="saved"
+                data-confirmed-version={budgetReceipt.version || undefined}
+                role="status"
+                className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4"
+              >
                 <div className="space-y-1">
                   <span className="inline-flex rounded-full border border-ok/30 bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
                     {copy.dialog.budgetForm.savedBadge}
@@ -1346,10 +1621,18 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.dialog.budgetForm.savedTitle}</h3>
                 </div>
                 <dl className="space-y-2 type-caption">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="text-ink-muted">{copy.dialog.budgetForm.savedRefLabel}</dt>
-                    <dd className="font-mono text-ink">{budgetReceipt.shortRef}</dd>
-                  </div>
+                  {budgetReceipt.shortRef ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.budgetForm.savedRefLabel}</dt>
+                      <dd className="font-mono text-ink">{budgetReceipt.shortRef}</dd>
+                    </div>
+                  ) : null}
+                  {budgetReceipt.version ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.confirmedVersionLabel}</dt>
+                      <dd className="font-mono text-ink">{budgetReceipt.version}</dd>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-ink-muted">{copy.dialog.budgetForm.savedCapLabel}</dt>
                     <dd className="font-mono font-medium text-ink">{formatMinorAmount(budgetReceipt.monthlyCapMinor, locale, snapshot.currency)}</dd>
@@ -1362,10 +1645,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     <dt className="text-ink-muted">{copy.dialog.budgetForm.savedLowBalanceLabel}</dt>
                     <dd className="font-mono text-ink">{formatMinorAmount(budgetReceipt.lowBalanceThresholdMinor, locale, snapshot.currency)}</dd>
                   </div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="text-ink-muted">{copy.dialog.budgetForm.savedUpdatedAtLabel}</dt>
-                    <dd className="font-mono text-ink">{budgetReceipt.updatedAt}</dd>
-                  </div>
+                  {budgetReceipt.updatedAt ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.budgetForm.savedUpdatedAtLabel}</dt>
+                      <dd className="font-mono text-ink">{budgetReceipt.updatedAt}</dd>
+                    </div>
+                  ) : null}
                 </dl>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button type="button" variant="outline" onClick={() => setBudgetReceipt(null)} className="min-h-11">
@@ -1538,10 +1823,15 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
             )
           ) : null}
 
-          {/* 面板 2：自动充值阈值与支付机构未接入诚实守卫 */}
+          {/* 面板 2：自动充值阈值与支付机构状态分离 */}
           {dialogMode === 'auto_topup' ? (
             autoTopupReceipt ? (
-              <div data-auto-topup-flow="saved" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
+              <div
+                data-auto-topup-flow="saved"
+                data-confirmed-version={autoTopupReceipt.version || undefined}
+                role="status"
+                className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4"
+              >
                 <div className="space-y-1">
                   <span className="inline-flex rounded-full border border-ok/30 bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
                     {copy.dialog.autoTopupForm.savedBadge}
@@ -1549,9 +1839,23 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.dialog.autoTopupForm.savedTitle}</h3>
                 </div>
                 <dl className="space-y-2 type-caption">
+                  {autoTopupReceipt.shortRef ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedRefLabel}</dt>
+                      <dd className="font-mono text-ink">{autoTopupReceipt.shortRef}</dd>
+                    </div>
+                  ) : null}
+                  {autoTopupReceipt.version ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.confirmedVersionLabel}</dt>
+                      <dd className="font-mono text-ink">{autoTopupReceipt.version}</dd>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedRefLabel}</dt>
-                    <dd className="font-mono text-ink">{autoTopupReceipt.shortRef}</dd>
+                    <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedPolicyStatusLabel}</dt>
+                    <dd className="font-medium text-ink">
+                      {autoTopupReceipt.enabled ? copy.cards.lastConfirmedEnabledBadge : copy.cards.lastConfirmedDisabledBadge}
+                    </dd>
                   </div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedTriggerLabel}</dt>
@@ -1565,6 +1869,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedMonthlyCapLabel}</dt>
                     <dd className="font-mono text-ink">{formatMinorAmount(autoTopupReceipt.monthlyAutoCapMinor, locale, snapshot.currency)}</dd>
                   </div>
+                  {autoTopupReceipt.updatedAt ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.autoTopupForm.savedUpdatedAtLabel}</dt>
+                      <dd className="font-mono text-ink">{autoTopupReceipt.updatedAt}</dd>
+                    </div>
+                  ) : null}
                 </dl>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button type="button" variant="outline" onClick={() => setAutoTopupReceipt(null)} className="min-h-11">
@@ -1589,6 +1899,23 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   {copy.dialog.titles.auto_topup}
                 </h3>
 
+                {/* 始终清晰展示最后一次服务端确认策略状态（即使草稿未确认或遇到 503 服务商不可用也绝不混淆为已停用） */}
+                <div
+                  data-dialog-last-confirmed="auto-topup"
+                  data-last-confirmed-policy={snapshot.autoTopup.enabled ? 'enabled' : 'disabled'}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 type-caption"
+                >
+                  <span className="font-medium text-ink [overflow-wrap:anywhere]">
+                    {copy.dialog.autoTopupForm.lastConfirmedSummaryPrefix}
+                    {lastConfirmedAutoTopupBadge}
+                  </span>
+                  {snapshot.autoTopup.version ? (
+                    <span className="font-mono text-ink-muted">
+                      {copy.dialog.confirmedVersionLabel}: {snapshot.autoTopup.version}
+                    </span>
+                  ) : null}
+                </div>
+
                 {!snapshot.pspConnected ? (
                   <div
                     data-psp-guard="auto-topup-disabled"
@@ -1610,7 +1937,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     id={autoEnabledCheckId}
                     name="autoTopupEnabled"
                     type="checkbox"
-                    checked={snapshot.pspConnected ? autoTopupEnabled : false}
+                    checked={autoTopupEnabled}
                     disabled={!snapshot.pspConnected || submitting}
                     onChange={(e) => setAutoTopupEnabled(e.target.checked)}
                     className="mt-1 size-4 shrink-0"
@@ -1729,7 +2056,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           {/* 面板 3：企业税务开票抬头表单与保存回执 */}
           {dialogMode === 'invoice' ? (
             invoiceReceipt ? (
-              <div data-invoice-flow="saved" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
+              <div
+                data-invoice-flow="saved"
+                data-confirmed-version={invoiceReceipt.version || undefined}
+                role="status"
+                className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4"
+              >
                 <div className="space-y-1">
                   <span className="inline-flex rounded-full border border-ok/30 bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
                     {copy.dialog.invoiceForm.savedBadge}
@@ -1737,10 +2069,18 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.dialog.invoiceForm.savedTitle}</h3>
                 </div>
                 <dl className="space-y-2 type-caption">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedRefLabel}</dt>
-                    <dd className="font-mono text-ink">{invoiceReceipt.shortRef}</dd>
-                  </div>
+                  {invoiceReceipt.shortRef ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedRefLabel}</dt>
+                      <dd className="font-mono text-ink">{invoiceReceipt.shortRef}</dd>
+                    </div>
+                  ) : null}
+                  {invoiceReceipt.version ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.confirmedVersionLabel}</dt>
+                      <dd className="font-mono text-ink">{invoiceReceipt.version}</dd>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedLegalNameLabel}</dt>
                     <dd className="font-medium text-ink [overflow-wrap:anywhere]">{invoiceReceipt.legalName}</dd>
@@ -1753,10 +2093,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedEmailLabel}</dt>
                     <dd className="font-mono text-ink [overflow-wrap:anywhere]">{invoiceReceipt.billingEmail}</dd>
                   </div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedUpdatedAtLabel}</dt>
-                    <dd className="font-mono text-ink">{invoiceReceipt.updatedAt}</dd>
-                  </div>
+                  {invoiceReceipt.updatedAt ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <dt className="text-ink-muted">{copy.dialog.invoiceForm.savedUpdatedAtLabel}</dt>
+                      <dd className="font-mono text-ink">{invoiceReceipt.updatedAt}</dd>
+                    </div>
+                  ) : null}
                 </dl>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button type="button" variant="outline" onClick={() => setInvoiceReceipt(null)} className="min-h-11">

@@ -1,6 +1,7 @@
 // 钱包月度预算、零余额提醒、自动充值阈值、税务开票抬头与版本化按量价目表纯领域模型（服务端与客户端同构复用）。
 // 全程采用 BigInt 最小货币单位与百万分之一货币单位（micros）无损运算，对齐 @platform/core money.ts 币种精度语义，
-// 严格拦截支付机构未接入状态下的自动充值启用请求，并全局脱敏 36 位原始 UUID。
+// 严格分离支付服务商暂时不可用（providerUnavailable）、支付机构未接入（pspConnected=false）与策略已停用（enabled=false），
+// 拒绝在空 2xx 响应时伪造回执编号或固定时间戳，并全局脱敏 36 位原始 UUID。
 
 import { currencyExponent, isWalletCurrency, type WalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
@@ -17,7 +18,7 @@ const MICROS_SCALE = 1_000_000n
 export const WALLET_ACTOR_ROLES = ['owner', 'admin', 'finance', 'editor', 'viewer'] as const
 export type WalletActorRole = (typeof WALLET_ACTOR_ROLES)[number]
 
-export type EntityRefPrefix = 'BDG' | 'ATP' | 'INV' | 'RAT' | 'MSG' | 'SCP' | 'REF'
+export type EntityRefPrefix = 'BDG' | 'ATP' | 'INV' | 'RAT' | 'MSG' | 'SCP' | 'REF' | 'VER'
 export type RateVersionStatus = 'active' | 'upcoming'
 export type RateItemCategory = 'model' | 'third_party'
 export type RateChangeKind = 'unchanged' | 'increase_30d_notice' | 'decrease_immediate'
@@ -29,6 +30,7 @@ export type AmountParseResult = { readonly ok: true; readonly minor: bigint } | 
 export type BudgetInvoiceValidationErrorCode = keyof WalletBudgetInvoiceMessages['dialog']['errors']
 
 export interface WalletBudgetConfigInput {
+  readonly version?: number | string
   readonly monthlyCapMinor?: bigint | number | string
   readonly warningRatioPct?: number
   readonly lowBalanceThresholdMinor?: bigint | number | string
@@ -39,6 +41,7 @@ export interface WalletBudgetConfigInput {
 }
 
 export interface NormalizedWalletBudgetConfig {
+  readonly version: string
   readonly monthlyCapMinor: bigint
   readonly warningRatioPct: number
   readonly lowBalanceThresholdMinor: bigint
@@ -49,6 +52,7 @@ export interface NormalizedWalletBudgetConfig {
 }
 
 export interface WalletAutoTopupConfigInput {
+  readonly version?: number | string
   readonly enabled?: boolean
   readonly triggerBelowMinor?: bigint | number | string
   readonly rechargeAmountMinor?: bigint | number | string
@@ -58,6 +62,7 @@ export interface WalletAutoTopupConfigInput {
 }
 
 export interface NormalizedWalletAutoTopupConfig {
+  readonly version: string
   readonly enabled: boolean
   readonly triggerBelowMinor: bigint
   readonly rechargeAmountMinor: bigint
@@ -67,6 +72,7 @@ export interface NormalizedWalletAutoTopupConfig {
 }
 
 export interface WalletInvoiceProfileInput {
+  readonly version?: number | string
   readonly configured?: boolean
   readonly legalName?: string
   readonly taxId?: string
@@ -76,6 +82,7 @@ export interface WalletInvoiceProfileInput {
 }
 
 export interface NormalizedWalletInvoiceProfile {
+  readonly version: string
   readonly configured: boolean
   readonly legalName: string
   readonly taxId: string
@@ -149,6 +156,8 @@ export interface NormalizedWalletInAppAlertMessage {
 export interface WalletBudgetInvoiceSummaryInput {
   readonly apiConnected?: boolean
   readonly pspConnected?: boolean
+  readonly providerUnavailable?: boolean
+  readonly version?: number | string
   readonly role?: WalletActorRole | string
   readonly currency?: WalletCurrency
   readonly availableBalanceMinor?: bigint | number | string
@@ -163,6 +172,8 @@ export interface WalletBudgetInvoiceSummaryInput {
 export interface NormalizedWalletBudgetInvoiceSnapshot {
   readonly apiConnected: boolean
   readonly pspConnected: boolean
+  readonly providerUnavailable: boolean
+  readonly version: string
   readonly role: WalletActorRole
   readonly canManage: boolean
   readonly currency: WalletCurrency
@@ -175,6 +186,48 @@ export interface NormalizedWalletBudgetInvoiceSnapshot {
   readonly inAppMessages: readonly NormalizedWalletInAppAlertMessage[]
 }
 
+export type SaveConfirmationRejectReason = 'NON_CONFIRMABLE_STATUS' | 'EMPTY_OR_UNCONFIRMED_2XX' | 'UNCONFIRMED_STATUS'
+
+export type BudgetSaveConfirmationResult =
+  | {
+      readonly confirmed: true
+      readonly shortRef: string
+      readonly version: string
+      readonly updatedAt: string
+      readonly inAppNotificationShortRef: string
+      readonly budget: NormalizedWalletBudgetConfig
+    }
+  | {
+      readonly confirmed: false
+      readonly reason: SaveConfirmationRejectReason
+    }
+
+export type AutoTopupSaveConfirmationResult =
+  | {
+      readonly confirmed: true
+      readonly shortRef: string
+      readonly version: string
+      readonly updatedAt: string
+      readonly autoTopup: NormalizedWalletAutoTopupConfig
+    }
+  | {
+      readonly confirmed: false
+      readonly reason: SaveConfirmationRejectReason
+    }
+
+export type InvoiceSaveConfirmationResult =
+  | {
+      readonly confirmed: true
+      readonly shortRef: string
+      readonly version: string
+      readonly updatedAt: string
+      readonly invoiceProfile: NormalizedWalletInvoiceProfile
+    }
+  | {
+      readonly confirmed: false
+      readonly reason: SaveConfirmationRejectReason
+    }
+
 const RAW_UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
 const SIGNED_INTEGER_RE = /^-?\d+$/
@@ -182,6 +235,7 @@ const UNSIGNED_MAJOR_RE = /^(?:0|[1-9]\d{0,11})(?:\.(\d+))?$/
 const TAX_ID_RE = /^[A-Z0-9][A-Z0-9-]{5,31}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,24}$/i
 const ISO_DATE_HEAD_RE = /^(\d{4})-(\d{2})-(\d{2})/
+const UNCONFIRMED_STATE_WORDS = new Set(['pending', 'applying', 'queued', 'draft', 'unconfirmed', 'processing'])
 
 function fnv1aShortCode(seed: string): string {
   let hash = 2166136261
@@ -218,6 +272,22 @@ export function toShortEntityRef(rawId: string, prefix: EntityRefPrefix = 'REF')
     return trimmed.toUpperCase()
   }
   return `${prefix}-${fnv1aShortCode(trimmed.toLowerCase())}`
+}
+
+export function normalizeVersionTag(raw: unknown): string {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0) return ''
+    return String(Math.trunc(raw))
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (trimmed.length === 0) return ''
+    if (containsRawUuid(trimmed)) {
+      return toShortEntityRef(trimmed, 'VER')
+    }
+    return redactRawUuids(trimmed, 'VER')
+  }
+  return ''
 }
 
 export function buildScopeHashKey(tenantId: string, userId: string, locale: string): string {
@@ -648,12 +718,15 @@ export function createUnconnectedBudgetInvoiceSnapshot(): NormalizedWalletBudget
   return {
     apiConnected: false,
     pspConnected: false,
+    providerUnavailable: false,
+    version: '',
     role: 'owner',
     canManage: true,
     currency: 'CNY',
     availableBalanceMinor: null,
     monthUsedMinor: null,
     budget: {
+      version: '',
       monthlyCapMinor: 0n,
       warningRatioPct: 80,
       lowBalanceThresholdMinor: 0n,
@@ -663,6 +736,7 @@ export function createUnconnectedBudgetInvoiceSnapshot(): NormalizedWalletBudget
       updatedAt: '',
     },
     autoTopup: {
+      version: '',
       enabled: false,
       triggerBelowMinor: 0n,
       rechargeAmountMinor: 50000n,
@@ -671,6 +745,7 @@ export function createUnconnectedBudgetInvoiceSnapshot(): NormalizedWalletBudget
       updatedAt: '',
     },
     invoiceProfile: {
+      version: '',
       configured: false,
       legalName: '',
       taxId: '',
@@ -690,6 +765,8 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
 
   const apiConnected = input.apiConnected ?? true
   const pspConnected = Boolean(input.pspConnected)
+  const providerUnavailable = Boolean(input.providerUnavailable)
+  const version = normalizeVersionTag(input.version)
   const role = normalizeActorRole(input.role)
   const canManage = canActorManageBudgetInvoice(role)
   const currency = normalizeWalletCurrency(input.currency)
@@ -701,6 +778,7 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
   const warningRatioPct = Number.isInteger(rawRatio) && rawRatio >= MIN_WARNING_RATIO_PCT && rawRatio <= MAX_WARNING_RATIO_PCT ? rawRatio : 80
 
   const budget: NormalizedWalletBudgetConfig = {
+    version: normalizeVersionTag(input.budget?.version ?? input.version),
     monthlyCapMinor: toMinorUnitsBigInt(input.budget?.monthlyCapMinor ?? 200000n),
     warningRatioPct,
     lowBalanceThresholdMinor: toMinorUnitsBigInt(input.budget?.lowBalanceThresholdMinor ?? 0n),
@@ -710,8 +788,10 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
     updatedAt: redactRawUuids((input.budget?.updatedAt ?? '').trim(), 'TIM'),
   }
 
+  // 严格保留服务端已确认的自动充值策略启停状态（enabled），绝不因 providerUnavailable 或连接状态抖动篡改为 false
   const autoTopup: NormalizedWalletAutoTopupConfig = {
-    enabled: pspConnected ? Boolean(input.autoTopup?.enabled) : false,
+    version: normalizeVersionTag(input.autoTopup?.version ?? input.version),
+    enabled: Boolean(input.autoTopup?.enabled),
     triggerBelowMinor: toMinorUnitsBigInt(input.autoTopup?.triggerBelowMinor ?? 20000n),
     rechargeAmountMinor: toMinorUnitsBigInt(input.autoTopup?.rechargeAmountMinor ?? 50000n) || 50000n,
     monthlyAutoCapMinor: toMinorUnitsBigInt(input.autoTopup?.monthlyAutoCapMinor ?? 200000n) || 200000n,
@@ -727,6 +807,7 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
   const configured = Boolean(input.invoiceProfile?.configured ?? (legalName.length > 0 && taxId.length > 0 && billingEmail.length > 0))
 
   const invoiceProfile: NormalizedWalletInvoiceProfile = {
+    version: normalizeVersionTag(input.invoiceProfile?.version ?? input.version),
     configured,
     legalName,
     taxId,
@@ -742,7 +823,6 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
     unread: msg.unread ?? true,
   }))
 
-  // 当可用余额已处于零余额/低余额或触及预算比例且开启站内信联动时，确保站内信联动列表包含当前生效预警通知
   if (apiConnected && availableBalanceMinor !== null && monthUsedMinor !== null) {
     const evaluated = evaluateWalletAlertState({
       availableBalanceMinor,
@@ -769,6 +849,8 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
   return {
     apiConnected,
     pspConnected,
+    providerUnavailable,
+    version,
     role,
     canManage,
     currency,
@@ -791,6 +873,205 @@ function readMinorField(value: unknown): bigint | number | string | undefined {
     return value
   }
   return undefined
+}
+
+function readNonEmptyString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function checkConfirmableEnvelope(
+  status: number,
+  rawBody: unknown,
+): { readonly ok: true; readonly body: Record<string, unknown> } | { readonly ok: false; readonly reason: SaveConfirmationRejectReason } {
+  if (status < 200 || status >= 300 || status === 202 || status === 204 || status === 205) {
+    return { ok: false, reason: 'NON_CONFIRMABLE_STATUS' }
+  }
+  if (!isRecord(rawBody) || Object.keys(rawBody).length === 0) {
+    return { ok: false, reason: 'EMPTY_OR_UNCONFIRMED_2XX' }
+  }
+  if (rawBody.confirmed === false || rawBody.persisted === false) {
+    return { ok: false, reason: 'UNCONFIRMED_STATUS' }
+  }
+  const statusWord = readNonEmptyString(rawBody.status).toLowerCase()
+  const stateWord = readNonEmptyString(rawBody.state).toLowerCase()
+  if ((statusWord && UNCONFIRMED_STATE_WORDS.has(statusWord)) || (stateWord && UNCONFIRMED_STATE_WORDS.has(stateWord))) {
+    return { ok: false, reason: 'UNCONFIRMED_STATUS' }
+  }
+  return { ok: true, body: rawBody }
+}
+
+export function parseBudgetSaveConfirmation(params: {
+  readonly status: number
+  readonly rawBody: unknown
+  readonly submitted: {
+    readonly monthlyCapMinor: bigint
+    readonly warningRatioPct: number
+    readonly lowBalanceThresholdMinor: bigint
+    readonly hardStopOnCap: boolean
+    readonly zeroBalanceToastEnabled: boolean
+    readonly zeroBalanceInboxEnabled: boolean
+  }
+}): BudgetSaveConfirmationResult {
+  const envelope = checkConfirmableEnvelope(params.status, params.rawBody)
+  if (!envelope.ok) {
+    return { confirmed: false, reason: envelope.reason }
+  }
+  const body = envelope.body
+  const nested = isRecord(body.budget) ? body.budget : undefined
+  const rawId =
+    readNonEmptyString(body.budgetId) || readNonEmptyString(body.receiptId) || readNonEmptyString(nested?.budgetId) || readNonEmptyString(nested?.id)
+  const version = normalizeVersionTag(nested?.version ?? nested?.revision ?? body.version ?? body.revision)
+  const rawUpdatedAt =
+    readNonEmptyString(nested?.updatedAt) || readNonEmptyString(body.updatedAt) || readNonEmptyString(body.confirmedAt) || readNonEmptyString(body.persistedAt)
+
+  if (version.length === 0 && (!rawId || !rawUpdatedAt)) {
+    return { confirmed: false, reason: 'EMPTY_OR_UNCONFIRMED_2XX' }
+  }
+
+  const src = nested ?? body
+  const serverCap = readMinorField(src.monthlyCapMinor)
+  const serverLow = readMinorField(src.lowBalanceThresholdMinor)
+  const serverRatio =
+    typeof src.warningRatioPct === 'number' &&
+    Number.isInteger(src.warningRatioPct) &&
+    src.warningRatioPct >= MIN_WARNING_RATIO_PCT &&
+    src.warningRatioPct <= MAX_WARNING_RATIO_PCT
+      ? src.warningRatioPct
+      : params.submitted.warningRatioPct
+
+  const shortRef = rawId ? toShortEntityRef(rawId, 'BDG') : ''
+  const updatedAt = rawUpdatedAt ? redactRawUuids(rawUpdatedAt, 'TIM') : ''
+  const rawNotifId = readNonEmptyString(body.inAppNotificationId)
+  const inAppNotificationShortRef = rawNotifId ? toShortEntityRef(rawNotifId, 'MSG') : ''
+
+  return {
+    confirmed: true,
+    shortRef,
+    version,
+    updatedAt,
+    inAppNotificationShortRef,
+    budget: {
+      version,
+      monthlyCapMinor: serverCap !== undefined ? toMinorUnitsBigInt(serverCap) || params.submitted.monthlyCapMinor : params.submitted.monthlyCapMinor,
+      warningRatioPct: serverRatio,
+      lowBalanceThresholdMinor: serverLow !== undefined ? toMinorUnitsBigInt(serverLow) : params.submitted.lowBalanceThresholdMinor,
+      hardStopOnCap: typeof src.hardStopOnCap === 'boolean' ? src.hardStopOnCap : params.submitted.hardStopOnCap,
+      zeroBalanceToastEnabled: typeof src.zeroBalanceToastEnabled === 'boolean' ? src.zeroBalanceToastEnabled : params.submitted.zeroBalanceToastEnabled,
+      zeroBalanceInboxEnabled: typeof src.zeroBalanceInboxEnabled === 'boolean' ? src.zeroBalanceInboxEnabled : params.submitted.zeroBalanceInboxEnabled,
+      updatedAt,
+    },
+  }
+}
+
+export function parseAutoTopupSaveConfirmation(params: {
+  readonly status: number
+  readonly rawBody: unknown
+  readonly submitted: {
+    readonly enabled: boolean
+    readonly triggerBelowMinor: bigint
+    readonly rechargeAmountMinor: bigint
+    readonly monthlyAutoCapMinor: bigint
+  }
+  readonly currentMonthAutoTopupUsedMinor?: bigint
+}): AutoTopupSaveConfirmationResult {
+  const envelope = checkConfirmableEnvelope(params.status, params.rawBody)
+  if (!envelope.ok) {
+    return { confirmed: false, reason: envelope.reason }
+  }
+  const body = envelope.body
+  const nested = isRecord(body.autoTopup) ? body.autoTopup : undefined
+  const rawId =
+    readNonEmptyString(body.autoTopupId) || readNonEmptyString(body.receiptId) || readNonEmptyString(nested?.autoTopupId) || readNonEmptyString(nested?.id)
+  const version = normalizeVersionTag(nested?.version ?? nested?.revision ?? body.version ?? body.revision)
+  const rawUpdatedAt =
+    readNonEmptyString(nested?.updatedAt) || readNonEmptyString(body.updatedAt) || readNonEmptyString(body.confirmedAt) || readNonEmptyString(body.persistedAt)
+
+  if (version.length === 0 && (!rawId || !rawUpdatedAt)) {
+    return { confirmed: false, reason: 'EMPTY_OR_UNCONFIRMED_2XX' }
+  }
+
+  const src = nested ?? body
+  const serverTrigger = readMinorField(src.triggerBelowMinor)
+  const serverRecharge = readMinorField(src.rechargeAmountMinor)
+  const serverCap = readMinorField(src.monthlyAutoCapMinor)
+  const serverUsed = readMinorField(src.monthAutoTopupUsedMinor)
+
+  const shortRef = rawId ? toShortEntityRef(rawId, 'ATP') : ''
+  const updatedAt = rawUpdatedAt ? redactRawUuids(rawUpdatedAt, 'TIM') : ''
+
+  return {
+    confirmed: true,
+    shortRef,
+    version,
+    updatedAt,
+    autoTopup: {
+      version,
+      enabled: typeof src.enabled === 'boolean' ? src.enabled : params.submitted.enabled,
+      triggerBelowMinor: serverTrigger !== undefined ? toMinorUnitsBigInt(serverTrigger) : params.submitted.triggerBelowMinor,
+      rechargeAmountMinor:
+        serverRecharge !== undefined ? toMinorUnitsBigInt(serverRecharge) || params.submitted.rechargeAmountMinor : params.submitted.rechargeAmountMinor,
+      monthlyAutoCapMinor:
+        serverCap !== undefined ? toMinorUnitsBigInt(serverCap) || params.submitted.monthlyAutoCapMinor : params.submitted.monthlyAutoCapMinor,
+      monthAutoTopupUsedMinor: serverUsed !== undefined ? toMinorUnitsBigInt(serverUsed) : (params.currentMonthAutoTopupUsedMinor ?? 0n),
+      updatedAt,
+    },
+  }
+}
+
+export function parseInvoiceSaveConfirmation(params: {
+  readonly status: number
+  readonly rawBody: unknown
+  readonly submitted: {
+    readonly legalName: string
+    readonly taxId: string
+    readonly registeredAddress: string
+    readonly billingEmail: string
+  }
+}): InvoiceSaveConfirmationResult {
+  const envelope = checkConfirmableEnvelope(params.status, params.rawBody)
+  if (!envelope.ok) {
+    return { confirmed: false, reason: envelope.reason }
+  }
+  const body = envelope.body
+  const nested = isRecord(body.invoiceProfile) ? body.invoiceProfile : undefined
+  const rawId =
+    readNonEmptyString(body.receiptId) ||
+    readNonEmptyString(body.invoiceProfileId) ||
+    readNonEmptyString(nested?.invoiceProfileId) ||
+    readNonEmptyString(nested?.id)
+  const version = normalizeVersionTag(nested?.version ?? nested?.revision ?? body.version ?? body.revision)
+  const rawUpdatedAt =
+    readNonEmptyString(nested?.updatedAt) || readNonEmptyString(body.updatedAt) || readNonEmptyString(body.confirmedAt) || readNonEmptyString(body.persistedAt)
+
+  if (version.length === 0 && (!rawId || !rawUpdatedAt)) {
+    return { confirmed: false, reason: 'EMPTY_OR_UNCONFIRMED_2XX' }
+  }
+
+  const src = nested ?? body
+  const legalName = redactRawUuids(readNonEmptyString(src.legalName) || params.submitted.legalName, 'ORG')
+  const taxId = redactRawUuids((readNonEmptyString(src.taxId) || params.submitted.taxId).toUpperCase(), 'TAX')
+  const registeredAddress = redactRawUuids(readNonEmptyString(src.registeredAddress) || params.submitted.registeredAddress, 'ADR')
+  const candidateEmail = (readNonEmptyString(src.billingEmail) || params.submitted.billingEmail).toLowerCase()
+  const billingEmail = containsRawUuid(candidateEmail) ? params.submitted.billingEmail : candidateEmail
+
+  const shortRef = rawId ? toShortEntityRef(rawId, 'INV') : ''
+  const updatedAt = rawUpdatedAt ? redactRawUuids(rawUpdatedAt, 'TIM') : ''
+
+  return {
+    confirmed: true,
+    shortRef,
+    version,
+    updatedAt,
+    invoiceProfile: {
+      version,
+      configured: true,
+      legalName,
+      taxId,
+      registeredAddress,
+      billingEmail,
+      updatedAt,
+    },
+  }
 }
 
 export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWalletBudgetInvoiceSnapshot | null {
@@ -838,12 +1119,15 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
   return normalizeWalletBudgetInvoiceSnapshot({
     apiConnected: raw.apiConnected !== false,
     pspConnected: raw.pspConnected === true,
+    providerUnavailable: raw.providerUnavailable === true,
+    version: typeof raw.version === 'string' || typeof raw.version === 'number' ? raw.version : undefined,
     role: typeof raw.role === 'string' ? raw.role : 'owner',
     currency,
     availableBalanceMinor: readMinorField(raw.availableBalanceMinor) ?? 0n,
     monthUsedMinor: readMinorField(raw.monthUsedMinor) ?? 0n,
     budget: rawBudget
       ? {
+          version: typeof rawBudget.version === 'string' || typeof rawBudget.version === 'number' ? rawBudget.version : undefined,
           monthlyCapMinor: readMinorField(rawBudget.monthlyCapMinor),
           warningRatioPct: typeof rawBudget.warningRatioPct === 'number' ? rawBudget.warningRatioPct : undefined,
           lowBalanceThresholdMinor: readMinorField(rawBudget.lowBalanceThresholdMinor),
@@ -855,6 +1139,7 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
       : undefined,
     autoTopup: rawAuto
       ? {
+          version: typeof rawAuto.version === 'string' || typeof rawAuto.version === 'number' ? rawAuto.version : undefined,
           enabled: typeof rawAuto.enabled === 'boolean' ? rawAuto.enabled : undefined,
           triggerBelowMinor: readMinorField(rawAuto.triggerBelowMinor),
           rechargeAmountMinor: readMinorField(rawAuto.rechargeAmountMinor),
@@ -865,6 +1150,7 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
       : undefined,
     invoiceProfile: rawInvoice
       ? {
+          version: typeof rawInvoice.version === 'string' || typeof rawInvoice.version === 'number' ? rawInvoice.version : undefined,
           configured: typeof rawInvoice.configured === 'boolean' ? rawInvoice.configured : undefined,
           legalName: typeof rawInvoice.legalName === 'string' ? rawInvoice.legalName : undefined,
           taxId: typeof rawInvoice.taxId === 'string' ? rawInvoice.taxId : undefined,
