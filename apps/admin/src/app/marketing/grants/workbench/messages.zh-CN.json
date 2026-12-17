@@ -1,0 +1,276 @@
+{
+  "pageTitle": "常设授权、自主度与工作流审批台",
+  "pageSubtitle": "统一管理工作区常设自动化授权签署、续签与撤销，核对询盘首封自动回复撤回时间窗、四档自主度升级指标及人工待审批工作流。",
+  "nav": {
+    "backToGrants": "返回授权概览",
+    "openAutomationCenter": "自动化中心",
+    "openEscalation": "询盘时限与升级"
+  },
+  "workspaceMeta": {
+    "workspaceRefLabel": "工作区短标识",
+    "operatorRefLabel": "当前操作人标识",
+    "auditRuleNotice": "所有常设授权签署、续签、撤销及工作流人工审批动作均要求身份验证并写入 24 个月留痕台账。"
+  },
+  "states": {
+    "loadingTitle": "正在加载常设授权与工作流审批队列",
+    "loadingDescription": "正在同步工作区常设授权状态、自主度指标与运行中工作流记录。",
+    "errorBadge": "数据读取受阻",
+    "errorTitle": "暂时无法加载常设授权与审批工作台",
+    "errorDescription": "常设授权清单、自主度指标或运行中工作流状态读取未成功，请点击下方按钮重试。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重新加载数据",
+    "backToMarketingGrants": "返回营销授权页",
+    "forbiddenBadge": "只读查看权限",
+    "forbiddenTitle": "当前账号仅具备只读查看权限",
+    "forbiddenDescription": "签署、续签或撤销常设授权以及批准或驳回受控工作流，须由工作区所有者或具备授权审批权限的管理员执行。"
+  },
+  "receipt": {
+    "badge": "操作回执已记录",
+    "dismiss": "收起回执",
+    "refLabel": "回执编号",
+    "targetLabel": "关联对象",
+    "timeLabel": "记录时间（UTC）",
+    "kinds": {
+      "signed": "已完成常设授权签署并即时生效",
+      "renewed": "已完成常设授权到期续签并顺延有效期",
+      "revoked": "已撤销该常设授权，后续同类动作立即转回人工逐笔核准",
+      "first_reply_withdrawn": "已撤回缓冲窗内的待发询盘首封自动回复并转为人工草稿",
+      "approval_approved": "已批准该工作流节点继续执行",
+      "approval_rejected": "已驳回该工作流节点并退回修订"
+    }
+  },
+  "autonomy": {
+    "sectionTitle": "工作区自主度分级与晋升评估",
+    "sectionSubtitle": "平台按四档自主度逐级放行对外动作；达到连续无差错核准门槛后方可申请晋升至更高档位。",
+    "currentBadge": "当前工作区档位",
+    "tiers": {
+      "tier0": {
+        "badge": "0 级",
+        "title": "全人工审核与执行",
+        "description": "系统仅提供提醒与事实检索，所有内容起草、报价及对外发送均由成员手工完成。"
+      },
+      "tier1": {
+        "badge": "1 级",
+        "title": "智能起草 · 人工逐笔核准",
+        "description": "系统基于已核实事实生成草稿并执行预检，须经负责人逐笔确认后方可对外发出。"
+      },
+      "tier2": {
+        "badge": "2 级",
+        "title": "规则内受控自动执行",
+        "description": "低风险例行动作在预设渠道、频次与撤回缓冲窗内自动执行，命中阈值立即转人工审批。"
+      },
+      "tier3": {
+        "badge": "3 级",
+        "title": "常设授权全自动执行",
+        "description": "凭所有者或管理员书面签署的常设授权，在月度预算、每日限额与有效期内自动闭环并逐笔留痕。"
+      }
+    },
+    "upgradeCard": {
+      "badge": "自主度升级建议",
+      "titleEligible": "已满足晋升门槛，可签署推荐范围常设授权",
+      "titleBlocked": "暂未满足自主度晋升门槛",
+      "recommendedScopeLabel": "建议优先授权范围",
+      "targetTierText": "目标晋升档位：{tier} 级",
+      "maxTierReached": "当前已处于最高常设授权档位，无需额外晋升。",
+      "metrics": {
+        "approvalRateLabel": "连续核准率",
+        "approvalRateTarget": "门槛 >= {target}%",
+        "zeroInterceptionLabel": "连续零拦截天数",
+        "zeroInterceptionTarget": "门槛 >= {target} 天",
+        "budgetHeadroomLabel": "月度预算余量",
+        "budgetHeadroomTarget": "门槛 >= {target}%",
+        "pendingMetric": "待采集",
+        "daysValue": "{days} 天"
+      },
+      "missingTitle": "以下晋升依据指标尚未达标，升级入口已锁定：",
+      "missingReasons": {
+        "APPROVAL_RATE_LOW": "连续人工核准率未达到 98% 门槛",
+        "ZERO_INTERCEPTION_DAYS_LOW": "连续零质检拦截运行天数不足 14 天",
+        "BUDGET_HEADROOM_LOW": "当前月度自动化预算可用余量低于 25%"
+      },
+      "ctaUpgrade": "采纳建议并签署常设授权",
+      "ctaDisabled": "未达晋升门槛（已锁定）"
+    }
+  },
+  "grantsSection": {
+    "title": "常设自动化授权清单",
+    "subtitle": "每份常设授权均明确限定业务范围、目标渠道、频次与月度预算上限及到期日，支持到期续签与随时二次验证撤销。",
+    "signNewCta": "签署新常设授权",
+    "tableCaption": "工作区已登记的常设自动化授权清单",
+    "columns": {
+      "refAndScope": "授权编号与作用范围",
+      "channels": "适用渠道",
+      "limits": "频次与月度预算上限",
+      "validity": "有效期与倒计时",
+      "signer": "签署人",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "scopes": {
+      "social_publish": "社媒排期帖子自动发布",
+      "inquiry_first_reply": "买家新询盘首封回执自动回复",
+      "comment_faq": "社媒常见问题评论自动答复",
+      "fact_sync": "已核实产品事实变更同步更新"
+    },
+    "channels": {
+      "linkedin": "LinkedIn 企业页",
+      "facebook": "Facebook 公共主页",
+      "instagram": "Instagram 商业号",
+      "email_inquiry": "买家询盘邮件回执",
+      "site_content": "独立站公开内容页"
+    },
+    "status": {
+      "active": "生效中",
+      "expiring_soon": "即将到期",
+      "expired": "已到期",
+      "revoked": "已撤销"
+    },
+    "limitsFormat": {
+      "dailyCap": "每日上限 {count} 次",
+      "monthlyBudget": "月度上限 {budget}（已用 {used}）"
+    },
+    "countdown": {
+      "remainingDays": "剩余 {days} 天",
+      "expiringSoonDays": "即将到期 · 剩余 {days} 天",
+      "expired": "已过有效期",
+      "revoked": "已人工终止",
+      "unknown": "待同步"
+    },
+    "actions": {
+      "renew": "到期续签",
+      "revoke": "撤销授权"
+    },
+    "emptyTitle": "当前暂无常设自动化授权",
+    "emptyDescription": "签署常设授权前，所有对外发布与自动回执均保持人工逐笔核准模式。"
+  },
+  "firstReplySection": {
+    "title": "询盘首封自动回复撤销时间窗核对",
+    "subtitle": "新询盘触发首封自动回执后先进入缓冲时间窗，业务负责人可在时间窗内核对摘要并一键撤回转为人工草稿。",
+    "policyEnabledBadge": "撤回缓冲窗已启用 · {minutes} 分钟",
+    "policyDisabledBadge": "首封自动回执已暂停",
+    "remainingWindowText": "可撤回倒计时：{minutes} 分 {seconds} 秒",
+    "windowClosedText": "缓冲窗已结束 · 已对外发出",
+    "withdrawnText": "已撤回 · 已转为人工收件箱草稿",
+    "withdrawCta": "一键撤回待发首封",
+    "withdrawnCta": "已撤回",
+    "windowExpiredCta": "已发出不可撤回",
+    "emptyTitle": "当前缓冲窗内暂无待发首封自动回复",
+    "emptyDescription": "当新询盘命中首封自动回执规则时，将在此展示倒计时与一键撤回入口。",
+    "withdrawError": "撤回待发首封请求未完成，请稍后重试。"
+  },
+  "workflowsSection": {
+    "runsTitle": "运行中自动化工作流",
+    "runsSubtitle": "实时追踪工作区自动化任务当前所处执行阶段、步骤进度与关联授权依据。",
+    "runsTableCaption": "运行中自动化工作流状态与步骤清单",
+    "runsColumns": {
+      "workflow": "工作流名称与编号",
+      "grantBasis": "授权依据",
+      "currentStep": "当前执行步骤",
+      "status": "运行状态",
+      "updatedAt": "最近更新（UTC）"
+    },
+    "manualTriggerLabel": "人工触发 / 逐笔核准",
+    "stepProgress": "步骤 {current} / {total}",
+    "runStatus": {
+      "running": "执行中",
+      "awaiting_approval": "待人工审批",
+      "paused": "已暂停",
+      "failed": "执行受阻",
+      "completed": "已完成"
+    },
+    "runsEmptyTitle": "当前没有运行中的自动化工作流",
+    "runsEmptyDescription": "排期发布、事实同步或报价审批流启动后，将在此实时显示执行步骤。",
+    "approvalsTitle": "人工待审批工作流队列",
+    "approvalsSubtitle": "命中折扣阈值、新渠道首帖或风控复核的动作将暂停在此，等待授权审批人批准或附原因驳回。",
+    "triggerReasonLabel": "触发审批原因",
+    "impactLabel": "业务影响摘要",
+    "requestedByLabel": "发起方",
+    "submittedAtLabel": "提交时间（UTC）",
+    "approveCta": "批准执行",
+    "approvingCta": "批准中...",
+    "rejectCta": "驳回",
+    "approvalsEmptyTitle": "当前人工待审批队列为空",
+    "approvalsEmptyDescription": "所有需要人工把关的工作流节点均已处理完毕，不会自动放行任何未核准的高风险动作。",
+    "approveError": "提交批准结果失败，队列项已保留，请重试。"
+  },
+  "dialogs": {
+    "closeAriaLabel": "关闭对话框",
+    "signRenew": {
+      "signTitle": "签署新常设自动化授权",
+      "signDescription": "设定明确的自动化作用范围、渠道、频次与预算上限，并通过 6 位动态验证码完成本人身份核验。",
+      "renewTitle": "续签常设自动化授权",
+      "renewDescription": "核对原常设授权的范围与限额配置，顺延有效期并通过 6 位动态验证码确认续签。",
+      "targetRefLabel": "续签目标授权编号",
+      "scopeLabel": "授权作用范围",
+      "scopeHint": "每份常设授权仅覆盖单一明确业务动作类型。",
+      "channelsLegend": "授权适用渠道（至少勾选一项）",
+      "dailyLimitLabel": "每日执行频次上限（次/日）",
+      "dailyLimitHint": "可设置 1 至 500 之间的正整数，超出后当日动作自动转人工审批。",
+      "monthlyBudgetLabel": "月度预算上限（USD）",
+      "monthlyBudgetHint": "可设置 1 至 100000 之间的金额上限，超出后立即停止自动消耗。",
+      "durationLabel": "授权有效期",
+      "durationOptions": {
+        "days30": "30 天（推荐短期试运行）",
+        "days60": "60 天（标准季度内周期）",
+        "days90": "90 天（常规季度周期）"
+      },
+      "termsLabel": "我确认代表工作区签署上述限定范围与限额的书面常设授权，且知晓可随时一键撤销",
+      "stepUpLabel": "6 位身份验证器动态码",
+      "stepUpHint": "请输入当前两步验证应用显示的 6 位数字动态码，未通过验证不会发出任何签署或续签请求。",
+      "stepUpPlaceholder": "000000",
+      "cancelCta": "取消",
+      "confirmSignCta": "验证并签署授权",
+      "confirmRenewCta": "验证并确认续签",
+      "processingCta": "正在核验提交...",
+      "errors": {
+        "CHANNELS_REQUIRED": "请至少勾选一个适用渠道。",
+        "INVALID_DAILY_LIMIT": "每日执行频次上限须为 1 至 500 之间的整数。",
+        "INVALID_MONTHLY_BUDGET": "月度预算上限须为 1 至 100000 之间的有效金额。",
+        "TERMS_REQUIRED": "签署或续签前必须勾选书面常设授权确认声明。",
+        "STEP_UP_REQUIRED": "请输入 6 位数字动态验证码。",
+        "STEP_UP_INVALID_SIX_DIGITS": "动态验证码格式不正确，请输入完整的 6 位纯数字。",
+        "verifyFailed": "动态验证码未通过核验，剩余可尝试次数：{remaining} 次。",
+        "locked": "连续多次验证码核验失败，当前操作已临时锁定，请稍后再试。",
+        "serverError": "服务暂时无法保存授权记录，您填写的表单内容已保留，可直接重试。"
+      }
+    },
+    "revoke": {
+      "title": "撤销常设自动化授权",
+      "description": "撤销后该授权立即失效，所有依赖该授权的待执行任务将自动回退至人工逐笔核准队列。",
+      "summaryScopeLabel": "授权范围",
+      "summaryRefLabel": "授权短编号",
+      "summaryLimitsLabel": "当前限额",
+      "stepUpLabel": "输入 6 位动态验证码确认撤销",
+      "stepUpHint": "为防止误触中断线上业务，撤销常设授权需核验本人 6 位动态验证码。",
+      "stepUpPlaceholder": "000000",
+      "cancelCta": "保留授权",
+      "confirmCta": "验证并立即撤销",
+      "processingCta": "正在撤销...",
+      "errors": {
+        "STEP_UP_REQUIRED": "请输入 6 位数字动态验证码后再执行撤销。",
+        "STEP_UP_INVALID_SIX_DIGITS": "动态验证码必须为 6 位纯数字。",
+        "verifyFailed": "动态验证码核验未通过，剩余可尝试次数：{remaining} 次。",
+        "locked": "验证码连续错误次数过多，撤销验证已临时锁定，请稍后再试。",
+        "serverError": "撤销请求未完成，当前输入已保留，请重试。"
+      }
+    },
+    "rejectWorkflow": {
+      "title": "驳回待审批工作流动作",
+      "description": "请写明具体驳回原因与修订要求（必填，至少 5 个字符），以便起草成员或工作流按要求修正。",
+      "approvalRefLabel": "审批单短编号",
+      "actionTitleLabel": "待审动作",
+      "reasonLabel": "驳回原因与修订说明（必填）",
+      "reasonHint": "请具体说明价格条款、事实依据或渠道合规问题，至少输入 5 个字符，最多 500 个字符。",
+      "reasonPlaceholder": "例如：折扣超出本季度大客户阶梯上限，请改为标准离岸报价条款后重新提交。",
+      "cancelCta": "取消",
+      "confirmCta": "确认驳回",
+      "processingCta": "正在提交驳回...",
+      "errors": {
+        "REASON_REQUIRED": "驳回原因为必填项，请填写具体驳回说明。",
+        "REASON_TOO_SHORT": "驳回原因过于简短，请至少输入 5 个有效字符。",
+        "REASON_TOO_LONG": "驳回原因不能超过 500 个字符，请精简表述。",
+        "serverError": "提交驳回失败，您填写的驳回原因草稿已完整保留，请点击确认驳回重试。"
+      }
+    }
+  }
+}
