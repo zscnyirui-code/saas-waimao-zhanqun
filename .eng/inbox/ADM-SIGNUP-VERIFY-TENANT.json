@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SIGNUP-VERIFY-TENANT",
+      "title": "商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b）",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "fps": [],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SIGNUP-VERIFY-TENANT",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-SIGNUP-VERIFY-TENANT（UI-AU-05b / P0）。现代 Web 指南核验（MWG guide IDs: forms, accessible-error-announcement, form-factor-adaptation, privacy；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/signup --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 10 组（11 项）全红线验收测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 验证 11/11 红灯基线，一次性锁定至 .eng/test-locks/adm-signup-verify-tenant-tests.json（sha256: 0f6b1b089340f70cd098f994802102622712b1ade8ba049c70ae0b1c494c7685），随后在独占路径交付 apps/admin/src/app/signup/{page.tsx,loading.tsx,error.tsx,signup-model.ts,signup-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4/4 套 33/33 项全绿（adm-signup-verify-tenant 11/11、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 8/8 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5392 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-16",
+      "task": "ADM-SIGNUP-VERIFY-TENANT",
+      "title": "交付商户后台公开路由 /signup 开户邮箱 6 位码验证、协议逐份勾选与建租户工作台（UI-AU-05b）",
+      "summary": "新增 apps/admin/src/app/signup/** 公开开户路由与纯 RSC 领域模型，闭环 URL handoff 令牌防 UUID/XSS 净化、POST /api/signup/email-code 6 位码核验与过期冷却重发、发信未接入生产禁用与本地 devCode 诚实标注、工作区名称与子域 slug 保留词/双连字符校验、必签协议版本台账逐份勾选硬门禁、POST /api/signup/complete 建租户事务进度与 /onboarding 跳转、风控拒绝零内部规则泄漏脱敏态及同设备 24h 第 4 次开户限次拦截，配套 11 项 J2-03 锁定测试全绿。"
+    }
+  ]
+}

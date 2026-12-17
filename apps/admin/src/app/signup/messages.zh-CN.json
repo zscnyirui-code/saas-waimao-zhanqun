@@ -1,0 +1,140 @@
+{
+  "pageBadge": "企业工作区开户",
+  "pageTitle": "验证开户邮箱并创建企业工作区",
+  "pageSubtitle": "完成邮箱 6 位验证码核验、设定专属工作区子域并逐份确认必签协议后，立即进入开通向导。",
+  "formHeading": "新工作区开户资料与协议确认",
+  "handoff": {
+    "verifiedBadge": "已关联开户交接凭证",
+    "verifiedBody": "当前开户流程已绑定交接参考号 {ref}，验证通过后将自动关联至新工作区。",
+    "inviteLabel": "邀请凭证",
+    "sanitizedTitle": "无效的交接参数已被安全清理",
+    "sanitizedBody": "地址栏中的交接参数格式不合法，系统已自动剔除异常内容；您仍可继续填写邮箱完成开户验证。"
+  },
+  "sessionNotice": {
+    "body": "检测到当前浏览器已有登录会话，创建新工作区将为您开通独立租户与所有者身份。",
+    "backToWorkspaceButton": "返回当前工作台"
+  },
+  "emailStep": {
+    "legend": "第一步：核验开户工作邮箱",
+    "emailLabel": "开户工作邮箱",
+    "emailHint": "用于接收 6 位数字开户验证码，并作为新工作区所有者的登录账号。",
+    "emailPlaceholder": "name@company.com",
+    "emailError": "请输入有效的企业工作邮箱地址（不超过 254 个字符）。",
+    "sendCodeButton": "发送 6 位验证码",
+    "sendingCodeButton": "正在发送验证码…",
+    "resendCodeButton": "重新发送验证码",
+    "resendCooldownButton": "{seconds} 秒后可重新发送",
+    "codeLabel": "邮箱 6 位验证码",
+    "codeHint": "请输入刚收到的 6 位纯数字开户验证码；粘贴时请勿包含空格。",
+    "codePlaceholder": "6 位数字验证码",
+    "codeMissingChallengeError": "请先点击上方按钮获取开户邮箱验证码。",
+    "codeFormatError": "请输入完整的 6 位纯数字开户验证码。",
+    "codeInvalidError": "验证码不正确，请核对最新收到的 6 位数字后重新输入。",
+    "codeExpiredAlert": "当前 6 位开户验证码已过期失效，请在冷却结束后点击“重新发送验证码”获取新验证码。"
+  },
+  "mailStatus": {
+    "unconfiguredBadge": "发信通道未接入",
+    "unconfiguredBody": "当前生产环境发信通道未接入，系统不会伪造邮件已送达状态，发送验证码与建租户提交已暂停。请待邮件服务配置完成后再试。",
+    "localDevBadge": "本机开发环境验证码（未发送真实外部邮件）",
+    "localDevBody": "当前处于本机开发档位，未向外网邮箱投递真实邮件；请使用下方一次性开发验证码完成本地核验：",
+    "sentBadge": "验证码请求已受理",
+    "sentBody": "已向 {email} 发起 6 位开户验证码发送，请在有效期内填写。"
+  },
+  "workspaceStep": {
+    "legend": "第二步：设定工作区名称与专属子域",
+    "nameLabel": "企业或工作区名称",
+    "nameHint": "将展示在商户后台顶栏与团队协作通知中（2 至 80 个字符）。",
+    "namePlaceholder": "例如：远航照明科技有限公司",
+    "nameError": "请填写 2 至 80 个字符的企业或工作区名称。",
+    "slugLabel": "工作区专属子域标识（Slug）",
+    "slugHint": "3 至 32 位小写字母、数字或单连字符，首尾须为字母或数字，不可使用系统保留词或连续双连字符。",
+    "slugPlaceholder": "acme-lighting",
+    "slugPreviewLabel": "站点预览子域：",
+    "slugEmptyError": "请填写工作区专属子域标识。",
+    "slugReservedError": "该标识属于平台系统保留词（如 admin、api、www、ops 等），请更换其他子域标识。",
+    "slugDoubleHyphenError": "子域标识不允许包含连续双连字符（--），请改用单个连字符连接。",
+    "slugFormatError": "子域标识须为 3 至 32 位小写字母、数字或连字符，且必须以小写字母或数字开头和结尾。",
+    "slugConflictError": "该工作区子域标识已被占用，请更换一个尚未注册的专属标识。"
+  },
+  "agreements": {
+    "legend": "第三步：逐份阅读并勾选必签协议",
+    "helper": "请代表开户企业逐份勾选以下全部必签协议；未全部勾选前无法提交建租户请求。",
+    "progressText": "已勾选 {accepted} / {total} 份必签协议",
+    "versionPrefix": "版本",
+    "pendingFinalizationTag": "正文待法务定稿",
+    "pendingFinalizationNote": "当前展示协议版本台账与核心权责摘要，正式完整法律正文待法务定稿后同步。",
+    "viewDocumentLink": "查看正式条款全文",
+    "checkboxPrefix": "我已阅读并代表本企业同意接受：",
+    "requiredError": "请逐份勾选全部必签协议后再提交创建工作区。",
+    "docs": {
+      "TERMS": {
+        "title": "平台服务条款",
+        "summary": "明确站点托管边界、计费结算周期、账号安全责任与服务终止后的数据保留规则。"
+      },
+      "PRIVACY": {
+        "title": "平台隐私政策",
+        "summary": "说明商户账号资料、安全审计记录及跨境买家数据权利请求的最小化收集与删除时限。"
+      },
+      "ACCEPTABLE_USE": {
+        "title": "可接受使用规范",
+        "summary": "禁止欺诈收款、侵权仿冒商品、垃圾邮件群发以及任何绕过平台安全风控机制的行为。"
+      },
+      "DPA": {
+        "title": "数据处理附加协议",
+        "summary": "约定商户作为数据控制者与平台作为处理者在买家询盘传输、加密存储与子处理方管理中的义务。"
+      }
+    }
+  },
+  "submit": {
+    "idleButton": "确认协议并创建企业工作区",
+    "submittingButton": "正在创建工作区…",
+    "progressTitle": "正在执行工作区原子开户事务",
+    "progressBody": "正在核验邮箱验证码、登记协议签署版本、创建企业租户与所有者席位并预留专属子域，请勿关闭页面…",
+    "backToLoginLink": "已有工作区账号？前往登录"
+  },
+  "transientError": {
+    "title": "服务请求暂时未能完成",
+    "body": "网络连接波动或服务端暂时繁忙，您填写的资料已完整保留，请点击下方按钮重试。",
+    "retryButton": "立即重试上一步请求"
+  },
+  "completed": {
+    "badge": "工作区已开通",
+    "title": "企业工作区创建成功",
+    "body": "新租户、所有者权限与专属子域已在单次事务内生效，接下来请前往开通向导配置目标市场与站点资料。",
+    "workspaceNameLabel": "工作区名称",
+    "subdomainLabel": "预留专属子域",
+    "ownerEmailLabel": "所有者邮箱",
+    "workspaceRefLabel": "工作区参考号",
+    "continueButton": "进入开通向导",
+    "backHomeButton": "进入商户工作台首页"
+  },
+  "riskRejected": {
+    "badge": "需转入人工合规复核",
+    "title": "当前开户请求未能通过自动核验",
+    "body": "为保障商户与买家交易环境安全，本次自动开户已暂停。系统不会公开内部核验细节，您可通过下方人工通道提交复核申请。",
+    "categoryLabel": "受阻原因类别",
+    "categories": {
+      "account_environment": "网络或终端环境需补充核验",
+      "verification_anomaly": "注册主体或邮箱核验信息需人工确认",
+      "policy_restriction": "所属业务类别需前置合规审核",
+      "general_review": "综合开户资料需转交人工复核"
+    },
+    "manualChannelTitle": "人工复核联系通道",
+    "manualChannelBody": "请使用企业域名工作邮箱准备营业执照或企业登记证明及联系人说明，联系平台商务合规专员申请人工开户复核；若需更换企业邮箱也可返回重新填写。",
+    "switchEmailButton": "更换企业工作邮箱重试",
+    "backToLoginButton": "返回登录页"
+  },
+  "deviceLimited": {
+    "badge": "设备开户频次受限",
+    "title": "当前设备 24 小时内开户次数已达上限",
+    "body": "同一设备在 24 小时内最多仅可创建 3 个企业工作区，本次（第 4 次及以上）开户请求已触发冷却保护。请在约 {hours} 小时冷却期结束后再试，或直接登录已创建的工作区。",
+    "backToLoginButton": "前往登录已有工作区"
+  },
+  "backendPending": {
+    "badge": "开户接口待接入",
+    "title": "开户邮箱核验与建租户服务尚未接通",
+    "body": "当前环境尚未接入开户核验与租户创建后端接口，系统不会伪造新工作区。待服务端就绪后可返回本页继续完成开户。",
+    "backToFormButton": "返回开户表单重试",
+    "backToLoginButton": "前往登录页"
+  }
+}
