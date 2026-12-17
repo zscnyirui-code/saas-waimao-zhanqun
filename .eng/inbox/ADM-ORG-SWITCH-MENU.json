@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ORG-SWITCH-MENU",
+      "title": "商户后台：多租户工作区切换、会话权限即时重载、跨租户前端残留清零与账号安全菜单专页（UI-AU-09 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A2",
+      "fps": ["A1-13", "A2-01"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/switch-org/** 与独立锁定验收测试 apps/admin/tests/adm-org-switch-menu.test.ts 内交付 UI-AU-09 用户菜单与组织工作区切换专页（零修改既有 app-shell.tsx 或全局 messages/*.json）：1) 单组织诚实隐藏切换入口与多组织工作区清单：账号仅隶属 1 个工作区时不渲染组织切换列表与切换按钮，仅清晰展示当前工作区名称、脱敏短码、角色徽标与账号安全快捷入口（个人安全设置、登录设备、账户设置、退出登录）；隶属 2 个及以上工作区时渲染可切换组织清单（工作区名称、脱敏短码、owner/admin/member/viewer 角色、live/draft/frozen 站点状态与当前选中 aria-current=\"true\"）；2) 换签权限即时重载与跨租户残留清零（Zero Cross-Tenant Leakage）：切换工作区调用 POST /api/auth/switch-org（仅携带脱敏短码），存在本地未保存草稿时先弹出原生 <dialog>（showModal()、aria-labelledby，无冗余 role=\"dialog\"/aria-modal）二次确认，支持 Escape 与取消关闭并精准归还焦点；换签成功后强制清零旧租户 localStorage/sessionStorage 缓存键、站内未读计数、已选站点头像、未保存草稿与临时筛选状态，并立即按新组织角色重载权限摘要（如从 owner 切到 viewer 立即收回全部管理写操作徽标与入口）；3) 403/423/500 切换失败保留原活跃工作区与本地数据绝不进入半切换污染状态；4) 完整覆盖加载骨架屏、真实单组织态、404/501 未接入诚实态与 500 可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、1440/390 零横向溢出、zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ORG-SWITCH-MENU",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-ORG-SWITCH-MENU（UI-AU-09 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/settings/switch-org --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项验收测试 apps/admin/tests/adm-org-switch-menu.test.ts 验证红灯基线，一次性锁定至 .eng/test-locks/adm-org-switch-menu-tests.json（sha256: 5eb5055b4be348222a1ebf4c5f0469a086861a828a597c15684239ce821b8784），随后在独占路径新增 apps/admin/src/app/settings/switch-org/{page.tsx,loading.tsx,error.tsx,org-switch-model.ts,draft-guard-dialog.tsx,org-switch-workbench.tsx,messages.zh-CN.json,messages.en.json}，未修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 30 项全绿（adm-org-switch-menu、adm-route-state-boundaries、ux-hygiene-guard、i18n-admin-language-zero-quality）；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5435 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-ORG-SWITCH-MENU",
+      "title": "交付商户后台 /settings/switch-org 多租户工作区切换、跨租户残留清零与账号安全菜单专页（UI-AU-09）",
+      "summary": "新增 apps/admin/src/app/settings/switch-org/** 路由、状态边界、原生 <dialog> 未保存草稿拦截弹窗与纯同构领域模型，闭环单组织诚实隐藏切换列表、多组织切换调用 POST /api/auth/switch-org、换签成功后强制清零旧租户缓存/未读/头像/草稿/筛选残留并即时重载新组织角色权限（owner -> viewer 立即收回写操作入口）、403/423/500 失败防污染保护及 404·501 未接入诚实守卫，配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
