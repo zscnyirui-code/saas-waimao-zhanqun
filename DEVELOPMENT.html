@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家结果与链接失效段 7 状态模板、无障碍轮询提示、收据 PDF 下载与失效态隐私防重复付款守卫（UI-PAY-03）（QUOTE-PAY-AC-OUTCOME-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-quote-ac-outcome.ts 并向后兼容接入 renderPaymentOutcomeReceiptPage，完整覆盖 processing / failed / paid / receipt / link_expired / link_disabled / link_used 共 7 态，严格执行 processing 无障碍 role=status + aria-live=polite 轮询提示且零自动跳转、failed 堆栈与卡号安全脱敏及安全重试、paid/receipt 交易参考号与平台核验二维码占位及下载收据 PDF 链接，以及三种失效态零金额/零 SKU/零付款按钮隐私防重付保护，配套 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /quotes/payments/[requestId] D26 收款单详情、24 态操作矩阵、角色/OX01 门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）（ADM-PAYMENT-REQUEST-DETAIL）</h3>
       <p>新增 apps/admin/src/app/quotes/payments/[requestId]/** 专页工作台与纯 RSC 领域模型，支持 BigInt 多语言金额格式化、里程碑/到期日/E3-03 链接属性/状态时间线/事件日志展示、6×4=24 个操作态完整变体矩阵、财务角色线下核销隔离、高危编辑与取消二次确认加 OX01 6 位 TOTP 门禁、RD26/B-008 诚实态横幅与后台不可见自动暂停轮询，配套 J2-03 锁定验收测试全绿。</p>
     </article>
