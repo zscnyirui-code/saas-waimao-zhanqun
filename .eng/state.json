@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3e3133762ce3f406c8f71e65533617133a0a18a4fca099f1e4aad0e7ff4cd7fa",
+  "head": "a41e4b95e6e2b80b5d55fa471259d7a7c1b8efc5eed90ad5a5da62a438485271",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6465,
+  "seq": 6467,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57369,6 +57369,34 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "QUOTE-PAY-AC-AFTER-STATES": {
+      "accept": "在 apps/renderer/src/buyer-quote-ac-after.ts 交付 UI-PAY-04 买家售后与尾款段 12 状态模块化渲染器（含 p6refund 变体）并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-after-states.test.ts：1) 覆盖 /q/:token/order 全部 12 态（after / refund / fullrefund / refundpdf / dispute / tracking / balance / shipped / complete / balpay / balpending / balpaid），清晰呈现定金 → 生产 → 尾款 → 发货 → 完成 5 阶段里程碑时间线，tracking / shipped 展示物流承运商、脱敏安全运单号（E3-10）与已发货节点；2) refund / fullrefund / refundpdf（E4-03）使用 formatMinorUnitsMajor 无损格式化退款金额，展示原路退回说明与退款确认单 PDF 下载链接，refundpdf 提供 A4 可打印/下载正式退款确认单视图；3) dispute 中性争议态向买家展示客观中性的争议处理说明与参考编号，渲染层强制剥离所有商户内部证据清单、辩护材料、内部风险评分与商户备注，绝不出现在输出 HTML 中；4) balance / balpay 展示剩余尾款与已付定金抵扣明细并复用 PAY-02 原生 <dialog> 离站确认及无 PSP 未连接诚实提示，balpending 带 role=\"status\" + aria-live=\"polite\" 且零自动跳转，balpaid / complete 展示结清确认与收据入口；5) en / zh-CN / zh-TW 三语对称（兼容 ar RTL 兜底、zh-TW 零简体残留）、1280/390 响应式与 >=44px 触控目标、全页 noindex, nofollow、零第三方脚本、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-17T02:15:29.364Z",
+      "deps": [
+        "QUOTE-PAY-AC-OUTCOME-STATES"
+      ],
+      "evidence": [],
+      "fps": [
+        "E3-10",
+        "E4-03",
+        "E4-04"
+      ],
+      "id": "QUOTE-PAY-AC-AFTER-STATES",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=QUOTE-PAY-AC-AFTER-STATES（UI-PAY-04 / P1）。现代 Web 指南核验（MWG guide IDs: accessible-error-announcement, form-factor-adaptation, privacy；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-quote-ac-after.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 测试先行：先编写 9 项全红线验收测试 apps/renderer/tests/quote-ac-after-states.test.ts 验证 9/9 新特性红灯基线，一次性锁定至 .eng/test-locks/quote-pay-ac-after-states-tests.json（sha256: 2410a289e34574bc319ff9d69f89a901698244f2215f01046da5cefe013f3b96），随后交付 apps/renderer/src/buyer-quote-ac-after.ts 并向后兼容接入 buyer-pages-templates.ts 与 index.ts。本地门禁全绿：1) pnpm --filter @platform/renderer typecheck 0 error；2) pnpm --filter @platform/renderer test 43/43 文件 466/466 测试全绿；3) pnpm --filter @platform/launch-readiness test 8/8 文件 79/79 测试全绿（视觉与发布基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 0 warning / 0 error；6) mwg legacy-scan 0 findings；7) secret-scan 5347 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T02:15:29.536Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04）",
+      "updated_at": "2026-12-17T02:15:29.536Z"
     },
     "QUOTE-PAY-AC-CHECKOUT-STATES": {
       "accept": "在 apps/renderer/src/buyer-quote-ac-checkout.ts 交付 UI-PAY-02 买家付款段 13 状态模块化渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-checkout-states.test.ts：1) 完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 种付款、核验、水单与外链状态；2) 选择 Airwallex 或 PayPal 时弹出 MWG 原生 <dialog closedby=\"any\" aria-labelledby> 离站确认（无冗余 role/aria-modal，关闭后焦点回到触发按钮），写明即将跳转的目标支付机构域名并提示“卡号只在支付机构页面输入”（E3-02）；无支付通道凭据（B-007）时跳付按钮诚实显示“支付通道未连接”并禁用外跳，仅开放银行转账核验与水单前端校验；3) 防诈骗银行收款核验三态支持 verify（一致通过）、mismatch（不一致醒目警示“停止转账 Stop Transfer”+安全举报）、flagged（已记录差异回执并阻断继续汇款展示）；4) 银行水单上传带 accept=\"image/*,application/pdf\" 与移动端 capture=\"environment\"，支持上传前预览（proof）与文件大小上限/白名单类型校验，失败停在 prooffail 且 100% 完整保留买家已填写的汇款附言（remittanceMemo）并提供重试，提交后进入 pending；5) 外部白名单链接守卫仅放行商户已登记白名单域名的 HTTPS 链接，无白名单、越权域名、伪造子域或非 HTTPS 协议时强制渲染 blocked 态且 HTML 严禁输出任何指向未授权外链的 href，支付机构回跳渲染 externalreturn；6) en / zh-CN / zh-TW 三语对称且 zh-TW 零简体残留，全页 noindex, nofollow，零第三方外链脚本，Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 视觉基线。",
