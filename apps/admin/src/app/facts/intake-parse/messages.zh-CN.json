@@ -1,0 +1,165 @@
+{
+  "pageTitle": "资料进件解析与候选事实复核",
+  "pageSubtitle": "预览表格进件列映射与行级校验结果，按同来源批量复核候选事实，并在唯一证据缺失或失效时核对站点页面与报价单引用影响。",
+  "nav": {
+    "factsLedger": "返回事实台账",
+    "dntGlossary": "禁译词与术语库",
+    "incoterms": "贸易术语配置"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载资料进件解析与候选复核工作台",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法打开资料进件解析工作台",
+    "errorDescription": "读取进件解析任务或候选事实快照时发生异常，请点击下方按钮重新加载或返回事实台账。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载"
+  },
+  "banners": {
+    "readOnlyTitle": "只读成员视图",
+    "readOnlyBody": "当前账号仅具备事实台账查阅权限，列映射入库、解析重试、批量确认与证据变更操作已锁定。",
+    "forbiddenAlert": "当前账号无权执行事实写入或证据状态变更操作，请联系工作区管理员授予事实管理写权限。",
+    "serverErrorAlert": "服务响应暂时不可用，您刚才填写的列映射与行内修正草稿已完整保留，请稍后重试。",
+    "networkErrorAlert": "网络连接中断，当前修正草稿未丢失，请检查网络后重新提交。",
+    "conflictAlert": "目标记录状态已发生变更或存在重复冲突，请刷新核对最新状态。",
+    "retryLastAction": "重试操作"
+  },
+  "capability": {
+    "sectionTitle": "进件解析通道状态",
+    "spreadsheetTitle": "结构化表格列解析（CSV / XLSX）",
+    "spreadsheetReadyBadge": "已启用",
+    "spreadsheetDesc": "支持表头字段映射、行级格式校验与失败行单独修正重提。",
+    "pdfTitle": "智能文档抽取（PDF 扫描件与证书）",
+    "pdfReadyBadge": "已启用",
+    "pdfReadyDesc": "外部文档智能解析通道已就绪，抽取条目将进入下方候选事实复核区。",
+    "pdfPendingBadge": "待开通",
+    "pdfPendingDesc": "当前环境尚未配置智能文档解析服务密钥，PDF 文档自动解析处于待开通状态；系统仅开放表格列解析，不会生成任何虚构抽取结果。"
+  },
+  "jobs": {
+    "heading": "资料进件解析任务列表",
+    "subtitle": "追踪近期上传表格与文档的解析进度；解析失败未生成候选条目时可直接发起排队重试。",
+    "empty": "当前暂无资料进件解析任务记录。",
+    "attemptUnit": "第 {attempt} 次尝试",
+    "proposedFactsUnit": "已提取 {count} 条候选",
+    "kindSpreadsheet": "表格文件",
+    "kindPdf": "PDF 文档",
+    "pdfPendingHint": "文档智能解析待开通，暂不执行 PDF 自动抽取。",
+    "retryButton": "重试解析",
+    "retryingButton": "正在排队…",
+    "attemptCapHint": "已达单文件重试次数上限，请核查源文件后重新上传。",
+    "scanBlockedHint": "安全扫描未通过，禁止重新排队解析。",
+    "status": {
+      "queued": "排队待解析",
+      "processing": "解析处理中",
+      "completed": "解析已完成",
+      "failed": "解析失败"
+    },
+    "diagnostics": {
+      "ENCODING_CORRUPTED": "文件字符编码损坏或存在非法字节序列，未能进入候选区。",
+      "EMPTY_SHEET": "工作表未检测到有效数据行，请核对表头与内容区域。",
+      "TIMEOUT": "解析执行超时中断，可点击重试重新加入解析队列。",
+      "SCAN_REJECTED": "文件安全校验未通过，已阻断解析入库。",
+      "DEFAULT": "文件结构解析异常，尚未生成任何候选事实。"
+    }
+  },
+  "mapping": {
+    "heading": "表格解析结果预览与标准字段映射",
+    "subtitle": "请将源表格列映射至事实标准字段。事实键名、事实取值、证据来源三项必填字段全部完成唯一映射后，方可确认进入候选区。",
+    "empty": "当前暂无待映射的表格解析预览。",
+    "fileLabel": "当前预览文件",
+    "requiredChecklistLabel": "必填标准字段核对",
+    "mappedTag": "已映射",
+    "unmappedTag": "未映射",
+    "duplicateError": "同一标准字段不可重复绑定至多个源表格列，请调整重复项。",
+    "missingRequiredHint": "尚有必填映射字段未绑定，确认按钮已锁定。",
+    "columnHeaderCol": "源表格列头",
+    "sampleValuesCol": "首行样本预览",
+    "targetFieldCol": "映射至标准事实字段",
+    "confirmButton": "确认进入候选区",
+    "confirmingButton": "正在校验入库…",
+    "fields": {
+      "unmapped": "忽略此列（不导入）",
+      "attributeKey": "事实键名（必填）",
+      "valueDisplay": "事实取值（必填）",
+      "evidenceSource": "证据来源（必填）",
+      "subjectType": "适用主体类型（选填）",
+      "validUntil": "有效期截止日（选填）"
+    },
+    "requiredShort": {
+      "attributeKey": "事实键名",
+      "valueDisplay": "事实取值",
+      "evidenceSource": "证据来源"
+    }
+  },
+  "failedRows": {
+    "heading": "行级校验失败行内修正",
+    "subtitle": "以下行未通过入库格式校验；直接在行内修正后仅针对该失败行单独重新提交，已通过行不会重复入库。",
+    "rowLabel": "源表第 {rowNumber} 行",
+    "keyLabel": "事实键名（小写字母与下划线）",
+    "valueLabel": "事实取值",
+    "evidenceLabel": "证据来源",
+    "validUntilLabel": "有效期（YYYY-MM-DD，可留空）",
+    "resubmitButton": "重新提交此行",
+    "resubmittingButton": "提交中…",
+    "errors": {
+      "invalid_attribute_key": "键名须以小写字母开头，仅含小写字母、数字与下划线（2-64 位）。",
+      "empty_value": "事实取值不能为空。",
+      "missing_evidence_source": "必须填写可追溯的证据来源出处。",
+      "invalid_valid_until": "有效期须为合法的 YYYY-MM-DD 日历日期或留空。"
+    }
+  },
+  "candidates": {
+    "heading": "候选事实批量复核与台账证据核查",
+    "subtitle": "支持按同一来源一键全选并批量确认入账；驳回单条候选事实前必须填写明确驳回原因。",
+    "refreshButton": "刷新候选列表",
+    "empty": "当前暂无待复核的候选事实记录。",
+    "selectSameSourcePrefix": "全选同来源：",
+    "clearSelection": "清空已选",
+    "batchConfirmButton": "批量确认入账（已选 {count} 条）",
+    "batchConfirmingButton": "批量确认中…",
+    "selectRowAria": "选择候选事实 {attr}",
+    "colSelect": "选择",
+    "colFact": "事实键名与取值",
+    "colSource": "进件来源与证据状态",
+    "colStatus": "当前状态",
+    "colReview": "复核与驳回处置",
+    "soleEvidenceBadge": "唯一证据支撑",
+    "multiEvidenceUnit": "共 {count} 份证据",
+    "evidenceMissingBadge": "证据缺失或失效",
+    "evidenceRefPrefix": "单证号：",
+    "rejectPlaceholder": "填写驳回原因（必填）",
+    "rejectInputAria": "候选事实 {attr} 的驳回原因",
+    "rejectButton": "驳回候选",
+    "rejectErrorMissing": "请填写不少于 3 个字符的明确驳回原因后再执行驳回。",
+    "rejectedReasonPrefix": "已驳回原因：",
+    "status": {
+      "pending": "待复核候选",
+      "confirmed": "已确认生效",
+      "rejected": "已驳回",
+      "unverified": "未核实"
+    }
+  },
+  "soleImpact": {
+    "heading": "唯一证据引用影响清单与缺失处置",
+    "subtitle": "该条事实当前仅由唯一一份证据支撑；变更或失效前请核对正在引用它的站点页面与对外报价单。",
+    "pagesTitle": "引用此事实的站点页面",
+    "quotesTitle": "引用此事实的报价单",
+    "versionPrefix": "草案版本 ",
+    "emptyHonest": "经核查，当前暂无任何站点页面或对外报价单引用该条事实。",
+    "missingAlertTitle": "当前唯一证据文件缺失或已失效，请选择以下任一显式路径完成处置：",
+    "rebindLabel": "路径一：补传新证据单证编号",
+    "rebindPlaceholder": "例如：EV-EMC-2026-9921",
+    "rebindButton": "补传新证据编号",
+    "rebindError": "请输入 4-120 位合法的新证据单证编号（禁止填入原始内部标识）。",
+    "downgradeLabel": "路径二：暂时无法提供有效单证时降级状态",
+    "downgradeButton": "降级为未核实"
+  },
+  "downgradeDialog": {
+    "title": "确认降级为“未核实”状态",
+    "description": "降级后该条事实将退出已核实生效状态，引用它的站点页面在下次发布预检时将被拦截，直至重新补齐有效证据。",
+    "factLabel": "目标事实条目",
+    "impactSummary": "当前受影响范围：{pageCount} 个站点页面、{quoteCount} 份报价单。",
+    "cancel": "取消并返回",
+    "confirm": "确认降级为未核实",
+    "submitting": "正在执行降级…"
+  }
+}
