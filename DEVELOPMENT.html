@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /quotes/payments/[requestId] D26 收款单详情、24 态操作矩阵、角色/OX01 门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）（ADM-PAYMENT-REQUEST-DETAIL）</h3>
+      <p>新增 apps/admin/src/app/quotes/payments/[requestId]/** 专页工作台与纯 RSC 领域模型，支持 BigInt 多语言金额格式化、里程碑/到期日/E3-03 链接属性/状态时间线/事件日志展示、6×4=24 个操作态完整变体矩阵、财务角色线下核销隔离、高危编辑与取消二次确认加 OX01 6 位 TOTP 门禁、RD26/B-008 诚实态横幅与后台不可见自动暂停轮询，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家付款段 13 状态模板、离站确认原生 &lt;dialog&gt;、防诈核验三态、水单失败保值与外部白名单链接守卫（UI-PAY-02）（QUOTE-PAY-AC-CHECKOUT-STATES）</h3>
       <p>新增 apps/renderer/src/buyer-quote-ac-checkout.ts 并向后兼容接入 renderMilestoneCheckoutPage 与 renderAntiFraudBankVerifyPage，完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 态，严格执行 E3-02 托管跳付原生 &lt;dialog&gt; 域名提示与焦点回退、B-007 支付通道未连接诚实禁用态、防诈骗核验三态、P05 水单超限/非白名单进入 prooffail 完整保留汇款附言以及外部白名单 HTTPS 守卫（blocked 页零外链 href），配套 12 项 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
     </article>
