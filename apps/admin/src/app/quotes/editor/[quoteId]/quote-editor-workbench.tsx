@@ -1,0 +1,1641 @@
+'use client'
+
+import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Icon } from '@/components/icons'
+import { Button } from '@/components/ui/button'
+import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
+import enMessages from './messages.en.json'
+import zhMessages from './messages.zh-CN.json'
+import {
+  calculateQuoteTotals,
+  evaluateQuotePermissions,
+  formatMinorMoney,
+  type NormalizedQuoteLineItem,
+  type NormalizedQuoteRevisionRecord,
+  type NormalizedQuoteSnapshot,
+  normalizeQuoteSnapshot,
+  parseTaxBpsInput,
+  QUOTE_INCOTERMS,
+  type QuoteEditorSnapshotInput,
+  type QuoteIncoterm,
+  type QuoteLifecycleStatus,
+  redactRawUuids,
+  SUPPORTED_QUOTE_CURRENCIES,
+  toMinorBigInt,
+  toShortQuoteRef,
+} from './quote-editor-model'
+import { QuoteEditorOverlay } from './quote-editor-overlay'
+
+export interface QuoteEditorWorkbenchProps {
+  readonly quoteId: string
+  readonly locale: EnabledAdminLocale
+  readonly initialSnapshot?: QuoteEditorSnapshotInput | null
+  readonly autoFetch?: boolean
+  readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
+}
+
+type PdfKind = 'quote' | 'pi'
+type PdfPreviewState = 'idle' | 'loading' | 'ready' | 'error' | 'unconnected'
+
+interface PdfPreviewSlot {
+  readonly state: PdfPreviewState
+  readonly fileName: string | null
+  readonly pdfUrl: string | null
+  readonly generatedAtDisplay: string | null
+}
+
+interface VersionConflictState {
+  readonly open: boolean
+  readonly serverVersion: number
+  readonly updatedByDisplay: string
+  readonly serverGrandTotalMinor: bigint | null
+  readonly loadingLatest: boolean
+}
+
+type DeliveryReceiptKind = 'none' | 'email-dispatched' | 'share-link-only'
+
+function sanitizeSafeHref(rawUrl: string | null | undefined): string | null {
+  const trimmed = (rawUrl ?? '').trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed
+  }
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString()
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function sanitizeInternalQuotePath(targetQuoteId: string | null): string | null {
+  const cleaned = (targetQuoteId ?? '').trim()
+  if (!cleaned || !/^[A-Za-z0-9_-]{3,64}$/.test(cleaned)) {
+    return null
+  }
+  return `/quotes/editor/${encodeURIComponent(cleaned)}`
+}
+
+const INITIAL_PDF_SLOT: PdfPreviewSlot = {
+  state: 'idle',
+  fileName: null,
+  pdfUrl: null,
+  generatedAtDisplay: null,
+}
+
+export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFetch, viewportMode = 'auto' }: QuoteEditorWorkbenchProps) {
+  const copy = locale === 'en' ? enMessages : zhMessages
+  const baseId = useId()
+  const nextLineSeqRef = useRef(1)
+
+  const shouldAutoFetch = autoFetch ?? !initialSnapshot
+  const activeFetchImpl = typeof fetch === 'function' ? fetch : null
+
+  const initialNormalized = useMemo<NormalizedQuoteSnapshot | null>(
+    () => (initialSnapshot ? normalizeQuoteSnapshot(initialSnapshot, quoteId) : null),
+    [initialSnapshot, quoteId],
+  )
+
+  const [fetchPhase, setFetchPhase] = useState<'loading' | 'ready' | 'error' | 'unconnected'>(
+    initialNormalized ? 'ready' : shouldAutoFetch ? 'loading' : 'unconnected',
+  )
+  const [forbidden403, setForbidden403] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  // 核心可编辑工作台状态（与初始快照同步，PDF 渲染或保存失败时绝不重置，保证零数据丢失）
+  const [snapshotMeta, setSnapshotMeta] = useState<NormalizedQuoteSnapshot>(
+    () => initialNormalized ?? normalizeQuoteSnapshot({ quote: { id: quoteId, status: 'DRAFT', currency: 'USD', lines: [] } }, quoteId),
+  )
+  const [version, setVersion] = useState<number>(() => initialNormalized?.version ?? 1)
+  const [status, setStatus] = useState<QuoteLifecycleStatus>(() => initialNormalized?.status ?? 'DRAFT')
+  const [currency, setCurrency] = useState<string>(() => initialNormalized?.currency ?? 'USD')
+  const [incoterm, setIncoterm] = useState<QuoteIncoterm>(() => initialNormalized?.incoterm ?? 'FOB')
+  const [incotermPlace, setIncotermPlace] = useState<string>(() => initialNormalized?.incotermPlace ?? '')
+  const [freightMinorText, setFreightMinorText] = useState<string>(() => initialNormalized?.freightMinorText ?? '0')
+  const [discountMinorText, setDiscountMinorText] = useState<string>(() => initialNormalized?.discountMinorText ?? '0')
+  const [paymentTerms, setPaymentTerms] = useState<string>(() => initialNormalized?.paymentTerms ?? '')
+  const [leadTime, setLeadTime] = useState<string>(() => initialNormalized?.leadTime ?? '')
+  const [validUntilDate, setValidUntilDate] = useState<string>(() => initialNormalized?.validUntilDate ?? '')
+  const [notes, setNotes] = useState<string>(() => initialNormalized?.notes ?? '')
+  const [lines, setLines] = useState<readonly NormalizedQuoteLineItem[]>(() => initialNormalized?.lines ?? [])
+  const [revisions, setRevisions] = useState<readonly NormalizedQuoteRevisionRecord[]>(() => initialNormalized?.revisions ?? [])
+  const [shareUrlDisplay, setShareUrlDisplay] = useState<string | null>(() => initialNormalized?.shareUrlDisplay ?? null)
+
+  // 操作反馈状态
+  const [savingDraft, setSavingDraft] = useState(false)
+  const [saveFeedback, setSaveFeedback] = useState<'none' | 'saved' | 'failed'>('none')
+  const [submittingApproval, setSubmittingApproval] = useState(false)
+  const [approvalSubmitted, setApprovalSubmitted] = useState(false)
+
+  // 发送确认弹窗状态
+  const [sendDialogOpen, setSendDialogOpen] = useState(false)
+  const [sendingQuote, setSendingQuote] = useState(false)
+  const [deliveryReceipt, setDeliveryReceipt] = useState<DeliveryReceiptKind>('none')
+
+  // 409 版本冲突弹窗状态
+  const [conflictState, setConflictState] = useState<VersionConflictState>({
+    open: false,
+    serverVersion: 1,
+    updatedByDisplay: '',
+    serverGrandTotalMinor: null,
+    loadingLatest: false,
+  })
+
+  // PDF 双类预览独立状态（正式报价单 quote 与形式发票 pi）
+  const [pdfSlots, setPdfSlots] = useState<Record<PdfKind, PdfPreviewSlot>>({
+    quote: INITIAL_PDF_SLOT,
+    pi: INITIAL_PDF_SLOT,
+  })
+
+  const hydrateFromNormalized = useCallback((norm: NormalizedQuoteSnapshot) => {
+    setSnapshotMeta(norm)
+    setVersion(norm.version)
+    setStatus(norm.status)
+    setCurrency(norm.currency)
+    setIncoterm(norm.incoterm)
+    setIncotermPlace(norm.incotermPlace)
+    setFreightMinorText(norm.freightMinorText)
+    setDiscountMinorText(norm.discountMinorText)
+    setPaymentTerms(norm.paymentTerms)
+    setLeadTime(norm.leadTime)
+    setValidUntilDate(norm.validUntilDate)
+    setNotes(norm.notes)
+    setLines(norm.lines)
+    setRevisions(norm.revisions)
+    setShareUrlDisplay(norm.shareUrlDisplay)
+  }, [])
+
+  // 当父级传入新的 initialSnapshot 引用时同步（例如受控重挂载）
+  const prevInitialRef = useRef<QuoteEditorSnapshotInput | null | undefined>(initialSnapshot)
+  useEffect(() => {
+    if (prevInitialRef.current !== initialSnapshot) {
+      prevInitialRef.current = initialSnapshot
+      setReloadToken(0)
+      if (!initialSnapshot) return
+      const norm = normalizeQuoteSnapshot(initialSnapshot, quoteId)
+      hydrateFromNormalized(norm)
+      setForbidden403(false)
+      setFetchPhase('ready')
+      setDeliveryReceipt('none')
+      setSaveFeedback('none')
+    }
+  }, [hydrateFromNormalized, initialSnapshot, quoteId])
+
+  useEffect(() => {
+    if (!shouldAutoFetch && (initialSnapshot !== undefined || reloadToken === 0)) return
+    const controller = new AbortController()
+    const { signal } = controller
+    setFetchPhase('loading')
+
+    void (async () => {
+      try {
+        if (!activeFetchImpl) {
+          setFetchPhase('error')
+          return
+        }
+        const res = await activeFetchImpl(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, {
+          method: 'GET',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal,
+        })
+        if (signal.aborted) return
+
+        if (res.status === 404 || res.status === 501) {
+          setFetchPhase('unconnected')
+          return
+        }
+        if (res.status === 403) {
+          setForbidden403(true)
+          setFetchPhase('ready')
+          return
+        }
+        if (!res.ok) {
+          setFetchPhase('error')
+          return
+        }
+
+        const payload = (await res.json()) as QuoteEditorSnapshotInput
+        if (signal.aborted) return
+        const norm = normalizeQuoteSnapshot(payload, quoteId)
+        hydrateFromNormalized(norm)
+        setForbidden403(false)
+        setFetchPhase('ready')
+      } catch {
+        if (!signal.aborted) {
+          setFetchPhase('error')
+        }
+      }
+    })()
+
+    return () => controller.abort()
+  }, [activeFetchImpl, hydrateFromNormalized, initialSnapshot, quoteId, reloadToken, shouldAutoFetch])
+
+  // 无损 BigInt 汇总核算
+  const totals = useMemo(() => {
+    return calculateQuoteTotals({
+      lines: lines.map((line) => {
+        const parsedTax = parseTaxBpsInput(line.taxPercentText)
+        return {
+          id: line.id,
+          sku: line.sku,
+          description: line.description,
+          quantity: line.quantity,
+          unit: line.unit,
+          unitPriceMinor: line.unitPriceMinorText,
+          taxBps: parsedTax.ok ? parsedTax.bps : -1,
+        }
+      }),
+      freightMinor: freightMinorText,
+      discountMinor: discountMinorText,
+    })
+  }, [discountMinorText, freightMinorText, lines])
+
+  // 权限与状态锁定推导
+  const permissions = useMemo(
+    () =>
+      evaluateQuotePermissions({
+        status,
+        actorRole: snapshotMeta.actorRole,
+        forbidden403,
+        grandTotalMinor: totals.grandTotalMinor,
+        salesLimitMinor: snapshotMeta.salesLimitMinor,
+        discountMinor: totals.discountMinor,
+        itemsSubtotalMinor: totals.itemsSubtotalMinor,
+        maxSelfApproveDiscountBps: snapshotMeta.maxSelfApproveDiscountBps,
+        canDirectSend: snapshotMeta.canDirectSend,
+      }),
+    [
+      forbidden403,
+      snapshotMeta.actorRole,
+      snapshotMeta.canDirectSend,
+      snapshotMeta.maxSelfApproveDiscountBps,
+      snapshotMeta.salesLimitMinor,
+      status,
+      totals.discountMinor,
+      totals.grandTotalMinor,
+      totals.itemsSubtotalMinor,
+    ],
+  )
+
+  const isReadOnly = !permissions.canEdit
+  const workbenchState: 'loading' | 'ready' | 'empty' | 'error' | 'unconnected' =
+    fetchPhase !== 'ready' ? fetchPhase : lines.length === 0 && !forbidden403 ? 'empty' : 'ready'
+
+  const currencyChoices = useMemo(() => {
+    const base = [...SUPPORTED_QUOTE_CURRENCIES]
+    if (!base.includes(currency as (typeof SUPPORTED_QUOTE_CURRENCIES)[number])) {
+      base.unshift(currency as (typeof SUPPORTED_QUOTE_CURRENCIES)[number])
+    }
+    return base
+  }, [currency])
+
+  const handleAddLine = () => {
+    if (isReadOnly) return
+    const seq = nextLineSeqRef.current
+    nextLineSeqRef.current += 1
+    const newId = `draft-line-${seq}`
+    const nextItem: NormalizedQuoteLineItem = {
+      id: newId,
+      shortRef: toShortQuoteRef(newId, 'LIN'),
+      sku: '',
+      description: '',
+      quantity: '1',
+      unit: 'pcs',
+      unitPriceMinorText: '0',
+      taxPercentText: '0',
+    }
+    setLines((prev) => [...prev, nextItem])
+    setSaveFeedback('none')
+  }
+
+  const handleRemoveLine = (lineId: string) => {
+    if (isReadOnly) return
+    setLines((prev) => prev.filter((item) => item.id !== lineId))
+    setSaveFeedback('none')
+  }
+
+  const handleUpdateLine = (lineId: string, field: keyof NormalizedQuoteLineItem, rawValue: string) => {
+    if (isReadOnly) return
+    const safeVal = field === 'sku' || field === 'description' || field === 'unit' ? redactRawUuids(rawValue, 'ITM') : rawValue
+    setLines((prev) => prev.map((item) => (item.id === lineId ? { ...item, [field]: safeVal } : item)))
+    setSaveFeedback('none')
+  }
+
+  const openConflictDialogFromPayload = (payload: Record<string, unknown>) => {
+    const rawVer = Number(payload.currentVersion ?? payload.currentRevision ?? version + 1)
+    const serverVersion = Number.isInteger(rawVer) && rawVer > 0 ? rawVer : version + 1
+    const updatedByRaw = typeof payload.updatedBy === 'string' ? redactRawUuids(payload.updatedBy.trim(), 'USR') : ''
+    const serverTotalRaw = payload.serverGrandTotalMinor
+    const serverGrandTotalMinor = serverTotalRaw !== undefined && serverTotalRaw !== null ? toMinorBigInt(serverTotalRaw as string | number) : null
+
+    setConflictState({
+      open: true,
+      serverVersion,
+      updatedByDisplay: updatedByRaw || copy.conflictDialog.updatedByFallback,
+      serverGrandTotalMinor,
+      loadingLatest: false,
+    })
+  }
+
+  const handleSaveDraft = async () => {
+    if (!permissions.canSaveDraft || savingDraft) return
+    setSavingDraft(true)
+    setSaveFeedback('none')
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          expectedVersion: version,
+          currency,
+          incoterm,
+          incotermPlace: incotermPlace.trim() || null,
+          freightMinor: totals.freightMinor.toString(),
+          discountMinor: totals.discountMinor.toString(),
+          paymentTerms: paymentTerms.trim() || null,
+          leadTime: leadTime.trim() || null,
+          validUntil: validUntilDate || null,
+          notes: notes.trim() || null,
+          lines: lines.map((line) => {
+            const parsedTax = parseTaxBpsInput(line.taxPercentText)
+            return {
+              id: line.id,
+              sku: line.sku.trim() || null,
+              description: line.description.trim() || 'Item',
+              quantity: line.quantity.trim() || '1',
+              unit: line.unit.trim() || 'pcs',
+              unitPriceMinor: toMinorBigInt(line.unitPriceMinorText).toString(),
+              taxBps: parsedTax.ok ? parsedTax.bps : 0,
+            }
+          }),
+        }),
+      })
+
+      if (response.status === 403) {
+        setForbidden403(true)
+        return
+      }
+
+      if (response.status === 409) {
+        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
+        openConflictDialogFromPayload(conflictPayload)
+        return
+      }
+
+      if (!response.ok) {
+        setSaveFeedback('failed')
+        return
+      }
+
+      const data = ((await response.json().catch(() => ({}))) ?? {}) as { quote?: { version?: number; revision?: number } }
+      const nextVer = data.quote?.version ?? data.quote?.revision ?? version + 1
+      setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
+      setSaveFeedback('saved')
+    } catch {
+      setSaveFeedback('failed')
+    } finally {
+      setSavingDraft(false)
+    }
+  }
+
+  const handleLoadServerLatest = async () => {
+    setConflictState((prev) => ({ ...prev, loadingLatest: true }))
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+      if (response.ok) {
+        const payload = (await response.json()) as QuoteEditorSnapshotInput
+        const norm = normalizeQuoteSnapshot(payload, quoteId)
+        hydrateFromNormalized(norm)
+        setSaveFeedback('none')
+      } else {
+        setVersion(conflictState.serverVersion)
+      }
+      setConflictState((prev) => ({ ...prev, open: false, loadingLatest: false }))
+    } catch {
+      setConflictState((prev) => ({ ...prev, loadingLatest: false }))
+    }
+  }
+
+  const handleSubmitApproval = async () => {
+    if (!permissions.canEdit || !permissions.requiresApproval || submittingApproval) return
+    setSubmittingApproval(true)
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/submit-approval`, {
+        method: 'POST',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          expectedVersion: version,
+          grandTotalMinor: totals.grandTotalMinor.toString(),
+        }),
+      })
+      if (response.status === 403) {
+        setForbidden403(true)
+        return
+      }
+      if (response.status === 409) {
+        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
+        openConflictDialogFromPayload(conflictPayload)
+        return
+      }
+      if (response.ok || response.status === 404 || response.status === 501) {
+        setStatus('PENDING_APPROVAL')
+        setApprovalSubmitted(true)
+      }
+    } finally {
+      setSubmittingApproval(false)
+    }
+  }
+
+  const handleConfirmSend = async () => {
+    if (!permissions.canSendDirectly || sendingQuote) return
+    setSendingQuote(true)
+    try {
+      const deliveryChannel = snapshotMeta.emailConfigured ? 'EMAIL_AND_PORTAL' : 'SHARE_LINK_ONLY'
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/send`, {
+        method: 'POST',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          expectedVersion: version,
+          validUntil: validUntilDate || undefined,
+          deliveryChannel,
+        }),
+      })
+
+      if (response.status === 403) {
+        setSendDialogOpen(false)
+        setForbidden403(true)
+        return
+      }
+
+      if (response.status === 409) {
+        setSendDialogOpen(false)
+        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
+        openConflictDialogFromPayload(conflictPayload)
+        return
+      }
+
+      if (!response.ok) {
+        setSaveFeedback('failed')
+        setSendDialogOpen(false)
+        return
+      }
+
+      const payload = ((await response.json().catch(() => ({}))) ?? {}) as {
+        quote?: { version?: number; revision?: number; status?: string; shareUrl?: string | null }
+        emailDispatched?: boolean
+      }
+      const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version + 1
+      setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
+      setStatus('SENT')
+      if (payload.quote?.shareUrl) {
+        setShareUrlDisplay(redactRawUuids(payload.quote.shareUrl, 'SHR'))
+      }
+      setSendDialogOpen(false)
+      const dispatchedByEmail = snapshotMeta.emailConfigured && payload.emailDispatched !== false
+      setDeliveryReceipt(dispatchedByEmail ? 'email-dispatched' : 'share-link-only')
+    } catch {
+      setSaveFeedback('failed')
+      setSendDialogOpen(false)
+    } finally {
+      setSendingQuote(false)
+    }
+  }
+
+  const handleGeneratePdf = async (kind: PdfKind) => {
+    setPdfSlots((prev) => ({
+      ...prev,
+      [kind]: { ...prev[kind], state: 'loading' },
+    }))
+
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/pdf?kind=${kind}`, {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json, application/pdf' },
+      })
+
+      if (response.status === 404 || response.status === 501) {
+        setPdfSlots((prev) => ({
+          ...prev,
+          [kind]: { state: 'unconnected', fileName: null, pdfUrl: null, generatedAtDisplay: null },
+        }))
+        return
+      }
+
+      if (!response.ok) {
+        setPdfSlots((prev) => ({
+          ...prev,
+          [kind]: { ...prev[kind], state: 'error' },
+        }))
+        return
+      }
+
+      const data = ((await response.json().catch(() => ({}))) ?? {}) as {
+        fileName?: string
+        pdfUrl?: string
+        generatedAtIso?: string
+      }
+      const safePdfUrl = sanitizeSafeHref(data.pdfUrl) ?? `/api/merchant/quotes/${encodeURIComponent(snapshotMeta.quoteShortRef)}/pdf?kind=${kind}`
+      const cleanName = redactRawUuids((data.fileName ?? `${snapshotMeta.quoteNumberDisplay}-${kind}.pdf`).trim(), 'PDF')
+      const genTime = data.generatedAtIso ? data.generatedAtIso.slice(0, 16).replace('T', ' ') : null
+
+      setPdfSlots((prev) => ({
+        ...prev,
+        [kind]: {
+          state: 'ready',
+          fileName: cleanName,
+          pdfUrl: safePdfUrl,
+          generatedAtDisplay: genTime,
+        },
+      }))
+    } catch {
+      setPdfSlots((prev) => ({
+        ...prev,
+        [kind]: { ...prev[kind], state: 'error' },
+      }))
+    }
+  }
+
+  // 1) 加载骨架屏态
+  if (fetchPhase === 'loading') {
+    return (
+      <section
+        data-quote-editor-workbench=""
+        data-quote-state="loading"
+        aria-busy="true"
+        aria-label={copy.states.loadingTitle}
+        className="w-full min-w-0 space-y-4"
+      >
+        <p role="status" className="sr-only">
+          {copy.states.loadingTitle}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SkeletonLine className="h-7 w-56 max-w-full motion-reduce:animate-none" />
+          <SkeletonLine className="h-11 w-36 rounded-[var(--radius-control)] motion-reduce:animate-none" />
+        </div>
+        <SkeletonCard lines={4} label={copy.states.loadingTitle} className="min-w-0 motion-reduce:animate-none" />
+        <SkeletonTable rows={3} columns={5} label={copy.states.loadingDescription} className="min-w-0 motion-reduce:animate-none" />
+      </section>
+    )
+  }
+
+  // 2) 500 错误可重试态
+  if (fetchPhase === 'error') {
+    return (
+      <section data-quote-editor-workbench="" data-quote-state="error" className="w-full min-w-0">
+        <div role="alert" className="space-y-4 rounded-[var(--radius-card)] border border-danger/30 bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
+              <Icon name="alertTriangle" size={20} />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="type-caption font-medium text-danger">{copy.states.errorBadge}</p>
+              <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.states.errorTitle}</h2>
+              <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.states.errorDescription}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            <Button
+              type="button"
+              variant="default"
+              data-quote-action="retry-load"
+              onClick={() => setReloadToken((n) => n + 1)}
+              className="ui-press-primary min-h-11"
+            >
+              {copy.states.retryLoad}
+            </Button>
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/quotes" className="min-h-11">
+                {copy.states.backToQuotes}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  // 3) 404 / 501 接口未接入诚实态
+  if (fetchPhase === 'unconnected') {
+    return (
+      <section data-quote-editor-workbench="" data-quote-state="unconnected" className="w-full min-w-0">
+        <div className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div className="min-w-0 space-y-1.5">
+            <span className="inline-flex items-center rounded-full bg-warn-soft px-2.5 py-1 text-xs font-medium text-warn">{copy.states.unconnectedBadge}</span>
+            <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.states.unconnectedTitle}</h2>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.states.unconnectedDescription}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/quotes" className="min-h-11">
+                {copy.states.backToQuotes}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  const latestSupersededHref = sanitizeInternalQuotePath(snapshotMeta.supersededByQuoteId)
+  const isMobileLayout = viewportMode === 'mobile'
+  const isDesktopLayout = viewportMode === 'desktop'
+
+  return (
+    <div
+      data-quote-editor-workbench=""
+      data-quote-state={workbenchState}
+      data-quote-status={status}
+      data-quote-readonly={isReadOnly ? 'true' : 'false'}
+      data-viewport-mode={viewportMode}
+      className="w-full min-w-0 space-y-6"
+    >
+      {/* 旧版已替代台账顶栏 */}
+      {status === 'SUPERSEDED' ? (
+        <section
+          data-quote-superseded-banner="true"
+          aria-labelledby={`${baseId}-superseded-heading`}
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4 text-ink shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-warn">
+                {copy.banners.supersededBadge}
+              </span>
+              {snapshotMeta.supersededByShortRef ? (
+                <span className="type-caption font-mono text-ink-muted">
+                  → {snapshotMeta.supersededByShortRef}
+                  {snapshotMeta.supersededByVersion ? ` (v${snapshotMeta.supersededByVersion})` : ''}
+                </span>
+              ) : null}
+            </div>
+            <h2 id={`${baseId}-superseded-heading`} className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">
+              {copy.banners.supersededTitle}
+            </h2>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.banners.supersededDescription}</p>
+          </div>
+
+          {latestSupersededHref ? (
+            <Button asChild variant="default" className="min-h-11 shrink-0">
+              <Link href={latestSupersededHref} data-superseded-latest-link="true" className="inline-flex min-h-11 items-center gap-1.5">
+                <span>{copy.banners.jumpToLatest}</span>
+                {snapshotMeta.supersededByVersion ? <span>(v{snapshotMeta.supersededByVersion})</span> : null}
+                <Icon name="arrowRight" size={16} />
+              </Link>
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* VIEWER 或 403 只读权限拦截横幅 */}
+      {permissions.lockReason === 'ROLE_VIEWER' || permissions.lockReason === 'FORBIDDEN_403' ? (
+        <section
+          data-permission-banner="readonly"
+          aria-labelledby={`${baseId}-readonly-heading`}
+          className="rounded-[var(--radius-card)] border border-line-strong bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-warn-soft text-warn">
+              <Icon name="alertTriangle" size={18} />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 id={`${baseId}-readonly-heading`} className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">
+                {copy.banners.readonlyViewerTitle}
+              </h2>
+              <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.banners.readonlyViewerDescription}</p>
+            </div>
+          </div>
+        </section>
+      ) : permissions.lockReason === 'STATUS_LOCKED' ? (
+        <section data-permission-banner="status-locked" className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.banners.readonlyStatusTitle}</h2>
+            <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.banners.readonlyStatusDescription}</p>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 超出销售限额 / 折扣阈值 / 角色审批门禁提示 */}
+      {permissions.requiresApproval ? (
+        <section
+          data-permission-banner="approval-required"
+          aria-labelledby={`${baseId}-approval-heading`}
+          className="rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4 shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-warn">
+                {copy.banners.approvalRequiredBadge}
+              </span>
+              {snapshotMeta.approverDisplay ? (
+                <span className="type-caption text-ink-muted">
+                  {copy.banners.approverLabel}: {snapshotMeta.approverDisplay}
+                </span>
+              ) : null}
+            </div>
+            <h2 id={`${baseId}-approval-heading`} className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">
+              {copy.banners.approvalRequiredTitle}
+            </h2>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">
+              {permissions.approvalReason === 'AMOUNT_LIMIT_EXCEEDED'
+                ? copy.banners.approvalAmountReason
+                : permissions.approvalReason === 'DISCOUNT_THRESHOLD_EXCEEDED'
+                  ? copy.banners.approvalDiscountReason
+                  : copy.banners.approvalRoleReason}
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 签发交付回执卡（严格区分真实邮件投递与发信未接入站内安全分享链接交付） */}
+      {deliveryReceipt === 'share-link-only' ? (
+        <section
+          data-send-receipt="share-link-only"
+          className="space-y-2 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="flex items-center gap-2">
+            <Icon name="check" size={18} />
+            <h2 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.summary.shareLinkReceiptTitle}</h2>
+          </div>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.summary.shareLinkReceiptBody}</p>
+          {shareUrlDisplay ? (
+            <p className="type-caption font-mono text-ink [overflow-wrap:anywhere]">
+              {copy.summary.shareLinkLabel}: {shareUrlDisplay}
+            </p>
+          ) : null}
+        </section>
+      ) : deliveryReceipt === 'email-dispatched' ? (
+        <section
+          data-send-receipt="email-dispatched"
+          className="space-y-1.5 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="flex items-center gap-2">
+            <Icon name="mail" size={18} />
+            <h2 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.summary.emailReceiptTitle}</h2>
+          </div>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.summary.emailReceiptBody}</p>
+        </section>
+      ) : null}
+
+      {/* 单据元信息概览条 */}
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0 space-y-1">
+            <p className="type-caption text-ink-subtle">{copy.header.quoteNumberLabel}</p>
+            <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{snapshotMeta.quoteNumberDisplay}</p>
+            <p className="type-caption font-mono text-ink-muted">
+              {copy.header.referenceLabel}: {snapshotMeta.quoteShortRef} · {copy.header.versionPrefix} v{version}
+            </p>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <p className="type-caption text-ink-subtle">{copy.header.buyerLabel}</p>
+            <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{snapshotMeta.buyerCompanyDisplay || copy.header.buyerFallback}</p>
+            <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+              {copy.header.buyerEmailLabel}: {snapshotMeta.hasBuyerEmail ? snapshotMeta.buyerEmailMasked : copy.header.buyerEmailUnset}
+            </p>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <p className="type-caption text-ink-subtle">{copy.terms.incotermLabel}</p>
+            <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">
+              {incoterm}
+              {incotermPlace.trim() ? ` · ${incotermPlace.trim()}` : ''}
+            </p>
+            <p className="type-caption text-ink-muted">{currency}</p>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <p className="type-caption text-ink-subtle">{copy.summary.grandTotal}</p>
+            <p className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">{formatMinorMoney(totals.grandTotalMinor, currency, locale)}</p>
+            <span className="inline-flex items-center rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+              {copy.header.statusLabels[status]}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 主体两栏工作台（桌面双栏，窄屏单栏自适应） */}
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-6',
+          isMobileLayout ? 'grid-cols-1' : isDesktopLayout ? 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+        )}
+      >
+        {/* 左侧：贸易条款表单 + 行项目增删改列表 */}
+        <div className="min-w-0 space-y-6">
+          <form
+            aria-labelledby={`${baseId}-editor-form-title`}
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleSaveDraft()
+            }}
+            className="space-y-6"
+          >
+            {/* 币种、Incoterms 与商务条款 */}
+            <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+              <h2 id={`${baseId}-editor-form-title`} className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">
+                {copy.terms.sectionTitle}
+              </h2>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-currency`} className="block text-sm font-medium text-ink">
+                    {copy.terms.currencyLabel}
+                  </label>
+                  <select
+                    id={`${baseId}-currency`}
+                    name="currency"
+                    data-quote-field="currency"
+                    value={currency}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    onChange={(e) => {
+                      setCurrency(e.target.value)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  >
+                    {currencyChoices.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-incoterm`} className="block text-sm font-medium text-ink">
+                    {copy.terms.incotermLabel}
+                  </label>
+                  <select
+                    id={`${baseId}-incoterm`}
+                    name="incoterm"
+                    data-quote-field="incoterm"
+                    value={incoterm}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    onChange={(e) => {
+                      setIncoterm(e.target.value as QuoteIncoterm)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  >
+                    {QUOTE_INCOTERMS.map((term) => (
+                      <option key={term} value={term}>
+                        {term}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-1">
+                  <label htmlFor={`${baseId}-incoterm-place`} className="block text-sm font-medium text-ink">
+                    {copy.terms.incotermPlaceLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-incoterm-place`}
+                    name="incotermPlace"
+                    type="text"
+                    data-quote-field="incotermPlace"
+                    value={incotermPlace}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    placeholder={copy.terms.incotermPlacePlaceholder}
+                    onChange={(e) => {
+                      setIncotermPlace(redactRawUuids(e.target.value, 'LOC'))
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-freight`} className="block text-sm font-medium text-ink">
+                    {copy.terms.freightMinorLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-freight`}
+                    name="freightMinor"
+                    type="text"
+                    inputMode="numeric"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    data-quote-field="freightMinor"
+                    value={freightMinorText}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    onChange={(e) => {
+                      setFreightMinorText(e.target.value)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-discount`} className="block text-sm font-medium text-ink">
+                    {copy.terms.discountMinorLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-discount`}
+                    name="discountMinor"
+                    type="text"
+                    inputMode="numeric"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    data-quote-field="discountMinor"
+                    value={discountMinorText}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    onChange={(e) => {
+                      setDiscountMinorText(e.target.value)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-valid-until`} className="block text-sm font-medium text-ink">
+                    {copy.terms.validUntilLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-valid-until`}
+                    name="validUntil"
+                    type="date"
+                    data-quote-field="validUntil"
+                    value={validUntilDate}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    onChange={(e) => {
+                      setValidUntilDate(e.target.value)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5 sm:col-span-2">
+                  <label htmlFor={`${baseId}-payment-terms`} className="block text-sm font-medium text-ink">
+                    {copy.terms.paymentTermsLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-payment-terms`}
+                    name="paymentTerms"
+                    type="text"
+                    data-quote-field="paymentTerms"
+                    value={paymentTerms}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    placeholder={copy.terms.paymentTermsPlaceholder}
+                    onChange={(e) => {
+                      setPaymentTerms(redactRawUuids(e.target.value, 'TRM'))
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-lead-time`} className="block text-sm font-medium text-ink">
+                    {copy.terms.leadTimeLabel}
+                  </label>
+                  <input
+                    id={`${baseId}-lead-time`}
+                    name="leadTime"
+                    type="text"
+                    data-quote-field="leadTime"
+                    value={leadTime}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    placeholder={copy.terms.leadTimePlaceholder}
+                    onChange={(e) => {
+                      setLeadTime(redactRawUuids(e.target.value, 'TRM'))
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-3">
+                  <label htmlFor={`${baseId}-notes`} className="block text-sm font-medium text-ink">
+                    {copy.terms.notesLabel}
+                  </label>
+                  <textarea
+                    id={`${baseId}-notes`}
+                    name="notes"
+                    rows={2}
+                    data-quote-field="notes"
+                    value={notes}
+                    disabled={isReadOnly}
+                    aria-invalid="false"
+                    placeholder={copy.terms.notesPlaceholder}
+                    onChange={(e) => {
+                      setNotes(redactRawUuids(e.target.value, 'REF'))
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm text-ink disabled:opacity-55"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 报价行项目增删改区域 */}
+            <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.lines.sectionTitle}</h2>
+                  <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.lines.sectionHint}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-quote-action="add-line"
+                  disabled={isReadOnly}
+                  onClick={handleAddLine}
+                  className="min-h-11 shrink-0"
+                >
+                  {copy.lines.addLine}
+                </Button>
+              </div>
+
+              {lines.length === 0 ? (
+                <div className="space-y-3 rounded-[var(--radius-card)] border border-dashed border-line-strong bg-canvas p-6 text-center">
+                  <h3 className="text-base font-semibold text-ink [text-wrap:balance]">{copy.states.emptyTitle}</h3>
+                  <p className="type-body text-ink-muted [text-wrap:pretty]">{copy.states.emptyDescription}</p>
+                  {!isReadOnly ? (
+                    <div className="pt-2">
+                      <Button type="button" variant="default" onClick={handleAddLine} className="min-h-11">
+                        {copy.states.addFirstLine}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {lines.map((line, index) => {
+                    const lineCalc = totals.lines[index]
+                    const lineInvalid = lineCalc ? !lineCalc.valid : false
+                    const lineErrorId = `${baseId}-line-err-${index}`
+
+                    return (
+                      <fieldset
+                        key={line.id}
+                        data-quote-line-row={line.shortRef}
+                        className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4"
+                      >
+                        <legend className="px-1 text-xs font-semibold text-ink-muted">
+                          #{index + 1} · {line.shortRef}
+                        </legend>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                          <div className="min-w-0 space-y-1 lg:col-span-1">
+                            <label htmlFor={`${baseId}-sku-${index}`} className="block text-xs font-medium text-ink">
+                              {copy.lines.skuLabel}
+                            </label>
+                            <input
+                              id={`${baseId}-sku-${index}`}
+                              name={`line_${index}_sku`}
+                              type="text"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              data-line-field="sku"
+                              value={line.sku}
+                              disabled={isReadOnly}
+                              aria-invalid="false"
+                              placeholder={copy.lines.skuPlaceholder}
+                              onChange={(e) => handleUpdateLine(line.id, 'sku', e.target.value)}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                            />
+                          </div>
+
+                          <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-2">
+                            <label htmlFor={`${baseId}-desc-${index}`} className="block text-xs font-medium text-ink">
+                              {copy.lines.descriptionLabel}
+                            </label>
+                            <input
+                              id={`${baseId}-desc-${index}`}
+                              name={`line_${index}_description`}
+                              type="text"
+                              data-line-field="description"
+                              value={line.description}
+                              disabled={isReadOnly}
+                              aria-invalid={lineInvalid ? 'true' : 'false'}
+                              aria-describedby={lineInvalid ? lineErrorId : undefined}
+                              placeholder={copy.lines.descriptionPlaceholder}
+                              onChange={(e) => handleUpdateLine(line.id, 'description', e.target.value)}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink disabled:opacity-55"
+                            />
+                          </div>
+
+                          <div className="min-w-0 space-y-1 lg:col-span-1">
+                            <label htmlFor={`${baseId}-qty-${index}`} className="block text-xs font-medium text-ink">
+                              {copy.lines.quantityLabel}
+                            </label>
+                            <input
+                              id={`${baseId}-qty-${index}`}
+                              name={`line_${index}_quantity`}
+                              type="text"
+                              inputMode="decimal"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              data-line-field="quantity"
+                              value={line.quantity}
+                              disabled={isReadOnly}
+                              aria-invalid={lineInvalid ? 'true' : 'false'}
+                              aria-describedby={lineInvalid ? lineErrorId : undefined}
+                              onChange={(e) => handleUpdateLine(line.id, 'quantity', e.target.value)}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                            />
+                          </div>
+
+                          <div className="min-w-0 space-y-1 lg:col-span-1">
+                            <label htmlFor={`${baseId}-price-${index}`} className="block text-xs font-medium text-ink">
+                              {copy.lines.unitPriceMinorLabel}
+                            </label>
+                            <input
+                              id={`${baseId}-price-${index}`}
+                              name={`line_${index}_unitPriceMinor`}
+                              type="text"
+                              inputMode="numeric"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              data-line-field="unitPriceMinor"
+                              value={line.unitPriceMinorText}
+                              disabled={isReadOnly}
+                              aria-invalid={lineInvalid ? 'true' : 'false'}
+                              aria-describedby={lineInvalid ? lineErrorId : undefined}
+                              onChange={(e) => handleUpdateLine(line.id, 'unitPriceMinorText', e.target.value)}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                            />
+                          </div>
+
+                          <div className="min-w-0 space-y-1 lg:col-span-1">
+                            <label htmlFor={`${baseId}-tax-${index}`} className="block text-xs font-medium text-ink">
+                              {copy.lines.taxPercentLabel}
+                            </label>
+                            <input
+                              id={`${baseId}-tax-${index}`}
+                              name={`line_${index}_taxPercent`}
+                              type="text"
+                              inputMode="decimal"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              data-line-field="taxPercent"
+                              value={line.taxPercentText}
+                              disabled={isReadOnly}
+                              aria-invalid={lineInvalid ? 'true' : 'false'}
+                              aria-describedby={lineInvalid ? lineErrorId : undefined}
+                              onChange={(e) => handleUpdateLine(line.id, 'taxPercentText', e.target.value)}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                            />
+                          </div>
+                        </div>
+
+                        {lineInvalid ? (
+                          <p id={lineErrorId} className="type-caption text-danger [overflow-wrap:anywhere]">
+                            {copy.lines.invalidLineHint}
+                          </p>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+                            <span>
+                              {copy.lines.lineSubtotalLabel}:{' '}
+                              <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.subtotalMinor ?? 0n, currency, locale)}</strong>
+                            </span>
+                            <span>
+                              {copy.lines.lineTaxLabel}:{' '}
+                              <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.taxMinor ?? 0n, currency, locale)}</strong>
+                            </span>
+                            <span>
+                              {copy.lines.lineTotalLabel}:{' '}
+                              <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.totalMinor ?? 0n, currency, locale)}</strong>
+                            </span>
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            data-quote-action="remove-line"
+                            disabled={isReadOnly}
+                            onClick={() => handleRemoveLine(line.id)}
+                            className="min-h-11"
+                          >
+                            {copy.lines.removeLine}
+                          </Button>
+                        </div>
+                      </fieldset>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 主表单保存与发送/审批提交区 */}
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Button
+                type="submit"
+                variant="outline"
+                data-quote-action="save-draft"
+                disabled={!permissions.canSaveDraft || savingDraft || totals.hasInvalidLines}
+                className="min-h-11"
+              >
+                {savingDraft ? copy.summary.savingDraft : copy.summary.saveDraft}
+              </Button>
+
+              {permissions.requiresApproval ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  data-quote-action="submit-approval"
+                  disabled={!permissions.canEdit || submittingApproval || totals.hasInvalidLines}
+                  onClick={() => void handleSubmitApproval()}
+                  className="min-h-11"
+                >
+                  {submittingApproval ? copy.summary.submittingApproval : copy.summary.submitApproval}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="default"
+                  data-quote-action="open-send-confirm"
+                  disabled={!permissions.canSendDirectly || totals.hasInvalidLines}
+                  onClick={() => setSendDialogOpen(true)}
+                  className="min-h-11"
+                >
+                  {copy.summary.openSendConfirm}
+                </Button>
+              )}
+            </div>
+          </form>
+
+          {saveFeedback === 'saved' ? (
+            <p role="status" className="type-caption text-ok [overflow-wrap:anywhere]">
+              {copy.summary.draftSavedNotice}
+            </p>
+          ) : saveFeedback === 'failed' ? (
+            <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
+              {copy.summary.saveFailedNotice}
+            </p>
+          ) : null}
+
+          {approvalSubmitted ? (
+            <p role="status" className="type-caption text-ok [overflow-wrap:anywhere]">
+              {copy.summary.approvalSubmittedNotice}
+            </p>
+          ) : null}
+        </div>
+
+        {/* 右侧：无损 BigInt 金额汇总卡 + PDF 双类预览 + 历史版本与替代台账 */}
+        <aside className="min-w-0 space-y-6">
+          {/* 无损 BigInt 汇总卡 */}
+          <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+            <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.summary.sectionTitle}</h2>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{copy.summary.itemsSubtotal}</dt>
+                <dd data-total-metric="itemsSubtotal" className="font-mono font-medium text-ink">
+                  {formatMinorMoney(totals.itemsSubtotalMinor, currency, locale)}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{copy.summary.taxTotal}</dt>
+                <dd data-total-metric="taxTotal" className="font-mono font-medium text-ink">
+                  {formatMinorMoney(totals.taxTotalMinor, currency, locale)}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{copy.summary.freight}</dt>
+                <dd data-total-metric="freight" className="font-mono font-medium text-ink">
+                  {formatMinorMoney(totals.freightMinor, currency, locale)}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt className="text-ink-muted">{copy.summary.discount}</dt>
+                <dd data-total-metric="discount" className="font-mono font-medium text-ink">
+                  -{formatMinorMoney(totals.discountMinor, currency, locale)}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
+                <dt className="text-base font-semibold text-ink">{copy.summary.grandTotal}</dt>
+                <dd data-total-metric="grandTotal" className="font-mono text-lg font-semibold text-ink">
+                  {formatMinorMoney(totals.grandTotalMinor, currency, locale)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* 双类 PDF 单据预览与失败保留草稿重试 */}
+          <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+            <div className="min-w-0 space-y-1">
+              <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.pdf.sectionTitle}</h2>
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.pdf.sectionDescription}</p>
+            </div>
+
+            {(['quote', 'pi'] as const).map((kind) => {
+              const slot = pdfSlots[kind]
+              const isQuote = kind === 'quote'
+              const cardTitle = isQuote ? copy.pdf.quoteTitle : copy.pdf.piTitle
+              const cardSub = isQuote ? copy.pdf.quoteSubtitle : copy.pdf.piSubtitle
+              const triggerLabel = isQuote ? copy.pdf.quoteTrigger : copy.pdf.piTrigger
+
+              return (
+                <div
+                  key={kind}
+                  data-pdf-panel={kind}
+                  data-pdf-state={slot.state}
+                  className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{cardTitle}</h3>
+                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{cardSub}</p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-pdf-trigger={kind}
+                    disabled={slot.state === 'loading'}
+                    onClick={() => void handleGeneratePdf(kind)}
+                    className="min-h-11 w-full"
+                  >
+                    {slot.state === 'loading' ? copy.pdf.generating : triggerLabel}
+                  </Button>
+
+                  {slot.state === 'ready' && slot.pdfUrl ? (
+                    <div className="space-y-2 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3">
+                      <p className="text-xs font-medium text-ok">
+                        {copy.pdf.readyBadge}: <span className="font-mono text-ink">{slot.fileName}</span>
+                      </p>
+                      <Button asChild variant="outline" className="min-h-11 w-full">
+                        <a href={slot.pdfUrl} download={slot.fileName ?? undefined} data-pdf-download={kind} className="min-h-11">
+                          {copy.pdf.downloadCta}
+                        </a>
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {slot.state === 'error' ? (
+                    <div role="alert" className="space-y-2.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3">
+                      <p className="text-xs font-semibold text-danger [overflow-wrap:anywhere]">{copy.pdf.errorTitle}</p>
+                      <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pdf.errorDescription}</p>
+                      <Button type="button" variant="default" data-pdf-retry={kind} onClick={() => void handleGeneratePdf(kind)} className="min-h-11 w-full">
+                        {copy.pdf.retryCta}
+                      </Button>
+                    </div>
+                  ) : null}
+
+                  {slot.state === 'unconnected' ? (
+                    <div className="space-y-1 rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                      <p className="text-xs font-semibold text-warn [overflow-wrap:anywhere]">{copy.pdf.unconnectedTitle}</p>
+                      <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pdf.unconnectedDescription}</p>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </section>
+
+          {/* 历史版本与替代台账 */}
+          <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+            <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.revisions.sectionTitle}</h2>
+            {revisions.length === 0 ? (
+              <p className="type-caption text-ink-muted">{copy.revisions.empty}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {revisions.map((rev) => {
+                  const isSupersededRev = rev.status === 'SUPERSEDED'
+                  const revHref = sanitizeInternalQuotePath(rev.quoteId)
+                  return (
+                    <li key={rev.rawId} data-revision-row={rev.shortRef} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-ink">
+                          v{rev.version} · {rev.numberDisplay}
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                            isSupersededRev ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok',
+                          )}
+                        >
+                          {isSupersededRev ? copy.revisions.supersededTag : copy.revisions.currentTag}
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs text-ink-muted">
+                        {formatMinorMoney(rev.totalMinor, rev.currency, locale)} · {rev.updatedAtDisplay}
+                      </p>
+                      {revHref && rev.quoteId !== quoteId ? (
+                        <Link href={revHref} className="inline-flex min-h-11 items-center text-xs font-medium text-ink underline">
+                          {copy.revisions.openVersion} ({rev.quoteShortRef})
+                        </Link>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      {/* 原生 <dialog> #1：乐观锁 409 版本冲突模态框 */}
+      <QuoteEditorOverlay
+        id={`${baseId}-conflict-dialog`}
+        dialogKind="version-conflict"
+        open={conflictState.open}
+        onOpenChange={(open) => {
+          if (!conflictState.loadingLatest) {
+            setConflictState((prev) => ({ ...prev, open }))
+          }
+        }}
+        title={copy.conflictDialog.title}
+        description={copy.conflictDialog.description}
+        closeLabel={copy.conflictDialog.closeLabel}
+        preventDismiss={conflictState.loadingLatest}
+        viewportMode={viewportMode}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              data-conflict-action="keep-reviewing"
+              disabled={conflictState.loadingLatest}
+              onClick={() => setConflictState((prev) => ({ ...prev, open: false }))}
+              className="min-h-11"
+            >
+              {copy.conflictDialog.keepReviewingCta}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              data-conflict-action="load-latest"
+              disabled={conflictState.loadingLatest}
+              onClick={() => void handleLoadServerLatest()}
+              className="min-h-11"
+            >
+              {conflictState.loadingLatest ? copy.conflictDialog.loadingLatestCta : copy.conflictDialog.loadLatestCta}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div data-conflict-side="local" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+            <h3 className="text-sm font-semibold text-ink">{copy.conflictDialog.localSideTitle}</h3>
+            <dl className="space-y-1 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">{copy.conflictDialog.expectedVersionLabel}</dt>
+                <dd className="font-mono font-semibold text-ink">v{version}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">{copy.conflictDialog.lineCountLabel}</dt>
+                <dd className="font-mono text-ink">{lines.length}</dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-ink-muted">{copy.conflictDialog.incotermSummaryLabel}</dt>
+                <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                  {incoterm}
+                  {incotermPlace.trim() ? ` · ${incotermPlace.trim()}` : ''}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2 border-t border-line pt-1.5">
+                <dt className="text-ink-muted">{copy.conflictDialog.totalSummaryLabel}</dt>
+                <dd className="font-mono font-semibold text-ink">{formatMinorMoney(totals.grandTotalMinor, currency, locale)}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div data-conflict-side="server" className="space-y-2 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
+            <h3 className="text-sm font-semibold text-ink">{copy.conflictDialog.serverSideTitle}</h3>
+            <dl className="space-y-1 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">{copy.conflictDialog.serverVersionLabel}</dt>
+                <dd className="font-mono font-semibold text-ink">v{conflictState.serverVersion}</dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-ink-muted">{copy.conflictDialog.updatedByLabel}</dt>
+                <dd className="font-medium text-ink [overflow-wrap:anywhere]">{conflictState.updatedByDisplay}</dd>
+              </div>
+              {conflictState.serverGrandTotalMinor !== null ? (
+                <div className="flex justify-between gap-2 border-t border-line pt-1.5">
+                  <dt className="text-ink-muted">{copy.conflictDialog.totalSummaryLabel}</dt>
+                  <dd className="font-mono font-semibold text-ink">{formatMinorMoney(conflictState.serverGrandTotalMinor, currency, locale)}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+        </div>
+      </QuoteEditorOverlay>
+
+      {/* 原生 <dialog> #2：发送给买家二次确认模态框 */}
+      <QuoteEditorOverlay
+        id={`${baseId}-send-dialog`}
+        dialogKind="send-confirm"
+        open={sendDialogOpen}
+        onOpenChange={(open) => {
+          if (!sendingQuote) {
+            setSendDialogOpen(open)
+          }
+        }}
+        title={copy.sendDialog.title}
+        description={copy.sendDialog.description}
+        closeLabel={copy.sendDialog.closeLabel}
+        preventDismiss={sendingQuote}
+        viewportMode={viewportMode}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              data-send-confirm-action="cancel"
+              disabled={sendingQuote}
+              onClick={() => setSendDialogOpen(false)}
+              className="min-h-11"
+            >
+              {copy.sendDialog.cancelCta}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              data-send-confirm-action="confirm"
+              disabled={sendingQuote}
+              onClick={() => void handleConfirmSend()}
+              className="min-h-11"
+            >
+              {sendingQuote
+                ? copy.sendDialog.submittingCta
+                : snapshotMeta.emailConfigured
+                  ? copy.sendDialog.confirmEmailCta
+                  : copy.sendDialog.confirmShareLinkCta}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <dl className="space-y-2.5 rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-ink-muted">{copy.sendDialog.buyerEmailLabel}</dt>
+              <dd data-send-summary="buyerEmail" className="font-mono font-medium text-ink [overflow-wrap:anywhere]">
+                {snapshotMeta.hasBuyerEmail ? snapshotMeta.buyerEmailMasked : copy.header.buyerEmailUnset}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-ink-muted">{copy.sendDialog.grandTotalLabel}</dt>
+              <dd data-send-summary="grandTotal" className="font-mono text-base font-semibold text-ink">
+                {formatMinorMoney(totals.grandTotalMinor, currency, locale)}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-ink-muted">{copy.sendDialog.incotermLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {incoterm}
+                {incotermPlace.trim() ? ` · ${incotermPlace.trim()}` : ''}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-ink-muted">{copy.sendDialog.validUntilLabel}</dt>
+              <dd data-send-summary="validUntil" className="font-mono text-ink">
+                {validUntilDate || copy.sendDialog.validUntilUnset}
+              </dd>
+            </div>
+          </dl>
+
+          {snapshotMeta.emailConfigured ? (
+            <p data-email-channel-notice="configured" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+              {copy.sendDialog.emailConfiguredNotice}
+            </p>
+          ) : (
+            <div data-email-channel-notice="unconfigured" className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
+              <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.sendDialog.emailUnconfiguredTitle}</p>
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.sendDialog.emailUnconfiguredBody}</p>
+            </div>
+          )}
+        </div>
+      </QuoteEditorOverlay>
+    </div>
+  )
+}
