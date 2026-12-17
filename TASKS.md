@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1398 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1399 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1109 |
+| 就绪（ready） | 1110 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1109
+## 就绪（ready）· 1110
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -58,6 +58,7 @@
 | ADM-PAYMENT-REQUEST-DETAIL-API | 收款单详情接口：水单、退款、争议四态 | feature | P0 |  |  |  |  |  |
 | ADM-PAYMENTS-LIST-DRAWER-UI | 商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0） | feature | P0 |  | E3 |  |  |  |
 | ADM-QUOTE-EDITOR-STATES | 商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0） | feature | P0 |  | E1 |  |  |  |
+| ADM-SETTINGS-TOTP-RECOVERY | 商户后台：两步验证（TOTP）真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02 / P0） | feature | P0 |  | A1 |  |  |  |
 | ADM-SIGNUP-VERIFY-TENANT | 商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b） | feature | P0 |  | A1 |  |  |  |
 | BUYER-FOOTER-I18N | 买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾） | fix | P0 |  |  |  |  |  |
 | BUYER-WORKER-PUBLIC-ENDPOINTS-PG | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0） | feature | P0 |  | C10 |  |  |  |
