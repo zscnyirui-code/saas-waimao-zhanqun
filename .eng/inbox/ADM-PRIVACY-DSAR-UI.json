@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRIVACY-DSAR-UI",
+      "title": "商户后台：数据主体请求 DSAR（查阅 / 可携带导出 / 资料更正 / 账户删除）、二次验证与法律保留阻断专页（UI-DX-04 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I5",
+      "fps": ["I5-04", "I5-08"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/settings/privacy-dsar/** 与独立锁测 apps/admin/tests/adm-privacy-dsar-ui.test.ts 内交付 UI-DX-04 商户后台数据主体请求专页（零修改 ops-settings-workbench.tsx、既有路由及全局 messages/*.json）：1) 四类数据主体请求菜单与发起流程（POST /api/privacy/requests、GET /api/privacy/requests）：完整支持 lookup（数据查阅）、portability（可携带导出）、rectification（资料更正）、erasure（账户与工作区删除），并提供暂不处理取消返回（0 写请求发出）；2) 所有者专属权限硬门禁：仅 owner 可发起 erasure 删除请求（非 owner 或 403 展示清晰的 forbidden 无权说明且 0 写请求发出），并在删除确认区显著提示“提交后享有 90 天冷静恢复期，90 天内可撤回恢复”；3) 高敏操作原生 <dialog> 二次验证门禁：提交 portability 或 erasure 前弹出原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）完成 6 位动态码二次验证（连错 5 次锁定），未通过或取消验证严格拦截且 0 次 POST /api/privacy/requests 发出；4) 完整生命周期五态（GET /api/privacy/requests/:id）：pending（法定处理期限与剩余天数倒计时）、ready（受限签名下载入口与显式下载过期时间）、partial（已完成范围及未包含数据类别与合规原因）、legal_hold（因法律保留暂停办理、禁用擦除并提供精准指向 /legal-hold 的核查链接）、denied（拒绝及合规理由），同时覆盖 501/404 未接入诚实态（绝不写死“历史导出任务 0 条”）与 500 重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRIVACY-DSAR-UI",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-PRIVACY-DSAR-UI（UI-DX-04 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, responsive-table；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/settings/privacy-dsar --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项完整红线验收测试 apps/admin/tests/adm-privacy-dsar-ui.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-privacy-dsar-ui-tests.json（sha256: 394b169fb0e8013052f2909350d5a0d7f87db9838417e97ff6bc9e2b9af14c6f），随后在独占路径新增 apps/admin/src/app/settings/privacy-dsar/{page.tsx,loading.tsx,error.tsx,privacy-dsar-model.ts,privacy-dsar-dialogs.tsx,privacy-dsar-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 31 项（adm-privacy-dsar-ui 9/9、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5503 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-PRIVACY-DSAR-UI",
+      "title": "交付商户后台 /settings/privacy-dsar 数据主体请求四类办理、原生 dialog 二次验证、法律保留阻断与 90 天恢复期专页（UI-DX-04）",
+      "summary": "新增 apps/admin/src/app/settings/privacy-dsar/** 路由、加载/错误边界、纯同构 DSAR 领域模型及原生 <dialog> 删除确认与 6 位动态码二次验证组件，完整闭环查阅、可携带导出、资料更正与所有者专属工作区删除（含 90 天冷静恢复期提示与必勾确认），覆盖 pending / ready（签名下载与显式过期时间）/ partial（未含数据类别与原因）/ legal_hold（指向 /legal-hold 核查链接）/ denied 五态回执及 501/404 未接入诚实态与 500 重试态，配套 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
