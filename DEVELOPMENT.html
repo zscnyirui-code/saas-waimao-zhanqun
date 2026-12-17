@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台公开路由 /signup 开户邮箱 6 位码验证、协议逐份勾选与建租户工作台（UI-AU-05b）（ADM-SIGNUP-VERIFY-TENANT）</h3>
+      <p>新增 apps/admin/src/app/signup/** 公开开户路由与纯 RSC 领域模型，闭环 URL handoff 令牌防 UUID/XSS 净化、POST /api/signup/email-code 6 位码核验与过期冷却重发、发信未接入生产禁用与本地 devCode 诚实标注、工作区名称与子域 slug 保留词/双连字符校验、必签协议版本台账逐份勾选硬门禁、POST /api/signup/complete 建租户事务进度与 /onboarding 跳转、风控拒绝零内部规则泄漏脱敏态及同设备 24h 第 4 次开户限次拦截，配套 11 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /kyb/[caseId] 企业验证例外复核、乐观并发版本 409 对比与未接入筛查高风险拦截工作台（UI-OP-03）（OPS-KYB-REVIEW-VERSIONED）</h3>
       <p>新增 apps/ops/src/app/kyb/** 独立 2FA 受保护专页与纯 RSC 领域模型，闭环待处理/补件中/已结三档队列筛选保持、主体/受益人/筛查脱敏摘要与临时只读授权门禁、放行/要求补件（不放行且产出商户回读清单）/拒绝三类决定携带 expectedVersion 提交、409 版本冲突“这次复核没有写入”拦截 + 原生 &lt;dialog&gt; 两版差异比对 + localDraft 无损保留 + 按最新版本重新复核，以及制裁筛查服务商未接入时高风险案件放行强制禁用与五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
     </article>
