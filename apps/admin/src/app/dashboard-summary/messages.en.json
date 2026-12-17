@@ -1,0 +1,101 @@
+{
+  "pageTitle": "Live Business Summary",
+  "pageSubtitle": "Monitor real-time counts across five actionable to-do queues and key seven-day business metrics, with direct filtered navigation.",
+  "nav": {
+    "backToHome": "Back to Home",
+    "openInquiries": "Open Inquiry Inbox",
+    "openAnalytics": "View Analytics"
+  },
+  "toolbar": {
+    "workspaceLabel": "Workspace",
+    "snapshotLabel": "Snapshot",
+    "updatedAtLabel": "Last synced",
+    "sourceSummary": "Live summary feed",
+    "sourceFallback": "Aggregated module feed",
+    "refresh": "Refresh summary",
+    "refreshing": "Refreshing…"
+  },
+  "loading": {
+    "ariaLabel": "Loading live business to-do counts and seven-day performance metrics",
+    "hint": "Synchronizing live module counts and seven-day performance indicators…"
+  },
+  "states": {
+    "unconnected": "Not connected",
+    "openFilteredList": "Open filtered list"
+  },
+  "errors": {
+    "summaryBadge": "Summary unavailable",
+    "summaryFailedTitle": "Unable to load business summary right now",
+    "summaryFailedDesc": "The summary endpoint returned an unexpected error. Unreturned metrics are never shown as fake zeroes. Retry below or open any to-do queue directly.",
+    "unauthenticatedTitle": "Session expired",
+    "unauthenticatedDesc": "Please sign in again to refresh live business summary metrics.",
+    "forbiddenTitle": "Access restricted for this workspace summary",
+    "forbiddenDesc": "Please contact a workspace owner or administrator to verify your member role permissions.",
+    "cardLoadFailed": "Failed to load this metric card. Retry to refresh this item independently.",
+    "referenceLabel": "Reference",
+    "retrySummary": "Retry summary",
+    "retrying": "Retrying…",
+    "retryCard": "Retry item"
+  },
+  "todos": {
+    "heading": "Real-time Actionable To-dos",
+    "description": "Priority business queues awaiting human review or follow-up. Select any card to open its pre-filtered list.",
+    "items": {
+      "unrepliedInquiries": {
+        "title": "Unreplied inquiries",
+        "hint": "Open the filtered unreplied inquiries queue for timely buyer follow-up"
+      },
+      "factsToConfirm": {
+        "title": "Facts to confirm",
+        "hint": "Verify candidate company credentials and product facts before public use"
+      },
+      "postsToConfirm": {
+        "title": "Social posts to confirm",
+        "hint": "Review pending social media drafts and scheduled outbound posts"
+      },
+      "qaFailures": {
+        "title": "Release QA failures",
+        "hint": "Inspect failed storefront release quality checks and resolve blockers"
+      },
+      "expiring": {
+        "title": "Expiring items",
+        "hint": "Review upcoming expirations across grants, domain certificates, and settings"
+      }
+    }
+  },
+  "stats": {
+    "heading": "Last 7 Days Business Metrics",
+    "description": "Verified operational totals over the past seven calendar days; unconnected pipelines are honestly marked.",
+    "items": {
+      "inquiriesTotal": {
+        "title": "Total inquiries",
+        "readyHint": "Verified buyer inquiries recorded over the last seven days",
+        "unconnectedHint": "Real totals appear once the inquiry summary pipeline connects"
+      },
+      "conversionRate": {
+        "title": "Inquiry conversion rate",
+        "readyHint": "Observed visitor-to-inquiry conversion share over seven days",
+        "unconnectedHint": "Real conversion share appears once attribution connects"
+      },
+      "quotesSent": {
+        "title": "Quotes sent",
+        "readyHint": "Formal quotations sent to buyers over the last seven days",
+        "unconnectedHint": "Real sent counts appear once quotation rollup connects"
+      },
+      "uniqueVisitors": {
+        "title": "Unique visitors",
+        "readyHint": "Deduplicated storefront visitors over the last seven days",
+        "unconnectedHint": "Real visitor counts appear once deduplication connects"
+      }
+    }
+  },
+  "routeState": {
+    "loadingTitle": "Loading live business summary",
+    "errorBadge": "Load interrupted",
+    "errorTitle": "Unable to open live business summary",
+    "errorDescription": "An unexpected error occurred while loading this page. Retry below or return home to continue working.",
+    "referenceCode": "Reference",
+    "retry": "Reload page",
+    "backHome": "Back to Home"
+  }
+}
