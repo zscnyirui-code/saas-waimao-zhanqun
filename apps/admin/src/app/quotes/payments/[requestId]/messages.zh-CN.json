@@ -1,0 +1,257 @@
+{
+  "pageTitle": "收款单详情与操作工作台",
+  "pageSubtitle": "按最小货币单位精确核对里程碑收款进度、链接安全属性、状态时间线及审计事件日志。",
+  "nav": {
+    "backToQuotes": "返回报价工作台",
+    "openPayments": "打开收款总表",
+    "openPaymentSettings": "收款渠道设置"
+  },
+  "states": {
+    "loadingTitle": "正在加载收款单详情",
+    "loadingDescription": "正在同步里程碑状态、收款渠道状态与审计事件日志…",
+    "errorBadge": "收款单详情加载失败",
+    "errorTitle": "当前无法读取收款单详情",
+    "errorDescription": "后端服务响应异常或网络暂时不可达，请稍后重试。",
+    "errorReferenceLabel": "诊断追踪码",
+    "retryLoad": "重新加载",
+    "backHome": "返回报价工作台",
+    "forbiddenBadge": "访问受限",
+    "forbiddenTitle": "当前成员账号无权查看该收款单",
+    "forbiddenDescription": "请联系租户所有者或管理员开通报价与收款查看权限。",
+    "unconnectedBadge": "接口未接入",
+    "unconnectedTitle": "收款单详情接口未接入",
+    "unconnectedDescription": "后端收款单详情与查单接口返回 404/501 未接入状态，系统不会伪造收款数据或空列表，请在后端接口就绪后重试。",
+    "detailDegradedBadge": "部分接口未接入",
+    "detailDegradedDescription": "已通过实时状态接口同步核心金额与状态；详情扩展与写操作接口尚未接入，提交变更时将如实反馈接口状态。"
+  },
+  "polling": {
+    "active": "实时状态轮询中",
+    "paused": "页面后台已暂停轮询",
+    "idle": "实时轮询未启用",
+    "refreshNow": "立即刷新状态"
+  },
+  "banners": {
+    "rd26Badge": "收款通道受限",
+    "rd26Title": "当前无可用在线收款通道，已限制分享与催付提醒",
+    "rd26DefaultReason": "尚未在租户后台激活可用的在线支付服务商（PSP）通道或收款凭据已失效。",
+    "rd26Action": "前往 PSP 收款设置",
+    "b008Badge": "发信通道未连接",
+    "b008Description": "当前租户未配置外发邮件通道凭据，催付提醒邮件不可发送；您仍可复制收款链接通过自有渠道发送。"
+  },
+  "summary": {
+    "requestRefLabel": "收款单短编号",
+    "quoteRefLabel": "关联报价单",
+    "buyerLabel": "付款方",
+    "amountLabel": "应收金额",
+    "paidAmountLabel": "已核销金额",
+    "remainingAmountLabel": "待收余额",
+    "currencyLabel": "结算币种",
+    "milestoneLabel": "付款里程碑",
+    "expiresAtLabel": "链接到期时间",
+    "statusChangedAtLabel": "最近状态更新时间",
+    "viewerRoleLabel": "当前操作角色",
+    "noteLabel": "收款备注",
+    "noNote": "无附加备注"
+  },
+  "milestones": {
+    "SAMPLE_FEE": "样品单款项",
+    "DEPOSIT": "订单定金",
+    "BALANCE": "出货尾款",
+    "CUSTOM": "自定义阶段款",
+    "seqTemplate": "第 {seq} 期"
+  },
+  "statuses": {
+    "PENDING": "待付款",
+    "PROCESSING": "支付处理中",
+    "SUCCEEDED": "已收款",
+    "PARTIAL_PAID": "部分收款",
+    "FAILED": "支付失败",
+    "EXPIRED": "已过期",
+    "CANCELLED": "已取消",
+    "REFUNDED": "已退款",
+    "DISPUTED": "拒付争议中"
+  },
+  "methods": {
+    "PSP": "在线支付网关（PSP）",
+    "BANK_TRANSFER": "线下银行电汇（T/T）",
+    "PAYMENT_LINK": "托管收款链接"
+  },
+  "environments": {
+    "PSP_LIVE": "正式收款环境（真实资金结算）",
+    "PSP_SANDBOX": "沙箱测试环境（非真实资金入账）",
+    "OFFLINE_MANUAL": "线下人工核销模式"
+  },
+  "linkAttributes": {
+    "sectionTitle": "托管收款链接属性",
+    "sectionSubtitle": "核验托管收银台域名、结算模式、转账附言与风控复核标记。",
+    "checkoutUrlLabel": "托管收款链接",
+    "domainLabel": "授信收款域名",
+    "methodLabel": "收款方式",
+    "environmentLabel": "结算环境",
+    "transferReferenceLabel": "银行附言 / 对账参考号",
+    "idempotencyKeyLabel": "幂等防重键",
+    "riskReviewLabel": "大额 / 地区风控复核",
+    "riskRequired": "需人工风控复核",
+    "riskStandard": "常规自动放行",
+    "notConfigured": "未配置"
+  },
+  "timeline": {
+    "sectionTitle": "收款生命周期时间线",
+    "sectionSubtitle": "按单据真实流转顺序追踪从创建、发送到买家查看与最终入账或终止。",
+    "steps": {
+      "CREATED": "创建",
+      "SENT": "已发送",
+      "VIEWED": "已查看",
+      "PAID": "已付",
+      "PARTIAL_PAID": "部分付",
+      "EXPIRED": "过期",
+      "CANCELLED": "取消"
+    },
+    "stepStates": {
+      "completed": "已完成",
+      "current": "当前阶段",
+      "upcoming": "待推进",
+      "terminalWarn": "逾期终止",
+      "terminalDanger": "已作废终止"
+    },
+    "pendingTime": "待触发"
+  },
+  "events": {
+    "sectionTitle": "审计与状态事件日志",
+    "sectionSubtitle": "记录创建、发信、买家访问、催付、金额修订、水单核销与作废全链路留痕。",
+    "empty": "暂无关联审计事件记录。",
+    "actorFallback": "系统服务"
+  },
+  "roles": {
+    "OWNER": "所有者",
+    "ADMIN": "管理员",
+    "FINANCE": "财务专员",
+    "SALES": "外贸业务员",
+    "EDITOR": "内容编辑",
+    "VIEWER": "只读访客"
+  },
+  "permissions": {
+    "ROLE_READ_ONLY": "当前账号为只读或非业务角色，无权执行收款单变更或外发动作。",
+    "ROLE_FINANCE_REQUIRED": "仅财务、管理员或所有者角色可标记线下收款并登记水单核销。",
+    "RD26_CHANNEL_RESTRICTED": "当前无可用在线收款通道，分享与催付提醒已禁用，请先完成 PSP 设置。",
+    "B008_EMAIL_UNCONNECTED": "发信通道未连接，无法发送催付提醒邮件。",
+    "TERMINAL_STATUS": "当前收款单已处于终态，不可继续执行该变更动作。"
+  },
+  "actions": {
+    "sectionTitle": "收款单操作面板",
+    "sectionSubtitle": "所有高危变更均须二次确认与 OX01 6 位动态口令核验，财务核销按角色严格隔离。",
+    "closeDialog": "关闭操作弹窗",
+    "cancelButton": "返回",
+    "retryButton": "重试操作",
+    "doneButton": "完成并关闭",
+    "backToEditButton": "返回修改参数",
+    "remindUnconnectedLabel": "发信通道未连接",
+    "ox01Label": "OX01 6 位动态验证码（TOTP）",
+    "ox01Placeholder": "请输入认证器 6 位数字验证码",
+    "ox01Hint": "高危变更受双因素保护，验证码校验未通过前不会向服务器发出任何写请求。",
+    "ox01Errors": {
+      "EMPTY": "请输入 6 位数字动态验证码。",
+      "INVALID_FORMAT": "动态验证码格式无效，必须为 6 位纯数字。",
+      "VERIFY_REJECTED": "动态验证码核验未通过，未发出任何变更请求，请核对认证器后重试。"
+    },
+    "formErrors": {
+      "DOUBLE_CONFIRM_REQUIRED": "请先勾选二次确认复选框后再提交。",
+      "AMOUNT_INVALID": "请输入合法的正数金额，且小数位数符合当前结算币种精度。",
+      "EXPIRES_AT_REQUIRED": "请填写有效的收款链接到期时间。",
+      "BANK_REFERENCE_REQUIRED": "请填写不少于 5 位的银行水单流水号或电汇参考号。",
+      "OFFLINE_NOTE_REQUIRED": "按财务审计要求，登记线下收款必须填写核销备注。",
+      "CANCEL_REASON_REQUIRED": "请填写取消该收款单的原因以便审计留痕。"
+    },
+    "items": {
+      "copy": {
+        "trigger": "复制链接",
+        "title": "复制托管收款链接",
+        "description": "将当前收款单的托管收银台地址复制到剪贴板，发送前请核对结算环境与有效期。",
+        "confirmCta": "确认复制收款链接",
+        "loadingText": "正在写入系统剪贴板…",
+        "receiptTitle": "收款链接已复制到剪贴板",
+        "receiptNote": "您可将链接粘贴至买家邮件或即时通讯会话。",
+        "errorTitle": "复制收款链接失败",
+        "errorDefault": "浏览器剪贴板权限被拒绝或当前环境不支持自动写入，请点击重试。"
+      },
+      "share": {
+        "trigger": "分享",
+        "title": "生成并分享收款凭证卡片",
+        "description": "向买家生成带对账参考号与到期提示的收款分享回执。",
+        "channelLabel": "分享投递方式",
+        "channelPortal": "买家专属对账门户链接",
+        "channelInvoicePack": "附形式发票编号摘要分享",
+        "confirmCta": "确认生成分享回执",
+        "loadingText": "正在登记分享记录并校验通道状态…",
+        "receiptTitle": "收款分享凭证已就绪",
+        "receiptNote": "已生成受保护的买家收款访问记录。",
+        "errorTitle": "分享收款单失败",
+        "errorDefault": "分享接口暂不可用或未接入，未伪造分享记录，请稍后重试。"
+      },
+      "remind": {
+        "trigger": "提醒",
+        "title": "发送温和催付提醒",
+        "description": "向买家账务邮箱发送附带应付金额、里程碑说明与到期日的催付提醒。",
+        "noteLabel": "附加催付说明（选填）",
+        "notePlaceholder": "例如：烦请于本周五前安排定金以便排产，如有水单可直接回复。",
+        "confirmCta": "确认发送催付邮件",
+        "loadingText": "正在通过发信网关投递催付提醒…",
+        "receiptTitle": "催付提醒已提交投递",
+        "receiptNote": "提醒记录已写入审计事件日志。",
+        "errorTitle": "催付提醒发送失败",
+        "errorDefault": "发信网关未接入或投递失败，未记录虚假发信成功状态，请检查发信配置后重试。"
+      },
+      "edit": {
+        "trigger": "编辑",
+        "title": "编辑收款单金额与有效期",
+        "description": "修改应收金额、里程碑说明或到期时间属于高危操作，须完成二次确认与 OX01 动态口令验证。",
+        "amountLabel": "调整后应收金额（主货币单位）",
+        "expiresAtLabel": "调整后到期时间（UTC ISO / 日期时间）",
+        "labelField": "里程碑显示名称",
+        "doubleConfirmLabel": "我已与买方确认修订后的金额与到期日，知晓原金额将被审计记录替代。",
+        "confirmCta": "核验口令并保存修改",
+        "loadingText": "正在提交修订并重算最小货币单位金额…",
+        "receiptTitle": "收款单参数修订已生效",
+        "receiptNote": "最新金额与到期时间已同步至托管链接并写入审计日志。",
+        "errorTitle": "保存收款单修订失败",
+        "errorDefault": "修订接口未接入或校验未通过，原单据金额与到期日保持不变，可重试。"
+      },
+      "offline": {
+        "trigger": "标记线下收款",
+        "title": "登记线下银行电汇收款核销",
+        "description": "核对银行到账水单流水号、实收金额与币种后登记入账，操作全程计入财务审计台账。",
+        "bankReferenceLabel": "银行水单号 / SWIFT 流水号",
+        "bankReferencePlaceholder": "例如：SWIFT-20261216-9981",
+        "receivedAmountLabel": "实收核销金额（主货币单位）",
+        "noteLabel": "财务核销审计备注（必填）",
+        "notePlaceholder": "请注明收款银行账户尾号、到账日期及水单核对结果",
+        "doubleConfirmLabel": "我已核对银行到账回单原件与币种金额一致，确认执行线下收款核销。",
+        "confirmCta": "确认登记线下收款",
+        "loadingText": "正在写入线下核销台账并更新收款状态…",
+        "receiptTitle": "线下收款核销登记成功",
+        "receiptNote": "收款状态时间线与财务审计事件已同步更新。",
+        "errorTitle": "登记线下收款失败",
+        "errorDefault": "线下核销接口未接入或响应异常，未修改原收款状态，请稍后重试。"
+      },
+      "cancel": {
+        "trigger": "取消",
+        "title": "作废并取消收款单",
+        "description": "取消后买家打开原托管收款链接将立即提示失效，该操作不可撤销，须通过二次确认与 OX01 动态口令核验。",
+        "reasonLabel": "取消原因（必填，计入审计日志）",
+        "reasonPlaceholder": "例如：双方协商改签新形式发票或合并尾款结算",
+        "doubleConfirmLabel": "我已知晓取消后原收款链接立即作废且不可恢复，确认作废该收款单。",
+        "confirmCta": "核验口令并确认取消",
+        "loadingText": "正在吊销托管收款链接并写入作废记录…",
+        "receiptTitle": "收款单已作废取消",
+        "receiptNote": "托管链接已失效，状态时间线已更新为取消终态。",
+        "errorTitle": "取消收款单失败",
+        "errorDefault": "取消接口未接入或服务暂时不可用，单据仍维持原状态，请重试。"
+      }
+    },
+    "receiptFields": {
+      "requestShortRef": "收款单编号",
+      "receiptShortRef": "操作回执号",
+      "processedAt": "处理时间"
+    }
+  }
+}
