@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-STAFF-ACTION-AUDIT-PG",
+      "title": "UI-OP-01 运营写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I1",
+      "fps": ["I1-03", "I1-08", "I3-02", "I3-06"],
+      "accept": "submitStaffAction 强制 4-2000 字原因校验（缺原因报 reason_required）、幂等键防重、高危动作自动标记 HIGH 并联动落不可篡改审计；/staff-audit 支持多维游标检索、Asia/Kuala_Lumpur 时间、36 位 UUID 脱敏、带 DATA_EXPORT 留痕与防公式注入的 CSV 导出及完整四态闭环"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-STAFF-ACTION-AUDIT-PG",
+      "text": "完成 apps/ops/src/server/staff-actions.ts 与 apps/ops/src/app/staff-audit/** 交付；J2-03 锁测 verify-tests ok:true，@platform/ops 全量 30 文件 263 用例全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "OPS-STAFF-ACTION-AUDIT-PG",
+      "title": "交付平台运营台写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台",
+      "summary": "新增服务端统一写操作入口 submitStaffAction、游标分页查询 queryStaffAuditLogs、带 DATA_EXPORT 留痕与防公式注入的 exportStaffAuditCsv，以及 /staff-audit 多维筛选、马来西亚时区无障碍表格、原生 dialog 导出确认与完整四态工作台。"
+    }
+  ]
+}

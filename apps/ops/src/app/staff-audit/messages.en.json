@@ -1,0 +1,106 @@
+{
+  "page": {
+    "title": "Operations Write Gate & Immutable Audit Workbench",
+    "subtitle": "Review unified staff write operations, automatic high-risk classifications, and audited exports. All timestamps use Kuala Lumpur time with masked internal identifiers and zero business body exposure."
+  },
+  "filters": {
+    "heading": "Multi-Dimensional Search & Cursor Filters",
+    "operatorLabel": "Operator Short Ref",
+    "operatorPlaceholder": "Enter staff short ref (e.g. STF-8A12F0)...",
+    "tenantLabel": "Target Tenant Short Ref",
+    "tenantPlaceholder": "Enter tenant short ref (e.g. TNT-4C91B2)...",
+    "actionTypeLabel": "Action Type",
+    "allActionsOption": "All staff actions",
+    "startTimeLabel": "Start Time (Kuala Lumpur)",
+    "endTimeLabel": "End Time (Kuala Lumpur)",
+    "requestIdLabel": "Request ID",
+    "requestIdPlaceholder": "Enter correlated request ID...",
+    "applyButton": "Apply Filters",
+    "resetButton": "Clear Filters"
+  },
+  "actions": {
+    "TENANT_FREEZE": "Tenant Full Freeze",
+    "EMERGENCY_OFFLINE": "Emergency Site Offline",
+    "TENANT_DELETE": "Tenant Decommission",
+    "AUTOMATION_GLOBAL_PAUSE": "Global Automation Pause",
+    "WALLET_MANUAL_ADJUST": "Manual Wallet Adjustment",
+    "STAFF_ROLE_CHANGE": "Staff Role Change",
+    "DATA_EXPORT": "Audit Data Export",
+    "TICKET_NOTE": "Ticket Verification Note",
+    "TENANT_UNFREEZE": "Tenant Unfreeze",
+    "SITE_RESTORE": "Site Restore Online",
+    "OTHER": "Other Controlled Action"
+  },
+  "riskLevels": {
+    "HIGH": "High Risk",
+    "MEDIUM": "Medium Risk",
+    "NORMAL": "Normal"
+  },
+  "table": {
+    "sectionTitle": "Immutable Staff Audit Ledger",
+    "sectionSubtitle": "Every write action and CSV export enforces server-side reason validation and idempotency protection, storing metadata summaries only without customer or inquiry content.",
+    "caption": "Platform staff write operations and immutable audit log table in Kuala Lumpur time",
+    "globalScopeLabel": "Platform Global",
+    "exportTrigger": "Export Masked CSV",
+    "cols": {
+      "occurredAt": "Timestamp (Kuala Lumpur)",
+      "operator": "Operator (Masked)",
+      "target": "Target Tenant / Object",
+      "actionAndRisk": "Action & Risk Level",
+      "reason": "Operational Reason",
+      "requestId": "Request ID"
+    }
+  },
+  "pagination": {
+    "pageIndicatorPrefix": "Cursor page: ",
+    "nextPage": "Next page",
+    "resetCursor": "Reset cursor",
+    "endOfResults": "End of matching records"
+  },
+  "exportDialog": {
+    "title": "Export Masked Audit CSV",
+    "description": "Exporting audit records is logged as an immutable audit export operation. Provide a valid operational reason of at least 4 characters.",
+    "scopeLabel": "Active Export Filter Scope",
+    "allScopeSummary": "No single-field filter restriction; exporting masked records matching current criteria",
+    "reasonLabel": "Export Reason (4-2000 characters required)",
+    "reasonPlaceholder": "Describe the compliance audit, billing reconciliation, or security review purpose...",
+    "reasonHint": "Generated CSV cells apply formula-injection escaping and identifier masking with zero customer or inquiry prose.",
+    "cancelButton": "Cancel",
+    "submitButton": "Record Audit & Export CSV",
+    "submittingButton": "Logging audit & generating CSV...",
+    "closeButton": "Close dialog"
+  },
+  "exportReceipt": {
+    "title": "Masked Audit CSV Generated & Logged",
+    "metaPrefix": "Audit export recorded; exported row count: ",
+    "requestRefPrefix": "Correlated request ID: "
+  },
+  "readonlyBanner": {
+    "title": "Read-Only Audit Session",
+    "body": "Read-only roles can inspect immutable audit summaries; CSV export and write submission controls are hidden."
+  },
+  "states": {
+    "loadingTitle": "Loading immutable staff audit records...",
+    "emptyTitle": "No operations in this time range",
+    "emptyBody": "No staff operations matched the selected time window and filter criteria. Adjust the time range or clear filters to search again.",
+    "errorTitle": "Unable to Load Audit Records",
+    "errorBody": "The audit query endpoint is temporarily unavailable. Your active filters and cursor position are preserved for direct retry.",
+    "retryAction": "Retry with Current Filters",
+    "forbiddenTitle": "Access Denied for This Audit Operation (403)",
+    "forbiddenBody": "Your staff role is read-only or lacks permission for this view. Export and write controls have been hidden.",
+    "backToOverview": "Back to Overview"
+  },
+  "errors": {
+    "reason_required": "Operational reason is required and must contain at least 4 non-whitespace characters.",
+    "reason_too_long": "Operational reason must not exceed 2000 characters.",
+    "forbidden": "Your current role is not permitted to run exports or write operations (403).",
+    "export_failed": "Audit CSV export could not be completed. Keep your reason and retry shortly."
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Audit log table updated with active filters",
+    "filterReset": "Cleared all audit filters and reset cursor",
+    "nextPageLoaded": "Loaded next page of audit records",
+    "cursorReset": "Reset audit cursor to the first page",
+    "exportCompleted": "Audit export logged and masked CSV generated"
+  }
+}
