@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d91822a583aac94551160d522830c1d4635ecab16cc3eb43a7823bd44f89acf6",
+  "head": "e8fc4e69c6e0e902eabc6c3bf17a243fd8cde1420ad53d781fa4a815014851f3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6503,
+  "seq": 6505,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35228,6 +35228,33 @@
       "status": "ready",
       "title": "翻译记忆读写统一校验站点语言对（PR #251 补登）",
       "updated_at": "2026-12-12T14:51:22.785Z"
+    },
+    "BUYER-DSAR-IMPRINT": {
+      "accept": "在独占路径 apps/renderer/src/buyer-dsar-imprint.ts 与独立锁测 apps/renderer/tests/buyer-dsar-imprint.test.ts 内交付 UI-BY-03b 买家站 DSAR 分类型表单回执、/legal 站点政策汇总页与 /imprint 法定披露模块化渲染器（零改动既有 compiler.ts、buyer-pages-templates.ts、buyer-site-pages.ts 或 index.ts，确保既有视觉基线零漂移）：1) DSAR 三类型（access 数据查阅与可携带范围选择/核验邮箱/关联单号、correct 待更正字段名/原记录值/目标值与说明、erase 删除范围确认/法定财务税务留存例外知情提示与确认）渲染专属语义化表单控件，receipt 回执态强制 meta robots=noindex,nofollow 并通过 role=status 展示 36 位 UUID 确定性脱敏回执号、申请类型、提交时间与法定处理时限；2) Worker 路由表契约硬守卫（跨包读取 apps/storefront-worker/src/api.ts 源码核验）：默认未接通态或 Worker 未注册 POST /_api/dsar 时编译产物绝不出现 action=/_api/dsar 或任何 /_api/* 死链接，诚实降级为 mailto: 隐私联系人申请入口与离线说明，仅当显式开启且 Worker 路由契约核验通过时才输出 POST 表单；3) /legal 汇总隐私政策、服务条款、Cookie 政策及条件性 Imprint 入口与更新时间；/imprint 展示法定名称、注册地址、商业注册号与联系渠道，任一必填法定字段缺失或空白时整页返回 null；4) 完整支持 en/zh-CN/zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、可见文案零内部编号，Tokens v2 零硬编码色值，>=44px 触控目标，100% 通过 auditBuyerTemplateHtml。",
+      "attempts": 0,
+      "created_at": "2026-12-17T15:50:15.134Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C10-01",
+        "C10-06",
+        "C10-07",
+        "I5-04"
+      ],
+      "id": "BUYER-DSAR-IMPRINT",
+      "kind": "feature",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=BUYER-DSAR-IMPRINT（UI-BY-03b / P0）。现代 Web 指南核验（MWG guide IDs: forms, accessible-error-announcement, accessibility, html, form-factor-adaptation, privacy；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-dsar-imprint.ts --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 7 项核心验收测试 apps/renderer/tests/buyer-dsar-imprint.test.ts（含跨包读取 apps/storefront-worker/src/api.ts 源码契约断言），锁定至 .eng/test-locks/buyer-dsar-imprint-tests.json（sha256: 0c10c2af0dfef51c3d2f75566186243127d77fb90420f0e709c994eb12b743f5），随后在独占路径新增 apps/renderer/src/buyer-dsar-imprint.ts，零修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest buyer-dsar-imprint（7/7）与 quote-ac-after-states（9/9）共 16/16 全绿；3) pnpm --filter @platform/launch-readiness test 8 套 79/79 全绿（既有视觉基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) biome check 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5481 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T15:50:15.386Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "买家站点：DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b / P0）",
+      "updated_at": "2026-12-17T15:50:15.386Z"
     },
     "BUYER-FOOTER-I18N": {
       "accept": "按 DISPATCH-2026-12-15 §1：compiler.ts 页脚改用各语言文案，举报链接指向 #1265 的举报表单页；先与在途 #1209 衔接避免重复；launch-readiness 视觉基线零漂移。",
