@@ -1,0 +1,896 @@
+'use client'
+
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { WalletMeteringDialog } from './wallet-metering-dialog'
+import {
+  approveAndApplyWalletReview,
+  createPendingWalletReview,
+  formatIntegerBigInt,
+  formatMinorCurrency,
+  type PendingWalletReviewItem,
+  parseMajorDecimalToMinorBigInt,
+  validateWalletAdjustmentDraft,
+  WALLET_ADJUSTMENT_ACTIONS,
+  WALLET_ADJUSTMENTS_ENDPOINT,
+  type WalletAdjustmentActionType,
+  type WalletExecutionReceipt,
+  type WalletMeteringMessages,
+  type WalletMeteringSnapshot,
+  type WalletValidationErrorCode,
+} from './wallet-metering-model'
+
+export interface PrefillAdjustmentContext {
+  readonly nonce: number
+  readonly tenantSafeKey: string
+  readonly amountMajor: string
+  readonly suggestedReason: string
+}
+
+export interface WalletAdjustmentPanelProps {
+  readonly copy: WalletMeteringMessages
+  readonly snapshot: WalletMeteringSnapshot
+  readonly canWrite: boolean
+  readonly currentStaffId: string
+  readonly currentStaffRole: string
+  readonly expectedTotpCode?: string
+  readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
+  readonly prefillContext?: PrefillAdjustmentContext | null
+  readonly nowProvider?: () => number
+  readonly onSnapshotChange: (next: WalletMeteringSnapshot) => void
+  readonly onAnnounce: (message: string) => void
+}
+
+interface DraftErrorState {
+  readonly errorCode: WalletValidationErrorCode
+  readonly field: 'tenant' | 'externalReferenceId' | 'originalEntry' | 'amount' | 'quotaCap' | 'reason' | 'role'
+  readonly existingEntryRef?: string
+  readonly maxReversibleDisplay?: string
+}
+
+export function WalletAdjustmentPanel({
+  copy,
+  snapshot,
+  canWrite,
+  currentStaffId,
+  currentStaffRole,
+  expectedTotpCode,
+  viewportMode = 'auto',
+  prefillContext,
+  nowProvider,
+  onSnapshotChange,
+  onAnnounce,
+}: WalletAdjustmentPanelProps) {
+  const sectionHeadingId = useId()
+  const formHeadingId = useId()
+  const tenantSelectId = useId()
+  const extRefId = useId()
+  const origEntryId = useId()
+  const amountId = useId()
+  const quotaCapId = useId()
+  const reasonId = useId()
+  const formErrorId = useId()
+  const totpInputId = useId()
+  const reviewReasonId = useId()
+  const totpErrorId = useId()
+
+  const [actionType, setActionType] = useState<WalletAdjustmentActionType>('MANUAL_CREDIT')
+  const [tenantSafeKey, setTenantSafeKey] = useState<string>(() => snapshot.tenants[0]?.safeKey ?? '')
+  const [externalReferenceId, setExternalReferenceId] = useState('')
+  const [originalEntrySafeKey, setOriginalEntrySafeKey] = useState('')
+  const [amountMajor, setAmountMajor] = useState('')
+  const [quotaCapInput, setQuotaCapInput] = useState('')
+  const [reason, setReason] = useState('')
+  const [draftError, setDraftError] = useState<DraftErrorState | null>(null)
+
+  const [activeReviewItem, setActiveReviewItem] = useState<PendingWalletReviewItem | null>(null)
+  const [totpCode, setTotpCode] = useState('')
+  const [reviewReason, setReviewReason] = useState('')
+  const [totpError, setTotpError] = useState<{ errorCode: WalletValidationErrorCode; field: 'totp' | 'reviewReason' | 'role' } | null>(null)
+  const [submittingTotp, setSubmittingTotp] = useState(false)
+  const [latestReceipt, setLatestReceipt] = useState<WalletExecutionReceipt | null>(null)
+
+  const tenantSelectRef = useRef<HTMLSelectElement>(null)
+  const extRefInputRef = useRef<HTMLInputElement>(null)
+  const origSelectRef = useRef<HTMLSelectElement>(null)
+  const amountInputRef = useRef<HTMLInputElement>(null)
+  const quotaCapInputRef = useRef<HTMLInputElement>(null)
+  const reasonInputRef = useRef<HTMLTextAreaElement>(null)
+  const totpInputRef = useRef<HTMLInputElement>(null)
+  const reviewReasonRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (!tenantSafeKey && snapshot.tenants[0]) {
+      setTenantSafeKey(snapshot.tenants[0].safeKey)
+    }
+  }, [snapshot.tenants, tenantSafeKey])
+
+  useEffect(() => {
+    if (!prefillContext) return
+    setActionType('MANUAL_CREDIT')
+    setTenantSafeKey(prefillContext.tenantSafeKey)
+    setAmountMajor(prefillContext.amountMajor)
+    setReason(prefillContext.suggestedReason)
+    setDraftError(null)
+    amountInputRef.current?.focus()
+  }, [prefillContext])
+
+  const selectedTenant = snapshot.tenants.find((t) => t.safeKey === tenantSafeKey) ?? snapshot.tenants[0] ?? null
+  const eligibleOriginalEntries = snapshot.ledgerEntries.filter(
+    (entry) => selectedTenant && entry.tenantSafeKey === selectedTenant.safeKey && entry.entryType !== 'REVERSAL',
+  )
+  const minorPreview = actionType !== 'FREE_QUOTA_CAP_ADJUST' ? parseMajorDecimalToMinorBigInt(amountMajor) : null
+
+  const showDesktopTable = viewportMode !== 'mobile'
+  const showMobileCards = viewportMode !== 'desktop'
+  const desktopContainerClass = viewportMode === 'desktop' ? 'block' : 'hidden md:block'
+  const mobileContainerClass = viewportMode === 'mobile' ? 'block' : 'md:hidden'
+
+  function renderDraftErrorMessage(err: DraftErrorState): string {
+    const base = copy.wallet.errors[err.errorCode]
+    if (err.errorCode === 'DUPLICATE_EXTERNAL_REFERENCE' && err.existingEntryRef) {
+      return `${base} ${err.existingEntryRef}`
+    }
+    if (err.errorCode === 'REVERSAL_EXCEEDS_REMAINING' && err.maxReversibleDisplay) {
+      return `${base} ${err.maxReversibleDisplay}`
+    }
+    return base
+  }
+
+  function handleDraftSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const validation = validateWalletAdjustmentDraft(
+      {
+        actorRole: currentStaffRole,
+        actionType,
+        tenantSafeKey: selectedTenant?.safeKey ?? tenantSafeKey,
+        amountMajor,
+        quotaCapInput,
+        externalReferenceId,
+        originalEntrySafeKey,
+        reason,
+      },
+      snapshot,
+    )
+
+    if (!validation.ok) {
+      setDraftError({
+        errorCode: validation.errorCode,
+        field: validation.field,
+        existingEntryRef: validation.existingEntryRef,
+        maxReversibleDisplay: validation.maxReversibleDisplay,
+      })
+      if (validation.field === 'tenant') tenantSelectRef.current?.focus()
+      else if (validation.field === 'externalReferenceId') extRefInputRef.current?.focus()
+      else if (validation.field === 'originalEntry') origSelectRef.current?.focus()
+      else if (validation.field === 'amount') amountInputRef.current?.focus()
+      else if (validation.field === 'quotaCap') quotaCapInputRef.current?.focus()
+      else if (validation.field === 'reason') reasonInputRef.current?.focus()
+      return
+    }
+
+    setDraftError(null)
+    const nowMs = nowProvider ? nowProvider() : Date.now()
+    const pendingItem = createPendingWalletReview({
+      draft: validation.draft,
+      initiatorStaffId: currentStaffId,
+      nowMs,
+    })
+
+    onSnapshotChange({
+      ...snapshot,
+      pendingReviews: [...snapshot.pendingReviews, pendingItem],
+    })
+    setExternalReferenceId('')
+    setOriginalEntrySafeKey('')
+    setAmountMajor('')
+    setQuotaCapInput('')
+    setReason('')
+    onAnnounce(copy.liveAnnouncer.reviewSubmitted)
+  }
+
+  async function handleTotpApproveSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!activeReviewItem || submittingTotp) return
+
+    const nowMs = nowProvider ? nowProvider() : Date.now()
+    const checkResult = approveAndApplyWalletReview({
+      snapshot,
+      reviewId: activeReviewItem.reviewId,
+      reviewerStaffId: currentStaffId,
+      reviewerRole: currentStaffRole,
+      totpCode,
+      expectedTotpCode,
+      reviewReason,
+      quotaUnitsSuffix: copy.wallet.quotaUnitsSuffix,
+      nowMs,
+    })
+
+    if (!checkResult.ok) {
+      setTotpError({ errorCode: checkResult.errorCode, field: checkResult.field })
+      if (checkResult.field === 'totp') totpInputRef.current?.focus()
+      else if (checkResult.field === 'reviewReason') reviewReasonRef.current?.focus()
+      return
+    }
+
+    setSubmittingTotp(true)
+    try {
+      if (typeof fetch === 'function') {
+        const resp = await fetch(WALLET_ADJUSTMENTS_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reviewId: activeReviewItem.reviewId,
+            auditRef: activeReviewItem.auditRef,
+            actionType: activeReviewItem.actionType,
+            tenantShortRef: activeReviewItem.tenantShortRef,
+            currency: activeReviewItem.currency,
+            amountMinor: activeReviewItem.amountMinor.toString(),
+            quotaCapUnits: activeReviewItem.quotaCapUnits?.toString() ?? null,
+            externalReferenceId: activeReviewItem.externalReferenceId,
+            originalEntryShortRef: activeReviewItem.originalEntryShortRef,
+            reason: activeReviewItem.reason,
+            reviewReason: reviewReason.trim(),
+          }),
+        })
+        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+          setTotpError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+          return
+        }
+      }
+
+      onSnapshotChange(checkResult.nextSnapshot)
+      setLatestReceipt(checkResult.receipt)
+      setTotpError(null)
+      setTotpCode('')
+      setReviewReason('')
+      setActiveReviewItem(null)
+      onAnnounce(copy.liveAnnouncer.reviewApproved)
+    } catch {
+      setTotpError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+    } finally {
+      setSubmittingTotp(false)
+    }
+  }
+
+  return (
+    <section
+      data-wallet-adjustment-panel=""
+      aria-labelledby={sectionHeadingId}
+      className="min-w-0 space-y-6 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+    >
+      <div className="min-w-0 space-y-1">
+        <h2 id={sectionHeadingId} className="type-h2 text-ink [overflow-wrap:anywhere]">
+          {copy.wallet.sectionTitle}
+        </h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.wallet.sectionSubtitle}</p>
+      </div>
+
+      {showDesktopTable ? (
+        <div className={`${desktopContainerClass} overflow-x-auto rounded-[var(--radius-control)] border border-line`}>
+          <table className="w-full min-w-full border-collapse text-left text-sm">
+            <caption className="border-b border-line bg-surface-muted px-4 py-2.5 text-left text-xs font-medium text-ink-muted">
+              {copy.wallet.accountsTableCaption}
+            </caption>
+            <thead className="border-b border-line bg-surface-muted text-xs font-medium text-ink-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3">
+                  {copy.wallet.cols.tenant}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {copy.wallet.cols.currency}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {copy.wallet.cols.mainBalance}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {copy.wallet.cols.compBalance}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {copy.wallet.cols.freeQuotaCap}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {snapshot.tenants.map((tenant) => (
+                <tr key={tenant.safeKey} data-tenant-wallet-row={tenant.shortRef} className="hover:bg-surface-hover">
+                  <td className="px-4 py-3 font-medium text-ink">
+                    <div>{tenant.tenantName}</div>
+                    <div className="text-xs text-ink-muted">{tenant.shortRef}</div>
+                  </td>
+                  <td className="px-4 py-3 text-ink">{tenant.currency}</td>
+                  <td className="px-4 py-3 font-medium tabular-nums text-ink">{formatMinorCurrency(tenant.balanceMinor, tenant.currency)}</td>
+                  <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(tenant.compensationBalanceMinor, tenant.currency)}</td>
+                  <td className="px-4 py-3 tabular-nums text-ink">
+                    {formatIntegerBigInt(tenant.freeQuotaCapUnits)} {copy.wallet.quotaUnitsSuffix}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {showMobileCards ? (
+        <div className={`${mobileContainerClass} space-y-3`}>
+          {snapshot.tenants.map((tenant) => (
+            <article
+              key={tenant.safeKey}
+              data-mobile-card="tenant-wallet"
+              className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-ink [overflow-wrap:anywhere]">{tenant.tenantName}</span>
+                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{tenant.shortRef}</span>
+              </div>
+              <dl className="grid grid-cols-1 gap-1.5 text-xs">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="text-ink-muted">{copy.wallet.cols.mainBalance}</dt>
+                  <dd className="font-medium tabular-nums text-ink">{formatMinorCurrency(tenant.balanceMinor, tenant.currency)}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="text-ink-muted">{copy.wallet.cols.compBalance}</dt>
+                  <dd className="tabular-nums text-ink">{formatMinorCurrency(tenant.compensationBalanceMinor, tenant.currency)}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt className="text-ink-muted">{copy.wallet.cols.freeQuotaCap}</dt>
+                  <dd className="tabular-nums text-ink">
+                    {formatIntegerBigInt(tenant.freeQuotaCapUnits)} {copy.wallet.quotaUnitsSuffix}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+      ) : null}
+
+      {latestReceipt ? (
+        <section
+          data-wallet-execution-receipt={latestReceipt.receiptRef}
+          aria-label={copy.wallet.receipt.heading}
+          className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-ok bg-ok-soft p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="type-h3 text-ok">{copy.wallet.receipt.heading}</h3>
+            <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ok">{latestReceipt.auditRef}</span>
+          </div>
+          <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.receiptRefLabel}</dt>
+              <dd className="font-medium text-ink">{latestReceipt.receiptRef}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.auditRefLabel}</dt>
+              <dd className="font-medium text-ink">{latestReceipt.auditRef}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.actionLabel}</dt>
+              <dd className="font-medium text-ink">{copy.wallet.actions[latestReceipt.actionType]}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.tenantLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {latestReceipt.tenantName} ({latestReceipt.tenantShortRef})
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.amountLabel}</dt>
+              <dd className="font-medium tabular-nums text-ink">{latestReceipt.amountDisplay}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.updatedBalanceLabel}</dt>
+              <dd className="font-medium tabular-nums text-ink">{latestReceipt.updatedBalanceDisplay}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.reviewerLabel}</dt>
+              <dd className="font-medium text-ink">{latestReceipt.reviewerLabel}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">{copy.wallet.receipt.effectiveAtLabel}</dt>
+              <dd className="font-medium tabular-nums text-ink">{latestReceipt.effectiveAtUtc8}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
+
+      {canWrite ? (
+        <form
+          data-wallet-adjustment-form=""
+          method="POST"
+          action={WALLET_ADJUSTMENTS_ENDPOINT}
+          aria-labelledby={formHeadingId}
+          noValidate
+          onSubmit={handleDraftSubmit}
+          className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-line bg-canvas p-4"
+        >
+          <h3 id={formHeadingId} className="type-h3 text-ink">
+            {copy.wallet.formHeading}
+          </h3>
+
+          <fieldset className="min-w-0 space-y-2 border-0 p-0">
+            <legend className="text-xs font-medium text-ink-muted">{copy.wallet.actionLegend}</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {WALLET_ADJUSTMENT_ACTIONS.map((act) => {
+                const radioId = `${formHeadingId}-action-${act}`
+                const checked = actionType === act
+                return (
+                  <div
+                    key={act}
+                    className={`flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-sm ${
+                      checked ? 'border-brand bg-brand-soft font-medium text-ink' : 'border-line bg-surface text-ink'
+                    }`}
+                  >
+                    <input
+                      id={radioId}
+                      type="radio"
+                      name="actionType"
+                      value={act}
+                      checked={checked}
+                      onChange={() => {
+                        setActionType(act)
+                        setDraftError(null)
+                      }}
+                    />
+                    <label htmlFor={radioId} className="inline-flex min-h-11 flex-1 cursor-pointer items-center">
+                      {copy.wallet.actions[act]}
+                    </label>
+                  </div>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="min-w-0 space-y-1">
+              <label htmlFor={tenantSelectId} className="block text-xs font-medium text-ink">
+                {copy.wallet.tenantLabel}
+              </label>
+              <select
+                ref={tenantSelectRef}
+                id={tenantSelectId}
+                name="tenantSafeKey"
+                value={selectedTenant?.safeKey ?? ''}
+                aria-invalid={draftError?.field === 'tenant' ? 'true' : 'false'}
+                aria-describedby={draftError?.field === 'tenant' ? formErrorId : undefined}
+                onChange={(e) => {
+                  setTenantSafeKey(e.target.value)
+                  setOriginalEntrySafeKey('')
+                  if (draftError?.field === 'tenant') setDraftError(null)
+                }}
+                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+              >
+                {snapshot.tenants.map((tenant) => (
+                  <option key={tenant.safeKey} value={tenant.safeKey}>
+                    {tenant.tenantName} ({tenant.shortRef} · {tenant.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {actionType === 'MANUAL_CREDIT' ? (
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={extRefId} className="block text-xs font-medium text-ink">
+                  {copy.wallet.externalRefLabel}
+                </label>
+                <input
+                  ref={extRefInputRef}
+                  id={extRefId}
+                  name="externalReferenceId"
+                  type="text"
+                  required
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={externalReferenceId}
+                  placeholder={copy.wallet.externalRefPlaceholder}
+                  aria-invalid={draftError?.field === 'externalReferenceId' ? 'true' : 'false'}
+                  aria-describedby={draftError?.field === 'externalReferenceId' ? formErrorId : undefined}
+                  onChange={(e) => {
+                    setExternalReferenceId(e.target.value)
+                    if (draftError?.field === 'externalReferenceId') setDraftError(null)
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                />
+              </div>
+            ) : null}
+
+            {actionType === 'REVERSAL' ? (
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={origEntryId} className="block text-xs font-medium text-ink">
+                  {copy.wallet.originalEntryLabel}
+                </label>
+                <select
+                  ref={origSelectRef}
+                  id={origEntryId}
+                  name="originalEntrySafeKey"
+                  required
+                  value={originalEntrySafeKey}
+                  aria-invalid={draftError?.field === 'originalEntry' ? 'true' : 'false'}
+                  aria-describedby={draftError?.field === 'originalEntry' ? formErrorId : undefined}
+                  onChange={(e) => {
+                    setOriginalEntrySafeKey(e.target.value)
+                    if (draftError?.field === 'originalEntry') setDraftError(null)
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                >
+                  <option value="">{copy.wallet.originalEntryPlaceholder}</option>
+                  {eligibleOriginalEntries.map((entry) => (
+                    <option key={entry.safeKey} value={entry.safeKey}>
+                      {entry.shortRef} · {copy.wallet.entryTypes[entry.entryType]} · {copy.wallet.remainingReversibleHint}
+                      {formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            {actionType === 'FREE_QUOTA_CAP_ADJUST' ? (
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={quotaCapId} className="block text-xs font-medium text-ink">
+                  {copy.wallet.quotaCapLabel}
+                </label>
+                <input
+                  ref={quotaCapInputRef}
+                  id={quotaCapId}
+                  name="quotaCapUnits"
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={quotaCapInput}
+                  placeholder={copy.wallet.quotaCapPlaceholder}
+                  aria-invalid={draftError?.field === 'quotaCap' ? 'true' : 'false'}
+                  aria-describedby={draftError?.field === 'quotaCap' ? formErrorId : undefined}
+                  onChange={(e) => {
+                    setQuotaCapInput(e.target.value)
+                    if (draftError?.field === 'quotaCap') setDraftError(null)
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                />
+              </div>
+            ) : (
+              <div className="min-w-0 space-y-1">
+                <label htmlFor={amountId} className="block text-xs font-medium text-ink">
+                  {copy.wallet.amountLabel}
+                </label>
+                <input
+                  ref={amountInputRef}
+                  id={amountId}
+                  name="amountMajor"
+                  type="text"
+                  required
+                  inputMode="decimal"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={amountMajor}
+                  placeholder={copy.wallet.amountPlaceholder}
+                  aria-invalid={draftError?.field === 'amount' ? 'true' : 'false'}
+                  aria-describedby={draftError?.field === 'amount' ? formErrorId : undefined}
+                  onChange={(e) => {
+                    setAmountMajor(e.target.value)
+                    if (draftError?.field === 'amount') setDraftError(null)
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
+                />
+                {minorPreview?.ok ? (
+                  <p className="text-xs tabular-nums text-ink-muted">
+                    {copy.wallet.minorPreviewPrefix} {minorPreview.minor.toString()}
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={reasonId} className="block text-xs font-medium text-ink">
+              {copy.wallet.reasonLabel}
+            </label>
+            <textarea
+              ref={reasonInputRef}
+              id={reasonId}
+              name="reason"
+              rows={3}
+              required
+              minLength={4}
+              maxLength={2000}
+              value={reason}
+              placeholder={copy.wallet.reasonPlaceholder}
+              aria-invalid={draftError?.field === 'reason' ? 'true' : 'false'}
+              aria-describedby={draftError?.field === 'reason' ? formErrorId : undefined}
+              onChange={(e) => {
+                setReason(e.target.value)
+                if (draftError?.field === 'reason') setDraftError(null)
+              }}
+              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+            />
+          </div>
+
+          {draftError ? (
+            <p
+              id={formErrorId}
+              role="alert"
+              data-wallet-error={draftError.errorCode}
+              className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger [overflow-wrap:anywhere]"
+            >
+              {renderDraftErrorMessage(draftError)}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="submit"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong"
+            >
+              {copy.wallet.submitForReview}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="min-w-0 space-y-3">
+        <h3 className="type-h3 text-ink">{copy.wallet.pendingHeading}</h3>
+        {snapshot.pendingReviews.length === 0 ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 text-xs text-ink-muted">{copy.wallet.pendingEmpty}</p>
+        ) : (
+          <div className="space-y-3">
+            {snapshot.pendingReviews.map((item) => {
+              const isSelfInitiator = item.initiatorStaffId.trim() === currentStaffId.trim()
+              const displayValue =
+                item.actionType === 'FREE_QUOTA_CAP_ADJUST'
+                  ? `${formatIntegerBigInt(item.quotaCapUnits ?? 0n)} ${copy.wallet.quotaUnitsSuffix}`
+                  : formatMinorCurrency(item.amountMinor, item.currency)
+
+              return (
+                <article
+                  key={item.reviewId}
+                  data-pending-wallet-review={item.reviewId}
+                  className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-sm font-semibold text-ink">
+                        {copy.wallet.actions[item.actionType]} · {item.tenantName} ({item.tenantShortRef})
+                      </span>
+                      <span className="ml-2 inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium tabular-nums text-ink">{displayValue}</span>
+                    </div>
+                    <span className="text-xs font-medium text-warn">{item.auditRef}</span>
+                  </div>
+
+                  <p className="text-xs text-ink [overflow-wrap:anywhere]">{item.reason}</p>
+                  <p className="text-xs text-ink-muted">
+                    {copy.wallet.initiatorPrefix} {item.initiatorLabel} · {copy.wallet.requestedAtPrefix} {item.requestedAtUtc8}
+                  </p>
+
+                  {isSelfInitiator ? (
+                    <p
+                      data-self-review-blocked="true"
+                      className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-warn"
+                    >
+                      {copy.wallet.selfReviewBlocked}
+                    </p>
+                  ) : canWrite ? (
+                    <div className="flex flex-wrap justify-end">
+                      <button
+                        type="button"
+                        data-wallet-review-action="open-totp-approve"
+                        onClick={() => {
+                          setTotpError(null)
+                          setTotpCode('')
+                          setReviewReason('')
+                          setActiveReviewItem(item)
+                        }}
+                        className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                      >
+                        {copy.wallet.openTotpApprove}
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0 space-y-3">
+        {showDesktopTable ? (
+          <div className={`${desktopContainerClass} overflow-x-auto rounded-[var(--radius-control)] border border-line`}>
+            <table className="w-full min-w-full border-collapse text-left text-sm">
+              <caption className="border-b border-line bg-surface-muted px-4 py-2.5 text-left text-xs font-medium text-ink-muted">
+                {copy.wallet.ledgerTableCaption}
+              </caption>
+              <thead className="border-b border-line bg-surface-muted text-xs font-medium text-ink-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.entryRef}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.tenant}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.entryType}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.amount}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.reversible}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.externalRef}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.auditRef}
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    {copy.wallet.cols.createdAt}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {snapshot.ledgerEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-6 text-center text-xs text-ink-muted">
+                      {copy.wallet.ledgerEmpty}
+                    </td>
+                  </tr>
+                ) : (
+                  snapshot.ledgerEntries.map((entry) => (
+                    <tr key={entry.safeKey} className="hover:bg-surface-hover">
+                      <td className="px-4 py-3 font-medium text-ink">{entry.shortRef}</td>
+                      <td className="px-4 py-3 text-ink">
+                        <div>{entry.tenantName}</div>
+                        <div className="text-xs text-ink-muted">{entry.tenantShortRef}</div>
+                      </td>
+                      <td className="px-4 py-3 text-ink">{copy.wallet.entryTypes[entry.entryType]}</td>
+                      <td className="px-4 py-3 font-medium tabular-nums text-ink">{formatMinorCurrency(entry.amountMinor, entry.currency)}</td>
+                      <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}</td>
+                      <td className="px-4 py-3 text-xs text-ink-muted">{entry.externalReferenceId ?? entry.linkedOriginalShortRef ?? '—'}</td>
+                      <td className="px-4 py-3 text-xs text-ink-muted">{entry.auditRef}</td>
+                      <td className="px-4 py-3 text-xs tabular-nums text-ink-muted">{entry.createdAtUtc8}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+
+        {showMobileCards ? (
+          <div className={`${mobileContainerClass} space-y-3`}>
+            {snapshot.ledgerEntries.map((entry) => (
+              <article
+                key={entry.safeKey}
+                data-mobile-card="ledger-entry"
+                className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-ink">{entry.shortRef}</span>
+                  <span className="text-xs text-ink-muted">{copy.wallet.entryTypes[entry.entryType]}</span>
+                </div>
+                <p className="text-xs text-ink [overflow-wrap:anywhere]">{entry.tenantName}</p>
+                <div className="flex flex-wrap justify-between gap-2 text-xs">
+                  <span className="text-ink-muted">{copy.wallet.cols.amount}</span>
+                  <span className="font-medium tabular-nums text-ink">{formatMinorCurrency(entry.amountMinor, entry.currency)}</span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 text-xs">
+                  <span className="text-ink-muted">{copy.wallet.cols.createdAt}</span>
+                  <span className="tabular-nums text-ink-muted">{entry.createdAtUtc8}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <WalletMeteringDialog
+        id="wallet-totp-stepup-dialog"
+        open={activeReviewItem !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setActiveReviewItem(null)
+            setTotpError(null)
+          }
+        }}
+        title={copy.wallet.totpDialog.title}
+        description={copy.wallet.totpDialog.description}
+        closeLabel={copy.wallet.totpDialog.closeLabel}
+        preventDismiss={submittingTotp}
+        viewportMode={viewportMode}
+      >
+        <form
+          method="POST"
+          action={WALLET_ADJUSTMENTS_ENDPOINT}
+          aria-labelledby="wallet-totp-stepup-dialog-title"
+          noValidate
+          onSubmit={handleTotpApproveSubmit}
+          className="space-y-4"
+        >
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={totpInputId} className="block text-xs font-medium text-ink">
+              {copy.wallet.totpDialog.totpLabel}
+            </label>
+            <input
+              ref={totpInputRef}
+              id={totpInputId}
+              name="totpCode"
+              type="text"
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              pattern="\d{6}"
+              maxLength={6}
+              value={totpCode}
+              placeholder={copy.wallet.totpDialog.totpPlaceholder}
+              aria-invalid={totpError?.field === 'totp' ? 'true' : 'false'}
+              aria-describedby={totpError?.field === 'totp' ? totpErrorId : undefined}
+              onChange={(e) => {
+                setTotpCode(e.target.value)
+                if (totpError?.field === 'totp') setTotpError(null)
+              }}
+              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
+            />
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={reviewReasonId} className="block text-xs font-medium text-ink">
+              {copy.wallet.totpDialog.reviewReasonLabel}
+            </label>
+            <textarea
+              ref={reviewReasonRef}
+              id={reviewReasonId}
+              name="reviewReason"
+              rows={3}
+              required
+              minLength={4}
+              maxLength={2000}
+              value={reviewReason}
+              placeholder={copy.wallet.totpDialog.reviewReasonPlaceholder}
+              aria-invalid={totpError?.field === 'reviewReason' ? 'true' : 'false'}
+              aria-describedby={totpError?.field === 'reviewReason' ? totpErrorId : undefined}
+              onChange={(e) => {
+                setReviewReason(e.target.value)
+                if (totpError?.field === 'reviewReason') setTotpError(null)
+              }}
+              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+            />
+          </div>
+
+          {totpError ? (
+            <p
+              id={totpErrorId}
+              role="alert"
+              data-totp-error={totpError.errorCode}
+              className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger [overflow-wrap:anywhere]"
+            >
+              {copy.wallet.errors[totpError.errorCode]}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              type="button"
+              disabled={submittingTotp}
+              onClick={() => setActiveReviewItem(null)}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {copy.wallet.totpDialog.cancelButton}
+            </button>
+            <button
+              type="submit"
+              disabled={submittingTotp}
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+            >
+              {copy.wallet.totpDialog.confirmButton}
+            </button>
+          </div>
+        </form>
+      </WalletMeteringDialog>
+    </section>
+  )
+}
