@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a41e4b95e6e2b80b5d55fa471259d7a7c1b8efc5eed90ad5a5da62a438485271",
+  "head": "871a5180beeb03082d768c6ebc58c949eaf5c2867488842c5da68829a540a2d7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6467,
+  "seq": 6469,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30809,6 +30809,28 @@
       "status": "ready",
       "title": "钱包退款、争议与开票接口",
       "updated_at": "2026-12-16T00:34:38.413Z"
+    },
+    "ADM-WALLET-TOPUP": {
+      "accept": "在独占路径 apps/admin/src/app/wallet/topup/** 与独立锁测 apps/admin/tests/adm-wallet-topup.test.ts 内交付 /wallet/topup 专页工作台（UI-OV-06a / OW01–04 / OW09–10 及 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构领域模型 wallet-topup-model.ts、1440 桌面居中原生 <dialog> + 390 移动底部弹层双形态原语 wallet-topup-overlay.tsx、交互工作台 wallet-topup-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 快捷金额档位与自定义金额输入全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 小数位语义，拒绝 <= 0 或越界小数位）；3) 在线扫码/快捷支付覆盖完整四态：编辑选择 → scanning（role='status' + 倒计时/手动刷新，绝不伪造成功）→ succeeded 入账回执 / failed 失败可重试，完整覆盖 GET /api/wallet/summary、POST /api/wallet/topups、POST /api/wallet/transfers 的加载态、空态、500 错误可重试态与 404/501 后端接口未接入诚实态；4) 内测对公银行转账支持填写汇款附言/银行流水参考号并校验水单附件（PDF/JPG/PNG 白名单 MIME 与 <=10MB 大小上限），提交后进入待到账人工核对队列（pending_settlement），严守核心财务红线：待到账金额（pendingAmountMinor）单独列示，严禁计入当前可用余额（availableBalanceMinor），提交对公凭证后可用余额严格保持不变；5) B-007 支付机构未接入时自动隐藏在线充值按钮、禁用弹层内在线支付选项并清晰说明“支付机构未接入”，仅开放对公转账与人工核对，且对 viewer / 403 只读角色拦截提交并说明权限要求；6) 遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出与 36 位 UUID 全量脱敏。",
+      "attempts": 0,
+      "created_at": "2026-12-17T02:32:42.251Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-TOPUP",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, agent=agy2, taskId=ADM-WALLET-TOPUP（UI-OV-06a / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/wallet/topup --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 7 项完整验收测试 apps/admin/tests/adm-wallet-topup.test.ts 验证 7/7 红灯基线，一次锁定至 .eng/test-locks/adm-wallet-topup-tests.json（sha256: 04fb2e15cb416f8f1fa897b37dcafe3fb7f63ef696862da8833fdcc3b808d5a3），零改动锁测完成 apps/admin/src/app/wallet/topup/{page.tsx,loading.tsx,error.tsx,wallet-topup-model.ts,wallet-topup-overlay.tsx,wallet-topup-workbench.tsx,messages.zh-CN.json,messages.en.json}。全量本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 7/7 全绿 + 8 套关联钱包/底部弹层/路由边界/文案与多语卫生回归共 68/68 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-17T02:32:42.491Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "钱包充值支付全状态工作台、对公银行转账水单核对队列、待到账余额隔离与 B-007 诚实守卫（UI-OV-06a）",
+      "updated_at": "2026-12-17T02:32:42.491Z"
     },
     "ADM-WALLET-TRANSFER-BUDGET-UI": {
       "accept": "新增 apps/admin/src/app/wallet/transfer/{page.tsx,loading.tsx,error.tsx,wallet-governance-panel.tsx,wallet-governance-model.ts,messages.zh-CN.json,messages.en.json} 并在 ops-wallet-workbench.tsx 无缝衔接（保持既有锁测 100% 零破坏）：实现线下对公转账水单凭证预检（未配置收款专户诚实标注待财务下发、整数分精确换算拒绝 <=0 与非数字、PDF/JPG/PNG <=10MB 校验、同流水幂等回执且核销前余额严格不变、在线支付诚实标注待支付通道开通）；实现月度预算上限（整数分）、80% 预警提醒与 100% 自动冻结按量 AI/第三方任务守卫（承诺绝不影响买家站正常访问与免费收询盘）；实现批次超预算时原生 <dialog> 二次确认单次超额额度与授权说明放行（未确认零放行）、自动充值禁用态 aria-describedby 原因说明及透明按量计费价目表（免费基线项 vs 待公布按量项，零假费率）；全控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。",
