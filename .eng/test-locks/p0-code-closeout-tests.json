@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T14:09:18.836Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-inq-patch-events-api.test.ts",
+      "sha256": "ad8cd928f20ccdde4690a3eaed0d1df2f81af9415b4c59a5ffa41a45fcea9c44"
+    },
+    {
+      "path": "apps/admin/tests/adm-payment-request-detail-api.test.ts",
+      "sha256": "5ab89f377fe412c8e5bb648aef01fd75319795e515f7f1b267cf88559585b779"
+    },
+    {
+      "path": "apps/admin/tests/compile-merchant-facts-full-input.test.ts",
+      "sha256": "d947cf14986c7b709b232a490b97434b1f8b21e156b143ae2d2dcc901b92a632"
+    },
+    {
+      "path": "apps/admin/tests/legal-resign-gate-enforce.test.ts",
+      "sha256": "17efb10986703144d188b1d9eb9657884831e56d54b58b3d2658a6f84e9c7a3a"
+    },
+    {
+      "path": "apps/ops/tests/ops-staff-identity-pg.test.ts",
+      "sha256": "e26df646104013e75bea6c1f17e2554a62a52b8e89c5a018723c08f0ae264cd1"
+    },
+    {
+      "path": "packages/db-repositories/tests/ops-staff-auth-factor-pg.test.ts",
+      "sha256": "29c5b5d06cbebec5018e266663e0951549af065027c282a15559efed7fa805ee"
+    }
+  ]
+}

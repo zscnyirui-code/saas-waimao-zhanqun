@@ -405,10 +405,7 @@ export async function enrollOpsStaffTotpFactorInDb(
  * 先经 app_auth 按邮箱精确查找 user_account，再经 app_platform 关联 staff_account 校验活跃员工与 STAFF_ROLES 角色，
  * 并经 app_auth 读取因子存在性元数据（绝不暴露 secret_enc）。
  */
-export async function findOpsStaffByEmailInDb(
-  db: Db,
-  input: { readonly email: string },
-): Promise<OpsStaffIdentityRecord | null> {
+export async function findOpsStaffByEmailInDb(db: Db, input: { readonly email: string }): Promise<OpsStaffIdentityRecord | null> {
   assertOpsAuthDbEntry(db)
   const normalizedEmail = normalizeStaffEmail(input.email)
 
@@ -579,8 +576,7 @@ export async function recordOpsStaffLoginInDb(
   },
 ): Promise<OpsStaffLoginLockStatus> {
   assertOpsAuthDbEntry(db)
-  const nowMs =
-    input.occurredAt instanceof Date ? input.occurredAt.getTime() : typeof input.occurredAt === 'number' ? input.occurredAt : Date.now()
+  const nowMs = input.occurredAt instanceof Date ? input.occurredAt.getTime() : typeof input.occurredAt === 'number' ? input.occurredAt : Date.now()
   if (!Number.isFinite(nowMs)) {
     throw new AppError('invalid_input', 'Invalid occurredAt timestamp')
   }
@@ -588,13 +584,12 @@ export async function recordOpsStaffLoginInDb(
 
   const staffId = input.staffId ? assertOpsUuid(input.staffId, 'staffId') : null
   const sessionId = input.sessionId ? assertOpsUuid(input.sessionId, 'sessionId') : null
-  const identifierHash =
-    typeof input.email === 'string' && input.email.trim() !== '' ? hashIdentifier(input.email.trim().toLowerCase()) : null
+  const identifierHash = typeof input.email === 'string' && input.email.trim() !== '' ? hashIdentifier(input.email.trim().toLowerCase()) : null
   const ipParam = typeof input.ip === 'string' && input.ip.trim().length > 0 ? input.ip.trim() : null
   const uaParam = typeof input.userAgent === 'string' && input.userAgent.trim().length > 0 ? input.userAgent.trim().slice(0, 512) : null
   const method = input.method ?? 'TOTP'
   const isFailure = input.event === 'LOGIN_FAILED' || input.event === 'MFA_FAILED'
-  const failureReason = isFailure ? (input.failureReason?.trim() || 'verification_failed') : null
+  const failureReason = isFailure ? input.failureReason?.trim() || 'verification_failed' : null
 
   await db.asAuth({ userId: staffId }, async (tx) => {
     await tx.query(
@@ -666,7 +661,7 @@ export async function verifyOpsStaffTotpInDb(
         [staffId],
       )
       const row = res.rows[0]
-      if (!row || !row.secret_enc) {
+      if (!row?.secret_enc) {
         return { verified: false, reason: 'factor_not_enrolled' } as const
       }
 

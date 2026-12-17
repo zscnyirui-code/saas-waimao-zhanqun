@@ -10,10 +10,10 @@
 
 import { createHash } from 'node:crypto'
 import { STAFF_ROLES, type StaffRole } from '@platform/core'
+import { NextRequest } from 'next/server'
 import { act, createElement as h, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { NextRequest } from 'next/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
@@ -381,9 +381,7 @@ describe('OPS-STAFF-IDENTITY-PG（UI-OP-00）· 运营台真实员工 UUID 身�
     // 数据库中该 OPS 会话已被标记 revoked_reason = 'LOGOUT'
     const revokedCheck = await fx.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      const r = await tx.query<{ revoked_reason: string | null }>(`SELECT revoked_reason FROM session WHERE id = $1::uuid`, [
-        parsedSession?.sessionId,
-      ])
+      const r = await tx.query<{ revoked_reason: string | null }>(`SELECT revoked_reason FROM session WHERE id = $1::uuid`, [parsedSession?.sessionId])
       return r.rows[0]?.revoked_reason ?? null
     })
     expect(revokedCheck).toBe('LOGOUT')
@@ -473,9 +471,7 @@ describe('OPS-STAFF-IDENTITY-PG（UI-OP-00）· 运营台真实员工 UUID 身�
 
     // 2) /staff 服务端页面中英文渲染真实目录、顶栏 STAFF_ROLES 身份徽标与 UTC+8 最近登录时间
     activeLocaleRef.value = 'zh-CN'
-    const staffPageZhHtml = renderToStaticMarkup(
-      await SectionPage({ params: Promise.resolve({ section: 'staff' }), searchParams: Promise.resolve({}) }),
-    )
+    const staffPageZhHtml = renderToStaticMarkup(await SectionPage({ params: Promise.resolve({ section: 'staff' }), searchParams: Promise.resolve({}) }))
     expect(staffPageZhHtml).toContain('prod.reviewer@platform.example · REVIEWER')
     expect(staffPageZhHtml).toContain('周总控（平台管理员）')
     expect(staffPageZhHtml).toContain('PLATFORM_ADMIN')
@@ -483,9 +479,7 @@ describe('OPS-STAFF-IDENTITY-PG（UI-OP-00）· 运营台真实员工 UUID 身�
     expect(staffPageZhHtml).toContain('尚未登录')
 
     activeLocaleRef.value = 'en'
-    const staffPageEnHtml = renderToStaticMarkup(
-      await SectionPage({ params: Promise.resolve({ section: 'staff' }), searchParams: Promise.resolve({}) }),
-    )
+    const staffPageEnHtml = renderToStaticMarkup(await SectionPage({ params: Promise.resolve({ section: 'staff' }), searchParams: Promise.resolve({}) }))
     expect(staffPageEnHtml).toContain('PLATFORM_ADMIN')
     expect(staffPageEnHtml).toContain('Never signed in')
     expect(staffPageEnHtml).toContain('Last Sign-In (UTC+8)')

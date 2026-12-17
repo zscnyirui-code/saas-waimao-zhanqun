@@ -16,10 +16,7 @@ import {
   signOpsSession,
   verifyOpsSession,
 } from '@/server/staff-session'
-import {
-  authenticateOpsStaffWithTotpInDb,
-  revokeOpsStaffSessionInDb,
-} from '../../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
+import { authenticateOpsStaffWithTotpInDb, revokeOpsStaffSessionInDb } from '../../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
 export interface OpsLoginFormState {
   readonly errorCode?: 'unavailable' | 'invalid_email' | 'invalid_totp' | 'totp_mismatch' | 'forbidden' | 'locked'

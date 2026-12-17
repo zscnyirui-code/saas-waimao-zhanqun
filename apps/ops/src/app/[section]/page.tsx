@@ -72,12 +72,7 @@ export default async function OpsSectionPage({
         staffStatusLabel={staffStatusLabel}
       >
         {unauthorizedState ? (
-          <OpsAccessDeniedPanel
-            variant={unauthorizedState}
-            locale={locale}
-            currentRole={liveData?.connected ? liveData.staff?.staffRole : null}
-            backHref="/"
-          />
+          <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} currentRole={liveData?.connected ? liveData.staff?.staffRole : null} backHref="/" />
         ) : explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (

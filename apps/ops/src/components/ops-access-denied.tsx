@@ -11,20 +11,17 @@ const COPY = {
       no_read: {
         badge: '读取与写操作受限',
         title: '没有读取权限',
-        description:
-          '当前员工角色未获授权查看该受限数据或执行此管理变更。运营台默认实行最小权限隔离，高敏资料与越权变更需由授权角色或经双人复核放行。',
+        description: '当前员工角色未获授权查看该受限数据或执行此管理变更。运营台默认实行最小权限隔离，高敏资料与越权变更需由授权角色或经双人复核放行。',
       },
       queue_locked: {
         badge: '专案队列隔离',
         title: '队列访问受限',
-        description:
-          '该审核与处置队列仅对当班指定角色或已领取关联工单的运营员开放。如需协助排障，请提交临时访问申请并等待独立复核员批准。',
+        description: '该审核与处置队列仅对当班指定角色或已领取关联工单的运营员开放。如需协助排障，请提交临时访问申请并等待独立复核员批准。',
       },
       access_denied: {
         badge: '角色权限不足',
         title: '无访问权限',
-        description:
-          '您的员工账号无权访问此功能模块。本次拦截已按最小权限规范记录，请返回运营总览或提交权限申请由平台管理员与独立复核员双人审批。',
+        description: '您的员工账号无权访问此功能模块。本次拦截已按最小权限规范记录，请返回运营总览或提交权限申请由平台管理员与独立复核员双人审批。',
       },
     },
     requestAction: '申请权限',
@@ -89,14 +86,7 @@ export interface OpsAccessDeniedPanelProps {
  * 覆盖没有读取权限（no_read）、队列访问受限（queue_locked）与无访问权限（access_denied）三种状态，
  * 均包含最小权限说明、「申请权限」原生 <dialog> 抽屉及「返回」操作，兼顾 1440px 与 390px 触控可达性。
  */
-export function OpsAccessDeniedPanel({
-  variant,
-  locale,
-  currentRole,
-  backHref = '/',
-  backLabelOverride,
-  onBack,
-}: OpsAccessDeniedPanelProps) {
+export function OpsAccessDeniedPanel({ variant, locale, currentRole, backHref = '/', backLabelOverride, onBack }: OpsAccessDeniedPanelProps) {
   const c = locale === 'en' ? COPY.en : COPY['zh-CN']
   const item = c.variants[variant]
   const [requestOpen, setRequestOpen] = useState(false)

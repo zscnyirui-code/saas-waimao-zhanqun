@@ -4,12 +4,7 @@ import { STAFF_ROLES, type StaffRole } from '@platform/core'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { OpsAccessDeniedPanel } from '../ops-access-denied'
-import {
-  OpsClientApiError,
-  type OpsLiveSectionData,
-  type OpsStaffDirectoryEntry,
-  submitOpsStaffRoleUpdateClientRequest,
-} from './ops-live-client'
+import { OpsClientApiError, type OpsLiveSectionData, type OpsStaffDirectoryEntry, submitOpsStaffRoleUpdateClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const OSS_COMPONENTS = ['Logto', 'LiteLLM', 'Lago', 'Novu', 'Chatwoot', 'Umami', 'Langfuse', 'Hyperswitch', 'Trigger.dev'] as const
@@ -1011,9 +1006,7 @@ export function StaffWorkbench({
             {entry.dualReviewEligible ? lc.dualReviewYes : lc.dualReviewNo}
           </StatusBadge>,
           <div key={`${entry.staffId}-login`} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-xs text-ink">
-              {entry.lastLoginAt ? formatOpsMalaysiaDateTime(entry.lastLoginAt, true) : lc.neverSignedIn}
-            </span>
+            <span className="font-mono text-xs text-ink">{entry.lastLoginAt ? formatOpsMalaysiaDateTime(entry.lastLoginAt, true) : lc.neverSignedIn}</span>
             {liveData?.staff && liveData.staff.staffId !== entry.staffId ? (
               <button
                 type="button"
@@ -1159,7 +1152,11 @@ export function StaffWorkbench({
         onClose={() => setEditingMember(null)}
         drawerId="staff-role-mutation"
         title={lc.adjustDialogTitle}
-        subtitle={editingMember ? `${editingMember.displayName} (${editingMember.email ?? editingMember.staffId}) · ${lc.adjustDialogSubtitle}` : lc.adjustDialogSubtitle}
+        subtitle={
+          editingMember
+            ? `${editingMember.displayName} (${editingMember.email ?? editingMember.staffId}) · ${lc.adjustDialogSubtitle}`
+            : lc.adjustDialogSubtitle
+        }
         closeLabel={wb.common.close}
       >
         <form onSubmit={handleRoleUpdateSubmit} noValidate className="space-y-4">

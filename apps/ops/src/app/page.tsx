@@ -19,11 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.sections.overview.title }
 }
 
-export default async function OpsHome({
-  searchParams,
-}: {
-  searchParams?: Promise<{ state?: string | string[]; access?: string | string[] }>
-}) {
+export default async function OpsHome({ searchParams }: { searchParams?: Promise<{ state?: string | string[]; access?: string | string[] }> }) {
   const [locale, t, params] = await Promise.all([
     getLocale(),
     getTranslations(),
@@ -46,12 +42,7 @@ export default async function OpsHome({
       staffStatusLabel={staffStatusLabel}
     >
       {unauthorizedState ? (
-        <OpsAccessDeniedPanel
-          variant={unauthorizedState}
-          locale={locale}
-          currentRole={liveData?.connected ? liveData.staff?.staffRole : null}
-          backHref="/"
-        />
+        <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} currentRole={liveData?.connected ? liveData.staff?.staffRole : null} backHref="/" />
       ) : explicitState ? (
         <OpsRoutePanel section="overview" locale={locale} initialState={explicitState} />
       ) : (

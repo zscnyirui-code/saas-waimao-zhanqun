@@ -14,8 +14,8 @@ import { createTestDb, type TestDb } from '@platform/db/testing'
 import {
   authenticateOpsStaffWithTotpInDb,
   computeOpsStaffTotpCodeAt,
-  decryptOpsTotpSeedBytes,
   DEFAULT_LOCAL_DEMO_OPS_STAFF,
+  decryptOpsTotpSeedBytes,
   encryptOpsTotpSeedBytes,
   enrollOpsStaffTotpFactorInDb,
   findStaffByEmail,
@@ -99,28 +99,20 @@ describe('OPS-STAFF-AUTH-FACTOR-PG · 运营员工 TOTP 因子复用 auth_factor
   })
 
   it('1. 复用 0105 auth_factor（不新建员工密钥表），且 app_platform 查询/修改/删除 auth_factor 一律被数据库拒绝', async () => {
-    const redundantTableRes = await fx.admin.query<{ exists: boolean }>(
-      `SELECT to_regclass('public.staff_totp_secret') IS NOT NULL AS exists`,
-    )
+    const redundantTableRes = await fx.admin.query<{ exists: boolean }>(`SELECT to_regclass('public.staff_totp_secret') IS NOT NULL AS exists`)
     expect(redundantTableRes.rows[0]?.exists).toBe(false)
 
     // app_platform 尝试 SELECT / UPDATE / DELETE auth_factor 均被 1014 迁移以 42501 拒绝
     await expect(
-      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户查询验证因子密文' }, (tx) =>
-        tx.query('SELECT id, secret_enc FROM auth_factor LIMIT 1'),
-      ),
+      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户查询验证因子密文' }, (tx) => tx.query('SELECT id, secret_enc FROM auth_factor LIMIT 1')),
     ).rejects.toMatchObject({ code: '42501' })
 
     await expect(
-      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户修改验证因子标签' }, (tx) =>
-        tx.query(`UPDATE auth_factor SET label = 'tampered'`),
-      ),
+      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户修改验证因子标签' }, (tx) => tx.query(`UPDATE auth_factor SET label = 'tampered'`)),
     ).rejects.toMatchObject({ code: '42501' })
 
     await expect(
-      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户删除验证因子' }, (tx) =>
-        tx.query('DELETE FROM auth_factor'),
-      ),
+      opsDb.asPlatform({ staffId: STAFF_ADMIN_ID, reason: '尝试跨用户删除验证因子' }, (tx) => tx.query('DELETE FROM auth_factor')),
     ).rejects.toMatchObject({ code: '42501' })
   })
 
@@ -152,9 +144,7 @@ describe('OPS-STAFF-AUTH-FACTOR-PG · 运营员工 TOTP 因子复用 auth_factor
 
     // 经 app_auth 本人读取底层 bytea，核实存的是 OTF1 AES-256-GCM 密文而非明文或原始种子
     const rawCipherRow = await opsDb.asAuth({ userId: STAFF_ADMIN_ID }, async (tx) => {
-      const res = await tx.query<{ secret_enc: Buffer }>(`SELECT secret_enc FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP'`, [
-        STAFF_ADMIN_ID,
-      ])
+      const res = await tx.query<{ secret_enc: Buffer }>(`SELECT secret_enc FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP'`, [STAFF_ADMIN_ID])
       return res.rows[0]
     })
     const cipherBuf = Buffer.from(rawCipherRow?.secret_enc ?? [])
