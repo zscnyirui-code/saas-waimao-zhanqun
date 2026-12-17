@@ -226,7 +226,7 @@ export function decryptOpsTotpSeedBytes(encryptedBytes: Uint8Array, userId: stri
   const payload = buf.subarray(4 + CIPHER_IV_BYTES + CIPHER_TAG_BYTES)
 
   try {
-    const decipher = createDecipheriv('aes-256-gcm', cipherKey, iv)
+    const decipher = createDecipheriv('aes-256-gcm', cipherKey, iv, { authTagLength: 16 })
     decipher.setAAD(buildTotpAad(normalizedUserId))
     decipher.setAuthTag(authTag)
     return Buffer.concat([decipher.update(payload), decipher.final()])
