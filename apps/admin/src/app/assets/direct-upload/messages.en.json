@@ -1,0 +1,159 @@
+{
+  "pageTitle": "Direct Asset Upload & Persistent Catalog Workbench",
+  "pageSubtitle": "Client-side allowlist and file-size preflight, presigned upload progress tracking, persistent thumbnail catalog readback, open-locale accessible alt text editing, and factual photo slot provenance guards.",
+  "nav": {
+    "backToAssets": "Back to Assets",
+    "openFolderUpload": "Folder Upload Workbench",
+    "openStorageUsage": "Storage Usage"
+  },
+  "readonly": {
+    "badge": "Read-only access",
+    "title": "Your member role has read-only access to the asset catalog",
+    "description": "You can browse ingested thumbnails and metadata. Direct upload, failed-item retry, multi-locale alt text editing, and slot binding actions are hidden."
+  },
+  "uploader": {
+    "sectionTitle": "Presigned Direct Upload & Ingestion Panel",
+    "sectionDescription": "Supports JPEG, PNG, WebP, SVG, and PDF files. Type and size checks run directly in the browser so invalid files are blocked before any network request is sent.",
+    "groupLabel": "Target asset group",
+    "originLabel": "Declared asset provenance",
+    "fileInputLabel": "Choose asset files for direct upload (multiple allowed)",
+    "fileInputHint": "Allowed formats: JPEG / PNG / WebP / SVG / PDF · Max per file {maxSize} · Private camera location metadata is stripped automatically",
+    "selectFilesAction": "Choose files & upload",
+    "dropzoneActive": "Release to run client preflight and start presigned upload",
+    "dropzoneIdle": "Use the button above or drop compliant images and PDF certificates here",
+    "preflightAlertTitle": "Some files were blocked by client preflight (zero network requests sent)",
+    "uploadServiceUnconnected": "The presigned upload gateway is not connected yet; new files cannot be written to object storage.",
+    "validation": {
+      "EMPTY_FILE": "Empty files (0 bytes) cannot be uploaded and were blocked in the browser.",
+      "DISALLOWED_FILE_TYPE": "Unsupported file type. Only JPEG, PNG, WebP, SVG, and PDF files are permitted.",
+      "MIME_EXTENSION_MISMATCH": "File extension does not match its media content type; direct upload was blocked.",
+      "FILE_TOO_LARGE": "File exceeds the single-file size limit (maximum {maxSize}) and was blocked on the client."
+    }
+  },
+  "groups": {
+    "all": "All groups",
+    "product": "Product photography",
+    "factory": "Factory & production lines",
+    "certificate": "Certificates & test reports",
+    "general": "General brand visuals"
+  },
+  "origins": {
+    "uploaded": "Real camera photo",
+    "ai_generated": "AI-generated illustration",
+    "licensed_stock": "Licensed stock"
+  },
+  "queue": {
+    "title": "Direct Upload Progress & Ingestion Queue",
+    "summary": "{total} total · {ingested} ingested · {uploading} uploading · {failed} failed",
+    "retryAllFailedAction": "Retry failed items only",
+    "clearCompletedAction": "Clear ingested & rejected items",
+    "retrySingleAction": "Retry failed item",
+    "progressAriaLabel": "Upload progress for {fileName}",
+    "ingestedMeta": "Presigned upload completed and cataloged · Ref {shortRef}",
+    "failedReason": "Presigned transfer or catalog registration failed. The item remains queued so you can retry it individually.",
+    "states": {
+      "queued": "Queued",
+      "uploading": "Uploading",
+      "ingested": "Ingested",
+      "failed": "Failed",
+      "rejected": "Rejected"
+    }
+  },
+  "slotGuard": {
+    "sectionTitle": "Factual Photo Slot Provenance Guard",
+    "sectionDescription": "Factory workshop and product main photo slots enforce strict provenance rules. Visuals marked as AI-generated illustrations or stock imagery cannot impersonate authentic camera photography.",
+    "targetSlotLabel": "Target page image slot",
+    "slots": {
+      "product_main_photo": "Product main real-photo slot (authentic photos only)",
+      "factory_workshop_photo": "Factory workshop real-photo slot (authentic photos only)",
+      "ambient_banner_scene": "Ambient decorative banner slot (illustrations allowed with badge)"
+    },
+    "factualRuleBadge": "Real-photo guard active",
+    "ambientRuleBadge": "Decorative scene slot",
+    "blockedTitle": "Binding blocked: Real-photo slots only accept authentic camera photos",
+    "blockedAiDetail": "Asset {fileName} ({shortRef}) is marked as an AI-generated illustration and cannot be bound to {slotName} or replace authentic product or factory photography.",
+    "blockedStockDetail": "Asset {fileName} ({shortRef}) is licensed stock imagery rather than a merchant-captured photo and cannot be bound to {slotName}.",
+    "boundTitle": "Provenance check passed and slot binding preview updated",
+    "boundDetail": "Bound {fileName} ({shortRef}) to {slotName} while preserving verified provenance and accessible alt text."
+  },
+  "catalog": {
+    "sectionTitle": "Persisted Ingested Asset Catalog",
+    "sectionDescription": "Refreshes from the live catalog endpoint after every ingested upload so thumbnails and metadata remain persisted across page reloads.",
+    "filterFormLabel": "Filter and search ingested assets",
+    "searchLabel": "Search by filename or short ref",
+    "searchPlaceholder": "Filter by filename or short ref…",
+    "groupFilterLabel": "Filter by asset group",
+    "refreshAction": "Refresh catalog",
+    "retryAction": "Retry catalog connection",
+    "loadingLabel": "Loading persisted asset catalog…",
+    "unconnectedBadge": "Service pending",
+    "unconnectedTitle": "Asset catalog service is not connected yet",
+    "unconnectedDescription": "The asset catalog endpoint is not connected in this environment. An honest pending status is shown instead of misreporting an empty library.",
+    "errorTitle": "Unable to load asset catalog",
+    "errorDescription": "The catalog endpoint returned an unexpected error. Retry loading shortly.",
+    "emptyTitle": "No ingested assets in this catalog yet",
+    "emptyDescription": "The catalog service is connected. Select JPEG, PNG, WebP, SVG, or PDF files above to run a presigned direct upload.",
+    "filteredEmptyTitle": "No assets match the active filter",
+    "filteredEmptyDescription": "Adjust your search term or switch back to All groups.",
+    "pdfPreviewBadge": "PDF Document",
+    "vectorPreviewBadge": "SVG Vector",
+    "imageFallbackBadge": "Ingested Image",
+    "dimensionsLabel": "{width} × {height} px",
+    "usedCountLabel": "Referenced in {count} places",
+    "unusedLabel": "Not linked to pages yet",
+    "updatedAtPrefix": "Updated: ",
+    "altCoveragePrefix": "Alt locales saved: ",
+    "altCoverageNone": "Alt text not added yet",
+    "editAltAction": "Edit alt text",
+    "bindSlotAction": "Bind to selected slot"
+  },
+  "altDialog": {
+    "title": "Edit Multi-Locale Accessible Alt Text",
+    "description": "Read and save accessible image alt text per open storefront locale. Unfilled locales remain empty and never fall back to filenames or other languages.",
+    "closeLabel": "Close alt text dialog",
+    "assetRefLabel": "Asset ref",
+    "localeGroupLabel": "Select open storefront locale",
+    "locales": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)"
+    },
+    "loadingLocale": "Loading alt text for selected locale…",
+    "unfilledBadge": "No alt text saved for this locale yet",
+    "filledBadge": "Synced with catalog",
+    "versionBadge": "Version v{version}",
+    "fieldLabel": "Accessible image alt text ({localeLabel})",
+    "fieldPlaceholder": "Describe visible product structure, material finish, or workshop equipment clearly for screen readers and search engines…",
+    "fieldHint": "Up to 240 characters. Keep descriptions faithful to visible objects in the image.",
+    "charCount": "{count} / {max}",
+    "cancelAction": "Close",
+    "saveAction": "Save alt text for locale",
+    "savingAction": "Saving…",
+    "savedBanner": "Saved {localeLabel} alt text.",
+    "validation": {
+      "ALT_REQUIRED": "Alt text cannot be empty. Enter an accurate description of visible image content before saving.",
+      "ALT_TOO_LONG": "Alt text exceeds the 240-character limit. Shorten the description before saving."
+    },
+    "feedback": {
+      "loadErrorTitle": "Failed to load alt text for this locale",
+      "loadErrorDescription": "Could not fetch the latest stored value. Use the button below to retry.",
+      "reloadLocaleAction": "Reload locale alt text",
+      "conflictTitle": "Alt text version conflict detected",
+      "conflictDescription": "Another team member updated this locale while you were editing. Your typed draft is preserved; sync the latest baseline version before saving again.",
+      "reloadLatestAction": "Sync latest baseline (keep my draft)",
+      "retryableTitle": "Temporary error while saving alt text",
+      "retryableDescription": "The service was temporarily unavailable. Your typed draft is preserved and ready to retry.",
+      "retrySaveAction": "Retry saving draft"
+    }
+  },
+  "states": {
+    "loadingTitle": "Loading direct asset upload workbench…",
+    "loadingDescription": "Preparing upload preflight rules and persisted catalog skeleton…",
+    "errorBadge": "Route load error",
+    "errorTitle": "Direct asset upload workbench is temporarily unavailable",
+    "errorDescription": "An unexpected problem occurred while loading this workspace. Retry or return to the asset overview.",
+    "errorReferenceLabel": "Reference code",
+    "retryLoad": "Retry loading",
+    "backToAssets": "Back to Assets"
+  }
+}

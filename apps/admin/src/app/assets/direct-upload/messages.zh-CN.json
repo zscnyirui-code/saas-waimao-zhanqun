@@ -1,0 +1,159 @@
+{
+  "pageTitle": "素材签名直传与目录持久化工作台",
+  "pageSubtitle": "支持客户端白名单与体积预检、预签名直传进度追踪、入库缩略图持久回读、开放语种无障碍替代文本编辑及实拍图槽位来源守卫。",
+  "nav": {
+    "backToAssets": "返回素材总览",
+    "openFolderUpload": "分组文件夹工作台",
+    "openStorageUsage": "查看存储用量"
+  },
+  "readonly": {
+    "badge": "只读查阅权限",
+    "title": "当前成员账号仅具备素材目录只读权限",
+    "description": "您可浏览已入库素材缩略图与元数据；签名直传、失败重传、多语种替代文本修改及槽位绑定入口已隐藏。"
+  },
+  "uploader": {
+    "sectionTitle": "签名直传与预检入库面板",
+    "sectionDescription": "支持 JPEG、PNG、WebP、SVG 与 PDF 文件直传；上传前在浏览器端完成类型与体积校验，不合规文件直接拦截且不发起任何网络传输。",
+    "groupLabel": "入库素材归属分组",
+    "originLabel": "素材真实来源声明",
+    "fileInputLabel": "选择待直传素材文件（支持多选）",
+    "fileInputHint": "允许格式：JPEG / PNG / WebP / SVG / PDF · 单文件上限 {maxSize} · 上传时自动剥离拍摄位置等隐私元数据",
+    "selectFilesAction": "选择文件并开始直传",
+    "dropzoneActive": "松开鼠标即可执行客户端预检并加入直传队列",
+    "dropzoneIdle": "点击上方按钮或将合规图片与认证 PDF 拖入此区域",
+    "preflightAlertTitle": "部分文件未通过客户端预检（未发起网络请求）",
+    "uploadServiceUnconnected": "签名直传网关尚未接入，暂无法向对象存储写入新文件。",
+    "validation": {
+      "EMPTY_FILE": "文件内容为空（0 字节），已直接在浏览器端拦截。",
+      "DISALLOWED_FILE_TYPE": "不支持的文件类型，仅允许上传 JPEG、PNG、WebP、SVG 或 PDF 文件。",
+      "MIME_EXTENSION_MISMATCH": "文件扩展名与媒体内容类型不一致，已拒绝发起直传。",
+      "FILE_TOO_LARGE": "单文件体积超出上限（当前最大允许 {maxSize}），已直接在客户端拦截。"
+    }
+  },
+  "groups": {
+    "all": "全部分组",
+    "product": "产品实拍与展示",
+    "factory": "工厂车间与产线",
+    "certificate": "资质与检测证书",
+    "general": "通用品牌素材"
+  },
+  "origins": {
+    "uploaded": "实拍原图",
+    "ai_generated": "生成示意图",
+    "licensed_stock": "授权图库"
+  },
+  "queue": {
+    "title": "直传进度与入库队列",
+    "summary": "共 {total} 项 · 已入库 {ingested} 项 · 传输中 {uploading} 项 · 失败 {failed} 项",
+    "retryAllFailedAction": "仅重试全部失败项",
+    "clearCompletedAction": "清理已入库与已拦截记录",
+    "retrySingleAction": "重试此失败项",
+    "progressAriaLabel": "{fileName} 直传进度",
+    "ingestedMeta": "已完成签名直传并登记入库 · 编号 {shortRef}",
+    "failedReason": "签名直传或入库登记失败，文件已保留在队列中，可单独点击重试。",
+    "states": {
+      "queued": "排队候传",
+      "uploading": "签名直传中",
+      "ingested": "已入库登记",
+      "failed": "直传失败",
+      "rejected": "预检已拦截"
+    }
+  },
+  "slotGuard": {
+    "sectionTitle": "实拍图槽位来源守卫核验",
+    "sectionDescription": "工厂车间与产品主图等实拍位严格校验素材来源声明；标记为「生成示意图」或非实拍图库的素材禁止冒充真实拍摄照片。",
+    "targetSlotLabel": "目标页面图像槽位",
+    "slots": {
+      "product_main_photo": "产品主图实拍位（仅限真实拍摄）",
+      "factory_workshop_photo": "工厂车间实拍位（仅限真实拍摄）",
+      "ambient_banner_scene": "氛围装饰横幅位（允许示意图并保留来源标注）"
+    },
+    "factualRuleBadge": "实拍硬边界已启用",
+    "ambientRuleBadge": "装饰场景槽位",
+    "blockedTitle": "已阻断绑定：实拍位仅允许使用真实拍摄照片",
+    "blockedAiDetail": "素材 {fileName}（{shortRef}）来源为「生成示意图」，严禁绑定至 {slotName}，不得以合成画面替代真实产品或工厂实景。",
+    "blockedStockDetail": "素材 {fileName}（{shortRef}）属于商业授权图库而非商户真实拍摄照片，不可绑定至 {slotName}。",
+    "boundTitle": "槽位来源校验通过并已完成绑定预览",
+    "boundDetail": "已将素材 {fileName}（{shortRef}）关联至 {slotName}，前台渲染时同步保留真实来源与无障碍替代文本。"
+  },
+  "catalog": {
+    "sectionTitle": "已入库持久化素材目录",
+    "sectionDescription": "每次签名直传入库后自动同步最新云端目录，刷新页面后已登记素材与缩略图持久在列。",
+    "filterFormLabel": "筛选与检索已入库素材",
+    "searchLabel": "按文件名或编号检索",
+    "searchPlaceholder": "输入文件名或短编号筛选…",
+    "groupFilterLabel": "按素材分组筛选",
+    "refreshAction": "刷新目录",
+    "retryAction": "重新连接目录",
+    "loadingLabel": "正在读取已入库素材目录…",
+    "unconnectedBadge": "服务待接入",
+    "unconnectedTitle": "素材目录服务尚未接入",
+    "unconnectedDescription": "当前环境尚未接通素材目录查询接口，系统诚实保持待接入状态，不会将未接通服务误报为空素材库。",
+    "errorTitle": "读取素材目录失败",
+    "errorDescription": "目录服务暂时响应异常，请点击按钮重新加载。",
+    "emptyTitle": "当前素材目录暂无已入库文件",
+    "emptyDescription": "目录服务已正常接通；请在上方选择 JPEG、PNG、WebP、SVG 或 PDF 文件发起签名直传。",
+    "filteredEmptyTitle": "当前筛选条件下没有匹配素材",
+    "filteredEmptyDescription": "请调整检索关键词或切换至全部分组查看。",
+    "pdfPreviewBadge": "PDF 文档",
+    "vectorPreviewBadge": "矢量图形",
+    "imageFallbackBadge": "已入库图像",
+    "dimensionsLabel": "{width} × {height} px",
+    "usedCountLabel": "已被引用 {count} 处",
+    "unusedLabel": "暂未关联页面",
+    "updatedAtPrefix": "入库更新：",
+    "altCoveragePrefix": "已填替代文本：",
+    "altCoverageNone": "待补充替代文本",
+    "editAltAction": "编辑替代文本",
+    "bindSlotAction": "绑定至所选槽位"
+  },
+  "altDialog": {
+    "title": "编辑多语种无障碍替代文本",
+    "description": "按站点开放语种分别读取与保存图片替代文本；未填写语种保持留空，绝不拿文件名或其他语种自动充当。",
+    "closeLabel": "关闭替代文本弹窗",
+    "assetRefLabel": "素材编号",
+    "localeGroupLabel": "选择开放站点语种",
+    "locales": {
+      "en": "English (en)",
+      "zh-CN": "简体中文 (zh-CN)",
+      "zh-TW": "繁體中文 (zh-TW)"
+    },
+    "loadingLocale": "正在读取当前语种替代文本…",
+    "unfilledBadge": "该语种尚未保存替代文本",
+    "filledBadge": "已同步云端记录",
+    "versionBadge": "版本 v{version}",
+    "fieldLabel": "图片无障碍替代文本（{localeLabel}）",
+    "fieldPlaceholder": "请客观描述画面中可见的产品结构、材质或工序场景，便于屏幕阅读器与搜索引擎准确理解…",
+    "fieldHint": "上限 240 个字符；保存前请确认描述与画面真实内容一致。",
+    "charCount": "{count} / {max}",
+    "cancelAction": "关闭窗口",
+    "saveAction": "保存当前语种替代文本",
+    "savingAction": "正在保存…",
+    "savedBanner": "已保存 {localeLabel} 替代文本。",
+    "validation": {
+      "ALT_REQUIRED": "替代文本不能为空，请填写准确的画面可见内容描述后再保存。",
+      "ALT_TOO_LONG": "替代文本超出 240 个字符上限，请精简后再保存。"
+    },
+    "feedback": {
+      "loadErrorTitle": "读取该语种替代文本失败",
+      "loadErrorDescription": "未能获取最新服务端文本，您可点击重新读取。",
+      "reloadLocaleAction": "重新读取该语种",
+      "conflictTitle": "检测到替代文本版本冲突",
+      "conflictDescription": "其他协作成员刚刚更新了该语种的替代文本。您当前输入的草稿已完整保留，请先同步最新基准版本后再提交保存。",
+      "reloadLatestAction": "同步最新基准版本（保留当前草稿）",
+      "retryableTitle": "保存替代文本暂时失败",
+      "retryableDescription": "服务端暂时不可用，您输入的替代文本草稿已完整保留，可直接点击重试保存。",
+      "retrySaveAction": "重试保存草稿"
+    }
+  },
+  "states": {
+    "loadingTitle": "正在加载素材签名直传工作台…",
+    "loadingDescription": "正在准备直传预检配置与已入库素材目录骨架…",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "素材直传工作台暂时无法打开",
+    "errorDescription": "加载素材工作台时遇到意外问题，请点击重试或返回素材总览页。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重试加载",
+    "backToAssets": "返回素材总览"
+  }
+}
