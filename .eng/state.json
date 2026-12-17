@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c37df640fce35189147c680dc91261aee559ed535d59deaaf9679238fe81a843",
+  "head": "d91822a583aac94551160d522830c1d4635ecab16cc3eb43a7823bd44f89acf6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6494,
+  "seq": 6503,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28081,11 +28081,17 @@
       "fps": [],
       "id": "ADM-INQ-PATCH-EVENTS-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已交付 PATCH /api/merchant/inquiries/[inquiryId]（状态机流转、内部备注落库与审计）及 GET deliveries / events 只读 PG 接口，严格执行 db.asTenant 租户隔离、销售本人可见性边界与 VIEWER 脱敏，PGlite 集成测试全绿并写入 p0-code-closeout-tests.json。",
+          "ts": "2026-12-17T15:36:45.454Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口",
-      "updated_at": "2026-12-16T00:34:37.490Z"
+      "updated_at": "2026-12-17T15:36:45.454Z"
     },
     "ADM-INQ-QUARANTINE-SOURCE-GUARD": {
       "accept": "仅修复 #1374 商户后台询盘隔离列表与计数。普通收件箱返回的通用 items 不证明属于隔离箱；无法确认来源或接口尚未接通时，明确显示未接通，不把普通询盘显示为隔离记录、计入隔离数或展示默认风险分。保留可验证的隔离专用回执与明确空结果；缺失风险分显示未知。独立事前锁使用合成响应覆盖普通列表、来源不明、明确空隔离结果和权威隔离回执。保留普通收件箱、已有锁与权限，不实现或调用写接口、不改变记录归属、不访问真实询盘、不部署。",
@@ -28156,6 +28162,39 @@
       "status": "ready",
       "title": "商户后台：询盘隔离箱、地区/品类自动分配规则与退信抑制名单工作台（UI-DK-26 / D49）",
       "updated_at": "2026-12-17T01:58:38.637Z"
+    },
+    "ADM-INQ-STUDIO-STATES": {
+      "accept": "在独占路径 apps/admin/src/app/inquiries/studio/** 与独立锁测 apps/admin/tests/adm-inq-studio-states.test.ts 内交付 UI-DK-02 询盘双语回复工作台与分渠道送达恢复专页（零改动既有路由与全局 messages/*.json）：1) 三大真实业务动作闭环（未选中询盘时全部 disabled 且 0 请求，选中可写询盘后真实发请求）：「编辑草稿」进入可编辑双语草稿区并提交 PUT /api/merchant/inquiries/:id/reply-draft、「批准发送」提交 POST /api/merchant/inquiries/:id/reply-send（发信通道未配置时诚实展示“已入发送队列（发信通道尚未配置）”，绝不伪造“已送达”）、「生成报价」提交 POST /api/merchant/inquiries/:id/quote-drafts 并在成功后跳转 /quotes?quote=<id>；2) 完整覆盖并由 data-inq-state 驱动可断言 10 个询盘子状态：spam（垃圾标记原生 <dialog> 二次确认）、quarantine（安全隔离原生 <dialog> 二次确认）、converted_quote（已转报价）、internal_note（内部备注 PATCH /api/merchant/inquiries/:id 保存）、attachment_preview（附件沙盒安全预览）、needs_approval（待人工核实商业承诺）、blocked（内容被拦截：展示原因与建议，提供「改写后再发」与「转人工处理」，并将焦点自动移至拦截卡片标题）、send_failed_retry（失败完整保留草稿重试）、sent_receipt（已发送/入队回执）、readonly_non_assignee（非负责人只读态且严格 0 写操作入口）；3) 分渠道送达恢复与升级事件时间线：读取 GET /api/merchant/inquiries/:id/deliveries 展示分渠道状态与失败重试（空数据诚实展示空态），读取 GET /api/merchant/inquiries/:id/events 展示生命周期与「超时提醒已升级」事件时间线；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 三栏与 390 列表/详情分屏零横向溢出、原生 <dialog> 无冗余 ARIA、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框编号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-17T15:36:43.731Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "D2-02",
+        "D2-03",
+        "D2-06",
+        "D3-01",
+        "D3-06",
+        "D3-08",
+        "D3-10",
+        "A6-05",
+        "A6-06",
+        "E1-01"
+      ],
+      "id": "ADM-INQ-STUDIO-STATES",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-INQ-STUDIO-STATES（UI-DK-02 / P0）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/inquiries/studio --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 9 项完整红线验收测试 apps/admin/tests/adm-inq-studio-states.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-inq-studio-states-tests.json（sha256: 80c8e5fc9dc5e861c8266b184e02272002616f5720a8d0d97bddc09c22261585），随后在独占路径新增 apps/admin/src/app/inquiries/studio/{page.tsx,loading.tsx,error.tsx,inquiry-studio-model.ts,inquiry-studio-dialog.tsx,inquiry-studio-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 31 项（含 adm-inq-studio-states 9/9、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5487 文件 0 处疑似密钥。",
+          "ts": "2026-12-17T15:36:43.970Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0）",
+      "updated_at": "2026-12-17T15:36:43.970Z"
     },
     "ADM-INQ-UNCONNECTED-STATES": {
       "accept": "仅 D02 桌面现有全量视图未收到 items 时区分未读取与确实为空：七项筛选、左栏数量与提示、导出说明不能宣称零项、无记录或自动推断站点状态。双语保留 /site 入口、选择与三态；显式提供的列表或空集仍按原语义。保 #869 本人分单原独立读、#903 原文、模板和手机视图；不改授权、接口、业务动作、旧锁，不预读或导出，不发布、不联网，仅合成界面验证。",
@@ -29355,11 +29394,17 @@
       "fps": [],
       "id": "ADM-PAYMENT-REQUEST-DETAIL-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已交付 /api/payment-requests/[requestId] 详情及水单核销、原路退款（L0 TOTP Step-Up + BigInt 无损上限）、争议四态（OPEN/SUBMITTED/WON/LOST）、作废与催付 PG 接口，未接入 B-007/B-008 外部网关字段诚实返回状态，PGlite 集成测试全绿。",
+          "ts": "2026-12-17T15:36:45.667Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "收款单详情接口：水单、退款、争议四态",
-      "updated_at": "2026-12-16T00:34:37.644Z"
+      "updated_at": "2026-12-17T15:36:45.667Z"
     },
     "ADM-PAYMENTS-LIST-DRAWER-UI": {
       "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/app/payments/**、apps/admin/src/components/sales/payment-*】补齐 #1213 仅能创建收款单无列表/详情的断点，直连 /api/payment-requests 真库读写列表、状态筛选、诚实沙盒/线下水单状态展示与双语无障碍抽屉，含 J2-03 锁测与 Playwright 双视口核验。",
@@ -40193,11 +40238,17 @@
       "id": "COMPILE-MERCHANT-FACTS-FULL-INPUT",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已消除 buildMerchantBuyerPagesInput 中 categories/certs/downloads/faqs 空数组退化，严格仅将人类已确认且未过期的事实、证书、公开清洁下载附件与 FAQ 喂入静态站点编译器，未确认或过期事实零外发，PGlite 集成测试与 24 个 C6/发布回归套件全绿。",
+          "ts": "2026-12-17T15:36:45.876Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0）",
-      "updated_at": "2026-12-15T09:08:10.116Z"
+      "updated_at": "2026-12-17T15:36:45.876Z"
     },
     "CT-ASSET-UPLOAD-FOLDERS": {
       "accept": "在独占路径 apps/admin/src/app/assets/upload/** 交付 /assets/upload 专页工作台（page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 asset-upload-model.ts、asset-upload-workbench.tsx、asset-detail-drawer.tsx 与 messages.{zh-CN,en}.json）：1) 对接 GET/POST /api/merchant/assets 预签名上传与实时进度展示，遇到 B-006 对象存储未连接（404/501/503 或 storageConnected:false）时诚实显示“存储未连接”，完整保留待传队列，严禁出现“已上传”伪造文案；2) 基于内容指纹（SHA-256 或文件名+字节大小摘要）命中已存在素材时拦截二次上传请求（uploaddup），展示原素材摘要并提供一键「复用原素材」，确保重复文件绝不发起第二次上传请求；上传失败（uploaderr）保留条目并支持单条精准重试；3) 素材文件夹/分组新建、交互后无障碍校验、保存回执（folder/folderok）与归类筛选；4) 素材详情无障碍抽屉展示 B5-01 五类来源标记（FACTORY_SHOOT / CERT_SCAN / RENDER_3D / AI_COMPOSITE / UNVERIFIED）、尺寸/媒体类型与关联分组；满足 Tokens v2 零硬编码色值、min-h-11 触控目标、390px 零横向溢出、36 位 UUID 全量脱敏与 zh-CN/en 双语 100% 递归对称。",
@@ -47035,12 +47086,18 @@
       "id": "FIX-D1-ATTRIBUTION-TYPE-IMPORT",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已在最新主线独立复核 @platform/crm-inquiries（tsc -p tsconfig.json 零错误通过），firstAttribution 的 InquiryRecord 类型引用已恢复正常，按验收标准无需重复改动代码。",
+          "ts": "2026-12-17T15:36:46.716Z"
+        }
+      ],
       "parent": "M-D1",
       "priority": "P0",
       "status": "ready",
       "title": "恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3）",
-      "updated_at": "2026-12-13T19:22:06.524Z"
+      "updated_at": "2026-12-17T15:36:46.716Z"
     },
     "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT": {
       "accept": "仅处理 #1267 的公开买家询盘服务端核验和同意事项：各受支持的提交格式统一依据可信服务端核验结果和有效的明确同意，不能用客户端自述替代；核验或同意无法确认时不受理、不写入，也不返回成功。沿用既有站点范围和权限接口，不修改 D1-PUBLIC-INQUIRY-TARGET-READ-PG 负责的站点可用性和归属解析，也不改表单组件、数据库权限、已锁定测试和回执字段。保留正常匿名回执和同一合法提交的幂等性。仅在无凭据、无外部网络的隔离环境，以合成合法提交与正常重试做正向验收，并通过防御性代码评审确认默认拒绝的控制流；不复现问题、不使用攻击载荷、不接真实用户或服务器、不部署。",
@@ -53707,11 +53764,17 @@
       "fps": [],
       "id": "LEGAL-RESIGN-GATE-ENFORCE",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已复用 legal_document_version 与 FORCE RLS 租户表 legal_acceptance 实现协议版本与接受记录真实落库，/legal-hold 提交写入 PG 并在站点发布前同事务强制校验最新生效协议签署状态（未签署或升级未重签失败关闭），PGlite 集成测试与 41 个发布套件全绿。",
+          "ts": "2026-12-17T15:36:46.086Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "协议版本与接受记录落库并在发布前强制校验（UI-AU-06 前置）",
-      "updated_at": "2026-12-16T00:34:37.798Z"
+      "updated_at": "2026-12-17T15:36:46.086Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -56564,11 +56627,17 @@
       "fps": [],
       "id": "OPS-STAFF-AUTH-FACTOR-PG",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已新增 1014_ops_staff_auth_factor.sql 收紧 auth_factor 平台越权隔离并复用 0105 auth_factor（user_id 作用域）交付员工 AES-256-GCM 加密 TOTP 因子 PG 仓储（零明文落库、零密钥回显），通过迁移前滚审计与 PG 集成测试。",
+          "ts": "2026-12-17T15:36:46.299Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1）",
-      "updated_at": "2026-12-16T00:34:36.272Z"
+      "updated_at": "2026-12-17T15:36:46.299Z"
     },
     "OPS-STAFF-IDENTITY-PG": {
       "accept": "按 DISPATCH-2026-12-15 §1：会话 staffId 为 user_account.id；角色映射 STAFF_ROLES 替换 OPS_*；TOTP 用员工本人因子，5 次失败锁定 15 分钟；生产档位可用；O14 员工目录与三种无权状态。",
@@ -56581,11 +56650,17 @@
       "fps": [],
       "id": "OPS-STAFF-IDENTITY-PG",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:supervisor",
+          "text": "已将运营台登录与会话收敛至 user_account.id UUID staffId、STAFF_ROLES 五角色平滑映射与本人 TOTP PG 核验（连续 5 次失败锁定 15 分钟，支持生产档位），并交付 /staff 员工只读目录与三态无权限组件，全量 ops 测试 27 文件全绿。",
+          "ts": "2026-12-17T15:36:46.511Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00）",
-      "updated_at": "2026-12-16T00:34:36.433Z"
+      "updated_at": "2026-12-17T15:36:46.511Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",

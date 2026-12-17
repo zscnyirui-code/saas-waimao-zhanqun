@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:supervisor：一次性集中收口剩余纯代码 P0 任务（询盘/收款 PG 接口、静态编译全量事实映射、协议重签发布门禁、运营台员工身份与加密 TOTP）（COMPILE-MERCHANT-FACTS-FULL-INPUT）</h3>
+      <p>并行完成 ADM-INQ-PATCH-EVENTS-API、ADM-PAYMENT-REQUEST-DETAIL-API、COMPILE-MERCHANT-FACTS-FULL-INPUT、LEGAL-RESIGN-GATE-ENFORCE、OPS-STAFF-AUTH-FACTOR-PG 与 OPS-STAFF-IDENTITY-PG 六项 P0 核心代码交付与全套 PGlite 锁定测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /inquiries/studio 询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02）（ADM-INQ-STUDIO-STATES）</h3>
+      <p>新增 apps/admin/src/app/inquiries/studio/** 路由、骨架/错误边界、纯同构询盘领域模型及原生 &lt;dialog&gt; 二次确认模态框，闭环未选中禁用与选中发请求的编辑草稿 PUT、批准发送 POST（未配置发信通道诚实展示入队待发）及生成报价跳转 /quotes?quote=&lt;id&gt;，完整覆盖 10 类 data-inq-state 子状态（含被拦截焦点自动移至卡片标题、失败保留草稿重试及非负责人只读 0 写入口），接通 GET .../deliveries 分渠道送达恢复与 GET .../events 超时提醒已升级时间线，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini：测试服挂载买家站边缘服务（3400）、三段式 Nginx 域名分流与运行版本页面实测核验（B-024）（DEPLOY-B024-STOREFRONT-MOUNT）</h3>
       <p>升级 server-init.sh 至 INIT_VERSION=6，挂载 waimao-storefront.service（127.0.0.1:3400）与 www(3200)/ops(3300)/admin(3100) 无冲突共存，实现后台保留认证、买家域免后台登录、未知域 421 边缘拦截三段式分流及同版页面运行版本实测回执。</p>
     </article>
