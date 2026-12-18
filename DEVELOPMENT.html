@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付交易收据 RC-、退款确认单 RF- 与 en/zh-CN/zh-TW 三语四类单据可打印渲染器（TXDOC-RECEIPT-REFUND-ZHTW）</h3>
+      <p>在 @platform/transactional-docs 新增 receipt-refund-zhtw.ts 与 J2-03 锁定验收测试，交付 RC- 前缀付款收据、RF- 前缀退款确认单以及 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类共 12 组打印 HTML 与纯文本渲染器，实现无损 BigInt 千分位金额格式化、11 项贸易术语税费责任提示、zh-TW 地道繁体零简体字泄露及全字段 HTML 实体转义与协议白名单防注入。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付站点 301 重定向服务端持久化、成环阻断与只读结构化数据规则专页（SEO-REDIRECT-PERSIST）</h3>
+      <p>新增 /seo/redirect-persist 工作台，打通 GET/PUT /api/merchant/sites/[siteId]/redirects 持久化与权威保存回执，提供自跳与多跳闭环前后端双重阻断、保存失败保稿一键重试、301 跳转映射编译解析纯函数及只读 JSON-LD 结构化数据规则核对表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站供应商信息页、空态路由裁剪与三语 OEM 复核回执渲染器（BUYER-PAGES-REAL-DATA）</h3>
+      <p>新增 apps/renderer/src/buyer-pages-real-data.ts 与 12 项锁定测试，完成已确认事实驱动的 /supplier 供应商档案页、空数据路由与 Sitemap 自动裁剪、en/zh-CN/zh-TW 三语质检与定制流程字典及 OEM 填写-复核-回执三步闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/budget-overrun 钱包总分项预算、1.5x 超额停顿授权续跑、任务前八态估价与自动充值专页（ADM-WALLET-BUDGET-OVERRUN-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/budget-overrun/** 路由、加载/错误边界、纯同构 BigInt 分计费领域模型（复用 formatCnyAmount 展示与 36 位 UUID 脱敏）、原生 &lt;dialog&gt; 超额续跑二次确认弹窗及任务前八态估价卡组件，闭环月总+四项分项预算及失败 sessionStorage 草稿恢复、同任务号续跑/停止双回执与双按钮防重、经济模型一键降本切换，以及自动充值月上限校验、已达上限提示与扣款通道未接入诚实降级，配套 12 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台客户名录检索详情、隐私二次验证导出删除、失败行下载与跟进移交专页（ADM-CRM-CONTACTS-LIVE）</h3>
+      <p>新增 /customers/directory 专页与纯同构模型，支持分页检索、切租户立即清零重拉、客户详情询盘报价商机时间线、原生 dialog 6 位动态码隐私导出删除四态闭环、防公式注入失败行 CSV 下载及跟进移交回执过滤。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /marketing/kill-switch 一键暂停全部或社媒自动化、失败防误报与二次确认恢复专页（ADM-AUTOMATION-KILL-SWITCH）</h3>
+      <p>新增 apps/admin/src/app/marketing/kill-switch/** 路由、加载与错误边界、纯同构暂停控制模型、可复用顶栏常驻暂停横幅 KillSwitchStatusBanner 及原生 &lt;dialog&gt; 暂停与恢复二次确认组件，支持社媒自动派发与全部自动化双范围在途任务数精确预览、暂停失败或部分拦截未生效时严禁误报已暂停并显式展示本次未暂停原因与一键重试、以及恢复前必经原生弹窗确认并提示已手工撤回排期不重发闭环，配套 11 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /notice-authority 侵权通知反通知原单关联、监管来函核验与受限披露商户审计屏蔽工作台（OPS-NOTICE-AUTHORITY-FLOW）</h3>
       <p>新增 apps/ops/src/app/notice-authority/** 专页路由、加载/错误边界、2FA 会话守卫、纯同构合规领域模型与原生 &lt;dialog&gt; 高危受限披露确认组件，完整实现侵权通知四步闭环与反通知强制关联原单（original_notice_required / original_notice_not_found 硬拦截）、官方来函来源真实性与法定管辖范围前置核验、AUTHORITY_DISCLOSURE 高危双人复核与保密记录面向商户审计列表及 CSV 导出 100% 屏蔽过滤、以及未配置对外法务模板时的离线诚实禁用降级，配套 J2-03 锁定验收测试全绿。</p>
     </article>

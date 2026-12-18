@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6d4e896888c1d84a347836150632282ecd16ad6571557b975c86ad3d909a147b",
+  "head": "0dec725264d3f637a048019168014199b57070937684abb1a465813a2a4214c5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6536,
+  "seq": 6548,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25832,6 +25832,31 @@
       "title": "商户后台：常设自动化授权签署续签撤销、四档自主度分级升级评估与工作流人工审批工作台（UI-DK-15 / P1）",
       "updated_at": "2026-12-18T13:02:32.743Z"
     },
+    "ADM-AUTOMATION-KILL-SWITCH": {
+      "accept": "在独占路径 apps/admin/src/app/marketing/kill-switch/** 与独立锁测 apps/admin/tests/adm-automation-kill-switch.test.ts 内交付商户后台自动化紧急暂停开关工作台（零修改既有路由、组件与全局语言包）：1) 支持双范围切换（social_dispatch 仅暂停社媒自动派发 vs all_automation 暂停全部自动化工作流，清晰承诺买家前台原始询盘照常入库不丢单），点击暂停弹出原生 <dialog>（showModal() + aria-labelledby，零冗余 role/aria-modal）动态精确展示所选范围下待暂停在途与排队任务计数，取消时 0 写请求；2) POST /api/automation/pause 携带 scope 与防重幂等键及在途防连点锁，成功后仅以服务端回执展示「自动化已暂停」回执卡；硬性防误报规则：当接口返回 HTTP 500/502/503/409 或 paused:false / 部分拦截失败时，绝不显示「已暂停」状态徽标或顶栏暂停横幅，显式渲染「本次未暂停」告警回执、具体原因与一键重试按钮；3) 提供可复用顶栏常驻横幅 KillSwitchStatusBanner，点击顶栏或主面板「恢复运行」严禁直发 POST /api/automation/resume，必须先经原生 <dialog> 二次确认（列出待恢复排期数量并显式提示暂停期间已手工撤回排期不会重新发送），确认后才提交恢复，恢复失败保留已暂停原状态与顶栏横幅；4) 满足 390px 移动与 1440px 桌面双视口零溢出、403/viewer 只读权限门禁、Tokens v2 零硬编码色值、min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称零内部编号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:21.400Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "H6-01",
+        "H6-05"
+      ],
+      "id": "ADM-AUTOMATION-KILL-SWITCH",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-AUTOMATION-KILL-SWITCH（P1 / module H6）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/marketing/kill-switch --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 11 项完整红线验收测试 apps/admin/tests/adm-automation-kill-switch.test.ts 验证 11/11 红灯基线，锁定至 .eng/test-locks/adm-automation-kill-switch-tests.json（sha256: 3eb70efb5ab172b0e98365951dffbdf9dff2f5b86111e99a29210bb22ad555eb），随后在独占路径新增 apps/admin/src/app/marketing/kill-switch/{page.tsx,loading.tsx,error.tsx,kill-switch-model.ts,kill-switch-banner.tsx,kill-switch-confirm-dialog.tsx,kill-switch-workbench.tsx,messages.zh-CN.json,messages.en.json}，零修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 33 项（adm-automation-kill-switch 11/11、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 10/10 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:29:21.667Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：一键暂停全部或社媒自动化、失败防误报已暂停、顶栏常驻暂停横幅与二次确认恢复专页（P1）",
+      "updated_at": "2026-12-18T13:29:21.667Z"
+    },
     "ADM-AUTOMATION-KILL-SWITCH-UI": {
       "attempts": 0,
       "created_at": "2026-12-15T08:48:23.223Z",
@@ -26047,6 +26072,28 @@
       "status": "ready",
       "title": "商户在客户页选择 CSV 并填写来源后明确导入联系人",
       "updated_at": "2026-12-13T06:10:12.691Z"
+    },
+    "ADM-CRM-CONTACTS-LIVE": {
+      "accept": "对接 GET /api/crm/contacts 分页筛选且切租户自动清零重拉；客户详情抽屉展示关联询盘/报价/商机时间线；隐私导出删除四态闭环且缺 6 位二次验证零写请求；导入失败行分页与防公式注入 CSV 下载；跟进移交原生 dialog 回执与 handoffFrom 筛选；403 只读门禁、Tokens v2 与双语卫生门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:23.426Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CRM-CONTACTS-LIVE",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 apps/admin/src/app/customers/directory/** 专页交付与 J2-03 先红后锁 12 项独立验收测试（.eng/test-locks/adm-crm-contacts-live-tests.json），typecheck、vitest（34/34）、biome、mwg legacy-scan（totalFindings: 0）与 secret-scan 全绿。",
+          "ts": "2026-12-18T13:29:23.660Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台客户名录分页检索、详情抽屉、隐私二次验证导出删除、导入失败行下载与跟进移交专页",
+      "updated_at": "2026-12-18T13:29:23.660Z"
     },
     "ADM-CRM-DEAL-BASELINES": {
       "accept": "仅 GET /api/crm/deals/edit-baselines，按当前会话复用 #367，严格核对 after 与 limit，私有不缓存；保留 #308/#317 所需的日期、十进制字符串金额与币种或 null，不向管理角色扩权。不读联系人标题，不改写接口、SQL、UI、收付款或旧锁；仅隔离合成库验收。",
@@ -31204,6 +31251,28 @@
       "title": "月度预算上限与零余额提醒联动、自动充值阈值与支付未接入诚实守卫、税务开票抬头与版本价目表工作台（UI-OV-06b）",
       "updated_at": "2026-12-17T11:54:27.299Z"
     },
+    "ADM-WALLET-BUDGET-OVERRUN-UI": {
+      "accept": "在独占路径 apps/admin/src/app/wallet/budget-overrun/** 与独立锁测 apps/admin/tests/adm-wallet-budget-overrun-ui.test.ts 内交付商户后台钱包预算与超额续跑专页（零修改既有文件与全局语言包）：1) 月度总预算 + 四项分项预算（社媒营销、询盘处理、站点客服、经营周报）对接 GET/PUT /api/wallet/budgets，内部全程 BigInt 分计算、展示统一调用 formatCnyAmount，完整闭环保存中防重、保存成功同步服务端确认值并清理草稿、保存失败持久化至 sessionStorage 且刷新重挂载后草稿完整恢复与可重试；2) 1.5 倍超额停顿卡对接 GET /api/wallet/holds 与 POST /api/wallet/holds/:id/decision，清晰展示暂停任务名称、脱敏非 UUID 单号、原预估上限、当前已用金额与申请放行新上限，提供双按钮严格防重、批准续跑前原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal）二次确认（取消 0 请求），以及 approved（任务编号与原暂停任务严格逐字一致）与 stopped 正式回执；3) 统一组件支持任务开始前八态估价与冻结预检切换及一键改换经济模型降本启动；4) 自动充值设置对接 GET/PUT /api/wallet/auto-topup（支持 showAutoTopup 隐藏），包含每月上限小于单次金额硬性阻断与无障碍报错、本月已达上限提示、关闭开关及自动扣款通道暂未接入诚实降级说明；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零横向溢出及 zh-CN/en 双语 100% 递归对称与零内部代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:25.323Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-BUDGET-OVERRUN-UI",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-WALLET-BUDGET-OVERRUN-UI（P1 / module A5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/wallet/budget-overrun --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项验收测试 apps/admin/tests/adm-wallet-budget-overrun-ui.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-wallet-budget-overrun-ui-tests.json（sha256: 9f1ef41b429d84f80a5c052a9f66a0069b730977bba3f54b97a20a1bc066f8d6），随后在独占路径新增 apps/admin/src/app/wallet/budget-overrun/{page.tsx,loading.tsx,error.tsx,wallet-budget-overrun-model.ts,wallet-overrun-authorize-dialog.tsx,wallet-task-estimate-card.tsx,wallet-budget-overrun-workbench.tsx,messages.zh-CN.json,messages.en.json}，零修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（adm-wallet-budget-overrun-ui 12/12、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 10/10 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:29:25.569Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
+      "updated_at": "2026-12-18T13:29:25.569Z"
+    },
     "ADM-WALLET-INVOICE-UNCONNECTED": {
       "accept": "仅 D30 现有双语工作台：未读取账单与发票历史不得断言为空；按钮和抽屉明确仅为开票说明，不宣称可开票金额或资格，不呈现占位余额和消费，不提供申请、下载等操作。保留 D17 原值、其他抽屉和旧锁；不读取真实数据，不新增请求、权限或业务动作。",
       "attempts": 0,
@@ -35514,6 +35583,28 @@
       "status": "ready",
       "title": "商户发布编译链路接入 buyerPages 买家功能页生成",
       "updated_at": "2026-12-14T17:46:51.727Z"
+    },
+    "BUYER-PAGES-REAL-DATA": {
+      "accept": "在独占路径 apps/renderer/src/buyer-pages-real-data.ts 与独立锁测 apps/renderer/tests/buyer-pages-real-data.test.ts 内交付买家站真实数据功能页与 OEM 三步复核回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) 严格落实零空壳原则，supplier / factory / certificates / resources / faqs 数据缺失、空数组或无 confirmed: true 已确认事实时，对应路由既不输出到 files 也不进入 sitemapPaths 与页眉主导航；2) 新增 /supplier 供应商档案页（支持本地化前缀路由），仅当法定企业名称与工厂地址均 confirmed: true 时生成，并严格过滤一切 confirmed: false 字段与联系人（0 出现）；3) 完整支持 en / zh-CN / zh-TW 三语 QC 与 OEM 流程文案，zh-CN 页面零英文硬编码段落残留，zh-TW 地道繁体零简体字混入；4) 实现 OEM 定制需求 edit -> review -> sent 三步状态机与 SSR 渲染闭环（含提交失败保留草稿可重试态、role=status 播报确定性脱敏回执编号 OEM-XXXX-XXXX 且零原始 UUID 泄露）；5) 全量 HTML 与 JSON-LD XSS 转义、全页零 <a href=/_api/*> 死链、语义化响应式数据表格、Tokens v2 零硬编码十六进制色值、交互控件 min-h-11 (>=44px)、1280/390 双视口零溢出与零内部规格代号泄露，100% 通过 auditBuyerTemplateHtml。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:27.247Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-PAGES-REAL-DATA",
+      "kind": "feature",
+      "module": "C2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=BUYER-PAGES-REAL-DATA（P1 / module=C2）。现代 Web 指南核验（MWG guide IDs: forms, responsive-table, accessible-error-announcement, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-pages-real-data.ts --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：编写 12 项验收测试 apps/renderer/tests/buyer-pages-real-data.test.ts 并锁定至 .eng/test-locks/buyer-pages-real-data-tests.json（sha256: 43e059d20462d15f9b6e65bab5a9571bd05babe2a0a6110871009ef4fc4f06f2），随后在独占路径新增 apps/renderer/src/buyer-pages-real-data.ts，零修改既有文件确保视觉基线零漂移。全量本地门禁通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest tests/buyer-pages-real-data.test.ts (12/12)、tests/buyer-report-form-receipt.test.ts (8/8)、tests/buyer-dsar-imprint.test.ts (7/7) 27/27 全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:29:27.483Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1）",
+      "updated_at": "2026-12-18T13:29:27.483Z"
     },
     "BUYER-REPORT-FORM-RECEIPT": {
       "accept": "在独占路径 apps/renderer/src/buyer-report-form-receipt.ts 与独立锁测 apps/renderer/tests/buyer-report-form-receipt.test.ts 内交付 UI-BY-04 买家站合规举报表单与回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) form 态完整支持 8 类合规举报枚举、必填违规情况说明（minlength=10、maxlength<=512 对齐 Worker 标量字段限长）、可选举报人联系邮箱、同源无外链人机验证槽位（cf-turnstile-response / verificationToken），以 method=post action=/_api/report 提交并经跨包测试核验 storefront-worker POST /_api/report 路由契约；2) 内置 buildLocalizedBuyerReportHref 与 sanitizeBuyerReportNavHref 链接净化器，全页扫描所有 <a href> 严格断言零 /_api/* 命中，彻底消除 GET 405 死链风险；3) receipt / reportok 态采用 role=status + aria-live=polite 清晰播报 36 位 UUID 确定性脱敏短码（RPT-XXXX-XXXX，零原始 UUID 泄露）、举报分类摘要、受理时间、平台信任与安全团队独立保密处理说明，并提供本地化返回首页与再次提交举报链接；4) validation_error 态保留已选分类与已填说明/邮箱草稿，渲染 role=alert 错误摘要并按 MWG accessible-error-announcement 关联 aria-invalid 与 aria-describedby 字段错误；5) 完整支持 en / zh-CN / zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、全页零内部编号泄露、noindex、1280/390 响应式 >=44px 触控目标、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml。",
@@ -58338,6 +58429,28 @@
       "title": "为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头",
       "updated_at": "2026-12-14T17:46:53.772Z"
     },
+    "SEO-REDIRECT-PERSIST": {
+      "accept": "对接 GET/PUT /api/merchant/sites/[siteId]/redirects 完成 301 规则服务端读写持久化与权威保存回执；自跳与多跳闭环在前端预检与服务端 422 双向阻断且不污染原列表；保存失败 100% 保稿可一键重试；提供 compileRedirectMap/resolveRedirect301 纯函数与严格只读结构化数据 JSON-LD 规则表（含价格不公开自动省略 offers 说明）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:29.158Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SEO-REDIRECT-PERSIST",
+      "kind": "feature",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 apps/admin/src/app/seo/redirect-persist/** 专页与纯领域模型交付，锁定 J2-03 TDD 验收测试 apps/admin/tests/seo-redirect-persist.test.ts（11/11 通过），并通过 typecheck、biome、mwg legacy-scan、secret-scan 及 ux-hygiene 门禁。",
+          "ts": "2026-12-18T13:29:29.398Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "站点 301 重定向规则服务端读写持久化、成环双向阻断、失败保稿重试与只读结构化数据规则专页",
+      "updated_at": "2026-12-18T13:29:29.398Z"
+    },
     "SITE-DELIVERY-SCHEDULE-UI": {
       "attempts": 0,
       "created_at": "2026-12-15T07:04:46.935Z",
@@ -58427,6 +58540,32 @@
       "status": "ready",
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-16T12:23:43.629Z"
+    },
+    "TXDOC-RECEIPT-REFUND-ZHTW": {
+      "accept": "在独占路径 packages/transactional-docs/src/receipt-refund-zhtw.ts 与独立锁测 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 内交付三语四类交易单据渲染扩展（零修改既有文件）：1) 导出 renderPaymentReceiptDocument（强制校验 RC- 连续编号前缀，输出商户法定名称、收据号、关联合同或形式发票号、已收金额与币种、付款方式与流水号、平台核验二维码链接及贸易术语税费提示）与 renderRefundConfirmationDocument（强制校验 RF- 连续编号前缀与 RC- 原收款单号，输出退款金额与币种、原路退回说明、退款原因、平台核验二维码链接及贸易术语税费提示）；2) 导出 renderTransactionalDocLocalized 与 renderProformaInvoiceDocumentLocalized，完整支持 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类单据共 12 组合打印 HTML 与纯文本渲染，其中 zh-TW 采用地道繁体中文（報價單、形式發票、付款收據、退款確認單、總計、稅費說明、核驗連結）且零简体字混入；3) 全量金额基于无损 BigInt 最小货币单位格式化千分位（零浮点运算，兼容 0/2/3 位小数币种及超大整数精度），全部 11 项 Incoterms 仅作清关与进口税费责任提示（不虚构税率或法定税票编号）；4) 复用 sanitize.ts 严格转义全部动态字段并拦截非 http/https 核验链接协议，使用语义化 <main>、<table>（含 <caption> 与 <th scope=\"col\">）、Tokens v2 CSS 变量与 @media print 样式且零内部规格代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:29:31.071Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "E1-05",
+        "E1-08",
+        "E1-11"
+      ],
+      "id": "TXDOC-RECEIPT-REFUND-ZHTW",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=TXDOC-RECEIPT-REFUND-ZHTW（E1 / P1）。现代 Web 指南核验（MWG guide IDs: responsive-table, html, accessibility；node tools/dev/mwg.mjs legacy-scan packages/transactional-docs/src/receipt-refund-zhtw.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：编写 11 项完整验收测试 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 锁定至 .eng/test-locks/txdoc-receipt-refund-zhtw-tests.json（sha256: de2fb3ea14e8e836afce6d7990160aa6e45ff2b146295410f2c18421aab5f68c），并在独占路径新增 packages/transactional-docs/src/receipt-refund-zhtw.ts，零修改既有文件。全量本地门禁通过：1) pnpm --filter @platform/transactional-docs typecheck 0 error；2) pnpm --filter @platform/transactional-docs test 11 套 105 项全绿（含新增 11/11）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 2/2 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587+ 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:29:31.311Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交易单据扩展：RC- 付款收据、RF- 退款确认单与 en/zh-CN/zh-TW 三语繁简可打印渲染器（P1）",
+      "updated_at": "2026-12-18T13:29:31.311Z"
     },
     "UX-FIX-LOGIN-PRODUCTS-QUOTES": {
       "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。",
