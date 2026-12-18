@@ -841,7 +841,9 @@ export async function authenticateOpsStaffWithTotpInDb(
   }
 
   const nowIso = new Date(nowMs).toISOString()
-  const expiresIso = new Date(nowMs + 8 * 3600_000).toISOString()
+  const sessionBaseMs = Math.max(nowMs, Date.now())
+  const sessionNowIso = new Date(sessionBaseMs).toISOString()
+  const expiresIso = new Date(sessionBaseMs + 8 * 3600_000).toISOString()
   const ipParam = typeof input.ip === 'string' && input.ip.trim().length > 0 ? input.ip.trim() : null
   const uaParam = typeof input.userAgent === 'string' && input.userAgent.trim().length > 0 ? input.userAgent.trim().slice(0, 512) : null
   const sessionDigest = createHash('sha256').update(randomBytes(32)).digest()
@@ -857,7 +859,7 @@ export async function authenticateOpsStaffWithTotpInDb(
          $4::inet, $5, $3::timestamptz, $3::timestamptz, $6::timestamptz, $6::timestamptz
        )
        RETURNING id`,
-      [staff.staffId, sessionDigest, nowIso, ipParam, uaParam, expiresIso],
+      [staff.staffId, sessionDigest, sessionNowIso, ipParam, uaParam, expiresIso],
     )
     const createdId = sessRes.rows[0]?.id
     if (!createdId) {
