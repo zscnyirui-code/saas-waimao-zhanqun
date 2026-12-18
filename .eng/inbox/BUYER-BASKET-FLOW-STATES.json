@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "BUYER-BASKET-FLOW-STATES",
+      "title": "买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C5",
+      "fps": ["C5-01", "C5-09"],
+      "deps": [],
+      "accept": "在独占路径 apps/renderer/src/buyer-basket-flow-states.ts 与独立锁测 apps/renderer/tests/buyer-basket-flow-states.test.ts 内交付买家站多品询盘车独立渲染与客户端状态机模块（零修改既有 renderer 入口、模板与视觉基线）：1) 纯函数状态机与三语（en / zh-CN / zh-TW）HTML 渲染器完整闭环 edit -> review（逐行型号与数量复核及“已选 N 件产品”汇总）-> saving（防连点禁用态）-> sent（脱敏回执）| savefailed（完整保留全部产品行与联系草稿，支持一键重试），生成对齐 POST /_api/inquiry（entryKind: INQUIRY_CART）的标准载荷并严格校验正整数数量（拦截 0、负数、小数与非数字）；2) 删除单行产品进入 5000ms 可撤销暂存窗口，渲染 role=\"status\" + aria-live=\"polite\" 无障碍提示条与撤销按钮，5 秒内点击撤销按原始行位置与原数量完整恢复至列表与 DOM，超时后正式清除；3) 同一 SKU 重复加入触发原生 <dialog>（无冗余 role / aria-modal）确认合并或取消，确认合并后列表、DOM 与提交载荷严格仅有唯一一行且数量累加；4) 解析并安全净化来源页型号参数（srcPage / srcSku / srcVariant，拦截跨站脚本与 /_api/* 死链），自动带入预填行与溯源摘要；5) 全面采用 CSS 自定义属性（零硬编码十六进制或颜色函数）、触控目标 >=44px（2.75rem）、36 位 UUID 全量脱敏、1280/390 双视口零横向溢出、三语完整对齐且零内部规格代号泄露。"
+    },
+    {
+      "op": "task_note",
+      "id": "BUYER-BASKET-FLOW-STATES",
+      "text": "工位记录：actor=gemini:agy2, taskId=BUYER-BASKET-FLOW-STATES（P1 / C5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-basket-flow-states.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 13 项验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts 并运行 vitest 确认红灯基线，一次性锁定至 .eng/test-locks/buyer-basket-flow-states-tests.json（sha256: 846ac77be721c76657ec8dad40680fe4055467592d420b690ba013266454141c），随后在独占路径实现 apps/renderer/src/buyer-basket-flow-states.ts，零修改任何既有文件。全部本地门禁实测通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest 3 套 28 项（buyer-basket-flow-states 13/13、buyer-report-form-receipt 8/8、buyer-dsar-imprint 7/7）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 2/2 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "BUYER-BASKET-FLOW-STATES",
+      "title": "交付买家站多品询盘车五态状态机、5 秒无障碍删除撤销、原生 dialog 同品合并确认与来源型号归因独立渲染模块",
+      "summary": "新增 apps/renderer/src/buyer-basket-flow-states.ts 与锁定验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts，完整覆盖 edit / review / saving / sent / savefailed 五态流转与失败保稿一键重试、POST /_api/inquiry 正整数数量载荷契约、5000ms 无障碍删除撤销原位原数量恢复、同 SKU 重复加入原生 <dialog> 确认合并唯一行守卫、srcPage/srcSku/srcVariant 来源链路净化预填、36 位 UUID 全量脱敏及 en / zh-CN / zh-TW 三语对齐。"
+    }
+  ]
+}
