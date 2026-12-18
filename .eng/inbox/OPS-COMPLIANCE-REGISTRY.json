@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-COMPLIANCE-REGISTRY",
+      "title": "运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I5",
+      "accept": "交付 /compliance-registry 专页与工作台，覆盖五维合规数据地图语义化表格与辖区筛选、子处理方不足30天公告阻断（subprocessor_notice_window_short）与草稿保留、税务配置未经 FINANCE_OPS 核定禁启用（finance_approval_required）、条款同意草案诚实降级、三角色公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-COMPLIANCE-REGISTRY",
+      "text": "完成 /compliance-registry 专页、纯领域模型、原生模态确认弹窗、中英双语递归对称文案及 11 项 TDD 锁定验收测试；typecheck、全量 vitest（30 文件 264 用例）、verify-tests、biome、mwg legacy-scan 与 secret-scan 全部零错误通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "OPS-COMPLIANCE-REGISTRY",
+      "title": "交付平台运营台五维合规数据地图、子处理方 30 天公告门禁与税务财务核定登记册工作台",
+      "summary": "新增 apps/ops/src/app/compliance-registry 专页与纯领域模型，落实处理活动五要素语义化表格、子处理方不足 30 个日历日发送公告阻断并保留草稿、税务配置未经财务运营核定禁启用门禁、条款同意草案诚实降级、三类公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕，并锁定 11 项验收测试。"
+    }
+  ]
+}
