@@ -68,5 +68,7 @@ test('nginx-residential-agent.conf 模板涵盖三端域名与安全代理头', 
   assert.match(conf, /server_name\s+admin\.residential-agent\.com;/)
   assert.match(conf, /server_name\s+ops\.residential-agent\.com;/)
   assert.match(conf, /proxy_set_header\s+X-Forwarded-Proto\s+\$scheme;/)
-  assert.match(conf, /auth_basic_user_file\s+\/etc\/nginx\/waimao\.htpasswd;/)
+  // 所有者 2026-12-18 指示：官网对公众开放；admin./ops. 的访问密码改由应用内网页把关（DEPLOY-ACCESS-GATE-PAGE），模板不再引用 htpasswd
+  assert.match(conf, /auth_basic\s+off;/)
+  assert.doesNotMatch(conf, /auth_basic_user_file/)
 })
