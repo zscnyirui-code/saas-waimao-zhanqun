@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AUTOMATION-GRANTS",
+      "title": "商户后台：常设自动化授权签署续签撤销、四档自主度分级升级评估与工作流人工审批工作台（UI-DK-15 / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "H6",
+      "fps": ["H6-01", "H6-03", "H6-05", "F3-01"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/marketing/grants/workbench/** 与独立锁测 apps/admin/tests/adm-automation-grants.test.ts 内交付 UI-DK-15 常设授权、自主度分级与工作流审批专页（零改动既有路由与全局 messages/*.json）：1) 读取 GET /api/merchant/automation/grants 展示常设授权清单（作用范围、适用渠道、频次与月度预算上限、有效期倒计时、脱敏签署人、状态），签署新授权（POST /api/merchant/automation/grants）、到期续签与撤销授权（POST /api/merchant/automation/grants/:id/revoke）全程强制原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）确认与 6 位动态码二次验证（未通过或取消 0 次写请求），成功后展示 36 位 UUID 全量脱敏回执，并支持询盘首封自动回复撤销缓冲时间窗核对与一键撤回待发首封；2) 展示 0 级至 3 级共 4 档自主度分级与当前工作区档位，升级建议卡附带真实依据指标（连续核准率、连续零拦截天数、月度预算余量），未达晋升门槛时禁用升级按钮并明确列出缺失指标；3) 读取 GET /api/merchant/workflows/runs 展示运行中工作流状态与步骤进度及人工待审批队列（空队列诚实空态），审批提交 POST /api/merchant/workflows/approvals/:id 支持批准执行与必填原因驳回（空白或不足字数前端硬拦截且 0 请求发出）；4) 满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、403 只读零写入口、500/501 保草稿诚实重试及 zh-CN/en 100% 递归对称（零内部规格/画框编号泄露）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AUTOMATION-GRANTS",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-AUTOMATION-GRANTS（UI-DK-15 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/marketing/grants/workbench --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 13 项验收测试 apps/admin/tests/adm-automation-grants.test.ts 验证 13/13 红灯基线，一次性锁定至 .eng/test-locks/adm-automation-grants-tests.json（sha256: ceb44f6d5cf261372601e6104427ede38153a9c91b5b47c41c25f95f830ace92），随后在独占目录新增 apps/admin/src/app/marketing/grants/workbench/{page.tsx,loading.tsx,error.tsx,automation-grants-model.ts,automation-grants-dialogs.tsx,automation-grants-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 35 项（adm-automation-grants 13/13、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5556 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-AUTOMATION-GRANTS",
+      "title": "交付商户后台 /marketing/grants/workbench 常设授权签署续签撤销、四档自主度评估与工作流人工审批工作台（UI-DK-15）",
+      "summary": "新增 apps/admin/src/app/marketing/grants/workbench/** 路由、加载/错误边界、纯同构领域模型及三个原生 <dialog> 验证/驳回模态框，闭环常设授权清单、6 位动态码二次验证签署/续签/撤销与脱敏回执、询盘首封自动回复撤回缓冲窗核对与一键撤回、0–3 级四档自主度升级指标门槛判定及工作流人工待审批队列（批准执行与必填原因硬拦截驳回），完整覆盖 403 只读态与 500/501 诚实重试态，配套 J2-03 锁定测试全绿。"
+    }
+  ]
+}
