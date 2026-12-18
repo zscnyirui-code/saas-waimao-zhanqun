@@ -39,6 +39,16 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
+// DEPLOY-ACCESS-GATE-PAGE：测试服共用访问密码（server-init.sh 首次生成，存于 site-password.txt）交给应用，
+// 由应用内的访问密码网页把关（admin./ops. 域名不再弹 nginx Basic Auth 框）。文件不存在时网关关闭；不打印密码。
+const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
+try {
+  const accessPassword = fs.readFileSync(SITE_PASSWORD_FILE, 'utf8').match(/^密码：(.+)$/m)?.[1]?.trim()
+  if (accessPassword) built.env.ACCESS_GATE_PASSWORD = accessPassword
+  else console.error(`${SITE_PASSWORD_FILE} 中没有找到访问密码，访问密码网页未启用。`)
+} catch {
+  console.error(`未读到 ${SITE_PASSWORD_FILE}，访问密码网页未启用。`)
+}
 const cwd = path.join(ROOT, 'apps/admin')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/admin 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')

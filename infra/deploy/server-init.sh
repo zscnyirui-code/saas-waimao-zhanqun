@@ -294,8 +294,8 @@ server {
     ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
 
-    auth_basic "waimao test";
-    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+    # 访问密码改由应用内网页把关（DEPLOY-ACCESS-GATE-PAGE），不再弹浏览器 Basic Auth 框
+    auth_basic off;
 
     location / {
         proxy_pass http://127.0.0.1:3100;
@@ -319,8 +319,8 @@ server {
     ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
 
-    auth_basic "waimao test";
-    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+    # 访问密码改由应用内网页把关（DEPLOY-ACCESS-GATE-PAGE），不再弹浏览器 Basic Auth 框
+    auth_basic off;
 
     location / {
         proxy_pass http://127.0.0.1:3300;
@@ -365,8 +365,8 @@ server {
     server_tokens off;
     client_max_body_size 25m;
 
-    auth_basic "waimao test";
-    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+    # 访问密码改由应用内网页把关（DEPLOY-ACCESS-GATE-PAGE），不再弹浏览器 Basic Auth 框
+    auth_basic off;
 
     location / {
         proxy_pass http://127.0.0.1:3100;
@@ -387,8 +387,8 @@ server {
     server_tokens off;
     client_max_body_size 25m;
 
-    auth_basic "waimao test";
-    auth_basic_user_file /etc/nginx/waimao.htpasswd;
+    # 访问密码改由应用内网页把关（DEPLOY-ACCESS-GATE-PAGE），不再弹浏览器 Basic Auth 框
+    auth_basic off;
 
     location / {
         proxy_pass http://127.0.0.1:3300;
