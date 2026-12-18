@@ -63,7 +63,10 @@ function readCookie(request: Request, name: string): string | undefined {
 export function safeNextPath(raw: unknown): string {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) return '/'
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/'
-  if (/[\u0000-\u001f\u007f]/.test(raw)) return '/'
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i)
+    if (c < 0x20 || c === 0x7f) return '/'
+  }
   if (raw === ACCESS_GATE_PATH || raw.startsWith(`${ACCESS_GATE_PATH}?`)) return '/'
   return raw
 }
@@ -105,7 +108,18 @@ function pickLang(request: Request): Lang {
   return first.startsWith('en') ? 'en' : 'zh-CN'
 }
 
-const COPY: Record<Lang, Record<string, string>> = {
+interface GateCopy {
+  readonly title: string
+  readonly lead: string
+  readonly label: string
+  readonly show: string
+  readonly submit: string
+  readonly error: string
+  readonly hint: string
+  readonly env: string
+}
+
+const COPY: Record<Lang, GateCopy> = {
   'zh-CN': {
     title: '输入访问密码',
     lead: '这是测试环境，进入前需要输入团队共用的访问密码。',

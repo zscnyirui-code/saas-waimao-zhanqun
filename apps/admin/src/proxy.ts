@@ -1,5 +1,5 @@
 import { accessGate } from '@platform/access-gate'
-import { NextResponse, type NextRequest } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 
 /**
  * DEPLOY-ACCESS-GATE-PAGE 商户后台请求边界（Next.js 16 proxy）：

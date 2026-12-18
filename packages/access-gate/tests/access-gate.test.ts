@@ -26,7 +26,7 @@ describe('访问密码网关', () => {
     expect(res?.status).toBe(303)
     const loc = res?.headers.get('location') ?? ''
     expect(loc.startsWith(`${ACCESS_GATE_PATH}?next=`)).toBe(true)
-    expect(decodeURIComponent(loc.split('next=')[1])).toBe('/inquiries?tab=new')
+    expect(decodeURIComponent(loc.split('next=')[1] ?? '')).toBe('/inquiries?tab=new')
   })
 
   it('未带凭证的 API 请求返回 401 JSON，不跳转', async () => {
@@ -62,10 +62,7 @@ describe('访问密码网关', () => {
   })
 
   it('密码正确：设置 HttpOnly Cookie 并跳回原路径', async () => {
-    const res = await accessGate(
-      req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next: '/quotes' }) }),
-      opts,
-    )
+    const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next: '/quotes' }) }), opts)
     expect(res?.status).toBe(303)
     expect(res?.headers.get('location')).toBe('/quotes')
     const cookie = res?.headers.get('set-cookie') ?? ''
@@ -88,10 +85,7 @@ describe('访问密码网关', () => {
   })
 
   it('密码错误：不设 Cookie，回到密码页并提示错误', async () => {
-    const res = await accessGate(
-      req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: 'wrong', next: '/quotes' }) }),
-      opts,
-    )
+    const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: 'wrong', next: '/quotes' }) }), opts)
     expect(res?.status).toBe(303)
     expect(res?.headers.get('set-cookie')).toBeNull()
     expect(res?.headers.get('location')).toContain(`${ACCESS_GATE_PATH}?`)
@@ -104,10 +98,7 @@ describe('访问密码网关', () => {
 
   it('跳转目标只允许本站相对路径（防开放重定向）', async () => {
     for (const next of ['https://evil.example/', '//evil.example/x', '/\\evil.example', 'javascript:alert(1)']) {
-      const res = await accessGate(
-        req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next }) }),
-        opts,
-      )
+      const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next }) }), opts)
       expect(res?.headers.get('location')).toBe('/')
     }
   })

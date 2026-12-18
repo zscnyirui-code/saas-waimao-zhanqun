@@ -33,7 +33,10 @@ if (!built.ok) {
 // 由应用内的访问密码网页把关（admin./ops. 域名不再弹 nginx Basic Auth 框）。文件不存在时网关关闭；不打印密码。
 const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
 try {
-  const accessPassword = fs.readFileSync(SITE_PASSWORD_FILE, 'utf8').match(/^密码：(.+)$/m)?.[1]?.trim()
+  const accessPassword = fs
+    .readFileSync(SITE_PASSWORD_FILE, 'utf8')
+    .match(/^密码：(.+)$/m)?.[1]
+    ?.trim()
   if (accessPassword) built.env.ACCESS_GATE_PASSWORD = accessPassword
   else console.error(`${SITE_PASSWORD_FILE} 中没有找到访问密码，访问密码网页未启用。`)
 } catch {

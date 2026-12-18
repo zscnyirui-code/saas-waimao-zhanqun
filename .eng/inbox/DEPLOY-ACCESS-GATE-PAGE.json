@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DEPLOY-ACCESS-GATE-PAGE",
+      "title": "测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18）",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J4",
+      "fps": [],
+      "deps": [],
+      "accept": "独占路径 packages/access-gate/**、apps/admin/src/proxy.ts、apps/ops/src/proxy.ts、infra/deploy/{server-init.sh,nginx-residential-agent.conf,run-admin.mjs,run-ops.mjs,README.md} 与锁定测试 packages/access-gate/tests/access-gate.test.ts、tools/accept/tests/deploy-access-gate-page.test.mjs：1) residential-agent.com 与 www. 反代 auth_basic off；2) admin./ops. 域名反代 auth_basic off，由应用 proxy 先过 @platform/access-gate 访问密码网页（标准 form、current-password、错误态 role=alert、HMAC HttpOnly Cookie、防开放重定向与跨站提交、/api/health 放行、未配置密码完全放行）；3) 按服务器地址访问的后台入口保留 Basic Auth；4) run-admin/run-ops 从 site-password.txt 读密码注入 ACCESS_GATE_PASSWORD 且不打印。生效需所有者在 Actions 运行 deploy-init。"
+    },
+    {
+      "op": "task_note",
+      "id": "DEPLOY-ACCESS-GATE-PAGE",
+      "text": "工位记录：actor=gemini。MWG guide: autofill-sign-in-form。J2-03 先锁后测：锁定 .eng/test-locks/deploy-access-gate-page-tests.json（access-gate 14 项、部署侧 8 项，先红后绿）。所有者 2026-12-18 明确指示改变部署形态，单独提交调整锁定测试 tools/accept/tests/deploy-multi-app-domain.test.mjs 的模板断言（auth_basic_user_file → auth_basic off）并重锁 deploy-multi-app-domain-tests.json，PR 贴 agents:manual。本地：部署相关 node --test 241/241、apps/ops 鉴权 10/10、access-gate tsc 与 vitest 14/14、admin/ops tsc 0 error、biome 0 error、verify-tests mismatches=0。未提升 INIT_VERSION（b024 锁定为 6）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-18",
+      "task": "DEPLOY-ACCESS-GATE-PAGE",
+      "title": "官网对公众开放；后台与运营台改用访问密码网页",
+      "summary": "residential-agent.com / www. 去掉测试服访问密码；admin. / ops. 不再弹浏览器 Basic Auth 框，改为应用内中英文访问密码网页（新包 @platform/access-gate），通过后再进各自登录页。需所有者合并后在 Actions 运行一次 deploy-init 写入新 nginx 配置。"
+    }
+  ]
+}
