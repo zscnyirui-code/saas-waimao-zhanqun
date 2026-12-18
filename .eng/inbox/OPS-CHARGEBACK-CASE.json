@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-CHARGEBACK-CASE",
+      "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "E4",
+      "accept": "完成 /chargeback-cases 拒付专案工作台：核对形式发票、沟通记录、物流签收三项核心举证并输出动态缺项诊断；超过举证截止期拒绝并返回 deadline_passed 且封存界面；同外部 disputeId 重复回调幂等归入原专案；收款限制处置走双人异体复核（拦截 self_review_forbidden）；REVIEWER 只读视图零可写控件；沙箱模式回执显式带沙箱/Sandbox 徽标。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-CHARGEBACK-CASE",
+      "text": "完成 apps/ops/src/app/chargeback-cases/** 10 个模块文件与 apps/ops/tests/ops-chargeback-case.test.ts 12 项独立锁测，通过 typecheck、vitest 30 套 265 项全绿、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部门禁。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "OPS-CHARGEBACK-CASE",
+      "title": "交付平台运营台拒付专案举证清单、逾期阻断、回调幂等归并与双人收款限制复核工作台",
+      "summary": "新增 apps/ops/src/app/chargeback-cases 拒付专案工作台与沙箱证据回放模块，完整覆盖三项核心举证核查与动态缺项提示、超截止期 deadline_passed 硬阻断、同一外部争议单号重复回调幂等归并、收款限制双人原生模态框异体复核、REVIEWER 审计只读硬保护及中英 100% 递归对称文案。"
+    }
+  ]
+}
