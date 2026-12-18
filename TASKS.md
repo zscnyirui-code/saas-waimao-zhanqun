@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1445 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1446 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1156 |
+| 就绪（ready） | 1157 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1156
+## 就绪（ready）· 1157
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -864,6 +864,7 @@
 | OPS-APPEAL-REVIEW-WORKBENCH | 运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-AUTOMATION-PAUSE-RESUME | 平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1） | feature | P1 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-CASE | 平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台 | feature | P1 |  | E4 |  |  |  |
+| OPS-COMPLIANCE-REGISTRY | 运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台 | feature | P1 |  | I5 |  |  |  |
 | OPS-DISPUTE-EVIDENCE-PG | O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3） | infra | P1 |  |  |  |  |  |
 | OPS-DSAR-CASE-WORKFLOW | 平台运营台：数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-DSAR-OFFBOARDING-NOTICES-UI | 运营台数据主体请求（DSAR）、租户停用跨系统清理与平台双语通知编排三大工作台闭环（UI-OP-07 / UI-OP-08 / P1） | feature | P1 |  | I5 |  |  |  |

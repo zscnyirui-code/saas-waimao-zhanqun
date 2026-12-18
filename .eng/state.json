@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c85559b0d97bea377d37deec86325e283e2cbb402d4f74a20195230292e98606",
+  "head": "8b4370c56ad589ad7efbac9cd462f06b39fe82ec346b0f35f619d106570711a6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6590,
+  "seq": 6592,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57045,6 +57045,28 @@
       "status": "ready",
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-18T13:27:35.603Z"
+    },
+    "OPS-COMPLIANCE-REGISTRY": {
+      "accept": "交付 /compliance-registry 专页与工作台，覆盖五维合规数据地图语义化表格与辖区筛选、子处理方不足30天公告阻断（subprocessor_notice_window_short）与草稿保留、税务配置未经 FINANCE_OPS 核定禁启用（finance_approval_required）、条款同意草案诚实降级、三角色公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕。",
+      "attempts": 0,
+      "created_at": "2026-12-18T15:07:10.161Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMPLIANCE-REGISTRY",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 /compliance-registry 专页、纯领域模型、原生模态确认弹窗、中英双语递归对称文案及 11 项 TDD 锁定验收测试；typecheck、全量 vitest（30 文件 264 用例）、verify-tests、biome、mwg legacy-scan 与 secret-scan 全部零错误通过。",
+          "ts": "2026-12-18T15:07:10.338Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台",
+      "updated_at": "2026-12-18T15:07:10.338Z"
     },
     "OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
