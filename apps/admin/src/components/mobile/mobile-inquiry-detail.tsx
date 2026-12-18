@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 
@@ -110,6 +111,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   const [invalidField, setInvalidField] = useState<'subject' | 'body' | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false)
 
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -467,15 +469,25 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         </Link>
 
         {detail ? (
-          <button
-            ref={sheetTriggerRef}
-            type="button"
-            data-action="open-actions-sheet"
-            onClick={openSheet}
-            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-          >
-            {copy.moreActions}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              ref={sheetTriggerRef}
+              type="button"
+              data-action="open-actions-sheet"
+              onClick={openSheet}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {copy.moreActions}
+            </button>
+            <button
+              type="button"
+              data-action="open-inquiry-more-sheet"
+              onClick={() => setMoreSheetOpen(true)}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+            >
+              {locale === 'en' ? 'Quick menu' : '快捷菜单'}
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -856,6 +868,46 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
               </div>
             </div>
           </dialog>
+          <MobileInquiryMoreSheet
+            open={moreSheetOpen}
+            onOpenChange={setMoreSheetOpen}
+            locale={locale}
+            onAssign={() => {
+              setMoreSheetOpen(false)
+              void handleAssignSelf()
+            }}
+            onCopyLink={() => {
+              setMoreSheetOpen(false)
+              const url =
+                typeof window !== 'undefined'
+                  ? `${window.location.origin}/inquiries/${encodeURIComponent(detail.inquiry.id)}`
+                  : `/inquiries/${detail.inquiry.id}`
+              if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                void navigator.clipboard
+                  .writeText(url)
+                  .then(() => {
+                    setStatusMessage(locale === 'en' ? 'Inquiry link copied.' : '询盘链接已复制。')
+                  })
+                  .catch(() => {
+                    setReplyError(locale === 'en' ? 'Unable to copy link.' : '复制链接失败。')
+                  })
+              } else {
+                setReplyError(locale === 'en' ? 'Clipboard unavailable.' : '当前浏览器不支持剪贴板。')
+              }
+            }}
+            onExport={() => {
+              setMoreSheetOpen(false)
+              setStatusMessage(locale === 'en' ? 'Inquiry export API is not connected yet — no file generated.' : '询盘导出接口待接入，暂未生成导出文件。')
+            }}
+            onMarkSpam={() => {
+              setMoreSheetOpen(false)
+              setStatusMessage(
+                locale === 'en'
+                  ? 'Mark-as-spam requires PATCH /api/merchant/inquiries/[id] (not connected yet).'
+                  : '标记垃圾询盘依赖后端 PATCH /api/merchant/inquiries/[id]，当前待接入。',
+              )
+            }}
+          />
         </div>
       ) : null}
     </div>

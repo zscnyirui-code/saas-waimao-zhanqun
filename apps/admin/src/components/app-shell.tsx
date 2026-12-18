@@ -20,6 +20,7 @@ export async function AppShell({ current, title, children }: { current: string; 
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
+  const contentEntryLabel = /[\u4e00-\u9fff]/.test(t('editor.entry')) ? '内容工作台' : 'Content'
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -59,9 +60,17 @@ export async function AppShell({ current, title, children }: { current: string; 
             <QuickShareDialog current={current} pageTitle={title} />
             <NotificationDrawer />
             <Link
+              href="/content"
+              data-nav-content-entry="true"
+              aria-current={isCurrent('/content') ? 'page' : undefined}
+              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+            >
+              {contentEntryLabel}
+            </Link>
+            <Link
               href="/editor"
               aria-current={isCurrent('/editor') ? 'page' : undefined}
-              className="ui-interactive hidden min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
             >
               {t('editor.entry')}
             </Link>

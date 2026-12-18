@@ -8,6 +8,7 @@ import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
+import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
@@ -162,6 +163,7 @@ export function EditorClient({
   // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
   const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
+  const [propsWorkbenchOpen, setPropsWorkbenchOpen] = useState(false)
   const [lastLiveVersion, setLastLiveVersion] = useState<number | null>(null)
 
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
@@ -862,6 +864,16 @@ export function EditorClient({
           <Button type="button" variant="outline" className="min-h-10" onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
             {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
           </Button>
+          <Button
+            type="button"
+            variant={propsWorkbenchOpen ? 'default' : 'outline'}
+            data-editor-props-toggle="true"
+            aria-expanded={propsWorkbenchOpen}
+            className="min-h-11"
+            onClick={() => setPropsWorkbenchOpen((prev) => !prev)}
+          >
+            {zh ? '区块属性与多语预览' : 'Block props & i18n'}
+          </Button>
           <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
           <span className="text-xs text-ink-muted" data-canvas-metrics="true">
             {zh
@@ -888,6 +900,64 @@ export function EditorClient({
           {mode === 'simple' ? <span className="flex flex-wrap items-center gap-2">{actions(data)}</span> : null}
         </div>
       </div>
+
+      {propsWorkbenchOpen ? (
+        <section
+          aria-label={zh ? '区块属性与多语种双视口预览' : 'Block properties and multi-locale viewport preview'}
+          className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+        >
+          {(() => {
+            const firstBlock = data.content[0]
+            const blockId = typeof firstBlock?.props?.id === 'string' ? firstBlock.props.id : 'hero-primary'
+            const blockType = typeof firstBlock?.type === 'string' ? firstBlock.type : 'Hero'
+            const schema: EditorBlockSchema = {
+              blockId,
+              blockType,
+              title: { 'zh-CN': `${blockType} 区块属性`, en: `${blockType} block properties` },
+              fields: [
+                {
+                  key: 'headline',
+                  kind: 'localized-text',
+                  label: { 'zh-CN': '主标题', en: 'Headline' },
+                  required: true,
+                  maxLength: 120,
+                },
+                {
+                  key: 'subheadline',
+                  kind: 'localized-text',
+                  label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
+                  multiline: true,
+                  maxLength: 280,
+                },
+              ],
+            }
+            const rawHeadline = typeof firstBlock?.props?.headline === 'string' ? firstBlock.props.headline : currentRoute
+            const rawSub = typeof firstBlock?.props?.subheadline === 'string' ? firstBlock.props.subheadline : ''
+            const initialValueByLocale: LocalizedBlockPropsMap = {
+              en: { headline: rawHeadline, subheadline: rawSub },
+              'zh-CN': { headline: rawHeadline, subheadline: rawSub },
+            }
+            const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
+              id: `fact-${key}`,
+              attributeKey: key,
+              category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
+              label: { 'zh-CN': key, en: key },
+              status: 'CONFIRMED',
+              localizedValues: { en: val, 'zh-CN': val },
+            }))
+            return (
+              <EditorBlockPropsWorkbench
+                locale={zh ? 'zh-CN' : 'en'}
+                schema={schema}
+                siteLocales={['en', 'zh-CN']}
+                initialValueByLocale={initialValueByLocale}
+                facts={ledgerFacts}
+                utcToday={new Date().toISOString().slice(0, 10)}
+              />
+            )
+          })()}
+        </section>
+      ) : null}
 
       {/* 独立 Live Regions（位于 toolbar 之外，避免被工具栏焦点/语义干扰） */}
       <div className="mt-2 space-y-2">
