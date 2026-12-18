@@ -29,6 +29,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@platform/access-gate':
+        specifier: workspace:*
+        version: link:../../packages/access-gate
       '@platform/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
@@ -111,6 +114,9 @@ importers:
 
   apps/ops:
     dependencies:
+      '@platform/access-gate':
+        specifier: workspace:*
+        version: link:../../packages/access-gate
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -281,6 +287,18 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(happy-dom@21.0.4)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.8.1))
+
+  packages/access-gate:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
       typescript:
         specifier: ^7.0.0
         version: 7.0.2
