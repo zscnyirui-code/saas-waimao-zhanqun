@@ -1,0 +1,252 @@
+{
+  "pageTitle": "Data Subject Requests & Workspace Erasure",
+  "pageSubtitle": "Submit and track workspace data lookup, portability export, rectification, and account erasure requests with statutory timelines and compliance receipts.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openTwoFactor": "Two-Factor Auth",
+    "openLegalHold": "Check Legal Hold"
+  },
+  "accountBar": {
+    "workspaceLabel": "Workspace",
+    "accountLabel": "Actor ID",
+    "roleLabel": "Current Role",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "editor": "Editor",
+      "sales": "Sales",
+      "finance": "Finance",
+      "viewer": "Read-Only"
+    }
+  },
+  "legalReviewNotice": "Applicable statutory response timelines, retention duties, and rights terms remain subject to final legal counsel review and effective agreements.",
+  "menu": {
+    "heading": "Choose a Data Subject Request Type",
+    "subheading": "Portability exports and workspace erasure require re-verifying your 6-digit authenticator code before submission. You can dismiss at any time without sending a request.",
+    "dismissButton": "Not Now",
+    "stepUpTag": "6-digit step-up verification required",
+    "ownerOnlyTag": "Owner only",
+    "cards": {
+      "lookup": {
+        "title": "Data Lookup",
+        "description": "Request an inventory of workspace profile records, member account scope, and processing purposes."
+      },
+      "portability": {
+        "title": "Data Portability Export",
+        "description": "Request a structured export archive of confirmed company records, product facts, and operational data."
+      },
+      "rectification": {
+        "title": "Data Rectification",
+        "description": "Submit a correction request for inaccurate or outdated registered fields for compliance verification."
+      },
+      "erasure": {
+        "title": "Account & Workspace Erasure",
+        "description": "Request deletion of this workspace (owner only, protected by a 90-day cooling-off recovery period)."
+      }
+    }
+  },
+  "composers": {
+    "cancelButton": "Not Now",
+    "submittingButton": "Submitting request…",
+    "lookup": {
+      "title": "Submit Data Lookup Request",
+      "description": "Once submitted, the system compiles your workspace data catalog and processing scope within the statutory window.",
+      "noteLabel": "Scope notes (optional)",
+      "notePlaceholder": "e.g. Review company profile, member activity scope, and inquiry retention summary",
+      "submitButton": "Submit Lookup Request"
+    },
+    "portability": {
+      "title": "Submit Data Portability Export Request",
+      "description": "When ready, a time-limited signed download link is issued. Re-verify your 6-digit authenticator code to submit.",
+      "formatLabel": "Export archive format",
+      "formats": {
+        "json": "JSON structured archive (recommended)",
+        "csv": "CSV tabular bundle",
+        "zip": "ZIP consolidated package"
+      },
+      "noteLabel": "Export notes (optional)",
+      "notePlaceholder": "e.g. Annual compliance archive or cross-system migration backup",
+      "submitButton": "Verify Identity & Request Export"
+    },
+    "rectification": {
+      "title": "Submit Data Rectification Request",
+      "description": "Specify the target field and accurate replacement value. Incomplete forms are not submitted.",
+      "targetFieldLabel": "Target field or record",
+      "targetFieldPlaceholder": "e.g. Registered English company name / tax address",
+      "proposedCorrectionLabel": "Proposed accurate correction",
+      "proposedCorrectionPlaceholder": "Provide the exact updated value and supporting verification context",
+      "submitButton": "Submit Rectification Request",
+      "errors": {
+        "targetFieldRequired": "Enter the target field or record name to be corrected.",
+        "proposedCorrectionRequired": "Enter the proposed accurate replacement content."
+      }
+    },
+    "erasure": {
+      "title": "Submit Account & Workspace Erasure Request",
+      "description": "Initiates workspace closure and data erasure. Review the recovery window policy and complete step-up verification first.",
+      "recoveryCalloutTitle": "Includes a 90-day cooling-off recovery period after submission; withdraw and restore within 90 days",
+      "recoveryCalloutBody": "Accepted erasure requests enter a 90-day cooling-off recovery window first. Before the 90 days expire, the workspace owner can withdraw the request and restore workspace operations; irreversible erasure runs only after the window closes.",
+      "reasonLabel": "Closure reason (optional)",
+      "reasonPlaceholder": "e.g. Corporate entity merger or business wind-down",
+      "openConfirmButton": "Review Erasure Impact & Continue",
+      "forbiddenTitle": "Your role is not permitted to request workspace erasure",
+      "forbiddenDescription": "To protect organizational assets, only the workspace owner can initiate account and workspace erasure. Contact your workspace owner if closure is required (a 90-day cooling-off recovery period applies after submission).",
+      "legalHoldBlockedTitle": "Erasure is currently disabled due to an active legal hold",
+      "legalHoldBlockedDescription": "Account and workspace erasure remains locked while required agreement updates or compliance preservation holds are active. Inspect your hold status on the legal hold page.",
+      "legalHoldLinkLabel": "Inspect Legal Hold Status"
+    },
+    "errors": {
+      "submitFailed": "Unable to submit the privacy request right now. Please try again shortly."
+    }
+  },
+  "collection": {
+    "heading": "Submitted Data Subject Requests",
+    "subheading": "Inspect any request to view its lifecycle receipt, statutory days remaining, signed download expiration, or compliance explanation.",
+    "loadingTitle": "Loading data subject requests",
+    "refreshButton": "Refresh List",
+    "columns": {
+      "ref": "Reference",
+      "kind": "Request Type",
+      "status": "Status",
+      "createdAt": "Submitted (UTC)",
+      "action": "Details"
+    },
+    "inspectButton": "Inspect",
+    "selectedButton": "Viewing",
+    "empty": {
+      "title": "No data subject requests have been submitted for this workspace",
+      "description": "Select one of the four request types above whenever you need to look up processing records, export a portable archive, rectify registered data, or request workspace closure."
+    },
+    "loadError": {
+      "title": "Unable to load data subject requests",
+      "description": "A network interruption or temporary privacy service error occurred. Existing requests remain unchanged. Retry below.",
+      "retryButton": "Retry Loading Requests"
+    },
+    "unconnected": {
+      "title": "Privacy request persistence API is not connected in this environment",
+      "description": "The backend privacy endpoint returned an unimplemented status. This page never fabricates hardcoded zero-count history or synthetic export tasks.",
+      "recheckButton": "Recheck Endpoint Status"
+    },
+    "forbidden": {
+      "title": "Current session is not permitted to view privacy requests",
+      "description": "The server returned an access-denied response. All request submission and archive download controls are hidden."
+    }
+  },
+  "kinds": {
+    "lookup": "Data Lookup",
+    "portability": "Portability Export",
+    "rectification": "Data Rectification",
+    "erasure": "Workspace Erasure"
+  },
+  "statuses": {
+    "pending": "In Progress",
+    "ready": "Ready for Download",
+    "partial": "Partially Completed",
+    "legal_hold": "Paused by Legal Hold",
+    "denied": "Declined"
+  },
+  "detail": {
+    "heading": "Request Lifecycle & Compliance Receipt",
+    "loadingTitle": "Loading request details…",
+    "createdAtLabel": "Submitted at (UTC)",
+    "updatedAtLabel": "Last updated (UTC)",
+    "unknownTime": "Timestamp pending sync",
+    "noteLabel": "Request note",
+    "recoveryWindowNotice": "Protected by a {days}-day cooling-off recovery period; the workspace owner may withdraw and restore before expiration.",
+    "recoveryDeadlineLabel": "Recovery window ends (UTC)",
+    "pending": {
+      "title": "Request is being processed in the compliance queue",
+      "description": "Data records across workspace modules are being verified and compiled within the statutory response window.",
+      "statutoryLimitLabel": "Statutory response window",
+      "statutoryDaysValue": "{days} calendar days",
+      "dueAtLabel": "Target completion deadline (UTC)",
+      "countdownValue": "{days} days remaining until statutory deadline"
+    },
+    "ready": {
+      "title": "Portable data archive is ready",
+      "description": "Download and store the archive securely before the signed URL expires. Expired download links are automatically revoked.",
+      "formatLabel": "Archive format",
+      "expiresAtLabel": "Download link expires at (UTC)",
+      "downloadButton": "Download Signed Data Package",
+      "expiredNotice": "This signed download link has expired. Submit a new portability export request if you still need a copy."
+    },
+    "partial": {
+      "title": "Partially completed with excluded category disclosures",
+      "description": "Approved categories below have been compiled, while restricted categories subject to statutory retention or third-party confidentiality were omitted.",
+      "completedHeading": "Completed & included data categories",
+      "completedEmpty": "No completed category items listed",
+      "excludedHeading": "Excluded data categories & compliance reasons",
+      "reasonPrefix": "Reason omitted: "
+    },
+    "legalHold": {
+      "title": "Processing paused due to active legal hold",
+      "description": "Workspace erasure and restricted changes remain suspended while legal preservation holds or mandatory agreement updates are pending. Review details on the legal hold page.",
+      "defaultReason": "An active legal hold or agreement re-consent requirement is pausing erasure execution for this workspace.",
+      "linkLabel": "Review Legal Hold Details (/legal-hold)"
+    },
+    "denied": {
+      "title": "Data subject request was declined",
+      "description": "After checking statutory retention and compliance obligations, this request cannot be fulfilled for the following reason:",
+      "defaultReason": "Active statutory retention obligations or unresolved settlement records prevent fulfillment at this time.",
+      "regulationLabel": "Compliance basis"
+    },
+    "error": {
+      "title": "Unable to load detailed receipt for this request",
+      "description": "The service did not return the full request detail payload. Retry reading this request below.",
+      "retryButton": "Retry Loading Detail"
+    },
+    "unconnected": {
+      "title": "Request detail endpoint is not connected",
+      "description": "The backend detail endpoint returned an unimplemented status. Live receipts will appear here once connected."
+    },
+    "forbidden": {
+      "title": "Not permitted to inspect this request detail",
+      "description": "The server denied read access to this individual privacy request."
+    }
+  },
+  "erasureConfirmDialog": {
+    "title": "Confirm Account & Workspace Erasure Request",
+    "description": "Review the operational impact and 90-day cooling-off recovery terms below before proceeding to 6-digit authenticator verification.",
+    "closeAriaLabel": "Close workspace erasure confirmation dialog",
+    "recoveryHighlight": "Includes a 90-day cooling-off recovery period after submission; you may withdraw and restore within 90 days. Permanent erasure runs only after the 90-day period ends with no active legal hold.",
+    "impactItems": [
+      "Public site publishing and automated tasks pause during the cooling-off period to prevent new external commitments.",
+      "Statutory tax, settlement ledger, and security audit records are retained strictly as required by law until their statutory expiry.",
+      "Within the 90-day recovery window, the workspace owner can cancel closure and restore active workspace configurations."
+    ],
+    "acknowledgeLabel": "I understand the 90-day cooling-off recovery period and confirm continuing to identity verification as workspace owner",
+    "cancelButton": "Cancel",
+    "proceedButton": "Next: Verify 6-Digit Authenticator Code"
+  },
+  "stepUpDialog": {
+    "closeAriaLabel": "Close step-up identity verification dialog",
+    "cancelButton": "Cancel",
+    "processingButton": "Verifying & submitting…",
+    "codeLabel": "Current 6-digit authenticator code",
+    "codeHint": "Enter the current 6-digit numeric code from your authenticator app. Closing or canceling sends zero requests.",
+    "codePlaceholder": "000000",
+    "portability": {
+      "title": "Re-verify Identity for Data Portability Export",
+      "description": "Portable archives contain core business and customer contact records. Enter your valid 6-digit authenticator code to submit.",
+      "confirmButton": "Verify & Submit Export Request"
+    },
+    "erasure": {
+      "title": "Re-verify Identity for Workspace Erasure",
+      "description": "Passing verification registers the workspace erasure request and starts the 90-day cooling-off recovery window.",
+      "confirmButton": "Verify & Submit Erasure Request"
+    },
+    "errors": {
+      "required": "Enter the 6-digit numeric code from your authenticator app.",
+      "invalidFormat": "Invalid format. Enter an exact 6-digit numeric code.",
+      "verifyFailed": "Verification code rejected. Request was not submitted ({remaining} attempts left).",
+      "locked": "Too many attempts. Please try again later.",
+      "serverError": "Service temporarily busy. No duplicate request was created; please try again shortly."
+    }
+  },
+  "feedback": {
+    "submittedLookup": "Data lookup request registered. Review statutory timeline details below.",
+    "submittedPortability": "Identity verified and data portability export request submitted.",
+    "submittedRectification": "Data rectification request submitted to the compliance review queue.",
+    "submittedErasure": "Identity verified and workspace erasure request submitted under the 90-day cooling-off recovery window."
+  }
+}
