@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /notice-authority 侵权通知反通知原单关联、监管来函核验与受限披露商户审计屏蔽工作台（OPS-NOTICE-AUTHORITY-FLOW）</h3>
+      <p>新增 apps/ops/src/app/notice-authority/** 专页路由、加载/错误边界、2FA 会话守卫、纯同构合规领域模型与原生 &lt;dialog&gt; 高危受限披露确认组件，完整实现侵权通知四步闭环与反通知强制关联原单（original_notice_required / original_notice_not_found 硬拦截）、官方来函来源真实性与法定管辖范围前置核验、AUTHORITY_DISCLOSURE 高危双人复核与保密记录面向商户审计列表及 CSV 导出 100% 屏蔽过滤、以及未配置对外法务模板时的离线诚实禁用降级，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台拒付专案举证清单、逾期阻断、回调幂等归并与双人收款限制复核工作台（OPS-CHARGEBACK-CASE）</h3>
+      <p>新增 apps/ops/src/app/chargeback-cases 拒付专案工作台与沙箱证据回放模块，完整覆盖三项核心举证核查与动态缺项提示、超截止期 deadline_passed 硬阻断、同一外部争议单号重复回调幂等归并、收款限制双人原生模态框异体复核、REVIEWER 审计只读硬保护及中英 100% 递归对称文案。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户端企业基本资料保存四态、通知矩阵与免打扰窗口、品牌对比度门禁与自托管字体专页（UI-DK-19）（ADM-SETTINGS-PROFILE-SAVE）</h3>
       <p>新增 /settings/profile-brand 专页（page/loading/error、纯同构 WCAG 对比度与校验模型、企业资料/通知矩阵/品牌档案三卡片工作台与中英对称消息）及 J2-03 锁定验收测试，闭环企业资料 PUT 保存四态与失败草稿保留重试、再编辑退出已保存提示、通知矩阵与跨夜免打扰 startHour===endHour 零请求拦截及 effective 回读、品牌色 &lt;4.5:1 强制禁用保存并经 aria-describedby 展示精确比值、语气禁用词增删与自托管 woff2 字体上传，以及 403 只读成员零写按钮、501 诚实降级与 36 位 UUID 全量脱敏。</p>
     </article>
