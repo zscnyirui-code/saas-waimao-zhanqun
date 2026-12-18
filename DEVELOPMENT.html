@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台财务日结月结对账报表预览与防注入 CSV 导出专页（ADM-FINANCE-RECON-EXPORTS）</h3>
+      <p>新增 /finance/reconciliation-exports 路由与同构领域模型，采用 BigInt 最小货币单位无损汇总多币种结算流水，提供前 20 行防公式注入 CSV 预览、五态导出回执、外部收单通道未接入诚实说明及 403 财务角色门禁。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-offboard 停用租户五子系统删除联动、法律保全互斥硬拦截与数据保留策略专页（OPS-TENANT-OFFBOARD-WORKFLOW）</h3>
       <p>新增 apps/ops/src/app/tenant-offboard/** 服务端专页、2FA 会话强制守卫、纯同构五子系统删除编排模型、原生 &lt;dialog&gt; 高危审计门禁与双视口响应式工作台，完整闭环法律保全互斥拦截（legal_hold_blocked 零写请求）、外部边缘凭据未配置诚实降级（pending_external）、部分失败仅重试失败子系统与终局冷备份滚动清除回执，同页集成只读数据保留策略、即将到期清理任务与历史删除审计记录，配套 J2-03 锁定验收测试全绿。</p>
     </article>

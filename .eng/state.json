@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a6678957a30bf9fd9b5e5c3efbe78a12778d32e29bf2a85731036bd7712d7bc4",
+  "head": "89ff639825bd12d186e0d57955b33e8fb85d0c1ba0f0cd87edca1f877221890e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6576,
+  "seq": 6578,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27888,6 +27888,28 @@
       "status": "ready",
       "title": "商户后台：资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（P1）",
       "updated_at": "2026-12-18T13:33:55.940Z"
+    },
+    "ADM-FINANCE-RECON-EXPORTS": {
+      "accept": "实现 /finance/reconciliation-exports 财务对账报表预览与导出专页，支持日结/月结、币种与账期多维筛选，全部收款总额、退款抵扣、手续费与净结算金额采用 BigInt 整数最小货币单位无损汇总并按币种小数位（USD/EUR/CNY 2 位、JPY 0 位）格式化，提供前 20 行防公式注入转义 CSV 预览、五态导出生命周期（含 202 轮询与防连点锁、500 保留筛选重试、403 财务门禁）及外部网关未接通诚实账本说明，通过 J2-03 测试锁与双语 UX 卫生门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:36:15.919Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FINANCE-RECON-EXPORTS",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "已在独占目录 apps/admin/src/app/finance/reconciliation-exports/ 下完成服务端鉴权路由、loading/error 边界、BigInt 最小货币单位纯领域模型、防 CSV 公式注入（=、+、-、@ 单引号转义）前 20 行结构化预览、导出五态闭环与双语对称文案，并通过 J2-03 TDD 锁测（11 项全绿）、typecheck、biome、legacy-scan 与 secret-scan。",
+          "ts": "2026-12-18T13:36:16.179Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "财务日结月结对账报表预览、无损 BigInt 金额汇总、五态导出回执与财务角色门禁专页",
+      "updated_at": "2026-12-18T13:36:16.179Z"
     },
     "ADM-FORM-INVENTORY-HANDOFF-QA": {
       "accept": "仅隔离迁移库合成配置：串联 #197 原 GET 与 #908 现有 FormInventory，只在主动查询后按真实游标续查 20+1 页，核对不同页及英简同区块标识的字段顺序、版本与无附加字段，不展示其他页或区块标识、不回退别的语种。仅新增独立验收与锁，不改业务源码、既有锁或 API；无真实请求、买家数据、提交流程、发送、预览和发布。",
