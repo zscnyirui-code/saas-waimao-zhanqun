@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /search/command-palette 全局快捷搜索命令面板、键盘上下键焦点闭环与跨模块直达专页（ADM-COMMAND-PALETTE-WORKBENCH）</h3>
+      <p>新增 apps/admin/src/app/search/command-palette/** 路由专页、加载/错误边界、纯同构搜索领域模型与原生 &lt;dialog&gt; 全局命令面板工作台，支持 Meta+K / Ctrl+K 呼出、Esc 关闭归焦、ArrowDown / ArrowUp 首尾循环与 Enter 站内白名单安全跳转，覆盖五大业务分组检索、GET /api/merchant/search 远程对接与 404/501 本地降级、VIEWER 只读角色写命令裁剪、最近访问 5 条记忆与 500 重试恢复，配套 J2-03 锁定验收测试 13/13 全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台财务日结月结对账报表预览与防注入 CSV 导出专页（ADM-FINANCE-RECON-EXPORTS）</h3>
       <p>新增 /finance/reconciliation-exports 路由与同构领域模型，采用 BigInt 最小货币单位无损汇总多币种结算流水，提供前 20 行防公式注入 CSV 预览、五态导出回执、外部收单通道未接入诚实说明及 403 财务角色门禁。</p>
     </article>
