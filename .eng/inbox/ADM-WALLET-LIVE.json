@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-LIVE",
+      "title": "商户钱包用量流水分页单笔详情、零余额可用功能引导、开票税号校验申请与账单争议调整分录专页",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A5",
+      "accept": "交付 /wallet/usage-ledger 专页与纯领域模型：无损 BigInt+Intl 余额配额概览及未连接与真实 0n 区分、零余额可用功能引导卡与支付机构未开通诚实提示、分页用量流水语义表格与单笔模型令牌详情、税号内联校验开票原生 dialog 四态及账单争议与只读财务调整分录，12 项锁定验收测试全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-LIVE",
+      "text": "现代 Web 指南：dialog、responsive-table、forms、accessible-error-announcement（原生 dialog showModal 配合 aria-labelledby 零冗余 role/aria-modal；语义表格含 caption 与 th scope=col；税号失焦与提交后内联同步 aria-invalid 与 aria-describedby；legacy-scan 覆盖 33 份指南 35 条规则为 0 发现）。本地门禁：typecheck 0 error，vitest 34/34（adm-wallet-live 12/12），verify-tests ok:true，biome 9 files 0 error/0 warning，secret-scan 0 findings。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-WALLET-LIVE",
+      "title": "交付商户钱包用量流水分页单笔详情、零余额引导与开票争议回执专页",
+      "summary": "新增 apps/admin/src/app/wallet/usage-ledger 路由及双语工作台，完成无损 BigInt+Intl 钱包概览、真实 0n 零余额功能引导卡与支付机构未开通禁用提示、分页消耗流水与单笔模型令牌计量详情、税号内联校验开票四态原生 dialog 及单笔账单争议与严格只读调整分录。"
+    }
+  ]
+}
