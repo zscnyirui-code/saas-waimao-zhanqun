@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-TRANSFER-SLIP-UI",
+      "title": "商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/wallet/transfer-slip/** 与独立锁测 apps/admin/tests/adm-wallet-transfer-slip-ui.test.ts 内交付商户钱包转账凭证与价目表专页（零修改既有路由、ops-wallet-workbench.tsx 与全局 messages/*.json）：1) 对接 GET /api/wallet/summary 基于无损 BigInt 最小货币单位展示可用余额、任务冻结中、本月已用三卡；当返回未连接 / 404 / 501 / 503 时三卡统一显示 — 及清晰未连接原因，页面严禁出现 0、0.00 或 ¥0.00，在线直充区域诚实标注“暂不开放，请使用对公转账凭证提交”；2) 原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal，关闭后焦点自动归还触发按钮）提交对公转账凭证（POST /api/wallet/transfer-slips），校验正数金额、币种、付款账户、流水号及 PDF/PNG/JPG 大小上限，防重连点禁用按钮，提交失败保留草稿重试，精确区分 pending（待财务核对、尚未入账，展示凭证号与核对时效）、duplicate（同一凭证号重复提交不重复入账，显式展示“该凭证已登记，未重复入账”并链接原凭证记录编号）、matched（已核对入账，展示入账流水号、入账金额与入账时间）三态回执；3) 对接 GET /api/wallet/rates 语义化 <table>（含 <caption> 与 <th scope='col'>）按价目版本号展示费用分类、计费单位、无损单价与生效时间；仅 owner / finance 角色渲染提交按钮，其他角色或 403 完全不渲染提交按钮仅展示只读权限边界说明；4) 满足 1440 双栏 / 390 单列全屏抽屉零横向溢出、Tokens v2 零硬编码色值、min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称与零内部代号泄露。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-TRANSFER-SLIP-UI",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-WALLET-TRANSFER-SLIP-UI（P1 · module A5）。现代 Web 指南核验（MWG guide IDs: dialog, responsive-table, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/wallet/transfer-slip --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整验收测试 apps/admin/tests/adm-wallet-transfer-slip-ui.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-wallet-transfer-slip-ui-tests.json（sha256: c0b6701f28a631228aea74d39425360b3ae536e087a290809555aaf323046331），随后在独占路径新增 apps/admin/src/app/wallet/transfer-slip/{page.tsx,loading.tsx,error.tsx,transfer-slip-model.ts,transfer-slip-drawer-dialog.tsx,transfer-slip-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（adm-wallet-transfer-slip-ui 12/12、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-WALLET-TRANSFER-SLIP-UI",
+      "title": "交付商户后台 /wallet/transfer-slip 钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页",
+      "summary": "新增 apps/admin/src/app/wallet/transfer-slip/** 路由、加载与错误边界、纯同构无损 BigInt 货币领域模型及原生 <dialog> 转账凭证抽屉组件，完整覆盖概览三卡无损金额与未连接/404/501/503 诚实横杠零 0 展示、在线直充暂不开放提示、对公转账凭证提交与 pending/duplicate/matched 三态回执、版本化价目表语义化表格及 owner/finance 专属提交权限门禁，配套 12 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
