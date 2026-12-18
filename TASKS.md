@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1435 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1438 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1146 |
+| 就绪（ready） | 1149 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1146
+## 就绪（ready）· 1149
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -462,6 +462,7 @@
 | B7-PG-TM-RELEASE-DOT5 | 验收同一商品句段在两页复用翻译记忆，重发时只更新已改语种 | review | P1 | FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-18、PKG-34 | B7 |  |  |  |
 | B7-TERM-REVISION-PREVIEW-DOT5 | 验收商品术语更正后旧译文复核与编辑器预览 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-16、PKG-22、PKG-27 | B7 |  |  |  |
 | B7-TERM-UPGRADE-READBACK-DOT5 | 验收旧版中文商品术语带数据升级后按语言对更正与回读 | review | P1 | FRZ-04、PKG-18、PKG-34 | B7 |  |  |  |
+| BUYER-BASKET-FLOW-STATES | 买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块 | feature | P1 |  | C5 |  |  |  |
 | BUYER-PAGES-REAL-DATA | 买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1） | feature | P1 |  | C2 |  |  |  |
 | BUYER-SITE-TEMPLATES-SLICE | 买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer） | feature | P1 | FRZ-04 | C1 |  |  |  |
 | BUYER-ZH-DEMO-WORDING | 买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准） | fix | P1 |  |  |  |  |  |
@@ -857,6 +858,7 @@
 | OPS-AUTOMATION-PAUSE-RESUME | 平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1） | feature | P1 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-CASE | 平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台 | feature | P1 |  | E4 |  |  |  |
 | OPS-DISPUTE-EVIDENCE-PG | O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3） | infra | P1 |  |  |  |  |  |
+| OPS-DSAR-CASE-WORKFLOW | 平台运营台：数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-DSAR-OFFBOARDING-NOTICES-UI | 运营台数据主体请求（DSAR）、租户停用跨系统清理与平台双语通知编排三大工作台闭环（UI-OP-07 / UI-OP-08 / P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-ENFORCEMENT-ACTIONS | 平台运营台：举报分拣、四级合规处置、高危双人复核闸门与强制双关联结案工作台（UI-OP-06 / O03·O16·O21·O26） | feature | P1 |  | I2 |  |  |  |
 | OPS-ENFORCEMENT-KYB-CONFLICT-UI | 运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1） | feature | P1 |  | I2 |  |  |  |
@@ -869,6 +871,7 @@
 | OPS-NAV-FIGMA-ALIGN | 运营台导航 Figma O 编号权威对齐、44px 点击区与仅本机 O00 研发验收页（UI-OP-17） | feature | P1 |  | I1 |  |  |  |
 | OPS-NOTICE-AUTHORITY-FLOW | 平台运营台：侵权通知与反通知原单关联、监管来函来源范围核验及受限披露商户审计屏蔽工作台（P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-O05-O43-DETAILS | 运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页 | feature | P1 |  |  |  |  |  |
+| OPS-TENANT-OFFBOARD-WORKFLOW | 平台运营台：停用租户五子系统删除联动、法律保全互斥硬拦截与只读数据保留策略专页（P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-UI-RETRY-STATE | 运营台错误面板原路重试不再直接判为空态 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | OPS-WALLET-ADJUST-METERING | 平台运营台：钱包人工调账、冲正、补偿额度与每日计量对账工作台（UI-OP-13 / O13·O22·O37·O38） | feature | P1 |  | I1 |  |  |  |

@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-offboard 停用租户五子系统删除联动、法律保全互斥硬拦截与数据保留策略专页（OPS-TENANT-OFFBOARD-WORKFLOW）</h3>
+      <p>新增 apps/ops/src/app/tenant-offboard/** 服务端专页、2FA 会话强制守卫、纯同构五子系统删除编排模型、原生 &lt;dialog&gt; 高危审计门禁与双视口响应式工作台，完整闭环法律保全互斥拦截（legal_hold_blocked 零写请求）、外部边缘凭据未配置诚实降级（pending_external）、部分失败仅重试失败子系统与终局冷备份滚动清除回执，同页集成只读数据保留策略、即将到期清理任务与历史删除审计记录，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付运营台 /dsar-workflow 数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（OPS-DSAR-CASE-WORKFLOW）</h3>
+      <p>新增 apps/ops/src/app/dsar-workflow/** 专页路由、2FA 会话守卫、纯同构 DSAR 状态机模型与原生 &lt;dialog&gt; 审计动态码确认组件，显式区分平台控制者与处理者双责任角色，强制拦截未核验身份或租户范围的写操作（identity_unverified，0 写请求），完整覆盖查阅与可携带副本生成重试及限时签名链接交付、单一字段更正回执、法律保全硬阻断删除与税务账单法定保留豁免，严格执行跨子系统部分失败保持 partial_failure 防误标完成与失败子系统单独重试，配套 J2-03 12 项锁定验收测试与 @platform/ops 全量 30 套 265 项测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站多品询盘车五态状态机、5 秒无障碍删除撤销、原生 dialog 同品合并确认与来源型号归因独立渲染模块（BUYER-BASKET-FLOW-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-basket-flow-states.ts 与锁定验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts，完整覆盖 edit / review / saving / sent / savefailed 五态流转与失败保稿一键重试、POST /_api/inquiry 正整数数量载荷契约、5000ms 无障碍删除撤销原位原数量恢复、同 SKU 重复加入原生 &lt;dialog&gt; 确认合并唯一行守卫、srcPage/srcSku/srcVariant 来源链路净化预填、36 位 UUID 全量脱敏及 en / zh-CN / zh-TW 三语对齐。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/refund-invoice-sample 未用余额退款、单笔消耗争议回执、无税率开票登记与样票安全预览工作台（ADM-WALLET-REFUND-INVOICE-UI）</h3>
       <p>新增 apps/admin/src/app/wallet/refund-invoice-sample/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 二次确认工作台，覆盖后端权威退款金额与不可退补偿明细逐字直出（零前端重算）及 refund_pending 回执、单笔按量消耗争议 ticket 工单号回执与一键复制无障碍反馈、零税率诚实降级开票申请登记（invoice_pending）、已开具样票 record / preview / blocked 三态与受信 HTTPS 白名单 PDF 元数据安全预览拦截守卫（blocked 态 DOM 严格 0 个下载链接），以及 403 只读角色门禁与失败草稿保留重试，配套 11 项 J2-03 锁定验收测试全绿。</p>
     </article>

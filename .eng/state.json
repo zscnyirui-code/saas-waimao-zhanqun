@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0f8d7eb4130751473c89ecd1f2f43ff8591f328d14e42baf907eeb7c3e73760b",
+  "head": "a6678957a30bf9fd9b5e5c3efbe78a12778d32e29bf2a85731036bd7712d7bc4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6570,
+  "seq": 6576,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35723,6 +35723,31 @@
       "status": "ready",
       "title": "翻译记忆读写统一校验站点语言对（PR #251 补登）",
       "updated_at": "2026-12-12T14:51:22.785Z"
+    },
+    "BUYER-BASKET-FLOW-STATES": {
+      "accept": "在独占路径 apps/renderer/src/buyer-basket-flow-states.ts 与独立锁测 apps/renderer/tests/buyer-basket-flow-states.test.ts 内交付买家站多品询盘车独立渲染与客户端状态机模块（零修改既有 renderer 入口、模板与视觉基线）：1) 纯函数状态机与三语（en / zh-CN / zh-TW）HTML 渲染器完整闭环 edit -> review（逐行型号与数量复核及“已选 N 件产品”汇总）-> saving（防连点禁用态）-> sent（脱敏回执）| savefailed（完整保留全部产品行与联系草稿，支持一键重试），生成对齐 POST /_api/inquiry（entryKind: INQUIRY_CART）的标准载荷并严格校验正整数数量（拦截 0、负数、小数与非数字）；2) 删除单行产品进入 5000ms 可撤销暂存窗口，渲染 role=\"status\" + aria-live=\"polite\" 无障碍提示条与撤销按钮，5 秒内点击撤销按原始行位置与原数量完整恢复至列表与 DOM，超时后正式清除；3) 同一 SKU 重复加入触发原生 <dialog>（无冗余 role / aria-modal）确认合并或取消，确认合并后列表、DOM 与提交载荷严格仅有唯一一行且数量累加；4) 解析并安全净化来源页型号参数（srcPage / srcSku / srcVariant，拦截跨站脚本与 /_api/* 死链），自动带入预填行与溯源摘要；5) 全面采用 CSS 自定义属性（零硬编码十六进制或颜色函数）、触控目标 >=44px（2.75rem）、36 位 UUID 全量脱敏、1280/390 双视口零横向溢出、三语完整对齐且零内部规格代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:35:00.021Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C5-01",
+        "C5-09"
+      ],
+      "id": "BUYER-BASKET-FLOW-STATES",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=BUYER-BASKET-FLOW-STATES（P1 / C5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-basket-flow-states.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 13 项验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts 并运行 vitest 确认红灯基线，一次性锁定至 .eng/test-locks/buyer-basket-flow-states-tests.json（sha256: 846ac77be721c76657ec8dad40680fe4055467592d420b690ba013266454141c），随后在独占路径实现 apps/renderer/src/buyer-basket-flow-states.ts，零修改任何既有文件。全部本地门禁实测通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest 3 套 28 项（buyer-basket-flow-states 13/13、buyer-report-form-receipt 8/8、buyer-dsar-imprint 7/7）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 2/2 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:35:00.189Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块",
+      "updated_at": "2026-12-18T13:35:00.189Z"
     },
     "BUYER-DSAR-IMPRINT": {
       "accept": "在独占路径 apps/renderer/src/buyer-dsar-imprint.ts 与独立锁测 apps/renderer/tests/buyer-dsar-imprint.test.ts 内交付 UI-BY-03b 买家站 DSAR 分类型表单回执、/legal 站点政策汇总页与 /imprint 法定披露模块化渲染器（零改动既有 compiler.ts、buyer-pages-templates.ts、buyer-site-pages.ts 或 index.ts，确保既有视觉基线零漂移）：1) DSAR 三类型（access 数据查阅与可携带范围选择/核验邮箱/关联单号、correct 待更正字段名/原记录值/目标值与说明、erase 删除范围确认/法定财务税务留存例外知情提示与确认）渲染专属语义化表单控件，receipt 回执态强制 meta robots=noindex,nofollow 并通过 role=status 展示 36 位 UUID 确定性脱敏回执号、申请类型、提交时间与法定处理时限；2) Worker 路由表契约硬守卫（跨包读取 apps/storefront-worker/src/api.ts 源码核验）：默认未接通态或 Worker 未注册 POST /_api/dsar 时编译产物绝不出现 action=/_api/dsar 或任何 /_api/* 死链接，诚实降级为 mailto: 隐私联系人申请入口与离线说明，仅当显式开启且 Worker 路由契约核验通过时才输出 POST 表单；3) /legal 汇总隐私政策、服务条款、Cookie 政策及条件性 Imprint 入口与更新时间；/imprint 展示法定名称、注册地址、商业注册号与联系渠道，任一必填法定字段缺失或空白时整页返回 null；4) 完整支持 en/zh-CN/zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、可见文案零内部编号，Tokens v2 零硬编码色值，>=44px 触控目标，100% 通过 auditBuyerTemplateHtml。",
@@ -56878,6 +56903,28 @@
       "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
       "updated_at": "2026-12-16T00:34:36.728Z"
     },
+    "OPS-DSAR-CASE-WORKFLOW": {
+      "accept": "在独占路径 apps/ops/src/app/dsar-workflow/** 与独立锁测 apps/ops/tests/ops-dsar-case-workflow.test.ts 内交付平台运营台数据主体请求专案处置与部分失败容错工作台（零修改既有路由、共享组件及全局 messages/*.json）：1) 数据控制者（CONTROLLER：商户账号自身数据，平台直接处置）vs 数据处理者（PROCESSOR：买家询盘与订单数据，平台锁定唯一目标商户租户范围协助办理）双责任角色显式辨析、30 天法定期限倒计时与临期预警及超期高亮；2) 硬性规则 1（未核验身份或未核定租户范围严禁推进）：身份或目标租户范围未核实时，所有导出、签名链接、更正、删除提交一律硬拦截并返回 identity_unverified 错误码（0 写请求），界面禁用执行按钮并提示先完成核验；3) 完整闭环四类处置：查阅与可携带导出（副本生成 -> 失败重试 -> 副本就绪经原生 <dialog> 二次确认发放限时签名下载链接）、单一字段更正（字段名、原值摘要、更正值与核验凭据 -> 正式更正回执）、跨子系统数据删除（法律保全 legalHoldActive=true 硬阻断删除并说明原因，税务账单等法定保留例外豁免核对）；4) 硬性规则 2（部分失败严禁标为 completed）：跨子系统删除或导出时任一子系统返回失败，整体专案状态严格保持 partial_failure、列出失败子系统与原因并支持仅对失败子系统单独重试，全部子系统成功后才生成最终完成回执；5) 满足原生 <dialog> 审计原因+工单号+6 位动态码门禁、403 只读阻断、404/501/503 诚实降级、Tokens v2 零硬编码色值、全交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出及 zh-CN/en 100% 递归对称零内部规格代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:35:01.504Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DSAR-CASE-WORKFLOW",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-DSAR-CASE-WORKFLOW（P1 · module=I5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/dsar-workflow --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整红线验收测试 apps/ops/tests/ops-dsar-case-workflow.test.ts 验证红灯失败基线，一次性锁定至 .eng/test-locks/ops-dsar-case-workflow-tests.json（sha256: d701249112df3042887e8551727d6bd728e676a04ae6ead4fbcf0a742ab50138），随后在独占路径新增 apps/ops/src/app/dsar-workflow/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,dsar-workflow-model.ts,dsar-workflow-workbench.tsx,dsar-action-dialog.tsx,messages.zh-CN.json,messages.en.json} 共 9 个新文件，零修改任何既有文件。全部本地门禁 100% 通过：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 全量 30 套 265 项（含 ops-dsar-case-workflow 12/12）全绿零回归；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 10/10 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:35:01.669Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台：数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（P1）",
+      "updated_at": "2026-12-18T13:35:01.669Z"
+    },
     "OPS-DSAR-OFFBOARDING-NOTICES-UI": {
       "accept": "在独占路径 apps/ops/src/components/compliance/**、apps/ops/src/app/[section]/page.tsx 与 apps/ops/tests/ops-dsar-offboarding-notices-ui.test.ts 内交付三大合规工作台并挂载至 dsar / offboarding / notices 扩展路由（严格保留 appeals 与 chargebacks、data-ops-extended-section=\"<slug>\" 及 href=\"/\" 返回总览入口）：1）DSAR 请求工作台支持 GDPR/CCPA 导出与永久擦除队列、30 天法定时限（SLA）倒计时（UTC+8）、身份/租户范围/法定豁免三项前置核验清单及 <ReviewGate> 双人复核永久擦除批准（拦截自审）；2）租户停用工作台支持 30 天保留冷静期倒计时、最终数据包导出确认、域名/DNS/SSL 释放清单、法律保全（Legal Hold）高优阻断守卫及 <ReviewGate> 终局双人确认；3）平台通知工作台支持计划维护/政策更新/安全通告编排、受众范围（全体租户/套餐层级/运营区域）、中英双语实时预览切换、发布/定时排程状态、UTC+8 生效窗口格式化及商户可见文案零原始内部 ID 泄漏拦截；Tokens v2 零硬编码 hex、全交互控件 min-h-11（>=44px）、中英双语键 100% 对称（en 零中文字符）且 J2-03 独立锁测与 apps/ops 全量测试 100% 全绿。",
       "attempts": 0,
@@ -57393,6 +57440,32 @@
       "status": "ready",
       "title": "平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）",
       "updated_at": "2026-12-17T16:09:15.889Z"
+    },
+    "OPS-TENANT-OFFBOARD-WORKFLOW": {
+      "accept": "在独占路径 apps/ops/src/app/tenant-offboard/** 与独立锁测 apps/ops/tests/ops-tenant-offboard-workflow.test.ts 内交付平台运营台停用租户跨系统清理与数据保留策略专页（零修改既有路由、全局组件与全局 messages/*.json）：1) 法律保全互斥硬拦截（Legal Hold Guard）：处于 legalHoldActive: true 的租户所有跨系统删除请求双重硬拦截拒绝（0 写请求，返回 legal_hold_blocked），界面禁用删除触发按钮并展示保全案号摘要与禁止删除原因；2) 五子系统清理联动与诚实降级红线：逐项追踪数据库（database）、对象存储（object_storage）、边缘分发缓存（cdn_cache）、社媒外部授权（social_grants）、邮件投递队列（mail_queue）五项进度，当 cdnConfigured: false 时边缘分发缓存诚实显示待外部执行（pending_external）且绝不伪造完成，任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，支持仅针对失败子系统单独重试（请求载荷严格排除已成功子项），仅当五子系统全部成功后输出终局回执（活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除）；3) 同页只读数据保留策略清单、即将到期清理任务与历史删除审计记录（1440px 语义表格 / 390px 卡片），原生 <dialog> 二次确认（校验非空工单号、审计原因与 6 位动态验证码，支持 403 无权阻断、500 保稿重试与防连点互斥锁）；4) 满足 Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及 zh-CN/en 100% 递归对称零内部编号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:35:02.906Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I5-05",
+        "I5-06",
+        "I5-08"
+      ],
+      "id": "OPS-TENANT-OFFBOARD-WORKFLOW",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=OPS-TENANT-OFFBOARD-WORKFLOW（P1, module=I5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/tenant-offboard --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：编写 11 项完整验收测试 apps/ops/tests/ops-tenant-offboard-workflow.test.ts，锁定至 .eng/test-locks/ops-tenant-offboard-workflow-tests.json（sha256: 92e92b27cd704beaf3a7d55bb998175775680cb6c7d9fde8f2f3dc610c7ee951），并在独占路径新增 apps/ops/src/app/tenant-offboard/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,tenant-offboard-model.ts,tenant-offboard-dialog.tsx,tenant-offboard-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 全量 30 套 264 项 100% 通过（含 ops-tenant-offboard-workflow 11/11）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 10/10 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:35:03.073Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台：停用租户五子系统删除联动、法律保全互斥硬拦截与只读数据保留策略专页（P1）",
+      "updated_at": "2026-12-18T13:35:03.073Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
