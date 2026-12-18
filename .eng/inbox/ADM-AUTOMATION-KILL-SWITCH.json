@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AUTOMATION-KILL-SWITCH",
+      "title": "商户后台：一键暂停全部或社媒自动化、失败防误报已暂停、顶栏常驻暂停横幅与二次确认恢复专页（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "H6",
+      "fps": ["H6-01", "H6-05"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/marketing/kill-switch/** 与独立锁测 apps/admin/tests/adm-automation-kill-switch.test.ts 内交付商户后台自动化紧急暂停开关工作台（零修改既有路由、组件与全局语言包）：1) 支持双范围切换（social_dispatch 仅暂停社媒自动派发 vs all_automation 暂停全部自动化工作流，清晰承诺买家前台原始询盘照常入库不丢单），点击暂停弹出原生 <dialog>（showModal() + aria-labelledby，零冗余 role/aria-modal）动态精确展示所选范围下待暂停在途与排队任务计数，取消时 0 写请求；2) POST /api/automation/pause 携带 scope 与防重幂等键及在途防连点锁，成功后仅以服务端回执展示「自动化已暂停」回执卡；硬性防误报规则：当接口返回 HTTP 500/502/503/409 或 paused:false / 部分拦截失败时，绝不显示「已暂停」状态徽标或顶栏暂停横幅，显式渲染「本次未暂停」告警回执、具体原因与一键重试按钮；3) 提供可复用顶栏常驻横幅 KillSwitchStatusBanner，点击顶栏或主面板「恢复运行」严禁直发 POST /api/automation/resume，必须先经原生 <dialog> 二次确认（列出待恢复排期数量并显式提示暂停期间已手工撤回排期不会重新发送），确认后才提交恢复，恢复失败保留已暂停原状态与顶栏横幅；4) 满足 390px 移动与 1440px 桌面双视口零溢出、403/viewer 只读权限门禁、Tokens v2 零硬编码色值、min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称零内部编号泄露。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AUTOMATION-KILL-SWITCH",
+      "text": "工位记录：actor=gemini:agy2, taskId=ADM-AUTOMATION-KILL-SWITCH（P1 / module H6）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/marketing/kill-switch --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 11 项完整红线验收测试 apps/admin/tests/adm-automation-kill-switch.test.ts 验证 11/11 红灯基线，锁定至 .eng/test-locks/adm-automation-kill-switch-tests.json（sha256: 3eb70efb5ab172b0e98365951dffbdf9dff2f5b86111e99a29210bb22ad555eb），随后在独占路径新增 apps/admin/src/app/marketing/kill-switch/{page.tsx,loading.tsx,error.tsx,kill-switch-model.ts,kill-switch-banner.tsx,kill-switch-confirm-dialog.tsx,kill-switch-workbench.tsx,messages.zh-CN.json,messages.en.json}，零修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 33 项（adm-automation-kill-switch 11/11、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 10/10 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "ADM-AUTOMATION-KILL-SWITCH",
+      "title": "交付商户后台 /marketing/kill-switch 一键暂停全部或社媒自动化、失败防误报与二次确认恢复专页",
+      "summary": "新增 apps/admin/src/app/marketing/kill-switch/** 路由、加载与错误边界、纯同构暂停控制模型、可复用顶栏常驻暂停横幅 KillSwitchStatusBanner 及原生 <dialog> 暂停与恢复二次确认组件，支持社媒自动派发与全部自动化双范围在途任务数精确预览、暂停失败或部分拦截未生效时严禁误报已暂停并显式展示本次未暂停原因与一键重试、以及恢复前必经原生弹窗确认并提示已手工撤回排期不重发闭环，配套 11 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}
