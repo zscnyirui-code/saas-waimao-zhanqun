@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1443 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1444 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1154 |
+| 就绪（ready） | 1155 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1154
+## 就绪（ready）· 1155
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -468,6 +468,7 @@
 | B7-TERM-REVISION-PREVIEW-DOT5 | 验收商品术语更正后旧译文复核与编辑器预览 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-16、PKG-22、PKG-27 | B7 |  |  |  |
 | B7-TERM-UPGRADE-READBACK-DOT5 | 验收旧版中文商品术语带数据升级后按语言对更正与回读 | review | P1 | FRZ-04、PKG-18、PKG-34 | B7 |  |  |  |
 | BUYER-BASKET-FLOW-STATES | 买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块 | feature | P1 |  | C5 |  |  |  |
+| BUYER-COOKIE-CONSENT-PANEL | 买家站：一方 Cookie 偏好横幅、原生 dialog 偏好设置弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规导航独立渲染模块（P1） | feature | P1 |  | I5 |  |  |  |
 | BUYER-PAGES-REAL-DATA | 买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1） | feature | P1 |  | C2 |  |  |  |
 | BUYER-SITE-TEMPLATES-SLICE | 买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer） | feature | P1 | FRZ-04 | C1 |  |  |  |
 | BUYER-ZH-DEMO-WORDING | 买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准） | fix | P1 |  |  |  |  |  |

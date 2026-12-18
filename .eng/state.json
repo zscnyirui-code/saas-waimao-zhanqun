@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "23eb01604dc72b90e76db278920af7b5605dc9fe3c599108fd2919ff9d56c5e8",
+  "head": "97f2b6c83c68e9f64c26888aaec3fc4c03d8e366abaaf221babebb403bdbfcf0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6586,
+  "seq": 6588,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35858,6 +35858,32 @@
       "status": "ready",
       "title": "买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块",
       "updated_at": "2026-12-18T13:35:00.189Z"
+    },
+    "BUYER-COOKIE-CONSENT-PANEL": {
+      "accept": "在独占路径 apps/renderer/src/buyer-cookie-consent-panel.ts 与独立锁测 apps/renderer/tests/buyer-cookie-consent-panel.test.ts 内交付买家站 Cookie 偏好与隐私合规渲染器（零修改既有文件）：1) 渲染一方 Cookie 横幅（全部接受、拒绝非必要、管理选项三个 >=44px 按钮）与原生 <dialog> 偏好设置弹窗（aria-labelledby 关联标题，不叠加冗余 role=dialog 或 aria-modal，支持 Esc/cancel 关闭回滚未保存草稿并将焦点精确归还触发按钮），严格区分必要项（Strictly Necessary，永久开启且锁定不可关闭）与统计分析项（Analytics，默认关闭，买家可自主开关），仅读写一方 Cookie（SameSite=Lax; Path=/），零第三方追踪脚本；2) 提供 shouldDispatchPageview 与 dispatchConsentGuardedPageview 硬守卫，未做选择、拒绝非必要或关闭统计开关时 /_api/pageview 请求调用次数严格为 0，仅显式同意后才允许同源 POST 上报；3) 保存后渲染隐私中心状态视图（已开启/已关闭可选统计追踪与更新时间，支持随时撤回或更改），subProcessors 非空时逐项渲染名称/用途/数据处理地区，为空数组时诚实显示三语“子处理方清单待商户确认”；4) 渲染页脚常驻四项合规入口（法律条款、隐私中心、举报不当内容与常驻 Cookie 设置按钮），zh-TW 地道繁体中文且除专有名词 Cookie 外零英文单词残留与零简体错字；5) 全部样式采用 Tokens v2 CSS 自定义属性（零硬编码十六进制色值与 rgb/hsl），>=44px 触控高度，36 位 UUID 全量确定性脱敏，HTML 转义防 XSS，零内部规格代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:59:17.837Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I5-02",
+        "I5-03",
+        "C10-06"
+      ],
+      "id": "BUYER-COOKIE-CONSENT-PANEL",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=BUYER-COOKIE-CONSENT-PANEL（P1 / module=I5）。查阅现代 Web 指南（MWG guide IDs: dialog, platform-controls-dismiss-dialog, privacy, accessibility；legacy-scan totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先行编写 14 项验收测试 apps/renderer/tests/buyer-cookie-consent-panel.test.ts，确认红灯后一次性锁定至 .eng/test-locks/buyer-cookie-consent-panel-tests.json（sha256: db85511cc2da45fe0d0adb497a96ad9ac77ef998a0816c8eaa95f3d866085de5），随后在独占路径新增 apps/renderer/src/buyer-cookie-consent-panel.ts，零修改任何既有文件。全部本地门禁实测通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest 3 套 29/29 全绿（buyer-cookie-consent-panel 14/14、buyer-dsar-imprint 7/7、buyer-report-form-receipt 8/8）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 0 findings。",
+          "ts": "2026-12-18T13:59:18.082Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站：一方 Cookie 偏好横幅、原生 dialog 偏好设置弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规导航独立渲染模块（P1）",
+      "updated_at": "2026-12-18T13:59:18.082Z"
     },
     "BUYER-DSAR-IMPRINT": {
       "accept": "在独占路径 apps/renderer/src/buyer-dsar-imprint.ts 与独立锁测 apps/renderer/tests/buyer-dsar-imprint.test.ts 内交付 UI-BY-03b 买家站 DSAR 分类型表单回执、/legal 站点政策汇总页与 /imprint 法定披露模块化渲染器（零改动既有 compiler.ts、buyer-pages-templates.ts、buyer-site-pages.ts 或 index.ts，确保既有视觉基线零漂移）：1) DSAR 三类型（access 数据查阅与可携带范围选择/核验邮箱/关联单号、correct 待更正字段名/原记录值/目标值与说明、erase 删除范围确认/法定财务税务留存例外知情提示与确认）渲染专属语义化表单控件，receipt 回执态强制 meta robots=noindex,nofollow 并通过 role=status 展示 36 位 UUID 确定性脱敏回执号、申请类型、提交时间与法定处理时限；2) Worker 路由表契约硬守卫（跨包读取 apps/storefront-worker/src/api.ts 源码核验）：默认未接通态或 Worker 未注册 POST /_api/dsar 时编译产物绝不出现 action=/_api/dsar 或任何 /_api/* 死链接，诚实降级为 mailto: 隐私联系人申请入口与离线说明，仅当显式开启且 Worker 路由契约核验通过时才输出 POST 表单；3) /legal 汇总隐私政策、服务条款、Cookie 政策及条件性 Imprint 入口与更新时间；/imprint 展示法定名称、注册地址、商业注册号与联系渠道，任一必填法定字段缺失或空白时整页返回 null；4) 完整支持 en/zh-CN/zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、可见文案零内部编号，Tokens v2 零硬编码色值，>=44px 触控目标，100% 通过 auditBuyerTemplateHtml。",

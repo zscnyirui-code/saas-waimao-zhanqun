@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站 Cookie 偏好原生弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规入口独立渲染模块（BUYER-COOKIE-CONSENT-PANEL）</h3>
+      <p>新增 apps/renderer/src/buyer-cookie-consent-panel.ts 与 14 项 J2-03 独立锁定验收测试，实现一方 Cookie 横幅与原生 &lt;dialog&gt; 偏好面板（必要项永久锁定、统计项默认关闭、Esc 关闭回滚与精确归焦）、拒绝或未授权时零 /_api/pageview 请求硬守卫、隐私中心生效状态与随时撤回回执、子处理方空清单诚实降级，以及 zh-TW 零英文残留页脚常驻合规入口。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /dashboard-summary 五类实时待办计数、七天经营统计诚实未接入态与单卡容错重试专页（ADM-HOME-SUMMARY-COUNTS）</h3>
       <p>新增 apps/admin/src/app/dashboard-summary/** 路由、加载与错误边界、纯同构汇总模型及客户端容错工作台，对接 GET /api/merchant/home/summary 与分项降级聚合通道，实现五类待办动态计数与带筛选查询参数直达列表、近七天四项经营统计、null/undefined 诚实渲染待接入绝不伪造 0、单卡与汇总级 500 错误 role=alert 隔离及防连点互斥锁重试，配套 12 项 J2-03 锁定验收测试全绿。</p>
     </article>
