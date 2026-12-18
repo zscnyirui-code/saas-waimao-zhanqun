@@ -29,6 +29,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@platform/access-gate':
+        specifier: workspace:*
+        version: link:../../packages/access-gate
       '@platform/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
@@ -111,6 +114,9 @@ importers:
 
   apps/ops:
     dependencies:
+      '@platform/access-gate':
+        specifier: workspace:*
+        version: link:../../packages/access-gate
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core

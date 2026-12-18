@@ -71,7 +71,17 @@ export function safeNextPath(raw: unknown): string {
   return raw
 }
 
-function redirect(location: string, extraHeaders: Record<string, string> = {}): Response {
+/** 浏览器看到的站点源（经 nginx 反代时取 X-Forwarded-Proto / Host） */
+function publicOrigin(request: Request): string {
+  const url = new URL(request.url)
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host') || url.host
+  return `${proto === 'https' || proto === 'http' ? proto : url.protocol.replace(':', '')}://${host}`
+}
+
+/** Next.js proxy 要求 Location 是绝对地址（相对地址会在 NextURL 解析时报 Invalid URL） */
+function redirect(request: Request, path: string, extraHeaders: Record<string, string> = {}): Response {
+  const location = new URL(path, publicOrigin(request)).toString()
   return new Response(null, { status: 303, headers: { location, 'cache-control': 'no-store', ...extraHeaders } })
 }
 
@@ -256,7 +266,7 @@ export async function accessGate(request: Request, options: AccessGateOptions): 
       if (!ok) {
         // 放慢暴力猜测
         await new Promise((r) => setTimeout(r, 400))
-        return redirect(gateUrl(next, true))
+        return redirect(request, gateUrl(next, true))
       }
       const cookie = [
         `${ACCESS_GATE_COOKIE}=${expected}`,
@@ -266,7 +276,7 @@ export async function accessGate(request: Request, options: AccessGateOptions): 
         'SameSite=Lax',
         ...(isHttps(request) ? ['Secure'] : []),
       ].join('; ')
-      return redirect(next, { 'set-cookie': cookie })
+      return redirect(request, next, { 'set-cookie': cookie })
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, POST' } })
@@ -290,5 +300,5 @@ export async function accessGate(request: Request, options: AccessGateOptions): 
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     })
   }
-  return redirect(gateUrl(safeNextPath(`${pathname}${url.search}`)))
+  return redirect(request, gateUrl(safeNextPath(`${pathname}${url.search}`)))
 }

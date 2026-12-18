@@ -14,6 +14,12 @@ const req = (path: string, init: RequestInit & { cookie?: string; lang?: string 
 }
 const form = (fields: Record<string, string>) => new URLSearchParams(fields).toString()
 const formHeaders = { 'content-type': 'application/x-www-form-urlencoded' }
+// Next.js proxy 只接受绝对 Location（相对地址在 NextURL 解析时报 Invalid URL），断言时取路径部分比较
+const ORIGIN = 'http://admin.residential-agent.com'
+const pathOf = (loc: string | null | undefined) => {
+  const u = new URL(loc ?? '')
+  return `${u.pathname}${u.search}`
+}
 
 describe('访问密码网关', () => {
   it('未配置密码时完全放行（本机开发不受影响）', async () => {
@@ -24,8 +30,9 @@ describe('访问密码网关', () => {
   it('未带凭证的页面请求跳转到访问密码页，并保留原路径', async () => {
     const res = await accessGate(req('/inquiries?tab=new'), opts)
     expect(res?.status).toBe(303)
-    const loc = res?.headers.get('location') ?? ''
-    expect(loc.startsWith(`${ACCESS_GATE_PATH}?next=`)).toBe(true)
+    const raw = res?.headers.get('location') ?? ''
+    expect(raw.startsWith(`${ORIGIN}${ACCESS_GATE_PATH}?next=`)).toBe(true)
+    const loc = pathOf(raw)
     expect(decodeURIComponent(loc.split('next=')[1] ?? '')).toBe('/inquiries?tab=new')
   })
 
@@ -64,7 +71,7 @@ describe('访问密码网关', () => {
   it('密码正确：设置 HttpOnly Cookie 并跳回原路径', async () => {
     const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next: '/quotes' }) }), opts)
     expect(res?.status).toBe(303)
-    expect(res?.headers.get('location')).toBe('/quotes')
+    expect(res?.headers.get('location')).toBe(`${ORIGIN}/quotes`)
     const cookie = res?.headers.get('set-cookie') ?? ''
     expect(cookie).toContain(`${ACCESS_GATE_COOKIE}=${await accessGateToken(PW)}`)
     expect(cookie).toMatch(/HttpOnly/i)
@@ -82,13 +89,14 @@ describe('访问密码网关', () => {
       opts,
     )
     expect(res?.headers.get('set-cookie') ?? '').toMatch(/Secure/)
+    expect(res?.headers.get('location')).toBe('https://admin.residential-agent.com/')
   })
 
   it('密码错误：不设 Cookie，回到密码页并提示错误', async () => {
     const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: 'wrong', next: '/quotes' }) }), opts)
     expect(res?.status).toBe(303)
     expect(res?.headers.get('set-cookie')).toBeNull()
-    expect(res?.headers.get('location')).toContain(`${ACCESS_GATE_PATH}?`)
+    expect(pathOf(res?.headers.get('location'))).toContain(`${ACCESS_GATE_PATH}?`)
     expect(res?.headers.get('location')).toContain('error=1')
     const page = await accessGate(req(`${ACCESS_GATE_PATH}?error=1`, { lang: 'zh-CN' }), opts)
     const html = (await page?.text()) ?? ''
@@ -99,7 +107,7 @@ describe('访问密码网关', () => {
   it('跳转目标只允许本站相对路径（防开放重定向）', async () => {
     for (const next of ['https://evil.example/', '//evil.example/x', '/\\evil.example', 'javascript:alert(1)']) {
       const res = await accessGate(req(ACCESS_GATE_PATH, { method: 'POST', headers: formHeaders, body: form({ password: PW, next }) }), opts)
-      expect(res?.headers.get('location')).toBe('/')
+      expect(res?.headers.get('location')).toBe(`${ORIGIN}/`)
     }
   })
 
