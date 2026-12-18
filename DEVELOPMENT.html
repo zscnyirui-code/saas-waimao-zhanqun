@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/refund-invoice-sample 未用余额退款、单笔消耗争议回执、无税率开票登记与样票安全预览工作台（ADM-WALLET-REFUND-INVOICE-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/refund-invoice-sample/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 二次确认工作台，覆盖后端权威退款金额与不可退补偿明细逐字直出（零前端重算）及 refund_pending 回执、单笔按量消耗争议 ticket 工单号回执与一键复制无障碍反馈、零税率诚实降级开票申请登记（invoice_pending）、已开具样票 record / preview / blocked 三态与受信 HTTPS 白名单 PDF 元数据安全预览拦截守卫（blocked 态 DOM 严格 0 个下载链接），以及 403 只读角色门禁与失败草稿保留重试，配套 11 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户钱包用量流水分页单笔详情、零余额引导与开票争议回执专页（ADM-WALLET-LIVE）</h3>
+      <p>新增 apps/admin/src/app/wallet/usage-ledger 路由及双语工作台，完成无损 BigInt+Intl 钱包概览、真实 0n 零余额功能引导卡与支付机构未开通禁用提示、分页消耗流水与单笔模型令牌计量详情、税号内联校验开票四态原生 dialog 及单笔账单争议与严格只读调整分录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/templates 站点模板中心十行业 × 明暗筛选、询盘配色切换、八页套件预览与换用草稿确认专页（ADM-SITE-TEMPLATE-CENTER）</h3>
+      <p>新增 apps/admin/src/app/site/templates/** 路由、加载/错误边界、纯同构模板矩阵模型及原生 &lt;dialog&gt; 换用二次确认组件，支持十行业 × 明暗双维即时筛选（含 0 匹配空态一键重置）与 10 行业 × 8 页套件索引视图、八页语义化 alt 缩略预览与动态返回面包屑、当前模板询盘强调配色 token 切换及换用模板仅写入草稿回执（覆盖 403 只读、500 重试、防连点互斥锁与 36 位 UUID 脱敏），配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台登录安全与一键全脱敏自助诊断工单专页（ADM-SETTINGS-SECURITY）</h3>
+      <p>交付 /settings/security-diagnostics 专页：支持跨端登录设备会话查看与原生对话框确认下线（含当前设备立即退出跳回登录页保护守卫）、WebAuthn 通行密钥环境探测与注册移除（不支持浏览器自动隐藏注册入口并诚实说明）、一键采集全脱敏诊断快照及附带快照提交技术支持工单（支持 500 异常保留草稿重试与 403 只读角色保护）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /facts/intake-parse 资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（ADM-FACTS-INTAKE-PARSE）</h3>
+      <p>新增 apps/admin/src/app/facts/intake-parse/** 路由、加载/错误边界、纯同构进件解析领域模型与原生 &lt;dialog&gt; 降级确认组件，支持表格 CSV/XLSX 列映射必填守卫、PDF 智能解析待开通诚实降级、解析失败零请求体排队重试、失败行行内修正单独重提（已通过行零重复入库）、候选事实同来源一键全选批量确认与必填原因驳回、唯一证据下游站点页面与报价单引用清单及证据缺失双路径处置（补传新单证编号 / 降级为未核实），配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /editor/form-designer 询价表单字段设计器、三语标签校验与 390 像素买家实时预览专页（ADM-EDITOR-FORM-DESIGNER）</h3>
+      <p>新增 apps/admin/src/app/editor/form-designer/** 路由、加载/错误边界、纯同构表单字段设计器领域模型与双栏交互工作台，支持必填/选填/隐藏切换与商务邮箱永久必填锁定、编译输出剔除隐藏字段、英简繁三语标签内联校验与缺失零请求硬拦截、右侧 390px 买家三语实时预览、保存防连点与重发提示回执、500 保稿一键重试、403 只读权限门禁与 404/501/503 诚实降级，配套 J2-03 锁定验收测试 12/12 全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /seo/meta-persist 逐页多语标题描述持久化、站点标题模板与未核实声明拦截专页（SEO-PAGE-META-PERSIST）</h3>
       <p>新增 apps/admin/src/app/seo/meta-persist/** 路由、加载/错误边界、纯同构持久化领域模型、未核实认证与量化承诺守卫（seo-claim-guard.ts）及客户端工作台，打通含产品模板页的动态页面清单读取、按页×三语（en / zh-CN / zh-TW）标题描述与 noindex 持久化、站点级 titleTemplate 持久化与产物 &lt;title&gt; 组装预览，实现超长即时内联报错、未核实认证标志与产能保修量化声明 0 写请求硬拦截、失败保稿重试、403 只读门禁与发布生效回执，配套 J2-03 锁定测试全绿。</p>
     </article>

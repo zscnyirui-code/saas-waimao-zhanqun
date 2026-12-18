@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a95dabcc39d485597ddd9a6a56d02337bf33c371f4273824a40ac43d996aaddb",
+  "head": "0f8d7eb4130751473c89ecd1f2f43ff8591f328d14e42baf907eeb7c3e73760b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6558,
+  "seq": 6570,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26790,6 +26790,30 @@
       "title": "编辑器复制页面待回执期间防重复触发与冲突反馈",
       "updated_at": "2026-12-13T23:38:44.305Z"
     },
+    "ADM-EDITOR-FORM-DESIGNER": {
+      "accept": "在独占路径 apps/admin/src/app/editor/form-designer/** 与独立锁测 apps/admin/tests/adm-editor-form-designer.test.ts 内交付商户后台询价表单字段设计器专页（零修改既有 form-inventory.tsx、editor-client.tsx、page.tsx 及全局 messages/*.json）：1) 加载站点询价表单字段清单（GET /api/merchant/sites/[siteId]/inquiry-form-fields；404/501/503 诚实降级不伪造数据），支持切换 required / optional / hidden 三种可见模式，email 商务邮箱永久锁定为 required（界面禁用与纯函数双重拦截），并提供 buildCompiledBuyerFormFields 确保 hidden 字段绝不进入买家站编译产物；2) 每个非隐藏字段支持编辑 en / zh-CN / zh-TW 三语标签，任一语种标签缺失或不合规时立即内联高亮报错并硬阻断 PUT /api/merchant/sites/[siteId]/inquiry-form-fields（0 写请求），右侧提供 390px 买家表单实时预览区（支持切换 en / zh-CN / zh-TW，严格同步隐藏剔除与必填星标）；3) 完整覆盖保存进行中防连点互斥锁、保存成功回执（提示重新发布站点后对外生效）、500 失败保留本地草稿一键重试及 403 只读角色禁用保存与权限说明；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:33:53.692Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C3-12"
+      ],
+      "id": "ADM-EDITOR-FORM-DESIGNER",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-EDITOR-FORM-DESIGNER（P1 / C3）。现代 Web 指南核验（MWG guide IDs: forms, accessible-error-announcement, form-factor-adaptation；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/editor/form-designer --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整红线验收测试 apps/admin/tests/adm-editor-form-designer.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-editor-form-designer-tests.json（sha256: 253bdf00aaae2970973285d24d9ab03e4b2b850ca854fabe88aca516a9446ac9），随后在独占路径新增 apps/admin/src/app/editor/form-designer/{page.tsx,loading.tsx,error.tsx,form-designer-model.ts,form-designer-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（adm-editor-form-designer 12/12、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 8/8 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5593 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:33:53.925Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台编辑器：询价表单字段设计器、三语标签校验与 390 买家实时预览专页（P1）",
+      "updated_at": "2026-12-18T13:33:53.925Z"
+    },
     "ADM-EDITOR-FORM-INVENTORY": {
       "accept": "仅真实已载入且有该语言草稿的 /editor，独立收起面板显式读取 #197 现有 GET。按服务端站点、当前语言、当前页精确匹配；每批至多20页，仅按返回游标手动续查，不显示其他页、原始编号或买家数据。标明读取时的草稿版本，按表单和字段原序，区分未匹配、无草稿、无效、超限、无表单与无额外字段，双语处理失权和异常，关闭、换页或切语言清屏防晚包。无保存、字段编辑、提交、外发、发布、推断线上状态或接口权限修改；合成验收，保留原锁。",
       "attempts": 0,
@@ -27837,6 +27861,33 @@
       "status": "pending",
       "title": "修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI",
       "updated_at": "2026-12-14T06:01:28.971Z"
+    },
+    "ADM-FACTS-INTAKE-PARSE": {
+      "accept": "在独占路径 apps/admin/src/app/facts/intake-parse/** 与独立锁定验收测试 apps/admin/tests/adm-facts-intake-parse.test.ts 内交付资料进件解析与候选事实复核专页（零改动任何既有路由、组件与全局 messages/*.json）：1) 解析任务列表与智能文档解析能力探测（未配置密钥时诚实标注 PDF 文档解析“待开通”，仅开放表格列解析，零伪造结果），失败任务展示诊断原因并通过零请求体 POST /api/parse-jobs/[jobId]/retry 从 failed 流转为 queued；2) 表格解析结果预览提供源表格列 -> 事实标准字段映射下拉（事实键名、事实取值、证据来源三项必填字段高亮，缺少任一必填字段或重复绑定时禁用“确认进入候选区”按钮且 0 次后端请求）；3) 行级校验失败支持行内修正后单独重新提交，已通过入库行绝不重复提交；4) 候选事实区支持一键全选同一来源批量确认入账、逐条填写驳回原因（无原因严格阻断驳回）及 /facts/dnt 禁译词库导航入口；5) 唯一证据事实加载并展示下游站点页面与报价单引用影响清单（无引用时展示诚实零引用空态），证据缺失或失效时提供补传新证据编号或经原生 <dialog> 二次确认降级为“未核实”状态两条显式路径，同时覆盖 403 只读成员门禁、500 失败保留修正草稿可重试、防连点同步互斥锁、Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及中英双语 100% 递归对称（零内部编号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:33:55.704Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B1-12",
+        "B2-01",
+        "B2-05",
+        "B2-12"
+      ],
+      "id": "ADM-FACTS-INTAKE-PARSE",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-FACTS-INTAKE-PARSE（module=B2, priority=P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/facts/intake-parse --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 14 项（12 组场景，含双语矩阵）完整验收测试 apps/admin/tests/adm-facts-intake-parse.test.ts 验证 14/14 红灯基线，一次性锁定至 .eng/test-locks/adm-facts-intake-parse-tests.json（sha256: 49bc41fbeb3f12fc9ecf42185d0427d2b25d4c3a5be895b43ff36d040b7b956d），随后在独占路径新增 apps/admin/src/app/facts/intake-parse/{page.tsx,loading.tsx,error.tsx,intake-parse-model.ts,intake-parse-dialogs.tsx,intake-parse-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 36 项（adm-facts-intake-parse 14/14、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 9/9 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5594 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:33:55.940Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（P1）",
+      "updated_at": "2026-12-18T13:33:55.940Z"
     },
     "ADM-FORM-INVENTORY-HANDOFF-QA": {
       "accept": "仅隔离迁移库合成配置：串联 #197 原 GET 与 #908 现有 FormInventory，只在主动查询后按真实游标续查 20+1 页，核对不同页及英简同区块标识的字段顺序、版本与无附加字段，不展示其他页或区块标识、不回退别的语种。仅新增独立验收与锁，不改业务源码、既有锁或 API；无真实请求、买家数据、提交流程、发送、预览和发布。",
@@ -30764,6 +30815,28 @@
       "title": "商户端设置：企业基本资料保存四态、通知偏好矩阵与免打扰窗口、品牌色对比度硬门禁与自托管字体专页（UI-DK-19 / P1）",
       "updated_at": "2026-12-18T13:06:42.565Z"
     },
+    "ADM-SETTINGS-SECURITY": {
+      "accept": "独占新增 apps/admin/src/app/settings/security-diagnostics/** 与 apps/admin/tests/adm-settings-security.test.ts，完整覆盖登录设备会话列表与单台/其余全部设备原生 dialog 踢下线、当前设备退出保护守卫、WebAuthn 支持态名称校验注册/删除与不支持态自动隐藏降级、一键全脱敏自助诊断快照（零 36 位 UUID/Cookie/凭据/宿主机路径）及附带快照提交技术支持工单（500 保留草稿重试、403 只读禁用敏感操作、404/501 诚实降级、防连点锁、Tokens v2 与中英双语 100% 递归对称）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:33:57.715Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SETTINGS-SECURITY",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "按 J2-03 TDD 先行锁定 apps/admin/tests/adm-settings-security.test.ts（13 项验收断言，.eng/test-locks/adm-settings-security-tests.json），并在 apps/admin/src/app/settings/security-diagnostics/ 下交付 page.tsx、loading.tsx、error.tsx、security-diagnostics-model.ts、security-diagnostics-workbench.tsx、sessions-passkeys-section.tsx、diagnostics-ticket-section.tsx 与中英双语字典。通过 typecheck、vitest 35/35、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部本地门禁。",
+          "ts": "2026-12-18T13:33:57.940Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台登录设备会话管理、通行密钥（WebAuthn）能力降级与一键全脱敏自助诊断工单专页",
+      "updated_at": "2026-12-18T13:33:57.940Z"
+    },
     "ADM-SETTINGS-TOTP-RECOVERY": {
       "accept": "在独占路径 apps/admin/src/app/settings/two-factor/** 与独立锁测 apps/admin/tests/adm-settings-totp-recovery.test.ts 内交付 UI-AU-02 两步验证真实绑定与一次性恢复码专页（零修改 ops-settings-workbench.tsx、既有路由及全局 messages/*.json）：1) 状态卡真实读取 GET /api/account/2fa，完整区分 disabled（未开启）、enabled（已开启，展示绑定时间与剩余恢复码计数）、load_error（读取失败带重试按钮）、forbidden（403 无权态，0 写入口）、unconnected（501/404 接口未接入诚实降级说明，严禁伪造已开启或假恢复码）；2) 三步开启流程：调用 POST /api/account/2fa/totp/enroll 获取 otpauthUri 与手动密钥，在本地纯前端确定性生成内联 <svg> 二维码矩阵并提供一键复制密钥（零第三方图片/二维码域名，不扩展 CSP），输入 6 位动态码调用 POST /api/account/2fa/totp/confirm，格式错误或校验失败行内无障碍报错，连续失败 5 次进入锁定提示“尝试次数过多，请稍后再试”并禁用提交；3) 开启成功或重新生成后单次展示 10 个 xxxx-xxxx 恢复码，支持一键复制全部与本地 Blob 下载 .txt，必须勾选“我已妥善保存这 10 个恢复码”才启用关闭按钮，关闭后立即从 React 状态与 DOM 中彻底清除恢复码明文；4) 重新生成恢复码（POST /api/account/2fa/recovery-codes）与关闭两步验证（DELETE /api/account/2fa）均先经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）输入 6 位动态码完成本人再验证，未确认或取消时 0 写请求发出；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。",
       "attempts": 0,
@@ -30889,6 +30962,32 @@
       "status": "ready",
       "title": "商户后台：站点真实页面清单、主题深链、页面级 Meta 乐观锁保存与隐私同意统计联动工作台（UI-DK-07 / P1）",
       "updated_at": "2026-12-17T15:55:43.345Z"
+    },
+    "ADM-SITE-TEMPLATE-CENTER": {
+      "accept": "在独占路径 apps/admin/src/app/site/templates/** 与独立锁测 apps/admin/tests/adm-site-template-center.test.ts 内交付商户后台 /site/templates 站点模板中心专页（零修改既有路由、theme 目录、renderer 及全局 messages/*.json）：1) 十行业 × 明暗风格（不限 / 浅色 / 深色）双维即时筛选与完整 10 行业 × 8 页套件索引矩阵（80 页槽位），筛选计数与内置主题常量严格一致，0 匹配组合展示清晰空态与一键重置筛选，桌面 1440 四列网格（lg:grid-cols-4）、移动 390 单列（grid-cols-1 + min-w-0）零横向溢出；2) 点击任意模板进入八页完整详情预览态，全部缩略预览图具备非空语义化 alt 文本，顶部动态返回面包屑（如「返回 灯饰照明 · 浅色」或「返回 全部行业 · 不限」）点击后精确恢复进入前筛选条件；3) 当前已启用模板支持切换询盘强调配色预设（仅更新配色 token 预设并调用 PUT /api/merchant/sites/[siteId]/theme，不重排页面区块、不直接发布），换用其他模板必须先经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认警告重排草稿区块，确认后写入站点草稿主题并回执「已写入站点草稿，需发布后对外生效」，绝不调用发布接口，覆盖 403 只读禁用、500 失败保留目标可重试与防连点同步互斥锁；4) 满足 Tokens v2 零硬编码色值、全部交互控件 min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框代号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:33:59.750Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C1-01",
+        "C1-04",
+        "C1-05"
+      ],
+      "id": "ADM-SITE-TEMPLATE-CENTER",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-SITE-TEMPLATE-CENTER（P1 · C1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, css-layout, accessibility；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/site/templates --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整红线验收测试 apps/admin/tests/adm-site-template-center.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-site-template-center-tests.json（sha256: d291abf66394de576f7691bcb6adf7b0d3f771058f604900117f8557c035b4fb），随后在独占路径新增 apps/admin/src/app/site/templates/{page.tsx,loading.tsx,error.tsx,template-center-model.ts,template-switch-dialog.tsx,template-center-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（adm-site-template-center 12/12、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5594 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:33:59.990Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：站点模板中心十行业 × 明暗双维筛选、询盘强调配色切换、八页套件预览与原生 dialog 换用草稿确认专页（P1）",
+      "updated_at": "2026-12-18T13:33:59.990Z"
     },
     "ADM-STYLE-PREVIEW-GENERATION-RECEIPT": {
       "accept": "仅修正已合入 #1346 的前端风格预览回执分类及中英文字：2xx 明示 AI 生成时，还必须有真实返回的非空草稿编号和至少一个受支持且实际返回的页面才进入 AI 草稿就绪；不得用占位编号或默认六页冒充返回值。互相冲突的模式与 AI 标志、缺号或无可用页面须进入未确认或错误状态，不冒充已生成；保留现有 404/501/503 和一致的明确非 AI 回执为仅模板预览，保留正常 AI 回执脱敏。独立事前锁测用合成响应覆盖正常、离线、字段不全和冲突，并保留旧锁。只调整风格预览页面范围，不新增或修改 API、鉴权、持久化、对外 AI、发布或充值。",
@@ -31341,6 +31440,28 @@
       "title": "钱包账单页区分未读取历史与真实空表，开票入口仅显示说明",
       "updated_at": "2026-12-14T14:06:23.856Z"
     },
+    "ADM-WALLET-LIVE": {
+      "accept": "交付 /wallet/usage-ledger 专页与纯领域模型：无损 BigInt+Intl 余额配额概览及未连接与真实 0n 区分、零余额可用功能引导卡与支付机构未开通诚实提示、分页用量流水语义表格与单笔模型令牌详情、税号内联校验开票原生 dialog 四态及账单争议与只读财务调整分录，12 项锁定验收测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:34:01.794Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-LIVE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog、responsive-table、forms、accessible-error-announcement（原生 dialog showModal 配合 aria-labelledby 零冗余 role/aria-modal；语义表格含 caption 与 th scope=col；税号失焦与提交后内联同步 aria-invalid 与 aria-describedby；legacy-scan 覆盖 33 份指南 35 条规则为 0 发现）。本地门禁：typecheck 0 error，vitest 34/34（adm-wallet-live 12/12），verify-tests ok:true，biome 9 files 0 error/0 warning，secret-scan 0 findings。",
+          "ts": "2026-12-18T13:34:02.031Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户钱包用量流水分页单笔详情、零余额可用功能引导、开票税号校验申请与账单争议调整分录专页",
+      "updated_at": "2026-12-18T13:34:02.031Z"
+    },
     "ADM-WALLET-REFUND-DISPUTE": {
       "accept": "在独占路径 apps/admin/src/app/wallet/refund-dispute/** 与独立锁测 apps/admin/tests/adm-wallet-refund-dispute.test.ts 内交付 /wallet/refund-dispute 专页工作台（UI-OV-06c）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 wallet-refund-dispute-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态交互原语 refund-dispute-overlay.tsx、主工作台 wallet-refund-dispute-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 原路退回未用余额全程采用 BigInt / @platform/core 最小货币单位精确计算，待到账与冻结额严禁计入可用与可退余额（0 < 退款金额 <= 可退上限），提交前强制走 OX01 StepUpDialog 6 位 TOTP 二次验证，未通过再验证前绝对不发出任何 POST /api/wallet/refunds 请求；3) 已结算单笔消耗账单争议（OX13）校验原因分类与核查说明并对接 POST /api/wallet/disputes，任务超额授权确认/拒绝对接 POST /api/wallet/holds/[id]/decision（拒绝后冻结额归零并同步回补可退上限）；4) B-007 支付机构未接入诚实守卫：接口返回 404/501/503 或 pspConnected: false 时隐藏自动原路退回按钮并诚实说明“支付机构未接入（仅支持账本核对与人工工单）”，绝不伪造已原路退款成功；5) 遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、390px 零横向溢出、36 位 UUID 全量脱敏及中英零混排。",
       "attempts": 0,
@@ -31377,6 +31498,28 @@
       "status": "ready",
       "title": "钱包退款、争议与开票接口",
       "updated_at": "2026-12-16T00:34:38.413Z"
+    },
+    "ADM-WALLET-REFUND-INVOICE-UI": {
+      "accept": "在独占路径 apps/admin/src/app/wallet/refund-invoice-sample/** 与独立锁测 apps/admin/tests/adm-wallet-refund-invoice-ui.test.ts 内交付 /wallet/refund-invoice-sample 专页工作台：1) 未用余额退款对接查询与 POST /api/wallet/refunds，逐字直出服务端返回的可退充值金额、渠道手续费扣除明细、不可退运营补偿与赠送额度明细及预计实退净额（零前端自行扣算），经原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal）二次确认防重复提交后切入 refund_pending 回执；2) 单笔按量消耗争议对接 POST /api/wallet/usage/:id/disputes，支持选择已结算用量行、最小字数无障碍报错拦截、ticket 工单号回执展示与一键复制无障碍反馈（36 位 UUID 全量脱敏）；3) 开票申请登记对接 POST /api/wallet/invoices 进入 invoice_pending 回执，诚实标注仅登记申请且全界面与回执零税率百分比渲染；4) 已开具样票对接 GET /api/wallet/invoices/:id 支持 record / preview / blocked 三态，不可信附件或非受信 HTTPS 白名单 URL 显式渲染拦截提示面板且 DOM 中严格 0 个 <a download>；5) 支持中英（并兼容繁中文案映射）全状态渲染、403 只读角色门禁、提交失败保留草稿（含 sessionStorage）重试、1440/390 双视口防溢出、min-h-11 触控高度、Tokens v2 零硬编码色值与零内部代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:34:03.808Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-REFUND-INVOICE-UI",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, agent=agy2, taskId=ADM-WALLET-REFUND-INVOICE-UI（P1 / module=A5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/wallet/refund-invoice-sample --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 11 项完整验收测试 apps/admin/tests/adm-wallet-refund-invoice-ui.test.ts 验证 11/11 红灯失败基线，一次锁定至 .eng/test-locks/adm-wallet-refund-invoice-ui-tests.json（sha256: 4385f6cc1c7c3125721ad1fd8184475914db2d7ccde37fbdfda7e5d27824a242），零改动锁测完成 apps/admin/src/app/wallet/refund-invoice-sample/{page.tsx,loading.tsx,error.tsx,wallet-refund-invoice-model.ts,wallet-refund-confirm-dialog.tsx,wallet-issued-sample-panel.tsx,wallet-refund-invoice-workbench.tsx,messages.zh-CN.json,messages.en.json}。全量本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 11/11 全绿 + adm-route-state-boundaries / ux-hygiene-guard / i18n-admin-language-zero-quality 共 33/33 全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) pnpm exec biome check 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 0 findings。",
+          "ts": "2026-12-18T13:34:04.040Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "未用余额退款、单笔消耗争议回执、开票申请与已开具样票安全预览工作台",
+      "updated_at": "2026-12-18T13:34:04.040Z"
     },
     "ADM-WALLET-TOPUP": {
       "accept": "在独占路径 apps/admin/src/app/wallet/topup/** 与独立锁测 apps/admin/tests/adm-wallet-topup.test.ts 内交付 /wallet/topup 专页工作台（UI-OV-06a / OW01–04 / OW09–10 及 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构领域模型 wallet-topup-model.ts、1440 桌面居中原生 <dialog> + 390 移动底部弹层双形态原语 wallet-topup-overlay.tsx、交互工作台 wallet-topup-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 快捷金额档位与自定义金额输入全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 小数位语义，拒绝 <= 0 或越界小数位）；3) 在线扫码/快捷支付覆盖完整四态：编辑选择 → scanning（role='status' + 倒计时/手动刷新，绝不伪造成功）→ succeeded 入账回执 / failed 失败可重试，完整覆盖 GET /api/wallet/summary、POST /api/wallet/topups、POST /api/wallet/transfers 的加载态、空态、500 错误可重试态与 404/501 后端接口未接入诚实态；4) 内测对公银行转账支持填写汇款附言/银行流水参考号并校验水单附件（PDF/JPG/PNG 白名单 MIME 与 <=10MB 大小上限），提交后进入待到账人工核对队列（pending_settlement），严守核心财务红线：待到账金额（pendingAmountMinor）单独列示，严禁计入当前可用余额（availableBalanceMinor），提交对公凭证后可用余额严格保持不变；5) B-007 支付机构未接入时自动隐藏在线充值按钮、禁用弹层内在线支付选项并清晰说明“支付机构未接入”，仅开放对公转账与人工核对，且对 viewer / 403 只读角色拦截提交并说明权限要求；6) 遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出与 36 位 UUID 全量脱敏。",
