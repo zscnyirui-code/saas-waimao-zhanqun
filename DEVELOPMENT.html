@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /seo/meta-persist 逐页多语标题描述持久化、站点标题模板与未核实声明拦截专页（SEO-PAGE-META-PERSIST）</h3>
+      <p>新增 apps/admin/src/app/seo/meta-persist/** 路由、加载/错误边界、纯同构持久化领域模型、未核实认证与量化承诺守卫（seo-claim-guard.ts）及客户端工作台，打通含产品模板页的动态页面清单读取、按页×三语（en / zh-CN / zh-TW）标题描述与 noindex 持久化、站点级 titleTemplate 持久化与产物 &lt;title&gt; 组装预览，实现超长即时内联报错、未核实认证标志与产能保修量化声明 0 写请求硬拦截、失败保稿重试、403 只读门禁与发布生效回执，配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /inquiries/notification-recovery 询盘通知投递失败恢复、一键重发与切换备用收件邮箱专页（INQ-NOTIFICATION-RECOVERY-MOUNT）</h3>
+      <p>新增 apps/admin/src/app/inquiries/notification-recovery/** 路由、加载/错误边界、纯同构通知恢复领域模型与客户端工作台，严格落实 failedCount === 0 零失败自动隐身红线，完整支持失败与退信按条重发、备用收件邮箱严格格式校验入队、诚实入队回执、外发通道未接通只读降级、403 只读权限拦截、500 保稿重试、防连点互斥锁与 36 位 UUID 全量脱敏，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/transfer-slip 钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（ADM-WALLET-TRANSFER-SLIP-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/transfer-slip/** 路由、加载与错误边界、纯同构无损 BigInt 货币领域模型及原生 &lt;dialog&gt; 转账凭证抽屉组件，完整覆盖概览三卡无损金额与未连接/404/501/503 诚实横杠零 0 展示、在线直充暂不开放提示、对公转账凭证提交与 pending/duplicate/matched 三态回执、版本化价目表语义化表格及 owner/finance 专属提交权限门禁，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台成员权限管理、企业验证提交与审计日志受控导出专页（ADM-SETTINGS-MEMBERS-AUDIT）</h3>
+      <p>在 apps/admin/src/app/settings/members-audit 新增成员与权限闭环管理（含严禁移除本人与最后所有者双重保护及原生 dialog 6 位动态码确认）、企业资质验证三步提交与驳回重提、审计日志双视口检索与四步受控导出（0 条阻断、脱敏单号回执），补齐 403 只读、500 保稿重试、404/501/503 诚实降级与中英双语对称卫生门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户水单核销财务门禁、二次验证原路退款与争议举证三回执工作台（ADM-RECONCILE-REFUND-DISPUTE）</h3>
+      <p>新增 /quotes/reconcile-dispute 路由与纯领域模型，支持水单金额附言无损 BigInt 核销与非财务角色只读门禁、全额或部分原路退款超额前端硬拦截与 step_up_required 原生弹窗二次验证续提 RF- 确认单 PDF 链接、支付网关未连接诚实降级，以及争议举证倒计时与三类业务回执。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付交易收据 RC-、退款确认单 RF- 与 en/zh-CN/zh-TW 三语四类单据可打印渲染器（TXDOC-RECEIPT-REFUND-ZHTW）</h3>
       <p>在 @platform/transactional-docs 新增 receipt-refund-zhtw.ts 与 J2-03 锁定验收测试，交付 RC- 前缀付款收据、RF- 前缀退款确认单以及 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类共 12 组打印 HTML 与纯文本渲染器，实现无损 BigInt 千分位金额格式化、11 项贸易术语税费责任提示、zh-TW 地道繁体零简体字泄露及全字段 HTML 实体转义与协议白名单防注入。</p>
     </article>
