@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini：官网对公众开放；后台与运营台改用访问密码网页（DEPLOY-ACCESS-GATE-PAGE）</h3>
+      <p>residential-agent.com / www. 去掉测试服访问密码；admin. / ops. 不再弹浏览器 Basic Auth 框，改为应用内中英文访问密码网页（新包 @platform/access-gate），通过后再进各自登录页。需所有者合并后在 Actions 运行一次 deploy-init 写入新 nginx 配置。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站 Cookie 偏好原生弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规入口独立渲染模块（BUYER-COOKIE-CONSENT-PANEL）</h3>
       <p>新增 apps/renderer/src/buyer-cookie-consent-panel.ts 与 14 项 J2-03 独立锁定验收测试，实现一方 Cookie 横幅与原生 &lt;dialog&gt; 偏好面板（必要项永久锁定、统计项默认关闭、Esc 关闭回滚与精确归焦）、拒绝或未授权时零 /_api/pageview 请求硬守卫、隐私中心生效状态与随时撤回回执、子处理方空清单诚实降级，以及 zh-TW 零英文残留页脚常驻合规入口。</p>
     </article>

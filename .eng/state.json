@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "97f2b6c83c68e9f64c26888aaec3fc4c03d8e366abaaf221babebb403bdbfcf0",
+  "head": "c85559b0d97bea377d37deec86325e283e2cbb402d4f74a20195230292e98606",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6588,
+  "seq": 6590,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -44846,6 +44846,28 @@
       "status": "ready",
       "title": "核对英文买家直接问总价时能否进入留资引导",
       "updated_at": "2026-12-13T13:36:17.154Z"
+    },
+    "DEPLOY-ACCESS-GATE-PAGE": {
+      "accept": "独占路径 packages/access-gate/**、apps/admin/src/proxy.ts、apps/ops/src/proxy.ts、infra/deploy/{server-init.sh,nginx-residential-agent.conf,run-admin.mjs,run-ops.mjs,README.md} 与锁定测试 packages/access-gate/tests/access-gate.test.ts、tools/accept/tests/deploy-access-gate-page.test.mjs：1) residential-agent.com 与 www. 反代 auth_basic off；2) admin./ops. 域名反代 auth_basic off，由应用 proxy 先过 @platform/access-gate 访问密码网页（标准 form、current-password、错误态 role=alert、HMAC HttpOnly Cookie、防开放重定向与跨站提交、/api/health 放行、未配置密码完全放行）；3) 按服务器地址访问的后台入口保留 Basic Auth；4) run-admin/run-ops 从 site-password.txt 读密码注入 ACCESS_GATE_PASSWORD 且不打印。生效需所有者在 Actions 运行 deploy-init。",
+      "attempts": 0,
+      "created_at": "2026-12-18T14:12:42.565Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-ACCESS-GATE-PAGE",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "工位记录：actor=gemini。MWG guide: autofill-sign-in-form。J2-03 先锁后测：锁定 .eng/test-locks/deploy-access-gate-page-tests.json（access-gate 14 项、部署侧 8 项，先红后绿）。未改任何既有锁定测试与清单：模板保留与 server-init 一致的 IP 直连后台 Basic Auth 块。网关跳转用绝对 Location（Next.js proxy 相对地址报 Invalid URL，本机浏览器实测修复）。本地：部署相关 node --test 全绿、access-gate tsc 与 vitest 14/14、admin/ops tsc 0 error、biome 0 error、verify-tests mismatches=0。未提升 INIT_VERSION（b024 锁定为 6）。PR 贴 agents:manual（受保护部署路径与 pnpm-lock）。",
+          "ts": "2026-12-18T14:12:42.810Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18）",
+      "updated_at": "2026-12-18T14:12:42.810Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
