@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/privacy-dsar 数据主体请求四类办理、原生 dialog 二次验证、法律保留阻断与 90 天恢复期专页（UI-DX-04）（ADM-PRIVACY-DSAR-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/privacy-dsar/** 路由、加载/错误边界、纯同构 DSAR 领域模型及原生 &lt;dialog&gt; 删除确认与 6 位动态码二次验证组件，完整闭环查阅、可携带导出、资料更正与所有者专属工作区删除（含 90 天冷静恢复期提示与必勾确认），覆盖 pending / ready（签名下载与显式过期时间）/ partial（未含数据类别与原因）/ legal_hold（指向 /legal-hold 核查链接）/ denied 五态回执及 501/404 未接入诚实态与 500 重试态，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04）（BUYER-REPORT-FORM-RECEIPT）</h3>
+      <p>新增 apps/renderer/src/buyer-report-form-receipt.ts 与 J2-03 独立锁定验收测试，闭环 form / validation_error / receipt（含 reportok）三态渲染、8 类合规举报枚举、跨包 POST /_api/report 契约核验、全页 &lt;a href&gt; 零 /_api/* 死链硬净化、36 位 UUID 确定性脱敏回执号 role=status 播报、校验失败草稿保留与 MWG 无障碍错误关联，以及 en/zh-CN/zh-TW/ar 多语对称与 auditBuyerTemplateHtml 零违规。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-directory 租户目录零隐私检索与租户 360 五维只读巡检工作台（UI-OP-04 / P0）（OPS-TENANT-360-READ-PG）</h3>
       <p>新增 apps/ops/src/app/tenant-directory/** 独立 2FA 受保护路由与纯同构领域模型，闭环总览 KPI 诚实未接入态（null 严禁伪造为 0）、跨租户零 email/phone 白名单检索筛选、无损 BigInt 整数分多币种钱包余额格式化、原生 &lt;dialog&gt; 必填 &gt;=4 字巡检理由闸门与审计回执记录、租户 360 五维只读元数据卡（账户状态、钱包余额、信任等级、模型资格、最近工作流失败）及 404/403/500·501 保留筛选原路重试态，配套 J2-03 锁定验收测试全绿。</p>
     </article>
