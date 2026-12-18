@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "81b32c4d0e37499a0216055e024a20deb8d9004e367e3a0397396dd7659cd691",
+  "head": "d07a7774101a6dcb0d72630574a904c0c77da727895a217e5e150a95fe33ff2e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6582,
+  "seq": 6584,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30155,6 +30155,28 @@
       "status": "ready",
       "title": "商户商品规格与素材关联的独立分页联验",
       "updated_at": "2026-12-13T10:48:48.458Z"
+    },
+    "ADM-PRODUCT-CONTENT-STATES": {
+      "accept": "在 /products/content-states 交付五维商品内容状态检视专页（参数来源核验与敏感声明阻断公开、包装与物流规格缺失诚实显示待补充不填 0、有效期 <=14 天临期与已过期一键延期/下架草稿、不公开内部可见隔离与门禁、草稿 vs 线上版本逐字段差异对比及原生 dialog 确认恢复），覆盖 403 只读、500 保稿重试与防连点，通过 J2-03 TDD 锁测、Biome、Tokens v2 与双语卫生门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:42:23.109Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCT-CONTENT-STATES",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "已在独占目录 apps/admin/src/app/products/content-states/** 交付五维商品内容状态专页及 12 项 J2-03 TDD 锁定验收测试（apps/admin/tests/adm-product-content-states.test.ts），typecheck、vitest（34/34）、verify-tests、biome、mwg legacy-scan（0 findings）与 secret-scan（0 findings）全绿通过。",
+          "ts": "2026-12-18T13:42:23.359Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台商品内容来源核验、包装规格、有效期到期、不公开隔离与版本对比专页",
+      "updated_at": "2026-12-18T13:42:23.359Z"
     },
     "ADM-PSP-ONBOARDING": {
       "accept": "在独占路径 apps/admin/src/app/settings/payments/** 与独立锁测 apps/admin/tests/adm-psp-onboarding.test.ts 内交付 /settings/payments 收款渠道接入与正式环境切换工作台（UI-DK-06 / D51 / RD45 / RD46 / RD47 / B-007 / OX01）：1) 支持 Airwallex、Stripe、PayPal 与线下对公电汇（Wire）渠道切换，敏感凭据输入框严格采用 type=\"password\" + autocomplete=\"off\" 只写不读机制，保存后立即清空明文输入并仅展示不可逆掩码摘要，同时严格校验 HTTPS 白名单回跳链接并拦截 http:// 与开放重定向风险，对接 GET/PUT /api/merchant/psp/connections 且在 404/501 未接入时诚实展示未接入横幅与本地草稿校验反馈；2) 对接 POST /api/merchant/psp/connections/[id]/sandbox-test：在 B-007 无平台沙箱凭据时允许保存草稿且按钮诚实显示“待平台开通”绝不伪造通过，RD46 回执不完整清晰列出缺失必选 Webhook 事件清单与排查修复指引，RD47 通过态展示全绿回执与验证时间戳；3) RD45 切换正式三项门禁（KYB T1/T2 达标、RD47 沙箱通过、跨境收款合规条款签署）任一未过时 Go Live 按钮严格 disabled 并通过 aria-describedby 精确指向原因说明节点；4) 三项全绿后点击弹出原生 <dialog> 强制要求 OX01 6 位数字 TOTP 二次验证，校验失败展示告警并确保 0 请求发往 /go-live，通过后调用 POST /api/merchant/psp/connections/[id]/go-live 并展示脱敏回执；5) 全面遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 zh-CN/en 双语 100% 递归对称。",
