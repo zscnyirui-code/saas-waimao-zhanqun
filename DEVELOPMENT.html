@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /dashboard-summary 五类实时待办计数、七天经营统计诚实未接入态与单卡容错重试专页（ADM-HOME-SUMMARY-COUNTS）</h3>
+      <p>新增 apps/admin/src/app/dashboard-summary/** 路由、加载与错误边界、纯同构汇总模型及客户端容错工作台，对接 GET /api/merchant/home/summary 与分项降级聚合通道，实现五类待办动态计数与带筛选查询参数直达列表、近七天四项经营统计、null/undefined 诚实渲染待接入绝不伪造 0、单卡与汇总级 500 错误 role=alert 隔离及防连点互斥锁重试，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台商品内容五维状态检视、事实核验守卫与版本对比专页（ADM-PRODUCT-CONTENT-STATES）</h3>
       <p>新增 /products/content-states 路由专页、纯领域模型与原生 dialog 版本恢复确认，完整覆盖参数来源核验（未核实敏感声明阻断公开发布）、包装规格缺失诚实标注待补充不伪造零值、有效期 14 天临期提醒与已过期一键延期/下架草稿、仅内部报价可见隔离门禁、草稿与线上已发布版本逐字段对比恢复，以及 403 只读、500 保稿重试、防连点互斥锁、36 位 UUID 脱敏与中英双语 100% 键对称。</p>
     </article>
