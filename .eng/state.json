@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "48e89f8193fa998b590a8db3eba3a61c23552e28577958c1426c1c6900f7130c",
+  "head": "f855cf64d6ec4b14056b3bc1fc7088a98a25a1a44d498a943889077d6d839582",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6515,
+  "seq": 6527,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25428,6 +25428,28 @@
       "title": "商户 AI 同意书成员进度不得把本地操作显示为已确认",
       "updated_at": "2026-12-16T10:37:46.494Z"
     },
+    "ADM-AI-ROUTING-PREFS": {
+      "accept": "在独占路径 apps/admin/src/app/settings/ai/routing-prefs/** 与独立锁测 apps/admin/tests/adm-ai-routing-prefs.test.ts 内交付商户后台模型路由偏好矩阵与单任务月预算工作台（零修改既有文件、全局 messages/*.json 及主台账）：1) 统一语义化表格矩阵覆盖 7 类核心业务任务（询盘回复、多语翻译、站点生成、社媒内容、资料解析、站点客服、经营周报）× 4 档路由偏好（quality / balanced / cost_saver / pinned_model）× 4 种运行状态（normal / nearing_cap / blocked / fallback_unavailable）× 中英双语；2) 建站核心任务（site_generation）遵循连续性保护策略禁止硬拦截、仅允许超限自动降级并显式提示，其余任务支持无损 BigInt 分值月预算上限编辑（formatCnyAmount 零浮点误差展示）与超出上限拦截/降级切换；3) 超预算拦截任务行严格携带 data-route-state=\"blocked\" 并在行内显式说明当前已采取暂停与拦截或自动降级动作；4) 对接 GET/PUT /api/merchant/ai/routes 与 GET /api/merchant/ai/budgets（支持自定义 fetch 注入，404/501/503 诚实提示未接入），当供应商直连密钥未开通（providerKeysConfigured: false）时全行诚实显示“平台默认（未开通）” / \"Platform default (not activated)\" 但仍允许编辑保存偏好与月预算并 1:1 回读，配套原生 <dialog> 高危硬拦截确认门禁、防重提交、保存失败保留草稿重试及 403 只读角色门禁；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏及双语 JSON 100% 递归对称零内部编号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:29.242Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-ROUTING-PREFS",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-AI-ROUTING-PREFS（P1 · module H1）。查阅现代 Web 指南（MWG guide IDs: responsive-table, forms, accessible-error-announcement, html；legacy-scan apps/admin/src/app/settings/ai/routing-prefs --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 11 项完整验收测试 apps/admin/tests/adm-ai-routing-prefs.test.ts 验证红灯基线并一次性锁定至 .eng/test-locks/adm-ai-routing-prefs-tests.json（sha256: f56426ddf6dadd1783e7d8115e8069d9b70842182a07d7a136f707b1b2c4aebf），随后在独占路径新增 apps/admin/src/app/settings/ai/routing-prefs/{page.tsx,loading.tsx,error.tsx,routing-prefs-model.ts,routing-prefs-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 33 项（adm-ai-routing-prefs 11/11、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 8/8 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5593 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:02:29.784Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：模型路由偏好矩阵、单任务月预算上限与超预算拦截/降级工作台（P1）",
+      "updated_at": "2026-12-18T13:02:29.784Z"
+    },
     "ADM-ANALYTICS-OVERVIEW-LIVE": {
       "accept": "在独占路径 apps/admin/src/app/analytics/performance/** 与 apps/admin/tests/adm-analytics-overview-live.test.ts 内交付 /analytics/performance 真接口工作台（保持 /analytics/page.tsx 与 /analytics/weekly/** 零改动）：1）直连 GET /api/analytics/pageviews（cache: 'no-store'，无参契约）支持 7d/14d/30d 时间窗切片与 ?period= URL 同步，以 BigInt 精确累加已记录日期浏览量并严格区分 N 已记录 UTC 日 / M 无记录 UTC 日（绝不向缺失日期补 0，保留服务端显式 '0' 记录）；2）直连 GET /api/analytics/top-products（cache: 'no-store'，严禁携带查询参数）展示 Top 10 商品排名（#1..#10）、精确浏览量、Progress 占比条，并彻底剥离原始 36 位 UUID（渲染 DOM textContent 与 innerHTML 零 UUID 泄漏）；3）具备 401/403/503 单面板独立故障隔离与单面板重试恢复；4）提供桌面转化漏斗与跨模块导航（/analytics、/analytics/weekly、/inquiries、/products）及未接入外部广告/归因平台诚实 role=\"note\" 说明；5）满足 requireSession()、loading.tsx/error.tsx、Tokens v2 零硬编码色值、RSC 纯模型、min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符）与 J2-03 测试先行一次锁定。",
       "attempts": 0,
@@ -25692,6 +25714,31 @@
       "title": "桌面素材库未读目录时不再误报零项、空库或零引用",
       "updated_at": "2026-12-13T19:49:06.152Z"
     },
+    "ADM-ASSET-UPLOAD-LIVE": {
+      "accept": "在独占路径 apps/admin/src/app/assets/direct-upload/** 与独立锁测 apps/admin/tests/adm-asset-upload-live.test.ts 内交付 UI-DK-13a 素材签名直传进度入库与多语种替代文本编辑工作台（零改动既有 apps/admin/src/app/assets/page.tsx、apps/admin/src/app/assets/upload/**、catalog-assets.tsx 与全局 messages/*.json）：1) 客户端白名单（JPEG/PNG/WebP/SVG/PDF）与单文件体积上限预检，非法类型、空文件或超限文件直接在前端拦截报错且 0 请求发出；2) 合规文件调用 POST /api/merchant/assets/uploads 获取预签名直传地址并追踪队列状态（queued → uploading 原生 <progress> → ingested 入库缩略图与元数据；failed 失败态保留队列项并支持仅对失败单条重试，绝不重复上传已入库项），入库后重拉 GET /api/merchant/assets 真实素材网格，刷新后持久在列；当目录接口未接通（501/404）时诚实展示「素材目录服务尚未接入」，绝不误报为空库或 0 项、0 引用；3) 点击任一已入库素材打开原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal），按开放语种（en / zh-CN / zh-TW）调用 GET/PUT /api/merchant/assets/:id/alt/:locale 读取与保存无障碍替代文本（覆盖 null 不拿文件名伪造、空值拦截、409 版本冲突刷新与 500 保留草稿重试）；4) 对 originKind === 'ai_generated' 素材显著标注「生成示意图」徽标，尝试绑定工厂或产品实拍位时模型与界面双重硬拦截；5) 满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、1440 桌面网格 + 390 移动单列卡片零横向溢出、36 位 UUID 全量脱敏、403 只读成员 0 写入口及 zh-CN/en 100% 递归对称（零内部规格/画框编号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:31.215Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B5-01",
+        "B5-03"
+      ],
+      "id": "ADM-ASSET-UPLOAD-LIVE",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-ASSET-UPLOAD-LIVE（UI-DK-13a / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, progress, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/assets/direct-upload --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 12 组 14 项验收测试 apps/admin/tests/adm-asset-upload-live.test.ts 验证 14/14 红灯基线，一次性锁定至 .eng/test-locks/adm-asset-upload-live-tests.json（sha256: a45ad1aadb1cb6239c8b18f102545aecfa925b38b344f529a38d19cfddc6bcdc），随后在独占路径新增 apps/admin/src/app/assets/direct-upload/{page.tsx,loading.tsx,error.tsx,asset-direct-upload-model.ts,asset-alt-edit-dialog.tsx,asset-direct-upload-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 5 套 43 项（adm-asset-upload-live 14/14、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9、adm-assets-storage-live 7/7）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5556 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:02:31.387Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：素材签名直传进度入库、失败单条重试、多语种替代文本弹窗与实拍位硬边界专页（UI-DK-13a / P1）",
+      "updated_at": "2026-12-18T13:02:31.387Z"
+    },
     "ADM-ASSETS-STORAGE-LIVE": {
       "accept": "/assets 路由默认开启受控实时存储模式 liveStorage（直接挂载 <AssetsDesktopWorkbench /> 的既有离线锁测保持默认 false 以 100% 兼容全部 adm-asset-* 锁测），挂载与手动刷新直连 GET /api/merchant/assets/storage-usage（cache: 'no-store'），真实展示已用存储字节数、素材数量及加载/401/403/500 失败重试三态（失败诚实告警绝不伪造 0 B）；客户端文件选择与拖拽上传执行格式白名单（JPG/PNG/WebP/PDF/MP4）、单文件大小上限校验及内容指纹（SHA-256）/同名同大小双重去重检测（命中重复提示“已存在相同素材，无需重复上传”并提供一键定位）；上传队列展示单项进度、失败原因与“仅重试失败项”操作，外部对象存储凭据未配置（B-006）时诚实降级提示“对象存储未接入，当前仅完成本地预检，尚未写入云端”且绝不伪造云端 URL；支持素材五类分组筛选（全部/产品图/工厂实景/认证文档/视频）、文件名/大小/时间排序及详情抽屉来源标注，全交互控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。",
       "attempts": 0,
@@ -25757,6 +25804,33 @@
       "status": "ready",
       "title": "商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15 / P1）",
       "updated_at": "2026-12-16T09:11:56.809Z"
+    },
+    "ADM-AUTOMATION-GRANTS": {
+      "accept": "在独占路径 apps/admin/src/app/marketing/grants/workbench/** 与独立锁测 apps/admin/tests/adm-automation-grants.test.ts 内交付 UI-DK-15 常设授权、自主度分级与工作流审批专页（零改动既有路由与全局 messages/*.json）：1) 读取 GET /api/merchant/automation/grants 展示常设授权清单（作用范围、适用渠道、频次与月度预算上限、有效期倒计时、脱敏签署人、状态），签署新授权（POST /api/merchant/automation/grants）、到期续签与撤销授权（POST /api/merchant/automation/grants/:id/revoke）全程强制原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）确认与 6 位动态码二次验证（未通过或取消 0 次写请求），成功后展示 36 位 UUID 全量脱敏回执，并支持询盘首封自动回复撤销缓冲时间窗核对与一键撤回待发首封；2) 展示 0 级至 3 级共 4 档自主度分级与当前工作区档位，升级建议卡附带真实依据指标（连续核准率、连续零拦截天数、月度预算余量），未达晋升门槛时禁用升级按钮并明确列出缺失指标；3) 读取 GET /api/merchant/workflows/runs 展示运行中工作流状态与步骤进度及人工待审批队列（空队列诚实空态），审批提交 POST /api/merchant/workflows/approvals/:id 支持批准执行与必填原因驳回（空白或不足字数前端硬拦截且 0 请求发出）；4) 满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、403 只读零写入口、500/501 保草稿诚实重试及 zh-CN/en 100% 递归对称（零内部规格/画框编号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:32.561Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "H6-01",
+        "H6-03",
+        "H6-05",
+        "F3-01"
+      ],
+      "id": "ADM-AUTOMATION-GRANTS",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-AUTOMATION-GRANTS（UI-DK-15 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/marketing/grants/workbench --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 13 项验收测试 apps/admin/tests/adm-automation-grants.test.ts 验证 13/13 红灯基线，一次性锁定至 .eng/test-locks/adm-automation-grants-tests.json（sha256: ceb44f6d5cf261372601e6104427ede38153a9c91b5b47c41c25f95f830ace92），随后在独占目录新增 apps/admin/src/app/marketing/grants/workbench/{page.tsx,loading.tsx,error.tsx,automation-grants-model.ts,automation-grants-dialogs.tsx,automation-grants-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 35 项（adm-automation-grants 13/13、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5556 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:02:32.743Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：常设自动化授权签署续签撤销、四档自主度分级升级评估与工作流人工审批工作台（UI-DK-15 / P1）",
+      "updated_at": "2026-12-18T13:02:32.743Z"
     },
     "ADM-AUTOMATION-KILL-SWITCH-UI": {
       "attempts": 0,
@@ -28427,6 +28501,30 @@
       "title": "商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1）",
       "updated_at": "2026-12-16T10:18:59.350Z"
     },
+    "ADM-MEMBER-OFFBOARD-UI": {
+      "accept": "在独占路径 apps/admin/src/app/team/member-offboard/** 与独立锁测 apps/admin/tests/adm-member-offboard-ui.test.ts 内交付 UI-DX-12 成员离任交接与即时会话吊销专页（零修改既有文件与全局 messages/*.json）：1) 读取 GET /api/members 与 GET /api/members/:id/open-work，清晰列出待离任成员名下未完成的买家询盘与跟进事项，显式承诺「移交接手人后严格保留原首次响应截止时间，不重新起算」，移交载荷与完成回执 1:1 保留原首响截止时刻不重置；2) 合格接手人下拉选择器严格仅列出同工作区在职（active）、非待离任本人且具备询盘跟进处理权限的成员（viewer 只读、已离任成员、无询盘权限角色及待离任本人一律排除）；3) 提交 POST /api/members/:id/offboard（携带 expectedVersion 乐观锁与接手人标识）前必须经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认与 6 位动态码验证（取消或未填/填错码时 0 写请求），成功后立即吊销全部活跃登录会话并展示正式交接回执；4) 闭环 start -> check_open_work -> completed_receipt、stale_conflict（409 提示「待移交事项已发生变化，请重新核对最新清单后再提交」并自动拉取最新快照）、cancelled_kept（取消后在职资格不变且 0 离任请求）、forbidden_deny（非工作区 owner 或 403 无权提示且严格 0 提交按钮）、already_offboarded_readonly（历史已离任成员只读归档）及 501/500 诚实降级保留草稿重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:33.922Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "A2-04"
+      ],
+      "id": "ADM-MEMBER-OFFBOARD-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-MEMBER-OFFBOARD-UI（UI-DX-12 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, sms-otp-form；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/team/member-offboard --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 12 项完整红线验收测试 apps/admin/tests/adm-member-offboard-ui.test.ts 验证 12/12 红灯基线，一次性锁定至 .eng/test-locks/adm-member-offboard-ui-tests.json（sha256: 9daad6fc327ee829d22a41409c2bfb84574632bcbf75e14d736073db7659474b），随后在独占路径新增 apps/admin/src/app/team/member-offboard/{page.tsx,loading.tsx,error.tsx,member-offboard-model.ts,member-offboard-confirm-dialog.tsx,member-offboard-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（含 adm-member-offboard-ui 12/12、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) pnpm --filter @platform/launch-readiness test 8 套 79/79 全绿；4) collab.mjs verify-tests ok=true（mismatches=0）；5) biome check 9/9 文件 0 warning / 0 error；6) mwg legacy-scan totalFindings=0；7) secret-scan 5585 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:02:34.094Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：成员离任交接、未完询盘原首次响应截止时间防重置保护与活跃登录会话即时吊销专页（UI-DX-12 / P1）",
+      "updated_at": "2026-12-18T13:02:34.094Z"
+    },
     "ADM-MEMBERS-INVITE-UI": {
       "accept": "独占路径交付 apps/admin/src/app/settings/members/** 与 apps/admin/src/app/invite/[token]/**：1) /settings/members 展示成员名录（姓名/邮箱/角色/最近登录/状态，390px 卡片化零横向溢出）与待接受邀请单独分组（支持重发 POST /api/members/invites/[id]/resend 与原生 <dialog> 二次确认撤回 DELETE /api/members/invites/[id]），只读角色或 403 隐藏全部邀请写按钮并呈现权限边界，满额（teamcap）禁用新增邀请且完整保留原待处理邀请（A2-INVITE-SEAT-RETRY-DOT5）；2) 原生 <dialog> 邀请弹窗（showModal + aria-labelledby，零冗余 role/aria-modal）校验邮箱、按 @platform/core canAssignRole 限制可授予角色（不含 OWNER）、提示 7 天有效期，B-008 未接通或 mailSent:false 时诚实显示邮件未发送并提供无障碍复制按钮；3) /invite/[token] 覆盖 valid -> POST /api/invites/[token]/accept -> memberok、expired、email_mismatch、already_member、seat_full 五态及 404/503 容错；全量遵守 Tokens v2、min-h-11、UUID 脱敏与 zh-CN/en 双语对称。",
       "attempts": 0,
@@ -30927,6 +31025,26 @@
       "status": "ready",
       "title": "补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02）",
       "updated_at": "2026-12-15T08:12:24.075Z"
+    },
+    "ADM-UI-MOUNT-CLOSEOUT": {
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:35.281Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-MOUNT-CLOSEOUT",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "处理遗漏核查报告 §2-1 的三处已合入未挂载收口：1) editor-client.tsx 以默认折叠按钮（>=44px）挂载 #1269 EditorBlockPropsWorkbench；2) mobile-inquiry-detail.tsx 挂载 #1256 MobileInquiryMoreSheet（OG10），保留原有 OS04 弹层零破坏并诚实降级未接入的导出/标记垃圾接口；3) app-shell.tsx 顶栏挂载 /content 内容工作台入口，不修改被 FRZ-09 锁定的 14 项 DESKTOP_NAV。已查本地 modern-web-guidance：dialog、navigation-drawer、accessibility、form-factor-adaptation。J2-03 锁测 .eng/test-locks/adm-ui-mount-closeout-tests.json。",
+          "ts": "2026-12-18T13:02:35.495Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "未挂载 UI 组件收口：编辑器区块属性面板、手机询盘更多底部弹层与内容工作台入口",
+      "updated_at": "2026-12-18T13:02:35.495Z"
     },
     "ADM-UI-PRIMITIVES": {
       "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",
@@ -56720,6 +56838,33 @@
       "status": "ready",
       "title": "运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0）",
       "updated_at": "2026-12-15T17:55:38.894Z"
+    },
+    "OPS-STAFF-ACTION-AUDIT-PG": {
+      "accept": "submitStaffAction 强制 4-2000 字原因校验（缺原因报 reason_required）、幂等键防重、高危动作自动标记 HIGH 并联动落不可篡改审计；/staff-audit 支持多维游标检索、Asia/Kuala_Lumpur 时间、36 位 UUID 脱敏、带 DATA_EXPORT 留痕与防公式注入的 CSV 导出及完整四态闭环",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:02:36.679Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I1-03",
+        "I1-08",
+        "I3-02",
+        "I3-06"
+      ],
+      "id": "OPS-STAFF-ACTION-AUDIT-PG",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 apps/ops/src/server/staff-actions.ts 与 apps/ops/src/app/staff-audit/** 交付；J2-03 锁测 verify-tests ok:true，@platform/ops 全量 30 文件 263 用例全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过。",
+          "ts": "2026-12-18T13:02:36.856Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "UI-OP-01 运营写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台",
+      "updated_at": "2026-12-18T13:02:36.856Z"
     },
     "OPS-STAFF-AUTH-2FA": {
       "attempts": 0,

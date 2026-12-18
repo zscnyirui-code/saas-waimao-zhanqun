@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台（OPS-STAFF-ACTION-AUDIT-PG）</h3>
+      <p>新增服务端统一写操作入口 submitStaffAction、游标分页查询 queryStaffAuditLogs、带 DATA_EXPORT 留痕与防公式注入的 exportStaffAuditCsv，以及 /staff-audit 多维筛选、马来西亚时区无障碍表格、原生 dialog 导出确认与完整四态工作台。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：未挂载 UI 组件收口（编辑器属性面板 / OG10 底部弹层 / 内容工作台入口）（ADM-UI-MOUNT-CLOSEOUT）</h3>
+      <p>将已合入的 EditorBlockPropsWorkbench 挂入 /editor 折叠工作区、MobileInquiryMoreSheet 挂入 /inquiries/[inquiryId]、/content 入口挂入 AppShell 顶栏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台成员离任交接、未完询盘原首响截止保留与即时会话吊销专页（UI-DX-12）（ADM-MEMBER-OFFBOARD-UI）</h3>
+      <p>新增 apps/admin/src/app/team/member-offboard/** 独立路由与 J2-03 锁定验收测试，闭环未完询盘与跟进事项核对、原首次响应截止时间防重置保护与回执 1:1 一致核验、同工作区在职且具询盘权限合格接手人严格筛选、原生 &lt;dialog&gt; 6 位动态码二次验证、活跃会话即时吊销，以及 start / check_open_work / completed_receipt / stale_conflict / cancelled_kept / forbidden_deny / already_offboarded_readonly / 501·500 全状态矩阵。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /marketing/grants/workbench 常设授权签署续签撤销、四档自主度评估与工作流人工审批工作台（UI-DK-15）（ADM-AUTOMATION-GRANTS）</h3>
+      <p>新增 apps/admin/src/app/marketing/grants/workbench/** 路由、加载/错误边界、纯同构领域模型及三个原生 &lt;dialog&gt; 验证/驳回模态框，闭环常设授权清单、6 位动态码二次验证签署/续签/撤销与脱敏回执、询盘首封自动回复撤回缓冲窗核对与一键撤回、0–3 级四档自主度升级指标门槛判定及工作流人工待审批队列（批准执行与必填原因硬拦截驳回），完整覆盖 403 只读态与 500/501 诚实重试态，配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /assets/direct-upload 素材签名直传进度入库、失败单条重试、多语种替代文本弹窗与实拍位硬边界工作台（UI-DK-13a）（ADM-ASSET-UPLOAD-LIVE）</h3>
+      <p>新增 apps/admin/src/app/assets/direct-upload/** 路由、加载/错误边界、纯同构领域模型及原生 &lt;dialog&gt; 多语种替代文本编辑弹窗，闭环客户端文件白名单与体积预检（非法文件 0 请求拦截）、POST /api/merchant/assets/uploads 预签名直传与原生 &lt;progress&gt; 进度追踪、失败单条精准重试、GET /api/merchant/assets 真实目录网格持久化与 501/404 待接入诚实降级、开放语种（en/zh-CN/zh-TW）替代文本读写（覆盖 409 冲突与 500 保草稿重试）及生成示意图绑定工厂/产品实拍位双重硬拦截，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/ai/routing-prefs 模型路由偏好矩阵、单任务月预算上限与超预算拦截降级专页（ADM-AI-ROUTING-PREFS）</h3>
+      <p>新增 apps/admin/src/app/settings/ai/routing-prefs/** 路由、加载与错误边界、无损 BigInt 分值月预算同构模型与统一语义化表格工作台，覆盖七类核心任务与四档偏好及四运行状态矩阵、建站连续性防硬拦截策略、超预算拦截状态标识与处置动作说明、未开通密钥诚实默认态及保存 1:1 回读闭环，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/privacy-dsar 数据主体请求四类办理、原生 dialog 二次验证、法律保留阻断与 90 天恢复期专页（UI-DX-04）（ADM-PRIVACY-DSAR-UI）</h3>
       <p>新增 apps/admin/src/app/settings/privacy-dsar/** 路由、加载/错误边界、纯同构 DSAR 领域模型及原生 &lt;dialog&gt; 删除确认与 6 位动态码二次验证组件，完整闭环查阅、可携带导出、资料更正与所有者专属工作区删除（含 90 天冷静恢复期提示与必勾确认），覆盖 pending / ready（签名下载与显式过期时间）/ partial（未含数据类别与原因）/ legal_hold（指向 /legal-hold 核查链接）/ denied 五态回执及 501/404 未接入诚实态与 500 重试态，配套 J2-03 锁定验收测试全绿。</p>
     </article>

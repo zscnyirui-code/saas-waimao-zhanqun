@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1407 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1413 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 100 |
-| 就绪（ready） | 1118 |
+| 就绪（ready） | 1124 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1118
+## 就绪（ready）· 1124
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -114,6 +114,7 @@
 | OPS-JIT-TENANT-ACCESS | 运营台逐次申请临时只读访问 O39/O15 完整状态机、范围隔离与水印留痕闭环（UI-OP-02b / P0） | feature | P0 |  | I1 |  |  |  |
 | OPS-PLATFORM-CORE-PG-WIRING | 平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0） | feature | P0 |  | J1 |  |  |  |
 | OPS-QUEUES-TICKETS-PG | 运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0） | feature | P0 |  | I1 |  |  |  |
+| OPS-STAFF-ACTION-AUDIT-PG | UI-OP-01 运营写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台 | feature | P0 |  | I1 |  |  |  |
 | OPS-STAFF-AUTH-FACTOR-PG | 运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1） | infra | P0 |  |  |  |  |  |
 | OPS-TENANT-360-READ-PG | 平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0） | feature | P0 |  | I1 |  |  |  |
 | UX-FIX-LOGIN-PRODUCTS-QUOTES | 修复 /login 原型按钮与 /products /quotes 主入口假控件 | fix | P0 | FRZ-04 |  |  |  |  |
@@ -209,6 +210,7 @@
 | ADM-AI-CONSENT | 商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署阅读门禁、B-010 草案水印拦截、撤回影响矩阵与成员确认进度（UI-DK-23b / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT | 签署或撤回 AI 处理同意书后只展示服务端确认结果 | fix | P1 |  | H1 |  |  |  |
 | ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY | 商户 AI 同意书成员进度不得把本地操作显示为已确认 | fix | P1 |  | H1 |  |  |  |
+| ADM-AI-ROUTING-PREFS | 商户后台：模型路由偏好矩阵、单任务月预算上限与超预算拦截/降级工作台（P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-ANALYTICS-OVERVIEW-LIVE | 商户后台数据分析经营表现总览：每日浏览量时间窗、Top 10 商品排行与桌面转化漏斗（UI-DK-16 / P1） | feature | P1 |  | G1 |  |  |  |
 | ADM-ANALYTICS-WEEKLY-UI | 商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1） | feature | P1 |  |  |  |  |  |
 | ADM-ASSET-FILE-PICKER | 桌面素材库按钮打开既有原生文件选择器 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
@@ -216,9 +218,11 @@
 | ADM-ASSET-STORAGE-USAGE | 商户后台：从素材页查看素材与派生文件的逻辑存储用量 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B5 |  |  |  |
 | ADM-ASSET-STORAGE-USAGE-GET | 商户后台：只读查询本租户素材与派生文件的逻辑存储字节数 | feature | P1 | FRZ-09、PKG-04、PKG-08 | B5 |  |  |  |
 | ADM-ASSET-UNCONNECTED-STATES | 桌面素材库未读目录时不再误报零项、空库或零引用 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
+| ADM-ASSET-UPLOAD-LIVE | 商户后台：素材签名直传进度入库、失败单条重试、多语种替代文本弹窗与实拍位硬边界专页（UI-DK-13a / P1） | feature | P1 |  | B5 |  |  |  |
 | ADM-ASSETS-STORAGE-LIVE | 素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（UI-CT-05a / P1） | feature | P1 |  | B5 |  |  |  |
 | ADM-AUDIT-LOG-UI | 商户后台 /settings/audit 审计日志多维筛选、403 无权态与二次验证导出工作台（UI-MB-08 / P1） | feature | P1 |  | A2 |  |  |  |
 | ADM-AUTOMATION-APPROVALS-UI | 商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15 / P1） | feature | P1 |  | G1 |  |  |  |
+| ADM-AUTOMATION-GRANTS | 商户后台：常设自动化授权签署续签撤销、四档自主度分级升级评估与工作流人工审批工作台（UI-DK-15 / P1） | feature | P1 |  | H6 |  |  |  |
 | ADM-AUTOMATION-PAUSE-API | 自动化一键暂停读写接口 GET/PUT /api/automation/pause | feature | P1 |  |  |  |  |  |
 | ADM-COMPANY-STORY-TRADETERMS-UI | 企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（UI-DK-19 / P1） | feature | P1 |  | B3 |  |  |  |
 | ADM-CONTENT-F04-STATES | 补齐商户内容工作台与 F04 询盘通知恢复状态画框 | fix | P1 |  |  |  |  |  |
@@ -287,6 +291,7 @@
 | ADM-KYB-CASE-SCREENS | 企业验证 KYB 专页五阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11） | feature | P1 |  | A4 |  |  |  |
 | ADM-KYB-SUBMIT-PAGE | 商户后台企业验证 KYB 专页、T0/T1 进度清单与材料提交补件闭环（UI-AU-11 / P1） | feature | P1 |  | A4 |  |  |  |
 | ADM-LOGIN-LIMITED-TIMEOUT | 商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1） | feature | P1 |  | I1 |  |  |  |
+| ADM-MEMBER-OFFBOARD-UI | 商户后台：成员离任交接、未完询盘原首次响应截止时间防重置保护与活跃登录会话即时吊销专页（UI-DX-12 / P1） | feature | P1 |  | A2 |  |  |  |
 | ADM-MEMBERS-INVITE-UI | 商户成员名录、角色邀请弹窗与邀请接受五态工作台（UI-AU-07 / P1） | feature | P1 |  | A2 |  |  |  |
 | ADM-MOBILE-ANALYTICS-WIRE | 商户移动端转化漏斗与经营指标专页接真工作台（UI-MB-05a / P1） | feature | P1 |  | G1 |  |  |  |
 | ADM-MOBILE-CHAT-PREVIEW | M07 本地回复预览与发送区分，新输入不沿用上条成功提示 | fix | P1 | FRZ-09、ADM-UI | D5 |  |  |  |
@@ -356,6 +361,7 @@
 | ADM-THEMES-EDITGUARD | 后台主题接入 T03-T10 与编辑器实拍位素材守卫 | feature | P1 |  |  |  |  |  |
 | ADM-TOKENS-A11Y-FIX | 编辑器 Tokens v2 色值变量统一、Button 触控目标 >=44px 与官网事件详情 404 状态码核验 | fix | P1 |  |  |  |  |  |
 | ADM-UI-FORM-PROGRESS | 补齐 radix-ui 通用表单原语与四态 Progress（UI-DS-02） | feature | P1 |  | C5 |  |  |  |
+| ADM-UI-MOUNT-CLOSEOUT | 未挂载 UI 组件收口：编辑器区块属性面板、手机询盘更多底部弹层与内容工作台入口 | feature | P1 |  |  |  |  |  |
 | ADM-WALLET-BILLING-INVOICES-UI | 商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-BUDGET-INVOICE | 月度预算上限与零余额提醒联动、自动充值阈值与支付未接入诚实守卫、税务开票抬头与版本价目表工作台（UI-OV-06b） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-INVOICE-UNCONNECTED | 钱包账单页区分未读取历史与真实空表，开票入口仅显示说明 | fix | P1 | FRZ-09、ADM-UI | A5 |  |  |  |
