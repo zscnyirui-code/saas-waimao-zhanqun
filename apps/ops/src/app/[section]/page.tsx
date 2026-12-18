@@ -2,16 +2,23 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbench'
+import { DsarRequestWorkbench } from '@/components/compliance/dsar-workbench'
+import { PlatformNoticesWorkbench } from '@/components/compliance/notices-workbench'
+import { TenantOffboardingWorkbench } from '@/components/compliance/offboarding-workbench'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
 import extZh from '@/components/messages/ops-extended.zh-CN.json'
 import zhCN from '@/components/messages/zh-CN.json'
+import { OpsAccessDeniedPanel } from '@/components/ops-access-denied'
+import { parseOpsUnauthorizedState } from '@/components/ops-access-state'
 import { findOpsExtendedSection, findOpsSection } from '@/components/ops-nav'
 import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
+import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,19 +43,24 @@ export default async function OpsSectionPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>
-  searchParams?: Promise<{ state?: string | string[] }>
+  searchParams?: Promise<{ state?: string | string[]; access?: string | string[] }>
 }) {
   const [{ section }, locale, t, query] = await Promise.all([
     params,
     getLocale(),
     getTranslations(),
-    searchParams ?? Promise.resolve<{ state?: string | string[] }>({}),
+    searchParams ?? Promise.resolve<{ state?: string | string[]; access?: string | string[] }>({}),
   ])
+
+  const unauthorizedState = parseOpsUnauthorizedState(query.access)
 
   const coreItem = findOpsSection(section)
   if (coreItem && coreItem.slug !== 'overview') {
     const copy = locale === 'en' ? en : zhCN
     const explicitState = parseExplicitOpsViewState(query.state)
+    const liveData = explicitState ? undefined : await loadOpsLiveSectionData(coreItem.slug)
+    const staffStatusLabel =
+      liveData?.connected && liveData.staff ? `${liveData.staff.email ?? liveData.staff.displayName} · ${liveData.staff.staffRole}` : undefined
 
     return (
       <OpsShell
@@ -57,11 +69,14 @@ export default async function OpsSectionPage({
         title={copy.sections[coreItem.slug].title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={staffStatusLabel}
       >
-        {explicitState ? (
+        {unauthorizedState ? (
+          <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} currentRole={liveData?.connected ? liveData.staff?.staffRole : null} backHref="/" />
+        ) : explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (
-          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} />
+          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
         )}
       </OpsShell>
     )
@@ -72,6 +87,77 @@ export default async function OpsSectionPage({
 
   const extCopy = locale === 'en' ? extEn : extZh
   const sectionCopy = extCopy.extended[extendedItem.slug]
+  const explicitState = parseExplicitOpsViewState(query.state)
+
+  if (unauthorizedState) {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} backHref="/" />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'appeals') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <AppealReviewWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'dsar') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <DsarRequestWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'offboarding') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <TenantOffboardingWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
+
+  if (extendedItem.slug === 'notices') {
+    return (
+      <OpsShell
+        current={extendedItem.href}
+        locale={locale}
+        title={sectionCopy.title}
+        skipToContentLabel={t('common.skipToContent')}
+        languageSwitcher={<LanguageSwitcher />}
+      >
+        <PlatformNoticesWorkbench locale={locale} viewState={explicitState} />
+      </OpsShell>
+    )
+  }
 
   return (
     <OpsShell

@@ -1,8 +1,10 @@
-// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD / LAUNCH-P0-PUBLISH-ATOMIC-EDGE）：
+// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD / LAUNCH-P0-PUBLISH-ATOMIC-EDGE / C6-EDITOR-LOCALE-SNAPSHOT / LEGAL-RESIGN-GATE-ENFORCE）：
 // 预检（preflightEditorPublish）只做结构、必需区块、事实绑定与已确认事实校验，不落库、不切版；
 // 发布准备边界（prepareGuardedEditorPublish）：在创建任何数据库发布候选之前，于当前可信成员会话与 site.publish 权限内
-// 只读核对授权站点、页面、启用语种与预期已保存草稿版本（以及画布与该已存草稿版本的一致性）；
-// 不可确认、页面不受支持、草稿并发更新/版本过期或异站时立即拒绝，绝不退回发布首页或当前最新版，也不产生任何数据库发布状态；
+// 只读核对授权站点、页面、启用语种、预期已保存草稿版本（以及画布与该已存草稿版本的一致性）与必签协议最新生效版本接受记录；
+// 不可确认、页面不受支持、草稿并发更新/版本过期、未接受最新必签协议或异站时立即拒绝，绝不退回发布首页或当前最新版，也不产生任何数据库发布状态；
+// 换语发布快照继承边界（C6-EDITOR-LOCALE-SNAPSHOT）：组装新版发布候选时，首页仅纳入本次经校验发布的语种与上一版唯一 LIVE 已批准
+// 且当前站点（site.locales）仍启用的其他有效首页语言快照，绝不夹带任何尚未批准发布的草稿或已停用语种，历史旧版快照不可变；
 // 正式发布（runPublishRelease）在校验有效发布目标后，预分配候选 releaseId 与严格对齐的 storagePrefix（releases/<tenantId>/<releaseId>/），
 // 经 @platform/db-repositories 的 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行数据库质检并在同一数据库事务提交前（beforeCommitLive）
 // 完成静态站点编译、对象上传与边缘路由切换：
@@ -10,18 +12,22 @@
 //   - 质检阻断时在库内保留 FAILED 版本与质检报告，不动当前线上指针与买家站点内容；
 //   - 静态产物上传中断时整体回滚数据库发布事务，保持既有 V1 数据库指针、边缘路由与买家正文一致不变。
 import { randomUUID } from 'node:crypto'
-import { toAppError } from '@platform/core'
+import { isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platform/db-repositories'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { isEnabledAdminLocale } from '@platform/i18n'
-import { coreRegistry, isValidRoute, PAGE_TYPES, type PageData, type PageType } from '@platform/sitespec'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { coreRegistry, isValidRoute, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
 import { getLocale } from 'next-intl/server'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/editor/demo-page'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { deepEqual } from '@/editor/tree'
 import { getDb } from '@/server/db'
+import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
+  type AssembledMerchantSitePayload,
+  type AuthoredSpecPageEntry,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   configureStorefrontPublishTarget,
@@ -42,6 +48,7 @@ export {
   type DefaultStorefrontPublishBundle,
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
+  type PendingLegalDocItem,
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
@@ -70,6 +77,14 @@ export type PublishReleaseResult =
       issues: string[]
       releaseId?: string
       qaReportId?: string
+    }
+  | {
+      ok: false
+      code: 'legal_reconsent_required'
+      message: string
+      issues: string[]
+      pendingDocs: readonly PendingLegalDocItem[]
+      reconsentUrl: string
     }
   | { ok: false; code: 'no_site'; message: string }
   | { ok: false; code: 'conflict'; message: string }
@@ -105,6 +120,19 @@ type GuardedPreparationOutcome =
       readonly result: Exclude<PublishReleaseResult, { ok: true }>
     }
 
+interface ApprovedLiveHomeEntry {
+  readonly id: string | null
+  readonly document: PageData
+}
+
+interface LiveHomeLocaleContext {
+  readonly siteFound: boolean
+  readonly isActiveLocaleEnabled: boolean
+  readonly enabledLocales: readonly SiteLocale[]
+  readonly persistedHomeId: string | null
+  readonly approvedLiveHomeByLocale: ReadonlyMap<SiteLocale, ApprovedLiveHomeEntry>
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const UNSUPPORTED_EDITOR_PUBLISH_PAGE_TYPES = new Set<string>(['CATEGORY', 'PRODUCT', 'ARTICLE'])
 
@@ -116,6 +144,323 @@ function isSupportedEditorPublishPage(rawPageType: string, route: string): rawPa
   if (UNSUPPORTED_EDITOR_PUBLISH_PAGE_TYPES.has(rawPageType)) return false
   if (route.includes(':slug')) return false
   return isValidRoute(route, rawPageType as PageType)
+}
+
+function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] {
+  if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
+  const def = FULL_BLOCK_REGISTRY.get(item.type)
+  const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
+  const { id, _v, _variant, ...rest } = rawProps
+  const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
+  const parsed = def ? def.props.safeParse(rest) : null
+  const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
+  for (const slot of def?.slots ?? []) {
+    const children = normalizedRest[slot]
+    if (Array.isArray(children)) {
+      normalizedRest[slot] = children.map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
+    }
+  }
+  return {
+    ...item,
+    props: {
+      ...normalizedRest,
+      ...(id !== undefined ? { id } : {}),
+      _v: version,
+      ...(_variant !== undefined ? { _variant } : {}),
+    } as PageData['content'][number]['props'],
+  }
+}
+
+function normalizePageDataForCompile(doc: PageData): PageData {
+  const rawZones = (doc as { zones?: Record<string, PageData['content']> }).zones
+  const normalizedZones =
+    rawZones && typeof rawZones === 'object'
+      ? Object.fromEntries(
+          Object.entries(rawZones).map(([zoneKey, items]) => [zoneKey, Array.isArray(items) ? items.map(normalizeBlockItemForCompile) : items]),
+        )
+      : undefined
+  return {
+    ...doc,
+    content: Array.isArray(doc.content) ? doc.content.map(normalizeBlockItemForCompile) : [],
+    ...(normalizedZones ? { zones: normalizedZones } : {}),
+  }
+}
+
+function parseApprovedHomePagesFromSpec(specJson: unknown): Map<SiteLocale, ApprovedLiveHomeEntry> {
+  const out = new Map<SiteLocale, ApprovedLiveHomeEntry>()
+  if (!specJson || typeof specJson !== 'object' || Array.isArray(specJson)) return out
+  const rawPages = (specJson as { pages?: unknown }).pages
+  if (!Array.isArray(rawPages)) return out
+
+  for (const item of rawPages) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const entry = item as {
+      id?: unknown
+      route?: unknown
+      type?: unknown
+      locale?: unknown
+      document?: unknown
+    }
+    const entryId = typeof entry.id === 'string' ? entry.id : null
+
+    // 1) AuthoredSpecPageEntry 形态：{ id, route: '/', locale, document: PageData }
+    if (entry.route === '/' && isSiteLocale(entry.locale)) {
+      if (out.has(entry.locale)) continue
+      const parsed = fromPuckData(entry.document, FULL_BLOCK_REGISTRY)
+      if (parsed.ok) {
+        out.set(entry.locale, { id: entryId, document: parsed.page })
+      }
+      continue
+    }
+
+    // 2) SitePageInput 形态：{ id, type: 'HOME', route: '/', document: { locales: Record<SiteLocale, PageData> } }
+    if (
+      (entry.type === 'HOME' || entry.route === '/') &&
+      entry.locale === undefined &&
+      entry.document &&
+      typeof entry.document === 'object' &&
+      !Array.isArray(entry.document)
+    ) {
+      const localesMap = (entry.document as { locales?: unknown }).locales
+      if (!localesMap || typeof localesMap !== 'object' || Array.isArray(localesMap)) continue
+      for (const [loc, rawDoc] of Object.entries(localesMap as Record<string, unknown>)) {
+        if (!isSiteLocale(loc) || out.has(loc)) continue
+        const parsed = fromPuckData(rawDoc, FULL_BLOCK_REGISTRY)
+        if (parsed.ok) {
+          out.set(loc, { id: entryId, document: parsed.page })
+        }
+      }
+    }
+  }
+  return out
+}
+
+async function readLiveHomeLocaleContext(params: {
+  readonly db: Db
+  readonly session: AdminSession
+  readonly siteId: string
+  readonly activeLocale: EditorLocale
+}): Promise<LiveHomeLocaleContext> {
+  const { db, session, siteId, activeLocale } = params
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx): Promise<LiveHomeLocaleContext> => {
+    const siteRes = await tx.query<{
+      id: string
+      locales: string[] | null
+      current_release_id: string | null
+      home_page_id: string | null
+    }>(
+      `SELECT s.id,
+              s.locales,
+              s.current_release_id,
+              (SELECT p.id
+                 FROM page p
+                WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = 'HOME'
+                ORDER BY p.created_at ASC, p.id ASC
+                LIMIT 1) AS home_page_id
+         FROM site s
+        WHERE s.id = $1::uuid AND s.tenant_id = $2::uuid`,
+      [siteId, session.tenantId],
+    )
+    const siteRow = siteRes.rows[0]
+    if (!siteRow) {
+      return {
+        siteFound: false,
+        isActiveLocaleEnabled: true,
+        enabledLocales: [activeLocale],
+        persistedHomeId: null,
+        approvedLiveHomeByLocale: new Map(),
+      }
+    }
+
+    const rawLocales = Array.isArray(siteRow.locales) ? siteRow.locales : []
+    const isActiveLocaleEnabled = rawLocales.includes(activeLocale)
+    const enabledLocales: SiteLocale[] = []
+    const seenLocales = new Set<SiteLocale>()
+    for (const rawLoc of rawLocales) {
+      if (isSiteLocale(rawLoc) && !seenLocales.has(rawLoc)) {
+        seenLocales.add(rawLoc)
+        enabledLocales.push(rawLoc)
+      }
+    }
+
+    const liveRes = await tx.query<{
+      release_id: string
+      spec_version_id: string | null
+      spec_json: unknown
+    }>(
+      `SELECT r.id AS release_id,
+              r.spec_version_id,
+              v.spec AS spec_json
+         FROM site_release r
+         LEFT JOIN site_spec_version v
+           ON v.tenant_id = r.tenant_id
+          AND v.site_id = r.site_id
+          AND v.id = r.spec_version_id
+          AND v.status = 'APPROVED'
+        WHERE r.tenant_id = $1::uuid
+          AND r.site_id = $2::uuid
+          AND r.status = 'LIVE'
+          AND ($3::uuid IS NULL OR r.id = $3::uuid)
+        LIMIT 1`,
+      [session.tenantId, siteId, siteRow.current_release_id],
+    )
+    const liveRow = liveRes.rows[0]
+    let approvedLiveHomeByLocale = new Map<SiteLocale, ApprovedLiveHomeEntry>()
+
+    if (liveRow?.spec_json) {
+      approvedLiveHomeByLocale = parseApprovedHomePagesFromSpec(liveRow.spec_json)
+    } else if (liveRow && !liveRow.spec_version_id) {
+      const rpRes = await tx.query<{ page_id: string; locales: Record<string, unknown> | null }>(
+        `SELECT rp.page_id,
+                (pv.data -> 'locales') AS locales
+           FROM release_page rp
+           JOIN page_version pv
+             ON pv.tenant_id = rp.tenant_id
+            AND pv.page_id = rp.page_id
+            AND pv.id = rp.page_version_id
+          WHERE rp.tenant_id = $1::uuid
+            AND rp.release_id = $2::uuid
+            AND rp.page_type = 'HOME'
+          LIMIT 1`,
+        [session.tenantId, liveRow.release_id],
+      )
+      const rpRow = rpRes.rows[0]
+      if (rpRow?.locales && typeof rpRow.locales === 'object' && !Array.isArray(rpRow.locales)) {
+        for (const [loc, rawDoc] of Object.entries(rpRow.locales)) {
+          if (!isSiteLocale(loc) || approvedLiveHomeByLocale.has(loc)) continue
+          const parsed = fromPuckData(rawDoc, FULL_BLOCK_REGISTRY)
+          if (parsed.ok) {
+            approvedLiveHomeByLocale.set(loc, { id: rpRow.page_id, document: parsed.page })
+          }
+        }
+      }
+    }
+
+    return {
+      siteFound: true,
+      isActiveLocaleEnabled,
+      enabledLocales,
+      persistedHomeId: siteRow.home_page_id,
+      approvedLiveHomeByLocale,
+    }
+  })
+}
+
+function reconcileAssembledHomeLocales(params: {
+  readonly assembled: AssembledMerchantSitePayload
+  readonly activeLocale: EditorLocale
+  readonly activePageId: string | undefined
+  readonly activePageType: PageType
+  readonly activeRoute: string | undefined
+  readonly activeDocument: PageData
+  readonly liveHomeCtx: LiveHomeLocaleContext
+}): AssembledMerchantSitePayload {
+  const { assembled, activeLocale, activePageId, activePageType, activeRoute, activeDocument, liveHomeCtx } = params
+  const enabledSet = new Set<SiteLocale>(liveHomeCtx.enabledLocales)
+  const nonHomeAuthoredEntries = assembled.authoredSpecPages.filter((entry) => entry.route !== '/' && enabledSet.has(entry.locale))
+
+  if (activePageType === 'HOME') {
+    const homeIdForSpec = activePageId ?? liveHomeCtx.persistedHomeId ?? null
+    const homeRoute = activeRoute && isValidRoute(activeRoute, 'HOME') ? activeRoute : '/'
+    const reconciledHomeEntries: AuthoredSpecPageEntry[] = [
+      {
+        id: homeIdForSpec,
+        route: homeRoute,
+        locale: activeLocale,
+        document: activeDocument,
+      },
+    ]
+    const normalizedActiveDoc = normalizePageDataForCompile(activeDocument)
+    const compileHomeLocales: Partial<Record<SiteLocale, PageData>> = {
+      [activeLocale]: normalizedActiveDoc,
+    }
+
+    for (const enabledLoc of liveHomeCtx.enabledLocales) {
+      if (enabledLoc === activeLocale) continue
+      const prevApproved = liveHomeCtx.approvedLiveHomeByLocale.get(enabledLoc)
+      if (!prevApproved) continue
+      reconciledHomeEntries.push({
+        id: homeIdForSpec ?? prevApproved.id,
+        route: homeRoute,
+        locale: enabledLoc,
+        document: prevApproved.document,
+      })
+      compileHomeLocales[enabledLoc] = normalizePageDataForCompile(prevApproved.document)
+    }
+
+    if (!compileHomeLocales[assembled.defaultLocale]) {
+      compileHomeLocales[assembled.defaultLocale] = normalizedActiveDoc
+    }
+
+    const nextSitePages = assembled.siteSpec.pages.map((p) =>
+      p.type === 'HOME'
+        ? {
+            ...p,
+            document: {
+              schemaVersion: SITESPEC_SCHEMA_VERSION,
+              locales: compileHomeLocales,
+            },
+          }
+        : p,
+    )
+
+    return {
+      ...assembled,
+      authoredSpecPages: [...reconciledHomeEntries, ...nonHomeAuthoredEntries],
+      siteSpec: {
+        ...assembled.siteSpec,
+        pages: nextSitePages,
+      },
+    }
+  }
+
+  // 发布非首页（如 CUSTOM /about）时：若已存在 LIVE 版本且包含仍启用的已批准首页语种，则首页同样沿用上一版 LIVE 快照而不夹带未发首页草稿
+  const carriedHomeEntries: AuthoredSpecPageEntry[] = []
+  const compileHomeLocales: Partial<Record<SiteLocale, PageData>> = {}
+  for (const enabledLoc of liveHomeCtx.enabledLocales) {
+    const prevApproved = liveHomeCtx.approvedLiveHomeByLocale.get(enabledLoc)
+    if (!prevApproved) continue
+    carriedHomeEntries.push({
+      id: liveHomeCtx.persistedHomeId ?? prevApproved.id,
+      route: '/',
+      locale: enabledLoc,
+      document: prevApproved.document,
+    })
+    compileHomeLocales[enabledLoc] = normalizePageDataForCompile(prevApproved.document)
+  }
+
+  if (carriedHomeEntries.length > 0) {
+    if (!compileHomeLocales[assembled.defaultLocale]) {
+      const firstApproved = Object.values(compileHomeLocales).find((d): d is PageData => d !== undefined)
+      if (firstApproved) {
+        compileHomeLocales[assembled.defaultLocale] = firstApproved
+      }
+    }
+    const nextSitePages = assembled.siteSpec.pages.map((p) =>
+      p.type === 'HOME'
+        ? {
+            ...p,
+            document: {
+              schemaVersion: SITESPEC_SCHEMA_VERSION,
+              locales: compileHomeLocales,
+            },
+          }
+        : p,
+    )
+    return {
+      ...assembled,
+      authoredSpecPages: [...carriedHomeEntries, ...nonHomeAuthoredEntries],
+      siteSpec: {
+        ...assembled.siteSpec,
+        pages: nextSitePages,
+      },
+    }
+  }
+
+  return {
+    ...assembled,
+    authoredSpecPages: assembled.authoredSpecPages.filter((entry) => enabledSet.has(entry.locale)),
+  }
 }
 
 async function uiLocaleOf(): Promise<'zh-CN' | 'en'> {
@@ -197,8 +542,9 @@ async function prepareGuardedEditorPublish(params: {
   readonly locale: EditorLocale
   readonly targetInput: unknown
   readonly ui: 'zh-CN' | 'en'
+  readonly asOf?: Date
 }): Promise<GuardedPreparationOutcome> {
-  const { session, data, locale, targetInput, ui } = params
+  const { session, data, locale, targetInput, ui, asOf } = params
 
   const parsed = fromPuckData(data, coreRegistry)
   if (!parsed.ok) {
@@ -439,6 +785,26 @@ async function prepareGuardedEditorPublish(params: {
         }
       }
 
+      const legalGate = await evaluateTenantLegalPublishGateInTx(tx, {
+        tenantId: session.tenantId,
+        uiLocale: ui,
+        returnPath: '/editor',
+        asOf,
+      })
+      if (!legalGate.allowed) {
+        return {
+          ok: false,
+          result: {
+            ok: false,
+            code: 'legal_reconsent_required',
+            message: legalGate.message,
+            issues: legalGate.issues,
+            pendingDocs: legalGate.pendingDocs,
+            reconsentUrl: legalGate.reconsentUrl,
+          },
+        }
+      }
+
       return {
         ok: true,
         db,
@@ -485,6 +851,7 @@ export async function runPublishRelease(
   }
   const locale = parsedLocale
   const useTargetGuard = options?.hasExplicitTarget === true || options?.target !== undefined
+  const gateAsOf = options?.storefrontTarget?.now ? options.storefrontTarget.now() : undefined
   let dbRef: Db | null = null
 
   try {
@@ -503,6 +870,7 @@ export async function runPublishRelease(
         locale,
         targetInput: options?.target,
         ui,
+        asOf: gateAsOf,
       })
       if (!prepared.ok) {
         return prepared.result
@@ -535,6 +903,43 @@ export async function runPublishRelease(
       activePageType = preflight.pageType ?? 'HOME'
       activeRoute = preflight.route
       activeDocument = preflight.page
+
+      const permAndLegal = await checkPublishPermissionAndLegalGate(db, session, {
+        uiLocale: ui,
+        returnPath: '/editor',
+        asOf: gateAsOf,
+      })
+      if (permAndLegal.kind === 'forbidden') {
+        return {
+          ok: false,
+          code: 'forbidden',
+          message: ui === 'en' ? 'Current member does not have site.publish permission.' : '当前成员没有发布站点的权限（site.publish）。',
+        }
+      }
+      if (permAndLegal.kind === 'legal_blocked') {
+        return {
+          ok: false,
+          code: 'legal_reconsent_required',
+          message: permAndLegal.gate.message,
+          issues: permAndLegal.gate.issues,
+          pendingDocs: permAndLegal.gate.pendingDocs,
+          reconsentUrl: permAndLegal.gate.reconsentUrl,
+        }
+      }
+    }
+
+    const liveHomeCtx = await readLiveHomeLocaleContext({
+      db,
+      session,
+      siteId,
+      activeLocale: locale,
+    })
+    if (liveHomeCtx.siteFound && !liveHomeCtx.isActiveLocaleEnabled) {
+      return {
+        ok: false,
+        code: 'validation_failed',
+        issues: [ui === 'en' ? `Locale ${locale} is not enabled on the target site.` : `目标站点未启用语种 ${locale}。`],
+      }
     }
 
     const storefrontTarget = resolveEffectiveStorefrontPublishTarget(options?.storefrontTarget)
@@ -551,7 +956,7 @@ export async function runPublishRelease(
 
     dbRef = db
 
-    const assembled = await assembleMerchantSiteSpecFromDb({
+    const rawAssembled = await assembleMerchantSiteSpecFromDb({
       db,
       session,
       siteId,
@@ -570,6 +975,16 @@ export async function runPublishRelease(
             activeHomePageId: activePageId,
             activeHomeRoute: activeRoute,
           }),
+    })
+
+    const assembled = reconcileAssembledHomeLocales({
+      assembled: rawAssembled,
+      activeLocale: locale,
+      activePageId,
+      activePageType,
+      activeRoute,
+      activeDocument,
+      liveHomeCtx,
     })
 
     // 预分配候选 releaseId，使数据库 site_release.id、回执 storagePrefix、存储对象路径与边缘 KV 指针严格对齐同一目录
@@ -650,7 +1065,7 @@ export async function runPublishRelease(
     if (appErr.code === 'validation_failed') {
       const details = appErr.details && typeof appErr.details === 'object' ? (appErr.details as { releaseId?: unknown; qaReportId?: unknown }) : null
       const failedReleaseId = typeof details?.releaseId === 'string' ? details.releaseId : undefined
-      const failedQaReportId = typeof details?.qaReportId === 'string' ? details.qaReportId : undefined
+      const failedQaReportId = typeof details?.qaReportId === 'string' ? details?.qaReportId : undefined
       let issues = [appErr.message]
       if (dbRef && failedReleaseId) {
         try {

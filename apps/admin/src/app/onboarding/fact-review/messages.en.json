@@ -1,0 +1,116 @@
+{
+  "pageTitle": "Free Layout Parse Preview & Fact Confirmation",
+  "pageSubtitle": "Review your free layout parsing quota and extraction summary first, then confirm candidate company and product facts card by card. High-risk claims require verified evidence, and items missing real photography must use authentic photos.",
+  "nav": {
+    "backToWizard": "Back to Onboarding Wizard",
+    "continueToEstimate": "Continue to Plan & Cost Estimate",
+    "openFactLedger": "Open Fact Ledger",
+    "uploadEvidence": "Upload Supplemental Evidence in Ledger",
+    "uploadRealPhotos": "Upload Authentic Photos in Assets",
+    "manageProductContent": "Review Product & Content Entries"
+  },
+  "parsePreview": {
+    "badge": "Free Layout Parse Quota",
+    "title": "Layout Parse Result & Free Quota Preview",
+    "description": "Summarizes extracted candidate facts, items awaiting human confirmation, claims needing supporting evidence, and entries missing authentic photos.",
+    "loadingStatus": "Loading layout parse summary and fact ledger...",
+    "errorTitle": "Unable to load layout parse summary and fact ledger",
+    "errorDescription": "The server did not return a valid fact snapshot. Metrics remain marked as unknown until you retry.",
+    "retryBtn": "Retry Summary Load",
+    "freeQuotaProgressLabel": "Free layout parsing page quota usage",
+    "pageTelemetryConnected": "Synced live parsed page count from your current onboarding import job.",
+    "pageTelemetryUnconnected": "Connected to fact ledger snapshot only; layout page telemetry is not yet synced, so page usage is shown as unknown.",
+    "pageTelemetryEmpty": "No parsed documents or candidate facts exist yet. Return to the onboarding wizard to import materials.",
+    "metrics": {
+      "freePages": "Free Quota Pages Parsed",
+      "extractedFacts": "Candidate Facts Extracted",
+      "pendingConfirmation": "Pending Confirmation",
+      "evidenceRequired": "Evidence Required",
+      "missingPhoto": "Missing Real Photo"
+    },
+    "metricsUnit": {
+      "pages": "pages"
+    }
+  },
+  "deck": {
+    "badge": "Card-by-Card Human Review",
+    "title": "Candidate Fact Confirmation Deck",
+    "description": "Every swipe action has a matching button and keyboard shortcut (72px horizontal swipe threshold, Left/Right arrow keys, or action buttons below). Pending count decreases by 1 only after server confirmation.",
+    "loadingStatus": "Loading pending candidate fact cards...",
+    "errorTitle": "Could not load candidate fact cards",
+    "errorDescription": "Failed to retrieve candidate facts for this workspace. Check your network or permissions and retry.",
+    "retryBtn": "Reload Fact Cards",
+    "emptyTitle": "No candidate facts in ledger yet",
+    "emptyDescription": "No candidate facts have been extracted or drafted yet. Return to the onboarding wizard to upload catalogs or open the fact ledger to add drafts.",
+    "allConfirmedTitle": "All pending candidate facts confirmed",
+    "allConfirmedDescription": "Every pending candidate fact has been authoritatively confirmed on the server. You can proceed to site planning and cost estimation.",
+    "counts": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "flagged": "Flagged for Supplement"
+    },
+    "cardPositionLabel": "Active card position",
+    "flaggedBadge": "Flagged for Supplement",
+    "confidencePrefix": "Parse confidence",
+    "extractedValueLabel": "Extracted Value",
+    "extractedUnitLabel": "Unit",
+    "noUnitLabel": "Text entry",
+    "validUntilPrefix": "Valid until (UTC): ",
+    "attributeKeyPrefix": "Field key: ",
+    "evidenceSectionTitle": "Source Page Region & Verbatim Snippet",
+    "evidenceCropBadge": "Layout Region Reference",
+    "evidenceFileLabel": "Source Document",
+    "evidencePageLabel": "Page",
+    "evidenceRegionLabel": "Page Region",
+    "evidenceSnippetLabel": "Source Excerpt",
+    "evidenceUnattachedNotice": "This entry was drafted manually or has no attached layout region crop. Verify against your primary records before confirming.",
+    "evidenceMissingBoxNotice": "No verified certificate or test report region is attached. High-risk and origin/certification claims cannot be confirmed without evidence.",
+    "insufficientEvidenceTitle": "Insufficient Evidence - Confirmation Blocked",
+    "insufficientEvidenceBody": "Claims covering certificates, test standards, country of origin, or high-risk capacity require verified supporting documents in the Fact Ledger first. Both the Confirm button and right-swipe gesture are locked; swipe left or click Skip & Flag to continue reviewing other cards.",
+    "missingPhotoTitle": "Authentic Real-Shot Photo Missing",
+    "missingPhotoBody": "This product or factory item has no authentic photograph attached. Stock photography and AI-generated images are never substituted for real products or workshops. Upload genuine on-site photos in the Asset Library.",
+    "shortcutHint": "Controls: use the buttons below, press Right Arrow to confirm or Left Arrow to skip & flag while the card is focused, or swipe right/left on touch screens.",
+    "actions": {
+      "previous": "Previous",
+      "skip": "Skip & Flag",
+      "confirm": "Confirm Fact",
+      "confirming": "Confirming..."
+    },
+    "liveAnnouncements": {
+      "confirmed": "Confirmed 1 candidate fact. Pending count decreased by 1.",
+      "skipped": "Skipped current card and flagged for supplemental material."
+    },
+    "errors": {
+      "evidence_blocked": "Confirmation is blocked because required supporting evidence is missing. Upload supporting documents in the Fact Ledger or click Skip & Flag to continue.",
+      "conflict": "Server verification rejected confirmation (missing verified evidence on high-risk claim or expired validity date). Pending count is unchanged.",
+      "forbidden": "Your account does not have permission to confirm fact ledger entries. Contact a workspace owner or admin.",
+      "login": "Your session has expired. Sign in again to continue confirming candidate facts.",
+      "failed": "Fact confirmation request did not complete. This card remains pending; please try again."
+    },
+    "riskBadges": {
+      "HIGH": "High Risk - Evidence Required",
+      "MEDIUM": "Medium Risk - Verify Source",
+      "LOW": "Standard Attribute"
+    },
+    "subjectTypes": {
+      "COMPANY": "Company Credential",
+      "PRODUCT": "Product Spec",
+      "BRAND": "Brand Profile",
+      "FACTORY": "Factory & Line",
+      "OTHER": "Other Subject"
+    }
+  },
+  "attributeLabels": {
+    "moq_pieces": "Minimum Order Quantity (MOQ)",
+    "annual_capacity_units": "Annual Output Capacity",
+    "ce_certificate_no": "CE Certificate Number",
+    "iso_certificate_no": "ISO Certificate Number",
+    "origin_country": "Country of Origin",
+    "lead_time_days": "Standard Lead Time",
+    "housing_material": "Housing Material",
+    "workshop_area_sqm": "Workshop Floor Area",
+    "port_of_loading": "Port of Loading",
+    "warranty_years": "Warranty Period",
+    "ip_rating": "Ingress Protection Rating"
+  }
+}

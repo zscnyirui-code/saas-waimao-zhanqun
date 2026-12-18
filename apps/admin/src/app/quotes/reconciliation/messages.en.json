@@ -1,0 +1,243 @@
+{
+  "pageTitle": "Ledger Reconciliation, Bank Slip Matching & Refunds",
+  "pageSubtitle": "Reconcile incoming ledger entries against bank transfer slips, initiate original-route refunds within refundable caps under step-up verification, and track provider refund receipts.",
+  "nav": {
+    "backToQuotes": "Back to Quotes & Payments",
+    "openRefundPayout": "Refund & Payout Desk",
+    "openPspSettings": "Payment Provider Settings"
+  },
+  "states": {
+    "loadingTitle": "Loading ledger transactions and refund records",
+    "loadingDescription": "Synchronizing incoming ledger entries, pending bank slips, and provider refund timelines.",
+    "errorBadge": "Ledger Load Interrupted",
+    "errorTitle": "Unable to load ledger reconciliation entries",
+    "errorDescription": "Failed to retrieve incoming ledger transactions or refund records. Check connectivity and retry.",
+    "errorReferenceLabel": "Diagnostic Reference",
+    "retryLoad": "Retry Loading",
+    "backToQuotes": "Back to Quotes",
+    "forbiddenBadge": "Access Restricted",
+    "forbiddenTitle": "You do not have permission to view ledger reconciliation",
+    "forbiddenDescription": "Ledger reconciliation and refunds are restricted to workspace owners and authorized finance staff.",
+    "unconnectedBadge": "Ledger Endpoint Not Connected",
+    "unconnectedTitle": "Merchant ledger backend service is not wired in this environment",
+    "unconnectedDescription": "The merchant ledger transactions endpoint is not yet active here. Instead of disguising this state as an empty table, retry once the ledger service is connected."
+  },
+  "pspBanner": {
+    "connectedBadge": "Payment Provider Connected",
+    "connectedTitle": "Online original-route refunds and automated settlement are active",
+    "connectedDescription": "Online provider settlements lock reconciliation status automatically; authorized finance roles can issue refunds up to the remaining refundable balance.",
+    "unconnectedBadge": "Payment provider not connected",
+    "unconnectedTitle": "No online payment provider connected — offline ledger entries only",
+    "unconnectedDescription": "Until payment provider credentials are connected, ledger entries only reflect offline wire registrations and online refunds remain unavailable.",
+    "providerLabel": "Active Provider",
+    "providerOfflineOnly": "Offline Wire Collection Only",
+    "configurePspBtn": "Open Payment Provider Settings",
+    "roleBadgeLabel": "Current Role",
+    "roles": {
+      "OWNER": "Workspace Owner",
+      "FINANCE": "Finance Specialist",
+      "SALES": "Sales Representative",
+      "VIEWER": "Read-Only Member"
+    },
+    "roleBlockedTitle": "Current role is not authorized to initiate refunds",
+    "roleBlockedDescription": "You can review ledger entries, but initiating original-route refunds requires Workspace Owner or Finance Specialist permissions."
+  },
+  "ledger": {
+    "sectionTitle": "Incoming Ledger Transactions",
+    "sectionSubtitle": "All monetary amounts use lossless minor-unit integer precision. Filter by match status and link bank slip vouchers.",
+    "searchLabel": "Filter ledger transactions by reconciliation status",
+    "filters": {
+      "ALL": "All",
+      "UNMATCHED": "Unmatched",
+      "MATCHED": "Matched",
+      "AUTO_LOCKED": "Manual Match Locked"
+    },
+    "emptyTitle": "No incoming ledger transactions yet",
+    "emptyDescription": "There are no online provider settlements or offline wire entries recorded for this workspace.",
+    "filterEmptyTitle": "No transactions match the selected filter",
+    "filterEmptyDescription": "Switch back to All or choose another reconciliation status filter to view other entries.",
+    "columns": {
+      "dateAndRef": "Timestamp / Transaction Ref",
+      "amount": "Settled Amount",
+      "payer": "Redacted Payer Summary",
+      "channel": "Channel Source",
+      "matchStatus": "Match Status",
+      "actions": "Reconcile & Refund Actions"
+    },
+    "channels": {
+      "PSP_ONLINE": "Online Payment Provider",
+      "OFFLINE_WIRE": "Offline Bank Wire",
+      "MANUAL_LEDGER": "Manual Ledger Entry"
+    },
+    "statuses": {
+      "UNMATCHED": "Unmatched",
+      "MATCHED": "Matched",
+      "AUTO_LOCKED": "Manual Match Locked"
+    },
+    "lockReasons": {
+      "PSP_AUTO_SETTLED": "Automatically settled and reconciled by payment provider; manual slip matching is disabled",
+      "DISPUTE_FROZEN": "Frozen due to an open chargeback dispute; manual reconciliation updates are paused",
+      "PERIOD_CLOSED": "Accounting period is closed and sealed; reconciliation status cannot be edited manually"
+    },
+    "matchedReceiptPrefix": "Match Receipt",
+    "matchedSerialPrefix": "Slip Serial",
+    "quoteRefPrefix": "Quote Ref",
+    "refundableLabel": "Refundable",
+    "actions": {
+      "matchSlipBtn": "Match Bank Slip",
+      "matchedDoneBtn": "Matched",
+      "autoLockedBtn": "Auto-Settled Locked",
+      "selectRefundBtn": "Initiate Refund",
+      "selectedRefundBtn": "Selected for Refund",
+      "pspUnconnectedBtn": "Payment provider not connected",
+      "offlineNoOnlineRefundBtn": "Offline Wire (No Online Refund)",
+      "refundableExhaustedBtn": "Refundable Balance Exhausted",
+      "roleRestrictedBtn": "Finance Role Required"
+    }
+  },
+  "matchReceipt": {
+    "badge": "Bank Slip Reconciled",
+    "title": "Transaction status updated to Matched with redacted reconciliation receipt",
+    "receiptRefLabel": "Match Receipt Ref",
+    "txnRefLabel": "Transaction Ref",
+    "voucherSerialLabel": "Bank Slip Serial",
+    "voucherFileLabel": "Voucher Attachment",
+    "matchedAmountLabel": "Reconciled Amount",
+    "matchedAtLabel": "Reconciled Timestamp"
+  },
+  "matchDialog": {
+    "title": "Link Bank Slip Voucher & Confirm Reconciliation",
+    "description": "Verify settled amount and payer details, then select or enter the bank slip voucher reference to complete matching.",
+    "closeLabel": "Close bank slip reconciliation dialog",
+    "txnRefLabel": "Target Transaction",
+    "amountLabel": "Transaction Amount",
+    "payerLabel": "Payer Summary",
+    "candidateSelectLabel": "Select Pending Bank Slip Voucher (Optional Quick Fill)",
+    "candidatePlaceholder": "Enter manually or select an uploaded bank slip",
+    "voucherFileLabel": "Voucher Attachment Filename",
+    "voucherFilePlaceholder": "e.g. wire_advice_20261216.pdf",
+    "voucherFileHint": "Provide the archived bank advice or wire remittance filename.",
+    "voucherSerialLabel": "Bank Slip Serial Number",
+    "voucherSerialPlaceholder": "e.g. SLIP-20261216-8801",
+    "voucherSerialHint": "4 to 64 characters using letters, digits, hyphens, underscores, or slashes.",
+    "noteLabel": "Reconciliation Note (Optional)",
+    "notePlaceholder": "Add milestone batch reference or bank fee variance notes",
+    "cancelBtn": "Cancel",
+    "submitBtn": "Confirm Slip Match",
+    "submittingBtn": "Submitting Match...",
+    "errors": {
+      "TRANSACTION_REQUIRED": "Select an unmatched ledger transaction before submitting.",
+      "MANUAL_MATCH_LOCKED": "This transaction is auto-settled or locked and cannot be matched manually.",
+      "ALREADY_MATCHED": "This transaction has already been matched.",
+      "VOUCHER_FILE_REQUIRED": "Enter the bank slip voucher attachment filename.",
+      "VOUCHER_SERIAL_INVALID": "Enter a valid 4-64 character bank slip serial number (letters, digits, -, _, or /).",
+      "SUBMIT_FAILED": "Unable to submit bank slip reconciliation. Your input has been preserved; please retry."
+    }
+  },
+  "refundPanel": {
+    "sectionTitle": "Original-Route Refund Validation & Cap Guard",
+    "sectionSubtitle": "Validates refund amounts in lossless minor currency units and enforces step-up identity verification before dispatch.",
+    "noEligibleTarget": "No eligible online payment transaction is currently selected. Choose an online settlement entry above to prepare a refund.",
+    "targetTxnLabel": "Target Ledger Entry",
+    "paymentRefLabel": "Payment Request Ref",
+    "grossPaidLabel": "Original Settled Amount",
+    "alreadyRefundedLabel": "Cumulative Refunded",
+    "refundableBalanceLabel": "Remaining Refundable Cap",
+    "amountFieldLabel": "Refund Amount to Issue",
+    "amountFieldPlaceholder": "Enter a positive amount, e.g. 300.00",
+    "amountFieldHint": "Checked to exact minor currency units. Cannot be zero, negative, or greater than the remaining refundable cap.",
+    "fillMaxBtn": "Fill Full Refundable Cap",
+    "reasonFieldLabel": "Refund Reason Category",
+    "reasons": {
+      "ORDER_CANCELLED": "Order cancelled by mutual agreement",
+      "SHORT_SHIPMENT": "Partial shipment shortage adjustment",
+      "QUALITY_CONCESSION": "Quality inspection concession",
+      "OVERPAYMENT_RETURN": "Duplicate or excess remittance return"
+    },
+    "noteFieldLabel": "Refund Audit Note (Optional)",
+    "noteFieldPlaceholder": "Record buyer correspondence reference or credit memo note",
+    "submitBtn": "Next: Verify Identity & Submit Refund",
+    "pspUnconnectedBtn": "Payment provider not connected",
+    "roleRestrictedBtn": "Finance Role Required",
+    "errors": {
+      "PSP_UNCONNECTED": "No online payment provider is connected; original-route refunds cannot be issued.",
+      "ROLE_UNAUTHORIZED": "Your current role is not authorized to issue refunds. Workspace Owner or Finance Specialist role required.",
+      "TRANSACTION_REQUIRED": "Select a ledger transaction linked to a payment request first.",
+      "OFFLINE_CHANNEL_UNSUPPORTED": "Offline wire and manual ledger entries do not support online original-route refunds.",
+      "REFUNDABLE_EXHAUSTED": "The refundable balance for this transaction has been exhausted.",
+      "AMOUNT_EMPTY": "Enter a refund amount.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format or decimal precision exceeds the currency minor unit.",
+      "AMOUNT_NON_POSITIVE": "Refund amount must be greater than zero.",
+      "AMOUNT_OUT_OF_RANGE": "Refund amount exceeds the single-transaction safety limit.",
+      "AMOUNT_EXCEEDS_REFUNDABLE": "Refund amount exceeds the remaining refundable balance (maximum {maxAmount}).",
+      "REASON_REQUIRED": "Select a valid refund reason category.",
+      "SUBMIT_FAILED": "Failed to submit refund request to the payment provider. Please verify connectivity and retry."
+    }
+  },
+  "stepUpDialog": {
+    "title": "Step-Up Identity Verification",
+    "description": "Original-route refunds trigger irreversible fund transfers. Enter the 6-digit one-time verification code from your authenticator app.",
+    "closeLabel": "Close step-up identity verification dialog",
+    "promptBadge": "Verification Required",
+    "promptBody": "No refund request will be dispatched to the payment provider until your 6-digit verification code passes.",
+    "failedBadge": "Verification Failed",
+    "failedTitle": "One-time code verification failed — zero refund requests dispatched",
+    "failedBody": "Enter a valid current 6-digit numeric verification code from your authenticator app and try again.",
+    "summaryPaymentLabel": "Payment Request",
+    "summaryRefundAmountLabel": "Refund Amount",
+    "summaryRemainingLabel": "Remaining Cap After Refund",
+    "summaryReasonLabel": "Refund Reason",
+    "totpFieldLabel": "6-Digit Authenticator Code",
+    "totpFieldPlaceholder": "Enter 6-digit code",
+    "totpFieldHint": "Open your enterprise authenticator app for the current 6-digit numeric code. Paste is supported.",
+    "cancelBtn": "Cancel",
+    "confirmBtn": "Verify & Dispatch Refund",
+    "submittingBtn": "Verifying & Submitting..."
+  },
+  "timeline": {
+    "sectionTitle": "Provider Refund Receipt Timeline",
+    "sectionSubtitle": "Tracks submission timestamps, payment provider clearing progress, and final settlement receipts for this payment request.",
+    "loadingHint": "Synchronizing provider refund receipts...",
+    "emptyText": "No refund receipt records have been submitted for this payment request yet.",
+    "refundRefLabel": "Refund Ref",
+    "providerRefLabel": "Provider Receipt Ref",
+    "providerRefPending": "Awaiting provider receipt assignment",
+    "amountLabel": "Refund Amount",
+    "reasonLabel": "Reason",
+    "statuses": {
+      "SUBMITTED": "Submitted",
+      "PSP_PROCESSING": "Awaiting Provider Receipt",
+      "SUCCEEDED": "Original-Route Refund Settled",
+      "FAILED": "Provider Refund Exception"
+    },
+    "steps": {
+      "SUBMITTED": {
+        "title": "Refund Request Submitted",
+        "description": "Identity verified and refund instruction recorded."
+      },
+      "PSP_PROCESSING": {
+        "title": "Provider Processing (Awaiting Receipt)",
+        "description": "Payment provider is clearing the original-route reversal and awaiting settlement callback."
+      },
+      "OUTCOME_PENDING": {
+        "title": "Awaiting Final Settlement Receipt",
+        "description": "Completion status updates automatically once the provider settlement receipt arrives."
+      },
+      "OUTCOME_SUCCEEDED": {
+        "title": "Original-Route Refund Completed",
+        "description": "Payment provider confirmed funds returned to the buyer account."
+      },
+      "OUTCOME_FAILED": {
+        "title": "Provider Refund Exception",
+        "description": "Payment provider reported a refund settlement exception. Review the failure reason below."
+      }
+    },
+    "stepStates": {
+      "done": "Completed",
+      "current": "In Progress",
+      "pending": "Pending",
+      "failed": "Exception"
+    },
+    "failureReasonLabel": "Provider Failure Reason"
+  }
+}

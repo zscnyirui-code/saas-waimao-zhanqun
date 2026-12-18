@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
-import { DataRow } from '@/components/ui/data-row'
 import { requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -35,12 +34,6 @@ export default async function SiteDomainsPage() {
             </Button>
           </div>
         </header>
-
-        <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-          <DataRow label={copy.statusLabel} value={copy.statusValue} />
-          <DataRow label={copy.httpsLabel} value={copy.httpsValue} />
-          <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.tierNotice}</p>
-        </section>
 
         <SiteDomainsWorkbench locale={locale} />
 

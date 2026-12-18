@@ -1,0 +1,85 @@
+{
+  "metaTitle": "邀请码核验与开户交接 · 外贸智站工作台",
+  "metaDescription": "在线核验商户开户邀请码有效性，完成人机验证后通过一次性安全令牌交接至商户后台开户中心。",
+  "shell": {
+    "brandName": "外贸智站工作台",
+    "skipToContent": "跳到主要内容",
+    "backToJoin": "返回入驻向导",
+    "signIn": "已有账号登录",
+    "footerNotice": "按实际用量计费 · 零月租订阅费 · 买家询盘直达商户",
+    "footerPricing": "价格方案",
+    "footerHelp": "帮助中心",
+    "footerPrivacy": "隐私政策",
+    "footerTerms": "服务条款",
+    "footerStatus": "服务状态"
+  },
+  "localeSwitcher": {
+    "label": "界面语言切换",
+    "en": "English",
+    "zhCn": "简体中文",
+    "zhTw": "繁体中文"
+  },
+  "eyebrow": "受邀商户专属开户通道",
+  "title": "核验开户邀请码并前往创建工作区",
+  "subtitle": "请输入您的专属开户邀请码。经服务端实时核验通过后，系统将签发一次性安全交接令牌，引导您前往商户开户页完成邮箱验证与建租户流程。",
+  "assurance": {
+    "tokenTitle": "一次性令牌安全交接",
+    "tokenBody": "交接链接仅携带短效一次性令牌与白名单归因参数，绝不暴露原始邀请码明文或内部标识编号。",
+    "privacyTitle": "数据最小化默认保护",
+    "privacyBody": "本步骤仅核验邀请码配额状态与人机安全令牌，不提前收集多余个人资料，亦不写入浏览器本地存储。"
+  },
+  "form": {
+    "heading": "邀请码实时核验",
+    "inviteLabel": "商户开户邀请码",
+    "inviteHint": "请输入 4 至 64 位英文字母、数字、连字符或下划线组成的邀请码（由服务端实时判定有效、已用或过期状态）。",
+    "invitePlaceholder": "例如：INV-2026-EXPORT",
+    "emptyError": "请先输入您的开户邀请码后再提交核验。",
+    "malformedError": "邀请码格式不正确，请输入 4 至 64 位英文字母、数字、连字符或下划线，不含空格或特殊符号。",
+    "submitButton": "核验邀请码并生成开户链接",
+    "submittingButton": "正在向服务端核验邀请码…",
+    "signInCta": "已有工作区账号？直接登录",
+    "backHomeCta": "返回官网首页"
+  },
+  "turnstile": {
+    "sectionLabel": "人机安全验证",
+    "pendingHint": "提交前请先完成上方 Cloudflare Turnstile 人机安全验证。",
+    "verifiedStatus": "人机安全验证已完成，可提交邀请码核验。",
+    "requiredError": "请先完成人机验证后再提交邀请码核验。",
+    "failedError": "人机验证未通过或已过期，请重新完成验证后再试。",
+    "productionUnconfiguredTitle": "人机验证服务未配置，暂不可提交",
+    "productionUnconfiguredBody": "当前环境尚未配置有效的人机验证站点密钥，为保障开户配额安全，提交按钮已禁用。请稍后再试或联系平台支持。",
+    "localDevNoticeTitle": "本地开发模式：未配置外部 Turnstile 站点密钥",
+    "localDevNoticeBody": "当前处于本地开发环境，请勾选下方开发态人机验证确认项获取本地联调令牌后再提交服务端核验。",
+    "localDevCheckboxLabel": "确认完成本地开发态人机安全验证"
+  },
+  "states": {
+    "validBadge": "邀请码有效",
+    "validTitle": "邀请码核验通过，一次性开户交接已就绪",
+    "validBody": "服务端已签发单次有效的开户交接凭证。请点击下方按钮进入商户开户中心，继续完成开户邮箱验证、协议确认与工作区创建。",
+    "handoffRefLabel": "交接凭证摘要",
+    "expiresMinutesNotice": "该一次性交接链接将在约 {minutes} 分钟后自动失效。",
+    "continueToSignupCta": "前往商户开户中心继续创建工作区",
+    "unsafeAdminOriginNotice": "检测到商户后台目标地址不在受信任白名单内，已拦截跳转以防止开放重定向风险。请联系平台管理员核查配置。",
+    "invalidTitle": "邀请码无效或不存在",
+    "invalidBody": "服务端未查找到该邀请码记录。请核对字母、数字与连字符是否填写正确，或联系您的客户经理获取有效邀请码。",
+    "usedTitle": "该邀请码已被使用完毕",
+    "usedBody": "此邀请码的可用开户次数已用尽。若您已完成开户请直接前往登录；如需开通新工作区请申请新的邀请码。",
+    "expiredTitle": "该邀请码已过有效期",
+    "expiredBody": "此邀请码已超过签发有效期限，无法继续用于开户。请联系平台业务代表重新签发最新邀请码。",
+    "notConnectedTitle": "邀请码核验服务暂未接入",
+    "notConnectedBody": "后端核验接口当前返回未接入状态，前端绝不伪造核验通过结果。您输入的邀请码已保留，待服务接通后可直接重试。",
+    "rateLimitedTitle": "核验请求过于频繁，请稍候再试",
+    "rateLimitedBody": "为防范自动化批量枚举，当前已进入频率限制冷却期。请等待 {seconds} 秒后再提交，您的输入内容已保留。",
+    "networkErrorTitle": "网络或服务端暂时异常，请重试",
+    "networkErrorBody": "本次核验请求未能完成，您填写的邀请码已完整保留在输入框中，可点击下方按钮立即重试。",
+    "referenceLabel": "诊断参考号",
+    "retryButton": "保留当前邀请码立即重试"
+  },
+  "errorBoundary": {
+    "eyebrow": "页面运行异常",
+    "title": "邀请码核验页面暂时无法加载",
+    "body": "页面渲染过程中遇到意外异常，未泄露任何敏感信息。您可以点击重试恢复页面，或先返回官网首页。",
+    "retryButton": "重新加载核验页面",
+    "homeLink": "返回官网首页"
+  }
+}

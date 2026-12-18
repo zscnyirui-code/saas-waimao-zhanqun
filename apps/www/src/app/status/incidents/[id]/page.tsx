@@ -3,14 +3,14 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
-import { getStatusIncidentById, getStatusIncidentsSectionCopy, listStatusIncidents } from '@/lib/status-incidents'
+import { getStatusIncidentById, getStatusIncidentsSectionCopy, STATIC_STATUS_INCIDENT_IDS } from '@/lib/status-incidents'
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
 
 export const dynamicParams = false
 
 export function generateStaticParams(): Array<{ id: string }> {
-  return listStatusIncidents('zh-CN').map((item) => ({ id: item.id }))
+  return STATIC_STATUS_INCIDENT_IDS.map((id) => ({ id }))
 }
 
 function formatUtcTimestamp(iso: string): string {

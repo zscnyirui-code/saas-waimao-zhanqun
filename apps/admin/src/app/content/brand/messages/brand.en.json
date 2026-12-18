@@ -1,0 +1,172 @@
+{
+  "title": "Company & Brand Profile",
+  "subtitle": "Control field-level public visibility on your buyer storefront, preview the About page and site footer live, and verify brand color contrast alongside confirmed company facts.",
+  "backToContent": "Back to Content Workbench",
+  "openFactsLink": "Manage Confirmed Facts",
+  "openThemeLink": "Browse Site Themes",
+  "formSection": {
+    "heading": "Company Details & Field Visibility",
+    "description": "Fields marked as internal remain restricted to your workspace or post-inquiry follow-ups and are omitted from public buyer pages and footers.",
+    "legalNameLabel": "Legal Company Name",
+    "legalNamePlaceholder": "Enter the registered legal entity name",
+    "legalNameHint": "Used for legal disclosures and proforma invoice headers.",
+    "displayNameLabel": "Public Brand Display Name",
+    "displayNamePlaceholder": "Enter the brand name shown in buyer headers and About page",
+    "companyStoryLabel": "Company Story",
+    "companyStoryPlaceholder": "Summarize manufacturing background, core lines, and quality systems without unverified claims",
+    "companyStoryHint": "When a saved company story baseline exists on the server, the active locale copy loads automatically for editing.",
+    "contactPhoneLabel": "Business Contact Phone",
+    "contactPhonePlaceholder": "e.g. +86-755-88886666",
+    "contactEmailLabel": "Business Contact Email",
+    "contactEmailPlaceholder": "Enter the buyer-facing sales inquiry email",
+    "factoryAddressLabel": "Factory & Office Address",
+    "factoryAddressPlaceholder": "Enter street address, industrial park, city, province, and country",
+    "primaryColorLabel": "Brand Primary Color (6-digit hex)",
+    "primaryColorHint": "Applied to buyer storefront primary buttons and accents; must maintain at least 4.5:1 contrast with button text.",
+    "onPrimaryColorLabel": "On-Primary Text Color (6-digit hex)",
+    "onPrimaryColorHint": "Foreground text color placed over primary brand buttons.",
+    "submitAction": "Submit Brand Changes for Review",
+    "submittingAction": "Submitting changes…"
+  },
+  "visibility": {
+    "publicOption": "Public on buyer storefront",
+    "privateOption": "Internal & post-inquiry only",
+    "publicBadge": "Public",
+    "privateBadge": "Private",
+    "legends": {
+      "companyName": "Visibility for legal and display company name",
+      "numericFacts": "Visibility for confirmed numeric facts",
+      "companyStory": "Visibility for company story",
+      "contactPhone": "Visibility for business contact phone",
+      "contactEmail": "Visibility for business contact email",
+      "factoryAddress": "Visibility for factory and office address",
+      "brandIdentity": "Visibility for brand logo and primary color"
+    },
+    "fieldNames": {
+      "companyName": "Legal & display company name",
+      "numericFacts": "Confirmed numeric facts",
+      "companyStory": "Company story",
+      "contactPhone": "Business contact phone",
+      "contactEmail": "Business contact email",
+      "factoryAddress": "Factory & office address",
+      "brandIdentity": "Brand logo & primary color"
+    }
+  },
+  "contrast": {
+    "heading": "Brand Color Accessibility Contrast Check",
+    "passTitle": "Contrast meets WCAG AA accessibility threshold",
+    "failTitle": "Brand color contrast is below WCAG AA threshold; submission is disabled",
+    "invalidHex": "Enter valid 6-digit hex color values meeting a minimum contrast ratio of ",
+    "measuredPrefix": "Current foreground-to-primary contrast ratio is ",
+    "requiredPrefix": "; minimum required WCAG AA ratio is ",
+    "fixAdvice": "Darken the primary color or adjust the foreground text color until the ratio meets the threshold.",
+    "apiEmpty": "No saved brand color overrides found on the server; evaluating your current form color inputs live.",
+    "apiDegraded": "Could not reach the stored brand contrast service; local live contrast guard remains active."
+  },
+  "numericFacts": {
+    "heading": "Confirmed Company Numeric Facts",
+    "description": "Read directly from your confirmed fact ledger. Unconfirmed figures honestly display \"—\" without placeholder zeroes.",
+    "unconfirmedTag": "Unconfirmed",
+    "confirmedTag": "Confirmed",
+    "degraded": "Could not load confirmed numeric facts right now. Retry below.",
+    "labels": {
+      "founded_year": "Founded Year",
+      "employee_count": "Team Size",
+      "factory_area_sqm": "Factory Area",
+      "production_lines": "Production Lines",
+      "annual_capacity": "Annual Capacity"
+    }
+  },
+  "logoPreflight": {
+    "heading": "Brand Logo Resolution & Variant Preflight",
+    "empty": "No active brand logo asset is registered yet.",
+    "degraded": "Could not load brand logo preflight status; other brand settings remain available.",
+    "dimensionsLabel": "Stored Pixel Dimensions",
+    "missingDimension": "Not recorded",
+    "pixelUnit": " px",
+    "resolutionLabel": "Resolution Check",
+    "variantsLabel": "Recorded Renditions",
+    "variantRecorded": "Recorded",
+    "variantAbsent": "Missing",
+    "lightVariant": "Light Logo",
+    "darkVariant": "Dark Logo",
+    "faviconVariant": "Favicon",
+    "resolutions": {
+      "MEETS_MINIMUM": "Meets minimum pixel dimensions",
+      "BELOW_MINIMUM": "Below minimum pixel dimensions",
+      "UNKNOWN": "Dimensions unknown",
+      "NOT_APPLICABLE": "Vector asset (pixel threshold not applicable)"
+    }
+  },
+  "storyBaseline": {
+    "heading": "Saved Company Story Baseline",
+    "loaded": "Synchronized saved company story baseline from server.",
+    "empty": "No saved company story copy exists for the current locale yet.",
+    "missing": "Company profile story record has not been initialized yet.",
+    "degraded": "Could not load saved company story baseline; you can still edit the draft above."
+  },
+  "fonts": {
+    "heading": "Brand Typography",
+    "description": "Select heading and body typefaces from self-hosted font families; buyer pages never load third-party font scripts.",
+    "headingFontLabel": "Heading Font Family",
+    "bodyFontLabel": "Body Font Family",
+    "saveAction": "Save Brand Fonts",
+    "savingAction": "Saving fonts…",
+    "savedStatus": "Brand font choices updated and recorded in the audit log.",
+    "unchangedStatus": "Selected font families already match the saved server configuration.",
+    "notFoundError": "Brand token record is not initialized on the server yet.",
+    "conflictError": "Brand fonts were updated by another team member. Reload before saving again.",
+    "degradedError": "Could not save brand fonts right now. Select Retry to try again.",
+    "families": {
+      "system": "System Sans",
+      "inter": "Inter Sans",
+      "noto-sans": "Noto Sans",
+      "noto-serif": "Noto Serif",
+      "source-sans": "Source Sans",
+      "ibm-plex-sans": "IBM Plex Sans",
+      "manrope": "Manrope Sans"
+    }
+  },
+  "preview": {
+    "heading": "Live Buyer Storefront Public Preview",
+    "description": "Aligned with your buyer storefront About Us page and global footer. Any field set to private is completely stripped here and from compiled pages.",
+    "hiddenCountPrefix": "Private fields excluded from public storefront: ",
+    "allPublicNote": "All core brand profile fields are currently set to public.",
+    "aboutCardTitle": "Buyer Storefront About Page Preview",
+    "footerCardTitle": "Buyer Storefront Footer Preview",
+    "unnamedBrand": "No public brand name provided",
+    "legalNamePrefix": "Legal entity: ",
+    "noPublicStory": "Company story is private or not entered yet",
+    "noPublicFacts": "No confirmed numeric facts available for public display",
+    "unconfirmedFactsNotice": "Remaining unconfirmed figures stay blank (—) and are omitted from buyer pages.",
+    "logoReadyBadge": "Public brand logo active",
+    "primarySwatchLabel": "Public primary brand CTA sample",
+    "footerContactHeading": "Business Contact & Location",
+    "noFooterContacts": "No public phone, email, or address is exposed in the footer; buyers can reach you via the inquiry form."
+  },
+  "review": {
+    "heading": "Brand Change Review Status",
+    "idleTitle": "Ready for review submission",
+    "idleBody": "Verify field visibility toggles and the live buyer preview on the right before submitting. Unsubmitted edits do not affect your live site.",
+    "pendingTitle": "Brand changes pending review",
+    "pendingBody": "Your company and brand visibility updates are queued for review and will apply on the next storefront release once approved.",
+    "submissionIdPrefix": "Submission ID: ",
+    "savedTitle": "Brand profile and visibility saved",
+    "savedBody": "Company profile and field visibility settings have been persisted. Publish your site to update the live About page and footer.",
+    "receiptIdPrefix": "Receipt ID: ",
+    "deniedTitle": "Brand change review declined",
+    "deniedReasonPrefix": "Reason: ",
+    "deniedFallbackReason": "Submitted profile details contain unverified brand claims or mismatched entity records. Revise and resubmit.",
+    "deniedKeepInputNote": "All of your form inputs and visibility settings are preserved below so you can revise and resubmit immediately.",
+    "editAfterDenialAction": "Return to form to revise",
+    "unconnectedTitle": "Brand visibility persistence endpoint not connected",
+    "unconnectedBody": "The company profile and field visibility write service is not connected yet, so no changes were written to the server. All of your current form inputs and visibility selections remain intact.",
+    "failedLogin": "Your session has expired. Sign in again before submitting brand changes.",
+    "failedForbidden": "Your account lacks permission to update the company brand profile. Contact an Owner or Admin.",
+    "failedUnavailable": "The brand profile service is temporarily unavailable. Your inputs are preserved; try again shortly."
+  },
+  "common": {
+    "retry": "Retry",
+    "loading": "Loading…"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T11:59:32.090Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-inquiry-settings-pg.test.ts",
+      "sha256": "a51acac9d22e951b4f639b49c5a057449e7e6470a1a5b10a507c89317418a2c1"
+    }
+  ]
+}

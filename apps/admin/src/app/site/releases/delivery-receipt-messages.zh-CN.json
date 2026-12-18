@@ -1,0 +1,115 @@
+{
+  "receipt": {
+    "heading": "站点交付与冒烟核验回执",
+    "subtitle": "实时跟踪版本上线切流、HTTPS 证书状态与多语言覆盖情况。切流核验异常时自动保持原线上版本。",
+    "phases": {
+      "idle": {
+        "badge": "待首次发布",
+        "summary": "当前站点尚未生成线上版本，完成事实确认与页面排版后可发起正式发布。"
+      },
+      "smoke_verifying": {
+        "badge": "冒烟核验中",
+        "summaryWithLive": "候选版本 v{verifyingVersion} 已通过数据库质检，正在执行边缘路由与冒烟核验；核验完成前线上站点仍为 v{liveVersion}。",
+        "summaryFirst": "候选版本 v{verifyingVersion} 已通过数据库质检，正在执行首次上线边缘路由与冒烟核验。"
+      },
+      "live_verified": {
+        "badge": "冒烟通过 · 已上线",
+        "summary": "线上版本 v{liveVersion} 已通过数据库质检与边缘冒烟核验，正常对外提供访问。"
+      },
+      "smoke_rolled_back": {
+        "badge": "已自动退回 v{version}",
+        "title": "冒烟核验未通过 · 已自动退回 v{version}",
+        "summary": "候选版本 v{failedVersion} 在切流冒烟核验阶段未通过，边缘指针已自动退回 v{version}，当前线上 LIVE 版本保持不变。",
+        "reconcileAction": "回读核对线上版本",
+        "reconciling": "正在回读核对…",
+        "reconciledOk": "已与服务端回读对账：当前线上 LIVE 版本确认为 v{version}，未受失败候选影响。",
+        "reconciledDrift": "服务端线上版本状态已更新，请以最新列表为准。"
+      }
+    },
+    "tls": {
+      "label": "域名与 TLS 证书状态",
+      "manageDomains": "前往域名设置",
+      "states": {
+        "unconfigured": "站点尚未初始化域名配置",
+        "platform_subdomain_preview": "平台预览子域（noindex · 未绑定自有域名）",
+        "custom_pending_dns": "自有域名待配置 DNS 解析（证书尚未签发）",
+        "custom_verifying": "自有域名 DNS 校验与证书申请中",
+        "custom_tls_active": "自有域名 HTTPS 证书已生效",
+        "custom_failed": "自有域名或证书核验未通过"
+      },
+      "honestNote": "平台子域仅用于内部预览并标注 noindex；自有域名完成 TXT/CNAME 校验后方签发正式证书。"
+    },
+    "locales": {
+      "label": "多语言译文覆盖摘要",
+      "defaultLabel": "默认语言",
+      "enabledLabel": "已启用语言",
+      "draftPagesLabel": "草稿页数",
+      "syncedSummary": "当前线上版本覆盖 {syncedCount}/{enabledCount} 个启用语种",
+      "noLocales": "尚未配置站点语种"
+    },
+    "copy": {
+      "label": "边缘 CNAME 与预览地址",
+      "previewHostLabel": "预览主机",
+      "cnameTargetLabel": "边缘 CNAME 目标",
+      "copyPreviewBtn": "复制预览地址",
+      "copyDnsBtn": "复制 CNAME 记录",
+      "receiptPreview": "已复制预览地址：{value}",
+      "receiptDns": "已复制边缘 CNAME 记录：{value}",
+      "receiptManual": "当前环境不支持剪贴板直写，请手动复制：{value}"
+    }
+  },
+  "drawer": {
+    "title": "质检报告详情 · v{version}",
+    "subtitle": "历史版本只读数据库事实与合规质检归档记录",
+    "readOnlyBadge": "只读归档",
+    "closeLabel": "关闭质检报告抽屉",
+    "closeBtn": "关闭",
+    "loadingLabel": "正在读取版本质检报告…",
+    "retryBtn": "重试加载",
+    "errorNotFound": "未找到该版本的质检报告记录，可能尚未生成或无访问权限。",
+    "errorForbidden": "当前账号无权查看该版本的质检报告。",
+    "errorGeneric": "质检报告读取失败，请检查网络后重试。",
+    "sourceBound": "发布绑定报告",
+    "sourceLatest": "最新质检记录",
+    "statusLabels": {
+      "PASSED": "质检通过",
+      "FAILED": "质检阻断",
+      "RUNNING": "质检执行中",
+      "UNRECORDED": "未记录报告"
+    },
+    "blockerCountLabel": "阻断项",
+    "warningCountLabel": "警告项",
+    "unrecordedTitle": "该历史版本未绑定质检报告",
+    "unrecordedBody": "此版本记录创建时未生成关联质检快照，仅供历史版本溯源参考。",
+    "passedEmptyTitle": "全部必检项均已通过",
+    "passedEmptyBody": "数据库已确认事实引用、UTC 证书有效期与站点基础结构核验通过，零阻断与警告项。",
+    "blockersHeading": "阻断项明细（须修复后方可上线）",
+    "warningsHeading": "警告与优化建议",
+    "severityBlocker": "阻断",
+    "severityWarning": "警告",
+    "localeAll": "全语种",
+    "pointerSiteWide": "整站范围",
+    "truncatedNotice": "当前仅展示前 50 条质检明细，优先列出全部阻断项。"
+  },
+  "mobileArchive": {
+    "pageTitle": "发布检查与历史质检",
+    "heading": "手机发布检查与质检归档",
+    "subtitle": "随时核对当前线上版本、切流冒烟状态与历史只读质检报告。",
+    "refreshBtn": "刷新记录",
+    "refreshing": "刷新中…",
+    "desktopConsoleLink": "打开完整发布台",
+    "loadingLabel": "正在加载站点发布与质检归档…",
+    "errorTitle": "发布与质检记录加载失败",
+    "errorBody": "暂时无法读取站点版本列表，请点击下方按钮重试。",
+    "retryBtn": "重新加载",
+    "currentLiveLabel": "当前线上版本",
+    "noLiveYet": "尚未上线版本",
+    "historyHeading": "历史版本质检归档",
+    "emptyTitle": "暂无历史发布版本",
+    "emptyBody": "在桌面可视化编辑器或发布台发起发布后，各版本质检报告将在此归档供随时查阅。",
+    "rollbackFrom": "回滚自 v{version}",
+    "qaSummary": "质检：{status} · 阻断 {blockers} / 警告 {warnings}",
+    "qaUnrecorded": "质检：未记录",
+    "viewReportBtn": "查看只读质检报告"
+  }
+}

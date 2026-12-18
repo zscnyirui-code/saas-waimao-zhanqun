@@ -1,0 +1,129 @@
+{
+  "pageTitle": "Mobile Conversion Funnel & Metrics",
+  "pageSubtitle": "Verified storefront visits, acquisition channels, and top product views without zero-filling missing history.",
+  "nav": {
+    "mobileAnalytics": "Back to Analytics",
+    "inquiries": "Open Inquiries",
+    "products": "Mobile Products",
+    "quotes": "Quote Approvals",
+    "settings": "Alert & SLA Settings"
+  },
+  "routeState": {
+    "loadingLabel": "Syncing mobile funnel and metrics...",
+    "errorBadge": "Analytics Error",
+    "errorTitle": "Unable to render mobile funnel dashboard",
+    "errorDescription": "An unexpected error occurred while loading this view. Reload the dashboard or return to mobile analytics.",
+    "referenceCode": "Reference",
+    "reload": "Reload Dashboard"
+  },
+  "common": {
+    "loading": "Loading live analytics...",
+    "retry": "Retry Module",
+    "signIn": "Sign In Again",
+    "unauthenticated": "Your session has expired. Sign in again to view live analytics.",
+    "forbidden": "Only active workspace owners can view storefront analytics.",
+    "failed": "Analytics service is temporarily unavailable. Retry this module."
+  },
+  "metrics": {
+    "unknown": "Unknown",
+    "loadFailed": "Load failed"
+  },
+  "filters": {
+    "sectionTitle": "Time Window & Channel Filter",
+    "periodGroupLabel": "Observation time window",
+    "periods": {
+      "7d": "Last 7d",
+      "30d": "Last 30d",
+      "90d": "Last 90d"
+    },
+    "channelLabel": "Acquisition channel",
+    "channels": {
+      "ALL": "All Channels",
+      "DIRECT": "Direct",
+      "ORGANIC_SEARCH": "Organic Search",
+      "PAID": "Paid Campaigns",
+      "SOCIAL": "Social Media",
+      "EMAIL": "Email Outreach",
+      "REFERRAL": "Referral",
+      "OTHER": "Other"
+    }
+  },
+  "filteredEmpty": {
+    "badge": "No Matching Records",
+    "title": "No records match current filters",
+    "description": "No recorded observations match the selected time window or acquisition channel. Adjust your selection or reset to defaults.",
+    "resetAction": "Reset Filters"
+  },
+  "funnel": {
+    "title": "Mobile Conversion Funnel",
+    "scope": "Observed buyer progression from storefront visits to product detail views and inquiry conversions.",
+    "attributionNote": "Counts reflect stored storefront observations only; conversion percentages are omitted until inquiry attribution feeds connect.",
+    "stages": {
+      "pageviews": {
+        "step": "Stage 1 - Visits",
+        "title": "Storefront Pageviews",
+        "hint": "Exact sum of recorded UTC daily pageviews in the selected window",
+        "action": "Analytics Overview"
+      },
+      "productViews": {
+        "step": "Stage 2 - Product Views",
+        "title": "Top Product Detail Views",
+        "hint": "Combined recorded views across the top ten observed products",
+        "action": "Browse Products"
+      },
+      "inquiries": {
+        "step": "Stage 3 - Inquiries",
+        "title": "Attributed Inquiry Conversions",
+        "hint": "Honestly marked when channel-attributed inquiry conversion feeds are not connected",
+        "action": "Review Inquiries"
+      }
+    },
+    "quotesShortcut": "Open Quote Approval Queue"
+  },
+  "firstResponse": {
+    "title": "First Response Time & Form Drop-off",
+    "scope": "Monitors median first reply latency on buyer inquiries and unsubmitted inquiry form exits.",
+    "responseLabel": "Median First Response",
+    "responseUnit": "min",
+    "responseHint": "Displays verified minutes once SLA telemetry connects; never substitutes placeholder averages.",
+    "dropOffLabel": "Inquiry Form Drop-offs",
+    "dropOffUnit": "exits",
+    "dropOffHint": "Displays observed form abandonment counts once storefront form telemetry connects.",
+    "inquiriesAction": "Reply to Open Inquiries",
+    "slaSettingsAction": "Configure Escalation Timers"
+  },
+  "pageviews": {
+    "title": "Daily Pageview Observations",
+    "scope": "Recorded daily storefront pageviews grouped by UTC calendar day.",
+    "observedSumLabel": "Recorded Window Views",
+    "observedDaysLabel": "Recorded Days",
+    "unrecordedDaysLabel": "Unrecorded Days",
+    "coverageNote": "Days without stored records remain unrecorded coverage gaps and are never backfilled with zero.",
+    "tableCaption": "Daily recorded storefront pageviews in window",
+    "colDay": "UTC Day",
+    "colViews": "Views",
+    "emptyBaseline": "No daily storefront pageview records have been stored for this workspace yet."
+  },
+  "trafficSources": {
+    "title": "Traffic Sources Ranking",
+    "scope": "Recorded storefront pageviews grouped by acquisition channel.",
+    "tableCaption": "Storefront traffic sources ranking",
+    "colChannel": "Channel",
+    "colViews": "Views",
+    "colShare": "Share",
+    "shareLabelPrefix": "Channel view share",
+    "emptyBaseline": "No channel acquisition pageviews have been recorded for this workspace yet."
+  },
+  "topProducts": {
+    "title": "Top Viewed Products",
+    "scope": "Top ten products ranked by recorded product detail page views.",
+    "itemPrefix": "Product",
+    "tableCaption": "Top viewed products ranking",
+    "colRank": "Rank",
+    "colProduct": "Product Code",
+    "colViews": "Views",
+    "colShare": "Share",
+    "shareLabelPrefix": "Product view share",
+    "emptyBaseline": "No product detail views have been recorded for this workspace yet."
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "pageTitle": "Mobile Approvals & Site",
+  "workbenchTitle": "Approvals & Site Quick Actions",
+  "workbenchSubtitle": "Review pending quotes, confirm pre-publish facts, and run storefront QA checks on the go.",
+  "backToMore": "Back to More",
+  "desktopQuotesLink": "Desktop Quotes",
+  "desktopReleasesLink": "Release Console",
+  "openEditorLink": "Open Editor",
+  "refreshAction": "Sync queue & site",
+  "refreshingAction": "Syncing…",
+  "loadingLabel": "Loading latest data",
+  "retrySectionAction": "Reload section",
+  "idleHint": "Tap “Sync queue & site” above to load live pending approvals and storefront release status.",
+  "loadErrorNotice": "Could not load this section. Check your connection and reload.",
+  "tabsLabel": "Switch mobile workbench view",
+  "tabs": {
+    "all": "All",
+    "quotes": "Quotes",
+    "facts": "Facts",
+    "site": "Site"
+  },
+  "auth": {
+    "bannerTitle": "Session expired — your action was not submitted",
+    "bannerBody": "Your loaded approval queue and any unsent revision notes are preserved on this screen. Sign in again to continue right where you left off.",
+    "reloginAction": "Sign in & return here",
+    "openSheetAction": "Session details",
+    "sheetTitle": "Re-authentication required",
+    "sheetDescription": "Your admin session has expired. Unsent input stays intact on this page, and signing in will bring you back to this view.",
+    "preservedNotice": "Context protected: loaded approval cards and typed notes have not been cleared.",
+    "closeLabel": "Close session prompt",
+    "stayLabel": "Stay on page to review"
+  },
+  "quotes": {
+    "sectionTitle": "Pending Quotes & Proforma Invoices",
+    "sectionSubtitle": "Verify currency totals, trade terms, payment schedule, and priced line items before issuing.",
+    "emptyTitle": "No quotes awaiting approval",
+    "emptyBody": "New draft quotes and proforma invoices submitted by your team will appear here.",
+    "draftBadge": "Draft review",
+    "kindLabels": {
+      "QUOTE": "Formal Quote",
+      "PROFORMA": "Proforma Invoice",
+      "SAMPLE": "Sample Quote"
+    },
+    "amountLabel": "Total amount",
+    "linesCountLabel": "Line items",
+    "incotermLabel": "Incoterm",
+    "paymentTermsLabel": "Payment terms",
+    "leadTimeLabel": "Lead time",
+    "validUntilLabel": "Valid until",
+    "unsetValue": "Not set",
+    "inspectLinesAction": "Inspect line items",
+    "hideLinesAction": "Hide line items",
+    "loadingLines": "Loading line items…",
+    "unpricedLineBadge": "Price pending (all lines must be priced before issuing)",
+    "approveAction": "Approve & issue",
+    "approvingAction": "Issuing…",
+    "rejectAction": "Return for revision",
+    "approvedReceiptPrefix": "Quote approved and issued as ",
+    "rejectedReceipt": "Revision notes were saved to the quote draft. The quote remains in DRAFT and was not sent.",
+    "actionError": "Could not complete quote action. Verify line prices and permissions, then try again.",
+    "rejectSheet": {
+      "title": "Return quote draft for revision",
+      "description": "Select a reason and optional instructions. Your note will be written to the draft for revision.",
+      "reasonGroupLabel": "Return reason",
+      "reasons": {
+        "price_margin": "Tier pricing or margin requires recalculation",
+        "payment_terms": "Incoterm, freight, or deposit terms need adjustment",
+        "missing_spec": "Product specifications or lead time are incomplete"
+      },
+      "noteLabel": "Revision instructions (optional)",
+      "notePlaceholder": "e.g. Add destination freight unit price before resubmitting",
+      "submitAction": "Save return note",
+      "submittingAction": "Saving…",
+      "closeLabel": "Close return sheet",
+      "cancelLabel": "Cancel"
+    }
+  },
+  "facts": {
+    "sectionTitle": "Pending Publish Facts",
+    "sectionSubtitle": "Confirm company and product claims before publishing; high-risk certificates require verified evidence.",
+    "emptyTitle": "No pending facts to confirm",
+    "emptyBody": "Draft product specs and compliance claims awaiting human verification will appear here.",
+    "companySubject": "Company profile claim",
+    "riskLabels": {
+      "HIGH": "High risk",
+      "MEDIUM": "Medium risk",
+      "LOW": "Standard"
+    },
+    "validUntilPrefix": "Valid until UTC ",
+    "longTermValid": "No expiry date",
+    "flaggedBadge": "Flagged for review",
+    "confirmAction": "Confirm fact",
+    "confirmingAction": "Confirming…",
+    "rejectAction": "Flag issue",
+    "confirmedReceiptPrefix": "Confirmed fact attribute: ",
+    "rejectedReceipt": "Flagged issue in current review session; the draft fact remains unconfirmed while the dedicated rejection mutation endpoint is pending.",
+    "conflictError": "This high-risk or expiring fact is missing verified evidence. Open the desktop Fact Ledger to attach proof first.",
+    "actionError": "Could not confirm fact. Verify your permissions or connection and try again.",
+    "rejectSheet": {
+      "title": "Flag fact verification issue",
+      "description": "Choose the evidence issue below. This draft fact will remain unconfirmed.",
+      "reasonGroupLabel": "Verification issue",
+      "reasons": {
+        "unverified_source": "Missing original test report or nameplate source",
+        "holder_mismatch": "Certificate holder does not match legal company name",
+        "expired_document": "Supporting document is expired or illegible",
+        "scope_exceeded": "Claim exceeds verified model coverage"
+      },
+      "submitAction": "Record review issue",
+      "closeLabel": "Close review sheet",
+      "cancelLabel": "Cancel"
+    }
+  },
+  "site": {
+    "sectionTitle": "Site Status & Quick Actions",
+    "sectionSubtitle": "Check your live storefront version and draft count, run database QA preflight, or promote a release.",
+    "liveVersionLabel": "Current live release",
+    "notPublished": "Not published yet",
+    "draftPagesLabel": "Draft pages",
+    "blockersLabel": "QA blockers",
+    "localesLabel": "Enabled locales",
+    "publishedAtLabel": "Last published: ",
+    "preflightAction": "Run QA preflight",
+    "preflightingAction": "Checking QA…",
+    "publishAction": "Publish new release",
+    "publishingAction": "Publishing…",
+    "pauseAutomationAction": "Pause all automation",
+    "resumeAutomationAction": "Resume automation",
+    "automationRunningBadge": "Automation active",
+    "automationPausedBadge": "Safety pause confirmed",
+    "preflightReceiptPrefix": "QA preflight status: ",
+    "preflightZeroFindings": "All fact bindings and UTC expiry checks passed with zero findings.",
+    "publishReceiptPrefix": "Release passed QA and is now live: ",
+    "qaBlockedTitle": "Release blocked by database QA gate — live storefront unchanged",
+    "openFactsFixLink": "Open Fact Ledger to resolve blockers",
+    "siteActionError": "Could not complete site action. Verify publish permissions and site setup.",
+    "publishSheet": {
+      "title": "Confirm controlled site publish",
+      "description": "Database QA will verify confirmed facts and UTC expiry dates before cutover. Blocked candidates never overwrite your live storefront.",
+      "confirmAction": "Run QA & publish now",
+      "closeLabel": "Close publish confirmation",
+      "cancelLabel": "Cancel"
+    },
+    "automationSheet": {
+      "title": "Confirm global automation pause",
+      "description": "Confirming records a safety pause across outbound automation scopes (backend global pause persistence endpoint is pending):",
+      "scopes": {
+        "social": "Scheduled social post publishing",
+        "inquiry": "Overdue inquiry escalation alerts",
+        "chat": "Automated live-chat greeting & replies",
+        "weekly": "Weekly digest email delivery"
+      },
+      "confirmAction": "Confirm automation pause",
+      "pausedReceipt": "Safety pause confirmation active on workbench (backend global pause persistence API is pending; verify critical rules in Automation).",
+      "openAutomationLink": "Open Automation settings",
+      "closeLabel": "Close automation confirmation",
+      "cancelLabel": "Keep automation running"
+    }
+  }
+}

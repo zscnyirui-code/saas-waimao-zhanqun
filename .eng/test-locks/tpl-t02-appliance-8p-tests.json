@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T11:44:41.602Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/tpl-t02-appliance-8p.test.ts",
+      "sha256": "225ea7a5426bb79b0bc11cea7c2b8caff0297d5504af6b5e045b4e1af29522b0"
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "pageTitle": "对账流水、水单核销与原路退款",
+  "pageSubtitle": "集中核对入账流水与线下银行水单凭证，并在可退余额上限与二次身份核验保护下发起原路退款及追踪机构回执进度。",
+  "nav": {
+    "backToQuotes": "返回报价与收款",
+    "openRefundPayout": "收款与退汇台",
+    "openPspSettings": "收款渠道设置"
+  },
+  "states": {
+    "loadingTitle": "正在加载对账流水与退款记录",
+    "loadingDescription": "正在同步入账流水、待核销水单与机构退款回执进度，请稍候。",
+    "errorBadge": "流水读取受阻",
+    "errorTitle": "暂时无法加载对账流水",
+    "errorDescription": "入账流水或退款记录读取失败，请检查网络或服务状态后点击重试。",
+    "errorReferenceLabel": "诊断参考号",
+    "retryLoad": "重新加载",
+    "backToQuotes": "返回报价单列表",
+    "forbiddenBadge": "访问受限",
+    "forbiddenTitle": "当前账号无权查看对账流水",
+    "forbiddenDescription": "对账流水与原路退款仅对店主及已授权财务成员开放，请联系工作区管理员开通权限。",
+    "unconnectedBadge": "账本接口未接入",
+    "unconnectedTitle": "对账流水后端服务尚未接入当前环境",
+    "unconnectedDescription": "当前环境的商户总账流水接口尚未就绪。系统按诚实原则不展示空白假表，待账本服务接入后可点击下方按钮重新拉取真实流水。"
+  },
+  "pspBanner": {
+    "connectedBadge": "支付机构已连接",
+    "connectedTitle": "在线原路退款与自动对账已启用",
+    "connectedDescription": "在线收款渠道入账流水将自动锁定匹配状态；具备财务权限的成员可在可退余额上限内发起原路退款。",
+    "unconnectedBadge": "支付机构未连接",
+    "unconnectedTitle": "当前未连接在线支付机构，仅支持线下流水登记与水单核销",
+    "unconnectedDescription": "在完成支付机构凭据接入前，入账流水仅来源于线下电汇登记，原路退款入口保持禁用。",
+    "providerLabel": "当前机构",
+    "providerOfflineOnly": "仅线下对公收款",
+    "configurePspBtn": "前往收款渠道设置",
+    "roleBadgeLabel": "当前角色",
+    "roles": {
+      "OWNER": "店主",
+      "FINANCE": "财务专员",
+      "SALES": "业务代表",
+      "VIEWER": "只读成员"
+    },
+    "roleBlockedTitle": "当前角色无原路退款发起权限",
+    "roleBlockedDescription": "你仍可查阅对账流水状态，但发起原路退款需要店主或财务专员角色授权。"
+  },
+  "ledger": {
+    "sectionTitle": "入账对账流水表",
+    "sectionSubtitle": "金额均按最小货币单位无损核算，支持按核销状态筛选并关联合同水单凭证。",
+    "searchLabel": "按核销状态筛选对账流水",
+    "filters": {
+      "ALL": "全部",
+      "UNMATCHED": "未匹配",
+      "MATCHED": "已匹配",
+      "AUTO_LOCKED": "不可手工核销"
+    },
+    "emptyTitle": "暂无入账对账流水",
+    "emptyDescription": "当前租户账本下尚无线上收款或线下电汇登记记录。",
+    "filterEmptyTitle": "当前筛选条件下暂无流水",
+    "filterEmptyDescription": "可切换至“全部”或其他核销状态查看其余入账记录。",
+    "columns": {
+      "dateAndRef": "入账时间 / 流水编号",
+      "amount": "入账金额",
+      "payer": "付款方脱敏摘要",
+      "channel": "渠道来源",
+      "matchStatus": "匹配状态",
+      "actions": "核销与退款操作"
+    },
+    "channels": {
+      "PSP_ONLINE": "在线支付机构",
+      "OFFLINE_WIRE": "线下对公电汇",
+      "MANUAL_LEDGER": "线下账本登记"
+    },
+    "statuses": {
+      "UNMATCHED": "未匹配",
+      "MATCHED": "已匹配",
+      "AUTO_LOCKED": "不可手工核销"
+    },
+    "lockReasons": {
+      "PSP_AUTO_SETTLED": "已由支付机构自动入账核销，不可手工重复核销水单",
+      "DISPUTE_FROZEN": "关联款项处于争议冻结处理期，暂停手工核销变更",
+      "PERIOD_CLOSED": "所属财务会计期间已结账封存，不可手工修改核销状态"
+    },
+    "matchedReceiptPrefix": "核销回执",
+    "matchedSerialPrefix": "水单号",
+    "quoteRefPrefix": "关联单据",
+    "refundableLabel": "可退余额",
+    "actions": {
+      "matchSlipBtn": "核销水单",
+      "matchedDoneBtn": "已完成核销",
+      "autoLockedBtn": "自动入账锁定",
+      "selectRefundBtn": "发起退款",
+      "selectedRefundBtn": "当前退款对象",
+      "pspUnconnectedBtn": "支付机构未连接",
+      "offlineNoOnlineRefundBtn": "线下流水免原路退",
+      "refundableExhaustedBtn": "可退余额已用尽",
+      "roleRestrictedBtn": "需财务角色授权"
+    }
+  },
+  "matchReceipt": {
+    "badge": "水单核销已完成",
+    "title": "流水状态已更新为“已匹配”并生成核销回执",
+    "receiptRefLabel": "核销回执编号",
+    "txnRefLabel": "关联流水编号",
+    "voucherSerialLabel": "水单银行流水号",
+    "voucherFileLabel": "关联水单凭证",
+    "matchedAmountLabel": "核销入账金额",
+    "matchedAtLabel": "核销完成时间"
+  },
+  "matchDialog": {
+    "title": "关联银行水单凭证并确认核销",
+    "description": "核对入账流水金额与付款方摘要，选择或录入水单凭证编号后提交核销。",
+    "closeLabel": "关闭水单核销弹窗",
+    "txnRefLabel": "待核销流水",
+    "amountLabel": "流水入账金额",
+    "payerLabel": "付款方摘要",
+    "candidateSelectLabel": "选择待核销水单凭证（可选快捷带入）",
+    "candidatePlaceholder": "手动录入或从已上传水单中选择",
+    "voucherFileLabel": "水单凭证文件名",
+    "voucherFilePlaceholder": "例如 wire_advice_20261216.pdf",
+    "voucherFileHint": "请填写已归档银行回单或水单附件名称。",
+    "voucherSerialLabel": "银行水单流水号",
+    "voucherSerialPlaceholder": "例如 SLIP-20261216-8801",
+    "voucherSerialHint": "支持 4–64 位字母、数字、连字符或斜杠。",
+    "noteLabel": "财务核销备注（选填）",
+    "notePlaceholder": "记录合同尾款批次、手续费差额说明等备查信息",
+    "cancelBtn": "取消",
+    "submitBtn": "确认核销入账",
+    "submittingBtn": "正在提交核销…",
+    "errors": {
+      "TRANSACTION_REQUIRED": "请先选择一笔待核销的未匹配流水。",
+      "MANUAL_MATCH_LOCKED": "该流水已自动入账或被锁定，不支持手工核销。",
+      "ALREADY_MATCHED": "该流水已完成水单核销，无需重复提交。",
+      "VOUCHER_FILE_REQUIRED": "请填写关联的水单凭证文件名。",
+      "VOUCHER_SERIAL_INVALID": "请输入 4–64 位合法银行水单流水号（字母、数字、-、_ 或 /）。",
+      "SUBMIT_FAILED": "水单核销提交失败，当前输入已保留，请稍后重试。"
+    }
+  },
+  "refundPanel": {
+    "sectionTitle": "原路退款核算与上限校验",
+    "sectionSubtitle": "采用最小货币单位无损校验可退余额，提交前须通过本人动态验证码二次核验。",
+    "noEligibleTarget": "当前暂无可发起在线原路退款的入账流水，请先在上方流水表选择一笔在线支付流水。",
+    "targetTxnLabel": "当前关联流水",
+    "paymentRefLabel": "收款单短编号",
+    "grossPaidLabel": "原始入账金额",
+    "alreadyRefundedLabel": "累计已退金额",
+    "refundableBalanceLabel": "当前可退余额上限",
+    "amountFieldLabel": "本次申请退款金额",
+    "amountFieldPlaceholder": "请输入正数退款金额，例如 300.00",
+    "amountFieldHint": "按所选流水币种精确到最小货币单位，不得小于等于零或超出当前可退余额上限。",
+    "fillMaxBtn": "填入全部可退余额",
+    "reasonFieldLabel": "退款原因分类",
+    "reasons": {
+      "ORDER_CANCELLED": "买家协商取消订单",
+      "SHORT_SHIPMENT": "分批出货短装差额退回",
+      "QUALITY_CONCESSION": "质量检验折让退款",
+      "OVERPAYMENT_RETURN": "重复或超额汇款退回"
+    },
+    "noteFieldLabel": "退款说明备注（选填）",
+    "noteFieldPlaceholder": "补充买家沟通记录编号或退货协议摘要",
+    "submitBtn": "下一步：本人二次验证并提交退款",
+    "pspUnconnectedBtn": "支付机构未连接",
+    "roleRestrictedBtn": "需财务角色授权",
+    "errors": {
+      "PSP_UNCONNECTED": "当前未连接在线支付机构，无法发起原路退款。",
+      "ROLE_UNAUTHORIZED": "当前账号角色无原路退款权限，需店主或财务专员操作。",
+      "TRANSACTION_REQUIRED": "请先选择一笔已关联收款单的入账流水。",
+      "OFFLINE_CHANNEL_UNSUPPORTED": "线下电汇或手工登记流水不支持线上原路退回，请走线下退汇流程。",
+      "REFUNDABLE_EXHAUSTED": "该流水的可退余额已全部退完，不可再次发起退款。",
+      "AMOUNT_EMPTY": "请输入本次退款金额。",
+      "AMOUNT_INVALID_FORMAT": "金额格式不正确或小数位数超出该币种最小单位精度。",
+      "AMOUNT_NON_POSITIVE": "退款金额必须大于 0。",
+      "AMOUNT_OUT_OF_RANGE": "输入的退款金额超出系统单笔安全上限。",
+      "AMOUNT_EXCEEDS_REFUNDABLE": "退款金额超出当前可退余额上限（最高可退 {maxAmount}）。",
+      "REASON_REQUIRED": "请选择有效的退款原因分类。",
+      "SUBMIT_FAILED": "原路退款请求未能完成提交，请核对机构连接状态后重试。"
+    }
+  },
+  "stepUpDialog": {
+    "title": "本人二次身份核验",
+    "description": "原路退款属于不可逆资金划拨操作，请输入身份验证器中的 6 位数字动态口令确认本人操作。",
+    "closeLabel": "关闭二次身份核验弹窗",
+    "promptBadge": "安全核验待确认",
+    "promptBody": "完成 6 位动态口令核验前，系统不会向支付机构发出任何退款请求。",
+    "failedBadge": "身份核验未通过",
+    "failedTitle": "动态口令校验失败，未发出任何退款指令",
+    "failedBody": "请确认输入的是当前有效的 6 位数字动态验证码后重新核验。",
+    "summaryPaymentLabel": "关联收款单",
+    "summaryRefundAmountLabel": "本次退回金额",
+    "summaryRemainingLabel": "退后剩余可退余额",
+    "summaryReasonLabel": "退款原因",
+    "totpFieldLabel": "6 位数字动态验证码",
+    "totpFieldPlaceholder": "请输入 6 位数字验证码",
+    "totpFieldHint": "请打开企业身份验证器应用查看当前 6 位数字动态码，支持直接粘贴。",
+    "cancelBtn": "取消并关闭",
+    "confirmBtn": "验证并提交原路退款",
+    "submittingBtn": "正在验证并提交…"
+  },
+  "timeline": {
+    "sectionTitle": "支付机构退款回执时间线",
+    "sectionSubtitle": "实时展示当前收款单下各笔退款的提交记录、机构受理进度与原路退回最终回执。",
+    "loadingHint": "正在同步机构退款回执记录…",
+    "emptyText": "当前关联收款单尚无已提交的退款回执记录。",
+    "refundRefLabel": "退款单号",
+    "providerRefLabel": "机构受理回执号",
+    "providerRefPending": "等待机构分配回执号",
+    "amountLabel": "退款金额",
+    "reasonLabel": "退款原因",
+    "statuses": {
+      "SUBMITTED": "已提交申请",
+      "PSP_PROCESSING": "等待机构退款回执",
+      "SUCCEEDED": "原路退回完成",
+      "FAILED": "机构退回异常"
+    },
+    "steps": {
+      "SUBMITTED": {
+        "title": "已提交退款申请",
+        "description": "已通过本人二次核验并记录退款指令。"
+      },
+      "PSP_PROCESSING": {
+        "title": "机构处理中（等待回执）",
+        "description": "支付机构正在处理原路退回清算，等待异步退款回执确认。"
+      },
+      "OUTCOME_PENDING": {
+        "title": "等待原路退回结果",
+        "description": "收到支付机构最终清算回执后将自动更新完成状态。"
+      },
+      "OUTCOME_SUCCEEDED": {
+        "title": "原路退回完成",
+        "description": "支付机构已确认资金按原付款路径退回买家账户。"
+      },
+      "OUTCOME_FAILED": {
+        "title": "原路退回异常",
+        "description": "支付机构返回退回失败回执，请核查失败原因或联系机构处理。"
+      }
+    },
+    "stepStates": {
+      "done": "已完成",
+      "current": "处理中",
+      "pending": "待推进",
+      "failed": "异常阻断"
+    },
+    "failureReasonLabel": "机构异常原因"
+  }
+}

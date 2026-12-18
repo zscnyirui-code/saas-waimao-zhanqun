@@ -1,0 +1,136 @@
+{
+  "pageTitle": "Page SEO Meta & Site Title Templates",
+  "pageSubtitle": "Configure per-page multilingual search titles, meta descriptions, canonical paths, and noindex controls alongside site-level title and fallback description templates with live SERP preview.",
+  "backToSeoWorkbench": "Back to SEO Workbench",
+  "goSitePages": "Manage Site Pages",
+  "localeSwitcher": {
+    "label": "Editing locale",
+    "options": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)",
+      "es": "Spanish (es)"
+    }
+  },
+  "summary": {
+    "workspaceLabel": "Workspace ref",
+    "totalPages": "Total site pages",
+    "completePages": "Complete in locale",
+    "missingPages": "Missing Meta in locale",
+    "confirmedFactsLabel": "Verified facts",
+    "locateAction": "Locate Missing Meta",
+    "allCompleteNotice": "All pages in the active editing locale have both title and meta description configured."
+  },
+  "inventory": {
+    "heading": "Site Page Inventory",
+    "searchLabel": "Filter by page name or route",
+    "searchPlaceholder": "Search page or route (e.g. /products or ufo)",
+    "filterGroupLabel": "Meta completeness filter",
+    "filterAll": "All Pages",
+    "filterMissing": "Missing Meta Only",
+    "templateBadge": "Product Template",
+    "noindexBadge": "Noindex",
+    "statusComplete": "Complete",
+    "statusMissingBoth": "Missing title & description",
+    "statusMissingTitle": "Missing title",
+    "statusMissingDesc": "Missing description",
+    "emptyFiltered": "No pages match the current filter criteria.",
+    "clearFilterAction": "Clear Filters",
+    "pageNames": {
+      "home": "Home",
+      "products": "Product Catalog Overview",
+      "productLedHighBay": "LED High Bay Product Page",
+      "productUfoSeries": "UFO Industrial Light Product Page",
+      "quality": "Quality Control & Certifications",
+      "oem": "OEM / ODM Customization",
+      "contact": "Contact & Direct Inquiry"
+    }
+  },
+  "editor": {
+    "heading": "Per-Page SEO Meta Configuration",
+    "pageRefLabel": "Page ref",
+    "routeLabel": "Route",
+    "titleLabel": "Search Title (recommended <= 60 chars)",
+    "titleHint": "Keep within 60 characters; combined with the site title template on publish. Never include unverified certificates or ranking guarantees.",
+    "titlePlaceholder": "Enter primary product or page topic title",
+    "titleTruncateWarn": "Exceeds the 60-character guideline and may be truncated in search results",
+    "descLabel": "Meta Description (recommended <= 160 chars)",
+    "descHint": "Keep within 160 characters. Falls back to the site default description when left blank; cite confirmed specs only.",
+    "descPlaceholder": "Summarize verified specs, applications, and B2B inquiry options",
+    "descTruncateWarn": "Exceeds the 160-character guideline and will be truncated in search snippets",
+    "canonicalLabel": "Canonical Path",
+    "canonicalHint": "Must start with / without protocol, query parameters, or reserved internal prefixes (for example /products/led-high-bay).",
+    "resetCanonicalAction": "Reset to Page Route",
+    "noindexLabel": "Exclude this page from search indexing (noindex)",
+    "noindexDesc": "Emits a robots noindex directive after publish and omits this URL from public sitemaps.",
+    "saveAction": "Save Page Meta",
+    "savingAction": "Saving...",
+    "resetAction": "Reset Initial Draft",
+    "retryAction": "Retry Save",
+    "errors": {
+      "titleRequired": "Enter a page search title between 1 and 60 characters.",
+      "titleTooLong": "Page search title exceeds the 60-character limit. Shorten it before saving.",
+      "descTooLong": "Meta description exceeds the 160-character limit. Shorten it before saving.",
+      "canonicalInvalid": "Invalid canonical path: must start with /, use only lowercase letters, digits, hyphens, slashes, or :slug, and avoid reserved internal routes.",
+      "claimGuardTitle": "Search snippet guard blocked unverified certificates or superlative claims",
+      "claimGuardPrefix": "Verify these items in the Fact Ledger first or remove them before saving: "
+    },
+    "receipts": {
+      "persistedTitle": "Page SEO Meta draft saved (takes effect after publish)",
+      "persistedBody": "Persisted to the page draft. Public HTML meta tags and sitemaps update after your next approved site publish.",
+      "revisionLabel": "Receipt ref: ",
+      "degradedTitle": "Read-only preview fallback: page Meta persistence endpoint not connected",
+      "degradedBody": "Backend endpoint PATCH /api/pages/[id]/meta returned status {status} (not wired yet). Your edits remain active in this browser session for SERP preview only and have not been persisted to the database.",
+      "errorTitle": "Could not save page Meta",
+      "errorBody": "Server returned an error (status {status}). Your current draft values are preserved locally so you can retry."
+    }
+  },
+  "serp": {
+    "heading": "Live SERP Snippet Preview",
+    "viewportLabel": "SERP preview viewport",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "noindexNotice": "noindex enabled: search engines will not index this page after publish",
+    "fallbackDescBadge": "Using site default description fallback",
+    "emptyTitlePlaceholder": "No page title entered yet",
+    "emptyDescPlaceholder": "No page description or default template entered yet",
+    "canonicalPreviewLabel": "Canonical URL: ",
+    "titleTruncatedAlert": "Title truncation warning: composed title is {count} chars (recommended <= 60 chars) and will be truncated with an ellipsis.",
+    "descTruncatedAlert": "Description truncation warning: effective snippet is {count} chars (recommended <= 160 chars) and will be truncated in search results.",
+    "complianceFoot": "Preview is for editorial guidance only; search engines may rewrite snippets, and unconfirmed facts are never published.",
+    "shareHeading": "Social Share Card Summary (Open Graph)",
+    "shareImageSlot": "OG Cover Slot · 1200 x 630",
+    "shareChannels": "Channels: LinkedIn · WhatsApp · Facebook · X"
+  },
+  "siteTemplate": {
+    "heading": "Site-Level Title & Default Description Templates",
+    "subtitle": "Manage site-wide title formatting and fallback meta description rules per editing locale.",
+    "siteRefLabel": "Site ref",
+    "insertPageTitle": "Insert {{pageTitle}}",
+    "insertSiteName": "Insert {{siteName}}",
+    "templateLabel": "Site Title Template (<= 80 chars)",
+    "templateHint": "Must include {{pageTitle}} (or %s) for the per-page title, optionally paired with {{siteName}} (for example {{pageTitle}} | {{siteName}}).",
+    "defaultDescLabel": "Site Default Description Template (recommended <= 160 chars)",
+    "defaultDescHint": "Used automatically whenever a page leaves its meta description empty; include verified company facts only.",
+    "saveAction": "Save Site SEO Template",
+    "savingAction": "Saving Template...",
+    "retryAction": "Retry Template Save",
+    "errors": {
+      "templateRequired": "Enter a site title template.",
+      "templateTooLong": "Site title template cannot exceed 80 characters.",
+      "templateMissingPlaceholder": "Site title template must include {{pageTitle}} or %s so every page renders a distinct search title.",
+      "defaultDescTooLong": "Site default description exceeds the 160-character limit. Shorten it before saving.",
+      "claimGuardTitle": "Default template contains unverified certificates or superlative claims",
+      "claimGuardPrefix": "Remove or verify these items first: "
+    },
+    "receipts": {
+      "persistedTitle": "Site SEO template saved (takes effect after publish)",
+      "persistedBody": "Title template and default description were saved to site draft settings and will apply on the next site publish.",
+      "revisionLabel": "Receipt ref: ",
+      "degradedTitle": "Read-only preview fallback: site SEO settings endpoint not connected",
+      "degradedBody": "Backend endpoint PATCH /api/sites/[id]/settings/seo returned status {status} (not wired yet). Template edits are active in the live SERP preview for this session only and have not been persisted to the database.",
+      "errorTitle": "Could not save site SEO template",
+      "errorBody": "Request failed (status {status}). Your template draft is preserved in the form so you can retry."
+    }
+  }
+}

@@ -1,8 +1,12 @@
-// L08 / A1-09 必签协议版本台账与重大更新重签拦截纯共享模型（客户端与服务端共用，无 'use client'）。
+// 必签协议版本台账与重大更新重签拦截纯共享模型（客户端与服务端共用，无 'use client'）。
 
 export type LegalDocKind = 'TERMS' | 'DPA' | 'PRIVACY' | 'AI_NOTICE' | 'ACCEPTABLE_USE'
 
+export type PgWorkspaceLegalDocType = 'TERMS' | 'DPA' | 'PRIVACY' | 'AI_NOTICE' | 'AUP'
+
 export const ALL_LEGAL_DOC_KINDS: readonly LegalDocKind[] = ['TERMS', 'DPA', 'PRIVACY', 'AI_NOTICE', 'ACCEPTABLE_USE']
+
+export const ALL_PG_WORKSPACE_LEGAL_DOC_TYPES: readonly PgWorkspaceLegalDocType[] = ['TERMS', 'DPA', 'PRIVACY', 'AI_NOTICE', 'AUP']
 
 export const DEFAULT_REQUIRED_LEGAL_DOCS: readonly LegalDocKind[] = ['TERMS', 'DPA', 'PRIVACY']
 
@@ -62,6 +66,23 @@ export const LEGAL_DOC_CATALOG: Readonly<Record<LegalDocKind, LegalDocDescriptor
 
 const VALID_KIND_SET = new Set<string>(ALL_LEGAL_DOC_KINDS)
 
+export function toPgLegalDocType(kind: LegalDocKind): PgWorkspaceLegalDocType {
+  return kind === 'ACCEPTABLE_USE' ? 'AUP' : kind
+}
+
+export function fromPgLegalDocType(docType: string): LegalDocKind | null {
+  if (docType === 'AUP') return 'ACCEPTABLE_USE'
+  if (docType === 'TERMS' || docType === 'DPA' || docType === 'PRIVACY' || docType === 'AI_NOTICE') {
+    return docType
+  }
+  return null
+}
+
+export function hasExplicitLegalHoldDocsInput(raw: string | string[] | undefined): boolean {
+  const joined = Array.isArray(raw) ? raw.join(',') : (raw ?? '')
+  return joined.split(',').some((part) => VALID_KIND_SET.has(part.trim().toUpperCase()))
+}
+
 export function parseLegalHoldDocs(raw: string | string[] | undefined): readonly LegalDocKind[] {
   const joined = Array.isArray(raw) ? raw.join(',') : (raw ?? '')
   const out: LegalDocKind[] = []
@@ -90,4 +111,29 @@ export function sanitizeReturnPath(raw: string | string[] | undefined): string {
 export function canSubmitLegalReconsent(requiredDocs: readonly LegalDocKind[], accepted: ReadonlySet<LegalDocKind>): boolean {
   if (requiredDocs.length === 0) return false
   return requiredDocs.every((kind) => accepted.has(kind))
+}
+
+export function formatLegalConsentCookieStamp(entries: ReadonlyArray<{ readonly kind: LegalDocKind; readonly version: string }>): string {
+  const seen = new Map<LegalDocKind, string>()
+  for (const entry of entries) {
+    const trimmed = entry.version.trim()
+    if (trimmed.length > 0) {
+      seen.set(entry.kind, trimmed)
+    }
+  }
+  const ordered: string[] = []
+  for (const kind of ALL_LEGAL_DOC_KINDS) {
+    const ver = seen.get(kind)
+    if (ver) ordered.push(`${kind}:${ver}`)
+  }
+  return ordered.join(',')
+}
+
+export function buildLegalHoldHref(pendingKinds: readonly LegalDocKind[], nextPath = '/editor'): string {
+  const cleanKinds = pendingKinds.length > 0 ? pendingKinds : DEFAULT_REQUIRED_LEGAL_DOCS
+  const safeNext = sanitizeReturnPath(nextPath)
+  const params = new URLSearchParams()
+  params.set('docs', cleanKinds.join(','))
+  params.set('next', safeNext)
+  return `/legal-hold?${params.toString()}`
 }

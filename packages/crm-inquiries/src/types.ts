@@ -6,6 +6,22 @@ import type { AuditSink, FactReader, TenantContext, WalletGate } from '@platform
 export type InquiryStatus = 'NEW' | 'IN_PROGRESS' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'LOST' | 'SPAM'
 export type InquiryIntentTier = 'HIGH_INTENT' | 'NORMAL' | 'SUSPICIOUS'
 
+/**
+ * D1-01/12 (D1-FORM-QUANTITY-CONTEXT-CRM):
+ * 未选品正常联系表单（CONTACT_FORM）按对应提交单独保留的显式采购数量与表单来源上下文。
+ * 不绑定或追挂后选商品，不推断单位、价格或报价。
+ */
+export interface InquiryFormQuantityContext {
+  /** 对应提交在当前询盘会话中的序号（首笔为 1，按短时合并顺序递增，与 message 分段对应） */
+  readonly submissionOrder: number
+  /** 表单入口来源（仅未选品 CONTACT_FORM 记录） */
+  readonly entryKind: 'CONTACT_FORM'
+  /** 买家在该笔联系表单显式填写的有限正数采购数量 */
+  readonly quantity: number
+  /** 该笔提交受理时间（ISO 8601 UTC） */
+  readonly submittedAtIso: string
+}
+
 export interface InquirySubmissionInput {
   readonly tenantId: string
   readonly idempotencyKey: string
@@ -55,6 +71,8 @@ export interface InquiryRecord {
   readonly productIds: readonly string[]
   /** Only an explicit quantity for one unambiguous product, never inferred from the message. */
   readonly requestedQuantity?: number
+  /** 未选品联系表单（CONTACT_FORM）按对应提交单独保留的采购数量与表单来源；未填或已选品时不设 */
+  readonly formQuantityContexts?: readonly InquiryFormQuantityContext[]
   readonly sourceSocialPostId: string | null
   /** D1-05 首次商品询盘的推广来源与站内落地路径，不含查询串或片段。 */
   readonly utmSource?: string

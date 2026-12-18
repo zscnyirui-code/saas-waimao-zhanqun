@@ -1,0 +1,246 @@
+{
+  "pageTitle": "Inquiry Reply & Delivery Recovery Studio",
+  "pageSubtitle": "Coordinate ten inquiry lifecycle substates, controlled bilingual reply drafts, human-approved outbound queuing, quote draft conversion, and multi-channel delivery recovery.",
+  "nav": {
+    "backToInbox": "Back to Inquiry Inbox",
+    "openEscalation": "Escalation Thresholds",
+    "openTemplates": "Reply Templates",
+    "openQuotes": "Open Quote Workbench"
+  },
+  "mobileSplit": {
+    "groupLabel": "Inquiry studio pane switcher",
+    "listPane": "Inquiry List",
+    "detailPane": "Reply & Delivery Detail",
+    "backToList": "Back to Inquiry List"
+  },
+  "states": {
+    "loadingTitle": "Loading inquiry reply studio",
+    "loadingDescription": "Synchronizing buyer inquiries, bilingual reply drafts, channel delivery records, and lifecycle timeline…",
+    "errorBadge": "Studio Load Error",
+    "errorTitle": "Unable to load inquiry reply studio data right now",
+    "errorDescription": "A temporary network or service issue occurred. No reply drafts or outbound queue items were modified. Please retry shortly.",
+    "errorReferenceLabel": "Reference code",
+    "retryLoad": "Retry loading studio",
+    "backToInbox": "Back to Inquiry Inbox",
+    "unconnectedBadge": "Inquiry Endpoint Not Connected",
+    "unconnectedTitle": "Inquiry studio endpoints are not connected in this environment",
+    "unconnectedDescription": "The backend returned an unconfigured endpoint status. No synthetic buyer inquiries or fabricated delivery receipts are displayed.",
+    "emptyInquiriesTitle": "No buyer inquiries match the current filter",
+    "emptyInquiriesDescription": "Clear the search query or switch back to all stages to view your inquiry inbox.",
+    "noSelectionTitle": "Select a buyer inquiry from the list to begin",
+    "noSelectionDescription": "Edit Draft, Approve & Send, and Create Quote remain disabled until an inquiry is selected to prevent accidental actions.",
+    "deliveriesEmptyTitle": "No multi-channel delivery records yet",
+    "deliveriesEmptyDescription": "No outbound or notification delivery receipts have been recorded by the server for this inquiry.",
+    "eventsEmptyTitle": "No inquiry lifecycle events recorded yet",
+    "eventsEmptyDescription": "Intake, assignment, draft updates, overdue escalations, and outbound queue events will appear here chronologically."
+  },
+  "list": {
+    "title": "Buyer Inquiry Queue",
+    "subtitle": "{count} inquiries",
+    "searchLabel": "Search buyer inquiries",
+    "searchPlaceholder": "Filter by buyer name, company, country, or short reference…",
+    "clearFilter": "Reset filters",
+    "clearSelection": "Clear selection",
+    "filterLegend": "Filter inquiries by workflow stage",
+    "filters": {
+      "all": "All",
+      "actionable": "Actionable",
+      "quoted": "Converted",
+      "flagged": "Spam & Quarantine"
+    },
+    "mineBadge": "Assigned to you",
+    "otherAssigneeBadge": "Assigned to teammate",
+    "unassignedBadge": "Unassigned"
+  },
+  "detail": {
+    "buyerCardTitle": "Buyer Inquiry & Contact Profile",
+    "companyLabel": "Company",
+    "countryLabel": "Country / Region",
+    "emailLabel": "Buyer Email",
+    "phoneLabel": "Phone",
+    "channelLabel": "Intake Channel",
+    "assigneeLabel": "Assignee",
+    "receivedAtLabel": "Received At",
+    "redactedValue": "Redacted for read-only role",
+    "originalMessageTitle": "Original Buyer Message",
+    "attachmentsTitle": "Attachments",
+    "noAttachments": "No specification sheets or drawing attachments were included with this inquiry.",
+    "previewAttachmentBtn": "Safe Preview",
+    "quickStateToolsLabel": "Collaboration & Safety Controls",
+    "openInternalNoteBtn": "Internal Note",
+    "openQuarantineBtn": "Quarantine Inquiry",
+    "openSpamBtn": "Mark as Spam"
+  },
+  "substates": {
+    "badges": {
+      "spam": "Spam",
+      "quarantine": "Quarantined",
+      "converted_quote": "Converted to Quote",
+      "internal_note": "Internal Note",
+      "attachment_preview": "Safe Attachment Preview",
+      "needs_approval": "Needs Approval",
+      "blocked": "Content Blocked",
+      "send_failed_retry": "Send Failed · Retry",
+      "sent_receipt": "Outbound Receipt",
+      "readonly_non_assignee": "Read-Only (Non-Assignee)"
+    },
+    "spam": {
+      "title": "This inquiry is marked as spam",
+      "description": "Automated SLA reminders and outbound replies are paused for this thread. Restore it if verified as a legitimate buyer.",
+      "restoreAction": "Restore to Active Follow-up"
+    },
+    "quarantine": {
+      "title": "This inquiry is isolated in security quarantine",
+      "description": "Suspicious links or high-risk attachment patterns were flagged. Outbound replies remain locked until released after manual review.",
+      "releaseAction": "Release Quarantine"
+    },
+    "converted_quote": {
+      "title": "Linked private quote draft created",
+      "description": "This inquiry is linked to quote draft {quoteRef}. Continue in the Quote Workbench to finalize unit pricing, Incoterms, and validity.",
+      "openQuoteAction": "Open Linked Quote Draft"
+    },
+    "internal_note": {
+      "title": "Internal Team Collaboration Note (Private to Merchant)",
+      "description": "Record shipping schedule checks, floor pricing notes, or handoff context. Stored on the inquiry record and never sent to the buyer.",
+      "noteLabel": "Internal note content",
+      "notePlaceholder": "Write an internal collaboration note visible only to your team…",
+      "noteRequiredError": "Enter internal note content before saving.",
+      "saveNoteAction": "Save Internal Note",
+      "savingNoteAction": "Saving note…",
+      "savedNotePrefix": "Latest saved note:"
+    },
+    "attachment_preview": {
+      "title": "Sandboxed Safe Attachment Preview",
+      "description": "Extracts plain-text metadata and verified summary inside a restricted preview without executing macros or untrusted binaries.",
+      "fileNameLabel": "File Name",
+      "mimeLabel": "MIME Type",
+      "sizeLabel": "File Size",
+      "scanStatusLabel": "Security Scan",
+      "scanClean": "Verified clean (no macros or executable scripts)",
+      "scanPending": "Scan queued",
+      "scanQuarantined": "High-risk content isolated",
+      "summaryLabel": "Extracted Safe Summary",
+      "closePreviewAction": "Close Preview"
+    },
+    "needs_approval": {
+      "title": "Pending commercial commitments require human verification",
+      "description": "Verify pricing, lead time, and certification claims before queuing any outbound reply to the buyer.",
+      "pendingListTitle": "Pending Commercial Items",
+      "defaultPendingItem": "Pricing and lead-time terms require human verification",
+      "confirmCommitmentsAction": "Mark pending commercial terms verified"
+    },
+    "blocked": {
+      "title": "Reply blocked by compliance and fact verification guard",
+      "description": "Unverified certification, indemnity, or restricted commercial claims were intercepted before sending. Nothing was sent to the buyer.",
+      "reasonLabel": "Interception Reason",
+      "suggestionLabel": "Suggested Revision",
+      "defaultReason": "The draft references commercial or certification claims that have not been verified in the fact ledger.",
+      "defaultSuggestion": "Remove unverified claims or cite verified specification records before resending.",
+      "rewriteAction": "Rewrite & Resend",
+      "handoffHumanAction": "Escalate to Manual Review"
+    },
+    "send_failed_retry": {
+      "title": "Outbound submission failed — your bilingual draft is preserved",
+      "description": "A temporary upstream gateway or network error occurred. Your edited subject, buyer-language body, and reference translation remain intact for retry.",
+      "retrySendAction": "Retry Sending Preserved Draft"
+    },
+    "sent_receipt": {
+      "queuedUnconfiguredTitle": "Queued for sending (outbound channel not configured)",
+      "queuedUnconfiguredDescription": "Your approved reply is persisted in the outbound queue. Because no external mail transport is configured in this environment, it remains honestly marked as queued rather than delivered.",
+      "liveSentTitle": "Reply accepted by outbound mail transport",
+      "liveSentDescription": "The outbound transport accepted the message. Track per-channel delivery confirmation in the right-hand panel.",
+      "sentAtLabel": "Queued / Submitted At"
+    },
+    "readonly_non_assignee": {
+      "title": "Read-only view for non-assignee or viewer role",
+      "description": "This inquiry is assigned to another teammate or your role is read-only. You can inspect the thread and timeline with zero write controls."
+    }
+  },
+  "draftEditor": {
+    "sectionTitle": "Controlled Bilingual Reply Draft",
+    "sectionSubtitle": "Edit both the buyer-language reply and your internal reference translation, then save to persist on the server.",
+    "readonlyPreviewTitle": "Current Reply Draft Preview",
+    "noDraftYet": "No reply draft saved yet. Select Edit Draft below to compose a bilingual response.",
+    "toneLabel": "Reply Tone",
+    "tones": {
+      "SHORT": "Concise",
+      "DETAILED": "Detailed",
+      "FOLLOW_UP": "Follow-up"
+    },
+    "subjectLabel": "Reply Subject (Buyer Language)",
+    "subjectPlaceholder": "Enter the reply subject in the buyer's language…",
+    "bodyLabel": "Reply Body (Buyer Language)",
+    "bodyPlaceholder": "Compose the full outbound message in the buyer's language…",
+    "translationLabel": "Merchant Reference Translation (Internal Only)",
+    "translationPlaceholder": "Optional reference translation for internal review…",
+    "validation": {
+      "SUBJECT_REQUIRED": "Enter a reply subject in the buyer's language before saving.",
+      "BODY_REQUIRED": "Enter a reply body in the buyer's language before saving."
+    },
+    "saveDraftButton": "Save Bilingual Draft",
+    "savingDraftButton": "Saving draft…",
+    "collapseEditorButton": "Collapse Draft Editor"
+  },
+  "primaryActions": {
+    "barLabel": "Primary inquiry studio actions",
+    "editDraft": "Edit Draft",
+    "approveSend": "Approve & Send",
+    "approvingSend": "Submitting reply…",
+    "createQuote": "Create Quote",
+    "creatingQuote": "Creating quote…"
+  },
+  "telemetry": {
+    "refreshAction": "Refresh Delivery & Events",
+    "deliveriesTitle": "Multi-Channel Delivery & Recovery",
+    "deliveriesSubtitle": "Inspect live per-channel delivery status and trigger same-thread retry recovery for failed channels.",
+    "channels": {
+      "email": "Email",
+      "in_app": "In-App Inbox",
+      "web_push": "Web Push",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "wechat": "WeChat",
+      "zalo": "Zalo"
+    },
+    "deliveryStatuses": {
+      "delivered": "Delivered",
+      "queued": "Queued",
+      "failed": "Failed",
+      "retrying": "Retrying",
+      "unconfigured": "Channel Not Configured"
+    },
+    "attemptsLabel": "{count} attempts",
+    "retryDeliveryAction": "Retry Channel Delivery",
+    "eventsTitle": "Lifecycle & Escalation Timeline",
+    "eventsSubtitle": "Chronological audit trail across intake, assignment, draft approval, SLA escalations, and quote handoff.",
+    "escalatedBadge": "Overdue reminder escalated",
+    "escalationLevelPrefix": "Escalation tier: "
+  },
+  "feedback": {
+    "draftSaved": "Saved bilingual reply draft to the server.",
+    "internalNoteSaved": "Saved internal collaboration note (visible to team only).",
+    "markedSpam": "Archived inquiry as spam and paused outbound SLA reminders.",
+    "markedQuarantine": "Placed inquiry into security quarantine.",
+    "restoredNormal": "Restored inquiry to active follow-up.",
+    "handedOffToHuman": "Escalated inquiry to manual supervisor review.",
+    "quoteCreated": "Created linked quote draft {quoteRef}. Opening Quote Workbench.",
+    "deliveryRetryQueued": "Submitted channel delivery retry request.",
+    "pendingCleared": "Marked pending commercial terms verified. You may now save or approve sending.",
+    "actionError": "Unable to complete action right now. Check your connection and retry."
+  },
+  "dialogs": {
+    "closeAriaLabel": "Close confirmation dialog",
+    "cancelButton": "Cancel and go back",
+    "processingButton": "Submitting…",
+    "markSpam": {
+      "title": "Archive this inquiry as spam?",
+      "description": "First-response SLA timers and escalation alerts for {buyer} will pause immediately. You can restore the thread later from the Spam filter.",
+      "confirmButton": "Confirm Mark as Spam"
+    },
+    "quarantine": {
+      "title": "Place this inquiry in security quarantine?",
+      "description": "Outbound replies and external links for {buyer} will be locked until a reviewer verifies and releases the quarantine.",
+      "confirmButton": "Confirm Security Quarantine"
+    }
+  }
+}

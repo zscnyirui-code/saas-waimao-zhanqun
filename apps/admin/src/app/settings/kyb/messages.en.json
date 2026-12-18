@@ -1,0 +1,205 @@
+{
+  "pageTitle": "Business Verification & Entity Credentials",
+  "pageSubtitle": "Verify your legal business entity to advance trust tiers, unlock custom domain binding, and enable cross-channel publishing.",
+  "backToSettings": "Back to Settings",
+  "goDomainsHeader": "Custom Domains Workbench",
+  "loading": {
+    "title": "Syncing business verification status…",
+    "subtitle": "Reading entity verification progress and trust tier from your current workspace session."
+  },
+  "errors": {
+    "unauthenticatedTitle": "Your session has expired",
+    "unauthenticatedDesc": "Sign in again to view business verification progress or prepare verification documents.",
+    "forbiddenTitle": "You do not have permission to manage business verification",
+    "forbiddenDesc": "Entity verification is restricted to active workspace owners. Contact your workspace owner to submit or update credentials.",
+    "unavailableTitle": "Unable to load business verification status",
+    "unavailableDesc": "The verification status service timed out or is temporarily unavailable. Check your connection and try again.",
+    "signInCta": "Sign in again",
+    "retryCta": "Retry loading"
+  },
+  "tiers": {
+    "sectionTitle": "Enterprise Trust Tier Progression",
+    "sectionSubtitle": "Capabilities for custom domains, automated publishing, and payment collection unlock progressively by verification depth.",
+    "currentBadgeLabel": "Current Tier",
+    "refreshBtn": "Refresh status",
+    "refreshingBtn": "Refreshing…",
+    "stateCompleted": "Completed",
+    "stateCurrent": "Current tier",
+    "stateUpcoming": "Locked",
+    "items": {
+      "T0": {
+        "code": "T0",
+        "name": "T0 Unverified",
+        "desc": "Supports site editing, catalog management, and preview subdomain access; custom domain binding remains locked."
+      },
+      "T1": {
+        "code": "T1",
+        "name": "T1 Basic Verified (Unlocks Custom Domains)",
+        "desc": "Passing legal entity and business license verification unlocks custom domain binding and authorized auto-posting."
+      },
+      "T2": {
+        "code": "T2",
+        "name": "T2 Advanced Trust",
+        "desc": "Requires separate beneficial owner and settlement review by payment compliance partners to unlock online collections."
+      }
+    }
+  },
+  "matrix": {
+    "sectionTitle": "Review Status Matrix",
+    "sectionSubtitle": "Reflects the real-time case stage returned by the server without inferring per-document review outcomes.",
+    "activeTag": "Current stage",
+    "inactiveTag": "Stage overview",
+    "noRecordHint": "No verification case record exists for this workspace yet; currently in the initial unsubmitted stage.",
+    "reviewRoundLabel": "Current review round",
+    "nextReviewAtLabel": "Estimated next review",
+    "phases": {
+      "NOT_SUBMITTED": {
+        "label": "Not Submitted",
+        "summary": "No verification dossier submitted yet. Complete the preflight checklist below to prepare your application."
+      },
+      "IN_REVIEW": {
+        "label": "In Review",
+        "summary": "Your business dossier is queued for compliance review. Watch in-app notifications for updates."
+      },
+      "NEEDS_INFO": {
+        "label": "Action Required",
+        "summary": "Reviewers requested additional or updated supporting documents. Compare the notes below and resubmit."
+      },
+      "APPROVED": {
+        "label": "Approved",
+        "summary": "Legal entity verification passed and your workspace has reached the T1 Basic Verified trust tier."
+      },
+      "REJECTED": {
+        "label": "Rejected",
+        "summary": "The latest verification review did not pass. Verify entity consistency and review decision notices."
+      }
+    }
+  },
+  "callouts": {
+    "approvedTitle": "Business Verification Approved (T1 Unlocked)",
+    "approvedDesc": "Your legal entity credentials are verified. You can now bind your custom brand domain and provision TLS certificates.",
+    "goCustomDomainsCta": "Go to Custom Domains",
+    "inReviewTitle": "Your verification dossier is under review",
+    "inReviewDesc": "Do not submit duplicate applications while review is active. You may expand the preflight form below to prepare updates.",
+    "supplementTitle": "Supplemental Verification Documents Required",
+    "supplementDefaultNote": "Check your verification notice details and confirm your legal entity name, registration code, and latest stamped business license scan match before resubmitting.",
+    "supplementOperatorLabel": "Reviewer supplement instructions",
+    "supplementItemsLabel": "Items requiring attention",
+    "rejectedTitle": "Business verification was not approved",
+    "rejectedAppealAvailable": "An appeal review remains available for this case. Reconcile your business registration and beneficial owner details before preparing updated materials.",
+    "rejectedAppealExhausted": "Online appeal attempts for this case have been used. Contact customer support if your legal entity structure has changed.",
+    "toggleFormOpen": "Expand preflight materials form",
+    "toggleFormClose": "Collapse preflight materials form"
+  },
+  "comparison": {
+    "title": "Submitted Record vs. Local Preflight Draft",
+    "subtitle": "When the read-only status endpoint omits per-document outcomes, items are honestly shown as not provided by server.",
+    "colItem": "Verification Item",
+    "colServer": "Server Recorded Status",
+    "colDraft": "Current Local Preflight Value",
+    "serverNotProvided": "Per-item status not provided",
+    "draftEmpty": "Not entered yet",
+    "uboConfirmed": "Compliance declaration confirmed",
+    "uboUnconfirmed": "Not confirmed",
+    "rows": {
+      "legalName": "Legal Entity Name",
+      "registrationNumber": "Registration / Credit Code",
+      "countryAndRep": "Jurisdiction & Legal Representative",
+      "licenseFile": "Business License Attachment"
+    }
+  },
+  "degraded": {
+    "title": "External verification and sanctions screening channel pending connection",
+    "desc": "The external entity verification and sanctions screening provider is not yet connected. You can run full client-side field and license file preflight checks and save a draft in this browser; formal submission opens once the verification channel is active, and local preflight never marks your account as having passed official screening."
+  },
+  "form": {
+    "sectionTitle": "Entity Materials Preflight & Submission Form",
+    "supplementSectionTitle": "Supplemental Verification Materials Form",
+    "sectionSubtitle": "All starred fields are required. Registration documents are used strictly for compliance verification under access controls.",
+    "errorSummaryTitle": "Fix the following issues before continuing:",
+    "requiredMark": "Required",
+    "fields": {
+      "legalName": {
+        "label": "Legal Entity Name",
+        "placeholder": "Enter the exact legal company name shown on your registration certificate",
+        "hint": "Must match the registered legal name character for character (2–200 characters)."
+      },
+      "countryRegion": {
+        "label": "Country / Region of Incorporation",
+        "placeholder": "Select country or region of incorporation",
+        "hint": "Registration number format rules adapt to the selected jurisdiction."
+      },
+      "registrationNumber": {
+        "label": "Unified Social Credit Code / Registration Number",
+        "placeholder": "e.g. 18-character credit code or business registration number",
+        "hint": "Mainland China entities require an 18-character (or legacy 15-character) code; other jurisdictions require 4–32 alphanumeric characters."
+      },
+      "legalRepresentative": {
+        "label": "Legal Representative / Authorized Director Name",
+        "placeholder": "Enter the full name of the registered legal representative or director",
+        "hint": "Provide the individual's full legal name (2–100 characters)."
+      },
+      "uboDeclaration": {
+        "label": "Legal Representative & Beneficial Owner Declaration",
+        "statement": "I confirm that the legal entity, legal representative, and ultimate beneficial owners holding 25% or more equity are accurate and authentic, and neither the entity nor its beneficial owners appear on international trade sanctions or restricted party lists."
+      },
+      "licenseFile": {
+        "label": "Business License / Certificate of Incorporation",
+        "hint": "Upload an original color scan or clear photo (PDF, JPG, or PNG format, maximum 10MB per file).",
+        "selectedPrefix": "Selected file: ",
+        "savedDraftFileHint": "Previously recorded draft file (re-select local file before formal submission): ",
+        "clearFileBtn": "Remove file"
+      },
+      "supplementRemark": {
+        "label": "Supplement or Document Notes (Optional)",
+        "placeholder": "Add context on name changes, renewed certificates, or reviewer responses (up to 500 characters)",
+        "hint": "Shared only with compliance reviewers. Do not enter banking passwords or secret keys."
+      }
+    },
+    "countries": {
+      "CN": "Mainland China (CN)",
+      "HK": "Hong Kong SAR (HK)",
+      "SG": "Singapore (SG)",
+      "US": "United States (US)",
+      "GB": "United Kingdom (GB)",
+      "DE": "Germany (DE)",
+      "JP": "Japan (JP)",
+      "OTHER": "Other Country or Region"
+    },
+    "validation": {
+      "legal_name_required": "Enter the legal entity name.",
+      "legal_name_too_short": "Legal entity name must be at least 2 characters.",
+      "legal_name_too_long": "Legal entity name cannot exceed 200 characters.",
+      "country_required": "Select the country or region of incorporation.",
+      "country_invalid": "Selected country or region is not supported.",
+      "reg_number_required": "Enter the unified social credit code or registration number.",
+      "reg_number_invalid_cn": "Mainland China entities must enter an 18-character (or 15-character) alphanumeric credit code.",
+      "reg_number_invalid_intl": "Registration number must be 4–32 letters, digits, or hyphens.",
+      "representative_required": "Enter the legal representative or authorized director name.",
+      "representative_invalid": "Representative name must be between 2 and 100 characters.",
+      "ubo_declaration_required": "Confirm the legal representative and beneficial owner compliance declaration.",
+      "license_required": "Attach your business license or certificate of incorporation.",
+      "license_empty": "The selected file is empty (0 bytes). Choose a valid document.",
+      "license_invalid_format": "Unsupported file format. Upload a PDF, JPG, or PNG file.",
+      "license_oversize": "File exceeds the 10MB size limit. Compress the file and re-select."
+    },
+    "actions": {
+      "preflightSaveBtn": "Validate & Save Local Preflight Draft",
+      "submitBtn": "Submit Verification Materials",
+      "submitSupplementBtn": "Submit Supplemental Materials",
+      "submittingBtn": "Submitting materials…",
+      "clearDraftBtn": "Clear local draft"
+    },
+    "receipts": {
+      "draftSavedTitle": "Preflight validation passed and local draft saved",
+      "draftSavedDesc": "Entity fields and license file specifications passed preflight checks and were saved in this browser. Formal submission will open once the external verification and sanctions screening channel is connected; official screening has not occurred and your trust tier remains unchanged.",
+      "draftSavedTimeLabel": "Draft saved at",
+      "submittedTitle": "Verification materials submitted for review",
+      "submittedDesc": "Your submission receipt has been recorded and queued for compliance review.",
+      "submissionIdLabel": "Submission reference",
+      "submittedAtLabel": "Submitted at",
+      "submitFailedTitle": "Unable to submit verification materials",
+      "submitFailedDesc": "The submission service could not complete your request right now. Your entered details have been preserved—please try again shortly."
+    }
+  }
+}

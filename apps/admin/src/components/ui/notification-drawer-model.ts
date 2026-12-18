@@ -1,0 +1,273 @@
+import { z } from 'zod'
+
+export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
+
+export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/releases' | '/site/domains' | '/facts' | '/marketing' | '/wallet' | '/settings'
+
+export interface RawNotificationItem {
+  id: string
+  eventType: string | null
+  createdAt: string
+  readAt: string | null
+}
+
+export interface NotificationViewItem {
+  id: string
+  category: Exclude<NotificationCategory, 'all'>
+  title: string
+  createdAt: string
+  formattedTime: string
+  read: boolean
+  readAt: string | null
+  targetHref: NotificationDestinationHref
+  destinationLabel: string
+}
+
+export interface NotificationDrawerMessages {
+  bellAriaUnloaded: string
+  bellAriaWithUnread: string
+  drawerTitle: string
+  drawerSubtitle: string
+  closeLabel: string
+  tabListLabel: string
+  listAriaLabel: string
+  markAllRead: string
+  markOneRead: string
+  markOneReadAria: string
+  readBadge: string
+  unreadBadge: string
+  fallbackEventTitle: string
+  loading: string
+  emptyAllTitle: string
+  emptyAllHint: string
+  emptyCategoryTitle: string
+  emptyCategoryHint: string
+  showAllCategoryAction: string
+  openSettingsAction: string
+  errorUnavailable: string
+  errorUnauthenticated: string
+  errorForbidden: string
+  retryAction: string
+  signInAction: string
+  markOneConfirmed: string
+  markAllConfirmed: string
+  markReadUnconnected: string
+  markReadFailed: string
+  tabs: Record<NotificationCategory, string>
+  destinations: Record<NotificationDestinationHref, string>
+  events: Record<string, string>
+}
+
+export interface ParsedNotificationsSnapshot {
+  items: RawNotificationItem[]
+  serverUnreadCount: number | null
+}
+
+export type MarkReadServerOutcome =
+  | { status: 'confirmed'; ids: readonly string[]; readAt: string }
+  | { status: 'unconnected' }
+  | { status: 'unauthenticated' }
+  | { status: 'forbidden' }
+  | { status: 'failed' }
+
+const isoTimestampSchema = z.iso.datetime()
+
+const rawNotificationItemSchema = z.object({
+  id: z.guid(),
+  eventType: z.string().nullable(),
+  createdAt: isoTimestampSchema,
+  readAt: isoTimestampSchema.nullable(),
+})
+
+const notificationsResponseSchema = z.object({
+  items: z
+    .array(rawNotificationItemSchema)
+    .max(50)
+    .refine((items) => new Set(items.map(({ id }) => id.toLowerCase())).size === items.length),
+  unreadCount: z.number().int().nonnegative().optional(),
+})
+
+/**
+ * 格式化顶栏铃铛未读角标：
+ * - 未读取/未知（null/undefined/NaN）或 0 条均返回 null（不渲染虚假红点或假 0）；
+ * - 1..99 返回精确整数字符串；
+ * - > 99 收敛为 '99+'。
+ */
+export function formatUnreadBadge(unreadCount: number | null | undefined): string | null {
+  if (unreadCount === null || unreadCount === undefined || !Number.isFinite(unreadCount)) return null
+  const normalized = Math.floor(unreadCount)
+  if (normalized <= 0) return null
+  if (normalized > 99) return '99+'
+  return String(normalized)
+}
+
+/**
+ * 构建顶栏铃铛按钮动态 aria-label：
+ * - 未读取前绝不伪造 0（仅返回基础标题）；
+ * - 读取确认后包含真实未读数（0、1..99 或 99+）。
+ */
+export function buildBellAriaLabel(
+  unreadCount: number | null | undefined,
+  copy: Pick<NotificationDrawerMessages, 'bellAriaUnloaded' | 'bellAriaWithUnread'>,
+): string {
+  if (unreadCount === null || unreadCount === undefined || !Number.isFinite(unreadCount) || unreadCount < 0) {
+    return copy.bellAriaUnloaded
+  }
+  const normalized = Math.floor(unreadCount)
+  const countText = normalized > 99 ? '99+' : String(normalized)
+  return copy.bellAriaWithUnread.replace('{count}', countText)
+}
+
+/**
+ * 将站内通知事件类型映射至通知分类与真实可达后台业务路由。
+ */
+export function resolveEventRouteAndCategory(eventType: string | null): {
+  category: Exclude<NotificationCategory, 'all'>
+  targetHref: NotificationDestinationHref
+} {
+  if (!eventType) return { category: 'system', targetHref: '/settings' }
+
+  if (eventType.startsWith('inquiry.')) {
+    return { category: 'inquiries', targetHref: '/inquiries' }
+  }
+  if (eventType.startsWith('quote.') || eventType.startsWith('payment.')) {
+    return { category: 'inquiries', targetHref: '/quotes' }
+  }
+  if (eventType.startsWith('site.')) {
+    return { category: 'site', targetHref: '/site/releases' }
+  }
+  if (eventType.startsWith('domain.') || eventType.startsWith('certificate.')) {
+    return { category: 'site', targetHref: '/site/domains' }
+  }
+  if (eventType.startsWith('fact.') || eventType.startsWith('facts.')) {
+    return { category: 'site', targetHref: '/facts' }
+  }
+  if (eventType.startsWith('social.') || eventType.startsWith('autopilot.') || eventType.startsWith('content_plan.') || eventType.startsWith('post.')) {
+    return { category: 'site', targetHref: '/marketing' }
+  }
+  if (eventType.startsWith('wallet.') || eventType.startsWith('budget.') || eventType.startsWith('refund_request.')) {
+    return { category: 'system', targetHref: '/wallet' }
+  }
+  return { category: 'system', targetHref: '/settings' }
+}
+
+/**
+ * 严格校验 /api/notifications 响应结构，拒绝损坏载荷或重复 ID，避免误渲染半份数据或伪造空态。
+ */
+export function parseNotificationsPayload(payload: unknown): ParsedNotificationsSnapshot | null {
+  const parsed = notificationsResponseSchema.safeParse(payload)
+  if (!parsed.success) return null
+  return {
+    items: parsed.data.items,
+    serverUnreadCount: parsed.data.unreadCount ?? null,
+  }
+}
+
+/**
+ * 转换为安全的本地化通知视图项，剔除原始事件编码与无关扩展字段。
+ */
+export function toNotificationViewItems(rawItems: readonly RawNotificationItem[], copy: NotificationDrawerMessages): NotificationViewItem[] {
+  const eventMap = new Map(Object.entries(copy.events))
+  return rawItems.map((raw) => {
+    const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
+    const localizedTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    return {
+      id: raw.id,
+      category,
+      title: localizedTitle,
+      createdAt: raw.createdAt,
+      formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
+      read: raw.readAt !== null,
+      readAt: raw.readAt,
+      targetHref,
+      destinationLabel: copy.destinations[targetHref],
+    }
+  })
+}
+
+export function countUnreadNotifications(items: readonly Pick<NotificationViewItem, 'read'>[]): number {
+  let count = 0
+  for (const item of items) {
+    if (!item.read) count += 1
+  }
+  return count
+}
+
+export function filterNotificationsByCategory(items: readonly NotificationViewItem[], category: NotificationCategory): NotificationViewItem[] {
+  if (category === 'all') return [...items]
+  return items.filter((item) => item.category === category)
+}
+
+/**
+ * 诚实区分服务端确认已读（200/204）、写入端点待接入（404/405/501）与鉴权/服务异常。
+ */
+export function classifyMarkReadResponse(httpStatus: number, targetIds: readonly string[], body: unknown, fallbackNowIso: string): MarkReadServerOutcome {
+  if (httpStatus === 200 || httpStatus === 204) {
+    const obj = body && typeof body === 'object' ? (body as Record<string, unknown>) : null
+    const candidateReadAt = typeof obj?.readAt === 'string' && isoTimestampSchema.safeParse(obj.readAt).success ? obj.readAt : fallbackNowIso
+    const candidateIds = Array.isArray(obj?.ids) && obj.ids.every((entry): entry is string => typeof entry === 'string') ? obj.ids : targetIds
+    return {
+      status: 'confirmed',
+      ids: candidateIds,
+      readAt: candidateReadAt,
+    }
+  }
+  if (httpStatus === 404 || httpStatus === 405 || httpStatus === 501) {
+    return { status: 'unconnected' }
+  }
+  if (httpStatus === 401) {
+    return { status: 'unauthenticated' }
+  }
+  if (httpStatus === 403) {
+    return { status: 'forbidden' }
+  }
+  return { status: 'failed' }
+}
+
+/**
+ * 根据标记已读响应对账本地列表与未读计数：
+ * - 仅在服务端明确确认（confirmed）时将目标项置为已读并扣减未读数；
+ * - 未接入或失败时原样返回，绝不伪造已读状态。
+ */
+export function reconcileMarkReadOutcome(
+  items: readonly NotificationViewItem[],
+  outcome: MarkReadServerOutcome,
+  previousUnreadCount?: number | null,
+): { items: NotificationViewItem[]; unreadCount: number; changed: boolean } {
+  const snapshotUnread = countUnreadNotifications(items)
+  const baselineUnread =
+    typeof previousUnreadCount === 'number' && Number.isFinite(previousUnreadCount) && previousUnreadCount >= snapshotUnread
+      ? Math.floor(previousUnreadCount)
+      : snapshotUnread
+
+  if (outcome.status !== 'confirmed') {
+    return {
+      items: [...items],
+      unreadCount: baselineUnread,
+      changed: false,
+    }
+  }
+
+  const targetSet = new Set(outcome.ids.map((id) => id.toLowerCase()))
+  let newlyMarked = 0
+  const nextItems = items.map((item) => {
+    if (!item.read && targetSet.has(item.id.toLowerCase())) {
+      newlyMarked += 1
+      return {
+        ...item,
+        read: true,
+        readAt: outcome.readAt,
+      }
+    }
+    return item
+  })
+
+  const nextSnapshotUnread = countUnreadNotifications(nextItems)
+  const nextUnread = Math.max(nextSnapshotUnread, baselineUnread - newlyMarked)
+  return {
+    items: nextItems,
+    unreadCount: nextUnread,
+    changed: newlyMarked > 0,
+  }
+}

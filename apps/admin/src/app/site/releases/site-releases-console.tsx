@@ -3,6 +3,10 @@
 import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import receiptEn from './delivery-receipt-messages.en.json'
+import receiptZhCN from './delivery-receipt-messages.zh-CN.json'
+import { type DeliveryReceiptView, deriveDeliveryReceipt, reconcileLiveVersionAfterReadback } from './delivery-receipt-model'
+import { QaReportDrawer, type QaReportDrawerTarget } from './qa-report-drawer'
 import {
   COMMON_SCHEDULE_TIMEZONES,
   DEFAULT_SCHEDULE_TIMEZONE,
@@ -23,6 +27,7 @@ export interface SiteReleaseRowView {
   readonly rollbackOfVersion: number | null
   readonly publishedAt: string | null
   readonly createdAt: string
+  readonly smokeStatus?: 'VERIFYING' | 'PASSED' | 'ROLLED_BACK' | null
 }
 
 export interface SiteReleasesSnapshotView {
@@ -68,8 +73,6 @@ const COPY = {
     colActions: '操作',
     emptyTitle: '暂无发布版本记录',
     emptyBody: '点击上方“立即发布新版本”将当前草稿与已上架商品提交数据库受控质检。',
-    qaReportHeading: '版本质检报告明细',
-    qaPassedEmpty: '全部数据库事实绑定与到期检查均已通过，零阻断项。',
     errorGeneric: '发布操作暂未完成，请核对站点初始化状态与权限后重试。',
     schedule: {
       heading: '定时发布排期',
@@ -112,7 +115,7 @@ const COPY = {
     publishing: 'Running QA & publishing…',
     qaBlockedTitle: 'Release blocked by database QA gate (current live site unchanged)',
     openFactsFix: 'Open Fact Ledger to resolve',
-    inspectQa: 'Inspect QA report',
+    inspectQa: 'View QA Report',
     rollbackAction: 'Roll back to this version',
     rollbackTag: 'Rollback of',
     historyHeading: 'Release History',
@@ -123,8 +126,6 @@ const COPY = {
     colActions: 'Actions',
     emptyTitle: 'No release history yet',
     emptyBody: 'Select “Publish new release” above to run database QA checks and promote your storefront.',
-    qaReportHeading: 'Release QA Report Details',
-    qaPassedEmpty: 'All database fact bindings and UTC expiry checks passed with zero blockers.',
     errorGeneric: 'Could not complete release action. Verify site setup and publish permissions.',
     schedule: {
       heading: 'Scheduled Publish Window',
@@ -169,19 +170,23 @@ export function SiteReleasesConsole({
 
   const [snapshot, setSnapshot] = useState<SiteReleasesSnapshotView | null>(initialSnapshot)
   const [busy, setBusy] = useState(false)
-  const [qaBlockers, setQaBlockers] = useState<readonly QaBlockerFinding[]>([])
-  const [inspectedReport, setInspectedReport] = useState<{
-    readonly releaseId: string
-    readonly status: string
-    readonly findings: readonly QaBlockerFinding[]
+  const [reconciling, setReconciling] = useState(false)
+  const [reconcileState, setReconcileState] = useState<{
+    readonly kind: 'verified' | 'drift'
+    readonly version: number | null
   } | null>(null)
+  const [qaBlockers, setQaBlockers] = useState<readonly QaBlockerFinding[]>([])
+  const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
   const currentLive =
     releases.find((r) => snapshot?.site?.currentReleaseId && r.id === snapshot.site.currentReleaseId) ?? releases.find((r) => r.status === 'LIVE') ?? null
+  const deliveryReceipt = deriveDeliveryReceipt(snapshot)
 
   function applyPromotedRelease(promoted: SiteReleaseRowView) {
+    setReconcileState(null)
     setSnapshot((prev) => {
       const prevReleases = prev?.releases ?? []
       const updated = [promoted, ...prevReleases.filter((r) => r.id !== promoted.id).map((r) => (r.status === 'LIVE' ? { ...r, status: 'SUPERSEDED' } : r))]
@@ -216,6 +221,32 @@ export function SiteReleasesConsole({
       setErrorMsg(t.errorGeneric)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleReconcileLive() {
+    if (reconciling || busy) return
+    const expectedVersion = deliveryReceipt.liveVersion
+    const expectedId = deliveryReceipt.liveReleaseId
+    setReconciling(true)
+    setErrorMsg(null)
+    try {
+      const res = await fetch('/api/releases', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) {
+        setErrorMsg(t.errorGeneric)
+        return
+      }
+      const freshData = (await res.json()) as SiteReleasesSnapshotView
+      const recon = reconcileLiveVersionAfterReadback(expectedVersion, expectedId, freshData)
+      setSnapshot(freshData)
+      setReconcileState({
+        kind: recon.consistent ? 'verified' : 'drift',
+        version: recon.liveVersion,
+      })
+    } catch {
+      setErrorMsg(t.errorGeneric)
+    } finally {
+      setReconciling(false)
     }
   }
 
@@ -276,36 +307,6 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
-    } catch {
-      setErrorMsg(t.errorGeneric)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleInspectQa(releaseId: string) {
-    if (busy) return
-    setBusy(true)
-    setErrorMsg(null)
-    try {
-      const res = await fetch(`/api/releases/${releaseId}/qa-report`, {
-        method: 'GET',
-        mode: 'same-origin',
-        cache: 'no-store',
-      })
-      if (!res.ok) {
-        setErrorMsg(t.errorGeneric)
-        return
-      }
-      const data = (await res.json()) as {
-        releaseId: string
-        report: { status: string; findings: QaBlockerFinding[] } | null
-      }
-      setInspectedReport({
-        releaseId: data.releaseId,
-        status: data.report?.status ?? 'PASSED',
-        findings: data.report?.findings ?? [],
-      })
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
@@ -376,6 +377,14 @@ export function SiteReleasesConsole({
           </p>
         ) : null}
       </section>
+
+      <DeliveryReceiptSection
+        lang={lang}
+        receipt={deliveryReceipt}
+        reconciling={reconciling}
+        reconcileState={reconcileState}
+        onReconcile={() => void handleReconcileLive()}
+      />
 
       <ScheduledPublishSection lang={lang} />
 
@@ -452,18 +461,23 @@ export function SiteReleasesConsole({
                             type="button"
                             variant="outline"
                             size="sm"
+                            className="min-h-11"
                             data-release-action="inspect-qa"
                             data-release-id={rel.id}
-                            disabled={busy}
-                            onClick={() => void handleInspectQa(rel.id)}
+                            onClick={(event) => {
+                              qaTriggerRef.current = event.currentTarget
+                              setDrawerTarget({ releaseId: rel.id, version: rel.version, releaseStatus: rel.status })
+                            }}
                           >
                             {t.inspectQa}
+                            <span className="sr-only"> v{rel.version}</span>
                           </Button>
                           {canRollback ? (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
+                              className="min-h-11"
                               data-release-action="rollback"
                               data-release-id={rel.id}
                               disabled={busy}
@@ -481,27 +495,228 @@ export function SiteReleasesConsole({
             </tbody>
           </table>
         </div>
-
-        {inspectedReport ? (
-          <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-xs">
-            <p className="font-semibold text-ink">
-              {t.qaReportHeading} · {inspectedReport.status}
-            </p>
-            {inspectedReport.findings.length === 0 ? (
-              <p className="text-ink-muted">{t.qaPassedEmpty}</p>
-            ) : (
-              <ul className="list-disc space-y-1 pl-5 text-ink">
-                {inspectedReport.findings.map((f) => (
-                  <li key={f.id}>
-                    [{f.severity}] {f.code}: {f.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : null}
       </section>
+
+      <QaReportDrawer
+        locale={lang}
+        open={drawerTarget !== null}
+        target={drawerTarget}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setDrawerTarget(null)
+        }}
+        returnFocusRef={qaTriggerRef}
+      />
     </div>
+  )
+}
+
+function DeliveryReceiptSection({
+  lang,
+  receipt,
+  reconciling,
+  reconcileState,
+  onReconcile,
+}: {
+  readonly lang: 'zh-CN' | 'en'
+  readonly receipt: DeliveryReceiptView
+  readonly reconciling: boolean
+  readonly reconcileState: { readonly kind: 'verified' | 'drift'; readonly version: number | null } | null
+  readonly onReconcile: () => void
+}) {
+  const r = (lang === 'en' ? receiptEn : receiptZhCN).receipt
+  const headingId = useId()
+  const [copyReceipt, setCopyReceipt] = useState<{
+    readonly kind: 'preview_url' | 'dns_cname'
+    readonly message: string
+  } | null>(null)
+
+  const handleCopy = async (kind: 'preview_url' | 'dns_cname', rawValue: string) => {
+    const template = kind === 'dns_cname' ? r.copy.receiptDns : r.copy.receiptPreview
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(rawValue)
+        setCopyReceipt({ kind, message: template.replace('{value}', rawValue) })
+        return
+      }
+    } catch {
+      // Clipboard write rejected by browser policy; surface deterministic manual copy value.
+    }
+    setCopyReceipt({ kind, message: r.copy.receiptManual.replace('{value}', rawValue) })
+  }
+
+  const phaseBadgeText =
+    receipt.phase === 'smoke_rolled_back'
+      ? r.phases.smoke_rolled_back.badge.replace('{version}', String(receipt.revertedToVersion ?? '—'))
+      : receipt.phase === 'smoke_verifying'
+        ? r.phases.smoke_verifying.badge
+        : receipt.phase === 'live_verified'
+          ? r.phases.live_verified.badge
+          : r.phases.idle.badge
+
+  const phaseBadgeTone =
+    receipt.phase === 'live_verified'
+      ? 'bg-ok-soft text-ok'
+      : receipt.phase === 'smoke_rolled_back'
+        ? 'bg-warn-soft text-warn'
+        : receipt.phase === 'smoke_verifying'
+          ? 'bg-info-soft text-info'
+          : 'bg-surface-muted text-ink-muted'
+
+  const phaseSummaryText =
+    receipt.phase === 'smoke_verifying'
+      ? receipt.liveVersion !== null
+        ? r.phases.smoke_verifying.summaryWithLive
+            .replace('{verifyingVersion}', String(receipt.verifyingVersion ?? '—'))
+            .replace('{liveVersion}', String(receipt.liveVersion))
+        : r.phases.smoke_verifying.summaryFirst.replace('{verifyingVersion}', String(receipt.verifyingVersion ?? '—'))
+      : receipt.phase === 'live_verified'
+        ? r.phases.live_verified.summary.replace('{liveVersion}', String(receipt.liveVersion ?? '—'))
+        : receipt.phase === 'idle'
+          ? r.phases.idle.summary
+          : null
+
+  const previewTargetValue = receipt.tls.previewHost ? `https://${receipt.tls.previewHost}` : `https://${receipt.tls.cnameTarget}`
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-delivery-receipt-card=""
+      className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={headingId} className="type-h2 text-ink">
+              {r.heading}
+            </h2>
+            <span
+              data-delivery-smoke-phase={receipt.phase}
+              className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 type-caption font-medium ${phaseBadgeTone}`}
+            >
+              {phaseBadgeText}
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">{r.subtitle}</p>
+        </div>
+      </div>
+
+      {phaseSummaryText ? (
+        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-xs text-ink">{phaseSummaryText}</p>
+      ) : null}
+
+      {receipt.phase === 'smoke_rolled_back' && receipt.revertedToVersion !== null ? (
+        <div data-smoke-rollback-alert="" className="space-y-3 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4 text-xs">
+          <div className="space-y-1">
+            <p className="font-semibold text-warn">{r.phases.smoke_rolled_back.title.replace('{version}', String(receipt.revertedToVersion))}</p>
+            <p className="text-ink [overflow-wrap:anywhere]">
+              {r.phases.smoke_rolled_back.summary
+                .replace('{failedVersion}', String(receipt.failedCandidateVersion ?? '—'))
+                .replace('{version}', String(receipt.revertedToVersion))}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" data-delivery-action="reconcile-live" disabled={reconciling} onClick={onReconcile} className="min-h-11">
+              {reconciling ? r.phases.smoke_rolled_back.reconciling : r.phases.smoke_rolled_back.reconcileAction}
+            </Button>
+          </div>
+          {reconcileState ? (
+            <p
+              role="status"
+              data-delivery-reconcile-status={reconcileState.kind}
+              className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs font-medium text-ok"
+            >
+              {reconcileState.kind === 'verified'
+                ? r.phases.smoke_rolled_back.reconciledOk.replace('{version}', String(reconcileState.version ?? receipt.revertedToVersion))
+                : r.phases.smoke_rolled_back.reconciledDrift}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+          <p className="text-xs text-ink-muted">{r.tls.label}</p>
+          <p data-delivery-tls-status={receipt.tls.state} className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
+            {r.tls.states[receipt.tls.state]}
+          </p>
+          <p className="type-caption text-ink-muted">{r.tls.honestNote}</p>
+          <div>
+            <Button asChild variant="outline" size="sm" className="min-h-11">
+              <Link href="/site/domains">{r.tls.manageDomains}</Link>
+            </Button>
+          </div>
+        </div>
+
+        <div data-delivery-locale-summary="" className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+          <p className="text-xs text-ink-muted">{r.locales.label}</p>
+          <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
+            {receipt.localeSummary.enabledLocales.length > 0 ? receipt.localeSummary.enabledLocales.join(', ') : r.locales.noLocales}
+          </p>
+          <dl className="space-y-1 text-xs text-ink-muted">
+            <div className="flex items-center justify-between gap-2">
+              <dt>{r.locales.defaultLabel}</dt>
+              <dd className="font-medium text-ink">{receipt.localeSummary.defaultLocale ?? '—'}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt>{r.locales.draftPagesLabel}</dt>
+              <dd className="font-medium tabular-nums text-ink">{receipt.localeSummary.draftPageCount}</dd>
+            </div>
+          </dl>
+          {receipt.localeSummary.enabledCount > 0 ? (
+            <p className="type-caption text-ink-muted">
+              {r.locales.syncedSummary
+                .replace('{syncedCount}', String(receipt.localeSummary.syncedLocales.length))
+                .replace('{enabledCount}', String(receipt.localeSummary.enabledCount))}
+            </p>
+          ) : null}
+        </div>
+
+        <div data-delivery-copy-panel="" className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+          <p className="text-xs text-ink-muted">{r.copy.label}</p>
+          <dl className="min-w-0 space-y-1 text-xs">
+            <div className="min-w-0">
+              <dt className="text-ink-muted">{r.copy.previewHostLabel}</dt>
+              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.previewHost ?? '—'}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-ink-muted">{r.copy.cnameTargetLabel}</dt>
+              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.cnameTarget}</dd>
+            </div>
+          </dl>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-delivery-action="copy-preview"
+              className="min-h-11"
+              onClick={() => void handleCopy('preview_url', previewTargetValue)}
+            >
+              {r.copy.copyPreviewBtn}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-delivery-action="copy-dns"
+              className="min-h-11"
+              onClick={() => void handleCopy('dns_cname', receipt.tls.cnameTarget)}
+            >
+              {r.copy.copyDnsBtn}
+            </Button>
+          </div>
+          {copyReceipt ? (
+            <p
+              role="status"
+              data-delivery-copy-receipt={copyReceipt.kind}
+              className="rounded-[var(--radius-control)] border border-info/30 bg-info-soft px-2.5 py-1.5 type-caption text-info [overflow-wrap:anywhere]"
+            >
+              {copyReceipt.message}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
   )
 }
 

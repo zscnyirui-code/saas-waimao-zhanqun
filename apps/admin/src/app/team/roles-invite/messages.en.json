@@ -1,0 +1,188 @@
+{
+  "pageTitle": "Team Roles & Member Invitations",
+  "pageSubtitle": "Manage capability boundaries across organization roles, enforce last-owner lockout protection, and coordinate member invitations.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openOwnership": "Ownership Transfer",
+    "openAudit": "Member Activity Log"
+  },
+  "states": {
+    "loadingTitle": "Loading team roles and invitations workspace",
+    "loadingDescription": "Synchronizing member directory, role capability matrix, and pending invitations queue…",
+    "errorBadge": "Workspace Load Error",
+    "errorTitle": "Unable to load team members and invitations right now",
+    "errorDescription": "A temporary network or service issue occurred. No member permissions or invitations were altered. Please retry shortly.",
+    "errorReferenceLabel": "Reference code",
+    "retryLoad": "Retry loading workspace",
+    "backToSettings": "Back to Settings",
+    "unconnectedBadge": "Team Service Not Connected",
+    "unconnectedTitle": "Team membership and invitation endpoints are not connected in this environment",
+    "unconnectedDescription": "The backend returned an unconfigured endpoint status. No synthetic roster or fabricated invitation receipts are shown.",
+    "emptyMembersTitle": "No team members match the current filter",
+    "emptyMembersDescription": "Clear the search query or switch back to all roles to view the full organization directory.",
+    "emptyInvitationsTitle": "No pending member invitations",
+    "emptyInvitationsDescription": "Sent invitations will appear here with their preset role, expiration countdown, and resend or revoke controls."
+  },
+  "banners": {
+    "readonlyTitle": "Read-only permission view active",
+    "readonlyDescription": "Your current organization role can view the capability matrix and directory only. Role edits, removals, and invitations are hidden and enforced on the server.",
+    "lastOwnerTitle": "Last-owner lockout protection active",
+    "lastOwnerDescription": "At least one active owner is required in the organization. Please appoint another member as owner first.",
+    "cooldownTitle": "Rate limit cooldown active",
+    "cooldownDescription": "Too many requests in a short window. Please wait {seconds} seconds before submitting another team change.",
+    "emailUnconfiguredBadge": "Outbound email not connected",
+    "emailConfiguredBadge": "Outbound email active"
+  },
+  "feedback": {
+    "roleUpdated": "Updated organization role for {name}.",
+    "memberRemoved": "Removed {name} and revoked their active sessions.",
+    "inviteEmailSent": "Invitation submitted for {email} and awaiting acceptance before expiration.",
+    "inviteManualLinkReady": "Outbound email delivery is not connected. A one-time invitation link has been generated for manual copy and sharing (no email was sent).",
+    "inviteResentEmail": "Resent invitation email to {email} and refreshed the expiration window.",
+    "inviteResentManual": "Outbound email delivery is not connected. Refreshed the one-time invitation link for {email} for manual sharing.",
+    "inviteRevoked": "Revoked the pending invitation for {email}; the previous token is now invalid.",
+    "linkCopied": "Copied the one-time invitation link to your clipboard.",
+    "conflict409Role": "Concurrency conflict detected (latest server version is v{version}). Reload the latest roster before re-applying your role change.",
+    "conflict409SeatLimit": "Your organization has reached its seat limit across active members and pending invitations. Revoke unused invites or upgrade seats.",
+    "conflict409DuplicateInvite": "An active member or pending invitation already exists for this email address.",
+    "unconnectedAction": "This team write endpoint is not connected yet; no changes were written.",
+    "error500Action": "The service is temporarily busy. Your input has been preserved so you can retry right away.",
+    "retryAction": "Retry now",
+    "reloadRoster": "Reload latest roster",
+    "copyOneTimeLink": "Copy one-time invite link"
+  },
+  "roles": {
+    "all": "All roles",
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member",
+    "viewer": "Viewer"
+  },
+  "roleSummaries": {
+    "owner": "Full organization governance across site publishing, quote approvals, wallet billing, and owner appointments.",
+    "admin": "Operates site publishing, quote approvals, and non-owner team management; cannot modify owners.",
+    "member": "Edits site drafts and handles assigned inquiries and quote drafts without billing or team administration.",
+    "viewer": "Read-only access to authorized dashboards and directories with zero write or outbound permissions."
+  },
+  "matrix": {
+    "title": "Role Capability Boundary Matrix",
+    "subtitle": "Permissions across the four core business domains are governed by a single matrix enforced across UI and API.",
+    "roleColumn": "Capability Domain",
+    "domains": {
+      "site_publish": {
+        "label": "Site Editing & Publishing",
+        "hint": "Draft editing, theme configuration, and production releases"
+      },
+      "inquiry_quote": {
+        "label": "Inquiry & Quote Approval",
+        "hint": "Buyer inquiry follow-up, quote drafting, and over-limit approvals"
+      },
+      "wallet_invoice": {
+        "label": "Wallet Top-up & Invoicing",
+        "hint": "Balance top-ups, monthly budget caps, and tax invoice profiles"
+      },
+      "team_management": {
+        "label": "Team Member Management",
+        "hint": "Member invitations, role assignments, and session revocation"
+      }
+    },
+    "levels": {
+      "full": "Full access",
+      "limited": "Scoped access",
+      "readonly": "View only",
+      "none": "No access"
+    },
+    "cellNotes": {
+      "site_publish": {
+        "owner": "Edit drafts and publish live",
+        "admin": "Edit drafts and publish live",
+        "member": "Edit drafts; publish requires approval",
+        "viewer": "View site configuration only"
+      },
+      "inquiry_quote": {
+        "owner": "Full handling and over-limit approvals",
+        "admin": "Full handling and over-limit approvals",
+        "member": "Handle assigned inquiries and draft quotes",
+        "viewer": "View assigned records only"
+      },
+      "wallet_invoice": {
+        "owner": "Top-ups, budgets, and tax invoicing",
+        "admin": "View statements and download invoices",
+        "member": "No wallet or billing access",
+        "viewer": "No wallet or billing access"
+      },
+      "team_management": {
+        "owner": "Full role governance and owner grants",
+        "admin": "Invite and manage non-owner members",
+        "member": "Read-only directory and matrix",
+        "viewer": "Read-only directory and matrix"
+      }
+    }
+  },
+  "directory": {
+    "title": "Organization Member Directory",
+    "subtitle": "{total} active members ({owners} active owners){seatText}",
+    "seatUsage": " · Seats used {used}/{limit}",
+    "searchLabel": "Search team members",
+    "searchPlaceholder": "Filter by member name, email, or short reference…",
+    "clearFilters": "Reset filters",
+    "roleFilterLegend": "Filter members by role",
+    "currentUserBadge": "You",
+    "versionBadge": "Version v{version}",
+    "roleSelectLabel": "Change role for {name}",
+    "removeButton": "Remove member",
+    "soleOwnerLockNote": "Protected as the sole active owner: appoint another member as owner before demoting or removing this account.",
+    "adminCannotEditOwnerNote": "Admins cannot modify or remove owner accounts."
+  },
+  "invite": {
+    "title": "Invite New Member",
+    "subtitle": "Invitation links remain valid for 7 days and grant the preset role immediately upon acceptance.",
+    "emailLabel": "Invitee work email",
+    "emailPlaceholder": "e.g. colleague@company.com",
+    "emailHint": "Email syntax, existing members, and pending invitations are checked before sending any request.",
+    "roleLabel": "Preset organization role",
+    "submitButton": "Send invitation",
+    "submittingButton": "Creating invitation…",
+    "manualLinkTitle": "One-time invitation link (copy and share manually over a trusted channel)",
+    "validation": {
+      "EMAIL_REQUIRED": "Enter the invitee work email address.",
+      "INVALID_EMAIL_FORMAT": "Enter a valid email address including domain.",
+      "ALREADY_MEMBER": "This email already belongs to an existing member in the directory.",
+      "DUPLICATE_PENDING_INVITE": "A pending invitation already exists for this email; resend or revoke it below.",
+      "SEAT_LIMIT_REACHED": "All available seats are occupied. Revoke an unused pending invite or free a seat first.",
+      "FORBIDDEN_ROLE": "Your read-only role cannot send member invitations.",
+      "ADMIN_CANNOT_INVITE_OWNER": "Admins can invite admins, members, or viewers, not owners."
+    }
+  },
+  "queue": {
+    "title": "Pending Invitations Queue",
+    "subtitle": "Track awaiting invitations, refresh expiration windows via resend, or revoke links immediately.",
+    "presetRoleLabel": "Preset role",
+    "sentCountLabel": "Issued {count}x",
+    "countdownRemaining": "{days}d {hours}h remaining",
+    "countdownHoursOnly": "{hours}h {minutes}m remaining",
+    "countdownExpired": "Expired",
+    "manualDeliveryTag": "Manual link copy",
+    "emailDeliveryTag": "Email delivery",
+    "resendButton": "Resend",
+    "revokeButton": "Revoke",
+    "copyLinkButton": "Copy invite link"
+  },
+  "dialogs": {
+    "closeAriaLabel": "Close confirmation dialog",
+    "cancelButton": "Cancel and go back",
+    "processingButton": "Submitting…",
+    "removeMember": {
+      "title": "Remove this team member?",
+      "description": "{name} ({email}) will be removed from the organization immediately and all active sessions will be revoked.",
+      "confirmButton": "Remove and revoke sessions"
+    },
+    "ownerRoleChange": {
+      "promoteTitle": "Appoint as organization owner?",
+      "promoteDescription": "Granting owner access to {name} ({email}) allows full control over publishing, billing, and other owner accounts.",
+      "demoteTitle": "Demote this organization owner?",
+      "demoteDescription": "{name} ({email}) will change from Owner to {targetRole} and lose owner-only billing and governance privileges.",
+      "confirmButton": "Confirm owner role change"
+    }
+  }
+}

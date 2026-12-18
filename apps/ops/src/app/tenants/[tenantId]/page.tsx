@@ -6,6 +6,7 @@ import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
 import { parseJitState } from '@/components/workbench/detail-state'
 import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
+import { loadOpsLiveTenantDetailData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,9 @@ export default async function OpsTenantDetailPage({
   const copy = locale === 'en' ? en : zhCN
   const decodedTenantId = decodeURIComponent(tenantId)
   const initialJitState = parseJitState(query.jit)
+  const liveDetail = await loadOpsLiveTenantDetailData(decodedTenantId)
+  const staffStatusLabel =
+    liveDetail.connected && liveDetail.staff ? `${liveDetail.staff.email ?? liveDetail.staff.displayName} · ${liveDetail.staff.staffRole}` : undefined
 
   return (
     <OpsShell
@@ -40,8 +44,9 @@ export default async function OpsTenantDetailPage({
       title={`${copy.workbench.tenantDetail.pageTitle} · ${decodedTenantId}`}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
+      staffStatusLabel={staffStatusLabel}
     >
-      <TenantDetailWorkbench tenantId={decodedTenantId} locale={locale} initialJitState={initialJitState} />
+      <TenantDetailWorkbench tenantId={decodedTenantId} locale={locale} initialJitState={initialJitState} liveDetail={liveDetail} />
     </OpsShell>
   )
 }

@@ -1,0 +1,91 @@
+{
+  "title": "高危处置双人复核与延时生效闸门",
+  "subtitle": "所有高危运营处置均须经过第二位独立员工二次验证复核，或在单人值守窗口设定未来时刻延时生效并纳入事后复查；操作全程按吉隆坡时区（UTC+8）写入不可篡改审计记录。",
+  "offlineHint": "当前未连接实时数据库，复核状态机在本地严谨校验流转，持久化落库通道待接入。",
+  "liveHint": "已连接平台实时治理通道，提交与复核批准将同步写入审计与治理表。",
+  "onlineBanner": "站点目前仍在线，复核生效后才变更状态。",
+  "selfReviewBlocked": "不能复核自己发起的处置，请等待另一位独立值班员工完成复核。",
+  "form": {
+    "heading": "发起高危处置复核单",
+    "actionTypeLabel": "高危处置动作",
+    "actionTypes": {
+      "TENANT_FREEZE": "冻结租户（暂停发布、自动化与结算）",
+      "SITE_FREEZE": "冻结站点（保留域名解析并限制更新）",
+      "SITE_TAKEDOWN": "下线违规站点（阻断公网买家访问）"
+    },
+    "modeLegend": "复核与生效模式",
+    "modes": {
+      "SECOND_PERSON": "双人复核（默认 · 待第二位独立员工批准后生效）",
+      "DELAYED": "单人值守延时生效（设定未来时刻倒计时生效，到点转入待事后复查）"
+    },
+    "effectiveAtLabel": "计划生效时刻（吉隆坡时区 UTC+8，必须晚于当前时刻）",
+    "effectiveAtHint": "延时窗口内可随时填写原因撤销排程。",
+    "reasonLabel": "处置依据与原因（必填，至少 4 个字）",
+    "reasonPlaceholder": "请填写工单号、违规证据摘要或风控规则依据，请勿粘贴买家隐私正文…",
+    "submitButton": "提交进入复核闸门"
+  },
+  "queue": {
+    "heading": "待复核与近期处置回执队列",
+    "empty": "当前暂无待复核或延时排程的高危处置单。",
+    "initiatorLabel": "发起员工",
+    "requestedAtLabel": "发起时刻",
+    "scheduledAtLabel": "计划生效时刻",
+    "countdownLabel": "距离生效倒计时",
+    "reasonLabel": "发起原因",
+    "revokeReasonLabel": "撤销原因",
+    "nonLatinReasonNote": "已记录中文审计说明（共 {count} 字，切换至简体中文可查看原文）",
+    "approveButton": "批准复核",
+    "postReviewButton": "完成事后复查",
+    "revokeButton": "撤销排程",
+    "statuses": {
+      "PENDING_REVIEW": "待第二人复核",
+      "SCHEDULED_DELAYED": "延时排程待生效",
+      "POST_REVIEW_REQUIRED": "已生效 · 待事后复查",
+      "EFFECTIVE": "已复核生效",
+      "REVOKED": "已撤销（不执行）"
+    }
+  },
+  "receipt": {
+    "heading": "高危处置执行回执",
+    "actionLabel": "处置动作",
+    "effectiveAtLabel": "生效时刻（UTC+8）",
+    "reviewerLabel": "独立复核人",
+    "pendingPostReviewer": "待早班独立复核员事后复查",
+    "auditRefLabel": "审计编号",
+    "reviewNoteLabel": "复核结论"
+  },
+  "stepUpModal": {
+    "title": "独立复核二次验证（6 位动态验证码）",
+    "subtitle": "批准高危处置前须重新核验复核人本人的 6 位动态验证码，并填写不少于 4 个字的独立复核理由。",
+    "totpLabel": "6 位动态验证码（TOTP）",
+    "totpPlaceholder": "请输入 6 位数字验证码",
+    "totpHint": "请打开身份验证器输入当前 6 位纯数字动态码。",
+    "reasonLabel": "独立复核理由（必填，至少 4 个字）",
+    "reasonPlaceholder": "请说明核实的证据编号与准予生效依据…",
+    "cancelButton": "取消",
+    "closeButton": "关闭",
+    "confirmButton": "验证并批准生效"
+  },
+  "revokeModal": {
+    "title": "撤销待生效高危处置排程",
+    "subtitle": "撤销后该处置单将立即进入已撤销终态，不再执行且不可恢复。",
+    "reasonLabel": "撤销原因（必填，至少 4 个字）",
+    "reasonPlaceholder": "请填写撤销本次冻结或延时排程的具体核实依据…",
+    "cancelButton": "返回保留",
+    "closeButton": "关闭",
+    "confirmButton": "确认撤销排程"
+  },
+  "errors": {
+    "high_risk_review_required": "高危处置严禁跳过复核，请选择双人复核或单人值守延时生效。",
+    "effective_at_required": "延时生效模式必须填写有效的计划生效时刻（UTC+8）。",
+    "effective_at_must_be_future": "计划生效时刻必须严格晚于当前时刻。",
+    "reason_too_short": "原因说明不能少于 4 个字符，请补充完整依据。",
+    "self_review_forbidden": "不能复核自己发起的处置，请交由另一位独立员工复核。",
+    "invalid_totp_code": "请输入有效的 6 位纯数字动态验证码。",
+    "totp_verification_failed": "动态验证码核验未通过，请核对后重新输入。",
+    "invalid_state_transition": "当前处置单状态已变更，无法执行该操作。",
+    "effective_time_not_reached": "尚未到达计划生效时刻。",
+    "staff_id_required": "缺少有效平台员工身份标识，操作已被拒绝。",
+    "live_request_failed": "治理接口请求未通过，请稍后重试。"
+  }
+}

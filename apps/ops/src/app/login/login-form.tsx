@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useActionState, useEffect, useId, useRef, useState } from 'react'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { type OpsLoginFormState, signInOpsStaffAction } from './actions'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -13,14 +14,17 @@ const COPY = {
     emailLabel: '内部员工邮箱',
     emailPlaceholder: 'ops.admin@platform.local',
     totpLabel: '6 位 TOTP 动态验证码',
-    totpHint: '请输入身份验证器生成的 6 位数字验证码。',
-    devHintPrefix: '本机开发档位（APP_PROFILE=local）测试动态码：',
+    totpHint: '请输入员工本人身份验证器生成的 6 位数字验证码。',
+    devHintPrefix: '本机开发档位（APP_PROFILE=local）未绑定因子账号兜底动态码：',
     submit: '验证并进入运营台',
     submitting: '正在验证…',
-    unavailable: '当前档位未启用本机员工登录，须接入正式身份服务（Logto + TOTP）。',
+    unavailable: '当前环境尚未完成会话签名密钥或平台数据库连接配置，暂时无法登录。',
     invalid_email: '请输入有效的内部员工邮箱地址。',
     invalid_totp: '请输入 6 位数字 TOTP 验证码。',
-    totp_mismatch: 'TOTP 验证码不正确，请重试。',
+    totp_mismatch: 'TOTP 验证码不正确或尚未启用验证器，请重试。',
+    forbidden: '该邮箱不是有效在职的平台运营员工账号，拒绝签发会话。',
+    lockedFallback: '账号因连续 5 次验证失败已锁定，请 15 分钟后再试。',
+    lockedWithTime: (unlockAt: string) => `账号因连续 5 次验证失败已锁定，请在 ${unlockAt} 后再试。`,
   },
   en: {
     heading: 'Platform Ops Staff Sign-In',
@@ -28,14 +32,17 @@ const COPY = {
     emailLabel: 'Staff work email',
     emailPlaceholder: 'ops.admin@platform.local',
     totpLabel: '6-digit TOTP authenticator code',
-    totpHint: 'Enter the 6-digit code from your authenticator app.',
-    devHintPrefix: 'Local development profile (APP_PROFILE=local) TOTP code: ',
+    totpHint: 'Enter the 6-digit code from your personal authenticator app.',
+    devHintPrefix: 'Local development profile (APP_PROFILE=local) fallback TOTP code: ',
     submit: 'Verify & Enter Ops Console',
     submitting: 'Verifying…',
-    unavailable: 'Local staff sign-in is disabled in this profile. Connect the production identity provider (Logto + TOTP).',
+    unavailable: 'Session signing key or platform database is not configured in this environment.',
     invalid_email: 'Enter a valid staff email address.',
     invalid_totp: 'Enter a 6-digit numeric TOTP code.',
-    totp_mismatch: 'Invalid TOTP verification code. Please try again.',
+    totp_mismatch: 'Invalid TOTP verification code or authenticator not enrolled. Please try again.',
+    forbidden: 'This email is not registered as an active platform operations staff member.',
+    lockedFallback: 'Account locked after 5 consecutive failed attempts. Try again in 15 minutes.',
+    lockedWithTime: (unlockAt: string) => `Account locked after 5 consecutive failed attempts. Try again after ${unlockAt}.`,
   },
 } as const
 
@@ -60,9 +67,16 @@ export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: s
 
   const activeServerError = state === dismissedServerState ? null : (state.errorCode ?? null)
   const activeError: LoginErrorCode | null = clientError ?? activeServerError
-  const errorMessage = activeError ? c[activeError] : null
 
-  const emailInvalid = activeError === 'invalid_email'
+  let errorMessage: string | null = null
+  if (activeError === 'locked') {
+    const formattedUnlock = state.lockedUntil ? formatOpsMalaysiaDateTime(state.lockedUntil) : '—'
+    errorMessage = formattedUnlock !== '—' ? c.lockedWithTime(formattedUnlock) : c.lockedFallback
+  } else if (activeError) {
+    errorMessage = c[activeError]
+  }
+
+  const emailInvalid = activeError === 'invalid_email' || activeError === 'forbidden'
   const totpInvalid = activeError === 'invalid_totp' || activeError === 'totp_mismatch'
 
   useEffect(() => {
@@ -112,6 +126,7 @@ export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: s
           tabIndex={-1}
           role="alert"
           data-ops-login-error={activeError ?? undefined}
+          data-ops-locked-until={activeError === 'locked' ? state.lockedUntil : undefined}
           className="mt-4 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
         >
           {errorMessage}

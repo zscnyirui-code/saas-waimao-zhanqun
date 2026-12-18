@@ -1,0 +1,22 @@
+import type { EnabledAdminLocale } from '@platform/i18n'
+import { getLocale } from 'next-intl/server'
+import { currentSession } from '@/server/session'
+import { parseSignupHandoffParams, resolveSignupMailTransportMode } from './signup-model'
+import { SignupWorkbench } from './signup-workbench'
+
+export const dynamic = 'force-dynamic'
+
+export default async function SignupPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const [session, rawLocale, resolvedSearchParams] = await Promise.all([currentSession(), getLocale(), searchParams ?? Promise.resolve(undefined)])
+  const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
+  const handoff = parseSignupHandoffParams(resolvedSearchParams)
+  const mailTransportMode = resolveSignupMailTransportMode(process.env)
+  const rawSiteDomain = process.env.SITE_DOMAIN?.trim()
+  const siteDomain = rawSiteDomain && /^[a-z0-9.-]+$/i.test(rawSiteDomain) ? rawSiteDomain.toLowerCase() : 'sites.localhost'
+
+  return (
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-10">
+      <SignupWorkbench locale={locale} handoff={handoff} mailTransportMode={mailTransportMode} siteDomain={siteDomain} hasSession={Boolean(session)} />
+    </main>
+  )
+}
