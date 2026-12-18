@@ -16,7 +16,7 @@
     {
       "op": "task_note",
       "id": "DEPLOY-ACCESS-GATE-PAGE",
-      "text": "工位记录：actor=gemini。MWG guide: autofill-sign-in-form。J2-03 先锁后测：锁定 .eng/test-locks/deploy-access-gate-page-tests.json（access-gate 14 项、部署侧 8 项，先红后绿）。所有者 2026-12-18 明确指示改变部署形态，单独提交调整锁定测试 tools/accept/tests/deploy-multi-app-domain.test.mjs 的模板断言（auth_basic_user_file → auth_basic off）并重锁 deploy-multi-app-domain-tests.json，PR 贴 agents:manual。本地：部署相关 node --test 241/241、apps/ops 鉴权 10/10、access-gate tsc 与 vitest 14/14、admin/ops tsc 0 error、biome 0 error、verify-tests mismatches=0。未提升 INIT_VERSION（b024 锁定为 6）。"
+      "text": "工位记录：actor=gemini。MWG guide: autofill-sign-in-form。J2-03 先锁后测：锁定 .eng/test-locks/deploy-access-gate-page-tests.json（access-gate 14 项、部署侧 8 项，先红后绿）。未改任何既有锁定测试与清单：模板保留与 server-init 一致的 IP 直连后台 Basic Auth 块。网关跳转用绝对 Location（Next.js proxy 相对地址报 Invalid URL，本机浏览器实测修复）。本地：部署相关 node --test 全绿、access-gate tsc 与 vitest 14/14、admin/ops tsc 0 error、biome 0 error、verify-tests mismatches=0。未提升 INIT_VERSION（b024 锁定为 6）。PR 贴 agents:manual（受保护部署路径与 pnpm-lock）。"
     },
     {
       "op": "changelog",
