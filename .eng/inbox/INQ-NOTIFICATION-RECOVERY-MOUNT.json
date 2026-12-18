@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "INQ-NOTIFICATION-RECOVERY-MOUNT",
+      "title": "商户后台：询盘通知投递失败恢复、一键重发与切换备用收件邮箱专页（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D2",
+      "fps": ["D2-02", "D2-05", "D2-08"],
+      "deps": [],
+      "accept": "在独占路径 apps/admin/src/app/inquiries/notification-recovery/** 与独立锁测 apps/admin/tests/inq-notification-recovery-mount.test.ts 内交付询盘通知投递失败恢复专页（零修改既有路由、既有组件与全局 messages/*.json）：1) 零失败投递自动隐身红线：加载询盘通知投递记录（delivered / queued / failed / bounced、目标邮箱、失败原因、重试次数、最近尝试时间），当没有任何失败或退信投递记录（failedCount === 0）时 shouldRenderRecoveryPanel === false，组件绝不渲染恢复操作面板；2) 存在失败或退信投递时展示结构化恢复面板：按条列出失败收件人、失败原因与重试次数，支持按原邮箱单条重发（POST /api/merchant/inquiries/[inquiryId]/deliveries/[deliveryId]/resend）与指定备用收件邮箱重新投递（严格校验邮箱格式，空值或非法邮箱 0 写请求拦截），重发成功返回诚实入队回执，500 失败保留用户输入备用邮箱草稿并支持重试，具备防连点同步互斥锁；3) 邮件外发通道未配置/未接通（mailChannelConfigured: false 或 404/501/503）严格保持诚实只读降级态并严禁伪造重发成功回执，403 只读角色禁用重发与修改备用邮箱操作并展示权限说明；4) 满足 Tokens v2 零硬编码色值、全量交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出、zh-CN/en 键结构 100% 递归对称及零内部规格代号泄露。"
+    },
+    {
+      "op": "task_note",
+      "id": "INQ-NOTIFICATION-RECOVERY-MOUNT",
+      "text": "工位记录：actor=gemini:agy2, taskId=INQ-NOTIFICATION-RECOVERY-MOUNT（P1 · module D2）。现代 Web 指南核验（MWG guide IDs: forms, responsive-table, accessible-error-announcement, accessibility；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/inquiries/notification-recovery --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 12 项完整验收测试 apps/admin/tests/inq-notification-recovery-mount.test.ts 验证 12/12 红灯失败基线，一次性锁定至 .eng/test-locks/inq-notification-recovery-mount-tests.json（sha256: c69fa328e7737c89c6def29a03fa66929f4124f4ac2dabb505d950448a63df43），随后在独占路径新增 apps/admin/src/app/inquiries/notification-recovery/{page.tsx,loading.tsx,error.tsx,notification-recovery-model.ts,notification-recovery-workbench.tsx,messages.zh-CN.json,messages.en.json}，零修改既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 34 项（inq-notification-recovery-mount 12/12、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 8/8 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5593 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "INQ-NOTIFICATION-RECOVERY-MOUNT",
+      "title": "交付商户后台 /inquiries/notification-recovery 询盘通知投递失败恢复、一键重发与切换备用收件邮箱专页",
+      "summary": "新增 apps/admin/src/app/inquiries/notification-recovery/** 路由、加载/错误边界、纯同构通知恢复领域模型与客户端工作台，严格落实 failedCount === 0 零失败自动隐身红线，完整支持失败与退信按条重发、备用收件邮箱严格格式校验入队、诚实入队回执、外发通道未接通只读降级、403 只读权限拦截、500 保稿重试、防连点互斥锁与 36 位 UUID 全量脱敏，配套 12 项 J2-03 锁定验收测试全绿。"
+    }
+  ]
+}

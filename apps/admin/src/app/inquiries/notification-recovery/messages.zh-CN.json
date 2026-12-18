@@ -1,0 +1,93 @@
+{
+  "pageTitle": "询盘通知投递恢复与备用邮箱",
+  "pageSubtitle": "排查询盘邮件通知投递异常、一键重新加入发送队列，或在原邮箱退信时改投至团队备用收件邮箱。",
+  "nav": {
+    "backToInquiries": "返回询盘收件箱",
+    "openEscalation": "超时升级规则"
+  },
+  "selector": {
+    "label": "当前核查询盘",
+    "reload": "刷新投递状态",
+    "reloading": "正在刷新…"
+  },
+  "kpi": {
+    "total": "总投递记录",
+    "delivered": "已送达",
+    "queued": "队列等待中",
+    "failed": "异常待恢复"
+  },
+  "healthy": {
+    "badge": "投递正常",
+    "title": "当前询盘无失败或退信通知记录",
+    "description": "全部通知均已送达或正在发送队列中排队，无需执行异常重发或切换备用收件邮箱。"
+  },
+  "banners": {
+    "unconfiguredBadge": "只读模式",
+    "unconfiguredTitle": "外发邮件通道尚未接通",
+    "unconfiguredDescription": "当前工作区尚未配置可用的外发邮件服务通道，页面仅以只读方式展示历史投递记录，重发与改投操作已禁用。",
+    "readonlyBadge": "权限受限",
+    "readonlyTitle": "当前账号为只读角色",
+    "readonlyDescription": "只读角色仅可查阅通知投递状态，无权触发邮件重发或更改备用收件邮箱；如需处理请联系团队管理员。",
+    "queuedReceiptTitle": "已重新加入发送队列",
+    "queuedReceiptOriginal": "记录 {deliveryRef} 已按原收件邮箱 {email} 重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
+    "queuedReceiptFallback": "记录 {deliveryRef} 已切换至备用收件邮箱 {email} 并重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
+    "resendFailedTitle": "重新投递请求未能入队",
+    "resendFailedDescription": "发送队列服务暂时无响应，您填写的备用收件邮箱已保留在下方输入框中，请稍后重试。"
+  },
+  "recovery": {
+    "panelTitle": "失败与退信恢复操作台",
+    "panelDescription": "仅列出当前处于失败或退信状态的通知记录；可向原邮箱单条重发，或指定合法的团队备用收件邮箱重新入队。",
+    "targetEmailLabel": "原目标邮箱",
+    "failureReasonLabel": "失败原因",
+    "retryCountLabel": "已重试次数",
+    "lastAttemptLabel": "最近尝试时间",
+    "resendOriginal": "按原邮箱重发",
+    "resending": "正在入队…",
+    "fallbackInputLabel": "改投至备用收件邮箱",
+    "fallbackPlaceholder": "输入团队值班或备用收件邮箱，例如 duty@company.com",
+    "fallbackHint": "提交前会校验邮箱格式；仅影响本条通知投递，不会覆盖买家原始档案。",
+    "resendFallback": "发送至备用邮箱",
+    "validationEmpty": "请先填写备用收件邮箱地址后再提交。",
+    "validationInvalid": "备用收件邮箱格式不正确，请输入包含完整域名的有效邮箱地址。"
+  },
+  "table": {
+    "sectionTitle": "通知投递记录明细",
+    "caption": "当前询盘关联的通知投递状态、目标邮箱、失败原因、重试次数与最近尝试时间清单",
+    "emptyRecords": "当前询盘暂无外发邮件通知投递记录。",
+    "colRef": "投递单号",
+    "colTarget": "目标收件邮箱",
+    "colChannel": "投递渠道",
+    "colStatus": "当前状态",
+    "colReason": "失败或退信原因",
+    "colRetries": "重试次数",
+    "colLastAttempt": "最近尝试时间",
+    "noFailureReason": "无异常",
+    "unknownFailureReason": "上游邮件网关未返回详细错误说明",
+    "noTimestamp": "尚无时间记录",
+    "redactedRecipient": "受保护收件地址"
+  },
+  "statuses": {
+    "delivered": "已送达",
+    "queued": "队列等待中",
+    "failed": "投递失败",
+    "bounced": "邮箱退信"
+  },
+  "channels": {
+    "email": "邮件通知",
+    "inApp": "站内通知"
+  },
+  "states": {
+    "loadingTitle": "正在加载询盘通知投递记录",
+    "loadingDescription": "正在同步通知发送状态、退信原因与外发邮件通道配置。",
+    "emptyInquiriesTitle": "当前暂无可核查的询盘记录",
+    "emptyInquiriesDescription": "收件箱收到新买家询盘并触发通知后，可在此核查通知投递状态。",
+    "loadErrorTitle": "通知投递记录读取失败",
+    "loadErrorDescription": "暂时无法连接后台投递服务，请点击下方按钮重新加载。",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法打开通知投递恢复页面",
+    "errorDescription": "通知投递状态读取遇到异常，请重新加载或返回询盘收件箱继续处理业务。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重新加载",
+    "backToInbox": "返回询盘收件箱"
+  }
+}
