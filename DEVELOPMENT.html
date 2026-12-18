@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/share-preview 网站限时预览分享链接生成吊销与经营周报收件人发送专页（ADM-SHARE-PREVIEW-WEEKLY）</h3>
+      <p>新增 apps/admin/src/app/site/share-preview/** 路由、骨架/错误边界、纯同构安全领域模型及原生 &lt;dialog&gt; 吊销确认弹窗，支持草稿与已发布站点签发 24h/7d/14d 限时水印防收录预览链接、一键复制无障碍回执与过期判定，同时支持每周一经营周报收件人邮箱校验去重（上限 10 人）、双语报表切换、启停开关与测试发送未接通诚实预览摘要回执，覆盖 403 只读禁用、500 保稿重试与防连点互斥锁，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /search/command-palette 全局快捷搜索命令面板、键盘上下键焦点闭环与跨模块直达专页（ADM-COMMAND-PALETTE-WORKBENCH）</h3>
       <p>新增 apps/admin/src/app/search/command-palette/** 路由专页、加载/错误边界、纯同构搜索领域模型与原生 &lt;dialog&gt; 全局命令面板工作台，支持 Meta+K / Ctrl+K 呼出、Esc 关闭归焦、ArrowDown / ArrowUp 首尾循环与 Enter 站内白名单安全跳转，覆盖五大业务分组检索、GET /api/merchant/search 远程对接与 404/501 本地降级、VIEWER 只读角色写命令裁剪、最近访问 5 条记忆与 500 重试恢复，配套 J2-03 锁定验收测试 13/13 全绿。</p>
     </article>

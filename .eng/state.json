@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "afe9a8491d202043cb38c4a57fdbaa24ff7a024c9b438138d325f50a73a4a2f8",
+  "head": "81b32c4d0e37499a0216055e024a20deb8d9004e367e3a0397396dd7659cd691",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6580,
+  "seq": 6582,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30906,6 +30906,28 @@
       "status": "ready",
       "title": "商户后台：两步验证（TOTP）真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02 / P0）",
       "updated_at": "2026-12-17T15:26:37.337Z"
+    },
+    "ADM-SHARE-PREVIEW-WEEKLY": {
+      "accept": "在独占路径 apps/admin/src/app/site/share-preview/** 与独立锁测 apps/admin/tests/adm-share-preview-weekly.test.ts 内交付商户后台网站限时预览分享链接与经营周报发送专页（零改动既有路由与全局 messages/*.json）：1) 网站限时预览分享链接：支持为当前草稿或已发布站点生成 24 小时 / 7 天 / 14 天三档有效期的限时预览链接（POST /api/merchant/sites/[siteId]/preview-links），清晰标注“预览链接附带禁止搜索引擎收录标记与水印，不含后台管理权限”，支持一键复制（aria-live=\"polite\" 回执）、查看预览链接清单并按时间判定是否已过期、经原生 <dialog> 确认后立即吊销指定链接（DELETE /api/merchant/sites/[siteId]/preview-links/[linkId]）；2) 经营周报收件人管理与测试发送：支持配置每周一自动汇总近 7 天询盘、访客与报价转化的收件人邮箱清单（严格格式校验、大小写去重与 10 人上限限制）、zh-CN / en 报表语言选择与启停开关，支持立即发送测试周报（POST /api/merchant/analytics/weekly-report/send-test），当发信服务未接通或返回 404/501/503 时诚实展示“已生成周报预览摘要，外部发信通道尚未接入，暂未实际外发邮件”（严禁伪造已送达收件箱）；3) 完整覆盖 403 只读角色禁用生成/吊销/发送、500 故障保留草稿可重试与飞行中防连点互斥锁；4) 满足 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出、zh-CN/en 键结构 100% 递归对称与零内部规格代号泄露。",
+      "attempts": 0,
+      "created_at": "2026-12-18T13:39:56.251Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SHARE-PREVIEW-WEEKLY",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2, taskId=ADM-SHARE-PREVIEW-WEEKLY（P1 / C1）。现代 Web 指南核验（MWG guide IDs: dialog, copy-button, forms, accessibility；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/site/share-preview --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 11 项验收测试 apps/admin/tests/adm-share-preview-weekly.test.ts 确认 11/11 红灯基线，一次性锁定至 .eng/test-locks/adm-share-preview-weekly-tests.json（sha256: d18695f4117089ce51c0981053809d5ab89f98ea2e053374d7b300533a9c61b8），随后在独占路径新增 apps/admin/src/app/site/share-preview/{page.tsx,loading.tsx,error.tsx,share-preview-model.ts,revoke-preview-dialog.tsx,share-preview-workbench.tsx,messages.zh-CN.json,messages.en.json} 共 8 个业务文件，零修改任何既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 33 项（adm-share-preview-weekly 11/11、ux-hygiene-guard 7/7、adm-route-state-boundaries 6/6、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) biome check 9/9 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5594 文件 0 处疑似密钥。",
+          "ts": "2026-12-18T13:39:56.599Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：网站限时预览分享链接生成吊销与经营周报收件人发送专页（P1）",
+      "updated_at": "2026-12-18T13:39:56.599Z"
     },
     "ADM-SIGNUP-VERIFY-TENANT": {
       "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
