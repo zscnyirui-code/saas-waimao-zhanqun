@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "BUYER-PAGES-REAL-DATA",
+      "title": "买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C2",
+      "accept": "在独占路径 apps/renderer/src/buyer-pages-real-data.ts 与独立锁测 apps/renderer/tests/buyer-pages-real-data.test.ts 内交付买家站真实数据功能页与 OEM 三步复核回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) 严格落实零空壳原则，supplier / factory / certificates / resources / faqs 数据缺失、空数组或无 confirmed: true 已确认事实时，对应路由既不输出到 files 也不进入 sitemapPaths 与页眉主导航；2) 新增 /supplier 供应商档案页（支持本地化前缀路由），仅当法定企业名称与工厂地址均 confirmed: true 时生成，并严格过滤一切 confirmed: false 字段与联系人（0 出现）；3) 完整支持 en / zh-CN / zh-TW 三语 QC 与 OEM 流程文案，zh-CN 页面零英文硬编码段落残留，zh-TW 地道繁体零简体字混入；4) 实现 OEM 定制需求 edit -> review -> sent 三步状态机与 SSR 渲染闭环（含提交失败保留草稿可重试态、role=status 播报确定性脱敏回执编号 OEM-XXXX-XXXX 且零原始 UUID 泄露）；5) 全量 HTML 与 JSON-LD XSS 转义、全页零 <a href=/_api/*> 死链、语义化响应式数据表格、Tokens v2 零硬编码十六进制色值、交互控件 min-h-11 (>=44px)、1280/390 双视口零溢出与零内部规格代号泄露，100% 通过 auditBuyerTemplateHtml。"
+    },
+    {
+      "op": "task_note",
+      "id": "BUYER-PAGES-REAL-DATA",
+      "text": "工位记录：actor=gemini:agy2, taskId=BUYER-PAGES-REAL-DATA（P1 / module=C2）。现代 Web 指南核验（MWG guide IDs: forms, responsive-table, accessible-error-announcement, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-pages-real-data.ts --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：编写 12 项验收测试 apps/renderer/tests/buyer-pages-real-data.test.ts 并锁定至 .eng/test-locks/buyer-pages-real-data-tests.json（sha256: 43e059d20462d15f9b6e65bab5a9571bd05babe2a0a6110871009ef4fc4f06f2），随后在独占路径新增 apps/renderer/src/buyer-pages-real-data.ts，零修改既有文件确保视觉基线零漂移。全量本地门禁通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest tests/buyer-pages-real-data.test.ts (12/12)、tests/buyer-report-form-receipt.test.ts (8/8)、tests/buyer-dsar-imprint.test.ts (7/7) 27/27 全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587 文件 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "BUYER-PAGES-REAL-DATA",
+      "title": "交付买家站供应商信息页、空态路由裁剪与三语 OEM 复核回执渲染器",
+      "summary": "新增 apps/renderer/src/buyer-pages-real-data.ts 与 12 项锁定测试，完成已确认事实驱动的 /supplier 供应商档案页、空数据路由与 Sitemap 自动裁剪、en/zh-CN/zh-TW 三语质检与定制流程字典及 OEM 填写-复核-回执三步闭环。"
+    }
+  ]
+}
