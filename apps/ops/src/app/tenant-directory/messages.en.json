@@ -1,0 +1,193 @@
+{
+  "page": {
+    "title": "Tenant Directory & Tenant 360 Read-Only Inspection",
+    "subtitle": "Cross-tenant read-only directory search and five-dimension metadata inspection; opening any Tenant 360 view requires a recorded inspection reason and audit receipt with zero personal contact or content body exposure."
+  },
+  "kpis": {
+    "sectionTitle": "Computable Operations Overview Metrics",
+    "notConnectedValue": "Not connected",
+    "totalTenantsLabel": "Total tenants",
+    "totalTenantsHint": "Computable count of registered merchant accounts",
+    "pendingQueueCountLabel": "Pending queue items",
+    "pendingQueueCountHint": "Open cross-queue work items awaiting operator action",
+    "failedWorkflowsTodayLabel": "Failed workflows today",
+    "failedWorkflowsTodayHint": "Automated workflow failures recorded today in Kuala Lumpur time",
+    "externalTelemetryRateLabel": "External channel telemetry",
+    "externalTelemetryRateHint": "Live third-party telemetry aggregation feed (honestly marked when unmounted)"
+  },
+  "filters": {
+    "heading": "Search and Filter Tenant Directory",
+    "queryLabel": "Merchant name, primary domain, or short code",
+    "queryPlaceholder": "Search merchant name, domain, or TNT short code...",
+    "statusLabel": "Account status",
+    "allStatusesOption": "All account statuses",
+    "tierLabel": "Trust tier",
+    "allTiersOption": "All trust tiers",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters",
+    "directLookupHeading": "Inspect Tenant 360 Directly by Short Code",
+    "directLookupLabel": "Target tenant code or identifier",
+    "directLookupPlaceholder": "Enter tenant short code (e.g. TNT-8A12F0)...",
+    "directLookupButton": "Enter reason & inspect"
+  },
+  "directory": {
+    "sectionTitle": "Read-Only Tenant Directory (Personal Contact Fields Stripped)",
+    "sectionSubtitle": "Displays merchant entity, primary domain, account status, trust tier, lossless integer-minor multi-currency wallet balances, and risk flags; email and phone fields are never returned.",
+    "tableCaption": "Platform read-only tenant inspection directory",
+    "walletNotConnected": "Not connected",
+    "inspectAction": "Inspect Tenant 360",
+    "cols": {
+      "shortRef": "Tenant code",
+      "merchant": "Merchant & primary domain",
+      "accountStatus": "Account status",
+      "trustTier": "Trust tier",
+      "walletBalance": "Wallet balance (multi-currency)",
+      "riskFlags": "Risk flags",
+      "updatedAt": "Last updated (UTC+8)",
+      "actions": "Read-only inspection"
+    }
+  },
+  "accountStatuses": {
+    "ONBOARDING": "Onboarding",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "FROZEN": "Site frozen",
+    "CLOSED": "Closed"
+  },
+  "siteStatuses": {
+    "NORMAL": "Site online",
+    "SUBDOMAIN_ONLY": "Default subdomain only",
+    "FROZEN": "Site frozen",
+    "OFFLINE": "Site offline"
+  },
+  "trustTiers": {
+    "T0": "T0 · Baseline watch tier",
+    "T1": "T1 · Verified standard tier",
+    "T2": "T2 · High-trust expanded tier"
+  },
+  "riskFlags": {
+    "NONE": "No active risk flags",
+    "OPEN_ABUSE_REPORT": "Open abuse report",
+    "PAYMENT_DISPUTE": "Active payment dispute",
+    "WORKFLOW_FAILURE_SPIKE": "Workflow failure spike",
+    "SITE_FROZEN": "Site under freeze protection",
+    "KYB_RECHECK": "Enterprise verification recheck"
+  },
+  "reasonDialog": {
+    "title": "Confirm Tenant 360 Read-Only Inspection Reason",
+    "description": "Every Tenant 360 inspection appends an immutable audit log entry. Select a preset or enter an inspection reason with at least 4 non-whitespace characters.",
+    "targetTenantLabel": "Target tenant",
+    "presetLabel": "Inspection reason preset",
+    "presets": {
+      "ROUTINE_INSPECTION": "Routine tenant inspection",
+      "QUEUE_TRIAGE_FOLLOWUP": "Queue triage verification",
+      "WORKFLOW_FAILURE_DIAGNOSIS": "Workflow failure diagnosis",
+      "WALLET_METADATA_RECHECK": "Wallet metadata verification",
+      "CUSTOM": "Custom inspection reason"
+    },
+    "reasonInputLabel": "Inspection reason (at least 4 valid characters) *",
+    "reasonInputPlaceholder": "Enter the operational reason for this read-only Tenant 360 inspection (4-2000 characters)...",
+    "reasonInputHint": "Do not paste raw 36-character internal identifiers or personal contact details.",
+    "cancelButton": "Cancel",
+    "confirmButton": "Record audit & open 360",
+    "closeButton": "Close dialog"
+  },
+  "tenant360": {
+    "sectionTitle": "Tenant 360 Five-Dimension Read-Only Inspection",
+    "idleTitle": "No Tenant 360 summary opened yet",
+    "idleBody": "Select a merchant from the directory above and confirm an inspection reason (at least 4 valid characters) to record an audit receipt and view five-dimension operational metadata.",
+    "loadingTitle": "Recording audit receipt and loading Tenant 360 five-dimension metadata...",
+    "notFoundTitle": "Tenant not found (404)",
+    "notFoundBody": "The requested tenant identifier does not exist in this environment. Your active directory filters remain intact.",
+    "forbiddenTitle": "Access denied to Tenant 360 summary (403)",
+    "forbiddenBody": "Your operator role is not authorized to read cross-tenant 360 metadata summaries. Please contact a platform security administrator.",
+    "errorTitle": "Failed to load Tenant 360 metadata",
+    "errorBody": "The upstream endpoint is temporarily unavailable or not yet mounted. Your directory filters and inspection reason are preserved for in-place retry.",
+    "retryAction": "Retry with preserved reason",
+    "jitReadonlyNotice": "Only sanitized operational metadata is displayed here; temporary read-only authorization is required before viewing content bodies or sensitive records.",
+    "receipt": {
+      "title": "Read-Only Inspection Audit Receipt",
+      "auditRefLabel": "Audit receipt ID",
+      "tenantRefLabel": "Inspected tenant code",
+      "reasonLabel": "Recorded inspection reason",
+      "inspectedAtLabel": "Recorded time (UTC+8)",
+      "sessionCountLabel": "Inspections logged this session"
+    },
+    "cards": {
+      "accountStatus": {
+        "title": "Account status",
+        "accountLabel": "Tenant account status",
+        "siteLabel": "Site serving status",
+        "countryLabel": "Jurisdiction code",
+        "riskLabel": "Active risk flags",
+        "updatedLabel": "Status updated at"
+      },
+      "walletBalance": {
+        "title": "Wallet balance",
+        "balancesLabel": "Multi-currency lossless balances",
+        "creditHoldLabel": "Credit hold state",
+        "creditHoldActive": "Credit hold active",
+        "creditHoldClear": "Normal (no hold)",
+        "unconnectedText": "Not connected"
+      },
+      "trustTier": {
+        "title": "Trust tier",
+        "tierLabel": "Current trust tier",
+        "verificationLabel": "Enterprise verification summary",
+        "openReportsLabel": "Open abuse report count",
+        "verificationStatuses": {
+          "VERIFIED": "Entity verification passed",
+          "PENDING": "Pending manual review",
+          "RESTRICTED": "Restricted awaiting documents",
+          "NOT_CONNECTED": "Not connected"
+        }
+      },
+      "modelEligibility": {
+        "title": "Model eligibility",
+        "statusLabel": "Gateway admission status",
+        "profileLabel": "Authorized model profile",
+        "quotaUsageLabel": "Daily quota used / cap",
+        "statuses": {
+          "ELIGIBLE": "Eligible and active",
+          "RESTRICTED": "Restricted safe tier",
+          "SUSPENDED": "Model calls suspended",
+          "NOT_CONNECTED": "Not connected"
+        }
+      },
+      "recentWorkflowFailures": {
+        "title": "Recent workflow failures",
+        "count24hLabel": "Failures in last 24 hours",
+        "healthyZeroText": "Zero failed workflow runs in the last 24 hours.",
+        "unconnectedText": "Not connected",
+        "workflowRefLabel": "Run code",
+        "failureCodeLabel": "Failure code",
+        "failedAtLabel": "Occurred at"
+      }
+    }
+  },
+  "states": {
+    "loadingTitle": "Loading tenant directory and computable metrics...",
+    "emptyTitle": "No tenant records match the current filters",
+    "emptyBody": "Adjust the merchant name, domain, or short-code search query, or reset the account status and trust tier filters.",
+    "forbiddenTitle": "Access denied to Tenant Directory workbench (403)",
+    "forbiddenBody": "Your staff account does not have cross-tenant read-only directory permission. Contact a platform security administrator.",
+    "notFoundTitle": "Tenant directory resource not found (404)",
+    "notFoundBody": "The requested directory endpoint was not found. Return to the operations overview to verify route configuration.",
+    "errorTitle": "Failed to load tenant directory",
+    "errorBody": "The upstream directory service is temporarily unavailable or returned an error. Your filter selections are preserved for in-place retry.",
+    "retryAction": "Retry with preserved filters",
+    "backToOverview": "Back to operations overview"
+  },
+  "errors": {
+    "REASON_TOO_SHORT": "Inspection reason must contain at least 4 valid non-whitespace characters.",
+    "REASON_TOO_LONG": "Inspection reason must not exceed 2000 characters.",
+    "RAW_UUID_FORBIDDEN": "Inspection reason must not contain raw 36-character internal identifiers; use a short code instead.",
+    "DIRECT_TENANT_REQUIRED": "Enter a target tenant short code or identifier first."
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Updated tenant directory results with current filters.",
+    "filterReset": "Reset tenant directory filters.",
+    "reasonValidationBlocked": "Inspection reason validation failed; zero requests were sent.",
+    "tenant360Loaded": "Audit receipt recorded and Tenant 360 five-dimension metadata loaded."
+  }
+}

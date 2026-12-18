@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T14:55:24.298Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-tenant-360-read-pg.test.ts",
+      "sha256": "887763890dd10a04ce319b7ff82eb22067c17ec18ec4e075ba2f51aec94e05e7"
+    }
+  ]
+}
