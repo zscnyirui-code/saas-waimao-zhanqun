@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SEO-REDIRECT-PERSIST",
+      "title": "站点 301 重定向规则服务端读写持久化、成环双向阻断、失败保稿重试与只读结构化数据规则专页",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C9",
+      "accept": "对接 GET/PUT /api/merchant/sites/[siteId]/redirects 完成 301 规则服务端读写持久化与权威保存回执；自跳与多跳闭环在前端预检与服务端 422 双向阻断且不污染原列表；保存失败 100% 保稿可一键重试；提供 compileRedirectMap/resolveRedirect301 纯函数与严格只读结构化数据 JSON-LD 规则表（含价格不公开自动省略 offers 说明）。"
+    },
+    {
+      "op": "task_note",
+      "id": "SEO-REDIRECT-PERSIST",
+      "text": "完成 apps/admin/src/app/seo/redirect-persist/** 专页与纯领域模型交付，锁定 J2-03 TDD 验收测试 apps/admin/tests/seo-redirect-persist.test.ts（11/11 通过），并通过 typecheck、biome、mwg legacy-scan、secret-scan 及 ux-hygiene 门禁。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-17",
+      "task": "SEO-REDIRECT-PERSIST",
+      "title": "交付站点 301 重定向服务端持久化、成环阻断与只读结构化数据规则专页",
+      "summary": "新增 /seo/redirect-persist 工作台，打通 GET/PUT /api/merchant/sites/[siteId]/redirects 持久化与权威保存回执，提供自跳与多跳闭环前后端双重阻断、保存失败保稿一键重试、301 跳转映射编译解析纯函数及只读 JSON-LD 结构化数据规则核对表。"
+    }
+  ]
+}
