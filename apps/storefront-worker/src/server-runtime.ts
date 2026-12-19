@@ -445,13 +445,15 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           }
           return handleHealthWithOptionalDb(request)
         }
-        // 在 staging/production 或 live 模式下未配置 pgEdge 时，买家询盘提交同样失败关闭（503），绝不落内存假装成功
-        if (isStrictLive && !pgEdge && pathname === '/_api/inquiry') {
+        // 在 staging/production 或 live 模式下未配置 pgEdge 时，买家询盘提交与报价核验同样失败关闭（503），绝不落内存假装成功
+        if (isStrictLive && !pgEdge && (pathname === '/_api/inquiry' || pathname.startsWith('/_api/quote/'))) {
           return jsonResponse(
             503,
             {
               code: 'service_unavailable',
-              message: 'Public inquiry database persistence is not configured',
+              message: pathname.startsWith('/_api/quote/')
+                ? 'Public quote database reader is not configured'
+                : 'Public inquiry database persistence is not configured',
             },
             { noindex: true },
           )

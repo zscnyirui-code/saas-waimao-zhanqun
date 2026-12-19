@@ -7,6 +7,7 @@ import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
+import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
@@ -1231,8 +1232,31 @@ async function handleChat(request: Request, hostname: string, runtime: PlatformB
   return jsonResponse(200, reply, { noindex: true })
 }
 
-async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const buyerViewCode = decodeSingleSegment(pathname, '/_api/quote/')
+  if (pgEdge) {
+    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+    if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
+      const probe = await runtime.siteEngine.handleStorefrontRequest({
+        method: 'HEAD',
+        hostname,
+        pathname: '/',
+      })
+      if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
+        throw new AppError('not_found', 'Quote not found for this storefront')
+      }
+    }
+    const quote = await readPublicQuoteByTokenInDb(
+      pgEdge.edgeDb,
+      {
+        tenantId: site.tenantId,
+        siteId: site.siteId,
+        hostname,
+      },
+      buyerViewCode,
+    )
+    return jsonResponse(200, quote, { noindex: true })
+  }
   const tenantId = await resolveTenantIdByHost(runtime, hostname)
   const quote = runtime.tradePayments.viewQuoteByBuyerToken(buyerViewCode)
   if (quote.tenantId !== tenantId) {
@@ -1323,7 +1347,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleQuoteView(pathname, hostname, runtime)
+    return handleQuoteView(pathname, hostname, runtime, pgEdge)
   }
 
   if (pathname.startsWith('/_api/invoice-verify/')) {
