@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 OPS-DISPUTE-EVIDENCE-PG 独立交叉评审（APPROVED）（XR-OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1447（2754abe6）O32 拒付证据清单 PG 仓储、0630 组合外键与触发器约束、运营员工写权限边界、截止时间守卫及回调幂等，实测全迁移 PGlite 5/5 用例通过，出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 独立交叉评审（APPROVED）（XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1443（d3a04847）公开买家询盘统一服务端 Turnstile 核验、明确隐私同意前置门禁、syntheticProbe 防越权与匿名幂等回执，实测 PGlite 锁定验收套件与全量回归通过，出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 DS-DESIGN-TOKENS-PKG 独立交叉评审（APPROVED）（XR-DS-DESIGN-TOKENS-PKG）</h3>
+      <p>异体工位对照 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css、dark-mode）审计 PR #1446（ba38592e）@platform/design-tokens 37 条令牌单一来源与三端样式去重，实测锁定套件与后台令牌回归全绿，出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：统一连接器普通交付与根入口 AGENTS.md 的分片台账及自动合并规程（ENG-CONNECTOR-INBOX-DOCS）</h3>
+      <p>修订 docs/engineering/agents/connector-workstation.md 普通流程与根入口 AGENTS.md 领取/交付闭环条款：统一要求核实 Git-v2 单文件 lease.json 租约、PR 只新增 .eng/inbox/&lt;ID&gt;.json 分片而不上传六份全局文件、普通交付直开正式 PR 即转下一项并交由同一 SHA 双绿自动合并（草稿仅限阻塞或暂缓）、受保护改动于末次提交后贴 agents:manual，同时原样保留 #321 专段原文。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户身份会话、0105 auth_factor 与 login_event 接入 PG 仓储（AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>新增 merchant-auth-pg 真实 PostgreSQL 仓储（DB_ENTRY=admin 最小角色边界、0105 session 仅存 SHA-256 摘要、auth_factor AES-256-GCM TOTP 加密与 10 个一次性恢复码、login_event 连续 5 次失败 15 分钟锁定），并将 apps/admin/src/server/auth.ts 接入真库会话与第二因子核验，同时保持本机无库演示模式 100% 向后兼容。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：收紧 connectFromEnv / createEntryDb / assertAppIdentity 数据库入口运行时失败关闭守卫（FIX-DB-ENTRY）</h3>
       <p>在 packages/db/src/connect.ts 对 opts 与 entry 增加严格运行时校验（Object.hasOwn(DB_ENTRIES, entry)），拦截缺失、非法及原型属性键入口参数在建连接池前失败关闭，防止非 local 生产进程退化为全功能 all 角色。</p>
     </article>

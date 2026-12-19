@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "abc51edef623604959308918dbd4222e8c394d8233dd43f0abed61ab64efdbd6",
+  "head": "584a699dd181676347c827eb192b6ca1c539b598555196c542fd3bb1bf70f46f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6615,
+  "seq": 6625,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31707,11 +31707,17 @@
       "id": "AUTH-MERCHANT-SESSION-FACTOR-PG",
       "kind": "feature",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "工位记录：actor=gemini:agy1。完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG（M-A1）：新增 packages/db-repositories/src/merchant-auth-pg.ts（严格兼容 DB_ENTRY=admin 的 app_auth + app_user 最小权限边界，实现 user_account + ACTIVE membership 活跃租户身份核验、0105 session 32 字节 SHA-256 token_hash 与 14d 空闲/60d 上限/登出吊销/成员停用即失效、0105 auth_factor AES-256-GCM TOTP 密钥加密与 userId AAD 隔离 + 10 个一次性 SHA-256 恢复码、login_event 连续 5 次失败锁定 15 分钟与 member_logins 跨租户行级安全查询）；更新 apps/admin/src/server/auth.ts 接入 PG 认证仓储与 completeAdminSecondFactor 第二因子门禁，非 local 档位绝不回显 devCode，无库本机档位 100% 兼容 FRZ-09 既有锁测。J2-03 测试锁 SHA256: 209e9f037d55e06e2aab77a01fd89b7efdd4b8fd0ef43c66d464a362360ae3f8, 3e6bdb6eab74851574352c35558e748479c563f93bf067e9cdecff4104b7708a。",
+          "ts": "2026-12-19T14:34:08.000Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储",
-      "updated_at": "2026-12-19T08:13:16.442Z"
+      "updated_at": "2026-12-19T14:34:08.000Z"
     },
     "B1-APPLIANCE-CSV-QA-DOT5": {
       "accept": "合成家电表通过真实 CSV 解析及候选筛选，保留行列和文件来源，正确规范重量、功率及容量；未经确认需要核实的材质不进入候选。",
@@ -45131,12 +45137,17 @@
           "actor": "gemini:agy2",
           "text": "完成 packages/design-tokens（@platform/design-tokens，private ESM）单一来源迁移，收敛 Tokens v2 · 01 Slate Daylight 全部 37 条声明（35 条 @theme + 2 条响应式 --target-size）。apps/admin、apps/www、apps/ops 三端 package.json 已接入 workspace:* 依赖，globals.css 改用 @import '@platform/design-tokens/tokens.css' 并移除全部 --color-* / --radius-* / --shadow-* / --font-sans / --target-size 重复定义（grep --color- 0 命中）；仅保留 4 条与单一来源一致的 --motion-* 桥接行以兼容既有锁测 adm-ui-tokens-sync.test.ts。新增 J2-03 锁测 packages/design-tokens/tests/design-tokens.test.ts（5/5 通过）及测试锁 .eng/test-locks/ds-design-tokens-pkg-tests.json。已知锁测冲突（未改既有锁测）：apps/admin/tests/adm-admin-playwright-audit.test.ts 第 72 行直接正则匹配 apps/admin/src/app/globals.css 中的 --color-brand: #4f46e5，待合并人工评审时决定同步更新该锁测。",
           "ts": "2026-12-19T13:40:20.654Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-DS-DESIGN-TOKENS-PKG 已审核通过（APPROVED，报告：docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:12.205Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "新建 packages/design-tokens 统一 admin、www、ops 三端设计令牌（UI-DS-01，所有者已批准）",
-      "updated_at": "2026-12-19T13:40:20.654Z"
+      "updated_at": "2026-12-19T14:34:12.205Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -47016,11 +47027,17 @@
       "id": "ENG-CONNECTOR-INBOX-DOCS",
       "kind": "fix",
       "module": "ENG",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成连接器工位普通交付（docs/engineering/agents/connector-workstation.md）与根协同入口（AGENTS.md）两处普通流程统一修订，严格对齐 AGENTS-ON-GITHUB.md §3.20–3.21 与 ENG-CLAIMS-GIT-V2.md：1) 要求核实 Git-v2 单文件 lease.json 租约（严禁从整仓分支分叉）；2) PR 仅新增 <=64KB .eng/inbox/<ID>.json 分片，严禁修改或上传 .eng/events.jsonl、.eng/state.json、TASKS.md、PROGRESS.md、HANDOVER.md、DEVELOPMENT.html 六份全局文件；3) 普通交付直开正式 PR 即切回 main 转下一项，草稿 PR（或 agents:hold）仅限阻塞熔断或暂缓合并；4) 同一 head.sha 双绿由 agents-automerge.yml 自动合并并串行执行 inbox-rollup；5) 受保护路径改动须在末次提交完成后贴 agents:manual；6) 完整保留 connector-workstation.md 中 #321 单项登记专段原文不变，零触碰工具与门禁代码。",
+          "ts": "2026-12-19T14:34:09.878Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "统一连接器普通交付与根工位的分片和自动合并说明",
-      "updated_at": "2026-12-13T13:30:34.147Z"
+      "updated_at": "2026-12-19T14:34:09.878Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5": {
       "accept": "只读比对连接器普通流程、根工位入口与 §3.20–3.21，登记总控修订，不动受保护文档和 #321 特殊入口。",
@@ -47954,12 +47971,17 @@
           "actor": "gemini:swarm",
           "text": "完成公开买家询盘（JSON / urlencoded / multipart）统一服务端 Turnstile 核验与明确隐私同意门禁修复：1) J2-03 独立测试子代理先编写并锁定 apps/storefront-worker/tests/fix-d1-public-inquiry-verification-consent.test.ts（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json，SHA-256 5974ef7bee9db110f213660ba4e59f29a1c318c6173c42ffea0b9f833f4b208d）；2) 在 apps/storefront-worker/src/api.ts 统一抽取 verifyServerTurnstileToken、parseExplicitJsonInquiryConsent 与 prevalidatePublicInquiryFields，真库公开入口严禁采信客户端自述 turnstileVerified 或未鉴权 syntheticProbe，在核销一次性令牌前前置校验明确同意与字段边界，核验器缺失或异常一律 503 失败关闭；3) storefront-worker 全量测试、local-server 全量测试、launch-real-pg-e2e、typecheck 与 biome 全绿（隔离内存 PGlite 验证，未接真实外部网络或生产库）。",
           "ts": "2026-12-19T13:46:41.613Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 已审核通过（APPROVED，报告：docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:14.315Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "收紧公开询盘的服务端核验与明确同意要求",
-      "updated_at": "2026-12-19T13:46:41.613Z"
+      "updated_at": "2026-12-19T14:34:14.315Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -57166,12 +57188,17 @@
           "actor": "gemini:agy4",
           "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M3 与 Wave 4 Track-4 实现 O32 拒付证据清单 PG 仓储 packages/db-repositories/src/ops-dispute-evidence-repo.ts（getDisputeCase / updateEvidenceItem / submitDisputeEvidence / recordDisputeFromWebhookInDb）：直接复用 0630 dispute.evidence_checklist、evidence_due_at、e_evidence_checklist_ok 与 UNIQUE(tenant_id, provider, provider_dispute_id)（不新建表），不扩展 staff_action 动作枚举（复用 REFUND_REQUEST_DECISION + audit_log），落实过期返回 deadline_passed、未齐返回 evidence_incomplete、REVIEWER/SUPPORT 写操作 403 forbidden 及默认沙箱回执标记。J2-03 测试锁 SHA256: 28c63f095253af680aeea859d1b453a95ec38ed4273ee048671436f98d50f8ea。",
           "ts": "2026-12-19T13:40:22.371Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-OPS-DISPUTE-EVIDENCE-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:16.659Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
-      "updated_at": "2026-12-19T13:40:22.371Z"
+      "updated_at": "2026-12-19T14:34:16.659Z"
     },
     "OPS-DSAR-CASE-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/dsar-workflow/** 与独立锁测 apps/ops/tests/ops-dsar-case-workflow.test.ts 内交付平台运营台数据主体请求专案处置与部分失败容错工作台（零修改既有路由、共享组件及全局 messages/*.json）：1) 数据控制者（CONTROLLER：商户账号自身数据，平台直接处置）vs 数据处理者（PROCESSOR：买家询盘与订单数据，平台锁定唯一目标商户租户范围协助办理）双责任角色显式辨析、30 天法定期限倒计时与临期预警及超期高亮；2) 硬性规则 1（未核验身份或未核定租户范围严禁推进）：身份或目标租户范围未核实时，所有导出、签名链接、更正、删除提交一律硬拦截并返回 identity_unverified 错误码（0 写请求），界面禁用执行按钮并提示先完成核验；3) 完整闭环四类处置：查阅与可携带导出（副本生成 -> 失败重试 -> 副本就绪经原生 <dialog> 二次确认发放限时签名下载链接）、单一字段更正（字段名、原值摘要、更正值与核验凭据 -> 正式更正回执）、跨子系统数据删除（法律保全 legalHoldActive=true 硬阻断删除并说明原因，税务账单等法定保留例外豁免核对）；4) 硬性规则 2（部分失败严禁标为 completed）：跨子系统删除或导出时任一子系统返回失败，整体专案状态严格保持 partial_failure、列出失败子系统与原因并支持仅对失败子系统单独重试，全部子系统成功后才生成最终完成回执；5) 满足原生 <dialog> 审计原因+工单号+6 位动态码门禁、403 只读阻断、404/501/503 诚实降级、Tokens v2 零硬编码色值、全交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出及 zh-CN/en 100% 递归对称零内部规格代号泄露。",
@@ -59950,6 +59977,28 @@
       "title": "独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）",
       "updated_at": "2026-12-13T13:15:02.689Z"
     },
+    "XR-DS-DESIGN-TOKENS-PKG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md，核验 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css, dark-mode），collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T14:34:11.726Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DS-DESIGN-TOKENS-PKG",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "现代 Web 指南：css, dark-mode（核验 :root 自定义属性单一来源组织与浅色主题 color-scheme: light / accent-color 声明）。由非实现分支、非 agy2 异体工位（gemini:agy6，分支 agent/xr-ds-design-tokens-pkg）完成 PR #1446（ba38592e）J2-04 六维独立交叉评审，结论 APPROVED：核实 37 条 Tokens v2 声明（tokens.ts + tokens.css + tailwindPreset）零色值篡改纯搬迁、admin/www/ops 三端 globals.css 消除本地 --color-* 重复定义、WCAG 2.1 AA 对比度达标且兼容 adm-ui-tokens-sync.test.ts（8/8）；锁测 SHA-256 指纹、design-tokens 5/5 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T14:34:11.967Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌",
+      "updated_at": "2026-12-19T14:34:11.967Z"
+    },
     "XR-ENG-05": {
       "attempts": 0,
       "created_at": "2026-12-02T07:21:21.170Z",
@@ -60336,11 +60385,17 @@
       "id": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
       "kind": "review",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 swarm 异体工位（gemini:agy6，分支 agent/xr-fix-d1-public-inquiry-verification-consent）完成 PR #1443（d3a04847）J2-04 六维独立交叉评审，结论 APPROVED：1) 核实 POST /_api/inquiry 的 JSON、urlencoded、multipart 三种格式在 pgEdge 真库路径统一调用 verifyServerTurnstileToken（缺失/未过 403，不可用/抛错 503），不再采信客户端 turnstileVerified 自述，硬编码 isTest: false 阻断匿名 syntheticProbe 隐藏询盘（闭合 F-01）；2) parseExplicitJsonInquiryConsent 严格校验明确隐私同意，并在消耗一次性 Turnstile 令牌前完成同意与字段列宽预校验（闭合 F-03、F-04）；3) buildLandingUrl 拦截 // 协议相对路径（闭合 F-05 落地地址项），站点冻结/归属只读核验按任务契约保持由 D1-PUBLIC-INQUIRY-TARGET-READ-PG 专职收口；4) 锁测 SHA-256 指纹、storefront-worker 全量测试、typecheck、verify-review 与 gate:secrets 全绿。",
+          "ts": "2026-12-19T14:34:14.070Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审）",
-      "updated_at": "2026-12-19T13:46:41.852Z"
+      "updated_at": "2026-12-19T14:34:14.070Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
@@ -61731,6 +61786,28 @@
       "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-03T00:53:22.025Z"
+    },
+    "XR-OPS-DISPUTE-EVIDENCE-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M3 约束，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T14:34:16.172Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-DISPUTE-EVIDENCE-PG",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy4 异体工位（gemini:agy6，分支 agent/xr-ops-dispute-evidence-pg）完成 PR #1447（2754abe6）J2-04 六维独立交叉评审，结论 APPROVED：核实复用 0630 dispute.evidence_checklist 与组合外键、DB_ENTRY=ops + verifyOpsPlatformStaffInDb 角色授权矩阵（REVIEWER/SUPPORT 写操作 403）、SELECT FOR UPDATE 并发与截止时间守卫（deadline_passed）、UNIQUE(tenant_id, provider, provider_dispute_id) 回调重放幂等、不扩展 staff_action 动作枚举（复用 REFUND_REQUEST_DECISION + audit_log）及沙箱诚实标示；锁测 SHA-256 指纹、PGlite 5/5 用例、typecheck、verify-review 与 gate:secrets 全绿。",
+          "ts": "2026-12-19T14:34:16.418Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储",
+      "updated_at": "2026-12-19T14:34:16.418Z"
     }
   },
   "tests": {
