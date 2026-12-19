@@ -66,6 +66,20 @@ export interface CompileInquiryFormSettings {
   readonly postSubmitMessageEn: string
 }
 
+export interface CompilePublicProductItem {
+  readonly id: string
+  readonly sku?: string
+  readonly name: string | Readonly<Partial<Record<SiteLocale, string>>>
+  readonly summary?: string | Readonly<Partial<Record<SiteLocale, string>>>
+  readonly image?: Readonly<{
+    readonly assetId: string
+    readonly alt?: string | Readonly<Partial<Record<SiteLocale, string>>>
+  }> | null
+  readonly detailHref: string
+  readonly status?: 'DRAFT' | 'ACTIVE' | 'ARCHIVED' | 'DISCONTINUED'
+  readonly publicVisible?: boolean
+}
+
 export interface CompilePublicSpecAttribute {
   readonly key: string
   readonly labels?: Readonly<Partial<Record<SiteLocale, string>>>
@@ -93,6 +107,7 @@ export interface StaticSiteRenderer {
     readonly theme: Theme
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
+    readonly products?: readonly CompilePublicProductItem[]
     readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
     readonly buyerPages?: BuyerPagesCompileInput
     readonly enableStorefrontChat?: boolean
