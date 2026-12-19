@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2fe74031929ed579629576b958f1a98bc97764f3cdd17b889c59eacf811f47d3",
+  "head": "8ff5aa41d6d7cd67f8118e882a2f0eb91e72e424484f9bf91dd54a4a392571e3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6610,
+  "seq": 6614,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38236,11 +38236,17 @@
       "id": "C5-BUYER-LOCALE-RETURN",
       "kind": "fix",
       "module": "C5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: navbar, html, accessibility），保持单一语义化导航树、当前语种 aria-current 状态与现有 Figma 语言胶囊（.bt-lang-switch / .bt-lang-pill）组件样式。J2-03 TDD 先锁定 apps/storefront-worker/tests/c5-buyer-locale-return.test.ts（SHA-256: 07cb6fb123684aad3a5d5eadba7bbd89d4fd5d906ba317ac6e92130efdf7f07d，先证旧实现从简繁切 EN 误加当前语前缀、默认语改为 zh-TW 无法切回无前缀默认页及未开通英文时残留指向 / 的伪造 EN 胶囊 3/3 红灯）。修复 apps/renderer/src/buyer-site-pages.ts 中 rewriteBuyerPageLinks 的重写顺序与胶囊生成：先完成普通导航、页脚及正文站内链接的当前语种前缀重写，再按 settings.locales 与同版真实存在的 localizedRoute(baseRoute, targetLocale, defaultLocale) 重建 .bt-lang-switch 胶囊，使默认语种目标不被普通链接重写器二次加前缀，与同版 hreflang 完全一致，同时支持默认语设为 zh-TW 及其他开通站点语言（如 de）正常往返（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
+          "ts": "2026-12-19T13:45:29.198Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让买家模板的语言切换器能回到同页默认语种",
-      "updated_at": "2026-12-14T08:23:34.662Z"
+      "updated_at": "2026-12-19T13:45:29.198Z"
     },
     "C5-BUYER-LOCALE-RETURN-INTAKE-DOT5": {
       "accept": "本地编译英简繁买家模板，沿工厂页实际链接进入工程方案，对照 EN 按钮与同版英文替代页。确认无法切回默认语则只登记 Dot3 修复，不提交表单。",
@@ -39844,11 +39850,17 @@
       "id": "C7-PRODUCT-SPEC",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: responsive-table, html, accessibility），复用现有语义化 <table> / <tbody> / <th scope=\"row\"> 行表头结构与 .spec-table 样式。J2-03 TDD 先锁定 apps/storefront-worker/tests/c7-product-spec.test.ts（SHA-256: 84182a09c6843314f638b79a88967af8ed9eb7c5b06cc99313781c1dbc59ff2f，先证旧实现 SpecTable product 模式输出空表及增量编译不重编受影响商品页 2/2 红灯）。在 apps/renderer/src/types.ts、apps/renderer/src/compiler.ts 与 apps/renderer/src/incremental.ts 中实现 SpecTable 的 source.kind === 'product' 模式：仅过滤所选商品（subjectType=PRODUCT 且 subjectId 精确匹配）当前有效且已确认（isFactUsable）、明确允许公开（B6 公开产品规格属性白名单或显式 CompileInput.publicSpecAttributes，严格拦截成本/底价与 INTERNAL/非公开事实）的规格参数，按语言调用 formatFactValue 格式化并同步离线搜索索引，无可展示项时直接跳过空表且保留既有 rows 模式绑定与样式；增量编译按各页面绑定的 productId 精准失效重编，单款更正后仅重编该商品页、与全量编译逐字节一致且另一款商品页保持不变（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
+          "ts": "2026-12-19T13:45:30.570Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "按商品绑定的规格表展示该商品已确认的公开参数",
-      "updated_at": "2026-12-14T08:13:05.532Z"
+      "updated_at": "2026-12-19T13:45:30.570Z"
     },
     "C7-PRODUCT-SPEC-INTAKE-DOT5": {
       "accept": "合成两款灯具，核对显式商品绑定与逐行引用同一已确认事实的买家读回。确认规格缺失则仅登记 Dot3 修复，不改发布接线或源码。",
@@ -47937,11 +47949,17 @@
       "id": "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成公开买家询盘（JSON / urlencoded / multipart）统一服务端 Turnstile 核验与明确隐私同意门禁修复：1) J2-03 独立测试子代理先编写并锁定 apps/storefront-worker/tests/fix-d1-public-inquiry-verification-consent.test.ts（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json，SHA-256 5974ef7bee9db110f213660ba4e59f29a1c318c6173c42ffea0b9f833f4b208d）；2) 在 apps/storefront-worker/src/api.ts 统一抽取 verifyServerTurnstileToken、parseExplicitJsonInquiryConsent 与 prevalidatePublicInquiryFields，真库公开入口严禁采信客户端自述 turnstileVerified 或未鉴权 syntheticProbe，在核销一次性令牌前前置校验明确同意与字段边界，核验器缺失或异常一律 503 失败关闭；3) storefront-worker 全量测试、local-server 全量测试、launch-real-pg-e2e、typecheck 与 biome 全绿（隔离内存 PGlite 验证，未接真实外部网络或生产库）。",
+          "ts": "2026-12-19T13:46:41.613Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "收紧公开询盘的服务端核验与明确同意要求",
-      "updated_at": "2026-12-15T17:45:21.155Z"
+      "updated_at": "2026-12-19T13:46:41.613Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -60299,6 +60317,24 @@
       "status": "pending",
       "title": "交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）",
       "updated_at": "2026-12-13T03:29:55.131Z"
+    },
+    "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT": {
+      "accept": "由非 swarm 异体工位按 J2-04 独立复核分支 agent/swarm-fix-d1-public-inquiry-verification-consent 的实现与锁定测试（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json），出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md 并通过 collab.mjs verify-review。",
+      "attempts": 0,
+      "created_at": "2026-12-19T13:46:41.852Z",
+      "deps": [
+        "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "kind": "review",
+      "module": "D1",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审）",
+      "updated_at": "2026-12-19T13:46:41.852Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
