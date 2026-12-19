@@ -1,0 +1,16 @@
+import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET(_request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    const result = await listMerchantInboxInquiries(await getDb(), session)
+    return jsonOk(result)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}

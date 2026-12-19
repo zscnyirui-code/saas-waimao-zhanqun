@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import { getStatusIncidentsSectionCopy, listStatusIncidents } from '@/lib/status-incidents'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
- * /status 公开状态、子处理方清单与安全披露页（Figma 2:5 · 54:128）：
+ * /status 公开状态、子处理方清单、历史演练/维护公告与安全披露页（Figma 2:5 · 54:128）：
  * 严禁伪造实时 99.99% 假监控数字；显式标注「状态源待接入 / 静态说明」。
  */
 export function WwwStatusPage({
@@ -17,6 +18,8 @@ export function WwwStatusPage({
   languageSwitcher: ReactNode
 }) {
   const copy = getWwwCopy(locale).pages.status
+  const incidentsCopy = getStatusIncidentsSectionCopy(locale)
+  const incidents = listStatusIncidents(locale)
 
   const components = [
     { name: copy.comp1Name, note: copy.comp1Note },
@@ -38,8 +41,8 @@ export function WwwStatusPage({
             <p className="text-xs font-medium text-brand-strong">{copy.eyebrow}</p>
             <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-3 py-0.5 text-xs font-medium text-info">{copy.statusBanner}</span>
           </div>
-          <h1 className="mt-2 max-w-4xl text-[28px] font-bold leading-[36px] text-ink md:text-[36px] md:leading-[44px]">{copy.title}</h1>
-          <p className="mt-4 max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
+          <h1 className="mt-2 max-w-4xl text-balance text-3xl font-bold leading-[1.25] text-ink md:text-4xl">{copy.title}</h1>
+          <p className="mt-4 max-w-3xl text-pretty text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
         </div>
       </section>
 
@@ -64,6 +67,46 @@ export function WwwStatusPage({
               ))}
             </ul>
           </div>
+
+          <section
+            id="incidents"
+            aria-labelledby="status-incidents-heading"
+            className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+          >
+            <h2 id="status-incidents-heading" className="text-lg font-bold text-ink">
+              {incidentsCopy.heading}
+            </h2>
+            <p className="mt-1.5 max-w-[75ch] text-pretty text-xs leading-5 text-ink-muted">{incidentsCopy.subtitle}</p>
+            <ul className="mt-5 space-y-3">
+              {incidents.map((incident) => (
+                <li key={incident.id} className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info">
+                          {incident.categoryLabel}
+                        </span>
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">
+                          {incident.statusLabel}
+                        </span>
+                        <time dateTime={incident.publishedAtIso} className="text-xs tabular-nums text-ink-muted">
+                          {incident.publishedAtIso.slice(0, 10)} UTC
+                        </time>
+                      </div>
+                      <h3 className="text-sm font-bold text-ink [overflow-wrap:anywhere]">{incident.title}</h3>
+                      <p className="max-w-[65ch] text-pretty text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">{incident.summary}</p>
+                    </div>
+                    <a
+                      href={`/status/incidents/${incident.id}`}
+                      className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover"
+                    >
+                      {incidentsCopy.viewDetail}
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section
@@ -105,7 +148,10 @@ export function WwwStatusPage({
                   <dt className="text-xs font-medium text-ink-muted">{copy.secLabel}</dt>
                   <dd className="mt-1 break-words font-medium text-ink [overflow-wrap:anywhere]">{copy.secValue}</dd>
                   <dd className="mt-2">
-                    <a href="/.well-known/security.txt" className="ui-interactive inline-flex text-xs font-medium text-brand hover:text-brand-strong">
+                    <a
+                      href="/.well-known/security.txt"
+                      className="ui-interactive inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong"
+                    >
                       {copy.secTxtLink}
                     </a>
                   </dd>
@@ -117,13 +163,13 @@ export function WwwStatusPage({
           <div className="flex flex-wrap gap-3">
             <a
               href="/help"
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {copy.ctaHelp}
             </a>
             <a
               href="/"
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {copy.ctaHome}
             </a>

@@ -1,0 +1,195 @@
+{
+  "pageTitle": "企业资料、通知偏好与品牌档案",
+  "pageSubtitle": "集中管理企业主体基本资料、个人通知渠道与免打扰时段，以及品牌配色对比度、语气禁用词与自托管字体。",
+  "nav": {
+    "backToSettings": "返回设置中心",
+    "openNotifications": "通知升级与推送设备",
+    "openSecurity": "两步验证与安全"
+  },
+  "workspaceBar": {
+    "workspaceLabel": "工作区标识",
+    "memberLabel": "成员标识",
+    "scopeBadge": "租户隔离持久化保护"
+  },
+  "forbidden": {
+    "badge": "只读成员视图",
+    "title": "当前账号仅拥有只读查看权限",
+    "description": "你所在工作区角色无权修改企业主体资料、通知偏好或品牌档案配置。所有编辑表单与写入操作已自动隐藏，如需变更请联系工作区管理员。"
+  },
+  "common": {
+    "loading": "正在读取当前已生效配置…",
+    "retryAction": "原样重试保存",
+    "unconnectedBadge": "持久化接口待开通"
+  },
+  "company": {
+    "heading": "企业基本资料",
+    "description": "维护对外展示与合同核验所需的企业主体名称、办公及注册地址、已确认员工人数与成立年份。",
+    "badges": {
+      "idle": "待编辑",
+      "saving": "正在保存",
+      "saved": "已保存",
+      "error": "保存未完成"
+    },
+    "fields": {
+      "companyNameLabel": "企业主体名称",
+      "companyNameHint": "填写营业执照或对外贸易登记的完整企业名称（最多 160 个字符）。",
+      "companyNamePlaceholder": "例如：星海精密光学科技有限公司",
+      "registeredAddressLabel": "办公 / 注册地址",
+      "registeredAddressHint": "填写总部办公或工商登记地址，用于合规展示与询盘核验。",
+      "registeredAddressPlaceholder": "例如：广东省深圳市南山区科技园高新南一道 88 号",
+      "employeeCountLabel": "已确认员工人数",
+      "employeeCountHint": "请输入大于等于 1 的整数人数，默认同步事实账本已确认数值。",
+      "employeeCountPlaceholder": "120",
+      "foundedYearLabel": "成立年份",
+      "foundedYearHint": "请输入 4 位公历年份（例如 2015）。",
+      "foundedYearPlaceholder": "2015"
+    },
+    "actions": {
+      "save": "保存企业基本资料",
+      "saving": "正在提交企业资料…"
+    },
+    "feedback": {
+      "savedTitle": "企业基本资料已保存生效",
+      "savedReceiptPrefix": "权威回执编号：",
+      "savedDefaultNote": "最新主体资料已写入当前租户账本；继续修改任意字段将开启新一轮草稿。",
+      "errorTitle": "企业资料保存失败，已完整保留你的未保存输入",
+      "errorDescription": "网络波动或服务暂时繁忙导致本次写入未生效。你刚才填写的全部内容均未丢失，可直接点击重试。",
+      "unconnectedTitle": "当前环境尚未接入企业资料写入接口",
+      "unconnectedDescription": "后端企业资料持久化接口返回未开通状态。系统不会伪造已保存状态，你填写的全部草稿已完整保留在下方输入框中。"
+    },
+    "validation": {
+      "summaryError": "请先修正标红的企业资料字段后再提交保存。",
+      "companyNameRequired": "请填写企业主体名称（1–160 个字符）。",
+      "registeredAddressRequired": "请填写办公或注册地址（1–300 个字符）。",
+      "employeeCountInvalid": "请输入合法的正整数员工人数（1 至 2000000）。",
+      "foundedYearInvalid": "请输入合理的 4 位成立年份（1800 至今年）。"
+    }
+  },
+  "notifications": {
+    "heading": "通知偏好矩阵与免打扰窗口",
+    "description": "按业务事件逐项开关站内信、网页推送与邮件渠道，并设置个人本地免打扰时段；保存后自动回读合并生效快照。",
+    "matrix": {
+      "subheading": "事件 × 渠道投递矩阵",
+      "caption": "业务通知事件与三大投递渠道开关表",
+      "eventColumn": "业务通知事件",
+      "channels": {
+        "IN_APP": "站内信",
+        "WEB_PUSH": "网页推送",
+        "EMAIL": "邮件"
+      },
+      "events": {
+        "inquiry.received": "收到新买家询盘",
+        "inquiry.unattended": "高优询盘超时未跟进",
+        "quote.accepted": "买家确认接受报价单",
+        "site.published": "独立站版本发布成功",
+        "site.publish_failed": "独立站发布质检未通过",
+        "wallet.low_balance": "账户额度低于预警线",
+        "payment.failed": "账单扣款或支付失败",
+        "security.alert": "账号登录与安全风险告警"
+      },
+      "saveAction": "保存通知偏好矩阵",
+      "savingAction": "正在保存并核对生效值…",
+      "savedStatus": "通知渠道矩阵已保存，并已回读核对当前生效配置。",
+      "errorAlert": "通知偏好保存失败，你的渠道勾选草稿已完整保留，可随时重试。",
+      "unconnectedAlert": "当前环境尚未接入通知矩阵批量写入接口，已保留你勾选的全部开关草稿。"
+    },
+    "quietHours": {
+      "subheading": "个人免打扰时段",
+      "helper": "免打扰窗口内仅静默非紧急提醒；结束时间早于开始时间时按跨午夜延伸至次日计算。",
+      "startHourLabel": "开始整点",
+      "endHourLabel": "结束整点",
+      "timeZoneLabel": "生效时区",
+      "overnightBadge": "跨午夜至次日",
+      "sameDayBadge": "当日时段",
+      "windowPreviewPrefix": "当前设定窗口：",
+      "nextDayPrefix": "次日 ",
+      "sameHourError": "免打扰开始整点与结束整点不能相同，请选择至少间隔 1 小时的起止时段。",
+      "invalidTimezoneError": "请选择有效的标准时区标识。",
+      "saveAction": "保存免打扰时段",
+      "savingAction": "正在保存免打扰…",
+      "clearAction": "一键清除免打扰",
+      "clearingAction": "正在清除免打扰…",
+      "savedStatus": "免打扰时段已保存，并已通过生效偏好接口复核一致。",
+      "clearedStatus": "已清除个人免打扰时段，全天按渠道矩阵正常投递。",
+      "errorAlert": "免打扰设置未能保存，当前选择的起止整点与时区已保留，请重试。",
+      "unconnectedAlert": "当前环境尚未接入免打扰持久化接口，已保留当前时段草稿。"
+    }
+  },
+  "brand": {
+    "heading": "品牌档案：配色对比度门禁、语气禁用词与自托管字体",
+    "description": "配置买家站与品牌物料的核心前景/背景色对、品牌文案禁用词清单及纯自托管字体资源。",
+    "colors": {
+      "subheading": "品牌配色与无障碍对比度硬门禁",
+      "primaryColorLabel": "品牌主色（6 位十六进制）",
+      "primaryColorHint": "用于主操作按钮背景与品牌强调色块。",
+      "onPrimaryColorLabel": "主色前景文字色（6 位十六进制）",
+      "onPrimaryColorHint": "压在品牌主色上方的文字颜色，与主色对比度须达到 4.5:1。",
+      "backgroundColorLabel": "页面主背景色（6 位十六进制）",
+      "backgroundColorHint": "独立站正文区域的基底背景颜色。",
+      "textColorLabel": "正文文字色（6 位十六进制）",
+      "textColorHint": "压在页面背景色上的正文颜色，与背景色对比度须达到 4.5:1。",
+      "verifyServerAction": "调用服务端复核对比度",
+      "verifyingServerAction": "正在复核服务端对比度…",
+      "gateBlockedTitle": "对比度未达到 4.5:1 无障碍硬门禁，品牌档案保存已锁定",
+      "gateBlockedRatioLine": "当前最低实测对比度为 {measured}（最低要求 {required}:1）。",
+      "gateBlockedInvalidHex": "存在格式无效的十六进制色值，请输入完整的井号加 6 位十六进制颜色代码（最低要求 {required}:1）。",
+      "gateBlockedReason": "不达标原因：前景文字与背景色反差不足会导致买家在强光或弱视场景下无法辨识关键按钮与正文，请调深深色端或提亮浅色端直至达到 4.5:1 以上。",
+      "gatePassTitle": "全部品牌色对均已满足 4.5:1 无障碍对比度门禁",
+      "gatePassSummary": "主色文字对比度 {onPrimary} · 正文背景对比度 {textBg}（门禁阈值 {required}:1）"
+    },
+    "bannedTerms": {
+      "subheading": "品牌语气禁用词清单",
+      "helper": "生成商品文案与营销内容时将自动拦截下列夸大或违规表述。",
+      "inputLabel": "新增语气禁用词",
+      "inputPlaceholder": "输入需禁用的极限词或违禁表述",
+      "addAction": "添加禁用词",
+      "removeActionPrefix": "移除禁用词",
+      "emptyHint": "当前暂无品牌语气禁用词，可在上方输入框添加。",
+      "errors": {
+        "empty": "请输入非空的禁用词内容。",
+        "tooLong": "单个禁用词长度不能超过 64 个字符。",
+        "duplicate": "该禁用词已在清单中，无需重复添加。",
+        "limitReached": "禁用词清单最多支持 50 条记录。"
+      }
+    },
+    "fonts": {
+      "subheading": "自托管品牌字体（仅限 woff2，零第三方外部字体 CDN）",
+      "securityNotice": "合规承诺：所有内置与上传字体均由本平台同源静态资源自托管分发，绝不向任何第三方外部字体 CDN 发起跨域请求。",
+      "headingFontLabel": "标题自托管字体族",
+      "bodyFontLabel": "正文自托管字体族",
+      "families": {
+        "system": "系统原生无衬线（零下载开销）",
+        "inter": "Inter（自托管西文现代无衬线）",
+        "noto-sans": "Noto Sans（自托管多语种无衬线）",
+        "noto-serif": "Noto Serif（自托管多语种衬线体）",
+        "source-sans": "Source Sans（自托管清晰技术无衬线）",
+        "ibm-plex-sans": "IBM Plex Sans（自托管工业严谨无衬线）",
+        "manrope": "Manrope（自托管几何品牌无衬线）"
+      },
+      "uploadLabel": "上传自托管品牌字体文件（仅支持 .woff2）",
+      "uploadHint": "单个 .woff2 字体文件不超过 5 MB，严禁引用外部字体链接或非 woff2 格式。",
+      "uploadAction": "上传自托管 woff2 字体",
+      "uploadingAction": "正在上传自托管字体…",
+      "uploadedListHeading": "已登记自托管 woff2 字体资产",
+      "uploadedBadge": "自托管 woff2",
+      "errors": {
+        "noFile": "请先选择一个本地 .woff2 字体文件。",
+        "notWoff2": "仅允许上传 .woff2 自托管压缩字体格式，已拦截非 woff2 文件。",
+        "externalUrlForbidden": "严禁使用第三方外部字体 CDN 地址，请上传本地 .woff2 文件。",
+        "emptyFile": "所选字体文件为空，请选择有效的 .woff2 字体文件。",
+        "tooLarge": "字体文件体积超过 5 MB 上限，请精简子集后重试。",
+        "uploadFailed": "自托管字体上传未成功，已保留所选文件信息，请稍后重试。",
+        "uploadUnconnected": "当前环境尚未开通自托管字体文件上传接口，可使用上方 7 套内置自托管字体。"
+      }
+    },
+    "actions": {
+      "save": "保存品牌档案",
+      "saving": "正在保存品牌档案…"
+    },
+    "feedback": {
+      "savedStatus": "品牌档案已保存生效，且已通过配色对比度复核。",
+      "errorAlert": "品牌档案保存失败，已完整保留当前配色、禁用词清单与字体选择，可直接重试。",
+      "unconnectedAlert": "当前环境品牌档案持久化接口未完全开通，已保留你编辑的全部配色与禁用词草稿。"
+    }
+  }
+}

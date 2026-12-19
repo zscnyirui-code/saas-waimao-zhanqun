@@ -1,0 +1,139 @@
+{
+  "header": {
+    "badge": "独立复核 · 原处置人回避",
+    "title": "商户处罚申诉复核队列",
+    "subtitle": "所有申诉案件强制由非原处置员工独立复核；查看证据正文须持有申诉证据范围的限时只读授权，裁决全程写入不可篡改审计日志。",
+    "backToOverview": "返回运营总览",
+    "timezoneNote": "时间口径：马来西亚标准时间（UTC+8）"
+  },
+  "tristate": {
+    "pendingTag": "接口待接入",
+    "loadingLabel": "正在加载待复核申诉队列…",
+    "emptyTitle": "当前没有待复核的商户申诉",
+    "emptyBody": "冻结与处罚申诉记录、证据索引摘要及独立复核人回避校验接入后会在此队列呈现。",
+    "errorMessage": "申诉复核队列暂时无法加载，请检查运营数据库连接后重试。",
+    "reload": "重新加载"
+  },
+  "queue": {
+    "caption": "商户申诉复核案件列表",
+    "colAppealId": "申诉单号",
+    "colTenant": "商户与站点域名",
+    "colOriginalAction": "原处置动作",
+    "colDecider": "原处置人",
+    "colStatus": "当前状态",
+    "colAction": "复核入口",
+    "selectCase": "查看案件",
+    "selectedCase": "当前复核中",
+    "nonLatinNote": "非拉丁语文本（共 {count} 个字符）"
+  },
+  "statuses": {
+    "PENDING_REVIEW": "待独立复核",
+    "UPHELD_FINAL": "维持原处置 · 已终结",
+    "OVERTURNED_RESTORING": "已撤销 · 正在恢复站点",
+    "OVERTURNED_RESTORED": "已撤销 · 站点已恢复",
+    "OVERTURNED_RESTORE_PARTIAL_FAILED": "已撤销 · 站点恢复部分失败"
+  },
+  "enforcementActions": {
+    "WARNING": "合规警告",
+    "PAGE_TAKEDOWN": "违规页面下线",
+    "SITE_FREEZE": "站点临时冻结",
+    "SERVICE_TERMINATION": "终止租户服务"
+  },
+  "evidenceKinds": {
+    "INVOICE": "商业发票",
+    "LOGISTICS": "物流与报关凭证",
+    "AUTHORIZATION": "品牌与权利授权书",
+    "SITE_SNAPSHOT": "整改页面快照",
+    "COMMUNICATION": "往来沟通记录"
+  },
+  "detail": {
+    "appealSectionTitle": "商户申诉陈述",
+    "submittedAtLabel": "申诉提交时间",
+    "quotaNotice": "每笔处置仅可申诉一次",
+    "originalSectionTitle": "原处置记录摘要",
+    "enforcementIdLabel": "原处置单号",
+    "actionTypeLabel": "原处置动作",
+    "policyCodeLabel": "适用政策条款",
+    "decidedByLabel": "原处置员工",
+    "decidedAtLabel": "原处置时间",
+    "originalSummaryLabel": "原处置依据",
+    "evidenceSectionTitle": "申诉证据索引与只读访问门禁",
+    "evidenceDigestLabel": "文件摘要校验值",
+    "evidenceIndexLabel": "索引摘要",
+    "evidenceBodyLabel": "受控只读证据正文",
+    "evidenceLockedTitle": "证据正文已受控隐藏",
+    "evidenceLockedBody": "当前未持有该租户“申诉证据”范围的有效临时只读授权。为防止越权调阅商户敏感文件，仅展示脱敏索引摘要。",
+    "evidenceScopeMismatchBody": "当前持有的临时只读授权范围不包含“申诉证据”，授权范围不可跨模块挪用，请重新申请对应范围授权。",
+    "evidenceExpiredBody": "“申诉证据”临时只读授权已到期收回，如需继续核验正文请前往租户详情重新发起限时申请。",
+    "requestEvidenceJitCta": "前往租户详情申请“申诉证据”只读授权",
+    "evidenceWatermark": "本次只读调阅已留痕 · 授权审计编号："
+  },
+  "guard": {
+    "selfReviewBlockedTitle": "不能复核自己作出的处置",
+    "selfReviewBlockedBody": "当前登录员工与本案原处置员工一致。依据职责分离与双人复核规范，维持与撤销操作已隐藏，请转交其他独立复核人员处理。",
+    "independentReadyTitle": "独立复核资格核验通过",
+    "independentReadyBody": "你并非本案原处置员工，可在核验申诉陈述与证据后作出维持原处置或撤销处置并恢复站点的终局裁决。",
+    "openUpholdCta": "维持原处置",
+    "openOverturnCta": "撤销原处置并恢复站点"
+  },
+  "dialog": {
+    "upholdTitle": "确认维持原处置",
+    "upholdSubtitle": "维持后原冻结或下线措施继续生效，且该笔处置的一次申诉额度立即终结。",
+    "overturnTitle": "确认撤销原处置并发起站点恢复",
+    "overturnSubtitle": "撤销后将立即触发站点发布回滚、边缘路由恢复、SSL 校验与商户通知，并生成恢复审计回执。",
+    "close": "关闭",
+    "cancel": "取消",
+    "confirmUphold": "提交维持裁决",
+    "confirmOverturn": "提交撤销并恢复站点",
+    "submitting": "正在提交裁决…",
+    "reviewNoteLabel": "复核结论说明（必填，至少 10 个字）",
+    "reviewNoteHint": "请写明核验依据与维持或撤销的具体理由，将同步写入审计记录与商户通知摘要。",
+    "reviewNotePlaceholder": "例如：经逐项核验品牌方授权书与海关报关凭证，证据链完整有效…",
+    "totpLabel": "6 位动态口令校验（TOTP）",
+    "totpHint": "请输入身份验证器中的 6 位数字验证码以完成高危复核二次验证。",
+    "errors": {
+      "review_note_too_short": "复核结论说明不能少于 10 个字符，请补充具体核验依据。",
+      "invalid_totp_code": "请输入 6 位纯数字 TOTP 动态验证码。",
+      "totp_verification_failed": "6 位动态验证码核验未通过，请确认后重新输入。",
+      "original_decider_forbidden": "不能复核自己作出的处置。",
+      "appeal_already_decided": "该申诉案件已完成终局裁决，不可重复提交。",
+      "staff_id_required": "缺少当前复核员工身份标识，请重新登录后再试。"
+    }
+  },
+  "receipt": {
+    "upheldTitle": "申诉复核终态回执 · 维持原处置",
+    "upheldQuotaExhausted": "本次处置的一次申诉机会已用完，系统不再受理针对同一处置的再次申诉。",
+    "restoredTitle": "站点恢复成功回执 · 原处置已撤销",
+    "partialFailedTitle": "原处置已撤销 · 站点恢复存在失败子项（尚未全部恢复）",
+    "partialFailedLead": "部分恢复步骤执行超时或失败，当前站点尚未标记为完全恢复。已成功子项无需重跑，请仅重试下方失败子项。",
+    "decisionAuditLabel": "裁决审计编号",
+    "restoreAuditLabel": "恢复回执编号",
+    "reviewerLabel": "独立复核员工",
+    "decidedAtLabel": "裁决完成时间",
+    "completedAtLabel": "全部恢复完成时间",
+    "lastAttemptAtLabel": "最近恢复执行时间",
+    "hostnameLabel": "目标站点域名",
+    "routeStatusLabel": "站点路由恢复",
+    "routeRestored": "边缘路由已恢复上线",
+    "routeDegraded": "边缘路由待完成刷新",
+    "sslStatusLabel": "SSL 证书状态",
+    "sslActive": "SSL 证书有效 · HTTPS 已就绪",
+    "sslPending": "SSL 状态待确认",
+    "reviewNoteLabel": "复核结论摘要",
+    "failedStepsHeading": "失败子项清单",
+    "allStepsHeading": "恢复子项执行明细",
+    "retryFailedOnlyCta": "仅重试失败子项",
+    "retryingFailedOnly": "正在重试失败子项…",
+    "attemptCount": "已执行 {count} 次",
+    "stepStatus": {
+      "SUCCEEDED": "已恢复",
+      "FAILED": "执行失败"
+    },
+    "steps": {
+      "release_rollback": "站点发布版本回滚与解封",
+      "edge_route": "全球边缘节点路由刷新",
+      "ssl_certificate": "SSL 证书与 TLS 握手核验",
+      "merchant_notice": "商户恢复回执通知投递"
+    }
+  }
+}

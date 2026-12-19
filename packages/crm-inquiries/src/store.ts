@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { AuditEntry, TenantContext } from '@platform/core'
 import { AppError } from '@platform/core'
-import type { AssignmentPolicy, ContactRecord, CrmInquiriesDeps, InquiryIntentTier, InquiryRecord, InquiryStatus } from './types.ts'
+import type { AssignmentPolicy, ContactRecord, CrmInquiriesDeps, InquiryFormQuantityContext, InquiryIntentTier, InquiryRecord, InquiryStatus } from './types.ts'
 
 export interface MutableInquiry {
   id: string
@@ -26,6 +26,7 @@ export interface MutableInquiry {
   mergedSubmissionCount: number
   productIds: string[]
   requestedQuantity?: number
+  formQuantityContexts?: InquiryFormQuantityContext[]
   sourceSocialPostId: string | null
   utmSource?: string
   landingPath?: string
@@ -59,6 +60,7 @@ export interface SubmissionSnapshot {
 export interface CrmInquiriesStore {
   readonly deps: CrmInquiriesDeps
   readonly inquiriesById: Map<string, MutableInquiry>
+  readonly lastBuyerActivityMsById: Map<string, number>
   readonly contactsByKey: Map<string, MutableContact>
   readonly policiesByTenant: Map<string, StoredPolicy>
   readonly submissionIdem: Map<string, SubmissionSnapshot>
@@ -70,6 +72,7 @@ export function createCrmInquiriesStore(deps: CrmInquiriesDeps): CrmInquiriesSto
   return {
     deps,
     inquiriesById: new Map(),
+    lastBuyerActivityMsById: new Map(),
     contactsByKey: new Map(),
     policiesByTenant: new Map(),
     submissionIdem: new Map(),
@@ -89,10 +92,12 @@ export function getRegisteredCrmServiceStore(service: object): CrmInquiriesStore
 }
 
 export function cloneInquiry(rec: MutableInquiry | InquiryRecord): InquiryRecord {
+  const { formQuantityContexts, ...rest } = rec
   return {
-    ...rec,
+    ...rest,
     intentReasons: [...rec.intentReasons],
     productIds: [...rec.productIds],
+    ...(formQuantityContexts && formQuantityContexts.length > 0 ? { formQuantityContexts: formQuantityContexts.map((ctx) => ({ ...ctx })) } : {}),
   }
 }
 

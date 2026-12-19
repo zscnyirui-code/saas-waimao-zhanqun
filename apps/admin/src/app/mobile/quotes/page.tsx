@@ -13,10 +13,11 @@ export default async function MobileQuotesPage({ searchParams }: { searchParams:
   await requireSession()
   const [locale, params] = await Promise.all([getLocale(), searchParams])
   const copy = locale === 'en' ? en : zhCN
+  const hasExplicitStateOverride = params.state !== undefined
 
   return (
     <AppShell current="/quotes" title={copy.title}>
-      <MobileQuotesView locale={locale} initialState={parseMobileViewState(params.state)} />
+      <MobileQuotesView locale={locale} initialState={parseMobileViewState(params.state)} autoLoad={!hasExplicitStateOverride} />
     </AppShell>
   )
 }

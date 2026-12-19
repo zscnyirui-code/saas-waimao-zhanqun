@@ -21,5 +21,18 @@
   "switchToEmail": "Use email",
   "methodLabel": "Verification method",
   "methodSmsPrefix": "SMS",
-  "originalPhoneFallback": "Original phone"
+  "originalPhoneFallback": "Original phone",
+  "sessionExpiredTitle": "Session expired, please sign in again",
+  "sessionExpiredBody": "For account security, your session timed out due to inactivity. Verify your identity to return where you left off.",
+  "limitedTitle": "Too many attempts, verification temporarily locked",
+  "limitedBody": "You have reached the maximum number of failed verification attempts. Wait for the cooldown to finish, or sign in with another work email.",
+  "limitedCountdown": "Unlock countdown: {time} ({seconds}s remaining)",
+  "limitedUnlockedHint": "Cooldown complete. Use another work email or request a fresh verification code to continue.",
+  "limitedSwitchEmail": "Use another email",
+  "limitedContactSupport": "Contact support",
+  "smsDegradedTitle": "SMS verification service is not connected",
+  "smsDegradedDetail": "No SMS verification codes are dispatched until the external SMS gateway is connected. Please use your work email to receive a one-time code.",
+  "smsResendCountdown": "Resend SMS code in {seconds}s",
+  "smsResendReady": "Did not receive the code? You can resend it now.",
+  "smsResendAction": "Resend verification code"
 }

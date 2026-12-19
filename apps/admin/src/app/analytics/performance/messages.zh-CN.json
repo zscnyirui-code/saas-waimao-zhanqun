@@ -1,0 +1,92 @@
+{
+  "pageTitle": "经营表现总览：每日浏览量、商品排行与转化漏斗",
+  "pageSubtitle": "直连服务端前 30 个完整 UTC 日已归档浏览量与商品详情访问观测，严格区分已记录日期与无记录日期，未接入归因阶段不作估算或补零。",
+  "nav": {
+    "trafficSources": "已记录流量来源",
+    "weeklyReports": "周报订阅与收件人",
+    "inquiryInbox": "前往询盘收件箱",
+    "productCatalog": "前往产品目录"
+  },
+  "common": {
+    "loading": "正在读取最新观测数据...",
+    "retry": "重新加载此模块",
+    "signIn": "前往重新登录",
+    "unauthenticated": "当前登录会话已过期，请重新登录后查看经营表现数据。",
+    "forbidden": "当前账号暂无访问权限，仅活跃空间店主可查看或刷新此统计模块。",
+    "failed": "统计读取服务暂时不可用，请点击下方按钮单独重试此模块。"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载经营表现总览工作台",
+    "errorBadge": "页面加载受阻",
+    "errorTitle": "暂时无法打开经营表现总览",
+    "errorDescription": "初始化浏览量趋势或热门商品模块时发生异常，请点击下方按钮重新加载。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载页面"
+  },
+  "pageviews": {
+    "title": "每日浏览量与观测覆盖度",
+    "scope": "读取前 30 个完整 UTC 日服务端已存每日汇总；缺失日期代表无归档记录而非零访问，系统绝不补零。",
+    "periodGroupLabel": "选择 UTC 观测时间窗",
+    "periods": {
+      "7d": "近 7 个 UTC 日",
+      "14d": "近 14 个 UTC 日",
+      "30d": "近 30 个 UTC 日"
+    },
+    "observedSumLabel": "已记录日期浏览量合计",
+    "observedDaysLabel": "已记录 UTC 天数",
+    "unrecordedDaysLabel": "无记录 UTC 天数（非零假设）",
+    "latestObservedLabel": "最新已记录日浏览量",
+    "latestDayPrefix": "最新观测 UTC 日：",
+    "latestDayNone": "当前窗口无已记录日期",
+    "coverageSummary": "时间窗覆盖说明：已记录日期按真实归档值精确累加（含服务端显式归档的 0 值）；无记录日期保持未知状态，绝不默认按 0 折算均值或转化率。",
+    "chartCaption": "已记录 UTC 日浏览量相对分布（精确数值请对照下方明细表）",
+    "tableCaption": "已记录每日 UTC 浏览量明细表",
+    "colDay": "UTC 归档日期",
+    "colViews": "已记录浏览量",
+    "emptyAll": "前 30 个完整 UTC 日暂无任何已归档的站点浏览量记录。",
+    "emptyWindow": "当前所选时间窗内暂无已记录的 UTC 日浏览量，可切换更长时间窗查看历史归档。"
+  },
+  "topProducts": {
+    "title": "热门访问商品排行（Top 10）",
+    "scope": "按前 30 个完整 UTC 日内真实观测到的商品详情浏览次数降序排列（最多前 10 项），自动隐去内部长标识。",
+    "itemPrefix": "目录商品",
+    "tableCaption": "前 30 个完整 UTC 日热门商品浏览量与占比表",
+    "colRank": "排名",
+    "colProduct": "商品显示名称",
+    "colViews": "已记录浏览次数",
+    "colShare": "Top 10 浏览占比",
+    "shareLabelPrefix": "Top 10 浏览占比",
+    "empty": "前 30 个完整 UTC 日暂无已记录的商品详情访问事件。"
+  },
+  "funnel": {
+    "title": "桌面端转化漏斗与跨模块巡检",
+    "scope": "串联站点流量来源、商品详情浏览、买家询盘跟进与经营周报订阅，诚实标识尚未打通跨阶段归因的环节。",
+    "attributionNotice": "外部广告投放平台、社交媒体跨端归因及访客到询盘的端到端转化率汇总尚未连接；未打通环节保持横线占位，不展示虚构转化百分比。",
+    "stages": {
+      "sitePageviews": {
+        "step": "阶段 1 · 站点访问汇总",
+        "title": "窗口内已记录站点浏览量",
+        "hint": "来自每日 UTC 汇总表，可跳转核对各渠道流量来源分布。",
+        "action": "查看已记录流量来源"
+      },
+      "productViews": {
+        "step": "阶段 2 · 商品详情兴趣",
+        "title": "前 30 日 Top 10 商品浏览合计",
+        "hint": "来自真实观测到的商品详情页访问事件，可前往产品目录维护文案与规格。",
+        "action": "打开产品目录管理"
+      },
+      "buyerInquiries": {
+        "step": "阶段 3 · 买家询盘与跟进",
+        "title": "跨阶段访客转询盘归因待接入",
+        "hint": "浏览至询盘的会话级归因汇总尚未连接，请直接前往询盘收件箱处理真实买家线索。",
+        "action": "处理买家询盘收件箱"
+      },
+      "weeklyDigest": {
+        "step": "阶段 4 · 周期复盘与订阅",
+        "title": "经营周报订阅收件人配置",
+        "hint": "店主默认接收周报，可按需增删活跃团队成员的周报接收名单。",
+        "action": "配置周报收件人名单"
+      }
+    }
+  }
+}

@@ -40,7 +40,9 @@ jobs:
           SKIP_INIT_CHECK: '1'
         run: bash infra/deploy/ci-ssh-setup.sh
       - name: 初始化服务器
-        run: ssh deploy-target 'sudo -n bash -s' < infra/deploy/server-init.sh
+        run: |
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::DEPLOY_HOST 格式非法"; exit 1; }
+          ssh deploy-target "sudo -n env DEPLOY_HOST=$DEPLOY_HOST bash -s" < infra/deploy/server-init.sh
       - name: 清理密钥
         if: always()
         run: rm -rf ~/.ssh/deploy_key

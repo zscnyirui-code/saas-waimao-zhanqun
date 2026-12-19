@@ -1,0 +1,199 @@
+{
+  "page": {
+    "title": "Infringement Notices, Authority Verification & Restricted Disclosure Workbench",
+    "subtitle": "Manage four-step infringement workflows with mandatory original-notice counter-notice binding, official authority source and jurisdiction verification, merchant-shielded confidential disclosures, and offline legal reply controls."
+  },
+  "states": {
+    "loadingTitle": "Loading infringement queue, authority verification records, and compliance audit ledger...",
+    "emptyTitle": "No infringement notices or official authority requests match the current filters",
+    "emptyBody": "When rights-holder complaints or official regulatory letters arrive, redacted case references and verification statuses appear here.",
+    "errorTitle": "Failed to load compliance notice and authority ledger",
+    "errorBody": "The upstream compliance service is temporarily unavailable. Retry with your current filter parameters or return to the operations overview.",
+    "notConnectedTitle": "Compliance case persistence service is not connected yet",
+    "notConnectedBody": "The remote legal case endpoint is not mounted in this environment. You may retry with current filters or return to the operations overview.",
+    "forbiddenTitle": "Access denied to the notice and authority workbench",
+    "forbiddenBody": "Your staff role is not authorized for intellectual property takedowns or restricted regulatory disclosures. Contact a platform compliance administrator.",
+    "readonlyBannerTitle": "Read-only compliance audit mode active",
+    "readonlyBannerBody": "You are viewing infringement workflows, authority verifications, and merchant audit shielding in read-only audit mode. All mutation forms and disclosure actions are hidden.",
+    "retryAction": "Retry with current filters",
+    "backToOverview": "Back to operations overview"
+  },
+  "filters": {
+    "heading": "Filter infringement cases and authority requests",
+    "categoryLabel": "Case channel",
+    "categoryAll": "All notices and authority letters",
+    "categoryInfringement": "Intellectual property notices only",
+    "categoryAuthority": "Official authority letters only",
+    "keywordLabel": "Case reference, tenant short code, or summary keyword",
+    "keywordPlaceholder": "Enter notice code, authority docket, or tenant code...",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters"
+  },
+  "legalTemplateGate": {
+    "badge": "Offline Legal Channel Mode",
+    "offlineTitle": "Formal external legal reply templates are not configured (case reference & summary registration only)",
+    "offlineBody": "Following data minimization policy, external legal correspondence with claimants or agencies is handled via the offline legal counsel channel. Only case numbering and internal workflow transitions are active; external sending is disabled.",
+    "configuredTitle": "Formal external legal reply templates ready",
+    "configuredBody": "Standardized external legal receipts can be dispatched using approved template codes.",
+    "sendReplyButton": "Send external legal reply"
+  },
+  "stages": {
+    "pending_evidence": "Pending evidence check",
+    "takedown_applied": "Takedown applied",
+    "counter_notice_received": "Linked counter-notice received",
+    "decision_recorded": "Final decision recorded"
+  },
+  "decisions": {
+    "uphold_takedown": "Uphold takedown",
+    "restore_listing": "Restore listing"
+  },
+  "claimTypes": {
+    "COPYRIGHT": "Copyright & media claim",
+    "TRADEMARK": "Registered trademark claim",
+    "DESIGN_PATENT": "Design patent claim"
+  },
+  "authorityStatuses": {
+    "pending_verification": "Pending source & scope verification",
+    "rejected_verification": "Verification failed - disclosure rejected",
+    "verified_scope_approved": "Verified - awaiting minimal-scope registration",
+    "disclosed_recorded": "Restricted disclosure recorded"
+  },
+  "rejectionReasons": {
+    "UNVERIFIED_SOURCE": "Sender origin or official seal authenticity check failed",
+    "OUT_OF_JURISDICTION": "Issuing agency lacks statutory jurisdiction or mutual legal assistance basis",
+    "OVERBROAD_SCOPE": "Requested scope exceeds permitted minimal statutory data boundary"
+  },
+  "dataScopes": {
+    "ACCOUNT_BASIC": "Basic entity registration summary",
+    "ORDER_METADATA": "Redacted order metadata",
+    "PAYMENT_SUMMARY": "Aggregated settlement summary",
+    "CREDENTIAL_MATERIAL": "Raw secrets & credentials (strictly prohibited)",
+    "CROSS_TENANT_BULK": "Cross-tenant bulk export (strictly prohibited)"
+  },
+  "infringement": {
+    "sectionTitle": "Four-Step Infringement Workflow & Mandatory Original-Notice Counter-Notice Binding",
+    "sectionSubtitle": "Progress strictly across pending evidence, page/listing takedown, same-case counter-notice linking, and final review decision. Unlinked orphan counter-notices are strictly blocked.",
+    "tableCaption": "Platform infringement notice cases and counter-notice linkage ledger",
+    "emptyHint": "No infringement notice records match the active filter.",
+    "localizedSummaryFallback": "Archived compliance evidence and disposition summary",
+    "cols": {
+      "noticeId": "Original notice & case code",
+      "tenant": "Target tenant",
+      "claimType": "Claim type & target summary",
+      "stage": "Workflow stage",
+      "counterLink": "Linked counter-notice",
+      "updatedAt": "Updated at (Kuala Lumpur)"
+    },
+    "noCounterNotice": "No counter-notice filed",
+    "linkedPrefix": "Linked to original",
+    "takedownFormTitle": "Step 2: Verify Evidence & Apply Page or Product Takedown",
+    "takedownTargetLabel": "Select pending-evidence notice *",
+    "takedownSummaryLabel": "Takedown target summary *",
+    "takedownSummaryPlaceholder": "Record verified rights certificate code and removed storefront path summary...",
+    "takedownReasonLabel": "Takedown audit reason (at least 4 characters) *",
+    "takedownReasonPlaceholder": "Enter compliance verification conclusion for applying takedown...",
+    "takedownSubmitButton": "Record evidence & apply takedown",
+    "counterFormTitle": "Step 3: Register Counter-Notice (Mandatory Existing Same-Tenant / Same-Case Original Notice ID)",
+    "originalNoticeIdLabel": "Original infringement notice ID (required, orphan counter-notice prohibited) *",
+    "originalNoticeIdPlaceholder": "Enter active takedown original notice ID (e.g. NTC-202612-0102)...",
+    "expectedTenantCodeLabel": "Verify matching tenant code (optional check)",
+    "expectedTenantCodePlaceholder": "Leave blank to bind original tenant or enter tenant code to cross-verify...",
+    "statementSummaryLabel": "Merchant counter-notice defense & authorization summary *",
+    "statementSummaryPlaceholder": "Record authorization chain reference, original design filing code, or supply invoice summary...",
+    "counterSubmitButton": "Verify original link & register counter-notice",
+    "decisionFormTitle": "Step 4: Record Final Review Decision (Uphold Takedown or Restore Listing)",
+    "decisionTargetLabel": "Select counter-notice case *",
+    "decisionOutcomeLabel": "Final review outcome *",
+    "decisionSummaryLabel": "Final review rationale summary *",
+    "decisionSummaryPlaceholder": "Record legal review outcome, statutory window expiry check, or court order reference...",
+    "decisionSubmitButton": "Record final review decision"
+  },
+  "authority": {
+    "sectionTitle": "Official Authority Letter Source & Scope Verification and Restricted Confidential Disclosure",
+    "sectionSubtitle": "Complete source authenticity and statutory jurisdiction verification first. Failed letters enter rejected status with zero disclosure path; approved letters register minimal permitted scope only after high-risk confirmation.",
+    "tableCaption": "Official authority letters verification status, approved minimal scopes, and disclosure ledger",
+    "emptyHint": "No official or regulatory authority letters match the active filter.",
+    "cols": {
+      "letterId": "Letter code & external reference",
+      "authority": "Issuing authority & jurisdiction",
+      "tenant": "Target tenant",
+      "scopes": "Requested vs approved minimal scopes",
+      "status": "Verification & handling status",
+      "actions": "Restricted actions"
+    },
+    "requestedPrefix": "Requested",
+    "approvedPrefix": "Approved minimal scope",
+    "noApprovedScope": "No disclosure scope approved",
+    "rejectedCalloutTitle": "Source or scope verification rejected (disclosure strictly blocked)",
+    "disclosedBadge": "Minimal scope recorded",
+    "confidentialBadge": "Confidential from merchant",
+    "verifyFormTitle": "Step 1: Verify Authority Letter Source Authenticity & Statutory Jurisdiction Scope",
+    "verifyTargetLabel": "Select pending authority letter *",
+    "sourceAuthenticLabel": "Verified official sender domain, instrument seal, and issuing authority authenticity",
+    "jurisdictionValidLabel": "Verified statutory jurisdiction or valid cross-border legal assistance instrument",
+    "minimalScopesLegend": "Select approved minimal permitted data scopes (empty scope or failed checks will reject disclosure)",
+    "verificationNoteLabel": "Verification basis or rejection reason note (at least 4 characters) *",
+    "verificationNotePlaceholder": "Document official verification channel, minimal-scope rationale, or specific rejection basis...",
+    "verifySubmitButton": "Submit source & scope verification",
+    "openDisclosureButton": "Open high-risk restricted disclosure"
+  },
+  "disclosureDialog": {
+    "title": "High-Risk Confirmation: Restricted Authority Disclosure Registration",
+    "description": "This action is mandatorily classified as HIGH risk and requires dual-reviewer confirmation. When marked confidential, the record is 100% excluded from merchant-visible audit views and merchant CSV exports.",
+    "closeLabel": "Close confirmation modal",
+    "highRiskBadge": "Restricted High-Risk Action · HIGH RISK",
+    "approvedScopeHint": "Maximum approved data boundary for this letter",
+    "caseRegistrationNoLabel": "Legal restricted disclosure registration number *",
+    "caseRegistrationNoPlaceholder": "Enter internal legal archive registration code...",
+    "disclosedScopesLegend": "Confirm minimal permitted scopes to register *",
+    "confidentialLabel": "Mark as confidential restricted order (100% shielded from merchant audit view and merchant CSV export)",
+    "reviewerStaffIdLabel": "Co-reviewer staff identifier (initiator self-review prohibited) *",
+    "reviewerStaffIdPlaceholder": "Enter second authorized reviewer staff ID or code...",
+    "handlingSummaryLabel": "Offline legal channel handling summary (summary only, no raw legal text) *",
+    "handlingSummaryPlaceholder": "Record offline legal transfer timestamp, permitted scope, and receipt summary...",
+    "reasonLabel": "High-risk disclosure audit reason (at least 4 characters) *",
+    "reasonPlaceholder": "Document statutory authority and dual-review approval rationale...",
+    "cancelButton": "Cancel and return",
+    "confirmButton": "Confirm high-risk restricted registration",
+    "submittingButton": "Locking and recording compliance audit..."
+  },
+  "auditShielding": {
+    "sectionTitle": "Platform Authorized Compliance Audit Trail vs Merchant-Visible Audit Shielding",
+    "sectionSubtitle": "All confidential restricted disclosure records remain auditable in the authorized platform compliance view while being 100% stripped from merchant-visible audit projections and merchant CSV exports (zero leakage).",
+    "platformTableCaption": "Authorized platform compliance full audit view (includes high-risk confidential disclosures)",
+    "merchantTableCaption": "Merchant-visible projected audit view (confidential restricted entries 100% stripped)",
+    "csvPreviewTitle": "Merchant audit CSV export live projection check (zero confidential entries · zero raw UUIDs)",
+    "cols": {
+      "auditId": "Audit ID",
+      "tenant": "Tenant code",
+      "caseRef": "Case / registration ref",
+      "actionType": "Action type & risk level",
+      "confidential": "Confidentiality shielding",
+      "summary": "Handling summary",
+      "timestamp": "Recorded at (Kuala Lumpur)"
+    },
+    "confidentialYes": "Confidential (shielded from merchant)",
+    "confidentialNo": "Standard visible (merchant-visible)",
+    "merchantEmptyHint": "No merchant-visible audit entries remain after confidential shielding."
+  },
+  "errors": {
+    "forbidden_role": "Read-only role is not permitted to perform compliance mutations.",
+    "notice_not_found": "Target infringement notice record was not found.",
+    "letter_not_found": "Target official authority letter record was not found.",
+    "invalid_notice_stage": "Current case stage does not permit this workflow transition.",
+    "summary_required": "Enter a complete disposition or defense summary of at least 4 characters.",
+    "reason_too_short": "Audit reason or verification note must contain at least 4 non-empty characters.",
+    "original_notice_required": "Error original_notice_required: Counter-notice registration requires a linked original infringement notice ID. Orphan counter-notices are prohibited.",
+    "original_notice_not_found": "Error original_notice_not_found: The referenced original infringement notice ID does not exist or mismatches the target tenant or case.",
+    "verification_not_approved": "Authority letter has not passed source and jurisdiction verification; disclosure registration is strictly blocked.",
+    "already_disclosed": "Restricted disclosure registration has already been completed for this authority letter.",
+    "scope_exceeds_approved_limit": "Selected data scopes exceed the approved minimal permitted boundary and were blocked.",
+    "dual_review_required": "High-risk restricted disclosure requires a second co-reviewer staff identifier.",
+    "dual_review_self_forbidden": "Initiator self-review is prohibited for high-risk disclosures; specify a different reviewer.",
+    "case_registration_required": "Enter a valid legal restricted disclosure registration number."
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Case filter criteria updated",
+    "mutationSaved": "Compliance workflow status and audit ledger updated"
+  }
+}

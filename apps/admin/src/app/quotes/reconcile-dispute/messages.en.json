@@ -1,0 +1,233 @@
+{
+  "pageTitle": "Bank Slip Reconciliation, Refunds & Dispute Evidence",
+  "pageSubtitle": "Verify offline wire amounts and payment memos, issue original-route full or partial refunds with step-up verification, and submit dispute evidence before the deadline.",
+  "nav": {
+    "backToQuotes": "Back to Quotes & Payments",
+    "openLedger": "Open Reconciliation Ledger",
+    "openPaymentSettings": "Payment Gateway Settings"
+  },
+  "states": {
+    "loadingTitle": "Loading reconciliation, refund, and dispute workbench",
+    "loadingDescription": "Synchronizing pending bank slips, refundable payment orders, and open dispute cases.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to open the reconciliation and dispute workbench",
+    "errorDescription": "A temporary service error occurred while loading financial snapshots. No payment, refund, or evidence records were modified.",
+    "errorReferenceLabel": "Diagnostic Reference",
+    "retryLoad": "Retry Loading",
+    "backToQuotes": "Back to Quotes & Payments",
+    "unconnectedTitle": "Financial data service is not connected",
+    "unconnectedDescription": "Live payment reconciliation and dispute endpoints are not connected in this environment yet."
+  },
+  "statusBar": {
+    "roleLabel": "Active Member Role",
+    "gatewayLabel": "Online Payment Gateway",
+    "gatewayConnected": "Connected",
+    "gatewayOfflineOnly": "Disconnected (Offline Slips Only)",
+    "roles": {
+      "owner": "Owner",
+      "finance": "Finance Specialist",
+      "sales": "Sales Representative",
+      "editor": "Content Editor",
+      "viewer": "Read-Only Viewer"
+    },
+    "financeRoleNoticeTitle": "Finance-only write protection is active",
+    "financeRoleNoticeBody": "Your account holds a non-finance role with read-only access to bank slip status. Only an Owner or Finance Specialist can submit reconciliations or refunds."
+  },
+  "receipts": {
+    "centerTitle": "Transaction & Evidence Receipts",
+    "centerSubtitle": "Completed bank slip reconciliations, original-route refunds, and dispute evidence submissions are archived here.",
+    "reconcile": {
+      "badge": "Reconciliation Receipt",
+      "title": "Offline bank slip reconciled successfully",
+      "receiptNoLabel": "Receipt Reference",
+      "paymentRefLabel": "Payment Request",
+      "quoteNoLabel": "Quote Number",
+      "slipSerialLabel": "Bank Slip Serial",
+      "amountLabel": "Reconciled Amount",
+      "memoLabel": "Matched Payment Memo",
+      "noteLabel": "Finance Note",
+      "timestampLabel": "Reconciled At"
+    },
+    "refund": {
+      "badge": "Original-Route Refund Receipt",
+      "title": "Online original-route refund accepted",
+      "confirmationNoLabel": "Refund Confirmation No.",
+      "paymentRefLabel": "Original Payment Ref",
+      "modeLabel": "Refund Mode",
+      "modeFull": "Full Refund",
+      "modePartial": "Partial Refund",
+      "refundAmountLabel": "Refunded Amount",
+      "remainingBalanceLabel": "Remaining Refundable Balance",
+      "reasonLabel": "Refund Reason",
+      "timestampLabel": "Accepted At",
+      "originalRouteNotice": "Funds are returned along the buyer's original payment method and card network rail. Final settlement timing follows the acquiring institution schedule.",
+      "downloadPdfLabel": "Download / Print Confirmation PDF"
+    },
+    "dispute": {
+      "badge": "Dispute Evidence Receipt",
+      "title": "Merchant dispute evidence package submitted",
+      "receiptNoLabel": "Evidence Receipt No.",
+      "caseRefLabel": "Dispute Case Ref",
+      "quoteNoLabel": "Related Quote",
+      "readyItemsLabel": "Submitted Ready Evidence",
+      "statementLabel": "Merchant Statement",
+      "timestampLabel": "Submitted At",
+      "followupHint": "Your evidence package has been locked and forwarded to the acquiring dispute queue for adjudication."
+    }
+  },
+  "reconcileSection": {
+    "title": "Offline Bank Slip Reconciliation Queue",
+    "subtitle": "Verify wire amounts in exact minor currency units alongside buyer payment memos before recording reconciliation receipts.",
+    "tableCaption": "Pending and reconciled offline bank slips showing slip reference, masked payer, amount check, payment memo check, and actions",
+    "emptyTitle": "No offline bank slips waiting for review",
+    "emptyDescription": "Uploaded buyer wire transfer vouchers will appear here automatically.",
+    "columns": {
+      "slipAndQuote": "Slip & Quote",
+      "payer": "Masked Payer Summary",
+      "amountCheck": "Amount Verification",
+      "memoCheck": "Payment Memo Check",
+      "status": "Reconcile Status",
+      "actions": "Actions"
+    },
+    "expectedPrefix": "Expected",
+    "actualPrefix": "Slip",
+    "expectedMemoPrefix": "Expected Memo",
+    "actualMemoPrefix": "Slip Memo",
+    "matchOk": "Matched",
+    "matchDiff": "Mismatch",
+    "statuses": {
+      "PENDING_REVIEW": "Pending Finance Review",
+      "RECONCILED": "Reconciled"
+    },
+    "actions": {
+      "openReconcile": "Verify & Reconcile",
+      "viewReadonly": "View Slip Status",
+      "viewReconciled": "View Details"
+    }
+  },
+  "reconcileDrawer": {
+    "title": "Bank Slip Amount & Memo Reconciliation Drawer",
+    "description": "Review the bank voucher summary, exact minor-unit amount, and payment memo to issue an authoritative reconciliation receipt.",
+    "closeLabel": "Close bank slip reconciliation drawer",
+    "slipRefLabel": "Slip Reference",
+    "paymentRefLabel": "Payment Reference",
+    "quoteNoLabel": "Related Quote",
+    "payerLabel": "Payer Account Summary",
+    "voucherFileLabel": "Voucher Document",
+    "voucherSerialLabel": "Bank Wire Serial",
+    "expectedAmountLabel": "Expected Request Amount",
+    "slipAmountLabel": "Bank Slip Received Amount",
+    "amountMatchedBadge": "Received amount matches expected total",
+    "amountMismatchBadge": "Received amount differs from expected total; manual write-off blocked",
+    "expectedMemoLabel": "Expected Payment Memo",
+    "slipMemoLabel": "Bank Slip Payment Memo",
+    "memoMatchedBadge": "Payment memo matches expected reference",
+    "memoMismatchBadge": "Payment memo mismatch; obtain buyer remittance confirmation first",
+    "readonlyRoleTitle": "Read-only bank slip preview",
+    "readonlyRoleBody": "Your member role does not hold finance reconciliation privileges. Submission controls are hidden; please assign an Owner or Finance Specialist.",
+    "alreadyReconciledNotice": "This bank slip has already been reconciled.",
+    "noteLabel": "Finance Reconciliation Note",
+    "notePlaceholder": "Record wire verification findings and payment memo review notes",
+    "cancelBtn": "Close",
+    "submitBtn": "Confirm Reconciliation & Issue Receipt",
+    "submittingBtn": "Reconciling...",
+    "errors": {
+      "ROLE_FORBIDDEN": "Only an Owner or Finance Specialist can submit bank slip reconciliations.",
+      "ALREADY_RECONCILED": "This bank slip has already been reconciled.",
+      "AMOUNT_MISMATCH": "Bank slip amount does not match the expected amount.",
+      "MEMO_MISMATCH": "Bank slip payment memo does not match the expected payment memo.",
+      "NOTE_REQUIRED": "Enter a finance reconciliation note before submitting.",
+      "SUBMIT_FAILED": "Reconciliation request did not complete. Your note draft has been preserved; please retry."
+    }
+  },
+  "refundSection": {
+    "title": "Full & Partial Original-Route Refunds",
+    "subtitle": "Calculate remaining refundable balances in lossless minor units, complete 6-digit step-up verification, and issue PDF refund confirmations.",
+    "gatewayDisconnectedTitle": "Online refund gateway is unavailable",
+    "gatewayDisconnectedText": "Online refund gateway is not connected. Only offline bank slip reconciliation is currently available. Configure acquiring credentials in Payment Gateway Settings first.",
+    "configureGatewayBtn": "Configure Payment Gateway",
+    "roleReadonlyNotice": "Online original-route refunds are restricted to Owner and Finance Specialist roles.",
+    "emptyOrders": "No settled online payment orders are currently eligible for refund.",
+    "orderSelectLabel": "Select Settled Online Payment Order",
+    "paidAmountLabel": "Total Paid Amount",
+    "refundedAmountLabel": "Cumulative Refunded",
+    "refundableBalanceLabel": "Remaining Refundable Balance",
+    "channelLabel": "Settlement Rail",
+    "modeLegend": "Select Refund Mode",
+    "modeFull": "Full Refund",
+    "modePartial": "Partial Refund",
+    "fullAmountLockedHint": "Full refund returns the entire remaining refundable balance along the original payment rail.",
+    "partialAmountLabel": "Partial Refund Amount",
+    "partialAmountPlaceholder": "Enter an amount up to the remaining refundable balance",
+    "reasonLabel": "Refund Reason",
+    "reasonPlaceholder": "Describe the agreed refund reason (e.g. short shipment adjustment or order cancellation)",
+    "inlineStepUpLabel": "6-Digit Dynamic Verification Code (optional upfront; prompted if required)",
+    "inlineStepUpPlaceholder": "e.g. 654321",
+    "submitBtn": "Initiate Original-Route Refund",
+    "submittingBtn": "Submitting Refund...",
+    "errors": {
+      "GATEWAY_DISCONNECTED": "Online refund gateway is not connected. Only offline bank slip reconciliation is available.",
+      "ROLE_FORBIDDEN": "Your member role is not authorized to initiate online refunds.",
+      "ORDER_REQUIRED": "Select an eligible payment order first.",
+      "REFUNDABLE_EXHAUSTED": "Remaining refundable balance for this order is zero.",
+      "AMOUNT_EMPTY": "Enter a partial refund amount.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format or decimal precision for this currency.",
+      "AMOUNT_NON_POSITIVE": "Refund amount must be greater than zero.",
+      "AMOUNT_OUT_OF_RANGE": "Refund amount exceeds the maximum supported integer range.",
+      "AMOUNT_EXCEEDS_BALANCE": "Partial refund amount exceeds the remaining refundable balance. Request blocked.",
+      "REASON_REQUIRED": "Provide a refund reason before submitting.",
+      "SUBMIT_FAILED": "Refund submission failed. Your draft amount and reason have been preserved; please retry."
+    },
+    "stepUpDialog": {
+      "title": "Step-Up Verification for Refund Payout",
+      "description": "Enter your 6-digit dynamic verification code to authorize and continue this original-route refund.",
+      "closeLabel": "Close step-up verification dialog",
+      "summaryOrderLabel": "Target Payment Order",
+      "summaryAmountLabel": "Refund Amount",
+      "codeLabel": "6-Digit Dynamic Verification Code",
+      "codePlaceholder": "Enter 6-digit authenticator code",
+      "codeInvalidError": "Enter a valid 6-digit numeric verification code before continuing.",
+      "codeRejectedError": "Step-up verification failed or could not be completed. Your draft is preserved; please retry.",
+      "cancelBtn": "Cancel",
+      "confirmBtn": "Verify & Confirm Refund",
+      "confirmingBtn": "Verifying & Submitting..."
+    }
+  },
+  "disputeSection": {
+    "title": "Merchant Dispute Evidence Checklist & Deadline Countdown",
+    "subtitle": "Mark contract invoices, communication logs, and logistics proofs ready before the deadline countdown expires.",
+    "emptyTitle": "No open dispute cases require evidence",
+    "emptyDescription": "Incoming chargeback or payment inquiry cases will appear here with their evidence countdown.",
+    "caseRefLabel": "Dispute Case Ref",
+    "quoteNoLabel": "Related Quote",
+    "disputedAmountLabel": "Disputed Amount",
+    "deadlineLabel": "Evidence Deadline",
+    "countdownActivePrefix": "Time remaining",
+    "countdownUnits": {
+      "days": "d",
+      "hours": "h",
+      "minutes": "m"
+    },
+    "countdownExpiredBadge": "Deadline Expired",
+    "expiredBlockNotice": "The evidence submission deadline for this dispute has passed. Online submission is automatically disabled.",
+    "checklistLegend": "Evidence Material Readiness Checklist",
+    "evidenceKinds": {
+      "CONTRACT_INVOICE": "Contract & Proforma Invoice",
+      "COMMUNICATION_LOG": "Buyer-Seller Communication Log",
+      "LOGISTICS_PROOF": "Shipping & Signed Delivery Proof"
+    },
+    "stateReady": "Ready",
+    "stateMissing": "Pending",
+    "evidenceRefPlaceholder": "Document number or reference summary (optional)",
+    "statementLabel": "Merchant Evidence Statement",
+    "statementPlaceholder": "Summarize fulfillment milestones, signed delivery proof, and buyer agreement records",
+    "submitBtn": "Submit Dispute Evidence",
+    "submittingBtn": "Submitting Evidence...",
+    "submittedBtn": "Evidence Receipt Issued (Update & Resubmit)",
+    "errors": {
+      "EXPIRED": "The evidence submission window for this case has expired.",
+      "NO_READY_EVIDENCE": "Mark at least one evidence item as Ready before submitting.",
+      "SUBMIT_FAILED": "Dispute evidence submission failed. Your checklist and statement draft are preserved; please retry."
+    }
+  }
+}

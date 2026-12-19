@@ -1,0 +1,132 @@
+{
+  "pageTitle": "Seven-Task Model Routing Editor",
+  "pageSubtitle": "Configure compliant primary endpoints per business workload, preview unit and monthly cost deltas, and commit changes under budget caps and consent gates.",
+  "backToModelOverview": "Back to Model Overview",
+  "jumpToWalletBudgets": "Open Wallet Budget Settings",
+  "gatewayNote": {
+    "badge": "Authoritative Server Confirmation",
+    "title": "Routing updates take effect only after authoritative server persistence confirmation",
+    "description": "Preview unit and monthly cost deltas for any candidate endpoint below. Submitting an edit transitions to a saved receipt strictly when the server returns a verified confirmation record; if live gateway credentials or the persistence endpoint are unavailable, your draft choice stays intact locally without fabricating success."
+  },
+  "matrixHeader": {
+    "sectionTitle": "Task Model Routing Cards",
+    "sectionSubtitle": "Covers site copywriting, editing assistant, inquiry replies, storefront chat, product imagery, showcase video, and compliance checks with live budget and admission guards.",
+    "scheduleLabel": "Active Price Schedule"
+  },
+  "stateBadges": {
+    "R": "Active (Read-Only)",
+    "EDIT": "Editing Draft",
+    "OK": "Server Confirmed",
+    "BUDGET": "Over Task Budget",
+    "BLOCK": "Compliance Blocked"
+  },
+  "residency": {
+    "DOMESTIC": "Domestic Direct (CN)",
+    "CROSS_BORDER": "Cross-Border Hosted"
+  },
+  "billingUnits": {
+    "per1kTokens": "per 1K input tokens",
+    "perImage": "per generated image",
+    "perSecond": "per video second"
+  },
+  "dataHandling": {
+    "publicCopy": "Public storefront copy scope",
+    "internalScoped": "Internal business data isolated",
+    "redactedPersonal": "Two-way buyer PII redaction",
+    "minEval90": "Minimum eval score 90"
+  },
+  "tiers": {
+    "flagshipWriting": "Flagship Multilingual Long-Form",
+    "balancedWriting": "Standard Site Writing",
+    "reasoningTool": "Structured Reasoning & Editing",
+    "salesDrafting": "B2B Inquiry Drafting",
+    "lowLatencyChat": "Low-Latency Live Chat",
+    "commercialImage": "Commercial Product Visuals",
+    "shortVideo": "Short Product Video Synthesis",
+    "highPrecisionGuard": "High-Precision Compliance Guard"
+  },
+  "tasks": {
+    "site": {
+      "name": "Site Copy & Multilingual Writing (site)",
+      "desc": "Generates structured product pages, company profiles, and public landing copy grounded in verified facts."
+    },
+    "assistant": {
+      "name": "Conversational Site Assistant (assistant)",
+      "desc": "Helps merchants refine block layout properties, value propositions, and multilingual revision proposals."
+    },
+    "reply": {
+      "name": "Buyer Inquiry Reply Drafting (reply)",
+      "desc": "Applies two-way PII redaction on buyer contact fields before drafting multilingual B2B follow-ups."
+    },
+    "chat": {
+      "name": "Storefront Buyer Live Chat (chat)",
+      "desc": "Answers visitor catalog specification questions with low latency and escalates complex inquiries to staff."
+    },
+    "image": {
+      "name": "Product Image & Scene Synthesis (image)",
+      "desc": "Synthesizes studio cutouts and trade-show backdrops while locking verified product geometry."
+    },
+    "video": {
+      "name": "Short Product Video Generation (video)",
+      "desc": "Produces fixed-duration showcase clips from approved product galleries for human review prior to publish."
+    },
+    "check": {
+      "name": "Compliance Claim Scan & Spam Gate (check)",
+      "desc": "Runs pre-publish risk claim checks, release gate verification, and spam filtering under strict score thresholds."
+    }
+  },
+  "cardLabels": {
+    "currentModel": "Active Primary Model",
+    "currentUnitPrice": "Current Unit Price",
+    "baselineMonthlyEst": "Current Monthly Estimate",
+    "taskBudgetCap": "Task Monthly Budget Cap",
+    "fallbackLabel": "Fallback Policy",
+    "fallbackAutoPrefix": "Auto-fallback to: ",
+    "fallbackManualHandoff": "No eligible backup endpoint · Pauses for manual human review on outage",
+    "candidateSelectLabel": "Select Candidate Routing Model",
+    "costDeltaHeading": "Estimated Unit & Monthly Cost Delta",
+    "candidateUnitPrice": "Candidate Unit Price",
+    "unitPriceDelta": "Unit Price Delta",
+    "candidateMonthlyEst": "Candidate Monthly Estimate",
+    "monthlyCostDelta": "Monthly Cost Delta",
+    "enterEditBtn": "Edit Task Model",
+    "reEditBtn": "Edit Route Again",
+    "saveRouteBtn": "Save Route Change",
+    "savingRouteBtn": "Awaiting Server Confirmation...",
+    "cancelEditBtn": "Cancel & Revert",
+    "revertCompliantBtn": "Revert to Compliant Model"
+  },
+  "receipt": {
+    "title": "Task routing update confirmed by server",
+    "comparisonLabel": "Model Transition Diff",
+    "previousLabel": "Previous Model",
+    "confirmedLabel": "Confirmed Active Model",
+    "receiptRefLabel": "Server Receipt Reference",
+    "confirmedAtLabel": "Confirmed Timestamp"
+  },
+  "budgetExceeded": {
+    "title": "Candidate monthly estimate exceeds task budget cap",
+    "description": "To enforce spend protection, models exceeding your configured task budget cap cannot be committed directly. Raise the task budget in Wallet or pick an in-budget compliant endpoint.",
+    "estimatedMonthlyLabel": "Candidate Monthly Estimate",
+    "budgetCapLabel": "Configured Task Budget Cap",
+    "shortfallLabel": "Monthly Budget Shortfall",
+    "walletCta": "Adjust Task Budget in Wallet"
+  },
+  "blocked": {
+    "title": "Candidate model blocked by compliance or admission gate",
+    "noSaveNotice": "Route persistence is disabled while a compliance gate blocks this selection. Complete the prerequisite below or revert to a compliant offshore endpoint.",
+    "reasons": {
+      "CONSENT_REQUIRED": "Domestic Data-Processing Consent (v1.3) is not active for this workspace. Non-public business records and redacted inquiries cannot route to mainland China direct endpoints.",
+      "ELIGIBILITY_REQUIRED": "This candidate belongs to a restricted-region flagship provider, and your workspace does not hold verified, non-expired restricted supplier eligibility.",
+      "EVAL_THRESHOLD_UNMET": "Compliance scanning and quality gate workloads require a minimum benchmark score of 90. This candidate scores below the threshold and is excluded from guard traffic."
+    },
+    "reviewConsentCta": "Review Domestic Consent Gate",
+    "reviewEligibilityCta": "Review Supplier Qualification Tiers"
+  },
+  "unconfirmedAlert": {
+    "title": "Server confirmation pending; your draft selection is preserved",
+    "GATEWAY_UNAVAILABLE": "The model routing persistence endpoint or live gateway credentials did not confirm this update. No changes were written, and your draft selection remains in this card.",
+    "NETWORK_ERROR": "A network interruption prevented confirmation from the model routing persistence endpoint. Your draft selection has been preserved locally so you can retry.",
+    "UNCONFIRMED_PAYLOAD": "The server response omitted an authoritative receipt reference or confirmed model identifier. No saved receipt was fabricated, and your draft selection remains intact."
+  }
+}

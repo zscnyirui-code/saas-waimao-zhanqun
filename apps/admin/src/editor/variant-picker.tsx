@@ -99,17 +99,17 @@ export function variantDisplayMeta(blockType: string, variant: string, locale: E
 }
 
 function VariantThumbnail({ kind, active }: { kind: VariantPreviewKind; active: boolean }): ReactElement {
-  const accent = active ? '#4f46e5' : '#64748b'
-  const soft = active ? '#eef2ff' : '#f1f5f9'
-  const muted = '#cbd5e1'
+  const accent = active ? 'var(--color-brand, #4f46e5)' : 'var(--color-ink-muted)'
+  const soft = active ? 'var(--color-brand-soft)' : 'var(--color-surface-muted)'
+  const muted = 'var(--color-line-strong)'
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 56" width="100%" height="56" style={{ display: 'block', borderRadius: 4, background: '#f8fafc' }}>
+    <svg aria-hidden="true" viewBox="0 0 120 56" width="100%" height="56" style={{ display: 'block', borderRadius: 4, background: 'var(--color-canvas)' }}>
       {kind === 'hero-full-bleed' ? (
         <>
           <rect x="4" y="4" width="112" height="48" rx="4" fill={accent} opacity="0.9" />
-          <rect x="14" y="16" width="54" height="6" rx="2" fill="#ffffff" />
-          <rect x="14" y="26" width="38" height="4" rx="2" fill="#ffffff" opacity="0.7" />
-          <rect x="14" y="36" width="24" height="8" rx="3" fill="#ffffff" />
+          <rect x="14" y="16" width="54" height="6" rx="2" fill="var(--color-surface)" />
+          <rect x="14" y="26" width="38" height="4" rx="2" fill="var(--color-surface)" opacity="0.7" />
+          <rect x="14" y="36" width="24" height="8" rx="3" fill="var(--color-surface)" />
         </>
       ) : kind === 'hero-split' ? (
         <>
@@ -120,7 +120,7 @@ function VariantThumbnail({ kind, active }: { kind: VariantPreviewKind; active: 
         </>
       ) : kind === 'hero-boxed' ? (
         <>
-          <rect x="14" y="7" width="92" height="42" rx="6" fill="#ffffff" stroke={accent} strokeWidth="1.2" />
+          <rect x="14" y="7" width="92" height="42" rx="6" fill="var(--color-surface)" stroke={accent} strokeWidth="1.2" />
           <rect x="24" y="16" width="48" height="6" rx="2" fill={accent} />
           <rect x="24" y="26" width="66" height="4" rx="2" fill={muted} />
           <rect x="24" y="35" width="24" height="7" rx="3" fill={accent} />
@@ -128,7 +128,7 @@ function VariantThumbnail({ kind, active }: { kind: VariantPreviewKind; active: 
       ) : kind === 'grid-image-top' ? (
         [8, 44, 80].map((x) => (
           <g key={x}>
-            <rect x={x} y="6" width="32" height="44" rx="4" fill="#ffffff" stroke={muted} strokeWidth="1" />
+            <rect x={x} y="6" width="32" height="44" rx="4" fill="var(--color-surface)" stroke={muted} strokeWidth="1" />
             <rect x={x + 3} y="9" width="26" height="20" rx="2" fill={soft} />
             <rect x={x + 3} y="33" width="20" height="4" rx="1.5" fill={accent} />
             <rect x={x + 3} y="40" width="14" height="3" rx="1.5" fill={muted} />
@@ -137,7 +137,7 @@ function VariantThumbnail({ kind, active }: { kind: VariantPreviewKind; active: 
       ) : kind === 'grid-side-by-side' ? (
         [7, 31].map((y) => (
           <g key={y}>
-            <rect x="8" y={y} width="104" height="19" rx="4" fill="#ffffff" stroke={muted} strokeWidth="1" />
+            <rect x="8" y={y} width="104" height="19" rx="4" fill="var(--color-surface)" stroke={muted} strokeWidth="1" />
             <rect x="11" y={y + 3} width="26" height="13" rx="2" fill={soft} />
             <rect x="42" y={y + 5} width="40" height="4" rx="1.5" fill={accent} />
             <rect x="42" y={y + 11} width="54" height="3" rx="1.5" fill={muted} />
@@ -148,7 +148,7 @@ function VariantThumbnail({ kind, active }: { kind: VariantPreviewKind; active: 
           <g key={x}>
             <rect x={x} y="6" width="49" height="44" rx="4" fill={soft} stroke={accent} strokeWidth="1" />
             <rect x={x} y="34" width="49" height="16" rx="4" fill={accent} opacity="0.85" />
-            <rect x={x + 6} y="40" width="28" height="4" rx="1.5" fill="#ffffff" />
+            <rect x={x + 6} y="40" width="28" height="4" rx="1.5" fill="var(--color-surface)" />
           </g>
         ))
       ) : kind === 'bar-centered' ? (
@@ -198,7 +198,7 @@ export function VariantPicker({ blockType, locale, value, options, onChange, rea
       data-block-type={blockType}
       style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}
     >
-      <legend style={{ fontSize: 12, fontWeight: 400, color: '#475569', marginBottom: 6, padding: 0 }}>{hint}</legend>
+      <legend style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-ink-muted)', marginBottom: 6, padding: 0 }}>{hint}</legend>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {options.map((opt) => {
           const val = String(opt.value)
@@ -219,9 +219,9 @@ export function VariantPicker({ blockType, locale, value, options, onChange, rea
                 gap: 6,
                 padding: 6,
                 borderRadius: 6,
-                border: selected ? '2px solid #4f46e5' : '1px solid #e2e8f0',
-                background: selected ? '#eef2ff' : '#ffffff',
-                color: selected ? '#4f46e5' : '#475569',
+                border: selected ? '2px solid var(--color-brand, #4f46e5)' : '1px solid var(--color-line)',
+                background: selected ? 'var(--color-brand-soft)' : 'var(--color-surface)',
+                color: selected ? 'var(--color-brand, #4f46e5)' : 'var(--color-ink-muted)',
                 cursor: readOnly ? 'not-allowed' : 'pointer',
                 textAlign: 'left',
                 fontSize: 12,

@@ -1,0 +1,193 @@
+{
+  "pageTitle": "Transfer Slip Preflight & Budget Governance",
+  "pageSubtitle": "Submit offline corporate bank transfer slips for manual finance reconciliation, configure monthly budget warning and freeze guards, and review transparent pricing.",
+  "backToWallet": "Back to Wallet & Usage",
+  "summary": {
+    "balanceLabel": "Available Balance",
+    "balanceHint": "Balance stays unchanged until finance reconciliation; zero balance never blocks buyer site or inquiries",
+    "spentLabel": "Metered Spend This Month",
+    "spentHint": "Counts model inference and pass-through per-call tasks only",
+    "budgetCapLabel": "Monthly Budget Cap",
+    "budgetUnconfigured": "Cap not set",
+    "pendingSlipsLabel": "Slips Pending Review",
+    "pendingSlipsUnit": "pending verification"
+  },
+  "transfer": {
+    "sectionTitle": "Offline Corporate Bank Transfer Slip Submission",
+    "sectionSubtitle": "Upload your bank remittance receipt after transferring from a corporate account. Funds are credited only after manual verification by platform finance.",
+    "onlineChannelTitle": "Online Payment Top-Up Channel Status",
+    "onlineChannelNotice": "Online Payment: Pending online payment gateway activation. Please remit via corporate bank transfer and submit your bank slip below.",
+    "beneficiaryTitle": "Platform Beneficiary Account Checklist",
+    "beneficiaryUnassignedBadge": "Pending Assignment",
+    "beneficiaryUnassignedNotice": "Pending dedicated beneficiary account details from platform finance. Do not remit funds to any unverified account before receiving an official stamped notice from platform finance; once received, verify all four checklist items below before uploading your slip.",
+    "beneficiaryAssignedBadge": "Dedicated Account Assigned",
+    "beneficiaryAccountNameLabel": "Beneficiary Name",
+    "beneficiaryBankNameLabel": "Beneficiary Bank",
+    "beneficiaryAccountNumberLabel": "Account Number",
+    "beneficiaryCurrencyLabel": "Settlement Currency",
+    "checklistHeading": "Four Mandatory Pre-Remittance Checks",
+    "checklist": {
+      "accountName": "Remit from your registered corporate bank account or an authorized affiliated entity matching the receipt payer name.",
+      "currency": "Remit in Chinese Yuan (CNY); settled credit follows the actual bank receipt amount.",
+      "referenceMemo": "Include your company name in the transfer memo and enter the exact bank transaction reference for idempotent matching.",
+      "receiptProof": "Attach an official bank slip with electronic stamp or serial number (PDF / JPG / PNG only, up to 10MB)."
+    },
+    "formTitle": "Transfer Slip Preflight Form",
+    "errorSummaryTitle": "Please fix the following transfer slip issues before submitting:",
+    "amountLabel": "Transfer Amount (CNY Yuan)",
+    "amountPlaceholder": "e.g. 500.00",
+    "amountHint": "Up to two decimal places, converted exactly in integer minor units, must be greater than 0.",
+    "payerNameLabel": "Payer Corporate Account Name",
+    "payerNamePlaceholder": "Enter the full payer entity name shown on the bank slip",
+    "remittanceRefLabel": "Bank Remittance Reference Number",
+    "remittanceRefPlaceholder": "4–64 letters, digits, slashes, underscores, or hyphens",
+    "remittanceRefHint": "Used for finance reconciliation and duplicate submission prevention.",
+    "slipFileLabel": "Bank Transfer Slip Attachment (PDF / JPG / PNG, <= 10MB)",
+    "slipFileHint": "Upload an official PDF bank receipt or clear JPG / PNG scan up to 10MB.",
+    "slipFileSelectedPrefix": "Selected file: ",
+    "submitBtn": "Validate & Submit Transfer Slip",
+    "errors": {
+      "amountEmpty": "Please enter the transfer amount.",
+      "amountInvalid": "Invalid amount format. Enter a positive numeric amount with at most two decimal places.",
+      "amountNonPositive": "Transfer amount must be greater than 0.00.",
+      "amountOutOfRange": "Single transfer amount exceeds the online preflight threshold. Please verify with finance.",
+      "payerEmpty": "Please enter the payer corporate account name (at least 2 characters).",
+      "refEmpty": "Please enter the bank remittance reference number.",
+      "refInvalid": "Remittance reference must be 4–64 letters, digits, slashes, underscores, or hyphens.",
+      "fileMissing": "Please attach your bank transfer slip file.",
+      "fileEmpty": "The selected file is empty (0 bytes). Please choose a valid bank receipt.",
+      "fileTooLarge": "Transfer slip exceeds the 10MB limit. Please upload a standard PDF or compressed image.",
+      "fileUnsupported": "Unsupported file format. Only PDF, JPG, or PNG files are accepted."
+    },
+    "receipt": {
+      "pendingBadge": "Received · Pending Manual Review",
+      "duplicateBadge": "Idempotent Match · Reference Already Logged",
+      "pendingTitle": "Transfer slip passed preflight and entered the finance verification queue",
+      "duplicateTitle": "Duplicate remittance reference detected; linked to your existing pending receipt without double counting",
+      "honestBalancePolicy": "Pending manual finance reconciliation; wallet balance remains unchanged until verified.",
+      "receiptIdLabel": "Submission Receipt ID",
+      "remittanceRefLabel": "Bank Remittance Reference",
+      "declaredAmountLabel": "Declared Transfer Amount",
+      "payerLabel": "Payer Account Name",
+      "attachmentLabel": "Attached Slip",
+      "submittedAtLabel": "Submitted At"
+    }
+  },
+  "budget": {
+    "sectionTitle": "Monthly Budget Cap, Warning Threshold & AI Task Auto-Freeze Guard",
+    "sectionSubtitle": "Set a monthly metered spending cap with an 80% warning alert and a 100% hard freeze guard.",
+    "safeguardTitle": "Zero-Downtime & Free Inquiry Protection Guarantee",
+    "safeguardPromise": "Exhausting the monthly budget only pauses metered AI and paid third-party tasks, and never affects buyer storefront access or free inquiry intake.",
+    "statusLabels": {
+      "UNCONFIGURED": "Monthly budget cap not configured",
+      "NORMAL": "Within monthly budget",
+      "WARNING_80": "80% monthly budget warning threshold reached",
+      "FROZEN_100": "100% cap reached · Metered AI and paid third-party tasks frozen",
+      "EXCEEDED_UNFROZEN": "100% cap reached · Auto-freeze manually disabled"
+    },
+    "warningThresholdLabel": "80% Warning Line",
+    "freezeThresholdLabel": "100% Freeze Line",
+    "remainingLabel": "Remaining Monthly Budget",
+    "monthlyCapInputLabel": "Monthly Metered Budget Cap (CNY Yuan)",
+    "monthlyCapPlaceholder": "e.g. 1000.00",
+    "monthlyCapHint": "Stored and compared in exact integer minor units; enter a positive monthly total.",
+    "warning80SwitchLabel": "Enable 80% budget warning notification",
+    "warning80SwitchDesc": "Send an alert to workspace owners and finance members when monthly spend reaches 80% of the cap.",
+    "freeze100SwitchLabel": "Enable 100% auto-freeze for metered AI & paid third-party tasks",
+    "freeze100SwitchDesc": "Automatically pause new metered tasks at 100% spend while keeping buyer site hosting and inquiry intake active.",
+    "saveBtn": "Save Budget Guard Settings",
+    "savedFeedback": "Monthly budget guard settings have been updated.",
+    "capError": "Please enter a positive monthly budget amount with at most two decimal places."
+  },
+  "overrun": {
+    "sectionTitle": "Batch Task Budget Gate & Single Overrun Temporary Authorization",
+    "sectionSubtitle": "When an estimated task batch exceeds your remaining monthly budget, execution is blocked until confirmed in a secondary dialog with a single-batch overrun limit and reason.",
+    "batchEstimateLabel": "Estimated Metered Cost for Current Batch (CNY Yuan)",
+    "batchEstimatePlaceholder": "e.g. 30.00",
+    "evaluateBtn": "Evaluate Batch Budget Gate",
+    "estimateError": "Please enter a positive estimated batch cost with at most two decimal places.",
+    "projectedSpendLabel": "Projected Month-to-Date Spend",
+    "overrunShortfallLabel": "Overrun Above Monthly Cap",
+    "gateStates": {
+      "unconfigured": "Configure a monthly budget cap above first to evaluate batch overrun thresholds.",
+      "within_budget": "Estimated batch cost fits within your remaining monthly budget and can proceed normally.",
+      "blocked": "Estimated batch exceeds remaining monthly budget and is blocked by the freeze guard; zero pass-through without confirmation.",
+      "authorized_single": "Single-batch temporary overrun authorized (applies only to this batch; monthly budget cap remains unchanged)."
+    },
+    "openDialogBtn": "Request Single Overrun Authorization",
+    "activeGrantBadge": "Single-Batch Overrun Active",
+    "activeGrantLimitLabel": "Authorized Single Overrun Allowance",
+    "activeGrantReasonLabel": "Authorization Justification",
+    "activeGrantScopeNote": "Scope: Valid for this single task batch only; subsequent batches automatically revert to the monthly hard freeze cap.",
+    "dialog": {
+      "title": "Confirm Single-Batch Overrun Authorization",
+      "description": "Review the projected budget shortfall and specify a one-time overrun limit and business reason. Canceling or closing keeps this batch blocked.",
+      "closeLabel": "Close single overrun authorization dialog",
+      "currentCapLabel": "Current Monthly Budget Cap",
+      "shortfallLabel": "Minimum Overrun Needed for Batch",
+      "limitInputLabel": "Single-Batch Overrun Allowance (CNY Yuan)",
+      "limitInputPlaceholder": "Must be at least the batch budget shortfall",
+      "limitInputHint": "Authorizes this single batch shortfall without permanently raising your monthly budget cap.",
+      "reasonLabel": "Authorization Note",
+      "reasonPlaceholder": "State the reason for temporary approval, e.g. urgent trade-fair catalog translation batch (min 4 characters)",
+      "cancelBtn": "Cancel & Keep Blocked",
+      "confirmBtn": "Confirm Single-Batch Release",
+      "limitInvalidError": "Enter a valid single overrun amount that covers at least the required batch shortfall.",
+      "reasonEmptyError": "Provide an authorization note of at least 4 characters for finance audit trails."
+    }
+  },
+  "autoTopup": {
+    "sectionTitle": "Auto Top-Up Availability",
+    "disabledBadge": "Channel Inactive · Disabled",
+    "switchLabel": "Automatically deduct and top up when balance drops below threshold",
+    "disabledReason": "External automatic payment deduction gateways are not yet activated, so auto top-up cannot be enabled. No automatic debit mandate will be created; please submit offline corporate transfer slips above or manage spending via your monthly budget cap."
+  },
+  "pricing": {
+    "sectionTitle": "Transparent Metered Pricing Schedule",
+    "sectionSubtitle": "No monthly subscription tiers or hidden bundles. Core storefront capabilities remain free while metered usage settles transparently.",
+    "policyNotice": "Rate Publication Policy: Any future rate increase is announced at least 30 days in advance while reductions apply immediately; unpriced items never incur silent charges prior to publication.",
+    "freeTierTitle": "Free Baseline Tier (Permanently Free, Unaffected by Zero Balance or Budget Freeze)",
+    "freeTierBadge": "Free Baseline",
+    "freeRateText": "Included Free",
+    "freeItems": {
+      "siteBuilder": {
+        "name": "Site Builder & Multi-Device Theme Editor",
+        "desc": "Storefront page building, template layout switching, product catalog, and verified facts ledger."
+      },
+      "hosting": {
+        "name": "Managed Cloud Hosting & Global Delivery",
+        "desc": "Buyer storefront hosting, static asset distribution, and continuous online availability."
+      },
+      "ssl": {
+        "name": "Automatic SSL Certificate Provisioning & Renewal",
+        "desc": "Managed HTTPS encryption certificates for preview subdomains and verified custom domains."
+      },
+      "inquiries": {
+        "name": "Buyer Inquiry Intake & Inbox Management",
+        "desc": "Uninterrupted buyer inquiry form submission, lead archiving, and team assignment."
+      },
+      "basicAnalytics": {
+        "name": "Core Traffic & Inquiry Analytics",
+        "desc": "Storefront visit trends, inquiry conversion overview, and baseline traffic attribution."
+      }
+    },
+    "meteredTierTitle": "Metered & Pass-Through Items (Settled by Actual Consumption)",
+    "meteredTierBadge": "Pay as You Go",
+    "pendingRateText": "Pending announcement",
+    "colCategory": "Service Category",
+    "colBillingUnit": "Metering Basis",
+    "colPublishedRate": "Published Rate",
+    "meteredItems": {
+      "modelTranslationGen": {
+        "name": "Model Translation & Content Generation",
+        "unit": "Billed by actual model consumption across multilingual translation, inquiry drafting, and media generation tasks",
+        "rateStatus": "Pending announcement (no silent charges prior to official rate publication)"
+      },
+      "thirdPartyVerification": {
+        "name": "Third-Party Verification & Per-Call Gateways",
+        "unit": "Itemized per external compliance verification, SMS notification, or social publishing gateway call",
+        "rateStatus": "Pending announcement (published at pass-through provider cost upon activation)"
+      }
+    }
+  }
+}

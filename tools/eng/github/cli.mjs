@@ -21,6 +21,7 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate, isUiOnlyPrChange } from '../lib/directive.mjs'
 import {
   DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
@@ -31,7 +32,7 @@ import {
   REQUIRED_CHECK_WORKFLOWS,
   selectCatchupPrNumbersFromGraphql,
 } from './automerge.mjs'
-import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
+import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicyWithXr } from './claims-git-v2-policy.mjs'
 import {
   effectiveDraftActivityAt,
   extractWorkflowRunPrNumbers,
@@ -534,10 +535,15 @@ async function policy() {
         log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
       },
     })
-    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, claimGetter)
+    const titleIds = titleTaskIds(title)
+    const uiOnlyPr = isUiOnlyPrChange({ files, taskIds: titleIds })
+    const claimPolicy = await readGitClaimPolicyWithXr(titleIds, headRef, claimGetter, Date.now(), {
+      allowExpiredSameBranch: true,
+      allowUnclaimedNonXr: uiOnlyPr,
+    })
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
-    const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
+    const pulls = titleIds.some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
       ...hardenedClaimedPrProblems({
         headRef,
@@ -559,6 +565,34 @@ async function policy() {
     // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
     if (typeof manualBy === 'string' && owners.includes(manualBy))
       problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
+    // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR（纯 UI PR 豁免）
+    let directive = null
+    try {
+      const parsedDirective = JSON.parse(gitRaw(['show', `HEAD:${DIRECTIVE_REL_PATH}`]))
+      if (
+        parsedDirective &&
+        typeof parsedDirective === 'object' &&
+        !Array.isArray(parsedDirective) &&
+        typeof parsedDirective.version === 'string' &&
+        parsedDirective.version.trim() &&
+        parsedDirective.roles &&
+        typeof parsedDirective.roles === 'object' &&
+        !Array.isArray(parsedDirective.roles)
+      ) {
+        directive = parsedDirective
+      }
+    } catch {}
+    problems.push(
+      ...evaluatePolicyPriorityGate({
+        directive,
+        headRef,
+        taskIds: titleIds,
+        stateTasks,
+        manualBy,
+        owners,
+        files,
+      }),
+    )
     policyReport(
       problems,
       [],
@@ -909,8 +943,8 @@ async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
   return runs
 }
 
-async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
-  const matching = rawRuns.filter((c) => c?.name === spec.name)
+async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache, { matchAnyJobName = false } = {}) {
+  const matching = matchAnyJobName ? rawRuns.filter((c) => Boolean(c)) : rawRuns.filter((c) => c?.name === spec.name)
   if (matching.length === 0) return []
   const out = []
   for (const c of matching) {
@@ -935,8 +969,8 @@ async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
   return out
 }
 
-const isHealFailureCandidate = (c, specName, headSha) =>
-  c?.name === specName && c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
+const isHealFailureStatus = (c, headSha) =>
+  c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
 
 function readWorkflowRunContext() {
   const eventName = process.env.GITHUB_EVENT_NAME ?? ''
@@ -1175,13 +1209,23 @@ async function heal() {
     let ciRuns = []
     if (/^[0-9a-f]{40}$/.test(headSha)) {
       const rawRuns = await rawCheckRunsForCommit(headSha, 'latest', checkRunsCache)
-      const failedPolicyRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.policy.name, headSha))
-      const failedCiRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.ci.name, headSha))
+      const failedAny = rawRuns.filter((c) => isHealFailureStatus(c, headSha))
+      const failedPolicyRaw = failedAny.filter((c) => c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name)
+      const failedOtherRaw = failedAny.filter((c) => c?.name !== REQUIRED_CHECK_WORKFLOWS.policy.name)
       if (failedPolicyRaw.length > 0) {
-        policyRuns = await authenticRunsForSpec(failedPolicyRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+        const policyCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name,
+        )
+        policyRuns = await authenticRunsForSpec(policyCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
       }
-      if (failedCiRaw.length > 0) {
-        ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+      if (failedOtherRaw.length > 0) {
+        const ciNames = new Set([REQUIRED_CHECK_WORKFLOWS.ci.name, ...failedOtherRaw.map((c) => c?.name).filter(Boolean)])
+        const ciCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && (c?.name ? ciNames.has(c.name) : isHealFailureStatus(c, headSha)),
+        )
+        ciRuns = await authenticRunsForSpec(ciCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache, {
+          matchAnyJobName: true,
+        })
       }
     }
     let rawComments = null

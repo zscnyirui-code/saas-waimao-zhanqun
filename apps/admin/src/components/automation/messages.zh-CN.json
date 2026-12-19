@@ -1,0 +1,77 @@
+{
+  "headerBadge": "H2 工作流 · H6 常设授权",
+  "title": "自动化配方库与询价表单字段设计器",
+  "subtitle": "在 L0–L2 常设授权边界内像搭积木一样开启外贸自动化配方，并在 390px 移动买家视口实时预览英、简、繁三语询盘表单。",
+  "globalPauseLabel": "暂停全部 L2 自动化",
+  "globalPauseActiveHint": "全部 L2 自动执行已挂起；各配方原有启停状态完整保留，恢复后按原配置继续生效。",
+  "globalPauseIdleHint": "已启用配方仅在已签署常设授权范围内执行；L1 草稿一律等待人工批准后才对外生效。",
+  "pausedBanner": "全局停止开关已开启：恢复前不会执行任何对外自动副作用。",
+  "recipesHeading": "常用外贸自动化配方卡片",
+  "selectRecipeAction": "查看流程画布",
+  "selectedRecipeBadge": "当前画布配方",
+  "recipeToggleOn": "已开启",
+  "recipeToggleOff": "已关闭",
+  "recipePausedTag": "已被全局开关挂起",
+  "canvasHeading": "触发条件 → 执行动作 → 授权范围 三栏流程画布",
+  "columns": {
+    "trigger": "1. 触发条件",
+    "action": "2. 执行动作",
+    "scope": "3. 授权范围与自主度"
+  },
+  "autonomyHeading": "自主度等级（严禁 L3 完全无人值守）",
+  "tiktokChannelToggle": "包含 TikTok 渠道（固定 L1 人工审批）",
+  "guardFeedback": {
+    "l3_forbidden": "平台安全铁律禁止 L3 完全自主无人值守等级（H6-01）。",
+    "level_locked": "该动作受 H6-02 安全策略锁定，不可上调至 L2 自动执行。",
+    "tiktok_fixed_l1": "TikTok 社媒发帖固定为 L1 人工批准，不可升为 L2（H6-02）。",
+    "email_locked_required": "商务邮箱用于发送买家受理回执，强制锁定为必填字段，不可改为选填或隐藏。",
+    "unknown_recipe": "未找到对应的自动化配方。"
+  },
+  "recipes": {
+    "inquiry-2h-sla-reminder": {
+      "title": "新询盘 2 小时未回 → 提醒与 L1 草稿预填",
+      "workflowCode": "W5 · 询盘处理",
+      "trigger": "新询盘进入收件箱满 2 小时仍未首次回复",
+      "action": "提醒负责人并基于已确认事实起草 L1 双语回复草稿",
+      "scope": "H6-02 锁定 L1：仅内部提醒与草稿起草，正式回复买家必须经人工批准"
+    },
+    "expo-14d-countdown-post": {
+      "title": "展会前 14 天 → 发送展会倒计时帖子",
+      "workflowCode": "W11/W12 · 社媒排程",
+      "trigger": "距离已登记行业展会开幕前 14 天触发排程",
+      "action": "引用已确认展位号与主推产品事实生成倒计时邀请帖",
+      "scope": "L2 常设授权（LinkedIn / Facebook 每周限额 3 帖，可随时降为 L1；TikTok 固定 L1）"
+    },
+    "cert-30d-expiry-badge": {
+      "title": "证书到期前 30 天 → 预警并切换页面徽章",
+      "workflowCode": "W9/W4 · 合规同步",
+      "trigger": "事实账本中认证证书有效期不足 30 天或已到期",
+      "action": "通知合规负责人并在到期时撤下买家站过期证书徽章",
+      "scope": "默认 L1 确认发布，可按 H6-02 签署常设授权升为 L2 到期自动撤下并留审计日志"
+    },
+    "buyer-instant-ack-receipt": {
+      "title": "买家提交询盘 → 自动发送多语种受理回执",
+      "workflowCode": "W5 · 买家回执",
+      "trigger": "买家通过验证并勾选隐私同意后提交公开询盘",
+      "action": "按买家界面语种即时发送含受理编号的确认回执",
+      "scope": "L2 事务型自动回执（可随时一键关闭；不含任何未经确认的价格或交期承诺）"
+    }
+  },
+  "formDesigner": {
+    "heading": "询价表单字段设计器与 390px 手机买家预览",
+    "subtitle": "配置数量、单位、目标价、目的港、买家类型等字段的必填/选填/隐藏状态，实时核对英、简、繁三语 390px 移动买家预览。",
+    "modes": {
+      "required": "必填",
+      "optional": "选填",
+      "hidden": "隐藏"
+    },
+    "lockedRequiredBadge": "锁定必填",
+    "previewHeading": "390px 手机买家预览",
+    "previewBadge": "390px 视口",
+    "locales": {
+      "en": "English (EN)",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文"
+    }
+  }
+}

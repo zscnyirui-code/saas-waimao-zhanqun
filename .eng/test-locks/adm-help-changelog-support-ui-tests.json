@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T20:40:33.136Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-help-changelog-support-ui.test.ts",
+      "sha256": "01550880acaed48c2e699b67361e3ccfad15fe9b81a0332020da374f738b3d47"
+    }
+  ]
+}

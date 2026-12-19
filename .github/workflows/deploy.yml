@@ -60,11 +60,17 @@ jobs:
         if: steps.ssh.outputs.ready == 'true'
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          if ! rsync -az --delete \
+          printf '%s\n' "$GITHUB_SHA" > .release-commit
+          sync_ok=0
+          if rsync -az --delete \
             --exclude='.deployed-commit' \
             --exclude='.git/' --exclude='node_modules/' --exclude='.tools/' --exclude='.data/' \
             --exclude='.env' --exclude='.next/' --exclude='.turbo/' --exclude='.eng/runtime/' --exclude='.eng/locks/' \
             ./ deploy-target:/srv/waimao/app/ >/dev/null 2>&1; then
+            sync_ok=1
+          fi
+          rm -f .release-commit
+          if [ "$sync_ok" != 1 ]; then
             echo "::error::未部署：代码同步失败。"
             exit 1
           fi
@@ -85,6 +91,23 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$verified" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 核验买家站域名分流、运行版本与未知域隔离回执
+        if: steps.ssh.outputs.ready == 'true'
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          if ! sf_receipt="$(ssh deploy-target "bash /srv/waimao/app/infra/deploy/verify-storefront.sh $GITHUB_SHA" 2>/dev/null)"; then
+            echo "::error::买家站边缘服务（waimao-storefront）域名分流或运行版本核验未通过：$GITHUB_SHA。"
+            exit 1
+          fi
+          if ! sf_verified="$(node --input-type=module -e '
+            import { readFileSync } from "node:fs"
+            import { verifyStorefrontReceipt } from "./infra/deploy/verify-storefront-receipt.mjs"
+            console.log(verifyStorefrontReceipt(readFileSync(0, "utf8"), process.env.GITHUB_SHA))
+          ' <<<"$sf_receipt" 2>/dev/null)"; then
+            echo "::error::买家站回执不完整或实际运行版本与目标提交不符，无法确认部署。"
+            exit 1
+          fi
+          printf '%s\n' "$sf_verified" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 清理密钥
         if: always()
         run: rm -rf ~/.ssh/deploy_key

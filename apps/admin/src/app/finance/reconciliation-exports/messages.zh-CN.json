@@ -1,0 +1,131 @@
+{
+  "pageTitle": "财务日结月结对账与报表导出",
+  "pageSubtitle": "按日结或月结周期核对收款总额、退款抵扣、手续费与净结算金额，结构化预览防注入转义报表并管理财务导出回执。",
+  "nav": {
+    "backToQuotes": "返回报价与收款",
+    "openWallet": "前往钱包与账单",
+    "openDisputes": "拒付举证与水单核销"
+  },
+  "headerBar": {
+    "workspaceRefLabel": "工作区标识",
+    "roleBadgeLabel": "财务对账与结算专席",
+    "refreshBtn": "刷新对账列表",
+    "refreshingBtn": "正在刷新…"
+  },
+  "honestyNotice": {
+    "badge": "账本数据源说明",
+    "title": "当前基于站内账本流水生成预览，外部支付渠道结算单尚未接入",
+    "body": "外部收单通道清算回单尚未同步，所有汇总与导出预览均严格源自站内入账与退款账本流水，绝不生成或伪造外部银行清算流水号。"
+  },
+  "forbidden": {
+    "badge": "财务角色门禁 · 403",
+    "title": "当前账号无权查看或导出财务日结月结对账报表",
+    "description": "结算对账报表生成与下载仅向工作区所有者（Owner）及财务角色（Finance）开放。已隐藏并锁定导出操作，请联系工作区所有者调整成员角色权限。",
+    "backToQuotesBtn": "返回报价与收款",
+    "openWalletBtn": "查看钱包概览"
+  },
+  "filters": {
+    "heading": "对账周期与币种筛选",
+    "periodTypeLabel": "结算周期类型",
+    "periodTypes": {
+      "all": "全部周期（日结与月结）",
+      "daily": "日结对账单",
+      "monthly": "月结对账单"
+    },
+    "currencyLabel": "结算币种",
+    "currencyAll": "全部币种",
+    "billingPeriodLabel": "账期筛选",
+    "billingPeriodPlaceholder": "例如：2026-12 或 2026-12-17",
+    "resetBtn": "重置筛选条件"
+  },
+  "summaries": {
+    "heading": "分币种最小货币单位无损汇总",
+    "description": "各币种严格按整数最小货币单位独立汇总（净结算金额 = 收款总额 - 退款抵扣 - 手续费），不跨币种混算。",
+    "empty": "当前筛选条件下暂无可汇总的结算流水。",
+    "reportCountLabel": "对账批次",
+    "txnCountLabel": "关联流水笔数",
+    "grossLabel": "收款总额",
+    "refundLabel": "退款抵扣",
+    "feeLabel": "通道手续费",
+    "netLabel": "净结算金额"
+  },
+  "exportLifecycle": {
+    "heading": "对账报表导出与校验回执",
+    "description": "生成标准防公式注入 CSV 对账报表，提供完整性校验摘要与脱敏回执编号。",
+    "phases": {
+      "ready": "就绪可生成",
+      "generating": "生成进行中",
+      "completed": "已生成回执",
+      "forbidden": "无权导出",
+      "failed": "生成失败"
+    },
+    "generateBtn": "生成对账导出报表",
+    "generatingBtn": "正在生成报表…",
+    "generatingTitle": "报表导出任务处理中，请稍候或手动刷新状态",
+    "generatingBody": "系统已锁定重复提交以防止并发重入。若报表行数较多处于后台排队中，可点击下方按钮轮询最新生成进度。",
+    "jobRefLabel": "导出任务短码",
+    "pollStatusBtn": "刷新导出状态",
+    "pollingStatusBtn": "查询状态中…",
+    "failedTitle": "生成对账导出报表失败，已保留当前全部筛选参数",
+    "failedBody": "导出服务暂时返回异常，您的周期、币种与账期筛选条件均已完整保留，可直接一键重试。",
+    "retryBtn": "一键重试生成报表",
+    "receipt": {
+      "badge": "导出核验回执",
+      "title": "对账导出报表已生成并通过完整性校验",
+      "exportRefLabel": "脱敏报表编号",
+      "rowCountLabel": "导出数据行数",
+      "checksumLabel": "校验摘要",
+      "generatedAtLabel": "生成时间",
+      "sourceScopeLabel": "清算数据源",
+      "sourceInternalLedger": "站内账本流水（外部支付渠道结算单尚未接入）",
+      "sourceExternalConnected": "站内账本与外部支付渠道已核对",
+      "downloadCsvBtn": "下载 CSV 对账报表"
+    }
+  },
+  "settlements": {
+    "heading": "日结与月结对账报表列表",
+    "description": "桌面端采用语义化对账明细表格，移动端自动转为分栏卡片视图。",
+    "loading": "正在加载结算对账报表列表…",
+    "loadError": "加载结算对账报表列表失败，请点击上方刷新按钮重试。",
+    "empty": "当前筛选条件下暂无日结或月结对账记录。",
+    "periodBadges": {
+      "daily": "日结",
+      "monthly": "月结"
+    },
+    "clearingInternalOnly": "外部渠道未接入（仅站内账本）",
+    "table": {
+      "caption": "财务日结与月结对账结算金额明细表",
+      "colRefPeriod": "报表短码 / 账期",
+      "colCycleCurrency": "周期类型 / 币种",
+      "colGrossRefund": "收款总额 / 退款抵扣",
+      "colFeeNet": "手续费 / 净结算金额",
+      "colCounterparty": "交易批次与摘要",
+      "colClearingSource": "清算通道来源",
+      "grossPrefix": "收款总额",
+      "refundPrefix": "退款抵扣",
+      "feePrefix": "手续费",
+      "netPrefix": "净结算",
+      "txnCountSuffix": "笔流水"
+    }
+  },
+  "csvPreview": {
+    "heading": "CSV 结构化表头与前 20 行安全预览",
+    "description": "对以 =、+、-、@ 开头的单元格自动前置单引号安全转义，阻断电子表格公式注入风险，并全量脱敏内部原始标识符。",
+    "metaShowing": "当前预览前 {shown} 行（共 {total} 行）",
+    "metaTruncated": "已截断其余 {truncated} 行，完整数据将在生成导出后包含于 CSV 文件中。",
+    "empty": "暂无可预览的 CSV 对账行。",
+    "caption": "防公式注入转义后的 CSV 对账报表前二十行结构化预览表",
+    "headers": {
+      "reportRef": "报表短码",
+      "periodType": "结算周期",
+      "billingPeriod": "账期",
+      "currency": "币种",
+      "grossAmount": "收款总额",
+      "refundAmount": "退款抵扣",
+      "feeAmount": "手续费",
+      "netAmount": "净结算金额",
+      "counterparty": "交易批次与摘要",
+      "clearingSource": "清算来源"
+    }
+  }
+}

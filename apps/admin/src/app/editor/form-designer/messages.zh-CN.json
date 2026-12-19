@@ -1,0 +1,167 @@
+{
+  "pageTitle": "询价表单字段设计器",
+  "pageSubtitle": "配置买家站询价表单的字段可见度与英、简、繁三语标签，并在右侧 390 像素移动买家视口中实时核对。",
+  "nav": {
+    "backToEditor": "返回可视化编辑器",
+    "openReleases": "前往站点发布"
+  },
+  "routeState": {
+    "loadingLabel": "正在读取询价表单字段配置",
+    "loadingTitle": "正在加载询价表单字段设计器",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法打开询价表单字段设计器",
+    "errorDescription": "表单字段配置读取异常，请点击下方按钮重新加载，或先返回首页继续处理其他业务。",
+    "errorHint": "重新加载不会影响站点线上已发布的表单版本。",
+    "referenceCode": "参考编号",
+    "retry": "重新加载",
+    "backEditor": "返回编辑器",
+    "backHome": "返回首页"
+  },
+  "scopeBar": {
+    "workspaceLabel": "工作区标识",
+    "siteLabel": "目标站点",
+    "noSiteRef": "尚未绑定站点",
+    "compiledCountLabel": "对买家可见字段",
+    "hiddenCountLabel": "已隐藏字段",
+    "updatedAtLabel": "最近保存时间",
+    "notSavedYet": "尚未保存自定义变更"
+  },
+  "loadStates": {
+    "loading": "正在从站点草稿读取询价表单字段配置…",
+    "unconnectedTitle": "询价表单字段读写服务尚未就绪",
+    "unconnectedBody": "当前站点尚未连通询价表单字段持久化接口或尚未创建站点草稿，页面不展示任何虚构配置记录。您可先返回编辑器完善站点首页草稿。",
+    "unauthenticatedTitle": "登录会话已过期",
+    "unauthenticatedBody": "请重新登录商户后台后再配置站点询价表单字段。",
+    "signInAction": "前往登录",
+    "loadErrorTitle": "读取询价表单字段配置失败",
+    "loadErrorBody": "服务端暂时未能返回当前站点的表单字段清单，请点击下方按钮重新读取。",
+    "retryLoad": "重新读取配置"
+  },
+  "permissions": {
+    "readOnlyBadge": "只读权限",
+    "readOnlyTitle": "当前账号仅具只读查看权限",
+    "readOnlyBody": "修改询价表单字段可见度与三语标签需要站点编辑或管理员权限。当前页面仅供核对买家预览效果，保存操作已禁用。"
+  },
+  "designer": {
+    "sectionTitle": "字段可见模式与三语标签",
+    "sectionHint": "非隐藏字段必须完整填写英文、简体中文与繁体中文标签；设为隐藏的字段不会编译进买家站表单。",
+    "emailLockedBadge": "永久必填",
+    "emailLockedHint": "商务邮箱是向买家发送报价与询盘回执的唯一必达渠道，锁定为必填且不可隐藏。",
+    "hiddenCollapsedHint": "此字段当前设为隐藏，编译发布时将从买家表单中完全剔除；切换为选填或必填后可继续编辑三语标签。",
+    "visibilityGroupLabel": "字段可见模式",
+    "modes": {
+      "required": "必填",
+      "optional": "选填",
+      "hidden": "隐藏"
+    },
+    "fields": {
+      "email": {
+        "title": "商务邮箱",
+        "description": "接收报价单与跟进邮件的买家联系邮箱"
+      },
+      "name": {
+        "title": "联系人姓名",
+        "description": "买家采购负责人或业务对接人称呼"
+      },
+      "company": {
+        "title": "公司名称",
+        "description": "买方企业、贸易商或品牌主体名称"
+      },
+      "country": {
+        "title": "国家或地区",
+        "description": "买方所在市场或目标收货国家与地区"
+      },
+      "phone": {
+        "title": "电话或即时通讯",
+        "description": "便于紧急沟通交期的电话或即时通讯账号"
+      },
+      "quantity": {
+        "title": "预计采购数量",
+        "description": "首单试产或年度预计采购规模"
+      },
+      "message": {
+        "title": "询盘需求与规格备注",
+        "description": "定制规格、目标交期、包装及认证等详细说明"
+      }
+    }
+  },
+  "trilingual": {
+    "groupTitle": "三语买家显示标签",
+    "labelFor": {
+      "en": "英文标签 (en)",
+      "zh-CN": "简体中文标签 (zh-CN)",
+      "zh-TW": "繁体中文标签 (zh-TW)"
+    },
+    "placeholderFor": {
+      "en": "请输入英文买家表单标签",
+      "zh-CN": "请输入简体中文买家表单标签",
+      "zh-TW": "请输入繁体中文买家表单标签"
+    },
+    "errors": {
+      "required": "非隐藏字段必须填写此语种标签，不能为空。",
+      "unsafe": "标签长度须在 80 字以内且不得包含尖括号或控制字符。"
+    }
+  },
+  "actions": {
+    "save": "保存表单配置",
+    "saving": "正在保存配置…",
+    "resetDraft": "还原未保存修改",
+    "retrySave": "重试保存"
+  },
+  "saveFeedback": {
+    "savingNotice": "正在提交询价表单字段配置，请勿重复点击…",
+    "savedTitle": "询价表单字段配置已保存",
+    "savedRepublishHint": "当前配置已写入站点草稿；请前往站点发布重新发布站点，更新后的表单字段与三语标签才会在买家站正式生效。",
+    "receiptRefLabel": "保存回执编号",
+    "validationErrorTitle": "存在缺失或不合规的三语标签，已拦截保存",
+    "validationErrorBody": "请补齐所有非隐藏字段的英文、简体中文与繁体中文标签后再保存，本次未向服务端发出写入请求。",
+    "saveErrorTitle": "保存未完成，已为您完整保留当前编辑草稿",
+    "saveErrorBody": "服务端暂时响应超时或写入异常，您刚才调整的字段可见度与三语标签均保留在页面中，可直接点击右侧按钮重试保存。",
+    "unconnectedSaveBody": "当前环境尚未开通询价表单写入接口，本地编辑草稿已保留。"
+  },
+  "preview": {
+    "panelTitle": "390 像素买家表单实时预览",
+    "panelSubtitle": "与买家站编译规则严格一致：隐藏字段自动剔除，必填字段标注星号。",
+    "viewportBadge": "390px 移动买家视口",
+    "localeGroupLabel": "切换预览语种",
+    "localeOptions": {
+      "en": "英文 (en)",
+      "zh-CN": "简体中文 (zh-CN)",
+      "zh-TW": "繁体中文 (zh-TW)"
+    },
+    "buyerCardTitle": {
+      "en": "Request a Factory Quote",
+      "zh-CN": "获取工厂报价方案",
+      "zh-TW": "取得工廠報價方案"
+    },
+    "buyerCardSubtitle": {
+      "en": "Tell us your target specifications and order volume. Our export team will reply by email.",
+      "zh-CN": "请填写目标规格与预计采购量，外贸团队将通过邮件与您对接。",
+      "zh-TW": "請填寫目標規格與預計採購量，外貿團隊將透過電子郵件與您對接。"
+    },
+    "requiredLegend": {
+      "en": "* Required field",
+      "zh-CN": "* 为必填项",
+      "zh-TW": "* 為必填欄位"
+    },
+    "optionalTag": {
+      "en": "Optional",
+      "zh-CN": "选填",
+      "zh-TW": "選填"
+    },
+    "samplePlaceholders": {
+      "email": "buyer@example.com",
+      "name": "Alex Morgan",
+      "company": "Northwind Imports Ltd.",
+      "country": "United States",
+      "phone": "+1 415 555 0192",
+      "quantity": "2,000 pcs",
+      "message": "OEM custom packaging & FOB Shenzhen..."
+    },
+    "submitButton": {
+      "en": "Send Inquiry",
+      "zh-CN": "提交询盘",
+      "zh-TW": "送出詢盤"
+    }
+  }
+}

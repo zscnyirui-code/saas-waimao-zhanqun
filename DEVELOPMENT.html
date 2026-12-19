@@ -10,6 +10,1210 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：恢复平台公开文案策略在全迁移库的登记与更新（H1-POLICY-ROUTE-KEY）</h3>
+      <p>registerModelPolicyByPlatform 适配 0200_h1_model_routing.sql 的四列唯一键（task_key, data_level, requires_cn_consent, requires_eligibility），消除全迁移库 42P10 冲突目标错误并保留旧基线兼容与全部合规触发器约束。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-CATEGORY-MATCH：修复买家目录页 B06 分类筛选按商品标题全文误匹配问题（C7-CATEGORY-MATCH）</h3>
+      <p>在 apps/renderer/src/buyer-pages-templates.ts 为三级分类树按钮与商品卡片写入规范化分类分支路径 data-cat-branch，分类筛选按所属分支前缀匹配而非全文子串匹配，保留关键词搜索、认证组合、清除恢复与原组件样式，并锁定 Worker 离线 DOM 验收测试（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：实现 SEO 逐页 meta 与 301 重定向读写接口（ADM-SEO-META-REDIRECT-API）</h3>
+      <p>新增 apps/admin/src/app/api/seo/** 与前端契约路由处理器，接入 PostgreSQL page.draft_data、site.settings.seo 与 redirect 表，复用 requireApiSession/requireJsonMutationSession 认证与 CSRF 防护、RLS 租户隔离、路径与重定向环路/开放重定向校验，并新增 7 项 pglite 实库锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台自动化一键暂停读写接口 GET/PUT /api/automation/pause（ADM-AUTOMATION-PAUSE-API）</h3>
+      <p>新增 apps/admin/src/app/api/automation/pause/route.ts 实现租户级自动化一键暂停读写接口：GET 返回租户与平台叠加暂停状态、scope/activeScope/dbScope、pausedBy、role/canManage 与 queueCounts；PUT 执行会话 401、同源 Origin 403、Content-Type 415、严格 Zod 参数校验 400、VIEWER 403 只读保护与平台级暂停 409 防误解除，幂等持久化到 automation_switch 并写入 audit_log。新增并锁定 PGlite 集成测试 apps/admin/tests/adm-automation-pause-api.test.ts（7/7 通过）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：新建 O30 数据地图 processing_activity 只追加表迁移与 O46.MAP 平台仓储（OPS-MIG-PROCESSING-ACTIVITY）</h3>
+      <p>新增 1017_ops_processing_activity.sql 创建带强制行级安全与只增不改约束的 processing_activity 表，并提供版本追加与 O46.MAP 数据地图只读投影 PG 仓储 ops-processing-activity-repo.ts。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）（XR-AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:swarm：新增公开询盘已发布站点归属与 LIVE 版本 PG 只读核验仓储（D1-PUBLIC-INQUIRY-TARGET-READ-PG）</h3>
+      <p>新增 readPublicInquirySiteTargetInDb 与 requirePublicInquirySiteTargetInDb：在 app_public 只读事务下核对 edge_route 与 LIVE site_release，对缺失、冻结、下线、版本不符或跨租户失配一律失败关闭。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-VIDEO-ENTRY：为买家主视觉 Hero 视频与正文 Video 区块接入点击与键盘播放控件（C7-VIDEO-ENTRY）</h3>
+      <p>在 @platform/renderer 编译器中为有效 YouTube/Vimeo 配置的 Hero 视频与正文 Video 区块接入原生点击/键盘播放按钮与 hasVideoTrigger 脚本检测，零预载第三方播放器与脚本，无视频时不造假入口并保留海报及工厂参观既有交互（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台支持工单路由补齐本人普通工单只读列表 GET 接口（A7-OWN-TICKET-LIST-READ-PG）</h3>
+      <p>在 /api/support/tickets 新增只读 GET 接口，严格按当前登录成员与活跃租户过滤本人提交的 ADMIN 来源 GENERAL/SITE 普通工单（最多 50 条、仅输出 id/status/firstResponseDueAt/firstRespondedAt 四键与 private, no-store），兼容 /settings/tickets 与 /help 工作台列表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台共享按钮与交互控件全面补齐 &gt;= 44px 无障碍触控目标（ADM-BUTTON-SM-TOUCH-TARGET）</h3>
+      <p>按 Tokens v2 与 modern-web-guidance form-factor-adaptation 规范，将 Button（sm/default/icon）、SegmentedControlItem、DropdownMenuItem、SortableHeader、DatePicker、MultiSelect 与 InfoPopover 等交互原语统一升级至 &gt;= 44px（min-h-11 / size-11）触控尺寸。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台新增按事件保存个人通知偏好 PUT 接口（ADM-NOTIFY-PREFS-PUT-API）</h3>
+      <p>新增 PUT /api/notifications/preferences/[eventType] 真库接口，支持按 NOTIFIABLE_EVENTS 幂等写入或清除当前登录成员在 0154 notification_pref 的渠道与每日摘要偏好，并实时返回合并后的生效通知配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：交付自动化配方库、三栏授权流程画布与 390px 三语询盘字段预览工作台（DSN-AUTO）</h3>
+      <p>新增 @/components/automation（H2/H6 内置外贸自动化配方卡片、触发→动作→常设授权三栏画布、全局暂停开关与 L0–L2 自主度守卫），并集成 Figma DSN-AUTO 询价字段必填/选填/隐藏切换与 390px 英/简/繁移动买家预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-4 FIX-DB-ENTRY 独立交叉评审（APPROVED）（XR-FIX-DB-ENTRY）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1448（9e1b6bb1）数据库进程入口运行时失败关闭守卫与全仓 connectFromEnv 调用边界，实测新旧锁定套件 25/25 及 @platform/db 全量回归通过，出具 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：kyb_case 新增乐观锁 version 列与单调递增触发器及并发冲突防护 PG 仓储（OPS-MIG-KYB-CASE-VERSION）</h3>
+      <p>新增 1016_ops_kyb_case_version.sql 为 kyb_case 添加 version 列与单调递增触发器 kyb_case_z_version_bump，并提供平台运营台乐观并发判定与高危双人复核 PG 仓储 ops-kyb-case-version-repo.ts。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：首页手选商品网格按同版公开目录显示商品和可达入口（C7-PRODUCT-GRID）</h3>
+      <p>为 @platform/renderer 的 ProductGrid 区块接入 manual 手选模式：严格按所选顺序与数量上限过滤展示同版已发布公开且详情页可达的商品（缺项不补位），对齐 C1-06 / R-028 可达询盘入口与增量编译一致性。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：Puck 可视化编辑器覆盖层与画布样式全面接入 @platform/design-tokens Tokens v2 变量（ADM-EDITOR-TOKENS-V2）</h3>
+      <p>清理编辑器 block-preview.tsx、editor-overrides.tsx、fields.tsx、placeholder.tsx 残留的 rgba() 阴影与覆盖层色值字面量，统一复用 @platform/design-tokens 的 SHADOW_TOKENS 与 var(--color-*) / var(--radius-*) / var(--font-sans) 设计令牌。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 OPS-DISPUTE-EVIDENCE-PG 独立交叉评审（APPROVED）（XR-OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1447（2754abe6）O32 拒付证据清单 PG 仓储、0630 组合外键与触发器约束、运营员工写权限边界、截止时间守卫及回调幂等，实测全迁移 PGlite 5/5 用例通过，出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 独立交叉评审（APPROVED）（XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1443（d3a04847）公开买家询盘统一服务端 Turnstile 核验、明确隐私同意前置门禁、syntheticProbe 防越权与匿名幂等回执，实测 PGlite 锁定验收套件与全量回归通过，出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 DS-DESIGN-TOKENS-PKG 独立交叉评审（APPROVED）（XR-DS-DESIGN-TOKENS-PKG）</h3>
+      <p>异体工位对照 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css、dark-mode）审计 PR #1446（ba38592e）@platform/design-tokens 37 条令牌单一来源与三端样式去重，实测锁定套件与后台令牌回归全绿，出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：统一连接器普通交付与根入口 AGENTS.md 的分片台账及自动合并规程（ENG-CONNECTOR-INBOX-DOCS）</h3>
+      <p>修订 docs/engineering/agents/connector-workstation.md 普通流程与根入口 AGENTS.md 领取/交付闭环条款：统一要求核实 Git-v2 单文件 lease.json 租约、PR 只新增 .eng/inbox/&lt;ID&gt;.json 分片而不上传六份全局文件、普通交付直开正式 PR 即转下一项并交由同一 SHA 双绿自动合并（草稿仅限阻塞或暂缓）、受保护改动于末次提交后贴 agents:manual，同时原样保留 #321 专段原文。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户身份会话、0105 auth_factor 与 login_event 接入 PG 仓储（AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>新增 merchant-auth-pg 真实 PostgreSQL 仓储（DB_ENTRY=admin 最小角色边界、0105 session 仅存 SHA-256 摘要、auth_factor AES-256-GCM TOTP 加密与 10 个一次性恢复码、login_event 连续 5 次失败 15 分钟锁定），并将 apps/admin/src/server/auth.ts 接入真库会话与第二因子核验，同时保持本机无库演示模式 100% 向后兼容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：收紧 connectFromEnv / createEntryDb / assertAppIdentity 数据库入口运行时失败关闭守卫（FIX-DB-ENTRY）</h3>
+      <p>在 packages/db/src/connect.ts 对 opts 与 entry 增加严格运行时校验（Object.hasOwn(DB_ENTRIES, entry)），拦截缺失、非法及原型属性键入口参数在建连接池前失败关闭，防止非 local 生产进程退化为全功能 all 角色。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:swarm：收紧买家站公开询盘 JSON 与表单统一服务端 Turnstile 核验及明确同意门禁（FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>修复 storefront-worker 公开询盘真库入口的核验与同意边界：统一各提交格式经服务端 turnstile.verifyToken 核验（缺失/未过 403，不可用/异常 503），在消耗一次性核验令牌前校验明确隐私同意与字段约束（未确认同意返回 422 且零写入），忽略公开请求体自述的 syntheticProbe，保留匿名回执与同键幂等并锁定 4 组独立 PGlite 验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按商品绑定的规格表展示该商品已确认的公开参数（C7-PRODUCT-SPEC）</h3>
+      <p>为 @platform/renderer 的 SpecTable 区块实现 product 模式与按商品增量编译精准重编：仅按语言格式化展示所选商品当前已确认未过期的公开规格，严拒他款与内部事实，无展示项时跳过空表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：让买家模板的语言切换器能回到同页默认语种（C5-BUYER-LOCALE-RETURN）</h3>
+      <p>修复 buyer-site-pages.ts 普通站内链接重写覆盖语言切换胶囊默认语无前缀路由的问题，确保英简繁及其他开通语种在工厂页、工程方案页等买家模板页间准确往返并与同版 hreflang 对齐。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：O32 拒付证据清单 PG 仓储：复用 dispute.evidence_checklist 与幂等回调（M3）（OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>在 @platform/db-repositories 新增 ops-dispute-evidence-repo.ts，提供 getDisputeCase、updateEvidenceItem、submitDisputeEvidence 与 recordDisputeFromWebhookInDb，复用 0630 dispute 证据清单与截止时间约束，不扩展 staff_action 枚举，完整覆盖过期拦截、缺项拦截、REVIEWER 403 鉴权与回调幂等防重。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：[DS-DESIGN-TOKENS-PKG] 新建 packages/design-tokens 统一 admin/www/ops 三端设计令牌（DS-DESIGN-TOKENS-PKG）</h3>
+      <p>依据 docs/engineering/frontend-ui-launch-2026-12-14/DISPATCH-2026-12-15.md §4 与 docs/engineering/DESIGN-STANDARD-UNIFY-2026-12-11.md（Tokens v2 · 01 Slate Daylight）：新建 private ESM 工作区包 @platform/design-tokens（src/tokens.ts、src/tokens.css、src/index.ts 及 tailwindPreset）；更新 apps/admin、apps/www、apps/ops 的 package.json、globals.css 与 pnpm-lock.yaml（workspace:* 纯链接，无外部新依赖，供应链策略 425/425 通过）；新增并锁定验收测试 packages/design-tokens/tests/design-tokens.test.ts（覆盖 37 条声明零漂移、三端单一来源校验与 WCAG 2.1 AA 对比度）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台注册页接入选填推荐码透传与开户事务绑定适配（REFERRAL-SIGNUP-OPEN）</h3>
+      <p>商户后台 /signup 新增选填推荐码输入框并支持 ?ref= / ?referral= 自动预填与规范化；推荐码无效或被拒时按 10 类原因提示并允许一键清空继续注册；新增 signup-referral-binding 适配层供开户事务同事务调用 bindReferralAtSignupInTx。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini：校准全仓源码真实进度并发布 Wave 4 上线总控任务计划与六赛道作战令（ENG-WAVE4-LAUNCH-PLAN）</h3>
+      <p>基于 main @ bb865b03（PR #1437）完成 V4.4 全景需求与源码对账，识别出 1033 项代码/评审已合入但台账仍为 ready 的失真项；升级 launch-directive.json 至 2026-12-18-wave4-p0-closeout，更新六赛道接入矩阵并沉淀 WAVE4-LAUNCH-PLAN-2026-12-18.md，确立 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT、AUTH-MERCHANT-SESSION-FACTOR-PG、BUYER-QUOTE-CHECKOUT-PG 等 Wave 4 必杀 P0 与 42 项 P1 并行清单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：商户后台推荐返利页与运营台返利比例配置（REFERRAL-ADMIN-UI）</h3>
+      <p>商户后台新增 /settings/referral：查看本店推荐码、分享链接、当前返利比例、推荐了哪些商户（打码）、累计计提、已发放与发放记录，并说明返利是能花不能退的钱包余额。运营台新增 /referrals：按百分比登记新的平台级返利比例（可指定生效时间，不追溯，写审计日志），查看比例历史与全部推荐关系的计提和发放金额。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：开放注册与商户推荐返利：规格、迁移 1015 与返利仓储（REFERRAL-DB）</h3>
+      <p>按所有者 2026-12-18 决定：注册不再需要邀请码，推荐码选填，每个租户自动拥有推荐码；推荐人按被推荐方实际消耗的平台加价部分 × 运营可配比例（初始 20%，待确认）永久获得返利，以钱包余额 REFERRAL_CREDIT 发放（能花不能退）。新增规格与 ADR-0009、裁定 R-145 ~ R-153、迁移 1015（推荐码、推荐关系、比例历史、计提、发放）与 db-repositories 返利仓储及锁定验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台五维合规数据地图、子处理方 30 天公告门禁与税务财务核定登记册工作台（OPS-COMPLIANCE-REGISTRY）</h3>
+      <p>新增 apps/ops/src/app/compliance-registry 专页与纯领域模型，落实处理活动五要素语义化表格、子处理方不足 30 个日历日发送公告阻断并保留草稿、税务配置未经财务运营核定禁启用门禁、条款同意草案诚实降级、三类公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕，并锁定 11 项验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini：官网对公众开放；后台与运营台改用访问密码网页（DEPLOY-ACCESS-GATE-PAGE）</h3>
+      <p>residential-agent.com / www. 去掉测试服访问密码；admin. / ops. 不再弹浏览器 Basic Auth 框，改为应用内中英文访问密码网页（新包 @platform/access-gate），通过后再进各自登录页。需所有者合并后在 Actions 运行一次 deploy-init 写入新 nginx 配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站 Cookie 偏好原生弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规入口独立渲染模块（BUYER-COOKIE-CONSENT-PANEL）</h3>
+      <p>新增 apps/renderer/src/buyer-cookie-consent-panel.ts 与 14 项 J2-03 独立锁定验收测试，实现一方 Cookie 横幅与原生 &lt;dialog&gt; 偏好面板（必要项永久锁定、统计项默认关闭、Esc 关闭回滚与精确归焦）、拒绝或未授权时零 /_api/pageview 请求硬守卫、隐私中心生效状态与随时撤回回执、子处理方空清单诚实降级，以及 zh-TW 零英文残留页脚常驻合规入口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /dashboard-summary 五类实时待办计数、七天经营统计诚实未接入态与单卡容错重试专页（ADM-HOME-SUMMARY-COUNTS）</h3>
+      <p>新增 apps/admin/src/app/dashboard-summary/** 路由、加载与错误边界、纯同构汇总模型及客户端容错工作台，对接 GET /api/merchant/home/summary 与分项降级聚合通道，实现五类待办动态计数与带筛选查询参数直达列表、近七天四项经营统计、null/undefined 诚实渲染待接入绝不伪造 0、单卡与汇总级 500 错误 role=alert 隔离及防连点互斥锁重试，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台商品内容五维状态检视、事实核验守卫与版本对比专页（ADM-PRODUCT-CONTENT-STATES）</h3>
+      <p>新增 /products/content-states 路由专页、纯领域模型与原生 dialog 版本恢复确认，完整覆盖参数来源核验（未核实敏感声明阻断公开发布）、包装规格缺失诚实标注待补充不伪造零值、有效期 14 天临期提醒与已过期一键延期/下架草稿、仅内部报价可见隔离门禁、草稿与线上已发布版本逐字段对比恢复，以及 403 只读、500 保稿重试、防连点互斥锁、36 位 UUID 脱敏与中英双语 100% 键对称。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/share-preview 网站限时预览分享链接生成吊销与经营周报收件人发送专页（ADM-SHARE-PREVIEW-WEEKLY）</h3>
+      <p>新增 apps/admin/src/app/site/share-preview/** 路由、骨架/错误边界、纯同构安全领域模型及原生 &lt;dialog&gt; 吊销确认弹窗，支持草稿与已发布站点签发 24h/7d/14d 限时水印防收录预览链接、一键复制无障碍回执与过期判定，同时支持每周一经营周报收件人邮箱校验去重（上限 10 人）、双语报表切换、启停开关与测试发送未接通诚实预览摘要回执，覆盖 403 只读禁用、500 保稿重试与防连点互斥锁，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /search/command-palette 全局快捷搜索命令面板、键盘上下键焦点闭环与跨模块直达专页（ADM-COMMAND-PALETTE-WORKBENCH）</h3>
+      <p>新增 apps/admin/src/app/search/command-palette/** 路由专页、加载/错误边界、纯同构搜索领域模型与原生 &lt;dialog&gt; 全局命令面板工作台，支持 Meta+K / Ctrl+K 呼出、Esc 关闭归焦、ArrowDown / ArrowUp 首尾循环与 Enter 站内白名单安全跳转，覆盖五大业务分组检索、GET /api/merchant/search 远程对接与 404/501 本地降级、VIEWER 只读角色写命令裁剪、最近访问 5 条记忆与 500 重试恢复，配套 J2-03 锁定验收测试 13/13 全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台财务日结月结对账报表预览与防注入 CSV 导出专页（ADM-FINANCE-RECON-EXPORTS）</h3>
+      <p>新增 /finance/reconciliation-exports 路由与同构领域模型，采用 BigInt 最小货币单位无损汇总多币种结算流水，提供前 20 行防公式注入 CSV 预览、五态导出回执、外部收单通道未接入诚实说明及 403 财务角色门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-offboard 停用租户五子系统删除联动、法律保全互斥硬拦截与数据保留策略专页（OPS-TENANT-OFFBOARD-WORKFLOW）</h3>
+      <p>新增 apps/ops/src/app/tenant-offboard/** 服务端专页、2FA 会话强制守卫、纯同构五子系统删除编排模型、原生 &lt;dialog&gt; 高危审计门禁与双视口响应式工作台，完整闭环法律保全互斥拦截（legal_hold_blocked 零写请求）、外部边缘凭据未配置诚实降级（pending_external）、部分失败仅重试失败子系统与终局冷备份滚动清除回执，同页集成只读数据保留策略、即将到期清理任务与历史删除审计记录，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付运营台 /dsar-workflow 数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（OPS-DSAR-CASE-WORKFLOW）</h3>
+      <p>新增 apps/ops/src/app/dsar-workflow/** 专页路由、2FA 会话守卫、纯同构 DSAR 状态机模型与原生 &lt;dialog&gt; 审计动态码确认组件，显式区分平台控制者与处理者双责任角色，强制拦截未核验身份或租户范围的写操作（identity_unverified，0 写请求），完整覆盖查阅与可携带副本生成重试及限时签名链接交付、单一字段更正回执、法律保全硬阻断删除与税务账单法定保留豁免，严格执行跨子系统部分失败保持 partial_failure 防误标完成与失败子系统单独重试，配套 J2-03 12 项锁定验收测试与 @platform/ops 全量 30 套 265 项测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站多品询盘车五态状态机、5 秒无障碍删除撤销、原生 dialog 同品合并确认与来源型号归因独立渲染模块（BUYER-BASKET-FLOW-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-basket-flow-states.ts 与锁定验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts，完整覆盖 edit / review / saving / sent / savefailed 五态流转与失败保稿一键重试、POST /_api/inquiry 正整数数量载荷契约、5000ms 无障碍删除撤销原位原数量恢复、同 SKU 重复加入原生 &lt;dialog&gt; 确认合并唯一行守卫、srcPage/srcSku/srcVariant 来源链路净化预填、36 位 UUID 全量脱敏及 en / zh-CN / zh-TW 三语对齐。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/refund-invoice-sample 未用余额退款、单笔消耗争议回执、无税率开票登记与样票安全预览工作台（ADM-WALLET-REFUND-INVOICE-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/refund-invoice-sample/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 二次确认工作台，覆盖后端权威退款金额与不可退补偿明细逐字直出（零前端重算）及 refund_pending 回执、单笔按量消耗争议 ticket 工单号回执与一键复制无障碍反馈、零税率诚实降级开票申请登记（invoice_pending）、已开具样票 record / preview / blocked 三态与受信 HTTPS 白名单 PDF 元数据安全预览拦截守卫（blocked 态 DOM 严格 0 个下载链接），以及 403 只读角色门禁与失败草稿保留重试，配套 11 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户钱包用量流水分页单笔详情、零余额引导与开票争议回执专页（ADM-WALLET-LIVE）</h3>
+      <p>新增 apps/admin/src/app/wallet/usage-ledger 路由及双语工作台，完成无损 BigInt+Intl 钱包概览、真实 0n 零余额功能引导卡与支付机构未开通禁用提示、分页消耗流水与单笔模型令牌计量详情、税号内联校验开票四态原生 dialog 及单笔账单争议与严格只读调整分录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/templates 站点模板中心十行业 × 明暗筛选、询盘配色切换、八页套件预览与换用草稿确认专页（ADM-SITE-TEMPLATE-CENTER）</h3>
+      <p>新增 apps/admin/src/app/site/templates/** 路由、加载/错误边界、纯同构模板矩阵模型及原生 &lt;dialog&gt; 换用二次确认组件，支持十行业 × 明暗双维即时筛选（含 0 匹配空态一键重置）与 10 行业 × 8 页套件索引视图、八页语义化 alt 缩略预览与动态返回面包屑、当前模板询盘强调配色 token 切换及换用模板仅写入草稿回执（覆盖 403 只读、500 重试、防连点互斥锁与 36 位 UUID 脱敏），配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台登录安全与一键全脱敏自助诊断工单专页（ADM-SETTINGS-SECURITY）</h3>
+      <p>交付 /settings/security-diagnostics 专页：支持跨端登录设备会话查看与原生对话框确认下线（含当前设备立即退出跳回登录页保护守卫）、WebAuthn 通行密钥环境探测与注册移除（不支持浏览器自动隐藏注册入口并诚实说明）、一键采集全脱敏诊断快照及附带快照提交技术支持工单（支持 500 异常保留草稿重试与 403 只读角色保护）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /facts/intake-parse 资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（ADM-FACTS-INTAKE-PARSE）</h3>
+      <p>新增 apps/admin/src/app/facts/intake-parse/** 路由、加载/错误边界、纯同构进件解析领域模型与原生 &lt;dialog&gt; 降级确认组件，支持表格 CSV/XLSX 列映射必填守卫、PDF 智能解析待开通诚实降级、解析失败零请求体排队重试、失败行行内修正单独重提（已通过行零重复入库）、候选事实同来源一键全选批量确认与必填原因驳回、唯一证据下游站点页面与报价单引用清单及证据缺失双路径处置（补传新单证编号 / 降级为未核实），配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /editor/form-designer 询价表单字段设计器、三语标签校验与 390 像素买家实时预览专页（ADM-EDITOR-FORM-DESIGNER）</h3>
+      <p>新增 apps/admin/src/app/editor/form-designer/** 路由、加载/错误边界、纯同构表单字段设计器领域模型与双栏交互工作台，支持必填/选填/隐藏切换与商务邮箱永久必填锁定、编译输出剔除隐藏字段、英简繁三语标签内联校验与缺失零请求硬拦截、右侧 390px 买家三语实时预览、保存防连点与重发提示回执、500 保稿一键重试、403 只读权限门禁与 404/501/503 诚实降级，配套 J2-03 锁定验收测试 12/12 全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /seo/meta-persist 逐页多语标题描述持久化、站点标题模板与未核实声明拦截专页（SEO-PAGE-META-PERSIST）</h3>
+      <p>新增 apps/admin/src/app/seo/meta-persist/** 路由、加载/错误边界、纯同构持久化领域模型、未核实认证与量化承诺守卫（seo-claim-guard.ts）及客户端工作台，打通含产品模板页的动态页面清单读取、按页×三语（en / zh-CN / zh-TW）标题描述与 noindex 持久化、站点级 titleTemplate 持久化与产物 &lt;title&gt; 组装预览，实现超长即时内联报错、未核实认证标志与产能保修量化声明 0 写请求硬拦截、失败保稿重试、403 只读门禁与发布生效回执，配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /inquiries/notification-recovery 询盘通知投递失败恢复、一键重发与切换备用收件邮箱专页（INQ-NOTIFICATION-RECOVERY-MOUNT）</h3>
+      <p>新增 apps/admin/src/app/inquiries/notification-recovery/** 路由、加载/错误边界、纯同构通知恢复领域模型与客户端工作台，严格落实 failedCount === 0 零失败自动隐身红线，完整支持失败与退信按条重发、备用收件邮箱严格格式校验入队、诚实入队回执、外发通道未接通只读降级、403 只读权限拦截、500 保稿重试、防连点互斥锁与 36 位 UUID 全量脱敏，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/transfer-slip 钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（ADM-WALLET-TRANSFER-SLIP-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/transfer-slip/** 路由、加载与错误边界、纯同构无损 BigInt 货币领域模型及原生 &lt;dialog&gt; 转账凭证抽屉组件，完整覆盖概览三卡无损金额与未连接/404/501/503 诚实横杠零 0 展示、在线直充暂不开放提示、对公转账凭证提交与 pending/duplicate/matched 三态回执、版本化价目表语义化表格及 owner/finance 专属提交权限门禁，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户后台成员权限管理、企业验证提交与审计日志受控导出专页（ADM-SETTINGS-MEMBERS-AUDIT）</h3>
+      <p>在 apps/admin/src/app/settings/members-audit 新增成员与权限闭环管理（含严禁移除本人与最后所有者双重保护及原生 dialog 6 位动态码确认）、企业资质验证三步提交与驳回重提、审计日志双视口检索与四步受控导出（0 条阻断、脱敏单号回执），补齐 403 只读、500 保稿重试、404/501/503 诚实降级与中英双语对称卫生门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：新增商户水单核销财务门禁、二次验证原路退款与争议举证三回执工作台（ADM-RECONCILE-REFUND-DISPUTE）</h3>
+      <p>新增 /quotes/reconcile-dispute 路由与纯领域模型，支持水单金额附言无损 BigInt 核销与非财务角色只读门禁、全额或部分原路退款超额前端硬拦截与 step_up_required 原生弹窗二次验证续提 RF- 确认单 PDF 链接、支付网关未连接诚实降级，以及争议举证倒计时与三类业务回执。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付交易收据 RC-、退款确认单 RF- 与 en/zh-CN/zh-TW 三语四类单据可打印渲染器（TXDOC-RECEIPT-REFUND-ZHTW）</h3>
+      <p>在 @platform/transactional-docs 新增 receipt-refund-zhtw.ts 与 J2-03 锁定验收测试，交付 RC- 前缀付款收据、RF- 前缀退款确认单以及 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类共 12 组打印 HTML 与纯文本渲染器，实现无损 BigInt 千分位金额格式化、11 项贸易术语税费责任提示、zh-TW 地道繁体零简体字泄露及全字段 HTML 实体转义与协议白名单防注入。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付站点 301 重定向服务端持久化、成环阻断与只读结构化数据规则专页（SEO-REDIRECT-PERSIST）</h3>
+      <p>新增 /seo/redirect-persist 工作台，打通 GET/PUT /api/merchant/sites/[siteId]/redirects 持久化与权威保存回执，提供自跳与多跳闭环前后端双重阻断、保存失败保稿一键重试、301 跳转映射编译解析纯函数及只读 JSON-LD 结构化数据规则核对表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站供应商信息页、空态路由裁剪与三语 OEM 复核回执渲染器（BUYER-PAGES-REAL-DATA）</h3>
+      <p>新增 apps/renderer/src/buyer-pages-real-data.ts 与 12 项锁定测试，完成已确认事实驱动的 /supplier 供应商档案页、空数据路由与 Sitemap 自动裁剪、en/zh-CN/zh-TW 三语质检与定制流程字典及 OEM 填写-复核-回执三步闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /wallet/budget-overrun 钱包总分项预算、1.5x 超额停顿授权续跑、任务前八态估价与自动充值专页（ADM-WALLET-BUDGET-OVERRUN-UI）</h3>
+      <p>新增 apps/admin/src/app/wallet/budget-overrun/** 路由、加载/错误边界、纯同构 BigInt 分计费领域模型（复用 formatCnyAmount 展示与 36 位 UUID 脱敏）、原生 &lt;dialog&gt; 超额续跑二次确认弹窗及任务前八态估价卡组件，闭环月总+四项分项预算及失败 sessionStorage 草稿恢复、同任务号续跑/停止双回执与双按钮防重、经济模型一键降本切换，以及自动充值月上限校验、已达上限提示与扣款通道未接入诚实降级，配套 12 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台客户名录检索详情、隐私二次验证导出删除、失败行下载与跟进移交专页（ADM-CRM-CONTACTS-LIVE）</h3>
+      <p>新增 /customers/directory 专页与纯同构模型，支持分页检索、切租户立即清零重拉、客户详情询盘报价商机时间线、原生 dialog 6 位动态码隐私导出删除四态闭环、防公式注入失败行 CSV 下载及跟进移交回执过滤。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /marketing/kill-switch 一键暂停全部或社媒自动化、失败防误报与二次确认恢复专页（ADM-AUTOMATION-KILL-SWITCH）</h3>
+      <p>新增 apps/admin/src/app/marketing/kill-switch/** 路由、加载与错误边界、纯同构暂停控制模型、可复用顶栏常驻暂停横幅 KillSwitchStatusBanner 及原生 &lt;dialog&gt; 暂停与恢复二次确认组件，支持社媒自动派发与全部自动化双范围在途任务数精确预览、暂停失败或部分拦截未生效时严禁误报已暂停并显式展示本次未暂停原因与一键重试、以及恢复前必经原生弹窗确认并提示已手工撤回排期不重发闭环，配套 11 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /notice-authority 侵权通知反通知原单关联、监管来函核验与受限披露商户审计屏蔽工作台（OPS-NOTICE-AUTHORITY-FLOW）</h3>
+      <p>新增 apps/ops/src/app/notice-authority/** 专页路由、加载/错误边界、2FA 会话守卫、纯同构合规领域模型与原生 &lt;dialog&gt; 高危受限披露确认组件，完整实现侵权通知四步闭环与反通知强制关联原单（original_notice_required / original_notice_not_found 硬拦截）、官方来函来源真实性与法定管辖范围前置核验、AUTHORITY_DISCLOSURE 高危双人复核与保密记录面向商户审计列表及 CSV 导出 100% 屏蔽过滤、以及未配置对外法务模板时的离线诚实禁用降级，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台拒付专案举证清单、逾期阻断、回调幂等归并与双人收款限制复核工作台（OPS-CHARGEBACK-CASE）</h3>
+      <p>新增 apps/ops/src/app/chargeback-cases 拒付专案工作台与沙箱证据回放模块，完整覆盖三项核心举证核查与动态缺项提示、超截止期 deadline_passed 硬阻断、同一外部争议单号重复回调幂等归并、收款限制双人原生模态框异体复核、REVIEWER 审计只读硬保护及中英 100% 递归对称文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户端企业基本资料保存四态、通知矩阵与免打扰窗口、品牌对比度门禁与自托管字体专页（UI-DK-19）（ADM-SETTINGS-PROFILE-SAVE）</h3>
+      <p>新增 /settings/profile-brand 专页（page/loading/error、纯同构 WCAG 对比度与校验模型、企业资料/通知矩阵/品牌档案三卡片工作台与中英对称消息）及 J2-03 锁定验收测试，闭环企业资料 PUT 保存四态与失败草稿保留重试、再编辑退出已保存提示、通知矩阵与跨夜免打扰 startHour===endHour 零请求拦截及 effective 回读、品牌色 &lt;4.5:1 强制禁用保存并经 aria-describedby 展示精确比值、语气禁用词增删与自托管 woff2 字体上传，以及 403 只读成员零写按钮、501 诚实降级与 36 位 UUID 全量脱敏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/model/consent 境内数据处理同意书签署、版本升级重签与撤回影响清单专页（UI-DX-05）（ADM-MODEL-CONSENT-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/model/consent/** 路由、加载/错误边界、纯同构领域模型及原生 &lt;dialog&gt; 撤回二次确认弹窗，闭环 GET/POST /api/model-consent 所有者签署与租户时区回执、法务草案未定稿诚实拦截、非所有者成员只读零写入口、版本升级（如 1.2 -&gt; 1.3）重签硬门禁及 POST /api/model-consent/withdraw 撤回后受影响七类任务停用清单与 /settings/model 核对入口，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台（OPS-STAFF-ACTION-AUDIT-PG）</h3>
+      <p>新增服务端统一写操作入口 submitStaffAction、游标分页查询 queryStaffAuditLogs、带 DATA_EXPORT 留痕与防公式注入的 exportStaffAuditCsv，以及 /staff-audit 多维筛选、马来西亚时区无障碍表格、原生 dialog 导出确认与完整四态工作台。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：未挂载 UI 组件收口（编辑器属性面板 / OG10 底部弹层 / 内容工作台入口）（ADM-UI-MOUNT-CLOSEOUT）</h3>
+      <p>将已合入的 EditorBlockPropsWorkbench 挂入 /editor 折叠工作区、MobileInquiryMoreSheet 挂入 /inquiries/[inquiryId]、/content 入口挂入 AppShell 顶栏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台成员离任交接、未完询盘原首响截止保留与即时会话吊销专页（UI-DX-12）（ADM-MEMBER-OFFBOARD-UI）</h3>
+      <p>新增 apps/admin/src/app/team/member-offboard/** 独立路由与 J2-03 锁定验收测试，闭环未完询盘与跟进事项核对、原首次响应截止时间防重置保护与回执 1:1 一致核验、同工作区在职且具询盘权限合格接手人严格筛选、原生 &lt;dialog&gt; 6 位动态码二次验证、活跃会话即时吊销，以及 start / check_open_work / completed_receipt / stale_conflict / cancelled_kept / forbidden_deny / already_offboarded_readonly / 501·500 全状态矩阵。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /marketing/grants/workbench 常设授权签署续签撤销、四档自主度评估与工作流人工审批工作台（UI-DK-15）（ADM-AUTOMATION-GRANTS）</h3>
+      <p>新增 apps/admin/src/app/marketing/grants/workbench/** 路由、加载/错误边界、纯同构领域模型及三个原生 &lt;dialog&gt; 验证/驳回模态框，闭环常设授权清单、6 位动态码二次验证签署/续签/撤销与脱敏回执、询盘首封自动回复撤回缓冲窗核对与一键撤回、0–3 级四档自主度升级指标门槛判定及工作流人工待审批队列（批准执行与必填原因硬拦截驳回），完整覆盖 403 只读态与 500/501 诚实重试态，配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /assets/direct-upload 素材签名直传进度入库、失败单条重试、多语种替代文本弹窗与实拍位硬边界工作台（UI-DK-13a）（ADM-ASSET-UPLOAD-LIVE）</h3>
+      <p>新增 apps/admin/src/app/assets/direct-upload/** 路由、加载/错误边界、纯同构领域模型及原生 &lt;dialog&gt; 多语种替代文本编辑弹窗，闭环客户端文件白名单与体积预检（非法文件 0 请求拦截）、POST /api/merchant/assets/uploads 预签名直传与原生 &lt;progress&gt; 进度追踪、失败单条精准重试、GET /api/merchant/assets 真实目录网格持久化与 501/404 待接入诚实降级、开放语种（en/zh-CN/zh-TW）替代文本读写（覆盖 409 冲突与 500 保草稿重试）及生成示意图绑定工厂/产品实拍位双重硬拦截，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/ai/routing-prefs 模型路由偏好矩阵、单任务月预算上限与超预算拦截降级专页（ADM-AI-ROUTING-PREFS）</h3>
+      <p>新增 apps/admin/src/app/settings/ai/routing-prefs/** 路由、加载与错误边界、无损 BigInt 分值月预算同构模型与统一语义化表格工作台，覆盖七类核心任务与四档偏好及四运行状态矩阵、建站连续性防硬拦截策略、超预算拦截状态标识与处置动作说明、未开通密钥诚实默认态及保存 1:1 回读闭环，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/privacy-dsar 数据主体请求四类办理、原生 dialog 二次验证、法律保留阻断与 90 天恢复期专页（UI-DX-04）（ADM-PRIVACY-DSAR-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/privacy-dsar/** 路由、加载/错误边界、纯同构 DSAR 领域模型及原生 &lt;dialog&gt; 删除确认与 6 位动态码二次验证组件，完整闭环查阅、可携带导出、资料更正与所有者专属工作区删除（含 90 天冷静恢复期提示与必勾确认），覆盖 pending / ready（签名下载与显式过期时间）/ partial（未含数据类别与原因）/ legal_hold（指向 /legal-hold 核查链接）/ denied 五态回执及 501/404 未接入诚实态与 500 重试态，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04）（BUYER-REPORT-FORM-RECEIPT）</h3>
+      <p>新增 apps/renderer/src/buyer-report-form-receipt.ts 与 J2-03 独立锁定验收测试，闭环 form / validation_error / receipt（含 reportok）三态渲染、8 类合规举报枚举、跨包 POST /_api/report 契约核验、全页 &lt;a href&gt; 零 /_api/* 死链硬净化、36 位 UUID 确定性脱敏回执号 role=status 播报、校验失败草稿保留与 MWG 无障碍错误关联，以及 en/zh-CN/zh-TW/ar 多语对称与 auditBuyerTemplateHtml 零违规。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /tenant-directory 租户目录零隐私检索与租户 360 五维只读巡检工作台（UI-OP-04 / P0）（OPS-TENANT-360-READ-PG）</h3>
+      <p>新增 apps/ops/src/app/tenant-directory/** 独立 2FA 受保护路由与纯同构领域模型，闭环总览 KPI 诚实未接入态（null 严禁伪造为 0）、跨租户零 email/phone 白名单检索筛选、无损 BigInt 整数分多币种钱包余额格式化、原生 &lt;dialog&gt; 必填 &gt;=4 字巡检理由闸门与审计回执记录、租户 360 五维只读元数据卡（账户状态、钱包余额、信任等级、模型资格、最近工作流失败）及 404/403/500·501 保留筛选原路重试态，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台 /automation-control 自动化紧急暂停、合格租户延时恢复与已撤排期防复活工作台（UI-OP-09）（OPS-AUTOMATION-PAUSE-RESUME）</h3>
+      <p>新增 apps/ops/src/app/automation-control/** 独立 2FA 受保护路由、纯同构防复活排期余量领域模型与原生 &lt;dialog&gt; 高危确认模态框，闭环全平台/行业/租户三层紧急暂停（原因 &gt;=10 字硬拦截与强制授权复核审计回执）、恢复前不合格租户（冻结/授权撤销/违规处置中）硬剔除、商户已撤排期与历史回执防复活余量守卫、DELAYED 延时恢复三阶段生命周期（delayed_pending 可取消不执行 -&gt; executed_pending_post_review -&gt; 非发起人 post_reviewed 自审拦截）及五态原路重试守卫，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /site/pages/live 站点真实页面清单、主题深链、页面级 Meta 保存与统计同意联动工作台（UI-DK-07）（ADM-SITE-PAGES-LIVE）</h3>
+      <p>新增 apps/admin/src/app/site/pages/live/** 路由、加载/错误边界、纯同构领域模型及原生 &lt;dialog&gt; 页面 Meta 编辑弹窗，闭环 GET /api/merchant/pages 真实页面清单与 /editor?page=&lt;encodeURIComponent(pageId)&gt; 精准深链、零假槽位空态、站点维护总览（未接入项诚实展示待接入）与主题样式深链、PATCH /api/merchant/pages/:id/meta 乐观锁保存（空标题拦截、409 冲突刷新、403 只读零写入口、500/501 保草稿重试）及 GET /api/merchant/sites/:siteId/analytics-settings 第三方标识掩码脱敏与买家同意横幅联动明示，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付买家站 DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b）（BUYER-DSAR-IMPRINT）</h3>
+      <p>新增 apps/renderer/src/buyer-dsar-imprint.ts 模块化渲染器与跨包 Worker 路由契约守卫，闭环 DSAR 三类请求（access/correct/erase）专属语义化表单与未接通态 mailto: 诚实降级、receipt 回执态 noindex 与 36 位 UUID 确定性脱敏、/legal 站点政策汇总页及 /imprint 缺必填字段返回 null 硬守卫，支持 en/zh-CN/zh-TW/ar 且 100% 通过 auditBuyerTemplateHtml 与视觉回归零漂移门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:supervisor：一次性集中收口剩余纯代码 P0 任务（询盘/收款 PG 接口、静态编译全量事实映射、协议重签发布门禁、运营台员工身份与加密 TOTP）（COMPILE-MERCHANT-FACTS-FULL-INPUT）</h3>
+      <p>并行完成 ADM-INQ-PATCH-EVENTS-API、ADM-PAYMENT-REQUEST-DETAIL-API、COMPILE-MERCHANT-FACTS-FULL-INPUT、LEGAL-RESIGN-GATE-ENFORCE、OPS-STAFF-AUTH-FACTOR-PG 与 OPS-STAFF-IDENTITY-PG 六项 P0 核心代码交付与全套 PGlite 锁定测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /inquiries/studio 询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02）（ADM-INQ-STUDIO-STATES）</h3>
+      <p>新增 apps/admin/src/app/inquiries/studio/** 路由、骨架/错误边界、纯同构询盘领域模型及原生 &lt;dialog&gt; 二次确认模态框，闭环未选中禁用与选中发请求的编辑草稿 PUT、批准发送 POST（未配置发信通道诚实展示入队待发）及生成报价跳转 /quotes?quote=&lt;id&gt;，完整覆盖 10 类 data-inq-state 子状态（含被拦截焦点自动移至卡片标题、失败保留草稿重试及非负责人只读 0 写入口），接通 GET .../deliveries 分渠道送达恢复与 GET .../events 超时提醒已升级时间线，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini：测试服挂载买家站边缘服务（3400）、三段式 Nginx 域名分流与运行版本页面实测核验（B-024）（DEPLOY-B024-STOREFRONT-MOUNT）</h3>
+      <p>升级 server-init.sh 至 INIT_VERSION=6，挂载 waimao-storefront.service（127.0.0.1:3400）与 www(3200)/ops(3300)/admin(3100) 无冲突共存，实现后台保留认证、买家域免后台登录、未知域 421 边缘拦截三段式分流及同版页面运行版本实测回执。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/two-factor 两步验证真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02）（ADM-SETTINGS-TOTP-RECOVERY）</h3>
+      <p>新增 apps/admin/src/app/settings/two-factor/** 路由、加载/错误边界、纯同构 TOTP 领域模型与本地确定性 ISO/IEC 18004 SVG 二维码矩阵编码器及原生 &lt;dialog&gt; 二次验证与恢复码确认弹窗，闭环 GET /api/account/2fa 五态读取（含 501/404 未接入防伪造守卫）、三步开启与连错 5 次锁定、10 个一次性 xxxx-xxxx 恢复码复制/本地 Blob 下载/必勾确认与关闭后 DOM 彻底抹除，以及重新生成恢复码和关闭两步验证的高敏二次验证门禁，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /team/roles-invite 团队成员角色权限矩阵、最后一位所有者防锁定保护与成员邀请工作台（UI-DK-10）（ADM-TEAM-ROLES-INVITE）</h3>
+      <p>新增 apps/admin/src/app/team/roles-invite/** 路由、骨架/错误边界、纯同构权限矩阵与防锁定领域模型及原生 &lt;dialog&gt; 二次确认模态框，闭环 owner/admin/member/viewer 四角色 × 四业务域权限矩阵、按角色筛选与搜索、PATCH 乐观锁 expectedVersion 与 409 并发冲突刷新、唯一活跃所有者防锁定硬保护、member/viewer 只读权限视图、邮箱邀请重复拦截、发信通道未接入一次性邀请链接诚实态及待接受队列倒计时/重发/撤销，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /settings/switch-org 多租户工作区切换、跨租户残留清零与账号安全菜单专页（UI-AU-09）（ADM-ORG-SWITCH-MENU）</h3>
+      <p>新增 apps/admin/src/app/settings/switch-org/** 路由、状态边界、原生 &lt;dialog&gt; 未保存草稿拦截弹窗与纯同构领域模型，闭环单组织诚实隐藏切换列表、多组织切换调用 POST /api/auth/switch-org、换签成功后强制清零旧租户缓存/未读/头像/草稿/筛选残留并即时重载新组织角色权限（owner -&gt; viewer 立即收回写操作入口）、403/423/500 失败防污染保护及 404·501 未接入诚实守卫，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付商户后台 /quotes/editor/[quoteId] 报价单详情编辑器无损 BigInt、PDF 双预览重试、409 冲突弹窗与权限门禁工作台（UI-DK-04a）（ADM-QUOTE-EDITOR-STATES）</h3>
+      <p>新增 apps/admin/src/app/quotes/editor/[quoteId]/** 动态路由、骨架/错误边界、纯同构无损 BigInt 领域模型与原生 &lt;dialog&gt; 双形态弹窗，闭环多币种与 Incoterms 行项目无损整数汇总、正式报价单/形式发票双类 PDF 预览与失败零数据丢失重试、expectedVersion 乐观锁 409 版本冲突对比与拉取新版、旧版 SUPERSEDED 锁定与跳最新版、VIEWER/403 只读及超限额审批门禁、买家邮箱脱敏与发信未接入站内分享链接诚实确认，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台官网 /join/invite-wire 开户邀请码服务端四态核验、Turnstile 门禁与一次性 Handoff 令牌交接（UI-AU-05a）（WWW-SIGNUP-INVITE-WIRE）</h3>
+      <p>新增 apps/www/src/app/join/invite-wire/** 独立三语（en / zh-CN / zh-TW）路由与纯 RSC 领域模型，闭环 POST /api/signup/invite/verify 服务端四态（valid / invalid / used / expired）真实核验、Turnstile 人机门禁与生产未配置诚实禁用及本地开发态标注、白名单 ADMIN_URL/signup?handoff=&lt;token&gt; 安全交接（防开放重定向、保留 UTM 归因、零邀请码明文与零 36 位 UUID 暴露）以及 404/501 未接入、429 冷却与 500 保留输入重试，配套 9 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/budget-invoice 月度预算与零余额提醒、自动充值阈值、税务开票抬头与版本价目表工作台（UI-OV-06b）（ADM-WALLET-BUDGET-INVOICE）</h3>
+      <p>新增 apps/admin/src/app/wallet/budget-invoice/** 独立路由、纯 RSC 无损 BigInt 领域模型与原生 &lt;dialog&gt; 1440/390 双形态工作台，覆盖月度消耗预算上限与零/低余额横幅+Toast+站内信三端联动、自动充值阈值与月度熔断上限校验、支付机构未接入诚实守卫（禁用自动充值同时保持月度预算与税务开票抬头表单正常可保存）、企业税务开票抬头校验与归档回执、含提前 30 天调价通知的版本化按量计费价目表，以及 404/501 未接入态、500 重试态与 viewer/403 只读权限拦截，配套 7 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /login/recover 公开第二因素动态口令、一次性恢复码核验与 72 小时防枚举恢复申诉工作台（UI-AU-03）（ADM-LOGIN-FACTOR-RECOVERY）</h3>
+      <p>新增 apps/admin/src/app/login/recover/** 公开路由、状态边界与纯同构领域模型，闭环 6 位 TOTP 动态口令核验与 next 站内白名单回跳净化、xxxx-xxxx 一次性恢复码单次消耗与剩余可用数/低余量提醒及重复使用拦截、四字段校验 72 小时安全冷静期恢复申诉（含 72h 实时倒计时、通知工作区全部管理员、邮件未接通站内信诚实披露、脱敏工单号与存在/不存在邮箱统一防枚举回执）以及 limited/404·501/500 诚实守卫，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /enforcement 举报分拣、四级合规处置、高危双人动态口令复核闸门与强制双关联结案工作台（UI-OP-06）（OPS-ENFORCEMENT-ACTIONS）</h3>
+      <p>新增 apps/ops/src/app/enforcement/** 独立 2FA 受保护路由与纯 RSC 合规处置领域模型，闭环入站举报分拣绑定与举报人敏感信息边界剥离、四级处置（WARNING / PAGE_TAKEDOWN / SITE_FREEZE / SERVICE_TERMINATION）policy_code 必选与商户说明 &gt;=10 字硬校验、高危处置双人动态口令复核与延时生效闸门（含发起人自审拦截）、举报强制双关联结案与单次申诉权利回执告知及五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台公开路由 /signup 开户邮箱 6 位码验证、协议逐份勾选与建租户工作台（UI-AU-05b）（ADM-SIGNUP-VERIFY-TENANT）</h3>
+      <p>新增 apps/admin/src/app/signup/** 公开开户路由与纯 RSC 领域模型，闭环 URL handoff 令牌防 UUID/XSS 净化、POST /api/signup/email-code 6 位码核验与过期冷却重发、发信未接入生产禁用与本地 devCode 诚实标注、工作区名称与子域 slug 保留词/双连字符校验、必签协议版本台账逐份勾选硬门禁、POST /api/signup/complete 建租户事务进度与 /onboarding 跳转、风控拒绝零内部规则泄漏脱敏态及同设备 24h 第 4 次开户限次拦截，配套 11 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /kyb/[caseId] 企业验证例外复核、乐观并发版本 409 对比与未接入筛查高风险拦截工作台（UI-OP-03）（OPS-KYB-REVIEW-VERSIONED）</h3>
+      <p>新增 apps/ops/src/app/kyb/** 独立 2FA 受保护专页与纯 RSC 领域模型，闭环待处理/补件中/已结三档队列筛选保持、主体/受益人/筛查脱敏摘要与临时只读授权门禁、放行/要求补件（不放行且产出商户回读清单）/拒绝三类决定携带 expectedVersion 提交、409 版本冲突“这次复核没有写入”拦截 + 原生 &lt;dialog&gt; 两版差异比对 + localDraft 无损保留 + 按最新版本重新复核，以及制裁筛查服务商未接入时高风险案件放行强制禁用与五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付平台运营台 /wallet-metering 钱包人工调账、冲正、双人动态口令复核与每日计量对账工作台（UI-OP-13）（OPS-WALLET-ADJUST-METERING）</h3>
+      <p>新增 apps/ops/src/app/wallet-metering/** 独立 2FA 受保护路由与纯 RSC 无损 BigInt 领域模型，闭环人工入账外部流水幂等防重拦截、冲正原流水强关联与可冲正余额校验、补偿额度与免费上限调整、双人复核自审拦截 + 原生 &lt;dialog&gt; 6 位 TOTP 门禁及脱敏回执，同时交付 &gt;1%（&gt;100 bps）每日计量差异告警、“有差异，暂不调账”留痕、供应商报告未接入诚实态、第三方费用垫付回收月表及五态守卫，配套 8 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/topup 钱包充值支付全状态机、对公转账水单核对队列与待到账隔离工作台（UI-OV-06a）（ADM-WALLET-TOPUP）</h3>
+      <p>新增 apps/admin/src/app/wallet/topup/** 独立路由、纯 RSC 无损 BigInt 领域模型与原生 &lt;dialog&gt; 1440/390 双形态工作台，覆盖 OW01–04 在线扫码充值等待/成功/失败状态机、OW09–10 对公银行转账水单校验与 pending_settlement 待到账人工核对队列（严守待到账金额绝不计入当前可用余额财务红线）、B-007 支付机构未接入诚实态、404/501 接口未接入诚实态、500 重试态及 viewer/403 只读权限门禁，配套 7 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家售后与尾款段 12 状态模板、五阶段里程碑与脱敏运单、无损退款确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04）（QUOTE-PAY-AC-AFTER-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-quote-ac-after.ts 并向后兼容接入 renderOrderProgressAfterPage 与 renderPaymentOutcomeReceiptPage，完整覆盖 /q/:token/order 全部 12 态（after / refund / fullrefund / refundpdf / dispute / tracking / balance / shipped / complete / balpay / balpending / balpaid）与 p6refund 变体，落实五阶段里程碑时间线、脱敏安全运单号（E3-10）、formatMinorUnitsMajor 无损退款金额与退款确认单 PDF（E4-03）、dispute 态严格剥离商户内部证据清单与备注（E4-04）、以及尾款四态托管跳付离站确认与无障碍轮询提示，配套 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /inquiries/rules 询盘隔离箱、地区/品类自动分配规则与退信抑制工作台（UI-DK-26）（ADM-INQ-RULES）</h3>
+      <p>新增 apps/admin/src/app/inquiries/rules/** 独立路由与纯 RSC 领域模型，闭环询盘隔离箱放行回主收件箱与确认垃圾原生 &lt;dialog&gt; 弹窗（可选同步加入抑制名单）、地区/品类销售自动分配规则增删改与指针拖拽+无障碍键盘上下移优先级排序（保存回读顺序 100% 一致、viewer/403 只读保护）、R-057 零明文退信抑制名单检索与风险确认移除，以及 loading/empty/500+retry/404-501 未接入四态严格区分，配套 9 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /quotes/reconciliation 对账流水、水单核销三态、无损 BigInt 退款上限、OX01 二次验证与回执时间线工作台（UI-DK-05）（ADM-RECON-REFUNDS）</h3>
+      <p>新增 apps/admin/src/app/quotes/reconciliation/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 双形态工作台，闭环 D40 对账流水四档筛选与四态（含 404/501 未接入诚实态）、RD13/RD14/RD15 水单关联核销与脱敏回执、RD27 无损 BigInt 退款余额上限与角色授权拦截、B-007 支付机构未连接诚实提示、RD43/RD44 OX01 6 位 TOTP 二次验证（失败 0 请求保证）及 RD28 机构退款回执时间线，配套 7 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家结果与链接失效段 7 状态模板、无障碍轮询提示、收据 PDF 下载与失效态隐私防重复付款守卫（UI-PAY-03）（QUOTE-PAY-AC-OUTCOME-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-quote-ac-outcome.ts 并向后兼容接入 renderPaymentOutcomeReceiptPage，完整覆盖 processing / failed / paid / receipt / link_expired / link_disabled / link_used 共 7 态，严格执行 processing 无障碍 role=status + aria-live=polite 轮询提示且零自动跳转、failed 堆栈与卡号安全脱敏及安全重试、paid/receipt 交易参考号与平台核验二维码占位及下载收据 PDF 链接，以及三种失效态零金额/零 SKU/零付款按钮隐私防重付保护，配套 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /quotes/payments/[requestId] D26 收款单详情、24 态操作矩阵、角色/OX01 门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）（ADM-PAYMENT-REQUEST-DETAIL）</h3>
+      <p>新增 apps/admin/src/app/quotes/payments/[requestId]/** 专页工作台与纯 RSC 领域模型，支持 BigInt 多语言金额格式化、里程碑/到期日/E3-03 链接属性/状态时间线/事件日志展示、6×4=24 个操作态完整变体矩阵、财务角色线下核销隔离、高危编辑与取消二次确认加 OX01 6 位 TOTP 门禁、RD26/B-008 诚实态横幅与后台不可见自动暂停轮询，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家付款段 13 状态模板、离站确认原生 &lt;dialog&gt;、防诈核验三态、水单失败保值与外部白名单链接守卫（UI-PAY-02）（QUOTE-PAY-AC-CHECKOUT-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-quote-ac-checkout.ts 并向后兼容接入 renderMilestoneCheckoutPage 与 renderAntiFraudBankVerifyPage，完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 态，严格执行 E3-02 托管跳付原生 &lt;dialog&gt; 域名提示与焦点回退、B-007 支付通道未连接诚实禁用态、防诈骗核验三态、P05 水单超限/非白名单进入 prooffail 完整保留汇款附言以及外部白名单 HTTPS 守卫（blocked 页零外链 href），配套 12 项 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/payments 收款渠道只写掩码凭据、沙箱 Webhook 诊断、RD45 门禁与 OX01 切正式工作台（UI-DK-06）（ADM-PSP-ONBOARDING）</h3>
+      <p>新增 apps/admin/src/app/settings/payments/** 独立路由、纯 RSC 同构领域模型与原生 &lt;dialog&gt; 双形态工作台，闭环 Airwallex/Stripe/PayPal/线下对公电汇四渠道只写不读掩码凭据与 HTTPS 白名单防开放重定向校验、B-007 待平台开通诚实态、RD46 缺失必选 Webhook 事件诊断与 RD47 全绿回执、RD45 三项门禁 aria-describedby 阻断说明以及 OX01 6 位数字 TOTP 二次验证切正式（失败 0 请求保证），配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付买家报价段 7 状态模板、原生 &lt;dialog&gt; 接受确认、修订回执、失效隐私保护、样品单与 A4 打印预览（UI-PAY-01）（QUOTE-PAY-AC-QUOTE-STATES）</h3>
+      <p>新增 apps/renderer/src/buyer-quote-ac-states.ts 并向后兼容接入 renderBuyerQuotePiPage，覆盖 open / accept_confirm / revision_form / revision_recorded / superseded / expired / revoked 七态、standard/sample 双版式与 qpdf/qpdfcn/pipdf A4 打印预览，严格执行 expired/revoked 零金额与零 SKU 泄露红线、MWG 原生 &lt;dialog&gt; 焦点回退与 PI 状态切换、en/zh-CN/zh-TW 三语对称及 Tokens v2 零硬编码色值，配套 10 项 J2-03 锁定测试与 launch-readiness 全量门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /dialogs/export-spam-product 数据导出隐私脱敏、垃圾询盘拉黑与商品生命周期高危确认工作台（UI-OV-09a）（ADM-DIALOGS-EXPORT-SPAM-PRODUCT）</h3>
+      <p>新增 apps/admin/src/app/dialogs/export-spam-product/** 独立路由、纯 RSC 领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，闭环 OT07 默认 PII 隐私脱敏导出（CSV/JSON、OX01 TOTP 再验证、403 无权阻断与 404/501 诚实态）、OT08 垃圾询盘仅归档 vs 永久拉黑来源邮箱/域名二次确认与撤销回执、OT11 新建产品与商品上下架/归档/删除生命周期关联报价单及询盘影响防误触门禁，配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /customers/import/preview 客户 CSV 导入前 20 行预览、列映射与失败行单独重试工作台（UI-MB-11a）（ADM-CRM-IMPORT-PREVIEW）</h3>
+      <p>新增 apps/admin/src/app/customers/import/preview/** 独立路由（page/loading/error、纯 RSC 领域模型、双形态预览与逐行结果工作台及 zh-CN/en 双语字典），支持 CSV 解析、列映射必填与冲突校验、前 20 行结构化预览、?dryRun=1 服务端预检、逐行导入结果行内修正与失败行单独重试（严格排除已成功行）、403 无权只读阻断与 404/501/503 保留草稿诚实降级，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /assets/upload 素材预签名上传、内容指纹去重、单条重试、分组管理与 B5-01 来源标记工作台（UI-CT-05a）（CT-ASSET-UPLOAD-FOLDERS）</h3>
+      <p>新增 apps/admin/src/app/assets/upload/** 独立路由（page/loading/error、纯 RSC 领域模型、交互工作台、素材详情无障碍抽屉与 zh-CN/en 双语字典），覆盖预签名直传进度、B-006 对象存储未连接诚实保留队列（零伪造已上传）、SHA-256 与同名同字节摘要去重拦截及一键复用原素材、单条失败重试、文件夹新建保存与筛选归类、B5-01 五类来源标记详情核验，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/notify-preferences 个人通知偏好矩阵、免打扰时区窗口与 iPhone 网页推送引导专页（UI-MB-09）（ADM-NOTIFY-PREFS-MOBILE）</h3>
+      <p>新增 apps/admin/src/app/settings/notify-preferences/** 专页工作台与纯 RSC 领域模型，支持 8 类核心经营事件在站内信/邮件/网页推送与每日摘要的开关编辑保存回读、推送未接通隐藏列与 404/501 保稿降级、免打扰时区与跨午夜时段及高优穿透配置、推送终端分页停用与 iOS Safari 主屏幕推送四步自检引导及权限被拒恢复指引，配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /payments/refund-payout 收款原路退款、OX01 TOTP 门禁、水单二步对账与 24h 冷静期工作台（UI-OV-09c）（ADM-PAYMENT-REFUND-DIALOGS）</h3>
+      <p>新增 apps/admin/src/app/payments/refund-payout/** 独立路由、纯 RSC BigInt 最小货币单位领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，闭环 OT06 BigInt 退款上限核验、OX01 6 位 TOTP 门禁与 RM44 失败态 0 请求保证、OX02 线下水单凭证与要素二步防误触核销、OX03/OT05 收款账户 24 小时防诈冷静期锁定及 OT03/RM45-RM47 PSP 沙箱/离线/B-007 未接入诚实态，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /mobile/lists 移动端联系人/产品/素材三列网格接真、客户交接与到期跟进工作台（UI-MB-03）（ADM-MOBILE-LISTS-WIRE）</h3>
+      <p>新增 apps/admin/src/app/mobile/lists/** 独立路由与工作台（page/loading/error、纯 RSC 领域模型、RM08 原生 &lt;dialog&gt; 客户交接组件及 zh-CN/en 对称字典），接通 M10 /api/crm/contacts、M11 /api/merchant/products、M12 /api/merchant/assets 三列网格与 RM09 /api/crm/deals/due-followups?throughOn=YYYY-MM-DD，严格区分 loading / empty 0 / 500 error+retry / 404-501 unconnected 四态，全量脱敏 36 位 UUID 并配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini：测试服自动部署支持 www/admin/ops 三端与 residential-agent.com 域名接入（DEPLOY-MULTI-APP-DOMAIN）</h3>
+      <p>补齐平台官网（www）与运营台（ops）启动器、systemd 服务、部署健康校验及 residential-agent.com 三端 nginx 反代配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /mobile/analytics/funnel 移动转化漏斗与经营指标接真工作台（UI-MB-05a）（ADM-MOBILE-ANALYTICS-WIRE）</h3>
+      <p>新增 apps/admin/src/app/mobile/analytics/funnel/** 独立专页（page/loading/error、纯 RSC 64 位 BigInt 领域模型、三接口并发交互工作台及 zh-CN/en 对称字典），支持 7d/30d/90d 时间窗口与来源渠道筛选，严格区分真实零值 0、null/undefined 未知态与 500/503 单模块故障隔离重试（A08），配套 A09 筛选无记录一键重置空态、36 位 UUID 全量脱敏与 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /wallet/refund-dispute 未用余额原路退回、单笔消耗账单争议与超额预算授权工作台（UI-OV-06c）（ADM-WALLET-REFUND-DISPUTE）</h3>
+      <p>新增 apps/admin/src/app/wallet/refund-dispute/** 独立路由、纯 RSC BigInt 最小货币单位领域模型与 1440 桌面原生 &lt;dialog&gt; + 390 移动底部弹层双形态工作台，严格保证待到账与冻结额不计入可退上限、OX01 6 位 TOTP 未通过绝不发 POST /api/wallet/refunds、B-007 未接入（404/501/503/pspConnected:false）隐藏原路退回按钮诚实守卫、单笔已结算消耗争议（POST /api/wallet/disputes）与任务超额授权确认/拒绝，配套 9 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /seo/redirects 301/302 重定向配置、图环路校验、批量导入预检与路径解析模拟工作台（UI-SEO-02）（ADM-SEO-REDIRECTS）</h3>
+      <p>新增 apps/admin/src/app/seo/redirects/** 独立路由、纯 RSC 有向图校验领域模型与中英双语工作台，覆盖 GET/POST/DELETE /api/sites/[id]/redirects 持久化与 404/501 本地草稿诚实降级、自指/多跳闭环/重复源/非法协议/开放重定向实时拦截、多跳链告警一键直连、批量 CSV 预检提交及在线路径解析模拟器，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /products/variants 型号规格来源核验、公开价格有效期与到期自动转询盘工作台（UI-CT-02b）（CT-VARIANT-PRICE-VALIDITY）</h3>
+      <p>新增 apps/admin/src/app/products/variants/** 独立路由（page/loading/error、纯 RSC 领域模型、型号来源门禁表格、价格有效期与 B4-05 到期自动转 RFQ 面板、四套跨品类行业包工作台及 zh-CN/en 双语字典），支持真实后台商品型号游标读取与价格有效期 404/501 诚实降级，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /products/new-sku 新建产品完整度门禁、批量预检隔离与三语文案工作台（UI-CT-03）（CT-NEW-SKU-BATCH-GATE）</h3>
+      <p>新增 apps/admin/src/app/products/new-sku/** 独立路由（page/loading/error、纯 RSC 完整度评分与批量预检模型、单品门禁工作台、批量导入异常隔离面板、en/zh-CN/zh-TW 三语标签页文案编辑器与产品文件面板及 zh-CN/en 对称字典），完整落实 B4-08 低于行业包门槛严格阻断上架、批量发布零混入不达标项与 B-005 AI 翻译未连接诚实手动降级，配套 10 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /seo/page-meta 页面级 SEO Meta 与站点标题模板配置专页工作台（UI-SEO-01）（ADM-SEO-PAGE-META）</h3>
+      <p>新增 apps/admin/src/app/seo/page-meta/** 独立路由（page/loading/error、纯 RSC 领域模型与 SERP 合成引擎、主编辑工作台、站点标题/默认描述模板卡片、实时 SERP 预览面板及 zh-CN/en 对称双语字典），支持多语种 title/description/canonicalPath/noindex 配置、seo-guard 未核实声明拦截、缺失 Meta 筛选与一键定位，以及 PATCH /api/pages/[id]/meta 与 PATCH /api/sites/[id]/settings/seo 对接与 404/501 诚实降级回执，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/verification 企业验证专页多阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11）（ADM-KYB-CASE-SCREENS）</h3>
+      <p>新增 apps/admin/src/app/settings/verification/** 独立路由（page/loading/error、纯 RSC 领域模型、多阶段状态工作台、T0/T1/T2 四维能力对照表、UBO 10000 基点精确求和提交面板及 zh-CN/en 双语字典），完整覆盖 kybwait/kybpending/kybmore/kybdeny/appealed/recheck/trust 状态分支、申诉单次门控、matUnknown 零前端推断与人工审核队列诚实回执，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /finance/disputes 拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b）（ADM-DISPUTE-BANKSLIP）</h3>
+      <p>新增 apps/admin/src/app/finance/disputes/** 独立路由、纯 RSC BigInt 分位金额领域模型与双语工作台，覆盖财务角色 403 守卫、拒付签收证明补传与机构截止强拦截、B-007 人工裁决诚实说明、对公水单与入账流水多阻断原因核销，以及原生 &lt;dialog&gt; 二次确认与 awaiting_issuer_receipt 等待机构退款回执闭环，配套 8 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户角色权限矩阵、可复用全局无权说明与移除成员会话吊销工作台（UI-AU-08）（ADM-ROLES-DEVICES-UI）</h3>
+      <p>新增 /settings/security 完整路由（page/loading/error、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、权威角色权限矩阵与 R2 审批人只读占位面板、移除成员即时会话吊销面板、本人活动设备退出与最近 20 条脱敏登录事件面板及 zh-CN/en 双语字典），配套 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户开通向导 /onboarding/first-fund 建站费用预估、首充币种永久锁定与对公转账待核对工作台（UI-AU-16）（ADM-ONBOARDING-FIRST-FUND）</h3>
+      <p>新增 apps/admin/src/app/onboarding/first-fund/** 完整路由（page/loading/error、纯 RSC BigInt 领域模型 first-fund-model.ts、预估与权威余额卡、币种选择与原生 &lt;dialog&gt; 锁定卡、B-007 诚实通道裁剪与对公水单核对卡、主工作台及 zh-CN/en 双语字典），配套 13 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/audit 审计日志多维筛选与二次验证导出工作台（UI-MB-08）（ADM-AUDIT-LOG-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/audit/** 独立路由与纯领域模型，支持按成员、动作类别与 UTC 日期范围检索审计事件、36 位 UUID 全量脱敏、390px 移动端自适应卡片化、403 无权态与 404/501 未接通诚实降级，并接入 StepUpDialog 6 位动态码二次验证门禁与导出回执闭环，配套 9 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户成员名录、原生角色邀请弹窗与邀请接受五态工作台（UI-AU-07）（ADM-MEMBERS-INVITE-UI）</h3>
+      <p>新增 /settings/members 成员名录与待接受邀请工作台（支持角色权限边界、免费席位上限原邀请保留、原生 &lt;dialog&gt; 角色邀请弹窗与未发信诚实手动复制链接、390px 卡片化布局）及 /invite/[token] 邀请接受五态与回执工作台（valid/memberok/expired/email_mismatch/already_member/seat_full 及容错恢复），配套 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户后台 /settings/ownership 所有权转让 24h 冷静期与客服临时只读授权工作台（UI-AU-10）（ADM-OWNERSHIP-SUPPORT-GRANT）</h3>
+      <p>新增 apps/admin/src/app/settings/ownership/** 独立设置子路由（含 page/loading/error、纯函数模型、所有权转让面板、客服临时只读授权与违规举报指引面板及 zh-CN/en 双语字典），集成 StepUpDialog 6 位 TOTP 高敏核验、24 小时冷静期倒计时与一键撤销、最长 120 分钟只读客服授权顶部常驻提醒与一键收回/到期终止闭环，配套 10 项 J2-03 锁定测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /onboarding/style-preview 开通向导风格选型 A/B/C、水印预览与生成预览工作台（UI-AU-17a）（ADM-ONBOARDING-STYLE-PREVIEW）</h3>
+      <p>交付开通向导 /onboarding/style-preview 独立路由工作台，支持工业专业/现代展厅/简约目录三套版式与桌面/390px 手机双视口实时切换、未付费与生成前诚实水印保护、站点草稿生成及 AI 受限内置模板骨架诚实降级与原生 &lt;dialog&gt; 放大检视。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付开通向导 /onboarding/resume-import 断点续办、四类来源去重导入、RM33-RM41 异常恢复与语种规则专页（UI-AU-14）（ADM-ONBOARDING-RESUME-IMPORT）</h3>
+      <p>新增 apps/admin/src/app/onboarding/resume-import/** 完整双语工作台路由，接通会话断点读取与一键跨步恢复、四类资料导入客户端幂等去重、解析失败重试与未就绪诚实降级、RM33-RM41 及 sourcefail 全部 9 种异常恢复引导与行业示例之外语种人工确认及术语表兜底说明，配套 14 项 J2-03 锁测全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /wallet/cost-cap 任务额度 1.5x 成本上限确认弹窗、暂停恢复与诚实放行回执工作台（ADM-COST-CAP-DIALOG）</h3>
+      <p>在 apps/admin/src/app/wallet/cost-cap 交付基于 BigInt 整数分的 1.5x 成本上限熔断守卫、原生 &lt;dialog&gt; 二次确认弹窗、一键立即暂停与拒绝中止释放冻结额为 0 状态机、执行前预检评估器及外部计费未接通诚实回执。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增买家站 T02 小家电 8 页三语（en/zh-CN/zh-TW）内置模板、AF-55 询盘透传与双端条款预览页（TPL-T02-APPLIANCE-8P）</h3>
+      <p>按 UI-BY-07b 与 FRZ09-UI-DESKTOP-TERMS 在 @platform/renderer 新增 T02 小家电 8 页三语内置模板与编译输入构建器，绑定 appliance-minimal 主题并打通 productSku=&quot;AF-55&quot; 询盘上下文，交付桌面（2247:16880）与手机（2213:127891）双端条款预览页与缺文案诚实兜底状态，保持既有锁测与视觉基线零漂移。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：交付商户开通向导 /onboarding/preflight 发布前四项检查、阻断修复与上线后待办工作台（UI-AU-17b）（ADM-ONBOARDING-PREFLIGHT-DONE）</h3>
+      <p>新增 apps/admin/src/app/onboarding/preflight/** 完整路由（page/loading/error、纯 RSC 领域模型 preflight-done-model.ts、询盘接收渠道选择器、发布前四柱就绪与阻断面板、上线完成回执与真实待办面板及中英双语文案），直连 /api/notifications/*、/api/releases、/api/releases/[id]/qa-report、/api/site/domains、/api/merchant/site/inquiry-settings 与 /api/merchant/kyb/status，配套 12 项 J2-03 锁定验收测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户后台登录页支持连续输错限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01）（ADM-LOGIN-LIMITED-TIMEOUT）</h3>
+      <p>在 apps/admin/src/app/login/** 实现连错 5 次后第 6 次进入 limited 锁定态与 aria-live=polite 解锁倒计时、/login?reason=expired 白名单会话过期横幅与安全站内 next 回跳净化，以及短信通道未接通整块降级提示与接通后 60 秒重发倒计时。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /onboarding/fact-review 免费版面解析结果预览与逐卡确认事实工作台（UI-AU-15）（ADM-ONBOARDING-FACT-SWIPE）</h3>
+      <p>交付开通向导 /onboarding/fact-review 专页，支持免费版面解析额度与抽取汇总预览、候选事实卡片触屏滑动与按钮及键盘 1:1 等价逐条确认（服务端 2xx 权威确认后待确认计数减 1）、证据不足硬阻断补料引导与缺实拍图真实拍摄上传引导。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增买家站 T01 灯饰照明 8 页三语（en/zh-CN/zh-TW）内置模板与 DL-12 型号询盘上下文（TPL-T01-LIGHTING-8P）</h3>
+      <p>按 UI-BY-07a 在 @platform/renderer 新增 T01 灯饰照明 8 页（Home/Collection/Model/About/Customization/Evidence/FAQ/Contact）三语内置模板与编译输入构建器，绑定 lighting-studio 主题并通过 ?model=DL-12#inquiry 与表单 model 字段打通旗舰型号 DL-12 询盘上下文，保持既有 BUILTIN_SITE_TEMPLATES 8 套模板与视觉基线零漂移。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：商户 AI 数据处理同意书签署与撤回仅展示服务端权威确认结果（ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT）</h3>
+      <p>收紧 /settings/ai/consent 签署与撤回确认校验契约（applyAuthoritativeSignedConsent / applyAuthoritativeWithdrawnConsent / normalizeRemoteAiConsentSnapshot），剔除客户端生成替代回执编号与时间戳的乐观回退；未收到权威确认时保留原状态并展示双语未确认告警，通过 J2-03 事前锁测与既有锁测全量门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b）（ADM-MODEL-ROUTING-TASK-EDIT-UI）</h3>
+      <p>实现 site/assistant/reply/chat/image/video/check 七类任务 × R/EDIT/OK/BUDGET/BLOCK 五态（34 精确组合）TaskRouteCard 与交互工作台，支持估价差额试算、超预算跳 /wallet、合规门禁拦截无保存按钮、权威服务端确认回执对比与未接入诚实降级保留草稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：修复商户移动审批登录态的后台生产构建边界（P0）（FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY）</h3>
+      <p>将移动端安全回跳 URL 纯函数（sanitizeMobileReturnPath、buildMobileLoginRedirectUrl）抽离至客户端安全模块 mobile-return-url.ts，切断 mobile-auth-loop.tsx 客户端组件对服务端会话与 next/headers 的传递依赖，保持服务端会话守卫、站内回跳双参数编码、防开放重定向与 401 在途草稿保留行为不变，并通过无凭据隔离环境 @platform/admin 生产构建验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /settings/devices 登录设备会话与通行密钥（WebAuthn）管理工作台（UI-DK-20）（ADM-DEVICES-PASSKEYS-UI）</h3>
+      <p>交付商户后台 /settings/devices 专页，支持活跃设备会话展示与当前会话防误退保护、单设备及全端远程下线原生 &lt;dialog&gt; 二次确认、WebAuthn 通行密钥登记前置核对清单、PublicKeyCredential 能力诚实检测、后端待接入诚实降级与 Signal API 被动同步。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /wallet/billing 钱包账单明细、发票引用与非税务样票核对工作台（ADM-WALLET-BILLING-INVOICES-UI）</h3>
+      <p>在 apps/admin/src/app/wallet/billing 交付月度账单汇总、已开具发票引用与非税务样票区分历史表、不可信附件下载阻断、零余额保护引导、开票主体资料预登记校验、非税务样票复制/打印导出及原生 &lt;dialog&gt; 账单核查申请闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15）（ADM-AUTOMATION-APPROVALS-UI）</h3>
+      <p>交付商户后台 /automation/approvals 自动化授权与审批工作台，支持按风险等级与四类动作筛选待审队列、核对拟执行动作预览与影响范围及倒计时、原生 &lt;dialog&gt; 批准/驳回二次确认（高风险范围勾选与不少于 4 字符驳回原因校验）、L0–L3 自主度与常设授权摘要及 /automation 全局急停联动，全页面满足 Tokens v2、min-h-11 触控尺寸与零内部 UUID 泄漏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：新增 /help/diagnostics 商户后台一键自助诊断与自动脱敏工单升级工作台（ADM-SELF-DIAGNOSTICS-UI）</h3>
+      <p>交付商户后台 /help/diagnostics 专页，打通 GET /api/health、GET /api/site/domains 与 GET /api/site/releases 实时健康巡检分级、外部边缘 DNS/支付渠道边界诚实提示、自动脱敏诊断摘要预览复制及一键带参提交支持工单（POST /api/support/tickets）完整闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini:agy2：买家站页脚合规栏多语言化并衔接 GET 举报表单页（UI-BY-04 收尾）（BUYER-FOOTER-I18N）</h3>
+      <p>修复 apps/renderer/src/compiler.ts 页脚合规栏硬编码英文问题：按页面语言输出全部 15 个 SiteLocale 的 Legal 标题、隐私政策、条款、举报此网站与 AI 披露文案（对齐 buyer-pages-templates.ts），链接指向 #1265 GET /_api/report 表单页，保持视觉基线零漂移。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /site/maintenance 站点维护台（运行交付总览、语种覆盖检视与保存版本差异对比）（ADM-SITE-MAINTENANCE-CONSOLE-UI）</h3>
+      <p>交付商户后台 /site/maintenance 专页，打通 GET /api/site/releases 与 GET /api/site/domains 运行与证书总览、只读统计与同意横幅联动状态、GET /api/merchant/pages/[pageId]/locale-coverage 三语种覆盖检视，以及 saved-versions 游标分页与 compare 并排差异对比闭环，全页面满足 Tokens v2、min-h-11 触控目标与零内部 UUID 泄漏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增 /facts/adjudicate 事实来源对照与冲突裁决工作台（UI-OV-09b / P1）（ADM-FACT-SOURCE-ADJUDICATE）</h3>
+      <p>在 apps/admin/src/app/facts/adjudicate 新增事实来源 A/B 并排对照与冲突裁决工作台，直连 GET /api/merchant/facts 与 POST /api/merchant/facts/[factId]/confirm，落实原产地与认证高风险项强制单证编号门禁、确认后即时回读一致性核验、全结局裁决流（采用 A / 采用 B / 分域并存 / 必填备注拒绝 / 稍后核实）及 DOM 零 36 位 UUID 泄露守卫。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /onboarding/plan-estimate 建站向导汇总、标准费率费用预估与候选事实风险门禁工作台（ADM-ONBOARDING-PLAN-ESTIMATE）</h3>
+      <p>交付 UI-DK-22a 建站汇总条、6 类规划站点页面与 B-005 标准费率 Token/USD 预估卡片（含 /wallet 与 /wallet/transfer 充值深链及单卡故障隔离不阻塞向导），以及 RD42 按高风险/常规分级复核写入事实账本与 100% 高风险清零下一步门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /settings/ai/consent 数据处理同意书 v1.3 签署、B-010 草案门禁、撤回影响与成员确认工作台（ADM-AI-CONSENT）</h3>
+      <p>交付 AI 数据处理同意书 v1.3 滚动到底阅读门禁、B-010 法务未定稿草案水印硬拦截、OX01 二次验证签署与租户时区回执、v1.2-&gt;v1.3 条款差异摘要、工作区成员确认进度条及原生 &lt;dialog&gt; 撤回确认与停用 AI 能力影响矩阵。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /settings/model 模型路由只读总览、版本化价目表、境内同意书门禁与供应商资格卡片（ADM-MODEL-ROUTING-OVERVIEW-UI）</h3>
+      <p>交付 /settings/model 独立双语路由与只读登记表工作台，完整呈现七类任务路由分配、四位小数带币种版本价目表、无兜底任务人工复核提示、境内处理同意书 v1.3 门禁及供应商资格 Class A–D 四档准入说明。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增 /analytics/performance 经营表现总览真接口工作台（UI-DK-16 / P1）（ADM-ANALYTICS-OVERVIEW-LIVE）</h3>
+      <p>在 apps/admin/src/app/analytics/performance 新增每日 UTC 浏览量与时间窗覆盖工作台（7d/14d/30d 切片、BigInt 求和、已记录/无记录天数诚实分离且绝不补零）、无参 Top 10 热门商品排行（Progress 占比条与零 36 位 UUID 泄漏）、401/403/503 单面板故障隔离重试及桌面转化漏斗跨页导航，严格遵循 J2-03 测试锁定与 Tokens v2 规范。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台 /compliance-map 知识产权下架与官方来函受限证据流及五维合规数据地图登记册专页（OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI）</h3>
+      <p>在 apps/ops 新增 /compliance-map 路由与 legal-compliance 模块，落地 RESTRICTED 受限法务证据库角色门禁启封、吉隆坡 UTC+8 法定响应 SLA 倒计时、官方来函核验与反通知 14 天恢复窗口、&lt;ReviewGate&gt; 双人 TOTP 复核下架/法律保全回执，以及覆盖 MAP/JUR（EU·UK·US·SG·CN）/SUB（30 天公告 SUBHOLD 守卫）/POLICY/CONTACT 的合规登记册与零原始 UUID 泄漏 CSV/JSON 审计快照。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增官网 /templates/[slug] 行业模板详情页与 /help/[slug] 独立帮助文档详情页（WWW-TEMPLATES-HELP-DETAIL-UI）</h3>
+      <p>交付平台官网工程灯饰与小家电动态模板详情页（含 /join?template=&lt;slug&gt; 衔接、多语/RTL 与 SEO 静态基线说明）及「连接网站不影响企业邮箱」等 3 篇独立帮助指南专页（含页内目录锚点、相关指南导航与专属双语 404 边界），全量满足 Tokens v2 与 min-h-11 无障碍规范。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-16">2026-12-16</time> · gemini：放宽纯 UI 与 UI 文档 PR 门禁误拦（免除无主租约与后端 P0 硬门禁阻塞）（FIX-UI-PR-POLICY-GATE）</h3>
+      <p>在 tools/eng/lib/directive.mjs、tools/eng/github/claims-git-v2-policy.mjs 与 tools/eng/github/cli.mjs 新增纯 UI PR 识别（isUiScopePath / isUiOnlyPrChange），放行纯 UI 及 UI 文档 PR 免受无主 Git-v2 租约和后端 P0 硬门禁阻挡，同时保持他支活跃占锁、混合 API/后端路径、XR-*、受保护路径及锁定测试 100% 严格拦截，并锁定 J2-03 独立验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：前端 UI 上线派工清单与所有者裁定入库（DOCS-UI-LAUNCH-DISPATCH）</h3>
+      <p>记录 2026-12-15 所有者五项裁定，给出运营台四处迁移工作清单、design-tokens 包与买家站去“演示”字样方案，并按工位拆出待领任务与 197 个 WP 当前状态表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：落地全局 Toast 通知与高敏操作二次验证组件（ADM-OVERLAY-TOAST-STEPUP）</h3>
+      <p>补齐商户后台全局弹层 ToastProvider/ToastViewport 与 Step-up 2FA 原生 dialog（StepUpDialog），挂载至商户后台根布局。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /site/releases/qa 版本质检四维差距检视与原生 &lt;dialog&gt; 安全回滚工作台（ADM-RELEASE-QA-ROLLBACK-UI）</h3>
+      <p>交付商户后台 /site/releases/qa 专页，打通 GET /api/releases 版本快照选择、GET /api/releases/[releaseId]/qa-report 四维（事实、SEO、合规、性能）质检差距筛选与站内修复跳转，以及经原生 &lt;dialog&gt; 原因与版本号二次确认的 POST /api/releases/[releaseId]/rollback 安全回滚与上线回执闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /help 帮助中心指南检索、产品更新日志流与支持工单进度追踪工作台（ADM-HELP-CHANGELOG-SUPPORT-UI）</h3>
+      <p>交付商户后台 /help 专页，打通 help/guides 分类检索与展开卡片、changelog 版本与分类更新日志流、support/tickets 创建校验/敏感片段自动脱敏及四阶段进度时间线追踪完整闭环，全页面严守 Tokens v2、min-h-11 触控目标与零内部 UUID 泄漏。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/glossary 专有名词禁译表管理与文档解析任务诊断重试工作台（ADM-GLOSSARY-PARSEJOBS-UI）</h3>
+      <p>在内容工作台下新增 /content/glossary 专页，直连 /api/glossary/do-not-translate（GET 50+1 游标分页与 POST 严格加锁/指定译文解锁、重复词拦截）及零请求体 POST /api/parse-jobs/[jobId]/retry（含四态诊断、20 次重试上限、安全扫描冻结、429 冷却与外部解析引擎未配置诚实降级）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台 DSAR 请求、租户退租跨系统清理与平台双语通知编排三大工作台（OPS-DSAR-OFFBOARDING-NOTICES-UI）</h3>
+      <p>在 apps/ops 新增 compliance 模块并在 /dsar、/offboarding、/notices 路由完成挂载，覆盖 GDPR/CCPA 30 天法定时限与双人复核擦除、30 天退租冷静期与法律保全互斥阻断、双语公告编排预览与 UTC+8 生效窗口排程及商户文案零内部 ID 泄漏守卫，通过 J2-03 锁测 8/8 与 apps/ops 全量 204/204 测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：单独保留未选品联系表单的采购数量（D1-FORM-QUANTITY-CONTEXT-CRM）</h3>
+      <p>在 @platform/crm-inquiries 中为未选品正常 CONTACT_FORM 显式填写的有效正数采购数量按对应提交保留数值与表单来源供授权商户查阅，同键重放不重复，新键补充不串值且不追挂后选商品，不推断单位/价格/报价，保持既有默认收集、原文、单品 requestedQuantity、权限与公开回执不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /settings/notifications 推送设备管理、询盘超时升级路由与个人免打扰设置工作台（ADM-PUSH-DEVICES-ESCALATION-UI）</h3>
+      <p>在商户设置下交付 /settings/notifications 专页，直连 push-devices、inquiry-escalation、preferences/effective 与 quiet-hours 四组通知接口，支持推送设备分页浏览与二次确认停用、Web Push 未配置诚实降级、iOS 主屏幕推送引导、询盘 SLA 提醒与升级阈值校验保存、合并生效偏好检视及跨夜免打扰配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/company 企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（ADM-COMPANY-STORY-TRADETERMS-UI）</h3>
+      <p>交付 /content/company 企业故事与贸易条款工作台，打通 story/edit-baseline、story/confirm（含 409 基线冲突合并与重载恢复）、trade-terms、trade-terms/payment-methods、trade-terms/incoterms、numeric-facts 与 pending-sync-pages（含游标翻页与零 UUID 泄露）完整闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：运营台新增四级渐进违规处置台（联动双人复核闸门）与企业验证乐观锁 409 版本冲突消解器（OPS-ENFORCEMENT-KYB-CONFLICT-UI）</h3>
+      <p>新增 apps/ops/src/components/enforcement/* 并集成至 moderation-audit.tsx：落地 L1-L4 渐进违规处置（结构化 policy_code 必选、&gt;=10 字商户说明校验、L3/L4 联动 &lt;ReviewGate&gt; 防自审二次验证及 UTC+8 脱敏审计回执）与 KYB 乐观锁 409 版本冲突并排差异对比及强制重载重审闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台五队列真实计数、吉隆坡工作时 SLA 计算、工单乐观锁并发领取与不可变结案闭环（UI-OP-05）（OPS-QUEUES-TICKETS-PG）</h3>
+      <p>新增 apps/ops/src/components/queues/{queues-tickets-model.ts,five-queues-panel.tsx,messages.zh-CN.json,messages.en.json} 并挂载至 OverviewWorkbench 与 TicketDetailWorkbench：实现五队列诚实计数与 Tab 切换、吉隆坡 UTC+8 工作时跨夜/跨周末 SLA 剩余时长与超时三态、expectedVersion 并发乐观锁防抢单覆盖提示、回复/转交/等待商户补充/必填摘要结案与终态不可重开锁定，以及外部邮件未发出诚实降级与仅邮件通道重试，满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与双语零混排，J2-03 锁测 7/7 与 apps/ops 全量 176/176 测试通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /wallet/transfer 转账水单凭证预检、月度预算冻结守卫与单次超额授权闭环（ADM-WALLET-TRANSFER-BUDGET-UI）</h3>
+      <p>交付 /wallet/transfer 独立双语路由并在钱包总览与抽屉无缝接入，提供整数分无损换算的线下对公水单预检与幂等回执（核销前余额不变）、80%/100% 月度按量预算分级冻结守卫（不影响买家站与免费收询盘）、原生 dialog 单次超额二次确认授权、自动充值通道未开通诚实禁用说明及透明按量计费价目表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07）（OPS-APPEAL-REVIEW-WORKBENCH）</h3>
+      <p>新增 apps/ops/src/components/appeals/{appeal-review-model.ts,appeal-review-workbench.tsx,messages.zh-CN.json,messages.en.json} 并在 /appeals 路由完成挂载：实现诚实空态与三态兼容、申诉证据范围临时只读门禁（未授权 DOM 零正文泄漏并引导前往租户详情申请）、原处置人自审界面与模型双层拦截（original_decider_forbidden）、独立复核人原生 &lt;dialog&gt; 二次确认（&gt;=10 字说明 + 6 位 TOTP）、维持终态回执以及撤销后站点恢复成功回执与部分失败“仅重试失败子项”恢复闭环，通过 J2-03 锁测 6/6 与 apps/ops 全量 175/175 测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）（ADM-ANALYTICS-WEEKLY-UI）</h3>
+      <p>交付 /analytics/weekly 真接口工作台（每日 UTC 浏览量趋势与时间窗切换、热门商品排行、周报收件人增删回读闭环）及 /analytics 概览深链入口，兼容既有锁测并通过 J2-03 测试锁定与全套门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：客户工作台接入 CRM 随访与商机基线实时概览、详情深链与原生 dialog 隐私导出删除二次确认（ADM-CUSTOMERS-CRM-LIVE）</h3>
+      <p>为 /customers 客户工作台新增受控实时模式直连 due-followups 与 edit-baselines 接口，完整覆盖加载骨架、BigInt 精确汇总、空态与 401/403/500 重试闭环，并在客户详情抽屉补齐四类 CRM 子专页深链及基于原生 &lt;dialog&gt; 的结构化隐私导出与确认词匹配隐私删除审计回执。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（ADM-ASSETS-STORAGE-LIVE）</h3>
+      <p>在 /assets 与 AssetsDesktopWorkbench 中实装受控实时存储用量直连（GET /api/merchant/assets/storage-usage 三态闭环）、JPG/PNG/WebP/PDF/MP4 与大小预检、SHA-256 及同名同大小去重定位、仅重试失败项、对象存储未接入诚实本地预检降级，以及五类素材分组筛选与文件名/大小/时间排序。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台逐次申请临时只读访问完整 9 态状态机、范围隔离与水印留痕闭环（UI-OP-02b）（OPS-JIT-TENANT-ACCESS）</h3>
+      <p>新增 apps/ops/src/components/jit-access/{jit-access-model.ts,jit-access-panel.tsx,messages.zh-CN.json,messages.en.json} 并集成至 TenantDetailWorkbench：落地单一范围必选、≥4 字理由与 15/30/60 分钟限时申请，完整覆盖 SELF/MFA_FAILED/WAIT/ACT/REV/CANCEL/SCOPE/STALE/STOP 9 态状态机、无授权读取 403 jit_access_required 硬拦截、跨范围读取 403 scope_mismatch 硬拦截、倒计时归零或工单关闭自动失效 STALE、可见员工与审计号水印摘要及逐次只读审计日志追加，满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与中英双语零混排，J2-03 锁测 6/6 与 apps/ops 全量 175/175 测试全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：W08 一次性签名短链接接入真实 HMAC-SHA256 只读校验、POST 一次性消费回执与生产态防伪造守卫（WWW-W08-TOKEN-CONSUME）</h3>
+      <p>新增官网 quick-action-token HMAC-SHA256 校验核销引擎与 POST /api/quick-actions/consume 安全边界接口（同源校验、32KB 上限、防原型污染、no-store、409 already_used 防重放），升级 /action/[token] 实现 GET 只验不消费、生产态忽略 ?state= 与缺失密钥 fail-closed、客户端防连点确认与真实回执/失效后台引导，兼容全部既有 W08 锁测并通过 J2-03 独立验收锁测 10/10。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /settings/kyb 企业验证专页、T0/T1 信任阶梯与材料预检补件闭环（ADM-KYB-SUBMIT-PAGE）</h3>
+      <p>交付 /settings/kyb 独立双语路由与工作台，直连 GET /api/merchant/kyb/status 呈现 T0/T1/T2 信任进阶、五态审核矩阵、补件对照与 T1 跳转 /site/domains 深链，并提供遵循无障碍错误播报规范的企业资质与营业执照附件预检表单及 B-011 未接入诚实草稿降级。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台双人复核、单人值守延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a）（OPS-DUAL-REVIEW-GATE）</h3>
+      <p>新增 apps/ops/src/components/review-gate/{review-gate-model.ts,review-gate.tsx,messages.zh-CN.json,messages.en.json} 并在 TenantDetailWorkbench 高危合规区完成挂载：实现双人复核与单人值守延时倒计时（到点自动转入待事后复查）、发起人自审界面与模型双层拦截、原生 &lt;dialog&gt; 6 位 TOTP 二次验证、排程撤销终态、“站点目前仍在线”提示及吉隆坡时区（UTC+8）审计回执卡片，全面满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与中英双语零混排，J2-03 锁测 7/7 与 apps/ops 全量 169/169 测试全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：修复官网未知状态事件详情流式 200 假 404 并收口 apps/www 组件 Tokens v2 色值令牌（WWW-STATUS-404-CODE）</h3>
+      <p>新增 Next.js 16 请求边界守卫 apps/www/src/proxy.ts 与 status-incidents 静态白名单校验，在保留根级 loading.tsx 无障碍骨架的前提下使未知或畸形 /status/incidents/:id 严格返回真实 HTTP 404 状态码、X-Robots-Tag: noindex 与中英双语 404 页面；将 loading.tsx、www-shell.tsx、www-mobile-drawer.tsx、www-features-page.tsx 等组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（www-landing.tsx 首屏同步绑定 var(--color-sidebar) 并兼容既有锁测）；新增 J2-03 独立锁测 12/12 与官网全量锁测 100% 通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：域名工作台接入真实 C8 域名绑定/DNS 校验/解绑 API 与 KYB T0/T1 门禁（DOMAIN-C8-UI-WIRE）</h3>
+      <p>升级 /site/domains 域名工作台对接真实 GET/POST /api/site/domains、POST /api/site/domains/[domainId]/verify、DELETE /api/site/domains/[domainId] 与 GET /api/merchant/kyb/status，补齐 KYB T0/T1 绑定门禁、诚实 DNS 探测状态矩阵、OX14 原生弹窗二次确认与 detached 解绑回执态及路由加载/错误边界。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：完成手机报价审批实连、发送确认弹层、无权角色提示与退回修订草稿闭环（UI-MB-04）（ADM-MOBILE-QUOTE-SEND）</h3>
+      <p>在 apps/admin/src/app/mobile/quotes/** 实连接入 GET /api/merchant/quotes、GET/PATCH /api/merchant/quotes/[quoteId] 与 POST /api/merchant/quotes/[quoteId]/send：新增原生 &lt;dialog&gt; 发送前确认弹层、空单价（unitPriceMinor===null）硬阻断、防连点幂等提交、退回修订草稿 PATCH 闭环（保留原报价明细可对照）、403/只读角色无权说明、变体与有效期过期风险提示及路由 loading/error 边界，J2-03 锁定验收测试与既有样品单/卫生锁测全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台顶栏新增未读铃铛与右侧原生 dialog 通知中心抽屉（ADM-NOTIFICATION-DRAWER）</h3>
+      <p>新增 apps/admin/src/components/ui/notification-drawer.tsx、notification-drawer-model.ts 及中英双语字典，并在 app-shell.tsx 顶栏无损挂载 NotificationDrawer：支持未读角标（0 隐藏 / 1..99 / 99+ 且未读取前不伪造 0）与动态 aria-label、/api/notifications 加载/空态/出错重试三态、四分类 role=tablist 键盘方向键切换、单条/全部已读服务端对账与回读同步、点击直达业务来源页及 Esc 关闭归焦。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台收款请求列表、状态筛选与无障碍详情抽屉闭环（ADM-PAYMENTS-LIST-DRAWER-UI）</h3>
+      <p>新增 /payments 收款请求工作台与无障碍详情抽屉、创建收款请求弹窗及路由三态边界，直连 /api/payment-requests 列表读写与单笔实时状态核验，覆盖全部 7 种状态筛选、BigInt 精确金额展示、诚实沙盒/线下水单非托管标识与中英双语零混排切换，并通过 J2-03 锁测、@platform/admin 331 文件全量测试与 1440x900/390x844 双视口零溢出核验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：交付商户后台右侧帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪专页（UI-AU-12）（ADM-HELP-DRAWER-TICKETS）</h3>
+      <p>纯增量新增右侧帮助中心原生 &lt;dialog&gt; 抽屉 HelpDrawer（按路由上下文请求 GET /api/help/guides、关键词过滤、三态重试与幂等回答反馈）、提交前敏感片段自动脱敏纯函数模块 help-redaction.ts，以及 /settings/tickets 本人工单创建与进度时间线跟踪专页（内置 D48 脱敏高亮对照预览、按工单号手动刷新时间线与换成员/403/404 权限隔离），通过 J2-03 锁测与全套门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：修复编辑器换语发布时保留上一版已批准且仍启用的有效首页语言快照（C6-EDITOR-LOCALE-SNAPSHOT）</h3>
+      <p>在 editor-publish.ts 中对齐候选发布版本的首页多语言快照来源：换语重发时沿用上一版唯一 LIVE 已批准且当前站点仍启用的其他首页语种，严防夹带 page.draft_data 中尚未批准发布的草稿或已停用语种；保留单语发布、页面版本守卫与受控质检原子边界，新增 J2-03 锁定验收测试 6 项及既有 11 份发布锁测全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY）</h3>
+      <p>修复 server-runtime.ts 中 M1（staging 签名密钥透传与 production ADR-0003 失败关闭）及 L1..L3（畸形 Host/协议相对路径 400、控制面尾点规范化 403、自建 edgeDb 连接池释放），新增 J2-03 独立锁测全绿通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：持久化商户询价表单必填与双语文案设置并供同站预览和发布编译共用（C3-INQUIRY-SETTINGS-PG）</h3>
+      <p>新增商户站点询价表单配置 PostgreSQL 仓储（@platform/db-repositories/c3-inquiry-settings）、Admin HTTP GET/PUT 接口（/api/merchant/site/inquiry-settings）及同站预览与发布编译共享组装服务：支持开启采购数量必填、自定义英简标签与提交成功提示并跨进程重启同库读回；同站同版双语预览与发布编译 HTML 采购数量控件唯一、必填与文案逐字一致，固定必填完整保留，历史旧版快照与未配置站点保持不变（PGlite 全迁移锁测验证）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 FU-M-J5-B-TAIL 独立交叉评审（XR-FU-M-J5-B-TAIL）</h3>
+      <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与 L1–L7 规格逐条对照完成独立评审，结论 APPROVED，无高中级阻塞缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：编辑器 Tokens v2 变量统一与 Button &gt;=44px 触控目标修复（ADM-TOKENS-A11Y-FIX）</h3>
+      <p>清理 Puck 编辑器 5 个覆写文件的 82 处硬编码色值，并为 Button sm/default/icon 补齐 &gt;=44px 触控目标。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：站点编辑器顶栏发布按钮直连 #1215 publishSiteReleaseInDb 与 STOREFRONT_STATIC_ROOT 原子静态落盘管线闭环（ADM-EDITOR-PUBLISH-RELEASE）</h3>
+      <p>在 apps/admin/src/app/editor/** 与 apps/admin/src/app/api/editor/** 将编辑器顶栏发布动作与同源发布接口直连 #1215 受控发布状态机及 STOREFRONT_STATIC_ROOT 原子静态落盘（含 objects/、routes/ 与 .manifest.json 清单写入、中断回滚补偿与宿主机路径脱敏），并在 EditorClient 提供双语真实落盘版本/路径/域名回执与失败保留旧版提示，新增 J2-03 独立锁测 4/4 及关联回归 483/483 全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：实现站点自定义域名 DNS TXT/CNAME 校验状态持久化与历史版本一键原子静态路由回滚（SITE-DOMAIN-TLS-ROLLBACK-PG）</h3>
+      <p>新增 @platform/db-repositories/site-domain-rollback 与 apps/admin /api/site/** 路由，打通自定义域名合法性守卫、DNS TXT/CNAME 校验结果与失败原因落库，以及回滚至指定历史版本时 PostgreSQL 发布指针与 STOREFRONT_STATIC_ROOT 静态路由文件的原子同步切换与故障双重回滚保护，补齐 PGlite J2-03 锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点交付冒烟回执、历史版本只读质检报告抽屉与手机发布质检归档页（UI-OV-12）（ADM-DELIVERY-RECEIPTS）</h3>
+      <p>在 /site/releases 增量交付冒烟核验三态（冒烟核验中、通过已上线、失败自动退回 vN 且线上 LIVE 版本回读对账不变）、诚实 TLS/平台预览子域状态、多语译文覆盖摘要、复制 CNAME/预览地址确定性回执及接入 GET /api/releases/[releaseId]/qa-report 的原生 &lt;dialog&gt; 只读质检报告抽屉；新增 /mobile/qa-archive 390px 手机端发布检查与历史质检归档页（含 RouteSkeleton/RouteError），J2-03 独立锁定验收测试 8/8 与关联锁测全部通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增 /content/brand 企业与品牌档案、字段公开范围与变更复核工作台（UI-CT-04a）（CT-BRAND-PROFILE-VISIBILITY）</h3>
+      <p>交付商户内容工作台 /content/brand 路由及无障碍表单工作台，支持 7 类企业与品牌字段公开范围（public/private）控制与买家站关于我们页、页脚实时过滤预览，接线真实品牌对比度、标志预检、已确认数字事实、公司故事基线与品牌字体保存接口并支持单接口降级重试，落实 WCAG AA 4.5:1 对比度门禁与品牌变更复核状态机（含 PATCH /api/company/profile 未接入时的诚实 write_unconnected 保值反馈）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：平台运营台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与不可篡改审计（OPS-PLATFORM-CORE-PG-WIRING）</h3>
+      <p>新增 packages/db-repositories/src/ops-platform-wiring.ts 并打通 apps/ops 服务端加载器、同源守卫 API 路由（/api/ops/session、/api/ops/tenants、/api/ops/tenants/[tenantId]、/api/ops/tenants/[tenantId]/status、/api/ops/reports、/api/ops/reports/[reportId]/resolve、/api/ops/audit）、登录动作与工作台组件，实现真实 UUID 平台员工会话校验、高危冻结双人复核（R-044）、站点应急下线开关（同步 edge_route）、页脚举报处置闭环与不可篡改审计日志留痕。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：FIX-ENG-19 独立交叉评审通过（XR-FIX-ENG-19）</h3>
+      <p>输出 docs/engineering/reviews/FIX-ENG-19-cross-review.md，核验真实合并树防交叉合并、包管理器与 .env* 配置保护、锁定测试直跑核验及 XR 白名单防同 agent 自审均达标，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：前端 UI 遗漏核查报告（DOCS-UI-GAP-AUDIT）</h3>
+      <p>对照 #1237 的 197 个工作包与 main 源码，列出剩余 P0/P1 缺口、未挂载组件、写死按钮、Tokens v2 违规、台账未闭环与待所有者裁定事项，并给出下一波排程。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）（SEC-B017-PROD-PROFILE-FAIL-CLOSED）</h3>
+      <p>在 @platform/adapters、@platform/api-server 与 apps/ops/src/lib 全入口统一对齐 storefront-worker 的 B-017 失败关闭启动守卫（生产态漏设/空白/非法 APP_PROFILE 拒绝启动且脱敏报错，非生产态保持默认 local 零破坏 FRZ-09），新增 J2-03 锁定验收测试 36/36 通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：打通买家端公开接口 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库持久化并补齐 GET /_api/report 表单页（BUYER-WORKER-PUBLIC-ENDPOINTS-PG）</h3>
+      <p>新增 apps/renderer/src/buyer-report-entry.ts 与 storefront-worker 四个买家公开端点真库接线（GET/HEAD /_api/report 消除 405，POST /_api/dsar 落库 data_subject_request，POST /_api/subscribe 落库 inquiry，POST /_api/payments/wire-slip 凭买家令牌落库 bank_transfer_claim），保持渲染器视觉基线零漂移并补齐独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：打通商户移动工作台审批流、站点状态快捷动作与登录过期闭环（ADM-MOBILE-APPROVAL-AUTH-LOOP）</h3>
+      <p>新增 /mobile/approvals 与 /mobile 移动工作台及双语重登闭环组件，接通真实报价审批签发/退回、发布前事实确认、站点质检预检/受控发布与自动化安全暂停确认，支持未登录安全回跳与 401 现场保留提示，全面满足 390x844 零溢出与 &gt;=44px 触控规范。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：LAUNCH-REAL-PG-E2E 独立交叉评审通过（APPROVED）（XR-LAUNCH-REAL-PG-E2E）</h3>
+      <p>输出 docs/engineering/reviews/LAUNCH-REAL-PG-E2E-cross-review.md，异体工位 gemini:agy4 独立复核 PR #1222 app_public 最小权限、跨租户隔离与双主链路真库断言真实性，collab.mjs verify-review 通过，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：独立交叉评审 LAUNCH-P0-TESTSERVER-STOREFRONT（CHANGES_REQUESTED）（XR-LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>输出 docs/engineering/reviews/LAUNCH-P0-TESTSERVER-STOREFRONT-cross-review.md，完成 PR #1218 全量代码逐行审计、锁测核验与 Node 22 实测复现，登记 P0 修复任务 FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：实装询盘详情底部跟进流转、产品规格同步与报价单结构化打印/PDF预览（ADM-INQUIRY-CATALOG-ACTIONS-WIRE）</h3>
+      <p>消除询盘详情 D33、商品目录 D24 与报价单 D23 抽屉无响应死按钮：接通询盘服务端认领跟进、阶段标记回执与一键带上下文转报价；实装已确认产品规格摘要复制守卫及跳转站点编辑器/发布台同步面板；实装原生无障碍 &lt;dialog&gt; 报价单结构化打印/PDF 预览（含最小货币单位换算、价格来源待定守卫与 Esc 归焦），新增 J2-03 锁定测试 9 项全绿且既有 1-click 发送锁测零退化。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：完成 LAUNCH-P0-PUBLISH-ATOMIC-EDGE 独立交叉评审（APPROVED）（XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE）</h3>
+      <p>异体工位 agy2 按 J2-04 六维独立复核 PR #1215 后台发布 DB 事务与静态产物编译上传原子性闭环，锁测指纹、实跑验证与类型检查全绿，无高/中危缺陷，记录 3 项低危非阻断建议并给出 APPROVED 结论。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：独立交叉评审 LAUNCH-P0-INQUIRY-WORKER-PG（CHANGES_REQUESTED：拦截 JSON 真库分支 Turnstile/同意绕过与冻结站点写入漏洞）（XR-LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
+      <p>由异体工位 agy2 按 J2-04 六维完成 PR #1212 独立交叉评审并落盘 LAUNCH-P0-INQUIRY-WORKER-PG-cross-review.md：确认表单与页脚举报 app_public RLS 隔离及锁测全绿，但实测检出 /_api/inquiry JSON 真库路径绕过服务端 Turnstile 校验、伪造 consent 同意记录、放行未鉴权 is_test 标记以及 resolvePublishedSiteByHost 未拦截 FROZEN_ABUSE/OFFLINE 站点写入等高/中危缺陷，给出 CHANGES_REQUESTED 及精确修复指引。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：[RENDERER-BUYER-RTL-THEME-QA] 买家站多行业主题、阿拉伯语 RTL 镜像排版与零死链全链路回归锁测（RENDERER-BUYER-RTL-THEME-QA）</h3>
+      <p>新增 @platform/launch-readiness 买家站 RTL CSS 逻辑属性与 LTR 令牌双向隔离、17 套多行业主题 WCAG 2.2 AA 对比度数学核验及五大买家页面切片（首页/产品列表/产品详情/询盘抽屉与流程/合规页）跨语种零死链回归审计器，并完成 apps/renderer/tests/buyer-rtl-theme-qa.test.ts J2-03 锁定验收测试（正向全绿 + 反向故障注入拦截）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点可视化编辑器区块属性面板、事实选择器强制绑定与多语双视口实时预览对比闭环（ADM-EDITOR-BLOCK-PROPS-I18N-UI）</h3>
+      <p>在 apps/admin/src/components/editor/ 交付区块属性受控编辑面板、$fact 事实强制绑定守卫与选择器及 Desktop 1440px / Mobile 390px 多语种（含 ar RTL 与双语并排对比）实时预览组件体系，拦截手填未核实数值/证书声明，严格执行 B2-10 已确认未过期事实绑定与缺译诚实标注，新增 J2-03 独立锁定验收测试 9/9 与全套本地门禁 100% 通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：打通营销官网套餐对比、透明费率、无虚构案例展示与入驻向导参数交接闭环（WWW-MARKETING-SIGNUP-PLANS-UI）</h3>
+      <p>在 apps/www 中打通 /pricing 三档预设对比矩阵与预算周期键盘切换、/rates 资金不经手与 PSP 直连费率边界披露、/cases 无虚构行业架构能力核验矩阵及 /join 白名单参数预填与摘要交接闭环，补齐 J2-03 锁测并通过双视口双语实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：LAUNCH-P0-ADMIN-CORE-WIRING 独立交叉评审通过（XR-LAUNCH-P0-ADMIN-CORE-WIRING）</h3>
+      <p>输出 docs/engineering/reviews/LAUNCH-P0-ADMIN-CORE-WIRING-cross-review.md，核验 PR #1213 全部 5 个服务端真库模块、API 路由、桌面端接线与锁定测试，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：A6-06 全渠道失败通知运营告警与恢复（A6-ALL-CHANNELS-FAILED-OPS-ALERT）</h3>
+      <p>接入 worker 单租户全渠道失败通知计数到运营告警状态机，实现双租户隔离、去重更新、读失败保活、归零单次恢复、再次非零另起与脱敏审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵（ENG-LAUNCH-WAVE1-DISPATCH）</h3>
+      <p>更新 launch-directive.json 为 2026-12-15-p0-p1-carbon-unlimited，开启全体主力 carbon 蜂群无限并发模式；新增 new-ai-onboarding-and-swarm-matrix.md 六赛道零撞车指南；补登 #1244 ADM-MOBILE-HOME-WIRE 与 #1237/#1216 任务记录，并一次性派发 5 项 P0 异体交叉评审 XR-*、7 项 P0 闭环任务与 5 项核心 P1 任务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：升级 directive.mjs 支持多路扩容 Gemini carbon 蜂群与多 AI 角色路由（ENG-27-DIRECTIVE-MULTI-AI-ROUTING）</h3>
+      <p>扩展 detectWorkerRole 与 isHighDifficultyRole 精准识别 agy3..agyN、swarm2..N 与 claude 工位，消除 swarm2+ 分支绕过 P0 门禁与 agy3+ 角色串台缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：官网 /status 新增发布前基线演练与维护公告列表及 /status/incidents/[id] 时间线详情页（WWW-STATUS-INCIDENTS）</h3>
+      <p>新增静态双语状态公告源 apps/www/src/lib/status-incidents.ts 与详情路由 apps/www/src/app/status/incidents/[id]/page.tsx，并在 apps/www/src/components/www-status-page.tsx 挂载历史演练/维护公告列表与 &gt;=44px 触控链接；严守零假可用率百分比与未知 id 触发 notFound()，通过 @platform/www 11 份 162 项测试与 1440/390 双视口 Playwright 实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：页面编辑器接入未保存离开守卫与共用 ConfirmDialog 确认闭环（ADM-EDITOR-UNSAVED-LEAVE-GUARD）</h3>
+      <p>在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，追踪画布脏标记并在自动保存、手动保存与发布成功后及时清除；顶栏新增 min-h-11「返回站点页 / Back to site pages」受控离开入口，干净态直行、脏态拦截 beforeunload 并弹出中英文确认弹窗（取消/Esc 保稿归焦、确认释放编辑锁并离开）；19 份测试 212/212、Playwright 双视口零报错与全门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：上线全局自动化一键暂停开关与询盘提醒启用语义回执（ADM-AUTOMATION-KILL-SWITCH-UI）</h3>
+      <p>在自动化中心与营销工作台落地 FRZ09 全局暂停二次确认三态（GALL/GKEEP/GALLOFF）与常驻状态徽标，并在询盘提醒与升级页保存成功后展示 N 小时提醒已启用语义回执。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户内容工作台 /content 总览页与三态边界（UI-CT-01）（CT-WORKBENCH-SHELL）</h3>
+      <p>纯增量新增 /content 商户内容工作台总览页及 loading/error 边界，聚合产品目录、品牌与站点主题、素材库与页面编辑器四张 Tokens v2 入口卡，在汇总接口未接入时诚实展示未读取与破折号（零假 0），通过 J2-03 锁测与 1440px/390px Playwright 实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增手机底部弹层原语 ActionSheet 与充值/分享/询盘更多三枚弹层（ADM-MOBILE-BOTTOM-SHEETS）</h3>
+      <p>基于原生 &lt;dialog&gt; 实现安全区自适应、44px 触控与焦点归位底部弹层 ActionSheet，并提供 OG08 充值金额档位、OG09 快捷分享（含 navigator.share 检测）与 OG10 询盘更多操作双语组件。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台补齐 Input / Select / Checkbox / Switch / Tabs / Progress 通用组件原语（ADM-UI-FORM-PROGRESS）</h3>
+      <p>在 apps/admin/src/components/ui/ 新增 input.tsx、select.tsx、checkbox.tsx、switch.tsx、tabs.tsx 与 progress.tsx（基于 radix-ui 1.8.1 与 Tokens v2），完整覆盖 Progress active/complete/unavailable/indicator 四态、键盘与 ARIA 无障碍契约、&gt;=44px 触控目标及 prefers-reduced-motion 降级；零改动既有组件与锁测，通过 7 份 76 项测试与全量构建门禁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页新增个人免打扰编辑器与 14 项通知事件渠道矩阵（ADM-NOTIFY-PREFS-EDIT-UI）</h3>
+      <p>新增 apps/admin/src/app/settings/notify-prefs-editor.tsx 与中英文双语字典并在 inquiry-preferences.tsx 按需折叠挂载（零破坏既有只读锁测与 PGlite 回归）；接入真实 /api/notifications/quiet-hours 保存与清除及 /api/notifications/preferences/effective 回读，支持跨夜次日标注、同小时校验聚焦、失败保稿、beforeunload 未保存保护及 14 项真实通知事件渠道矩阵；8 份测试 114/114、Playwright 双视口与全门禁全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：C6-03/04 冻结候选页过期译文质检警告持久化（C6-STALE-TRANSLATION-FINDING-PG）</h3>
+      <p>在平台授权事务冻结 BUILDING 候选页时按页与语种幂等写入 WARNING stale_translation 质检警告，排除异户/锁定/缺译/未启用语种并保持脱敏读取白名单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：运营台导航 Figma O 编号对齐、44px 触控与 O00 研发验收页（UI-OP-17）（OPS-NAV-FIGMA-ALIGN）</h3>
+      <p>对齐 OPS_NAV 全部 12 屏 Figma O 编号（修正 kyb=O06、audit=O12、model-gateway=O04、staff=O14），新增 appeals/chargebacks/dsar/offboarding/notices 五条扩展空态占位路由，将窄屏与侧栏导航链接统一升级至 44px（min-h-11），并新增仅 APP_PROFILE=local 可访问的 O00 /dev-status 诚实状态总表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：开通向导新增资料抽取进度与仅重试失败页工作台（ADM-PARSE-JOB-PROGRESS-UI）</h3>
+      <p>在开通向导按需折叠挂载 W1–W8 资料抽取进度面板，支持按页展示解析/失败/待人工状态、仅重试失败页、W3 证据三态核对、W6 费用停询拦截及页面隐藏自动暂停轮询。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增全局 ⌘K 命令面板与快捷分享原生弹层（ADM-GLOBAL-OVERLAYS-CMDK）</h3>
+      <p>新增 apps/admin/src/components/ui/command-palette.tsx、quick-share-dialog.tsx 及双语字典，在 app-shell.tsx 顶栏轻量挂载 &gt;=44px 触发入口，支持 Cmd/Ctrl+K 快捷呼出（输入框与 IME 不劫持）、中英文跨语过滤全部真实后台路由、方向键/Enter 跳转、当前链接一键复制与成败 live region 反馈，及 Esc/遮罩关闭自动归焦；1440px/390px Playwright 实测与 12 份外壳/移动/卫生测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台按需挂载 F04 询盘通知恢复 8 态与 CT 产品内容工作台 6 态（ADM-CONTENT-F04-MOUNT）</h3>
+      <p>在 apps/admin/src/components/desktop/sales-inquiries.tsx（/inquiries）与 catalog-products.tsx（/products、/products/catalog）中以默认折叠原生 &lt;details&gt; 按需挂载 F04 询盘通知失败与同号恢复 8 态面板和 CT 产品内容工作台 6 态面板，优先绑定真实询盘/SKU 数据且 100% 兼容既有 277 项锁测，双视口 Playwright 实测零溢出零报错。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台 /facts D36 事实复核队列上线（风险排序、二次确认、证书范围与临期影响）（ADM-FACT-REVIEW-QUEUE-UI）</h3>
+      <p>从 apps/admin/src/components/desktop/catalog-facts.tsx 拆出独立 fact-review-queue.tsx 与中英文成对文案，替换 D36 占位区及批量复核抽屉内容；支持风险与到期日排序、高风险无证阻断、原生 &lt;dialog&gt; 二次确认接通真实 confirm 接口与真实回执、驳回原因枚举校验、B2-09 第三方持证范围守卫与 B2-10 到期当天影响说明，通过 16 份 256 项测试与 1440/390 双视口 Playwright 实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台新增通用路由加载骨架与出错恢复边界（覆盖 6 大核心业务段）（ADM-ROUTE-STATE-BOUNDARIES）</h3>
+      <p>新增 Tokens v2 通用路由状态边界原语 apps/admin/src/components/ui/route-state.tsx（RouteSkeleton / RouteError）及中英文成对文案，并为 site/pages、marketing、wallet、settings、live-chat、automation 六个路由目录补齐 loading.tsx 与 error.tsx；遵循 reduced-motion、零重复 &lt;main&gt;、零堆栈/凭据泄露与 &gt;=44px 可聚焦重试恢复，通过 40 项 Vitest 与双视口 Playwright 实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点发布台叠加 D08 定时发布排期本地预览工作台（SITE-DELIVERY-SCHEDULE-UI）</h3>
+      <p>在保留现有真实版本发布、数据库质检与回滚控制台的前提下，新增未来 5 分钟至 30 天定时发布排期区，支持显式 IANA 时区换算、过去时间校验聚焦、取消排期与中英双语。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：自举官网 /join 双语开户预检安全交接至商户工作台（UI-WW-03）（I7-WWW-SIGNUP-HANDOFF）</h3>
+      <p>新增 join-handoff.ts 安全交接 URL 构造器（防开放重定向、白名单透传 invite 与 utm_*/ref、绝不泄露邮箱明文，落点真实 /login），升级 JoinFunnel 预检通过后展示双语下一步交接卡片并将全表单按钮与链接提升至 44px 触控目标，通过 162/162 单元测试与 1440px/390px Playwright 实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通后台发布 DB 事务与静态产物编译上传原子性闭环（LAUNCH-P0-PUBLISH-ATOMIC-EDGE）</h3>
+      <p>补齐后台冷启动默认静态发布目标与缺目标失败关闭门禁，统一发布回执 storagePrefix 与实际编译上传目录，并通过 publishSiteReleaseInDb 事务内 beforeCommitLive 钩子确保静态产物上传中断时整体回滚数据库并一致保留旧版 V1、重试成功后逐字节一致读回新版 V2。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：手机端 M02 真实询盘列表与 M03 询盘详情/双语回复闭环（UI-MB-02）（ADM-MOBILE-INQUIRY-DETAIL）</h3>
+      <p>将 /inquiries 移动端接入真实 GET /api/merchant/inquiries（支持筛选、分页、三态与跳转，同时 100% 保留桌面端工作台与既有锁测契约），新增 /inquiries/[inquiryId] 详情页与原生 &lt;dialog&gt; 底部操作弹层，贯通认领、双语草稿生成/保存、RM24 商业条款守卫、批准发送及 403/失败保稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：巡检失败不再向三处复制敏感诊断（I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION）</h3>
+      <p>执行结果、死信和审计入口共用一条诊断。可辨联系方式、凭据、换行、空白或超过 256 个 UTF-16 码元的消息统一回退为 Scheduled job failed，普通安全短消息保留原文。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：买家模板全主题/RTL/双视口视觉与触控目标审计修复（RENDERER-VISUAL-RTL-PLAYWRIGHT）</h3>
+      <p>在零冲突样式层（round2-blocks-render.ts 与 buyer-site-themes.ts）修复 390px 移动端长 token 表格与窄屏栅格溢出、全量交互控件 &gt;=44px 触控目标、阿拉伯语 RTL 逻辑属性与反向跑马灯、买家主题 WCAG 2.2 AA &gt;=4.5:1 对比度与 :focus-visible 焦点框并移除 0.01ms 反模式，同步更新 visual-baselines.json（18/18）；新增 J2-03 锁定验收测试并通过真实 Chromium Playwright 105 页 210 次双视口实测与 launch-readiness 79/79 全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台 Playwright 双视口全路由验收并修复编辑器 CSP 与图标 404（ADM-ADMIN-PLAYWRIGHT-AUDIT）</h3>
+      <p>将 /editor 样式切换为 @puckeditor/core/no-external.css 消除 rsms.me 外部样式表 CSP 拦截，新增 Tokens v2 矢量 icon.svg 消除 /favicon.ico 404，并同步 layout.tsx themeColor 至 #4f46e5；完成 19 桌面 + 8 移动路由真实 Chromium 实测全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：交付商户后台共用高危确认对话框原语与未保存离页/401安全守卫（ADM-OVERLAY-CONFIRM-DIALOG）</h3>
+      <p>新增 apps/admin/src/components/ui/{dialog.tsx,confirm-dialog.tsx,confirm-dialog-messages.{zh-CN,en}.json,use-unsaved-leave-guard.ts} 并导出至 ui/index.ts；实现原生 &lt;dialog&gt; 响应式模态、danger 确认词精确校验、异步防重入与 role=alert 错误回显、beforeunload/站内离页状态机及 401 防开放重定向 /login?next= 校验；7 份 UI 与卫生锁测 77/77、tsc、biome、next build、pnpm lint、secret-scan 全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：报价编辑器补齐价格来源守卫并移除硬编码贸易条款（ADM-QUOTE-PRICE-SOURCE-GUARD）</h3>
+      <p>移除报价草稿单价静默填 0、数量默认 1 及深圳/21天/美元等硬编码条款；支持按需读取企业贸易条款档案、保留空价草稿提交 null、空单价阻断发送以及 403/保存失败完整保稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断（FIX-LOCKED-TESTS-CI-STABILITY）</h3>
+      <p>在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：平台运营台上线前无障碍、错误聚焦、唯一页面标题与双视口 Playwright 实测打磨（OPS-LAUNCH-POLISH）</h3>
+      <p>补齐 apps/ops /login 表单无障碍校验、错误聚焦与邮箱保留，修复 O02/O42/O05/O43 全部表单错误聚焦、ResponsiveTable 键盘横滚（tabIndex=0）、OpsShell 跳至正文焦点目标（main tabIndex=-1）、只读抽屉遮罩轻触关闭、全站 5 类路由唯一 generateMetadata 标题及 /icon.svg / /robots.txt 静态资源（消除 /favicon.ico 404 console.error）；1440x900 与 390x844 双视口 Playwright 实测零报错零溢出。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：设置页公司资料按需显示已确认员工人数（ADM-SETTINGS-COMPANY-NUMBERS）</h3>
+      <p>在设置页“公司资料”的员工人数栏接入既有只读接口 /api/company/numeric-facts，中英文店主与只读成员可区分未设置与有效零，未读取或失败绝不伪造零，不干扰首屏请求与 D19 企业验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：官网上线打磨、RFC 9116 security.txt 与双视口 Playwright 实测（WWW-LAUNCH-POLISH）</h3>
+      <p>新增符合 RFC 9116 的 /.well-known/security.txt 路由与 Indigo 令牌 icon.svg（消除 /favicon.ico 与 security.txt 404）；为 /join 补齐错误聚焦（company -&gt; email -&gt; inviteCode）与独立 generateMetadata；修复 WwwShell main#main tabindex=-1、页脚 h2 标题层级、价格/价目表 sr-only caption、手机抽屉打开聚焦关闭按钮，并新增全站 loading.tsx / not-found.tsx / error.tsx 双语三态边界；1440x900 与 390x844 Playwright 实测全站 0 报错 0 溢出。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：首页整页预览按主站启用语言列表与默认语言生成切换入口（C3-09 / C5-09）（C3-PREVIEW-SITE-LOCALES）</h3>
+      <p>修复 apps/admin/src/app/editor/actions.ts 中 previewAction 固定沿用演示双语设置的问题：只读查询本租户主站 default_locale 与 locales 并与本地发布编译对齐，单语站隐藏切换器、非英文默认站准确映射根路径 / 与次语前缀路径，保留主题覆盖与无库演示回退。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户设置支持工单回执内手动刷新本人处理进展（A7-02）（ADM-SUPPORT-TICKET-PROGRESS）</h3>
+      <p>在 apps/admin/src/app/settings/support-ticket.tsx 有效回执内接入同源 GET /api/support/tickets/[ticketId]/status 手动刷新，展示最新状态、首次响应期限与实际首次响应（空值显式留空不推算），覆盖 30s 响应头+正文读取超时、暂时失败保留原回执重试与切单防串写隔离，新增并锁定中英文独立验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：归档第三轮前端 UI 审计报告与移交单入库（DOCS-UI-AUDIT-ROUND3-HANDOVER）</h3>
+      <p>在 docs/engineering/ 归档第三轮前端审计报告、Figma 4428 帧覆盖明细表及最新 UI 移交单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 A6-INQUIRY-ESCALATION-THRESHOLDS-PG 独立交叉评审（APPROVED）（XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG）</h3>
+      <p>核对询盘提醒与升级时限接口的租户隔离、权限矩阵、幂等性、错误处理、敏感数据与 A6-05 规格一致性，确认无高/中级缺陷，提交草稿评审 PR。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 C1-BLK2 独立交叉评审（XR-C1-BLK2）</h3>
+      <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照六个维度完成独立交叉评审，结论 APPROVED，无阻塞缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：新增 UI 前端总攻工位 agy2 作战令与门禁路由（ENG-25-AGY2-UI-DIRECTIVE）</h3>
+      <p>新增 docs/engineering/agents/agy2-ui-frontend-brief.md，扩展 launch-directive.json 与 tools/eng/lib/directive.mjs 支持 agy2 专属角色路由与 ENG-25 档位 A P0 门禁，同步更新 agy1/swarm/dot 防撞车边界，并补充 J2-03 锁定测试 eng25-agy2-ui-directive.test.mjs。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复 agents-pr-healer 识别分片 agents-ci 失败（FIX-HEALER-SHARDED-CI）</h3>
+      <p>修复 tools/eng/github/cli.mjs 与 healer.mjs，使 agents-pr-healer 能核对真实 agents-ci.yml 分片子作业（accept-core / locked-tests）的失败与后续汇总转绿覆盖，并补充 J2-03 锁定测试 fix-healer-sharded-ci.test.mjs。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 FU-M-J5-G-TAIL 独立交叉评审（XR-FU-M-J5-G-TAIL）</h3>
+      <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照六个维度完成独立交叉评审，结论 APPROVED，无阻塞缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：完成 D2-PLATFORM-FIRST-REPLY 独立交叉评审（XR-D2-PLATFORM-FIRST-REPLY）</h3>
+      <p>从租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照六个维度完成独立评审，结论 APPROVED，无阻塞缺陷。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm-d：补齐真库 PostgreSQL 18.7 双主链路端到端验收锁测（LAUNCH-REAL-PG-E2E）</h3>
+      <p>新增 apps/admin/tests/launch-real-pg-e2e.test.ts 及独立 SHA-256 锁清单，覆盖商户建站发布 V1/V2 -&gt; 买家同版读回 -&gt; storefront-worker 表单询盘/举报直连真库 -&gt; 商户收件箱、自动分单与受控回复草稿完整端到端闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：登记测试服挂载 storefront-worker 阻塞项（锁定测试与 deploy-init）（LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>总控巡检核对 #1218 后续挂载条件，因涉及锁定测试 fix-eng16-deploy-hardening.test.mjs 白名单及 server-init.sh INIT_VERSION 升级需所有者运行 deploy-init，按规程通过 .eng/inbox/ 登记 owner_approval 阻塞项汇总所有者。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：agents-ci 锁测 3 分片并行提速，并放宽开放 PR 同分支过期租约误拦（FIX-CI-SHARDING-AND-POLICY-LEASE）</h3>
+      <p>将 agents-ci 拆为 accept-core + locked-tests 3 分片并行 + agents-ci 汇总门禁消除 45m 超时假红，并允许开放 PR 在同分支持有且未被抢占时免受 6 小时 Git-v2 租约过期误拦。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 批次超时阻塞（FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE）</h3>
+      <p>将 tools/accept/verify-locked-tests.mjs 默认单批文件数由 80 收敛至 30 并导出 DEFAULT_VITEST_BATCH_SIZE，消除 apps/admin 306+ PGlite 锁定测试贴近 25m 批次超时线的 45m CI 阻塞，补齐 J2-03 独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：本地全量巡检覆盖已发布的合成站点（I6-SCHEDULER-PUBLISHED-ENROLLMENT）</h3>
+      <p>内置沙盒按成功发布回执补齐探针候选并去重。孤域扫描保留活跃站点，陈旧回执不保留失活或缺失租户。未扩大证书、收款、留存等作业范围，未增加外部请求。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：修复分片台账归并原子回滚与提交前核验（XR-ENG-22）</h3>
+      <p>在 applyInboxRollup 中增加按分片字节级快照回滚及 post-op render/verify 边界，并在 eng-ledger-rollup 与 agents-automerge 归并提交前强制执行 node tools/eng/cli.mjs verify。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：ENG-22 独立交叉评审（XR-ENG-22）</h3>
+      <p>正向验收通过；要求补齐分片拒绝时的归并原子性。评审不等同整改，原任务不由此分片标完成。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：提升 verify:locked-tests 步骤（60m）与单批（25m）超时预算，解除 P0 CI 超时阻塞（FIX-VERIFY-LOCKED-TESTS-BUDGET）</h3>
+      <p>将 tools/accept/run.mjs 的 verify:locked-tests 超时提至 60 分钟、verify-locked-tests.mjs 默认单批超时提至 25 分钟、agents-ci.yml 作业超时提至 110 分钟，并锁定 J2-03 独立验收测试，消除 P0 与交叉评审 PR 的 35m/15m 超时假红。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm-c：补齐测试服买家站 renderer 与 storefront-worker 运行入口、双健康探针与 B-017 守卫（LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>新增买家站静态版本原子落盘器（release-writer）、多租户 Host 透传与磁盘热读 HTTP 网关运行时（startStorefrontServer）、B-017 环境/密钥/非符号链接启动失败关闭守卫，以及后台与买家站双健康探针及同版买家页校验器。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补验公开询盘受理与店主收件箱衔接（D1-PUBLIC-OWNER-INBOX-DOT5）</h3>
+      <p>同一合成买家分别咨询两款灯具，店主重开收件箱可见两条独立新单，逐笔重试后各自编号和时间不变。仅验证本地仓储，不代表公网表单接通。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告（FIX-VERIFY-LOCKED-TESTS-REPORT）</h3>
+      <p>修复 tools/accept/verify-locked-tests.mjs 在 Vitest 批次非零退出时丢弃 JSON 报告与 stderr 尾部并把整批虚标为全失败的问题，在保持严格 fail-closed 的前提下精准输出批次编号、真实失败/未执行文件、首个失败断言摘要及异常 stderr 尾部，方便 P0 与 Dot PR 快速定位 CI 失败断言。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定商品新译文随显式发布切换的买家读回（C6-PRODUCT-COPY-RELEASE-DOT5）</h3>
+      <p>新增正向锁测 1/1，后台类型、Biome 和新旧相关测试锁通过。使用合成会话、商品状态夹具与显式配置的内存发布目标，不验证审批、冷启动、外部搜索或真实部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 Git-v2 交叉评审 XR-* 独立身份门禁（FIX-ENG-26-XR-GIT-V2-POLICY）</h3>
+      <p>在保留既有锁定测试不变的前提下新增 readGitClaimPolicyWithXr 并接入 agents-policy，核验 XR-* 独立租约与分支/身份隔离，解锁交叉评审 PR 自动放行。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：同一买家两张分单，销售重试各取原草稿回执（D2-E1-ASSIGNED-RECEIPTS-DOT5）</h3>
+      <p>新增 D2/E1 联验 1/1，既有 3 文件正向选测 5/5，另 22 项未选。后台 TypeScript、Biome 和新旧共 6 份测试锁核验通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：商户后台五大核心操作页接入真实 PostgreSQL API 闭环（LAUNCH-P0-ADMIN-CORE-WIRING）</h3>
+      <p>为商户后台开通向导（目标市场与站点语言）、商品管理与事实账本（含 UTC 到期与高风险证据门禁）、站点发布与版本回滚台、询盘收件箱与受控双语回复工作台（含待填承诺阻断与沙盒代发回执）、报价签发与收款请求（含同事务 quote_version 与 TEST 沙盒/线下核销诚实标识）接通真实 PostgreSQL 成员事务接口与客户端交互闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：买家询盘表单接入 Turnstile 人机验证并放行边缘 CSP（D1-FORM-TURNSTILE-WIDGET）</h3>
+      <p>为买家站询盘表单接入按需加载的 Cloudflare Turnstile 容器与三语错误提示，放行 Storefront Worker / site-engine CSP，保持首屏零第三方脚本与既有视觉基线不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复运营台租户详情与工单详情页生产构建 500（FIX-OPS-DETAIL-RSC-BOUNDARY）</h3>
+      <p>抽离 parseJitState/parseTicketStatus 至纯共享模块 detail-state.ts，解除服务端页面调用 client 模块函数的 RSC 边界错误，并加全量 page.tsx 边界守护锁定测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：三端 Next 应用补齐 Content-Security-Policy 安全响应头（SEC-CSP-HEADERS）</h3>
+      <p>为 admin、www、ops 配置完整 CSP 策略，防止点击劫持、base 标签劫持与插件注入，且兼容 Next.js 水合与编辑器预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：为平台运营台补齐员工鉴权与强制 2FA 拦截守卫（OPS-STAFF-AUTH-2FA）</h3>
+      <p>运营台新增 Next.js proxy.ts 鉴权中间件、HMAC-SHA256 签名 ops_session 会话与 /login 强制 TOTP 2FA 登录页，消除未登录直访运营台全部页面的高危缺口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 L08 协议重大更新重签拦截页（LEGAL-RESIGN-GATE）</h3>
+      <p>新增 /legal-hold 协议重签拦截与逐项同意确认流程，覆盖 5 类必签协议、无默认预选与防开放重定向。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 D07/C8 自定义域名管理工作台（DOMAIN-C8-UI）</h3>
+      <p>升级 /site/domains，支持域名校验与 TXT/CNAME 引导生成、身份核验确认、CAA 提示、原生弹窗解绑二次确认与健康事件日志。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户发布链路接通买家功能页模板编译（BUYER-PAGES-PUBLISH-WIRE）</h3>
+      <p>merchant-site-compile.ts 组装真实租户与上架商品数据并向 compileStaticSiteRelease 传入 buyerPages，使产品目录、工厂实力、OEM/ODM、资料下载、隐私中心与询盘篮页在发布时自动生成。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐买家基础页语义 H1 与贸易术语空档案引导入口（A11Y-EDITOR-BUYER-H1）</h3>
+      <p>买家站联系/隐私/条款/404 页面具备完整 &lt;h1&gt; 无障碍层级；/facts/incoterms 未建档时提供跳转 /facts 完善企业档案的明确入口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通买家站 storefront-worker 询盘与页脚举报直连真库及商户收件箱受控回复闭环（LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
+      <p>在 apps/storefront-worker/src/api.ts、index.ts、types.ts 接入 pgEdge 只写真库入口，按主机名与已发布产物解析可信站点归属，表单与 JSON 询盘直连 acceptPublicInquiryInDb、页脚举报 /_api/report 直连 acceptFooterReportInDb，并补齐覆盖 PGlite 与原生 PG 的端到端独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：设置页按需显示企业验证进度（ADM-SETTINGS-KYB-STATUS）</h3>
+      <p>进入“企业验证”后才查询当前企业状态。未建档、待提交、审核中、需补件、已通过和未通过分别显示。读取失败不再误报待提交，窄屏可以直接看全步骤。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复 verify:locked-tests 20 分钟超时阻塞：大包分片有界并发与预算提升（FIX-VERIFY-LOCKED-TESTS-TIMEOUT）</h3>
+      <p>在 verify-locked-tests.mjs 落地 &gt;80 文件分片与 LPT 有界并发（默认 2）执行并打印各包耗时统计，将 run.mjs 的 verify:locked-tests 超时提至 35 分钟、agents-ci.yml 作业超时提至 90 分钟，解除 P0 与主干 PR 的 CI 超时阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按工作日历为普通工单写入首次响应期限（A7-TICKET-FIRST-DUE-PG）</h3>
+      <p>在 @platform/db-repositories 新增平台侧普通工单（GENERAL/SITE）1 个工作日首次响应期限计算与幂等写库支持，覆盖跨周末、休息日与调休补班并兼容原工单状态 GET 回读。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复 ENG-25 档位 A P0 硬门禁未在 policy() 实际接线问题（FIX-ENG-25-POLICY-GATE）</h3>
+      <p>在 tools/eng/github/cli.mjs 的 policy() 中从基线 HEAD 读取作战令并真实调用 evaluatePolicyPriorityGate，确保 agy1/swarm 在 P0 未清零前无法绕过 P2/P3 硬拦截，新增端到端锁定测试验证防绕过与兼容放行。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：向导导入后保留同文件候选的原始条目位置（B1-WIZARD-ROW-TRACE）</h3>
+      <p>向导结构化导入在候选事实入账、冲突列表、确认回执与 CSV 导出中保留过滤前原始条目引用（entry:N），支持区分同文件同值重复项。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：只读列出本店已有票据引用（A5-INVOICE-REF-READ-PG）</h3>
+      <p>新增 @platform/db-repositories/invoice-refs（listMerchantInvoiceRefsInDb），按 wallet.manage 读权限与本店会话稳定排序列出无损最小单位金额、日期与作废状态，剥离存储键与外部编号并区分真空表与读取错误。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：编辑器发布准备必须匹配当前页面与已保存草稿版本（ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD）</h3>
+      <p>为商户后台编辑器发布入口补齐候选创建前的只读输入边界守卫：在成员会话与 site.publish 权限内核对当前授权站点、页面、语种与预期已保存草稿版本，拒绝缺失、异站、不受支持页面、并发保存与过期版本且零数据库发布状态污染。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：持久化目标市场与站点语言并续做上传资料（A3-MARKETS-CHECKPOINT-PG）</h3>
+      <p>在 @platform/db-repositories 新增 confirmOnboardingMarkets，同事务持久化向导目标市场（ISO 3166-1 国家代码）与受支持站点语言，保留行业绑定并推进至 MATERIALS。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复中文紧贴分组数量时询盘摘要截尾或漏项（D2-ZH-GROUPED-QTY-REGRESSION）</h3>
+      <p>将 QUANTITY_WITH_UNIT_RE 左边界从泛 Unicode 字母改为仅限制拉丁字母与数字，完整保留“请报价1,200件”“请报价1200件”与多组数量去重，且不混入型号 HB200X。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：编辑器整页预览沿用站点基础主题（C3-THEME-PREVIEW-BASE）</h3>
+      <p>修复切换站点主题后整页预览仍沿用演示配色和页脚的问题。临时调整和已保存样式均叠加在原基础主题上，清空覆盖后恢复该主题。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：外部资料按显式型号分段归属商品候选事实（B1-MULTIMODEL-SOURCE-SCOPE）</h3>
+      <p>解析器 importExternalSource 支持多款外部 HTML 与导出键值文本按显式 Model 分段归属商品候选事实，歧义项不绑定具体型号留待复核，单款与公司字段保持不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：首发冒烟回滚后向导不再记为已发布并保留提醒资格（A3-FIRST-ROLLBACK-WIZARD）</h3>
+      <p>联动边缘路由表与开通向导已发布版本追踪：首发冒烟失败撤路由后向导续读 publishedReleaseId 归零并保留 24/72 小时各一次提醒资格，重发成功或回滚至原线上版时仅认实际生效版本并保持已发次数与退订状态。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：统一备份审计拒绝非布尔启用标记（J5-UNIFIED-BACKUP-FLAG）</h3>
+      <p>清单中的字符串“false”等不再被误判为已经纳入统一备份。仅纠正审计结果，未变更自托管服务、部署清单或真实备份配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：核对买家询盘回执与商户重开后台后的收件证据（J4-POST4BB529ED-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>对照 54932659 实际部署、发布目标及收件路径，列出同一版本、同一询盘从提交重试到销售沙盒回复的验收步骤。未执行真实提交或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：三步变更不再把纯注释或分号算作执行与回退语句（J4-CHANGE-EMPTY-STATEMENT）</h3>
+      <p>变更计划的任一步骤缺少正向或回退语句时，即使已提供匹配的恢复历史也不会标为回退就绪。保留旧版返回格式。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：落地 Git 自动下发上线作战令与 P0 必杀白名单（agy1/swarm 双 carbon 蜂群主攻）（ENG-25）</h3>
+      <p>所有工位拉取 main 跑 eng next/claim 时自动接收最新分工与 P0 &gt; P1 &gt; P2 纠偏指令；要求 agy1 切换 carbon 蜂群模式主攻后台核心页真 API 接线，swarm 主攻 Worker 询盘真库/发布原子性/测试服端到端，dot1-5 收敛低难度收口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：商户双语起草入口核验（D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5）</h3>
+      <p>登记预览接线，未改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定买家补填公司名后的逐单回读（D1-COMPANY-SUPPLEMENT-DOT5）</h3>
+      <p>同一采购邮箱可在不同会话分别补充公司名，下一次未填时不带出上一笔公司。只新增本地验收和独立测试锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：钱包账单页明确历史记录尚未读取（ADM-WALLET-INVOICE-UNCONNECTED）</h3>
+      <p>中英文账单页不再把未读取的记录显示成空账单。开票说明不显示占位金额，也不能提交申请或下载发票。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：工单提交不再因回执迟迟未返回而卡住（ADM-SUPPORT-TICKET-RECEIPT-TIMEOUT）</h3>
+      <p>提交后 30 秒仍无法确认结果时会保留输入，允许手动重试。过期回执不会覆盖新结果。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记主站预览语言入口差异（C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5）</h3>
+      <p>仅静态审阅，未修复或发布。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记商户工单回执刷新缺口（ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5）</h3>
+      <p>已有状态查询，回执尚无主动刷新入口。只登记，不代表功能已接通。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：仅看我的询盘支持按状态筛选（ADM-INQ-OWN-STATUS-FILTER）</h3>
+      <p>在桌面询盘列表按六种状态查看自己的分单，翻页和刷新保留当前筛选。退出再打开回到全部。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：未知环境键的错误提示不再显示原值（J4-ENV-KEY-DIAGNOSTIC）</h3>
+      <p>启动和治理服务仍拒绝未知环境，但拒绝原因只保留错误类别，避免将配置内容写入诊断。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：避免后台构建将迁移审计包入口作为资源输出（J4-MATRIX-ASSET-ISOLATION）</h3>
+      <p>保留环境矩阵按需从模块相对目录读取；新增异目录和默认 Next 编译回归。仅解决入口源码副本，不更改部署流程、清单或页面。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：预发环境必须明确声明与生产同构（J4-STAGING-PARITY）</h3>
+      <p>预发声明缺失或不正确时，启动与配置校验均拒绝放行。修正后重新读取即可恢复；仍须使用合成数据和显式 live 适配器。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：修复官网短链确认页服务端渲染错误（WWW-W08-ACTION-ROUTE-RENDER）</h3>
+      <p>中英文待确认页可正常展示摘要和确认入口，已失效页面提供说明和返回入口。打开页面不执行操作；实际核销服务未接入。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：保留旧员工审计的数据库升级前判定（J4-STAFF-AUDIT-UPGRADE-PLAN）</h3>
+      <p>补充只读核验、停升条件和隔离恢复验证步骤；以合成库验证历史审计可能阻止 0900，文件清单通过不再被当作可升级证明。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：金丝雀演练拒绝超过百分之百的错误率上限（J4-CANARY-ERROR-RATE-BOUND）</h3>
+      <p>启动与配置读取统一拒绝不可能的比例。修正配置后可从原阶段继续，不会因错误配置提前放量或误报回滚。未改变毫秒阈值与遥测语义。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记目录价格向报价预填交接时的币种缺口（E1-PREFILL-CURRENCY-INTAKE-DOT5）</h3>
+      <p>本地合成目录三种币值预填结果无法区分。仅登记兼容契约，不表示已接通或影响实际报价。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记未选品表单的数量读回缺口（D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5）</h3>
+      <p>单独登记询盘级上下文，不改商品语义，未实施。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记自动商品页配图缺口（C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5）</h3>
+      <p>仅登记，未修复或上线。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补充手机编辑标题不失焦自动保存的跨层验收（C3-MOBILE-AUTOSAVE-READBACK-DOT5）</h3>
+      <p>合成商户从实际输入到草稿落库、重挂及版本差异，确认最后一次输入只保存一版。仅新增测试与独立锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：核对商户询价表单配置持久化（C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5）</h3>
+      <p>只登记重启读回与同版编译缺口，区别于 #1116 本地链、#1122 发布切换。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：询价数量改回选填后的双语发布验收（C3-INQUIRY-RPC-REVISION-DOT5）</h3>
+      <p>合成店主通过本地管理接口两次改动，预览随编辑更新，买家页只在重发后切换。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：清洁电器吸力三份来源的商户选源验收（B6-SUCTION-THREE-SOURCE-REVIEW-DOT5）</h3>
+      <p>等价压力不报冲突，AW 独立保留，确认只替代所选型号。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：已发布站点的指定首页合成探针收到 404 时计入可用性错误（I6-HOMEPAGE-404-SLO）</h3>
+      <p>SLO 评估将正常对外服务租户的指定首页合成探针（HOMEPAGE）404 计入可用性错误率，保留原状态码、询盘采样及 100 bps 告警阈值，任意访客缺页与紧急冻结停服不受影响。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：中文询盘数量摘要回归复核（D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5）</h3>
+      <p>对比合并前后原函数，登记 Dot3 修复，未改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按买家最后一次有效补充计算合并询盘保留期（D2-INQUIRY-LAST-ACTIVITY-RETENTION）</h3>
+      <p>CRM 合并会话在买家以新幂等键非重放补充需求时刷新最后有效往来时间并以此起算正常询盘保留期（不改收件时间、10 分钟合并窗口与 2 小时首响，重放/读取/内部备注不续期），四轮巡检清理计数对齐 0/1/0/2。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记详情页询价的商品归属缺口（D1-DETAIL-PRODUCT-INTAKE-DOT5）</h3>
+      <p>区分详情商品、普通表单采购量与三步回执，仅登记。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：巡检后自动撤下已发布的过期证书徽章并重发（B2-CERT-LIVE-WITHDRAW）</h3>
+      <p>实现证书到期当天巡检自动撤下过期证书徽章并重发至双语买家页（保留有效证书与无关文案、同日复跑幂等）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C1-HEADER-INQUIRY-TARGET：买家站无表单页的页头询盘按钮指向同语种可达联系页表单</h3>
+      <p>修复静态站点编译器页头询盘按钮在隐私页、条款页等无表单页输出死锚点 #inquiry 的问题：动态解析同语种实际 CONTACT 页路由并拼接 #inquiry，保证单页 #inquiry 锚点唯一、无可达表单不输出死链且禁用时不展示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：普通商户工单与首条消息同事务原子创建（PostgreSQL）（A7-MERCHANT-TICKET-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-ticket-create.ts（createMerchantTicketInTx）与独立双租户全迁移 PGlite 锁测，支持 ADMIN 来源 OPEN 工单与 USER 首条消息原子落库、跨会话幂等重放/冲突拒绝、失败回滚、权限与分类校验及脱敏审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户创建本租户自定义属性定义仓储（PostgreSQL）（B6-CUSTOM-ATTRIBUTE-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-custom-attribute.ts（createCustomAttributeDefInTx）与独立双租户全迁移 PGlite 锁测，支持仅写本租户 custom_attribute_def、校验 x_ 键与 MEDIUM/HIGH 风险下限、unit/enumOptions 约束、重名冲突拒绝、权限与审计落库，且不修改行业包与事实表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：对照买家表单、询盘写入与两次测试服版本回执（J4-POSTFED408D8-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>区间内 fd0d8db1 早于 #991；窗外 58de1c63 已包含 #991 和 #1077，后台与数据库健康仍不能证明买家同版读回、商户持久收件或回复送达。未触发部署或重算上线比例。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：阻止商品恢复到主图已删除的在架版本（B4-RESTORE-PHOTO）</h3>
       <p>换图后若原图已清理，恢复旧在架版本会提示冲突而不覆盖当前商品。原图仍在则照常恢复。</p>
     </article>

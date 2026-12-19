@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:04:39.967Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c7-search-oem-process.test.ts",
+      "sha256": "729e95c886261fe0b0bd1a167c018b50e4ee65ce47305afa4fb2acf81649e267"
+    }
+  ]
+}

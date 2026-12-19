@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
+import { AutomationKillSwitchCard } from './automation-kill-switch'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
@@ -27,6 +28,8 @@ export default async function AutomationCenterPage() {
           <h1 className="sr-only md:not-sr-only type-h1 text-ink">{copy.title}</h1>
           <p className="type-body text-ink-muted">{copy.subtitle}</p>
         </header>
+
+        <AutomationKillSwitchCard locale={locale} />
 
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <span className="inline-flex rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{copy.guardrailBadge}</span>

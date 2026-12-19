@@ -29,8 +29,10 @@ say "依赖、.env、PostgreSQL 18 + pgvector（已装的会跳过）"
 bash tools/dev/setup.sh --with-pg
 [ -x .tools/pg/bin/postgres ] || { echo "错误：.tools/pg 没装上" >&2; exit 1; }
 
-say "构建商户后台"
+say "构建商户后台、平台官网与运营台"
 pnpm --filter @platform/admin run build
+pnpm --filter @platform/www run build
+pnpm --filter @platform/ops run build
 
 say "重启数据库服务并等待迁移完成"
 sudo -n /usr/bin/systemctl restart waimao-stack.service
@@ -60,7 +62,7 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
-say "重启后台并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
+say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"
 COMMIT_TMP=''
@@ -88,6 +90,25 @@ case "$code" in
     exit 1
     ;;
 esac
+
+if [ "${CHECK_MULTI_APP:-0}" = "1" ]; then
+  www_code=000
+  for _ in $(seq 1 30); do
+    sleep 1
+    www_code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3200/ 2>/dev/null)" || www_code=000
+    [[ "$www_code" == 200 ]] && break
+  done
+  [[ "$www_code" == 200 ]] || { echo "错误：平台官网 http://127.0.0.1:3200/ 健康检查失败（HTTP $www_code）" >&2; exit 1; }
+
+  ops_code=000
+  for _ in $(seq 1 30); do
+    sleep 1
+    ops_code="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:3300/api/health 2>/dev/null)" || ops_code=000
+    [[ "$ops_code" == 200 ]] && break
+  done
+  [[ "$ops_code" == 200 ]] || { echo "错误：平台运营台 http://127.0.0.1:3300/api/health 健康检查失败（HTTP $ops_code）" >&2; exit 1; }
+fi
+
 nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
 [[ "$nginx" == 401 ]] || { echo "错误：经 nginx 匿名访问未返回 401" >&2; exit 1; }
 

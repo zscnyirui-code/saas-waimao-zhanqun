@@ -6,6 +6,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
 import {
   AUTONOMY_LEVELS,
   getColumnSort,
@@ -180,6 +181,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
   const [postStatus, setPostStatus] = useState<PostStatusKey>('pending')
   const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
   const [drawer, setDrawer] = useState<{ kind: MarketingDrawerKind; target?: string }>({ kind: null })
+  const [automationPaused, setAutomationPaused] = useState(false)
 
   const activeTabMeta = MARKETING_TABS.find((item) => item.id === tab) ?? MARKETING_TABS[0]
   const toggleGrantSort = (key: GrantSortKey) => setGrantSort((prev) => nextSortState(prev, key))
@@ -203,6 +205,19 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
 
   return (
     <div className="space-y-5">
+      {automationPaused ? (
+        <div
+          role="status"
+          data-marketing-automation-paused=""
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-4 py-2.5 text-xs font-medium text-warn"
+        >
+          <span>{locale === 'en' ? 'Automations paused (local preview · API pending)' : '自动化已暂停（本机预览 · 待接后端接口）'}</span>
+          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setDrawer({ kind: 'stopAll' })}>
+            {locale === 'en' ? 'Manage kill switch' : '管理总开关'}
+          </Button>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Breadcrumb aria-label={t.rootCrumb}>
           <BreadcrumbList>
@@ -523,11 +538,17 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
                 <SheetTitle>{drawerContent.title}</SheetTitle>
                 <SheetDescription>{drawerContent.desc}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 space-y-3">
-                {drawer.target ? <DataRow label={t.drawerChannelLabel} value={drawer.target} /> : null}
-                <DataRow label={t.drawerStatusLabel} value={t.drawerStatusValue} />
-                <DataRow label={t.drawerAuditLabel} value={t.drawerAuditValue} />
-              </div>
+              {drawer.kind === 'stopAll' ? (
+                <div className="mt-2">
+                  <AutomationKillSwitchCard locale={locale} onPausedChange={setAutomationPaused} />
+                </div>
+              ) : (
+                <div className="mt-2 space-y-3">
+                  {drawer.target ? <DataRow label={t.drawerChannelLabel} value={drawer.target} /> : null}
+                  <DataRow label={t.drawerStatusLabel} value={t.drawerStatusValue} />
+                  <DataRow label={t.drawerAuditLabel} value={t.drawerAuditValue} />
+                </div>
+              )}
             </>
           ) : null}
         </SheetContent>

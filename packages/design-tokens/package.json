@@ -1,0 +1,24 @@
+{
+  "name": "@platform/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "统一设计令牌单一来源（Tokens v2 · 01 Slate Daylight），供 apps/admin、apps/www、apps/ops 三端共享",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

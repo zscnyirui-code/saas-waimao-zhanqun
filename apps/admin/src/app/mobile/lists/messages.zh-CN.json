@@ -1,0 +1,148 @@
+{
+  "pageTitle": "移动客户、产品与素材名录",
+  "pageSubtitle": "随时查阅客户联系人、在售产品规格、实拍素材库及到期跟进商机，支持现场客户跟进移交。",
+  "nav": {
+    "mobileHub": "移动工作台",
+    "desktopCustomers": "桌面客户台账"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载移动名录与到期跟进清单…",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "移动名录暂时无法打开",
+    "errorDescription": "页面渲染遇到临时故障，请点击重试或返回移动工作台。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载页面"
+  },
+  "tabs": {
+    "ariaLabel": "移动业务名录分类",
+    "sectionTitle": "业务名录与素材网格",
+    "refreshAction": "刷新当前列表",
+    "contacts": "联系人",
+    "products": "产品",
+    "assets": "素材库"
+  },
+  "states": {
+    "loading": "正在同步服务端数据…",
+    "retry": "重新加载",
+    "recheck": "重新检测接口",
+    "signIn": "前往登录",
+    "unconnectedShort": "未接入",
+    "unconnectedBadge": "接口未接入",
+    "errorBadge": "读取失败",
+    "unauthenticated": "当前登录会话已失效，请重新登录后继续查看。",
+    "forbidden": "当前成员角色暂无查看该列表的权限，请联系管理员开通。",
+    "serverError": "服务端数据读取未完成，请检查网络或点击下方按钮重试。"
+  },
+  "pagination": {
+    "prev": "上一页",
+    "next": "下一页",
+    "pageOf": "第 {current} / {total} 页（共 {count} 条）"
+  },
+  "contacts": {
+    "fallbackItem": "客户联系人",
+    "emptyTitle": "暂无客户联系人记录",
+    "emptyBody": "服务端已返回空列表，买家提交询盘或导入客户名录后将在此展示。",
+    "emptyAction": "查看询盘列表",
+    "unconnectedTitle": "客户联系人列表接口尚未接入",
+    "unconnectedBody": "联系人查询接口当前返回未就绪状态，系统不会将其伪装为 0 条客户数据。",
+    "companyFallback": "未填写企业名称",
+    "ownerLabel": "当前跟进人",
+    "unassigned": "待分配",
+    "updatedLabel": "最近更新",
+    "handoverAction": "移交客户跟进",
+    "stages": {
+      "NEW_LEAD": "新线索",
+      "ACTIVE": "跟进中",
+      "WON": "已成交",
+      "DORMANT": "休眠",
+      "BLOCKED": "已停用"
+    },
+    "defaultMembers": {
+      "salesLead": "外贸销售主管",
+      "keyAccount": "大客户跟进专员",
+      "regionalRep": "区域业务代表"
+    }
+  },
+  "products": {
+    "fallbackItem": "在售产品",
+    "emptyTitle": "暂无产品目录记录",
+    "emptyBody": "服务端已返回空列表，新建或导入产品后将在此同步展示。",
+    "emptyAction": "前往移动产品发布",
+    "unconnectedTitle": "产品目录列表接口尚未接入",
+    "unconnectedBody": "产品目录接口当前未就绪，系统不会将其显示为空目录。",
+    "skuLabel": "编码",
+    "modelLabel": "型号",
+    "categoryFallback": "未分类",
+    "confirmedFactsLabel": "已确认参数",
+    "expiredFactsLabel": "待复核过期项",
+    "localesLabel": "多语文案",
+    "publishEntry": "移动产品发布台",
+    "statuses": {
+      "ACTIVE": "已上架",
+      "DRAFT": "草稿",
+      "DISCONTINUED": "已停产"
+    },
+    "priceModes": {
+      "AUTO": "公开阶梯价",
+      "INQUIRY": "询价可见"
+    }
+  },
+  "assets": {
+    "fallbackItem": "媒体素材",
+    "emptyTitle": "暂无媒体素材记录",
+    "emptyBody": "服务端已返回空列表，上传工厂实拍图、产品视频或证书文件后将按三列网格展示。",
+    "emptyAction": "前往素材中心",
+    "unconnectedTitle": "素材库列表接口尚未接入",
+    "unconnectedBody": "素材库查询接口当前未就绪，系统不会将其静默降级为 0 项素材。",
+    "mediaKinds": {
+      "IMAGE": "图片",
+      "VIDEO": "视频",
+      "PDF": "文档",
+      "CAD": "图纸",
+      "OTHER": "文件"
+    },
+    "sourceKinds": {
+      "REAL_SHOOT": "实拍原片",
+      "RENDER_3D": "三维渲染",
+      "CATALOG": "资料画册",
+      "OTHER": "已归档"
+    }
+  },
+  "handover": {
+    "title": "移交客户跟进",
+    "description": "将当前客户的后续报价与询盘跟进移交给团队同事，提交后立即记录交接说明。",
+    "closeLabel": "关闭移交窗口",
+    "targetCustomerLabel": "移交客户",
+    "currentOwnerLabel": "当前负责人",
+    "assigneeLabel": "接手同事 *",
+    "assigneePlaceholder": "请选择接手同事",
+    "assigneeRequiredError": "请选择一位接手跟进的团队同事。",
+    "noteLabel": "交接说明与下一步待办 *",
+    "noteHint": "请写明买家最新诉求、报价进度或下次联系约定（至少 4 个字符）。",
+    "notePlaceholder": "例如：买家已确认样品参数，周四前需发送正式形式发票。",
+    "noteRequiredError": "请填写至少 4 个字符的客户交接说明。",
+    "unconnectedNotice": "客户交接写入接口尚未接入，已为您完整保留当前填写的交接说明。",
+    "forbiddenError": "当前账号暂无移交该客户跟进人的权限。",
+    "submitError": "客户交接提交未完成，已保留输入内容，请稍后重试。",
+    "cancelAction": "取消",
+    "submitAction": "确认移交跟进",
+    "submittingAction": "正在提交移交…",
+    "receiptTitle": "客户跟进移交已生效",
+    "receiptSummary": "已将 {customer} 移交至 {assignee} 继续跟进。",
+    "dismissReceipt": "知道了"
+  },
+  "followUps": {
+    "title": "到期商机跟进清单",
+    "scope": "按所选截止日（含当天）读取本人名下最早到期的未关闭商机，不按浏览器本地时区隐式换算。",
+    "dateLabel": "截止日历日期",
+    "applyDate": "查询到期跟进",
+    "invalidDateError": "请输入有效的日历日期（格式 YYYY-MM-DD，且年份不能为 0000）。",
+    "emptyTitle": "截止日内暂无到期商机",
+    "emptyBody": "所选截止日期及之前没有待跟进的未关闭商机。",
+    "unconnectedTitle": "到期商机跟进接口尚未接入",
+    "unconnectedBody": "到期跟进查询接口当前未就绪，系统不会将其伪装为 0 条待办。",
+    "dueDateLabel": "计划跟进日",
+    "dealPrefix": "商机",
+    "rescheduleAction": "改期跟进"
+  }
+}

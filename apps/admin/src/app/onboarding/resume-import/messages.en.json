@@ -1,0 +1,240 @@
+{
+  "pageTitle": "Resume Setup, Import Sources & Language Rules",
+  "pageSubtitle": "Resume from your last saved onboarding checkpoint, manage four owned import source categories with idempotent deduplication, recover safely from source anomalies, and review rules for languages outside industry examples.",
+  "nav": {
+    "backToWizard": "Back to Setup Wizard",
+    "continueToFactReview": "Continue to Fact Review"
+  },
+  "routeState": {
+    "loadingLabel": "Loading setup checkpoint and material import workbench...",
+    "errorBadge": "Route Error",
+    "errorTitle": "Unable to open resume and material import workbench",
+    "errorDescription": "An unexpected error occurred while rendering this onboarding page. Your saved setup checkpoint and import queue were not altered.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page",
+    "backHome": "Back to dashboard"
+  },
+  "resume": {
+    "badge": "Access/resume · Saved Checkpoint",
+    "heading": "Continue from where you left off",
+    "description": "Reads your server-persisted onboarding checkpoint and completion progress without fabricating progress when the server is unreachable.",
+    "loading": "Checking saved onboarding session checkpoint...",
+    "refreshAction": "Refresh checkpoint",
+    "jumpAction": "Resume from saved step",
+    "alreadyHereAction": "Jump to import section on this page",
+    "alreadyHereNotice": "You are already on the saved Upload & Import Materials step. Continue adding your materials below.",
+    "statusInProgress": "In progress",
+    "statusCompleted": "Completed",
+    "savedStepLabel": "Current saved step",
+    "stepProgressLabel": "Step progress",
+    "completedCountLabel": "Completed checkpoints",
+    "updatedAtLabel": "Last updated",
+    "updatedAtNotReported": "— (Timestamp not reported by server)",
+    "targetRouteLabel": "Target route",
+    "steps": {
+      "INDUSTRY": "1. Industry & Business Model",
+      "MARKETS": "2. Target Markets & Locales",
+      "MATERIALS": "3. Upload & Import Materials",
+      "LAYOUT_PARSE": "4. Free Layout Parse Preview",
+      "ESTIMATE_TOPUP": "5. Cost Estimate & Top-Up",
+      "FACTS": "6. Fact-by-Fact Verification",
+      "STYLE": "7. Theme & Style Selection",
+      "PREVIEW": "8. Draft Site Preview",
+      "NOTIFICATIONS": "9. Inquiry Notification Channels",
+      "PUBLISH": "10. Preflight Check & Launch",
+      "FOLLOW_UP": "11. Post-Launch Follow-Up Tasks"
+    },
+    "errors": {
+      "login": "Your sign-in session has expired, so saved onboarding progress cannot be loaded.",
+      "loginLink": "Sign in again",
+      "forbidden": "Your current member role does not have permission to access or resume onboarding.",
+      "failed": "Unable to verify your onboarding checkpoint from the server right now. Please try again."
+    }
+  },
+  "sources": {
+    "badge": "w3 · L04 · RM33-RM41 · Import Sources & Recovery",
+    "heading": "Submit owned source materials and recover failed imports",
+    "description": "Supports local documents, public legacy website URLs, owned Alibaba.com or Amazon store links, and official social export archives. All extracted items enter pending candidate facts first and never go live without confirmation.",
+    "rm33Legend": "RM33 · Select copyright-owned content scope to import",
+    "rm33Help": "Only import catalogs, certificates, legacy websites, and store pages owned or licensed by your company. Duplicate files and canonicalized URLs are automatically deduplicated.",
+    "scopeItems": {
+      "catalogDocs": "Product catalog PDFs, specification sheets (Excel / CSV), and test certificates",
+      "legacySite": "Owned legacy website public pages (strictly obeys robots.txt, up to 200 pages)",
+      "marketplace": "Owned Alibaba.com or Amazon public storefront and product pages",
+      "socialArchive": "Official export archives from authorized company social accounts (ZIP / JSON)"
+    },
+    "tabsLabel": "Choose import source category",
+    "kinds": {
+      "file": "Local Files & Sheets",
+      "website_url": "Legacy Website URL",
+      "marketplace_link": "Alibaba / Amazon Link",
+      "social_export": "Social Export Archive"
+    },
+    "fileForm": {
+      "label": "Select local product documents or standard spreadsheets",
+      "dropTitle": "Select local file (PDF / Excel / CSV / Word / Real Photos)",
+      "dropHint": "Up to 200MB per file; submitting the same filename and byte size twice is skipped automatically.",
+      "emptyFileError": "The selected file is empty (0 bytes). Choose a non-empty file.",
+      "oversizeError": "Each file must be 200MB or smaller. Split or compress the file and try again."
+    },
+    "websiteForm": {
+      "label": "Public legacy website URL",
+      "hint": "Enter a public URL starting with https:// or http://. Tracking parameters and trailing slashes are normalized for deduplication.",
+      "placeholder": "https://legacy-factory.example.com/products",
+      "submit": "Queue website crawl",
+      "invalidUrlError": "Enter a valid public URL starting with https:// or http://."
+    },
+    "marketplaceForm": {
+      "label": "Owned Alibaba.com or Amazon storefront / listing URL",
+      "hint": "Only submit public links belonging to your own company store. Switch to spreadsheet upload anytime if marketplace access is restricted.",
+      "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
+      "submit": "Queue marketplace link",
+      "invalidUrlError": "Enter a valid Alibaba.com or Amazon URL starting with https:// or http://.",
+      "platformAlibaba": "Detected platform: Alibaba.com",
+      "platformAmazon": "Detected platform: Amazon",
+      "platformOther": "Detected platform: Public marketplace URL"
+    },
+    "socialForm": {
+      "label": "Upload official social media export package",
+      "dropTitle": "Select official social media export archive (ZIP / JSON / CSV)",
+      "dropHint": "Parses owned posts and product highlights offline into candidate facts without requiring live OAuth."
+    },
+    "endpointUnwiredNotice": "Note: The server material intake persistence endpoint (/api/onboarding/sources) is not yet connected. New submissions are queued locally in this session and have not been stored in the database.",
+    "dedupeSkippedPrefix": "Skipped duplicate source (idempotent deduplication, no duplicate job created): matches existing item",
+    "submitAddedAnnouncement": "Registered import source:",
+    "loadError": "Unable to sync the server import queue right now. No synthetic records are shown.",
+    "reloadAction": "Reload import queue",
+    "submitError": {
+      "login": "Your session expired before this source could be submitted. Sign in again to continue.",
+      "forbidden": "Your account does not have permission to submit onboarding materials.",
+      "failed": "The server could not create this import job right now. Nothing was stored; please retry later."
+    },
+    "queue": {
+      "heading": "Material Import Task Queue",
+      "empty": "No import sources submitted yet. Upload a file or submit a URL above to track queue and parsing states (no synthetic sample files are pre-filled).",
+      "attemptPrefix": "Attempt #",
+      "unwiredBadge": "Queued locally · Not persisted",
+      "persistedBadge": "Server job",
+      "statuses": {
+        "queued": "Queued",
+        "parsing": "Parsing",
+        "succeeded": "Succeeded",
+        "failed": "Import failed (sourcefail)"
+      },
+      "retryAction": "Retry parse job",
+      "retryingAction": "Submitting retry...",
+      "retryQueuedNotice": "Enqueued a new server parse retry attempt.",
+      "retryErrors": {
+        "unwired": "No server parse job exists yet because the backend intake endpoint is not connected. Retry was not fabricated.",
+        "login": "Your session expired. Sign in again before retrying this parse job.",
+        "forbidden": "Your member role does not have permission to retry parse jobs.",
+        "notFound": "The server could not find this parse job record. Failure state remains unchanged.",
+        "conflict": "This file failed security scan, reached the retry limit, or already has a newer attempt.",
+        "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
+      }
+    },
+    "anomalies": {
+      "playbookHeading": "Source Anomaly Diagnostics & Safe Recovery Guide (RM34-RM41 · sourcefail)",
+      "playbookToggleShow": "Show all 9 source anomaly recovery rules",
+      "playbookToggleHide": "Hide all 9 source anomaly recovery rules",
+      "RM34": {
+        "badge": "RM34 · Crawl Restricted",
+        "title": "Some legacy website pages disallow crawling (robots.txt)",
+        "description": "The target website robots.txt disallows automated access to certain paths. We strictly honor robots.txt and never bypass disallow directives.",
+        "actionLabel": "Continue from allowed public pages only"
+      },
+      "RM35": {
+        "badge": "RM35 · Public Pages Resumed",
+        "title": "Legacy website import continued from public pages",
+        "description": "Disallowed robots.txt paths were skipped automatically, and publicly accessible product and company pages were staged as candidate facts.",
+        "actionLabel": "Review candidate facts from public pages"
+      },
+      "RM36": {
+        "badge": "RM36 · Store Ownership Mismatch",
+        "title": "Alibaba store link does not belong to this workspace",
+        "description": "The submitted Alibaba.com storefront entity does not match your verified workspace company. Cross-store imports are blocked to protect copyright.",
+        "actionLabel": "Replace with your owned Alibaba link",
+        "secondaryLinkLabel": "Check company verification entity"
+      },
+      "RM37": {
+        "badge": "RM37 · Staged in Candidate Queue",
+        "title": "Your Alibaba products are staged in the candidate area",
+        "description": "Store ownership matched. Extracted product titles, specs, and photos are staged in the candidate fact queue awaiting manual verification.",
+        "actionLabel": "Verify candidate items one by one"
+      },
+      "RM38": {
+        "badge": "RM38 · Listing Unreachable",
+        "title": "Amazon product page is temporarily unreachable",
+        "description": "The Amazon page returned an anti-bot challenge or regional block. Automated fetching stopped without guessing or fabricating product specs.",
+        "actionLabel": "Upload exported product sheet (Excel/CSV) instead"
+      },
+      "RM39": {
+        "badge": "RM39 · Backfilled via Product Sheet",
+        "title": "Missing items backfilled from product spreadsheet",
+        "description": "Entries unavailable from live marketplace pages were supplemented from your uploaded Excel/CSV product sheet into candidate facts.",
+        "actionLabel": "Review backfilled candidate entries"
+      },
+      "RM40": {
+        "badge": "RM40 · Read-Only Connector Unavailable",
+        "title": "Read-only social media connection is temporarily unavailable",
+        "description": "The external read-only social OAuth connector is unconfigured or offline. No third-party credentials were saved.",
+        "actionLabel": "Upload official social export archive instead"
+      },
+      "RM41": {
+        "badge": "RM41 · Export Archive Parsed",
+        "title": "Social media export archive parsed into candidates",
+        "description": "Owned posts and product highlights from your uploaded social export archive have been parsed offline and staged for fact verification.",
+        "actionLabel": "Review parsed archive candidates"
+      },
+      "SOURCEFAIL": {
+        "badge": "Access/sourcefail · Generic Parse Failure",
+        "title": "This source cannot be imported right now",
+        "description": "The file may be password-protected, scanned at unreadable resolution, or timed out during parsing. No partial data was written to your fact library.",
+        "actionLabel": "Retry parse job or upload an unlocked clear file"
+      },
+      "recoveryAnnouncements": {
+        "publicOnlyRequested": "Switched to allowed-public-pages crawl mode. Confirm your public URL above or review extracted public pages.",
+        "switchedToMarketplaceEdit": "Focused the Alibaba / Amazon link input so you can enter your company's own public storefront URL.",
+        "switchedToSpreadsheet": "Switched to Local Files & Sheets upload so you can backfill items with an exported Excel or CSV sheet.",
+        "switchedToSocialArchive": "Switched to Social Export Archive upload so you can select an official ZIP or JSON archive."
+      }
+    }
+  },
+  "langchoice": {
+    "badge": "Access/langchoice · Language Policy",
+    "heading": "Supported site languages and handling rules beyond industry examples",
+    "description": "Industry packs include built-in example templates and aligned terminology for three core locales. Selecting extended locales activates a mandatory human confirmation gate and terminology glossary fallback.",
+    "builtinLegend": "Built-in industry example languages (direct template & QA coverage)",
+    "extendedLegend": "Extended supported languages outside industry examples (human confirmation + glossary fallback)",
+    "builtinTag": "Built-in example",
+    "extendedTag": "Manual confirm + glossary",
+    "rtlTag": "RTL right-to-left layout",
+    "rulesHeading": "Three safeguards for languages outside industry examples",
+    "ruleManualTitle": "1. Mandatory human confirmation gate (never auto-published)",
+    "ruleManualBody": "For any locale outside built-in industry examples, product specs, certification claims, and company copy stay in draft review until explicitly confirmed by a member.",
+    "ruleGlossaryTitle": "2. Terminology glossary fallback for SKUs, units, and certifications",
+    "ruleGlossaryBody": "Model numbers, tolerances, measurement units, and certification identifiers (CE, UL, RoHS, ISO) lock to your verified terminology glossary rather than machine-paraphrasing technical values.",
+    "ruleFallbackTitle": "3. Default-locale fallback and RTL layout mirroring",
+    "ruleFallbackBody": "Unconfirmed extended-locale pages fall back cleanly to your default site language (such as English) without broken placeholders; Arabic automatically enables dir=\"rtl\" layout mirroring.",
+    "activePolicyPrefix": "Selected languages outside industry examples:",
+    "activePolicySuffix": "- mandatory manual confirmation gate and terminology glossary fallback are active.",
+    "rtlNotice": "Arabic (ar) is selected: storefront rendering will enable dir=\"rtl\" right-to-left typography and mirrored spacing checks.",
+    "locales": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)",
+      "es": "Spanish (es)",
+      "de": "German (de)",
+      "fr": "French (fr)",
+      "pt": "Portuguese (pt)",
+      "ar": "Arabic (ar)",
+      "ru": "Russian (ru)",
+      "ja": "Japanese (ja)",
+      "vi": "Vietnamese (vi)",
+      "id": "Indonesian (id)",
+      "ms": "Malay (ms)",
+      "th": "Thai (th)",
+      "ko": "Korean (ko)"
+    }
+  }
+}

@@ -1,0 +1,507 @@
+'use client'
+
+// 新建里程碑收款请求模态弹窗（复用原生 <dialog> 原语 Dialog，满足 mwg: dialog / forms 无障碍表单规范）。
+import { type FormEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import type { PaymentCopy } from './payment-messages'
+import {
+  formatExactMinorAmount,
+  generatePaymentIdempotencyKey,
+  isUuidText,
+  type PaymentChannelsSnapshot,
+  type PaymentMethodKey,
+  type PaymentQuoteSummaryItem,
+  type PaymentRequestViewItem,
+} from './payment-model'
+
+const TRANSFER_REFERENCE_RE = /^[A-Z0-9][A-Z0-9-]{5,34}$/
+
+export interface PaymentCreateDialogProps {
+  readonly open: boolean
+  readonly onOpenChange: (open: boolean) => void
+  readonly copy: PaymentCopy
+  readonly quotes: readonly PaymentQuoteSummaryItem[]
+  readonly channels: PaymentChannelsSnapshot
+  readonly returnFocusRef?: RefObject<HTMLElement | null>
+  readonly onCreated: (created: PaymentRequestViewItem) => Promise<void> | void
+}
+
+export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels, returnFocusRef, onCreated }: PaymentCreateDialogProps) {
+  const formUid = useId()
+  const issuedQuotes = useMemo(() => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase())), [quotes])
+
+  const defaultMethod: PaymentMethodKey =
+    channels.pspConnections.length > 0
+      ? 'PSP'
+      : channels.payoutAccounts.length > 0
+        ? 'BANK_TRANSFER'
+        : channels.paymentLinks.length > 0
+          ? 'PAYMENT_LINK'
+          : 'PSP'
+
+  const [selectedQuoteId, setSelectedQuoteId] = useState('')
+  const [manualQuoteId, setManualQuoteId] = useState('')
+  const [method, setMethod] = useState<PaymentMethodKey>(defaultMethod)
+  const [pspConnectionId, setPspConnectionId] = useState('')
+  const [payoutAccountId, setPayoutAccountId] = useState('')
+  const [transferReference, setTransferReference] = useState('')
+  const [paymentLinkSelection, setPaymentLinkSelection] = useState('__custom__')
+  const [paymentLinkUrl, setPaymentLinkUrl] = useState('')
+  const [paymentLinkLabel, setPaymentLinkLabel] = useState('')
+  const [milestoneSeq, setMilestoneSeq] = useState('1')
+  const [expiryDays, setExpiryDays] = useState('7')
+  const [note, setNote] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setSelectedQuoteId(issuedQuotes[0]?.id ?? '')
+    setManualQuoteId('')
+    setMethod(
+      channels.pspConnections.length > 0
+        ? 'PSP'
+        : channels.payoutAccounts.length > 0
+          ? 'BANK_TRANSFER'
+          : channels.paymentLinks.length > 0
+            ? 'PAYMENT_LINK'
+            : 'PSP',
+    )
+    setPspConnectionId(channels.pspConnections[0]?.id ?? '')
+    setPayoutAccountId(channels.payoutAccounts[0]?.id ?? '')
+    setTransferReference('')
+    setPaymentLinkSelection(channels.paymentLinks[0]?.id ?? '__custom__')
+    setPaymentLinkUrl('')
+    setPaymentLinkLabel('')
+    setMilestoneSeq('1')
+    setExpiryDays('7')
+    setNote('')
+    setSubmitting(false)
+    setErrorMessage(null)
+  }, [open, issuedQuotes, channels])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting) return
+
+    const effectiveQuoteId = (issuedQuotes.length > 0 ? selectedQuoteId : manualQuoteId).trim()
+    if (!isUuidText(effectiveQuoteId)) {
+      setErrorMessage(copy.createDialog.validationMissingQuote)
+      return
+    }
+
+    const trimmedRef = transferReference.trim()
+    if (method === 'BANK_TRANSFER' && trimmedRef && !TRANSFER_REFERENCE_RE.test(trimmedRef)) {
+      setErrorMessage(copy.createDialog.validationInvalidTransferRef)
+      return
+    }
+
+    if (method === 'PAYMENT_LINK') {
+      const usingExisting = paymentLinkSelection !== '__custom__' && isUuidText(paymentLinkSelection)
+      if (!usingExisting && !/^https:\/\/.+/i.test(paymentLinkUrl.trim())) {
+        setErrorMessage(copy.createDialog.validationMissingLink)
+        return
+      }
+    }
+
+    const parsedSeq = Math.min(10, Math.max(1, Number.parseInt(milestoneSeq, 10) || 1))
+    const parsedDays = Math.max(1, Number.parseInt(expiryDays, 10) || 7)
+    const expiresAt = new Date(Date.now() + parsedDays * 86_400_000).toISOString()
+
+    const payload: Record<string, unknown> = {
+      quoteId: effectiveQuoteId,
+      milestoneSeq: parsedSeq,
+      method,
+      expiresAt,
+      idempotencyKey: generatePaymentIdempotencyKey(),
+    }
+
+    if (method === 'PSP' && isUuidText(pspConnectionId)) {
+      payload.pspConnectionId = pspConnectionId
+    } else if (method === 'BANK_TRANSFER') {
+      if (isUuidText(payoutAccountId)) payload.payoutAccountId = payoutAccountId
+      if (trimmedRef) payload.transferReference = trimmedRef
+    } else if (method === 'PAYMENT_LINK') {
+      if (paymentLinkSelection !== '__custom__' && isUuidText(paymentLinkSelection)) {
+        payload.paymentLinkId = paymentLinkSelection
+      } else {
+        payload.paymentLinkUrl = paymentLinkUrl.trim()
+        if (paymentLinkLabel.trim()) payload.paymentLinkLabel = paymentLinkLabel.trim()
+      }
+    }
+
+    if (note.trim()) {
+      payload.note = note.trim()
+    }
+
+    setSubmitting(true)
+    setErrorMessage(null)
+
+    try {
+      const res = await fetch('/api/payment-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      })
+
+      const data = (await res.json().catch(() => ({}))) as {
+        code?: string
+        error?: string
+        paymentRequest?: PaymentRequestViewItem
+      }
+
+      if (!res.ok || !data.paymentRequest) {
+        const errCode = data.code ?? data.error ?? ''
+        if (errCode === 'conflict') {
+          setErrorMessage(copy.createDialog.submitFailedConflict)
+        } else if (errCode === 'precondition_failed') {
+          setErrorMessage(copy.createDialog.submitFailedPrecondition)
+        } else if (errCode === 'forbidden') {
+          setErrorMessage(copy.createDialog.submitFailedForbidden)
+        } else {
+          setErrorMessage(copy.createDialog.submitFailedGeneric)
+        }
+        return
+      }
+
+      await onCreated(data.paymentRequest)
+      onOpenChange(false)
+    } catch {
+      setErrorMessage(copy.createDialog.submitFailedGeneric)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const formId = `create-payment-form-${formUid}`
+  const quoteSelectId = `${formUid}-quote-select`
+  const quoteInputId = `${formUid}-quote-input`
+  const pspSelectId = `${formUid}-psp-select`
+  const payoutSelectId = `${formUid}-payout-select`
+  const transferRefId = `${formUid}-transfer-ref`
+  const linkSelectId = `${formUid}-link-select`
+  const linkUrlId = `${formUid}-link-url`
+  const linkLabelId = `${formUid}-link-label`
+  const seqSelectId = `${formUid}-milestone-seq`
+  const expirySelectId = `${formUid}-expiry-days`
+  const noteInputId = `${formUid}-note`
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={copy.createDialog.title}
+      description={copy.createDialog.description}
+      closeLabel={copy.actions.cancelCreate}
+      preventDismiss={submitting}
+      returnFocusRef={returnFocusRef}
+      footer={
+        <>
+          <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)} className="ui-press-outline min-h-11">
+            {copy.actions.cancelCreate}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="default"
+            data-payments-action="submit-create"
+            aria-busy={submitting || undefined}
+            disabled={submitting}
+            className="ui-press-primary min-h-11"
+          >
+            {submitting ? copy.actions.submittingCreate : copy.actions.submitCreate}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+        {issuedQuotes.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={quoteSelectId} className="type-body-strong text-ink">
+              {copy.createDialog.quoteSelectLabel}
+            </label>
+            <select
+              id={quoteSelectId}
+              name="quoteId"
+              value={selectedQuoteId}
+              onChange={(e) => {
+                setSelectedQuoteId(e.target.value)
+                setErrorMessage(null)
+              }}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+            >
+              {issuedQuotes.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {(q.number ?? q.id.slice(0, 8)) + ' · ' + formatExactMinorAmount(q.currency, q.totalMinor)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <p className="type-caption text-ink-muted">{copy.createDialog.noIssuedQuotesHint}</p>
+            <label htmlFor={quoteInputId} className="type-body-strong text-ink">
+              {copy.createDialog.quoteIdInputLabel}
+            </label>
+            <input
+              id={quoteInputId}
+              name="quoteId"
+              type="text"
+              value={manualQuoteId}
+              onChange={(e) => {
+                setManualQuoteId(e.target.value)
+                setErrorMessage(null)
+              }}
+              placeholder={copy.createDialog.quoteIdPlaceholder}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-mono text-sm text-ink"
+            />
+          </div>
+        )}
+
+        <fieldset className="space-y-2">
+          <legend className="type-body-strong text-ink">{copy.createDialog.methodLegend}</legend>
+          <div className="grid grid-cols-1 gap-2">
+            {(['PSP', 'BANK_TRANSFER', 'PAYMENT_LINK'] as const).map((option) => {
+              const radioId = `${formUid}-method-${option}`
+              return (
+                <div key={option} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2">
+                  <input
+                    id={radioId}
+                    type="radio"
+                    name="paymentMethod"
+                    value={option}
+                    checked={method === option}
+                    onChange={() => {
+                      setMethod(option)
+                      setErrorMessage(null)
+                    }}
+                    className="size-4 shrink-0"
+                  />
+                  <label htmlFor={radioId} className="flex-1 cursor-pointer text-sm font-medium text-ink">
+                    {copy.methods[option]}
+                  </label>
+                </div>
+              )
+            })}
+          </div>
+        </fieldset>
+
+        {method === 'PSP' ? (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={pspSelectId} className="type-body-strong text-ink">
+              {copy.createDialog.pspConnectionLabel}
+            </label>
+            {channels.pspConnections.length > 0 ? (
+              <select
+                id={pspSelectId}
+                name="pspConnectionId"
+                value={pspConnectionId}
+                onChange={(e) => setPspConnectionId(e.target.value)}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+              >
+                {channels.pspConnections.map((conn) => (
+                  <option key={conn.id} value={conn.id}>
+                    {`${conn.provider} · ${conn.mode}${conn.credentialLast4 ? ` (${conn.credentialLast4})` : ''}`}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">{copy.createDialog.noPspHint}</p>
+            )}
+          </div>
+        ) : null}
+
+        {method === 'BANK_TRANSFER' ? (
+          <div className="space-y-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={payoutSelectId} className="type-body-strong text-ink">
+                {copy.createDialog.payoutAccountLabel}
+              </label>
+              {channels.payoutAccounts.length > 0 ? (
+                <select
+                  id={payoutSelectId}
+                  name="payoutAccountId"
+                  value={payoutAccountId}
+                  onChange={(e) => setPayoutAccountId(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                >
+                  {channels.payoutAccounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {`${acc.bankName} · ${acc.currency} (•••• ${acc.accountLast4})`}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
+                  {copy.createDialog.noPayoutHint}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={transferRefId} className="type-body-strong text-ink">
+                {copy.createDialog.transferRefLabel}
+              </label>
+              <span id={`${transferRefId}-hint`} className="type-caption text-ink-muted">
+                {copy.createDialog.transferRefHint}
+              </span>
+              <input
+                id={transferRefId}
+                name="transferReference"
+                type="text"
+                value={transferReference}
+                aria-describedby={`${transferRefId}-hint`}
+                onChange={(e) => {
+                  setTransferReference(e.target.value.toUpperCase())
+                  setErrorMessage(null)
+                }}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-mono text-sm text-ink"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {method === 'PAYMENT_LINK' ? (
+          <div className="space-y-3">
+            {channels.paymentLinks.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={linkSelectId} className="type-body-strong text-ink">
+                  {copy.createDialog.paymentLinkSelectLabel}
+                </label>
+                <select
+                  id={linkSelectId}
+                  name="paymentLinkId"
+                  value={paymentLinkSelection}
+                  onChange={(e) => setPaymentLinkSelection(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                >
+                  {channels.paymentLinks.map((lnk) => (
+                    <option key={lnk.id} value={lnk.id}>
+                      {`${lnk.label} (${lnk.url})`}
+                    </option>
+                  ))}
+                  <option value="__custom__">{copy.createDialog.paymentLinkCustomOption}</option>
+                </select>
+              </div>
+            ) : null}
+
+            {channels.paymentLinks.length === 0 || paymentLinkSelection === '__custom__' ? (
+              <div className="space-y-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={linkUrlId} className="type-body-strong text-ink">
+                    {copy.createDialog.paymentLinkUrlLabel}
+                  </label>
+                  {channels.enabledLinkDomains.length > 0 ? (
+                    <span className="type-caption text-ink-muted">
+                      {copy.createDialog.allowedDomainsPrefix}
+                      {channels.enabledLinkDomains.join(', ')}
+                    </span>
+                  ) : null}
+                  <input
+                    id={linkUrlId}
+                    name="paymentLinkUrl"
+                    type="url"
+                    value={paymentLinkUrl}
+                    onChange={(e) => {
+                      setPaymentLinkUrl(e.target.value)
+                      setErrorMessage(null)
+                    }}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={linkLabelId} className="type-body-strong text-ink">
+                    {copy.createDialog.paymentLinkLabelField}
+                  </label>
+                  <input
+                    id={linkLabelId}
+                    name="paymentLinkLabel"
+                    type="text"
+                    value={paymentLinkLabel}
+                    onChange={(e) => setPaymentLinkLabel(e.target.value)}
+                    maxLength={100}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={seqSelectId} className="type-body-strong text-ink">
+              {copy.createDialog.milestoneSeqLabel}
+            </label>
+            <select
+              id={seqSelectId}
+              name="milestoneSeq"
+              value={milestoneSeq}
+              onChange={(e) => setMilestoneSeq(e.target.value)}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seq) => (
+                <option key={seq} value={String(seq)}>
+                  {`#${seq}`}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={expirySelectId} className="type-body-strong text-ink">
+              {copy.createDialog.expiryDaysLabel}
+            </label>
+            <select
+              id={expirySelectId}
+              name="expiryDays"
+              value={expiryDays}
+              onChange={(e) => setExpiryDays(e.target.value)}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+            >
+              <option value="3">{copy.createDialog.expiryDaysOptions.d3}</option>
+              <option value="7">{copy.createDialog.expiryDaysOptions.d7}</option>
+              <option value="14">{copy.createDialog.expiryDaysOptions.d14}</option>
+              <option value="30">{copy.createDialog.expiryDaysOptions.d30}</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={noteInputId} className="type-body-strong text-ink">
+            {copy.createDialog.noteLabel}
+          </label>
+          <textarea
+            id={noteInputId}
+            name="note"
+            rows={2}
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={copy.createDialog.notePlaceholder}
+            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
+          />
+        </div>
+
+        {errorMessage ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
+            {errorMessage}
+          </p>
+        ) : null}
+      </form>
+    </Dialog>
+  )
+}
