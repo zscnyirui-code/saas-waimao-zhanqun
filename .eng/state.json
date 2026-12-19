@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d644f5cd51f2132281bbc880c69d40eb7b9a2686dfe52f7324d90e4cb411ce27",
+  "head": "1d8bdadbe06fa1350ae50c3fdc9a048649cc59116badaaa762bd328d24d0b4a4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6707,
+  "seq": 6710,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31712,12 +31712,17 @@
           "actor": "gemini:agy1",
           "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 ADM-WALLET-REFUND-INVOICE-API（UI-DX-03 / UI-OV-06）：新增 apps/admin/src/app/api/wallet/{_shared.ts,summary/route.ts,transfer-slips/route.ts,refunds/route.ts,usage/[usageId]/disputes/route.ts,invoices/route.ts,invoices/[invoiceId]/route.ts} 五组真库 PostgreSQL 路由：GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串与扣除运营补偿后的可退上限）、POST /api/wallet/transfer-slips（OWNER/ADMIN/FINANCE 权限校验、首次提交自动开户锁定币种、跨币种返 409 conflict、落盘 PENDING topup）、POST /api/wallet/refunds（严格执行决策 88 运营补偿不可退上限，超额返 422，合法落盘 REQUESTED refund_request）、POST /api/wallet/usage/[usageId]/disputes（校验本租户 usage_charge 归属与 >=10 字理由并建 BILLING_DISPUTE 工单）、GET/POST /api/wallet/invoices 与 GET /[invoiceId]（隐藏作废与他租户票据，开票申请落盘 PAYMENT 工单 + wallet.invoice.request 审计且零税率百分比字段）。J2-03 测试锁 SHA256: 1a184c8fdaee09c3f6dc6b9193e0d3ec38dda2ff4be842ba644a816b20357f4d。",
           "ts": "2026-12-19T17:51:36.138Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-ADM-WALLET-REFUND-INVOICE-API 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T22:09:38.862Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "钱包退款、争议与开票接口",
-      "updated_at": "2026-12-19T17:51:36.138Z"
+      "updated_at": "2026-12-19T22:09:38.862Z"
     },
     "ADM-WALLET-REFUND-INVOICE-UI": {
       "accept": "在独占路径 apps/admin/src/app/wallet/refund-invoice-sample/** 与独立锁测 apps/admin/tests/adm-wallet-refund-invoice-ui.test.ts 内交付 /wallet/refund-invoice-sample 专页工作台：1) 未用余额退款对接查询与 POST /api/wallet/refunds，逐字直出服务端返回的可退充值金额、渠道手续费扣除明细、不可退运营补偿与赠送额度明细及预计实退净额（零前端自行扣算），经原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal）二次确认防重复提交后切入 refund_pending 回执；2) 单笔按量消耗争议对接 POST /api/wallet/usage/:id/disputes，支持选择已结算用量行、最小字数无障碍报错拦截、ticket 工单号回执展示与一键复制无障碍反馈（36 位 UUID 全量脱敏）；3) 开票申请登记对接 POST /api/wallet/invoices 进入 invoice_pending 回执，诚实标注仅登记申请且全界面与回执零税率百分比渲染；4) 已开具样票对接 GET /api/wallet/invoices/:id 支持 record / preview / blocked 三态，不可信附件或非受信 HTTPS 白名单 URL 显式渲染拦截提示面板且 DOM 中严格 0 个 <a download>；5) 支持中英（并兼容繁中文案映射）全状态渲染、403 只读角色门禁、提交失败保留草稿（含 sessionStorage）重试、1440/390 双视口防溢出、min-h-11 触控高度、Tokens v2 零硬编码色值与零内部代号泄露。",
@@ -60218,6 +60223,28 @@
       "status": "completed",
       "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
       "updated_at": "2026-12-09T22:16:52.272Z"
+    },
+    "XR-ADM-WALLET-REFUND-INVOICE-API": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md，覆盖 J2-04 六维与钱包六个接口的租户 RLS、权限矩阵、不可退补偿额度拦截、零裸 UUID 暴露与锁测核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T22:09:38.502Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-API",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-adm-wallet-refund-invoice-api）完成 PR #1467（合并提交 c8a881f4）J2-04 六维独立交叉评审，结论 APPROVED：六个钱包路由均先鉴权并运行在 db.asTenant RLS 事务内，写操作严限 OWNER/ADMIN/FINANCE，refunds 锁定 balance_gate 严防超额与补偿金套现，summary 未开户全 null 不伪造 0，全部短码脱敏无裸 UUID。verify-tests ok=true，vitest 5/5 通过，verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T22:09:38.685Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-REFUND-INVOICE-API",
+      "updated_at": "2026-12-19T22:09:38.685Z"
     },
     "XR-AUTH-MERCHANT-SESSION-FACTOR-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md，覆盖 J2-04 六维与 0105 RLS / AES-256-GCM / 2FA 门禁核验，collab.mjs verify-review 通过。",
