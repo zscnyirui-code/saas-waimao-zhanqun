@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9c7c6c7a3c98f031e4464fdb233d03e33850517a59c823017e8f46d4ecdc7cac",
+  "head": "60ea322f0fb1157e80fdfd34737b8461b1b79e243065f7705fbefae5e0a057fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6601,
+  "seq": 6603,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -58841,11 +58841,17 @@
       "id": "REFERRAL-ADMIN-UI",
       "kind": "feature",
       "module": "I7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:referral",
+          "text": "工位记录：actor=gemini（referral 工位）。J2-03 先锁后写：apps/admin/tests/referral-settings-ui.test.ts（14 项：分享链接只接受 http/https 官网地址、金额与比例显示、推荐码与只读分享链接、被推荐商户只显示打码名称不泄露 ID、合计与发放记录、能花不能退说明、空状态、无推荐码、无权限与暂不可用、中英键成对、页面守卫）锁定于 .eng/test-locks/referral-admin-ui-tests.json（sha256 c0cca7e13389f4212e398daf38be047557abda6a7399153c53637f55a1e399ab）。新增独占目录 apps/admin/src/app/settings/referral/**，未改 apps/admin 其他文件（设置首页入口链接留给前端持锁方登记）。分享链接官网地址取 WWW_URL（默认 http://localhost:3200）。",
+          "ts": "2026-12-19T07:36:56.297Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "商户后台：我的推荐码、分享链接与返利收益",
-      "updated_at": "2026-12-19T07:16:14.429Z"
+      "updated_at": "2026-12-19T07:36:56.297Z"
     },
     "REFERRAL-DB": {
       "accept": "新增迁移 packages/db/migrations/1015_i7_referral.sql（不改已应用迁移）：referral_code（建租户自动生成、不可改）、referral（仅注册时绑定、24 小时内且无钱包流水、不可改；拒绝自荐、共用成员、同一法定名称、推荐人停用、循环）、referral_share_config（平台级、只增不改、不许追溯、调整写 audit_log；初始 2000 bps）、referral_accrual（每条 USAGE 流水最多一次、冲正记相反冲回）、referral_payout / referral_payout_item 与 wallet_ledger 新分录 REFERRAL_CREDIT；全部登记 table_registry、强制 RLS；packages/db 全库不变量与迁移测试全绿。",
@@ -58889,11 +58895,17 @@
       "id": "REFERRAL-OPS-CONFIG",
       "kind": "feature",
       "module": "I1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:referral",
+          "text": "工位记录：actor=gemini（referral 工位）。MWG 查阅 forms、responsive-table。J2-03 先锁后写：apps/ops/tests/ops-referrals-config.test.ts（17 项：百分比转万分比与边界、原因长度、生效时间按 UTC、金额按分向下取整、写权限角色、状态白名单、历史新的在前且无编辑删除入口、可写表单标签与必填、只读角色无表单、role=status/alert、空状态、中英键成对、守卫与 server action）锁定于 .eng/test-locks/referral-ops-config-tests.json（sha256 6e053f4457df43db20138c6de5210c03dc7730601b43ec5e7a421a376027c1ee）。新增独占目录 apps/ops/src/app/referrals/**（page、actions、ops-route-session、model、view、中英文案）；只增不改、不追溯与审计日志由迁移 1015 触发器保证。未改 OpsShell 导航（入口 /referrals 需后续在导航登记）。写权限：PLATFORM_ADMIN、FINANCE_OPS（及旧角色 OPS_SUPER_ADMIN），待所有者确认。",
+          "ts": "2026-12-19T07:36:56.056Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "运营台：返利比例配置（带生效时间与原因）与推荐关系、收益列表",
-      "updated_at": "2026-12-19T07:16:14.201Z"
+      "updated_at": "2026-12-19T07:36:56.056Z"
     },
     "REFERRAL-SHARE-ACCRUAL": {
       "accept": "packages/db-repositories/src/referral.ts：normalizeReferralCode、bindReferralAtSignupInTx（保存点、失败返回原因不挡注册）、accrueReferralSharesInTx（幂等）、payoutReferralCreditsInTx（净额为负结转、缺钱包/汇率/停用跳过）、getMyReferralSummaryInDb（wallet.manage 读权限、被推荐方打码）、setReferralShareRateInDb / listReferralShareConfigInDb / listReferralsForOpsInDb；锁定验收测试 packages/db-repositories/tests/i7-referral-pg.test.ts 全绿。",
