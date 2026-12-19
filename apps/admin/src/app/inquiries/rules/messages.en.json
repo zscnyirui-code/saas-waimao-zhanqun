@@ -65,6 +65,7 @@
       "HIGH": "High Risk",
       "MEDIUM": "Medium Risk",
       "LOW": "Low Risk",
+      "UNKNOWN": "Unknown risk score",
       "scoreSuffix": "pts"
     },
     "hitReasons": {
