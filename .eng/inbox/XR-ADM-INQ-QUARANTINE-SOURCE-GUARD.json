@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "title": "独立交叉评审 ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D2",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-INQ-QUARANTINE-SOURCE-GUARD-cross-review.md，覆盖 J2-04 六维与隔离箱服务端权威来源门禁、双语降级及锁测核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-adm-inq-quarantine-source-guard）完成 PR #1477（合并提交 3892ff5b）J2-04 六维独立交叉评审，结论 APPROVED：核实 GET /api/merchant/inquiries 先经 requireApiSession 执行未登录 401 fail-closed，box=quarantine 诚实返回 501 external_unavailable 且零普通收件箱数据透传；前端 parseQuarantineListPayload 严拒非隔离信封与无隔离来源证明条目并降级为 not_connected，KPI 显示 —，缺失风险分双语诚实显示未知。verify-tests ok=true，vitest 3/3 通过，verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "text": "独立交叉评审 XR-ADM-INQ-QUARANTINE-SOURCE-GUARD 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-INQ-QUARANTINE-SOURCE-GUARD-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "title": "完成 ADM-INQ-QUARANTINE-SOURCE-GUARD 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维审计 PR #1477（3892ff5b）询盘隔离箱服务端来源门禁、未接入 501 诚实降级与双语未知风险分展示，实测锁测指纹与用例 3/3 全绿，出具 docs/engineering/reviews/ADM-INQ-QUARANTINE-SOURCE-GUARD-cross-review.md（APPROVED）。"
+    }
+  ]
+}
