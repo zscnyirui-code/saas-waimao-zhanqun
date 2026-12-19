@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C7-CATEGORY-MATCH",
+      "text": "完成 B06 买家商品目录三级分类树按所属分支精确匹配修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-category-match-tests.json；现代 Web 指南：html、card（保持原生 <article> 卡片、<button type=\"button\" aria-pressed> 切换按钮与 role=\"status\" 计数语义，复用既有 bt-* 样式））。在 apps/renderer/src/buyer-pages-templates.ts 为分类树节点与商品卡片生成段级编码的 data-cat-branch 分支前缀（/seg1/seg2/seg3/），将分类筛选从 data-search-text 全文子串匹配改为所属分类分支前缀匹配（br.startsWith(activeCat)），消除配件改名含灯具分类词（如 UFO High Bay Reflector）后误混入灯具父/子分类的缺陷，同时保留关键词全文找两件、认证交集筛选、二次点击清除及详情页核验。本地 Worker 沙盒验收通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C7-CATEGORY-MATCH",
+      "title": "C7-CATEGORY-MATCH：修复买家目录页 B06 分类筛选按商品标题全文误匹配问题",
+      "summary": "在 apps/renderer/src/buyer-pages-templates.ts 为三级分类树按钮与商品卡片写入规范化分类分支路径 data-cat-branch，分类筛选按所属分支前缀匹配而非全文子串匹配，保留关键词搜索、认证组合、清除恢复与原组件样式，并锁定 Worker 离线 DOM 验收测试（沙盒）。"
+    }
+  ]
+}

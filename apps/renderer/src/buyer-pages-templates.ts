@@ -1393,13 +1393,20 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
   })
 }
 
-function renderCategoryTree(nodes: readonly CatalogCategoryNode[]): string {
+function encodeCategoryBranch(segments: readonly string[]): string {
+  const normalized = segments.map((s) => s.trim().toLowerCase()).filter((s) => s.length > 0)
+  if (normalized.length === 0) return ''
+  return `/${normalized.map((s) => encodeURIComponent(s)).join('/')}/`
+}
+
+function renderCategoryTree(nodes: readonly CatalogCategoryNode[], ancestors: readonly string[] = []): string {
   if (nodes.length === 0) return ''
   return `<ul class="bt-tree">${nodes
-    .map(
-      (n) =>
-        `<li><button type="button" class="bt-chip" data-cat-filter="${escapeHtml(n.name)}" aria-pressed="false">${escapeHtml(n.name)} (${Math.max(0, Math.trunc(n.count))})</button>${n.children?.length ? renderCategoryTree(n.children) : ''}</li>`,
-    )
+    .map((n) => {
+      const branchPath = [...ancestors, n.name]
+      const encodedBranch = encodeCategoryBranch(branchPath)
+      return `<li><button type="button" class="bt-chip" data-cat-filter="${escapeHtml(n.name)}" data-cat-branch="${escapeHtml(encodedBranch)}" aria-pressed="false">${escapeHtml(n.name)} (${Math.max(0, Math.trunc(n.count))})</button>${n.children?.length ? renderCategoryTree(n.children, branchPath) : ''}</li>`
+    })
     .join('')}</ul>`
 }
 
@@ -1414,7 +1421,8 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
       : input.products
           .map((p) => {
             const searchable = [p.sku, p.name, ...p.categoryPath, p.powerLabel ?? '', ...p.certifications].join(' ').toLowerCase()
-            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}">
+            const catBranch = encodeCategoryBranch(p.categoryPath)
+            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-cat-branch="${escapeHtml(catBranch)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}">
               <div class="bt-chip-row" style="margin-block-start:0">
                 <span class="bt-badge bt-mono">${escapeHtml(p.sku)}</span>
                 ${p.powerLabel ? `<span class="bt-badge">${escapeHtml(p.powerLabel)}</span>` : ''}
@@ -1458,7 +1466,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const cs=(c.dataset.certs||'').split('|');const ok=(!kw||t.includes(kw))&&(!activeCat||t.includes(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=(b.dataset.catFilter||'').toLowerCase();activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.catFilter||'').toLowerCase()===activeCat)));run();}));})();`
+  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));})();`
 
   return renderDocument({
     pageId: 'B06_CATALOG_SEARCH',
