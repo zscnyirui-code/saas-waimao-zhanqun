@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-API",
+      "title": "独立交叉评审 ADM-WALLET-REFUND-INVOICE-API",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md，覆盖 J2-04 六维与钱包六个接口的租户 RLS、权限矩阵、不可退补偿额度拦截、零裸 UUID 暴露与锁测核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-API",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-adm-wallet-refund-invoice-api）完成 PR #1467（合并提交 c8a881f4）J2-04 六维独立交叉评审，结论 APPROVED：六个钱包路由均先鉴权并运行在 db.asTenant RLS 事务内，写操作严限 OWNER/ADMIN/FINANCE，refunds 锁定 balance_gate 严防超额与补偿金套现，summary 未开户全 null 不伪造 0，全部短码脱敏无裸 UUID。verify-tests ok=true，vitest 5/5 通过，verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-REFUND-INVOICE-API",
+      "text": "独立交叉评审 XR-ADM-WALLET-REFUND-INVOICE-API 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-ADM-WALLET-REFUND-INVOICE-API",
+      "title": "完成 ADM-WALLET-REFUND-INVOICE-API 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维审计 PR #1467（c8a881f4）钱包概览、线下水单、余额退款、消耗争议与开票六个真库接口，实测锁测指纹与 PGlite 用例 5/5 全绿，出具 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md（APPROVED）。"
+    }
+  ]
+}
