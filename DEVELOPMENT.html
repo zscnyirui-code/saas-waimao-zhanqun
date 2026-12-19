@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）（XR-AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:swarm：新增公开询盘已发布站点归属与 LIVE 版本 PG 只读核验仓储（D1-PUBLIC-INQUIRY-TARGET-READ-PG）</h3>
       <p>新增 readPublicInquirySiteTargetInDb 与 requirePublicInquirySiteTargetInDb：在 app_public 只读事务下核对 edge_route 与 LIVE site_release，对缺失、冻结、下线、版本不符或跨租户失配一律失败关闭。</p>
     </article>

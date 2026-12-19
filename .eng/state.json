@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "03d7ff1c6894d0a0ad52e578e26ef180f0dab7f3ea4fc64af31725967541920c",
+  "head": "d20a5aa94d4d36f7c2fe8a1e21ca3f7addc1c0be9584de4942d4d3e319a61b31",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6637,
+  "seq": 6640,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31736,12 +31736,17 @@
           "actor": "gemini:agy1",
           "text": "工位记录：actor=gemini:agy1。完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG（M-A1）：新增 packages/db-repositories/src/merchant-auth-pg.ts（严格兼容 DB_ENTRY=admin 的 app_auth + app_user 最小权限边界，实现 user_account + ACTIVE membership 活跃租户身份核验、0105 session 32 字节 SHA-256 token_hash 与 14d 空闲/60d 上限/登出吊销/成员停用即失效、0105 auth_factor AES-256-GCM TOTP 密钥加密与 userId AAD 隔离 + 10 个一次性 SHA-256 恢复码、login_event 连续 5 次失败锁定 15 分钟与 member_logins 跨租户行级安全查询）；更新 apps/admin/src/server/auth.ts 接入 PG 认证仓储与 completeAdminSecondFactor 第二因子门禁，非 local 档位绝不回显 devCode，无库本机档位 100% 兼容 FRZ-09 既有锁测。J2-03 测试锁 SHA256: 209e9f037d55e06e2aab77a01fd89b7efdd4b8fd0ef43c66d464a362360ae3f8, 3e6bdb6eab74851574352c35558e748479c563f93bf067e9cdecff4104b7708a。",
           "ts": "2026-12-19T14:34:08.000Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-AUTH-MERCHANT-SESSION-FACTOR-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T15:22:04.819Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储",
-      "updated_at": "2026-12-19T14:34:08.000Z"
+      "updated_at": "2026-12-19T15:22:04.819Z"
     },
     "B1-APPLIANCE-CSV-QA-DOT5": {
       "accept": "合成家电表通过真实 CSV 解析及候选筛选，保留行列和文件来源，正确规范重量、功率及容量；未经确认需要核实的材质不进入候选。",
@@ -59869,6 +59874,28 @@
       "status": "completed",
       "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
       "updated_at": "2026-12-09T22:16:52.272Z"
+    },
+    "XR-AUTH-MERCHANT-SESSION-FACTOR-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md，覆盖 J2-04 六维与 0105 RLS / AES-256-GCM / 2FA 门禁核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T15:22:04.462Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-auth-merchant-session-factor-pg）完成 Wave 4 P0-2 PR #1452（ed44528a）J2-04 六维独立交叉评审，结论 APPROVED：核实全程运行在 DB_ENTRY=admin（app_user + app_auth，零 app_platform）最小权限边界下，0105 session 仅存 32 字节 SHA-256 token_hash 且未过 2FA 前 readSession 严格拒绝访问，成员停用/移除即时失效，TOTP 种子采用 HKDF-SHA256 + AES-256-GCM + userId AAD 绑定（生产缺密钥失败关闭，SELECT FOR UPDATE 拦截同时间步重放），10 个恢复码仅存 SHA-256 哈希且单次消费，login_event 连续 5 次失败锁 15 分钟且跨租户受 member_logins RLS 严格隔离，非 local 档位绝不泄露 devCode，frz09-auth.test.ts 42/42 100% 兼容；双文件锁测 SHA-256 指纹、db-repositories 5/5、admin 45/45、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T15:22:04.647Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储",
+      "updated_at": "2026-12-19T15:22:04.647Z"
     },
     "XR-C1-BLK2": {
       "attempts": 0,
