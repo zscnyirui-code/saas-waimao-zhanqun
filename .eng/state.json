@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5975b0e6e4204ef1ab0c8a91f7dcf113fc4ef0e85892092a12a841edb266c0bf",
+  "head": "a737649e8ee0544eaa5a2bc617a90d2d06508ad8a9f24fcb4e2892dd1ccd331d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6695,
+  "seq": 6698,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28108,12 +28108,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2。完成 Wave 4 P1 ADM-HOME-SUMMARY-API：新增商户首页汇总接口 apps/admin/src/app/api/merchant/home/summary/route.ts（GET /api/merchant/home/summary），严格执行 requireApiSession 未登录 401 fail-closed（Cache-Control: private, no-store）与 session.tenantId/userId 租户隔离（忽略客户端查询参数）；100% 对齐 dashboard-summary/home-summary-model.ts 契约。已接入真实仓储聚合 todos.unrepliedInquiries、todos.factsToConfirm、todos.qaFailures、todos.expiring 与 stats.inquiriesTotal（7d）；未接入模块（postsToConfirm、conversionRate、quotesSent、uniqueVisitors）严格返回 null，禁止伪造 0；单模块无权限安全降级为 null，单模块异常记录安全短码且不含 raw UUID。J2-03 测试锁 .eng/test-locks/adm-home-summary-api-tests.json（SHA256: f65e0ad951edacb481d5bfb696587293dc72140518858194dea46dde657de04e）及 adm-home-summary-counts.test.ts 全绿。",
           "ts": "2026-12-19T18:09:09.240Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-HOME-SUMMARY-API 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-HOME-SUMMARY-API-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T20:18:24.328Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户首页汇总接口 GET /api/merchant/home/summary",
-      "updated_at": "2026-12-19T18:09:09.240Z"
+      "updated_at": "2026-12-19T20:18:24.328Z"
     },
     "ADM-HOME-SUMMARY-COUNTS": {
       "accept": "在独占路径 apps/admin/src/app/dashboard-summary/** 与独立锁定测试 apps/admin/tests/adm-home-summary-counts.test.ts 内交付商户经营概览实时待办计数与近七天统计专页（零修改既有 apps/admin/src/app/page.tsx、loading.tsx、全局 messages/*.json、.eng/state.json 或 .eng/events.jsonl）：1) 从 GET /api/merchant/home/summary（及 404/501 自动降级分项聚合接口）动态读取五类实时待办（unrepliedInquiries、factsToConfirm、postsToConfirm、qaFailures、expiring），点击卡片直达对应带筛选参数的列表路由（/inquiries?status=unreplied、/facts?status=candidate、/marketing?status=pending、/site/releases?status=qa_failed、/settings?filter=expiring）；2) 硬性规则：null 或 undefined 字段诚实显示“待接入”/“Not connected”，严禁伪造为 0（如 { unrepliedInquiries: 3, postsToConfirm: null } 分别精确显示 3 与“待接入”），同时严格区分真实数值 0 与 null；3) 展示近 7 天四项核心经营统计卡（询盘总量、询盘转化率、发出报价数、独立访客数），未接入指标同样诚实标注“待接入”；4) 加载态展示无障碍骨架屏（aria-busy=\"true\"、motion-reduce:animate-none），当汇总接口或某分项返回 500 错误时渲染 role=\"alert\" 出错提示卡与带同步互斥锁防连点的一键重试按钮，其余已就绪分项卡片照常渲染不被连带崩溃；5) 满足 Tokens v2 零硬编码色值、全部交互链接与按钮 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出及 zh-CN/en 键集 100% 递归对称与零内部编号泄露。",
@@ -60086,6 +60091,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2",
       "updated_at": "2026-12-19T17:59:31.544Z"
+    },
+    "XR-ADM-HOME-SUMMARY-API": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-HOME-SUMMARY-API-cross-review.md，核验 J2-04 六维与 home-summary-model 契约，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T20:18:23.841Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-HOME-SUMMARY-API",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、非 agy2 异体工位（gemini:agy4，分支 agent/xr-adm-home-summary-api）完成 PR #1478（158d817f）J2-04 六维独立交叉评审，结论 APPROVED：核实 401 fail-closed、严格使用会话 tenantId/userId、未接入模块严格返回 null（绝不伪造 0）、单模块权限/异常安全降级与短错误码无 UUID 泄露；锁测指纹、6/6 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T20:18:24.089Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-HOME-SUMMARY-API（实现 gemini-agy2 → 评审 gemini-agy4）：商户首页经营概览汇总接口 GET /api/merchant/home/summary",
+      "updated_at": "2026-12-19T20:18:24.089Z"
     },
     "XR-ADM-NOTIFY-PREFS-PUT-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-NOTIFY-PREFS-PUT-API-cross-review.md，覆盖 J2-04 六维与 0154 notification_pref 个人/租户隔离核验，collab.mjs verify-review 通过。",
