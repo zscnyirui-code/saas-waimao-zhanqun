@@ -594,8 +594,8 @@ async function handleInquiry(
   if (body['cf-turnstile-response'] !== undefined && body.turnstileToken !== undefined) {
     throw new AppError('invalid_input', 'Duplicate Turnstile token field')
   }
-  const jsonTurnstileToken = optionalStringField(body, 'cf-turnstile-response') ?? optionalStringField(body, 'turnstileToken')
-  if (jsonTurnstileToken !== undefined && jsonTurnstileToken.length > MAX_FORM_TOKEN_CHARS) {
+  const turnstileChallenge = optionalStringField(body, 'cf-turnstile-response') ?? optionalStringField(body, 'turnstileToken')
+  if (turnstileChallenge !== undefined && turnstileChallenge.length > MAX_FORM_TOKEN_CHARS) {
     throw new AppError('invalid_input', 'Turnstile token exceeds maximum length')
   }
 
@@ -633,8 +633,8 @@ async function handleInquiry(
   }
 
   const idempotencyKey = requireStringField(body, 'idempotencyKey')
-  const buyerName = optionalStringField(body, 'buyerName') ?? requireStringField(body, 'name')
-  const buyerEmail = optionalStringField(body, 'buyerEmail') ?? requireStringField(body, 'email')
+  const buyerName = body.buyerName !== undefined || body.name === undefined ? requireStringField(body, 'buyerName') : requireStringField(body, 'name')
+  const buyerEmail = body.buyerEmail !== undefined || body.email === undefined ? requireStringField(body, 'buyerEmail') : requireStringField(body, 'email')
   const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
   const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
   const message = requireStringField(body, 'message')
@@ -657,7 +657,7 @@ async function handleInquiry(
     })
 
     // D1-04：公开真库入口只信任服务端 Turnstile 核验结果，绝不采信客户端 turnstileVerified 自述
-    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, jsonTurnstileToken)
+    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
     if (turnstileFailure) {
       return turnstileFailure
     }
@@ -694,8 +694,8 @@ async function handleInquiry(
   if (body.consent !== undefined) {
     parseExplicitJsonInquiryConsent(body.consent)
   }
-  if (jsonTurnstileToken !== undefined) {
-    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, jsonTurnstileToken)
+  if (turnstileChallenge !== undefined) {
+    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
     if (turnstileFailure) {
       return turnstileFailure
     }
