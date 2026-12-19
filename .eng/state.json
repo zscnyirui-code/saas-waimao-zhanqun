@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "096fb146db11a05eb5ff9d19a7676e38aa8f62c8e0bb122ec697e7642f6164d7",
+  "head": "4d16497db48b2c4cad9b093f11574358de093c3f9999f44511c9872b57238c5c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6686,
+  "seq": 6689,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38776,12 +38776,17 @@
           "actor": "gemini:swarm",
           "text": "工位记录：actor=gemini:swarm。完成追加迁移 packages/db/migrations/1018_c6_fact_qa_location.sql（替换 c6_member_publish_release(uuid,text)，递归解析 site_spec_version.spec 单语/多语/扁平页面文档中每个 { \"$fact\": \"...\" } 引用，将同站点 page_id、合法 locale 与 RFC 6901 JSON Pointer（~0 / ~1 转义）随位置逐条写入新建 qa_finding，保留 UTC app_utc_date(now()) 到期规则与同页重复引用多位置区分）与 apps/admin/src/server/release-qa-report.ts（在 page_id 非空时输出 pageId，保留字段白名单、不暴露 fix_url，逐项确认仅新报告收窄而历史报告原样冻结）。J2-03 测试锁 SHA256: 477e5f7a133f2dd0acf9ac8ea1f540ab1d3fbd3e4fecd39a1a137334c9356f39。",
           "ts": "2026-12-19T18:37:37.317Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-C6-FACT-QA-LOCATION-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/C6-FACT-QA-LOCATION-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T20:09:52.114Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "受控发布时将未确认事实阻断项定位到候选页、语言和文档位置",
-      "updated_at": "2026-12-19T18:37:37.317Z"
+      "updated_at": "2026-12-19T20:09:52.114Z"
     },
     "C6-FACTORY-ROUTE-HANDOFF-DOT5": {
       "accept": "本地生成英简 B07 工厂页，在原址加入商户开放日专页，再撤下专页并按历史编号回滚。增量与全量字节一致，编译未发布前旧版不变，从下载页原导航可读正确内容，规范地址与站点地图始终唯一。",
@@ -60264,6 +60269,28 @@
       "status": "completed",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-09T15:27:17.691Z"
+    },
+    "XR-C6-FACT-QA-LOCATION-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C6-FACT-QA-LOCATION-PG-cross-review.md，覆盖 J2-04 六维与 1018 SQL 迁移安全性、RLS 租户隔离、定位准确性、幂等与失败关闭、无敏感信息泄露、锁测真实性，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T20:09:51.758Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C6-FACT-QA-LOCATION-PG",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "由非实现分支、非实现工位（gemini:agy2，分支 agent/agy2-xr-c6-fact-qa-location-pg）完成 PR #1148（合并提交 6b143570）J2-04 六维独立交叉评审，结论 APPROVED：核实 1018_c6_fact_qa_location.sql 维持 SECURITY DEFINER（属主 app_platform，search_path = public, pg_temp）与严格租户/同站点隔离，伪造他租户 page_id 与非法 locale 安全回退 NULL，RFC 6901 转义与 scanFactRefs 一致，UTC 到期判定与历史报告冻结完好；release-qa-report.ts 仅在 page_id 非空时透出 pageId 且隐藏 fix_url。锁测指纹 ok=true、vitest 2/2 通过、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T20:09:51.941Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C6-FACT-QA-LOCATION-PG",
+      "updated_at": "2026-12-19T20:09:51.941Z"
     },
     "XR-C7-CATEGORY-MATCH": {
       "attempts": 0,
