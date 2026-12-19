@@ -6,7 +6,7 @@
       "op": "task_add",
       "id": "REFERRAL-SPEC",
       "title": "开放注册与商户推荐返利：规格、ADR-0009 与裁定 R-145 ~ R-153（所有者 2026-12-18 决定）",
-      "kind": "docs",
+      "kind": "module",
       "priority": "P1",
       "module": "I7",
       "fps": ["I7-05", "A1-10"],
