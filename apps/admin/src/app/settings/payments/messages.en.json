@@ -1,0 +1,198 @@
+{
+  "pageTitle": "Payment Channel Onboarding & Live Cutover",
+  "pageSubtitle": "Configure cross-border payment service provider or corporate wire details, diagnose sandbox webhook completeness, and switch to live settlement with step-up verification once all three readiness gates pass.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openVerification": "Enterprise Verification & Tier",
+    "openRefundWorkbench": "Refunds & Slip Reconciliation"
+  },
+  "states": {
+    "loadingTitle": "Loading payment channel onboarding configuration",
+    "loadingDescription": "Synchronizing provider connection status, masked credential summaries, sandbox webhook diagnostics, and live cutover gates.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to load payment channel settings",
+    "errorDescription": "Failed to retrieve payment provider connection details. Please check your network connection and retry.",
+    "retryLoad": "Retry loading",
+    "forbiddenBadge": "Access Restricted",
+    "forbiddenTitle": "You do not have permission to manage payment channels",
+    "forbiddenDescription": "Configuring payment provider keys, running sandbox diagnostics, and enabling live settlement are restricted to workspace owners and finance administrators.",
+    "backendUnconnectedTitle": "Payment channel persistence service not yet connected",
+    "backendUnconnectedBody": "The backend provider connection endpoint is not yet provisioned in this environment. You can validate input formats locally and save a masked draft summary without exposing plaintext keys."
+  },
+  "environments": {
+    "DRAFT": "Draft (Unactivated)",
+    "SANDBOX": "Sandbox Testing",
+    "LIVE": "Live Settlement"
+  },
+  "providers": {
+    "AIRWALLEX": {
+      "name": "Airwallex Global Acquiring",
+      "badge": "Multi-currency acquiring",
+      "summary": "Accept USD, EUR, GBP, and multi-currency cross-border card payments with local settlement routing."
+    },
+    "STRIPE": {
+      "name": "Stripe International",
+      "badge": "Cards & digital wallets",
+      "summary": "Real-time authorization and settlement for international cards, Apple Pay, Google Pay, and regional payment methods."
+    },
+    "PAYPAL": {
+      "name": "PayPal Commerce",
+      "badge": "Buyer account checkout",
+      "summary": "Allow overseas trade buyers to pay invoice milestones via corporate PayPal balance or linked cards."
+    },
+    "OFFLINE_WIRE": {
+      "name": "Corporate Bank Wire",
+      "badge": "SWIFT wire transfer",
+      "summary": "Display masked corporate beneficiary bank details on payment requests and reconcile incoming wire slips manually."
+    }
+  },
+  "formSection": {
+    "heading": "Payment Channel & Write-Only Masked Configuration",
+    "description": "All API signing keys and full bank account numbers enforce a strict write-only policy: plaintext inputs are cleared immediately upon saving, leaving only an irreversible last-four mask.",
+    "connectionRefLabel": "Connection Reference",
+    "environmentLabel": "Active Environment",
+    "providerLegend": "Select payment settlement channel",
+    "clientIdLabel": "Merchant Client or Public Account ID",
+    "clientIdPlaceholder": "e.g., awx_client_global_01 or acct_merchant_01",
+    "clientIdHint": "Public application or account identifier without private signing material.",
+    "apiSecretFieldLabel": "API Access Private Key (Write-Only)",
+    "apiSecretFieldPlaceholder": "Enter the provider-issued API private key",
+    "apiSecretRotatePlaceholder": "Masked key on file; enter a new key to rotate or leave blank to keep existing",
+    "apiSecretFieldHint": "Cleared immediately after saving; raw private keys are never echoed back by client or server.",
+    "webhookSecretFieldLabel": "Webhook Signing Key (Write-Only)",
+    "webhookSecretFieldPlaceholder": "Enter the webhook signature verification key",
+    "webhookSecretRotatePlaceholder": "Masked signing key on file; enter a new key to rotate or leave blank to keep existing",
+    "webhookSecretFieldHint": "Used to verify cryptographic signatures on payment capture, refund, and dispute callbacks.",
+    "savedMaskPrefix": "Saved mask:",
+    "unconfiguredMaskText": "No masked key saved yet",
+    "writeOnlySecurityNote": "Security safeguard: sensitive fields disable browser autofill and retain only redacted summaries after submission.",
+    "bankNameLabel": "Beneficiary Bank Name",
+    "bankNamePlaceholder": "e.g., HSBC Hong Kong Commercial Banking",
+    "accountHolderLabel": "Corporate Beneficiary Name",
+    "accountHolderPlaceholder": "Enter exact registered legal entity name",
+    "swiftBicLabel": "SWIFT / BIC Code",
+    "swiftBicPlaceholder": "e.g., HSBCHKHHHKH",
+    "swiftBicHint": "Standard 8-character or 11-character international bank identifier code.",
+    "currencyLabel": "Primary Settlement Currency",
+    "wireAccountFieldLabel": "Corporate Account Number or IBAN (Write-Only)",
+    "wireAccountFieldPlaceholder": "Enter full corporate bank account number or IBAN",
+    "wireAccountRotatePlaceholder": "Masked tail on file; re-enter full account number only when updating beneficiary account",
+    "wireAccountFieldHint": "Full bank account numbers are cleared immediately after saving and displayed only as a last-four mask.",
+    "returnUrlLabel": "Whitelisted Checkout Return URL (HTTPS)",
+    "returnUrlPlaceholder": "https://pay.your-domain.com/checkout/return",
+    "returnUrlHint": "Must be a fixed HTTPS domain and path owned by your business; insecure http:// URLs and open-redirect parameters are rejected.",
+    "saveBtn": "Save Channel Configuration",
+    "savingBtn": "Saving configuration...",
+    "saveDraftBtn": "Save Configuration Draft",
+    "savedNoticeTitle": "Channel configuration updated and archived as masked summary",
+    "savedNoticeBody": "Plaintext inputs have been cleared from form state; only the irreversible masked summary is retained.",
+    "draftSavedNoticeTitle": "Validated locally and saved as masked draft",
+    "draftSavedNoticeBody": "Plaintext inputs have been cleared into a masked summary. Sandbox testing will become available once the platform gateway is provisioned.",
+    "errors": {
+      "CLIENT_ID_REQUIRED": "Enter the merchant client or public account identifier.",
+      "API_SECRET_REQUIRED": "Enter the API access private key for initial setup.",
+      "WEBHOOK_SECRET_REQUIRED": "Enter the webhook signing key for initial setup.",
+      "BANK_NAME_REQUIRED": "Enter the beneficiary bank name.",
+      "ACCOUNT_HOLDER_REQUIRED": "Enter the corporate beneficiary legal name.",
+      "SWIFT_BIC_INVALID": "Enter a valid 8-character or 11-character alphanumeric SWIFT / BIC code.",
+      "WIRE_ACCOUNT_REQUIRED": "Enter the corporate bank account number or IBAN for initial setup.",
+      "EMPTY_URL": "Enter an HTTPS whitelisted checkout return URL.",
+      "INSECURE_HTTP": "Insecure http:// URLs are rejected. Return URLs must use https:// encryption.",
+      "INVALID_PROTOCOL": "Unsupported URL protocol. Only https:// domain paths are permitted.",
+      "OPEN_REDIRECT_RISK": "Potential open-redirect or embedded userinfo risk detected. Remove redirect query parameters, double slashes, or embedded userinfo.",
+      "INVALID_URL_FORMAT": "Enter a complete HTTPS URL with a valid public domain name (localhost and raw IP addresses are not allowed).",
+      "SAVE_FAILED": "Unable to save payment channel configuration. Please try again."
+    }
+  },
+  "sandboxSection": {
+    "heading": "Sandbox Test Collection & Webhook Completeness Diagnostics",
+    "description": "Trigger a simulated sandbox charge and verify mandatory asynchronous webhook events before processing real funds.",
+    "runTestBtn": "Run Sandbox Test Charge",
+    "testingBtn": "Verifying sandbox webhooks...",
+    "pendingPlatformBtn": "Pending platform activation",
+    "pendingPlatformTitle": "Platform sandbox gateway pending activation",
+    "pendingPlatformBody": "Platform-managed payment sandbox credentials have not yet been provisioned for this workspace. You can save your configuration as a draft; sandbox testing remains disabled until platform activation rather than simulating a false pass.",
+    "untestedTitle": "Sandbox connectivity test not yet executed",
+    "untestedBody": "After saving your masked channel configuration and HTTPS return URL, run a sandbox test charge to verify mandatory webhook callbacks.",
+    "incompleteBadge": "Incomplete Sandbox Receipt",
+    "incompleteTitle": "Missing mandatory webhook callback events",
+    "incompleteBody": "The sandbox test request was dispatched, but valid signed callbacks were not received for the following required lifecycle events. Live cutover remains locked:",
+    "missingEventsHeading": "Missing mandatory webhook events",
+    "remediationTitle": "Remediation steps",
+    "remediationSteps": [
+      "Open your payment provider developer dashboard and confirm the sandbox webhook endpoint uses HTTPS and points to the platform callback URL.",
+      "Enable every missing mandatory event listed above in your webhook subscription settings and save changes.",
+      "Verify that the webhook signing key matches the active signing key in your provider dashboard, then run the sandbox test again."
+    ],
+    "verifiedBadge": "Sandbox Verified",
+    "verifiedTitle": "Sandbox test charge and all mandatory webhook callbacks verified",
+    "verifiedBody": "Payment capture, failure notification, refund callback, chargeback dispute alert, and settlement payout webhooks passed signature verification.",
+    "verifiedAtLabel": "Last verified timestamp",
+    "verifiedEventsHeading": "Verified mandatory webhook events",
+    "webhookDescriptions": {
+      "payment_intent.succeeded": "Buyer payment authorization and capture confirmation",
+      "payment_intent.payment_failed": "Payment decline or risk rejection notification",
+      "charge.refunded": "Full or partial original-route refund completion callback",
+      "charge.dispute.created": "Issuer chargeback dispute opened and evidence alert",
+      "payout.paid": "Settlement batch payout remitted to corporate bank account"
+    },
+    "testErrorNotice": "Sandbox test request could not be completed. Check your connection or configuration and retry."
+  },
+  "goLiveSection": {
+    "heading": "Pre-Live Readiness Checklist",
+    "description": "Switching to live fund settlement requires passing enterprise KYB trust tier verification, full sandbox webhook verification, and compliance agreement signing.",
+    "gates": {
+      "kybTitle": "Enterprise KYB Trust Tier Qualified",
+      "kybTierPrefix": "Current tier:",
+      "kybPassedHint": "Enterprise identity meets the T1 / T2 trust tier requirement for live cross-border settlement.",
+      "kybBlockedHint": "Tier T0 workspaces cannot process live funds. Complete enterprise verification to reach T1 or T2.",
+      "kybActionLink": "Review Enterprise Verification"
+    },
+    "sandboxGate": {
+      "title": "Sandbox Charge & Mandatory Webhooks Verified",
+      "passedHint": "Sandbox charge and all mandatory webhook callbacks are verified green.",
+      "blockedHint": "Sandbox test has not been run, is pending platform activation, or still has missing mandatory webhooks."
+    },
+    "termsGate": {
+      "title": "Cross-Border Collection & AML Compliance Agreement",
+      "checkboxLabel": "On behalf of the merchant entity, I confirm that I have reviewed and signed the Cross-Border Trade Collection, Anti-Money Laundering, and Chargeback Dispute Compliance Terms",
+      "passedHint": "Cross-border collection and AML compliance agreement signed.",
+      "blockedHint": "Review and check the compliance agreement box before enabling live settlement."
+    },
+    "statusPassed": "Qualified",
+    "statusBlocked": "Blocked",
+    "blockerSummaryHeading": "Live cutover is currently locked until the following requirements are met:",
+    "blockerReasons": {
+      "KYB_TIER_T0_BLOCKED": "Current enterprise verification trust tier is T0; upgrading to T1 or T2 is required before going live.",
+      "SANDBOX_NOT_VERIFIED": "Sandbox test charge and mandatory webhook completeness verification have not all passed.",
+      "COMPLIANCE_TERMS_UNSIGNED": "Cross-border trade collection and AML compliance terms have not been signed."
+    },
+    "goLiveBtn": "Go Live",
+    "alreadyLiveBtn": "Live Settlement Active",
+    "liveReceiptBadge": "Live Environment Enabled",
+    "liveReceiptTitle": "Payment channel is now active in live fund settlement mode",
+    "liveReceiptBody": "Newly issued trade payment requests will process real fund settlement through this live channel.",
+    "liveReceiptRefLabel": "Live Activation Receipt",
+    "liveReceiptChannelLabel": "Active Provider",
+    "liveReceiptActivatedAtLabel": "Activated At"
+  },
+  "stepUpDialog": {
+    "title": "Step-Up Verification for Live Settlement Cutover",
+    "description": "Enabling real fund settlement is a high-privilege financial change. Enter the 6-digit dynamic code from your authenticator app to confirm.",
+    "closeLabel": "Close step-up verification dialog",
+    "summaryChannelLabel": "Target Payment Channel",
+    "summaryRefLabel": "Connection Reference",
+    "summaryReturnUrlLabel": "Whitelisted Return URL",
+    "promptBadge": "Security Step-Up Gate",
+    "promptBody": "No live cutover request is dispatched to the payment gateway until your 6-digit authenticator code passes verification.",
+    "failedBadge": "Verification Code Rejected",
+    "failedTitle": "Step-up verification failed; live cutover was blocked",
+    "failedBody": "Enter a valid 6-digit numeric code from your bound authenticator app and try again. No live switch request was executed.",
+    "totpFieldLabel": "6-Digit Authenticator Code",
+    "totpFieldPlaceholder": "000000",
+    "totpFieldHint": "Open your bound enterprise authenticator app and enter the current 6-digit numeric verification code.",
+    "cancelBtn": "Cancel",
+    "confirmBtn": "Verify & Enable Live Mode",
+    "submittingBtn": "Enabling live mode..."
+  }
+}

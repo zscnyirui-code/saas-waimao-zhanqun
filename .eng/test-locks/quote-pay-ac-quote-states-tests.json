@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T22:30:30.262Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/quote-ac-states.test.ts",
+      "sha256": "48813f982d82000a1e9ed2c9b28741f64278c9a9b051114ea007e7a73a843ecf"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "queueHeading": "Fact review queue",
+  "queueSubtitle": "Sorted by risk level and earliest expiry date. Confirmation requires a second step and records a live server receipt.",
+  "emptyTitle": "Review queue not synced yet",
+  "emptyBody": "Select Load ledger to fetch facts awaiting review and expiring certificates sorted by priority.",
+  "allClearedTitle": "All facts in this ledger snapshot have been reviewed",
+  "allClearedBody": "Newly uploaded or drafted candidate facts will appear here sorted by risk level and expiry date.",
+  "loadAction": "Sync review queue",
+  "riskLabels": {
+    "HIGH": "High risk",
+    "MEDIUM": "Medium risk",
+    "LOW": "Low risk"
+  },
+  "expiryLabels": {
+    "expired": "Expired",
+    "expiringSoon": "Expiring soon",
+    "valid": "Active",
+    "none": "No expiry"
+  },
+  "tabsLabel": "Fact inspection views",
+  "tabs": {
+    "source": "Source excerpt",
+    "certificate": "Certificate scope",
+    "expiry": "Expiry impact",
+    "history": "Review log"
+  },
+  "source": {
+    "heading": "Original source and excerpt",
+    "fileLabel": "Source file",
+    "pageLabel": "Page reference",
+    "excerptLabel": "Excerpt",
+    "pendingValue": "Source detail feed awaiting integration",
+    "pendingHint": "Once the source detail endpoint is connected, original file names, page numbers, and quoted snippets appear here."
+  },
+  "certificate": {
+    "heading": "Certificate holder and claim scope guard",
+    "holderLabel": "Certificate holder",
+    "companyLabel": "Merchant entity",
+    "holderMismatchTitle": "Third-party certificate holder restriction",
+    "holderMismatchBody": "The holder differs from the merchant entity. Expanded self-certification claims are blocked; hold mode only permits wording such as manufactured by a certified partner factory.",
+    "holderMatchBody": "Verify covered model numbers, standard codes, and validity dates before confirming.",
+    "flagButton": "Flag certificate issue",
+    "flagPendingNotice": "Certificate flag submission endpoint awaits backend integration; no server ticket was created."
+  },
+  "expiry": {
+    "heading": "Expiry date and same-day impact",
+    "validUntilLabel": "Valid until (UTC)",
+    "impactPagesLabel": "Impacted pages",
+    "impactPending": "Page impact count endpoint awaits integration",
+    "sameDayImpactTitle": "Same-day expiry enforcement",
+    "sameDayImpactBody": "On the expiry date, storefront badges are automatically withdrawn and scheduled social posts referencing this certificate are halted while sent quote snapshots stay untouched.",
+    "renewalButton": "Track renewal file",
+    "renewalPendingNotice": "Renewal tracking endpoint awaits backend integration. Upload the renewed certificate once available."
+  },
+  "history": {
+    "heading": "Review audit record",
+    "reviewerLabel": "Last reviewer",
+    "reviewedAtLabel": "Reviewed at (UTC)",
+    "statusLabel": "Current status",
+    "pendingNotice": "Full historical audit trail endpoint awaits backend integration; new confirmations write live server records."
+  },
+  "actions": {
+    "confirmTrigger": "Verify & confirm",
+    "rejectTrigger": "Reject fact",
+    "highRiskBlocked": "High-risk facts require verified supporting evidence before confirmation.",
+    "confirmReceipt": "Confirmed by server and active for storefront and product references.",
+    "alreadyConfirmed": "This fact is confirmed on the server."
+  },
+  "confirmDialog": {
+    "title": "Confirm this fact entry",
+    "subtitle": "Submitting writes a live confirmation record on the server. Verify the key, value, and scope boundary first.",
+    "attributeLabel": "Attribute key",
+    "valueLabel": "Fact value",
+    "riskLabel": "Risk tier",
+    "cancel": "Cancel",
+    "submit": "Confirm on server",
+    "submitting": "Submitting…"
+  },
+  "rejectDialog": {
+    "title": "Select rejection reason",
+    "subtitle": "Choose a reason before submitting. Rejected candidates stay excluded from buyer-facing pages.",
+    "reasonGroupLabel": "Rejection reason options",
+    "reasons": {
+      "unverified_source": "Missing verifiable source document or page reference",
+      "holder_mismatch": "Certificate holder does not match merchant entity",
+      "expired_document": "Supporting document has expired",
+      "scope_exceeded": "Claim exceeds certified models or test scope",
+      "duplicate_conflict": "Conflicts with or duplicates an existing confirmed fact"
+    },
+    "cancel": "Cancel",
+    "submit": "Submit rejection",
+    "pendingNotice": "Server rejection endpoint awaits backend integration; the selected reason was validated locally without mutating server status."
+  }
+}

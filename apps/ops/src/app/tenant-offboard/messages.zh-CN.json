@@ -1,0 +1,176 @@
+{
+  "page": {
+    "title": "租户停用清理与保留策略 · 平台运营台",
+    "subtitle": "围绕停用满冷静期租户执行跨五子系统数据清理编排、法律保全互斥拦截与法定冷备份保留策略巡检。"
+  },
+  "readonly": {
+    "bannerTitle": "当前账号为只读审计权限",
+    "bannerBody": "您可查阅五子系统清理进度、数据保留策略清单与历史审计记录，高危跨系统删除与子项重试入口已隐藏。"
+  },
+  "filters": {
+    "heading": "停用清理单筛选",
+    "queryLabel": "检索租户或主域名",
+    "queryPlaceholder": "输入商户名称、脱敏短码或主域名",
+    "statusLabel": "清理单状态",
+    "statusAll": "全部状态",
+    "submitAction": "应用筛选",
+    "resetAction": "重置条件"
+  },
+  "summary": {
+    "heading": "跨系统清理单态势总览",
+    "totalWorkflows": "停用清理单总数",
+    "legalHoldBlocked": "法律保全互斥阻断",
+    "attentionRequired": "部分失败或待外部执行",
+    "completedWorkflows": "活跃数据已清理完成"
+  },
+  "overallStatuses": {
+    "ready_to_purge": "待执行跨系统清理",
+    "legal_hold_blocked": "法律保全硬拦截",
+    "in_progress": "子系统清理执行中",
+    "partial_failed": "部分子系统失败（未完成）",
+    "pending_external": "待外部渠道执行（未完成）",
+    "completed": "活跃数据已清理完成"
+  },
+  "subsystems": {
+    "heading": "五子系统逐项清理进度",
+    "labels": {
+      "database": "数据库",
+      "object_storage": "对象存储",
+      "cdn_cache": "边缘分发缓存",
+      "social_grants": "社媒外部授权",
+      "mail_queue": "邮件投递队列"
+    },
+    "statuses": {
+      "pending": "待执行",
+      "running": "清理中",
+      "succeeded": "已清理",
+      "failed": "清理失败",
+      "pending_external": "待外部执行"
+    },
+    "cdnUnconfiguredNote": "外部边缘缓存凭据未配置，诚实降级为待外部执行，严禁标记已完成。",
+    "updatedAtPrefix": "最近更新："
+  },
+  "workflowCard": {
+    "sectionHeading": "停用租户跨子系统删除编排队列",
+    "tenantRefLabel": "租户标识",
+    "workflowRefLabel": "清理单号",
+    "domainLabel": "绑定主域名",
+    "deactivatedAtLabel": "停用时间",
+    "cdnCredentialLabel": "边缘分发凭据",
+    "cdnConfiguredYes": "已就绪",
+    "cdnConfiguredNo": "未配置（外部执行）",
+    "legalHoldTitle": "法律保全互斥硬拦截（禁止任何跨系统删除）",
+    "legalHoldCaseLabel": "保全案号摘要",
+    "legalHoldReasonLabel": "禁止删除原因",
+    "legalHoldGuardHint": "该租户处于生效法律保全期，所有跨系统删除与清理请求均已硬拦截（返回 legal_hold_blocked）。",
+    "failedSummaryTitle": "以下子系统清理失败，整体清理单不得标记为已完成：",
+    "pendingExternalWarning": "存在待外部执行的子系统，整体清理单保持未完成状态，待外部边缘凭据或人工核销完成后方可闭环。",
+    "startPurgeAction": "发起五子系统清理",
+    "startPurgeBlockedAction": "法律保全期严禁删除",
+    "retryFailedAction": "仅重试失败子系统",
+    "receiptTitle": "跨子系统活跃数据清理终局回执",
+    "receiptRefLabel": "审计回执号",
+    "receiptTicketLabel": "关联工单号",
+    "receiptOperatorLabel": "执行操作员",
+    "receiptCompletedAtLabel": "完成时间",
+    "rollingColdBackupNotice": "活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除"
+  },
+  "dialog": {
+    "initialPurgeTitle": "确认发起停用租户五子系统数据清理",
+    "retryFailedTitle": "确认仅针对失败子系统单独重试清理",
+    "description": "高危不可逆数据清理门禁：请核对目标子系统范围，并填写审批工单号、审计原因及 6 位动态验证码。",
+    "closeAction": "关闭",
+    "cancelAction": "暂不执行",
+    "confirmInitialAction": "验证并执行五子系统清理",
+    "confirmRetryAction": "验证并仅重试失败子系统",
+    "submittingAction": "正在提交跨系统编排…",
+    "targetTenantLabel": "目标停用租户",
+    "targetSubsystemsLabel": "本次执行子系统范围",
+    "ticketLabel": "审批工单号",
+    "ticketPlaceholder": "例如：OPS-2026-8801",
+    "reasonLabel": "高危清理审计原因",
+    "reasonPlaceholder": "请说明冷静期核验、导出归档确认及执行依据（至少 8 个字符，勿填原始内部长标识）",
+    "otpLabel": "6 位动态验证码",
+    "otpPlaceholder": "输入当前 6 位数字验证码",
+    "errors": {
+      "ticketRequired": "请填写有效的审批工单号（至少 4 个字符）。",
+      "ticketRawUuid": "工单号不得包含 36 位原始内部标识符。",
+      "reasonTooShort": "审计原因至少需要 8 个有效字符。",
+      "reasonTooLong": "审计原因长度不得超过 2000 个字符。",
+      "reasonRawUuid": "审计原因不得包含 36 位原始内部标识符。",
+      "otpInvalid": "请输入准确的 6 位数字动态验证码。",
+      "legalHoldBlocked": "该租户处于法律保全状态（legal_hold_blocked），系统已硬拦截删除请求。",
+      "forbidden": "当前会话无跨系统清理执行权限（HTTP 403），操作已阻断。",
+      "serverError": "跨系统编排服务暂不可用，已为您完整保留工单号、审计原因与验证码草稿，可直接重试。"
+    }
+  },
+  "retentionPolicies": {
+    "heading": "只读数据保留策略清单",
+    "description": "明确各类租户数据在活跃存储与加密冷备份中的法定保留周期与滚动清除规则。",
+    "empty": "当前暂无已同步的数据保留策略条目。",
+    "columns": {
+      "policyCode": "策略编码",
+      "dataCategory": "数据类别",
+      "activePurgeSla": "活跃数据清理时限",
+      "coldBackupDays": "冷备份保留天数",
+      "rollingRule": "滚动清除机制",
+      "statutoryBasis": "合规依据"
+    },
+    "categories": {
+      "tenant_business_records": "租户站点与商品询盘业务数据",
+      "financial_audit_vouchers": "财务结算与税务审计凭证",
+      "security_access_logs": "安全访问与操作审计日志",
+      "media_object_assets": "媒体文件与静态附件对象"
+    },
+    "daysSuffix": " 天"
+  },
+  "upcomingExpirations": {
+    "heading": "即将到期清理任务",
+    "description": "按计划窗口即将进入活跃数据清理或冷备滚动清除的到期任务队列（只读）。",
+    "empty": "近期窗口内暂无即将到期的清理任务。",
+    "columns": {
+      "taskRef": "任务短码",
+      "tenant": "目标租户",
+      "dataScope": "涉及数据范围",
+      "scheduledAt": "计划清理时刻",
+      "remainingDays": "剩余天数",
+      "holdGuard": "保全核查状态"
+    },
+    "remainingDaysSuffix": " 天",
+    "holdClear": "无保全阻断",
+    "holdActive": "法律保全挂起"
+  },
+  "deletionAuditLogs": {
+    "heading": "历史删除审计记录",
+    "description": "跨子系统删除编排与失败子项重试的不可篡改审计流水（只读）。",
+    "empty": "暂无历史跨系统删除审计记录。",
+    "columns": {
+      "auditRef": "审计回执号",
+      "tenant": "目标租户",
+      "ticketRef": "关联工单号",
+      "operatorRef": "执行人短码",
+      "subsystemsProgress": "已清理子系统",
+      "outcome": "执行结论",
+      "executedAt": "执行时间"
+    }
+  },
+  "states": {
+    "loadingTitle": "正在同步停用租户清理编排与保留策略…",
+    "emptyTitle": "暂无匹配的停用租户清理单",
+    "emptyBody": "当前筛选条件下没有待处理的停用租户清理单，下方只读保留策略与历史审计仍可随时查阅。",
+    "forbiddenTitle": "无权访问租户停用跨系统清理工作台",
+    "forbiddenBody": "跨系统数据删除编排受严格最小权限保护，请联系平台合规管理员核实授权角色。",
+    "notConnectedTitle": "跨系统删除编排数据源暂未就绪",
+    "notConnectedBody": "当前环境尚未连通租户停用清理后端通道，系统拒绝展示虚构状态，请稍后重新检测。",
+    "errorTitle": "加载停用清理编排快照失败",
+    "errorBody": "上游合规编排接口响应异常，您可按原筛选参数重试或返回运营总览。",
+    "retryAction": "按原条件重试",
+    "backToOverview": "返回运营总览"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "已更新停用清理单筛选结果。",
+    "filterReset": "已重置停用清理单筛选条件。",
+    "legalHoldBlocked": "操作已硬拦截：目标租户处于法律保全期，严禁执行删除。",
+    "executionUpdated": "跨子系统清理进度已更新。"
+  }
+}

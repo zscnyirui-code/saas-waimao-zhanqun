@@ -1,0 +1,74 @@
+import { redirect as serverRedirect } from 'next/dist/client/components/navigation'
+import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
+import { AppShell } from '@/components/app-shell'
+import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { Button } from '@/components/ui/button'
+import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { type AdminSession, requireSession } from '@/server/session'
+import en from './messages.en.json'
+import zhCN from './messages.zh-CN.json'
+import { normalizePreviewViewport, normalizeStyleScheme } from './style-preview-model'
+import { OnboardingStylePreviewWorkbench } from './style-preview-workbench'
+
+export const dynamic = 'force-dynamic'
+
+async function enforceStylePreviewSession(): Promise<AdminSession> {
+  try {
+    return await requireSession()
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('No "redirect" export is defined')) {
+      return serverRedirect('/login')
+    }
+    throw err
+  }
+}
+
+export default async function OnboardingStylePreviewPage(props?: { searchParams?: Promise<{ scheme?: string; theme?: string; viewport?: string }> }) {
+  const session = await enforceStylePreviewSession()
+  const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
+    getLocale(),
+    isUnprovisionedLocalDemoSession(session),
+    props?.searchParams ?? Promise.resolve<{ scheme?: string; theme?: string; viewport?: string }>({}),
+  ])
+  const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
+  const copy = uiLocale === 'en' ? en : zhCN
+  const initialScheme = normalizeStyleScheme(resolvedSearch?.scheme ?? resolvedSearch?.theme)
+  const initialViewport = normalizePreviewViewport(resolvedSearch?.viewport)
+
+  return (
+    <AppShell current="/onboarding" title={copy.pageTitle}>
+      <header className="max-w-6xl space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="type-h1 text-ink">{copy.pageTitle}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" className="ui-press-outline min-h-11">
+              <Link href="/onboarding/fact-review" data-style-nav="back-fact-review">
+                {copy.nav.backToFactReview}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="ui-press-outline min-h-11">
+              <Link href="/onboarding" data-style-nav="back-wizard">
+                {copy.nav.backToWizard}
+              </Link>
+            </Button>
+            <Button asChild variant="default" className="ui-press-primary min-h-11">
+              <Link href="/onboarding/preflight" data-style-nav="continue-preflight">
+                {copy.nav.continueToPreflight}
+              </Link>
+            </Button>
+          </div>
+        </div>
+        <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
+      </header>
+
+      {unprovisionedDemo ? (
+        <div className="mt-5 max-w-6xl">
+          <LocalDemoNotice locale={uiLocale} />
+        </div>
+      ) : (
+        <OnboardingStylePreviewWorkbench key={uiLocale} locale={uiLocale} initialScheme={initialScheme} initialViewport={initialViewport} />
+      )}
+    </AppShell>
+  )
+}

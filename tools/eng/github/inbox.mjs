@@ -431,11 +431,43 @@ function runOp(runEng, root, htmlPath, actor, op, { enforceBlockerOwnerGuard = f
   }
 }
 
+const ROLLUP_SNAPSHOT_FILES = [
+  '.eng/events.jsonl',
+  '.eng/state.json',
+  '.eng/project.json',
+  'TASKS.md',
+  'PROGRESS.md',
+  'HANDOVER.md',
+  'BLOCKERS.md',
+  'docs/TRACEABILITY.md',
+]
+
+function snapshotRollupTargets(root, htmlPath) {
+  const htmlTarget = htmlPath ? path.resolve(root, htmlPath) : path.join(root, 'DEVELOPMENT.html')
+  const targets = [...new Set([...ROLLUP_SNAPSHOT_FILES.map((rel) => path.join(root, rel)), htmlTarget])]
+  return targets.map((absPath) => {
+    if (!fs.existsSync(absPath)) return { absPath, existed: false, content: null }
+    return { absPath, existed: true, content: fs.readFileSync(absPath) }
+  })
+}
+
+function restoreRollupTargets(snapshot) {
+  for (const item of snapshot) {
+    if (!item.existed) {
+      fs.rmSync(item.absPath, { force: true })
+      continue
+    }
+    fs.mkdirSync(path.dirname(item.absPath), { recursive: true })
+    fs.writeFileSync(item.absPath, item.content)
+  }
+}
+
 /**
  * 在 main 上串行回放 .eng/inbox/*.json：
  * - 按文件名排序逐个校验并调用 eng CLI 写入 .eng/events.jsonl + .eng/state.json；
- * - 合法分片执行后删除；损坏或冲突分片移入 .eng/inbox-rejected/ 并写 .reason.txt，绝不卡住后续分片；
- * - 只要有处理成功项，最后执行 eng render 与 eng verify（verify 失败则抛错阻断推送）。
+ * - 按分片整体快照与核验：任意操作、render 或 verify 失败时整片字节级回滚（不留半写入事件或 HTML）；
+ * - 若基线健康且本分片导致失败，移入 .eng/inbox-rejected/ 并写 .reason.txt，绝不卡住后续分片；
+ * - 若基线或全局 verify 持续失败，回滚当前分片、保留原分片于 .eng/inbox/ 并抛错阻断推送。
  */
 export function applyInboxRollup({ root, runEng, htmlPath = null, enforceBlockerOwnerGuard = false, readAuthoritativeBlockers = null } = {}) {
   const inboxDir = path.join(root, INBOX_DIR)
@@ -488,30 +520,48 @@ export function applyInboxRollup({ root, runEng, htmlPath = null, enforceBlocker
       continue
     }
 
+    const preShard = snapshotRollupTargets(root, htmlPath)
     let failedReason = null
     for (let i = 0; i < check.entry.operations.length; i++) {
       const op = check.entry.operations[i]
-      const r = runOp(runEng, root, htmlPath, check.entry.actor, op, { enforceBlockerOwnerGuard, getAuthoritativeBlockers })
-      if (!r?.ok) {
-        failedReason = `operations[${i}] (${op.op}) 失败：${r?.error ?? '未知错误'}`
+      try {
+        const r = runOp(runEng, root, htmlPath, check.entry.actor, op, { enforceBlockerOwnerGuard, getAuthoritativeBlockers })
+        if (!r?.ok) {
+          failedReason = `operations[${i}] (${op.op}) 失败：${r?.error ?? '未知错误'}`
+          break
+        }
+      } catch (e) {
+        failedReason = `operations[${i}] (${op.op}) 失败：${e?.message ?? e}`
         break
       }
     }
     if (failedReason) {
+      restoreRollupTargets(preShard)
       isolateRejected(root, name, failedReason)
       rejected.push({ file: name, reason: failedReason })
       continue
     }
 
+    const ren = runEng('github', ['render'])
+    const ver = ren?.ok ? runEng('github', ['verify']) : null
+    if (!ren?.ok || !ver?.ok) {
+      const errKind = !ren?.ok ? 'render' : 'verify'
+      const errMsg = (!ren?.ok ? ren?.error : ver?.error) ?? '未知错误'
+      restoreRollupTargets(preShard)
+      const preVer = runEng('github', ['verify'])
+      const preRen = errKind === 'render' && preVer?.ok ? runEng('github', ['render']) : { ok: true }
+      restoreRollupTargets(preShard)
+      if (preVer?.ok && preRen?.ok) {
+        const reason = `post-op ${errKind} 失败：${errMsg}`
+        isolateRejected(root, name, reason)
+        rejected.push({ file: name, reason })
+        continue
+      }
+      throw new Error(`inbox-rollup ${errKind} 失败：${errMsg}`)
+    }
+
     fs.rmSync(full, { force: true })
     processed.push(name)
-  }
-
-  if (processed.length > 0) {
-    const ren = runEng('github', ['render'])
-    if (!ren?.ok) throw new Error(`inbox-rollup render 失败：${ren?.error ?? '未知错误'}`)
-    const ver = runEng('github', ['verify'])
-    if (!ver?.ok) throw new Error(`inbox-rollup verify 失败：${ver?.error ?? '未知错误'}`)
   }
 
   return { processed, rejected, changed: processed.length > 0 || rejected.length > 0 }

@@ -1,0 +1,139 @@
+{
+  "header": {
+    "badge": "Independent Review · Separation of Duties",
+    "title": "Merchant Enforcement Appeal Review Queue",
+    "subtitle": "Every appeal must be adjudicated by a reviewer other than the original decision maker. Viewing evidence bodies requires a scoped temporary read-only grant, and all verdicts are recorded in immutable audit logs.",
+    "backToOverview": "Back to Overview",
+    "timezoneNote": "Time standard: Malaysia Time (UTC+8)"
+  },
+  "tristate": {
+    "pendingTag": "Pending API connection",
+    "loadingLabel": "Loading pending appeal review queue...",
+    "emptyTitle": "No pending merchant appeals",
+    "emptyBody": "Suspension appeals, evidence index summaries, and independent reviewer separation checks will appear here once connected.",
+    "errorMessage": "Unable to load the appeal review queue right now. Check the operations database connection and try again.",
+    "reload": "Reload"
+  },
+  "queue": {
+    "caption": "Merchant appeal review cases",
+    "colAppealId": "Appeal ID",
+    "colTenant": "Merchant & Site Hostname",
+    "colOriginalAction": "Original Action",
+    "colDecider": "Original Decider",
+    "colStatus": "Current Status",
+    "colAction": "Review",
+    "selectCase": "Inspect case",
+    "selectedCase": "Inspecting",
+    "nonLatinNote": "Non-Latin statement ({count} chars)"
+  },
+  "statuses": {
+    "PENDING_REVIEW": "Pending Independent Review",
+    "UPHELD_FINAL": "Upheld · Finalized",
+    "OVERTURNED_RESTORING": "Overturned · Restoring Site",
+    "OVERTURNED_RESTORED": "Overturned · Site Restored",
+    "OVERTURNED_RESTORE_PARTIAL_FAILED": "Overturned · Partial Restore Failure"
+  },
+  "enforcementActions": {
+    "WARNING": "Compliance Warning",
+    "PAGE_TAKEDOWN": "Page Takedown",
+    "SITE_FREEZE": "Temporary Site Freeze",
+    "SERVICE_TERMINATION": "Service Termination"
+  },
+  "evidenceKinds": {
+    "INVOICE": "Commercial Invoice",
+    "LOGISTICS": "Logistics & Customs Filing",
+    "AUTHORIZATION": "Brand Authorization Letter",
+    "SITE_SNAPSHOT": "Remediation Snapshot",
+    "COMMUNICATION": "Communication Record"
+  },
+  "detail": {
+    "appealSectionTitle": "Merchant Appeal Statement",
+    "submittedAtLabel": "Submitted At",
+    "quotaNotice": "Single appeal permitted per enforcement action",
+    "originalSectionTitle": "Original Enforcement Summary",
+    "enforcementIdLabel": "Enforcement ID",
+    "actionTypeLabel": "Original Action",
+    "policyCodeLabel": "Policy Clause Code",
+    "decidedByLabel": "Original Decider",
+    "decidedAtLabel": "Decided At",
+    "originalSummaryLabel": "Enforcement Rationale",
+    "evidenceSectionTitle": "Appeal Evidence Index & Read-Only Access Gate",
+    "evidenceDigestLabel": "Content Digest",
+    "evidenceIndexLabel": "Index Summary",
+    "evidenceBodyLabel": "Controlled Read-Only Evidence Body",
+    "evidenceLockedTitle": "Evidence body hidden under access control",
+    "evidenceLockedBody": "You do not currently hold an active temporary read-only grant scoped to Appeal Evidence for this tenant. Only sanitized index metadata is shown.",
+    "evidenceScopeMismatchBody": "Your active temporary read-only grant does not cover the Appeal Evidence scope. Grants cannot be reused across scopes; request a scoped grant first.",
+    "evidenceExpiredBody": "The temporary read-only grant for Appeal Evidence has expired. Request a fresh time-boxed grant on the tenant detail page to inspect the body.",
+    "requestEvidenceJitCta": "Request Appeal Evidence read-only access in Tenant Detail",
+    "evidenceWatermark": "Read-only inspection logged · Grant Audit Ref: "
+  },
+  "guard": {
+    "selfReviewBlockedTitle": "You cannot review an enforcement decision you made yourself",
+    "selfReviewBlockedBody": "The signed-in staff account matches the original decider on this enforcement record. Uphold and overturn controls are hidden to enforce separation of duties.",
+    "independentReadyTitle": "Independent reviewer check passed",
+    "independentReadyBody": "You are independent from the original enforcement decider and may uphold the action or overturn it and trigger site restoration.",
+    "openUpholdCta": "Uphold Original Action",
+    "openOverturnCta": "Overturn & Restore Site"
+  },
+  "dialog": {
+    "upholdTitle": "Confirm Upholding Original Action",
+    "upholdSubtitle": "The existing enforcement remains active and the single appeal allowance for this action will be permanently closed.",
+    "overturnTitle": "Confirm Overturn & Trigger Site Restoration",
+    "overturnSubtitle": "Overturning immediately triggers release rollback, edge route restoration, SSL verification, and merchant receipt delivery.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirmUphold": "Submit Uphold Verdict",
+    "confirmOverturn": "Overturn & Restore Site",
+    "submitting": "Submitting verdict...",
+    "reviewNoteLabel": "Review conclusion note (required, at least 10 characters)",
+    "reviewNoteHint": "Document your verification basis clearly. This conclusion is written to the audit log and merchant decision notice.",
+    "reviewNotePlaceholder": "Example: Verified notarized brand authorization chain and customs export filings...",
+    "totpLabel": "6-digit authenticator code (TOTP)",
+    "totpHint": "Enter the 6-digit numeric code from your authenticator app to confirm this review decision.",
+    "errors": {
+      "review_note_too_short": "Enter at least 10 characters explaining your review conclusion.",
+      "invalid_totp_code": "Enter a valid 6-digit numeric TOTP verification code.",
+      "totp_verification_failed": "The 6-digit verification code did not match. Check your authenticator and try again.",
+      "original_decider_forbidden": "You cannot review an enforcement decision you made yourself.",
+      "appeal_already_decided": "This appeal has already been finalized and cannot be decided again.",
+      "staff_id_required": "Reviewer staff identity is required. Sign in again to continue."
+    }
+  },
+  "receipt": {
+    "upheldTitle": "Final Appeal Receipt · Original Enforcement Upheld",
+    "upheldQuotaExhausted": "The single appeal opportunity for this enforcement action has been exhausted. No further appeals are accepted for this action.",
+    "restoredTitle": "Site Restoration Receipt · Enforcement Overturned",
+    "partialFailedTitle": "Enforcement Overturned · Partial Site Restoration Failure",
+    "partialFailedLead": "One or more restoration steps timed out or failed. The site is not yet marked as fully restored. Succeeded steps remain intact; retry only the failed items below.",
+    "decisionAuditLabel": "Decision Audit Ref",
+    "restoreAuditLabel": "Restoration Receipt Ref",
+    "reviewerLabel": "Independent Reviewer",
+    "decidedAtLabel": "Decided At",
+    "completedAtLabel": "Full Restoration Time",
+    "lastAttemptAtLabel": "Last Attempt Time",
+    "hostnameLabel": "Target Site Hostname",
+    "routeStatusLabel": "Site Route Restoration",
+    "routeRestored": "Edge routes restored and live",
+    "routeDegraded": "Edge route propagation pending",
+    "sslStatusLabel": "SSL Certificate Status",
+    "sslActive": "SSL certificate active · HTTPS verified",
+    "sslPending": "SSL verification pending",
+    "reviewNoteLabel": "Review Conclusion",
+    "failedStepsHeading": "Failed Sub-Items",
+    "allStepsHeading": "Restoration Step Breakdown",
+    "retryFailedOnlyCta": "Retry failed items only",
+    "retryingFailedOnly": "Retrying failed items...",
+    "attemptCount": "Attempts: {count}",
+    "stepStatus": {
+      "SUCCEEDED": "Restored",
+      "FAILED": "Failed"
+    },
+    "steps": {
+      "release_rollback": "Release binding rollback & unfreeze",
+      "edge_route": "Global edge route cache refresh",
+      "ssl_certificate": "SSL certificate & TLS handshake check",
+      "merchant_notice": "Merchant restoration receipt delivery"
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "pageTitle": "Intake Parse Preview & Candidate Fact Review",
+  "pageSubtitle": "Preview spreadsheet column mappings and row validation results, batch-review candidate facts by source, and verify downstream page and quote impacts for sole-evidence records.",
+  "nav": {
+    "factsLedger": "Back to Fact Ledger",
+    "dntGlossary": "Do-Not-Translate Glossary",
+    "incoterms": "Trade Terms Setup"
+  },
+  "routeState": {
+    "loadingLabel": "Loading intake parse preview and candidate review workbench",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to open the intake parse workbench",
+    "errorDescription": "An unexpected issue occurred while loading parse jobs or candidate fact snapshots. Reload below or return to the fact ledger.",
+    "referenceCode": "Reference Code",
+    "reload": "Reload Page"
+  },
+  "banners": {
+    "readOnlyTitle": "Read-Only Member View",
+    "readOnlyBody": "Your account currently has view-only access to the fact ledger. Column mapping imports, parse retries, batch confirmations, and evidence updates are locked.",
+    "forbiddenAlert": "Your account does not have write permission to modify fact ledger entries or evidence states. Contact a workspace administrator for access.",
+    "serverErrorAlert": "The service is temporarily unavailable. Your column mappings and inline correction drafts are preserved; please retry shortly.",
+    "networkErrorAlert": "Network connection interrupted. Your current drafts remain intact; check your connection and retry.",
+    "conflictAlert": "The target record state changed or encountered a duplicate conflict. Refresh to inspect the latest ledger state.",
+    "retryLastAction": "Retry Action"
+  },
+  "capability": {
+    "sectionTitle": "Intake Parsing Channel Availability",
+    "spreadsheetTitle": "Structured Spreadsheet Column Parsing (CSV / XLSX)",
+    "spreadsheetReadyBadge": "Active",
+    "spreadsheetDesc": "Supports column-to-field mapping, row-level format checks, and isolated inline resubmission for failed rows.",
+    "pdfTitle": "Intelligent Document Extraction (PDF Scans & Certificates)",
+    "pdfReadyBadge": "Active",
+    "pdfReadyDesc": "Intelligent document extraction is configured; extracted entries flow into the candidate review queue below.",
+    "pdfPendingBadge": "Pending Activation",
+    "pdfPendingDesc": "No intelligent document parser credential is configured in this environment. PDF extraction is marked Pending Activation; only spreadsheet column parsing is enabled and no fabricated extraction rows are generated."
+  },
+  "jobs": {
+    "heading": "Intake Parse Job Queue",
+    "subtitle": "Track recent spreadsheet and document parse runs; retry failed files directly when they halted before entering the candidate queue.",
+    "empty": "No intake parse jobs recorded yet.",
+    "attemptUnit": "Attempt #{attempt}",
+    "proposedFactsUnit": "{count} candidates proposed",
+    "kindSpreadsheet": "Spreadsheet",
+    "kindPdf": "PDF Document",
+    "pdfPendingHint": "Intelligent PDF extraction is pending activation; automatic PDF extraction is paused.",
+    "retryButton": "Retry Parse",
+    "retryingButton": "Queueing…",
+    "attemptCapHint": "Maximum retry limit reached for this file. Inspect the source file and upload a clean revision.",
+    "scanBlockedHint": "Security scan rejected this file; parse retry is blocked.",
+    "status": {
+      "queued": "Queued",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "diagnostics": {
+      "ENCODING_CORRUPTED": "Character encoding corruption or invalid byte sequences prevented candidate extraction.",
+      "EMPTY_SHEET": "No valid data rows detected in the worksheet; verify header and content ranges.",
+      "TIMEOUT": "Parse execution timed out before completion; click retry to re-queue.",
+      "SCAN_REJECTED": "Security verification failed; file ingestion is blocked.",
+      "DEFAULT": "Structural parse failure prevented candidate fact generation."
+    }
+  },
+  "mapping": {
+    "heading": "Spreadsheet Parse Preview & Standard Field Mapping",
+    "subtitle": "Map source columns to standard fact fields. Fact Key, Fact Value, and Evidence Source are required and must each be uniquely mapped before advancing to candidates.",
+    "empty": "No spreadsheet parse preview is currently loaded for column mapping.",
+    "fileLabel": "Active Preview File",
+    "requiredChecklistLabel": "Required Standard Fields",
+    "mappedTag": "Mapped",
+    "unmappedTag": "Missing",
+    "duplicateError": "A standard fact field cannot be mapped to multiple source columns simultaneously.",
+    "missingRequiredHint": "One or more required fields remain unmapped; confirmation is locked.",
+    "columnHeaderCol": "Source Column Header",
+    "sampleValuesCol": "Sample Row Values",
+    "targetFieldCol": "Target Standard Fact Field",
+    "confirmButton": "Confirm & Move to Candidates",
+    "confirmingButton": "Validating & Importing…",
+    "fields": {
+      "unmapped": "Ignore Column (Do Not Import)",
+      "attributeKey": "Fact Key (Required)",
+      "valueDisplay": "Fact Value (Required)",
+      "evidenceSource": "Evidence Source (Required)",
+      "subjectType": "Subject Scope (Optional)",
+      "validUntil": "Valid Until Date (Optional)"
+    },
+    "requiredShort": {
+      "attributeKey": "Fact Key",
+      "valueDisplay": "Fact Value",
+      "evidenceSource": "Evidence Source"
+    }
+  },
+  "failedRows": {
+    "heading": "Inline Correction for Failed Validation Rows",
+    "subtitle": "These rows failed format checks. Correct fields inline to resubmit only the failed row; already imported rows are never re-submitted.",
+    "rowLabel": "Source Row #{rowNumber}",
+    "keyLabel": "Fact Key (lowercase snake_case)",
+    "valueLabel": "Fact Value",
+    "evidenceLabel": "Evidence Source",
+    "validUntilLabel": "Valid Until (YYYY-MM-DD, optional)",
+    "resubmitButton": "Resubmit This Row",
+    "resubmittingButton": "Submitting…",
+    "errors": {
+      "invalid_attribute_key": "Fact key must start with a lowercase letter and use only lowercase letters, digits, or underscores (2-64 chars).",
+      "empty_value": "Fact value cannot be empty.",
+      "missing_evidence_source": "A traceable evidence source reference is required.",
+      "invalid_valid_until": "Valid until must be a real YYYY-MM-DD calendar date or left blank."
+    }
+  },
+  "candidates": {
+    "heading": "Candidate Fact Batch Review & Evidence Verification",
+    "subtitle": "Select all pending entries from the same source in one click for batch confirmation, or provide an explicit reason to reject individual candidates.",
+    "refreshButton": "Refresh Candidates",
+    "empty": "No candidate facts are waiting for review.",
+    "selectSameSourcePrefix": "Select All from Source: ",
+    "clearSelection": "Clear Selection",
+    "batchConfirmButton": "Batch Confirm Selected ({count})",
+    "batchConfirmingButton": "Confirming Batch…",
+    "selectRowAria": "Select candidate fact {attr}",
+    "colSelect": "Select",
+    "colFact": "Fact Key & Value",
+    "colSource": "Intake Source & Evidence",
+    "colStatus": "Status",
+    "colReview": "Review & Rejection",
+    "soleEvidenceBadge": "Sole Evidence",
+    "multiEvidenceUnit": "{count} Evidence Files",
+    "evidenceMissingBadge": "Evidence Missing or Invalid",
+    "evidenceRefPrefix": "Doc Ref: ",
+    "rejectPlaceholder": "Enter rejection reason (required)",
+    "rejectInputAria": "Rejection reason for candidate {attr}",
+    "rejectButton": "Reject Candidate",
+    "rejectErrorMissing": "Provide a clear rejection reason of at least 3 characters before rejecting.",
+    "rejectedReasonPrefix": "Rejection Reason: ",
+    "status": {
+      "pending": "Pending Review",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "unverified": "Unverified"
+    }
+  },
+  "soleImpact": {
+    "heading": "Sole-Evidence Downstream Impact & Missing Evidence Handling",
+    "subtitle": "This fact relies on a single evidence record. Verify referencing site pages and buyer quotes before modifying or downgrading its verification state.",
+    "pagesTitle": "Referencing Site Pages",
+    "quotesTitle": "Referencing Buyer Quotes",
+    "versionPrefix": "Draft ",
+    "emptyHonest": "Verified zero downstream references: no site pages or buyer quotes currently reference this fact.",
+    "missingAlertTitle": "The sole supporting evidence file is missing or invalid. Choose one explicit resolution path:",
+    "rebindLabel": "Path 1: Supply Replacement Evidence Reference Code",
+    "rebindPlaceholder": "e.g. EV-EMC-2026-9921",
+    "rebindButton": "Supply New Evidence Code",
+    "rebindError": "Enter a valid 4-120 character evidence reference code (raw internal identifiers are not allowed).",
+    "downgradeLabel": "Path 2: Downgrade Verification State Until Evidence Is Available",
+    "downgradeButton": "Downgrade to Unverified"
+  },
+  "downgradeDialog": {
+    "title": "Confirm Downgrade to Unverified Status",
+    "description": "Downgrading removes verified status from this fact. Referencing site pages will be held at publish preflight until valid supporting evidence is supplied.",
+    "factLabel": "Target Fact Entry",
+    "impactSummary": "Downstream impact scope: {pageCount} site pages and {quoteCount} buyer quotes.",
+    "cancel": "Cancel",
+    "confirm": "Confirm Downgrade to Unverified",
+    "submitting": "Downgrading…"
+  }
+}

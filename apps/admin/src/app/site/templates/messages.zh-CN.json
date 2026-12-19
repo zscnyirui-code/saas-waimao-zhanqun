@@ -1,0 +1,203 @@
+{
+  "pageTitle": "站点模板中心",
+  "pageSubtitle": "按外贸行业与明暗风格筛选整站八页套件，预览完整页面结构，切换询盘强调配色或将新模板安全写入站点草稿。",
+  "nav": {
+    "backToSite": "返回站点概览",
+    "openTheme": "主题变量详情",
+    "openPages": "页面清单",
+    "openReleases": "发布与版本",
+    "openEditor": "打开可视化编辑器"
+  },
+  "states": {
+    "loadingTitle": "正在加载站点模板中心",
+    "loadingDescription": "正在同步当前站点草稿主题、询盘强调配色与十行业八页模板套件。",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法加载站点模板中心",
+    "errorDescription": "模板目录或当前站点草稿配置读取失败，请点击下方按钮重试。",
+    "errorReferenceLabel": "参考编号",
+    "retryLoad": "重新加载",
+    "backToSite": "返回站点概览",
+    "readOnlyTitle": "当前账号为只读权限",
+    "readOnlyDescription": "你可以浏览十行业模板与八页结构预览，但无法切换询盘配色或换用其他站点模板。如需调整草稿，请联系工作区管理员。",
+    "unconnectedNote": "当前未检测到在线草稿读写连接，你可以完整浏览全部十行业模板与八页套件结构。"
+  },
+  "currentSite": {
+    "badge": "当前草稿模板",
+    "activeCardBadge": "当前使用中",
+    "siteRefLabel": "站点标识",
+    "accentHeading": "询盘强调配色预设",
+    "accentHint": "仅更新当前模板的询盘按钮与表单强调色预设，不会重排现有页面区块，也不会直接触发线上发布。",
+    "accentSavedReceipt": "已更新当前模板的询盘强调配色预设（已写入站点草稿，未重排页面区块，需发布后对外生效）。",
+    "accentSaveError": "询盘强调配色保存失败，已保留你刚选择的配色，请点击重试。",
+    "retryAccent": "重试保存配色"
+  },
+  "accents": {
+    "indigo": "默认靛蓝",
+    "ocean": "深海蓝",
+    "emerald": "森林绿",
+    "amber": "琥珀金"
+  },
+  "filters": {
+    "heading": "按行业与明暗风格筛选模板",
+    "industryGroupLabel": "外贸行业",
+    "toneGroupLabel": "明暗风格",
+    "allIndustries": "全部行业",
+    "tones": {
+      "all": "不限",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "matchSummary": "当前匹配 {count} 套完整八页站点模板",
+    "resetFilters": "重置筛选条件",
+    "emptyTitle": "当前筛选组合暂无匹配模板",
+    "emptyDescription": "该行业暂未提供所选明暗风格的预置套件，可切换为不限风格或一键重置筛选查看全部行业模板。"
+  },
+  "industries": {
+    "lighting": "灯饰照明",
+    "small_appliance": "小家电",
+    "machinery": "工业机械",
+    "building_materials": "五金工具与建材",
+    "auto_parts": "汽摩配件",
+    "electronics": "电子元器件",
+    "packaging": "包装印刷",
+    "furniture": "户外与家居",
+    "beauty_personal_care": "个护与健康耗材",
+    "textiles": "纺织服饰"
+  },
+  "pages": {
+    "home": {
+      "title": "首页",
+      "summary": "品牌主视觉、核心品类入口、产能背书与首屏快速询盘引导"
+    },
+    "products": {
+      "title": "产品目录",
+      "summary": "多维规格分类筛选、参数对比表与批量选型资料下载"
+    },
+    "product": {
+      "title": "产品详情",
+      "summary": "型号规格参数表、贸易条款说明、实拍图集与单品定向询盘"
+    },
+    "factory": {
+      "title": "企业介绍",
+      "summary": "工厂产线实景、研发团队实力、外贸出口版图与发展历程"
+    },
+    "certifications": {
+      "title": "质量认证",
+      "summary": "国际合规证书墙、检测报告核验与品控流程实证"
+    },
+    "oem": {
+      "title": "案例展示与定制",
+      "summary": "贴牌定制流程、打样周期承诺、前后对比与海外工程案例展示"
+    },
+    "resources": {
+      "title": "常见问答",
+      "summary": "交期与起订量常见问答、包装出运规范及选型手册下载"
+    },
+    "contact": {
+      "title": "联系询盘",
+      "summary": "多语种外贸询盘表单、业务直联通道与工厂地理位置指引"
+    }
+  },
+  "suites": {
+    "lighting-studio": {
+      "name": "照明工作室",
+      "tagline": "通栏光学首屏与清晰色温规格卡片，适合商业照明与工程灯具出海"
+    },
+    "lighting-architectural": {
+      "name": "建筑光影",
+      "tagline": "左右分栏画廊排版与空间照明案例叙事，突出建筑设计质感"
+    },
+    "lighting-industrial": {
+      "name": "工业强光",
+      "tagline": "深色高对比工程参数布局，凸显防爆工矿灯具与高流明性能指标"
+    },
+    "appliance-minimal": {
+      "name": "极简家电",
+      "tagline": "清爽目录网格与合规认证背书，适合厨房与生活小家电选型"
+    },
+    "appliance-warmhome": {
+      "name": "暖居厨电",
+      "tagline": "柔和居家场景视觉与图文并列卖点拆解，强化终端零售买手亲和力"
+    },
+    "appliance-precision": {
+      "name": "精密智造",
+      "tagline": "紧凑规格矩阵与贴牌能力呈现，突出电机寿命与结构制造精度"
+    },
+    "machinery-midnight": {
+      "name": "重工机械深色版",
+      "tagline": "深色工业控制台质感与产能指标看板，强化整线设备交付信任感"
+    },
+    "building-warm": {
+      "name": "五金建材标准版",
+      "tagline": "高密度规格索引与工程验收实证，便于大宗建材与五金工具采购核价"
+    },
+    "auto-parts-studio": {
+      "name": "汽摩配件专业版",
+      "tagline": "适配车型检索导向与原厂件号参数结构，提升海外汽配批发询盘效率"
+    },
+    "electronics-midnight": {
+      "name": "电子元器件深色版",
+      "tagline": "深色技术规格表与封装选型对比，契合传感器与工业电子工程师阅读习惯"
+    },
+    "packaging-forest": {
+      "name": "环保包装自然版",
+      "tagline": "可持续材料认证展示与盒型定制打样流程，适合印刷包装源头工厂"
+    },
+    "furniture-warm": {
+      "name": "户外家居暖砂版",
+      "tagline": "大画幅场景图集与材质耐候说明，呈现庭院户外与现代家居系列"
+    },
+    "beauty-ruby": {
+      "name": "个护耗材甄选版",
+      "tagline": "洁净配方资质与柔性包材定制链路，满足海外品牌代工合规审厂需求"
+    },
+    "textiles-ruby": {
+      "name": "纺织服饰画册版",
+      "tagline": "面料克重色卡展示与快反打样交期说明，适合服装与家纺外贸工厂"
+    }
+  },
+  "card": {
+    "eightPagesBadge": "完整 8 页套件",
+    "blocksTotal": "含 {count} 个标准外贸区块",
+    "coverAlt": "{suiteName}（{industry} · {tone}）整站八页套件封面缩略预览",
+    "previewSuite": "预览八页套件",
+    "useTemplate": "换用此模板",
+    "currentActiveButton": "当前草稿使用中"
+  },
+  "preview": {
+    "breadcrumbAriaLabel": "模板预览返回导航",
+    "backBreadcrumb": "返回 {industry} · {tone}",
+    "headingSuffix": "八页完整套件预览",
+    "description": "以下展示该模板覆盖的全部 8 个标准买家站页面结构，换用后将同步更新草稿主题变量。",
+    "routeLabel": "页面路径",
+    "blockCountLabel": "{count} 个区块",
+    "inquiryReadyBadge": "含询盘转化入口",
+    "thumbnailAlt": "{suiteName} · {pageTitle}桌面版布局缩略预览（路径 {route}，共 {count} 个区块）"
+  },
+  "matrix": {
+    "heading": "完整站套件 10 行业 × 8 页结构索引",
+    "subtitle": "纵览全部 10 个外贸行业的标准 8 页买家站套件构成，点击任意行业可直接进入八页缩略预览。",
+    "openIndustryPreview": "查看该行业八页预览",
+    "blocksUnit": "{count} 区块"
+  },
+  "dialog": {
+    "title": "确认换用站点模板",
+    "description": "即将把当前站点草稿切换为「{suiteName}」（{industry} · {tone}）。",
+    "closeAriaLabel": "关闭换用确认对话框",
+    "warningTitle": "草稿重排与发布安全提示",
+    "warningBody": "换用模板将重排页面草稿区块，但不会直接对外发布。已确认的企业事实与产品资料会保留在草稿中，确认后你可在可视化编辑器核对并手动发布上线。",
+    "targetLabel": "目标模板套件",
+    "pagesScopeLabel": "覆盖页面范围",
+    "pagesScopeValue": "首页、产品目录、产品详情、企业介绍、质量认证、案例展示与定制、常见问答、联系询盘（共 8 页）",
+    "cancel": "暂不换用",
+    "confirm": "确认换用并写入草稿",
+    "saving": "正在写入草稿…",
+    "saveError": "写入站点草稿失败，已保留你选择的模板，请检查网络或稍后点击确认按钮重试。"
+  },
+  "receipt": {
+    "draftSavedTitle": "模板草稿已更新",
+    "draftSavedBody": "已写入站点草稿，需发布后对外生效。现已切换至「{suiteName}」，可前往可视化编辑器检查区块排版，或前往发布页执行正式上线。",
+    "openEditor": "去编辑器检查草稿",
+    "openReleases": "前往发布与版本"
+  }
+}

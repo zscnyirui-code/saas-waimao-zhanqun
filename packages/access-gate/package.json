@@ -1,0 +1,19 @@
+{
+  "name": "@platform/access-gate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "测试服访问密码网页（替代浏览器 Basic Auth 弹窗）：admin. 与 ops. 共用，未配置密码时完全放行",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

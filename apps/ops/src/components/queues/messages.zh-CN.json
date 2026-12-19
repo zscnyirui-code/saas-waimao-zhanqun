@@ -1,0 +1,139 @@
+{
+  "fiveQueues": {
+    "sectionTitle": "五队列实时计数与吉隆坡工作时期限",
+    "sectionSubtitle": "按吉隆坡工作时间（周一至周五 09:00–18:00，UTC+8）计算剩余处理时长；未接入数据源的队列诚实显示横杠与空列表。",
+    "pendingSourceBadge": "待接入",
+    "liveSourceBadge": "实时计数",
+    "emptyDisconnected": "当前队列暂无实时待办记录（队列数据源待接入）。",
+    "emptyConnected": "当前队列暂无待处理事项。",
+    "unassignedOwner": "待领取",
+    "openTicketAction": "进入处置",
+    "tabs": {
+      "kyb_verification": {
+        "label": "企业认证队列",
+        "targetHint": "目标响应 ≤ 4 工作小时",
+        "policy": "处理企业主体自动初筛例外与人工资质核验，补件期间不放行收款能力。",
+        "href": "/kyb"
+      },
+      "abuse_risk": {
+        "label": "举报与风控队列",
+        "targetHint": "目标响应 ≤ 1 个工作日",
+        "policy": "聚合页脚侵权举报、违禁宣称与异常站点风控事件，支持分拣接手与应急处置。",
+        "href": "/trust-safety"
+      },
+      "merchant_support": {
+        "label": "商户支持工单",
+        "targetHint": "首次响应 ≤ 1 个工作日",
+        "policy": "支持乐观锁并发领取、商户答复、同事转交、等待商户补充与不可变结案闭环。",
+        "href": "/tenants"
+      },
+      "chargeback_dispute": {
+        "label": "拒付争议队列",
+        "targetHint": "举证核对 ≤ 2 个工作日",
+        "policy": "追踪跨境收款争议与签收凭证核验期限，逾期自动锁定提交入口。",
+        "href": "/metering"
+      },
+      "privacy_compliance": {
+        "label": "隐私与合规请求队列",
+        "targetHint": "法定时限 ≤ 3 个工作日初审",
+        "policy": "分类跟进数据主体查阅、更正与删除请求，严格核验主体身份与租户边界。",
+        "href": "/compliance"
+      }
+    },
+    "cols": {
+      "ticketId": "单号",
+      "subject": "事项摘要",
+      "createdAt": "入队时间（UTC+8）",
+      "sla": "工作时剩余期限",
+      "assignee": "处理人"
+    }
+  },
+  "sla": {
+    "states": {
+      "normal": "正常",
+      "expiring_soon": "即将超时",
+      "overdue": "已超时"
+    },
+    "remainingHoursMinutes": "剩余 {hours} 小时 {minutes} 分钟（工作时）",
+    "remainingMinutesOnly": "剩余 {minutes} 工作分钟",
+    "expiringSoonMinutes": "即将超时 · 剩余 {minutes} 工作分钟",
+    "overdueHoursMinutes": "已超时 {hours} 小时 {minutes} 分钟",
+    "overdueMinutesOnly": "已超时 {minutes} 工作分钟",
+    "overdueBoundary": "已到达截止期限",
+    "dueAtPrefix": "截止时间：",
+    "scheduleHint": "计时口径：吉隆坡时间周一至周五 09:00–18:00（UTC+8）",
+    "pendingSla": "工作时期限待加载"
+  },
+  "disposition": {
+    "panelTitle": "工单乐观锁领取与闭环处置",
+    "panelSubtitle": "并发领取携带读取版本号防止覆盖他人处理中的工单；结案必填处理结果摘要且结案后永久锁定不可重开。",
+    "versionLabel": "当前乐观锁版本",
+    "assigneeLabel": "当前处理人",
+    "unassignedValue": "尚未领取",
+    "defaultHolderFallback": "其他在岗同事",
+    "defaultCurrentStaff": "当前值班员工",
+    "claimButton": "乐观锁领取工单",
+    "claimedBySelfBadge": "已由您接手处理",
+    "claimSuccessNotice": "已成功领取工单并推进乐观锁版本，当前处理人已锁定为您。",
+    "claimConflictTemplate": "该工单已由 {holder} 先行领取，保留原处理人",
+    "lifecycleStatuses": {
+      "unassigned": "待领取",
+      "in_progress": "处理中",
+      "replied": "已回复商户",
+      "waiting_merchant": "等待商户补充",
+      "resolved": "已结案（终态锁定）"
+    },
+    "modesLegend": "选择工单处置动作",
+    "modes": {
+      "reply": "回复商户",
+      "transfer": "转交同事",
+      "waiting_merchant": "等待商户补充",
+      "resolve": "办结结案"
+    },
+    "replyForm": {
+      "label": "面向商户的答复内容（必填）",
+      "placeholder": "请输入排查进展、配置建议或处理说明，切勿粘贴第三方敏感隐私原文…",
+      "errorRequired": "请填写答复内容后再提交。",
+      "submitButton": "发送答复并写入通知",
+      "successNotice": "答复已写入商户站内会话记录。"
+    },
+    "transferForm": {
+      "targetLabel": "接收同事标识或姓名（必填）",
+      "targetPlaceholder": "请输入接收同事员工号或姓名…",
+      "targetError": "请填写接收工单的同事信息。",
+      "reasonLabel": "转交原因说明（必填，不少于 4 个字符）",
+      "reasonPlaceholder": "请说明需要协同排查的技术或业务原因（至少 4 个字符）…",
+      "reasonError": "请填写不少于 4 个字符的转交原因。",
+      "submitButton": "确认转交同事",
+      "successTemplate": "工单已转交至 {target}，并记录审计轨迹。"
+    },
+    "waitingForm": {
+      "noteLabel": "待商户补充说明（选填）",
+      "notePlaceholder": "说明需要商户补充的域名记录、截图或授权材料…",
+      "submitButton": "标记为等待商户补充",
+      "successNotice": "工单状态已更新为等待商户补充。"
+    },
+    "resolveForm": {
+      "summaryLabel": "结案处理结果摘要（必填，不少于 4 个字符）",
+      "summaryPlaceholder": "请完整记录根因结论与最终处置结果（至少 4 个字符，结案后不可修改或重开）…",
+      "summaryError": "结案必须填写不少于 4 个字符的处理结果摘要。",
+      "submitButton": "确认办结结案",
+      "successNotice": "工单已完成结案归档，进入不可变终态。"
+    },
+    "closedBanner": {
+      "title": "该工单已结案并进入不可变终态",
+      "body": "结案归档后严格禁止重开、追加回复或再次转交；如需继续跟进，请指引商户发起新工单。",
+      "summaryLabel": "结案处理结果摘要",
+      "reopenDisabledButton": "重开工单（终态已锁定）",
+      "immutableErrorAlert": "该工单已处于已结案终态，严格禁止重开、再次回复或转交。"
+    },
+    "emailDegraded": {
+      "title": "站内通知已写入，外部邮件未发出",
+      "unconfiguredBody": "外部邮件发信通道尚未配置凭据，系统已将最新进展可靠写入商户站内通知中心，可待配置就绪后仅重试外部邮件。",
+      "failedBody": "外部邮件通道投递失败，系统已将最新进展可靠写入商户站内通知中心，请核查通道状态后仅重试外部邮件。",
+      "retryOnlyButton": "仅重试邮件通知",
+      "retrySuccessNotice": "外部邮件通知补发成功（未重复生成工单会话记录）。",
+      "retryStillDegradedNotice": "已执行仅邮件通道重试：站内通知已写入，外部邮件未发出（已记录第 {count} 次邮件重试）。"
+    }
+  }
+}

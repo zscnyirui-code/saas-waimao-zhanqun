@@ -1,0 +1,911 @@
+'use client'
+
+// 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
+// 严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、1440px/390px 零横向溢出、核销前零虚增余额与零虚构费率。
+
+import type { EnabledAdminLocale } from '@platform/i18n'
+import { type FormEvent, useId, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { DataRow } from '@/components/ui/data-row'
+import { Dialog } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import enMessages from './messages.en.json'
+import zhMessages from './messages.zh-CN.json'
+import {
+  type BudgetHealthStatus,
+  evaluateBatchOverrunGate,
+  evaluateMonthlyBudget,
+  FREE_BASELINE_ITEM_IDS,
+  formatCentsToCny,
+  formatCentsToPlainYuan,
+  METERED_RATE_ITEM_IDS,
+  type PlatformBeneficiaryAccount,
+  parseCnyYuanToCents,
+  resolveIdempotentSlipSubmission,
+  type SingleOverrunGrant,
+  TRANSFER_CHECKLIST_IDS,
+  type TransferSlipFileCandidate,
+  type TransferSlipReceipt,
+  validateRemittanceRef,
+  validateTransferSlipFile,
+} from './wallet-governance-model'
+
+export interface WalletGovernancePanelProps {
+  readonly locale: EnabledAdminLocale
+  readonly initialBalanceCents?: number
+  readonly initialSpentCents?: number
+  readonly initialMonthlyCapCents?: number | null
+  readonly initialBatchEstimateCents?: number | null
+  readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
+  readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
+  readonly onSaveBudget?: (config: {
+    readonly monthlyCapCents: number
+    readonly warning80Enabled: boolean
+    readonly freeze100Enabled: boolean
+  }) => void | Promise<void>
+  readonly onAuthorizeOverrun?: (grant: SingleOverrunGrant) => void | Promise<void>
+}
+
+interface TransferFormErrors {
+  readonly amount?: string
+  readonly payerName?: string
+  readonly remittanceRef?: string
+  readonly slipFile?: string
+}
+
+interface OverrunDialogErrors {
+  readonly limit?: string
+  readonly reason?: string
+}
+
+function getBudgetStatusTone(status: BudgetHealthStatus): string {
+  switch (status) {
+    case 'FROZEN_100':
+      return 'border-danger/30 bg-danger-soft text-danger'
+    case 'WARNING_80':
+    case 'EXCEEDED_UNFROZEN':
+      return 'border-warn/30 bg-warn-soft text-warn'
+    case 'NORMAL':
+      return 'border-ok/30 bg-ok-soft text-ok'
+    default:
+      return 'border-line bg-surface-muted text-ink-muted'
+  }
+}
+
+export function WalletGovernancePanel({
+  locale,
+  initialBalanceCents = 0,
+  initialSpentCents = 0,
+  initialMonthlyCapCents = null,
+  initialBatchEstimateCents = null,
+  beneficiaryAccount = null,
+  onSubmitTransferSlip,
+  onSaveBudget,
+  onAuthorizeOverrun,
+}: WalletGovernancePanelProps) {
+  const copy = locale === 'en' ? enMessages : zhMessages
+  const baseId = useId()
+
+  // 当前可用余额：水单仅进入待核销队列，人工核销前绝不增加余额
+  const balanceCents = Math.max(0, Math.trunc(initialBalanceCents))
+  const spentThisMonthCents = Math.max(0, Math.trunc(initialSpentCents))
+
+  // ---------- 1. 线下对公转账水单凭证状态 ----------
+  const [transferAmountYuan, setTransferAmountYuan] = useState('')
+  const [payerAccountName, setPayerAccountName] = useState('')
+  const [remittanceRef, setRemittanceRef] = useState('')
+  const [selectedSlipFile, setSelectedSlipFile] = useState<TransferSlipFileCandidate | null>(null)
+  const [transferErrors, setTransferErrors] = useState<TransferFormErrors>({})
+  const [slipRecords, setSlipRecords] = useState<readonly TransferSlipReceipt[]>([])
+  const [latestReceiptState, setLatestReceiptState] = useState<{
+    readonly status: 'pending_review' | 'duplicate'
+    readonly receipt: TransferSlipReceipt
+  } | null>(null)
+  const [submittingSlip, setSubmittingSlip] = useState(false)
+  const transferErrorSummaryRef = useRef<HTMLDivElement>(null)
+
+  // ---------- 2. 月度预算上限、80% 预警与 100% 冻结守卫状态 ----------
+  const [savedMonthlyCapCents, setSavedMonthlyCapCents] = useState<number | null>(
+    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? Math.trunc(initialMonthlyCapCents) : null,
+  )
+  const [monthlyCapInput, setMonthlyCapInput] = useState<string>(
+    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialMonthlyCapCents)) : '',
+  )
+  const [warning80Enabled, setWarning80Enabled] = useState(true)
+  const [freeze100Enabled, setFreeze100Enabled] = useState(true)
+  const [budgetCapError, setBudgetCapError] = useState<string | null>(null)
+  const [budgetSavedNotice, setBudgetSavedNotice] = useState<string | null>(null)
+  const [savingBudget, setSavingBudget] = useState(false)
+
+  // ---------- 3. 批次任务预估与单次超额原生 <dialog> 临时授权状态 ----------
+  const [batchEstimateCents, setBatchEstimateCents] = useState<number>(
+    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? Math.trunc(initialBatchEstimateCents) : 0,
+  )
+  const [batchEstimateInput, setBatchEstimateInput] = useState<string>(
+    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialBatchEstimateCents)) : '',
+  )
+  const [batchEstimateError, setBatchEstimateError] = useState<string | null>(null)
+  const [activeOverrunGrant, setActiveOverrunGrant] = useState<SingleOverrunGrant | null>(null)
+
+  const [overrunDialogOpen, setOverrunDialogOpen] = useState(false)
+  const [overrunLimitYuan, setOverrunLimitYuan] = useState('')
+  const [overrunReason, setOverrunReason] = useState('')
+  const [overrunErrors, setOverrunErrors] = useState<OverrunDialogErrors>({})
+  const [confirmingOverrun, setConfirmingOverrun] = useState(false)
+  const openOverrunBtnRef = useRef<HTMLButtonElement>(null)
+
+  const budgetEval = evaluateMonthlyBudget({
+    monthlyCapCents: savedMonthlyCapCents,
+    spentThisMonthCents,
+    warning80Enabled,
+    freeze100Enabled,
+  })
+
+  const batchGate = evaluateBatchOverrunGate({
+    monthlyCapCents: savedMonthlyCapCents,
+    spentThisMonthCents,
+    freeze100Enabled,
+    batchEstimateCents,
+    authorizedSingleOverrunCents: activeOverrunGrant?.overrunLimitCents ?? 0,
+  })
+
+  const slipFileInputId = `${baseId}-slip-file`
+  const slipFileHintId = `${baseId}-slip-file-hint`
+  const slipFileErrorId = `${baseId}-slip-file-error`
+  const autoTopupReasonId = `${baseId}-auto-topup-reason`
+  const overrunReasonId = `${baseId}-overrun-reason`
+  const overrunReasonErrorId = `${baseId}-overrun-reason-error`
+
+  const handleSlipSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (submittingSlip) return
+
+    const nextErrors: { amount?: string; payerName?: string; remittanceRef?: string; slipFile?: string } = {}
+    const parsedAmount = parseCnyYuanToCents(transferAmountYuan)
+    if (!parsedAmount.ok) {
+      if (parsedAmount.code === 'EMPTY') nextErrors.amount = copy.transfer.errors.amountEmpty
+      else if (parsedAmount.code === 'NON_POSITIVE') nextErrors.amount = copy.transfer.errors.amountNonPositive
+      else if (parsedAmount.code === 'OUT_OF_RANGE') nextErrors.amount = copy.transfer.errors.amountOutOfRange
+      else nextErrors.amount = copy.transfer.errors.amountInvalid
+    }
+
+    if (payerAccountName.trim().length < 2) {
+      nextErrors.payerName = copy.transfer.errors.payerEmpty
+    }
+
+    const refCheck = validateRemittanceRef(remittanceRef)
+    if (!refCheck.ok) {
+      nextErrors.remittanceRef = refCheck.code === 'EMPTY_REF' ? copy.transfer.errors.refEmpty : copy.transfer.errors.refInvalid
+    }
+
+    const fileCheck = validateTransferSlipFile(selectedSlipFile)
+    if (!fileCheck.ok) {
+      if (fileCheck.code === 'MISSING_FILE') nextErrors.slipFile = copy.transfer.errors.fileMissing
+      else if (fileCheck.code === 'EMPTY_FILE') nextErrors.slipFile = copy.transfer.errors.fileEmpty
+      else if (fileCheck.code === 'FILE_TOO_LARGE') nextErrors.slipFile = copy.transfer.errors.fileTooLarge
+      else nextErrors.slipFile = copy.transfer.errors.fileUnsupported
+    }
+
+    if (Object.keys(nextErrors).length > 0 || !parsedAmount.ok || !refCheck.ok || !selectedSlipFile) {
+      setTransferErrors(nextErrors)
+      queueMicrotask(() => transferErrorSummaryRef.current?.focus())
+      return
+    }
+
+    setTransferErrors({})
+    setSubmittingSlip(true)
+    try {
+      const resolution = resolveIdempotentSlipSubmission(slipRecords, {
+        amountCents: parsedAmount.cents,
+        payerAccountName: payerAccountName.trim(),
+        remittanceRef: refCheck.value,
+        file: selectedSlipFile,
+        submittedAt: new Date().toISOString(),
+      })
+
+      setSlipRecords(resolution.records)
+      setLatestReceiptState({ status: resolution.status, receipt: resolution.receipt })
+
+      if (resolution.status === 'pending_review') {
+        await onSubmitTransferSlip?.(resolution.receipt)
+      }
+    } finally {
+      setSubmittingSlip(false)
+    }
+  }
+
+  const handleBudgetSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (savingBudget) return
+
+    const parsedCap = parseCnyYuanToCents(monthlyCapInput)
+    if (!parsedCap.ok) {
+      setBudgetCapError(copy.budget.capError)
+      setBudgetSavedNotice(null)
+      return
+    }
+
+    setBudgetCapError(null)
+    setSavingBudget(true)
+    try {
+      setSavedMonthlyCapCents(parsedCap.cents)
+      await onSaveBudget?.({
+        monthlyCapCents: parsedCap.cents,
+        warning80Enabled,
+        freeze100Enabled,
+      })
+      setBudgetSavedNotice(copy.budget.savedFeedback)
+    } finally {
+      setSavingBudget(false)
+    }
+  }
+
+  const handleEvaluateBatch = () => {
+    const parsed = parseCnyYuanToCents(batchEstimateInput)
+    if (!parsed.ok) {
+      setBatchEstimateError(copy.overrun.estimateError)
+      return
+    }
+    setBatchEstimateError(null)
+    setBatchEstimateCents(parsed.cents)
+    setActiveOverrunGrant(null)
+  }
+
+  const handleOpenOverrunDialog = () => {
+    setOverrunLimitYuan('')
+    setOverrunReason('')
+    setOverrunErrors({})
+    setOverrunDialogOpen(true)
+  }
+
+  const handleConfirmOverrun = async () => {
+    if (confirmingOverrun) return
+
+    const nextErrors: { limit?: string; reason?: string } = {}
+    const parsedLimit = parseCnyYuanToCents(overrunLimitYuan)
+    if (!parsedLimit.ok || parsedLimit.cents < batchGate.overrunNeededCents) {
+      nextErrors.limit = copy.overrun.dialog.limitInvalidError
+    }
+    if (overrunReason.trim().length < 4) {
+      nextErrors.reason = copy.overrun.dialog.reasonEmptyError
+    }
+
+    if (Object.keys(nextErrors).length > 0 || !parsedLimit.ok) {
+      setOverrunErrors(nextErrors)
+      return
+    }
+
+    setOverrunErrors({})
+    setConfirmingOverrun(true)
+    try {
+      const grant: SingleOverrunGrant = {
+        grantId: `OVR-${String(parsedLimit.cents)}-${String(Date.now()).slice(-5)}`,
+        overrunLimitCents: parsedLimit.cents,
+        reason: overrunReason.trim(),
+        authorizedAt: new Date().toISOString(),
+        scope: 'SINGLE_BATCH_ONLY',
+      }
+      setActiveOverrunGrant(grant)
+      await onAuthorizeOverrun?.(grant)
+      setOverrunDialogOpen(false)
+    } finally {
+      setConfirmingOverrun(false)
+    }
+  }
+
+  const transferErrorList = Object.values(transferErrors).filter((msg): msg is string => Boolean(msg))
+
+  return (
+    <div className="min-w-0 space-y-6">
+      {/* 顶部核心资金与预算概览条 */}
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+          <span className="type-body text-ink-muted">{copy.summary.balanceLabel}</span>
+          <p data-wallet-metric="balance" className="type-metric text-ink">
+            {formatCentsToCny(balanceCents)}
+          </p>
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.balanceHint}</p>
+        </li>
+        <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+          <span className="type-body text-ink-muted">{copy.summary.spentLabel}</span>
+          <p data-wallet-metric="spent" className="type-metric text-ink">
+            {formatCentsToCny(spentThisMonthCents)}
+          </p>
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.spentHint}</p>
+        </li>
+        <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+          <span className="type-body text-ink-muted">{copy.summary.budgetCapLabel}</span>
+          <p data-wallet-metric="budget-cap" className="type-metric text-ink">
+            {savedMonthlyCapCents !== null ? formatCentsToCny(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
+          </p>
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.budget.statusLabels[budgetEval.status]}</p>
+        </li>
+        <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+          <span className="type-body text-ink-muted">{copy.summary.pendingSlipsLabel}</span>
+          <p data-wallet-metric="pending-slips" className="type-metric text-ink">
+            {slipRecords.length}
+          </p>
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.pendingSlipsUnit}</p>
+        </li>
+      </ul>
+
+      {/* 主工作区：1440px 双栏，390px 单列防横向溢出 */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+        {/* 左栏：线下对公转账水单凭证提报 */}
+        <section
+          aria-labelledby={`${baseId}-transfer-heading`}
+          className="min-w-0 space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+        >
+          <div className="space-y-1">
+            <h2 id={`${baseId}-transfer-heading`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+              {copy.transfer.sectionTitle}
+            </h2>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.transfer.sectionSubtitle}</p>
+          </div>
+
+          {/* 在线支付通道诚实未开通提示 */}
+          <div data-section="online-payment-status" className="space-y-1 rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 py-3">
+            <p className="type-body-strong text-ink">{copy.transfer.onlineChannelTitle}</p>
+            <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.transfer.onlineChannelNotice}</p>
+          </div>
+
+          {/* 平台收款账户信息与核对清单 */}
+          <div data-section="beneficiary-account" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="type-h3 text-ink">{copy.transfer.beneficiaryTitle}</h3>
+              <span
+                className={
+                  beneficiaryAccount
+                    ? 'rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 type-caption font-medium text-ok'
+                    : 'rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 type-caption font-medium text-warn'
+                }
+              >
+                {beneficiaryAccount ? copy.transfer.beneficiaryAssignedBadge : copy.transfer.beneficiaryUnassignedBadge}
+              </span>
+            </div>
+
+            {beneficiaryAccount ? (
+              <div className="space-y-2">
+                <DataRow label={copy.transfer.beneficiaryAccountNameLabel} value={beneficiaryAccount.accountName} />
+                <DataRow label={copy.transfer.beneficiaryBankNameLabel} value={beneficiaryAccount.bankName} />
+                <DataRow label={copy.transfer.beneficiaryAccountNumberLabel} value={beneficiaryAccount.accountNumberMasked} />
+                <DataRow label={copy.transfer.beneficiaryCurrencyLabel} value={beneficiaryAccount.currency} />
+              </div>
+            ) : (
+              <p className="type-body text-warn [overflow-wrap:anywhere]">{copy.transfer.beneficiaryUnassignedNotice}</p>
+            )}
+
+            <div className="space-y-1.5 border-t border-line pt-3">
+              <p className="type-body-strong text-ink">{copy.transfer.checklistHeading}</p>
+              <ul className="list-disc space-y-1 pl-5 type-caption text-ink-muted">
+                {TRANSFER_CHECKLIST_IDS.map((itemKey) => (
+                  <li key={itemKey} className="[overflow-wrap:anywhere]">
+                    {copy.transfer.checklist[itemKey]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* 水单预检提报表单 */}
+          <form data-form="transfer-slip" aria-labelledby={`${baseId}-slip-form-heading`} noValidate onSubmit={handleSlipSubmit} className="min-w-0 space-y-4">
+            <h3 id={`${baseId}-slip-form-heading`} className="type-h3 text-ink">
+              {copy.transfer.formTitle}
+            </h3>
+
+            {transferErrorList.length > 0 ? (
+              <div
+                ref={transferErrorSummaryRef}
+                role="alert"
+                tabIndex={-1}
+                className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-danger"
+              >
+                <p className="type-body-strong">{copy.transfer.errorSummaryTitle}</p>
+                <ul className="list-disc space-y-1 pl-5 type-caption">
+                  {transferErrorList.map((msg) => (
+                    <li key={msg}>{msg}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <Input
+              name="transferAmountYuan"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              label={copy.transfer.amountLabel}
+              placeholder={copy.transfer.amountPlaceholder}
+              hint={copy.transfer.amountHint}
+              error={transferErrors.amount}
+              value={transferAmountYuan}
+              onChange={(e) => {
+                setTransferAmountYuan(e.target.value)
+                if (transferErrors.amount) setTransferErrors((prev) => ({ ...prev, amount: undefined }))
+              }}
+              required
+            />
+
+            <Input
+              name="payerAccountName"
+              type="text"
+              autoComplete="organization"
+              label={copy.transfer.payerNameLabel}
+              placeholder={copy.transfer.payerNamePlaceholder}
+              error={transferErrors.payerName}
+              value={payerAccountName}
+              onChange={(e) => {
+                setPayerAccountName(e.target.value)
+                if (transferErrors.payerName) setTransferErrors((prev) => ({ ...prev, payerName: undefined }))
+              }}
+              required
+            />
+
+            <Input
+              name="remittanceRef"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              label={copy.transfer.remittanceRefLabel}
+              placeholder={copy.transfer.remittanceRefPlaceholder}
+              hint={copy.transfer.remittanceRefHint}
+              error={transferErrors.remittanceRef}
+              value={remittanceRef}
+              onChange={(e) => {
+                setRemittanceRef(e.target.value)
+                if (transferErrors.remittanceRef) setTransferErrors((prev) => ({ ...prev, remittanceRef: undefined }))
+              }}
+              required
+            />
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor={slipFileInputId} className="type-body-strong text-ink">
+                {copy.transfer.slipFileLabel}
+              </label>
+              <input
+                id={slipFileInputId}
+                name="slipFile"
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                aria-invalid={transferErrors.slipFile ? 'true' : undefined}
+                aria-describedby={transferErrors.slipFile ? `${slipFileHintId} ${slipFileErrorId}` : slipFileHintId}
+                onChange={(e) => {
+                  const file = e.currentTarget.files?.[0] ?? null
+                  setSelectedSlipFile(file ? { name: file.name, size: file.size, type: file.type } : null)
+                  if (transferErrors.slipFile) setTransferErrors((prev) => ({ ...prev, slipFile: undefined }))
+                }}
+                className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-line-strong aria-invalid:border-danger"
+              />
+              <p id={slipFileHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                {selectedSlipFile ? `${copy.transfer.slipFileSelectedPrefix}${selectedSlipFile.name}` : copy.transfer.slipFileHint}
+              </p>
+              {transferErrors.slipFile ? (
+                <p id={slipFileErrorId} role="alert" className="type-caption text-danger">
+                  {transferErrors.slipFile}
+                </p>
+              ) : null}
+            </div>
+
+            <Button
+              type="submit"
+              data-action="submit-transfer-slip"
+              disabled={submittingSlip}
+              aria-busy={submittingSlip ? 'true' : undefined}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {copy.transfer.submitBtn}
+            </Button>
+          </form>
+
+          {/* 幂等提报回执（诚实标注核销前余额不变） */}
+          {latestReceiptState ? (
+            <div
+              data-section="transfer-receipt"
+              data-receipt-status={latestReceiptState.status}
+              role="status"
+              className={
+                latestReceiptState.status === 'duplicate'
+                  ? 'space-y-3 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4'
+                  : 'space-y-3 rounded-[var(--radius-control)] border border-info/30 bg-info-soft p-4'
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-[var(--radius-pill)] bg-surface px-2.5 py-0.5 type-caption font-medium text-ink">
+                  {latestReceiptState.status === 'duplicate' ? copy.transfer.receipt.duplicateBadge : copy.transfer.receipt.pendingBadge}
+                </span>
+                <span className="font-mono type-caption text-ink-muted">{latestReceiptState.receipt.receiptId}</span>
+              </div>
+              <p className="type-body-strong text-ink [overflow-wrap:anywhere]">
+                {latestReceiptState.status === 'duplicate' ? copy.transfer.receipt.duplicateTitle : copy.transfer.receipt.pendingTitle}
+              </p>
+              <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.transfer.receipt.honestBalancePolicy}</p>
+              <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                <DataRow label={copy.transfer.receipt.receiptIdLabel} value={latestReceiptState.receipt.receiptId} />
+                <DataRow label={copy.transfer.receipt.remittanceRefLabel} value={latestReceiptState.receipt.remittanceRef} />
+                <DataRow label={copy.transfer.receipt.declaredAmountLabel} value={formatCentsToCny(latestReceiptState.receipt.amountCents)} />
+                <DataRow label={copy.transfer.receipt.payerLabel} value={latestReceiptState.receipt.payerAccountName} />
+                <DataRow label={copy.transfer.receipt.attachmentLabel} value={latestReceiptState.receipt.fileName} />
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        {/* 右栏：月度预算分级预警/冻结守卫 + 单次超额临时授权 + 自动充值禁用说明 */}
+        <div className="min-w-0 space-y-6">
+          <section
+            data-section="budget-governance"
+            aria-labelledby={`${baseId}-budget-heading`}
+            className="min-w-0 space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <div className="space-y-1">
+              <h2 id={`${baseId}-budget-heading`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+                {copy.budget.sectionTitle}
+              </h2>
+              <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.budget.sectionSubtitle}</p>
+            </div>
+
+            {/* 明确承诺：绝不影响买家站正常访问与免费接收询盘 */}
+            <div data-section="budget-safeguard-promise" className="space-y-1 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3">
+              <p className="type-body-strong text-ok">{copy.budget.safeguardTitle}</p>
+              <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.budget.safeguardPromise}</p>
+            </div>
+
+            {/* 当前预算实时评估状态 */}
+            <div
+              data-budget-status={budgetEval.status}
+              className={`space-y-2 rounded-[var(--radius-control)] border p-4 ${getBudgetStatusTone(budgetEval.status)}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="type-body-strong [overflow-wrap:anywhere]">{copy.budget.statusLabels[budgetEval.status]}</span>
+                {budgetEval.monthlyCapCents !== null ? <span className="tabular-nums type-body-strong">{`${budgetEval.usagePercentFloor}%`}</span> : null}
+              </div>
+              {budgetEval.monthlyCapCents !== null &&
+              budgetEval.warningThresholdCents !== null &&
+              budgetEval.freezeThresholdCents !== null &&
+              budgetEval.remainingCents !== null ? (
+                <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface p-3 text-ink">
+                  <DataRow label={copy.budget.warningThresholdLabel} value={formatCentsToCny(budgetEval.warningThresholdCents)} />
+                  <DataRow label={copy.budget.freezeThresholdLabel} value={formatCentsToCny(budgetEval.freezeThresholdCents)} />
+                  <DataRow label={copy.budget.remainingLabel} value={formatCentsToCny(budgetEval.remainingCents)} />
+                </div>
+              ) : null}
+            </div>
+
+            <form
+              data-form="monthly-budget"
+              aria-labelledby={`${baseId}-budget-heading`}
+              noValidate
+              onSubmit={handleBudgetSubmit}
+              className="min-w-0 space-y-4"
+            >
+              <Input
+                name="monthlyCapYuan"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                label={copy.budget.monthlyCapInputLabel}
+                placeholder={copy.budget.monthlyCapPlaceholder}
+                hint={copy.budget.monthlyCapHint}
+                error={budgetCapError ?? undefined}
+                value={monthlyCapInput}
+                onChange={(e) => {
+                  setMonthlyCapInput(e.target.value)
+                  if (budgetCapError) setBudgetCapError(null)
+                  if (budgetSavedNotice) setBudgetSavedNotice(null)
+                }}
+                required
+              />
+
+              <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                <Switch
+                  data-control="warning-80-switch"
+                  checked={warning80Enabled}
+                  onCheckedChange={setWarning80Enabled}
+                  label={copy.budget.warning80SwitchLabel}
+                  description={copy.budget.warning80SwitchDesc}
+                  wrapperClassName="w-full"
+                />
+                <Switch
+                  data-control="freeze-100-switch"
+                  checked={freeze100Enabled}
+                  onCheckedChange={setFreeze100Enabled}
+                  label={copy.budget.freeze100SwitchLabel}
+                  description={copy.budget.freeze100SwitchDesc}
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" data-action="save-budget" disabled={savingBudget} aria-busy={savingBudget ? 'true' : undefined} className="min-h-11">
+                  {copy.budget.saveBtn}
+                </Button>
+                {budgetSavedNotice ? (
+                  <p role="status" className="type-caption text-ok">
+                    {budgetSavedNotice}
+                  </p>
+                ) : null}
+              </div>
+            </form>
+          </section>
+
+          {/* 单次超额临时授权与批次预算预检 */}
+          <section
+            data-section="overrun-governance"
+            aria-labelledby={`${baseId}-overrun-heading`}
+            className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <div className="space-y-1">
+              <h2 id={`${baseId}-overrun-heading`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+                {copy.overrun.sectionTitle}
+              </h2>
+              <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.overrun.sectionSubtitle}</p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <Input
+                name="batchEstimateYuan"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                label={copy.overrun.batchEstimateLabel}
+                placeholder={copy.overrun.batchEstimatePlaceholder}
+                error={batchEstimateError ?? undefined}
+                value={batchEstimateInput}
+                onChange={(e) => {
+                  setBatchEstimateInput(e.target.value)
+                  if (batchEstimateError) setBatchEstimateError(null)
+                }}
+                wrapperClassName="flex-1"
+              />
+              <Button type="button" variant="outline" data-action="evaluate-batch" onClick={handleEvaluateBatch} className="min-h-11">
+                {copy.overrun.evaluateBtn}
+              </Button>
+            </div>
+
+            <div
+              data-gate-status={batchGate.gateStatus}
+              className={
+                batchGate.gateStatus === 'blocked'
+                  ? 'space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4'
+                  : batchGate.gateStatus === 'authorized_single'
+                    ? 'space-y-3 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4'
+                    : 'space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4'
+              }
+            >
+              <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.overrun.gateStates[batchGate.gateStatus]}</p>
+
+              {savedMonthlyCapCents !== null && batchEstimateCents > 0 ? (
+                <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                  <DataRow label={copy.overrun.projectedSpendLabel} value={formatCentsToCny(batchGate.projectedTotalCents)} />
+                  <DataRow label={copy.overrun.overrunShortfallLabel} value={formatCentsToCny(batchGate.overrunNeededCents)} />
+                </div>
+              ) : null}
+
+              {batchGate.gateStatus === 'blocked' ? (
+                <div>
+                  <Button ref={openOverrunBtnRef} type="button" data-action="open-overrun-dialog" onClick={handleOpenOverrunDialog} className="min-h-11">
+                    {copy.overrun.openDialogBtn}
+                  </Button>
+                </div>
+              ) : null}
+
+              {batchGate.gateStatus === 'authorized_single' && activeOverrunGrant ? (
+                <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                  <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 type-caption font-medium text-ok">
+                    {copy.overrun.activeGrantBadge}
+                  </span>
+                  <DataRow label={copy.overrun.activeGrantLimitLabel} value={formatCentsToCny(activeOverrunGrant.overrunLimitCents)} />
+                  <DataRow label={copy.overrun.activeGrantReasonLabel} value={activeOverrunGrant.reason} />
+                  <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.overrun.activeGrantScopeNote}</p>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          {/* 自动充值诚实禁用说明（关联 aria-describedby） */}
+          <section
+            data-section="auto-topup"
+            aria-labelledby={`${baseId}-autotopup-heading`}
+            className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id={`${baseId}-autotopup-heading`} className="type-h3 text-ink">
+                {copy.autoTopup.sectionTitle}
+              </h2>
+              <span className="rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">{copy.autoTopup.disabledBadge}</span>
+            </div>
+
+            <Switch
+              data-control="auto-topup-switch"
+              checked={false}
+              disabled
+              label={copy.autoTopup.switchLabel}
+              aria-describedby={autoTopupReasonId}
+              wrapperClassName="w-full"
+            />
+            <p id={autoTopupReasonId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+              {copy.autoTopup.disabledReason}
+            </p>
+          </section>
+        </div>
+      </div>
+
+      {/* 透明按量计费价目表（免费基线项 vs 按量待公布项，零编造假费率） */}
+      <section
+        data-section="pricing-table"
+        aria-labelledby={`${baseId}-pricing-heading`}
+        className="min-w-0 space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      >
+        <div className="space-y-1">
+          <h2 id={`${baseId}-pricing-heading`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+            {copy.pricing.sectionTitle}
+          </h2>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pricing.sectionSubtitle}</p>
+        </div>
+
+        <p className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 py-3 type-caption text-ink-muted [overflow-wrap:anywhere]">
+          {copy.pricing.policyNotice}
+        </p>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* 免费基线项 */}
+          <div data-pricing-tier="free-baseline" className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.pricing.freeTierTitle}</h3>
+              <span className="rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 type-caption font-medium text-ok">{copy.pricing.freeTierBadge}</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {FREE_BASELINE_ITEM_IDS.map((id) => (
+                <li key={id} className="flex flex-wrap items-start justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.pricing.freeItems[id].name}</p>
+                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pricing.freeItems[id].desc}</p>
+                  </div>
+                  <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
+                    {copy.pricing.freeRateText}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* 按量计费与第三方按次项（未定价项诚实标注待公布） */}
+          <div data-pricing-tier="metered-items" className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.pricing.meteredTierTitle}</h3>
+              <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 type-caption font-medium text-brand">
+                {copy.pricing.meteredTierBadge}
+              </span>
+            </div>
+            <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface">
+              <table className="w-full border-collapse text-left">
+                <caption className="sr-only">{copy.pricing.meteredTierTitle}</caption>
+                <thead>
+                  <tr className="border-b border-line bg-surface-muted">
+                    <th scope="col" className="px-3 py-2.5 type-body-strong text-ink">
+                      {copy.pricing.colCategory}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 type-body-strong text-ink">
+                      {copy.pricing.colBillingUnit}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 type-body-strong text-ink">
+                      {copy.pricing.colPublishedRate}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {METERED_RATE_ITEM_IDS.map((id) => (
+                    <tr key={id}>
+                      <th scope="row" className="px-3 py-3 align-top type-body-strong text-ink [overflow-wrap:anywhere]">
+                        {copy.pricing.meteredItems[id].name}
+                      </th>
+                      <td className="px-3 py-3 align-top type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pricing.meteredItems[id].unit}</td>
+                      <td className="px-3 py-3 align-top type-caption font-medium text-warn [overflow-wrap:anywhere]">
+                        {copy.pricing.meteredItems[id].rateStatus}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 原生 <dialog> 单次超额临时授权二次确认弹窗（遵循 MWG dialog：无冗余 role/aria-modal） */}
+      <Dialog
+        id="wallet-overrun-dialog"
+        open={overrunDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && confirmingOverrun) return
+          setOverrunDialogOpen(nextOpen)
+        }}
+        title={copy.overrun.dialog.title}
+        description={copy.overrun.dialog.description}
+        closeLabel={copy.overrun.dialog.closeLabel}
+        preventDismiss={confirmingOverrun}
+        returnFocusRef={openOverrunBtnRef}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              data-action="cancel-overrun"
+              disabled={confirmingOverrun}
+              onClick={() => setOverrunDialogOpen(false)}
+              className="min-h-11"
+            >
+              {copy.overrun.dialog.cancelBtn}
+            </Button>
+            <Button
+              type="button"
+              data-action="confirm-overrun"
+              disabled={confirmingOverrun}
+              aria-busy={confirmingOverrun ? 'true' : undefined}
+              onClick={handleConfirmOverrun}
+              className="min-h-11"
+            >
+              {copy.overrun.dialog.confirmBtn}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+            <DataRow
+              label={copy.overrun.dialog.currentCapLabel}
+              value={savedMonthlyCapCents !== null ? formatCentsToCny(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
+            />
+            <DataRow label={copy.overrun.dialog.shortfallLabel} value={formatCentsToCny(batchGate.overrunNeededCents)} />
+          </div>
+
+          <Input
+            name="overrunLimitYuan"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            label={copy.overrun.dialog.limitInputLabel}
+            placeholder={copy.overrun.dialog.limitInputPlaceholder}
+            hint={copy.overrun.dialog.limitInputHint}
+            error={overrunErrors.limit}
+            value={overrunLimitYuan}
+            onChange={(e) => {
+              setOverrunLimitYuan(e.target.value)
+              if (overrunErrors.limit) setOverrunErrors((prev) => ({ ...prev, limit: undefined }))
+            }}
+            required
+          />
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor={overrunReasonId} className="type-body-strong text-ink">
+              {copy.overrun.dialog.reasonLabel}
+            </label>
+            <textarea
+              id={overrunReasonId}
+              name="overrunReason"
+              rows={3}
+              aria-invalid={overrunErrors.reason ? 'true' : undefined}
+              aria-describedby={overrunErrors.reason ? overrunReasonErrorId : undefined}
+              placeholder={copy.overrun.dialog.reasonPlaceholder}
+              value={overrunReason}
+              onChange={(e) => {
+                setOverrunReason(e.target.value)
+                if (overrunErrors.reason) setOverrunErrors((prev) => ({ ...prev, reason: undefined }))
+              }}
+              className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger"
+              required
+            />
+            {overrunErrors.reason ? (
+              <p id={overrunReasonErrorId} role="alert" className="type-caption text-danger">
+                {overrunErrors.reason}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </Dialog>
+    </div>
+  )
+}

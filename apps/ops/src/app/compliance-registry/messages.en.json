@@ -1,0 +1,268 @@
+{
+  "page": {
+    "title": "Compliance Data Map & Configuration Registry",
+    "subtitle": "Manage five-dimension data processing activities, the 30-day subprocessor advance notice gate, finance-approved tax invoicing entities, legal policy consent versions, and public compliance contacts with unified audit trails."
+  },
+  "states": {
+    "loadingTitle": "Loading compliance registry and audit ledger...",
+    "emptyTitle": "No compliance configuration records",
+    "emptyBody": "No data processing map activities, subprocessors, or tax invoicing configurations have been registered yet.",
+    "filterEmptyBody": "No records match the current jurisdiction or keyword filter. Reset filters to view all registered entries.",
+    "errorTitle": "Failed to load compliance configuration registry",
+    "errorBody": "The compliance registry endpoint encountered an error. Your active filters and unsaved drafts have been preserved for retry.",
+    "forbiddenTitle": "Access denied to compliance registry workbench",
+    "forbiddenBody": "Your current staff session is not authorized to access this compliance workbench. Contact your platform security administrator.",
+    "readonlyBannerTitle": "Read-only reviewer mode (modifications locked)",
+    "readonlyBannerBody": "You are viewing the five-dimension data map and compliance registry as a read-only reviewer. Creating, publishing notices, finance sign-offs, and activation switches are disabled.",
+    "retryAction": "Retry with preserved filters",
+    "backToOverview": "Back to operations overview"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Jurisdiction and keyword filters applied",
+    "configSaved": "Compliance configuration saved and recorded in the audit ledger",
+    "gateBlocked": "Action blocked by compliance policy gate. Review the alert details"
+  },
+  "filters": {
+    "heading": "Filter by jurisdiction and keyword",
+    "jurisdictionLabel": "Governing jurisdiction",
+    "allJurisdictions": "All jurisdictions",
+    "keywordLabel": "Search keyword",
+    "keywordPlaceholder": "Search by activity, vendor, invoicing entity, or version tag",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters"
+  },
+  "jurisdictions": {
+    "MY": "Malaysia (MY)",
+    "SG": "Singapore (SG)",
+    "EU": "European Economic Area (EU)",
+    "US": "United States (US)",
+    "GLOBAL": "Cross-jurisdiction (GLOBAL)"
+  },
+  "lawfulBases": {
+    "CONTRACT_PERFORMANCE": "Performance of merchant service contract",
+    "LEGAL_OBLIGATION": "Statutory tax or regulatory obligation",
+    "LEGITIMATE_INTEREST": "Legitimate security and anti-fraud interest",
+    "EXPLICIT_CONSENT": "Explicit data subject consent"
+  },
+  "recipientCategories": {
+    "INTERNAL_CORE": "Isolated core production platform",
+    "CLOUD_INFRA_PROCESSOR": "Contracted cloud infrastructure subprocessor",
+    "PAYMENT_SETTLEMENT_PARTNER": "Licensed cross-border payment clearing partner",
+    "REGULATORY_BODY": "Statutory tax and supervisory authority"
+  },
+  "dataMap": {
+    "heading": "Five-Dimension Data Processing Map & Jurisdiction Registry",
+    "description": "Verify and maintain each processing activity across processing purpose, lawful basis, storage jurisdiction and location, recipient category, and statutory retention period.",
+    "caption": "Five-dimension data processing compliance map covering purpose, lawful basis, storage jurisdiction, recipient category, and retention period",
+    "openCreateButton": "Add processing activity",
+    "closeEditorButton": "Close activity form",
+    "editRowButton": "Edit entry",
+    "saveDraftToConfirm": "Review and confirm with audit reason",
+    "cols": {
+      "activity": "Activity ID & name",
+      "purpose": "Processing purpose",
+      "lawfulBasis": "Lawful basis",
+      "storage": "Storage jurisdiction & location",
+      "recipient": "Recipient category",
+      "retention": "Statutory retention period",
+      "updatedAt": "Last updated",
+      "actions": "Actions"
+    },
+    "form": {
+      "createTitle": "Register new five-dimension processing activity",
+      "editTitle": "Edit five-dimension processing activity",
+      "activityNameLabel": "Processing activity name",
+      "purposeLabel": "Processing purpose statement",
+      "lawfulBasisLabel": "Lawful basis",
+      "jurisdictionLabel": "Storage jurisdiction",
+      "locationLabel": "Storage region and facility",
+      "recipientLabel": "Recipient category",
+      "retentionLabel": "Statutory retention schedule"
+    }
+  },
+  "subprocessors": {
+    "heading": "Subprocessor Directory & 30-Day Advance Notice Gate",
+    "description": "New or modified subprocessors require at least 30 calendar days before the planned effective date to publish a notice and sync the public status list. Shorter windows are blocked while preserving drafts.",
+    "caption": "Subprocessor directory, planned effective dates, advance notice lead days, and public status list sync receipts",
+    "editRowButton": "Load draft",
+    "saveDraftButton": "Save draft only",
+    "publishNoticeButton": "Publish change notice",
+    "activateButtonLabel": "Activate switchover",
+    "activateLockedLabel": "Activation locked until notice window",
+    "receiptPrefix": "Public status receipt:",
+    "daysUnit": "days",
+    "statuses": {
+      "ACTIVE": "Active in production",
+      "NOTICE_HOLD": "Draft held pending notice window",
+      "NOTICE_PUBLISHED": "Notice published & status list synced"
+    },
+    "cols": {
+      "vendor": "Subprocessor & scope",
+      "jurisdiction": "Jurisdiction",
+      "effectiveDate": "Planned effective date & lead time",
+      "status": "Notice & public status receipt",
+      "actions": "Activation & edit"
+    },
+    "form": {
+      "heading": "Register subprocessor addition or change plan",
+      "vendorNameLabel": "Subprocessor legal name",
+      "serviceScopeLabel": "Delegated processing scope",
+      "jurisdictionLabel": "Processing jurisdiction",
+      "effectiveDateLabel": "Planned effective date"
+    },
+    "blockedTitle": "Notice cannot be sent yet: subprocessor changes require at least 30 days advance notice",
+    "blockedDetailPrefix": "Your draft has been preserved in hold state and direct activation remains locked. Calendar days remaining until planned effective date:"
+  },
+  "tax": {
+    "heading": "Jurisdiction Tax & Invoicing Configuration (Finance Approval Gate)",
+    "description": "Tax and invoicing configurations remain held and cannot be enabled until verified and signed off by Finance Operations.",
+    "caption": "Jurisdiction tax invoicing entities, Finance Operations sign-off state, and activation controls",
+    "financeHoldBadge": "Held pending Finance approval",
+    "financeApprovedBadge": "Finance approved & ready",
+    "activeBadge": "Tax configuration active",
+    "financeApproveButton": "Finance sign-off",
+    "enableSwitchOn": "Enabled",
+    "enableSwitchOff": "Disabled (click to enable)",
+    "enableSwitchLocked": "Locked pending Finance approval",
+    "cols": {
+      "entity": "Invoicing entity & jurisdiction",
+      "scheme": "Tax scheme & registration ID",
+      "prefix": "Invoice prefix",
+      "financeStatus": "Finance approval state",
+      "enableControl": "Enable switch & sign-off"
+    },
+    "form": {
+      "heading": "Create or revise tax invoicing draft",
+      "jurisdictionLabel": "Tax jurisdiction",
+      "legalEntityLabel": "Invoicing legal entity name",
+      "taxSchemeLabel": "Tax scheme and rate",
+      "regNumberLabel": "Tax registration number",
+      "invoicePrefixLabel": "Invoice serial prefix",
+      "enableImmediatelyLabel": "Request immediate activation upon saving",
+      "submitDraftButton": "Submit tax configuration draft"
+    },
+    "blockedTitle": "Activation rejected: Finance Operations approval is required before enabling tax configurations",
+    "blockedBody": "Complete Finance Operations sign-off first before switching this jurisdiction tax configuration to active."
+  },
+  "policies": {
+    "heading": "Terms & Consent Version Matrix",
+    "description": "Compare platform terms, privacy notices, data processing addenda, and consent matrices. Unfinalized legal texts are honestly badged as drafts pending legal review without fabricated effective timestamps.",
+    "caption": "Platform legal terms and user consent version status matrix",
+    "draftDegradedBadge": "Draft pending legal review",
+    "effectiveBadge": "Finalized & effective",
+    "pendingLegalTextNotice": "Official legal text pending finalization; no effective digest assigned",
+    "docTypes": {
+      "TERMS_OF_SERVICE": "Master Terms of Service",
+      "PRIVACY_POLICY": "Privacy Policy & Cross-Border Addendum",
+      "DPA_ADDENDUM": "Data Processing Agreement",
+      "CONSENT_PREFERENCES": "Tracking & Consent Preference Matrix"
+    },
+    "cols": {
+      "document": "Document type & title",
+      "version": "Version tag",
+      "scope": "Consent scope & summary",
+      "status": "Legal finalization state",
+      "effectiveAt": "Effective timestamp & digest"
+    },
+    "form": {
+      "heading": "Register new policy or consent draft version",
+      "docTypeLabel": "Policy document type",
+      "docTitleLabel": "Version title",
+      "versionTagLabel": "Version tag",
+      "scopeSummaryLabel": "Consent scope summary",
+      "submitButton": "Register policy draft"
+    }
+  },
+  "contacts": {
+    "heading": "Public Compliance Contacts (Strict Three-Role Separation)",
+    "description": "Public compliance channels for merchants, buyers, and regulators must maintain distinct dedicated email addresses and response SLA commitments across all three recipient roles.",
+    "emailLabel": "Public contact email",
+    "noteLabel": "Scope and response SLA commitment",
+    "saveRoleButton": "Update role contact",
+    "updatedAtPrefix": "Last updated:",
+    "roles": {
+      "DPO": {
+        "title": "Data Protection Officer (DPO)",
+        "badge": "Personal data & subject rights desk"
+      },
+      "SECURITY_RESPONSE": {
+        "title": "Security Incident Response (CERT)",
+        "badge": "Vulnerability disclosure & incident desk"
+      },
+      "LEGAL_COMPLIANCE": {
+        "title": "Legal & Regulatory Compliance",
+        "badge": "Supervisory inquiry & legal notice desk"
+      }
+    }
+  },
+  "audit": {
+    "heading": "Unified Compliance Configuration Audit Ledger",
+    "description": "Every change across data maps, subprocessor notices, tax sign-offs, policy versions, and public contacts is recorded under a unified compliance change event with masked identifiers in Kuala Lumpur time.",
+    "caption": "Unified compliance configuration change audit trail in Kuala Lumpur time (UTC+8)",
+    "cols": {
+      "auditRef": "Audit ref & action type",
+      "target": "Target entity",
+      "operator": "Operator & role",
+      "reason": "Change reason",
+      "summary": "Change summary",
+      "createdAt": "Recorded timestamp"
+    },
+    "domains": {
+      "DATA_MAP": "Five-dimension data map",
+      "SUBPROCESSOR": "Subprocessor directory",
+      "TAX_INVOICING": "Tax invoicing config",
+      "POLICY_VERSION": "Terms & consent version",
+      "COMPLIANCE_CONTACT": "Public compliance contact"
+    }
+  },
+  "dialog": {
+    "confirmTitle": "Confirm compliance configuration change & record audit entry",
+    "confirmDescription": "Every compliance creation or modification requires a change reason of at least 4 characters and generates an immutable compliance configuration audit record.",
+    "closeLabel": "Close",
+    "cancelButton": "Cancel",
+    "confirmButton": "Confirm & write audit log",
+    "submittingButton": "Recording audit...",
+    "reasonLabel": "Change reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Describe the compliance basis, ticket reference, or approval evidence for this change",
+    "pendingSummaryPrefix": "Pending change:"
+  },
+  "errors": {
+    "subprocessor_notice_window_short": "Notice cannot be sent yet: subprocessor changes require at least 30 days advance notice",
+    "finance_approval_required": "Finance Operations sign-off is required before enabling any tax invoicing configuration.",
+    "finance_role_required": "Only the Finance Operations role is authorized to sign off on tax invoicing configurations.",
+    "forbidden_readonly_role": "Your read-only reviewer role is not permitted to modify compliance configurations.",
+    "reason_too_short": "Change reason must contain at least 4 non-whitespace characters.",
+    "reason_too_long": "Change reason must not exceed 2000 characters.",
+    "missing_required_field": "Complete all required compliance fields before submitting.",
+    "invalid_effective_date": "Enter a valid planned effective date in YYYY-MM-DD format.",
+    "invalid_contact_email": "Enter a valid public compliance contact email address.",
+    "contact_role_email_not_distinct": "Data Protection Officer, Security Response, and Legal Compliance must each use a distinct dedicated email address.",
+    "missing_response_note": "Enter a response commitment description of at least 4 characters.",
+    "policy_draft_not_finalized": "Policies without a finalized legal digest must remain badged as drafts pending legal review.",
+    "duplicate_idempotency_submission": "Duplicate submission detected and blocked by idempotency guard."
+  },
+  "seedDefaults": {
+    "mapKybName": "Cross-border merchant onboarding & KYB verification",
+    "mapKybPurpose": "Verify merchant corporate registration, beneficial ownership compliance, and platform onboarding eligibility",
+    "mapKybRetention": "7 years statutory retention after merchant contract termination",
+    "mapInquiryName": "Overseas buyer storefront inquiry routing",
+    "mapInquiryPurpose": "Deliver buyer procurement inquiries to merchants and perform anti-spam security screening",
+    "mapInquiryRetention": "Purged 24 months after last communication activity",
+    "mapConsentName": "EEA visitor privacy preference & consent archive",
+    "mapConsentPurpose": "Archive visitor explicit consent and withdrawal receipts for data protection supervisory audits",
+    "mapConsentRetention": "36 months archival retention after consent withdrawal or expiration",
+    "subCloudflareScope": "Global storefront edge caching and volumetric traffic scrubbing",
+    "subMailScope": "Transactional billing and security verification email relay",
+    "polTosTitle": "Master Platform Service Agreement & Merchant Conduct Rules",
+    "polTosScope": "Mandatory master contractual terms for merchant registration and billing renewal",
+    "polPrivacyTitle": "Global Privacy Notice & Cross-Border Transfer Addendum",
+    "polPrivacyScope": "Updated Southeast Asia and EU Standard Contractual Clauses subprocessor disclosure schedule",
+    "polDpaTitle": "Merchant Data Processing Agreement Revision Draft",
+    "polDpaScope": "Clarifies 30-day subprocessor notice objection rights and offboarding export handoff",
+    "contactDpoNote": "Handles data subject access, rectification, erasure, and cross-border inquiries within 24 business hours",
+    "contactSecNote": "24x7 security incident and vulnerability disclosure desk with 4-hour critical triage acknowledgment",
+    "contactLegalNote": "Handles regulatory inquiries, law enforcement requests, and legal compliance notices within 48 business hours",
+    "seedAuditReason": "Completed quarterly five-dimension data processing map and statutory retention review",
+    "seedAuditSummary": "Verified cross-border merchant onboarding five-dimension data map entry (MY)"
+  }
+}

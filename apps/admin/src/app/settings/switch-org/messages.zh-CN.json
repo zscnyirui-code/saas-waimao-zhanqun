@@ -1,0 +1,104 @@
+{
+  "pageTitle": "工作区切换与账号菜单",
+  "pageSubtitle": "查看当前活跃工作区、账号身份摘要与个人安全入口；隶属多个组织工作区时可安全切换会话权限并清空跨工作区前端残留。",
+  "goToSecuritySettings": "角色与登录安全",
+  "backToSettings": "返回设置总览",
+  "loading": {
+    "title": "正在同步工作区成员身份与权限摘要…",
+    "label": "正在加载工作区列表"
+  },
+  "backendPending": {
+    "title": "多工作区目录与会话换签接口尚未连接",
+    "body": "服务端组织清单与会话换签接口（/api/auth/orgs · /api/auth/switch-org）暂未接入。当前仅诚实展示本浏览器活跃工作区与账号安全快捷入口，不会虚构其他组织工作区。"
+  },
+  "loadError": {
+    "title": "工作区列表暂时无法读取",
+    "body": "服务请求超时或网络波动，当前活跃工作区会话未受影响，请稍后重试。",
+    "retryButton": "重新读取工作区"
+  },
+  "currentWorkspace": {
+    "sectionHeading": "当前活跃工作区与权限摘要",
+    "activeBadge": "当前活跃",
+    "defaultWorkspaceName": "当前商户工作区",
+    "workspaceCodeLabel": "工作区短码",
+    "workspaceSlugLabel": "站点标识",
+    "roleLabel": "当前角色",
+    "siteStatusLabel": "站点状态",
+    "writeCapableBadge": "具备工作区编辑与管理权限",
+    "readOnlyBadge": "仅只读查看权限（管理写入口已收回）",
+    "quickManageHeading": "当前角色可用快捷操作",
+    "manageMembersLink": "成员与邀请管理",
+    "manageOwnershipLink": "所有权与客服授权",
+    "openSiteEditorLink": "打开站点编辑器",
+    "readOnlyNotice": "您在当前工作区为只读查看成员，成员管理、所有权变更与站点发布入口已自动隐藏。"
+  },
+  "isolation": {
+    "heading": "跨工作区隔离与本地上下文状态",
+    "description": "每次成功切换工作区后，系统会自动清空上一工作区的本地查询缓存、未读提醒计数、已选站点头像、未提交草稿与临时筛选状态。",
+    "unreadLabel": "站内未读计数",
+    "unreadEmpty": "0（无残留）",
+    "siteAvatarLabel": "当前选中站点头像",
+    "siteAvatarEmpty": "未驻留旧站点头像",
+    "filterLabel": "临时筛选条件",
+    "filterEmpty": "无活跃筛选残留",
+    "cachedInquiriesLabel": "本地询盘摘要缓存",
+    "cachedInquiriesEmpty": "无缓存记录",
+    "unsavedDraftBadge": "检测到本地存在未保存草稿，切换前将要求二次确认"
+  },
+  "accountMenu": {
+    "heading": "账号身份与安全快捷入口",
+    "defaultAccountName": "当前登录成员",
+    "defaultAccountEmail": "已通过当前会话认证",
+    "accountRefLabel": "账号短码",
+    "securitySettingsLink": "个人安全与两步验证",
+    "devicesSettingsLink": "登录设备与通行密钥",
+    "accountSettingsLink": "账户与通知设置",
+    "signOutButton": "退出当前账号"
+  },
+  "singleOrg": {
+    "heading": "单工作区成员说明",
+    "body": "当前账号仅隶属 1 个有效工作区，无需切换组织。若您受邀加入其他商户团队并完成接受，可在此处切换工作区会话。"
+  },
+  "switcher": {
+    "heading": "可切换的组织工作区",
+    "description": "选择目标工作区将重新签发会话权限并立即清空当前工作区前端缓存，确保不同租户之间零数据串扰。",
+    "countBadge": "隶属工作区数",
+    "currentIndicator": "当前所在工作区",
+    "switchButton": "切换至此工作区",
+    "switchingButton": "正在切换会话…"
+  },
+  "roles": {
+    "owner": "所有者",
+    "admin": "管理员",
+    "member": "运营成员",
+    "viewer": "只读成员"
+  },
+  "siteStatuses": {
+    "live": "线上运行中",
+    "draft": "草稿建设中",
+    "frozen": "已冻结保护"
+  },
+  "switchFeedback": {
+    "successTitle": "已切换工作区并完成跨租户缓存清零",
+    "successDetailPrefix": "当前已激活工作区：",
+    "successPurgeSuffix": "上一工作区的本地缓存、未读计数、站点头像与临时筛选状态已全部清空，角色权限已即时重载。",
+    "errorMemberRemoved403": "切换未生效：您在该目标工作区的成员资格已被移除，当前仍保留在原活跃工作区。",
+    "errorTenantFrozen423": "切换未生效：目标工作区处于冻结保护状态，暂时无法切入，当前活跃工作区与本地数据保持不变。",
+    "errorUnconnected501": "切换未生效：组织会话换签服务暂未连接，当前活跃工作区保持不变。",
+    "errorNetwork500": "切换未生效：网络异常或服务暂时不可用，当前活跃工作区与未保存内容均未变动，请稍后重试。"
+  },
+  "draftDialog": {
+    "title": "切换工作区前确认丢弃未保存草稿？",
+    "description": "检测到当前浏览器存有尚未提交的本地编辑草稿。切换至新工作区将彻底清空当前工作区的本地草稿与临时筛选缓存，以防跨工作区数据串写。",
+    "currentWorkspaceLabel": "当前工作区",
+    "targetWorkspaceLabel": "目标工作区",
+    "draftSummaryLabel": "待清理草稿项",
+    "defaultDraftSummary": "本地未提交表单与编辑器草稿",
+    "consequence1": "当前工作区尚未保存的本地草稿与临时筛选条件将被立即清除且不可恢复。",
+    "consequence2": "新工作区将以您在该组织内的角色权限重新加载界面操作入口。",
+    "closeAriaLabel": "关闭确认窗口",
+    "cancelButton": "留在当前工作区",
+    "confirmButton": "丢弃草稿并切换",
+    "confirmingButton": "正在清理并切换…"
+  }
+}

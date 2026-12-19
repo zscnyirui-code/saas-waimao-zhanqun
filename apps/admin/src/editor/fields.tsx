@@ -199,11 +199,11 @@ const cardStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 8,
   padding: 10,
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--color-line)',
   borderRadius: 8,
-  background: '#ffffff',
+  background: 'var(--color-surface)',
   fontSize: 12,
-  color: '#0f172a',
+  color: 'var(--color-ink)',
 }
 
 const factBoxStyle: CSSProperties = {
@@ -211,21 +211,21 @@ const factBoxStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 6,
   padding: 10,
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--color-line)',
   borderRadius: 8,
-  background: '#f1f5f9',
+  background: 'var(--color-surface-muted)',
   fontSize: 12,
-  color: '#475569',
+  color: 'var(--color-ink-muted)',
 }
 
 const inputStyle: CSSProperties = {
   width: '100%',
   minHeight: 34,
   padding: '6px 8px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--color-line)',
   borderRadius: 8,
-  background: '#ffffff',
-  color: '#0f172a',
+  background: 'var(--color-surface)',
+  color: 'var(--color-ink)',
   fontSize: 12,
   boxSizing: 'border-box',
 }
@@ -236,10 +236,10 @@ const btnStyle: CSSProperties = {
   justifyContent: 'center',
   minHeight: 28,
   padding: '4px 8px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--color-line)',
   borderRadius: 8,
-  background: '#ffffff',
-  color: '#0f172a',
+  background: 'var(--color-surface)',
+  color: 'var(--color-ink)',
   fontSize: 12,
   fontWeight: 500,
   cursor: 'pointer',
@@ -247,9 +247,9 @@ const btnStyle: CSSProperties = {
 
 const btnSoftStyle: CSSProperties = {
   ...btnStyle,
-  border: '1px solid #c7d2fe',
-  background: '#eef2ff',
-  color: '#4f46e5',
+  border: '1px solid var(--color-brand-soft)',
+  background: 'var(--color-brand-soft)',
+  color: 'var(--color-brand)',
 }
 
 const labelStyle: CSSProperties = {
@@ -257,7 +257,7 @@ const labelStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 4,
   fontSize: 12,
-  color: '#475569',
+  color: 'var(--color-ink-muted)',
 }
 
 const isFactRefObj = (v: unknown): v is { $fact: string } =>
@@ -277,10 +277,12 @@ function FactPillReadonly({
   return (
     <div style={factBoxStyle} data-kind="fact">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <span style={{ fontSize: 14, color: '#0f172a', fontWeight: 500 }}>{shown ?? (factId !== '' ? `${factId} · ${t.factMissing}` : t.factMissing)}</span>
-        <span style={{ color: '#059669', fontSize: 12, whiteSpace: 'nowrap' }}>{t.factBadge}</span>
+        <span style={{ fontSize: 14, color: 'var(--color-ink)', fontWeight: 500 }}>
+          {shown ?? (factId !== '' ? `${factId} · ${t.factMissing}` : t.factMissing)}
+        </span>
+        <span style={{ color: 'var(--color-ok)', fontSize: 12, whiteSpace: 'nowrap' }}>{t.factBadge}</span>
       </div>
-      <a href={`/facts?focus=${encodeURIComponent(factId)}`} style={{ color: '#4f46e5', textDecoration: 'underline', fontSize: 12 }}>
+      <a href={`/facts?focus=${encodeURIComponent(factId)}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline', fontSize: 12 }}>
         {t.editFact}
       </a>
     </div>
@@ -382,12 +384,12 @@ function ImageEditorBody({
         gap: 6,
         padding: 8,
         borderRadius: 6,
-        border: '1px solid #e2e8f0',
-        background: '#f8fafc',
+        border: '1px solid var(--color-line)',
+        background: 'var(--color-canvas)',
       }}
     >
-      <div style={{ fontWeight: 600, fontSize: 12, color: '#0f172a' }}>{guardCopy.title}</div>
-      <div style={{ fontSize: 12, color: '#475569' }}>{guardCopy.description}</div>
+      <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--color-ink)' }}>{guardCopy.title}</div>
+      <div style={{ fontSize: 12, color: 'var(--color-ink-muted)' }}>{guardCopy.description}</div>
       {mediaAssets && mediaAssets.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {mediaAssets.map((asset) => {
@@ -414,15 +416,17 @@ function ImageEditorBody({
                   gap: 8,
                   textAlign: 'left',
                   padding: '6px 8px',
-                  borderColor: blocked ? '#fecaca' : asset.assetId === assetId ? '#2563eb' : '#cbd5e1',
-                  background: blocked ? '#fef2f2' : '#ffffff',
+                  borderColor: blocked ? 'var(--color-danger-soft)' : asset.assetId === assetId ? 'var(--color-info)' : 'var(--color-line-strong)',
+                  background: blocked ? 'var(--color-danger-soft)' : 'var(--color-surface)',
                 }}
               >
                 <span style={{ minWidth: 0, flex: 1 }}>
-                  <span style={{ display: 'block', fontWeight: 500, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span
+                    style={{ display: 'block', fontWeight: 500, color: 'var(--color-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
                     {asset.label || asset.alt || asset.assetId.slice(0, 13)}
                   </span>
-                  <span style={{ display: 'block', fontSize: 11, color: '#64748b' }}>{sourceLabel}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--color-ink-muted)' }}>{sourceLabel}</span>
                 </span>
                 <span
                   style={{
@@ -431,8 +435,8 @@ function ImageEditorBody({
                     borderRadius: 999,
                     fontSize: 11,
                     fontWeight: 600,
-                    background: blocked ? '#fee2e2' : '#dcfce7',
-                    color: blocked ? '#b91c1c' : '#166534',
+                    background: blocked ? 'var(--color-danger-soft)' : 'var(--color-ok-soft)',
+                    color: blocked ? 'var(--color-danger)' : 'var(--color-ok)',
                   }}
                 >
                   {badgeText}
@@ -443,7 +447,7 @@ function ImageEditorBody({
         </div>
       ) : null}
       {guardError ? (
-        <span id={`${idPrefix}-guard-error`} role="alert" aria-live="assertive" style={{ color: '#dc2626', fontSize: 12, fontWeight: 500 }}>
+        <span id={`${idPrefix}-guard-error`} role="alert" aria-live="assertive" style={{ color: 'var(--color-danger)', fontSize: 12, fontWeight: 500 }}>
           {guardError}
         </span>
       ) : null}
@@ -455,7 +459,7 @@ function ImageEditorBody({
       <div style={cardStyle}>
         {guardPanel}
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ color: '#94a3b8' }}>{t.empty}</span>
+          <span style={{ color: 'var(--color-ink-subtle)' }}>{t.empty}</span>
           <button type="button" disabled={readOnly} style={btnSoftStyle} onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: '' })}>
             {t.addImage}
           </button>
@@ -474,11 +478,11 @@ function ImageEditorBody({
             width: 56,
             height: 42,
             borderRadius: 6,
-            background: '#eef2ff',
-            border: '1px solid #e2e8f0',
+            background: 'var(--color-brand-soft)',
+            border: '1px solid var(--color-line)',
             display: 'grid',
             placeItems: 'center',
-            color: '#4f46e5',
+            color: 'var(--color-brand)',
             fontSize: 12,
             flexShrink: 0,
           }}
@@ -487,7 +491,9 @@ function ImageEditorBody({
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alt || t.image}</div>
-          <div style={{ color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{assetId ? assetId.slice(0, 13) : t.empty}</div>
+          <div style={{ color: 'var(--color-ink-subtle)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {assetId ? assetId.slice(0, 13) : t.empty}
+          </div>
         </div>
         <button type="button" disabled={readOnly} style={btnStyle} onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: alt || 'Factory showcase' })}>
           {t.samplePreset}
@@ -508,13 +514,13 @@ function ImageEditorBody({
           disabled={readOnly}
           aria-invalid={assetInvalid || Boolean(guardError) || undefined}
           aria-describedby={guardError ? `${idPrefix}-guard-error` : undefined}
-          style={{ ...inputStyle, borderColor: assetInvalid || guardError ? '#dc2626' : '#e2e8f0' }}
+          style={{ ...inputStyle, borderColor: assetInvalid || guardError ? 'var(--color-danger)' : 'var(--color-line)' }}
           value={assetId}
           onChange={(e) => handleManualAssetId(e.target.value)}
         />
       </label>
       {assetInvalid ? (
-        <span role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+        <span role="alert" style={{ color: 'var(--color-danger)', fontSize: 12 }}>
           {t.uuidError}
         </span>
       ) : null}
@@ -623,17 +629,17 @@ function LinkEditorBody({
               autoComplete="off"
               disabled={readOnly}
               aria-invalid={urlInvalid || undefined}
-              style={{ ...inputStyle, borderColor: urlInvalid ? '#dc2626' : '#e2e8f0' }}
+              style={{ ...inputStyle, borderColor: urlInvalid ? 'var(--color-danger)' : 'var(--color-line)' }}
               value={href}
               onChange={(e) => onChange({ kind: 'url', href: e.target.value.trim(), ...(link?.newTab === true ? { newTab: true } : {}) })}
             />
           </label>
           {urlInvalid ? (
-            <span role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+            <span role="alert" style={{ color: 'var(--color-danger)', fontSize: 12 }}>
               {t.hrefError}
             </span>
           ) : null}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--color-ink-muted)' }}>
             <input
               type="checkbox"
               disabled={readOnly}
@@ -655,13 +661,13 @@ function LinkEditorBody({
               autoComplete="off"
               disabled={readOnly}
               aria-invalid={targetInvalid || undefined}
-              style={{ ...inputStyle, borderColor: targetInvalid ? '#dc2626' : '#e2e8f0' }}
+              style={{ ...inputStyle, borderColor: targetInvalid ? 'var(--color-danger)' : 'var(--color-line)' }}
               value={targetVal}
               onChange={(e) => onChange({ kind, [targetKey]: e.target.value.trim() })}
             />
           </label>
           {targetInvalid ? (
-            <span role="alert" style={{ color: '#dc2626', fontSize: 12 }}>
+            <span role="alert" style={{ color: 'var(--color-danger)', fontSize: 12 }}>
               {t.uuidError}
             </span>
           ) : null}
@@ -700,7 +706,7 @@ export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boole
             data-editor-kind="button"
             style={{ ...cardStyle, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <span style={{ color: '#94a3b8' }}>{t.empty}</span>
+            <span style={{ color: 'var(--color-ink-subtle)' }}>{t.empty}</span>
             <button
               type="button"
               disabled={readOnly}
@@ -953,7 +959,7 @@ export function makeEnumListField(_locale: EditorLocale, values: readonly string
       return (
         <div data-field={name} data-kind="readonly-json" data-editor-kind="enum-list" style={cardStyle}>
           {options.map((opt) => (
-            <label key={opt} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#0f172a', cursor: 'pointer' }}>
+            <label key={opt} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-ink)', cursor: 'pointer' }}>
               <input type="checkbox" disabled={readOnly} checked={selected.has(opt)} onChange={() => toggle(opt)} />
               <span>{opt}</span>
             </label>
@@ -1022,9 +1028,9 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
 
       return (
         <div data-field={name} data-kind="readonly-json" data-editor-kind="list" style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#475569' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-ink-muted)' }}>
             <span>{t.items(list.length)}</span>
-            {maxItems !== undefined ? <span style={{ color: '#94a3b8' }}>max {maxItems}</span> : null}
+            {maxItems !== undefined ? <span style={{ color: 'var(--color-ink-subtle)' }}>max {maxItems}</span> : null}
           </div>
 
           {stableListEntries(list, 'row').map(({ item: raw, key: rowKey, pos: idx }) => {
@@ -1032,10 +1038,18 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
             return (
               <div
                 key={rowKey}
-                style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 8, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 6 }}
+                style={{
+                  border: '1px solid var(--color-line)',
+                  borderRadius: 8,
+                  padding: 8,
+                  background: 'var(--color-canvas)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontWeight: 500, color: '#0f172a' }}>#{idx + 1}</span>
+                  <span style={{ fontWeight: 500, color: 'var(--color-ink)' }}>#{idx + 1}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     <button
                       type="button"
@@ -1079,7 +1093,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                       const fid = isFactRefObj(propVal) ? propVal.$fact : ''
                       return (
                         <div key={propKey}>
-                          <div style={{ marginBottom: 4, color: '#475569' }}>{propKey}</div>
+                          <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
                           <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
                         </div>
                       )
@@ -1202,9 +1216,12 @@ export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Rec
               ? blk.children.map((c) => (typeof (c as { text?: unknown })?.text === 'string' ? (c as { text: string }).text : '')).join('')
               : ''
             return (
-              <div key={blkKey} style={{ display: 'flex', flexDirection: 'column', gap: 4, border: '1px solid #e2e8f0', borderRadius: 6, padding: 6 }}>
+              <div
+                key={blkKey}
+                style={{ display: 'flex', flexDirection: 'column', gap: 4, border: '1px solid var(--color-line)', borderRadius: 6, padding: 6 }}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
-                  <span style={{ color: '#475569' }}>{type === 'h' ? t.heading : type === 'quote' ? t.quote : t.paragraph}</span>
+                  <span style={{ color: 'var(--color-ink-muted)' }}>{type === 'h' ? t.heading : type === 'quote' ? t.quote : t.paragraph}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     <button
                       type="button"

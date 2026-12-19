@@ -1,0 +1,165 @@
+'use client'
+
+import type { EnabledAdminLocale } from '@platform/i18n'
+import { Button } from '@/components/ui/button'
+import { formatMemberTimestamp, type MemberRole, type MembersInviteMessages, type WorkspaceMemberRecord } from './members-invite-model'
+
+export interface MembersDirectoryPanelProps {
+  readonly locale: EnabledAdminLocale
+  readonly copy: MembersInviteMessages
+  readonly members: readonly WorkspaceMemberRecord[]
+  readonly activeSeats: number
+  readonly seatLimit: number
+  readonly backendConnected: boolean
+  readonly canManage: boolean
+  readonly seatCapReached: boolean
+  readonly loading: boolean
+  readonly onOpenInviteDialog: (trigger: HTMLButtonElement) => void
+}
+
+export function MembersDirectoryPanel({
+  locale,
+  copy,
+  members,
+  activeSeats,
+  seatLimit,
+  backendConnected,
+  canManage,
+  seatCapReached,
+  loading,
+  onOpenInviteDialog,
+}: MembersDirectoryPanelProps) {
+  const d = copy.directory
+
+  const roleLabelOf = (role: MemberRole): string => copy.roles[role]
+
+  return (
+    <section
+      data-slot="members-directory-panel"
+      aria-labelledby="members-directory-heading"
+      className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="members-directory-heading" className="type-h2 text-ink">
+              {d.heading}
+            </h2>
+            {backendConnected ? (
+              <span
+                data-slot="seat-usage-badge"
+                className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${
+                  seatCapReached ? 'border-warn/30 bg-warn-soft text-warn' : 'border-line bg-surface-muted text-ink-muted'
+                }`}
+              >
+                {d.seatUsageLabel}: {activeSeats} / {seatLimit}
+              </span>
+            ) : null}
+          </div>
+          <p className="text-sm leading-5 text-ink-muted [overflow-wrap:anywhere]">{d.description}</p>
+        </div>
+
+        {canManage ? (
+          <Button
+            type="button"
+            variant="default"
+            data-action="open-invite-dialog"
+            disabled={!backendConnected || seatCapReached || loading}
+            onClick={(event) => onOpenInviteDialog(event.currentTarget)}
+            className="ui-press-primary min-h-11"
+          >
+            {d.inviteButton}
+          </Button>
+        ) : null}
+      </div>
+
+      {members.length === 0 ? (
+        <div data-slot="members-empty-state" className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-8 text-center">
+          <p className="text-sm font-medium text-ink">{d.emptyTitle}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">{d.emptyBody}</p>
+        </div>
+      ) : (
+        <div data-slot="members-table-region" className="@container w-full min-w-0">
+          <table className="block w-full border-collapse text-left md:table">
+            <caption className="sr-only">{d.tableCaption}</caption>
+            <thead className="hidden border-b border-line bg-surface-muted md:table-header-group">
+              <tr>
+                <th scope="col" className="px-4 py-3 text-xs font-medium text-ink-muted">
+                  {d.colName}
+                </th>
+                <th scope="col" className="px-4 py-3 text-xs font-medium text-ink-muted">
+                  {d.colEmail}
+                </th>
+                <th scope="col" className="px-4 py-3 text-xs font-medium text-ink-muted">
+                  {d.colRole}
+                </th>
+                <th scope="col" className="px-4 py-3 text-xs font-medium text-ink-muted">
+                  {d.colLastLogin}
+                </th>
+                <th scope="col" className="px-4 py-3 text-xs font-medium text-ink-muted">
+                  {d.colStatus}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
+              {members.map((member) => {
+                const displayName = member.name || d.unnamedMember
+                const lastLoginText = formatMemberTimestamp(member.lastLoginAt, locale, d.neverLoggedIn)
+                const isSuspended = member.status === 'SUSPENDED'
+
+                return (
+                  <tr
+                    key={member.code}
+                    data-slot="member-row"
+                    data-member-code={member.code}
+                    className="block rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                  >
+                    <th scope="row" className="block pb-2 font-medium text-ink md:table-cell md:px-4 md:py-3.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="[overflow-wrap:anywhere]">{displayName}</span>
+                        <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-normal text-ink-muted">{member.code}</span>
+                        {member.isCurrentUser ? (
+                          <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-brand/25 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
+                            {d.currentUserBadge}
+                          </span>
+                        ) : null}
+                      </div>
+                    </th>
+
+                    <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm text-ink md:table-cell md:px-4 md:py-3.5">
+                      <span className="text-xs font-medium text-ink-muted md:hidden">{d.colEmail}</span>
+                      <span className="min-w-0 font-mono text-xs text-ink [overflow-wrap:anywhere]">{member.email}</span>
+                    </td>
+
+                    <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm md:table-cell md:px-4 md:py-3.5">
+                      <span className="text-xs font-medium text-ink-muted md:hidden">{d.colRole}</span>
+                      <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">
+                        {roleLabelOf(member.role)}
+                      </span>
+                    </td>
+
+                    <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm text-ink-muted md:table-cell md:px-4 md:py-3.5">
+                      <span className="text-xs font-medium text-ink-muted md:hidden">{d.colLastLogin}</span>
+                      <span className="text-xs text-ink-muted">{lastLoginText}</span>
+                    </td>
+
+                    <td className="flex flex-wrap items-baseline justify-between gap-2 pt-1 text-sm md:table-cell md:px-4 md:py-3.5">
+                      <span className="text-xs font-medium text-ink-muted md:hidden">{d.colStatus}</span>
+                      <span
+                        className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${
+                          isSuspended ? 'border-warn/25 bg-warn-soft text-warn' : 'border-ok/25 bg-ok-soft text-ok'
+                        }`}
+                      >
+                        {copy.memberStatuses[member.status]}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}

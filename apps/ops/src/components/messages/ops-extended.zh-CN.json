@@ -1,0 +1,52 @@
+{
+  "backToOverview": "返回运营总览",
+  "pendingTag": "接口待接入",
+  "extended": {
+    "appeals": {
+      "title": "申诉复核工作台",
+      "emptyTitle": "当前没有待复核的商户申诉",
+      "emptyBody": "冻结与处罚申诉记录、证据摘要及复核人回避校验接入后会在此队列呈现。"
+    },
+    "chargebacks": {
+      "title": "拒付专案",
+      "emptyTitle": "当前没有进行中的拒付专案",
+      "emptyBody": "收单行拒付通知、证据清单截止时间与收款限制联动接入后会在此追踪。"
+    },
+    "dsar": {
+      "title": "数据主体请求",
+      "emptyTitle": "当前没有待处理的数据主体请求",
+      "emptyBody": "访问、导出与删除请求及其责任角色核验记录接入后会在此按法定时限排序。"
+    },
+    "offboarding": {
+      "title": "停用租户与跨系统删除",
+      "emptyTitle": "当前没有进行中的租户停用或删除任务",
+      "emptyBody": "租户停用校验、跨系统清理进度与不可逆注销凭证接入后会在此统一跟踪。"
+    },
+    "notices": {
+      "title": "内容与官方来函",
+      "emptyTitle": "当前没有待处理的内容投诉或官方来函",
+      "emptyBody": "侵权通知、监管协查来函与受限证据流转记录接入后会在此登记与处置。"
+    }
+  },
+  "devStatus": {
+    "title": "研发验收状态总表",
+    "localOnlyNotice": "仅本机研发档位（APP_PROFILE=local）可见；非本机档位访问本路径自动返回 404。",
+    "summaryTotal": "已登记路由总数",
+    "summaryLive": "真实接口已接通",
+    "summaryLocalAuth": "仅本机鉴权",
+    "summaryPlaceholder": "只读或空态占位",
+    "tableCaption": "运营台全部页面与接口当前真实接入状态清单",
+    "colCode": "设计编号",
+    "colSlug": "模块标识",
+    "colRoute": "路由路径",
+    "colStatus": "接入状态",
+    "colAction": "入口",
+    "openLink": "打开页面",
+    "statusLabels": {
+      "LIVE_ENDPOINT": "真实接口已接通",
+      "LOCAL_AUTH_ONLY": "仅本机档位鉴权",
+      "READONLY_PLACEHOLDER": "只读占位 · 待接真实接口",
+      "PLACEHOLDER_ROUTE": "空态占位路由 · 待接接口"
+    }
+  }
+}

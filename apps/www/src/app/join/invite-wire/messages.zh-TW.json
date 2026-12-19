@@ -1,0 +1,85 @@
+{
+  "metaTitle": "邀請碼核驗與開戶交接 · 外貿智站工作台",
+  "metaDescription": "線上核驗商戶開戶邀請碼有效性，完成人機安全檢查後以一次性安全令牌交接至商戶後台開戶中心。",
+  "shell": {
+    "brandName": "外貿智站工作台",
+    "skipToContent": "跳至主要內容",
+    "backToJoin": "返回入駐導覽",
+    "signIn": "已有帳號登入",
+    "footerNotice": "按實際用量計費 · 零月租訂閱費 · 買家詢盤直達商戶",
+    "footerPricing": "方案計費",
+    "footerHelp": "說明中心",
+    "footerPrivacy": "隱私權政策",
+    "footerTerms": "服務條款",
+    "footerStatus": "服務狀態"
+  },
+  "localeSwitcher": {
+    "label": "介面語系切換",
+    "en": "English",
+    "zhCn": "簡體中文",
+    "zhTw": "繁體中文"
+  },
+  "eyebrow": "受邀商戶專屬開戶通道",
+  "title": "核驗開戶邀請碼並前往建立工作區",
+  "subtitle": "請輸入您的專屬開戶邀請碼。經伺服器即時核驗通過後，系統將簽發一次性安全交接令牌，引導您前往商戶開戶頁完成信箱驗證與工作區建立。",
+  "assurance": {
+    "tokenTitle": "一次性令牌安全交接",
+    "tokenBody": "交接網址僅攜帶短效一次性令牌與白名單歸因欄位，絕不暴露原始邀請碼明文或內部識別編號。",
+    "privacyTitle": "資料最小化預設保護",
+    "privacyBody": "本步驟僅檢查邀請碼配額狀態與人機安全令牌，不提前收集多餘個人資料，亦不寫入瀏覽器本機儲存。"
+  },
+  "form": {
+    "heading": "邀請碼即時核驗",
+    "inviteLabel": "商戶開戶邀請碼",
+    "inviteHint": "請輸入 4 至 64 位英文字母、數字、連字號或底線組成的邀請碼（由伺服器即時判定有效、已用或逾期狀態）。",
+    "invitePlaceholder": "例如：INV-2026-EXPORT",
+    "emptyError": "請先輸入您的開戶邀請碼後再送出核驗。",
+    "malformedError": "邀請碼格式不正確，請輸入 4 至 64 位英文字母、數字、連字號或底線，不含空格或特殊符號。",
+    "submitButton": "核驗邀請碼並產生開戶連結",
+    "submittingButton": "正在向伺服器核驗邀請碼…",
+    "signInCta": "已有工作區帳號？直接登入",
+    "backHomeCta": "返回官網首頁"
+  },
+  "turnstile": {
+    "sectionLabel": "人機安全檢查",
+    "pendingHint": "送出前請先完成上方 Cloudflare Turnstile 人機安全檢查。",
+    "verifiedStatus": "已完成人機安全檢查，可送出邀請碼核驗。",
+    "requiredError": "請先完成人機安全檢查後再送出邀請碼核驗。",
+    "failedError": "人機安全檢查未通過或已逾時，請重新完成檢查後再試。",
+    "productionUnconfiguredTitle": "人機安全服務尚未設定，暫時無法送出",
+    "productionUnconfiguredBody": "目前站點尚未設定有效的安全檢查金鑰，為保護開戶配額安全，送出按鈕已停用。請稍後再試或洽詢平台支援團隊。",
+    "localDevNoticeTitle": "本機測試環境：尚未設定外部 Turnstile 站點金鑰",
+    "localDevNoticeBody": "目前處於本機測試環境，請勾選下方人機安全確認項取得本機測試令牌後再送出伺服器核驗請求。",
+    "localDevCheckboxLabel": "本人確認完成本機測試環境人機安全檢查"
+  },
+  "states": {
+    "validBadge": "邀請碼有效",
+    "validTitle": "邀請碼核驗通過，一次性開戶交接已就緒",
+    "validBody": "伺服器已簽發單次有效的開戶交接憑證。請點擊下方按鈕前往商戶開戶中心，繼續完成信箱驗證、協議確認與工作區建立。",
+    "handoffRefLabel": "交接憑證摘要",
+    "expiresMinutesNotice": "此一次性交接連結將於約 {minutes} 分鐘後自動失效。",
+    "continueToSignupCta": "前往商戶開戶中心繼續建立工作區",
+    "unsafeAdminOriginNotice": "偵測到商戶後台目標網址不在受信任白名單內，已阻擋跳轉以防止開放重導向風險。請聯絡平台管理員檢查設定。",
+    "invalidTitle": "邀請碼無效或不存在",
+    "invalidBody": "伺服器未查到此邀請碼記錄。請核對字母、數字與連字號是否輸入正確，或向您的客戶經理索取有效邀請碼。",
+    "usedTitle": "此邀請碼已被使用完畢",
+    "usedBody": "該邀請碼的可用開戶次數已達上限。若您已完成開戶請直接前往登入；如需建立新工作區請申請新的邀請碼。",
+    "expiredTitle": "此邀請碼已逾有效期限",
+    "expiredBody": "該邀請碼已超過核發有效期，無法繼續用於開戶。請聯絡平台業務代表重新簽發最新邀請碼。",
+    "notConnectedTitle": "邀請碼核驗服務尚未接通",
+    "notConnectedBody": "後端核驗介面目前回傳待接通狀態，系統絕不在前端偽造核驗通過結果。您輸入的邀請碼已保留，待服務接通後可直接重試。",
+    "rateLimitedTitle": "核驗請求過於頻繁，請稍候再試",
+    "rateLimitedBody": "為防範自動化批次枚舉，目前已進入冷卻保護期。請等待 {seconds} 秒後再重新送出，您的輸入內容已完整保留。",
+    "networkErrorTitle": "網路或伺服器暫時異常，請重試",
+    "networkErrorBody": "本次核驗請求未能完成，您輸入的邀請碼已保留在欄位中，可點擊下方按鈕原路重試。",
+    "referenceLabel": "診斷參考碼",
+    "retryButton": "使用目前邀請碼立即重試"
+  },
+  "errorBoundary": {
+    "eyebrow": "頁面執行異常",
+    "title": "邀請碼核驗頁面暫時無法載入",
+    "body": "頁面載入時發生非預期錯誤，未洩露任何敏感資訊。您可以點擊重試恢復頁面，或先返回官網首頁。",
+    "retryButton": "重新載入核驗頁面",
+    "homeLink": "返回官網首頁"
+  }
+}

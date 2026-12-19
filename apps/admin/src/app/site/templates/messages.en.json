@@ -1,0 +1,203 @@
+{
+  "pageTitle": "Site Template Center",
+  "pageSubtitle": "Filter eight-page export website suites by industry and light or dark style, preview every page layout, switch inquiry accent presets, or safely apply a template to your site draft.",
+  "nav": {
+    "backToSite": "Back to Site Overview",
+    "openTheme": "Theme Tokens",
+    "openPages": "Site Pages",
+    "openReleases": "Releases",
+    "openEditor": "Open Visual Editor"
+  },
+  "states": {
+    "loadingTitle": "Loading Site Template Center",
+    "loadingDescription": "Syncing current site draft theme, inquiry accent preset, and ten-industry eight-page template suites.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to Load Site Template Center",
+    "errorDescription": "Failed to read the template catalog or current site draft settings. Please retry below.",
+    "errorReferenceLabel": "Reference Code",
+    "retryLoad": "Reload Page",
+    "backToSite": "Back to Site Overview",
+    "readOnlyTitle": "Read-Only Workspace Access",
+    "readOnlyDescription": "You can browse all ten industry suites and inspect eight-page previews, but your role cannot change inquiry accent colors or switch site templates.",
+    "unconnectedNote": "Live draft persistence is not connected in this environment; all ten industry templates and eight-page structures remain available to inspect."
+  },
+  "currentSite": {
+    "badge": "Current Draft Template",
+    "activeCardBadge": "Active in Draft",
+    "siteRefLabel": "Site Reference",
+    "accentHeading": "Inquiry Accent Color Preset",
+    "accentHint": "Updates only the inquiry button and form accent token preset on your active template without rearranging page blocks or publishing live.",
+    "accentSavedReceipt": "Updated inquiry accent preset on your current template (saved to site draft without rearranging blocks; publish required to take effect publicly).",
+    "accentSaveError": "Could not save inquiry accent preset. Your selection is preserved—please retry.",
+    "retryAccent": "Retry Accent Save"
+  },
+  "accents": {
+    "indigo": "Default Indigo",
+    "ocean": "Ocean Blue",
+    "emerald": "Emerald Green",
+    "amber": "Amber Gold"
+  },
+  "filters": {
+    "heading": "Filter Templates by Industry and Tone",
+    "industryGroupLabel": "Export Industry",
+    "toneGroupLabel": "Visual Tone",
+    "allIndustries": "All Industries",
+    "tones": {
+      "all": "Any Style",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "matchSummary": "{count} complete eight-page site templates matched",
+    "resetFilters": "Reset Filters",
+    "emptyTitle": "No Templates Match This Filter Combination",
+    "emptyDescription": "No preset suite matches the selected industry and visual tone yet. Switch to Any Style or reset filters to browse all suites."
+  },
+  "industries": {
+    "lighting": "Lighting",
+    "small_appliance": "Small Appliances",
+    "machinery": "Industrial Machinery",
+    "building_materials": "Hardware & Building Materials",
+    "auto_parts": "Auto & Moto Parts",
+    "electronics": "Electronic Components",
+    "packaging": "Packaging & Printing",
+    "furniture": "Outdoor & Home Living",
+    "beauty_personal_care": "Personal Care & Medical Supplies",
+    "textiles": "Textiles & Apparel"
+  },
+  "pages": {
+    "home": {
+      "title": "Home",
+      "summary": "Brand hero, flagship category gateways, factory proof metrics, and above-the-fold inquiry callout"
+    },
+    "products": {
+      "title": "Product Catalog",
+      "summary": "Multi-attribute category filters, specification comparison matrix, and gated catalog downloads"
+    },
+    "product": {
+      "title": "Product Detail",
+      "summary": "Technical specification table, trade terms breakdown, media gallery, and model-scoped RFQ form"
+    },
+    "factory": {
+      "title": "Company Profile",
+      "summary": "Production line tour, engineering team credentials, export market footprint, and company timeline"
+    },
+    "certifications": {
+      "title": "Quality & Certifications",
+      "summary": "International compliance certificate wall, inspection reports, and quality control checkpoints"
+    },
+    "oem": {
+      "title": "Case Showcase & OEM",
+      "summary": "Custom manufacturing workflow, sample lead-time tiers, before-and-after gallery, and project cases"
+    },
+    "resources": {
+      "title": "FAQ & Resources",
+      "summary": "MOQ and lead-time FAQ, export packaging standards, and technical manual downloads"
+    },
+    "contact": {
+      "title": "Contact & Inquiry",
+      "summary": "Multilingual export RFQ form, direct sales channels, and factory location guide"
+    }
+  },
+  "suites": {
+    "lighting-studio": {
+      "name": "Lighting Studio",
+      "tagline": "Full-bleed optical hero and clean photometric cards tailored for commercial lighting exporters"
+    },
+    "lighting-architectural": {
+      "name": "Architectural Light",
+      "tagline": "Split gallery composition and spatial project storytelling built for architectural luminaires"
+    },
+    "lighting-industrial": {
+      "name": "Industrial High-Bay",
+      "tagline": "High-contrast dark engineering layout highlighting lumen output and heavy-duty ingress ratings"
+    },
+    "appliance-minimal": {
+      "name": "Minimal Appliance",
+      "tagline": "Crisp catalog grid paired with compliance proof for kitchen and household appliance lines"
+    },
+    "appliance-warmhome": {
+      "name": "Warm Kitchen",
+      "tagline": "Inviting lifestyle framing and side-by-side feature breakdowns for retail appliance buyers"
+    },
+    "appliance-precision": {
+      "name": "Precision Engineering",
+      "tagline": "Compact specification density showcasing motor durability and OEM tooling capability"
+    },
+    "machinery-midnight": {
+      "name": "Machinery Midnight",
+      "tagline": "Dark industrial console aesthetic with capacity dashboards for heavy equipment manufacturers"
+    },
+    "building-warm": {
+      "name": "Hardware & Building Standard",
+      "tagline": "Dense specification indexing and project compliance proof for hardware and construction buyers"
+    },
+    "auto-parts-studio": {
+      "name": "Auto Parts Studio",
+      "tagline": "Fitment-oriented catalog structure and OEM reference tables for aftermarket parts wholesalers"
+    },
+    "electronics-midnight": {
+      "name": "Electronics Midnight",
+      "tagline": "Dark datasheet layout and package comparison matrix designed for component procurement engineers"
+    },
+    "packaging-forest": {
+      "name": "Packaging Forest",
+      "tagline": "Sustainable material certifications and dieline sampling steps for custom print and packaging plants"
+    },
+    "furniture-warm": {
+      "name": "Outdoor & Furniture Warm",
+      "tagline": "Wide editorial lookbooks and weather-resistance notes for outdoor living and home collections"
+    },
+    "beauty-ruby": {
+      "name": "Personal Care Editorial",
+      "tagline": "Clean formulation credentials and flexible private-label packaging flows for global brand audits"
+    },
+    "textiles-ruby": {
+      "name": "Textiles & Apparel Lookbook",
+      "tagline": "Fabric weight swatches and rapid sampling lead-time tables for garment and textile mills"
+    }
+  },
+  "card": {
+    "eightPagesBadge": "Complete 8-Page Suite",
+    "blocksTotal": "{count} standard export blocks",
+    "coverAlt": "{suiteName} ({industry} · {tone}) complete eight-page site suite cover preview",
+    "previewSuite": "Preview 8-Page Suite",
+    "useTemplate": "Use This Template",
+    "currentActiveButton": "Active in Draft"
+  },
+  "preview": {
+    "breadcrumbAriaLabel": "Template preview return navigation",
+    "backBreadcrumb": "Back to {industry} · {tone}",
+    "headingSuffix": "Eight-Page Suite Preview",
+    "description": "Inspect all 8 standard buyer-facing page structures included in this suite. Switching updates your site draft theme tokens.",
+    "routeLabel": "Page Route",
+    "blockCountLabel": "{count} blocks",
+    "inquiryReadyBadge": "Includes Inquiry CTA",
+    "thumbnailAlt": "{suiteName} · {pageTitle} desktop layout thumbnail preview (route {route}, {count} blocks)"
+  },
+  "matrix": {
+    "heading": "Complete 10 Industries × 8 Pages Suite Index",
+    "subtitle": "Review the standard 8-page buyer site architecture across all 10 export industries and jump directly into any suite preview.",
+    "openIndustryPreview": "Open 8-Page Preview",
+    "blocksUnit": "{count} blocks"
+  },
+  "dialog": {
+    "title": "Confirm Site Template Switch",
+    "description": "You are switching the current site draft to \"{suiteName}\" ({industry} · {tone}).",
+    "closeAriaLabel": "Close template switch confirmation dialog",
+    "warningTitle": "Draft Block Rearrangement & Publish Safety",
+    "warningBody": "Switching templates will rearrange draft page blocks, without publishing live automatically. Confirmed company facts and product records stay intact in your draft until you review and publish.",
+    "targetLabel": "Target Template Suite",
+    "pagesScopeLabel": "Pages Covered",
+    "pagesScopeValue": "Home, Product Catalog, Product Detail, Company Profile, Quality & Certifications, Case Showcase & OEM, FAQ & Resources, Contact & Inquiry (8 pages)",
+    "cancel": "Keep Current Template",
+    "confirm": "Confirm Switch & Save to Draft",
+    "saving": "Saving to Draft…",
+    "saveError": "Failed to save template to site draft. Your selected template is preserved—please check your connection and retry."
+  },
+  "receipt": {
+    "draftSavedTitle": "Site Draft Updated",
+    "draftSavedBody": "Saved to site draft; publish required to take effect publicly. Your draft now uses \"{suiteName}\"—open the visual editor to inspect blocks or visit Releases to publish.",
+    "openEditor": "Inspect Draft in Editor",
+    "openReleases": "Go to Releases"
+  }
+}

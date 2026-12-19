@@ -1,0 +1,204 @@
+{
+  "pageTitle": "一键自助诊断工作台",
+  "pageSubtitle": "实时巡检后台服务连通性、自定义域名解析与 HTTPS 证书、站点发布版本及质检状态，并生成自动脱敏报告一键升级支持工单。",
+  "nav": {
+    "backToHelp": "返回帮助中心",
+    "openDomains": "域名与证书管理",
+    "openReleases": "站点发布与回滚"
+  },
+  "runner": {
+    "heading": "实时自助健康巡检",
+    "description": "逐项核验平台服务连通性、已绑定域名解析与证书状态、站点线上发布版本及外部渠道连接情况。",
+    "hostnameLabel": "指定核验域名（可选）",
+    "hostnamePlaceholder": "例如 www.your-brand.com（留空则巡检全部已绑定域名）",
+    "hostnameHint": "仅填写纯域名，无需包含 https:// 协议前缀或路径。",
+    "hostnameInvalid": "域名格式不正确，请输入不含协议前缀、斜杠或方括号的有效域名。",
+    "runAction": "运行一键诊断",
+    "runningAction": "正在巡检…",
+    "rerunAction": "重新巡检全部项目",
+    "checkedAtLabel": "最近巡检时间",
+    "notCheckedYet": "正在初始化首次巡检…",
+    "retryItemAction": "重试此项检查"
+  },
+  "statuses": {
+    "okState": "通过",
+    "warnState": "待处理",
+    "failState": "异常需修复",
+    "unavailableState": "未连接 / 暂不可用",
+    "loadingState": "巡检中"
+  },
+  "summaryBar": {
+    "passCount": "通过项",
+    "warnCount": "待处理项",
+    "failCount": "异常项",
+    "unavailableCount": "未连接项"
+  },
+  "checks": {
+    "API_HEALTH": {
+      "title": "帮助中心与核心接口连通性",
+      "fixCta": "打开帮助与服务指南",
+      "reasons": {
+        "healthy": "管理后台应用服务与数据存储连接运行正常。",
+        "health_degraded": "健康接口已响应，但部分运行指标处于降级状态。",
+        "db_down": "后台数据库连接探针返回不可用，读写操作可能受阻。",
+        "health_unreachable": "暂时无法连接健康检查接口，请检查网络后重试。"
+      },
+      "metrics": {
+        "dbLabel": "数据连接状态",
+        "dbOk": "正常",
+        "dbDown": "中断",
+        "dbDegraded": "降级",
+        "dbUnknown": "未知",
+        "profileLabel": "运行环境档位"
+      },
+      "steps": {
+        "fail": ["点击当前卡片重试按钮确认是否为瞬时网络抖动。", "若连续探测失败，请复制下方脱敏诊断摘要并提交高优先级支持工单。"],
+        "warn": ["复查后台服务连接状态，确认会话未过期后再执行发布或配置变更。"]
+      }
+    },
+    "DOMAIN_TLS": {
+      "title": "自定义域名解析与 TLS 证书",
+      "fixCta": "前往域名管理修复",
+      "externalNotice": "外部边缘公网 DNS 与证书颁发机构实时拨测通道尚未接入，当前巡检基于平台已保存的解析校验与证书签发记录，不会虚构公网拨测结果。",
+      "reasons": {
+        "domain_tls_active": "已绑定自定义域名所有权校验通过，HTTPS/TLS 证书处于有效激活状态。",
+        "no_custom_domain_bound": "当前站点尚未绑定任何自定义域名，买家仅能通过默认入口访问。",
+        "domain_pending_dns_or_tls": "域名已登记，正在等待 DNS TXT/CNAME 记录生效或 TLS 证书完成签发。",
+        "target_domain_unbound": "指定的目标域名尚未绑定在当前站点名下，或已被解绑移除。",
+        "domain_tls_failed": "检测到自定义域名解析核验失败或 TLS 证书签发受阻，请按指引修复记录。",
+        "domains_forbidden": "当前账号无权读取站点域名配置，请联系工作区管理员核实权限。",
+        "domains_unauthenticated": "当前登录会话已失效，请重新登录后再运行域名巡检。",
+        "domains_unavailable": "站点域名巡检接口暂时不可用，其他巡检卡片不受影响。"
+      },
+      "failureReasons": {
+        "DNS_RECORD_MISMATCH": "DNS TXT 或 CNAME 记录值与平台要求不匹配",
+        "CAA_RESTRICTED": "域名 CAA 记录限制了平台证书颁发机构签发 TLS 证书",
+        "HOSTNAME_IN_USE": "该域名已被其他站点占用，存在归属冲突",
+        "CERTIFICATE_FAILED": "TLS 证书自动签发失败，请核对 CNAME 指向",
+        "SAFE_BROWSING_FLAGGED": "域名触发安全浏览风险拦截，需先解除安全告警",
+        "OTHER": "域名校验未通过，请前往域名管理页查看记录明细"
+      },
+      "metrics": {
+        "boundCountLabel": "已绑定域名数",
+        "activeTlsCountLabel": "TLS 已生效数",
+        "primaryDomainLabel": "当前核验域名",
+        "noPrimaryDomain": "暂未绑定",
+        "failureReasonLabel": "阻断原因"
+      },
+      "steps": {
+        "fail": [
+          "前往域名与证书管理页核对 TXT 所有权记录与 CNAME 目标值，切勿删除企业邮箱原有 MX 记录。",
+          "若提示 CAA 限制，请在域名服务商处放行平台证书颁发机构或移除冲突限制后重新触发核验。"
+        ],
+        "warn": ["在域名管理页绑定品牌域名并配置对应的 TXT 与 CNAME 解析记录。", "DNS 记录全球传播通常需要数分钟至数小时，生效后可返回本页重新巡检。"],
+        "unavailable": ["稍后点击本卡片重试按钮单独重新读取域名与证书状态。"]
+      }
+    },
+    "SITE_RELEASE": {
+      "title": "站点发布版本与预检质检状态",
+      "fixCta": "前往发布控制台",
+      "reasons": {
+        "live_release_healthy": "线上已发布版本运行正常，且预检质检无阻断项或待处理告警。",
+        "site_uninitialized": "当前工作区尚未初始化站点配置，请先完成建站引导或创建首个站点版本。",
+        "no_live_release_yet": "站点已创建但尚未发布上线版本，外部访客暂无法浏览正式页面。",
+        "no_live_release_qa_blocked": "当前无可用线上版本，且最近发布任务因质检阻断或执行异常失败。",
+        "live_release_degraded": "当前线上版本存在质检阻断记录或异常状态，请立即核查或回滚。",
+        "live_with_pending_or_warnings": "线上版本可正常访问，但存在待发布草稿版本或质检提醒项待确认。",
+        "releases_forbidden": "当前账号无权读取站点发布记录，请联系工作区管理员。",
+        "releases_unauthenticated": "登录会话已过期，请重新登录后核查发布历史。",
+        "releases_unavailable": "站点发布状态接口暂时不可用，可单独重试此项。"
+      },
+      "metrics": {
+        "liveVersionLabel": "当前线上版本",
+        "noLiveVersion": "未发布",
+        "pendingDraftsLabel": "待发布草稿数",
+        "blockingCountLabel": "质检阻断项",
+        "warningCountLabel": "质检提醒项"
+      },
+      "steps": {
+        "fail": [
+          "打开站点发布与回滚页查看质检阻断清单，逐项修正缺失内容或合规阻断项后重新发布。",
+          "若刚上线版本存在展示异常，可在发布控制台一键回滚至最近健康历史版本。"
+        ],
+        "warn": ["前往站点发布控制台核验待发布草稿与质检提醒项，确认无误后发布上线。"],
+        "unavailable": ["点击此卡片重试按钮单独刷新站点发布与质检数据。"]
+      }
+    },
+    "EXTERNAL_PROBES": {
+      "title": "外部支付网关与社媒渠道实时探针",
+      "fixCta": "查看渠道接入说明",
+      "externalNotice": "外部跨境收款服务商与第三方社媒平台实时凭据探针当前尚未接入，本项诚实标记为“未连接”，不会误报为商户配置失败。",
+      "reasons": {
+        "external_psp_dns_unconnected": "第三方收款结算通道与社媒授权实时拨测尚未连接，当前不影响站内询盘与页面发布。"
+      },
+      "steps": {
+        "unavailable": [
+          "无需针对此项执行紧急修复；待平台外部支付与社媒通道正式开通后将自动启用实时连通性核验。",
+          "如需咨询企业收款或社媒绑定进度，可附带下方脱敏诊断报告提交支持工单。"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "heading": "自动脱敏诊断报告预览与工单升级",
+    "description": "系统在生成报告与提交工单前会自动剥离电子邮箱、Bearer 认证头、API 密钥令牌、电话号码与内部 36 位标识符，保护工作区敏感凭据。",
+    "noteLabel": "补充故障现象或日志片段（可选，自动脱敏）",
+    "notePlaceholder": "可粘贴报错提示、受影响页面路径或复现时间；其中包含的邮箱、Bearer 令牌、密钥与内部 UUID 会自动脱敏替换。",
+    "noteHint": "切勿主动粘贴明文账户密码；所有粘贴片段在预览与提交前均经过自动脱敏。",
+    "previewLabel": "即将复制或附入工单的脱敏诊断摘要",
+    "redactionSummaryLabel": "已自动脱敏片段统计",
+    "redactionClean": "当前摘要未检出需额外打码的敏感凭据且已清除全部内部标识符。",
+    "redactionCounts": {
+      "emailCount": "邮箱",
+      "bearerCount": "Bearer 认证头",
+      "authItemCount": "密钥/令牌",
+      "phoneCount": "电话",
+      "uuidCount": "内部标识符"
+    },
+    "copyAction": "复制脱敏诊断摘要",
+    "copiedFeedback": "脱敏诊断摘要已复制到剪贴板。",
+    "copyFailedFeedback": "当前浏览器环境无法直接写入剪贴板，请直接从预览框选择复制或提交诊断工单。"
+  },
+  "ticket": {
+    "formHeading": "一键带参提交诊断支持工单",
+    "formDescription": "将上方脱敏后的诊断摘要连同问题分类与优先级一并提交至平台技术支持团队。",
+    "categoryLegend": "工单问题分类",
+    "categories": {
+      "SITE": "站点、域名与发布故障",
+      "GENERAL": "账号、账单与通用咨询"
+    },
+    "priorityLabel": "处理优先级",
+    "priorities": {
+      "LOW": "低（一般咨询）",
+      "NORMAL": "普通（常规排障）",
+      "HIGH": "高（影响解析或发布）",
+      "URGENT": "紧急（线上站点访问中断）"
+    },
+    "subjectLabel": "工单标题",
+    "subjectPlaceholder": "简要概括需协助排查的问题（1–200 字）",
+    "subjectHint": "标题中若包含邮箱、密钥或内部标识符也会在提交前自动脱敏。",
+    "defaultSubject": "自助诊断升级：请协助核查站点域名与发布健康状态",
+    "submitAction": "提交诊断工单",
+    "submittingAction": "正在提交工单…",
+    "validation": {
+      "subject_required": "请填写工单标题后再提交。",
+      "subject_too_long": "工单标题不能超过 200 个字符。",
+      "body_required": "诊断报告内容不能为空，请先运行一键诊断。"
+    },
+    "receipt": {
+      "heading": "诊断工单已受理",
+      "deduplicatedHeading": "已匹配同一幂等提交回执",
+      "refLabel": "工单参考编号",
+      "statusLabel": "当前状态",
+      "statusOpen": "待支持团队响应",
+      "bodyHint": "支持工程师已收到脱敏后的巡检摘要，您可以在帮助中心随时查看处理进展。"
+    },
+    "errors": {
+      "login": "当前登录状态已失效，请重新登录后再提交诊断工单。",
+      "forbidden": "当前成员角色（如只读访客）无权创建支持工单，请联系工作区管理员提交。",
+      "conflict": "检测到幂等请求参数冲突，请稍作调整后重新提交。",
+      "invalid_input": "提交的工单字段未通过服务端格式校验，请检查标题字数后重试。",
+      "unavailable": "工单服务暂时繁忙或网络中断，直接再次点击提交将安全复用同一幂等键，不会产生重复工单。"
+    }
+  }
+}

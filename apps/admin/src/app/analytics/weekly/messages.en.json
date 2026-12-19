@@ -1,0 +1,78 @@
+{
+  "pageTitle": "Pageview Trends, Top Products & Weekly Report",
+  "pageSubtitle": "Reads archived complete UTC daily pageviews, observed product visits, and persistent weekly report recipients without padding zeros or estimating unrecorded metrics.",
+  "backToAnalytics": "Back to analytics overview",
+  "common": {
+    "loading": "Loading latest data…",
+    "retry": "Reload",
+    "signIn": "Sign in again",
+    "unauthenticated": "Your session has expired. Please sign in again to continue.",
+    "forbidden": "Your current account does not have permission. Only active workspace owners can view this data.",
+    "failed": "The data service is temporarily unavailable. Please select Reload to try again."
+  },
+  "routeState": {
+    "loadingLabel": "Loading analytics trends and weekly report workspace",
+    "errorBadge": "Page load interrupted",
+    "errorTitle": "Unable to load trends and weekly report workspace",
+    "errorDescription": "An unexpected error occurred while loading analytics trends or weekly report recipients. Select Reload page below to try again.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page"
+  },
+  "pageviews": {
+    "title": "Daily Pageview Trends",
+    "scope": "Reads stored totals across the preceding 30 complete UTC days. Unrecorded dates remain unknown rather than zero, and visitor or conversion figures are never estimated.",
+    "periodGroupLabel": "Pageview observation window",
+    "periods": {
+      "7d": "Last 7 UTC days",
+      "14d": "Last 14 UTC days",
+      "30d": "Last 30 UTC days"
+    },
+    "totalLabel": "Recorded pageviews in window",
+    "recordedDaysLabel": "Recorded UTC days in window",
+    "unconnectedNote": "Unique visitor and inquiry conversion summaries remain hidden until summary pipelines connect; only verified recorded pageviews appear here.",
+    "chartCaption": "Relative distribution of recorded daily pageviews (refer to the data table below for exact counts)",
+    "tableCaption": "Daily UTC pageviews breakdown",
+    "colDay": "UTC date",
+    "colViews": "Recorded pageviews",
+    "emptyAll": "No recorded site pageviews exist across the preceding 30 complete UTC days.",
+    "emptyPeriod": "No recorded UTC daily pageviews fall within the selected window. Switch to a wider window to inspect archived days."
+  },
+  "topProducts": {
+    "title": "Top Visited Products",
+    "scope": "Ranks up to 10 products by observed product detail views over the preceding 30 complete UTC days without estimating unrecorded traffic.",
+    "manageProducts": "Manage products",
+    "tableCaption": "Top products by recorded views",
+    "colRank": "Rank",
+    "colProductId": "Product identifier",
+    "colViews": "Recorded views",
+    "empty": "No product view events were recorded across the preceding 30 complete UTC days."
+  },
+  "recipients": {
+    "title": "Weekly Report Recipients",
+    "scope": "Manage additional active team members who receive weekly performance reports alongside the store owner.",
+    "deliveryNotice": "The store owner receives weekly reports by default. Recipient list changes are saved persistently, and external email delivery activates automatically once the mail channel is enabled.",
+    "fieldLabel": "Team member user ID (UUID)",
+    "fieldHint": "Enter the 36-character standard UUID of an active member in this workspace (8-4-4-4-12 hexadecimal format).",
+    "fieldPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "addButton": "Add recipient",
+    "addingButton": "Saving…",
+    "loadMore": "Load more recipients",
+    "loadingMore": "Loading more…",
+    "listHeading": "Registered additional recipients",
+    "colUserId": "Member user ID",
+    "colAction": "Action",
+    "removeButton": "Remove",
+    "removingButton": "Removing…",
+    "empty": "No additional team recipients are registered yet (the store owner always receives reports by default).",
+    "validationEmpty": "Enter a 36-character team member UUID.",
+    "validationUuid": "Invalid user ID format. Enter a standard UUID such as 11111111-1111-4111-8111-111111111111.",
+    "validationDuplicate": "This team member is already in the weekly report recipient list.",
+    "errorNotFound": "No active team member with that user ID was found in this workspace. Verify the ID and member status.",
+    "errorForbidden": "Your current account lacks member management permission to update weekly report recipients.",
+    "errorInvalid": "The submitted user ID did not pass server validation. Check the format and try again.",
+    "errorRemove": "Unable to remove the recipient right now. Please try again.",
+    "statusAdded": "Added the team member to weekly report recipients and refreshed the list.",
+    "statusUnchanged": "This member is already covered by default or already registered; no change was needed.",
+    "statusRemoved": "Removed the team member from weekly report recipients and refreshed the list."
+  }
+}

@@ -122,7 +122,8 @@ export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]):
       }
     }
 
-    if (!spec.includedInUnifiedBackup) {
+    // 清单来自 JSON，字符串 "false" 等真值不能作为已纳入备份的声明。
+    if (spec.includedInUnifiedBackup !== true) {
       violations.push({
         serviceKey: spec.key,
         ruleId: 'J5-10',

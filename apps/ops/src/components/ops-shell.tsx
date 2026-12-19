@@ -16,6 +16,7 @@ export function OpsShell({
   title,
   skipToContentLabel,
   languageSwitcher,
+  staffStatusLabel,
   children,
 }: {
   current: string
@@ -23,6 +24,7 @@ export function OpsShell({
   title: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  staffStatusLabel?: string
   children?: ReactNode
 }) {
   const copy = locale === 'en' ? en : zhCN
@@ -55,7 +57,7 @@ export function OpsShell({
                   <a
                     href={item.href}
                     aria-current={isCurrent ? 'page' : undefined}
-                    className="ui-interactive flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-sm text-sidebar-ink hover:bg-white/[0.06] hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+                    className="ui-interactive flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-sm text-sidebar-ink hover:bg-white/[0.06] hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
                   >
                     <span className="truncate">{copy.sections[item.slug].nav}</span>
                   </a>
@@ -79,12 +81,14 @@ export function OpsShell({
             />
           </search>
           <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-muted lg:inline-flex">{copy.staffStatus}</span>
+            <span className="hidden rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-muted lg:inline-flex">
+              {staffStatusLabel ?? copy.staffStatus}
+            </span>
             {languageSwitcher}
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
           <h1 className="text-[28px] font-bold leading-[36px] text-ink">{title}</h1>
           <p className="mt-1 text-xs text-ink-muted">{copy.timezoneNotice}</p>
           <div className="mt-6 min-w-0">{children}</div>

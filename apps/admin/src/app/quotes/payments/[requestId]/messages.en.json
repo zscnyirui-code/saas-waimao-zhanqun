@@ -1,0 +1,257 @@
+{
+  "pageTitle": "Payment Request Detail & Operations",
+  "pageSubtitle": "Verify milestone collection progress, payment link attributes, lifecycle timeline, and audit event logs in exact minor currency units.",
+  "nav": {
+    "backToQuotes": "Back to Quotes",
+    "openPayments": "Open Payments List",
+    "openPaymentSettings": "Payment Channel Settings"
+  },
+  "states": {
+    "loadingTitle": "Loading payment request details",
+    "loadingDescription": "Synchronizing milestone status, payment channel readiness, and audit event logs...",
+    "errorBadge": "Failed to load payment request",
+    "errorTitle": "Unable to load payment request details",
+    "errorDescription": "The backend service returned an unexpected response or is temporarily unreachable. Please try again.",
+    "errorReferenceLabel": "Diagnostic reference",
+    "retryLoad": "Retry loading",
+    "backHome": "Back to Quotes",
+    "forbiddenBadge": "Access restricted",
+    "forbiddenTitle": "Your member role does not have permission to view this payment request",
+    "forbiddenDescription": "Contact a workspace owner or administrator to request quote and payment read access.",
+    "unconnectedBadge": "Endpoint unconnected",
+    "unconnectedTitle": "Payment request detail endpoint unconnected",
+    "unconnectedDescription": "The backend detail and status endpoints returned 404/501 unconnected responses. No synthetic records or empty placeholders are shown.",
+    "detailDegradedBadge": "Partial API unconnected",
+    "detailDegradedDescription": "Core amount and status are synchronized from the live status endpoint; extended detail and mutation endpoints are currently unconnected."
+  },
+  "polling": {
+    "active": "Live status polling active",
+    "paused": "Polling paused while tab hidden",
+    "idle": "Live polling disabled",
+    "refreshNow": "Refresh status now"
+  },
+  "banners": {
+    "rd26Badge": "Payment channel restricted",
+    "rd26Title": "No active online payment channel is available; sharing and reminders are disabled",
+    "rd26DefaultReason": "No active payment service provider (PSP) connection is enabled for this workspace, or credentials require renewal.",
+    "rd26Action": "Go to PSP Settings",
+    "b008Badge": "Email channel unconnected",
+    "b008Description": "Outbound email credentials are not configured for this workspace. Payment reminder emails cannot be dispatched, though you can copy the link manually."
+  },
+  "summary": {
+    "requestRefLabel": "Request Reference",
+    "quoteRefLabel": "Linked Quote",
+    "buyerLabel": "Payer",
+    "amountLabel": "Requested Amount",
+    "paidAmountLabel": "Reconciled Amount",
+    "remainingAmountLabel": "Outstanding Balance",
+    "currencyLabel": "Settlement Currency",
+    "milestoneLabel": "Payment Milestone",
+    "expiresAtLabel": "Link Expiration",
+    "statusChangedAtLabel": "Last Status Update",
+    "viewerRoleLabel": "Current Role",
+    "noteLabel": "Collection Note",
+    "noNote": "No additional note"
+  },
+  "milestones": {
+    "SAMPLE_FEE": "Sample Order Fee",
+    "DEPOSIT": "Order Deposit",
+    "BALANCE": "Pre-Shipment Balance",
+    "CUSTOM": "Custom Milestone",
+    "seqTemplate": "Milestone #{seq}"
+  },
+  "statuses": {
+    "PENDING": "Pending Payment",
+    "PROCESSING": "Processing",
+    "SUCCEEDED": "Paid",
+    "PARTIAL_PAID": "Partially Paid",
+    "FAILED": "Payment Failed",
+    "EXPIRED": "Expired",
+    "CANCELLED": "Cancelled",
+    "REFUNDED": "Refunded",
+    "DISPUTED": "In Dispute"
+  },
+  "methods": {
+    "PSP": "Online Payment Gateway (PSP)",
+    "BANK_TRANSFER": "Offline Bank Wire (T/T)",
+    "PAYMENT_LINK": "Hosted Payment Link"
+  },
+  "environments": {
+    "PSP_LIVE": "Live Mode (Real funds settlement)",
+    "PSP_SANDBOX": "Sandbox Mode (Test transactions only)",
+    "OFFLINE_MANUAL": "Offline Manual Reconciliation"
+  },
+  "linkAttributes": {
+    "sectionTitle": "Hosted Payment Link Attributes",
+    "sectionSubtitle": "Inspect verified checkout domain, settlement environment, wire reference, and risk review flags.",
+    "checkoutUrlLabel": "Hosted Checkout URL",
+    "domainLabel": "Verified Checkout Domain",
+    "methodLabel": "Collection Method",
+    "environmentLabel": "Settlement Environment",
+    "transferReferenceLabel": "Wire / Reconciliation Reference",
+    "idempotencyKeyLabel": "Idempotency Key",
+    "riskReviewLabel": "Risk Review Gate",
+    "riskRequired": "Manual risk review required",
+    "riskStandard": "Standard automated clearance",
+    "notConfigured": "Not configured"
+  },
+  "timeline": {
+    "sectionTitle": "Collection Lifecycle Timeline",
+    "sectionSubtitle": "Track progression from request creation and dispatch to buyer view and settlement or termination.",
+    "steps": {
+      "CREATED": "Created",
+      "SENT": "Sent",
+      "VIEWED": "Viewed",
+      "PAID": "Paid",
+      "PARTIAL_PAID": "Partially Paid",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled"
+    },
+    "stepStates": {
+      "completed": "Completed",
+      "current": "Current stage",
+      "upcoming": "Upcoming",
+      "terminalWarn": "Expired",
+      "terminalDanger": "Cancelled"
+    },
+    "pendingTime": "Pending"
+  },
+  "events": {
+    "sectionTitle": "Audit & Lifecycle Event Log",
+    "sectionSubtitle": "Chronological trail of creation, delivery, buyer visits, reminders, edits, offline reconciliation, and cancellation.",
+    "empty": "No audit events recorded yet.",
+    "actorFallback": "System Service"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Administrator",
+    "FINANCE": "Finance Specialist",
+    "SALES": "Sales Representative",
+    "EDITOR": "Content Editor",
+    "VIEWER": "Read-Only Viewer"
+  },
+  "permissions": {
+    "ROLE_READ_ONLY": "Your account has read-only or non-commercial access and cannot modify or dispatch payment requests.",
+    "ROLE_FINANCE_REQUIRED": "Only Finance, Administrator, or Owner roles can mark offline bank payments as received.",
+    "RD26_CHANNEL_RESTRICTED": "No active online payment channel is connected. Configure PSP settings before sharing or reminding.",
+    "B008_EMAIL_UNCONNECTED": "Email channel unconnected; reminder emails cannot be sent.",
+    "TERMINAL_STATUS": "This payment request is already in a terminal state and cannot be modified."
+  },
+  "actions": {
+    "sectionTitle": "Payment Request Operations",
+    "sectionSubtitle": "High-risk edits and cancellations require explicit confirmation plus OX01 6-digit TOTP verification; offline reconciliation requires Finance role.",
+    "closeDialog": "Close operation dialog",
+    "cancelButton": "Back",
+    "retryButton": "Retry action",
+    "doneButton": "Done",
+    "backToEditButton": "Edit inputs",
+    "remindUnconnectedLabel": "Email channel unconnected",
+    "ox01Label": "OX01 6-Digit Authenticator Code (TOTP)",
+    "ox01Placeholder": "Enter 6-digit code from authenticator",
+    "ox01Hint": "Protected by step-up verification. Zero write requests are sent if verification fails.",
+    "ox01Errors": {
+      "EMPTY": "Enter your 6-digit authenticator verification code.",
+      "INVALID_FORMAT": "Invalid code format. Enter exactly 6 numeric digits.",
+      "VERIFY_REJECTED": "Step-up verification failed. Zero write requests were sent; check your authenticator and try again."
+    },
+    "formErrors": {
+      "DOUBLE_CONFIRM_REQUIRED": "Check the secondary confirmation box before submitting.",
+      "AMOUNT_INVALID": "Enter a positive amount matching the settlement currency decimal precision.",
+      "EXPIRES_AT_REQUIRED": "Provide a valid link expiration date and time.",
+      "BANK_REFERENCE_REQUIRED": "Enter a bank wire or slip serial number with at least 5 characters.",
+      "OFFLINE_NOTE_REQUIRED": "An audit reconciliation note is required to mark an offline payment.",
+      "CANCEL_REASON_REQUIRED": "Enter a cancellation reason for the audit log."
+    },
+    "items": {
+      "copy": {
+        "trigger": "Copy Link",
+        "title": "Copy Hosted Payment Link",
+        "description": "Copy the hosted checkout URL to your clipboard after confirming the settlement mode and expiration date.",
+        "confirmCta": "Copy payment link",
+        "loadingText": "Writing link to clipboard...",
+        "receiptTitle": "Payment link copied to clipboard",
+        "receiptNote": "You can now paste the checkout URL into buyer correspondence.",
+        "errorTitle": "Failed to copy payment link",
+        "errorDefault": "Clipboard write permission was denied or unavailable in this browser context. Retry below."
+      },
+      "share": {
+        "trigger": "Share",
+        "title": "Generate & Share Payment Card",
+        "description": "Prepare a buyer-facing payment share receipt with wire reference and due date summary.",
+        "channelLabel": "Share format",
+        "channelPortal": "Buyer payment portal link",
+        "channelInvoicePack": "Share with Proforma Invoice summary",
+        "confirmCta": "Confirm & share",
+        "loadingText": "Recording share dispatch and verifying channel...",
+        "receiptTitle": "Payment share receipt generated",
+        "receiptNote": "Buyer share dispatch has been logged for this payment request.",
+        "errorTitle": "Failed to share payment request",
+        "errorDefault": "The share endpoint is temporarily unavailable or unconnected. Retry below."
+      },
+      "remind": {
+        "trigger": "Remind",
+        "title": "Send Gentle Payment Reminder",
+        "description": "Send a courteous reminder email to the buyer accounting contact with the due amount and milestone details.",
+        "noteLabel": "Optional reminder message",
+        "notePlaceholder": "e.g. Kindly arrange the deposit before Friday so we can lock the production slot.",
+        "confirmCta": "Send reminder email",
+        "loadingText": "Dispatching reminder through outbound email gateway...",
+        "receiptTitle": "Payment reminder queued for delivery",
+        "receiptNote": "Reminder dispatch has been recorded in the audit event log.",
+        "errorTitle": "Failed to send payment reminder",
+        "errorDefault": "Outbound email gateway is unconnected or delivery failed. Verify email settings and retry."
+      },
+      "edit": {
+        "trigger": "Edit",
+        "title": "Edit Payment Request Amount & Expiration",
+        "description": "Updating requested amount, milestone label, or expiration date requires secondary confirmation and OX01 6-digit TOTP verification.",
+        "amountLabel": "Updated requested amount (major currency units)",
+        "expiresAtLabel": "Updated expiration timestamp (UTC ISO / datetime)",
+        "labelField": "Milestone display label",
+        "doubleConfirmLabel": "I have confirmed the revised amount and expiration date with the buyer and understand the revision is logged.",
+        "confirmCta": "Verify code & save changes",
+        "loadingText": "Submitting revision in exact minor currency units...",
+        "receiptTitle": "Payment request revision saved",
+        "receiptNote": "Updated amount and expiration date are now active and recorded in the audit log.",
+        "errorTitle": "Failed to update payment request",
+        "errorDefault": "The update endpoint is unconnected or rejected the revision. Existing values remain unchanged."
+      },
+      "offline": {
+        "trigger": "Mark Offline Paid",
+        "title": "Record Offline Bank Wire Payment",
+        "description": "Reconcile an incoming bank wire after verifying the slip reference, currency, and received amount.",
+        "bankReferenceLabel": "Bank slip / SWIFT reference number",
+        "bankReferencePlaceholder": "e.g. SWIFT-20261216-9981",
+        "receivedAmountLabel": "Received amount (major currency units)",
+        "noteLabel": "Finance reconciliation audit note (required)",
+        "notePlaceholder": "Record receiving bank account last 4 digits, value date, and voucher check summary",
+        "doubleConfirmLabel": "I have verified the original bank credit advice matches the currency and received amount.",
+        "confirmCta": "Confirm offline payment",
+        "loadingText": "Recording offline bank reconciliation and updating lifecycle status...",
+        "receiptTitle": "Offline payment reconciled",
+        "receiptNote": "Lifecycle timeline and finance audit log have been updated.",
+        "errorTitle": "Failed to record offline payment",
+        "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged."
+      },
+      "cancel": {
+        "trigger": "Cancel",
+        "title": "Void & Cancel Payment Request",
+        "description": "Cancelling immediately invalidates the hosted payment link for the buyer. Secondary confirmation and OX01 6-digit TOTP verification are required.",
+        "reasonLabel": "Cancellation reason (required for audit log)",
+        "reasonPlaceholder": "e.g. Superseded by revised proforma invoice or consolidated balance settlement",
+        "doubleConfirmLabel": "I understand cancelling permanently voids the hosted checkout link and cannot be undone.",
+        "confirmCta": "Verify code & cancel request",
+        "loadingText": "Revoking hosted payment link and recording cancellation...",
+        "receiptTitle": "Payment request cancelled",
+        "receiptNote": "The hosted link is now void and the lifecycle timeline reflects cancelled status.",
+        "errorTitle": "Failed to cancel payment request",
+        "errorDefault": "The cancellation endpoint is unconnected or temporarily unavailable. Request remains active."
+      }
+    },
+    "receiptFields": {
+      "requestShortRef": "Request Reference",
+      "receiptShortRef": "Receipt Reference",
+      "processedAt": "Processed At"
+    }
+  }
+}

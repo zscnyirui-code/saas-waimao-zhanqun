@@ -111,11 +111,11 @@ export function buildCanvasStylesheet(): string {
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
-  background: #eef2ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  border: 1px solid var(--color-brand-soft);
 }
-.ec-pill-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.ec-pill-warn { background: var(--color-warn-soft); color: var(--color-warn); border-color: var(--color-warn-soft); }
 .ec-btn {
   display: inline-flex;
   align-items: center;
@@ -170,7 +170,7 @@ export function buildCanvasStylesheet(): string {
   transition: border-color var(--motion-hover) var(--motion-ease), background-color var(--motion-hover) var(--motion-ease);
 }
 .ec-slot-box:hover {
-  border-color: #4f46e5;
+  border-color: var(--color-brand);
   background: rgba(238, 242, 255, 0.45);
 }
 .ec-slot-label {
@@ -179,7 +179,7 @@ export function buildCanvasStylesheet(): string {
   gap: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #4f46e5;
+  color: var(--color-brand);
   margin-bottom: 6px;
 }
 
@@ -207,7 +207,7 @@ export function buildCanvasStylesheet(): string {
 .ec-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-card); }
 .product-grid-side-by-side .ec-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.85rem; align-items: center; }
 .product-grid-overlay .ec-card { position: relative; padding: 0; overflow: hidden; min-height: 160px; display: flex; align-items: flex-end; background: var(--color-primary); color: var(--color-on-primary); }
-.product-grid-overlay .ec-card-body { width: 100%; padding: 0.85rem; background: linear-gradient(transparent, rgba(15, 23, 42, 0.78)); color: #ffffff; }
+.product-grid-overlay .ec-card-body { width: 100%; padding: 0.85rem; background: linear-gradient(transparent, rgba(15, 23, 42, 0.78)); color: var(--color-surface); }
 .ec-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9375rem; }
 .ec-table th, .ec-table td { border: 1px solid var(--color-border); padding: 0.6rem 0.85rem; text-align: start; }
 .ec-table.is-striped tbody tr:nth-child(even) { background: var(--color-surface); }
@@ -403,7 +403,7 @@ function renderSlotBox(
       {Slot ? (
         <Slot disallow={disallow} minEmptyHeight={48} />
       ) : (
-        <div style={{ fontSize: 12, color: '#94a3b8' }}>{locale === 'zh-CN' ? '拖入区块至此' : 'Drop blocks here'}</div>
+        <div style={{ fontSize: 12, color: 'var(--color-ink-subtle)' }}>{locale === 'zh-CN' ? '拖入区块至此' : 'Drop blocks here'}</div>
       )}
     </div>
   )

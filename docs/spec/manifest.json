@@ -9,8 +9,8 @@
   "modules": 69,
   "modules_this_round": 60,
   "function_points": 647,
-  "function_points_this_round": 596,
-  "function_points_later": 49,
+  "function_points_this_round": 597,
+  "function_points_later": 48,
   "explicitly_not_doing": 2
  },
  "freeze_stage": {
@@ -412,7 +412,7 @@
     2,
     5
    ],
-   "function_points_this_round": 54,
+   "function_points_this_round": 55,
    "file": "线/第13线-运营与治理.md",
    "checks": [
     "租户隔离：Umami 里的跨租户测试通过",
@@ -611,7 +611,7 @@
     },
     {
      "id": "A1-10",
-     "title": "内测邀请码",
+     "title": "注册推荐码（选填）",
      "release": "R1",
      "this_round": true
     },
@@ -6280,9 +6280,9 @@
     },
     {
      "id": "I7-05",
-     "title": "推荐与渠道",
-     "release": "R3",
-     "this_round": false
+     "title": "推荐返利（商户推荐码）",
+     "release": "R1",
+     "this_round": true
     }
    ],
    "uses": [
