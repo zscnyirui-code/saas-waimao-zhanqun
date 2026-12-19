@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a737649e8ee0544eaa5a2bc617a90d2d06508ad8a9f24fcb4e2892dd1ccd331d",
+  "head": "13bce44e0dfc794e21c4e996c037f52f77c0bd80e5aee256de6cf5c85034ae89",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6698,
+  "seq": 6701,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -40418,12 +40418,17 @@
           "actor": "gemini:agy1",
           "text": "完成 C7-VIDEO-ENTRY（C1-05/07、C7-01 R1）买家主视觉 Hero 视频与正文 Video 区块点击/键盘播放控件接入（J2-03 TDD 先行锁测 .eng/test-locks/c7-video-entry-tests.json；现代 Web 指南：lazy-load-video-and-audio、html、accessibility（首屏 LCP 主视觉海报保持 fetchpriority=\"high\" 且不加 loading=\"lazy\"，正文海报保持懒加载；使用原生 <button type=\"button\"> 搭配包含可见文本且区分区块标题的 aria-label 与 <iframe> 描述性 title；不预载第三方播放器或第三方脚本，激活后将焦点平滑移交新挂载的 iframe 且避免 full-bleed 下被负层级遮挡））。在 apps/renderer/src/compiler.ts 按 sitespec/primitives.ts 白名单校验 YouTube/Vimeo 视频编号，为有效 Hero 视频与正文 Video 渲染 [data-video-trigger] 按钮并纳入 detectInteractiveNeeds.hasVideoTrigger，支持点击及键盘 Enter/Space 独立或同页并列触发，无视频（如 Video video=null）时不生成假入口且不注入多余脚本（沙盒）。",
           "ts": "2026-12-19T15:08:13.265Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-C7-VIDEO-ENTRY（gemini-agy2）已通过（APPROVED），详见 docs/engineering/reviews/C7-VIDEO-ENTRY-cross-review.md。",
+          "ts": "2026-12-19T20:56:06.477Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "为买家主视觉和正文视频接入已有的点击播放控件",
-      "updated_at": "2026-12-19T15:08:13.265Z"
+      "updated_at": "2026-12-19T20:56:06.477Z"
     },
     "C7-VIDEO-ENTRY-INTAKE-DOT5": {
       "accept": "仅用合成视频编号和本地海报，核对两版买家页控件与海报点击结果，对照已有工厂参观区块。只登记入口问题，不联网或验证实际播放。",
@@ -60392,6 +60397,27 @@
       "status": "ready",
       "title": "独立交叉评审 C7-PRODUCT-GRID",
       "updated_at": "2026-12-19T20:03:04.765Z"
+    },
+    "XR-C7-VIDEO-ENTRY": {
+      "attempts": 0,
+      "created_at": "2026-12-19T20:56:06.075Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-VIDEO-ENTRY",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 C7-VIDEO-ENTRY（PR #1181，合并提交 6fcc54f6，原始提交 afd99d4e，实现作者 gemini-agy1）的独立交叉评审（结论 APPROVED）。已核验 J2-04 六维与视频入口专项（点击播放控件挂载、YouTube/Vimeo 白名单正则与 XSS/HTML 转义、原生 button 键盘 Enter/Space 与 aria 属性、编译幂等性与锁测真实性）。主仓实跑 verify-tests 通过（checked: 1, mismatches: []），vitest c7-video-entry.test.ts 1 file / 4 tests 全部通过（137ms，总耗时 2.11s）。报告见 docs/engineering/reviews/C7-VIDEO-ENTRY-cross-review.md，含 3 项低危非阻塞观察（文案硬编码、iframe referrerpolicy 可选加固、存量 GlobalTrade/Showcase 复用白名单校验）。",
+          "ts": "2026-12-19T20:56:06.310Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-VIDEO-ENTRY",
+      "updated_at": "2026-12-19T20:56:06.310Z"
     },
     "XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PUBLIC-INQUIRY-TARGET-READ-PG-cross-review.md，覆盖 J2-04 六维与 app_public 最小权限只读事务核验，collab.mjs verify-review 通过。",
