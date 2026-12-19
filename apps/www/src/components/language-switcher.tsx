@@ -12,7 +12,7 @@ export async function LanguageSwitcher() {
     <form
       action={setLocale}
       aria-label={t('common.language')}
-      className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-white/15 bg-white/5 p-0.5"
+      className="flex min-h-10 shrink-0 items-center rounded-[var(--radius-control)] border border-white/15 bg-white/5 p-0.5"
     >
       {ENABLED_ADMIN_LOCALES.map((l) => (
         <button

@@ -16,7 +16,7 @@
     {
       "op": "task_note",
       "id": "WWW-HOME-REDESIGN",
-      "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突，未改动该锁测。"
+      "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance、form-factor-adaptation。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突。"
     },
     {
       "op": "changelog",
