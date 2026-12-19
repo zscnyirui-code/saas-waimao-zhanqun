@@ -30,7 +30,7 @@ export function SortableHeader({ sort, onSort, children, className, ...props }: 
         type="button"
         onClick={onSort}
         className={cn(
-          'ui-interactive inline-flex h-full min-h-[38px] w-full items-center gap-1 px-3 py-2 text-left font-medium hover:bg-surface-hover',
+          'ui-interactive inline-flex h-full min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-medium hover:bg-surface-hover',
           sort === 'none' ? 'text-ink-muted hover:text-ink' : 'text-ink',
         )}
       >
