@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "20ea9ef49a81501d65b345f513b3b4f7f7bc837b5bc3df79f1545d437648303e",
+  "head": "5a9a272b8f6e3fd5b76145a90fa54c6211378d9c3310161e961b95d32df4299b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6731,
+  "seq": 6737,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -40035,12 +40035,17 @@
           "actor": "gemini:agy1",
           "text": "查阅现代 Web 指南（MWG guide IDs: responsive-table, html, accessibility），复用现有语义化 <table> / <tbody> / <th scope=\"row\"> 行表头结构与 .spec-table 样式。J2-03 TDD 先锁定 apps/storefront-worker/tests/c7-product-spec.test.ts（SHA-256: 84182a09c6843314f638b79a88967af8ed9eb7c5b06cc99313781c1dbc59ff2f，先证旧实现 SpecTable product 模式输出空表及增量编译不重编受影响商品页 2/2 红灯）。在 apps/renderer/src/types.ts、apps/renderer/src/compiler.ts 与 apps/renderer/src/incremental.ts 中实现 SpecTable 的 source.kind === 'product' 模式：仅过滤所选商品（subjectType=PRODUCT 且 subjectId 精确匹配）当前有效且已确认（isFactUsable）、明确允许公开（B6 公开产品规格属性白名单或显式 CompileInput.publicSpecAttributes，严格拦截成本/底价与 INTERNAL/非公开事实）的规格参数，按语言调用 formatFactValue 格式化并同步离线搜索索引，无可展示项时直接跳过空表且保留既有 rows 模式绑定与样式；增量编译按各页面绑定的 productId 精准失效重编，单款更正后仅重编该商品页、与全量编译逐字节一致且另一款商品页保持不变（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
           "ts": "2026-12-19T13:45:30.570Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-C7-PRODUCT-SPEC 已审核通过（APPROVED，报告：docs/engineering/reviews/C7-PRODUCT-SPEC-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T23:19:28.705Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "按商品绑定的规格表展示该商品已确认的公开参数",
-      "updated_at": "2026-12-19T13:45:30.570Z"
+      "updated_at": "2026-12-19T23:19:28.705Z"
     },
     "C7-PRODUCT-SPEC-INTAKE-DOT5": {
       "accept": "合成两款灯具，核对显式商品绑定与逐行引用同一已确认事实的买家读回。确认规格缺失则仅登记 Dot3 修复，不改发布接线或源码。",
@@ -47272,12 +47277,17 @@
           "actor": "gemini:agy6",
           "text": "完成连接器工位普通交付（docs/engineering/agents/connector-workstation.md）与根协同入口（AGENTS.md）两处普通流程统一修订，严格对齐 AGENTS-ON-GITHUB.md §3.20–3.21 与 ENG-CLAIMS-GIT-V2.md：1) 要求核实 Git-v2 单文件 lease.json 租约（严禁从整仓分支分叉）；2) PR 仅新增 <=64KB .eng/inbox/<ID>.json 分片，严禁修改或上传 .eng/events.jsonl、.eng/state.json、TASKS.md、PROGRESS.md、HANDOVER.md、DEVELOPMENT.html 六份全局文件；3) 普通交付直开正式 PR 即切回 main 转下一项，草稿 PR（或 agents:hold）仅限阻塞熔断或暂缓合并；4) 同一 head.sha 双绿由 agents-automerge.yml 自动合并并串行执行 inbox-rollup；5) 受保护路径改动须在末次提交完成后贴 agents:manual；6) 完整保留 connector-workstation.md 中 #321 单项登记专段原文不变，零触碰工具与门禁代码。",
           "ts": "2026-12-19T14:34:09.878Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ENG-CONNECTOR-INBOX-DOCS 已审核通过（APPROVED，报告：docs/engineering/reviews/ENG-CONNECTOR-INBOX-DOCS-cross-review.md），无缺陷。",
+          "ts": "2026-12-19T23:19:30.512Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "统一连接器普通交付与根工位的分片和自动合并说明",
-      "updated_at": "2026-12-19T14:34:09.878Z"
+      "updated_at": "2026-12-19T23:19:30.512Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5": {
       "accept": "只读比对连接器普通流程、根工位入口与 §3.20–3.21，登记总控修订，不动受保护文档和 #321 特殊入口。",
@@ -60558,6 +60568,28 @@
       "title": "独立交叉评审 C7-PRODUCT-GRID",
       "updated_at": "2026-12-19T20:03:04.765Z"
     },
+    "XR-C7-PRODUCT-SPEC": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C7-PRODUCT-SPEC-cross-review.md，核验 J2-04 六维与 2/2 Worker 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T23:19:28.254Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-PRODUCT-SPEC",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy4，分支 agent/xr-c7-product-spec）完成 PR #1208（e9f8c2c6）J2-04 六维独立交叉评审，结论 APPROVED：核实 NEVER_PUBLIC_SPEC_KEYS 阻断成本/底价、isFactExplicitlyNonPublic 过滤非公开与已替代事实、多语言规格标签与枚举渲染及单商品增量失效；锁单指纹、2/2 Worker 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T23:19:28.510Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-PRODUCT-SPEC（实现 gemini-agy1 → 评审 gemini-agy4）：按商品绑定规格表展示已确认公开参数与增量失效",
+      "updated_at": "2026-12-19T23:19:28.510Z"
+    },
     "XR-C7-VIDEO-ENTRY": {
       "attempts": 0,
       "created_at": "2026-12-19T20:56:06.075Z",
@@ -61035,6 +61067,28 @@
       "status": "pending",
       "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
       "updated_at": "2026-12-13T02:05:34.937Z"
+    },
+    "XR-ENG-CONNECTOR-INBOX-DOCS": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ENG-CONNECTOR-INBOX-DOCS-cross-review.md，核验文档与 ENG-22/Git-v2 一致性，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T23:19:30.152Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-CONNECTOR-INBOX-DOCS",
+      "kind": "review",
+      "module": "ENG",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、非 agy6 异体工位（gemini:agy4，分支 agent/xr-eng-connector-inbox-docs）完成 PR #1449（553bde5c）J2-04 六维独立交叉评审，结论 APPROVED：核实 AGENTS.md 与 docs/engineering/agents/connector-workstation.md 对 .eng/inbox 分片台账及自动合并流水线口径完全一致，无越权或敏感信息；verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T23:19:30.331Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ENG-CONNECTOR-INBOX-DOCS（实现 gemini-agy6 → 评审 gemini-agy4）：统一连接器与根工位分片及自动合并说明",
+      "updated_at": "2026-12-19T23:19:30.331Z"
     },
     "XR-ENG-DEPLOY-RECEIPT": {
       "accept": "另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。",
