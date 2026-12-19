@@ -16,6 +16,7 @@ import {
   WALLET_USAGE_CATEGORIES,
   type WalletTab,
 } from '@/components/desktop/ops-model'
+import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -103,6 +104,8 @@ const COPY = {
     drawerPolicyLabel: '零余额保护',
     drawerPolicyValue: '零余额绝不中断买家站访问与询盘接收',
     drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
+    mobileTopupTrigger: '快捷选档充值',
+    selectedTopupTransferCta: '前往提报所选档位对公水单',
   },
   en: {
     heading: 'Wallet & Usage',
@@ -177,6 +180,8 @@ const COPY = {
     drawerPolicyLabel: 'Zero-Balance Safeguard',
     drawerPolicyValue: 'Buyer site access and inquiry intake stay unaffected at zero balance',
     drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
+    mobileTopupTrigger: 'Quick Tier Top-Up',
+    selectedTopupTransferCta: 'Continue to Transfer Slip for Selected Tier',
   },
 } as const
 
@@ -193,6 +198,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
   const [ledgerSort, setLedgerSort] = useState<SortState<LedgerSortKey>>({ key: null, direction: 'none' })
   const [invoiceSort, setInvoiceSort] = useState<SortState<InvoiceSortKey>>({ key: null, direction: 'none' })
   const [drawer, setDrawer] = useState<WalletDrawerKind>(null)
+  const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
+  const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
 
   const zeroMoney = formatCnyAmount(0)
   const toggleLedgerSort = (key: LedgerSortKey) => setLedgerSort((prev) => nextSortState(prev, key))
@@ -224,6 +231,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           <Button asChild variant="outline" className="min-h-11">
             <Link href="/wallet/transfer">{t.transferGovernanceCta}</Link>
           </Button>
+          <Button type="button" variant="outline" data-mobile-topup-trigger="true" className="min-h-11" onClick={() => setMobileTopupOpen(true)}>
+            {t.mobileTopupTrigger}
+          </Button>
+          {selectedTopupMinor !== null ? (
+            <Button asChild variant="default" className="min-h-11">
+              <Link href={`/wallet/transfer?amountMinor=${selectedTopupMinor}`} data-selected-topup-transfer-link="true" className="min-h-11">
+                {t.selectedTopupTransferCta}
+              </Link>
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" onClick={() => setDrawer('budget')}>
             {t.setBudget}
           </Button>
@@ -541,6 +558,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           ) : null}
         </SheetContent>
       </Sheet>
+
+      <MobileTopupActionSheet
+        open={mobileTopupOpen}
+        onOpenChange={setMobileTopupOpen}
+        locale={locale}
+        onContinueBankTransfer={(amountMinor) => {
+          setSelectedTopupMinor(amountMinor)
+          setMobileTopupOpen(false)
+        }}
+      />
     </div>
   )
 }
