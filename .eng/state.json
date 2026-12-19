@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "31a427fb9c8bb59d96370a3334d5875fb48b0c8cdb727f0693da99527deacd51",
+  "head": "ec5991d2d09350623c46eb07676ba902332fdc13f08ffc1386ffe5b849876b43",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6725,
+  "seq": 6728,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38383,12 +38383,17 @@
           "actor": "gemini:agy1",
           "text": "查阅现代 Web 指南（MWG guide IDs: navbar, html, accessibility），保持单一语义化导航树、当前语种 aria-current 状态与现有 Figma 语言胶囊（.bt-lang-switch / .bt-lang-pill）组件样式。J2-03 TDD 先锁定 apps/storefront-worker/tests/c5-buyer-locale-return.test.ts（SHA-256: 07cb6fb123684aad3a5d5eadba7bbd89d4fd5d906ba317ac6e92130efdf7f07d，先证旧实现从简繁切 EN 误加当前语前缀、默认语改为 zh-TW 无法切回无前缀默认页及未开通英文时残留指向 / 的伪造 EN 胶囊 3/3 红灯）。修复 apps/renderer/src/buyer-site-pages.ts 中 rewriteBuyerPageLinks 的重写顺序与胶囊生成：先完成普通导航、页脚及正文站内链接的当前语种前缀重写，再按 settings.locales 与同版真实存在的 localizedRoute(baseRoute, targetLocale, defaultLocale) 重建 .bt-lang-switch 胶囊，使默认语种目标不被普通链接重写器二次加前缀，与同版 hreflang 完全一致，同时支持默认语设为 zh-TW 及其他开通站点语言（如 de）正常往返（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
           "ts": "2026-12-19T13:45:29.198Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-C5-BUYER-LOCALE-RETURN 已审核通过（APPROVED，报告：docs/engineering/reviews/C5-BUYER-LOCALE-RETURN-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T23:06:43.803Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "让买家模板的语言切换器能回到同页默认语种",
-      "updated_at": "2026-12-19T13:45:29.198Z"
+      "updated_at": "2026-12-19T23:06:43.803Z"
     },
     "C5-BUYER-LOCALE-RETURN-INTAKE-DOT5": {
       "accept": "本地编译英简繁买家模板，沿工厂页实际链接进入工程方案，对照 EN 按钮与同版英文替代页。确认无法切回默认语则只登记 Dot3 修复，不提交表单。",
@@ -60461,6 +60466,28 @@
       "status": "completed",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-09T15:27:17.691Z"
+    },
+    "XR-C5-BUYER-LOCALE-RETURN": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C5-BUYER-LOCALE-RETURN-cross-review.md，核验 J2-04 六维与 3/3 Worker 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T23:06:43.284Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C5-BUYER-LOCALE-RETURN",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy4，分支 agent/xr-c5-buyer-locale-return）完成 PR #1207（3aebfbc7）J2-04 六维独立交叉评审，结论 APPROVED：核实重写顺序修正（先重写站内链接再注入 SEO meta）、语言切换胶囊严格按 settings.locales 与 availableRoutes 重建并保留无前缀默认语种与 aria-current=true、全量 escapeHtml 防注入；锁单指纹、3/3 Worker 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T23:06:43.574Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C5-BUYER-LOCALE-RETURN（实现 gemini-agy1 → 评审 gemini-agy4）：买家模板语言切换器回切同页默认语种",
+      "updated_at": "2026-12-19T23:06:43.574Z"
     },
     "XR-C6-FACT-QA-LOCATION-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C6-FACT-QA-LOCATION-PG-cross-review.md，覆盖 J2-04 六维与 1018 SQL 迁移安全性、RLS 租户隔离、定位准确性、幂等与失败关闭、无敏感信息泄露、锁测真实性，collab.mjs verify-review 通过。",
