@@ -10,6 +10,7 @@ type Finding = {
   id: string
   severity: 'BLOCKER' | 'WARNING'
   code: string
+  pageId?: string
   locale: SiteLocale | null
   pointer: string | null
   message: string
@@ -41,6 +42,7 @@ const query = `
       'findings', ARRAY(
         SELECT jsonb_build_object('id', f.id, 'severity', f.severity, 'code', f.code,
                                   'locale', f.locale, 'pointer', f.pointer, 'message', f.message)
+               || CASE WHEN f.page_id IS NOT NULL THEN jsonb_build_object('pageId', f.page_id) ELSE '{}'::jsonb END
         FROM qa_finding f WHERE f.tenant_id = a.tenant_id AND f.report_id = q.id
         ORDER BY (f.severity = 'BLOCKER') DESC, f.created_at ASC, f.id ASC LIMIT $5
       )
