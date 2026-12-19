@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-META-REDIRECT-API",
+      "text": "完成 SEO 逐页 meta、站点级 SEO 模板与站内 301 重定向读写接口（PG 持久化 + RLS 租户隔离 + 自循环/开放重定向/非法路径校验）。已覆盖 /api/seo/meta、/api/seo/redirects 以及前端实际请求的 /api/merchant/pages/meta、/api/merchant/pages/[pageId]/meta、/api/merchant/sites/[siteId]/settings/seo、/api/merchant/sites/[siteId]/redirects 和兼容路径 /api/pages/[pageId]/meta、/api/sites/[siteId]/settings/seo、/api/sites/[siteId]/redirects。新增并锁定验收测试 apps/admin/tests/adm-seo-meta-redirect-api.test.ts（.eng/test-locks/adm-seo-meta-redirect-api-tests.json，SHA256: 18799e553ebc5c56c13a49bafa91a3bda8e08c85fb1b5abf3e528d23ba9c9ee4）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "ADM-SEO-META-REDIRECT-API",
+      "title": "实现 SEO 逐页 meta 与 301 重定向读写接口",
+      "summary": "新增 apps/admin/src/app/api/seo/** 与前端契约路由处理器，接入 PostgreSQL page.draft_data、site.settings.seo 与 redirect 表，复用 requireApiSession/requireJsonMutationSession 认证与 CSRF 防护、RLS 租户隔离、路径与重定向环路/开放重定向校验，并新增 7 项 pglite 实库锁测。"
+    }
+  ]
+}
