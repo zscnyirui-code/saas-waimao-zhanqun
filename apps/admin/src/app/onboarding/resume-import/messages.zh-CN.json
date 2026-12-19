@@ -1,0 +1,240 @@
+{
+  "pageTitle": "开通断点续办、资料导入与语种说明",
+  "pageSubtitle": "从上次保存的向导断点一键恢复，统一管理四类自有版权导入源、重复提交幂等去重、解析失败安全恢复及行业示例之外语种兜底规则。",
+  "nav": {
+    "backToWizard": "返回开通向导首页",
+    "continueToFactReview": "继续前往核验事实"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载开通断点与资料导入工作台…",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "暂时无法打开断点续办与资料导入页面",
+    "errorDescription": "渲染开通断点与资料导入工作台时发生异常，尚未修改您已保存的向导进度或导入队列。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载本页",
+    "backHome": "返回后台首页"
+  },
+  "resume": {
+    "badge": "Access/resume · 断点续办",
+    "heading": "从上次保存的位置继续开通",
+    "description": "实时读取服务端会话存档步骤与完成进度；接口异常时保持原地且不伪造进度。",
+    "loading": "正在读取服务端开通会话断点…",
+    "refreshAction": "重新核对进度",
+    "jumpAction": "一键恢复到该步骤",
+    "alreadyHereAction": "定位到本页资料导入区",
+    "alreadyHereNotice": "当前页面即为已保存的“上传或导入资料”步骤，可直接在下方继续导入。",
+    "statusInProgress": "进行中",
+    "statusCompleted": "已完成",
+    "savedStepLabel": "当前保存步骤",
+    "stepProgressLabel": "步骤进度",
+    "completedCountLabel": "已完成节点数",
+    "updatedAtLabel": "上次更新时间",
+    "updatedAtNotReported": "—（服务端未上报时间戳）",
+    "targetRouteLabel": "恢复目标路径",
+    "steps": {
+      "INDUSTRY": "1. 行业与业务类型",
+      "MARKETS": "2. 目标市场与语言",
+      "MATERIALS": "3. 上传或导入资料",
+      "LAYOUT_PARSE": "4. 免费版面解析预览",
+      "ESTIMATE_TOPUP": "5. 费用预估与充值",
+      "FACTS": "6. 逐条确认事实",
+      "STYLE": "7. 网站风格选型",
+      "PREVIEW": "8. 站点草稿预览",
+      "NOTIFICATIONS": "9. 询盘通知渠道",
+      "PUBLISH": "10. 发布前检查与上线",
+      "FOLLOW_UP": "11. 发布后引导任务"
+    },
+    "errors": {
+      "login": "当前登录会话已失效，无法读取保存的开通进度。",
+      "loginLink": "前往重新登录",
+      "forbidden": "当前成员角色无权读取或恢复该租户的开通向导进度。",
+      "failed": "暂时无法从服务端确认开通断点，未生成假进度，请稍后重试。"
+    }
+  },
+  "sources": {
+    "badge": "w3 · L04 · RM33–RM41 · 资料导入与异常恢复",
+    "heading": "提交自有资料来源与解析失败恢复",
+    "description": "支持本地文件、旧独立站公开网址、阿里国际站 / 亚马逊店铺链接与社媒官方导出包。所有抽取结果先进入待确认候选事实，未经人工确认绝不对外发布。",
+    "rm33Legend": "RM33 · 选择要导入的自有版权内容范围",
+    "rm33Help": "仅限导入贵司享有合法版权或授权的产品画册、检测证书、自有旧站及自有店铺资料；相同文件或同一标准化网址重复提交时自动幂等去重。",
+    "scopeItems": {
+      "catalogDocs": "产品目录 PDF、规格参数表（Excel / CSV）与检测认证原件",
+      "legacySite": "自有旧独立站公开页面（严格遵守 robots.txt，单站上限 200 页）",
+      "marketplace": "本店自有阿里国际站或亚马逊公开商品页",
+      "socialArchive": "已授权自有社媒账号官方导出归档包（ZIP / JSON）"
+    },
+    "tabsLabel": "选择导入来源类别",
+    "kinds": {
+      "file": "本地文档与产品表",
+      "website_url": "旧独立站 URL",
+      "marketplace_link": "阿里国际站 / 亚马逊链接",
+      "social_export": "社媒导出包"
+    },
+    "fileForm": {
+      "label": "选择本地产品文档或标准产品表格",
+      "dropTitle": "点击选择本地文件（PDF / Excel / CSV / Word / 实拍图）",
+      "dropHint": "单个文件上限 200MB；同一文件名与字节大小的重复提交将自动跳过。",
+      "emptyFileError": "所选文件为空（0 字节），请选择有效文件后重新上传。",
+      "oversizeError": "单个文件不能超过 200MB，请拆分文件或压缩后重试。"
+    },
+    "websiteForm": {
+      "label": "旧独立站公开页面网址",
+      "hint": "请输入以 https:// 或 http:// 开头的公开网址；系统会自动去除追踪参数与尾斜杠去重。",
+      "placeholder": "https://legacy-factory.example.com/products",
+      "submit": "加入旧站抓取队列",
+      "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法公开网址。"
+    },
+    "marketplaceForm": {
+      "label": "自有阿里国际站或亚马逊商品 / 店铺公开链接",
+      "hint": "仅支持本店自有店铺或商品公开链接；如遇平台反爬限制可随时切换为标准产品表上传。",
+      "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
+      "submit": "加入店铺导入队列",
+      "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法阿里国际站或亚马逊链接。",
+      "platformAlibaba": "识别平台：阿里国际站",
+      "platformAmazon": "识别平台：亚马逊",
+      "platformOther": "识别平台：公开电商链接"
+    },
+    "socialForm": {
+      "label": "上传社媒官方导出压缩包",
+      "dropTitle": "点击选择社媒官方导出包（ZIP / JSON / CSV）",
+      "dropHint": "无需保持实时 OAuth 连接，直接解析自有帖子文案与产品说明进入候选事实区。"
+    },
+    "endpointUnwiredNotice": "提示：服务端资料导入持久化接口（/api/onboarding/sources）尚未接通；当前提交仅在本地会话排队展示，尚未写入数据库。",
+    "dedupeSkippedPrefix": "已跳过重复来源（幂等去重，未重复创建任务）：已存在条目",
+    "submitAddedAnnouncement": "已登记导入来源：",
+    "loadError": "暂时无法同步服务端导入队列，未展示虚假队列记录。",
+    "reloadAction": "重新加载导入队列",
+    "submitError": {
+      "login": "登录状态已失效，未能提交该导入来源，请重新登录后再试。",
+      "forbidden": "当前账号无权提交开通向导导入资料。",
+      "failed": "服务端暂时无法创建导入任务，本次提交未入库，请稍后重试。"
+    },
+    "queue": {
+      "heading": "资料导入任务队列",
+      "empty": "当前尚无已提交的导入来源；在上方选择文件或输入网址后在此跟踪排队与解析状态（不预填示例文件）。",
+      "attemptPrefix": "尝试轮次 #",
+      "unwiredBadge": "本地排队 · 后端未入库",
+      "persistedBadge": "服务端任务",
+      "statuses": {
+        "queued": "排队中",
+        "parsing": "解析中",
+        "succeeded": "解析成功",
+        "failed": "导入失败（sourcefail）"
+      },
+      "retryAction": "重试解析任务",
+      "retryingAction": "正在提交重试…",
+      "retryQueuedNotice": "已向服务端登记新的解析重试轮次，请等待队列调度。",
+      "retryErrors": {
+        "unwired": "服务端解析任务尚未建立（后端导入接口未就绪），无法发起服务端重试，未伪造入库状态。",
+        "login": "登录已过期，无法发起解析重试，请重新登录。",
+        "forbidden": "当前成员无权发起解析任务重试。",
+        "notFound": "服务端未找到对应的解析任务记录，未改写当前失败状态。",
+        "conflict": "该原件安全扫描未通过、已达重试上限或已有更新轮次，暂不可重复重试。",
+        "failed": "解析重试服务暂不可用（未入库、未改写原状态），请稍后再试。"
+      }
+    },
+    "anomalies": {
+      "playbookHeading": "来源异常诊断与安全恢复参考（RM34–RM41 · sourcefail）",
+      "playbookToggleShow": "展开查看全部 9 种异常恢复规则",
+      "playbookToggleHide": "收起全部 9 种异常恢复规则",
+      "RM34": {
+        "badge": "RM34 · 抓取受限",
+        "title": "旧网站有页面不允许抓取（robots.txt 限制）",
+        "description": "目标旧站的 robots.txt 禁止自动访问部分目录。系统严格遵守站点协议，绝不强行绕过限制抓取受保护路径。",
+        "actionLabel": "仅从允许抓取的公开页继续"
+      },
+      "RM35": {
+        "badge": "RM35 · 公开页已续抓",
+        "title": "旧站已改从公开页继续抽取",
+        "description": "已自动跳过受 robots.txt 限制的路径，仅将允许公开访问的产品与公司介绍页抽取至待确认候选事实区。",
+        "actionLabel": "前往核验公开页候选事实"
+      },
+      "RM36": {
+        "badge": "RM36 · 店铺归属不符",
+        "title": "阿里店铺链接不属于本店",
+        "description": "检测到该阿里国际站店铺主体与当前工作区登记企业不一致。为防止侵权盗用，非本店自有链接已阻断入库。",
+        "actionLabel": "更换为本店自有阿里链接",
+        "secondaryLinkLabel": "核对企业验证主体"
+      },
+      "RM37": {
+        "badge": "RM37 · 已入候选区",
+        "title": "本店的阿里商品已进入候选区",
+        "description": "店铺主体核验一致，商品标题、规格参数与实拍图已进入待确认候选区，需逐条核验后才会写入正式站点。",
+        "actionLabel": "前往候选区逐条核验"
+      },
+      "RM38": {
+        "badge": "RM38 · 页面不可访问",
+        "title": "亚马逊商品页暂不可访问",
+        "description": "目标亚马逊页面触发访问验证或地域限制，已停止抓取，绝不凭空补齐或猜测缺失的规格参数。",
+        "actionLabel": "改传标准产品表（Excel/CSV）补回"
+      },
+      "RM39": {
+        "badge": "RM39 · 产品表已补回",
+        "title": "已用产品表补回缺失条目",
+        "description": "已通过您上传的导出产品表格补齐无法在线访问的商品参数，并归入待确认候选事实队列。",
+        "actionLabel": "前往核验补回的候选条目"
+      },
+      "RM40": {
+        "badge": "RM40 · 只读连接不可用",
+        "title": "社媒只读连接暂不可用",
+        "description": "外部社媒平台只读授权通道暂未接通或临时中断，未保存任何第三方账号凭据。",
+        "actionLabel": "改传社媒官方导出压缩包"
+      },
+      "RM41": {
+        "badge": "RM41 · 导出包已解析",
+        "title": "社媒导出包已解析至候选区",
+        "description": "已离线解析社媒官方导出归档包中的自有图文动态与产品亮点，请前往事实核验页逐条确认。",
+        "actionLabel": "前往核验导出包候选内容"
+      },
+      "SOURCEFAIL": {
+        "badge": "Access/sourcefail · 通用解析失败",
+        "title": "这份来源暂时不能导入",
+        "description": "文件可能加密受密码保护、扫描分辨率过低或解析超时，本次没有任何残缺数据写入事实库。",
+        "actionLabel": "重试解析或更换清晰无密码文件"
+      },
+      "recoveryAnnouncements": {
+        "publicOnlyRequested": "已切换为仅公开页抓取模式；请在上方确认公开网址或核验已抽取的公开页面。",
+        "switchedToMarketplaceEdit": "已定位至阿里国际站 / 亚马逊链接输入框，请粘贴本店自有店铺公开链接。",
+        "switchedToSpreadsheet": "已切换至本地文档与产品表上传区，请上传后台导出的 Excel 或 CSV 产品表。",
+        "switchedToSocialArchive": "已切换至社媒导出包上传区，请上传官方导出的 ZIP 或 JSON 归档文件。"
+      }
+    }
+  },
+  "langchoice": {
+    "badge": "Access/langchoice · 语种选择说明",
+    "heading": "站点支持语种与行业示例之外语种处理规则",
+    "description": "首期行业包提供三语内置示例与标准术语映射；启用行业示例之外的扩展语种时，强制启用人工确认门禁与术语表兜底保护。",
+    "builtinLegend": "行业包内置示例语种（标准模板与质检直连）",
+    "extendedLegend": "行业示例之外支持语种（启用人工确认 + 术语表兜底）",
+    "builtinTag": "内置示例",
+    "extendedTag": "人工确认 + 术语兜底",
+    "rtlTag": "RTL 从右向左版式",
+    "rulesHeading": "行业示例之外语种的三项安全处理规则",
+    "ruleManualTitle": "1. 人工确认门禁（严禁未经确认自动上线）",
+    "ruleManualBody": "凡属行业包内置示例之外的语种，产品参数、认证声明与公司介绍草稿均停留在待审草稿态，须经人工确认后方可发布。",
+    "ruleGlossaryTitle": "2. 专有型号与认证术语表兜底",
+    "ruleGlossaryBody": "产品型号、公差数值、计量单位及 CE / UL / RoHS / ISO 等认证编号一律优先锁定商户核定术语表原值，严禁机器意译改写技术指标。",
+    "ruleFallbackTitle": "3. 未确认页面默认语种回退与 RTL 镜像适配",
+    "ruleFallbackBody": "尚未完成人工确认的扩展语种页面自动安全回退至站点默认语言（如英文），不暴露空白占位符；阿拉伯语自动启用 RTL 从右向左版式镜像。",
+    "activePolicyPrefix": "已勾选行业示例之外语种：",
+    "activePolicySuffix": "——已激活人工确认门禁与术语表兜底规则。",
+    "rtlNotice": "已包含阿拉伯语（ar）：买家端渲染时将自动启用 dir=\"rtl\" 从右向左排版与镜像间距检查。",
+    "locales": {
+      "en": "英语 (en)",
+      "zh-CN": "简体中文 (zh-CN)",
+      "zh-TW": "繁体中文 (zh-TW)",
+      "es": "西班牙语 (es)",
+      "de": "德语 (de)",
+      "fr": "法语 (fr)",
+      "pt": "葡萄牙语 (pt)",
+      "ar": "阿拉伯语 (ar)",
+      "ru": "俄语 (ru)",
+      "ja": "日语 (ja)",
+      "vi": "越南语 (vi)",
+      "id": "印尼语 (id)",
+      "ms": "马来语 (ms)",
+      "th": "泰语 (th)",
+      "ko": "韩语 (ko)"
+    }
+  }
+}

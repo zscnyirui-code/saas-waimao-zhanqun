@@ -1,0 +1,129 @@
+{
+  "pageTitle": "移动转化漏斗与经营指标",
+  "pageSubtitle": "汇总真实买家站浏览、流量来源与重点产品访问，不向缺失记录补零。",
+  "nav": {
+    "mobileAnalytics": "返回数据概览",
+    "inquiries": "待跟进询盘",
+    "products": "移动产品目录",
+    "quotes": "报价审批",
+    "settings": "通知与时限设置"
+  },
+  "routeState": {
+    "loadingLabel": "正在同步移动漏斗与指标数据...",
+    "errorBadge": "数据看板异常",
+    "errorTitle": "当前无法渲染移动漏斗看板",
+    "errorDescription": "页面加载时发生异常，请尝试重新加载或返回移动数据概览。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载看板"
+  },
+  "common": {
+    "loading": "正在读取实时统计...",
+    "retry": "重试当前模块",
+    "signIn": "重新登录后台",
+    "unauthenticated": "登录状态已失效，请重新登录后查看最新指标。",
+    "forbidden": "当前账号仅限企业所有者读取站点经营统计。",
+    "failed": "数据服务暂时不可用，未返回有效统计，请点击重试。"
+  },
+  "metrics": {
+    "unknown": "未知",
+    "loadFailed": "读取失败"
+  },
+  "filters": {
+    "sectionTitle": "时间窗口与来源筛选",
+    "periodGroupLabel": "观测时间窗口",
+    "periods": {
+      "7d": "近 7 天",
+      "30d": "近 30 天",
+      "90d": "近 90 天"
+    },
+    "channelLabel": "流量来源渠道",
+    "channels": {
+      "ALL": "全部来源渠道",
+      "DIRECT": "直接访问",
+      "ORGANIC_SEARCH": "自然搜索",
+      "PAID": "付费推广",
+      "SOCIAL": "社交媒体",
+      "EMAIL": "邮件触达",
+      "REFERRAL": "外部引荐",
+      "OTHER": "其他来源"
+    }
+  },
+  "filteredEmpty": {
+    "badge": "筛选无匹配",
+    "title": "当前筛选条件下暂无记录",
+    "description": "所选时间窗口或流量来源内没有匹配的已记录观测数据，请调整条件或一键恢复默认视图。",
+    "resetAction": "重置筛选条件"
+  },
+  "funnel": {
+    "title": "移动端转化漏斗",
+    "scope": "从买家站浏览、产品查看推进到询盘转化的真实观测链路。",
+    "attributionNote": "仅汇总已落库的真实访问与产品浏览记录；跨渠道询盘归因口径尚未接通前不估算转化率。",
+    "stages": {
+      "pageviews": {
+        "step": "阶段 1 · 浏览",
+        "title": "买家站总浏览",
+        "hint": "窗口内已记录 UTC 自然日浏览量精确累计",
+        "action": "查看数据概览"
+      },
+      "productViews": {
+        "step": "阶段 2 · 产品查看",
+        "title": "重点产品详情查看",
+        "hint": "窗口内已记录的前十热门产品详情页访问合计",
+        "action": "查看移动产品"
+      },
+      "inquiries": {
+        "step": "阶段 3 · 询盘转化",
+        "title": "归因询盘转化",
+        "hint": "按渠道归因的询盘转化流尚未接入时诚实标记状态",
+        "action": "处理买家询盘"
+      }
+    },
+    "quotesShortcut": "进入报价审批工作台"
+  },
+  "firstResponse": {
+    "title": "首次响应时长与表单流失",
+    "scope": "跟踪新询盘首次人工或辅助响应耗时与询价表单中途放弃情况。",
+    "responseLabel": "首次响应中位耗时",
+    "responseUnit": "分钟",
+    "responseHint": "时效统计流接入后展示真实分钟数，未接入时不伪造固定均值。",
+    "dropOffLabel": "询价表单流失次数",
+    "dropOffUnit": "次",
+    "dropOffHint": "买家打开表单未提交的流失计数在埋点接通后实时展示。",
+    "inquiriesAction": "跟进待回复询盘",
+    "slaSettingsAction": "配置升级提醒时限"
+  },
+  "pageviews": {
+    "title": "每日浏览观测明细",
+    "scope": "按 UTC 自然日汇总已落库站点浏览量。",
+    "observedSumLabel": "窗口已记录总浏览",
+    "observedDaysLabel": "已记录天数",
+    "unrecordedDaysLabel": "无记录天数",
+    "coverageNote": "无记录的自然日保持原样展示统计覆盖天数，绝不自动补零。",
+    "tableCaption": "窗口内每日站点浏览量明细",
+    "colDay": "UTC 日期",
+    "colViews": "浏览量",
+    "emptyBaseline": "当前工作区尚无已记录的站点日浏览统计。"
+  },
+  "trafficSources": {
+    "title": "流量来源排行",
+    "scope": "按买家站首次进入渠道统计真实页面浏览分布。",
+    "tableCaption": "买家站流量来源排行表",
+    "colChannel": "来源渠道",
+    "colViews": "浏览量",
+    "colShare": "占比",
+    "shareLabelPrefix": "渠道浏览占比",
+    "emptyBaseline": "当前工作区尚无已记录的渠道来源访问。"
+  },
+  "topProducts": {
+    "title": "热门产品访问排行",
+    "scope": "按真实产品详情页浏览次数排序的前十款重点产品。",
+    "itemPrefix": "产品",
+    "tableCaption": "热门产品浏览排行表",
+    "colRank": "排名",
+    "colProduct": "产品标识",
+    "colViews": "查看数",
+    "colShare": "占比",
+    "shareLabelPrefix": "产品查看占比",
+    "emptyBaseline": "当前工作区尚无已记录的产品详情页浏览。"
+  }
+}

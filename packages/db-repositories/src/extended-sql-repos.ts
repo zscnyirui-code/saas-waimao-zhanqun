@@ -245,8 +245,12 @@ export interface ExtendedPgRepositories {
     readonly staffId: string
     readonly reason: string
     readonly taskKey: string
-    readonly dataLevel: 'PUBLIC' | 'INTERNAL' | 'PERSONAL'
+    readonly dataLevel: 'PUBLIC' | 'INTERNAL' | 'PERSONAL' | 'RESTRICTED'
     readonly primaryEndpointId: string
+    readonly fallbackEndpointId?: string | null
+    readonly requiresCnConsent?: boolean
+    readonly requiresEligibility?: boolean
+    readonly enabled?: boolean
     readonly maxOutputTokens: number
     readonly timeoutMs: number
   }): Promise<{ readonly policyId: string }>

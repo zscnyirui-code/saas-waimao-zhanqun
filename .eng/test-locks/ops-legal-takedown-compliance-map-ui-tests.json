@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T00:33:05.144Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-legal-takedown-compliance-map-ui.test.ts",
+      "sha256": "6c9dc2186afea63b4b2b4163a3aad3a42d716b86e6efa61699db726c7ac75ebd"
+    }
+  ]
+}

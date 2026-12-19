@@ -1,0 +1,185 @@
+{
+  "page": {
+    "title": "Business Verification Exception Review",
+    "subtitle": "Review legal entity, beneficial owner, and sanctions screening summaries with preserved queue filters and optimistic concurrency version control."
+  },
+  "states": {
+    "loadingTitle": "Syncing business verification exception queue and case snapshot...",
+    "emptyTitle": "No business verification exception cases in queue",
+    "emptyBody": "When onboarding merchants trigger manual verification exceptions or supplement re-reviews, cases appear here automatically. You may also switch queue filters above.",
+    "errorTitle": "Failed to load business verification exception queue",
+    "errorBody": "The upstream verification service is temporarily unavailable. Retry while keeping your current queue status and search filters.",
+    "retryAction": "Retry with current filters",
+    "notConnectedTitle": "Business verification review backend is not connected",
+    "notConnectedBody": "The verification case repository service is not connected in this environment. No fabricated business profiles or screening hits are displayed.",
+    "forbiddenTitle": "You do not have permission to access business verification reviews",
+    "forbiddenBody": "Only authorized risk and compliance staff roles may access verification exception cases. Request authorization from a platform administrator if needed.",
+    "lockedTitle": "Business verification queue access is currently locked",
+    "lockedBody": "This verification queue or case has been temporarily locked by an on-duty compliance lead. Read and review mutations are paused.",
+    "backToOverview": "Back to operations overview",
+    "readonlyBannerTitle": "Read-only role or locked case mode",
+    "readonlyBannerBody": "Your staff role is read-only or this case is locked. Approval, supplement request, and rejection mutations are disabled."
+  },
+  "queue": {
+    "heading": "Exception queue and status filters",
+    "statusTabsLabel": "Case lifecycle stage",
+    "buckets": {
+      "PENDING": "Pending",
+      "NEEDS_INFO": "Awaiting Info",
+      "RESOLVED": "Resolved"
+    },
+    "keywordLabel": "Search by legal entity name or short case reference",
+    "keywordPlaceholder": "Enter legal entity name, short case ID, or jurisdiction",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters",
+    "filteredEmpty": "No business verification cases match your active filters. Your filter selection is preserved.",
+    "versionBadgePrefix": "Version v",
+    "selectCaseAction": "Open case review"
+  },
+  "riskLevels": {
+    "low": "Low risk",
+    "medium": "Medium risk",
+    "high": "High risk"
+  },
+  "lifecycleStatuses": {
+    "PENDING_REVIEW": "Pending manual review",
+    "MORE_INFO_REQUESTED": "Awaiting merchant documents",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected"
+  },
+  "detail": {
+    "caseHeaderPrefix": "Case ref: ",
+    "tenantRefPrefix": "Tenant ref: ",
+    "loadedVersionPrefix": "Loaded review baseline: v",
+    "updatedAtPrefix": "Last updated: ",
+    "lastReviewerPrefix": "Previous reviewer: ",
+    "lastReasonPrefix": "Previous review note: ",
+    "entityCardTitle": "Legal entity registration summary",
+    "legalNameLabel": "Legal entity name",
+    "jurisdictionLabel": "Registration jurisdiction",
+    "regNumberMaskedLabel": "Registration number (masked)",
+    "incorporationYearLabel": "Incorporation year",
+    "industryLabel": "Primary industry category",
+    "uboCardTitle": "Beneficial ownership summary",
+    "uboCountLabel": "Declared beneficial owners",
+    "uboCountSuffix": "owners",
+    "uboOwnershipLabel": "Ownership breakdown summary",
+    "uboControlLabel": "Control verification summary",
+    "uboRedactionNotice": "Raw personal identification numbers and certificate full text are redacted by default and never shown in plaintext.",
+    "screeningCardTitle": "Sanctions and watchlist screening summary",
+    "screeningStatusLabel": "Screening conclusion summary",
+    "screeningTimeLabel": "Last screened at",
+    "screeningUnconnectedBanner": "Screening provider not connected; high-risk cases cannot be approved",
+    "screeningUnconnectedDetail": "Upstream sanctions and politically exposed person screening credentials are not configured. Zero-hit results are never fabricated, and high-risk approvals are blocked.",
+    "jitGateTitle": "View raw registration certificates and identity document scans",
+    "jitGateBody": "This workbench displays redacted structured summaries only. Viewing original certificates or identity scans requires a scoped temporary read-only access grant with full audit logging.",
+    "jitGateAction": "Request temporary read-only document access on tenant detail"
+  },
+  "decisions": {
+    "formHeading": "Submit business verification decision",
+    "formSubtitle": "Every submission carries the loaded version for optimistic concurrency verification and records a structured audit reason.",
+    "decisionLegend": "Select verification decision",
+    "options": {
+      "APPROVE": "Approve (grant business verification)",
+      "REQUEST_MORE_INFO": "Request more info (do not approve; send supplement checklist to merchant)",
+      "REJECT": "Reject (decline this business verification application)"
+    },
+    "supplementLegend": "Select required supplemental documents for merchant submission (choose at least one)",
+    "supplementItems": {
+      "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
+      "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
+      "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
+      "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+    },
+    "merchantGuidanceLabel": "Merchant supplement guidance note (optional, readable by merchant)",
+    "merchantGuidancePlaceholder": "Describe specific page, seal, or validity requirements in clear business language",
+    "reasonLabel": "Internal review basis and audit reason (4-2000 characters required)",
+    "reasonPlaceholder": "Document registration summary, ownership structure, and screening verification findings",
+    "highRiskApproveBlockedReason": "Upstream sanctions screening provider is not connected. Approving this high-risk case is strictly disabled; you may still request more info or reject.",
+    "submitButtons": {
+      "APPROVE": "Approve case",
+      "REQUEST_MORE_INFO": "Request more info",
+      "REJECT": "Reject case"
+    },
+    "errors": {
+      "REASON_TOO_SHORT": "Review reason must be at least 4 characters long.",
+      "REASON_TOO_LONG": "Review reason must not exceed 2000 characters.",
+      "RAW_UUID_FORBIDDEN": "Raw 36-character internal identifiers are not allowed in review reasons or merchant guidance; use short references instead.",
+      "SUPPLEMENT_ITEMS_REQUIRED": "Select at least one required supplemental document when requesting more info.",
+      "HIGH_RISK_SCREENING_UNCONNECTED": "Sanctions screening provider is not connected; high-risk verification cases cannot be approved.",
+      "FORBIDDEN_READONLY_OR_LOCKED": "Read-only role or locked case prevents mutations; zero write requests were sent.",
+      "CASE_NOT_FOUND": "Target business verification case was not found. Refresh the queue and try again.",
+      "WRITE_REQUEST_FAILED": "Failed to submit verification decision. Your local draft remains intact; please try again."
+    }
+  },
+  "conflict": {
+    "bannerTitle": "This review was not saved",
+    "bannerBodyPrefix": "While you were reviewing baseline v",
+    "bannerBodyMiddle": ", the server case advanced to latest version v",
+    "bannerBodySuffix": ". Your submission was blocked to avoid overwriting newer findings, and your local draft remains preserved.",
+    "draftPreservedBadge": "Local draft preserved safely",
+    "compareAction": "Compare both versions",
+    "reloadLatestAction": "Re-review on latest version",
+    "dialog": {
+      "title": "Compare both review versions and changed fields",
+      "description": "Side-by-side comparison between your loaded baseline snapshot and the latest server version, highlighting modified fields.",
+      "closeLabel": "Close version comparison dialog",
+      "tableCaption": "Field-by-field comparison between loaded baseline version and latest server version",
+      "fieldCol": "Verification field",
+      "baseColPrefix": "Loaded baseline v",
+      "latestColPrefix": "Latest server version v",
+      "changeStatusCol": "Change indicator",
+      "changedBadge": "Changed",
+      "unchangedBadge": "Unchanged",
+      "fields": {
+        "version": "Case version",
+        "lifecycleStatus": "Case lifecycle status",
+        "riskLevel": "Risk tier",
+        "entitySummary": "Legal entity registration summary",
+        "beneficialOwnerSummary": "Beneficial ownership summary",
+        "screeningSummary": "Sanctions screening summary",
+        "requestedSupplements": "Requested supplement checklist",
+        "lastReviewerLabel": "Latest reviewer",
+        "lastDecisionReason": "Latest review reason",
+        "updatedAtUtc8": "Last updated (Kuala Lumpur time)"
+      },
+      "noneSupplement": "No supplements requested",
+      "localDraftTitle": "Preserved local unsaved draft",
+      "localDraftDecisionLabel": "Draft decision: ",
+      "localDraftReasonLabel": "Draft review reason: ",
+      "localDraftSupplementsLabel": "Draft supplement items: ",
+      "localDraftGuidanceLabel": "Draft merchant guidance: ",
+      "reloadAndCloseButton": "Load latest version and continue review"
+    }
+  },
+  "receipt": {
+    "heading": "Business verification decision audit receipt",
+    "receiptRefLabel": "Receipt reference",
+    "auditRefLabel": "Redacted audit reference",
+    "actionTypeLabel": "Audit action type",
+    "caseRefLabel": "Case short reference",
+    "committedVersionLabel": "Committed version",
+    "decisionLabel": "Verification decision",
+    "payoutReleaseLabel": "High-risk capability and release state",
+    "payoutReleasedYes": "Approved and released",
+    "payoutReleasedNo": "Not released (restricted hold maintained)",
+    "merchantReadbackLabel": "Merchant portal readback status",
+    "merchantStatuses": {
+      "UNDER_VERIFICATION": "Verification under review",
+      "ACTION_REQUIRED_SUPPLEMENT": "Additional documents required (readable by merchant)",
+      "VERIFIED": "Business verification approved",
+      "VERIFICATION_DECLINED": "Business verification declined"
+    },
+    "supplementListLabel": "Supplement checklist synced to merchant portal",
+    "merchantGuidanceLabel": "Guidance note synced to merchant portal",
+    "reviewerLabel": "Reviewing staff",
+    "decidedAtLabel": "Committed at (Kuala Lumpur time)"
+  },
+  "liveAnnouncer": {
+    "filterUpdated": "Updated business verification queue filters and preserved selection",
+    "caseSwitched": "Switched active verification case while preserving queue filters",
+    "conflictDetected": "This review was not saved due to a newer server version; local draft preserved",
+    "reloadedLatest": "Loaded latest server version while preserving your local draft",
+    "decisionCommitted": "Business verification decision committed with audit receipt"
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "pageBadge": "Workspace Registration",
+  "pageTitle": "Verify Your Work Email and Create a Workspace",
+  "pageSubtitle": "Confirm your 6-digit email code, reserve a workspace subdomain, and accept each required agreement to continue to onboarding.",
+  "formHeading": "New Workspace Details and Agreement Acceptance",
+  "handoff": {
+    "verifiedBadge": "Invite Handoff Linked",
+    "verifiedBody": "This registration session is linked to handoff reference {ref} and will attach automatically once your workspace is created.",
+    "inviteLabel": "Invite Reference",
+    "referralLabel": "Referral code",
+    "referralInvalidHint": "The referral parameter in the URL was invalid and was not prefilled. You can still register directly.",
+    "sanitizedTitle": "Malformed handoff parameter removed",
+    "sanitizedBody": "An invalid handoff parameter in the URL was stripped for security. You can still verify your work email below to register."
+  },
+  "sessionNotice": {
+    "body": "An active browser session was detected. Completing this form provisions a separate workspace tenant with owner access.",
+    "backToWorkspaceButton": "Return to Current Workbench"
+  },
+  "emailStep": {
+    "legend": "Step 1: Verify Registration Work Email",
+    "emailLabel": "Work Email Address",
+    "emailHint": "Receives the 6-digit verification code and becomes the primary Owner sign-in address for the new workspace.",
+    "emailPlaceholder": "name@company.com",
+    "emailError": "Enter a valid work email address (up to 254 characters).",
+    "sendCodeButton": "Send 6-Digit Code",
+    "sendingCodeButton": "Sending code…",
+    "resendCodeButton": "Resend Verification Code",
+    "resendCooldownButton": "Resend available in {seconds}s",
+    "codeLabel": "6-Digit Email Verification Code",
+    "codeHint": "Enter the 6-digit numeric code sent to your email without spaces.",
+    "codePlaceholder": "6-digit numeric code",
+    "codeMissingChallengeError": "Request an email verification code above before submitting.",
+    "codeFormatError": "Enter the complete 6-digit numeric verification code.",
+    "codeInvalidError": "That verification code is not valid. Check the latest 6-digit code and try again.",
+    "codeExpiredAlert": "Your 6-digit verification code has expired. Wait for any cooldown to finish, then select Resend Verification Code."
+  },
+  "mailStatus": {
+    "unconfiguredBadge": "Email delivery channel is not connected",
+    "unconfiguredBody": "Outbound email delivery is not connected in this production environment, so delivery is never fabricated and code requests are disabled until mail service is configured.",
+    "localDevBadge": "Local development verification code (no external email sent)",
+    "localDevBody": "Running in local development mode without sending external email. Use this one-time development code to verify locally:",
+    "sentBadge": "Verification code dispatched",
+    "sentBody": "A 6-digit verification code has been requested for {email}. Enter it before expiration."
+  },
+  "workspaceStep": {
+    "legend": "Step 2: Configure Workspace Name and Subdomain",
+    "nameLabel": "Company or Workspace Name",
+    "nameHint": "Displayed in the merchant console header and team notifications (2 to 80 characters).",
+    "namePlaceholder": "e.g., Zenith Solar Technologies",
+    "nameError": "Enter a company or workspace name between 2 and 80 characters.",
+    "slugLabel": "Workspace Subdomain Identifier (Slug)",
+    "slugHint": "3 to 32 lowercase letters, digits, or single hyphens. Must start and end with a letter or digit; reserved names and double hyphens are disallowed.",
+    "slugPlaceholder": "zenith-solar",
+    "slugPreviewLabel": "Reserved preview host:",
+    "slugEmptyError": "Enter a workspace subdomain identifier.",
+    "slugReservedError": "This identifier is a reserved platform name (such as admin, api, www, or ops). Choose a different slug.",
+    "slugDoubleHyphenError": "Consecutive double hyphens (--) are not allowed in a subdomain identifier.",
+    "slugFormatError": "Use 3 to 32 lowercase letters, digits, or single hyphens, starting and ending with a lowercase letter or digit.",
+    "slugConflictError": "This workspace subdomain identifier is already taken. Choose another unique slug."
+  },
+  "agreements": {
+    "legend": "Step 3: Review and Check Each Required Agreement",
+    "helper": "Check every mandatory agreement below on behalf of your organization. Workspace creation remains locked until all items are checked.",
+    "progressText": "{accepted} of {total} required agreements checked",
+    "versionPrefix": "Version",
+    "pendingFinalizationTag": "Full text pending legal finalization",
+    "pendingFinalizationNote": "Showing the authoritative version ledger and obligation scope summary while the full legal prose awaits final counsel sign-off.",
+    "viewDocumentLink": "Read full agreement text",
+    "checkboxPrefix": "I have reviewed and accept on behalf of our organization: ",
+    "requiredError": "Check every required agreement individually before creating the workspace.",
+    "docs": {
+      "TERMS": {
+        "title": "Terms of Service",
+        "summary": "Covers storefront hosting boundaries, billing settlement cycles, account security duties, and post-termination data retention."
+      },
+      "PRIVACY": {
+        "title": "Privacy Policy",
+        "summary": "Explains data minimization, merchant account records, security audit logs, and buyer privacy deletion timelines."
+      },
+      "ACCEPTABLE_USE": {
+        "title": "Acceptable Use Policy",
+        "summary": "Prohibits deceptive payment collection, counterfeit goods, unsolicited bulk messaging, and circumventing platform safeguards."
+      },
+      "DPA": {
+        "title": "Data Processing Addendum",
+        "summary": "Establishes controller and processor responsibilities for buyer inquiry handling, encrypted storage, and sub-processor oversight."
+      }
+    }
+  },
+  "submit": {
+    "idleButton": "Accept Agreements & Create Workspace",
+    "submittingButton": "Provisioning workspace…",
+    "progressTitle": "Running atomic workspace provisioning transaction",
+    "progressBody": "Verifying email code, recording accepted agreement versions, creating tenant and Owner membership, and reserving your subdomain…",
+    "backToLoginLink": "Already have a workspace account? Sign in"
+  },
+  "transientError": {
+    "title": "Request temporarily interrupted",
+    "body": "A network or server interruption occurred. Your entries are preserved—use the retry button below to try again.",
+    "retryButton": "Retry Last Request"
+  },
+  "completed": {
+    "badge": "Workspace Provisioned",
+    "title": "Your workspace is ready",
+    "body": "Tenant records, Owner permissions, and your reserved subdomain are now active. Continue to the onboarding wizard to configure target markets and storefront content.",
+    "workspaceNameLabel": "Workspace Name",
+    "subdomainLabel": "Reserved Subdomain",
+    "ownerEmailLabel": "Owner Email",
+    "workspaceRefLabel": "Workspace Reference",
+    "continueButton": "Continue to Onboarding Wizard",
+    "backHomeButton": "Open Merchant Workbench"
+  },
+  "riskRejected": {
+    "badge": "Manual Compliance Review Required",
+    "title": "Automated registration could not be completed",
+    "body": "To protect merchant and buyer safety, automated provisioning was paused for this request. Internal verification rules are never disclosed; contact our manual review team below.",
+    "categoryLabel": "Review Category",
+    "categories": {
+      "account_environment": "Network or session environment requires additional verification",
+      "verification_anomaly": "Organization or work email details require manual confirmation",
+      "policy_restriction": "Business category requires prior compliance clearance",
+      "general_review": "Registration details require manual onboarding review"
+    },
+    "manualChannelTitle": "Manual Review Contact Channel",
+    "manualChannelBody": "Prepare your company registration certificate and contact our merchant compliance review team from your corporate domain email for manual onboarding review, or return to try a verified corporate email.",
+    "switchEmailButton": "Try Another Corporate Email",
+    "backToLoginButton": "Go to Sign-in"
+  },
+  "deviceLimited": {
+    "badge": "Device Limit Reached",
+    "title": "24-hour workspace creation limit reached on this device",
+    "body": "A single device can create at most 3 workspaces within 24 hours, so this 4th or subsequent registration attempt is paused for cooldown. Try again after roughly {hours} hours or sign in to an existing workspace.",
+    "backToLoginButton": "Sign In to Existing Workspace"
+  },
+  "backendPending": {
+    "badge": "Service Pending Connection",
+    "title": "Registration verification and tenant creation endpoints are not connected yet",
+    "body": "Backend provisioning services are not enabled in this environment yet, so no workspace record was fabricated. Revisit this page once connected.",
+    "backToFormButton": "Back to Registration Form",
+    "backToLoginButton": "Go to Sign-in"
+  },
+  "referral": {
+    "label": "Referral code (optional)",
+    "hint": "Enter an 8-character hexadecimal referral code, e.g. A1B2C3D4. You can leave this blank to register directly.",
+    "placeholder": "e.g., A1B2C3D4",
+    "clearButton": "Clear referral code and continue",
+    "boundBadge": "Referral code linked",
+    "boundBody": "Linked referral code {code}.",
+    "unlinkedNoticeTitle": "Workspace created; referral code was not linked",
+    "invalidAlertTitle": "Referral code could not be applied; clear it to continue",
+    "reasons": {
+      "INVALID_CODE": "Invalid referral code format. Enter 8 hexadecimal characters (0-9, A-F), or leave it blank to register.",
+      "NOT_FOUND": "This referral code was not found. Check it and try again, or clear it to continue.",
+      "SELF_REFERRAL": "You cannot use your own workspace's referral code.",
+      "SHARED_MEMBER": "The referrer shares a member with this account, so a referral cannot be linked.",
+      "SAME_LEGAL_NAME": "The referrer matches the same legal entity, so a referral cannot be linked.",
+      "REFERRER_NOT_ACTIVE": "The referring workspace is not currently active.",
+      "CYCLE": "A referral cycle was detected, so this code cannot be linked.",
+      "WINDOW_EXPIRED": "The referral binding window has expired, so this code was not applied.",
+      "ALREADY_BOUND": "This workspace is already linked to a referral code.",
+      "HAS_WALLET_ACTIVITY": "This workspace already has wallet activity and can no longer bind a referral code."
+    }
+  }
+}

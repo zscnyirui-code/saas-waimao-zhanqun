@@ -1,0 +1,136 @@
+{
+  "pageTitle": "页面级 SEO Meta 与站点标题模板",
+  "pageSubtitle": "逐页配置多语种搜索标题、摘要描述、规范路径（Canonical）与 noindex 收录开关，统一管理站点级标题与默认描述模板，实时预览 SERP 搜索摘要。",
+  "backToSeoWorkbench": "返回 SEO 工作台",
+  "goSitePages": "管理站点页面",
+  "localeSwitcher": {
+    "label": "编辑语种",
+    "options": {
+      "en": "英语 (en)",
+      "zh-CN": "简体中文 (zh-CN)",
+      "zh-TW": "繁体中文 (zh-TW)",
+      "es": "西班牙语 (es)"
+    }
+  },
+  "summary": {
+    "workspaceLabel": "工作区参考号",
+    "totalPages": "站点页面总数",
+    "completePages": "当前语种已完整",
+    "missingPages": "当前语种缺失 Meta",
+    "confirmedFactsLabel": "已核实事实词条",
+    "locateAction": "一键定位缺失 Meta",
+    "allCompleteNotice": "当前编辑语种下全部页面均已填写标题与描述。"
+  },
+  "inventory": {
+    "heading": "站点页面清单",
+    "searchLabel": "按页面名称或路径筛选",
+    "searchPlaceholder": "搜索页面或路径（如 /products 或 ufo）",
+    "filterGroupLabel": "Meta 完整度筛选",
+    "filterAll": "全部页面",
+    "filterMissing": "仅看缺失 Meta",
+    "templateBadge": "产品模板页",
+    "noindexBadge": "不收录 (noindex)",
+    "statusComplete": "Meta 完整",
+    "statusMissingBoth": "缺标题与描述",
+    "statusMissingTitle": "缺标题",
+    "statusMissingDesc": "缺描述",
+    "emptyFiltered": "没有匹配当前筛选条件的页面。",
+    "clearFilterAction": "清空筛选条件",
+    "pageNames": {
+      "home": "首页",
+      "products": "产品目录总览",
+      "productLedHighBay": "工矿灯产品页（LED High Bay）",
+      "productUfoSeries": "UFO 工业照明产品页",
+      "quality": "质量控制与认证",
+      "oem": "OEM / ODM 定制服务",
+      "contact": "联系我们与直接询盘"
+    }
+  },
+  "editor": {
+    "heading": "逐页 SEO Meta 配置",
+    "pageRefLabel": "页面编号",
+    "routeLabel": "路由",
+    "titleLabel": "搜索标题（Title，建议 <= 60 字符）",
+    "titleHint": "建议控制在 60 字符以内，发布后与站点标题模板组合输出；严禁写入未经事实库核实的认证或排名承诺。",
+    "titlePlaceholder": "输入本页核心产品或主题名称",
+    "titleTruncateWarn": "已超出 60 字符建议上限，搜索结果中可能被截断",
+    "descLabel": "搜索摘要描述（Meta Description，建议 <= 160 字符）",
+    "descHint": "建议控制在 160 字符以内；留空时自动回退至站点默认描述模板，仅引用已确认参数与资质。",
+    "descPlaceholder": "概述页面公开规格、适用场景与询盘方式",
+    "descTruncateWarn": "已超出 160 字符建议上限，搜索结果摘要将被截断",
+    "canonicalLabel": "规范路径（Canonical Path）",
+    "canonicalHint": "须以 / 开头且不含域名、查询参数或内部保留前缀（如 /products/led-high-bay）。",
+    "resetCanonicalAction": "恢复本页默认路径",
+    "noindexLabel": "禁止搜索引擎收录本页（noindex）",
+    "noindexDesc": "开启后将在页面头部输出 robots noindex 指令，并从公开站点地图中排除本页。",
+    "saveAction": "保存本页 Meta",
+    "savingAction": "正在保存...",
+    "resetAction": "恢复初始草稿",
+    "retryAction": "重新提交保存",
+    "errors": {
+      "titleRequired": "请填写页面搜索标题（1–60 个字符）。",
+      "titleTooLong": "页面搜索标题超过 60 个字符上限，请精简后再保存。",
+      "descTooLong": "页面摘要描述超过 160 个字符上限，请精简后再保存。",
+      "canonicalInvalid": "规范路径格式无效：必须以 / 开头，仅允许小写字母、数字、连字符、斜杠或 :slug，且不可指向内部保留路径。",
+      "claimGuardTitle": "搜索摘要合规守卫拦截：检测到未经核实的认证或绝对化承诺",
+      "claimGuardPrefix": "请先在企业事实库完成核验或移除以下词条后再保存："
+    },
+    "receipts": {
+      "persistedTitle": "页面 SEO Meta 草稿已保存（发布后生效）",
+      "persistedBody": "变更已持久化至当前页面草稿，将在下一次站点发布审批通过后更新线上 HTML 标签与站点地图。",
+      "revisionLabel": "回执参考号：",
+      "degradedTitle": "只读预览降级：页面 Meta 持久化接口暂未接入",
+      "degradedBody": "后端接口 PATCH /api/pages/[id]/meta 返回状态码 {status}（尚未就绪）。当前修改仅保留在浏览器会话中供 SERP 预览核对，尚未持久化写入数据库。",
+      "errorTitle": "页面 Meta 保存未成功",
+      "errorBody": "服务端返回异常（状态码 {status}），已完整保留您刚才填写的草稿内容，请检查后重试。"
+    }
+  },
+  "serp": {
+    "heading": "SERP 搜索结果实时预览",
+    "viewportLabel": "搜索预览视口",
+    "desktop": "桌面端",
+    "mobile": "手机端",
+    "noindexNotice": "noindex 已开启：发布后搜索引擎将不收录此页面",
+    "fallbackDescBadge": "当前使用站点默认描述模板回退",
+    "emptyTitlePlaceholder": "尚未填写页面标题",
+    "emptyDescPlaceholder": "尚未填写页面描述与默认模板",
+    "canonicalPreviewLabel": "规范链接：",
+    "titleTruncatedAlert": "标题截断告警：合成后共 {count} 字符（建议 <= 60 字符），超出部分在搜索结果中将显示省略号。",
+    "descTruncatedAlert": "描述截断告警：当前摘要共 {count} 字符（建议 <= 160 字符），超出部分在搜索结果中将被截断。",
+    "complianceFoot": "预览仅供参考；实际展示受搜索引擎索引策略影响，未确认事实不对外发布。",
+    "shareHeading": "社交分享卡片摘要（Open Graph）",
+    "shareImageSlot": "OG 分享封面 · 1200 × 630",
+    "shareChannels": "适用渠道：LinkedIn · WhatsApp · Facebook · X"
+  },
+  "siteTemplate": {
+    "heading": "站点级标题与默认描述模板",
+    "subtitle": "统一控制全站标题后缀格式与缺省摘要回退规则，按当前编辑语种独立生效。",
+    "siteRefLabel": "站点编号",
+    "insertPageTitle": "插入 {{pageTitle}}",
+    "insertSiteName": "插入 {{siteName}}",
+    "templateLabel": "站点标题模板（Title Template，<= 80 字符）",
+    "templateHint": "必须包含 {{pageTitle}}（或 %s）占位符以注入单页标题，可选搭配 {{siteName}} 品牌名（例如 {{pageTitle}} | {{siteName}}）。",
+    "defaultDescLabel": "站点默认描述模板（Default Description，建议 <= 160 字符）",
+    "defaultDescHint": "当单页未单独填写 Meta 描述时自动作为回退摘要；同样仅限写入已核实企业事实。",
+    "saveAction": "保存站点 SEO 模板",
+    "savingAction": "正在保存模板...",
+    "retryAction": "重试保存模板",
+    "errors": {
+      "templateRequired": "请填写站点标题模板。",
+      "templateTooLong": "站点标题模板不能超过 80 个字符。",
+      "templateMissingPlaceholder": "站点标题模板必须包含 {{pageTitle}} 或 %s 占位符，避免全站所有页面共用同一死标题。",
+      "defaultDescTooLong": "站点默认描述超过 160 个字符建议上限，请精简后再保存。",
+      "claimGuardTitle": "默认模板包含未经核实的认证或绝对化承诺",
+      "claimGuardPrefix": "请移除或先核实以下词条："
+    },
+    "receipts": {
+      "persistedTitle": "站点级 SEO 模板已保存（发布后生效）",
+      "persistedBody": "站点标题模板与默认描述已写入站点配置草稿，将在下次站点发布后统一生效。",
+      "revisionLabel": "回执参考号：",
+      "degradedTitle": "只读预览降级：站点 SEO 配置接口暂未接入",
+      "degradedBody": "后端接口 PATCH /api/sites/[id]/settings/seo 返回状态码 {status}（尚未就绪）。模板修改已在当前页面实时联动 SERP 预览，但尚未持久化至数据库。",
+      "errorTitle": "站点 SEO 模板保存失败",
+      "errorBody": "请求未能完成（状态码 {status}），您的模板草稿已保留在本地表单中，可点击重试。"
+    }
+  }
+}

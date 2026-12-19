@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T11:56:08.796Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-onboarding-style-preview.test.ts",
+      "sha256": "3045cdd1c7a578e45a70b999ab91784b233397f6b3627c634fcecb861ed8e6a5"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ export function SegmentedControlItem({ className, ...props }: React.ComponentPro
     <ToggleGroupPrimitive.Item
       data-slot="segmented-control-item"
       className={cn(
-        'ui-interactive inline-flex min-h-8 items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-3 py-1 text-sm font-normal leading-[1.375rem] text-ink-muted hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-ink data-[state=on]:shadow-[var(--shadow-card)]',
+        'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-sm font-normal leading-[1.375rem] text-ink-muted hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-ink data-[state=on]:shadow-[var(--shadow-card)]',
         className,
       )}
       {...props}

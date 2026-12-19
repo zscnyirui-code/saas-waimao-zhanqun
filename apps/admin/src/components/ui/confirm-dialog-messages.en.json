@@ -1,0 +1,20 @@
+{
+  "closeLabel": "Close dialog",
+  "cancelLabel": "Cancel",
+  "confirmLabel": "Confirm",
+  "confirmingLabel": "Processing...",
+  "dangerBadge": "High-risk irreversible action",
+  "irreversibleSummaryHeading": "Action impact summary",
+  "phraseLabel": "Type the confirmation phrase to continue",
+  "phraseHintPrefix": "Must match exactly:",
+  "phrasePlaceholder": "Enter the confirmation phrase above",
+  "phraseMismatch": "Input does not match the required confirmation phrase.",
+  "errorFallback": "The action could not be completed. Please retry.",
+  "unsavedTitle": "Discard unsaved changes?",
+  "unsavedDescription": "You have unsaved edits on this page. Leaving now will discard them.",
+  "unsavedStay": "Stay on page",
+  "unsavedLeave": "Discard and leave",
+  "sessionExpiredTitle": "Your session has expired",
+  "sessionExpiredDescription": "For account security, please sign in again to continue.",
+  "sessionExpiredAction": "Sign in again"
+}

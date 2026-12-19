@@ -23,15 +23,36 @@ interface JobLease {
   readonly expiresAtMs: number
 }
 
+const FAILURE_FALLBACK = 'Scheduled job failed'
+const MAX_DIAGNOSTIC_LENGTH = 256
+
+// I6-01/05、I3-06：结果、死信、审计共用同一个摘要。命中时整条丢弃，不保留局部凭据或截断的正文。
+const privateDiagnostics = [
+  /[\r\n\u0085\u2028\u2029]/,
+  /\S(?:@|%(?:25)*40)\S/,
+  /(?:\+|00)\d(?:[\s().-]*\d){6,}|\(?\d{2,4}\)?[ .-]?\d{3,4}[ .-]?\d{4}|\b\d{3}-\d{4}\b/,
+  /(?:authorization|cookie|pass(?:word|phrase|code|wd)?|pwd|(?:api|access|private|secret)[ _-]?key|token|secret|credentials?|sig(?:nature)?)["']?\s*(?:[:=]|%(?:25)*3[ad])/i,
+  /(?:\b(?:auth|jwt|session[ _-]?id|sid|otp|cvv|cvc)|密码|口令|密钥|令牌|验证码)["']?\s*[:=]|\bcode=(?!\d{3}\b)\S/i,
+  /\bbearer\s+\S|\bbasic\s+(?:[a-z0-9+/]{4,}={1,2}|(?:[a-z0-9+/]{4}){2,}\b)|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bey[\w-]{5,}\.[\w-]{5,}\./i,
+  /\b(?:(?:sk|pk|rk)_(?:live|test)_|sk-ant-|sk-proj-|whsec_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-)[\w-]+|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bAIza[\w-]{30,}/,
+]
+
+function minimizeDiagnostic(message: string): string {
+  if (message.length > MAX_DIAGNOSTIC_LENGTH || !message.trim()) return FAILURE_FALLBACK
+  // 仅检测时折叠全角字符，普通的短诊断按原文保留。
+  const normalized = message.normalize('NFKC')
+  return privateDiagnostics.some((pattern) => pattern.test(normalized)) ? FAILURE_FALLBACK : message
+}
+
 function describeJobFailure(reason: unknown): string {
-  if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) return String(reason)
+  if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) return minimizeDiagnostic(String(reason))
 
   // 不调用未知对象的字符串转换或 message getter，避免收尾时再次抛错或泄露对象内容。
   if (types.isNativeError(reason)) {
     const message = Object.getOwnPropertyDescriptor(reason, 'message')?.value
-    if (typeof message === 'string') return message
+    if (typeof message === 'string') return minimizeDiagnostic(message)
   }
-  return 'Scheduled job failed'
+  return FAILURE_FALLBACK
 }
 
 function normalizeHolderId(holderId: string): string {

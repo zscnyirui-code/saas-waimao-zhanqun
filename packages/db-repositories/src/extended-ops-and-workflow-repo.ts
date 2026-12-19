@@ -458,18 +458,94 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const staffId = assertUuidInput(input.staffId, 'staffId')
     const taskKey = assertNonEmptyText(input.taskKey, 'taskKey')
     const primaryEndpointId = assertUuidInput(input.primaryEndpointId, 'primaryEndpointId')
+    const hasFallbackArg = input.fallbackEndpointId !== undefined
+    const fallbackEndpointId =
+      input.fallbackEndpointId !== undefined && input.fallbackEndpointId !== null ? assertUuidInput(input.fallbackEndpointId, 'fallbackEndpointId') : null
+    if (input.requiresCnConsent !== undefined && typeof input.requiresCnConsent !== 'boolean') {
+      throw new AppError('invalid_input', 'requiresCnConsent must be a boolean')
+    }
+    if (input.requiresEligibility !== undefined && typeof input.requiresEligibility !== 'boolean') {
+      throw new AppError('invalid_input', 'requiresEligibility must be a boolean')
+    }
+    if (input.enabled !== undefined && typeof input.enabled !== 'boolean') {
+      throw new AppError('invalid_input', 'enabled must be a boolean')
+    }
+    const requiresCnConsent = input.requiresCnConsent ?? false
+    const requiresEligibility = input.requiresEligibility ?? false
+    const hasEnabledArg = input.enabled !== undefined
+    const enabled = input.enabled ?? true
 
     return db.asPlatform({ staffId, reason: input.reason }, async (tx) => {
-      const res = await tx.query<{ id: string }>(
-        `INSERT INTO model_policy (task_key, data_level, primary_endpoint_id, max_output_tokens, timeout_ms)
-         VALUES ($1, $2, $3::uuid, $4::int, $5::int)
-         ON CONFLICT (task_key, data_level) DO UPDATE
-           SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
-               max_output_tokens = EXCLUDED.max_output_tokens,
-               timeout_ms = EXCLUDED.timeout_ms
-         RETURNING id`,
-        [taskKey, input.dataLevel, primaryEndpointId, input.maxOutputTokens, input.timeoutMs],
+      const schemaProbe = await tx.query<{ has_route_key: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM pg_constraint
+            WHERE conrelid = 'public.model_policy'::regclass
+              AND contype = 'u'
+              AND conname = 'model_policy_route_key'
+         ) AS has_route_key`,
       )
+      const hasRouteKey = schemaProbe.rows[0]?.has_route_key === true
+
+      if (!hasRouteKey && (requiresCnConsent || requiresEligibility)) {
+        throw new AppError('precondition_failed', 'model_policy conditional route columns require migration 0200')
+      }
+
+      const res = hasRouteKey
+        ? await tx.query<{ id: string }>(
+            `INSERT INTO model_policy (
+               task_key,
+               data_level,
+               requires_cn_consent,
+               requires_eligibility,
+               primary_endpoint_id,
+               fallback_endpoint_id,
+               max_output_tokens,
+               timeout_ms,
+               enabled
+             )
+             VALUES ($1, $2, $3::boolean, $4::boolean, $5::uuid, $6::uuid, $7::int, $8::int, $9::boolean)
+             ON CONFLICT (task_key, data_level, requires_cn_consent, requires_eligibility) DO UPDATE
+               SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
+                   fallback_endpoint_id = CASE WHEN $10::boolean THEN EXCLUDED.fallback_endpoint_id ELSE model_policy.fallback_endpoint_id END,
+                   max_output_tokens = EXCLUDED.max_output_tokens,
+                   timeout_ms = EXCLUDED.timeout_ms,
+                   enabled = CASE WHEN $11::boolean THEN EXCLUDED.enabled ELSE model_policy.enabled END
+             RETURNING id`,
+            [
+              taskKey,
+              input.dataLevel,
+              requiresCnConsent,
+              requiresEligibility,
+              primaryEndpointId,
+              fallbackEndpointId,
+              input.maxOutputTokens,
+              input.timeoutMs,
+              enabled,
+              hasFallbackArg,
+              hasEnabledArg,
+            ],
+          )
+        : await tx.query<{ id: string }>(
+            `INSERT INTO model_policy (
+               task_key,
+               data_level,
+               primary_endpoint_id,
+               fallback_endpoint_id,
+               max_output_tokens,
+               timeout_ms,
+               enabled
+             )
+             VALUES ($1, $2, $3::uuid, $4::uuid, $5::int, $6::int, $7::boolean)
+             ON CONFLICT (task_key, data_level) DO UPDATE
+               SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
+                   fallback_endpoint_id = CASE WHEN $8::boolean THEN EXCLUDED.fallback_endpoint_id ELSE model_policy.fallback_endpoint_id END,
+                   max_output_tokens = EXCLUDED.max_output_tokens,
+                   timeout_ms = EXCLUDED.timeout_ms,
+                   enabled = CASE WHEN $9::boolean THEN EXCLUDED.enabled ELSE model_policy.enabled END
+             RETURNING id`,
+            [taskKey, input.dataLevel, primaryEndpointId, fallbackEndpointId, input.maxOutputTokens, input.timeoutMs, enabled, hasFallbackArg, hasEnabledArg],
+          )
+
       const row = res.rows[0]
       if (!row) {
         throw new AppError('internal', 'failed to register model_policy')
@@ -485,6 +561,8 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
           taskKey,
           dataLevel: input.dataLevel,
           primaryEndpointId,
+          ...(hasFallbackArg ? { fallbackEndpointId } : {}),
+          ...(hasRouteKey ? { requiresCnConsent, requiresEligibility } : {}),
           reason: input.reason.trim(),
         },
       })

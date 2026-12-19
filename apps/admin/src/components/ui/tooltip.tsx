@@ -63,11 +63,16 @@ export function InfoPopover({ triggerLabel, title, body, actions, triggerClassNa
           data-slot="info-popover-trigger"
           aria-label={triggerLabel}
           className={cn(
-            'ui-interactive inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface text-xs font-medium text-ink-muted hover:border-line-strong hover:bg-surface-hover hover:text-ink',
+            'ui-interactive group inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xs font-medium text-ink-muted hover:text-ink',
             triggerClassName,
           )}
         >
-          ?
+          <span
+            aria-hidden="true"
+            className="inline-flex size-6 items-center justify-center rounded-full border border-line bg-surface group-hover:border-line-strong group-hover:bg-surface-hover"
+          >
+            ?
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start">

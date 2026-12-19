@@ -1,0 +1,158 @@
+{
+  "pageTitle": "素材上传、去重与分组工作台",
+  "pageSubtitle": "支持直传进度监控、内容指纹自动去重与一键复用、单条失败重试、文件夹归类管理及素材来源核验。",
+  "workspaceRefLabel": "工作区短码",
+  "backToAssets": "返回素材库",
+  "viewStorageUsage": "存储用量明细",
+  "loading": {
+    "title": "正在加载素材上传与分组工作台",
+    "progressLabel": "正在读取素材目录与分组配置"
+  },
+  "errorBoundary": {
+    "badge": "页面加载受阻",
+    "title": "暂时无法加载素材上传工作台",
+    "body": "素材上传与分组模块初始化时遇到异常，请点击下方按钮重新加载，或先返回素材库总览。",
+    "referenceLabel": "诊断参考码",
+    "retry": "重新加载工作台",
+    "backAssets": "返回素材库"
+  },
+  "catalogLoad": {
+    "loadingLabel": "正在同步素材目录与存储连接状态…",
+    "unauthorizedTitle": "登录会话已失效",
+    "unauthorizedBody": "当前登录状态已过期，请重新登录后再执行素材入库与分组管理。",
+    "signInAction": "前往重新登录",
+    "forbiddenTitle": "当前账号无素材写入权限",
+    "forbiddenBody": "您的成员角色暂无素材上传与目录读取权限，请联系工作区管理员开通。",
+    "errorTitle": "素材目录暂时无法读取",
+    "errorBody": "素材目录接口暂时不可达，您仍可先整理分组，或点击下方按钮重新同步。",
+    "retryAction": "重新同步目录"
+  },
+  "storageUnconnected": {
+    "badge": "连接待就绪",
+    "title": "对象存储未连接",
+    "body": "当前环境尚未配置对象存储写入凭据。您选择的待传文件已完整保留在传输队列中，系统绝不伪造完成回执；待存储连接就绪后可重新发起传输。",
+    "recheckAction": "重新检测存储并续传"
+  },
+  "intake": {
+    "sectionTitle": "选择或拖入待传素材",
+    "sectionSubtitle": "上传前可预设目标分组与来源标记；系统将自动计算内容指纹拦截重复文件。",
+    "targetFolderLabel": "上传归入分组",
+    "uncategorizedOption": "未归类根目录",
+    "provenanceLabel": "默认来源标记",
+    "dropzoneTitle": "拖入图片、证书扫描件或视频，或点击选择文件",
+    "dropzoneHint": "支持 JPG / PNG / WebP / PDF / MP4，单文件上限 50 MB；上传时自动剥离照片定位隐私元数据。",
+    "dropzoneInputAria": "选择待传素材文件"
+  },
+  "queue": {
+    "sectionTitle": "传输队列与去重预检",
+    "emptyHint": "当前暂无待处理传输项，选择文件后将在此展示直传进度、重复核验与重试操作。",
+    "retryAllFailedAction": "重试全部待恢复项",
+    "clearFinishedAction": "清理已完成记录",
+    "folderBadgePrefix": "分组：",
+    "statusBadges": {
+      "queued": "排队待传",
+      "uploading": "直传中",
+      "uploaded": "已上传",
+      "pending_storage": "存储未连接 · 待传",
+      "duplicate": "重复拦截",
+      "reused": "已复用原素材",
+      "failed": "传输失败",
+      "rejected": "预检未通过"
+    },
+    "progressUploading": "正在直传文件块至对象存储",
+    "progressUploaded": "直传校验完成 · 已上传入库",
+    "progressPendingStorage": "对象存储未连接，已保留在待传队列",
+    "progressPendingStorageHint": "未写入云端存储，待对象存储就绪后可继续传输。",
+    "duplicateTitle": "检测到内容指纹或同名同字节已存在素材，已自动拦截二次传输：",
+    "duplicateSummaryMeta": "原素材短码 {ref} · 所在分组：{folder} · 来源：{provenance}",
+    "reuseOriginalAction": "复用原素材",
+    "reusedReceipt": "已关联并定位原素材「{name}」，未发起重复网络传输。",
+    "retryItemAction": "重试此文件",
+    "errors": {
+      "INVALID_FORMAT": "不支持的文件类型，仅允许 JPG / PNG / WebP / PDF / MP4。",
+      "EMPTY_FILE": "文件内容为空（0 B），无法传输。",
+      "OVERSIZE": "文件超出 50 MB 单文件大小上限。",
+      "UNAUTHORIZED": "登录会话已失效，请重新登录后重试传输。",
+      "FORBIDDEN": "当前账号无素材写入权限，传输已中止。",
+      "TRANSFER_FAILED": "预签名直传失败，请检查网络或存储服务状态后点击单条重试。"
+    }
+  },
+  "folders": {
+    "sectionTitle": "素材文件夹与分组归类",
+    "sectionSubtitle": "新建分组后可立即用于后续传输归档，也可将目录内现有素材一键调整至对应分组。",
+    "inputLabel": "新建分组名称",
+    "inputHint": "请输入 1–40 个字符的分组名称，不可包含斜杠或路径跳转符号。",
+    "inputPlaceholder": "例如：2027 春季展会主图",
+    "saveAction": "新建并保存分组",
+    "savedReceipt": "分组「{name}」已保存，可用于素材归类与目录筛选。",
+    "filterToolbarAria": "按素材分组筛选目录",
+    "filterAll": "全部分组",
+    "filterUncategorized": "未归类",
+    "assignSelectAria": "调整素材 {name} 的所属分组",
+    "movedReceipt": "已将「{name}」归入分组：{folder}",
+    "errors": {
+      "EMPTY": "请输入非空的分组名称。",
+      "TOO_LONG": "分组名称不能超过 40 个字符。",
+      "INVALID_CHARS": "分组名称不可包含 / \\ : * ? \" < > | 或连续点号 .. 等非法路径字符。",
+      "DUPLICATE": "已存在同名分组，请更换其他名称。"
+    }
+  },
+  "catalog": {
+    "sectionTitle": "素材目录与分组归档",
+    "sectionSubtitle": "点击任意素材的「查看详情」可核验来源标记、像素尺寸、文件摘要与分组归属。",
+    "emptyAllTitle": "当前目录暂无在库素材",
+    "emptyAllBody": "对象存储连接就绪后，通过上方区域选择文件即可直传入库。",
+    "emptyFilteredTitle": "当前分组下暂无素材",
+    "emptyFilteredBody": "可将其他分组的素材调整至此分组，或在上方选择该分组后直传新文件。",
+    "highlightedBadge": "当前复用定位项",
+    "cloudStoredBadge": "云端在库",
+    "inspectDetailAction": "查看详情",
+    "mediaKinds": {
+      "IMAGE": "图片素材",
+      "DOCUMENT": "文档扫描件",
+      "VIDEO": "视频素材"
+    }
+  },
+  "provenance": {
+    "badgePrefix": "来源：",
+    "labels": {
+      "FACTORY_SHOOT": "工厂实拍",
+      "CERT_SCAN": "检测证书扫描",
+      "RENDER_3D": "渲染图",
+      "AI_COMPOSITE": "AI 合成",
+      "UNVERIFIED": "待核实"
+    },
+    "descriptions": {
+      "FACTORY_SHOOT": "由商户实地拍摄的产线、车间或产品原图，可用于买家站真实产品主图槽位。",
+      "CERT_SCAN": "第三方检测报告或体系认证原件扫描件，可用于资质核验与证书展示槽位。",
+      "RENDER_3D": "工业建模或程序渲染派生视觉件，不可冒充工厂实拍主图或资质原件。",
+      "AI_COMPOSITE": "包含生成式背景合成或辅助重绘成分，对外展示须保留合成来源披露标识。",
+      "UNVERIFIED": "尚未完成来源归属核验，核实前不可绑定至要求实拍证明的核心槽位。"
+    },
+    "realSlotEligible": "真实呈现槽位资格：符合实拍 / 原件扫描规范，可绑定真实产品主图与资质栏。",
+    "realSlotRestricted": "真实呈现槽位资格：受限（非实拍或待核实素材禁止充当真实产品主图与证书原件）。"
+  },
+  "detail": {
+    "drawerTitle": "素材详情与来源核验",
+    "drawerSubtitle": "核对文件来源标记、媒体规格、内容指纹摘要与所属分组。",
+    "closeAria": "关闭素材详情抽屉",
+    "closeAction": "关闭详情",
+    "provenanceHeading": "来源标记与合规槽位说明",
+    "fields": {
+      "assetRef": "素材短码",
+      "fileName": "文件名称",
+      "mediaType": "媒体类型",
+      "dimensions": "像素尺寸",
+      "dimensionsUnavailable": "非光栅图像或未上报像素尺寸",
+      "fileSize": "文件大小",
+      "folder": "关联分组",
+      "fingerprint": "内容指纹摘要",
+      "fingerprintUnavailable": "未记录内容哈希",
+      "updatedAt": "最近更新时间",
+      "storageStatus": "存储持久化状态",
+      "storageCloud": "已持久化至云端对象存储",
+      "storageLocalOnly": "待连接对象存储"
+    },
+    "folderEditLabel": "调整关联分组"
+  }
+}

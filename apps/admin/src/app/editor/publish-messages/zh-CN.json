@@ -1,0 +1,16 @@
+{
+  "okTitle": "发布成功 · 版本 v{version} 已上线",
+  "releaseId": "发布编号：{releaseId}",
+  "storagePrefix": "落盘路径前缀：{storagePrefix}",
+  "staticRootModeWithCount": "静态落盘状态：已原子写入静态产物目录并切换线上路由（共 {count} 个文件）",
+  "staticRootMode": "静态落盘状态：已原子写入静态产物目录并切换线上路由",
+  "standardArtifactMode": "发布状态：静态产物已同步并切换线上路由（{status}）",
+  "activeHostname": "生效域名：{hostname}",
+  "qaBlockedTitle": "质检未通过，已阻断发布（{issuesSummary}）",
+  "conflictTitle": "发布冲突，请刷新最新草稿后重试",
+  "noSiteTitle": "当前无可用站点，无法发布",
+  "forbiddenTitle": "没有发布权限",
+  "failedPreservedVersionTitle": "发布失败 · 线上已保留版本 v{version}",
+  "failedPreservedExistingTitle": "发布失败 · 线上已保留既有可用版本",
+  "rollbackGuaranteeNote": "数据库发布事务与静态产物路由已原子回滚，未暴露半成品页面；请排查后重试。"
+}

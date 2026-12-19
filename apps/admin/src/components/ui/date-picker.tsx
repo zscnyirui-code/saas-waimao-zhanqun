@@ -107,7 +107,7 @@ export function DatePicker({
           disabled={disabled}
           aria-label={ariaLabel}
           className={cn(
-            'ui-interactive inline-flex h-9 w-60 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm leading-[1.375rem] hover:border-line-strong disabled:pointer-events-none disabled:opacity-45',
+            'ui-interactive inline-flex min-h-11 w-60 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm leading-[1.375rem] hover:border-line-strong disabled:pointer-events-none disabled:opacity-45',
             value ? 'text-ink' : 'text-ink-subtle',
             className,
           )}
@@ -138,14 +138,14 @@ export function DatePicker({
           data-slot="date-picker-calendar"
           align="start"
           sideOffset={6}
-          className="z-50 w-[250px] rounded-[var(--radius-card)] border border-line bg-surface p-3 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]"
+          className="z-50 w-[336px] max-w-[calc(100vw-1.5rem)] rounded-[var(--radius-card)] border border-line bg-surface p-3 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <button
               type="button"
               aria-label={prevMonthLabel}
               onClick={() => shiftMonth(-1)}
-              className="ui-interactive inline-flex size-7 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
+              className="ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="chevronRight" size={16} className="rotate-180" />
             </button>
@@ -154,7 +154,7 @@ export function DatePicker({
               type="button"
               aria-label={nextMonthLabel}
               onClick={() => shiftMonth(1)}
-              className="ui-interactive inline-flex size-7 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
+              className="ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="chevronRight" size={16} />
             </button>
@@ -168,7 +168,7 @@ export function DatePicker({
           </div>
           <div className="grid grid-cols-7 gap-y-0.5">
             {cells.map(({ key, iso }) => {
-              if (!iso) return <span key={key} className="size-8" />
+              if (!iso) return <span key={key} className="size-11" />
               const isSelected = iso === value
               const isToday = iso === today
               const dayNum = Number(iso.slice(8, 10))
@@ -185,7 +185,7 @@ export function DatePicker({
                     setOpen(false)
                   }}
                   className={cn(
-                    'ui-interactive inline-flex size-8 items-center justify-center rounded-[var(--radius-control)] text-sm tabular-nums',
+                    'ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-sm tabular-nums',
                     isSelected
                       ? 'bg-brand font-medium text-on-brand hover:bg-brand-strong'
                       : isToday

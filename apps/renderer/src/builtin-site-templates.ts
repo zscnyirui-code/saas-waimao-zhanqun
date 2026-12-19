@@ -5,9 +5,15 @@
 // 只引用渲染器已有区块类型（FULL_BLOCK_REGISTRY）；设计稿里尚无代码的组件（Chat 站内 AI 客服，按 D5 走 R2）记为 null，不发明新区块。
 
 import type { Theme } from '@platform/sitespec'
+import { T01_LIGHTING_TEMPLATE } from './builtin-template-t01.ts'
+import { T02_APPLIANCE_TEMPLATE } from './builtin-template-t02.ts'
 import { getBuiltinThemeById } from './builtin-themes.ts'
 
-export type SiteTemplateId = 'T03' | 'T04' | 'T05' | 'T06' | 'T07' | 'T08' | 'T09' | 'T10'
+export * from './builtin-template-t01.ts'
+export * from './builtin-template-t02.ts'
+
+export type LegacySiteTemplateId = 'T03' | 'T04' | 'T05' | 'T06' | 'T07' | 'T08' | 'T09' | 'T10'
+export type SiteTemplateId = 'T01' | 'T02' | LegacySiteTemplateId
 export type SitePageKind = 'home' | 'products' | 'product' | 'factory' | 'oem' | 'certifications' | 'resources' | 'contact'
 /** Figma 主题变量集 VariableCollectionId:96:254 的 6 个模式 */
 export type FigmaSiteThemeMode = 'Studio' | 'Fresh' | 'Midnight' | 'Warm' | 'Ruby' | 'Forest'
@@ -102,7 +108,35 @@ export const FIGMA_BLOCK_TYPE_MAP: Readonly<Record<string, string | null>> = Obj
 })
 
 /** Figma 首页 Header/Hero/Products/Footer 样式 → themeSchema.layout 已有枚举（schema 只有 3 种，多出的样式按骨架最接近者归并） */
-export const FIGMA_LAYOUT_MAP = Object.freeze({
+export interface FigmaLayoutMap {
+  readonly header: Readonly<Record<string, Theme['layout']['header'] | undefined>> & {
+    readonly Classic: 'classic'
+    readonly 'With Search': 'classic'
+    readonly Centered: 'centered'
+    readonly Split: 'split'
+  }
+  readonly hero: Readonly<Record<string, Theme['layout']['hero'] | undefined>> & {
+    readonly 'Full-bleed': 'full-bleed'
+    readonly Centered: 'full-bleed'
+    readonly Split: 'split'
+    readonly Stats: 'split'
+    readonly Form: 'split'
+    readonly Boxed: 'boxed'
+  }
+  readonly productCard: Readonly<Record<string, Theme['layout']['productCard'] | undefined>> & {
+    readonly Grid: 'image-top'
+    readonly 'Spec Cards': 'image-top'
+    readonly Featured: 'side-by-side'
+    readonly Overlay: 'overlay'
+  }
+  readonly footer: Readonly<Record<string, Theme['layout']['footer'] | undefined>> & {
+    readonly Columns: 'columns'
+    readonly Compact: 'compact'
+    readonly Centered: 'centered'
+  }
+}
+
+export const FIGMA_LAYOUT_MAP: FigmaLayoutMap = Object.freeze({
   header: Object.freeze({ Classic: 'classic', 'With Search': 'classic', Centered: 'centered', Split: 'split' }),
   hero: Object.freeze({ 'Full-bleed': 'full-bleed', Centered: 'full-bleed', Split: 'split', Stats: 'split', Form: 'split', Boxed: 'boxed' }),
   productCard: Object.freeze({ Grid: 'image-top', 'Spec Cards': 'image-top', Featured: 'side-by-side', Overlay: 'overlay' }),
@@ -141,7 +175,7 @@ function page(kind: SitePageKind, figmaNodeId: string, blocks: readonly RawBlock
   })
 }
 
-const PAGES: Readonly<Record<SiteTemplateId, readonly SitePageTemplate[]>> = {
+const PAGES: Readonly<Record<LegacySiteTemplateId, readonly SitePageTemplate[]>> = {
   T03: [
     page('home', '113:1918', [
       ['Announcement', 'Notice'],
@@ -1044,7 +1078,7 @@ const PAGES: Readonly<Record<SiteTemplateId, readonly SitePageTemplate[]>> = {
   ],
 }
 
-const META: readonly Omit<BuiltinSiteTemplate, 'pages'>[] = [
+const META: readonly (Omit<BuiltinSiteTemplate, 'id' | 'pages'> & { readonly id: LegacySiteTemplateId })[] = [
   {
     id: 'T03',
     industry: 'machinery',
@@ -1121,6 +1155,36 @@ export function getSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
 
 export function getSiteTemplatesForIndustry(industry: string): readonly BuiltinSiteTemplate[] {
   return BUILTIN_SITE_TEMPLATES.filter((t) => t.industry === industry)
+}
+
+/**
+ * 向后兼容集合：
+ * - BUILTIN_SITE_TEMPLATES 保持既有 8 套（T03..T10），兼容 buyer-rtl-theme-qa / c1-tpl-t03-t10-themes 锁测；
+ * - ALL_BUILTIN_SITE_TEMPLATES 保持 9 套（T01 + T03..T10），兼容 tpl-t01-lighting-8p 锁测；
+ * - FULL_BUILTIN_SITE_TEMPLATES 包含完整 10 套（T01 + T02 + T03..T10），供统一查找函数检索。
+ */
+export const ALL_BUILTIN_SITE_TEMPLATES: readonly BuiltinSiteTemplate[] = Object.freeze([T01_LIGHTING_TEMPLATE, ...BUILTIN_SITE_TEMPLATES])
+
+export const FULL_BUILTIN_SITE_TEMPLATES: readonly BuiltinSiteTemplate[] = Object.freeze([
+  T01_LIGHTING_TEMPLATE,
+  T02_APPLIANCE_TEMPLATE,
+  ...BUILTIN_SITE_TEMPLATES,
+])
+
+export function findBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+}
+
+export function getBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+}
+
+export function resolveBuiltinSiteTemplate(id: string): BuiltinSiteTemplate | undefined {
+  return FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === id)
+}
+
+export function findBuiltinSiteTemplatesForIndustry(industry: string): readonly BuiltinSiteTemplate[] {
+  return FULL_BUILTIN_SITE_TEMPLATES.filter((t) => t.industry === industry)
 }
 
 /** 模板对应的内置主题；主题缺失属于数据错误，直接抛出 */

@@ -1,0 +1,160 @@
+{
+  "pageTitle": "First-Build Cost Estimate & First Deposit",
+  "pageSubtitle": "Document uploads and layout parsing are free. Before running AI full-site generation, review your estimated first-build range, lock your workspace settlement currency, and submit a corporate bank transfer voucher.",
+  "nav": {
+    "backToWizard": "Back to Onboarding Wizard",
+    "backToFactReview": "Back to Fact Review",
+    "continueToStylePreview": "Continue to Style Preview",
+    "openWalletTransfer": "Open Wallet Transfer Console"
+  },
+  "routeState": {
+    "loadingLabel": "Syncing onboarding cost estimate and wallet ledger state...",
+    "errorBadge": "Route Error",
+    "errorTitle": "Unable to open the first-deposit and cost estimate workbench",
+    "errorDescription": "A temporary error occurred while reading the build estimate or wallet ledger. Your wizard progress and wallet balance remain untouched. Please retry or return to the previous step.",
+    "referenceCode": "Reference",
+    "reload": "Reload Workbench",
+    "backHome": "Back to Dashboard Home"
+  },
+  "estimateCard": {
+    "badge": "Step 5 · Pre-Build Estimate & Authoritative Balance",
+    "title": "First-Build Estimated Consumption & Available Balance",
+    "description": "Calculated in exact integer minor currency units from your selected site locales and extracted candidate facts using the published standard rate schedule (including standard service markup and retry headroom). No free trial credits are granted.",
+    "rangeLabel": "Estimated First-Build Consumption Range",
+    "rangeFootnote": "Covers structured generation and multilingual review across 6 core storefront pages: Home, Products, Company, Certificates, FAQ, and Contact.",
+    "tokenSpanLabel": "Estimated Model Usage Span",
+    "tokenUnit": "Tokens",
+    "scopeSummaryTemplate": "{locales} site locales · {facts} candidate & confirmed facts",
+    "availableBalanceLabel": "Current Authoritative Available Balance",
+    "availableBalanceFootnote": "Counts only funds verified and posted by finance; pending bank transfer vouchers never inflate your available balance before verification.",
+    "pendingReviewLabel": "Amount Pending Finance Verification",
+    "pendingReviewBadge": "Pending finance verification",
+    "recommendedTopupLabel": "Recommended First Deposit (incl. minimum threshold)",
+    "shortfallNotice": "Your authoritative available balance does not yet cover the upper estimate for full-site AI generation. You can still preview sample themes while your corporate transfer awaits finance verification.",
+    "sufficientNotice": "Your authoritative available balance covers the estimated upper bound for full-site generation. Continue to style preview whenever ready.",
+    "loadingText": "Calculating integer minor-unit estimate across locales and facts...",
+    "errorTitle": "Unable to load first-build cost estimate",
+    "errorBody": "Site locale or fact ledger data is temporarily unreachable. You can still submit your bank transfer voucher or navigate wizard steps, or retry this card independently.",
+    "retryButton": "Retry Estimate Calculation"
+  },
+  "currencyCard": {
+    "badge": "First-Deposit Settlement Currency",
+    "title": "Select and Permanently Lock Workspace Currency",
+    "description": "Each workspace operates one prepaid wallet in a single settlement currency. Cross-currency conversion is not offered and balances never expire.",
+    "legend": "Choose workspace first-deposit settlement currency",
+    "statusPickBadge": "Unlocked (Pick Once)",
+    "statusLockedBadge": "Currency Permanently Locked",
+    "lockWarningTitle": "Your workspace settlement currency will be permanently locked upon first-deposit confirmation",
+    "lockWarningBody": "Once you confirm the lock or submit your first transfer voucher, all future deposits, metered usage charges, and original-route refunds remain fixed in this currency and cannot be changed.",
+    "lockedReadonlyNotice": "This workspace settlement currency is permanently locked. The currency selector is in read-only locked mode and cannot be modified.",
+    "minTopupLabel": "Minimum Single Deposit Threshold (10 USD equivalent)",
+    "openLockConfirmButton": "Confirm & Permanently Lock Currency",
+    "confirmDialog": {
+      "title": "Permanently lock workspace settlement currency?",
+      "description": "Review your selected currency carefully. Once locked, this currency becomes the permanent and sole settlement unit for this workspace.",
+      "currencySummaryLabel": "Settlement currency to lock permanently",
+      "minTopupSummaryLabel": "Minimum first-deposit threshold",
+      "consequencePermanent": "Once confirmed on your first deposit, the workspace settlement currency is permanently locked and cannot be changed.",
+      "consequenceNoExchange": "Cross-currency balance exchange is not supported, and unused balance refunds return in the same currency.",
+      "confirmButton": "Confirm Permanent Lock",
+      "cancelButton": "Go Back & Reselect"
+    },
+    "currencies": {
+      "CNY": {
+        "name": "Chinese Yuan (CNY)",
+        "hint": "Corporate bank settlement in CNY, accounted in integer fen minor units"
+      },
+      "USD": {
+        "name": "US Dollar (USD)",
+        "hint": "Global cross-border trade settlement, accounted in integer cent minor units"
+      },
+      "MYR": {
+        "name": "Malaysian Ringgit (MYR)",
+        "hint": "Local Malaysian corporate settlement, accounted in integer sen minor units"
+      },
+      "SGD": {
+        "name": "Singapore Dollar (SGD)",
+        "hint": "Regional trade settlement in SGD, accounted in integer cent minor units"
+      },
+      "VND": {
+        "name": "Vietnamese Dong (VND)",
+        "hint": "Local VND settlement, accounted in exact integer dong with zero decimals"
+      }
+    }
+  },
+  "transferCard": {
+    "badge": "Corporate Bank Transfer & Finance Verification",
+    "title": "Submit First-Deposit Corporate Bank Slip",
+    "description": "After completing your wire transfer, submit the exact remitted amount, corporate payer account name, bank transaction reference, and slip voucher for finance ledger verification.",
+    "channelPrunedTitle": "Online payment gateway is not connected; only corporate bank transfer + manual finance verification is open",
+    "channelPrunedBody": "To keep wallet accounting strictly auditable, online card checkout and instant QR payment buttons stay hidden until the payment gateway is connected. No fake QR codes or unverified instant credits are shown.",
+    "beneficiaryTitle": "Platform Corporate Beneficiary Account",
+    "beneficiaryAccountName": "Beneficiary Name",
+    "beneficiaryBankName": "Beneficiary Bank",
+    "beneficiaryAccountNumber": "Account Number",
+    "beneficiaryMemoCode": "Dedicated Remittance Memo Code (Required)",
+    "beneficiaryPendingNotice": "Finance is assigning a dedicated corporate beneficiary account and remittance memo code for this workspace. Verify your remittance advice before registering your bank slip reference here.",
+    "formTitle": "Corporate Bank Transfer Voucher Details",
+    "fillRecommendedButton": "Fill Recommended Deposit",
+    "fillEstimateHighButton": "Fill Upper Estimate",
+    "amountLabel": "Actual Transfer Amount",
+    "amountHintTemplate": "Enter a positive major-unit amount in {currency}, meeting the minimum deposit threshold of {minAmount}.",
+    "amountPlaceholder": "e.g. 120.00",
+    "payerNameLabel": "Payer Corporate Account Name",
+    "payerNameHint": "Enter the full legal corporate name shown on your bank advice for same-name reconciliation.",
+    "payerNamePlaceholder": "Enter payer corporate account full name",
+    "remittanceRefLabel": "Bank Transaction Reference / Remittance Serial",
+    "remittanceRefHint": "4 to 64 alphanumeric characters, slashes, underscores, or hyphens. Each bank reference can be credited only once.",
+    "remittanceRefPlaceholder": "e.g. HSBC-20261216-8801",
+    "slipFileLabel": "Electronic Bank Advice or Transfer Slip File",
+    "slipFileHint": "Accepts PDF, JPG, JPEG, or PNG files up to 10 MB.",
+    "slipUploadedBadge": "Slip voucher attached",
+    "lockAckLabelTemplate": "I acknowledge that submitting this first corporate transfer permanently locks the workspace settlement currency to {currency}.",
+    "submitButton": "Submit Bank Slip for Finance Verification",
+    "submittingButton": "Submitting Voucher...",
+    "evidenceInsufficientTitle": "Insufficient Evidence: Transfer Voucher Blocked",
+    "evidenceInsufficientBody": "Corporate ledger verification requires a valid bank transaction reference, compliant deposit amount, payer corporate name, and valid bank slip file. Complete the highlighted items below.",
+    "errors": {
+      "amountEmpty": "Enter the actual corporate bank transfer amount.",
+      "amountInvalid": "Invalid amount format. Enter a positive number matching the decimal scale of the selected currency.",
+      "amountNonPositive": "Transfer amount must be greater than zero.",
+      "amountBelowMinimum": "Below the minimum single-deposit threshold (10 USD equivalent). Increase the transfer amount.",
+      "amountOutOfRange": "Single transfer amount exceeds the safety ceiling. Contact finance for split reconciliation.",
+      "payerEmpty": "Enter the full payer corporate account name (at least 2 characters).",
+      "refEmpty": "Missing critical bank transaction reference required to match incoming bank statements.",
+      "refInvalid": "Invalid bank reference format (use 4 to 64 letters, digits, slashes, underscores, or hyphens).",
+      "fileMissing": "Attach your electronic bank advice or transfer slip file.",
+      "fileEmpty": "The selected bank slip file is empty (0 bytes). Choose a valid voucher file.",
+      "fileTooLarge": "The bank slip file exceeds the 10 MB limit. Compress the file and reselect.",
+      "fileUnsupported": "Unsupported file type. Upload a PDF, JPG, JPEG, or PNG bank slip.",
+      "lockAckRequired": "Check the permanent settlement currency lock acknowledgment before submitting.",
+      "conflictError": "This bank reference is already registered or conflicts with your locked workspace currency.",
+      "submitFailed": "A server error occurred while registering your bank slip. Your wallet balance remains unchanged; please retry shortly."
+    },
+    "pendingReviewPanel": {
+      "badge": "Pending finance verification",
+      "title": "Bank Slip Registered — Awaiting Manual Finance Verification",
+      "body": "Until finance reconciles your incoming bank wire, your authoritative available balance remains strictly unchanged. Your onboarding checkpoint is saved and you will be notified once funds are credited.",
+      "receiptRefLabel": "Voucher Registration Ref",
+      "submittedAmountLabel": "Submitted Pending Amount",
+      "remittanceRefLabel": "Bank Transaction Reference",
+      "submittedAtLabel": "Registered At",
+      "refreshStatusButton": "Refresh Finance Verification Status",
+      "refreshingButton": "Checking Authoritative Ledger..."
+    },
+    "creditedReceipt": {
+      "badge": "First-Deposit Credited Receipt",
+      "title": "First Corporate Deposit Verified and Credited",
+      "body": "The authoritative wallet ledger confirmed your incoming bank transfer. Your workspace settlement currency is permanently active and your updated available balance is ready for full-site generation.",
+      "receiptRefLabel": "Authoritative Receipt Ref",
+      "creditedAmountLabel": "Credited Amount",
+      "updatedBalanceLabel": "Updated Available Balance",
+      "lockedCurrencyLabel": "Locked Settlement Currency",
+      "remittanceRefLabel": "Reconciled Bank Reference",
+      "creditedAtLabel": "Credited At"
+    }
+  },
+  "footer": {
+    "progressNote": "Your onboarding checkpoint is saved automatically: returning to Fact Review preserves your voucher status, or continue to Style Preview to inspect theme layouts."
+  }
+}

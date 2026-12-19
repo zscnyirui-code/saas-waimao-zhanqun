@@ -1,0 +1,193 @@
+{
+  "page": {
+    "title": "租户目录与租户 360 只读巡检工作台",
+    "subtitle": "跨租户只读运营目录检索与五维元数据巡检；每次调阅租户 360 均强制记录巡检理由并生成审计回执，全链路剥离个人联系方式与业务正文。"
+  },
+  "kpis": {
+    "sectionTitle": "运营总览核心可算指标",
+    "notConnectedValue": "待接入",
+    "totalTenantsLabel": "租户总数",
+    "totalTenantsHint": "平台已注册租户主档可算总数",
+    "pendingQueueCountLabel": "待处理队列数",
+    "pendingQueueCountHint": "当前跨队列待认领与待办工单汇总",
+    "failedWorkflowsTodayLabel": "今日失败工作流数",
+    "failedWorkflowsTodayHint": "按吉隆坡时区统计今日失败自动化任务",
+    "externalTelemetryRateLabel": "外部渠道遥测连通率",
+    "externalTelemetryRateHint": "第三方通道实时遥测聚合源（未挂载时诚实标注）"
+  },
+  "filters": {
+    "heading": "检索与筛选租户目录",
+    "queryLabel": "商户名称、主域名或脱敏短码",
+    "queryPlaceholder": "输入商户名称、域名或 TNT 短码…",
+    "statusLabel": "账户状态",
+    "allStatusesOption": "全部账户状态",
+    "tierLabel": "信任分级",
+    "allTiersOption": "全部信任分级",
+    "applyButton": "执行检索",
+    "resetButton": "重置条件",
+    "directLookupHeading": "按租户编号或短码直接发起 360 巡检",
+    "directLookupLabel": "目标租户编号或短码",
+    "directLookupPlaceholder": "输入租户短码（如 TNT-8A12F0）…",
+    "directLookupButton": "填写理由并巡检"
+  },
+  "directory": {
+    "sectionTitle": "租户只读目录（已剥离个人隐私字段）",
+    "sectionSubtitle": "仅展示商户主体、绑定主域名、账户状态、信任分级、无损整数分多币种钱包余额与风险标记；不返回邮箱与手机号。",
+    "tableCaption": "平台租户只读巡检目录列表",
+    "walletNotConnected": "待接入",
+    "inspectAction": "巡检租户 360",
+    "cols": {
+      "shortRef": "租户短码",
+      "merchant": "商户名称与主域名",
+      "accountStatus": "账户状态",
+      "trustTier": "信任分级",
+      "walletBalance": "钱包余额（多币种）",
+      "riskFlags": "风险标记",
+      "updatedAt": "最近更新（吉隆坡时区）",
+      "actions": "只读巡检"
+    }
+  },
+  "accountStatuses": {
+    "ONBOARDING": "开户配置中",
+    "ACTIVE": "正常运营",
+    "SUSPENDED": "暂停受限",
+    "FROZEN": "整站冻结",
+    "CLOSED": "已关停销户"
+  },
+  "siteStatuses": {
+    "NORMAL": "站点正常在线",
+    "SUBDOMAIN_ONLY": "仅默认子域在线",
+    "FROZEN": "站点已冻结",
+    "OFFLINE": "站点已下线"
+  },
+  "trustTiers": {
+    "T0": "T0 · 基础观察级",
+    "T1": "T1 · 标准核验级",
+    "T2": "T2 · 高信誉扩展级"
+  },
+  "riskFlags": {
+    "NONE": "无活跃风险标记",
+    "OPEN_ABUSE_REPORT": "存在待核查举报",
+    "PAYMENT_DISPUTE": "存在收款拒付争议",
+    "WORKFLOW_FAILURE_SPIKE": "工作流连续失败告警",
+    "SITE_FROZEN": "站点处于冻结保护",
+    "KYB_RECHECK": "企业资质待复核"
+  },
+  "reasonDialog": {
+    "title": "确认租户 360 只读巡检理由",
+    "description": "每次打开租户 360 视图均会追加不可篡改审计日志，请选择预设理由或填写不少于 4 个有效字符的巡检原因。",
+    "targetTenantLabel": "巡检目标租户",
+    "presetLabel": "常用巡检理由预设",
+    "presets": {
+      "ROUTINE_INSPECTION": "租户巡检",
+      "QUEUE_TRIAGE_FOLLOWUP": "工单队列核查",
+      "WORKFLOW_FAILURE_DIAGNOSIS": "工作流异常排查",
+      "WALLET_METADATA_RECHECK": "钱包计量元数据核对",
+      "CUSTOM": "自定义巡检理由"
+    },
+    "reasonInputLabel": "本次巡检理由（至少 4 个有效字符） *",
+    "reasonInputPlaceholder": "请输入本次跨租户只读巡检的具体业务原因（4–2000 字）…",
+    "reasonInputHint": "严禁在巡检理由中粘贴 36 位原始内部标识符或个人隐私信息。",
+    "cancelButton": "取消",
+    "confirmButton": "记录审计并打开 360",
+    "closeButton": "关闭弹窗"
+  },
+  "tenant360": {
+    "sectionTitle": "租户 360 五维只读巡检工作区",
+    "idleTitle": "尚未打开任何租户 360 巡检摘要",
+    "idleBody": "请从上方租户目录选择目标商户并确认巡检理由（至少 4 个有效字符），系统将记录审计回执并加载五维只读运营元数据。",
+    "loadingTitle": "正在核验审计留痕并加载租户 360 五维元数据…",
+    "notFoundTitle": "未找到目标租户（404）",
+    "notFoundBody": "请求的租户编号不存在或尚未在当前环境建档，当前目录筛选条件已完整保留。",
+    "forbiddenTitle": "当前账号无权读取该租户 360 摘要（403）",
+    "forbiddenBody": "您的运营角色未获授跨租户 360 元数据巡检权限，请联系平台安全管理员核实。",
+    "errorTitle": "租户 360 元数据读取失败",
+    "errorBody": "上游接口暂时不可用或尚未就绪，已保留当前目录筛选条件与巡检理由，可直接原路重试。",
+    "retryAction": "按原巡检理由重试",
+    "jitReadonlyNotice": "当前仅展示脱敏运营元数据；查看正文或敏感资料需先申请临时只读授权。",
+    "receipt": {
+      "title": "本次只读巡检审计回执",
+      "auditRefLabel": "审计回执号",
+      "tenantRefLabel": "受检租户短码",
+      "reasonLabel": "登记巡检理由",
+      "inspectedAtLabel": "留痕时间（吉隆坡时区）",
+      "sessionCountLabel": "本会话累计巡检留痕次数"
+    },
+    "cards": {
+      "accountStatus": {
+        "title": "账户状态",
+        "accountLabel": "租户账户状态",
+        "siteLabel": "站点运行状态",
+        "countryLabel": "注册辖区代码",
+        "riskLabel": "活跃风险标记",
+        "updatedLabel": "状态更新时间"
+      },
+      "walletBalance": {
+        "title": "钱包余额",
+        "balancesLabel": "多币种无损账面余额",
+        "creditHoldLabel": "额度冻结状态",
+        "creditHoldActive": "存在额度冻结限制",
+        "creditHoldClear": "正常可用（无冻结）",
+        "unconnectedText": "待接入"
+      },
+      "trustTier": {
+        "title": "信任等级",
+        "tierLabel": "当前信任分级",
+        "verificationLabel": "企业资质核验摘要",
+        "openReportsLabel": "未结举报计数",
+        "verificationStatuses": {
+          "VERIFIED": "主体核验已通过",
+          "PENDING": "资质待人工复核",
+          "RESTRICTED": "核验受限需补件",
+          "NOT_CONNECTED": "待接入"
+        }
+      },
+      "modelEligibility": {
+        "title": "模型资格",
+        "statusLabel": "网关准入状态",
+        "profileLabel": "授权模型档位代码",
+        "quotaUsageLabel": "今日配额已用 / 上限",
+        "statuses": {
+          "ELIGIBLE": "正常准入可用",
+          "RESTRICTED": "受限降级档位",
+          "SUSPENDED": "模型调用已暂停",
+          "NOT_CONNECTED": "待接入"
+        }
+      },
+      "recentWorkflowFailures": {
+        "title": "最近工作流失败",
+        "count24hLabel": "近 24 小时失败次数",
+        "healthyZeroText": "近 24 小时无失败工作流记录。",
+        "unconnectedText": "待接入",
+        "workflowRefLabel": "任务短码",
+        "failureCodeLabel": "失败原因代码",
+        "failedAtLabel": "发生时间"
+      }
+    }
+  },
+  "states": {
+    "loadingTitle": "正在加载租户目录与可算指标…",
+    "emptyTitle": "当前筛选条件下未匹配到租户记录",
+    "emptyBody": "请尝试调整商户名称、域名、短码关键词或重置状态与信任分级筛选条件。",
+    "forbiddenTitle": "当前账号无权访问租户目录工作台（403）",
+    "forbiddenBody": "您的运营身份未获授跨租户只读目录访问权限，请联系平台安全管理员。",
+    "notFoundTitle": "租户目录资源不存在（404）",
+    "notFoundBody": "当前请求的目录资源未找到，请返回运营总览核对入口配置。",
+    "errorTitle": "租户目录数据读取失败",
+    "errorBody": "上游目录服务暂时不可用或返回异常状态，已完整保留您的筛选条件，可直接原路重试。",
+    "retryAction": "保留筛选条件原路重试",
+    "backToOverview": "返回运营总览"
+  },
+  "errors": {
+    "REASON_TOO_SHORT": "巡检理由至少需要 4 个有效字符（不含首尾空白），请补充具体巡检依据。",
+    "REASON_TOO_LONG": "巡检理由不得超过 2000 个字符。",
+    "RAW_UUID_FORBIDDEN": "巡检理由禁止包含 36 位原始内部标识符，请改用脱敏短码。",
+    "DIRECT_TENANT_REQUIRED": "请先输入目标租户短码或标识符。"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "已按当前筛选条件更新租户目录。",
+    "filterReset": "已重置租户目录筛选条件。",
+    "reasonValidationBlocked": "巡检理由校验未通过，未发出任何读取请求。",
+    "tenant360Loaded": "已完成审计留痕并加载租户 360 五维只读元数据。"
+  }
+}

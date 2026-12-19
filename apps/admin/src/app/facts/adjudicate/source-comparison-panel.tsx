@@ -1,0 +1,290 @@
+'use client'
+
+import { type RefObject, useId } from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  type AdjudicableFactRow,
+  type AdjudicationConflictGroup,
+  type ConfirmableOutcome,
+  formatFactReferenceCode,
+  scrubUuidText,
+} from './fact-adjudicate-model'
+import type zhCN from './messages.zh-CN.json'
+
+type AdjudicateMessages = typeof zhCN
+
+function formatTimestamp(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  return scrubUuidText(iso.slice(0, 16).replace('T', ' '))
+}
+
+function resolveStatusLabel(status: string, copy: AdjudicateMessages): string {
+  const upper = status.trim().toUpperCase()
+  if (upper === 'CONFIRMED') return copy.status.CONFIRMED
+  if (upper === 'EXPIRED') return copy.status.EXPIRED
+  if (upper === 'REJECTED') return copy.status.REJECTED
+  if (upper === 'SUPERSEDED') return copy.status.SUPERSEDED
+  return copy.status.DRAFT
+}
+
+function resolveSubjectTypeLabel(subjectType: string, copy: AdjudicateMessages): string {
+  const upper = subjectType.trim().toUpperCase()
+  if (upper === 'COMPANY') return copy.subjectType.COMPANY
+  if (upper === 'PRODUCT') return copy.subjectType.PRODUCT
+  if (upper === 'BRAND') return copy.subjectType.BRAND
+  if (upper === 'FACTORY') return copy.subjectType.FACTORY
+  return copy.subjectType.OTHER
+}
+
+function SourceEntryCard({
+  slot,
+  title,
+  subtitle,
+  emptyText,
+  fact,
+  copy,
+}: {
+  slot: 'source-a' | 'source-b'
+  title: string
+  subtitle: string
+  emptyText: string
+  fact: AdjudicableFactRow | null
+  copy: AdjudicateMessages
+}) {
+  const isSourceA = slot === 'source-a'
+
+  return (
+    <article
+      data-source-card={slot}
+      className={`flex flex-col justify-between rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card)] ${
+        isSourceA ? 'border-brand/40 bg-surface' : 'border-line bg-surface-muted/50'
+      }`}
+    >
+      <div className="space-y-3">
+        <header className="space-y-1 border-b border-line pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">{title}</h3>
+            {fact ? (
+              <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-xs text-ink-muted">
+                {formatFactReferenceCode(fact.id)}
+              </span>
+            ) : null}
+          </div>
+          <p className="type-caption text-ink-muted">{subtitle}</p>
+        </header>
+
+        {fact ? (
+          <div className="space-y-3">
+            <div className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
+              <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{scrubUuidText(fact.valueDisplay)}</p>
+              {fact.sourceExcerpt ? <p className="mt-1.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{scrubUuidText(fact.sourceExcerpt)}</p> : null}
+            </div>
+
+            <dl className="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <dt className="text-ink-subtle">{copy.comparison.referenceLabel}</dt>
+                <dd className="mt-0.5 font-mono font-medium text-ink">{formatFactReferenceCode(fact.id)}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-subtle">{copy.comparison.updatedLabel}</dt>
+                <dd className="mt-0.5 font-medium text-ink">{formatTimestamp(fact.updatedAtIso)}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-subtle">{copy.comparison.validUntilLabel}</dt>
+                <dd className="mt-0.5 font-medium text-ink">{fact.validUntil ? scrubUuidText(fact.validUntil) : copy.comparison.noExpiry}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-subtle">{copy.comparison.sourceDocumentLabel}</dt>
+                <dd className="mt-0.5 font-medium text-ink [overflow-wrap:anywhere]">
+                  {fact.sourceFileName
+                    ? `${scrubUuidText(fact.sourceFileName)}${
+                        typeof fact.sourcePage === 'number' ? ` (${copy.comparison.sourcePageUnit.replace('{page}', String(fact.sourcePage))})` : ''
+                      }`
+                    : resolveStatusLabel(fact.status, copy)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          <p className="rounded-[var(--radius-control)] border border-dashed border-line bg-surface p-4 text-xs text-ink-muted">{emptyText}</p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+export function SourceComparisonPanel({
+  group,
+  evidenceRef,
+  evidenceError,
+  evidenceInputRef,
+  submitting,
+  copy,
+  onEvidenceChange,
+  onRequestConfirm,
+  onRequestReject,
+  onDefer,
+}: {
+  group: AdjudicationConflictGroup | null
+  evidenceRef: string
+  evidenceError: boolean
+  evidenceInputRef: RefObject<HTMLInputElement | null>
+  submitting: boolean
+  copy: AdjudicateMessages
+  onEvidenceChange: (value: string) => void
+  onRequestConfirm: (outcome: ConfirmableOutcome) => void
+  onRequestReject: () => void
+  onDefer: () => void
+}) {
+  const evidenceInputId = useId()
+  const evidenceErrorId = useId()
+
+  if (!group) {
+    return (
+      <section data-comparison-panel="empty" className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center shadow-[var(--shadow-card)]">
+        <p className="type-body text-ink-muted">{copy.comparison.selectPrompt}</p>
+      </section>
+    )
+  }
+
+  const riskBadgeClass =
+    group.riskLevel === 'HIGH'
+      ? 'border-danger/40 bg-danger/10 text-danger'
+      : group.riskLevel === 'MEDIUM'
+        ? 'border-warning/40 bg-warning/10 text-warning'
+        : 'border-line bg-surface-muted text-ink-muted'
+
+  const categoryLabel = copy.highRiskCategory[group.highRiskCategory]
+  const evidenceHint = group.highRiskCategory === 'origin' ? copy.evidence.originHint : copy.evidence.certificationHint
+
+  return (
+    <section data-comparison-panel="active" className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${riskBadgeClass}`}>{copy.risk[group.riskLevel]}</span>
+            <span className="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink">
+              {resolveSubjectTypeLabel(group.subjectType, copy)}
+            </span>
+            <span className="font-mono text-xs text-ink-muted">{group.attributeKey}</span>
+          </div>
+          <h2 className="type-h2 text-ink">{group.subjectLabel}</h2>
+          <p className="type-caption text-ink-muted">{categoryLabel}</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <SourceEntryCard
+          slot="source-a"
+          title={copy.comparison.sourceATitle}
+          subtitle={copy.comparison.sourceASubtitle}
+          emptyText={copy.comparison.sourceAEmpty}
+          fact={group.sourceA}
+          copy={copy}
+        />
+        <SourceEntryCard
+          slot="source-b"
+          title={copy.comparison.sourceBTitle}
+          subtitle={copy.comparison.sourceBSubtitle}
+          emptyText={copy.comparison.sourceBEmpty}
+          fact={group.sourceB}
+          copy={copy}
+        />
+      </div>
+
+      <div
+        data-high-risk-guard={group.requiresEvidence ? 'required' : 'optional'}
+        data-high-risk-category={group.highRiskCategory}
+        className={`space-y-2.5 rounded-[var(--radius-control)] border p-4 ${
+          group.requiresEvidence ? 'border-warning/40 bg-warning/5' : 'border-line bg-surface-muted/40'
+        }`}
+      >
+        {group.requiresEvidence ? (
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-ink">{copy.evidence.guardTitle}</p>
+            <p className="text-xs text-ink-muted">{evidenceHint}</p>
+          </div>
+        ) : null}
+
+        <div className="space-y-1.5">
+          <label htmlFor={evidenceInputId} className="block text-xs font-medium text-ink">
+            {group.requiresEvidence ? copy.evidence.inputLabel : copy.evidence.optionalInputLabel}
+          </label>
+          <input
+            ref={evidenceInputRef}
+            id={evidenceInputId}
+            type="text"
+            data-evidence-input=""
+            value={evidenceRef}
+            disabled={submitting}
+            aria-required={group.requiresEvidence ? 'true' : undefined}
+            aria-invalid={evidenceError ? 'true' : undefined}
+            aria-describedby={evidenceError ? evidenceErrorId : undefined}
+            placeholder={copy.evidence.placeholder}
+            onChange={(e) => onEvidenceChange(e.target.value)}
+            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+          />
+          {evidenceError ? (
+            <p id={evidenceErrorId} role="alert" data-evidence-error="true" className="text-xs font-medium text-danger">
+              {copy.evidence.errorMissing}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="space-y-2 border-t border-line pt-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="default"
+            data-adjudicate-action="adopt-a"
+            disabled={submitting || !group.sourceA}
+            onClick={() => onRequestConfirm('adopt-a')}
+            className="ui-press-primary min-h-11"
+          >
+            {copy.actions.adoptA}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            data-adjudicate-action="adopt-b"
+            disabled={submitting || !group.sourceB}
+            onClick={() => onRequestConfirm('adopt-b')}
+            className="min-h-11"
+          >
+            {copy.actions.adoptB}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            data-adjudicate-action="keep-both"
+            disabled={submitting || !group.canKeepBoth}
+            title={!group.canKeepBoth ? copy.actions.keepBothDisabledHint : undefined}
+            onClick={() => onRequestConfirm('keep-both')}
+            className="min-h-11"
+          >
+            {copy.actions.keepBoth}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            data-adjudicate-action="reject"
+            disabled={submitting || !group.sourceA}
+            onClick={onRequestReject}
+            className="min-h-11"
+          >
+            {copy.actions.reject}
+          </Button>
+
+          <Button type="button" variant="ghost" data-adjudicate-action="defer" disabled={submitting} onClick={onDefer} className="min-h-11 border border-line">
+            {copy.actions.defer}
+          </Button>
+        </div>
+        {!group.canKeepBoth ? <p className="type-caption text-ink-subtle">{copy.actions.keepBothDisabledHint}</p> : null}
+      </div>
+    </section>
+  )
+}

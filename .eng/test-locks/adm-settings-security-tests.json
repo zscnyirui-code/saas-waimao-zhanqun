@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T20:06:10.985Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-settings-security.test.ts",
+      "sha256": "cc3dd606e9a7fcef6158f07475649423c6c844c2f271f31fd064deb1a04af16e"
+    }
+  ]
+}

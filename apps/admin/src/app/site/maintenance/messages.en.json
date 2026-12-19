@@ -1,0 +1,175 @@
+{
+  "pageTitle": "Site Maintenance Console",
+  "pageSubtitle": "Monitor live release status, pending draft and QA health, bound custom domain verification and TLS certificates, analytics and consent banner linkage, and per-page locale coverage with saved version diffs.",
+  "links": {
+    "openEditor": "Open visual editor",
+    "openReleases": "Open release delivery",
+    "openDomains": "Open domain settings",
+    "openSeo": "Open search & indexing",
+    "openAnalytics": "View traffic analytics"
+  },
+  "overview": {
+    "heading": "Site Delivery & Operations Overview",
+    "description": "Reads live release snapshots and bound custom domain records directly, isolating single-service faults with independent retry controls.",
+    "refreshAll": "Refresh overview",
+    "releasesCard": {
+      "title": "Live Release & QA Health",
+      "loading": "Loading site release and QA status...",
+      "liveLabel": "Active online release",
+      "noLiveRelease": "No release published online yet",
+      "noSiteProvisioned": "No site record initialized in this workspace yet",
+      "publishedAtLabel": "Published at",
+      "rollbackOriginPrefix": "Rolled back from v",
+      "defaultLocaleLabel": "Default locale",
+      "configuredLocalesLabel": "Enabled site locales",
+      "pendingDraftLabel": "Pending draft or queued releases",
+      "blockedOrFailedLabel": "Blocked or failed releases",
+      "totalReleasesLabel": "Total release snapshots",
+      "qaStatusLabel": "Live QA status",
+      "qaPassed": "QA passed",
+      "qaFailed": "Blocking findings detected",
+      "qaPending": "QA pending",
+      "qaUnknown": "No QA report bound",
+      "retryAction": "Retry release status"
+    },
+    "domainsCard": {
+      "title": "Domain Verification & TLS Status",
+      "loading": "Loading custom domains and certificate status...",
+      "primaryDomainLabel": "Primary bound domain",
+      "noBoundDomains": "No custom domain bound yet",
+      "boundCountLabel": "Bound custom domains",
+      "activeCountLabel": "DNS verified active",
+      "pendingCountLabel": "Pending DNS check",
+      "tlsActiveCountLabel": "Active HTTPS certificates",
+      "recentChecksLabel": "Recent DNS/TLS probes",
+      "cnameTargetLabel": "CNAME target",
+      "domainStatus": {
+        "ACTIVE": "DNS active",
+        "VERIFYING": "Verifying DNS",
+        "PENDING_DNS": "Pending DNS setup",
+        "FAILED": "Verification failed"
+      },
+      "sslStatus": {
+        "ACTIVE": "TLS active",
+        "ISSUING": "Certificate issuing",
+        "PENDING": "Awaiting DNS verification",
+        "FAILED": "Certificate failed",
+        "EXPIRED": "Certificate expired",
+        "NONE": "Not issued yet"
+      },
+      "retryAction": "Retry domain status"
+    },
+    "analyticsCard": {
+      "title": "Analytics & Consent Banner Linkage",
+      "readonlyBadge": "Read-only status",
+      "description": "Summarizes first-party cookieless visitor analytics, external tracking script binding, and visitor consent banner linkage.",
+      "firstPartyLabel": "First-party cookieless analytics",
+      "firstPartyActive": "Active with live release",
+      "firstPartyAwaiting": "Activates automatically upon first live release",
+      "thirdPartyLabel": "Third-party analytics script ID",
+      "thirdPartyNotConfigured": "Not configured (zero third-party tracking scripts injected)",
+      "consentBannerLabel": "Privacy consent banner linkage",
+      "consentBannerStandby": "Standby mode (activates automatically only when third-party tracking is configured)"
+    }
+  },
+  "pageInspector": {
+    "heading": "Page Locale Coverage & Version History Inspector",
+    "description": "Enter a page identifier to inspect three-locale draft completeness, saved version history, and side-by-side version diffs. Raw identifiers are masked to a short reference code after submission.",
+    "inputLabel": "Page identifier",
+    "inputPlaceholder": "Enter 36-character hex page identifier (8-4-4-4-12 format)",
+    "inputHint": "Paste the page identifier from your workspace; invalid formats are blocked locally before making any network request.",
+    "inspectAction": "Inspect page",
+    "validationError": "Enter a valid 36-character hexadecimal page identifier (standard 8-4-4-4-12 format).",
+    "activePageLabel": "Active inspected page reference"
+  },
+  "localeCoverage": {
+    "heading": "Page Locale Coverage Inspector",
+    "description": "Verifies whether each locale is enabled on the site, has a saved draft structure, and stays synchronized with its source locale.",
+    "idlePrompt": "Submit a valid page identifier above to inspect per-locale translation and draft completeness.",
+    "loading": "Loading page locale coverage...",
+    "tableCaption": "Locale activation and translation completeness for the inspected page",
+    "colLocale": "Locale",
+    "colSiteEnabled": "Site enabled",
+    "colDraftSaved": "Draft payload",
+    "colCompleteness": "Translation completeness",
+    "colSourceLocale": "Source locale",
+    "enabledYes": "Enabled",
+    "enabledNo": "Disabled",
+    "draftPresent": "Draft saved",
+    "draftMissing": "No draft",
+    "noSourceLocale": "Primary or unset",
+    "localeNames": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)"
+    },
+    "completeness": {
+      "READY": "Up to date",
+      "STALE": "Stale against source",
+      "MANUAL_LOCKED": "Manually locked",
+      "DRAFT_UNTRACKED": "Source draft ready",
+      "MISSING_DRAFT": "Missing locale draft",
+      "DISABLED": "Locale disabled on site"
+    },
+    "retryAction": "Retry locale coverage"
+  },
+  "savedVersions": {
+    "heading": "Saved Page Versions & Diff Comparison",
+    "description": "Browse saved page snapshots in descending version order with cursor pagination, and compare any two versions side by side across locales.",
+    "idlePrompt": "Submit a valid page identifier above to load current draft version and saved version history.",
+    "loading": "Loading saved page versions...",
+    "draftVersionLabel": "Current draft version",
+    "emptyVersions": "No saved historical versions recorded for this page yet.",
+    "refreshAction": "Refresh versions",
+    "loadOlderAction": "Load older versions",
+    "loadingOlder": "Loading older versions...",
+    "versionPrefix": "Version v",
+    "authorLabel": "Saved by",
+    "savedAtLabel": "Saved at",
+    "authors": {
+      "USER": "Member manual save",
+      "AI": "AI generated draft",
+      "SYSTEM": "System snapshot"
+    },
+    "retryAction": "Retry saved versions",
+    "compare": {
+      "heading": "Side-by-Side Version Diff Comparison",
+      "description": "Choose a baseline version (from) and target version (to) to compare per-locale additions, updates, or removals side by side.",
+      "needMoreVersions": "Saved page versions are required before running a version diff comparison.",
+      "fromLabel": "Baseline version (from)",
+      "toLabel": "Target version (to)",
+      "compareAction": "Compare versions",
+      "comparing": "Comparing selected versions...",
+      "tableCaption": "Side-by-side per-locale diff between the selected baseline and target page versions",
+      "colLocale": "Locale",
+      "colBaselineState": "Baseline state",
+      "colTargetState": "Target state",
+      "colChangeBadge": "Diff status",
+      "baselinePresent": "Locale structure present",
+      "baselineAbsent": "Locale absent",
+      "baselineUnavailable": "Non-object payload",
+      "targetPresent": "Locale structure present",
+      "targetModified": "Locale structure modified",
+      "targetAdded": "Locale structure added",
+      "targetRemoved": "Locale content removed",
+      "targetAbsent": "Locale absent",
+      "targetUnavailable": "Non-object payload",
+      "changes": {
+        "ADDED": "Added",
+        "REMOVED": "Removed",
+        "CHANGED": "Changed",
+        "UNCHANGED": "Unchanged",
+        "ABSENT_BOTH": "Absent in both",
+        "UNAVAILABLE": "Not comparable"
+      },
+      "retryAction": "Retry version comparison"
+    }
+  },
+  "faults": {
+    "unauthenticated": "Your session has expired. Sign in again to continue.",
+    "forbidden": "Your account does not have permission to view maintenance records for this site or page.",
+    "not_found": "The requested page or saved version record could not be found.",
+    "invalid_input": "The request parameters failed validation. Check the page identifier and version numbers.",
+    "unavailable": "Maintenance service is temporarily unavailable. Try again shortly."
+  }
+}

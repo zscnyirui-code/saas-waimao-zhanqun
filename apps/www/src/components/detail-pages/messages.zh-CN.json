@@ -1,0 +1,318 @@
+{
+  "templateUi": {
+    "breadcrumbsNavLabel": "模板详情面包屑导航",
+    "breadcrumbTemplates": "买家站模板",
+    "backToTemplates": "返回全部模板",
+    "eyebrow": "买家独立站模板架构详情",
+    "sampleCodeLabel": "内置示例编号",
+    "wireframeCaption": "纯静态买家站信息架构与响应式视口示意（全部参数均从商户已确认事实账本渲染）",
+    "wireframeDesktopBadge": "1440px 桌面目录视图",
+    "wireframeMobileBadge": "390px 移动粘性询盘栏",
+    "wireframeFactBadge": "事实账本逐字段溯源",
+    "layoutHeading": "核心页面布局区块（4 大标准模块）",
+    "layoutSubheading": "每个区块仅读取商户在事实账本中人工确认过的规格条目与有效期内证书，绝不自动补全未经验证的数据。",
+    "previewHeading": "买家端交互与预览特性",
+    "ctaSectionHeading": "使用此行业模板初始化工作台",
+    "ctaSectionBody": "携带当前行业样板参数进入邀请码开户预检页；开户后上传自有产品画册即可按此目录结构生成多语言草稿。",
+    "primaryJoinCta": "选用此模板凭邀请码开户",
+    "secondaryTemplatesCta": "返回模板总览",
+    "secondaryCasesCta": "查看行业经营示例",
+    "peerTemplatesNavLabel": "其他行业模板切换导航",
+    "peerTemplateHeading": "查看另一套内置买家站行业模板",
+    "peerTemplateAction": "查看模板详情",
+    "notFoundEyebrow": "404 · 模板不存在",
+    "notFoundTitle": "未找到对应的买家站行业模板",
+    "notFoundBody": "您访问的模板标识不存在或链接拼写有误。当前公开提供工程灯饰与厨房生活小家电两套可核验买家站样板。",
+    "notFoundBackCta": "返回买家站模板总览",
+    "notFoundJoinCta": "前往邀请码开户"
+  },
+  "templates": {
+    "lighting": {
+      "sampleCode": "DL-12 · 68 项光学与电气字典",
+      "industryCategory": "Lighting · 工程灯具与商业照明",
+      "disclaimerBadge": "示例场景 · 非真实客户背书",
+      "title": "工程灯饰买家站模板（DL-12）",
+      "summary": "面向欧洲与中东工程照明采购的技术目录布局：将 IES/LDT 配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
+      "layoutSections": [
+        {
+          "id": "lighting-hero-filter",
+          "badge": "区块 01",
+          "title": "工程场景导览与光学参数筛选栏",
+          "detail": "按室内筒射灯、线性办公照明与户外投光场景分层，支持买家按功率区间、光效（lm/W）、色温（CCT）与防护等级（IP/IK）快速收窄型号。"
+        },
+        {
+          "id": "lighting-spec-ledger",
+          "badge": "区块 02",
+          "title": "68 项配光与电气规格溯源矩阵",
+          "detail": "集中展示光通量、显色指数 CRI、防眩光 UGR 与驱动调光协议（0-10V / DALI-2），每行参数保留原始画册页码或 IES/LDT 文件核验标记。"
+        },
+        {
+          "id": "lighting-cert-guard",
+          "badge": "区块 03",
+          "title": "ENEC / DLC / CE 证书有效期守卫区",
+          "detail": "仅当证书编号与有效期在事实账本中经人工确认且未过期时才渲染认证标识；到期或待补件条目自动隐藏有效徽章。"
+        },
+        {
+          "id": "lighting-project-rfq",
+          "badge": "区块 04",
+          "title": "结构化工程项目询盘入口",
+          "detail": "引导海外工程商一次性提交照明空间面积、安装高度、目标照度、调光协议与预计交付国家，减少多轮邮件追问。"
+        }
+      ],
+      "multilingualRtl": {
+        "heading": "多语言独立站与 RTL 从右向左排版支持",
+        "localesSummary": "默认支持英语、简体中文与繁体中文静态多语路由，所有规格术语按行业词典对齐而不改写确认过的数值。",
+        "rtlReadiness": "全套布局采用 CSS 逻辑属性构建，原生兼容阿拉伯语及中东工程采购场景的 RTL 从右向左镜像排版与表格对齐。",
+        "currencyAndUnits": "支持公制与英制尺寸对照说明，询盘阶段不强制绑定单币种报价，由商户在后台核价后出具正式形式发票。"
+      },
+      "seoReadiness": {
+        "heading": "Lighthouse 静态性能与搜索引擎友好基线",
+        "staticArchitecture": "编译输出纯静态 HTML 与精简样式，默认零第三方广告与追踪外链脚本，降低跨洋网络首屏阻塞。",
+        "structuredMetadata": "自动生成规范化 canonical 链接、多语言 hreflang 对应关系、语义化标题层级与产品目录结构化摘要。",
+        "mobileVitals": "针对 390px 移动视口预设图片宽高比防止布局偏移（CLS），并在移动端底部固定不遮挡正文的快捷询盘触发栏。"
+      },
+      "livePreviewFeatures": [
+        {
+          "id": "lighting-preview-themes",
+          "title": "双工程视觉预设（Warm Architectural / Midnight Technical）",
+          "detail": "满足建筑室内照明与工业技术照明两类买家阅读习惯，正文对比度符合 WCAG AA 标准。"
+        },
+        {
+          "id": "lighting-preview-provenance",
+          "title": "参数来源一键核对抽屉",
+          "detail": "买家在型号页即可查看该组光学数据源自哪份已确认规格书或配光测试报告摘要，建立采购信任。"
+        },
+        {
+          "id": "lighting-preview-sticky-rfq",
+          "title": "390px 移动端单手型号对比与粘性询盘",
+          "detail": "展会现场或工地巡检买家在手机端浏览配光参数时，可随时唤起带当前型号上下文的项目询盘表单。"
+        }
+      ]
+    },
+    "appliances": {
+      "sampleCode": "KA-08 · 电压插头与整柜箱规字典",
+      "industryCategory": "Appliances · 厨房与生活小家电",
+      "disclaimerBadge": "示例场景 · 非真实客户背书",
+      "title": "小家电采购目录买家站模板",
+      "summary": "面向跨境批发商与连锁渠道买家的 B2B 采购目录布局：突出目标市场额定电压插头矩阵、食品接触材料合规措辞守卫与 20GP/40HQ 整柜装柜核算。",
+      "layoutSections": [
+        {
+          "id": "appliances-category-tree",
+          "badge": "区块 01",
+          "title": "三级品类导览与目标市场电压筛选",
+          "detail": "覆盖厨房料理、饮品冲泡与家居环境电器三级分类，支持买家按 110-120V / 220-240V 额定电压与目标插头制式快速筛选。"
+        },
+        {
+          "id": "appliances-plug-carton-matrix",
+          "badge": "区块 02",
+          "title": "英规/欧规/美规插头与外箱装柜规格表",
+          "detail": "并列展示单机功率、彩盒尺寸、外箱毛净重及 20GP / 40GP / 40HQ 理论装柜数量，所有数字严格回溯商户已确认箱规表。"
+        },
+        {
+          "id": "appliances-compliance-guard",
+          "badge": "区块 03",
+          "title": "LFGB / FDA 食品接触材料合规措辞区",
+          "detail": "内置外贸法规措辞校验守卫，准确表述食品接触材料测试依据，自动拦截违规宣称 FDA Approved 等高风险表述。"
+        },
+        {
+          "id": "appliances-bulk-rfq",
+          "badge": "区块 04",
+          "title": "多型号拼柜询盘车与 OEM 定制需求入口",
+          "detail": "支持采购商跨品类勾选多个 SKU 汇总提交目标插头、丝印包装要求、预计柜型与目的港信息。"
+        }
+      ],
+      "multilingualRtl": {
+        "heading": "多语言目录与 RTL 从右向左区域适配",
+        "localesSummary": "支持英语、简体中文与繁体中文独立页面生成，插头制式、额定频率与包装术语按国际贸易标准统一表达。",
+        "rtlReadiness": "基于逻辑边距与弹性流式网格设计，面向中东及北非小家电进口商开启阿拉伯语时可平滑切换为 RTL 从右向左阅读动线。",
+        "currencyAndUnits": "外箱尺寸与容量支持公制单位清晰列示，最小起订量与交期仅在商户确认对应事实后展示，绝不虚构库存承诺。"
+      },
+      "seoReadiness": {
+        "heading": "Lighthouse 静态性能与搜索引擎友好基线",
+        "staticArchitecture": "全站静态编译分发且零第三方追踪脚本，确保海外采购商在弱网或移动端快速打开多品类产品目录。",
+        "structuredMetadata": "每页具备独立 H1 标题、规范化 canonical 地址、清晰的语义表格表头与内置隐私及数据主体权利合规入口。",
+        "mobileVitals": "规格表在 390px 窄屏支持无遮挡键盘与触控横向浏览，底部操作区全量满足 44px 触控目标尺寸。"
+      },
+      "livePreviewFeatures": [
+        {
+          "id": "appliances-preview-plug-badges",
+          "title": "目标国电压与插头规格直观标签",
+          "detail": "在列表卡片与详情首屏同步呈现已确认的欧规、英规、美规或澳规插头可用状态，降低错发风险。"
+        },
+        {
+          "id": "appliances-preview-container-calc",
+          "title": "箱规与整柜装载参考视图",
+          "detail": "根据已确认外箱体积展示标准集装箱装载参考值，辅助采购经理快速评估试单或整柜拼箱方案。"
+        },
+        {
+          "id": "appliances-preview-compliance",
+          "title": "食品接触与安规证书真实性边界提示",
+          "detail": "区分整机安规认证与局部接触材质检测报告范围，过期或未核验报告绝不对外渲染有效标识。"
+        }
+      ]
+    }
+  },
+  "helpUi": {
+    "breadcrumbsNavLabel": "帮助文档面包屑导航",
+    "breadcrumbHelp": "帮助中心",
+    "backToHelp": "返回帮助中心",
+    "eyebrow": "公开操作指南与合规红线",
+    "tocNavLabel": "本页操作步骤目录",
+    "tocHeading": "本页步骤导航",
+    "checklistHeading": "本步核对要点",
+    "relatedNavLabel": "相关帮助指南导航",
+    "relatedHeading": "相关任务指南",
+    "relatedAction": "阅读完整指南",
+    "ctaSectionHeading": "按步骤核对完毕或准备开通工作台？",
+    "ctaSectionBody": "您可返回帮助中心查阅其他公开配置文档，或携带有效邀请码进入开户预检向导。已有账号商户请登录后台提交支持工单。",
+    "primaryJoinCta": "凭邀请码开户",
+    "secondaryHelpCta": "返回帮助文档总览",
+    "notFoundEyebrow": "404 · 帮助文档不存在",
+    "notFoundTitle": "未找到您访问的帮助指南",
+    "notFoundBody": "该文档路径不存在或已调整。请返回公开帮助中心按实际任务查阅域名邮箱保护、直连收款核验或社媒推送配置指南。",
+    "notFoundBackCta": "返回公开帮助中心",
+    "notFoundJoinCta": "前往邀请码开户"
+  },
+  "helpArticles": {
+    "domain-email": {
+      "categoryBadge": "红线必读",
+      "badgeTone": "danger",
+      "readingTimeLabel": "预计阅读 4 分钟",
+      "title": "连接网站不影响企业邮箱：域名绑定与 MX 邮件解析保护指南",
+      "summary": "详解如何在完全不中断现有外贸企业邮箱收发的前提下绑定独立站自定义域名：仅新增网站子域 CNAME 与所有权 TXT 记录，严禁删除 MX 及 SPF / DKIM / DMARC 邮件认证记录。注：本页 DNS 记录值为公开说明示例，非真实客户域名背书。",
+      "guardrailNotice": "核心安全红线：网站访问走 HTTP/HTTPS（CNAME / A 记录），企业收发信走邮件路由（MX 与 TXT 认证记录），两者在 DNS 层完全独立。配置独立站时切勿清空域名解析或删除任何 MX 记录。",
+      "sections": [
+        {
+          "anchorId": "step-cname-txt-verify",
+          "stepNumber": "步骤 01",
+          "heading": "先在平台子域完成预览，再添加 www CNAME 与所有权 TXT 记录",
+          "body": "站点首次发布可直接使用平台分配的二级预览子域核对版面与询盘通路。准备切换自有域名时，前往您的域名注册商 DNS 控制台，仅为网站主机名（如 www）添加指向平台边缘入口的 CNAME 记录，并添加平台生成的 TXT 所有权校验记录，全程无需停机。",
+          "checklist": [
+            "仅新增或修改 www 主机名的 CNAME 记录与指定校验主机名的 TXT 记录。",
+            "切勿使用域名注册商的「一键重置全部解析」或「导入覆盖全量区域文件」功能。",
+            "TXT 验证通过并自动签发 SSL 证书后，海外买家即可通过 HTTPS 访问新站点。"
+          ]
+        },
+        {
+          "anchorId": "step-preserve-mx-records",
+          "stepNumber": "步骤 02",
+          "heading": "严禁删除或改动现有 MX 邮件交换记录",
+          "body": "外贸业务往来高度依赖原企业邮箱连续可用。MX（Mail Exchanger）记录决定了海外买家发往您公司域名的邮件投递到哪台邮件服务器。绑定独立站与 MX 记录没有任何冲突，保留全部既有 MX 记录与优先级数值即可确保老客户邮件零丢失。",
+          "checklist": [
+            "修改 DNS 前先截图或导出当前全部 MX 记录、优先级及对应邮件服务商主机地址。",
+            "确认根域名（@）下原有的 MX 记录条数、目标地址与优先级在添加网站记录前后完全一致。",
+            "若根域名需要跳转到 www，优先使用注册商标准 URL 转发或 ALIAS/ANAME，避免误删同级 MX 记录。"
+          ]
+        },
+        {
+          "anchorId": "step-keep-spf-dkim-dmarc",
+          "stepNumber": "步骤 03",
+          "heading": "完整保留 SPF、DKIM 与 DMARC 发信防伪认证记录",
+          "body": "除收信所需的 MX 记录外，您的 DNS 中通常还包含用于证明发信合法性的 TXT 或 CNAME 记录（SPF、DKIM 与 DMARC）。误删这些记录会导致您发给海外买家的报价邮件被 Gmail 或 Outlook 判定为垃圾邮件甚至直接拒收。",
+          "checklist": [
+            "保留包含 v=spf1 的既有 TXT 记录；如需合并规则，仅在同一条 SPF 记录内按规范审慎维护。",
+            "保留所有带 ._domainkey 后缀的 DKIM 公钥记录以及 _dmarc 主机名策略记录。",
+            "域名绑定完成后，用外部邮箱向公司邮箱做一次双向收发自测，确认收发与签名均正常。"
+          ]
+        },
+        {
+          "anchorId": "step-external-mailbox-boundary",
+          "stepNumber": "步骤 04",
+          "heading": "新开企业邮箱请直连专业邮局服务商（平台不转售、不托管邮箱）",
+          "body": "本平台专注外贸建站、事实账本与询盘经营闭环，不转售、不代管企业域名邮箱，也不触碰商户日常邮件内容。若您的新域名尚未开通企业邮箱，请直接向成熟企业邮局官方渠道注册并按其指引添加 MX 记录。",
+          "checklist": [
+            "推荐直接前往 Google Workspace、Microsoft 365、腾讯企业邮或 Zoho Mail 官方开通自有域名邮箱。",
+            "平台发送的新询盘提醒邮件通过平台受控事务通知通道投递至您的工作邮箱，无需接管您的域名 MX。",
+            "如在 DNS 控制台遇到记录冲突提示，请先停止保存并在商户后台提交工单附截图核对。"
+          ]
+        }
+      ]
+    },
+    "payments": {
+      "categoryBadge": "资金直达",
+      "badgeTone": "ok",
+      "readingTimeLabel": "预计阅读 4 分钟",
+      "title": "直连收款配置与形式发票防电诈核验指南",
+      "summary": "说明商户如何通过最小权限凭据连接自有 Airwallex 或 PayPal 收款账户，并启用形式发票扫码核验机制防范外贸邮件劫持改号诈骗。注：本页流程为标准配置指引，平台严守非资金池与 0% 货款抽佣边界。",
+      "guardrailNotice": "非资金池原则：海外买家支付的货款直接结算至商户自有持牌支付机构或对公银行账户，平台绝不代收代付、不设资金池、亦不请求任何资金转出或提现 API 权限。",
+      "sections": [
+        {
+          "anchorId": "step-airwallex-scoped-key",
+          "stepNumber": "步骤 01",
+          "heading": "在 Airwallex 创建仅限收款与对账的受限 API 凭据",
+          "body": "登录您企业自有的 Airwallex 商户控制台，在开发者密钥管理中新建专用受限 API Key：仅勾选创建收款意图与读取入账回执权限，严禁勾选付款下发、换汇转出或账户提现权限，从根源隔离资金外流风险。",
+          "checklist": [
+            "核对 Airwallex 企业主体已完成实名激活且具备对应外币收款账户权限。",
+            "创建受限 API Key 时遵循最小权限原则，不授予任何资金划出（Payout / Transfer）范围。",
+            "在商户后台配置 Webhook 签名密钥，使买家付款状态可自动回写至对应报价单。"
+          ]
+        },
+        {
+          "anchorId": "step-paypal-sandbox-to-live",
+          "stepNumber": "步骤 02",
+          "heading": "连接自有 PayPal 企业开发者凭据并完成沙箱联调",
+          "body": "对于样品单或小额快捷收款，可在 PayPal Developer 控制台使用企业商业账号创建应用，先填入沙箱凭据验证订单回调与金额币种核对，确认无误后再切换至正式（Live）环境直连收款。",
+          "checklist": [
+            "确保使用的是已完成企业认证的 PayPal Business 账号而非个人测试号。",
+            "联调阶段核对币种最小单位与订单号回传一致，正式收单手续费由 PayPal 按商户协议直结。",
+            "妥善保管 Client Secret，切勿通过聊天软件明文转发凭据。"
+          ]
+        },
+        {
+          "anchorId": "step-invoice-account-verify",
+          "stepNumber": "步骤 03",
+          "heading": "锁定对公收款账号并启用形式发票防电诈核验页",
+          "body": "针对外贸行业高发的「黑客劫持往来邮件篡改 PDF 收款账号」诈骗，商户在后台锁定经二次验证的官方收款账户后，系统生成的每份形式发票（PI）均附带独立在线核验入口，供买家付款前交叉比对账号尾号与收款主体。",
+          "checklist": [
+            "修改后台登记的对公银行收款信息须通过主账号高安全验证并留存完整审计记录。",
+            "在报价邮件正文中提醒海外买家：首次打款或收到变更账号通知时务必通过官方核验入口核对。",
+            "一旦发现买家反馈可疑改号邮件，立即在后台冻结旧报价单链接并提醒客户勿向未知账户汇款。"
+          ]
+        }
+      ]
+    },
+    "social-push": {
+      "categoryBadge": "渠道配置",
+      "badgeTone": "info",
+      "readingTimeLabel": "预计阅读 3 分钟",
+      "title": "受控社媒渠道授权与手机主屏幕询盘推送配置指南",
+      "summary": "指导商户完成 Instagram 专业账号绑定、TikTok 逐条确认发布边界核对，以及在 iPhone / Android 浏览器将商户工作台添加至主屏幕开启实时新询盘通知。",
+      "guardrailNotice": "受控自动化边界：所有社媒排期均须在商户书面授权且通过七道合规安全闸门后执行；TikTok 公开发布始终强制要求逐条人工确认，且后台随时提供一键全局急停开关。",
+      "sections": [
+        {
+          "anchorId": "step-instagram-pro-account",
+          "stepNumber": "步骤 01",
+          "heading": "前置切换 Instagram 专业账号并关联 Facebook 公共主页",
+          "body": "Meta 官方发布接口仅向已完成主页关联的专业账号（Business 或 Creator）开放。在商户后台发起 OAuth 授权前，请先在 Instagram 应用内切换为专业账号，并在关联中心绑定您拥有管理权限的 Facebook 企业主页。",
+          "checklist": [
+            "确认当前操作人同时具备对应 Facebook 公共主页与 Instagram 专业账号的发布管理权限。",
+            "授权弹窗中保持图文发布与基础主页读取权限勾选完整，避免因缺项导致排期下发失败。",
+            "授权令牌到期前后台会提前发出续期提醒，过期未续期仅暂停自动排期，不影响历史帖子。"
+          ]
+        },
+        {
+          "anchorId": "step-tiktok-per-post-confirm",
+          "stepNumber": "步骤 02",
+          "heading": "区分 TikTok 草稿箱投递与公开发布逐条人工确认规则",
+          "body": "遵循平台合规要求与 TikTok 开发者规范，系统支持将生成好的短视频与文案推送至您的 TikTok 账号草稿箱，或选择公开发布模式。凡涉及对外公开发布，必须由商户人员逐条核对画面披露标记、隐私可见范围与互动开关后手动确认。",
+          "checklist": [
+            "AI 辅助剪辑或生成的视觉素材自动携带合规来源标记，发布前请核对产品参数与事实账本一致。",
+            "X（原 Twitter）渠道默认遵循防限流规范不发布外链帖子，避免账号权重受损。",
+            "任何时刻均可在社媒工作台点击「一键停止全部自动排期」立即撤回尚未发出的队列。"
+          ]
+        },
+        {
+          "anchorId": "step-mobile-home-screen-push",
+          "stepNumber": "步骤 03",
+          "heading": "将商户后台添加到手机主屏幕并开启新询盘实时推送",
+          "body": "无需在应用商店下载安装包，业务员可在手机浏览器将商户后台固定至主屏幕（PWA Web Push），第一时间接收买家新询盘提醒与高优跟进通知；若移动推送未开启，系统仍会通过工作邮箱与站内收件箱保底提醒。",
+          "checklist": [
+            "iPhone / iPad（iOS 16.4 及以上）：使用 Safari 打开商户后台 -> 点击底部分享图标 -> 选择「添加到主屏幕」-> 从主屏幕图标打开后允许通知权限。",
+            "Android 设备：使用 Chrome 打开商户后台 -> 点击菜单「安装应用 / 添加到主屏幕」并在系统弹窗中允许通知。",
+            "通知卡片仅推送脱敏询盘摘要与安全入口，敏感客户联系方式需验证登录会话后在后台查阅。"
+          ]
+        }
+      ]
+    }
+  }
+}

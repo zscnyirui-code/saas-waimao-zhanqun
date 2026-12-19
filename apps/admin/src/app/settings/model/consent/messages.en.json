@@ -1,0 +1,189 @@
+{
+  "pageTitle": "Domestic Data-Processing Consent",
+  "pageSubtitle": "Review authorization terms for routing non-public business materials to mainland China direct model endpoints, and manage workspace signatures, version re-signing, and withdrawal impacts.",
+  "nav": {
+    "backToModelRouting": "Back to Model Routing",
+    "backToSettings": "Back to Settings"
+  },
+  "states": {
+    "loadingTitle": "Loading domestic data-processing consent status",
+    "loadingDescription": "Synchronizing workspace signature version, role permissions, and routing gate statuses across all seven task categories.",
+    "unconnectedBadge": "Endpoint Not Connected",
+    "unconnectedTitle": "The domestic processing consent service is not mounted in this environment",
+    "unconnectedDescription": "Live consent persistence is not connected in this environment, so no fabricated signature receipt is shown. All domestic direct model options for non-public tasks remain disabled by default and traffic stays on compliant cross-border endpoints.",
+    "recheckStatus": "Re-check Endpoint Status",
+    "openModelRouting": "Verify in Model Routing Overview",
+    "errorBadge": "Load Error",
+    "errorTitle": "Unable to load consent status right now",
+    "errorDescription": "The network request or consent ledger query timed out without altering your workspace consent state. Please retry below.",
+    "errorReferenceLabel": "Diagnostic Reference",
+    "retryLoad": "Retry Loading Consent Status"
+  },
+  "statusCard": {
+    "sectionTitle": "Current Authorization & Receipt Ledger",
+    "sectionSubtitle": "Every signature and withdrawal is archived in an immutable audit record with timestamps formatted in your workspace tenant time zone.",
+    "badges": {
+      "unsigned": "Unsigned",
+      "signed": "Signed & Active",
+      "upgrade_required": "Version Upgrade Re-sign Required",
+      "revoked": "Withdrawn"
+    },
+    "summaries": {
+      "unsigned": "This workspace has not signed the current consent version. All non-public tasks requiring domestic consent remain routed to compliant cross-border endpoints.",
+      "signed": "The current Domestic Data-Processing Consent is active. Covered non-public tasks may use registered mainland China direct model endpoints.",
+      "upgrade_required": "An updated consent version has been published and supersedes your previous signature. Domestic direct capabilities remain restricted pending owner re-signing.",
+      "revoked": "The workspace owner withdrew Domestic Data-Processing Consent. Domestic direct endpoints have been removed from the gateway key allowlist."
+    },
+    "fields": {
+      "requiredVersion": "Required Consent Version",
+      "signedVersion": "Previously Signed Version",
+      "workspaceRef": "Workspace Reference",
+      "tenantTimeZone": "Tenant Audit Time Zone",
+      "signer": "Signed By",
+      "signedAt": "Effective Signed Time (Tenant Time Zone)",
+      "revokedBy": "Withdrawn By",
+      "revokedAt": "Effective Withdrawn Time (Tenant Time Zone)",
+      "consentRef": "Archived Receipt ID",
+      "notSignedYet": "Not signed yet"
+    }
+  },
+  "draftPending": {
+    "badge": "Draft Terms Pending Legal Finalization",
+    "title": "Draft terms pending legal finalization; formal online signing is temporarily locked",
+    "description": "The current consent text is undergoing final legal review. You can preview the scope structure and task impact below, while formal signature submission is blocked and non-public tasks remain on compliant cross-border endpoints."
+  },
+  "memberReadonly": {
+    "badge": "Read-Only Member View",
+    "unsignedTitle": "Read-only member view: please contact the workspace owner to sign",
+    "unsignedDescription": "You are viewing this page as a non-owner workspace member. Domestic direct model options remain disabled until signed; please contact the workspace owner to sign if domestic endpoints are needed.",
+    "upgradeTitle": "Consent version upgraded: please contact the workspace owner to sign the updated terms",
+    "upgradeDescription": "The previous signature is paused due to a policy version upgrade and cannot be re-signed by non-owner members. Please contact the workspace owner to sign the latest required version.",
+    "revokedTitle": "Consent withdrawn by owner; showing read-only impact summary",
+    "revokedDescription": "All domestic direct model options are disabled and locked to cross-border routing. Please contact the workspace owner to sign the current version if re-authorization is required.",
+    "signedTitle": "Consent signed and active by workspace owner (read-only view)",
+    "signedDescription": "You are viewing the active Domestic Data-Processing Consent receipt for this workspace. Signing and withdrawal actions are restricted strictly to workspace owners."
+  },
+  "upgradeGate": {
+    "badge": "Version Upgrade Re-sign Gate",
+    "titlePrefix": "Consent version upgraded from ",
+    "titleMiddle": " to ",
+    "titleSuffix": "; workspace owner re-signing is required",
+    "description": "Until the updated consent version is re-signed by the workspace owner, all model capabilities depending on domestic consent are marked restricted pending re-sign and live traffic never routes to domestic direct endpoints.",
+    "changesHeading": "Summary of Changes in This Version Upgrade",
+    "restrictedBadge": "Domestic Model Capabilities: Restricted Pending Re-sign",
+    "defaultChanges": [
+      "Added explicit zero-training retention boundary terms for product short-video and commercial visual synthesis tasks on domestic direct endpoints.",
+      "Clarified that two-way PII redaction lookup maps for buyer inquiries stay strictly inside isolated platform memory and never transmit raw contact details to domestic providers.",
+      "Detailed immediate virtual gateway key allowlist revocation and automatic cross-border task fallback verification upon consent withdrawal."
+    ]
+  },
+  "documentCard": {
+    "sectionTitle": "Consent Agreement Body & Covered Data Scopes",
+    "sectionSubtitle": "Defines the exact non-public data classifications, contracted domestic providers, and strict exclusion boundaries.",
+    "scopesHeading": "Two Covered Non-Public Data Processing Scopes",
+    "scopes": {
+      "INTERNAL": {
+        "title": "Enterprise Internal Material Processing",
+        "badge": "Internal Business Data",
+        "description": "Covers verified product specifications, factory capacity and certification summaries, multilingual site drafts, and editorial assistant context."
+      },
+      "PERSONAL": {
+        "title": "Buyer Inquiry Assisted Processing",
+        "badge": "Two-Way PII Redacted",
+        "description": "Covers buyer inquiry reply drafting and storefront live chat; personal identifiers such as names, emails, and phone numbers are stripped at the gateway before model invocation and restored post-output."
+      }
+    },
+    "boundaryNotice": "Exemption & Hard Prohibition Boundary: Publicly published marketing copy does not require this consent; corporate registration originals, payment credentials, and authentication secrets are restricted data and are never sent to any third-party model.",
+    "providersHeading": "Authorized Domestic Direct Providers Covered",
+    "providerLabels": {
+      "deepseek": "DeepSeek Enterprise Direct (Mainland China Region)",
+      "dashscope": "Alibaba Cloud Bailian DashScope Direct (Mainland China Region)"
+    },
+    "clausesHeading": "Data-Processing Authorization Clauses",
+    "defaultClauses": [
+      "Zero Model Training Guarantee: All covered domestic direct endpoints operate under enterprise direct agreements prohibiting input or output payloads from training foundation or derivative models.",
+      "Data Minimization & Two-Way Redaction: For buyer inquiry assistance, the platform gateway enforces deterministic two-way contact PII redaction prior to transmitting prompts to domestic endpoints.",
+      "Owner-Exclusive Authority & Immediate Withdrawal: Only active workspace owners may sign or withdraw this consent; withdrawal immediately revokes domestic direct routing and locks tasks to compliant cross-border endpoints.",
+      "Automatic Re-verification on Version Upgrade: Material updates to covered providers, data scopes, or retention commitments increment the required version and pause domestic routing until the owner re-signs."
+    ]
+  },
+  "signForm": {
+    "sectionTitle": "Workspace Owner Signature Confirmation",
+    "resignSectionTitle": "Workspace Owner Updated Version Re-sign Confirmation",
+    "sectionSubtitle": "Your confirmation binds to your authenticated owner account and records an effective timestamp in the tenant time zone.",
+    "checkboxLabel": "As an active workspace owner, I have read the agreement clauses and both covered data scopes above, and authorize domestic direct model endpoint processing under the current version.",
+    "ackRequiredError": "Please check the acknowledgment box to confirm you have reviewed the covered data scopes before signing.",
+    "submitSign": "Confirm & Sign Domestic Processing Consent",
+    "submitResign": "Confirm & Re-sign Updated Consent",
+    "submitBlockedDraft": "Draft Pending Legal Finalization (Signing Locked)",
+    "submitting": "Recording signature receipt…",
+    "signSuccessAnnouncement": "Domestic data-processing consent has been signed and activated.",
+    "signErrorRetry": "Signature submission did not complete. Your acknowledgment selection was preserved; please retry."
+  },
+  "withdrawCard": {
+    "sectionTitle": "Withdraw Domestic Data-Processing Consent",
+    "sectionSubtitle": "Workspace owners may withdraw authorization at any time. Withdrawal immediately disables domestic direct model options across all non-public tasks without altering historical billing records.",
+    "openDialogCta": "Withdraw Domestic Processing Consent"
+  },
+  "withdrawDialog": {
+    "title": "Confirm withdrawal of Domestic Data-Processing Consent?",
+    "description": "Withdrawal takes effect immediately and cannot be undone in place (re-enabling later requires signing a fresh consent record). Review the affected tasks that will automatically disable domestic model options:",
+    "previewHeading": "Tasks that will immediately disable domestic model options and lock to cross-border routing",
+    "immediateEffectNote": "Confirming withdrawal immediately removes domestic direct provider endpoints from your workspace virtual gateway key allowlist.",
+    "closeAriaLabel": "Close withdrawal confirmation dialog",
+    "cancelCta": "Cancel & Keep Active Consent",
+    "confirmCta": "Confirm Consent Withdrawal",
+    "confirming": "Withdrawing consent…",
+    "withdrawErrorRetry": "Withdrawal request could not be completed. Your current active signature remains unchanged; please retry.",
+    "withdrawSuccessAnnouncement": "Domestic data-processing consent withdrawn; domestic model options disabled for affected tasks."
+  },
+  "affectedTasks": {
+    "sectionTitle": "Linked AI Tasks & Domestic Model Availability Ledger",
+    "sectionSubtitle": "Shows real-time gate enforcement across all seven non-public AI task categories that have registered domestic candidate endpoints.",
+    "revokedTitle": "Authorization Withdrawn: Domestic model options are automatically disabled for these affected tasks",
+    "revokedDescription": "All tasks depending on domestic processing consent now have mainland China direct model options disabled and are locked to compliant cross-border hosted endpoints. Open the Model Routing Overview to verify each assignment.",
+    "verifyRoutingCta": "Verify Affected Tasks in Model Routing Overview",
+    "providerLabel": "Domestic Candidate Endpoint",
+    "scopeBadges": {
+      "INTERNAL": "Internal Business Data",
+      "PERSONAL": "Redacted Buyer Inquiry"
+    },
+    "statuses": {
+      "active": "Domestic Model Option Authorized",
+      "unsigned_disabled": "Unsigned · Domestic Option Disabled",
+      "draft_pending_disabled": "Pending Legal Finalization · Domestic Disabled",
+      "restricted_pending_resign": "Pending Re-sign · Domestic Restricted",
+      "revoked_disabled": "Withdrawn · Domestic Option Automatically Disabled"
+    },
+    "tasks": {
+      "site": {
+        "name": "Site Copy & Multilingual Writing",
+        "impact": "Disables domestic long-form writing endpoints and keeps compliant cross-border site copy routing."
+      },
+      "assistant": {
+        "name": "Conversational Site Assistant",
+        "impact": "Disables domestic structured editing reasoning endpoints and locks to cross-border assistant routing."
+      },
+      "reply": {
+        "name": "Buyer Inquiry Reply Drafting",
+        "impact": "Disables domestic drafting for redacted inquiries so all reply drafts run strictly on cross-border endpoints."
+      },
+      "chat": {
+        "name": "Storefront Buyer Live Chat",
+        "impact": "Disables domestic live-chat dialogue endpoints and keeps offshore low-latency chat routing."
+      },
+      "image": {
+        "name": "Product Image & Scene Synthesis",
+        "impact": "Disables domestic commercial visual synthesis models and restricts generation to offshore image endpoints."
+      },
+      "video": {
+        "name": "Short Product Video Generation",
+        "impact": "Disables domestic short-video synthesis endpoints and falls back to compliant offshore video channels."
+      },
+      "check": {
+        "name": "Compliance Claim Scan & Spam Gate",
+        "impact": "Disables domestic quality-gate scanning endpoints in favor of qualified offshore guard models or human review."
+      }
+    }
+  }
+}

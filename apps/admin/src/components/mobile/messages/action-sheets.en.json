@@ -1,0 +1,39 @@
+{
+  "common": {
+    "close": "Close sheet",
+    "cancel": "Cancel"
+  },
+  "topup": {
+    "title": "Select Top-Up Amount",
+    "description": "Choose your planned top-up tier before submitting a corporate bank transfer receipt.",
+    "tierGroupLabel": "Top-up amount tiers",
+    "channelNotice": "Online payment channels are not yet connected. Corporate bank transfer receipts with manual verification are currently supported.",
+    "continueBankTransfer": "Continue to bank transfer receipt"
+  },
+  "share": {
+    "title": "Share This Page",
+    "description": "Copy the link to send to teammates or buyers, or use system share on supported devices.",
+    "urlLabel": "Share link",
+    "copyLink": "Copy link",
+    "copiedStatus": "Link copied to clipboard.",
+    "copyFailedStatus": "Could not write to clipboard. Select and copy the link above manually.",
+    "nativeShare": "Share via device",
+    "nativeShareSuccess": "Opened system share sheet.",
+    "nativeShareFailed": "System share did not complete. You can still copy the link above.",
+    "nativeUnsupported": "System share is not supported in this browser. Copy the link above instead.",
+    "qrHeading": "QR Code Preview Notice",
+    "qrNotice": "Offline QR image rendering is not yet enabled and no placeholder QR is shown; use Copy link above to share."
+  },
+  "inquiryMore": {
+    "title": "More Inquiry Actions",
+    "description": "Choose a quick action for this inquiry.",
+    "assign": "Assign to teammate",
+    "assignDesc": "Reassign this inquiry to another team member",
+    "copyLink": "Copy inquiry link",
+    "copyLinkDesc": "Copy direct URL to share internally",
+    "export": "Export inquiry record",
+    "exportDesc": "Export inquiry details and communication summary",
+    "markSpam": "Mark as spam",
+    "markSpamDesc": "Classify as spam and remove from the active queue"
+  }
+}

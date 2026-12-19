@@ -1,0 +1,136 @@
+{
+  "pageTitle": "逐页多语标题与描述持久化",
+  "pageSubtitle": "从站点页面清单加载真实页面与产品模板页，按语种持久化搜索标题、摘要描述、收录开关与站点级标题模板，并在保存前拦截未经事实账本确认的认证及量化声明。",
+  "nav": {
+    "openFacts": "前往事实核对台",
+    "openReleases": "前往站点发布",
+    "backToSeo": "返回搜索可见性工作台"
+  },
+  "toolbar": {
+    "localeGroupLabel": "编辑语种",
+    "locales": {
+      "en": "英语 (en)",
+      "zh-CN": "简体中文 (zh-CN)",
+      "zh-TW": "繁体中文 (zh-TW)"
+    },
+    "refreshInventory": "刷新页面清单",
+    "refreshingInventory": "正在同步清单...",
+    "workspaceLabel": "工作区参考号",
+    "siteLabel": "站点参考号",
+    "totalPagesLabel": "已加载页面数",
+    "templatePagesLabel": "产品模板页数",
+    "confirmedFactsLabel": "已确认事实词条",
+    "noConfirmedFacts": "当前暂无已核实事实词条，含认证标志或量化承诺的摘要需先赴事实核对台确认。",
+    "verifyFactsAction": "去事实核对台确认"
+  },
+  "states": {
+    "loadingTitle": "正在加载站点页面与搜索元数据清单...",
+    "unconnectedTitle": "站点页面搜索元数据接口暂未就绪",
+    "unconnectedBody": "服务端页面元数据清单接口当前返回未就绪状态（状态码 {status}）。为确保数据真实准确，此处不展示任何预设页面槽位，请在后端服务开通后点击刷新。",
+    "loadErrorTitle": "加载站点页面清单失败",
+    "loadErrorBody": "读取服务端页面搜索元数据清单时遇到异常，请检查网络或服务状态后重试。",
+    "retryLoadAction": "重新加载页面清单",
+    "emptyInventoryTitle": "当前站点暂无可配置页面",
+    "emptyInventoryBody": "站点页面清单为空，请先在站点页面管理中创建页面或同步产品目录后再配置搜索元数据。",
+    "readonlyTitle": "当前账号为只读成员权限",
+    "readonlyBody": "只读角色仅可查看各语种搜索标题、描述草稿与编译预览，无法修改或保存搜索元数据。如需调整请联系工作区管理员或编辑成员。"
+  },
+  "siteTemplate": {
+    "heading": "站点级标题模板持久化",
+    "subtitle": "按当前编辑语种配置全站统一标题拼接模板，支持 {{pageTitle}}（或 %s）与 {{siteName}} 占位符。",
+    "inputLabel": "站点标题模板（上限 80 字符）",
+    "inputHint": "必须包含 {{pageTitle}} 或 %s 以注入单页标题，例如 {{pageTitle}} | {{siteName}}。",
+    "insertPagePlaceholder": "插入 {{pageTitle}}",
+    "insertSitePlaceholder": "插入 {{siteName}}",
+    "saveAction": "保存站点标题模板",
+    "savingAction": "正在保存模板...",
+    "retryAction": "重试保存模板",
+    "errors": {
+      "required": "请填写站点标题模板。",
+      "tooLong": "站点标题模板已超过 80 个字符上限，请精简后再保存。",
+      "missingPagePlaceholder": "站点标题模板必须包含 {{pageTitle}} 或 %s 占位符。",
+      "unverifiedClaims": "站点标题模板包含尚未在事实账本确认的声明："
+    },
+    "receipts": {
+      "savedTitle": "已写入站点标题模板草稿，重新发布站点后对外生效",
+      "savedBody": "当前语种的站点级标题模板已持久化保存，将在下一次重新发布站点后更新线上页面标题。",
+      "degradedTitle": "站点标题模板持久化接口暂未开通",
+      "degradedBody": "服务端站点搜索配置接口返回状态码 {status}，当前修改仅保留于本次会话预览。",
+      "errorTitle": "站点标题模板保存失败",
+      "errorBody": "服务端返回异常（{status}），您的模板草稿已完整保留在输入框中，可直接点击重试。",
+      "receiptRefLabel": "回执参考号："
+    }
+  },
+  "inventory": {
+    "heading": "站点动态页面清单",
+    "searchLabel": "筛选页面名称或路由路径",
+    "searchPlaceholder": "输入页面名称或路径（如 /products）",
+    "filterGroupLabel": "完整度筛选",
+    "filterAll": "全部页面",
+    "filterIncomplete": "当前语种待补全",
+    "clearFilterAction": "重置筛选条件",
+    "emptyFilterNotice": "没有匹配当前筛选条件的页面。",
+    "colPage": "页面与路径",
+    "colType": "页面类型",
+    "colStatus": "当前语种状态",
+    "productTemplateBadge": "产品模板页",
+    "noindexBadge": "禁止收录 (noindex)",
+    "kindLabels": {
+      "home": "首页",
+      "category": "分类页",
+      "content": "内容页",
+      "product_template": "产品模板页",
+      "custom": "自定义页"
+    },
+    "statusComplete": "标题与描述齐全",
+    "statusIncomplete": "待补全摘要"
+  },
+  "editor": {
+    "heading": "单页多语标题与描述编辑",
+    "pageRefLabel": "页面参考号",
+    "routeLabel": "页面路径",
+    "titleLabel": "页面搜索标题（上限 60 字符）",
+    "titleHint": "控制在 60 字符以内，发布时将与当前语种站点标题模板组装生成最终 HTML 标题标签。",
+    "titlePlaceholder": "输入准确反映本页核心主题或产品型号的标题",
+    "descriptionLabel": "页面搜索摘要描述（上限 160 字符）",
+    "descriptionHint": "控制在 160 字符以内；仅允许引用已在事实账本核实的认证标志与量化产能保修参数。",
+    "descriptionPlaceholder": "概述本页公开技术规格、适用工程场景与外贸询盘方式",
+    "noindexLabel": "禁止搜索引擎收录本页（noindex）",
+    "noindexHint": "开启后，站点重新发布时将输出 robots noindex 指令并从公开站点地图移除本页。",
+    "saveAction": "保存本页搜索草稿",
+    "savingAction": "正在写入草稿...",
+    "retryAction": "一键重试保存",
+    "resetAction": "还原已存基线",
+    "errors": {
+      "titleRequired": "请填写页面搜索标题（1 至 60 个字符）。",
+      "titleTooLong": "页面搜索标题超过 60 个字符上限，请精简后再保存。",
+      "descriptionTooLong": "页面搜索摘要描述超过 160 个字符上限，请精简后再保存。",
+      "claimGuardTitle": "拦截未核实声明：检测到尚未在事实账本确认的认证或量化承诺",
+      "claimGuardBody": "为防范虚假宣传合规风险，在确认以下认证标志或量化数字前无法保存搜索摘要，请先前往事实核对台完成核实或从文案中移除：",
+      "claimKindCert": "未核实认证标志",
+      "claimKindQuant": "未核实量化承诺",
+      "goVerifyFacts": "前往事实核对台确认"
+    },
+    "receipts": {
+      "savedTitle": "已写入页面草稿，重新发布站点后对外生效",
+      "savedBody": "本页当前语种标题、描述与收录设置已持久化至服务端草稿，重新发布站点后线上标签即刻更新。",
+      "publishLinkLabel": "去站点发布页重新发布",
+      "receiptRefLabel": "草稿回执号：",
+      "degradedTitle": "页面草稿持久化接口暂未开通",
+      "degradedBody": "服务端接口返回状态码 {status}，当前草稿仅在浏览器内保留预览。",
+      "errorTitle": "保存页面搜索草稿失败",
+      "errorBody": "写入草稿时发生异常（{status}），您填写的标题、描述与开关状态已完整保留，请点击重试。"
+    }
+  },
+  "preview": {
+    "heading": "发布产物标题与搜索摘要预览",
+    "compiledTitleLabel": "组装后标题文本",
+    "compiledTagLabel": "HTML <title> 标签产物",
+    "robotsDirectiveLabel": "搜索引擎索引指令",
+    "robotsIndex": "index, follow（允许收录）",
+    "robotsNoindex": "noindex, nofollow（禁止收录）",
+    "snippetUrlLabel": "公开访问地址预览",
+    "emptyTitle": "待输入页面标题",
+    "emptyDescription": "待输入页面搜索摘要描述"
+  }
+}

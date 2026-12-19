@@ -6,6 +6,15 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import { BUYER_AFTER_AC_STATES, type BuyerAfterAcPageInput, type BuyerAfterAcState, renderBuyerAfterAcPage } from './buyer-quote-ac-after.ts'
+import {
+  type BuyerBankVerifyAcPageInput,
+  type BuyerCheckoutAcPageInput,
+  renderBuyerBankVerifyAcPage,
+  renderBuyerCheckoutAcPage,
+} from './buyer-quote-ac-checkout.ts'
+import { type BuyerOutcomeAcPageInput, type BuyerOutcomeAcState, renderBuyerOutcomeAcPage } from './buyer-quote-ac-outcome.ts'
+import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
 
@@ -158,80 +167,20 @@ export interface NotFoundOrSuspendedPageInput extends BuyerPageShellOptions {
   readonly supportEmail?: string
 }
 
-export interface BuyerQuotePiPageInput extends BuyerPageShellOptions {
-  readonly quoteNo: string
-  readonly versionLabel: string
-  readonly buyerCompany: string
-  readonly trustBadgeLabel: string
-  readonly incoterms: string
-  readonly currency: string
-  readonly validUntil: string
-  readonly lineItems: readonly {
-    readonly sku: string
-    readonly description: string
-    readonly quantity: number
-    readonly unitPrice: string
-    readonly lineTotal: string
-  }[]
-  readonly grandTotal: string
-  readonly milestones: readonly {
-    readonly index: number
-    readonly totalMilestones: number
-    readonly title: string
-    readonly percentage: number
-    readonly amount: string
-    readonly status: 'due' | 'upcoming' | 'paid'
-  }[]
-  readonly checkoutHref?: string
-  readonly pdfHref?: string
-  readonly revisionActionHref?: string
-}
+export interface BuyerQuotePiPageInput extends BuyerQuoteAcPageInput {}
 
-export interface MilestoneCheckoutPageInput extends BuyerPageShellOptions {
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly milestoneLabel: string
-  readonly amountDisplay: string
-  readonly remainingValidityLabel: string
-  readonly trustBadgeLabel: string
-  readonly bankWire: Readonly<{
-    readonly bankName: string
-    readonly swiftCode: string
-    readonly maskedAccount: string
-    readonly tailDigits: string
-    readonly remittanceRef: string
-  }>
-  readonly verifyAccountHref: string
-  readonly wireSlipUploadAction?: string
-  readonly enabledMethods?: readonly ('airwallex' | 'paypal' | 'bank_wire')[]
-}
+export interface MilestoneCheckoutPageInput extends BuyerCheckoutAcPageInput {}
 
-export interface AntiFraudBankVerifyPageInput extends BuyerPageShellOptions {
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly depositAmount: string
-  readonly bankName: string
-  readonly swiftCode: string
-  readonly maskedAccount: string
-  readonly tailDigits: string
-  readonly lastLockedLabel: string
-  readonly returnToCheckoutHref: string
-  readonly reportMismatchHref: string
-}
+export interface AntiFraudBankVerifyPageInput extends BuyerBankVerifyAcPageInput {}
 
-export interface PaymentOutcomeReceiptPageInput extends BuyerPageShellOptions {
-  readonly outcome: 'paid' | 'pending_verification' | 'expired_or_failed'
-  readonly piNumber: string
-  readonly versionLabel: string
-  readonly amountDisplay: string
-  readonly transactionId?: string
-  readonly uploadedSlipFilename?: string
-  readonly remittanceRef?: string
-  readonly fulfillmentSteps?: readonly { readonly label: string; readonly state: 'done' | 'active' | 'pending' }[]
-  readonly receiptPdfHref?: string
-  readonly latestPiHref?: string
-  readonly reuploadSlipHref?: string
-  readonly contactSalesHref?: string
+export interface OrderProgressAfterPageInput extends BuyerAfterAcPageInput {}
+
+export type BuyerLegacyOutcomeState = 'pending_verification' | 'expired_or_failed'
+
+export interface PaymentOutcomeReceiptPageInput
+  extends Omit<BuyerOutcomeAcPageInput, 'outcome'>,
+    Partial<Omit<BuyerAfterAcPageInput, keyof BuyerOutcomeAcPageInput | 'state'>> {
+  readonly outcome: BuyerOutcomeAcState | BuyerLegacyOutcomeState | BuyerAfterAcState
 }
 
 export interface BuyerTemplateAuditResult {
@@ -1169,6 +1118,21 @@ function safeJsonLd(value: unknown): string {
     .replace(/\u2029/g, '\\u2029')
 }
 
+export function renderBuyerShellDocument(params: {
+  readonly pageId: BuyerPageTemplateId
+  readonly figmaNodeId: string
+  readonly title: string
+  readonly description: string
+  readonly noindex?: boolean
+  readonly shell: BuyerPageShellOptions
+  readonly mainHtml: string
+  readonly jsonLd?: unknown
+  readonly inlineJs?: string
+  readonly extraCss?: string
+}): RenderedBuyerPageArtifact {
+  return renderDocument(params)
+}
+
 function renderDocument(params: {
   readonly pageId: BuyerPageTemplateId
   readonly figmaNodeId: string
@@ -1179,12 +1143,14 @@ function renderDocument(params: {
   readonly mainHtml: string
   readonly jsonLd?: unknown
   readonly inlineJs?: string
+  readonly extraCss?: string
 }): RenderedBuyerPageArtifact {
   const { shell } = params
   const copy = getCopy(shell.locale)
   const dir: 'ltr' | 'rtl' = isRtl(shell.locale) ? 'rtl' : 'ltr'
   const includeSticky = shell.includeStickyMobileBar ?? true
-  const css = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
+  const baseCss = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
+  const css = params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss
   const js = params.inlineJs?.trim() ?? ''
 
   const navItems: readonly { key: BuyerPageShellOptions['activeNav']; label: string; href: string }[] = [
@@ -1427,13 +1393,20 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
   })
 }
 
-function renderCategoryTree(nodes: readonly CatalogCategoryNode[]): string {
+function encodeCategoryBranch(segments: readonly string[]): string {
+  const normalized = segments.map((s) => s.trim().toLowerCase()).filter((s) => s.length > 0)
+  if (normalized.length === 0) return ''
+  return `/${normalized.map((s) => encodeURIComponent(s)).join('/')}/`
+}
+
+function renderCategoryTree(nodes: readonly CatalogCategoryNode[], ancestors: readonly string[] = []): string {
   if (nodes.length === 0) return ''
   return `<ul class="bt-tree">${nodes
-    .map(
-      (n) =>
-        `<li><button type="button" class="bt-chip" data-cat-filter="${escapeHtml(n.name)}" aria-pressed="false">${escapeHtml(n.name)} (${Math.max(0, Math.trunc(n.count))})</button>${n.children?.length ? renderCategoryTree(n.children) : ''}</li>`,
-    )
+    .map((n) => {
+      const branchPath = [...ancestors, n.name]
+      const encodedBranch = encodeCategoryBranch(branchPath)
+      return `<li><button type="button" class="bt-chip" data-cat-filter="${escapeHtml(n.name)}" data-cat-branch="${escapeHtml(encodedBranch)}" aria-pressed="false">${escapeHtml(n.name)} (${Math.max(0, Math.trunc(n.count))})</button>${n.children?.length ? renderCategoryTree(n.children, branchPath) : ''}</li>`
+    })
     .join('')}</ul>`
 }
 
@@ -1448,7 +1421,8 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
       : input.products
           .map((p) => {
             const searchable = [p.sku, p.name, ...p.categoryPath, p.powerLabel ?? '', ...p.certifications].join(' ').toLowerCase()
-            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}">
+            const catBranch = encodeCategoryBranch(p.categoryPath)
+            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-cat-branch="${escapeHtml(catBranch)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}">
               <div class="bt-chip-row" style="margin-block-start:0">
                 <span class="bt-badge bt-mono">${escapeHtml(p.sku)}</span>
                 ${p.powerLabel ? `<span class="bt-badge">${escapeHtml(p.powerLabel)}</span>` : ''}
@@ -1492,7 +1466,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const cs=(c.dataset.certs||'').split('|');const ok=(!kw||t.includes(kw))&&(!activeCat||t.includes(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=(b.dataset.catFilter||'').toLowerCase();activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.catFilter||'').toLowerCase()===activeCat)));run();}));})();`
+  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));})();`
 
   return renderDocument({
     pageId: 'B06_CATALOG_SEARCH',
@@ -1794,14 +1768,26 @@ export function renderNotFoundOrSuspendedPage(input: NotFoundOrSuspendedPageInpu
   })
 }
 
-// 8. P01 买家在线报价单 & 形式发票 PI 签名页（45:3 / 237:65866）
+// 8. P01 买家在线报价单 & 形式发票 PI 签名页（45:3 / 237:65866；传 state / variant / printMode 时分派至 UI-PAY-01 多状态渲染器）
 export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBuyerPageArtifact {
+  if (input.state !== undefined || input.variant !== undefined || input.printMode !== undefined || input.piAccepted !== undefined) {
+    return renderBuyerQuoteAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const checkoutHref = sanitizeHref(input.checkoutHref, '#checkout')
   const pdfHref = sanitizeHref(input.pdfHref, '#pdf')
   const revisionHref = sanitizeHref(input.revisionActionHref, '#revision')
+  const lineItems = input.lineItems ?? []
+  const milestones = input.milestones ?? []
+  const trustBadgeLabel = input.trustBadgeLabel ?? ''
+  const buyerCompany = input.buyerCompany ?? ''
+  const incoterms = input.incoterms ?? ''
+  const currency = input.currency ?? ''
+  const validUntil = input.validUntil ?? ''
+  const grandTotal = input.grandTotal ?? ''
 
-  const lineRows = input.lineItems
+  const lineRows = lineItems
     .map(
       (row) =>
         `<tr>
@@ -1814,7 +1800,7 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
     )
     .join('\n')
 
-  const milestonesHtml = input.milestones
+  const milestonesHtml = milestones
     .map((m) => {
       const badgeClass = m.status === 'paid' ? 'bt-badge-success' : m.status === 'due' ? 'bt-badge-warning' : ''
       return `<article class="bt-card bt-card-elevated" style="margin-block-end:0.75rem">
@@ -1830,16 +1816,16 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
-    `<span class="bt-badge bt-badge-success">${escapeHtml(input.trustBadgeLabel)}</span>`,
+    `<span class="bt-badge bt-badge-success">${escapeHtml(trustBadgeLabel)}</span>`,
     `<span class="bt-badge bt-mono">${escapeHtml(input.quoteNo)} · ${escapeHtml(input.versionLabel)}</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.5rem">${escapeHtml(copy.quoteTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(input.buyerCompany)} · ${escapeHtml(input.incoterms)} · ${escapeHtml(input.currency)} · ${escapeHtml(copy.quoteValidUntilPrefix)} ${escapeHtml(input.validUntil)}</p>`,
+    `<p class="bt-subtitle">${escapeHtml(input.legalEntityName)} → ${escapeHtml(buyerCompany)} · ${escapeHtml(incoterms)} · ${escapeHtml(currency)} · ${escapeHtml(copy.quoteValidUntilPrefix)} ${escapeHtml(validUntil)}</p>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.quoteLineItemsLabel)}">`,
     `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.quoteColSku)}</th><th>${escapeHtml(copy.quoteColDesc)}</th><th>${escapeHtml(copy.quoteColQty)}</th><th>${escapeHtml(copy.quoteColUnitPrice)}</th><th>${escapeHtml(copy.quoteColSubtotal)}</th></tr></thead><tbody>${lineRows}</tbody></table></div>`,
-    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>${escapeHtml(copy.quoteTotalLabel)} (${escapeHtml(input.currency)})</strong><strong class="bt-mono">${escapeHtml(input.grandTotal)}</strong></div>`,
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding-block-start:1rem;font-size:1.15rem"><strong>${escapeHtml(copy.quoteTotalLabel)} (${escapeHtml(currency)})</strong><strong class="bt-mono">${escapeHtml(grandTotal)}</strong></div>`,
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.milestonesTitle)}">`,
     `<h2>${escapeHtml(copy.milestonesTitle)}</h2>`,
@@ -1857,29 +1843,48 @@ export function renderBuyerQuotePiPage(input: BuyerQuotePiPageInput): RenderedBu
     pageId: 'P01_QUOTE_PI',
     figmaNodeId: '45:3',
     title: `${copy.quoteTitle} ${input.quoteNo}`,
-    description: `${input.quoteNo} (${input.versionLabel}) · ${input.grandTotal}`,
+    description: `${input.quoteNo} (${input.versionLabel}) · ${grandTotal}`,
     noindex: true,
     shell: { ...input, activeNav: 'quote' },
     mainHtml,
   })
 }
 
-// 9. P02 / P05 里程碑收款结账与水单上传页（45:119 / 45:284）
+// 9. P02 / P05 里程碑收款结账与水单上传页（45:119 / 45:284；传 UI-PAY-02 状态参数时分派至多状态渲染器）
 export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): RenderedBuyerPageArtifact {
+  if (
+    input.state !== undefined ||
+    input.pspConnected !== undefined ||
+    input.airwallexConnected !== undefined ||
+    input.paypalConnected !== undefined ||
+    input.airwallexHostedUrl !== undefined ||
+    input.paypalHostedUrl !== undefined ||
+    input.wireMemo !== undefined ||
+    input.proofDraft !== undefined ||
+    input.proofErrorReason !== undefined ||
+    input.allowedExternalDomains !== undefined ||
+    input.externalPaymentUrl !== undefined
+  ) {
+    return renderBuyerCheckoutAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const methods = input.enabledMethods ?? ['airwallex', 'paypal', 'bank_wire']
   const verifyHref = sanitizeHref(input.verifyAccountHref, '/verify-bank')
   const uploadAction = sanitizeHref(input.wireSlipUploadAction, '/api/payments/wire-slip')
+  const trustBadgeLabel = input.trustBadgeLabel ?? ''
+  const remainingValidityLabel = input.remainingValidityLabel ?? ''
+  const milestoneLabel = input.milestoneLabel ?? ''
 
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
-    `<span class="bt-badge bt-badge-success">${escapeHtml(input.trustBadgeLabel)}</span>`,
+    `<span class="bt-badge bt-badge-success">${escapeHtml(trustBadgeLabel)}</span>`,
     `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</span>`,
-    `<span class="bt-badge bt-badge-warning">${escapeHtml(input.remainingValidityLabel)}</span>`,
+    `<span class="bt-badge bt-badge-warning">${escapeHtml(remainingValidityLabel)}</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.5rem">${escapeHtml(copy.checkoutTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(input.milestoneLabel)} · ${escapeHtml(input.legalEntityName)}</p>`,
+    `<p class="bt-subtitle">${escapeHtml(milestoneLabel)} · ${escapeHtml(input.legalEntityName)}</p>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.paymentMethodTitle)}">`,
@@ -1902,7 +1907,7 @@ export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): 
     `</form>`,
     `</section>`,
     `<aside class="bt-card" aria-label="${escapeHtml(copy.checkoutSummaryLabel)}">`,
-    `<p class="bt-eyebrow">${escapeHtml(input.milestoneLabel)}</p>`,
+    `<p class="bt-eyebrow">${escapeHtml(milestoneLabel)}</p>`,
     `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
     `<div class="bt-alert bt-alert-success"><strong>${escapeHtml(copy.pciNoticeTitle)}</strong><p style="margin:0.35rem 0 0">${escapeHtml(copy.pciNoticeBody)}</p></div>`,
     `<dl class="bt-kv-list">`,
@@ -1921,15 +1926,19 @@ export function renderMilestoneCheckoutPage(input: MilestoneCheckoutPageInput): 
     pageId: 'P02_MILESTONE_CHECKOUT',
     figmaNodeId: '45:119',
     title: `${copy.checkoutTitle} ${input.piNumber}`,
-    description: `${input.milestoneLabel} · ${input.amountDisplay}`,
+    description: `${milestoneLabel} · ${input.amountDisplay}`,
     noindex: true,
     shell: { ...input, activeNav: 'payment', includeStickyMobileBar: false },
     mainHtml,
   })
 }
 
-// 10. P03 收款账户防诈骗扫码核验页（45:191）
+// 10. P03 收款账户防诈骗扫码核验页（45:191；传 verifyState 时分派至 UI-PAY-02 三态核验渲染器）
 export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInput): RenderedBuyerPageArtifact {
+  if (input.verifyState !== undefined) {
+    return renderBuyerBankVerifyAcPage(input)
+  }
+
   const copy = getCopy(input.locale)
   const returnHref = sanitizeHref(input.returnToCheckoutHref, '#checkout')
   const reportHref = sanitizeHref(input.reportMismatchHref, '/report-bank-mismatch')
@@ -1976,9 +1985,51 @@ export function renderAntiFraudBankVerifyPage(input: AntiFraudBankVerifyPageInpu
   })
 }
 
-// 11. P04 支付结果与电子收据三态页（45:229）
+// 11. P04 支付结果与电子收据页（45:229；传 UI-PAY-03 七态、UI-PAY-04 十二态或扩展参数时分派至多状态渲染器，默认三态 100% 向后兼容）
 export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPageInput): RenderedBuyerPageArtifact {
+  if ((BUYER_AFTER_AC_STATES as readonly string[]).includes(input.outcome)) {
+    return renderBuyerAfterAcPage({
+      ...input,
+      state: input.outcome as BuyerAfterAcState,
+    })
+  }
+  const isNewOutcomeState =
+    input.outcome === 'processing' ||
+    input.outcome === 'failed' ||
+    input.outcome === 'receipt' ||
+    input.outcome === 'link_expired' ||
+    input.outcome === 'link_disabled' ||
+    input.outcome === 'link_used'
+  const hasAcPaidExtensions =
+    input.outcome === 'paid' &&
+    (input.acMode === true ||
+      input.trustBadgeLabel !== undefined ||
+      input.milestoneLabel !== undefined ||
+      input.buyerCompany !== undefined ||
+      input.lineItems !== undefined ||
+      input.paymentMethodLabel !== undefined ||
+      input.paidAtLabel !== undefined ||
+      input.receiptNumber !== undefined ||
+      input.receiptViewHref !== undefined ||
+      input.statusRefreshHref !== undefined ||
+      input.statusEndpointPath !== undefined ||
+      input.failureReason !== undefined ||
+      input.failureCode !== undefined ||
+      input.retryCheckoutHref !== undefined ||
+      input.orderProgressHref !== undefined ||
+      input.verificationCode !== undefined ||
+      input.verificationPath !== undefined)
+
+  if (isNewOutcomeState || hasAcPaidExtensions) {
+    return renderBuyerOutcomeAcPage({
+      ...input,
+      outcome: input.outcome as BuyerOutcomeAcState,
+    })
+  }
+
   const copy = getCopy(input.locale)
+  const versionLabel = input.versionLabel ?? ''
+  const amountDisplay = input.amountDisplay ?? ''
   const badgeClass = input.outcome === 'paid' ? 'bt-badge-success' : input.outcome === 'pending_verification' ? 'bt-badge-warning' : 'bt-badge-danger'
   const badgeLabel =
     input.outcome === 'paid' ? copy.outcomePaidBadge : input.outcome === 'pending_verification' ? copy.outcomePendingBadge : copy.outcomeExpiredBadge
@@ -1997,14 +2048,14 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
 
   if (input.outcome === 'paid') {
     detailHtml = [
-      `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
+      `<p class="bt-kpi-value bt-mono">${escapeHtml(amountDisplay)}</p>`,
       input.transactionId ? `<p>${escapeHtml(copy.outcomeTxIdLabel)}: <strong class="bt-mono">${escapeHtml(input.transactionId)}</strong></p>` : '',
       stepsHtml,
     ].join('\n')
     actionsHtml = `<div class="bt-actions"><a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(input.receiptPdfHref, '#receipt'))}">${escapeHtml(copy.downloadReceiptPdf)}</a></div>`
   } else if (input.outcome === 'pending_verification') {
     detailHtml = [
-      `<p class="bt-kpi-value bt-mono">${escapeHtml(input.amountDisplay)}</p>`,
+      `<p class="bt-kpi-value bt-mono">${escapeHtml(amountDisplay)}</p>`,
       `<dl class="bt-kv-list">`,
       input.uploadedSlipFilename
         ? `<div class="bt-kv-row"><dt>${escapeHtml(copy.outcomeUploadedSlipLabel)}</dt><dd class="bt-mono">${escapeHtml(input.uploadedSlipFilename)}</dd></div>`
@@ -2024,7 +2075,7 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
     `<section class="bt-card" style="max-inline-size:44rem;margin-inline:auto" data-outcome="${escapeHtml(input.outcome)}">`,
     `<div class="bt-chip-row" style="margin-block-start:0">`,
     `<span class="bt-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>`,
-    `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(input.versionLabel)})</span>`,
+    `<span class="bt-badge bt-mono">${escapeHtml(input.piNumber)} (${escapeHtml(versionLabel)})</span>`,
     `</div>`,
     `<h1 style="margin-block-start:0.65rem">${escapeHtml(heading)}</h1>`,
     detailHtml,
@@ -2041,6 +2092,11 @@ export function renderPaymentOutcomeReceiptPage(input: PaymentOutcomeReceiptPage
     shell: { ...input, activeNav: 'payment', includeStickyMobileBar: false },
     mainHtml,
   })
+}
+
+// 12. UI-PAY-04 买家订单进度与售后段 12 态页面（/q/:token/order · 237:125666）
+export function renderOrderProgressAfterPage(input: OrderProgressAfterPageInput): RenderedBuyerPageArtifact {
+  return renderBuyerAfterAcPage(input)
 }
 
 /**

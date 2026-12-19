@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T17:21:04.884Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-analytics-weekly-ui.test.ts",
+      "sha256": "4e7486d088ac009acf1a0fd825a24b66676f930c6d457c5834d060699b3a7e46"
+    }
+  ]
+}

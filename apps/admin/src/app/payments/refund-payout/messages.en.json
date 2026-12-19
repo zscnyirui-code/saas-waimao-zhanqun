@@ -1,0 +1,276 @@
+{
+  "pageTitle": "Payment Refunds, Slip Reconciliation & Payout Accounts",
+  "pageSubtitle": "Validate online refunds in exact minor currency units, reconcile offline bank wire slips, and enforce 24-hour payout account cooling-off locks.",
+  "nav": {
+    "backToPayments": "Back to Payment Requests",
+    "openQuotes": "Quotes & Proforma Invoices",
+    "openDisputes": "Chargebacks & Disputes",
+    "createPayoutRequest": "Create Payment / Payout Request"
+  },
+  "states": {
+    "loadingTitle": "Loading payment refunds and settlement accounts",
+    "loadingDescription": "Syncing payment provider connectivity, refundable collections, pending wire slips, and payout account cooling-off timers.",
+    "errorBadge": "Load Blocked",
+    "errorTitle": "Unable to load payment refund workbench",
+    "errorDescription": "Failed to fetch payment channel status or reconciliation records. Check your connection and retry.",
+    "errorReferenceLabel": "Reference Code",
+    "retryLoad": "Reload",
+    "backHome": "Back to Payments",
+    "forbiddenBadge": "Access Restricted",
+    "forbiddenTitle": "You do not have permission to manage refunds or settlement accounts",
+    "forbiddenDescription": "Issuing refunds, reconciling bank wire slips, and editing payout bank accounts require Workspace Owner or Finance Admin permissions."
+  },
+  "channelBanner": {
+    "modes": {
+      "PSP_LIVE": {
+        "badge": "Online PSP Connected (Live Settlement)",
+        "title": "Online original-route refunds and manual bank-slip reconciliation are ready",
+        "description": "Settled online payments can be refunded up to their remaining refundable cap; wire transfers are settled via manual bank-slip verification."
+      },
+      "PSP_SANDBOX": {
+        "badge": "PSP Sandbox Mode (No Real Fund Settlement)",
+        "title": "Running in payment sandbox environment — transactions do not move real funds",
+        "description": "Before switching to live settlement, verify webhook signature validation, test capture, and test refund callback receipts."
+      },
+      "OFFLINE_MANUAL": {
+        "badge": "Offline Wire Manual Reconciliation Mode",
+        "title": "Only corporate bank wire transfers and manual slip verification are enabled",
+        "description": "Automated online PSP charges and original-route refunds are inactive. Reconcile incoming wire transfers using the bank-slip queue below."
+      },
+      "B007_UNCONNECTED": {
+        "badge": "External Payment Provider Not Connected",
+        "title": "Online payment gateway and automated refund channel are not connected",
+        "description": "External payment provider credentials are not configured, so online original-route refunds are locked. Offline wire slip review and account checks remain available."
+      }
+    },
+    "inspectSandboxBtn": "Inspect Sandbox & Live Cutover Readiness",
+    "providerLabel": "Active Channel"
+  },
+  "sandboxDialog": {
+    "title": "Payment Provider Connection & Sandbox Receipt Verification",
+    "description": "Verify mandatory sandbox callback receipts and production credential readiness before enabling live fund settlement.",
+    "closeLabel": "Close sandbox inspection dialog",
+    "states": {
+      "RM45_CHECK_REQUIRED": {
+        "badge": "Sandbox Check Required Before Going Live",
+        "summary": "Sandbox verification has not been completed yet. Run webhook signature, test capture, and test refund checks before activating live mode."
+      },
+      "RM46_RECEIPT_INCOMPLETE": {
+        "badge": "Sandbox Receipts Incomplete",
+        "summary": "One or more mandatory sandbox callback receipts are missing. Switching to live settlement is blocked to prevent silent payment drops."
+      },
+      "RM47_SANDBOX_VERIFIED": {
+        "badge": "Sandbox Verification Passed",
+        "summary": "All three mandatory sandbox receipts have been verified."
+      }
+    },
+    "checks": {
+      "WEBHOOK_SIGNATURE": "Webhook cryptographic signature receipt",
+      "TEST_CAPTURE": "Sandbox test payment capture receipt",
+      "TEST_REFUND_CALLBACK": "Sandbox test original-route refund callback receipt"
+    },
+    "checkPassed": "Verified",
+    "checkMissing": "Missing",
+    "liveCredentialsReady": "Production settlement credentials configured",
+    "liveCredentialsPending": "Production settlement credentials are not configured yet — live cutover unavailable",
+    "cancelBtn": "Close",
+    "switchToLiveBtn": "Switch to Live Settlement Mode",
+    "switchedLiveNotice": "Switched to live settlement mode."
+  },
+  "payments": {
+    "sectionTitle": "Settled Collections & Original-Route Refunds",
+    "sectionSubtitle": "Remaining refundable caps are enforced in exact integer minor currency units so cumulative refunds never exceed net settled funds.",
+    "emptyHonest": "No recorded payment collection entries match the current view.",
+    "columns": {
+      "paymentRef": "Payment Ref",
+      "quoteNumber": "Quote / PI",
+      "buyer": "Buyer Entity",
+      "method": "Method",
+      "paidAmount": "Settled Total",
+      "refundedAmount": "Refunded",
+      "refundableCap": "Refundable Cap",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "methods": {
+      "PSP": "Online PSP",
+      "BANK_TRANSFER": "Bank Wire"
+    },
+    "statuses": {
+      "SUCCEEDED": "Settled",
+      "PARTIALLY_REFUNDED": "Partially Refunded",
+      "REFUNDED": "Fully Refunded",
+      "PENDING": "Pending"
+    },
+    "refundBtn": "Issue Refund",
+    "refundDisabledUnconnected": "PSP Not Connected",
+    "refundDisabledOffline": "Unavailable in Offline Mode",
+    "refundDisabledExhausted": "No Refundable Balance",
+    "receiptTitle": "Original-Route Refund Submitted",
+    "receiptRefLabel": "Refund Receipt Ref",
+    "receiptAmountLabel": "Refunded Amount",
+    "receiptRemainingLabel": "Remaining Refundable Cap"
+  },
+  "refundDialog": {
+    "title": "Issue Original-Route Payment Refund",
+    "description": "Enter an exact refund amount greater than zero and within the remaining refundable cap. A 6-digit authenticator check is required next.",
+    "closeLabel": "Close refund dialog",
+    "paymentRefLabel": "Target Payment",
+    "refundableCapLabel": "Maximum Refundable Cap",
+    "amountLabel": "Refund Amount",
+    "amountHint": "Enter an exact amount in the original payment currency; validated strictly in integer minor units.",
+    "fillMaxBtn": "Fill Full Refundable Cap",
+    "reasonLabel": "Refund Reason Category",
+    "reasons": {
+      "BUYER_ORDER_CANCELLED": "Mutually cancelled buyer order",
+      "PARTIAL_SHIPMENT_SHORTAGE": "Partial shipment quantity shortage adjustment",
+      "QUALITY_CONCESSION": "Quality inspection price concession",
+      "DUPLICATE_REMITTANCE": "Duplicate buyer remittance return"
+    },
+    "noteLabel": "Finance Note (Optional)",
+    "notePlaceholder": "Add credit memo number or buyer agreement summary",
+    "cancelBtn": "Cancel",
+    "proceedStepUpBtn": "Next: Verify Identity",
+    "errors": {
+      "PAYMENT_NOT_SELECTED": "Select a settled payment entry to refund.",
+      "PSP_CHANNEL_UNAVAILABLE": "External payment provider is unconnected or in offline mode; automated online refunds cannot be issued.",
+      "PAYMENT_NOT_REFUNDABLE": "This payment entry has no remaining refundable balance or is not yet settled.",
+      "AMOUNT_EMPTY": "Enter a refund amount.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format or decimal precision exceeds the currency exponent.",
+      "AMOUNT_NON_POSITIVE": "Refund amount must be greater than zero.",
+      "AMOUNT_OUT_OF_RANGE": "Entered amount exceeds the single-transaction safety limit.",
+      "AMOUNT_EXCEEDS_REFUNDABLE": "Refund amount exceeds the remaining refundable cap for this payment.",
+      "REASON_REQUIRED": "Select a valid refund reason category."
+    }
+  },
+  "stepUpGate": {
+    "title": "Verify Your Identity Before Submitting",
+    "description": "High-risk refund and payout account changes require a 6-digit TOTP authenticator verification.",
+    "closeLabel": "Close step-up verification dialog",
+    "rm43Badge": "Identity Verification Required",
+    "rm43Prompt": "Review the sensitive action summary below and enter the 6-digit numeric code from your authenticator app.",
+    "rm44Badge": "Verification Failed - Request Not Submitted",
+    "rm44Title": "Step-up verification failed — no request was sent",
+    "rm44Description": "The authenticator code was malformed or rejected. Zero mutation requests were sent to the payment provider or ledger. Check device clock sync and retry.",
+    "actionSummaryLabel": "Pending Action",
+    "codeLabel": "6-digit TOTP Authenticator Code",
+    "codePlaceholder": "000000",
+    "codeHint": "Enter exactly 6 numeric digits. No network mutation is dispatched until verification succeeds.",
+    "cancelBtn": "Cancel & Return",
+    "verifySubmitBtn": "Verify & Submit Now",
+    "submittingBtn": "Verifying & Submitting...",
+    "actions": {
+      "REFUND": "Original-Route Refund Submission",
+      "ACCOUNT_UPDATE": "Payout Bank Account Update"
+    }
+  },
+  "bankSlips": {
+    "sectionTitle": "Offline Bank Wire Slip Manual Reconciliation Queue",
+    "sectionSubtitle": "Verify original wire receipts, currency, exact minor-unit amount, and bank serial number with two-step confirmation before booking.",
+    "emptyHonest": "No offline bank wire slips are currently awaiting manual reconciliation.",
+    "payerLabel": "Remitter & Sending Bank",
+    "expectedAmountLabel": "Expected Currency & Amount",
+    "voucherLabel": "Wire Voucher Attachment",
+    "uploadedSerialLabel": "Buyer Submitted Reference",
+    "statusPending": "Pending Verification",
+    "statusReconciled": "Reconciled",
+    "reconcileBtn": "Verify Slip & Reconcile",
+    "reconciledDoneBtn": "Reconciled",
+    "receiptTitle": "Offline Bank Wire Slip Reconciled",
+    "receiptRefLabel": "Reconciliation Receipt Ref",
+    "receiptSerialLabel": "Verified Bank Serial",
+    "receiptAmountLabel": "Booked Settlement Amount"
+  },
+  "reconcileDialog": {
+    "title": "Manual Bank Wire Slip Reconciliation Confirmation",
+    "description": "Cross-check your corporate bank statement against the uploaded slip. Currency and exact integer minor-unit amount must match.",
+    "closeLabel": "Close bank-slip reconciliation dialog",
+    "step1Badge": "Step 1 of 2: Voucher & Field Verification",
+    "step2Badge": "Step 2 of 2: Final Anti-Error Booking Confirmation",
+    "expectedSummaryLabel": "Expected Collection Baseline",
+    "voucherFileLabel": "Uploaded Slip Voucher",
+    "serialLabel": "Actual Bank Statement Serial / SWIFT Reference",
+    "serialHint": "Enter 5 to 64 alphanumeric or hyphen characters from your receiving bank statement.",
+    "currencyLabel": "Received Currency",
+    "amountLabel": "Actual Bank Statement Received Amount",
+    "voucherCheckboxLabel": "I have inspected the original bank wire advice and confirmed the remitter matches the invoice",
+    "nextStepBtn": "Fields Verified: Review Final Confirmation",
+    "backStepBtn": "Back to Edit Fields",
+    "cancelBtn": "Cancel",
+    "finalWarningTitle": "Confirm Irreversible Manual Settlement Booking",
+    "finalWarningBody": "Confirming reconciliation marks the milestone payment as settled in the finance ledger and cannot be reversed automatically from the client.",
+    "finalCheckboxLabel": "I have double-checked currency, exact received amount, and bank serial number, and confirm manual booking",
+    "confirmSubmitBtn": "Confirm Manual Reconciliation",
+    "submittingBtn": "Recording Reconciliation...",
+    "errors": {
+      "SLIP_ALREADY_RECONCILED": "This bank wire slip has already been reconciled.",
+      "VOUCHER_CHECK_REQUIRED": "Check the box confirming you inspected the original bank wire voucher.",
+      "SERIAL_INVALID": "Enter a valid bank serial reference (5-64 alphanumeric, underscore, slash, or hyphen characters).",
+      "CURRENCY_MISMATCH": "Received currency does not match the expected payment currency.",
+      "AMOUNT_EMPTY": "Enter the actual received amount from your bank statement.",
+      "AMOUNT_INVALID_FORMAT": "Invalid received amount format or decimal precision mismatch.",
+      "AMOUNT_MISMATCH": "Received amount does not match the expected collection amount; handle short/over-payments separately.",
+      "FINAL_CONFIRM_REQUIRED": "Check the final secondary confirmation box before booking.",
+      "SUBMIT_FAILED": "Bank slip reconciliation could not be completed. Retry shortly."
+    }
+  },
+  "payoutAccounts": {
+    "sectionTitle": "Collection & Payout Bank Accounts (24-Hour Cooling-Off Protection)",
+    "sectionSubtitle": "Newly bound or recently edited bank accounts are automatically locked for 24 hours and blocked from new payment or payout requests.",
+    "lockedBadge": "24h Cooling-Off Lock Active",
+    "unlockedBadge": "Cooling-Off Complete - Active",
+    "cooldownRemainingTemplate": "{hours}h {minutes}m remaining until cooling-off unlock",
+    "accountHolderLabel": "Beneficiary Holder",
+    "accountTailLabel": "Account Ending",
+    "updateAccountBtn": "Edit Bank Account",
+    "createRequestWithAccountBtn": "Create Request with Account",
+    "receiptTitle": "Payment / Payout Request Created",
+    "receiptRefLabel": "Request Receipt Ref",
+    "receiptAccountLabel": "Target Settlement Account",
+    "receiptAmountLabel": "Requested Amount"
+  },
+  "updateAccountDialog": {
+    "title": "Edit Payout Bank Account (Triggers 24-Hour Cooling-Off)",
+    "description": "To prevent beneficiary tampering and wire fraud, saving account edits immediately activates a 24-hour cooling-off lock.",
+    "closeLabel": "Close edit payout account dialog",
+    "cooldownAlertTitle": "Mandatory 24-Hour Anti-Fraud Cooling-Off Lock",
+    "cooldownAlertBody": "Saving changes requires a 6-digit authenticator code. For 24 hours after saving, this account cannot be used for new payment or payout requests, and all workspace admins are notified.",
+    "bankNameLabel": "Beneficiary Bank Name",
+    "accountHolderLabel": "Corporate Account Holder Name",
+    "currencyLabel": "Settlement Currency",
+    "accountLast4Label": "Account Number Last 4 Digits",
+    "ackCheckboxLabel": "I understand updating this bank account immediately triggers a 24-hour cooling-off lock",
+    "cancelBtn": "Cancel",
+    "proceedStepUpBtn": "Next: Verify Identity",
+    "errors": {
+      "BANK_NAME_REQUIRED": "Enter the full beneficiary bank name (at least 2 characters).",
+      "HOLDER_REQUIRED": "Enter the corporate account holder name (at least 2 characters).",
+      "LAST4_INVALID": "Enter exactly 4 numeric digits for the account ending.",
+      "ACK_REQUIRED": "Acknowledge the 24-hour cooling-off lock rule before continuing."
+    }
+  },
+  "createRequestDialog": {
+    "title": "Create Payment / Payout Settlement Request",
+    "description": "Only verified bank accounts that have completed the 24-hour anti-fraud cooling-off period may be used.",
+    "closeLabel": "Close create payment or payout request dialog",
+    "accountLabel": "Target Collection / Payout Account",
+    "quoteRefLabel": "Quote Number or Settlement Batch Ref",
+    "quoteRefPlaceholder": "e.g. PI-2026-0301",
+    "amountLabel": "Requested Settlement Amount",
+    "cooldownBlockedTitle": "Selected Account Locked by 24-Hour Cooling-Off Period",
+    "cooldownBlockedBody": "This bank account was bound or modified within the last 24 hours. Creating payment or payout requests is strictly blocked until the cooling-off timer expires. Wait for unlock or choose an active mature account.",
+    "cancelBtn": "Cancel",
+    "submitBtn": "Submit Request",
+    "submittingBtn": "Submitting Request...",
+    "errors": {
+      "ACCOUNT_REQUIRED": "Select a target collection or payout bank account.",
+      "ACCOUNT_COOLDOWN_LOCKED": "This payout account is still locked in its 24-hour cooling-off period.",
+      "QUOTE_REF_REQUIRED": "Enter a linked quote number or settlement batch reference.",
+      "AMOUNT_EMPTY": "Enter a requested amount.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format or decimal precision exceeds currency exponent.",
+      "AMOUNT_NON_POSITIVE": "Requested amount must be greater than zero.",
+      "AMOUNT_OUT_OF_RANGE": "Requested amount exceeds the single-request safety limit.",
+      "SUBMIT_FAILED": "Failed to submit payment or payout request. Retry shortly."
+    }
+  }
+}

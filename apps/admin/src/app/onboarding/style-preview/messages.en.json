@@ -1,0 +1,204 @@
+{
+  "pageTitle": "Style Selection and Draft Preview",
+  "pageSubtitle": "Switch across Industrial Technical, Modern Showroom, and Clean Catalog layouts in desktop and 390px mobile viewports, verify pre-publish watermark protection, and generate your storefront draft.",
+  "nav": {
+    "backToFactReview": "Back to Fact Review",
+    "backToWizard": "Back to Onboarding Wizard",
+    "backToPlanEstimate": "Back to Cost Estimate",
+    "continueToPreflight": "Continue to Preflight Check",
+    "openSiteEditor": "Open Site Editor"
+  },
+  "routeState": {
+    "loadingLabel": "Loading style selection and layout preview workbench",
+    "errorBadge": "Route Error",
+    "errorTitle": "Unable to load style selection and preview",
+    "errorDescription": "A network or service error occurred while loading the style preview workbench. You can retry now or return to the previous step.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page"
+  },
+  "contextAlert": {
+    "title": "Workspace context could not be fully synchronized",
+    "description": "Confirmed fact counts or release records could not be loaded. Unknown counters display an em dash instead of fabricated zeros while you inspect the three layout schemes.",
+    "retryAction": "Retry context sync"
+  },
+  "selector": {
+    "badge": "Step 1 - Visual and Layout Selection",
+    "heading": "Choose Storefront Style Scheme (A / B / C)",
+    "description": "All three schemes map to built-in industry themes with verified contrast and can be compared across 1440px desktop and 390px mobile single-column viewports.",
+    "schemeGroupLegend": "Three storefront style schemes",
+    "viewportGroupLabel": "Preview viewport width",
+    "viewportDesktop": "Desktop Viewport (1440px)",
+    "viewportMobile": "Mobile Viewport (390px)",
+    "watermarkToggleLabel": "Show industry sample placeholders and canvas preview watermark",
+    "watermarkToggleHint": "When enabled, overlays anti-leak preview watermarks and sample badges; turning it off aids spacing checks while pre-publish export lock remains active.",
+    "selectedTag": "Selected",
+    "selectTag": "Switch scheme",
+    "containerUnit": "Container width",
+    "schemes": {
+      "A": {
+        "codeLabel": "Scheme A",
+        "title": "Industrial Technical",
+        "subtitle": "Boxed engineering nameplate hero and dense specification cards tailored for technical buyers and OEM procurement.",
+        "heroBadge": "Boxed technical hero",
+        "cardBadge": "Overlay spec cards",
+        "footerBadge": "Centered compliance footer",
+        "densityBadge": "Compact high density"
+      },
+      "B": {
+        "codeLabel": "Scheme B",
+        "title": "Modern Showroom",
+        "subtitle": "Split narrative hero and side-by-side gallery cards highlighting application photography, craftsmanship, and brand story.",
+        "heroBadge": "Split showroom hero",
+        "cardBadge": "Side-by-side cards",
+        "footerBadge": "Compact trade footer",
+        "densityBadge": "Spacious gallery rhythm"
+      },
+      "C": {
+        "codeLabel": "Scheme C",
+        "title": "Clean Catalog",
+        "subtitle": "Full-bleed category banner and structured image-top multi-column grid built for fast SKU comparison and bulk inquiries.",
+        "heroBadge": "Full-bleed catalog hero",
+        "cardBadge": "Image-top catalog cards",
+        "footerBadge": "Multi-column directory footer",
+        "densityBadge": "Balanced catalog grid"
+      }
+    }
+  },
+  "stage": {
+    "heading": "Live Layout and Watermark Preview Stage",
+    "description": "Reflects the active hero structure, product cards, verified merchant facts, and footer layout in real time.",
+    "openZoomAction": "Expand Layout Preview",
+    "industryLabel": "Matched industry theme",
+    "industryFallback": "General Export Storefront",
+    "viewportLabel": "Active viewport",
+    "viewportDesktopValue": "1440px Desktop Wide",
+    "viewportMobileValue": "390px Mobile Single-Column",
+    "confirmedFactsLabel": "Verified merchant facts",
+    "marketsLabel": "Target markets and locales",
+    "marketsFallback": "Markets pending confirmation",
+    "honestyBanner": {
+      "badge": "Pre-publish Preview - Commercial Export Locked",
+      "title": "Protected Pre-publish and Unfunded Preview Mode",
+      "description": "This stage is for layout and fact-placement verification only. Your public buyer domain is not live yet, and commercial export remains locked until top-up and preflight checks pass.",
+      "planEstimateAction": "View Cost Estimate and Top-up",
+      "exportLockedAction": "Commercial Export (Locked Before Publish)",
+      "unlockedBadge": "Live Release Active"
+    },
+    "watermarkStamp": "PRE-PUBLISH PREVIEW DRAFT - NOT LIVE",
+    "sampleBadge": "Industry Sample Placeholder - Not Merchant Photo",
+    "confirmedFactsSectionTitle": "Verified Merchant Facts Placement",
+    "confirmedFactsEmpty": "No verified facts are available yet. Only built-in industry layout placeholders are shown without fabricating company metrics or certificate numbers.",
+    "previewContent": {
+      "navBrand": "Export Storefront Preview",
+      "navProducts": "Product Lines",
+      "navCapabilities": "Manufacturing and QC",
+      "navCertifications": "Compliance",
+      "navContact": "Request Quote",
+      "heroEyebrowA": "Engineering Manufacturing and Export Compliance Matrix",
+      "heroTitleA": "Reliable Manufacturing Backed by Verified Technical Specifications",
+      "heroDescA": "Presents core ratings, MOQ, lead times, and certification records upfront so industrial buyers qualify faster.",
+      "heroEyebrowB": "Modern Brand Showroom and Application Showcase",
+      "heroTitleB": "Demonstrate Long-Term Delivery Quality Through Real Production Craft",
+      "heroDescB": "Combines factory story on the leading column with an authentic photography frame to build distributor trust.",
+      "heroEyebrowC": "Full Export Product Directory and Fast Model Selection",
+      "heroTitleC": "Structured Product Series Built for Multi-Model Comparison and RFQs",
+      "heroDescC": "Organizes series by application and compliance tier so buyers can submit consolidated inquiries.",
+      "primaryCta": "Send Purchase Inquiry",
+      "secondaryCta": "Browse Specification Sheet",
+      "visualFrameTitle": "Authentic Photography Frame Slot",
+      "visualFrameHint": "Upload real factory or product photography before launch; stock or synthetic imagery is never substituted.",
+      "cardsSectionTitle": "Product and Specification Card Layout",
+      "cards": {
+        "oneTitle": "Core Export Series Model 01",
+        "oneSpec": "Structured rating, material, MOQ, and export carton specifications",
+        "twoTitle": "Core Export Series Model 02",
+        "twoSpec": "Linked to verified test reports and destination market certifications",
+        "threeTitle": "Custom OEM and ODM Engineering Program",
+        "threeSpec": "Clear sampling cycle, mass-production lead time, and trade terms"
+      },
+      "footerSummary": "Compliance Footer: Legal entity, Incoterms, privacy policy, and verified inquiry desk"
+    }
+  },
+  "generation": {
+    "badge": "Step 2 - Generate Storefront Draft Preview",
+    "heading": "Generate Six Core Storefront Pages and Verify Structure",
+    "description": "Generates your storefront draft from the selected style scheme and verified facts; when AI copywriting is unavailable, falls back honestly to the built-in industry template skeleton without fabricating copy.",
+    "generateAction": "Generate Draft Preview",
+    "generatingAction": "Generating draft preview...",
+    "regenerateAction": "Regenerate with Selected Scheme",
+    "existingDraftHint": "Existing draft pages in workspace",
+    "pagesHeading": "Six Core Export Storefront Page Skeletons",
+    "pages": {
+      "home": {
+        "title": "Home Overview (/)",
+        "desc": "Brand positioning hero, flagship lines, and verified capability highlights"
+      },
+      "products": {
+        "title": "Product Catalog (/products)",
+        "desc": "Category filters, technical parameter comparison, and model inquiry triggers"
+      },
+      "company": {
+        "title": "Factory and R&D (/company)",
+        "desc": "Production lines, quality workflow, and authentic factory photo slots"
+      },
+      "certificates": {
+        "title": "Compliance and Certificates (/certificates)",
+        "desc": "Displays only verified certificates with valid expiration dates"
+      },
+      "faq": {
+        "title": "Trade FAQ (/faq)",
+        "desc": "MOQ, sample lead times, payment terms, and export logistics answers"
+      },
+      "contact": {
+        "title": "Business Inquiry Desk (/contact)",
+        "desc": "Direct buyer RFQ form, privacy consent checkbox, and routing linkage"
+      }
+    },
+    "statusIdle": "Ready to generate draft for active scheme",
+    "statusGenerating": "Assembling selected style scheme and verified facts...",
+    "aiReady": {
+      "badge": "AI Draft Generated",
+      "title": "Storefront Draft Preview Ready",
+      "description": "Your storefront draft has been assembled from the selected style scheme and verified facts. You can refine it in the editor or proceed directly to preflight checks.",
+      "draftRefLabel": "Draft reference",
+      "pageReadyTag": "Draft ready"
+    },
+    "templateFallback": {
+      "badge": "Not Rewritten by AI - Built-in Industry Template Skeleton",
+      "title": "AI Copywriting Unavailable - Using Built-in Industry Template Skeleton",
+      "description": "To keep every claim accurate, no synthetic copy was fabricated. Your preview uses the authentic built-in industry template skeleton for the selected scheme together with your verified facts. You can proceed to preflight checks or refine copy in the editor.",
+      "draftRefLabel": "Template skeleton ref",
+      "pageSkeletonTag": "Template skeleton"
+    },
+    "errors": {
+      "unauthorized": "Your session has expired. Please sign in again before generating a draft.",
+      "forbidden": "Your current workspace role does not have permission to generate storefront drafts.",
+      "validation_failed": "Style parameters or prerequisite facts failed validation. Review your confirmed facts and retry.",
+      "server_failed": "A service error occurred while generating the draft preview. No fabricated draft state was recorded; please retry."
+    }
+  },
+  "zoomDialog": {
+    "title": "Expanded Layout and Viewport Inspection",
+    "description": "Inspect the three style schemes across desktop and 390px mobile viewports along with pre-publish watermark status.",
+    "closeAction": "Close Expanded Preview"
+  },
+  "liveAnnouncements": {
+    "schemeChanged": "Switched active style scheme to: ",
+    "viewportDesktop": "Switched preview to 1440px desktop viewport",
+    "viewportMobile": "Switched preview to 390px mobile single-column viewport",
+    "watermarkEnabled": "Enabled canvas preview watermark and sample badges",
+    "watermarkDisabled": "Hidden canvas watermark grid; pre-publish protection remains active"
+  },
+  "industries": {
+    "lighting": "Lighting",
+    "small_appliance": "Small Appliances",
+    "machinery": "Industrial Machinery",
+    "furniture": "Furniture",
+    "textiles": "Textiles and Apparel",
+    "auto_parts": "Auto Parts",
+    "packaging": "Packaging",
+    "electronics": "Electronics",
+    "building_materials": "Building Materials",
+    "beauty_personal_care": "Beauty and Personal Care"
+  }
+}

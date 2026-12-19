@@ -1,0 +1,115 @@
+{
+  "receipt": {
+    "heading": "Site Delivery & Smoke Verification Receipt",
+    "subtitle": "Track live cutover status, HTTPS certificate state, and locale coverage. Failed smoke checks automatically keep the existing live version.",
+    "phases": {
+      "idle": {
+        "badge": "Awaiting first release",
+        "summary": "No live storefront version has been published yet. Confirm ledger facts and publish when ready."
+      },
+      "smoke_verifying": {
+        "badge": "Smoke verification in progress",
+        "summaryWithLive": "Candidate v{verifyingVersion} passed database QA and is running edge route smoke checks. Live traffic remains on v{liveVersion}.",
+        "summaryFirst": "Candidate v{verifyingVersion} passed database QA and is running initial edge route smoke verification."
+      },
+      "live_verified": {
+        "badge": "Smoke check passed · Live",
+        "summary": "Live release v{liveVersion} passed database QA and edge smoke verification and is serving traffic."
+      },
+      "smoke_rolled_back": {
+        "badge": "Auto-reverted to v{version}",
+        "title": "Smoke verification failed · Auto-reverted to v{version}",
+        "summary": "Candidate v{failedVersion} failed post-QA smoke verification. Edge routing automatically reverted to v{version} and the current LIVE release remains unchanged.",
+        "reconcileAction": "Verify Live Version",
+        "reconciling": "Verifying live version…",
+        "reconciledOk": "Server readback verified: LIVE storefront remains on v{version} with zero impact from the failed candidate.",
+        "reconciledDrift": "Live release state updated on the server. Review the refreshed history below."
+      }
+    },
+    "tls": {
+      "label": "Domain & TLS Certificate",
+      "manageDomains": "Open Domain Settings",
+      "states": {
+        "unconfigured": "Site domain configuration not initialized",
+        "platform_subdomain_preview": "Platform preview subdomain (noindex · no custom domain)",
+        "custom_pending_dns": "Custom domain pending DNS records (TLS not yet issued)",
+        "custom_verifying": "Verifying custom domain DNS and requesting TLS",
+        "custom_tls_active": "Custom domain HTTPS certificate active",
+        "custom_failed": "Custom domain or TLS verification failed"
+      },
+      "honestNote": "Platform subdomains carry noindex for internal preview; production TLS is issued only after custom domain TXT/CNAME verification."
+    },
+    "locales": {
+      "label": "Multilingual Coverage Summary",
+      "defaultLabel": "Default locale",
+      "enabledLabel": "Enabled locales",
+      "draftPagesLabel": "Draft pages",
+      "syncedSummary": "Live storefront covers {syncedCount}/{enabledCount} enabled locales",
+      "noLocales": "No site locales configured yet"
+    },
+    "copy": {
+      "label": "Edge CNAME & Preview Address",
+      "previewHostLabel": "Preview host",
+      "cnameTargetLabel": "Edge CNAME target",
+      "copyPreviewBtn": "Copy Preview Address",
+      "copyDnsBtn": "Copy CNAME Record",
+      "receiptPreview": "Copied preview address: {value}",
+      "receiptDns": "Copied edge CNAME record: {value}",
+      "receiptManual": "Clipboard write unavailable in this browser; copy manually: {value}"
+    }
+  },
+  "drawer": {
+    "title": "QA Report Details · v{version}",
+    "subtitle": "Read-only historical database fact and compliance QA archive",
+    "readOnlyBadge": "Read-only archive",
+    "closeLabel": "Close QA report drawer",
+    "closeBtn": "Close",
+    "loadingLabel": "Loading release QA report…",
+    "retryBtn": "Retry",
+    "errorNotFound": "QA report was not found for this release or is unavailable for your account.",
+    "errorForbidden": "Your current role does not have permission to view this QA report.",
+    "errorGeneric": "Failed to load the QA report. Check your connection and retry.",
+    "sourceBound": "Bound release report",
+    "sourceLatest": "Latest QA run",
+    "statusLabels": {
+      "PASSED": "QA Passed",
+      "FAILED": "QA Blocked",
+      "RUNNING": "QA Running",
+      "UNRECORDED": "Not recorded"
+    },
+    "blockerCountLabel": "Blockers",
+    "warningCountLabel": "Warnings",
+    "unrecordedTitle": "No QA report bound to this release",
+    "unrecordedBody": "This historical version has no recorded QA snapshot and is listed for release provenance only.",
+    "passedEmptyTitle": "All required checks passed",
+    "passedEmptyBody": "Database confirmed fact bindings, UTC certificate validity, and storefront checks passed with zero blockers or warnings.",
+    "blockersHeading": "Blocking Findings (must resolve before cutover)",
+    "warningsHeading": "Warnings & Advisories",
+    "severityBlocker": "Blocker",
+    "severityWarning": "Warning",
+    "localeAll": "All locales",
+    "pointerSiteWide": "Site-wide",
+    "truncatedNotice": "Showing the first 50 QA findings with all blocking items prioritized first."
+  },
+  "mobileArchive": {
+    "pageTitle": "Release Check & QA Archive",
+    "heading": "Mobile Release Check & QA Archive",
+    "subtitle": "Check your active live release, smoke verification state, and historical read-only QA reports.",
+    "refreshBtn": "Refresh",
+    "refreshing": "Refreshing…",
+    "desktopConsoleLink": "Open Full Release Console",
+    "loadingLabel": "Loading release status and QA archive…",
+    "errorTitle": "Unable to load release history",
+    "errorBody": "Could not fetch storefront releases right now. Tap below to try again.",
+    "retryBtn": "Reload",
+    "currentLiveLabel": "Current live release",
+    "noLiveYet": "No live release yet",
+    "historyHeading": "Historical QA Archive",
+    "emptyTitle": "No release history yet",
+    "emptyBody": "Once you publish a release from the editor or release console, historical QA reports will appear here.",
+    "rollbackFrom": "Rollback of v{version}",
+    "qaSummary": "QA: {status} · {blockers} blockers / {warnings} warnings",
+    "qaUnrecorded": "QA: Not recorded",
+    "viewReportBtn": "View Read-Only QA Report"
+  }
+}

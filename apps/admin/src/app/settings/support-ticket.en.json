@@ -33,5 +33,17 @@
     "RESOLVED": "Resolved (RESOLVED)",
     "CLOSED": "Closed (CLOSED)"
   },
-  "newTicket": "Submit another ticket"
+  "newTicket": "Submit another ticket",
+  "progressRefresh": "Refresh progress",
+  "progressRefreshing": "Refreshing progress...",
+  "progressRetry": "Retry progress refresh",
+  "progressUpdated": "Ticket progress updated.",
+  "progressDueLabel": "First response due",
+  "progressDueEmpty": "Not assigned yet",
+  "progressRespondedLabel": "Actual first response",
+  "progressRespondedEmpty": "No first response yet",
+  "progressLogin": "Your session has expired. Sign in again to refresh ticket progress. Your receipt is preserved.",
+  "progressForbidden": "Your account does not have permission to view this ticket's progress. Your receipt is preserved.",
+  "progressNotFound": "Ticket progress could not be found for this account. Your receipt is preserved.",
+  "progressUnavailable": "Temporarily unable to load ticket progress. Your receipt is preserved and you can retry."
 }

@@ -241,7 +241,65 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
   const now = opts?.now ?? (() => new Date())
   const trackers = createRuntimeTrackers()
 
-  const adapters = createAdapterSuite({ profile: resolveAppProfile(), signingSecret: process.env.PLATFORM_SIGNING_SECRET })
+  const adaptersRaw = createAdapterSuite({ profile: resolveAppProfile(), signingSecret: process.env.PLATFORM_SIGNING_SECRET })
+  const activeRoutesByTenant = new Map<string, Map<string, string>>()
+  const normalizeRouteHost = (rawHost: string): string => rawHost.trim().toLowerCase().replace(/\.+$/, '')
+  const syncPublishedReleaseFromRoutes = (tenantId: string): void => {
+    const routes = activeRoutesByTenant.get(tenantId)
+    if (routes && routes.size > 0) {
+      const latest = Array.from(routes.values()).at(-1)
+      if (latest) {
+        trackers.publishedReleaseByTenant.set(tenantId, latest)
+      }
+      return
+    }
+    trackers.publishedReleaseByTenant.delete(tenantId)
+  }
+  const adapters: typeof adaptersRaw = {
+    ...adaptersRaw,
+    edgeKv: {
+      ...adaptersRaw.edgeKv,
+      async putRoute(pointer) {
+        await adaptersRaw.edgeKv.putRoute(pointer)
+        const normHost = normalizeRouteHost(pointer.hostname)
+        let routes = activeRoutesByTenant.get(pointer.tenantId)
+        if (!routes) {
+          routes = new Map()
+          activeRoutesByTenant.set(pointer.tenantId, routes)
+        }
+        routes.set(normHost, pointer.releaseId)
+        trackers.publishedReleaseByTenant.set(pointer.tenantId, pointer.releaseId)
+      },
+      async deleteRoute(hostname, tenantId) {
+        await adaptersRaw.edgeKv.deleteRoute(hostname, tenantId)
+        const normHost = normalizeRouteHost(hostname)
+        const routes = activeRoutesByTenant.get(tenantId)
+        if (routes) {
+          routes.delete(normHost)
+          if (routes.size === 0) {
+            activeRoutesByTenant.delete(tenantId)
+          }
+        }
+        syncPublishedReleaseFromRoutes(tenantId)
+      },
+      async reconcileWithTruth(truthRoutes) {
+        const res = await adaptersRaw.edgeKv.reconcileWithTruth(truthRoutes)
+        activeRoutesByTenant.clear()
+        trackers.publishedReleaseByTenant.clear()
+        for (const item of truthRoutes) {
+          const normHost = normalizeRouteHost(item.hostname)
+          let routes = activeRoutesByTenant.get(item.tenantId)
+          if (!routes) {
+            routes = new Map()
+            activeRoutesByTenant.set(item.tenantId, routes)
+          }
+          routes.set(normHost, item.releaseId)
+          trackers.publishedReleaseByTenant.set(item.tenantId, item.releaseId)
+        }
+        return res
+      },
+    },
+  }
   const growthOpsRaw = createGrowthOpsService({ now })
   const wallet = createBuiltinWalletLedger({ now })
   const parser = createIntakeParserEngine()
@@ -379,7 +437,9 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
 
   // FU-FRZ-06-SEEDS：主密钥非空白才按用途派生子密钥；为空不传，local 走种子，staging/production 失败关闭
   // 派生前先按档位校验主密钥，免得弱主密钥经派生“洗白”成合格长度的子密钥
-  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET) : undefined
+  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim()
+    ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET)
+    : undefined
   const subKey = (purpose: string): string | undefined => (signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, purpose))
 
   const siteEngineRaw = createSiteEngine({

@@ -1,0 +1,101 @@
+{
+  "pageTitle": "经营概览实时汇总",
+  "pageSubtitle": "集中查看五类需人工确认的实时待办计数与近七天关键经营指标，点击任意待办直达对应筛选列表。",
+  "nav": {
+    "backToHome": "返回首页",
+    "openInquiries": "进入询盘收件箱",
+    "openAnalytics": "查看经营分析"
+  },
+  "toolbar": {
+    "workspaceLabel": "当前工作区",
+    "snapshotLabel": "汇总批次",
+    "updatedAtLabel": "最近同步",
+    "sourceSummary": "实时汇总通道",
+    "sourceFallback": "分项聚合通道",
+    "refresh": "刷新概览",
+    "refreshing": "刷新中…"
+  },
+  "loading": {
+    "ariaLabel": "正在加载经营概览实时待办与近七天统计",
+    "hint": "正在同步各业务模块实时计数与近七天经营指标…"
+  },
+  "states": {
+    "unconnected": "待接入",
+    "openFilteredList": "前往筛选列表"
+  },
+  "errors": {
+    "summaryBadge": "汇总读取受阻",
+    "summaryFailedTitle": "暂时无法获取经营概览汇总数据",
+    "summaryFailedDesc": "汇总服务响应异常，未返回的分项不会显示虚假数值。请点击重试恢复同步，或直接点击下方待办入口处理业务。",
+    "unauthenticatedTitle": "登录会话已失效",
+    "unauthenticatedDesc": "请重新登录商户后台后再刷新经营概览数据。",
+    "forbiddenTitle": "当前账号无权查看该工作区汇总",
+    "forbiddenDesc": "请联系工作区所有者或管理员核实成员角色权限后重试。",
+    "cardLoadFailed": "该分项数据读取异常，请点击重试单独刷新。",
+    "referenceLabel": "诊断编号",
+    "retrySummary": "重试汇总加载",
+    "retrying": "重试中…",
+    "retryCard": "重试该项"
+  },
+  "todos": {
+    "heading": "五类实时待办事项",
+    "description": "按优先级汇集需要人工拍板或跟进的业务事项，点击卡片即带筛选参数进入对应工作列表。",
+    "items": {
+      "unrepliedInquiries": {
+        "title": "未回复询盘",
+        "hint": "直达未回复询盘筛选队列，优先响应买家采购诉求"
+      },
+      "factsToConfirm": {
+        "title": "待确认事实",
+        "hint": "核验候选企业资质与产品参数事实，确认后方可对外引用"
+      },
+      "postsToConfirm": {
+        "title": "待确认社媒帖子",
+        "hint": "审核待发布社媒内容草稿与排期分发队列"
+      },
+      "qaFailures": {
+        "title": "发布质检未通过",
+        "hint": "排查站点发布记录中的质检阻断项并及时修复"
+      },
+      "expiring": {
+        "title": "即将到期事项",
+        "hint": "查看授权书、域名证书与账户合规设置的近期到期提醒"
+      }
+    }
+  },
+  "stats": {
+    "heading": "近 7 天经营统计",
+    "description": "汇总过去七个自然日的核心经营实测指标；尚未接通的数据管道诚实标注待接入。",
+    "items": {
+      "inquiriesTotal": {
+        "title": "询盘总量",
+        "readyHint": "近七日已入库买家有效询盘累计数",
+        "unconnectedHint": "询盘汇总管道接入后展示真实累计数"
+      },
+      "conversionRate": {
+        "title": "询盘转化率",
+        "readyHint": "近七日访客转化为提交询盘的实测占比",
+        "unconnectedHint": "转化归因管道接入后展示真实转化比率"
+      },
+      "quotesSent": {
+        "title": "发出报价数",
+        "readyHint": "近七日向买家正式发出的报价单数量",
+        "unconnectedHint": "报价统计管道接入后展示真实发送数量"
+      },
+      "uniqueVisitors": {
+        "title": "独立访客数",
+        "readyHint": "近七日站点去重独立访问买家规模",
+        "unconnectedHint": "访客去重管道接入后展示真实访问人数"
+      }
+    }
+  },
+  "routeState": {
+    "loadingTitle": "正在加载经营概览专页",
+    "errorBadge": "页面加载受阻",
+    "errorTitle": "暂时无法打开经营概览专页",
+    "errorDescription": "页面渲染或数据读取出现异常，请点击下方按钮重试或返回首页继续操作。",
+    "referenceCode": "参考编号",
+    "retry": "重新加载",
+    "backHome": "返回首页"
+  }
+}
