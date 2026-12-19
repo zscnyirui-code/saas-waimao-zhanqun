@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：首页手选商品网格按同版公开目录显示商品和可达入口（C7-PRODUCT-GRID）</h3>
+      <p>为 @platform/renderer 的 ProductGrid 区块接入 manual 手选模式：严格按所选顺序与数量上限过滤展示同版已发布公开且详情页可达的商品（缺项不补位），对齐 C1-06 / R-028 可达询盘入口与增量编译一致性。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：Puck 可视化编辑器覆盖层与画布样式全面接入 @platform/design-tokens Tokens v2 变量（ADM-EDITOR-TOKENS-V2）</h3>
+      <p>清理编辑器 block-preview.tsx、editor-overrides.tsx、fields.tsx、placeholder.tsx 残留的 rgba() 阴影与覆盖层色值字面量，统一复用 @platform/design-tokens 的 SHADOW_TOKENS 与 var(--color-*) / var(--radius-*) / var(--font-sans) 设计令牌。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 OPS-DISPUTE-EVIDENCE-PG 独立交叉评审（APPROVED）（XR-OPS-DISPUTE-EVIDENCE-PG）</h3>
       <p>异体工位按 J2-04 六维逐行审计 PR #1447（2754abe6）O32 拒付证据清单 PG 仓储、0630 组合外键与触发器约束、运营员工写权限边界、截止时间守卫及回调幂等，实测全迁移 PGlite 5/5 用例通过，出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md（APPROVED）。</p>
     </article>
