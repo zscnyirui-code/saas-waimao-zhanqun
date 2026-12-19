@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "BUYER-ZH-DEMO-WORDING",
+      "text": "按 DISPATCH-2026-12-15 §3 所有者批准方案，在 apps/renderer/src/demo-site.ts 清理简中买家站可见文案中的“演示”/“示例内容”字样（首页主标题改为“商用 LED 照明工程解决方案”，隐私说明正文改为“商务联系方式仅用于回复询盘与提供报价支持。”）。同步更新 3 份受影响锁测断言与 sha256 哈希，并新增锁测 apps/renderer/tests/buyer-zh-demo-wording.test.ts 及 .eng/test-locks/buyer-zh-demo-wording-tests.json。注：英文文案保留不变以避免触发未列入本单授权的第 4 份锁测 apps/storefront-worker/tests/c7-offline-resume-worker-dot5.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "BUYER-ZH-DEMO-WORDING",
+      "title": "买家站简中页面去除“演示”字样并同步重锁 3 份验收测试",
+      "summary": "清理 demo-site.ts 中面向买家的简中“演示站点（示例内容）”与“演示内容：”文案，改用自然专业的外贸照明表述；更新 3 份相关锁定测试及对应 sha256 锁单，并新增 buyer-zh-demo-wording.test.ts 锁定简中输出零“演示”/“示例内容”。"
+    }
+  ]
+}
