@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：实现 SEO 逐页 meta 与 301 重定向读写接口（ADM-SEO-META-REDIRECT-API）</h3>
+      <p>新增 apps/admin/src/app/api/seo/** 与前端契约路由处理器，接入 PostgreSQL page.draft_data、site.settings.seo 与 redirect 表，复用 requireApiSession/requireJsonMutationSession 认证与 CSRF 防护、RLS 租户隔离、路径与重定向环路/开放重定向校验，并新增 7 项 pglite 实库锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台自动化一键暂停读写接口 GET/PUT /api/automation/pause（ADM-AUTOMATION-PAUSE-API）</h3>
+      <p>新增 apps/admin/src/app/api/automation/pause/route.ts 实现租户级自动化一键暂停读写接口：GET 返回租户与平台叠加暂停状态、scope/activeScope/dbScope、pausedBy、role/canManage 与 queueCounts；PUT 执行会话 401、同源 Origin 403、Content-Type 415、严格 Zod 参数校验 400、VIEWER 403 只读保护与平台级暂停 409 防误解除，幂等持久化到 automation_switch 并写入 audit_log。新增并锁定 PGlite 集成测试 apps/admin/tests/adm-automation-pause-api.test.ts（7/7 通过）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：新建 O30 数据地图 processing_activity 只追加表迁移与 O46.MAP 平台仓储（OPS-MIG-PROCESSING-ACTIVITY）</h3>
       <p>新增 1017_ops_processing_activity.sql 创建带强制行级安全与只增不改约束的 processing_activity 表，并提供版本追加与 O46.MAP 数据地图只读投影 PG 仓储 ops-processing-activity-repo.ts。</p>
     </article>
