@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d20a5aa94d4d36f7c2fe8a1e21ca3f7addc1c0be9584de4942d4d3e319a61b31",
+  "head": "caa8e5d9ad65e0a9d79ce5165418c3bef157dc4b95b2f065113775f625eb7f5c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6640,
+  "seq": 6641,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57540,11 +57540,17 @@
       "fps": [],
       "id": "OPS-MIG-PROCESSING-ACTIVITY",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M2 完成 OPS-MIG-PROCESSING-ACTIVITY：1) 新增迁移 packages/db/migrations/1017_ops_processing_activity.sql，创建平台级只追加表 processing_activity（UNIQUE(code, version)、DATA_LEVELS 子集约束、retention_policy 外键、BEFORE INSERT 触发器 trg_processing_activity_guard 核验在任平台员工/连续递增版本号/生效时间不倒退/已登记 subprocessor_codes、ENABLE+FORCE RLS 及 app_make_append_only 只增不改保护，同迁移登记 table_registry PLATFORM/I5/append_only=true/public_read=false）；2) 新增平台运营台 PG 仓储 packages/db-repositories/src/ops-processing-activity-repo.ts（listProcessingActivitiesInDb、appendProcessingActivityVersionInDb 联动 COMPLIANCE_CONFIG_CHANGE staff_action + audit_log、listO46DataMapViewInDb 最新版数据地图联表投影）。J2-03 测试锁 .eng/test-locks/ops-mig-processing-activity-tests.json（SHA256: 1b983d951add15d8dcfafbc160fb302f23da89ee11073f8a5104ff3449968d7d）全绿。",
+          "ts": "2026-12-19T17:05:00.310Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "O30 数据地图 processing_activity 新表迁移与平台只读仓储（M2）",
-      "updated_at": "2026-12-16T00:34:36.881Z"
+      "updated_at": "2026-12-19T17:05:00.310Z"
     },
     "OPS-NAV-CURRENT-VISIBILITY": {
       "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。",

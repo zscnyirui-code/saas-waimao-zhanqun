@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：新建 O30 数据地图 processing_activity 只追加表迁移与 O46.MAP 平台仓储（OPS-MIG-PROCESSING-ACTIVITY）</h3>
+      <p>新增 1017_ops_processing_activity.sql 创建带强制行级安全与只增不改约束的 processing_activity 表，并提供版本追加与 O46.MAP 数据地图只读投影 PG 仓储 ops-processing-activity-repo.ts。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）（XR-AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
       <p>异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。</p>
     </article>
