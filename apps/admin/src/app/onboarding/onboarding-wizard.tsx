@@ -78,6 +78,62 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
   // L11 state
   const [notifyMobile, setNotifyMobile] = useState(false)
 
+  // 按需真库同步状态（严格仅在用户点击同步按钮时触发，挂载与上/下一步保持 0 请求）
+  const [liveFactsSummary, setLiveFactsSummary] = useState<{ confirmed: number; draft: number } | null>(null)
+  const [liveFactsError, setLiveFactsError] = useState<string | null>(null)
+  const [liveReleasesCount, setLiveReleasesCount] = useState<number | null>(null)
+  const [liveReleasesError, setLiveReleasesError] = useState<string | null>(null)
+
+  async function handleSyncLiveFacts() {
+    setLiveFactsError(null)
+    try {
+      const res = await fetch('/api/merchant/facts', {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) {
+        setLiveFactsSummary(null)
+        setLiveFactsError(copy.liveSync.factsError)
+        return
+      }
+      const payload = (await res.json()) as { items?: ReadonlyArray<{ status?: string }>; facts?: ReadonlyArray<{ status?: string }> }
+      const rows = Array.isArray(payload.items) ? payload.items : Array.isArray(payload.facts) ? payload.facts : []
+      let confirmed = 0
+      let draft = 0
+      for (const row of rows) {
+        if (row?.status === 'CONFIRMED') confirmed += 1
+        else draft += 1
+      }
+      setLiveFactsSummary({ confirmed, draft })
+    } catch {
+      setLiveFactsSummary(null)
+      setLiveFactsError(copy.liveSync.factsError)
+    }
+  }
+
+  async function handleSyncLiveReleases() {
+    setLiveReleasesError(null)
+    try {
+      const res = await fetch('/api/releases', {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) {
+        setLiveReleasesCount(null)
+        setLiveReleasesError(copy.liveSync.releasesError)
+        return
+      }
+      const payload = (await res.json()) as { releases?: readonly unknown[]; items?: readonly unknown[] }
+      const list = Array.isArray(payload.releases) ? payload.releases : Array.isArray(payload.items) ? payload.items : []
+      setLiveReleasesCount(list.length)
+    } catch {
+      setLiveReleasesCount(null)
+      setLiveReleasesError(copy.liveSync.releasesError)
+    }
+  }
+
   function toggleItem(list: string[], value: string): string[] {
     return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
   }
@@ -373,6 +429,13 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                   ))}
                 </ul>
               )}
+              <div className="pt-2">
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link href="/onboarding/resume-import" data-onboarding-subroute="resume-import" className="min-h-11">
+                    {copy.subroutes.resumeImport}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </section>
         ) : null}
@@ -457,6 +520,35 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                 </p>
               ) : null}
             </article>
+
+            <div className="space-y-3 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link href="/onboarding/fact-review" data-onboarding-subroute="fact-review" className="min-h-11">
+                    {copy.subroutes.factReview}
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-onboarding-action="sync-live-facts"
+                  className="min-h-11"
+                  onClick={() => void handleSyncLiveFacts()}
+                >
+                  {copy.liveSync.syncFactsAction}
+                </Button>
+              </div>
+              {liveFactsError ? (
+                <p data-onboarding-live-error="" role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                  {liveFactsError}
+                </p>
+              ) : null}
+              {liveFactsSummary ? (
+                <p data-onboarding-live-facts-status="" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">
+                  {copy.liveSync.factsStatusPrefix} {liveFactsSummary.confirmed} · {copy.liveSync.factsStatusDraftPrefix} {liveFactsSummary.draft}
+                </p>
+              ) : null}
+            </div>
           </section>
         ) : null}
 
@@ -477,6 +569,18 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
                 <span className="text-xs text-ink-muted">{copy.l10.costEstimatedLabel}</span>
                 <span className="text-sm font-semibold text-ink">{copy.l10.costEstimatedValue}</span>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link href="/onboarding/plan-estimate" data-onboarding-subroute="plan-estimate" className="min-h-11">
+                    {copy.subroutes.planEstimate}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link href="/onboarding/first-fund" data-onboarding-subroute="first-fund" className="min-h-11">
+                    {copy.subroutes.firstFund}
+                  </Link>
+                </Button>
               </div>
             </div>
 
@@ -536,11 +640,35 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               <Button type="button" data-onboarding-action="start-draft" className="min-h-11" onClick={() => setDraftGenerated(true)}>
                 {copy.l05.startButton}
               </Button>
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/onboarding/style-preview" data-onboarding-subroute="style-preview" className="min-h-11">
+                  {copy.subroutes.stylePreview}
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-onboarding-action="sync-live-releases"
+                className="min-h-11"
+                onClick={() => void handleSyncLiveReleases()}
+              >
+                {copy.liveSync.syncReleasesAction}
+              </Button>
             </div>
 
             {draftGenerated ? (
               <p data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs text-ok">
                 {copy.l05.readyStatus}
+              </p>
+            ) : null}
+            {liveReleasesError ? (
+              <p data-onboarding-live-error="" role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+                {liveReleasesError}
+              </p>
+            ) : null}
+            {liveReleasesCount !== null ? (
+              <p data-onboarding-live-releases-status="" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs text-ok">
+                {copy.liveSync.releasesStatusPrefix} {liveReleasesCount}
               </p>
             ) : null}
           </section>
@@ -557,6 +685,14 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               {copy.l11.title}
             </h2>
             <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.l11.t0Notice}</p>
+
+            <div>
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/onboarding/preflight" data-onboarding-subroute="preflight" className="min-h-11">
+                  {copy.subroutes.preflight}
+                </Link>
+              </Button>
+            </div>
 
             <div className="space-y-2.5">
               <h3 className="text-sm font-medium text-ink">{copy.l11.tasksTitle}</h3>
