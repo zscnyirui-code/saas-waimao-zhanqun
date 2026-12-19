@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "bf37a72e295321d8306f6c564afa374cd4db261dcec9027bbc7cea9c7f9894de",
+  "head": "03fa20b87aa10235343b6ed6f1a52bf60eb455cb67d9983883cb364fc38bbcef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6631,
+  "seq": 6632,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45171,11 +45171,17 @@
       "id": "DSN-AUTO",
       "kind": "feature",
       "module": "H6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility、design-token-reactivity（全部交互按钮与 role=switch 均具备 min-h-11 >= 44px 触控尺寸，语义 label/for/lang 关联与零硬编码色值）。交付 apps/admin/src/components/automation 自动化配方库与流程画布工作台（SITE-GAP-AUDIT A6–A7 / 模块 H6）：内置 4 套外贸配方卡片、触发条件→执行动作→授权范围三栏流程画布、H6-01..04 自主度门禁（禁 L3、锁定动作禁升 L2、TikTok 固定 L1、全局暂停开关保留配方状态）以及 Figma DSN-AUTO（2309:3908..2311:4439）询价字段设计器与 390px 英/简/繁三语买家预览。J2-03 测试锁 SHA256: dd5e652ae5224db101015b21c3ae1c47d06ea55558b669546d97351bb3dbf39e。",
+          "ts": "2026-12-19T14:58:15.450Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Figma：自动化配方库与流程画布、询价表单字段设计器",
-      "updated_at": "2026-12-03T10:06:57.544Z"
+      "updated_at": "2026-12-19T14:58:15.450Z"
     },
     "DSN-BLK": {
       "attempts": 1,
