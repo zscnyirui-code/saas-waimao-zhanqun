@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T07:05:39.104Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/fix-d1-public-inquiry-verification-consent.test.ts",
+      "sha256": "5974ef7bee9db110f213660ba4e59f29a1c318c6173c42ffea0b9f833f4b208d"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
   prepareCompilePlan,
   resolveLocalizedPageRoute,
   resolvePageFilePath,
+  resolveProductSpecRowsForLocale,
 } from './compiler.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument } from './types.ts'
 
@@ -102,6 +103,49 @@ function usesDynamicAllCertificates(root: unknown): boolean {
     }
   }
   return false
+}
+
+function collectProductSpecProductIds(root: unknown): Set<string> {
+  const out = new Set<string>()
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === null || typeof node !== 'object') continue
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item)
+      continue
+    }
+    const obj = node as Record<string, unknown>
+    if (obj.type === 'SpecTable' && obj.props && typeof obj.props === 'object') {
+      const source = (obj.props as Record<string, unknown>).source
+      if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'product') {
+        const pid = (source as Record<string, unknown>).productId
+        if (typeof pid === 'string' && pid.trim().length > 0) {
+          out.add(pid.trim().toLowerCase())
+        }
+      }
+    }
+    for (const val of Object.values(obj)) {
+      stack.push(val)
+    }
+  }
+  return out
+}
+
+function productSpecSnapshotForProduct(productId: string, input: CompileInput, locales: readonly SiteLocale[], defaultLocale: SiteLocale): string {
+  const sortedLocales = [...locales].sort()
+  const perLocale = sortedLocales.map((locale) => ({
+    locale,
+    rows: resolveProductSpecRowsForLocale({
+      productId,
+      confirmedFacts: input.confirmedFacts,
+      today: input.today,
+      locale,
+      defaultLocale,
+      publicSpecAttributes: input.publicSpecAttributes,
+    }),
+  }))
+  return JSON.stringify(perLocale)
 }
 
 function buildFactLookup(facts: ReadonlyMap<string, FactRecord>): Map<string, FactRecord> {
@@ -239,6 +283,7 @@ export function compileIncrementalSiteRelease(
 
   // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
   let certSnapshotChanged: boolean | null = null
+  const productSpecChangedById = new Map<string, boolean>()
   const dirtyPageIds = new Set<string>()
   const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
   const changedLocales = nextPlan.siteNoindex ? [] : changedBreadcrumbLocales(prevBreadcrumbs, nextPlan.breadcrumbScopes)
@@ -267,6 +312,23 @@ export function compileIncrementalSiteRelease(
       }
       if (certSnapshotChanged) {
         pageDirty = true
+      }
+    }
+
+    if (!pageDirty) {
+      const specProductIds = collectProductSpecProductIds(page.document)
+      for (const pid of specProductIds) {
+        let changed = productSpecChangedById.get(pid)
+        if (changed === undefined) {
+          const locales = nextPlan.validatedSettings.locales
+          const defLocale = nextPlan.validatedSettings.defaultLocale
+          changed = productSpecSnapshotForProduct(pid, previousInput, locales, defLocale) !== productSpecSnapshotForProduct(pid, nextInput, locales, defLocale)
+          productSpecChangedById.set(pid, changed)
+        }
+        if (changed) {
+          pageDirty = true
+          break
+        }
       }
     }
 

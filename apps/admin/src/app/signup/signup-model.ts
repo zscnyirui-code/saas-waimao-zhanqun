@@ -23,11 +23,34 @@ export interface SignupLegalDocVersion {
   readonly documentUrl: string | null
 }
 
+export const REFERRAL_CODE_RE = /^[0-9A-F]{8}$/
+
+export const REFERRAL_REASON_CODES = [
+  'INVALID_CODE',
+  'NOT_FOUND',
+  'SELF_REFERRAL',
+  'SHARED_MEMBER',
+  'SAME_LEGAL_NAME',
+  'REFERRER_NOT_ACTIVE',
+  'CYCLE',
+  'WINDOW_EXPIRED',
+  'ALREADY_BOUND',
+  'HAS_WALLET_ACTIVITY',
+] as const
+
+export type ReferralReasonCode = (typeof REFERRAL_REASON_CODES)[number]
+
+export type ReferralBindOutcome =
+  | { readonly bound: true; readonly code?: string }
+  | { readonly bound: false; readonly reason: ReferralReasonCode; readonly code?: string }
+
 export interface SignupHandoffContext {
   readonly handoffToken: string | null
   readonly handoffRef: string | null
   readonly inviteCode: string | null
   readonly hadUnsafeParam: boolean
+  readonly referralCode?: string | null
+  readonly referralInvalid?: boolean
 }
 
 export interface SignupCompleteSuccessSummary {
@@ -37,6 +60,7 @@ export interface SignupCompleteSuccessSummary {
   readonly ownerEmail: string
   readonly workspaceRef: string
   readonly onboardingPath: string
+  readonly referralOutcome?: ReferralBindOutcome
 }
 
 export type EmailCodeSendOutcome =
@@ -56,6 +80,7 @@ export type EmailCodeSendOutcome =
 
 export type SignupCompleteOutcome =
   | { readonly kind: 'completed'; readonly summary: SignupCompleteSuccessSummary }
+  | { readonly kind: 'referral_invalid'; readonly reason: ReferralReasonCode }
   | { readonly kind: 'code_expired' }
   | { readonly kind: 'code_invalid' }
   | { readonly kind: 'slug_conflict' }
@@ -167,15 +192,59 @@ function readFirstSearchParam(raw: Record<string, string | string[] | undefined>
   return typeof first === 'string' ? first : undefined
 }
 
+const REFERRAL_REASON_LOOKUP: Readonly<Record<string, ReferralReasonCode>> = {
+  invalid_code: 'INVALID_CODE',
+  invalid_format: 'INVALID_CODE',
+  not_found: 'NOT_FOUND',
+  unknown_code: 'NOT_FOUND',
+  self_referral: 'SELF_REFERRAL',
+  shared_member: 'SHARED_MEMBER',
+  same_legal_name: 'SAME_LEGAL_NAME',
+  same_company: 'SAME_LEGAL_NAME',
+  referrer_not_active: 'REFERRER_NOT_ACTIVE',
+  referrer_inactive: 'REFERRER_NOT_ACTIVE',
+  cycle: 'CYCLE',
+  window_expired: 'WINDOW_EXPIRED',
+  window_closed: 'WINDOW_EXPIRED',
+  already_bound: 'ALREADY_BOUND',
+  has_wallet_activity: 'HAS_WALLET_ACTIVITY',
+}
+
+export function normalizeReferralCodeInput(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const cleaned = raw.replace(/[\s-]/g, '').toUpperCase()
+  return REFERRAL_CODE_RE.test(cleaned) ? cleaned : null
+}
+
+export function mapReferralReasonCode(raw: unknown): ReferralReasonCode {
+  if (typeof raw !== 'string') return 'INVALID_CODE'
+  const key = raw.trim().toLowerCase()
+  return REFERRAL_REASON_LOOKUP[key] ?? 'INVALID_CODE'
+}
+
+export function normalizeReferralOutcome(raw: unknown): ReferralBindOutcome | undefined {
+  if (!isPlainObject(raw)) return undefined
+  const safeCode = normalizeReferralCodeInput(raw.code)
+  if (raw.bound === true) {
+    return safeCode ? { bound: true, code: safeCode } : { bound: true }
+  }
+  if (raw.bound === false) {
+    const reason = mapReferralReasonCode(raw.reason)
+    return safeCode ? { bound: false, reason, code: safeCode } : { bound: false, reason }
+  }
+  return undefined
+}
+
 export function parseSignupHandoffParams(rawSearchParams: Record<string, string | string[] | undefined> | null | undefined): SignupHandoffContext {
   if (!rawSearchParams) {
-    return { handoffToken: null, handoffRef: null, inviteCode: null, hadUnsafeParam: false }
+    return { handoffToken: null, handoffRef: null, inviteCode: null, hadUnsafeParam: false, referralCode: null, referralInvalid: false }
   }
 
   let hadUnsafeParam = false
   const rawHandoff =
     readFirstSearchParam(rawSearchParams, 'handoff') ?? readFirstSearchParam(rawSearchParams, 'handoffToken') ?? readFirstSearchParam(rawSearchParams, 'token')
   const rawInvite = readFirstSearchParam(rawSearchParams, 'invite')
+  const rawRef = readFirstSearchParam(rawSearchParams, 'ref') ?? readFirstSearchParam(rawSearchParams, 'referral')
 
   let handoffToken: string | null = null
   if (rawHandoff !== undefined && rawHandoff.trim().length > 0) {
@@ -195,11 +264,29 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
     }
   }
 
+  let referralCode: string | null = null
+  let referralInvalid = false
+  if (rawRef !== undefined && rawRef.trim().length > 0) {
+    if (containsRawUuid(rawRef)) {
+      hadUnsafeParam = true
+      referralInvalid = true
+    } else {
+      const normalized = normalizeReferralCodeInput(rawRef)
+      if (normalized) {
+        referralCode = normalized
+      } else {
+        referralInvalid = true
+      }
+    }
+  }
+
   return {
     handoffToken,
     handoffRef: handoffToken ? makeShortRef(handoffToken, 'HO') : null,
     inviteCode,
     hadUnsafeParam,
+    referralCode,
+    referralInvalid,
   }
 }
 
@@ -442,6 +529,11 @@ export function normalizeSignupCompleteResponse(
     return { kind: 'slug_conflict' }
   }
 
+  if (httpStatus >= 400 && httpStatus < 500 && errCode === 'referral_invalid') {
+    const rawReason = obj.reason ?? (isPlainObject(obj.referralOutcome) ? obj.referralOutcome.reason : undefined)
+    return { kind: 'referral_invalid', reason: mapReferralReasonCode(rawReason) }
+  }
+
   if (httpStatus >= 200 && httpStatus < 300) {
     const tenantObj = isPlainObject(obj.tenant) ? obj.tenant : null
     const rawName =
@@ -471,6 +563,8 @@ export function normalizeSignupCompleteResponse(
         ? fallbackInput.siteDomain.trim().toLowerCase()
         : 'sites.localhost'
 
+    const referralOutcome = normalizeReferralOutcome(obj.referralOutcome)
+
     return {
       kind: 'completed',
       summary: {
@@ -480,6 +574,7 @@ export function normalizeSignupCompleteResponse(
         ownerEmail: redactRawUuid(fallbackInput.email.trim().toLowerCase(), 'EML'),
         workspaceRef: makeShortRef(rawTenantId, 'TNT'),
         onboardingPath: sanitizeOnboardingPath(obj.onboardingPath ?? obj.redirectTo),
+        ...(referralOutcome ? { referralOutcome } : {}),
       },
     }
   }

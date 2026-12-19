@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:swarm：收紧买家站公开询盘 JSON 与表单统一服务端 Turnstile 核验及明确同意门禁（FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>修复 storefront-worker 公开询盘真库入口的核验与同意边界：统一各提交格式经服务端 turnstile.verifyToken 核验（缺失/未过 403，不可用/异常 503），在消耗一次性核验令牌前校验明确隐私同意与字段约束（未确认同意返回 422 且零写入），忽略公开请求体自述的 syntheticProbe，保留匿名回执与同键幂等并锁定 4 组独立 PGlite 验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按商品绑定的规格表展示该商品已确认的公开参数（C7-PRODUCT-SPEC）</h3>
+      <p>为 @platform/renderer 的 SpecTable 区块实现 product 模式与按商品增量编译精准重编：仅按语言格式化展示所选商品当前已确认未过期的公开规格，严拒他款与内部事实，无展示项时跳过空表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：让买家模板的语言切换器能回到同页默认语种（C5-BUYER-LOCALE-RETURN）</h3>
+      <p>修复 buyer-site-pages.ts 普通站内链接重写覆盖语言切换胶囊默认语无前缀路由的问题，确保英简繁及其他开通语种在工厂页、工程方案页等买家模板页间准确往返并与同版 hreflang 对齐。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：O32 拒付证据清单 PG 仓储：复用 dispute.evidence_checklist 与幂等回调（M3）（OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>在 @platform/db-repositories 新增 ops-dispute-evidence-repo.ts，提供 getDisputeCase、updateEvidenceItem、submitDisputeEvidence 与 recordDisputeFromWebhookInDb，复用 0630 dispute 证据清单与截止时间约束，不扩展 staff_action 枚举，完整覆盖过期拦截、缺项拦截、REVIEWER 403 鉴权与回调幂等防重。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：[DS-DESIGN-TOKENS-PKG] 新建 packages/design-tokens 统一 admin/www/ops 三端设计令牌（DS-DESIGN-TOKENS-PKG）</h3>
+      <p>依据 docs/engineering/frontend-ui-launch-2026-12-14/DISPATCH-2026-12-15.md §4 与 docs/engineering/DESIGN-STANDARD-UNIFY-2026-12-11.md（Tokens v2 · 01 Slate Daylight）：新建 private ESM 工作区包 @platform/design-tokens（src/tokens.ts、src/tokens.css、src/index.ts 及 tailwindPreset）；更新 apps/admin、apps/www、apps/ops 的 package.json、globals.css 与 pnpm-lock.yaml（workspace:* 纯链接，无外部新依赖，供应链策略 425/425 通过）；新增并锁定验收测试 packages/design-tokens/tests/design-tokens.test.ts（覆盖 37 条声明零漂移、三端单一来源校验与 WCAG 2.1 AA 对比度）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台注册页接入选填推荐码透传与开户事务绑定适配（REFERRAL-SIGNUP-OPEN）</h3>
+      <p>商户后台 /signup 新增选填推荐码输入框并支持 ?ref= / ?referral= 自动预填与规范化；推荐码无效或被拒时按 10 类原因提示并允许一键清空继续注册；新增 signup-referral-binding 适配层供开户事务同事务调用 bindReferralAtSignupInTx。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini：校准全仓源码真实进度并发布 Wave 4 上线总控任务计划与六赛道作战令（ENG-WAVE4-LAUNCH-PLAN）</h3>
+      <p>基于 main @ bb865b03（PR #1437）完成 V4.4 全景需求与源码对账，识别出 1033 项代码/评审已合入但台账仍为 ready 的失真项；升级 launch-directive.json 至 2026-12-18-wave4-p0-closeout，更新六赛道接入矩阵并沉淀 WAVE4-LAUNCH-PLAN-2026-12-18.md，确立 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT、AUTH-MERCHANT-SESSION-FACTOR-PG、BUYER-QUOTE-CHECKOUT-PG 等 Wave 4 必杀 P0 与 42 项 P1 并行清单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：商户后台推荐返利页与运营台返利比例配置（REFERRAL-ADMIN-UI）</h3>
+      <p>商户后台新增 /settings/referral：查看本店推荐码、分享链接、当前返利比例、推荐了哪些商户（打码）、累计计提、已发放与发放记录，并说明返利是能花不能退的钱包余额。运营台新增 /referrals：按百分比登记新的平台级返利比例（可指定生效时间，不追溯，写审计日志），查看比例历史与全部推荐关系的计提和发放金额。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：开放注册与商户推荐返利：规格、迁移 1015 与返利仓储（REFERRAL-DB）</h3>
+      <p>按所有者 2026-12-18 决定：注册不再需要邀请码，推荐码选填，每个租户自动拥有推荐码；推荐人按被推荐方实际消耗的平台加价部分 × 运营可配比例（初始 20%，待确认）永久获得返利，以钱包余额 REFERRAL_CREDIT 发放（能花不能退）。新增规格与 ADR-0009、裁定 R-145 ~ R-153、迁移 1015（推荐码、推荐关系、比例历史、计提、发放）与 db-repositories 返利仓储及锁定验收测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-17">2026-12-17</time> · gemini:agy2：交付平台运营台五维合规数据地图、子处理方 30 天公告门禁与税务财务核定登记册工作台（OPS-COMPLIANCE-REGISTRY）</h3>
       <p>新增 apps/ops/src/app/compliance-registry 专页与纯领域模型，落实处理活动五要素语义化表格、子处理方不足 30 个日历日发送公告阻断并保留草稿、税务配置未经财务运营核定禁启用门禁、条款同意草案诚实降级、三类公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕，并锁定 11 项验收测试。</p>
     </article>
