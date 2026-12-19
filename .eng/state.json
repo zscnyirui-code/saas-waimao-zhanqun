@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "637d5738968725821a5f47b308e73b5d4b679dc558691abe82de5ee64726cc24",
+  "head": "d2d7a4571043ff8ac31e5c75fcdaa3d4786117fdeb01323a024b78af295c3a69",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6675,
+  "seq": 6676,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38765,11 +38765,17 @@
       "id": "C6-FACT-QA-LOCATION-PG",
       "kind": "fix",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "工位记录：actor=gemini:swarm。完成追加迁移 packages/db/migrations/1018_c6_fact_qa_location.sql（替换 c6_member_publish_release(uuid,text)，递归解析 site_spec_version.spec 单语/多语/扁平页面文档中每个 { \"$fact\": \"...\" } 引用，将同站点 page_id、合法 locale 与 RFC 6901 JSON Pointer（~0 / ~1 转义）随位置逐条写入新建 qa_finding，保留 UTC app_utc_date(now()) 到期规则与同页重复引用多位置区分）与 apps/admin/src/server/release-qa-report.ts（在 page_id 非空时输出 pageId，保留字段白名单、不暴露 fix_url，逐项确认仅新报告收窄而历史报告原样冻结）。J2-03 测试锁 SHA256: 477e5f7a133f2dd0acf9ac8ea1f540ab1d3fbd3e4fecd39a1a137334c9356f39。",
+          "ts": "2026-12-19T18:37:37.317Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "受控发布时将未确认事实阻断项定位到候选页、语言和文档位置",
-      "updated_at": "2026-12-14T08:30:21.698Z"
+      "updated_at": "2026-12-19T18:37:37.317Z"
     },
     "C6-FACTORY-ROUTE-HANDOFF-DOT5": {
       "accept": "本地生成英简 B07 工厂页，在原址加入商户开放日专页，再撤下专页并按历史编号回滚。增量与全量字节一致，编译未发布前旧版不变，从下载页原导航可读正确内容，规范地址与站点地图始终唯一。",
