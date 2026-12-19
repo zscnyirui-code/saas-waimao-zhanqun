@@ -1,15 +1,18 @@
 {
   "schema": 1,
   "actor": "gemini:agy2",
-  "ops": [
+  "operations": [
     {
       "op": "task_note",
       "id": "REFERRAL-SIGNUP-OPEN",
-      "note": "完成商户后台 /signup 选填推荐码透传（?ref= / ?referral= 规范化与异常提示不阻断）、SignupWorkbench 选填推荐码输入框与一键清空继续、全量 10 个 reason 中英文映射及 4xx referral_invalid/2xx referralOutcome 回执展示、以及开户事务绑定适配层 signup-referral-binding.ts（封装 bindReferralAtSignupInTx，空值跳过且绝不抛错）。J2-03 测试锁 SHA256: a84a47f67e9e354ae9c7a8ddcbfbd1600f68be7a9b1a073c8d538a28c2878e66。"
+      "text": "工位记录：actor=gemini:agy2。完成商户后台 /signup 选填推荐码透传（?ref= / ?referral= 规范化与异常提示不阻断）、SignupWorkbench 选填推荐码输入框与一键清空继续、全量 10 个 reason 中英文映射及 4xx referral_invalid / 2xx referralOutcome 回执展示、以及开户事务绑定适配层 signup-referral-binding.ts（封装 bindReferralAtSignupInTx，空值跳过且绝不抛错）。J2-03 测试锁 SHA256: a84a47f67e9e354ae9c7a8ddcbfbd1600f68be7a9b1a073c8d538a28c2878e66。"
     },
     {
       "op": "changelog",
-      "message": "REFERRAL-SIGNUP-OPEN: 商户后台注册页接入选填推荐码透传与开户事务绑定适配（gemini:agy2）"
+      "date": "2026-12-19",
+      "task": "REFERRAL-SIGNUP-OPEN",
+      "title": "商户后台注册页接入选填推荐码透传与开户事务绑定适配",
+      "summary": "商户后台 /signup 新增选填推荐码输入框并支持 ?ref= / ?referral= 自动预填与规范化；推荐码无效或被拒时按 10 类原因提示并允许一键清空继续注册；新增 signup-referral-binding 适配层供开户事务同事务调用 bindReferralAtSignupInTx。"
     }
   ]
 }
