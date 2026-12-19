@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：收紧 connectFromEnv / createEntryDb / assertAppIdentity 数据库入口运行时失败关闭守卫（FIX-DB-ENTRY）</h3>
+      <p>在 packages/db/src/connect.ts 对 opts 与 entry 增加严格运行时校验（Object.hasOwn(DB_ENTRIES, entry)），拦截缺失、非法及原型属性键入口参数在建连接池前失败关闭，防止非 local 生产进程退化为全功能 all 角色。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:swarm：收紧买家站公开询盘 JSON 与表单统一服务端 Turnstile 核验及明确同意门禁（FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
       <p>修复 storefront-worker 公开询盘真库入口的核验与同意边界：统一各提交格式经服务端 turnstile.verifyToken 核验（缺失/未过 403，不可用/异常 503），在消耗一次性核验令牌前校验明确隐私同意与字段约束（未确认同意返回 422 且零写入），忽略公开请求体自述的 syntheticProbe，保留匿名回执与同键幂等并锁定 4 组独立 PGlite 验收测试。</p>
     </article>

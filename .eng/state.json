@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "8ff5aa41d6d7cd67f8118e882a2f0eb91e72e424484f9bf91dd54a4a392571e3",
+  "head": "abc51edef623604959308918dbd4222e8c394d8233dd43f0abed61ab64efdbd6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6614,
+  "seq": 6615,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -47971,11 +47971,17 @@
       "id": "FIX-DB-ENTRY",
       "kind": "fix",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。闭合 Wave 4 P0-4 FIX-DB-ENTRY：在 packages/db/src/connect.ts 新增 assertValidDbEntry（Object.hasOwn(DB_ENTRIES, entry)）运行时失败关闭守卫，覆盖 connectFromEnv（opts 与 opts.entry 缺失/空白/大小写错误/未知值/Object.prototype 属性键均在建连接池与发 SQL 前立即拒绝；非 APP_PROFILE=local 档位请求 all 入口在建池前失败关闭）、createEntryDb（严防退化为 createDb 缺省 all）与 assertAppIdentity（发查询前校验 entry）；全仓核对所有 connectFromEnv 调用方均显式传入最小权限 entry，且 @platform/db 主入口不暴露 createDb / createEntryDb。J2-03 测试锁 .eng/test-locks/fix-db-entry-tests.json（SHA256: a86cc846c03a2a4e62d4b3e4509bca8e98675a7ff93a0620a5b819cc22650226）与既有 locks-fix-db-entry-tests.json 全绿。",
+          "ts": "2026-12-19T14:11:49.712Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem",
-      "updated_at": "2026-12-12T15:41:20.658Z"
+      "updated_at": "2026-12-19T14:11:49.712Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
