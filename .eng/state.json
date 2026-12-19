@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4d16497db48b2c4cad9b093f11574358de093c3f9999f44511c9872b57238c5c",
+  "head": "3f34c0d301ad5228e2db804e433e41b3c8cc6e43b4811f998368b426d9a6d252",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6689,
+  "seq": 6692,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36112,12 +36112,17 @@
           "actor": "gemini:swarm",
           "text": "工位记录：actor=gemini:swarm。现代 Web 指南：responsive-table, dialog（在买家动态令牌报价页 /quote 使用 tabindex=0 role=region aria-labelledby 包裹语义化 sticky 表头与 @container 窄屏堆叠表格，在 /quote/checkout 使用原生 <dialog closedby=\"any\" aria-labelledby> 与 overscroll-behavior: contain 实现托管收银台跳转确认）。完成：1) 新增 packages/db-repositories/src/public-quote-read.ts（强制 edge/app_public 只读事务 + 事务级 app.buyer_token 触发 0610/0620 RLS 与 edge_route 站点冻结/归属校验，零 PII/私有桶路径泄露）；2) apps/storefront-worker/src/{api,index,server-runtime}.ts 在 pgEdge 下切换 GET /_api/quote/:token 至真库只读仓储、strict-live 缺库 503 失败关闭，并支持 /quote?token= 与 /quote/<token>（及 /checkout 与多语前缀）静态入口路由；3) apps/renderer/src/{buyer-quote-live-entry,buyer-site-pages}.ts 与 apps/admin/src/server/{merchant-site-compile,merchant-quotes-payments}.ts 编译输出全语种 noindex 外置脚本静态入口，并在 POST /api/merchant/quotes/[quoteId]/send 返回 buyerViewToken、buyerViewUrl 与 buyerCheckoutUrl。J2-03 测试锁 SHA256: 3ead8b816875c75750224953bcb3e4aec828565fd5654b9d9c6f7cb5131a5c9f。",
           "ts": "2026-12-19T18:55:04.846Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-BUYER-QUOTE-CHECKOUT-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T20:10:52.794Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环",
-      "updated_at": "2026-12-19T18:55:04.846Z"
+      "updated_at": "2026-12-19T20:10:52.794Z"
     },
     "BUYER-REPORT-FORM-RECEIPT": {
       "accept": "在独占路径 apps/renderer/src/buyer-report-form-receipt.ts 与独立锁测 apps/renderer/tests/buyer-report-form-receipt.test.ts 内交付 UI-BY-04 买家站合规举报表单与回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) form 态完整支持 8 类合规举报枚举、必填违规情况说明（minlength=10、maxlength<=512 对齐 Worker 标量字段限长）、可选举报人联系邮箱、同源无外链人机验证槽位（cf-turnstile-response / verificationToken），以 method=post action=/_api/report 提交并经跨包测试核验 storefront-worker POST /_api/report 路由契约；2) 内置 buildLocalizedBuyerReportHref 与 sanitizeBuyerReportNavHref 链接净化器，全页扫描所有 <a href> 严格断言零 /_api/* 命中，彻底消除 GET 405 死链风险；3) receipt / reportok 态采用 role=status + aria-live=polite 清晰播报 36 位 UUID 确定性脱敏短码（RPT-XXXX-XXXX，零原始 UUID 泄露）、举报分类摘要、受理时间、平台信任与安全团队独立保密处理说明，并提供本地化返回首页与再次提交举报链接；4) validation_error 态保留已选分类与已填说明/邮箱草稿，渲染 role=alert 错误摘要并按 MWG accessible-error-announcement 关联 aria-invalid 与 aria-describedby 字段错误；5) 完整支持 en / zh-CN / zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、全页零内部编号泄露、noindex、1280/390 响应式 >=44px 触控目标、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml。",
@@ -60144,6 +60149,28 @@
       "status": "ready",
       "title": "独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储",
       "updated_at": "2026-12-19T15:22:04.647Z"
+    },
+    "XR-BUYER-QUOTE-CHECKOUT-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T20:10:52.347Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-QUOTE-CHECKOUT-PG",
+      "kind": "review",
+      "module": "E2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-buyer-quote-checkout-pg）完成 Wave 4 P0 PR #1456（4606db28）J2-04 六维独立交叉评审，结论 APPROVED：核实 app_public 独占只读事务、事务局部 app.buyer_token 与 0610/0620 RLS 隔离、edge_route 站点绑定与 FROZEN/OFFLINE 拦截、防存在性预言机统一 404 及零买家 PII/私有 PDF 键泄露；3 份锁单指纹、三包 7/7 真实 PGlite 锁测、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T20:10:52.596Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-QUOTE-CHECKOUT-PG（实现 swarm → 评审 gemini-agy4）：买家公开报价单与分期收银台真库链",
+      "updated_at": "2026-12-19T20:10:52.596Z"
     },
     "XR-C1-BLK2": {
       "attempts": 0,
