@@ -2,7 +2,7 @@
 // 运营交付台（onboarding_project / checklist_item / time_entry）、工作流与人工审批（workflow_run / workflow_step / approval_request）、
 // 模型网关准入策略与用量订阅（model_endpoint / model_policy / model_call / usage_record / subscription）。
 
-import { AppError } from '@platform/core'
+import { AppError, NOTIFIABLE_EVENTS } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { ExtendedPgRepositories, PgWorkflowRunRow } from './extended-sql-repos.ts'
 import { assertNonEmptyText, assertUuidInput, insertAuditLog, isValidUuid, toJsonbParam } from './helpers.ts'
@@ -165,6 +165,8 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const userId = assertUuidInput(input.userId, 'userId')
     const templateKey = assertNonEmptyText(input.templateKey, 'templateKey')
     const dedupeKey = assertNonEmptyText(input.dedupeKey, 'dedupeKey')
+    const { eventType } = input
+    if (eventType !== undefined && !NOTIFIABLE_EVENTS.includes(eventType)) throw new AppError('invalid_input', '不是可通知的事件类型')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       // 0154 replaces the legacy tenant-wide unique constraint; inspect the same table this transaction writes.
@@ -176,12 +178,14 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
       }
 
       const conflictKey = perRecipient ? 'tenant_id, user_id, dedupe_key' : 'tenant_id, dedupe_key'
+      // 0154 同时新增 event_type 和按收件人去重的约束；旧库不引用新列，重投不改首条记录。
+      const withEvent = perRecipient && eventType !== undefined
       const insertRes = await tx.query<{ id: string }>(
-        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, ${perRecipient ? "'DELIVERED'" : 'DEFAULT'})
+        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status${withEvent ? ', event_type' : ''})
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, ${perRecipient ? "'DELIVERED'" : 'DEFAULT'}${withEvent ? ', $7' : ''})
          ON CONFLICT (${conflictKey}) DO NOTHING
          RETURNING id`,
-        [tenantId, userId, input.channel, templateKey, toJsonbParam(input.payload), dedupeKey],
+        [tenantId, userId, input.channel, templateKey, toJsonbParam(input.payload), dedupeKey, ...(withEvent ? [eventType] : [])],
       )
       const inserted = insertRes.rows[0]
       if (inserted) {
@@ -454,18 +458,94 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const staffId = assertUuidInput(input.staffId, 'staffId')
     const taskKey = assertNonEmptyText(input.taskKey, 'taskKey')
     const primaryEndpointId = assertUuidInput(input.primaryEndpointId, 'primaryEndpointId')
+    const hasFallbackArg = input.fallbackEndpointId !== undefined
+    const fallbackEndpointId =
+      input.fallbackEndpointId !== undefined && input.fallbackEndpointId !== null ? assertUuidInput(input.fallbackEndpointId, 'fallbackEndpointId') : null
+    if (input.requiresCnConsent !== undefined && typeof input.requiresCnConsent !== 'boolean') {
+      throw new AppError('invalid_input', 'requiresCnConsent must be a boolean')
+    }
+    if (input.requiresEligibility !== undefined && typeof input.requiresEligibility !== 'boolean') {
+      throw new AppError('invalid_input', 'requiresEligibility must be a boolean')
+    }
+    if (input.enabled !== undefined && typeof input.enabled !== 'boolean') {
+      throw new AppError('invalid_input', 'enabled must be a boolean')
+    }
+    const requiresCnConsent = input.requiresCnConsent ?? false
+    const requiresEligibility = input.requiresEligibility ?? false
+    const hasEnabledArg = input.enabled !== undefined
+    const enabled = input.enabled ?? true
 
     return db.asPlatform({ staffId, reason: input.reason }, async (tx) => {
-      const res = await tx.query<{ id: string }>(
-        `INSERT INTO model_policy (task_key, data_level, primary_endpoint_id, max_output_tokens, timeout_ms)
-         VALUES ($1, $2, $3::uuid, $4::int, $5::int)
-         ON CONFLICT (task_key, data_level) DO UPDATE
-           SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
-               max_output_tokens = EXCLUDED.max_output_tokens,
-               timeout_ms = EXCLUDED.timeout_ms
-         RETURNING id`,
-        [taskKey, input.dataLevel, primaryEndpointId, input.maxOutputTokens, input.timeoutMs],
+      const schemaProbe = await tx.query<{ has_route_key: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM pg_constraint
+            WHERE conrelid = 'public.model_policy'::regclass
+              AND contype = 'u'
+              AND conname = 'model_policy_route_key'
+         ) AS has_route_key`,
       )
+      const hasRouteKey = schemaProbe.rows[0]?.has_route_key === true
+
+      if (!hasRouteKey && (requiresCnConsent || requiresEligibility)) {
+        throw new AppError('precondition_failed', 'model_policy conditional route columns require migration 0200')
+      }
+
+      const res = hasRouteKey
+        ? await tx.query<{ id: string }>(
+            `INSERT INTO model_policy (
+               task_key,
+               data_level,
+               requires_cn_consent,
+               requires_eligibility,
+               primary_endpoint_id,
+               fallback_endpoint_id,
+               max_output_tokens,
+               timeout_ms,
+               enabled
+             )
+             VALUES ($1, $2, $3::boolean, $4::boolean, $5::uuid, $6::uuid, $7::int, $8::int, $9::boolean)
+             ON CONFLICT (task_key, data_level, requires_cn_consent, requires_eligibility) DO UPDATE
+               SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
+                   fallback_endpoint_id = CASE WHEN $10::boolean THEN EXCLUDED.fallback_endpoint_id ELSE model_policy.fallback_endpoint_id END,
+                   max_output_tokens = EXCLUDED.max_output_tokens,
+                   timeout_ms = EXCLUDED.timeout_ms,
+                   enabled = CASE WHEN $11::boolean THEN EXCLUDED.enabled ELSE model_policy.enabled END
+             RETURNING id`,
+            [
+              taskKey,
+              input.dataLevel,
+              requiresCnConsent,
+              requiresEligibility,
+              primaryEndpointId,
+              fallbackEndpointId,
+              input.maxOutputTokens,
+              input.timeoutMs,
+              enabled,
+              hasFallbackArg,
+              hasEnabledArg,
+            ],
+          )
+        : await tx.query<{ id: string }>(
+            `INSERT INTO model_policy (
+               task_key,
+               data_level,
+               primary_endpoint_id,
+               fallback_endpoint_id,
+               max_output_tokens,
+               timeout_ms,
+               enabled
+             )
+             VALUES ($1, $2, $3::uuid, $4::uuid, $5::int, $6::int, $7::boolean)
+             ON CONFLICT (task_key, data_level) DO UPDATE
+               SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
+                   fallback_endpoint_id = CASE WHEN $8::boolean THEN EXCLUDED.fallback_endpoint_id ELSE model_policy.fallback_endpoint_id END,
+                   max_output_tokens = EXCLUDED.max_output_tokens,
+                   timeout_ms = EXCLUDED.timeout_ms,
+                   enabled = CASE WHEN $9::boolean THEN EXCLUDED.enabled ELSE model_policy.enabled END
+             RETURNING id`,
+            [taskKey, input.dataLevel, primaryEndpointId, fallbackEndpointId, input.maxOutputTokens, input.timeoutMs, enabled, hasFallbackArg, hasEnabledArg],
+          )
+
       const row = res.rows[0]
       if (!row) {
         throw new AppError('internal', 'failed to register model_policy')
@@ -481,6 +561,8 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
           taskKey,
           dataLevel: input.dataLevel,
           primaryEndpointId,
+          ...(hasFallbackArg ? { fallbackEndpointId } : {}),
+          ...(hasRouteKey ? { requiresCnConsent, requiresEligibility } : {}),
           reason: input.reason.trim(),
         },
       })

@@ -21,5 +21,18 @@
   "switchToEmail": "换邮箱",
   "methodLabel": "验证方式",
   "methodSmsPrefix": "短信",
-  "originalPhoneFallback": "原手机号"
+  "originalPhoneFallback": "原手机号",
+  "sessionExpiredTitle": "登录已过期，请重新登录",
+  "sessionExpiredBody": "为保障账户安全，长时间未操作后会话已自动失效。完成验证后将回到刚才的页面。",
+  "limitedTitle": "尝试次数过多，验证已暂时锁定",
+  "limitedBody": "当前验证码连续核验失败已达上限。请等待冷却结束后重新获取验证码，或换一个工作邮箱登录。",
+  "limitedCountdown": "解锁倒计时：{time}（剩余 {seconds} 秒）",
+  "limitedUnlockedHint": "冷却时间已结束，请切换工作邮箱或重新获取验证码后继续。",
+  "limitedSwitchEmail": "换一个邮箱登录",
+  "limitedContactSupport": "联系客服支持",
+  "smsDegradedTitle": "短信验证码服务暂未接通",
+  "smsDegradedDetail": "外部短信网关连接就绪前不会下发短信验证码。请改用工作邮箱接收一次性验证码完成登录。",
+  "smsResendCountdown": "{seconds} 秒后可重新发送短信验证码",
+  "smsResendReady": "未收到短信？现在可以重新发送验证码。",
+  "smsResendAction": "重新发送验证码"
 }

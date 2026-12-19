@@ -1,0 +1,604 @@
+// ADM-SEO-META-REDIRECT-API：SEO 逐页 meta、站点级 SEO 模板与站内 301 重定向 PostgreSQL 服务层。
+// 全部查询与写入均通过 db.asTenant({ ...session, actor: 'MEMBER' }) 执行，严格遵循 RLS 租户隔离与成员权限。
+import { randomUUID } from 'node:crypto'
+import { AppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import type { AdminSession } from '@/server/session'
+import {
+  ALLOWED_ROBOTS_VALUES,
+  detectRedirectCycleOrDuplicate,
+  isUuid,
+  type NormalizedRedirectInput,
+  type PageMetaPatchInput,
+  type RobotsDirective,
+  SEO_LOCALES,
+  type SeoLocale,
+} from './validation'
+
+type MemberRole = 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER'
+type ActorRole = 'owner' | 'admin' | 'editor' | 'viewer'
+
+interface LocalizedMetaEntry {
+  readonly title: string
+  readonly description: string
+  readonly canonicalPath: string
+  readonly robots: RobotsDirective
+  readonly noindex: boolean
+}
+
+interface SiteRow {
+  id: string
+  default_locale: string
+  locales: string[]
+  settings: Record<string, unknown> | null
+}
+
+interface PageRow {
+  id: string
+  site_id: string
+  route: string
+  page_type: string
+  status: string
+  draft_data: Record<string, unknown> | null
+  draft_version: number
+}
+
+interface RedirectRow {
+  id: string
+  site_id: string
+  from_path: string
+  to_path: string
+  source: string
+  page_id: string | null
+  created_at: Date | string
+  updated_at: Date | string
+}
+
+export interface FormattedRedirectRule {
+  readonly id: string
+  readonly from: string
+  readonly to: string
+  readonly fromPath: string
+  readonly toPath: string
+  readonly statusCode: 301
+  readonly source: string
+  readonly pageId: string | null
+  readonly updatedAt: string
+}
+
+const DEFAULT_TITLE_TEMPLATE = '{{pageTitle}} | {{siteName}}'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function toActorRole(role: string): ActorRole {
+  const lower = role.toLowerCase()
+  if (lower === 'owner' || lower === 'admin' || lower === 'editor') return lower
+  return 'viewer'
+}
+
+function toPageKind(pageType: string): 'home' | 'category' | 'content' | 'product_template' | 'custom' {
+  switch (pageType) {
+    case 'HOME':
+      return 'home'
+    case 'CATEGORY':
+      return 'category'
+    case 'PRODUCT':
+      return 'product_template'
+    case 'ABOUT':
+    case 'FACTORY':
+    case 'OEM':
+    case 'DOWNLOADS':
+    case 'CONTACT':
+    case 'FAQ':
+    case 'ARTICLE':
+    case 'ARTICLE_LIST':
+    case 'PRIVACY':
+    case 'TERMS':
+    case 'LEGAL':
+      return 'content'
+    default:
+      return 'custom'
+  }
+}
+
+function extractRobots(raw: unknown, fallbackNoindex: boolean): { robots: RobotsDirective; noindex: boolean } {
+  if (typeof raw === 'string' && (ALLOWED_ROBOTS_VALUES as readonly string[]).includes(raw)) {
+    const directive = raw as RobotsDirective
+    return { robots: directive, noindex: directive.startsWith('noindex') }
+  }
+  return {
+    robots: fallbackNoindex ? 'noindex, follow' : 'index, follow',
+    noindex: fallbackNoindex,
+  }
+}
+
+function extractLocalizedMeta(draftData: Record<string, unknown> | null, locale: SeoLocale, route: string): LocalizedMetaEntry {
+  const localesObj = isRecord(draftData?.locales) ? draftData.locales : {}
+  const locData = isRecord(localesObj[locale]) ? localesObj[locale] : {}
+  const seoObj = isRecord(locData.seo) ? locData.seo : {}
+  const rootObj = isRecord(locData.root) ? locData.root : {}
+  const rootProps = isRecord(rootObj.props) ? rootObj.props : {}
+
+  const title = typeof seoObj.title === 'string' ? seoObj.title : typeof rootProps.title === 'string' ? rootProps.title : ''
+  const description = typeof seoObj.description === 'string' ? seoObj.description : ''
+  const canonicalPath = typeof seoObj.canonicalPath === 'string' && seoObj.canonicalPath.trim() ? seoObj.canonicalPath.trim() : route
+  const rawNoindex = typeof seoObj.noindex === 'boolean' ? seoObj.noindex : false
+  const { robots, noindex } = extractRobots(seoObj.robots, rawNoindex)
+
+  return { title, description, canonicalPath, robots, noindex }
+}
+
+function extractSiteSeoConfig(site: SiteRow) {
+  const settings = isRecord(site.settings) ? site.settings : {}
+  const seo = isRecord(settings.seo) ? settings.seo : {}
+  const rawTpl = isRecord(seo.titleTemplate) ? seo.titleTemplate : {}
+  const rawDesc = isRecord(seo.defaultDescription) ? seo.defaultDescription : {}
+  const rawSiteName = isRecord(settings.siteName) ? settings.siteName : {}
+
+  const titleTemplates: Record<SeoLocale, string> = {
+    en: typeof rawTpl.en === 'string' && rawTpl.en.trim() ? rawTpl.en : DEFAULT_TITLE_TEMPLATE,
+    'zh-CN': typeof rawTpl['zh-CN'] === 'string' && rawTpl['zh-CN'].trim() ? rawTpl['zh-CN'] : DEFAULT_TITLE_TEMPLATE,
+    'zh-TW': typeof rawTpl['zh-TW'] === 'string' && rawTpl['zh-TW'].trim() ? rawTpl['zh-TW'] : DEFAULT_TITLE_TEMPLATE,
+  }
+  const defaultDescriptions: Record<SeoLocale, string> = {
+    en: typeof rawDesc.en === 'string' ? rawDesc.en : '',
+    'zh-CN': typeof rawDesc['zh-CN'] === 'string' ? rawDesc['zh-CN'] : '',
+    'zh-TW': typeof rawDesc['zh-TW'] === 'string' ? rawDesc['zh-TW'] : '',
+  }
+  const siteNames: Record<SeoLocale, string> = {
+    en: typeof rawSiteName.en === 'string' && rawSiteName.en.trim() ? rawSiteName.en : 'Merchant Official Site',
+    'zh-CN': typeof rawSiteName['zh-CN'] === 'string' && rawSiteName['zh-CN'].trim() ? rawSiteName['zh-CN'] : '商户官方站点',
+    'zh-TW': typeof rawSiteName['zh-TW'] === 'string' && rawSiteName['zh-TW'].trim() ? rawSiteName['zh-TW'] : '商戶官方站點',
+  }
+
+  return {
+    siteId: site.id,
+    defaultLocale: site.default_locale,
+    locales: site.locales,
+    siteDomain: typeof settings.domain === 'string' && settings.domain.trim() ? settings.domain.trim() : 'merchant-site.example',
+    siteNames,
+    titleTemplates,
+    defaultDescriptions,
+  }
+}
+
+function formatRedirectRow(row: RedirectRow): FormattedRedirectRule {
+  const updatedAt = row.updated_at instanceof Date ? row.updated_at.toISOString() : new Date(row.updated_at).toISOString()
+  return {
+    id: row.id,
+    from: row.from_path,
+    to: row.to_path,
+    fromPath: row.from_path,
+    toPath: row.to_path,
+    statusCode: 301,
+    source: row.source,
+    pageId: row.page_id,
+    updatedAt,
+  }
+}
+
+async function resolveMemberAccess(
+  tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> },
+  session: AdminSession,
+  mode: 'read' | 'write',
+): Promise<{ role: MemberRole }> {
+  const { rows } = await tx.query<{ role: MemberRole; can_access: boolean }>(
+    `SELECT m.role, app_member_can(m.tenant_id, 'page.edit', $3) AS can_access
+     FROM membership m
+     JOIN tenant t ON t.id = m.tenant_id
+     WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'ACTIVE'
+       AND t.status IN ('ONBOARDING', 'ACTIVE')`,
+    [session.tenantId, session.userId, mode],
+  )
+  const row = rows[0]
+  if (!row?.can_access) {
+    throw new AppError('forbidden', mode === 'write' ? '当前成员无权修改 SEO 设置' : '当前成员无权读取 SEO 设置')
+  }
+  return { role: row.role }
+}
+
+async function resolveTenantSite(
+  tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> },
+  tenantId: string,
+  siteIdOrCurrent?: string,
+): Promise<SiteRow> {
+  if (siteIdOrCurrent && siteIdOrCurrent !== 'current') {
+    if (!isUuid(siteIdOrCurrent)) {
+      throw new AppError('invalid_input', '站点编号格式不合法')
+    }
+    const { rows } = await tx.query<SiteRow>('SELECT id, default_locale, locales, settings FROM site WHERE tenant_id = $1 AND id = $2 LIMIT 1', [
+      tenantId,
+      siteIdOrCurrent,
+    ])
+    if (!rows[0]) throw new AppError('not_found', '站点不存在')
+    return rows[0]
+  }
+  const { rows } = await tx.query<SiteRow>('SELECT id, default_locale, locales, settings FROM site WHERE tenant_id = $1 ORDER BY created_at ASC LIMIT 1', [
+    tenantId,
+  ])
+  if (!rows[0]) throw new AppError('not_found', '站点不存在')
+  return rows[0]
+}
+
+export async function listSeoPagesMeta(db: Db, session: AdminSession, siteIdOrCurrent?: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const member = await resolveMemberAccess(tx, session, 'read')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const { rows: pageRows } = await tx.query<PageRow>(
+      `SELECT id, site_id, route, page_type, status, draft_data, draft_version
+       FROM page
+       WHERE tenant_id = $1 AND site_id = $2
+       ORDER BY route ASC`,
+      [session.tenantId, site.id],
+    )
+
+    const pages = pageRows.map((p) => {
+      const locales: Record<SeoLocale, LocalizedMetaEntry> = {
+        en: extractLocalizedMeta(p.draft_data, 'en', p.route),
+        'zh-CN': extractLocalizedMeta(p.draft_data, 'zh-CN', p.route),
+        'zh-TW': extractLocalizedMeta(p.draft_data, 'zh-TW', p.route),
+      }
+      const defaultMeta = locales[(site.default_locale as SeoLocale) || 'en'] ?? locales.en
+      return {
+        pageId: p.id,
+        id: p.id,
+        slugPath: p.route,
+        route: p.route,
+        pageName: defaultMeta.title || p.route,
+        pageKind: toPageKind(p.page_type),
+        pageType: p.page_type,
+        isProductTemplate: p.page_type === 'PRODUCT',
+        status: p.status,
+        draftVersion: p.draft_version,
+        noindex: defaultMeta.noindex,
+        robots: defaultMeta.robots,
+        locales,
+      }
+    })
+
+    return {
+      actorRole: toActorRole(member.role),
+      site: extractSiteSeoConfig(site),
+      pages,
+      confirmedFacts: [] as string[],
+    }
+  })
+}
+
+export async function getPageSeoMeta(db: Db, session: AdminSession, pageId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'read')
+    const { rows } = await tx.query<PageRow>(
+      `SELECT id, site_id, route, page_type, status, draft_data, draft_version
+       FROM page
+       WHERE tenant_id = $1 AND id = $2
+       LIMIT 1`,
+      [session.tenantId, pageId],
+    )
+    const page = rows[0]
+    if (!page) throw new AppError('not_found', '页面不存在')
+
+    const locales: Record<SeoLocale, LocalizedMetaEntry> = {
+      en: extractLocalizedMeta(page.draft_data, 'en', page.route),
+      'zh-CN': extractLocalizedMeta(page.draft_data, 'zh-CN', page.route),
+      'zh-TW': extractLocalizedMeta(page.draft_data, 'zh-TW', page.route),
+    }
+
+    return {
+      pageId: page.id,
+      siteId: page.site_id,
+      route: page.route,
+      pageType: page.page_type,
+      status: page.status,
+      draftVersion: page.draft_version,
+      locales,
+    }
+  })
+}
+
+export async function updatePageSeoMeta(db: Db, session: AdminSession, pageId: string, input: PageMetaPatchInput) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const { rows } = await tx.query<PageRow>(
+      `SELECT id, site_id, route, page_type, status, draft_data, draft_version
+       FROM page
+       WHERE tenant_id = $1 AND id = $2
+       FOR UPDATE`,
+      [session.tenantId, pageId],
+    )
+    const page = rows[0]
+    if (!page) throw new AppError('not_found', '页面不存在')
+
+    const existingDoc: Record<string, unknown> = isRecord(page.draft_data) ? page.draft_data : { schemaVersion: 1, locales: {} }
+    const existingLocales: Record<string, unknown> = isRecord(existingDoc.locales) ? { ...existingDoc.locales } : {}
+    const rawLocaleEntry = existingLocales[input.locale]
+    const existingLocaleEntry: Record<string, unknown> = isRecord(rawLocaleEntry) ? { ...rawLocaleEntry } : {}
+    const rawSeo = existingLocaleEntry.seo
+    const existingSeo: Record<string, unknown> = isRecord(rawSeo) ? { ...rawSeo } : {}
+
+    const prevNoindex = typeof existingSeo.noindex === 'boolean' ? existingSeo.noindex : false
+    const nextNoindex = input.noindex ?? prevNoindex
+    const nextRobots: RobotsDirective = input.robots ?? (nextNoindex ? 'noindex, follow' : 'index, follow')
+    const nextCanonicalPath =
+      input.canonicalPath ?? (typeof existingSeo.canonicalPath === 'string' && existingSeo.canonicalPath.trim() ? existingSeo.canonicalPath.trim() : page.route)
+
+    const nextSeo = {
+      ...existingSeo,
+      title: input.title,
+      description: input.description,
+      canonicalPath: nextCanonicalPath,
+      robots: nextRobots,
+      noindex: nextNoindex,
+    }
+
+    const nextLocaleEntry = {
+      ...existingLocaleEntry,
+      seo: nextSeo,
+    }
+
+    const nextDraftData = {
+      schemaVersion: 1,
+      locales: {
+        ...existingLocales,
+        [input.locale]: nextLocaleEntry,
+      },
+    }
+
+    const nextVersion = page.draft_version + 1
+    const nextStatus = page.status === 'PUBLISHED' ? 'DRAFT' : page.status
+
+    await tx.query(
+      `UPDATE page
+       SET draft_data = $3::jsonb, draft_version = $4, status = $5
+       WHERE tenant_id = $1 AND id = $2`,
+      [session.tenantId, page.id, JSON.stringify(nextDraftData), nextVersion, nextStatus],
+    )
+
+    const revisionId = randomUUID()
+    return {
+      ok: true,
+      pageId: page.id,
+      siteId: page.site_id,
+      revisionId,
+      draftVersion: nextVersion,
+      status: nextStatus,
+      locale: input.locale,
+      meta: {
+        title: nextSeo.title,
+        description: nextSeo.description,
+        canonicalPath: nextSeo.canonicalPath,
+        robots: nextSeo.robots,
+        noindex: nextSeo.noindex,
+      },
+    }
+  })
+}
+
+export async function getSiteSeoSettings(db: Db, session: AdminSession, siteIdOrCurrent?: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'read')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+    return extractSiteSeoConfig(site)
+  })
+}
+
+export async function updateSiteSeoSettings(
+  db: Db,
+  session: AdminSession,
+  siteIdOrCurrent: string | undefined,
+  input: { readonly locale: SeoLocale; readonly titleTemplate: string; readonly defaultDescription?: string },
+) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const currentSettings: Record<string, unknown> = isRecord(site.settings)
+      ? { ...site.settings }
+      : { schemaVersion: 1, defaultLocale: site.default_locale, locales: site.locales, theme: { id: 'modern-light' } }
+    const currentSeo: Record<string, unknown> = isRecord(currentSettings.seo) ? { ...currentSettings.seo } : {}
+    const currentTitleTpl: Record<string, unknown> = isRecord(currentSeo.titleTemplate) ? { ...currentSeo.titleTemplate } : {}
+    const currentDefaultDesc: Record<string, unknown> = isRecord(currentSeo.defaultDescription) ? { ...currentSeo.defaultDescription } : {}
+
+    currentTitleTpl[input.locale] = input.titleTemplate
+    if (input.defaultDescription !== undefined) {
+      currentDefaultDesc[input.locale] = input.defaultDescription.trim()
+    }
+
+    const nextSettings = {
+      ...currentSettings,
+      schemaVersion: 1,
+      defaultLocale: site.default_locale,
+      locales: site.locales,
+      seo: {
+        ...currentSeo,
+        titleTemplate: currentTitleTpl,
+        defaultDescription: currentDefaultDesc,
+      },
+    }
+
+    await tx.query('UPDATE site SET settings = $3::jsonb WHERE tenant_id = $1 AND id = $2', [session.tenantId, site.id, JSON.stringify(nextSettings)])
+
+    const revisionId = randomUUID()
+    const nextConfig = extractSiteSeoConfig({ ...site, settings: nextSettings })
+
+    return {
+      ok: true,
+      siteId: site.id,
+      revisionId,
+      locale: input.locale,
+      titleTemplate: nextConfig.titleTemplates[input.locale],
+      defaultDescription: nextConfig.defaultDescriptions[input.locale],
+      titleTemplates: nextConfig.titleTemplates,
+      defaultDescriptions: nextConfig.defaultDescriptions,
+    }
+  })
+}
+
+function getLatestUpdatedAt(items: readonly FormattedRedirectRule[]): string | null {
+  let latest: string | null = null
+  for (const item of items) {
+    if (latest === null || item.updatedAt > latest) {
+      latest = item.updatedAt
+    }
+  }
+  return latest
+}
+
+export async function listSiteRedirects(db: Db, session: AdminSession, siteIdOrCurrent?: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const member = await resolveMemberAccess(tx, session, 'read')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const { rows } = await tx.query<RedirectRow>(
+      `SELECT id, site_id, from_path, to_path, source, page_id, created_at, updated_at
+       FROM redirect
+       WHERE tenant_id = $1 AND site_id = $2
+       ORDER BY created_at ASC, from_path ASC`,
+      [session.tenantId, site.id],
+    )
+
+    const rules = rows.map(formatRedirectRow)
+    const lastUpdatedAt = getLatestUpdatedAt(rules)
+
+    return {
+      siteId: site.id,
+      actorRole: toActorRole(member.role),
+      rules,
+      redirects: rules,
+      allowedHosts: [] as string[],
+      lastUpdatedAt,
+    }
+  })
+}
+
+export async function createSiteRedirect(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, rule: NormalizedRedirectInput) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const { rows: existing } = await tx.query<{ id: string; from_path: string; to_path: string }>(
+      'SELECT id, from_path, to_path FROM redirect WHERE tenant_id = $1 AND site_id = $2',
+      [session.tenantId, site.id],
+    )
+
+    const candidateGraph = [...existing.map((r) => ({ from: r.from_path, to: r.to_path })), { from: rule.from, to: rule.to }]
+    const cycleCheck = detectRedirectCycleOrDuplicate(candidateGraph)
+    if (!cycleCheck.ok) {
+      throw new AppError('invalid_input', cycleCheck.errorCode)
+    }
+
+    const { rows: inserted } = await tx.query<RedirectRow>(
+      `INSERT INTO redirect(tenant_id, site_id, from_path, to_path, source, page_id, created_by)
+       VALUES ($1, $2, $3, $4, 'MANUAL', $5, $6)
+       RETURNING id, site_id, from_path, to_path, source, page_id, created_at, updated_at`,
+      [session.tenantId, site.id, rule.from, rule.to, rule.pageId ?? null, session.userId],
+    )
+
+    const insertedRow = inserted[0]
+    if (!insertedRow) throw new AppError('internal', '创建重定向规则失败')
+    const formatted = formatRedirectRow(insertedRow)
+    return { ok: true, siteId: site.id, redirect: formatted, rule: formatted }
+  })
+}
+
+export async function updateSiteRedirect(
+  db: Db,
+  session: AdminSession,
+  siteIdOrCurrent: string | undefined,
+  redirectId: string,
+  rule: NormalizedRedirectInput,
+) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const { rows: existing } = await tx.query<{ id: string; from_path: string; to_path: string }>(
+      'SELECT id, from_path, to_path FROM redirect WHERE tenant_id = $1 AND site_id = $2',
+      [session.tenantId, site.id],
+    )
+    if (!existing.some((r) => r.id === redirectId)) {
+      throw new AppError('not_found', '重定向规则不存在')
+    }
+
+    const candidateGraph = [...existing.filter((r) => r.id !== redirectId).map((r) => ({ from: r.from_path, to: r.to_path })), { from: rule.from, to: rule.to }]
+    const cycleCheck = detectRedirectCycleOrDuplicate(candidateGraph)
+    if (!cycleCheck.ok) {
+      throw new AppError('invalid_input', cycleCheck.errorCode)
+    }
+
+    const { rows: updated } = await tx.query<RedirectRow>(
+      `UPDATE redirect
+       SET from_path = $4, to_path = $5, page_id = COALESCE($6, page_id)
+       WHERE tenant_id = $1 AND site_id = $2 AND id = $3
+       RETURNING id, site_id, from_path, to_path, source, page_id, created_at, updated_at`,
+      [session.tenantId, site.id, redirectId, rule.from, rule.to, rule.pageId ?? null],
+    )
+    if (!updated[0]) throw new AppError('not_found', '重定向规则不存在')
+
+    const formatted = formatRedirectRow(updated[0])
+    return { ok: true, siteId: site.id, redirect: formatted, rule: formatted }
+  })
+}
+
+export async function replaceSiteRedirects(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, rules: readonly NormalizedRedirectInput[]) {
+  const cycleCheck = detectRedirectCycleOrDuplicate(rules)
+  if (!cycleCheck.ok) {
+    throw new AppError('invalid_input', cycleCheck.errorCode)
+  }
+
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    await tx.query('DELETE FROM redirect WHERE tenant_id = $1 AND site_id = $2', [session.tenantId, site.id])
+
+    const inserted: FormattedRedirectRule[] = []
+    for (const rule of rules) {
+      const id = rule.id && isUuid(rule.id) ? rule.id : randomUUID()
+      const { rows } = await tx.query<RedirectRow>(
+        `INSERT INTO redirect(id, tenant_id, site_id, from_path, to_path, source, page_id, created_by)
+         VALUES ($1, $2, $3, $4, $5, 'MANUAL', $6, $7)
+         RETURNING id, site_id, from_path, to_path, source, page_id, created_at, updated_at`,
+        [id, session.tenantId, site.id, rule.from, rule.to, rule.pageId ?? null, session.userId],
+      )
+      const insertedRow = rows[0]
+      if (!insertedRow) throw new AppError('internal', '写入重定向规则失败')
+      inserted.push(formatRedirectRow(insertedRow))
+    }
+
+    const lastUpdatedAt = getLatestUpdatedAt(inserted)
+
+    return {
+      ok: true,
+      siteId: site.id,
+      revisionId: randomUUID(),
+      rules: inserted,
+      redirects: inserted,
+      lastUpdatedAt,
+    }
+  })
+}
+
+export async function deleteSiteRedirect(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, redirectId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await resolveMemberAccess(tx, session, 'write')
+    const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+
+    const { rows } = await tx.query<{ id: string }>(
+      `DELETE FROM redirect
+       WHERE tenant_id = $1 AND site_id = $2 AND id = $3
+       RETURNING id`,
+      [session.tenantId, site.id, redirectId],
+    )
+    if (!rows[0]) throw new AppError('not_found', '重定向规则不存在')
+
+    return { ok: true, siteId: site.id, deletedId: rows[0].id }
+  })
+}
+
+export function normalizeSupportedLocales(): readonly SeoLocale[] {
+  return SEO_LOCALES
+}

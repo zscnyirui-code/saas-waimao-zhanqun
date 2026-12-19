@@ -1,0 +1,136 @@
+{
+  "pageTitle": "Per-Page Multilingual Meta Persistence",
+  "pageSubtitle": "Load live site pages and product template slots from the server, persist multilingual search titles, meta descriptions, indexing switches, and site title templates, and block unverified certifications or quantitative claims before saving.",
+  "nav": {
+    "openFacts": "Open Fact Ledger",
+    "openReleases": "Open Site Releases",
+    "backToSeo": "Back to Search Visibility"
+  },
+  "toolbar": {
+    "localeGroupLabel": "Editing locale",
+    "locales": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)"
+    },
+    "refreshInventory": "Refresh Page Inventory",
+    "refreshingInventory": "Syncing inventory...",
+    "workspaceLabel": "Workspace ref",
+    "siteLabel": "Site ref",
+    "totalPagesLabel": "Loaded pages",
+    "templatePagesLabel": "Product template pages",
+    "confirmedFactsLabel": "Confirmed facts",
+    "noConfirmedFacts": "No confirmed facts are registered yet. Snippets containing certification marks or quantitative promises must be verified in the Fact Ledger first.",
+    "verifyFactsAction": "Verify in Fact Ledger"
+  },
+  "states": {
+    "loadingTitle": "Loading site page inventory and search metadata...",
+    "unconnectedTitle": "Page search metadata service is not connected yet",
+    "unconnectedBody": "The merchant page metadata endpoint returned status {status}. To keep workspace data truthful, no preset page slots are fabricated here. Refresh after the backend service is enabled.",
+    "loadErrorTitle": "Failed to load site page inventory",
+    "loadErrorBody": "An error occurred while reading the page search metadata inventory from the server. Check connectivity and try again.",
+    "retryLoadAction": "Retry Loading Inventory",
+    "emptyInventoryTitle": "No configurable pages in this site yet",
+    "emptyInventoryBody": "The server returned an empty page inventory. Create site pages or sync product catalog templates before editing search metadata.",
+    "readonlyTitle": "Read-only member access",
+    "readonlyBody": "Read-only members can inspect multilingual titles, meta descriptions, and compiled previews, but cannot edit or save search metadata drafts. Contact a workspace admin or editor for changes."
+  },
+  "siteTemplate": {
+    "heading": "Site-Level Title Template Persistence",
+    "subtitle": "Configure the site-wide title composition pattern for the active editing locale using {{pageTitle}} (or %s) and {{siteName}} placeholders.",
+    "inputLabel": "Site Title Template (max 80 chars)",
+    "inputHint": "Must include {{pageTitle}} or %s to inject each page title, for example {{pageTitle}} | {{siteName}}.",
+    "insertPagePlaceholder": "Insert {{pageTitle}}",
+    "insertSitePlaceholder": "Insert {{siteName}}",
+    "saveAction": "Save Site Title Template",
+    "savingAction": "Saving Template...",
+    "retryAction": "Retry Template Save",
+    "errors": {
+      "required": "Enter a site title template.",
+      "tooLong": "Site title template exceeds the 80-character limit. Shorten it before saving.",
+      "missingPagePlaceholder": "Site title template must include {{pageTitle}} or %s.",
+      "unverifiedClaims": "Site title template contains claims not yet confirmed in the Fact Ledger: "
+    },
+    "receipts": {
+      "savedTitle": "Saved to site title template draft; changes take effect publicly after republishing the site",
+      "savedBody": "The site-level title template for this locale is persisted and will update public HTML titles on the next site republish.",
+      "degradedTitle": "Site title template persistence endpoint is not connected",
+      "degradedBody": "The site search settings endpoint returned status {status}; edits remain in session preview only.",
+      "errorTitle": "Failed to save site title template",
+      "errorBody": "Server returned an error ({status}). Your template draft is preserved in the input so you can retry immediately.",
+      "receiptRefLabel": "Receipt ref: "
+    }
+  },
+  "inventory": {
+    "heading": "Dynamic Site Page Inventory",
+    "searchLabel": "Filter by page title or route path",
+    "searchPlaceholder": "Search page name or route (e.g. /products)",
+    "filterGroupLabel": "Completeness filter",
+    "filterAll": "All Pages",
+    "filterIncomplete": "Incomplete in Locale",
+    "clearFilterAction": "Reset Filters",
+    "emptyFilterNotice": "No pages match the active filter.",
+    "colPage": "Page & Path",
+    "colType": "Page Kind",
+    "colStatus": "Locale Status",
+    "productTemplateBadge": "Product Template",
+    "noindexBadge": "Noindex",
+    "kindLabels": {
+      "home": "Home",
+      "category": "Category",
+      "content": "Content",
+      "product_template": "Product Template",
+      "custom": "Custom"
+    },
+    "statusComplete": "Title & description ready",
+    "statusIncomplete": "Needs metadata"
+  },
+  "editor": {
+    "heading": "Per-Page Multilingual Title & Description Editor",
+    "pageRefLabel": "Page ref",
+    "routeLabel": "Route path",
+    "titleLabel": "Search Title (max 60 chars)",
+    "titleHint": "Keep within 60 characters. Assembled with the locale site title template into the published HTML title tag.",
+    "titlePlaceholder": "Enter an accurate title describing this page or product model",
+    "descriptionLabel": "Meta Description (max 160 chars)",
+    "descriptionHint": "Keep within 160 characters. Cite only certifications and quantitative capacity or warranty specs verified in the Fact Ledger.",
+    "descriptionPlaceholder": "Summarize verified specifications, industrial applications, and inquiry options",
+    "noindexLabel": "Exclude this page from search engine indexing (noindex)",
+    "noindexHint": "When enabled, republishing the site emits a robots noindex directive and omits this URL from public sitemaps.",
+    "saveAction": "Save Page Draft",
+    "savingAction": "Saving Draft...",
+    "retryAction": "Retry Save Now",
+    "resetAction": "Restore Saved Baseline",
+    "errors": {
+      "titleRequired": "Enter a search title between 1 and 60 characters.",
+      "titleTooLong": "Search title exceeds the 60-character limit. Shorten it before saving.",
+      "descriptionTooLong": "Meta description exceeds the 160-character limit. Shorten it before saving.",
+      "claimGuardTitle": "Unverified claims blocked: certifications or quantitative promises not found in Fact Ledger",
+      "claimGuardBody": "To prevent unsubstantiated public claims, search snippets cannot be saved until the items below are verified in the Fact Ledger or removed from the draft:",
+      "claimKindCert": "Unverified certification",
+      "claimKindQuant": "Unverified quantitative claim",
+      "goVerifyFacts": "Verify in Fact Ledger"
+    },
+    "receipts": {
+      "savedTitle": "Saved to page draft; changes take effect publicly after republishing the site",
+      "savedBody": "Your title, meta description, and indexing setting for this locale are persisted to the server draft and go live once the site is republished.",
+      "publishLinkLabel": "Open Site Releases to Republish",
+      "receiptRefLabel": "Draft receipt: ",
+      "degradedTitle": "Page draft persistence endpoint is not connected",
+      "degradedBody": "The server endpoint returned status {status}; edits remain in local preview only.",
+      "errorTitle": "Failed to save page search draft",
+      "errorBody": "An error occurred while saving ({status}). Your edited title, description, and switch state are preserved so you can retry."
+    }
+  },
+  "preview": {
+    "heading": "Compiled HTML Title & Search Snippet Preview",
+    "compiledTitleLabel": "Compiled title text",
+    "compiledTagLabel": "Published HTML <title> tag",
+    "robotsDirectiveLabel": "Robots indexing directive",
+    "robotsIndex": "index, follow (indexable)",
+    "robotsNoindex": "noindex, nofollow (excluded)",
+    "snippetUrlLabel": "Public URL preview",
+    "emptyTitle": "Awaiting page title",
+    "emptyDescription": "Awaiting meta description"
+  }
+}

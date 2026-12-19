@@ -1,0 +1,176 @@
+{
+  "page": {
+    "title": "Tenant Offboarding & Retention Governance · Platform Operations",
+    "subtitle": "Orchestrate five-subsystem data purge after cooling-off, enforce legal hold mutual-exclusion guards, and inspect statutory cold-backup retention policies."
+  },
+  "readonly": {
+    "bannerTitle": "Read-only audit role active",
+    "bannerBody": "You can inspect five-subsystem purge progress, data retention policies, and deletion audit trails. Destructive purge and retry controls are disabled."
+  },
+  "filters": {
+    "heading": "Filter Offboarding Workflows",
+    "queryLabel": "Search tenant or primary domain",
+    "queryPlaceholder": "Enter merchant name, short ref, or primary domain",
+    "statusLabel": "Workflow status",
+    "statusAll": "All statuses",
+    "submitAction": "Apply filters",
+    "resetAction": "Reset filters"
+  },
+  "summary": {
+    "heading": "Cross-Subsystem Purge Posture",
+    "totalWorkflows": "Total offboarding workflows",
+    "legalHoldBlocked": "Blocked by legal hold",
+    "attentionRequired": "Partial failed or pending external",
+    "completedWorkflows": "Active data purge completed"
+  },
+  "overallStatuses": {
+    "ready_to_purge": "Ready for cross-system purge",
+    "legal_hold_blocked": "Blocked by legal hold",
+    "in_progress": "Subsystem purge in progress",
+    "partial_failed": "Partial subsystem failure (incomplete)",
+    "pending_external": "Pending external execution (incomplete)",
+    "completed": "Active data purge completed"
+  },
+  "subsystems": {
+    "heading": "Five-Subsystem Purge Progress",
+    "labels": {
+      "database": "Database",
+      "object_storage": "Object storage",
+      "cdn_cache": "Edge distribution cache",
+      "social_grants": "Social external grants",
+      "mail_queue": "Mail delivery queue"
+    },
+    "statuses": {
+      "pending": "Pending",
+      "running": "In progress",
+      "succeeded": "Cleared",
+      "failed": "Failed",
+      "pending_external": "Pending external execution"
+    },
+    "cdnUnconfiguredNote": "External edge cache credentials are not configured; honestly degraded to pending external execution and never marked completed.",
+    "updatedAtPrefix": "Last updated: "
+  },
+  "workflowCard": {
+    "sectionHeading": "Deactivated Tenant Cross-Subsystem Purge Queue",
+    "tenantRefLabel": "Tenant ref",
+    "workflowRefLabel": "Workflow ref",
+    "domainLabel": "Primary domain",
+    "deactivatedAtLabel": "Deactivated at",
+    "cdnCredentialLabel": "Edge cache credentials",
+    "cdnConfiguredYes": "Configured",
+    "cdnConfiguredNo": "Unconfigured (external)",
+    "legalHoldTitle": "Legal Hold Mutual-Exclusion Guard (Cross-System Deletion Prohibited)",
+    "legalHoldCaseLabel": "Preservation case summary",
+    "legalHoldReasonLabel": "Deletion prohibition reason",
+    "legalHoldGuardHint": "This tenant is under an active legal hold. All cross-system purge requests are strictly blocked with legal_hold_blocked.",
+    "failedSummaryTitle": "The following subsystems failed to purge; overall workflow cannot be marked completed:",
+    "pendingExternalWarning": "One or more subsystems remain pending external execution. Overall workflow stays incomplete until external edge purge is verified.",
+    "startPurgeAction": "Start five-subsystem purge",
+    "startPurgeBlockedAction": "Prohibited under legal hold",
+    "retryFailedAction": "Retry failed subsystems only",
+    "receiptTitle": "Final Active Data Purge Receipt",
+    "receiptRefLabel": "Audit receipt ref",
+    "receiptTicketLabel": "Approval ticket",
+    "receiptOperatorLabel": "Executed by",
+    "receiptCompletedAtLabel": "Completed at",
+    "rollingColdBackupNotice": "Active business data has been purged; cold backups will be cleared on a rolling schedule per statutory retention periods."
+  },
+  "dialog": {
+    "initialPurgeTitle": "Confirm Five-Subsystem Tenant Data Purge",
+    "retryFailedTitle": "Confirm Retry for Failed Subsystems Only",
+    "description": "High-risk irreversible purge gate: verify target subsystems and provide an approval ticket number, audit reason, and 6-digit dynamic verification code.",
+    "closeAction": "Close",
+    "cancelAction": "Cancel",
+    "confirmInitialAction": "Verify and start five-subsystem purge",
+    "confirmRetryAction": "Verify and retry failed subsystems only",
+    "submittingAction": "Submitting purge orchestration...",
+    "targetTenantLabel": "Target deactivated tenant",
+    "targetSubsystemsLabel": "Target subsystem scope",
+    "ticketLabel": "Approval ticket number",
+    "ticketPlaceholder": "e.g. OPS-2026-8801",
+    "reasonLabel": "High-risk purge audit reason",
+    "reasonPlaceholder": "Document cooling-off check, export archive confirmation, and compliance basis (min 8 chars, no raw UUIDs)",
+    "otpLabel": "6-digit dynamic verification code",
+    "otpPlaceholder": "Enter current 6-digit numeric code",
+    "errors": {
+      "ticketRequired": "Enter a valid approval ticket number (at least 4 characters).",
+      "ticketRawUuid": "Ticket number must not contain raw 36-character internal identifiers.",
+      "reasonTooShort": "Audit reason must contain at least 8 characters.",
+      "reasonTooLong": "Audit reason must not exceed 2000 characters.",
+      "reasonRawUuid": "Audit reason must not contain raw 36-character internal identifiers.",
+      "otpInvalid": "Enter a valid 6-digit numeric verification code.",
+      "legalHoldBlocked": "This tenant is under an active legal hold (legal_hold_blocked); deletion request has been hard-blocked.",
+      "forbidden": "Your session does not have permission to execute cross-system purge (HTTP 403).",
+      "serverError": "Purge orchestration service failed temporarily. Your ticket, audit reason, and verification code draft are preserved for immediate retry."
+    }
+  },
+  "retentionPolicies": {
+    "heading": "Read-Only Data Retention Policy Catalog",
+    "description": "Statutory retention windows and rolling expiration rules across active primary stores and encrypted cold backups.",
+    "empty": "No synchronized data retention policy entries are currently available.",
+    "columns": {
+      "policyCode": "Policy code",
+      "dataCategory": "Data category",
+      "activePurgeSla": "Active data purge SLA",
+      "coldBackupDays": "Cold backup retention",
+      "rollingRule": "Rolling purge rule",
+      "statutoryBasis": "Compliance basis"
+    },
+    "categories": {
+      "tenant_business_records": "Tenant storefront, catalog, and inquiry records",
+      "financial_audit_vouchers": "Financial settlement and tax audit vouchers",
+      "security_access_logs": "Security access and operator audit logs",
+      "media_object_assets": "Media files and static object attachments"
+    },
+    "daysSuffix": " days"
+  },
+  "upcomingExpirations": {
+    "heading": "Upcoming Expiry Cleanup Tasks",
+    "description": "Read-only queue of deactivated tenant datasets approaching scheduled active purge or cold-backup rolling expiry.",
+    "empty": "No upcoming expiry cleanup tasks in the current window.",
+    "columns": {
+      "taskRef": "Task ref",
+      "tenant": "Target tenant",
+      "dataScope": "Data scope",
+      "scheduledAt": "Scheduled purge time",
+      "remainingDays": "Remaining window",
+      "holdGuard": "Legal hold check"
+    },
+    "remainingDaysSuffix": " days",
+    "holdClear": "Clear to execute",
+    "holdActive": "Paused by legal hold"
+  },
+  "deletionAuditLogs": {
+    "heading": "Historical Deletion Audit Trail",
+    "description": "Immutable read-only audit records for cross-subsystem deletion runs and targeted failed-subsystem retries.",
+    "empty": "No historical cross-system deletion audit records found.",
+    "columns": {
+      "auditRef": "Audit receipt ref",
+      "tenant": "Target tenant",
+      "ticketRef": "Approval ticket",
+      "operatorRef": "Operator ref",
+      "subsystemsProgress": "Cleared subsystems",
+      "outcome": "Outcome",
+      "executedAt": "Executed at"
+    }
+  },
+  "states": {
+    "loadingTitle": "Synchronizing tenant offboarding orchestration and retention policies...",
+    "emptyTitle": "No matching tenant offboarding workflows",
+    "emptyBody": "No deactivated tenant workflows match the active filters. Read-only retention policies and audit logs remain available below.",
+    "forbiddenTitle": "Access denied to tenant offboarding purge workbench",
+    "forbiddenBody": "Cross-system deletion orchestration is restricted by least-privilege controls. Contact a platform compliance administrator.",
+    "notConnectedTitle": "Offboarding orchestration backend not connected",
+    "notConnectedBody": "The tenant offboarding orchestration channel is not yet connected in this environment. No fabricated completion data is shown.",
+    "errorTitle": "Failed to load tenant offboarding snapshot",
+    "errorBody": "The upstream compliance orchestration endpoint returned an error. Retry with your current filters or return to overview.",
+    "retryAction": "Retry with current filters",
+    "backToOverview": "Back to overview"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "Updated tenant offboarding workflow filter results.",
+    "filterReset": "Reset tenant offboarding workflow filters.",
+    "legalHoldBlocked": "Action hard-blocked: tenant is under an active legal hold and cannot be purged.",
+    "executionUpdated": "Cross-subsystem purge progress updated."
+  }
+}

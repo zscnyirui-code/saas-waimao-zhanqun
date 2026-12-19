@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T10:29:00.000Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b6-custom-attribute-create-pg.test.ts",
+      "sha256": "1a79fc9dd0bd6639df1e28b87df2fd5ebac4c59ffb120e5fece08c6afc4f752f"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "title": "全局自动化总开关",
+  "subtitle": "紧急情况下可一键暂停全部租户级自动化任务；暂停前需核对影响范围并完成二次确认。",
+  "statusRunning": "自动化运行中",
+  "statusPausedPreview": "已暂停（本机预览 · 待接后端接口）",
+  "openConfirmBtn": "一键暂停全部自动化",
+  "resumeBtn": "恢复自动化运行",
+  "dialogTitle": "确认暂停全部自动化？",
+  "dialogDesc": "暂停将立即拦截以下四类自动化流程，已发布页面与历史记录保持不变：",
+  "scopes": {
+    "social": "社媒自动发布（已排期待发帖与常设授权自动发帖）",
+    "inquiry": "询盘自动处理（自动分类、跟进与提醒流转）",
+    "chat": "客服自动回复（买家站点自动接待与兜底回复）",
+    "weeklyReport": "周报定时任务（每周经营摘要自动汇总与发送）"
+  },
+  "phraseLabel": "请输入「暂停」以确认操作",
+  "phraseHint": "为防止误触，请输入确认词后点击确认暂停。",
+  "phrasePlaceholder": "输入 暂停",
+  "phraseRequired": "暂停",
+  "confirmPauseBtn": "确认暂停全部自动化",
+  "cancelPauseBtn": "取消并保持运行",
+  "keptNotice": "已取消暂停，全部自动化保持原运行状态，未发出任何写请求。",
+  "pausedTitle": "已记录全部自动化暂停回执（本机预览）",
+  "pausedHonestNotice": "全局暂停后端接口（PUT /api/automation/pause）待接入，当前为本机操作回执预览，尚未写入生产调度队列。",
+  "resumedNotice": "已退出本机暂停预览，恢复正常运行状态。"
+}

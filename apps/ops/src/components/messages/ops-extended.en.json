@@ -1,0 +1,52 @@
+{
+  "backToOverview": "Back to Overview",
+  "pendingTag": "Pending API connection",
+  "extended": {
+    "appeals": {
+      "title": "Appeals Review Workbench",
+      "emptyTitle": "No pending merchant appeals",
+      "emptyBody": "Suspension appeals, evidence summaries, and reviewer separation checks will appear here once connected."
+    },
+    "chargebacks": {
+      "title": "Chargeback Cases",
+      "emptyTitle": "No active chargeback cases",
+      "emptyBody": "Acquirer dispute notices, evidence deadlines, and payout hold actions will appear here once connected."
+    },
+    "dsar": {
+      "title": "Data Subject Requests",
+      "emptyTitle": "No pending data subject requests",
+      "emptyBody": "Access, export, and erasure requests with controller verification will be tracked here once connected."
+    },
+    "offboarding": {
+      "title": "Tenant Offboarding & Deletion",
+      "emptyTitle": "No active tenant offboarding jobs",
+      "emptyBody": "Deactivation checks, cross-system deletion progress, and final erasure receipts will appear here once connected."
+    },
+    "notices": {
+      "title": "Content & Official Notices",
+      "emptyTitle": "No pending takedown or official notices",
+      "emptyBody": "Copyright notices, regulatory inquiries, and restricted evidence intake will appear here once connected."
+    }
+  },
+  "devStatus": {
+    "title": "Engineering Acceptance Status",
+    "localOnlyNotice": "Visible only in APP_PROFILE=local. Non-local environments return 404 for this route.",
+    "summaryTotal": "Registered routes",
+    "summaryLive": "Live endpoints",
+    "summaryLocalAuth": "Local auth only",
+    "summaryPlaceholder": "Read-only / placeholder",
+    "tableCaption": "Honest integration status across all ops console routes and endpoints",
+    "colCode": "Design Code",
+    "colSlug": "Module Slug",
+    "colRoute": "Route",
+    "colStatus": "Integration Status",
+    "colAction": "Action",
+    "openLink": "Open route",
+    "statusLabels": {
+      "LIVE_ENDPOINT": "Live endpoint",
+      "LOCAL_AUTH_ONLY": "Local profile auth only",
+      "READONLY_PLACEHOLDER": "Read-only placeholder · Pending live API",
+      "PLACEHOLDER_ROUTE": "Empty placeholder route · Pending API"
+    }
+  }
+}

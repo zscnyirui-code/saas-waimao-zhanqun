@@ -1,0 +1,199 @@
+{
+  "page": {
+    "title": "侵权通知、监管来函核验与受限披露工作台",
+    "subtitle": "统一闭环侵权通知四步处置与反通知原单强制绑定、官方来函来源与法定管辖范围核验、高危保密披露商户审计屏蔽及离线法务通道诚实登记。"
+  },
+  "states": {
+    "loadingTitle": "正在加载侵权案件队列、监管来函核验单与合规审计台账…",
+    "emptyTitle": "当前筛选条件下暂无侵权通知或官方监管来函记录",
+    "emptyBody": "当收到新的权利人侵权投诉或司法监管机构协查来函时，案件编号与核验流转记录将在此处脱敏呈现。",
+    "errorTitle": "合规通知与来函台账加载失败",
+    "errorBody": "上游合规工作台接口暂时不可用，请保留当前筛选参数原路重试或返回运营总览。",
+    "notConnectedTitle": "合规案件持久化接口尚未挂载",
+    "notConnectedBody": "当前环境尚未接入远端法务案件存储端点，可保留当前筛选条件重试核验或返回运营总览。",
+    "forbiddenTitle": "当前账号无权访问侵权与监管来函工作台",
+    "forbiddenBody": "您的运营身份未获授平台知识产权处置与司法协查受限访问权限，请联系平台合规安全管理员。",
+    "readonlyBannerTitle": "当前角色为只读合规审计模式",
+    "readonlyBannerBody": "您当前以只读审计身份查阅侵权流转、监管来函核验与双视图审计屏蔽状态，所有案件处置与披露登记写入口均已隐藏。",
+    "retryAction": "按当前筛选原路重试",
+    "backToOverview": "返回运营总览"
+  },
+  "filters": {
+    "heading": "筛选侵权案件与官方来函",
+    "categoryLabel": "案件通道类型",
+    "categoryAll": "全部案件与来函",
+    "categoryInfringement": "仅看知识产权侵权通知",
+    "categoryAuthority": "仅看官方与监管机构来函",
+    "keywordLabel": "案件编号、租户短码或摘要关键词",
+    "keywordPlaceholder": "输入通知单号、来函文号或租户短码…",
+    "applyButton": "应用筛选",
+    "resetButton": "重置条件"
+  },
+  "legalTemplateGate": {
+    "badge": "离线法务回复模式",
+    "offlineTitle": "正式对外法务回复模板尚未配置（系统仅登记编号与内部处置摘要）",
+    "offlineBody": "遵循最小化合规原则，正式对外法律函件与权利人/监管机构书面答复均通过线下专职法务通道发出；当前系统仅开放案件编号绑定与内部处置状态流转，对外发送动作已禁用。",
+    "configuredTitle": "正式对外法务模板已就绪",
+    "configuredBody": "可按核准模板编号发起对外标准法律回执。",
+    "sendReplyButton": "发送对外法律回复"
+  },
+  "stages": {
+    "pending_evidence": "待核取证",
+    "takedown_applied": "已执行下线处置",
+    "counter_notice_received": "已受理关联反通知",
+    "decision_recorded": "已登记终审复核决定"
+  },
+  "decisions": {
+    "uphold_takedown": "维持下线处置",
+    "restore_listing": "解除限制恢复上架"
+  },
+  "claimTypes": {
+    "COPYRIGHT": "著作权与图文侵权",
+    "TRADEMARK": "注册商标权侵权",
+    "DESIGN_PATENT": "外观设计专利侵权"
+  },
+  "authorityStatuses": {
+    "pending_verification": "待核验来源与管辖范围",
+    "rejected_verification": "核验未通过 · 驳回不予披露",
+    "verified_scope_approved": "核验通过 · 待按最小范围受限登记",
+    "disclosed_recorded": "已完成受限范围登记"
+  },
+  "rejectionReasons": {
+    "UNVERIFIED_SOURCE": "发件来源或公函签章真实性核验未通过",
+    "OUT_OF_JURISDICTION": "来函机构超出法定管辖范围且无司法协助依据",
+    "OVERBROAD_SCOPE": "申请范围超出法定最小许可数据边界"
+  },
+  "dataScopes": {
+    "ACCOUNT_BASIC": "主体基础注册摘要",
+    "ORDER_METADATA": "交易订单脱敏元数据",
+    "PAYMENT_SUMMARY": "结算流水汇总摘要",
+    "CREDENTIAL_MATERIAL": "原始密钥与认证凭据（严禁披露）",
+    "CROSS_TENANT_BULK": "跨租户全量批量导出（严禁披露）"
+  },
+  "infringement": {
+    "sectionTitle": "知识产权侵权通知四步闭环与反通知强制原单关联",
+    "sectionSubtitle": "严格按待核取证、商品/页面下线、同案反通知关联受理、终审复核决定四步流转；严禁创建未绑定有效原单号的游离反通知。",
+    "tableCaption": "平台侵权通知案件与反通知关联状态总表",
+    "emptyHint": "当前筛选下暂无侵权通知记录。",
+    "localizedSummaryFallback": "已归档合规证据与处置记录摘要",
+    "cols": {
+      "noticeId": "原通知单号与案件号",
+      "tenant": "涉事租户",
+      "claimType": "权利类型与目标摘要",
+      "stage": "当前处置阶段",
+      "counterLink": "反通知关联原单",
+      "updatedAt": "更新时间（吉隆坡时区）"
+    },
+    "noCounterNotice": "尚未受理反通知",
+    "linkedPrefix": "已关联原单",
+    "takedownFormTitle": "步骤二：核验取证并执行页面/商品下线处置",
+    "takedownTargetLabel": "选择待核取证通知单 *",
+    "takedownSummaryLabel": "下线处置范围摘要 *",
+    "takedownSummaryPlaceholder": "填写已核实的权利证明编号与下线页面路径摘要…",
+    "takedownReasonLabel": "处置审计理由（至少 4 个字符） *",
+    "takedownReasonPlaceholder": "输入执行临时下线处置的合规核验结论…",
+    "takedownSubmitButton": "登记取证并执行下线",
+    "counterFormTitle": "步骤三：受理反通知（强制校验已存在同租户/同案件原通知编号）",
+    "originalNoticeIdLabel": "关联原侵权通知编号（必填，严禁游离反通知） *",
+    "originalNoticeIdPlaceholder": "输入已下线案件的原通知单号（例如 NTC-202612-0102）…",
+    "expectedTenantCodeLabel": "校验同租户短码（可选核对）",
+    "expectedTenantCodePlaceholder": "留空自动按原单校验，或填写租户短码强制比对…",
+    "statementSummaryLabel": "被投诉商户反通知抗辩与权属摘要 *",
+    "statementSummaryPlaceholder": "登记商户提交的授权链编号、原创底稿编号或合法来源摘要…",
+    "counterSubmitButton": "核验原单关联并受理反通知",
+    "decisionFormTitle": "步骤四：登记最终复核决定（维持下线或恢复上架）",
+    "decisionTargetLabel": "选择已受理反通知案件 *",
+    "decisionOutcomeLabel": "最终复核决定 *",
+    "decisionSummaryLabel": "终审复核依据摘要 *",
+    "decisionSummaryPlaceholder": "登记法务复核结论、法定期限届满核实情况或司法禁令文号摘要…",
+    "decisionSubmitButton": "登记最终复核决定"
+  },
+  "authority": {
+    "sectionTitle": "官方与监管机构来函来源范围核验及受限保密披露",
+    "sectionSubtitle": "必须先完成来函来源真实性与法定管辖范围双重核验；未通过立即驳回且严禁进入披露步骤，通过后仅按核准最小许可范围经高危二次确认受限登记。",
+    "tableCaption": "官方与监管来函来源核验、核准最小范围与受限登记台账",
+    "emptyHint": "当前筛选下暂无官方与监管来函记录。",
+    "cols": {
+      "letterId": "来函编号与外部文号",
+      "authority": "来函机构与管辖区",
+      "tenant": "目标租户",
+      "scopes": "申请范围与核准最小范围",
+      "status": "核验与办理状态",
+      "actions": "受限操作"
+    },
+    "requestedPrefix": "申请",
+    "approvedPrefix": "已核准最小范围",
+    "noApprovedScope": "未核准任何披露范围",
+    "rejectedCalloutTitle": "来源或范围核验未通过（已硬拦截数据披露入口）",
+    "disclosedBadge": "已按许可范围登记",
+    "confidentialBadge": "对商户保密受限",
+    "verifyFormTitle": "第一步：官方来函来源真实性与法定管辖范围核验",
+    "verifyTargetLabel": "选择待核验官方来函 *",
+    "sourceAuthenticLabel": "已核实发件通道、公函签章与司法/监管机构身份真实有效",
+    "jurisdictionValidLabel": "已核实来函机构具备法定管辖权或有效跨境司法协助依据",
+    "minimalScopesLegend": "勾选核准披露的最小许可数据范围（未勾选或来源/管辖未通过将依法驳回）",
+    "verificationNoteLabel": "核验依据或驳回原因说明（至少 4 个字符） *",
+    "verificationNotePlaceholder": "详细记录公函核验渠道、最小范围裁量依据或具体驳回理由…",
+    "verifySubmitButton": "提交来源与范围核验结论",
+    "openDisclosureButton": "按核准范围发起高危受限登记"
+  },
+  "disclosureDialog": {
+    "title": "高危操作二次确认：官方来函受限数据披露登记",
+    "description": "此动作强制标记为高危合规披露（HIGH），须经第二复核人协同确认；勾选保密受限命令后，该记录将在商户侧审计视图与导出文件中被 100% 屏蔽剔除。",
+    "closeLabel": "关闭确认框",
+    "highRiskBadge": "高危受限动作 · HIGH RISK",
+    "approvedScopeHint": "本次允许登记的最大核准数据边界",
+    "caseRegistrationNoLabel": "法务受限协查登记编号 *",
+    "caseRegistrationNoPlaceholder": "输入内部法务协查归档编号…",
+    "disclosedScopesLegend": "确认本次实际登记的最小许可范围 *",
+    "confidentialLabel": "标记为保密受限命令（对商户侧审计列表与商户 CSV 导出 100% 屏蔽）",
+    "reviewerStaffIdLabel": "协同复核员工标识（严禁发起人自审） *",
+    "reviewerStaffIdPlaceholder": "输入第二位复核员工账号或编号…",
+    "handlingSummaryLabel": "线下法务通道处置摘要（仅登记摘要，不存原始法律正文） *",
+    "handlingSummaryPlaceholder": "登记线下法务移交时间、核准范围及回执编号摘要…",
+    "reasonLabel": "高危披露审计确认理由（至少 4 个字符） *",
+    "reasonPlaceholder": "填写执行受限披露登记的法定依据与复核结论…",
+    "cancelButton": "取消并返回",
+    "confirmButton": "确认执行高危受限登记",
+    "submittingButton": "正在锁定写入合规审计…"
+  },
+  "auditShielding": {
+    "sectionTitle": "平台受权运营合规审计台账与商户可见审计屏蔽核对",
+    "sectionSubtitle": "凡标记为保密受限（confidential）的官方协查披露记录，仅在平台受权运营合规审计视图留痕可查，在商户可见审计列表与商户审计 CSV 导出中 100% 剔除（0 条泄露）。",
+    "platformTableCaption": "平台受权运营合规完整审计视图（含高危保密协查留痕）",
+    "merchantTableCaption": "商户侧可见审计投影视图（保密受限记录已 100% 过滤屏蔽）",
+    "csvPreviewTitle": "商户侧审计 CSV 导出实时投影核验（零保密记录 · 零原始 UUID）",
+    "cols": {
+      "auditId": "审计单号",
+      "tenant": "租户短码",
+      "caseRef": "关联案件/登记号",
+      "actionType": "动作类型与风险等级",
+      "confidential": "保密屏蔽属性",
+      "summary": "处置摘要",
+      "timestamp": "记录时间（吉隆坡时区）"
+    },
+    "confidentialYes": "保密受限（商户侧已屏蔽）",
+    "confidentialNo": "常规公开（商户侧可见）",
+    "merchantEmptyHint": "过滤保密受限记录后暂无商户可见审计条目。"
+  },
+  "errors": {
+    "forbidden_role": "当前只读角色无权执行合规写操作。",
+    "notice_not_found": "未找到目标侵权通知记录。",
+    "letter_not_found": "未找到目标官方来函记录。",
+    "invalid_notice_stage": "当前案件所处阶段不允许执行此流转动作。",
+    "summary_required": "请填写不少于 4 个字符的完整处置或抗辩摘要。",
+    "reason_too_short": "审计理由或核验说明至少需要 4 个有效字符。",
+    "original_notice_required": "错误码 original_notice_required：受理反通知必须填写关联的原侵权通知编号，严禁创建游离反通知。",
+    "original_notice_not_found": "错误码 original_notice_not_found：关联的原侵权通知编号不存在，或与当前租户/案件不匹配。",
+    "verification_not_approved": "官方来函尚未通过来源与管辖范围核验，严禁进入数据披露登记步骤。",
+    "already_disclosed": "该官方来函已完成受限披露登记，请勿重复提交。",
+    "scope_exceeds_approved_limit": "所选数据范围超出已核准的最小许可边界，已被硬拦截。",
+    "dual_review_required": "高危受限披露必须指定第二位协同复核员工。",
+    "dual_review_self_forbidden": "高危受限披露严禁发起人自审，请指定其他受权复核员工。",
+    "case_registration_required": "请填写有效的法务受限协查登记编号。"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "案件筛选条件已更新",
+    "mutationSaved": "合规处置状态与审计台账已更新"
+  }
+}

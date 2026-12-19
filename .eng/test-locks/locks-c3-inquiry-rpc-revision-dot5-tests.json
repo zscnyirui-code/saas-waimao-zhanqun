@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:22:53.513Z",
+  "files": [
+    {
+      "path": "packages/local-server/tests/c3-inquiry-rpc-revision-dot5.test.ts",
+      "sha256": "0bdc87021a07d133fb81450b1688ab83c725c6855300e3f815ce3ce2505400ac"
+    }
+  ]
+}

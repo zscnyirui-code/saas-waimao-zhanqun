@@ -1,10 +1,12 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
+import { type ActionLinkState, resolveActionLinkState } from './action-link-state'
+import { type QuickActionConsumeClientOutcome, submitQuickActionConsume } from './quick-action-submit'
 
-export type ActionLinkState = 'valid' | 'executed' | 'expired'
+export { type ActionLinkState, resolveActionLinkState }
 export type ActionKind = 'POST_CANCEL' | 'POST_CONFIRM'
 
 export interface ActionLinkSummary {
@@ -21,35 +23,33 @@ export interface ActionConfirmSubmissionResult {
   message: string
 }
 
-const TOKEN_PATTERN = /^[A-Za-z0-9._-]{8,160}$/
-const EXPIRED_PREFIXES = ['expired-', 'invalid-', 'used-'] as const
+interface ActionRuntimeReceipt {
+  readonly receiptId: string
+  readonly consumedAtIso: string
+  readonly targetSummary?: string
+}
 
 function getActionCopy(locale: string) {
   return (locale === 'en' ? en : zhCN).pages.actionConfirm
 }
 
-/**
- * 解析签名短链展示状态（A6-08）：
- * - GET 打开页面绝不自动触发执行，合法令牌默认落入 `valid`（待明确确认）；
- * - 畸形、过短或明确标记为过期/失效/已使用的令牌落入 `expired`；
- * - 支持受控 `overrideState`（供组件单测与三态验收视图使用）。
- */
-export function resolveActionLinkState(token: string, overrideState?: string): ActionLinkState {
-  if (overrideState === 'valid' || overrideState === 'executed' || overrideState === 'expired') {
-    return overrideState
+function getRuntimeCopy(locale: string) {
+  if (locale === 'en') {
+    return {
+      confirmingButton: 'Verifying & executing…',
+      receiptIdLabel: 'Receipt ID',
+      consumedAtLabel: 'Executed at',
+      alreadyUsedAlert: 'This single-use signed link has already been redeemed and replay was blocked. Sign in to Merchant Admin to inspect the audit log.',
+      unavailableAlert: 'The verification request could not be completed and no changes were made. Please try again or open Merchant Admin directly.',
+    }
   }
-
-  const trimmed = token.trim()
-  if (!TOKEN_PATTERN.test(trimmed)) {
-    return 'expired'
+  return {
+    confirmingButton: '正在核销并执行…',
+    receiptIdLabel: '执行回执编号',
+    consumedAtLabel: '核销执行时间',
+    alreadyUsedAlert: '该一次性签名短链已被核销使用，系统已拦截重复提交。请登录商户后台查看审计记录或继续处理。',
+    unavailableAlert: '核销请求未能完成，当前未产生任何业务变更。请稍后重试或前往商户后台处理。',
   }
-
-  const lower = trimmed.toLowerCase()
-  if (EXPIRED_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
-    return 'expired'
-  }
-
-  return 'valid'
 }
 
 function maskTokenFingerprint(token: string): string {
@@ -61,22 +61,23 @@ function maskTokenFingerprint(token: string): string {
   return `${trimmed.slice(0, 6)}…${trimmed.slice(-4)}`
 }
 
-export function buildActionLinkSummary(token: string, locale: string, actionKind?: ActionKind): ActionLinkSummary {
+export function buildActionLinkSummary(token: string, locale: string, actionKind?: ActionKind, targetSummary?: string): ActionLinkSummary {
   const copy = getActionCopy(locale)
   const resolvedKind: ActionKind = actionKind ?? (token.toLowerCase().includes('confirm') ? 'POST_CONFIRM' : 'POST_CANCEL')
   const fingerprint = maskTokenFingerprint(token)
+  const cleanTarget = targetSummary?.trim()
 
   return {
     tokenFingerprint: fingerprint,
     actionKind: resolvedKind,
     channelLabel: copy.channelDefault,
-    targetRef: `${resolvedKind} · ${fingerprint}`,
+    targetRef: cleanTarget ? cleanTarget : `${resolvedKind} · ${fingerprint}`,
     expiresInMinutes: 15,
   }
 }
 
 /**
- * 后端短链核销接口尚未接入时的诚实回执：
+ * 后端短链核销接口尚未接入或离线回退时的诚实回执：
  * 严禁伪造真实业务已落库执行，明确返回 `executed: false`。
  */
 export function formatActionConfirmSubmissionResult(locale: string): ActionConfirmSubmissionResult {
@@ -88,10 +89,16 @@ export function formatActionConfirmSubmissionResult(locale: string): ActionConfi
   }
 }
 
+function buildClientIdempotencyKey(tokenFingerprint: string, instanceId: string): string {
+  const safeInstance = instanceId.replace(/[^A-Za-z0-9_-]/g, '') || 'inst'
+  const safeFp = tokenFingerprint.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24) || 'tok'
+  return `w08-${safeFp}-${safeInstance}`
+}
+
 /**
  * W08 签名短链确认交互区（Figma 04 平台官网 · 54:150 / cnlink / cnreceipt / cnexpired）：
- * - 遵循 A6-08 与 mwg: forms / accessibility：打开页面不执行任何副作用，仅在用户显式点击 POST 表单提交按钮后响应；
- * - 支持 `valid`（待明确确认）、`executed`（已执行回执）、`expired`（已使用或超时失效）三态。
+ * - 遵循 A6-08 与 mwg: forms / accessibility / security：打开页面零写请求，仅在用户显式提交确认表单后核销；
+ * - 确认中同步锁定防连点；首次核销成功展示真实回执编号与时间戳，重放或过期诚实切入失效态并提供后台登录入口。
  */
 export function ActionConfirmClient({
   locale,
@@ -99,24 +106,87 @@ export function ActionConfirmClient({
   adminUrl,
   initialState,
   actionKind,
+  targetSummary,
+  expiresAtIso,
 }: {
   locale: string
   token: string
   adminUrl: string
   initialState?: ActionLinkState
   actionKind?: ActionKind
+  targetSummary?: string
+  expiresAtIso?: string
 }) {
   const copy = getActionCopy(locale)
-  const state = resolveActionLinkState(token, initialState)
-  const summary = buildActionLinkSummary(token, locale, actionKind)
+  const runtimeCopy = getRuntimeCopy(locale)
+  const instanceId = useId()
+  const baseState: ActionLinkState =
+    initialState === 'valid' || initialState === 'executed' || initialState === 'expired' ? initialState : resolveActionLinkState(token)
+
+  const propResetKey = `${token}\0${initialState ?? ''}`
+  const [trackedKey, setTrackedKey] = useState(propResetKey)
+  const [runtimeState, setRuntimeState] = useState<ActionLinkState | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [receipt, setReceipt] = useState<ActionRuntimeReceipt | null>(null)
+  const [alertMessage, setAlertMessage] = useState<string | null>(null)
+  const submittingRef = useRef(false)
+
+  if (trackedKey !== propResetKey) {
+    setTrackedKey(propResetKey)
+    setRuntimeState(null)
+    setIsSubmitting(false)
+    setReceipt(null)
+    setAlertMessage(null)
+    submittingRef.current = false
+  }
+
+  const state: ActionLinkState = runtimeState ?? baseState
+  const summary = buildActionLinkSummary(token, locale, actionKind, receipt?.targetSummary ?? targetSummary)
   const adminHref = `${adminUrl.replace(/\/$/, '')}/login`
 
-  const [submission, setSubmission] = useState<ActionConfirmSubmissionResult | null>(null)
-
-  const handleConfirm = (event: FormEvent<HTMLFormElement>) => {
+  const handleConfirm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (state !== 'valid') return
-    setSubmission(formatActionConfirmSubmissionResult(locale))
+    if (state !== 'valid' || submittingRef.current) return
+
+    submittingRef.current = true
+    setIsSubmitting(true)
+    setAlertMessage(null)
+
+    const outcome: QuickActionConsumeClientOutcome = await submitQuickActionConsume({
+      token,
+      confirm: true,
+      idempotencyKey: buildClientIdempotencyKey(summary.tokenFingerprint, instanceId),
+      locale,
+    })
+
+    if (outcome.kind === 'executed') {
+      setReceipt({
+        receiptId: outcome.receiptId,
+        consumedAtIso: outcome.consumedAtIso,
+        targetSummary: outcome.targetSummary,
+      })
+      setRuntimeState('executed')
+      setIsSubmitting(false)
+      return
+    }
+
+    if (outcome.kind === 'already_used') {
+      setAlertMessage(runtimeCopy.alreadyUsedAlert)
+      setRuntimeState('expired')
+      setIsSubmitting(false)
+      return
+    }
+
+    if (outcome.kind === 'expired') {
+      setAlertMessage(copy.expiredHint)
+      setRuntimeState('expired')
+      setIsSubmitting(false)
+      return
+    }
+
+    submittingRef.current = false
+    setIsSubmitting(false)
+    setAlertMessage(runtimeCopy.unavailableAlert)
   }
 
   const actionLabel = summary.actionKind === 'POST_CONFIRM' ? copy.actionConfirmLabel : copy.actionCancelLabel
@@ -172,30 +242,50 @@ export function ActionConfirmClient({
             </div>
             <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
               <dt className="text-xs font-medium text-ink-muted">{copy.fieldWindow}</dt>
-              <dd className="min-w-0 text-ink">{copy.windowValue}</dd>
+              <dd className="min-w-0 break-words text-ink [overflow-wrap:anywhere]">
+                {expiresAtIso ? `${copy.windowValue} · ${expiresAtIso}` : copy.windowValue}
+              </dd>
             </div>
             {state === 'executed' ? (
-              <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
-                <dt className="text-xs font-medium text-ink-muted">{copy.executedReceiptLabel}</dt>
-                <dd className="min-w-0 font-medium text-ok">{copy.executedReceiptValue}</dd>
-              </div>
+              <>
+                <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
+                  <dt className="text-xs font-medium text-ink-muted">{copy.executedReceiptLabel}</dt>
+                  <dd className="min-w-0 font-medium text-ok" role="status">
+                    {copy.executedReceiptValue}
+                  </dd>
+                </div>
+                {receipt ? (
+                  <>
+                    <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
+                      <dt className="text-xs font-medium text-ink-muted">{runtimeCopy.receiptIdLabel}</dt>
+                      <dd className="min-w-0 break-words font-mono text-xs font-medium text-ink [overflow-wrap:anywhere]">{receipt.receiptId}</dd>
+                    </div>
+                    <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
+                      <dt className="text-xs font-medium text-ink-muted">{runtimeCopy.consumedAtLabel}</dt>
+                      <dd className="min-w-0 break-words font-mono text-xs text-ink [overflow-wrap:anywhere]">{receipt.consumedAtIso}</dd>
+                    </div>
+                  </>
+                ) : null}
+              </>
             ) : null}
           </dl>
         </div>
 
         {state === 'valid' ? (
-          <form method="post" onSubmit={handleConfirm} className="mt-6 space-y-4">
-            {submission ? (
-              <p role="status" className="rounded-[var(--radius-control)] border border-info/25 bg-info-soft px-4 py-3 text-sm leading-6 text-ink">
-                {submission.message}
+          <form method="post" action="/api/quick-actions/consume" onSubmit={handleConfirm} className="mt-6 space-y-4">
+            {alertMessage ? (
+              <p role="alert" className="rounded-[var(--radius-control)] border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-ink">
+                {alertMessage}
               </p>
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="submit"
-                className="ui-interactive ui-press-primary inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-5 text-sm font-medium text-on-brand hover:bg-brand-strong sm:w-auto"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting || undefined}
+                className="ui-interactive ui-press-primary inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-5 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
-                {copy.confirmButton}
+                {isSubmitting ? runtimeCopy.confirmingButton : copy.confirmButton}
               </button>
               <a
                 href={adminHref}
@@ -208,7 +298,12 @@ export function ActionConfirmClient({
         ) : (
           <div className="mt-6 space-y-4">
             {state === 'expired' ? (
-              <p className="rounded-[var(--radius-control)] border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-ink">{copy.expiredHint}</p>
+              <p
+                role={alertMessage ? 'alert' : undefined}
+                className="rounded-[var(--radius-control)] border border-danger/20 bg-danger-soft px-4 py-3 text-sm leading-6 text-ink"
+              >
+                {alertMessage ?? copy.expiredHint}
+              </p>
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <a

@@ -1,0 +1,78 @@
+{
+  "pageTitle": "浏览量趋势、热门商品与周报订阅",
+  "pageSubtitle": "基于服务端已归档的完整 UTC 日浏览量、商品访问观测与周报收件人持久化名单，未接入数据源不作估算或补零。",
+  "backToAnalytics": "返回数据分析概览",
+  "common": {
+    "loading": "正在读取最新数据…",
+    "retry": "重新加载",
+    "signIn": "前往重新登录",
+    "unauthenticated": "登录状态已失效，请重新登录后继续查看或操作。",
+    "forbidden": "当前账号无权执行此操作，仅活跃租户店主可访问该数据。",
+    "failed": "数据服务暂时不可用，请稍后点击重新加载重试。"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载数据分析与周报工作台",
+    "errorBadge": "页面加载受阻",
+    "errorTitle": "暂时无法打开趋势与周报工作台",
+    "errorDescription": "趋势统计或周报收件人模块初始化遇到异常，请点击下方按钮重新加载页面。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载页面"
+  },
+  "pageviews": {
+    "title": "每日浏览量趋势",
+    "scope": "按服务端前 30 个完整 UTC 日已存汇总读取；未产出的日期视为无记录，不补零，亦不估算访客或询盘转化。",
+    "periodGroupLabel": "浏览量观察时间窗",
+    "periods": {
+      "7d": "近 7 个 UTC 日",
+      "14d": "近 14 个 UTC 日",
+      "30d": "近 30 个 UTC 日"
+    },
+    "totalLabel": "窗口内已记录浏览量汇总",
+    "recordedDaysLabel": "窗口内有记录 UTC 日数",
+    "unconnectedNote": "独立访客与转化指标待汇总链路开通后展示，当前仅汇总真实已记录页面浏览量。",
+    "chartCaption": "已记录每日浏览量相对分布图（精确数值请对照下方明细数据表）",
+    "tableCaption": "每日浏览量 UTC 明细表",
+    "colDay": "UTC 日期",
+    "colViews": "已记录浏览量",
+    "emptyAll": "前 30 个完整 UTC 日暂无已记录的站点浏览量数据。",
+    "emptyPeriod": "当前所选时间窗内暂无已记录的 UTC 日浏览量，可切换至更长窗口查看历史归档。"
+  },
+  "topProducts": {
+    "title": "热门商品访问排行",
+    "scope": "展示前 30 个完整 UTC 日内真实观测到的商品详情访问排行（最多前 10 项），不拼接未观测目录或推算流量。",
+    "manageProducts": "前往产品管理",
+    "tableCaption": "热门商品访问次数排行表",
+    "colRank": "排名",
+    "colProductId": "商品标识",
+    "colViews": "已记录访问次数",
+    "empty": "前 30 个完整 UTC 日暂无已记录的商品访问排行数据。"
+  },
+  "recipients": {
+    "title": "经营周报订阅收件人",
+    "scope": "管理除店主以外额外接收经营周报的活跃团队成员名单。",
+    "deliveryNotice": "店主账号默认接收周报；收件人名单已持久化保存，外部邮件投递待通道开通后自动生效。",
+    "fieldLabel": "团队成员用户 ID（UUID）",
+    "fieldHint": "请输入本空间活跃团队成员的 36 位标准 UUID（例如 8-4-4-4-12 十六进制格式）。",
+    "fieldPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "addButton": "添加收件人",
+    "addingButton": "正在保存…",
+    "loadMore": "加载更多收件人",
+    "loadingMore": "正在加载更多…",
+    "listHeading": "已登记的额外收件人名单",
+    "colUserId": "成员用户 ID",
+    "colAction": "操作",
+    "removeButton": "移除",
+    "removingButton": "移除中…",
+    "empty": "当前尚未登记额外团队收件人（店主账号始终默认接收）。",
+    "validationEmpty": "请输入团队成员的 36 位 UUID。",
+    "validationUuid": "用户 ID 格式不正确，请输入形如 11111111-1111-4111-8111-111111111111 的标准 UUID。",
+    "validationDuplicate": "该团队成员已在周报收件人名单中，无需重复添加。",
+    "errorNotFound": "未找到对应的本空间活跃团队成员，请核对成员用户 ID 是否正确且处于启用状态。",
+    "errorForbidden": "当前账号缺少成员管理写入权限，无法修改周报收件人名单。",
+    "errorInvalid": "提交的用户 ID 未通过服务端格式校验，请核对后重试。",
+    "errorRemove": "移除收件人失败，请稍后重试。",
+    "statusAdded": "已将成员添加至周报收件人名单并同步最新列表。",
+    "statusUnchanged": "该成员已默认覆盖或已在收件人名单中，名单无需变更。",
+    "statusRemoved": "已从周报收件人名单移除该成员并同步最新列表。"
+  }
+}

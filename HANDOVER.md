@@ -2,18 +2,13 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-12-12 · Dot 5 交接：质量、独立验收与复评
+## 2026-12-14 · 总控交接：P0 优先上线与 `agy1`/`swarm` 双 `carbon` 蜂群主攻
 
-- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”。所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领。
-- **接续**：以 [工位分工](docs/engineering/agents/dot-fleet-briefs.md) 第 1、5 节为准。先查开放 PR 和远端归属；用 Git-v2 领取，确认分支匹配再开工。进度见 `node tools/eng/cli.mjs status --actor codex:dot5` 和[追踪矩阵](docs/TRACEABILITY.md)。
-- **主线快照**：#338 已合并积压 PR，#339 已写入新分工。评审报告合入不等于原任务通过；有高、中级发现的按第 5 节重开、派修、独立复评。
-- **ENG-18（#231）**：#37 交付旧领取锁（TR-000180），#42 评审退回，#69 改为台账损坏时拒写，#91 复评通过。`XR-ENG-18`、`FIX-ENG-18`、`XR-FIX-ENG-18` 均已完成（依次为 TR-000199、TR-000237、TR-000266）；原任务仍为 `blocked`（“等 FIX-ENG-18”），待 CLI 对账。
-- **领取与门禁**：#246、#247 的 [Git 单任务领取](docs/engineering/ENG-CLAIMS-GIT-V2.md) 已启用（`eng-claim-v2-active` 存在，旧 `eng-claims` 不存在）。现行策略仍无法从单任务记录核验 XR 独立性；`ENG-19` 仍阻塞，#100、#333 的整改未完成，不自动解锁下游。
-- **部署回执**：#342 合入后，`dd71e64e` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49015353765/job/150764066820) 明确报「未部署」，跳过同步、迁移、构建、重启和健康检查。两层回执判据的 18 个隔离例中，3 个误收目标提交之外的旧迁移版本；#343 的离线预检 12/12，并在 PGlite 验证了拒绝倒序和正常前滚。真实保留库未核验，两项正式 XR 仍待独立身份门禁。
-- **dot5 复评**：负责 ENG-21、FIX-ENG-19 的修复；其他退回项交 dot1，#108 的 #116 修复已复跑锁定测试，仍待正式独立复评。不得评审自己的实现。
-- **独立验收**：dot5 先写并锁定 #236 方案 B（已选路、送达、结算分开）与 #303（按租户统计全渠道失败）的测试，dot2 再对齐实现。不得改旧锁或旧断言。
-- **登记**：#321 仍需可信增量写入；#345 仅是 Dot 1 带匹配租约、双门禁通过的登记草稿，不是主线登记或 Dot 5 的写入凭据。隔离验证：同序号候选不能拼接或覆写快照；须从新主线用 CLI 重放意图。重复 ID 拒绝且不追加。
-- **底线**：只走工作分支与 PR；有开放的 `agents:stop` Issue 即停。未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
+- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”；2026-12-14 新裁定：**以优先上线跑通为准，严格按 `P0 > P1 > P2` 推进**，高难度攻坚交由 **`agy1`（切 `carbon` 蜂群模式）** 与 **`swarm`（本地 Mac `carbon` 蜂群）**，**`dot1`–`dot5` 收敛低难度收口**，指令经 `docs/engineering/agents/launch-directive.json` 随 `git pull` + `eng next/claim` 自动下发。
+- **`agy1` 主攻（[手册](docs/engineering/agents/agy1-carbon-swarm-brief.md)）**：立即切 `carbon` 蜂群模式，优先攻克 **`LAUNCH-P0-ADMIN-CORE-WIRING`**（商户后台开通向导/商品与事实账本/发布台/收件箱与回复/报价收款接真库 API），P0 清零前禁接 P2/P3。
+- **`swarm` 主攻（[手册](docs/engineering/agents/gemini-swarm-brief.md)）**：保持 `carbon` 蜂群模式，按序攻克 **`LAUNCH-P0-INQUIRY-WORKER-PG`**（Worker 询盘直连真库）、**`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`**（发布 DB 与边缘上传原子闭环）、**`LAUNCH-P0-TESTSERVER-STOREFRONT`** 与 **`LAUNCH-REAL-PG-E2E`**，P0 清零前禁接 P2/P3。
+- **`dot1`–`dot5` 收敛（[手册](docs/engineering/agents/dot-fleet-briefs.md)）**：聚焦低难度小修与草稿收尾；`dot5` 停止批量新建非 P0 碎登记（新边缘问题一律标 `P2`），每个 Dot 在跑正式 PR ≤ 2 个。
+- **进度与底线**：实时进度见 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)，最新断链见 [LAUNCH-GAP-2026-12-14-POSTFED408D8.md](docs/engineering/LAUNCH-GAP-2026-12-14-POSTFED408D8.md)；只走分支+PR+`.eng/inbox/`，见开放 `agents:stop` 即停，未接真库/UI 禁标 `verified`，双池耗尽等重置不换账号。
 
 ## 历史交接存档（以下保留原文，旧状态不作当前验收依据）
 
@@ -98,6 +93,10 @@
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | 测试中 | dot-native-a6-mail-subject |  |  |
+| ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14） | 测试中 | gemini:agy2 |  |  |
+| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a） | 测试中 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | 测试中 | codex-b2 |  |  |
 | B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | 进行中 | codex-b3 |  |  |
 | B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | 进行中 | dot-native-b3-story-read |  |  |
@@ -131,6 +130,8 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
+| B-024 | owner_approval | 测试服挂载 waimao-storefront.service 触发锁定测试与 deploy-init 门禁待所有者裁定 | 请所有者确认并处理：1）是否授权调整并重锁 fix-eng16-deploy-hardening.test.mjs（及按需调整 eng-deploy-workflow-receipt.test.mjs）以放行 waimao-storefront.service；2）确认测试服买家站点 nginx 暴露方式（独立端口或按 Host 路由，且不加后台 auth_basic）；3）待挂载 PR 合入后在 GitHub Actions 运行一次 deploy-init（输入 init）升级服务器至 INIT_VERSION=5。 |
+| B-025 | owner_approval | 远端 eng-claim-v2 有一条已合并任务引用树异常导致 eng next 报 claims_corrupt | 请所有者核实后在 GitHub 远端清理或重置已合并任务 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG 的异常引用 refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4，并检查 eng-claim-v2-active 锚点（60b978a8）避免连接器后续再产生带整仓目录的租约提交。 |
 
 ### 推荐的下一批任务
 
@@ -138,14 +139,14 @@
 |---|---|---|---|
 | ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | P0 | 编辑器发布准备必须匹配当前页面与已保存草稿版本 | 独立的后台发布输入边界：准备候选之前，在现有可信成员会话与权限内，核对当前授权的站点、页面、语言和预期已保存草稿版本；不可确认、页面不受支持、草稿已更新或跨站时明确拒绝，不改为发布首页或当前最新版本，也不创建候选或改变既有指针。独立先锁合成验收，再覆盖有效当前页、缺失、异站、并发保存、过期版本；对可验证失败不产生数据库发布状态。只修准备边界，不替代 #1052 多语快照、#1046 到期规则、#1050 署名验收或 #980 买家同版发布，不改旧锁、权限、部署或生产。 |
 | ADM-EDITOR-PUBLISH-RELEASE | P0 | 修复后台编辑器发布按钮未真实落库 | 保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。 |
-| C6-PUBLISH-FACT-EXPIRY-UTC | P0 | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | 用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。 |
-| DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
-| ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
-| ENG-24 | P0 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | 1. 新增 docs/engineering/agents/gemini-swarm-brief.md，完整规定服务器 /home/agents/swarm-worktrees 与独立测试库隔离、Git-v2 领取、.eng/inbox/ 分片、CI 并发节流阀及冲刺上线四条主攻赛道；2. 在 dot-fleet-briefs.md 补充三层协同边界指引且不破坏现有 5 Dot 循环；3. 通过分片台账与双门禁合入主线 |
-| FIX-AUTOMERGE-CONCURRENCY-CATCHUP | P0 | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | 1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过 |
-| FIX-BUYER-PAGES-INQUIRY | P0 | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。 |
-| FIX-C6-PUBLISH-LOCAL-SEED | P0 | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。 |
-| FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
+| ADM-INQ-PATCH-EVENTS-API | P0 | 商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口 | PATCH /api/merchant/inquiries/[id]（状态、备注）与 GET …/deliveries、…/events 接 PG，租户隔离，有接口测试；供 UI-DK-02 / UI-MB-02 使用。 |
+| ADM-INQ-STUDIO-STATES | P0 | 商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0） | 在独占路径 apps/admin/src/app/inquiries/studio/** 与独立锁测 apps/admin/tests/adm-inq-studio-states.test.ts 内交付 UI-DK-02 询盘双语回复工作台与分渠道送达恢复专页（零改动既有路由与全局 messages/*.json）：1) 三大真实业务动作闭环（未选中询盘时全部 disabled 且 0 请求，选中可写询盘后真实发请求）：「编辑草稿」进入可编辑双语草稿区并提交 PUT /api/merchant/inquiries/:id/reply-draft、「批准发送」提交 POST /api/merchant/inquiries/:id/reply-send（发信通道未配置时诚实展示“已入发送队列（发信通道尚未配置）”，绝不伪造“已送达”）、「生成报价」提交 POST /api/merchant/inquiries/:id/quote-drafts 并在成功后跳转 /quotes?quote=<id>；2) 完整覆盖并由 data-inq-state 驱动可断言 10 个询盘子状态：spam（垃圾标记原生 <dialog> 二次确认）、quarantine（安全隔离原生 <dialog> 二次确认）、converted_quote（已转报价）、internal_note（内部备注 PATCH /api/merchant/inquiries/:id 保存）、attachment_preview（附件沙盒安全预览）、needs_approval（待人工核实商业承诺）、blocked（内容被拦截：展示原因与建议，提供「改写后再发」与「转人工处理」，并将焦点自动移至拦截卡片标题）、send_failed_retry（失败完整保留草稿重试）、sent_receipt（已发送/入队回执）、readonly_non_assignee（非负责人只读态且严格 0 写操作入口）；3) 分渠道送达恢复与升级事件时间线：读取 GET /api/merchant/inquiries/:id/deliveries 展示分渠道状态与失败重试（空数据诚实展示空态），读取 GET /api/merchant/inquiries/:id/events 展示生命周期与「超时提醒已升级」事件时间线；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 三栏与 390 列表/详情分屏零横向溢出、原生 <dialog> 无冗余 ARIA、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框编号泄露）。 |
+| ADM-INQUIRY-CATALOG-ACTIONS-WIRE | P0 | 询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0） | 【赛道 Track-2 · 独占路径边界：apps/admin/src/components/sales/sales-inquiries.tsx、apps/admin/src/components/catalog/catalog-products.tsx、apps/admin/src/components/sales/sales-quotes.tsx】消除禁用无响应按钮，接通询盘状态流转/转报价、产品规格复制分享与跳转站点同步、报价单结构化打印/PDF 预览视图，含 J2-03 锁测。 |
+| ADM-LOGIN-FACTOR-RECOVERY | P0 | 商户后台：登录第二因素动态码、一次性恢复码核验与 72 小时安全冷静期恢复申诉工作台（UI-AU-03 / P0） | 在独占路径 apps/admin/src/app/login/recover/** 与独立锁定测试 apps/admin/tests/adm-login-factor-recovery.test.ts 内交付 UI-AU-03 登录第二因素核验与恢复申诉公开工作台（零修改既有 login/{actions.ts,state.ts,login-form.tsx,page.tsx}）：1) /login/recover 公开路由（未完成完整会话可访问，使用 <main id="main" className="... bg-canvas ...">，对 URL next 查询参数与服务端 redirectTo 执行严格站内白名单净化拦截 //evil 开放重定向）及统一 loading.tsx / 'use client' error.tsx 边界；2) 6 位动态码（TOTP）核验模式：仅过邮箱码未过第二因素前严格保持会话未完成，输入框具备 inputMode="numeric" 与 autocomplete="one-time-code"，核验通过后安全跳回净化后的站内路径；3) 一次性恢复码（xxxx-xxxx）核验模式：同页一键切换、严格校验 xxxx-xxxx 格式、单次消耗并在核验成功后清晰展示当前剩余可用恢复码数量（<=3 时提示及时前往安全设置重新生成），重复使用已消耗恢复码明确报错拦截；4) 无恢复码 72 小时冷静期人工申诉：四字段（工作区标识、注册邮箱、企业验证文件编号、备用联系方式）完整必填与格式校验，提交 POST /api/account/recovery/appeals 后展示 72 小时倒计时、“已通知工作区全部管理员”（邮件通道未接通时诚实注明已通过站内安全通知送达管理员）与脱敏工单号，且存在/不存在邮箱保持 100% 统一中性防枚举回执；5) 覆盖连错 5 次后第 6 次进入 limited 限次锁定态、404/501 未接入诚实态与 500 保留输入可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、390 单栏零溢出与 zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。 |
+| ADM-MOBILE-APPROVAL-AUTH-LOOP | P0 | 商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0） | 【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。 |
+| ADM-MOBILE-HOME-WIRE | P0 | 商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果） | 补登 PR #1244（1c0e15137）已合入 main 的商户首页实时待办计数与单卡 500 故障隔离实现（修正原分片误填不存在依赖 ADM-UI-SHELL 导致的隔离问题）。 |
+| ADM-MOBILE-INQUIRY-DETAIL | P0 | 手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02） | M02 复用真实 GET /api/merchant/inquiries（支持分类筛选 Tab、分页、加载/空/出错三态与手动刷新、失败或 403 不伪造 0 条、卡片跳转 /inquiries/[id] 且 100% 兼容既有 /inquiries 锁测）；新增 M03 /inquiries/[inquiryId] 详情页复用 GET 详情、POST .../assign（原生 <dialog> 底部操作弹层分给自己）、PUT .../reply-draft（生成/保存双语草稿与 RM24 待确认商业条款拦截）、POST .../reply-send（诚实 SANDBOX_QUEUE 回执、403 隐藏发送保稿、失败保留草稿并 role=alert）；中英双语零泄漏、Tokens v2、>=44px 触控目标、390px/1440px Playwright 实测零报错零溢出。 |
+| ADM-OVERLAY-TOAST-STEPUP | P0 | 商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216） | 【独占路径边界：apps/admin/src/components/ui/{toast,step-up-dialog}*】提供无障碍 aria-live Toast 与高危操作 StepUpDialog 原语及双语字典、J2-03 锁定测试。 |
 
 ### 恢复指令
 

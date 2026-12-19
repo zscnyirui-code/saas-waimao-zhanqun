@@ -1,0 +1,160 @@
+{
+  "pageTitle": "建站费用预估与首充核对",
+  "pageSubtitle": "上传与版面解析不收费；首次调用模型生成整站前，请确认首轮建站预估消耗区间、选定并锁定结算币种，并通过对公银行转账提交首充水单。",
+  "nav": {
+    "backToWizard": "返回开通向导",
+    "backToFactReview": "返回事实确认",
+    "continueToStylePreview": "继续前往风格预览",
+    "openWalletTransfer": "打开钱包转账治理台"
+  },
+  "routeState": {
+    "loadingLabel": "正在同步向导首充预估与钱包账本状态...",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "无法打开首充与费用预估工作台",
+    "errorDescription": "读取建站预估或钱包状态时发生临时故障，您的向导进度与账本余额未受影响，请重试或返回上一步。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载",
+    "backHome": "返回控制台首页"
+  },
+  "estimateCard": {
+    "badge": "步骤 5 · 事前费用预估与权威余额",
+    "title": "首轮整站生成预估消耗与可用余额",
+    "description": "基于当前已选站点语种与已提取候选事实规模，按公开标准价目表（含标准服务加价与重试余量）以整数最小货币单位精确核算，不赠送初始额度。",
+    "rangeLabel": "首轮建站预估消耗区间",
+    "rangeFootnote": "涵盖首页、产品、公司、资质证书、常见问题与联系页共 6 类核心页面的结构化生成与多语种校对。",
+    "tokenSpanLabel": "预计模型用量区间",
+    "tokenUnit": "Tokens",
+    "scopeSummaryTemplate": "{locales} 个站点语种 · {facts} 条候选与已确认事实",
+    "availableBalanceLabel": "当前权威可用余额",
+    "availableBalanceFootnote": "仅统计财务已核销入账的真实可用资金；待人工核对水单在入账前不计入可用余额。",
+    "pendingReviewLabel": "待财务核对入账金额",
+    "pendingReviewBadge": "待财务核对入账",
+    "recommendedTopupLabel": "建议首充金额（含最低门槛）",
+    "shortfallNotice": "当前可用余额尚未覆盖首轮建站预估上限，提交对公首充并入账后即可启动整站 AI 生成；等待核对期间仍可先预览行业示例风格。",
+    "sufficientNotice": "当前权威可用余额已覆盖首轮建站预估上限，可直接前往风格预览。",
+    "loadingText": "正在核算站点语种与事实规模预估区间...",
+    "errorTitle": "无法读取建站费用预估数据",
+    "errorBody": "站点语种或事实账本暂时不可达，您仍可正常提交对公水单或前往前后步骤，也可单独重试本卡片。",
+    "retryButton": "重试预估核算"
+  },
+  "currencyCard": {
+    "badge": "首充结算币种设定",
+    "title": "选择并永久锁定工作区钱包币种",
+    "description": "每个工作区仅设一个预付钱包与单一结算币种，不支持跨币种兑换，余额长期有效不过期。",
+    "legend": "选择工作区首充结算币种",
+    "statusPickBadge": "待首充锁定",
+    "statusLockedBadge": "币种已永久锁定",
+    "lockWarningTitle": "首充确认后该工作区结算币种将永久锁定不可更改",
+    "lockWarningBody": "一旦确认锁定或提交首笔充值凭证，本工作区后续充值、按量扣费与原路退款均固定使用该币种，无法切换或折算为其他币种。",
+    "lockedReadonlyNotice": "当前工作区结算币种已永久锁定，币种选择器处于只读锁定态，不可修改。",
+    "minTopupLabel": "单次最低首充门槛（折合 10 美元等值）",
+    "openLockConfirmButton": "确认并锁定当前结算币种",
+    "confirmDialog": {
+      "title": "确认永久锁定工作区结算币种？",
+      "description": "请核对所选币种，锁定后本工作区将永久以此币种作为唯一钱包结算单位。",
+      "currencySummaryLabel": "即将永久锁定的结算币种",
+      "minTopupSummaryLabel": "首充最低金额门槛",
+      "consequencePermanent": "首充确认后该工作区结算币种将永久锁定，后续不可更改。",
+      "consequenceNoExchange": "钱包不支持多币种混充或跨币种余额兑换，退款均按原币种原路退回。",
+      "confirmButton": "确认永久锁定",
+      "cancelButton": "返回重新选择"
+    },
+    "currencies": {
+      "CNY": {
+        "name": "人民币 (CNY)",
+        "hint": "适合境内主体对公转账结算，最小计价单位为分"
+      },
+      "USD": {
+        "name": "美元 (USD)",
+        "hint": "国际贸易通用结算币种，最小计价单位为美分"
+      },
+      "MYR": {
+        "name": "马来西亚令吉 (MYR)",
+        "hint": "马来西亚本地主体对公结算，最小计价单位为仙"
+      },
+      "SGD": {
+        "name": "新加坡元 (SGD)",
+        "hint": "新加坡及跨境贸易结算，最小计价单位为分"
+      },
+      "VND": {
+        "name": "越南盾 (VND)",
+        "hint": "越南本地结算币种，整数最小单位无小数位"
+      }
+    }
+  },
+  "transferCard": {
+    "badge": "对公银行转账与财务核对",
+    "title": "提交首充对公水单凭证",
+    "description": "转账完成后请填写实际汇款金额、付款企业户名、银行交易流水号并附上水单凭证，平台财务核对银行流水无误后入账。",
+    "channelPrunedTitle": "在线支付通道尚未接通，当前仅开放对公银行转账 + 人工财务核对",
+    "channelPrunedBody": "为确保资金账本真实可审计，在线卡付与扫码快捷支付在收款网关接通前已隐藏，绝不提供非真实扫码页或即时假入账。",
+    "beneficiaryTitle": "平台对公收款专户信息",
+    "beneficiaryAccountName": "收款户名",
+    "beneficiaryBankName": "开户银行",
+    "beneficiaryAccountNumber": "收款账号",
+    "beneficiaryMemoCode": "专属转账附言码（汇款备注必填）",
+    "beneficiaryPendingNotice": "平台财务正在为当前工作区分配对公收款专户与专属附言码；您可先核对收款通知单后在此提交水单流水号进行登记。",
+    "formTitle": "对公转账凭证信息填报",
+    "fillRecommendedButton": "填入建议首充额",
+    "fillEstimateHighButton": "填入预估上限额",
+    "amountLabel": "实际转账金额",
+    "amountHintTemplate": "按 {currency} 主货币单位填写正数金额，不得低于单次首充门槛 {minAmount}。",
+    "amountPlaceholder": "例如 120.00",
+    "payerNameLabel": "付款方企业对公户名",
+    "payerNameHint": "请填写与银行回单一致的付款企业全称，便于财务来账同名核销。",
+    "payerNamePlaceholder": "请输入付款企业开户全称",
+    "remittanceRefLabel": "银行交易流水号 / 汇款凭证号",
+    "remittanceRefHint": "4 至 64 位字母、数字、连字符或斜杠，同一笔银行流水仅能入账一次。",
+    "remittanceRefPlaceholder": "例如 HSBC-20261216-8801",
+    "slipFileLabel": "银行电子回单或水单附件",
+    "slipFileHint": "支持 PDF、JPG、JPEG、PNG 格式，单个文件不超过 10 MB。",
+    "slipUploadedBadge": "已选水单凭证",
+    "lockAckLabelTemplate": "我已知晓：提交首笔对公充值后，本工作区结算币种将永久锁定为 {currency}，不可更改。",
+    "submitButton": "提交对公水单进入财务核对",
+    "submittingButton": "正在提交凭证...",
+    "evidenceInsufficientTitle": "证据不足：无法提交首充核对申请",
+    "evidenceInsufficientBody": "对公入账必须具备完整的银行交易流水号、合规首充金额、付款企业户名及有效水单附件，请按下方提示补齐后再提交。",
+    "errors": {
+      "amountEmpty": "请填写实际对公转账金额。",
+      "amountInvalid": "金额格式不合法，请按当前币种允许的小数位填写正数数字。",
+      "amountNonPositive": "转账金额必须大于零。",
+      "amountBelowMinimum": "低于单次首充最低门槛（10 美元等值），请调高首充金额。",
+      "amountOutOfRange": "单笔申报金额超出安全上限，请联系财务专员分批核销。",
+      "payerEmpty": "请填写完整的付款方企业对公户名（至少 2 个字符）。",
+      "refEmpty": "缺少关键银行交易流水号，无法匹配银行来账流水。",
+      "refInvalid": "银行流水号格式不合法（需为 4 至 64 位字母、数字、斜杠、下划线或连字符）。",
+      "fileMissing": "请上传银行电子回单或转账水单文件。",
+      "fileEmpty": "所选水单文件为空（0 字节），请重新选择有效回单。",
+      "fileTooLarge": "水单文件超过 10 MB 上限，请压缩后上传。",
+      "fileUnsupported": "不支持的文件格式，仅允许上传 PDF、JPG、JPEG 或 PNG 水单。",
+      "lockAckRequired": "请先勾选确认首充结算币种永久锁定声明。",
+      "conflictError": "该银行流水号已提交核销或与工作区已锁定币种冲突，请核对流水号后重试。",
+      "submitFailed": "提交水单凭证时遇到服务端异常，当前余额未发生任何变更，请稍后重试。"
+    },
+    "pendingReviewPanel": {
+      "badge": "待财务核对入账",
+      "title": "对公水单已登记，正在等待人工财务核对",
+      "body": "财务人员核对银行来账流水前，您的当前权威可用余额严格保持原值不增加；向导进度已为您完整保留，入账后将第一时间通知您继续整站生成。",
+      "receiptRefLabel": "水单登记编号",
+      "submittedAmountLabel": "申报待入账金额",
+      "remittanceRefLabel": "银行交易流水号",
+      "submittedAtLabel": "提交登记时间",
+      "refreshStatusButton": "刷新财务核对与入账状态",
+      "refreshingButton": "正在查询权威账本..."
+    },
+    "creditedReceipt": {
+      "badge": "首次入账回执",
+      "title": "首笔对公充值已由财务核销入账",
+      "body": "服务端权威账本已确认该笔对公转账到账，工作区结算币种已永久生效，可用余额已实时更新，您现在可继续生成并预览整站风格。",
+      "receiptRefLabel": "权威入账回执号",
+      "creditedAmountLabel": "本次入账金额",
+      "updatedBalanceLabel": "入账后权威可用余额",
+      "lockedCurrencyLabel": "永久生效结算币种",
+      "remittanceRefLabel": "核销银行流水号",
+      "creditedAtLabel": "权威入账确认时间"
+    }
+  },
+  "footer": {
+    "progressNote": "向导断点已自动保存：返回事实确认不会丢失已登记的水单状态，也可先前往风格预览查看行业布局。"
+  }
+}

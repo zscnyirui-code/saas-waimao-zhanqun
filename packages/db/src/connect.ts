@@ -6,7 +6,7 @@
 //   ops     平台运营台             → app_platform
 //   worker  工作流与回调接口       → app_user、app_platform
 //   all     本机与测试的全功能进程 → 三个都有（生产环境不给这个角色设口令）
-import { createDb, type Db, type DbRole } from './client.ts'
+import { createDb, type Db } from './client.ts'
 import { createPgPool, type Driver, pgDriver } from './driver.ts'
 
 import { DB_ENTRIES, type DbEntry } from './entries.ts'
@@ -105,8 +105,24 @@ const ENGLISH_MESSAGES_RE = /^(c|posix|en.*)$/i
  *   - 服务器消息语言 lc_messages 必须是英文（C、POSIX 或 en 开头）：提交结果的分类依赖英文的严重级别。
  * 报错里列对象时按描述文本（C 排序规则）排序，只列前 8 项：同一个库每次启动列出的都一样。
  */
+function describeDbEntryValue(entry: unknown): string {
+  if (typeof entry === 'string') return `'${entry}'`
+  if (entry === null) return 'null'
+  if (typeof entry === 'undefined') return 'undefined'
+  if (Array.isArray(entry)) return 'Array'
+  return typeof entry
+}
+
+function assertValidDbEntry(entry: unknown): DbEntry {
+  if (typeof entry !== 'string' || !Object.hasOwn(DB_ENTRIES, entry)) {
+    throw new Error(`无效的数据库进程入口 entry（收到 ${describeDbEntryValue(entry)}）；应用进程必须显式指定 edge、admin、ops 或 worker（本机测试可用 all）`)
+  }
+  return entry as DbEntry
+}
+
 export async function assertAppIdentity(pool: { query: (sql: string) => Promise<{ rows: unknown[] }> }, entry: DbEntry): Promise<void> {
-  const expected = [...DB_ENTRIES[entry].roles].sort()
+  const validEntry = assertValidDbEntry(entry)
+  const expected = [...DB_ENTRIES[validEntry].roles].sort()
   const r = await pool.query(`
     WITH me AS (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = session_user),
          reach AS (SELECT g.oid, g.rolname::text AS name FROM pg_catalog.pg_roles g, me
@@ -207,9 +223,13 @@ export interface ConnectOptions {
 
 /** 建连接池、核对连接身份，返回只开放了这类进程所需角色的入口 */
 export async function connectFromEnv(opts: ConnectOptions): Promise<Db> {
+  if (!opts || typeof opts !== 'object' || Array.isArray(opts)) {
+    throw new Error('connectFromEnv 必须传入包含显式数据库进程入口 entry 的配置对象（edge、admin、ops、worker 或本机 all）')
+  }
+  const entry = assertValidDbEntry((opts as { entry?: unknown }).entry)
   const env = opts.env ?? process.env
-  // 全功能入口能切到全部三个行级安全角色，只给本机开发和测试用；线上每类进程只用自己的入口
-  if (opts.entry === 'all' && env.APP_PROFILE !== 'local')
+  // 全功能入口能切到全部四个行级安全角色，只给本机开发和测试用；线上每类进程只用自己的最小权限入口
+  if (entry === 'all' && env.APP_PROFILE !== 'local')
     throw new Error(`全功能入口 all 只在 APP_PROFILE=local 时可用（现在是 ${env.APP_PROFILE ?? '未设置'}）；应用进程请用 edge、admin、ops 或 worker`)
   const url = env.DATABASE_URL
   if (!url) throw new Error('缺少 DATABASE_URL（应用登录角色的连接串；迁移用的是另一个变量 DATABASE_OWNER_URL）')
@@ -218,24 +238,25 @@ export async function connectFromEnv(opts: ConnectOptions): Promise<Db> {
     max: Number(env.PG_POOL_MAX ?? 10),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    application_name: env.APP_NAME ?? `platform-${opts.entry}`,
+    application_name: env.APP_NAME ?? `platform-${entry}`,
     // 兜底：单条语句最多跑 30 秒；事务里发呆超过 60 秒由数据库掐断，免得一直占着连接和锁
     statement_timeout: Number(env.PG_STATEMENT_TIMEOUT_MS ?? 30_000),
     idle_in_transaction_session_timeout: Number(env.PG_IDLE_TX_TIMEOUT_MS ?? 60_000),
   })
   try {
-    await assertAppIdentity(pool, opts.entry)
+    await assertAppIdentity(pool, entry)
   } catch (e) {
     await pool.end().catch(() => {})
     throw e
   }
-  return createEntryDb(pgDriver(pool), opts.entry)
+  return createEntryDb(pgDriver(pool), entry)
 }
 
 /**
  * 按进程入口建 Db：只开放这个入口的角色，并把入口本身传给 createDb，入口守卫（程序会话、系统员工账号）才按入口生效。
- * FIX-DB-ENTRY：以前只传 roles，createDb 把入口当成 all，商户后台等进程也能开 SYSTEM / BUYER 程序会话和 asSystem。
+ * FIX-DB-ENTRY：运行时强制核验 entry 合法性，防止缺失或非法 entry 退化为 createDb 的缺省 all 全角色权限。
  */
 export function createEntryDb(driver: Driver, entry: DbEntry): Db {
-  return createDb(driver, { roles: DB_ENTRIES[entry].roles, entry })
+  const validEntry = assertValidDbEntry(entry)
+  return createDb(driver, { roles: DB_ENTRIES[validEntry].roles, entry: validEntry })
 }

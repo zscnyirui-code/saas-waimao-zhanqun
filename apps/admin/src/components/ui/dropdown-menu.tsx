@@ -29,7 +29,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Rea
 }
 
 const ITEM_CLASS =
-  'relative flex cursor-default select-none items-center gap-2 rounded-[calc(var(--radius-control)-2px)] py-1.5 pl-8 pr-3 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-hover data-[highlighted]:text-ink'
+  'relative flex min-h-11 cursor-default select-none items-center gap-2 rounded-[calc(var(--radius-control)-2px)] py-2 pl-8 pr-3 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-hover data-[highlighted]:text-ink'
 
 export function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
   return <DropdownMenuPrimitive.Item data-slot="dropdown-menu-item" className={cn(ITEM_CLASS, className)} {...props} />

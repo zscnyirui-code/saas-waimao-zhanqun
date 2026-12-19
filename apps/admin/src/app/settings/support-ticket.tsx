@@ -13,17 +13,51 @@ type TicketCategory = (typeof CATEGORIES)[number]
 const TICKET_STATUSES = ['OPEN', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED'] as const
 type TicketStatus = (typeof TICKET_STATUSES)[number]
 
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+
+const nullableIsoTimestampSchema = z
+  .string()
+  .refine((value) => ISO_TIMESTAMP_PATTERN.test(value) && !Number.isNaN(Date.parse(value)), {
+    message: 'invalid_iso_timestamp',
+  })
+  .nullable()
+
 const ticketReceiptSchema = z.strictObject({
   id: z.uuid(),
   status: z.enum(TICKET_STATUSES),
 })
 
+const ticketProgressSchema = z.strictObject({
+  status: z.enum(TICKET_STATUSES),
+  firstResponseDueAt: nullableIsoTimestampSchema,
+  firstRespondedAt: nullableIsoTimestampSchema,
+})
+
 type SubmitPhase = 'idle' | 'submitting' | 'login' | 'forbidden' | 'conflict' | 'rejected' | 'unavailable'
+type RefreshPhase = 'idle' | 'loading' | 'updated' | 'login' | 'forbidden' | 'not_found' | 'unavailable'
 
 interface VerifiedReceipt {
   readonly id: string
   readonly status: TicketStatus
   readonly deduplicated: boolean
+}
+
+interface VerifiedProgress {
+  readonly firstResponseDueAt: string | null
+  readonly firstRespondedAt: string | null
+}
+
+function formatUtcTimestamp(iso: string, locale: EnabledAdminLocale): string {
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  }).format(new Date(iso))
 }
 
 function makeIdempotencyKey(): string {
@@ -33,7 +67,7 @@ function makeIdempotencyKey(): string {
   return `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-function SupportTicketForm({ t }: { t: typeof en }) {
+function SupportTicketForm({ locale, t }: { locale: EnabledAdminLocale; t: typeof en }) {
   const baseId = useId()
   const subjectId = `${baseId}-subject`
   const subjectHintId = `${baseId}-subject-hint`
@@ -50,16 +84,23 @@ function SupportTicketForm({ t }: { t: typeof en }) {
   const [submitAttempted, setSubmitAttempted] = useState(false)
   const [phase, setPhase] = useState<SubmitPhase>('idle')
   const [receipt, setReceipt] = useState<VerifiedReceipt | null>(null)
+  const [progress, setProgress] = useState<VerifiedProgress | null>(null)
+  const [refreshPhase, setRefreshPhase] = useState<RefreshPhase>('idle')
 
   const subjectRef = useRef<HTMLInputElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const pendingRef = useRef<AbortController | null>(null)
+  const refreshPendingRef = useRef<AbortController | null>(null)
+  const receiptEpochRef = useRef(0)
   const operationRef = useRef<{ fingerprint: string; key: string } | null>(null)
 
   useEffect(
     () => () => {
       pendingRef.current?.abort()
       pendingRef.current = null
+      refreshPendingRef.current?.abort()
+      refreshPendingRef.current = null
+      receiptEpochRef.current += 1
     },
     [],
   )
@@ -85,6 +126,9 @@ function SupportTicketForm({ t }: { t: typeof en }) {
   function resetForNewTicket() {
     pendingRef.current?.abort()
     pendingRef.current = null
+    refreshPendingRef.current?.abort()
+    refreshPendingRef.current = null
+    receiptEpochRef.current += 1
     operationRef.current = null
     setCategory('GENERAL')
     setSubject('')
@@ -94,6 +138,81 @@ function SupportTicketForm({ t }: { t: typeof en }) {
     setSubmitAttempted(false)
     setPhase('idle')
     setReceipt(null)
+    setProgress(null)
+    setRefreshPhase('idle')
+  }
+
+  async function handleRefreshProgress() {
+    if (!receipt || refreshPendingRef.current || refreshPhase === 'loading') return
+
+    const ticketId = receipt.id
+    const epoch = receiptEpochRef.current
+    const controller = new AbortController()
+    refreshPendingRef.current = controller
+    const { signal } = controller
+    setRefreshPhase('loading')
+
+    // 与提交回执一致：30 秒期限覆盖响应头与正文读取，防止正文挂起后旧响应串写。
+    const timeout = window.setTimeout(() => {
+      if (refreshPendingRef.current !== controller || receiptEpochRef.current !== epoch) return
+      refreshPendingRef.current = null
+      controller.abort()
+      setRefreshPhase('unavailable')
+    }, 30_000)
+    signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
+
+    try {
+      const response = await fetch(`/api/support/tickets/${ticketId}/status`, {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        signal,
+      })
+      if (refreshPendingRef.current !== controller || receiptEpochRef.current !== epoch) return
+
+      if (response.status === 401) {
+        setRefreshPhase('login')
+        return
+      }
+      if (response.status === 403) {
+        setRefreshPhase('forbidden')
+        return
+      }
+      if (response.status === 404) {
+        setRefreshPhase('not_found')
+        return
+      }
+      if (response.status !== 200) {
+        setRefreshPhase('unavailable')
+        return
+      }
+
+      const rawJson: unknown = await response.json()
+      if (refreshPendingRef.current !== controller || receiptEpochRef.current !== epoch) return
+
+      const parsed = ticketProgressSchema.safeParse(rawJson)
+      if (!parsed.success) {
+        setRefreshPhase('unavailable')
+        return
+      }
+
+      setReceipt((current) => (current && current.id === ticketId ? { ...current, status: parsed.data.status } : current))
+      setProgress({
+        firstResponseDueAt: parsed.data.firstResponseDueAt,
+        firstRespondedAt: parsed.data.firstRespondedAt,
+      })
+      setRefreshPhase('updated')
+    } catch {
+      if (refreshPendingRef.current === controller && receiptEpochRef.current === epoch) {
+        setRefreshPhase('unavailable')
+      }
+    } finally {
+      if (refreshPendingRef.current === controller) {
+        window.clearTimeout(timeout)
+        refreshPendingRef.current = null
+      }
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -119,8 +238,12 @@ function SupportTicketForm({ t }: { t: typeof en }) {
     const { signal } = controller
     setPhase('submitting')
 
+    // 响应头不等于有效回执。正文读取共用原期限，不能依赖中止后请求一定会自行结束。
     const timeout = window.setTimeout(() => {
+      if (pendingRef.current !== controller) return
+      pendingRef.current = null
       controller.abort()
+      setPhase('unavailable')
     }, 30_000)
     signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
 
@@ -140,8 +263,7 @@ function SupportTicketForm({ t }: { t: typeof en }) {
         }),
         signal,
       })
-      window.clearTimeout(timeout)
-      pendingRef.current = null
+      if (pendingRef.current !== controller) return
 
       if (response.status === 401) {
         setPhase('login')
@@ -165,13 +287,19 @@ function SupportTicketForm({ t }: { t: typeof en }) {
         return
       }
 
-      const rawJson: unknown = await response.json().catch(() => null)
+      const rawJson: unknown = await response.json()
+      if (pendingRef.current !== controller) return
       const parsed = ticketReceiptSchema.safeParse(rawJson)
       if (!parsed.success) {
         setPhase('unavailable')
         return
       }
 
+      refreshPendingRef.current?.abort()
+      refreshPendingRef.current = null
+      receiptEpochRef.current += 1
+      setProgress(null)
+      setRefreshPhase('idle')
       setReceipt({
         id: parsed.data.id,
         status: parsed.data.status,
@@ -179,23 +307,38 @@ function SupportTicketForm({ t }: { t: typeof en }) {
       })
       setPhase('idle')
     } catch {
-      window.clearTimeout(timeout)
-      pendingRef.current = null
-      setPhase('unavailable')
+      if (pendingRef.current === controller) setPhase('unavailable')
+    } finally {
+      if (pendingRef.current === controller) {
+        window.clearTimeout(timeout)
+        pendingRef.current = null
+      }
     }
   }
 
   if (receipt) {
+    const refreshLoading = refreshPhase === 'loading'
+    const refreshErrorMessage =
+      refreshPhase === 'login'
+        ? t.progressLogin
+        : refreshPhase === 'forbidden'
+          ? t.progressForbidden
+          : refreshPhase === 'not_found'
+            ? t.progressNotFound
+            : refreshPhase === 'unavailable'
+              ? t.progressUnavailable
+              : null
+
     return (
       <div
         data-ticket-receipt=""
         data-ticket-status={receipt.status}
-        role="status"
         className="mt-3 space-y-3 rounded-[var(--radius-control)] border border-line bg-ok-soft px-4 py-3.5 text-ink"
       >
-        <div className="space-y-1">
+        <div role="status" className="space-y-1">
           <p className="font-semibold text-ok">{t.receiptTitle}</p>
           {receipt.deduplicated ? <p className="text-xs text-ink-muted">{t.receiptDedup}</p> : null}
+          {refreshPhase === 'updated' ? <p className="text-xs text-ink-muted">{t.progressUpdated}</p> : null}
         </div>
         <dl className="grid gap-2 sm:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
@@ -206,10 +349,56 @@ function SupportTicketForm({ t }: { t: typeof en }) {
             <dt className="text-xs text-ink-muted">{t.receiptStatusLabel}</dt>
             <dd className="mt-0.5 text-xs font-medium text-ink">{t.statuses[receipt.status]}</dd>
           </div>
+          {progress ? (
+            <>
+              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
+                <dt className="text-xs text-ink-muted">{t.progressDueLabel}</dt>
+                <dd className="mt-0.5 text-xs font-medium text-ink">
+                  {progress.firstResponseDueAt ? (
+                    <time dateTime={progress.firstResponseDueAt}>{formatUtcTimestamp(progress.firstResponseDueAt, locale)}</time>
+                  ) : (
+                    <span className="text-ink-muted">{t.progressDueEmpty}</span>
+                  )}
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
+                <dt className="text-xs text-ink-muted">{t.progressRespondedLabel}</dt>
+                <dd className="mt-0.5 text-xs font-medium text-ink">
+                  {progress.firstRespondedAt ? (
+                    <time dateTime={progress.firstRespondedAt}>{formatUtcTimestamp(progress.firstRespondedAt, locale)}</time>
+                  ) : (
+                    <span className="text-ink-muted">{t.progressRespondedEmpty}</span>
+                  )}
+                </dd>
+              </div>
+            </>
+          ) : null}
         </dl>
-        <Button type="button" variant="outline" className="min-h-11" onClick={resetForNewTicket}>
-          {t.newTicket}
-        </Button>
+        {refreshErrorMessage ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 text-xs font-medium text-danger">
+            {refreshErrorMessage}
+          </p>
+        ) : null}
+        {refreshPhase === 'login' ? (
+          <Button asChild variant="outline" className="min-h-11">
+            <a href="/login">{t.signIn}</a>
+          </Button>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={refreshLoading}
+            aria-busy={refreshLoading || undefined}
+            onClick={handleRefreshProgress}
+          >
+            {refreshLoading ? t.progressRefreshing : refreshErrorMessage ? t.progressRetry : t.progressRefresh}
+          </Button>
+          <Button type="button" variant="outline" className="min-h-11" onClick={resetForNewTicket}>
+            {t.newTicket}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -387,7 +576,7 @@ export function SupportTicketSubmit({ locale, ref }: { locale: EnabledAdminLocal
         </Button>
       </h2>
       <div id="support-ticket-panel" hidden={!open}>
-        {open && <SupportTicketForm t={t} />}
+        {open && <SupportTicketForm locale={locale} t={t} />}
       </div>
     </section>
   )

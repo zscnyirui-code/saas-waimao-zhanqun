@@ -1,0 +1,205 @@
+{
+  "pageTitle": "企业验证与主体资质",
+  "pageSubtitle": "核验企业主体资质以进阶信任等级，解锁自定义域名绑定与跨渠道对外发布权限。",
+  "backToSettings": "返回设置总览",
+  "goDomainsHeader": "自定义域名工作台",
+  "loading": {
+    "title": "正在同步企业验证状态…",
+    "subtitle": "正在从当前工作区会话读取主体核验进度与信任等级。"
+  },
+  "errors": {
+    "unauthenticatedTitle": "登录会话已过期",
+    "unauthenticatedDesc": "请重新登录后继续查看企业验证进度或准备核验材料。",
+    "forbiddenTitle": "当前账号无权管理企业验证",
+    "forbiddenDesc": "企业主体核验仅向工作区在册所有者开放。如需提交或补件，请联系企业所有者操作。",
+    "unavailableTitle": "暂时无法读取企业验证状态",
+    "unavailableDesc": "状态服务响应超时或暂不可用，请检查网络连接后重试。",
+    "signInCta": "前往重新登录",
+    "retryCta": "重试读取"
+  },
+  "tiers": {
+    "sectionTitle": "企业信任等级进阶进度",
+    "sectionSubtitle": "平台按主体核验深度分阶段开放对外域名、自动化分发与收款能力。",
+    "currentBadgeLabel": "当前等级",
+    "refreshBtn": "刷新进度",
+    "refreshingBtn": "刷新中…",
+    "stateCompleted": "已达成",
+    "stateCurrent": "当前所处",
+    "stateUpcoming": "待解锁",
+    "items": {
+      "T0": {
+        "code": "T0",
+        "name": "T0 未验证",
+        "desc": "支持站点内容编辑、产品目录管理与预览子域访问，暂不可绑定自定义独立域名。"
+      },
+      "T1": {
+        "code": "T1",
+        "name": "T1 基础核验（解锁自定义域名绑定）",
+        "desc": "完成企业法定主体与营业执照核验后立即解锁自定义域名绑定及已授权的自动发帖。"
+      },
+      "T2": {
+        "code": "T2",
+        "name": "T2 高级信任",
+        "desc": "需经支付合规机构另行完成受益人与结算账户复核后解锁在线收款与高阶额度。"
+      }
+    }
+  },
+  "matrix": {
+    "sectionTitle": "当前审核状态矩阵",
+    "sectionSubtitle": "以下展示服务端实时返回的案件阶段，不凭空推断单项证照审核结论。",
+    "activeTag": "当前阶段",
+    "inactiveTag": "阶段说明",
+    "noRecordHint": "当前工作区尚未创建核验案件记录，处于初始待提交状态。",
+    "reviewRoundLabel": "当前审核轮次",
+    "nextReviewAtLabel": "预计复核时间",
+    "phases": {
+      "NOT_SUBMITTED": {
+        "label": "未提交",
+        "summary": "尚未提交企业核验材料，完成下方预检清单即可准备建档。"
+      },
+      "IN_REVIEW": {
+        "label": "审核中",
+        "summary": "企业资质档案已进入合规复核队列，请留意站内通知。"
+      },
+      "NEEDS_INFO": {
+        "label": "需补件",
+        "summary": "审核员要求补充或更新部分证明材料，请对照下方要求核实后补交。"
+      },
+      "APPROVED": {
+        "label": "已通过",
+        "summary": "企业主体核验已通过，已达成 T1 基础核验信任等级。"
+      },
+      "REJECTED": {
+        "label": "已驳回",
+        "summary": "本次核验未获通过，请核对主体资料一致性与复核结果说明。"
+      }
+    }
+  },
+  "callouts": {
+    "approvedTitle": "企业主体核验已通过（已解锁 T1 权限）",
+    "approvedDesc": "当前企业已完成主体资质核验，现在可以前往域名工作台绑定自有品牌域名并自动签发证书。",
+    "goCustomDomainsCta": "前往绑定自定义域名",
+    "inReviewTitle": "企业资质正在审核队列中",
+    "inReviewDesc": "审核期间无需重复递交相同档案；如需预先校对变更资料，可在下方展开材料预检表单。",
+    "supplementTitle": "需补充核验材料",
+    "supplementDefaultNote": "请核对验证通知中的具体要求，确保企业法定全称、信用代码及最新营业执照扫描件清晰一致后重新提交。",
+    "supplementOperatorLabel": "运营审核补件要求",
+    "supplementItemsLabel": "待补核项目",
+    "rejectedTitle": "企业验证申请未通过",
+    "rejectedAppealAvailable": "当前案件仍保留复核申诉机会，请核准主体证照与受益人声明信息后重新准备材料。",
+    "rejectedAppealExhausted": "当前案件的线上复核申诉次数已用尽，如有主体变更请联系客户支持人工核实。",
+    "toggleFormOpen": "展开材料变更预检表单",
+    "toggleFormClose": "收起材料预检表单"
+  },
+  "comparison": {
+    "title": "已提交项与当前预检草稿对照",
+    "subtitle": "服务端只读状态接口未返回单项结论时，如实标注为未提供单项进度。",
+    "colItem": "核验项目",
+    "colServer": "服务端登记状态",
+    "colDraft": "当前本地预检填写值",
+    "serverNotProvided": "未提供单项进度",
+    "draftEmpty": "尚未填写",
+    "uboConfirmed": "已勾选真实性声明",
+    "uboUnconfirmed": "未勾选",
+    "rows": {
+      "legalName": "企业法定全称",
+      "registrationNumber": "统一社会信用代码 / 注册号",
+      "countryAndRep": "注册地区与法定代表人",
+      "licenseFile": "营业执照附件"
+    }
+  },
+  "degraded": {
+    "title": "外部企业核验与制裁筛查通道待接入",
+    "desc": "平台外部企业资质核验与国际制裁名单筛查服务尚未接入。你现在可以完整执行字段与证照附件规格预检，并将材料清单保存在当前浏览器草稿中；正式提审将在认证通道开通后开放，系统不会将本地预检标记为已通过官方筛查。"
+  },
+  "form": {
+    "sectionTitle": "企业材料预检与提交表单",
+    "supplementSectionTitle": "企业核验补件与材料更新表单",
+    "sectionSubtitle": "所有带星号字段均为必填项；证照文件仅用于合规审核并受严格访问权限保护。",
+    "errorSummaryTitle": "请修正以下材料填写问题后再继续：",
+    "requiredMark": "必填",
+    "fields": {
+      "legalName": {
+        "label": "企业法定全称",
+        "placeholder": "请输入与营业执照完全一致的企业法定全称",
+        "hint": "须与注册证照上的法定主体名称逐字一致（2–200 个字符）。"
+      },
+      "countryRegion": {
+        "label": "注册国家 / 地区",
+        "placeholder": "请选择企业注册国家或地区",
+        "hint": "系统将根据注册辖区校验企业注册编码格式。"
+      },
+      "registrationNumber": {
+        "label": "统一社会信用代码 / 注册号",
+        "placeholder": "例如 18 位统一社会信用代码或境外商业登记号",
+        "hint": "中国大陆企业请填写 18 位（或旧版 15 位）代码；其他地区填写 4–32 位字母数字注册号。"
+      },
+      "legalRepresentative": {
+        "label": "法定代表人 / 授权董事姓名",
+        "placeholder": "请输入证照登记的法定代表人或授权代表姓名",
+        "hint": "请填写自然人真实全名（2–100 个字符）。"
+      },
+      "uboDeclaration": {
+        "label": "法定代表人与最终受益人合规声明",
+        "statement": "本人确认上述企业主体、法定代表人及持股 25% 以上最终受益人信息真实有效，且企业及关联受益人均不属于国际贸易制裁或受限实体名单。"
+      },
+      "licenseFile": {
+        "label": "营业执照 / 商业登记证附件",
+        "hint": "仅支持彩色原件扫描件或清晰照片（格式 PDF、JPG、PNG，单个文件大小不超过 10MB）。",
+        "selectedPrefix": "已选文件：",
+        "savedDraftFileHint": "上次草稿记录文件（重新提交前请再次选择本地原件）：",
+        "clearFileBtn": "移除附件"
+      },
+      "supplementRemark": {
+        "label": "补件或材料说明备注（选填）",
+        "placeholder": "如有更名证明、换证说明或补件对照备注，可在此补充（最多 500 字）",
+        "hint": "仅供审核人员核对材料背景，请勿填入银行密码或无关密钥。"
+      }
+    },
+    "countries": {
+      "CN": "中国大陆（CN）",
+      "HK": "中国香港（HK）",
+      "SG": "新加坡（SG）",
+      "US": "美国（US）",
+      "GB": "英国（GB）",
+      "DE": "德国（DE）",
+      "JP": "日本（JP）",
+      "OTHER": "其他国家或地区"
+    },
+    "validation": {
+      "legal_name_required": "请填写企业法定全称。",
+      "legal_name_too_short": "企业法定全称至少需要 2 个字符。",
+      "legal_name_too_long": "企业法定全称不能超过 200 个字符。",
+      "country_required": "请选择企业注册国家或地区。",
+      "country_invalid": "所选注册国家或地区不在支持列表中。",
+      "reg_number_required": "请填写统一社会信用代码或商业注册号。",
+      "reg_number_invalid_cn": "中国大陆企业需填写 18 位（或 15 位）字母与数字组成的信用代码。",
+      "reg_number_invalid_intl": "商业注册号需为 4–32 位字母、数字或连字符。",
+      "representative_required": "请填写法定代表人或授权代表姓名。",
+      "representative_invalid": "法定代表人姓名长度需在 2–100 个字符之间。",
+      "ubo_declaration_required": "请阅读并勾选法定代表人与最终受益人合规声明。",
+      "license_required": "请上传营业执照或商业登记证附件。",
+      "license_empty": "所选证照文件为空（0 字节），请重新选择有效文件。",
+      "license_invalid_format": "附件格式不支持，仅允许上传 PDF、JPG 或 PNG 文件。",
+      "license_oversize": "附件大小超过 10MB 上限，请压缩后重新选择。"
+    },
+    "actions": {
+      "preflightSaveBtn": "执行材料预检并暂存本地草稿",
+      "submitBtn": "提交企业核验材料",
+      "submitSupplementBtn": "提交补件核验材料",
+      "submittingBtn": "正在提交材料…",
+      "clearDraftBtn": "清除本地草稿"
+    },
+    "receipts": {
+      "draftSavedTitle": "材料格式预检通过，已暂存本地草稿",
+      "draftSavedDesc": "企业信息与证照文件规格预检无误，草稿已保存在当前浏览器。待外部企业核验与制裁筛查通道接入后即可正式递交；当前尚未经过官方核验筛查，信任等级仍保持不变。",
+      "draftSavedTimeLabel": "草稿保存时间",
+      "submittedTitle": "企业核验材料已提交至审核队列",
+      "submittedDesc": "材料回执已生成并进入复核流程，审核完成后将更新企业信任等级。",
+      "submissionIdLabel": "提交回执单号",
+      "submittedAtLabel": "提交时间",
+      "submitFailedTitle": "材料提交未成功",
+      "submitFailedDesc": "提交服务暂时未能完成处理，已为你完整保留当前填写内容，请稍后重试。"
+    }
+  }
+}

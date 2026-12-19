@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T17:04:12.781Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-mobile-analytics-wire.test.ts",
+      "sha256": "8def1e50e163e9439a4f072fa4fc34940b28a9dfddd8fecbed4985e2ac732b28"
+    }
+  ]
+}

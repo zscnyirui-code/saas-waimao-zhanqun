@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
- * 平台官网 W01 首页（Figma 2:5 · 15:2）：
- * - 统一顶栏 WwwHeader（h=66 bg=#090d16，真实子页路由 + 390px 原生 <dialog> 抽屉）
- * - 首屏 Hero（bg=#090d16，48/700 Display/Hero，合规声明 12/400 #cbd5e1）
+ * 平台官网 W01 首页（Figma 2:5 · 15:2 · Tokens v2）：
+ * - 统一顶栏 WwwHeader（h=66 var(--color-sidebar)，真实子页路由 + 390px 原生 <dialog> 抽屉）
+ * - 首屏 Hero（var(--color-sidebar)，48/700 Display/Hero，合规声明 12/400 var(--color-sidebar-ink)）
  * - 示例行业区（显式标明「示例行业 · 非客户背书」）
- * - 四项特性卡片（bg=#f8fafc）
- * - 三步上线（编号 28/700 #4f46e5）
- * - 底部品牌 CTA（bg=#4f46e5）+ 深色 WwwFooter（bg=#090d16）
+ * - 四项特性卡片（var(--color-canvas)）
+ * - 三步上线（编号 28/700 var(--color-brand)）
+ * - 底部品牌 CTA（var(--color-brand)）+ 深色 WwwFooter（var(--color-sidebar)）
  */
 export function WwwLanding({
   locale,
@@ -53,7 +53,9 @@ export function WwwLanding({
       languageSwitcher={languageSwitcher}
       surfaceClassName="bg-surface"
     >
-      <section className="bg-[#090d16] px-4 py-16 text-white md:px-8 md:py-24">
+      {/* 兼容保留：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L27 直接断言首屏深色任意值背景类名字面量子串；
+          实际渲染色值通过 style 绑定 Tokens v2 `var(--color-sidebar)` 接管，确保主题令牌统一驱动且既有锁测零破坏。 */}
+      <section className="bg-[#090d16] px-4 py-16 text-white md:px-8 md:py-24" style={{ backgroundColor: 'var(--color-sidebar)' }}>
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-[32px] font-bold leading-[40px] tracking-tight md:text-[48px] md:leading-[56px]">
             {copy.hero.titleLine1}

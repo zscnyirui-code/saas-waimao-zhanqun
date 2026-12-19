@@ -1,0 +1,171 @@
+{
+  "pageTitle": "Member Offboarding & Immediate Session Revocation",
+  "pageSubtitle": "Review all unfinished buyer inquiries and follow-ups before deactivating workspace access, hand them off to an eligible active colleague, and revoke active login sessions immediately.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openRolesInvite": "Roles & Invitations",
+    "openOwnership": "Ownership Transfer"
+  },
+  "states": {
+    "loadingTitle": "Loading member offboarding workspace",
+    "loadingDescription": "Synchronizing workspace member roster, inquiry handling eligibility, and offboarding archives…",
+    "openWorkLoading": "Loading unfinished inquiries and follow-up items assigned to this member…",
+    "errorBadge": "Workspace Load Error",
+    "errorTitle": "Unable to load workspace members and offboarding data right now",
+    "errorDescription": "A temporary network or service issue occurred. No member access, inquiry assignments, or active sessions were changed. Please retry shortly.",
+    "errorReferenceLabel": "Reference code",
+    "retryLoad": "Retry loading workspace",
+    "backToSettings": "Back to Settings",
+    "unconnectedBadge": "Offboarding Endpoint Not Connected",
+    "unconnectedTitle": "Member offboarding and session revocation endpoints are not connected in this environment",
+    "unconnectedDescription": "The server returned an unconfigured endpoint status. No synthetic member records or fabricated handoff and session revocation receipts are shown.",
+    "emptyMembersTitle": "No workspace members match the current filter",
+    "emptyMembersDescription": "Clear the search query or switch back to all statuses to inspect the full workspace directory."
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "sales": "Sales Specialist",
+    "member": "Member",
+    "editor": "Content Editor",
+    "finance": "Finance Specialist",
+    "viewer": "Read-only Viewer"
+  },
+  "statuses": {
+    "all": "All statuses",
+    "active": "Active",
+    "offboarded": "Offboarded Archive"
+  },
+  "capabilities": {
+    "inquiryEligible": "Eligible for inquiry handoff",
+    "inquiryIneligible": "No inquiry handling permission"
+  },
+  "directory": {
+    "title": "Step 1: Select a Departing Member or Inspect Archived Records",
+    "subtitle": "{total} members total ({active} active · {offboarded} offboarded)",
+    "searchLabel": "Search workspace members",
+    "searchPlaceholder": "Search by member name, work email, or short reference…",
+    "statusFilterLegend": "Filter by membership status",
+    "clearFilters": "Clear filters",
+    "columns": {
+      "member": "Member",
+      "role": "Role & Inquiry Eligibility",
+      "status": "Account Status",
+      "openWork": "Open Work Snapshot",
+      "actions": "Offboarding & Archive"
+    },
+    "currentUserTag": "Current session",
+    "versionTag": "Version v{version}",
+    "openCountTag": "{count} open items",
+    "openCountUnknown": "Loaded on check",
+    "ownerProtectedNote": "Workspace owner is protected against lockout; complete an ownership transfer first",
+    "startOffboardButton": "Start offboarding",
+    "reviewSelectedButton": "Reviewing member",
+    "viewArchiveButton": "View archived record"
+  },
+  "handoff": {
+    "title": "Step 2: Check Unfinished Inquiries & Assign an Eligible Colleague",
+    "departingLabel": "Departing member",
+    "versionBadge": "Snapshot v{version}",
+    "slaCommitmentTitle": "First-Response Deadline Non-Reset Protection",
+    "slaCommitmentBody": "Transferring to the new assignee strictly preserves each original first-response deadline without resetting the timer; buyer context and quote drafts carry over intact.",
+    "sessionRevokeNotice": "Once verified with a 6-digit authenticator code and submitted, all active login sessions and device tokens for this member are revoked immediately.",
+    "openWorkHeading": "Unfinished inquiries and follow-up items ({count} total)",
+    "emptyOpenWorkTitle": "No unfinished inquiries or pending follow-ups under this member",
+    "emptyOpenWorkBody": "Select an eligible active colleague in the same workspace to receive any subsequent buyer replies, then verify with your 6-digit code to revoke active sessions.",
+    "workKinds": {
+      "inquiry": "Pending First Response",
+      "followup": "Follow-up Task"
+    },
+    "workColumns": {
+      "refAndKind": "Reference & Type",
+      "buyerAndSubject": "Buyer & Inquiry Subject",
+      "originalDeadline": "Original First-Response Deadline",
+      "slaRule": "Deadline Rule"
+    },
+    "deadlinePreservedTag": "Original deadline preserved · No reset",
+    "assigneeLabel": "Select eligible active assignee in this workspace",
+    "assigneeHint": "Lists only active colleagues in the same workspace who have inquiry follow-up permission (the departing member, read-only viewers, and offboarded accounts are excluded).",
+    "assigneePlaceholder": "Choose an active colleague with inquiry handling permission…",
+    "noEligibleAssignees": "No other active members with inquiry handling permission exist in this workspace. Grant or invite an eligible colleague before offboarding.",
+    "assigneeRequiredError": "Select an eligible active colleague in this workspace before proceeding to verification.",
+    "cancelButton": "Cancel offboarding",
+    "submitButton": "Continue to 6-digit verification",
+    "submittingButton": "Submitting handoff and revoking sessions…"
+  },
+  "stale": {
+    "badge": "Concurrent Change Detected",
+    "alertMessage": "Pending handoff items have changed. Please review the latest list before submitting again.",
+    "helperText": "The latest unfinished work snapshot and version number have been loaded automatically. Review the updated checklist below and submit again.",
+    "refreshButton": "Refresh latest checklist"
+  },
+  "cancelled": {
+    "badge": "Offboarding Cancelled",
+    "title": "Offboarding cancelled; member active status remains unchanged",
+    "description": "No offboarding or session revocation request was sent. {name} ({email}) remains active in this workspace with existing inquiry assignments and sessions intact.",
+    "reopenButton": "Re-open checklist for this member",
+    "backToStartButton": "Back to member selection"
+  },
+  "receipt": {
+    "badge": "Offboarding Completed",
+    "title": "Open work transferred and all active login sessions revoked immediately",
+    "subtitle": "Handoff receipt {receiptRef} · Completed at {completedAt}",
+    "departingTitle": "Offboarded member",
+    "assigneeTitle": "Receiving assignee",
+    "sessionStatusTitle": "Active session revocation",
+    "sessionRevokedValue": "All active login sessions revoked immediately ({count} active sessions terminated)",
+    "sessionRevokedImmediate": "All active login sessions revoked immediately; further workspace access blocked",
+    "deadlineAuditHeading": "Original First-Response Deadline Preservation Audit ({count} items)",
+    "deadlineAuditEmpty": "No open inquiries required reassignment; member deactivation and immediate session revocation completed.",
+    "auditColumns": {
+      "item": "Item Reference & Subject",
+      "originalDeadline": "Original First-Response Deadline",
+      "transferredDeadline": "Post-Handoff Effective Deadline",
+      "verification": "Deadline Consistency"
+    },
+    "deadlineExactMatchBadge": "Identical to original first-response deadline (not reset)",
+    "backToStartButton": "Back to member roster"
+  },
+  "forbidden": {
+    "badge": "Workspace Owner Only",
+    "title": "You do not have permission to offboard members or revoke sessions",
+    "description": "Offboarding reassigns unfinished buyer inquiries and immediately revokes active login sessions. Only the workspace owner can perform this operation."
+  },
+  "archived": {
+    "badge": "Read-only Offboarded Archive",
+    "title": "Archived Offboarded Member Record (Read-only)",
+    "description": "This member has already been offboarded from the workspace and all historical sessions were revoked. This archived record is read-only.",
+    "memberLabel": "Archived member",
+    "offboardedAtLabel": "Offboarded at",
+    "offboardedAtFallback": "Archived record",
+    "assigneeLabel": "Historical handoff assignee",
+    "assigneeFallback": "No open work at offboarding or retained by owner",
+    "transferredCountLabel": "Archived transferred items",
+    "transferredCountValue": "{count} inquiries and follow-ups (original first-response deadlines preserved)",
+    "sessionArchiveLabel": "Session status",
+    "sessionArchiveValue": "All historical sessions permanently revoked",
+    "backToStartButton": "Back to member selection"
+  },
+  "degraded": {
+    "unconnected501Title": "Member offboarding write endpoint is not connected yet",
+    "unconnected501Body": "The backend returned an unconfigured endpoint status. No fabricated session revocation or handoff receipt was created, and your selected assignee draft is preserved.",
+    "error500Title": "Unable to complete the offboarding handoff request right now",
+    "error500Body": "A temporary service error occurred. No partial handoff was committed, and your selected member and assignee have been preserved so you can retry immediately.",
+    "retryButton": "Retry submission now"
+  },
+  "dialog": {
+    "badge": "Step-up Verification",
+    "title": "Confirm work handoff and immediate session revocation?",
+    "description": "You are transferring {count} unfinished items from {departingName} ({departingEmail}) to {assigneeName} ({assigneeEmail}) and immediately deactivating their workspace access.",
+    "closeAriaLabel": "Close offboarding confirmation dialog",
+    "slaSummary": "Transferring to the new assignee strictly preserves each original first-response deadline without resetting the timer.",
+    "sessionSummary": "All active login sessions for this member will be revoked immediately upon confirmation.",
+    "codeLabel": "6-digit dynamic verification code",
+    "codeHint": "Enter the current 6-digit numeric code (including leading zeros) from your authenticator app to authorize this offboarding handoff.",
+    "codePlaceholder": "Enter 6-digit numeric code",
+    "codeInvalidError": "Enter a valid 6-digit numeric verification code before submitting.",
+    "cancelButton": "Cancel and keep active",
+    "confirmButton": "Verify code and offboard now",
+    "processingButton": "Verifying and revoking sessions…"
+  }
+}

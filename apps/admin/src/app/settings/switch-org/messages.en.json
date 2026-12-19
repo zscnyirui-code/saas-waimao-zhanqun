@@ -1,0 +1,104 @@
+{
+  "pageTitle": "Workspace Switcher & Account Menu",
+  "pageSubtitle": "Review your active workspace, account identity summary, and personal security shortcuts; when affiliated with multiple workspaces, safely reload session permissions and purge cross-workspace client residuals.",
+  "goToSecuritySettings": "Roles & Login Security",
+  "backToSettings": "Back to Settings",
+  "loading": {
+    "title": "Synchronizing workspace memberships and permission summary…",
+    "label": "Loading workspace directory"
+  },
+  "backendPending": {
+    "title": "Multi-workspace directory and session switch service not connected",
+    "body": "The server-side organization listing and session re-signing endpoints (/api/auth/orgs · /api/auth/switch-org) are not connected yet. Only your active browser workspace and account security shortcuts are shown honestly; no extra workspaces are fabricated."
+  },
+  "loadError": {
+    "title": "Unable to load workspace list right now",
+    "body": "A request timeout or network hiccup occurred. Your current active workspace session remains intact—please try again shortly.",
+    "retryButton": "Reload Workspaces"
+  },
+  "currentWorkspace": {
+    "sectionHeading": "Active Workspace & Permission Summary",
+    "activeBadge": "Active now",
+    "defaultWorkspaceName": "Current Merchant Workspace",
+    "workspaceCodeLabel": "Workspace code",
+    "workspaceSlugLabel": "Site handle",
+    "roleLabel": "Active role",
+    "siteStatusLabel": "Site status",
+    "writeCapableBadge": "Workspace editing and management enabled",
+    "readOnlyBadge": "Read-only viewer access (write controls revoked)",
+    "quickManageHeading": "Quick actions available for your active role",
+    "manageMembersLink": "Members & Invitations",
+    "manageOwnershipLink": "Ownership & Support Access",
+    "openSiteEditorLink": "Open Site Editor",
+    "readOnlyNotice": "You have read-only viewer access in this workspace. Member administration, ownership transfer, and site publishing controls are hidden."
+  },
+  "isolation": {
+    "heading": "Cross-Workspace Isolation & Local Context Status",
+    "description": "After every confirmed workspace switch, cached queries, unread badge counts, selected site avatars, unsaved local drafts, and temporary filters from the previous workspace are purged automatically.",
+    "unreadLabel": "Unread notification count",
+    "unreadEmpty": "0 (clean)",
+    "siteAvatarLabel": "Selected site avatar",
+    "siteAvatarEmpty": "No previous site avatar retained",
+    "filterLabel": "Temporary filter state",
+    "filterEmpty": "No residual filters",
+    "cachedInquiriesLabel": "Cached inquiry references",
+    "cachedInquiriesEmpty": "No cached records",
+    "unsavedDraftBadge": "Unsaved local draft detected—confirmation will be required before switching"
+  },
+  "accountMenu": {
+    "heading": "Account Identity & Security Shortcuts",
+    "defaultAccountName": "Signed-in Member",
+    "defaultAccountEmail": "Authenticated via current session",
+    "accountRefLabel": "Account code",
+    "securitySettingsLink": "Personal Security & Two-Factor Auth",
+    "devicesSettingsLink": "Active Devices & Passkeys",
+    "accountSettingsLink": "Account & Notification Preferences",
+    "signOutButton": "Sign Out"
+  },
+  "singleOrg": {
+    "heading": "Single-workspace membership",
+    "body": "Your account currently belongs to 1 active workspace, so no organization switcher list is needed. Once you accept an invitation to another merchant workspace, you will be able to switch sessions here."
+  },
+  "switcher": {
+    "heading": "Available Workspaces",
+    "description": "Selecting another workspace re-signs your session permissions and immediately clears client caches from the previous workspace to guarantee zero cross-tenant leakage.",
+    "countBadge": "Workspaces",
+    "currentIndicator": "Current active workspace",
+    "switchButton": "Switch to Workspace",
+    "switchingButton": "Switching session…"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member",
+    "viewer": "Viewer"
+  },
+  "siteStatuses": {
+    "live": "Live",
+    "draft": "Draft",
+    "frozen": "Frozen"
+  },
+  "switchFeedback": {
+    "successTitle": "Workspace switched and previous tenant cache cleared",
+    "successDetailPrefix": "Active workspace:",
+    "successPurgeSuffix": "Local caches, unread counts, selected site avatars, and temporary filters from the previous workspace were cleared, and role permissions were reloaded.",
+    "errorMemberRemoved403": "Switch canceled: your membership in the target workspace has been removed. Your current active workspace remains unchanged.",
+    "errorTenantFrozen423": "Switch canceled: the target workspace is currently frozen. Your active workspace and local data remain untouched.",
+    "errorUnconnected501": "Switch canceled: the session switch service is not connected yet. Your active workspace remains unchanged.",
+    "errorNetwork500": "Switch canceled: a network or server error occurred. Your active workspace and unsaved work remain untouched—please retry later."
+  },
+  "draftDialog": {
+    "title": "Discard unsaved local draft and switch workspace?",
+    "description": "Unsaved local draft data was detected in this browser. Switching to another workspace will permanently clear local drafts and temporary filter caches from your current workspace to prevent cross-workspace contamination.",
+    "currentWorkspaceLabel": "Current workspace",
+    "targetWorkspaceLabel": "Target workspace",
+    "draftSummaryLabel": "Draft items to clear",
+    "defaultDraftSummary": "Unsaved local form and editor drafts",
+    "consequence1": "Unsaved local drafts and temporary filters in your current workspace will be cleared immediately and cannot be recovered.",
+    "consequence2": "The target workspace will reload interface controls according to your assigned role there.",
+    "closeAriaLabel": "Close confirmation dialog",
+    "cancelButton": "Stay in Current Workspace",
+    "confirmButton": "Discard Draft & Switch",
+    "confirmingButton": "Clearing & switching…"
+  }
+}

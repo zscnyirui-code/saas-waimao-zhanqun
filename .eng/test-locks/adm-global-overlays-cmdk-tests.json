@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T04:49:14.118Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-global-overlays-cmdk.test.ts",
+      "sha256": "d6ce57a0c6aff7451ca4002bbafcc2b30f2e81c3ddc35b99366e42f51cdc6448"
+    }
+  ]
+}

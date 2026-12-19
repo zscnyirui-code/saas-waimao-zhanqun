@@ -1,5 +1,6 @@
 // PKG-34：接通 0001_init.sql 其余全部 20 张 PostgreSQL 真实数据表（运行于 @platform/db 的 pglite / bridge / pg + FORCE RLS 之上，零改动迁移文件）。
 
+import type { EventType } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createExtendedCatalogAndSiteRepositories } from './extended-catalog-and-site-repo.ts'
 import { createExtendedOpsAndWorkflowRepositories } from './extended-ops-and-workflow-repo.ts'
@@ -183,6 +184,8 @@ export interface ExtendedPgRepositories {
     readonly userId: string
     readonly channel: 'WECHAT' | 'WHATSAPP' | 'ZALO' | 'EMAIL' | 'IN_APP'
     readonly templateKey: string
+    /** A6-03：显式可通知事件，0154 起保存；摘要等无单一来源的通知省略。 */
+    readonly eventType?: EventType
     readonly payload: Record<string, unknown>
     readonly dedupeKey: string
   }): Promise<{ readonly notificationId: string; readonly deduplicated: boolean }>
@@ -242,8 +245,12 @@ export interface ExtendedPgRepositories {
     readonly staffId: string
     readonly reason: string
     readonly taskKey: string
-    readonly dataLevel: 'PUBLIC' | 'INTERNAL' | 'PERSONAL'
+    readonly dataLevel: 'PUBLIC' | 'INTERNAL' | 'PERSONAL' | 'RESTRICTED'
     readonly primaryEndpointId: string
+    readonly fallbackEndpointId?: string | null
+    readonly requiresCnConsent?: boolean
+    readonly requiresEligibility?: boolean
+    readonly enabled?: boolean
     readonly maxOutputTokens: number
     readonly timeoutMs: number
   }): Promise<{ readonly policyId: string }>

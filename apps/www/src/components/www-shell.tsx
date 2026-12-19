@@ -31,7 +31,7 @@ export function WwwHeader({
   languageSwitcher,
 }: {
   locale: string
-  activePath: WwwRoutePath
+  activePath?: WwwRoutePath
   adminUrl: string
   languageSwitcher: ReactNode
 }) {
@@ -40,12 +40,12 @@ export function WwwHeader({
   const loginHref = `${adminUrl.replace(/\/$/, '')}/login`
 
   return (
-    <header className="bg-[#090d16] text-sidebar-ink">
+    <header className="bg-sidebar text-sidebar-ink">
       <div className="mx-auto flex min-h-[66px] max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
         <a
           href="/"
           aria-current={activePath === '/' ? 'page' : undefined}
-          className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-white sm:text-base"
+          className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white sm:text-base"
         >
           <span aria-hidden="true" className="size-8 shrink-0 rounded-[var(--radius-control)] bg-brand" />
           <span className="truncate">{copy.brandName}</span>
@@ -57,7 +57,7 @@ export function WwwHeader({
               key={item.href}
               href={item.href}
               aria-current={activePath === item.href ? 'page' : undefined}
-              className="ui-interactive inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-2.5 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+              className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-2.5 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
             >
               {item.label}
             </a>
@@ -68,14 +68,14 @@ export function WwwHeader({
           {languageSwitcher}
           <a
             href={loginHref}
-            className="ui-interactive hidden min-h-9 items-center rounded-[var(--radius-control)] border border-white/15 px-3 text-xs font-medium text-white hover:bg-white/10 sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-white/15 px-3 text-xs font-medium text-white hover:bg-white/10 sm:inline-flex"
           >
             {copy.nav.signIn}
           </a>
           <a
             href="/join"
             aria-current={activePath === '/join' ? 'page' : undefined}
-            className="ui-interactive hidden min-h-9 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
           >
             {copy.nav.join}
           </a>
@@ -101,14 +101,14 @@ export function WwwFooter({ locale }: { locale: string }) {
   const copy = getWwwCopy(locale)
 
   return (
-    <footer className="bg-[#090d16] px-4 py-12 text-sidebar-ink md:px-8">
+    <footer className="bg-sidebar px-4 py-12 text-sidebar-ink md:px-8">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <p className="text-base font-medium text-white">{copy.brandName}</p>
           <p className="mt-2 text-xs text-sidebar-ink">{copy.footer.copyright}</p>
         </div>
         <div>
-          <h3 className="text-sm font-medium text-white">{copy.footer.colProduct}</h3>
+          <h2 className="text-sm font-medium text-white">{copy.footer.colProduct}</h2>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
               <a href="/features" className="ui-interactive hover:text-white">
@@ -138,7 +138,7 @@ export function WwwFooter({ locale }: { locale: string }) {
           </ul>
         </div>
         <div>
-          <h3 className="text-sm font-medium text-white">{copy.footer.colCompany}</h3>
+          <h2 className="text-sm font-medium text-white">{copy.footer.colCompany}</h2>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
               <a href="/cases" className="ui-interactive hover:text-white">
@@ -168,7 +168,7 @@ export function WwwFooter({ locale }: { locale: string }) {
           </ul>
         </div>
         <div>
-          <h3 className="text-sm font-medium text-white">{copy.footer.colLegal}</h3>
+          <h2 className="text-sm font-medium text-white">{copy.footer.colLegal}</h2>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
               <a href="/legal/terms" className="ui-interactive hover:text-white">
@@ -207,7 +207,7 @@ export function WwwShell({
   surfaceClassName = 'bg-canvas',
 }: {
   locale: string
-  activePath: WwwRoutePath
+  activePath?: WwwRoutePath
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
@@ -218,12 +218,12 @@ export function WwwShell({
     <div className={`flex min-h-dvh flex-col text-ink ${surfaceClassName}`}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-surface focus:px-3 focus:py-2 focus:text-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[var(--radius-control)] focus:border focus:border-line-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-[var(--shadow-floating)]"
       >
         {skipToContentLabel}
       </a>
       <WwwHeader locale={locale} activePath={activePath} adminUrl={adminUrl} languageSwitcher={languageSwitcher} />
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>
       <WwwFooter locale={locale} />

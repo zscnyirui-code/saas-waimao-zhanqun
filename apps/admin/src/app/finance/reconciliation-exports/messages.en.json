@@ -1,0 +1,131 @@
+{
+  "pageTitle": "Daily & Monthly Reconciliation Exports",
+  "pageSubtitle": "Review gross receipts, refund deductions, fees, and lossless net settlement totals by daily or monthly cycle, preview formula-safe CSV rows, and manage export receipts.",
+  "nav": {
+    "backToQuotes": "Back to Quotes & Payments",
+    "openWallet": "Open Wallet & Billing",
+    "openDisputes": "Disputes & Bank Slips"
+  },
+  "headerBar": {
+    "workspaceRefLabel": "Workspace Ref",
+    "roleBadgeLabel": "Finance Reconciliation Desk",
+    "refreshBtn": "Refresh Settlements",
+    "refreshingBtn": "Refreshing..."
+  },
+  "honestyNotice": {
+    "badge": "Ledger Data Source",
+    "title": "Preview is currently generated from internal ledger entries; external payment channel settlement statements are not connected yet.",
+    "body": "External acquirer clearing statements are not synchronized yet. All totals and CSV previews strictly reflect internal payment and refund ledger entries without fabricating bank clearing serial numbers."
+  },
+  "forbidden": {
+    "badge": "Finance Role Gate · 403",
+    "title": "Your account is not authorized to view or export financial reconciliation statements",
+    "description": "Generating and downloading daily or monthly settlement reconciliation reports is restricted to Workspace Owner and Finance roles. Export actions are locked; please contact a workspace owner to update member permissions.",
+    "backToQuotesBtn": "Back to Quotes & Payments",
+    "openWalletBtn": "View Wallet Overview"
+  },
+  "filters": {
+    "heading": "Cycle, Currency & Billing Period Filters",
+    "periodTypeLabel": "Settlement Cycle",
+    "periodTypes": {
+      "all": "All Cycles (Daily & Monthly)",
+      "daily": "Daily Statement",
+      "monthly": "Monthly Statement"
+    },
+    "currencyLabel": "Settlement Currency",
+    "currencyAll": "All Currencies",
+    "billingPeriodLabel": "Billing Period",
+    "billingPeriodPlaceholder": "e.g. 2026-12 or 2026-12-17",
+    "resetBtn": "Reset Filters"
+  },
+  "summaries": {
+    "heading": "Lossless Minor-Unit Totals by Currency",
+    "description": "Each currency is aggregated independently in exact integer minor units (Net Settlement = Gross Receipts - Refund Deductions - Fees) without cross-currency mixing.",
+    "empty": "No settlement ledger entries match the active filters.",
+    "reportCountLabel": "Statement Batches",
+    "txnCountLabel": "Ledger Entries",
+    "grossLabel": "Gross Receipts",
+    "refundLabel": "Refund Deductions",
+    "feeLabel": "Channel Fees",
+    "netLabel": "Net Settlement"
+  },
+  "exportLifecycle": {
+    "heading": "Statement Export & Verification Receipt",
+    "description": "Generate formula-injection-protected CSV reconciliation statements with deterministic integrity digests and redacted receipt identifiers.",
+    "phases": {
+      "ready": "Ready to Generate",
+      "generating": "Generating Statement",
+      "completed": "Receipt Ready",
+      "forbidden": "Export Restricted",
+      "failed": "Generation Failed"
+    },
+    "generateBtn": "Generate Reconciliation CSV",
+    "generatingBtn": "Generating Statement...",
+    "generatingTitle": "Export job is still running; wait briefly or refresh status",
+    "generatingBody": "Duplicate submissions are locked while generation is active. For queued batches, use the button below to poll the latest completion status.",
+    "jobRefLabel": "Export Job Ref",
+    "pollStatusBtn": "Refresh Export Status",
+    "pollingStatusBtn": "Checking Status...",
+    "failedTitle": "Failed to generate reconciliation export; all active filter parameters are preserved",
+    "failedBody": "The export service returned a temporary failure. Your selected cycle, currency, and billing period filters remain intact for a one-click retry.",
+    "retryBtn": "Retry Statement Export",
+    "receipt": {
+      "badge": "Export Verification Receipt",
+      "title": "Reconciliation export completed and passed integrity verification",
+      "exportRefLabel": "Redacted Report Ref",
+      "rowCountLabel": "Exported Row Count",
+      "checksumLabel": "Integrity Digest",
+      "generatedAtLabel": "Generated At",
+      "sourceScopeLabel": "Clearing Source",
+      "sourceInternalLedger": "Internal ledger entries (external payment channel statements not connected)",
+      "sourceExternalConnected": "Reconciled across internal ledger and external acquirer channel",
+      "downloadCsvBtn": "Download CSV Statement"
+    }
+  },
+  "settlements": {
+    "heading": "Daily & Monthly Reconciliation Statements",
+    "description": "Presented as a semantic reconciliation table on desktop viewports and stacked field cards on mobile screens.",
+    "loading": "Loading settlement reconciliation statements...",
+    "loadError": "Unable to load settlement reconciliation statements. Use the refresh action above to try again.",
+    "empty": "No daily or monthly reconciliation statements match the current filters.",
+    "periodBadges": {
+      "daily": "Daily",
+      "monthly": "Monthly"
+    },
+    "clearingInternalOnly": "External channel unconnected (internal ledger only)",
+    "table": {
+      "caption": "Daily and monthly financial settlement reconciliation breakdown",
+      "colRefPeriod": "Statement Ref / Period",
+      "colCycleCurrency": "Cycle / Currency",
+      "colGrossRefund": "Gross Receipts / Refunds",
+      "colFeeNet": "Fees / Net Settlement",
+      "colCounterparty": "Batch & Counterparty Summary",
+      "colClearingSource": "Clearing Channel Source",
+      "grossPrefix": "Gross",
+      "refundPrefix": "Refunds",
+      "feePrefix": "Fees",
+      "netPrefix": "Net",
+      "txnCountSuffix": "entries"
+    }
+  },
+  "csvPreview": {
+    "heading": "CSV Header & First 20 Rows Safe Preview",
+    "description": "Cells starting with =, +, -, or @ are automatically prefixed with a single quote to neutralize spreadsheet formula injection, and raw internal identifiers are redacted.",
+    "metaShowing": "Previewing first {shown} of {total} rows",
+    "metaTruncated": "{truncated} additional rows are omitted from preview and included in the full exported CSV file.",
+    "empty": "No CSV statement rows available to preview.",
+    "caption": "Formula-sanitized structured preview of the first twenty CSV reconciliation rows",
+    "headers": {
+      "reportRef": "Statement Ref",
+      "periodType": "Cycle",
+      "billingPeriod": "Billing Period",
+      "currency": "Currency",
+      "grossAmount": "Gross Receipts",
+      "refundAmount": "Refund Deductions",
+      "feeAmount": "Fees",
+      "netAmount": "Net Settlement",
+      "counterparty": "Batch & Counterparty Summary",
+      "clearingSource": "Clearing Source"
+    }
+  }
+}

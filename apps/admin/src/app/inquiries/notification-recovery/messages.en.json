@@ -1,0 +1,93 @@
+{
+  "pageTitle": "Inquiry Notification Delivery Recovery",
+  "pageSubtitle": "Inspect failed inquiry email alerts, re-queue individual deliveries, or reroute bounced alerts to a fallback team inbox.",
+  "nav": {
+    "backToInquiries": "Back to Inquiries",
+    "openEscalation": "Escalation Rules"
+  },
+  "selector": {
+    "label": "Selected Inquiry",
+    "reload": "Refresh Deliveries",
+    "reloading": "Refreshing..."
+  },
+  "kpi": {
+    "total": "Total Deliveries",
+    "delivered": "Delivered",
+    "queued": "In Queue",
+    "failed": "Needs Recovery"
+  },
+  "healthy": {
+    "badge": "Healthy",
+    "title": "No failed or bounced notification deliveries",
+    "description": "All notifications for this inquiry have been delivered or are actively queued. No manual resend or fallback routing is needed."
+  },
+  "banners": {
+    "unconfiguredBadge": "Read-only Mode",
+    "unconfiguredTitle": "Outbound email channel is not connected",
+    "unconfiguredDescription": "An active outbound email transport has not been configured for this workspace yet. Delivery history is shown in read-only mode and resend actions are disabled.",
+    "readonlyBadge": "Restricted Role",
+    "readonlyTitle": "Your account has read-only access",
+    "readonlyDescription": "Read-only members can inspect delivery logs but cannot trigger email resends or change fallback recipient addresses. Contact a workspace administrator for assistance.",
+    "queuedReceiptTitle": "Re-queued for outbound delivery",
+    "queuedReceiptOriginal": "Delivery {deliveryRef} has been re-queued to the original recipient {email} (queue reference {queueRef}) and is awaiting asynchronous mail gateway confirmation.",
+    "queuedReceiptFallback": "Delivery {deliveryRef} has been rerouted to fallback inbox {email} and added to the outbound queue (queue reference {queueRef}), awaiting asynchronous mail gateway confirmation.",
+    "resendFailedTitle": "Unable to queue resend request",
+    "resendFailedDescription": "The outbound queue service did not respond in time. Your fallback email entry has been preserved below so you can retry safely."
+  },
+  "recovery": {
+    "panelTitle": "Failed and Bounced Delivery Recovery",
+    "panelDescription": "Only failed or bounced deliveries appear here. Resend to the original address or specify a valid fallback team email address to re-queue delivery.",
+    "targetEmailLabel": "Original Recipient",
+    "failureReasonLabel": "Failure Reason",
+    "retryCountLabel": "Retry Count",
+    "lastAttemptLabel": "Last Attempt",
+    "resendOriginal": "Resend to Original Inbox",
+    "resending": "Queueing...",
+    "fallbackInputLabel": "Reroute to Fallback Email",
+    "fallbackPlaceholder": "Enter a team fallback inbox, e.g. duty@company.com",
+    "fallbackHint": "Email syntax is validated before submission. Rerouting applies only to this notification delivery.",
+    "resendFallback": "Send to Fallback Inbox",
+    "validationEmpty": "Enter a fallback recipient email address before submitting.",
+    "validationInvalid": "Enter a valid email address with a complete domain name."
+  },
+  "table": {
+    "sectionTitle": "Notification Delivery Log",
+    "caption": "Delivery status, recipient email, failure reason, retry count, and latest attempt timestamp for the selected inquiry",
+    "emptyRecords": "No outbound email notification records exist for this inquiry yet.",
+    "colRef": "Delivery Ref",
+    "colTarget": "Target Recipient",
+    "colChannel": "Channel",
+    "colStatus": "Status",
+    "colReason": "Failure or Bounce Reason",
+    "colRetries": "Retries",
+    "colLastAttempt": "Last Attempt",
+    "noFailureReason": "No issues",
+    "unknownFailureReason": "Upstream mail gateway did not provide an explicit error detail",
+    "noTimestamp": "Not recorded",
+    "redactedRecipient": "Protected recipient"
+  },
+  "statuses": {
+    "delivered": "Delivered",
+    "queued": "In Queue",
+    "failed": "Failed",
+    "bounced": "Bounced"
+  },
+  "channels": {
+    "email": "Email Alert",
+    "inApp": "In-App Alert"
+  },
+  "states": {
+    "loadingTitle": "Loading inquiry notification delivery logs",
+    "loadingDescription": "Synchronizing delivery statuses, bounce diagnostics, and outbound mail channel readiness.",
+    "emptyInquiriesTitle": "No inquiries available to inspect",
+    "emptyInquiriesDescription": "Once buyer inquiries arrive and trigger alerts, their delivery records will appear here.",
+    "loadErrorTitle": "Unable to load notification delivery logs",
+    "loadErrorDescription": "The delivery service could not be reached right now. Retry loading below.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to open notification delivery recovery",
+    "errorDescription": "An unexpected error occurred while reading delivery logs. Reload this page or return to the inquiries inbox.",
+    "errorReferenceLabel": "Diagnostic Reference",
+    "retryLoad": "Reload Page",
+    "backToInbox": "Back to Inquiries"
+  }
+}

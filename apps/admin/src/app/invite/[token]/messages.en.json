@@ -1,0 +1,90 @@
+{
+  "pageBadge": "Workspace Invitation",
+  "pageTitle": "Review Workspace Team Invitation",
+  "pageSubtitle": "Verify the workspace name, assigned role, and invited email address before joining.",
+  "roles": {
+    "ADMIN": "Admin",
+    "EDITOR": "Content Editor",
+    "SALES": "Sales Representative",
+    "FINANCE": "Finance Specialist",
+    "VIEWER": "Read-only Viewer"
+  },
+  "fields": {
+    "workspaceLabel": "Workspace",
+    "roleLabel": "Assigned Role",
+    "invitedEmailLabel": "Invited Email",
+    "currentEmailLabel": "Signed-in Email",
+    "expiresAtLabel": "Valid Until",
+    "fallbackWorkspace": "Workspace pending verification",
+    "fallbackRole": "Role pending confirmation",
+    "fallbackExpiry": "Valid for 7 days from issuance"
+  },
+  "loading": {
+    "title": "Verifying invitation token",
+    "body": "Checking invitation validity, workspace seat availability, and account match."
+  },
+  "valid": {
+    "badge": "Valid Invitation",
+    "title": "You are invited to join this workspace",
+    "body": "Confirming activates your assigned role immediately and records an entry in the workspace audit log.",
+    "signInHint": "Sign in with the invited work email first. You will return to this invitation automatically afterward.",
+    "signInButton": "Sign in with Invited Email",
+    "acceptButton": "Accept & Join Workspace",
+    "acceptingButton": "Joining workspace…",
+    "acceptFailedError": "Could not complete invitation acceptance right now. Check your connection and try again."
+  },
+  "accepted": {
+    "badge": "Membership Active",
+    "title": "You have joined the workspace",
+    "body": "Your role permissions are now active. Head to the merchant workbench to get started.",
+    "enterWorkspaceButton": "Open Merchant Workbench",
+    "membersDirectoryButton": "View Team Directory"
+  },
+  "expired": {
+    "badge": "Invitation Expired",
+    "title": "This invitation link has expired or was revoked",
+    "body": "Member invitations remain valid for 7 days after issuance. Ask a workspace Owner or Admin to resend a fresh invitation.",
+    "backToLoginButton": "Go to Sign-in",
+    "backToHomeButton": "Back to Home"
+  },
+  "emailMismatch": {
+    "badge": "Email Mismatch",
+    "title": "Signed-in account does not match the invited email",
+    "body": "For workspace security, only the exact invited email address can accept this invitation. Switch accounts to continue.",
+    "switchAccountButton": "Switch Account & Sign In",
+    "backToHomeButton": "Return to Current Workbench"
+  },
+  "alreadyMember": {
+    "badge": "Already a Member",
+    "title": "You are already an active member of this workspace",
+    "body": "No duplicate acceptance is needed. Continue directly to the merchant workbench.",
+    "enterWorkspaceButton": "Return to Merchant Workbench"
+  },
+  "seatFull": {
+    "badge": "Workspace Seats Full",
+    "title": "Active member seats in this workspace are currently full",
+    "body": "Your valid invitation remains preserved until its 7-day expiry. Once a workspace administrator frees a seat, re-check below to join.",
+    "retryCheckButton": "Re-check Seat Availability",
+    "backToHomeButton": "Back to Home"
+  },
+  "backendPending": {
+    "badge": "Service Pending Connection",
+    "title": "Invitation verification service is not connected yet",
+    "body": "Invitation verification endpoints are not enabled in this environment yet, so membership is not fabricated. Reopen this link once connected.",
+    "retryCheckButton": "Check Service Status Again",
+    "backToLoginButton": "Go to Sign-in"
+  },
+  "invalidToken": {
+    "badge": "Invalid Link Format",
+    "title": "This invitation link is incomplete or malformed",
+    "body": "Check whether the link was truncated when copied, or ask your workspace administrator to resend the invitation.",
+    "backToLoginButton": "Go to Sign-in"
+  },
+  "loadError": {
+    "badge": "Verification Interrupted",
+    "title": "Unable to verify this invitation right now",
+    "body": "The server timed out or is temporarily unavailable. Your invitation token has not been consumed—retry below.",
+    "retryCheckButton": "Retry Verification",
+    "backToHomeButton": "Back to Home"
+  }
+}

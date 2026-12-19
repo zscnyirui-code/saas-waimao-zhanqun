@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T17:13:22.653Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-ai-routing-prefs.test.ts",
+      "sha256": "f56426ddf6dadd1783e7d8115e8069d9b70842182a07d7a136f707b1b2c4aebf"
+    }
+  ]
+}

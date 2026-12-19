@@ -1,0 +1,147 @@
+{
+  "pageTitle": "事实来源对照与冲突裁决",
+  "pageSubtitle": "左右并排核验新抽取文档候选事实与既有目录档案，原产地与高风险资质项必须登记证书或报关单证编号方可确认生效。",
+  "nav": {
+    "factsLedger": "返回事实台账",
+    "incoterms": "常用贸易术语"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载事实冲突裁决队列…",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "无法打开事实来源裁决工作台",
+    "errorDescription": "获取事实台账数据时发生异常，请重试或返回事实台账总览。",
+    "referenceCode": "参考摘要码",
+    "reload": "重新加载"
+  },
+  "summary": {
+    "pendingConflicts": "待裁决冲突组",
+    "highRiskGuards": "高风险必核证据项",
+    "confirmedLedger": "台账已确认事实",
+    "deferredItems": "稍后核实项",
+    "utcDate": "台账日期",
+    "refresh": "刷新台账"
+  },
+  "filters": {
+    "all": "全部待裁决",
+    "highRisk": "高风险必核",
+    "deferred": "稍后核实"
+  },
+  "queue": {
+    "heading": "冲突与候选事实队列",
+    "loading": "正在同步最新事实快照…",
+    "emptyAll": "当前没有待裁决的候选或冲突事实。",
+    "emptyFiltered": "当前筛选条件下暂无匹配条目。",
+    "conflictBadge": "来源值冲突",
+    "candidateOnlyBadge": "新增候选事实",
+    "deferredBadge": "稍后核实",
+    "evidenceRequiredBadge": "须附单证编号"
+  },
+  "risk": {
+    "HIGH": "高风险",
+    "MEDIUM": "中风险",
+    "LOW": "低风险"
+  },
+  "highRiskCategory": {
+    "origin": "原产地与海关归属高风险项",
+    "certification": "法规认证与检测资质高风险项",
+    "compliance": "出口管制与合规声明高风险项",
+    "general-high": "核心商业承诺高风险项",
+    "standard": "常规目录属性"
+  },
+  "subjectType": {
+    "COMPANY": "企业主体",
+    "PRODUCT": "产品规格",
+    "BRAND": "品牌授权",
+    "FACTORY": "工厂产线",
+    "OTHER": "关联对象"
+  },
+  "status": {
+    "DRAFT": "待确认草稿",
+    "CONFIRMED": "台账已生效",
+    "EXPIRED": "证件已过期",
+    "REJECTED": "已驳回",
+    "SUPERSEDED": "已被替代"
+  },
+  "comparison": {
+    "heading": "左右并排来源对照",
+    "selectPrompt": "请从左侧队列选择一条冲突或候选事实进行核验。",
+    "referenceLabel": "台账摘要号",
+    "attributeLabel": "属性键名",
+    "subjectLabel": "适用范围",
+    "updatedLabel": "更新时间",
+    "validUntilLabel": "有效期至",
+    "noExpiry": "长期有效",
+    "sourceDocumentLabel": "来源文档",
+    "sourcePageUnit": "第 {page} 页",
+    "sourceFallbackDoc": "结构化资料抽取记录",
+    "sourceATitle": "来源 A · 新抽取文档候选",
+    "sourceASubtitle": "来自最新上传手册、证书或报关资料的待核实条目",
+    "sourceAEmpty": "当前分组无待确认的新抽取草稿。",
+    "sourceBTitle": "来源 B · 既有档案与目录基线",
+    "sourceBSubtitle": "当前企业档案或产品目录中已生效的基线记录",
+    "sourceBEmpty": "目录中尚无同属性历史基线记录，确认来源 A 后将作为首条生效事实写入台账。"
+  },
+  "evidence": {
+    "guardTitle": "高风险事实强制单证门禁",
+    "originHint": "原产地声明涉及海关税则与合规责任，确认前必须填写原产地证、报关单或官方核验文号。",
+    "certificationHint": "认证与合规资质必须填写检测报告编号、认证证书号或发证机构备案号方可确认生效。",
+    "inputLabel": "证据文号 / 证书编号（必填）",
+    "optionalInputLabel": "证据文号 / 备查单据号（选填）",
+    "placeholder": "例如：CO-VN-2026-88901 或 TUV-CE-2026-5509",
+    "errorMissing": "原产地及高风险资质项必须填写不少于 4 位的有效证书或证据单据编号，未附证据禁止确认。"
+  },
+  "actions": {
+    "adoptA": "采用来源 A",
+    "adoptB": "采用来源 B（保留基线）",
+    "keepBoth": "两条都保留（分域并存）",
+    "keepBothDisabledHint": "单值唯一属性（如原产地或无基线项）仅可保留单一生效来源",
+    "reject": "拒绝此次抽取",
+    "defer": "稍后核实"
+  },
+  "confirmDialog": {
+    "adoptATitle": "确认采用来源 A 并写入生效台账",
+    "adoptASubtitle": "确认后该候选事实将在台账正式生效，并立即执行回读一致性校验。",
+    "adoptBTitle": "确认保留来源 B 既有目录基线",
+    "adoptBSubtitle": "将维持既有目录基线事实生效，不采纳来源 A 的候选草稿，并立即回读校验基线状态。",
+    "keepBothTitle": "确认分域保留来源 A 与来源 B",
+    "keepBothSubtitle": "该多值属性支持多证书或多产线并存，确认后来源 A 将与既有基线共同生效并执行回读校验。",
+    "targetValueLabel": "即将确认内容",
+    "evidenceSummaryLabel": "登记证据编号",
+    "noEvidenceProvided": "未填写附加单证号",
+    "cancel": "取消返回",
+    "submit": "确认裁决并核验回读",
+    "submitting": "正在提交并校验回读…"
+  },
+  "rejectDialog": {
+    "title": "拒绝无效抽取记录",
+    "subtitle": "请说明拒绝原因并填写具体核查备注，以便追溯文档抽取质量。",
+    "reasonLabel": "拒绝原因分类",
+    "reasonOcrError": "文档识别或数值提取有误",
+    "reasonOutdatedDoc": "来源资料已过期或版本作废",
+    "reasonScopeMismatch": "持证主体或型号范围不匹配",
+    "reasonUnverifiable": "缺少原始盖章凭证无法核实",
+    "noteLabel": "核查拒绝备注（必填）",
+    "notePlaceholder": "请具体说明拒绝依据，例如页码表头错位或型号不在证书覆盖范围内…",
+    "errorMissingNote": "请填写不少于 4 个字符的拒绝核查备注后再提交。",
+    "cancel": "取消",
+    "submit": "确认记录拒绝意见"
+  },
+  "receipt": {
+    "adoptAConsistent": "已采用来源 A 并通过台账回读一致性核验（已生效）。",
+    "adoptBConsistent": "已保留来源 B 既有基线并通过台账回读一致性核验。",
+    "keepBothConsistent": "已确认来源 A 与来源 B 分域并存，台账回读状态一致。",
+    "rejectedLocal": "已记录拒绝抽取核查备注（该草稿未确认入账；服务端草稿驳回写库接口接入后将同步状态）。",
+    "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
+    "evidenceTag": "关联单证号",
+    "noteTag": "核查备注"
+  },
+  "errors": {
+    "status401": "登录会话已失效，请重新登录后继续裁决。",
+    "status403": "当前账号缺少事实裁决写入权限，请联系管理员开通对应角色权限。",
+    "status409": "台账约束拦截：该事实已过期或缺少数据库已核验证据，无法直接确认生效。",
+    "status503": "事实台账服务暂时不可用，请稍后点击重试。",
+    "network": "网络请求异常，未能完成台账同步，请重试。",
+    "readbackMismatch": "裁决回读不一致告警：服务端回读状态仍未更新为已确认，请立即重新核验台账状态。",
+    "retry": "立即重试"
+  }
+}

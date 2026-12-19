@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T18:49:47.618Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d1-form-quantity-context-crm.test.ts",
+      "sha256": "707901f5ec64b39a7cdc958fde860871e3135ad257131cbd7b463636ac48a05b"
+    },
+    {
+      "path": "packages/local-server/tests/d1-form-quantity-context-crm.test.ts",
+      "sha256": "55af6d96bd4372568608e8890938252e0bb4b0fd65a465f48a18d583211286e2"
+    }
+  ]
+}
