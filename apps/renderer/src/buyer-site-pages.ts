@@ -29,6 +29,7 @@ import {
   renderTechnicalDownloadsFaqPage,
   type TechnicalDownloadsFaqPageInput,
 } from './buyer-pages-templates.ts'
+import { type BuyerQuoteCheckoutEntryConfig, renderBuyerLiveQuoteEntryPage } from './buyer-quote-live-entry.ts'
 import type { BuyerThemePresetId } from './buyer-site-themes.ts'
 
 export interface BuyerQuoteBundleInput {
@@ -59,6 +60,7 @@ export interface BuyerPagesCompileInput {
   readonly downloadsFaq?: Omit<TechnicalDownloadsFaqPageInput, keyof BuyerPageShellOptions>
   readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
   readonly quotes?: readonly BuyerQuoteBundleInput[]
+  readonly quoteCheckoutEntry?: BuyerQuoteCheckoutEntryConfig
 }
 
 export interface AppendBuyerTemplatePagesParams {
@@ -302,6 +304,44 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
           }).html,
       })
     }
+  }
+
+  if (buyerPages?.quoteCheckoutEntry?.enabled) {
+    const entry = buyerPages.quoteCheckoutEntry
+    routes.push({
+      baseRoute: '/quote',
+      indexable: false,
+      render: (locale, shell, availableRoutes) => {
+        const contactRoute = localizedRoute('/contact', locale, defaultLocale)
+        const safeContactHref = availableRoutes.has(contactRoute) ? contactRoute : localizedRoute('/inquiry', locale, defaultLocale)
+        return renderBuyerLiveQuoteEntryPage({
+          ...shell,
+          mode: 'quote',
+          apiQuoteBasePath: entry.apiQuoteBasePath ?? '/_api/quote',
+          wireSlipUploadAction: entry.wireSlipUploadAction ?? '/_api/payments/wire-slip',
+          quoteRouteHref: localizedRoute('/quote', locale, defaultLocale),
+          checkoutRouteHref: localizedRoute('/quote/checkout', locale, defaultLocale),
+          safeContactHref,
+        }).html
+      },
+    })
+    routes.push({
+      baseRoute: '/quote/checkout',
+      indexable: false,
+      render: (locale, shell, availableRoutes) => {
+        const contactRoute = localizedRoute('/contact', locale, defaultLocale)
+        const safeContactHref = availableRoutes.has(contactRoute) ? contactRoute : localizedRoute('/inquiry', locale, defaultLocale)
+        return renderBuyerLiveQuoteEntryPage({
+          ...shell,
+          mode: 'checkout',
+          apiQuoteBasePath: entry.apiQuoteBasePath ?? '/_api/quote',
+          wireSlipUploadAction: entry.wireSlipUploadAction ?? '/_api/payments/wire-slip',
+          quoteRouteHref: localizedRoute('/quote', locale, defaultLocale),
+          checkoutRouteHref: localizedRoute('/quote/checkout', locale, defaultLocale),
+          safeContactHref,
+        }).html
+      },
+    })
   }
 
   return routes

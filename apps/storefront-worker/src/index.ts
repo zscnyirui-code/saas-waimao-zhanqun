@@ -82,7 +82,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           safeHeaders[lower] = value
         }
 
-        const edgeRes = await config.runtime.siteEngine.handleStorefrontRequest(
+        let edgeRes = await config.runtime.siteEngine.handleStorefrontRequest(
           {
             method,
             hostname,
@@ -92,6 +92,34 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           },
           nowMs(),
         )
+
+        if (edgeRes.status === 404) {
+          const dynamicQuoteMatch = /^(?:\/([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*))?\/quote\/([A-Za-z0-9_-]{20,256})(\/checkout)?\/?$/.exec(url.pathname)
+          if (dynamicQuoteMatch) {
+            const localePrefix = dynamicQuoteMatch[1] ? `/${dynamicQuoteMatch[1]}` : ''
+            const checkoutSuffix = dynamicQuoteMatch[3] ?? ''
+            const entryRes = await config.runtime.siteEngine.handleStorefrontRequest(
+              {
+                method,
+                hostname,
+                pathname: `${localePrefix}/quote${checkoutSuffix}`,
+                query,
+                headers: safeHeaders,
+              },
+              nowMs(),
+            )
+            if (entryRes.status === 200) {
+              edgeRes = {
+                ...entryRes,
+                headers: {
+                  ...entryRes.headers,
+                  'cache-control': 'no-store',
+                  'x-robots-tag': 'noindex, nofollow',
+                },
+              }
+            }
+          }
+        }
 
         const headers = buildSafeResponseHeaders(edgeRes.headers)
         const emptyBody =

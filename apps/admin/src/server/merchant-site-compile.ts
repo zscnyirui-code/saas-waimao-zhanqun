@@ -318,6 +318,72 @@ export function resolveEffectiveStorefrontPublishTarget(explicitOption?: Storefr
   return getDefaultStorefrontPublishBundle()?.target ?? null
 }
 
+export interface ResolvedMerchantBuyerQuoteLinks {
+  readonly storefrontBaseUrl: string
+  readonly buyerViewUrl: string
+  readonly buyerCheckoutUrl: string
+}
+
+const VALID_ACTIVE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
+
+export function buildMerchantBuyerQuoteLinks(params: {
+  readonly tenantId: string
+  readonly tenantSlug: string
+  readonly buyerToken: string
+  readonly activePrimaryHostname?: string | null
+  readonly locale?: string | null
+  readonly defaultLocale?: string | null
+  readonly target?: StorefrontPublishTarget | null
+}): ResolvedMerchantBuyerQuoteLinks {
+  const token = params.buyerToken.trim()
+  if (token.length < 20 || token.length > 256 || /[\s\0]/.test(token)) {
+    throw new AppError('invalid_input', 'Invalid buyer quote token')
+  }
+
+  let hostname = ''
+  const customHost = (params.activePrimaryHostname ?? '').trim().toLowerCase().replace(/\.+$/, '')
+  if (customHost && customHost.length <= 253 && VALID_ACTIVE_HOSTNAME_RE.test(customHost)) {
+    hostname = customHost
+  } else {
+    const effectiveTarget = resolveEffectiveStorefrontPublishTarget(params.target)
+    const fallbackLabel = `merchant-${
+      params.tenantId
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(0, 8)
+        .toLowerCase() || 'site'
+    }`
+    if (effectiveTarget) {
+      const check = effectiveTarget.siteEngine.validatePlatformSubdomain(params.tenantSlug)
+      const subLabel = check.allowed ? check.normalizedLabel : fallbackLabel
+      hostname = effectiveTarget.siteEngine.allocatePlatformSubdomain(params.tenantId, subLabel)
+    } else {
+      const rawSlug = params.tenantSlug.trim().toLowerCase()
+      const validSlug =
+        rawSlug.length >= 3 && rawSlug.length <= 63 && !LOCAL_RESERVED_SUBDOMAINS.has(rawSlug) && LOCAL_SUBDOMAIN_LABEL_RE.test(rawSlug)
+          ? rawSlug
+          : fallbackLabel
+      const rootDomain =
+        (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '')
+          .trim()
+          .toLowerCase()
+          .replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
+      hostname = `${validSlug}.${rootDomain}`
+    }
+  }
+
+  const storefrontBaseUrl = `https://${hostname}`
+  const defaultLoc: SiteLocale = params.defaultLocale && isSiteLocale(params.defaultLocale) ? params.defaultLocale : 'en'
+  const quoteLoc: SiteLocale | null = params.locale && isSiteLocale(params.locale) ? params.locale : null
+  const localePrefix = quoteLoc && quoteLoc !== defaultLoc ? `/${quoteLoc}` : ''
+  const encodedToken = encodeURIComponent(token)
+
+  return {
+    storefrontBaseUrl,
+    buyerViewUrl: `${storefrontBaseUrl}${localePrefix}/quote?token=${encodedToken}`,
+    buyerCheckoutUrl: `${storefrontBaseUrl}${localePrefix}/quote/checkout?token=${encodedToken}`,
+  }
+}
+
 type PersistedPageDoc = { schemaVersion?: number; locales?: Record<string, PageData> }
 
 interface TenantRow {
@@ -1012,6 +1078,11 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       subProcessors: [],
       dsarFormAction: '/_api/dsar',
       cookieConsentDefault: 'essential_only',
+    },
+    quoteCheckoutEntry: {
+      enabled: true,
+      apiQuoteBasePath: '/_api/quote',
+      wireSlipUploadAction: '/_api/payments/wire-slip',
     },
   }
 }

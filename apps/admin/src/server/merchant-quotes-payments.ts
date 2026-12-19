@@ -10,7 +10,14 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
+import { buildMerchantBuyerQuoteLinks } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+
+export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
+  readonly buyerViewToken: string
+  readonly buyerViewUrl: string
+  readonly buyerCheckoutUrl: string
+}
 
 const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const
 const POSITIVE_INT_TEXT_RE = /^[1-9][0-9]{0,14}$/
@@ -489,7 +496,7 @@ export async function approveAndSendMerchantQuote(
   session: AdminSession,
   quoteId: string,
   input?: z.infer<typeof sendQuoteBodySchema>,
-): Promise<MerchantQuoteSummaryView> {
+): Promise<MerchantIssuedQuoteSummaryView> {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.send', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to approve and send quote')
@@ -498,6 +505,7 @@ export async function approveAndSendMerchantQuote(
       id: string
       status: string
       kind: string
+      locale: string
       currency: string
       incoterm: string | null
       incoterm_place: string | null
@@ -506,9 +514,10 @@ export async function approveAndSendMerchantQuote(
       valid_until: Date | null
       terms: string | null
       legal_name: string
+      tenant_slug: string
     }>(
-      `SELECT q.id, q.status, q.kind, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms,
-              t.legal_name
+      `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms,
+              t.legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -592,10 +601,29 @@ export async function approveAndSendMerchantQuote(
       [quoteId, issued.number],
     )
 
+    const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
+      `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
+              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
+    )
+    const siteMeta = siteMetaRes.rows[0]
+    const links = buildMerchantBuyerQuoteLinks({
+      tenantId: session.tenantId,
+      tenantSlug: cur.tenant_slug,
+      buyerToken: rawBuyerToken,
+      activePrimaryHostname: siteMeta?.active_hostname ?? null,
+      locale: cur.locale,
+      defaultLocale: siteMeta?.default_locale ?? 'en',
+    })
+
     const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'issued quote not found')
-    return toQuoteSummaryView(row)
+    return {
+      ...toQuoteSummaryView(row),
+      buyerViewToken: rawBuyerToken,
+      buyerViewUrl: links.buyerViewUrl,
+      buyerCheckoutUrl: links.buyerCheckoutUrl,
+    }
   })
 }
 
