@@ -84,7 +84,8 @@ describe('WWW-UI-HERO-FUNNEL · /join 凭邀请码开户与登录漏斗（Figma 
       }),
     )
 
-    expect(html).toContain('凭邀请码开户或登录')
+    // 所有者 2026-12-18 授权：注册不需要邀请码（WWW-JOIN-OPEN-SIGNUP）
+    expect(html).toContain('免费注册或登录')
     expect(html).toContain('不设月费；收费服务按实际消耗。')
     expect(html).toContain('name="company"')
     expect(html).toContain('name="email"')
