@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-MERCHANT-IMAGE-ALT-WRITE-PG",
+      "title": "商户按已读原值保存本租户图片的指定语言替代文本",
+      "module": "B5",
+      "kind": "feature",
+      "priority": "P2",
+      "parent": "M-B5",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "fps": [
+        "B5-03"
+      ],
+      "accept": "仅本租户可编辑的 IMAGE 素材，沿用原读取入口的语言与空基线。真实修改只更新指定语言并记最小审计，重放不写、旧基线冲突，不动其他语言、来源、权利确认或发布。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "B5 图片替代文本首次实改的验收与数据库时间戳触发器冲突",
+      "affects": [
+        "B5-MERCHANT-IMAGE-ALT-WRITE-PG"
+      ],
+      "detail": "S2 独立锁 80add0b6 的测试第 70、99 行比较除 alt_text 外所有字段，要求首次实改时 updated_at 也不变。0320:99–100 的 asset_touch 调用 0004:30–34 的 touch_updated_at，真实修改必须更新时间。实测仅该字段不同。",
+      "needs": "请所有者按仓规裁定独立验收纠错流程：首次实改允许数据库更新时间，仍核对所有业务列不变；同值重试与冲突继续核整行及审计不变。未改原锁、触发器或权限。恢复后须重验才可转正式。"
+    },
+    {
+      "op": "task_note",
+      "id": "B5-MERCHANT-IMAGE-ALT-WRITE-PG",
+      "text": "未完成，保留草稿。79 迁移 PGlite 合成回归 13/14，类型、格式、四锁通过。单独在内存桥以 #547 GET 读原文、直接调用仓储再读回，双租户、异语言、幂等与冲突联验 1/1，不替代红项。未接写路由，不清空、不发布，不修改原图或权利状态。"
+    }
+  ]
+}
