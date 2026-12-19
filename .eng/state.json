@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "03fa20b87aa10235343b6ed6f1a52bf60eb455cb67d9983883cb364fc38bbcef",
+  "head": "627ce3d18a289f198a62b3b2098659538fb76a39485467ce2908291fa13f9d07",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6632,
+  "seq": 6633,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29177,11 +29177,17 @@
       "fps": [],
       "id": "ADM-NOTIFY-PREFS-PUT-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 ADM-NOTIFY-PREFS-PUT-API（UI-DX-07）：新增 apps/admin/src/app/api/notifications/preferences/[eventType]/route.ts，校验同源 Origin、NOTIFIABLE_EVENTS 白名单与严格 JSON 载荷，剥离常驻 IN_APP 并对外部渠道去重后幂等写入 0154 notification_pref（notification_pref_one_row），支持置空删除个人覆盖回退至租户级默认，经 createNotificationPreferenceRepository.readEffective 读回合并生效偏好并严格遵循跨成员与跨租户 RLS 隔离。J2-03 测试锁 SHA256: cb6aef65305cfd9d92bf4b303be9efc1d8a1bb1ce46d71b6d795085524278c86。",
+          "ts": "2026-12-19T14:59:35.500Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType]",
-      "updated_at": "2026-12-16T00:34:38.105Z"
+      "updated_at": "2026-12-19T14:59:35.500Z"
     },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
