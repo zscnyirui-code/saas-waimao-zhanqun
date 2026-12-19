@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b69e03ea17c43de7d9dbdfe96ad63f01560a9323b3698df880fba319b4e8dc56",
+  "head": "c4231ad9df5a007e288fbbd0a7f52210d9c1948b00972c19163518077abb45a1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6627,
+  "seq": 6628,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -57473,11 +57473,17 @@
       "fps": [],
       "id": "OPS-MIG-KYB-CASE-VERSION",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M4 完成 OPS-MIG-KYB-CASE-VERSION：1) 新增迁移 packages/db/migrations/1016_ops_kyb_case_version.sql，为 kyb_case 增加 version int NOT NULL DEFAULT 1 CHECK (version >= 1)（存量行回填为 1）及 BEFORE INSERT OR UPDATE 触发器 kyb_case_z_version_bump（INSERT 强制归一为 1，每次 UPDATE 强制置 OLD.version + 1，与既有 kyb_case_guard / touch_updated_at 并存）；2) 新增平台运营台仓储 packages/db-repositories/src/ops-kyb-case-version-repo.ts（getOpsKybCaseSnapshotInDb、decideKybCaseInDb / decideKybCase、finalizeHighRiskKybDecisionInDb），强制 DB_ENTRY=ops 与角色最小权限（REVIEWER / SUPPORT / FINANCE_OPS 只读禁写），乐观锁版本不匹配时零脏写返回 version_conflict 与最新案件快照，匹配时原子推进 kyb_case 与 staff_action（支持高危 SECOND_PERSON 双人复核拦截自审与复核前版本漂移）。J2-03 测试锁 .eng/test-locks/ops-mig-kyb-case-version-tests.json（SHA256: 0f14727610182e4468b1dba95679e5eec77d77433ef3a86316f38d9f315dc2a6）全绿。",
+          "ts": "2026-12-19T14:49:33.429Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "kyb_case 新增 version 乐观锁列及仓储并发冲突返回（M4）",
-      "updated_at": "2026-12-16T00:34:36.579Z"
+      "updated_at": "2026-12-19T14:49:33.429Z"
     },
     "OPS-MIG-PROCESSING-ACTIVITY": {
       "accept": "按 DISPATCH-2026-12-15 §2-M2：新增迁移建 processing_activity（含 RLS 与平台角色授权），提供平台只读仓储与 PG 集成测试，供 UI-OP-12a 使用。",

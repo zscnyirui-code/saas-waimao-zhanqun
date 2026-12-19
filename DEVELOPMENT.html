@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：kyb_case 新增乐观锁 version 列与单调递增触发器及并发冲突防护 PG 仓储（OPS-MIG-KYB-CASE-VERSION）</h3>
+      <p>新增 1016_ops_kyb_case_version.sql 为 kyb_case 添加 version 列与单调递增触发器 kyb_case_z_version_bump，并提供平台运营台乐观并发判定与高危双人复核 PG 仓储 ops-kyb-case-version-repo.ts。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：首页手选商品网格按同版公开目录显示商品和可达入口（C7-PRODUCT-GRID）</h3>
       <p>为 @platform/renderer 的 ProductGrid 区块接入 manual 手选模式：严格按所选顺序与数量上限过滤展示同版已发布公开且详情页可达的商品（缺项不补位），对齐 C1-06 / R-028 可达询盘入口与增量编译一致性。</p>
     </article>
