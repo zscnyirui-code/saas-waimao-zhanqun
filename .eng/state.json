@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "60ea322f0fb1157e80fdfd34737b8461b1b79e243065f7705fbefae5e0a057fb",
+  "head": "a374b2bfe182106ad2be15315d8b72d6ea8aa78e464b4119f1185190d73ac374",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6603,
+  "seq": 6607,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31697,6 +31697,22 @@
       "title": "商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1）",
       "updated_at": "2026-12-18T13:32:22.876Z"
     },
+    "AUTH-MERCHANT-SESSION-FACTOR-PG": {
+      "accept": "【赛道 Track-1 · 独占路径边界：packages/db-repositories/src/merchant-auth-*、apps/admin/src/server/auth.ts】将商户后台登录会话、TOTP/恢复码因子与登录事件接入真实 PostgreSQL 仓储，解除 apps/admin 仅在 APP_PROFILE=local 内存会话可登录的结构性限制，同时保持本机开发演示种子兼容。",
+      "attempts": 0,
+      "created_at": "2026-12-19T08:13:16.442Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储",
+      "updated_at": "2026-12-19T08:13:16.442Z"
+    },
     "B1-APPLIANCE-CSV-QA-DOT5": {
       "accept": "合成家电表通过真实 CSV 解析及候选筛选，保留行列和文件来源，正确规范重量、功率及容量；未经确认需要核实的材质不进入候选。",
       "attempts": 0,
@@ -35974,6 +35990,22 @@
       "status": "ready",
       "title": "买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1）",
       "updated_at": "2026-12-18T13:29:27.483Z"
+    },
+    "BUYER-QUOTE-CHECKOUT-PG": {
+      "accept": "【赛道 Track-5/1 · 独占路径边界：apps/storefront-worker/src/api.ts、packages/db-repositories/src/public-quote-*、apps/admin/src/server/merchant-site-compile.ts】将 storefront-worker 的 /_api/quote/:token 从内存 tradePayments 切换至 PG 只读核验仓储，严格校验站点租户归属与查看令牌；后台发报价返回买家链接并在编译发布时注入买家报价访问入口。",
+      "attempts": 0,
+      "created_at": "2026-12-19T08:13:16.684Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-QUOTE-CHECKOUT-PG",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环",
+      "updated_at": "2026-12-19T08:13:16.684Z"
     },
     "BUYER-REPORT-FORM-RECEIPT": {
       "accept": "在独占路径 apps/renderer/src/buyer-report-form-receipt.ts 与独立锁测 apps/renderer/tests/buyer-report-form-receipt.test.ts 内交付 UI-BY-04 买家站合规举报表单与回执模块化渲染器（零修改既有模板与编译器，既有视觉基线零漂移）：1) form 态完整支持 8 类合规举报枚举、必填违规情况说明（minlength=10、maxlength<=512 对齐 Worker 标量字段限长）、可选举报人联系邮箱、同源无外链人机验证槽位（cf-turnstile-response / verificationToken），以 method=post action=/_api/report 提交并经跨包测试核验 storefront-worker POST /_api/report 路由契约；2) 内置 buildLocalizedBuyerReportHref 与 sanitizeBuyerReportNavHref 链接净化器，全页扫描所有 <a href> 严格断言零 /_api/* 命中，彻底消除 GET 405 死链风险；3) receipt / reportok 态采用 role=status + aria-live=polite 清晰播报 36 位 UUID 确定性脱敏短码（RPT-XXXX-XXXX，零原始 UUID 泄露）、举报分类摘要、受理时间、平台信任与安全团队独立保密处理说明，并提供本地化返回首页与再次提交举报链接；4) validation_error 态保留已选分类与已填说明/邮箱草稿，渲染 role=alert 错误摘要并按 MWG accessible-error-announcement 关联 aria-invalid 与 aria-describedby 字段错误；5) 完整支持 en / zh-CN / zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、全页零内部编号泄露、noindex、1280/390 响应式 >=44px 触控目标、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml。",
@@ -47060,6 +47092,28 @@
       "status": "ready",
       "title": "总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵",
       "updated_at": "2026-12-15T09:08:07.020Z"
+    },
+    "ENG-WAVE4-LAUNCH-PLAN": {
+      "accept": "基于 main @ bb865b03（截至 PR #1437）全仓源码与台账对账，刷新 docs/engineering/agents/launch-directive.json、new-ai-onboarding-and-swarm-matrix.md 并新增 WAVE4-LAUNCH-PLAN-2026-12-18.md，剔除 1033 项已合入历史任务干扰，明确 Wave 4 剩余 5 项上线阻断 P0 与六赛道 42 项 P1 作战队列，且保持 ENG-25 全部工程测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-19T08:13:16.155Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-WAVE4-LAUNCH-PLAN",
+      "kind": "ops",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 main @ bb865b032e 全量对账（核实 1157 项 ready 中 1033 项已合入主线、仅 124 项未合入），刷新 launch-directive.json 至 2026-12-18-wave4-p0-closeout、更新 new-ai-onboarding-and-swarm-matrix.md、新增 WAVE4-LAUNCH-PLAN-2026-12-18.md 并登记 AUTH-MERCHANT-SESSION-FACTOR-PG 与 BUYER-QUOTE-CHECKOUT-PG；pnpm test:eng、check:links、biome 与 gate:secrets 全绿通过。",
+          "ts": "2026-12-19T08:13:16.961Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况）",
+      "updated_at": "2026-12-19T08:13:16.961Z"
     },
     "F1-DISCONNECT-METRIC-HISTORY-DOT5": {
       "accept": "全迁移本地合成库执行正常商户断开事务，回滚不留取消；提交后仅撤指定账号待发帖，保留原因与审计；真实后台 GET 仍读已发指标、原回执和零与空，其他账号及租户不变，无外发。",
