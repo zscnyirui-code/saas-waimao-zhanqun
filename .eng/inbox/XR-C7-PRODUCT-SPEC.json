@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-C7-PRODUCT-SPEC",
+      "title": "独立交叉评审 C7-PRODUCT-SPEC（实现 gemini-agy1 → 评审 gemini-agy4）：按商品绑定规格表展示已确认公开参数与增量失效",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C7",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C7-PRODUCT-SPEC-cross-review.md，核验 J2-04 六维与 2/2 Worker 锁测，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-C7-PRODUCT-SPEC",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy4，分支 agent/xr-c7-product-spec）完成 PR #1208（e9f8c2c6）J2-04 六维独立交叉评审，结论 APPROVED：核实 NEVER_PUBLIC_SPEC_KEYS 阻断成本/底价、isFactExplicitlyNonPublic 过滤非公开与已替代事实、多语言规格标签与枚举渲染及单商品增量失效；锁单指纹、2/2 Worker 用例、typecheck、verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-PRODUCT-SPEC",
+      "text": "独立交叉评审 XR-C7-PRODUCT-SPEC 已审核通过（APPROVED，报告：docs/engineering/reviews/C7-PRODUCT-SPEC-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-C7-PRODUCT-SPEC",
+      "title": "完成 C7-PRODUCT-SPEC 独立交叉评审（APPROVED）",
+      "summary": "异体工位对照 J2-04 六维审计 PR #1208（e9f8c2c6）按商品绑定规格表与单商品增量失效实现，实测 2/2 Storefront Worker 锁定用例与类型检查通过，出具 docs/engineering/reviews/C7-PRODUCT-SPEC-cross-review.md（APPROVED）。"
+    }
+  ]
+}
