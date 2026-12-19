@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-QUIET-HOURS-DELIVERY-ACCEPT-DOT5",
+      "title": "锁定免打扰期间新询盘通知的延后送达",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "A6",
+      "accept": "时钟推进到免打扰末端前不发；对进入合并队列的普通新询盘，静默期内返回延后/排队后，结束时恰好一次送达，二次冲刷不重发。对照静默前已入队场景。只在合成通知中心验收。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-QUIET-HOURS-DELIVERY-ACCEPT-DOT5",
+      "text": "新询盘在免打扰内进入合并调度，返回 DEFERRED_DND；结束后 flush 计数为零（独立红测）。静默前正常入队对照 1/1 通过。#311 覆盖按分钟判定和旧队列值，不含本场景。没有向真实地址发送。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "新询盘通知返回延后却不入待发队列",
+      "detail": "合成通知中心：静默期收到事件，时间到后主动冲刷没有待送达项目；静默前已入队的对照可正常送达。仅证明通知中心场景，不代表生产环境实际漏送。",
+      "needs": "商户通知工作线使静默期接受的合并通知可在时段结束后送达，再将两条独立锁测都跑绿。",
+      "affects": [
+        "A6-QUIET-HOURS-DELIVERY-ACCEPT-DOT5"
+      ]
+    }
+  ]
+}
