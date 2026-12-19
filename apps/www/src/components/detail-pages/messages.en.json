@@ -1,0 +1,318 @@
+{
+  "templateUi": {
+    "breadcrumbsNavLabel": "Template detail breadcrumbs",
+    "breadcrumbTemplates": "Buyer Templates",
+    "backToTemplates": "Back to all templates",
+    "eyebrow": "Buyer Storefront Template Architecture",
+    "sampleCodeLabel": "Built-in blueprint ID",
+    "wireframeCaption": "Static buyer storefront hierarchy and responsive viewport preview (every live specification renders strictly from your confirmed Fact Ledger)",
+    "wireframeDesktopBadge": "1440px Desktop Catalog View",
+    "wireframeMobileBadge": "390px Sticky Mobile RFQ Bar",
+    "wireframeFactBadge": "Field-Level Fact Ledger Provenance",
+    "layoutHeading": "Core Storefront Layout Sections (4 Standard Blocks)",
+    "layoutSubheading": "Each block renders strictly from human-confirmed specifications and active certificates in your Fact Ledger, with zero invented figures.",
+    "previewHeading": "Interactive Buyer Experience & Preview Highlights",
+    "ctaSectionHeading": "Initialize your workspace with this industry blueprint",
+    "ctaSectionBody": "Carry this template selection into the invitation onboarding pre-check; once signed in, upload your own catalogs to generate multilingual drafts with this layout.",
+    "primaryJoinCta": "Use this template & register with invite",
+    "secondaryTemplatesCta": "Back to template gallery",
+    "secondaryCasesCta": "View industry operating examples",
+    "peerTemplatesNavLabel": "Other industry templates navigation",
+    "peerTemplateHeading": "Inspect the other built-in buyer storefront template",
+    "peerTemplateAction": "View template details",
+    "notFoundEyebrow": "404 · Template Not Found",
+    "notFoundTitle": "We could not find that buyer storefront template",
+    "notFoundBody": "The requested template slug does not exist or may be mistyped. Two verifiable industry blueprints are publicly available: Architectural Lighting and Small Appliances.",
+    "notFoundBackCta": "Back to buyer storefront templates",
+    "notFoundJoinCta": "Register with an invite code"
+  },
+  "templates": {
+    "lighting": {
+      "sampleCode": "DL-12 · 68-field optical & electrical schema",
+      "industryCategory": "Lighting · Project Fixtures & Commercial Luminaires",
+      "disclaimerBadge": "Sample template · Not real customer endorsements",
+      "title": "Architectural Lighting Buyer Storefront Template (DL-12)",
+      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting IES/LDT photometrics, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
+      "layoutSections": [
+        {
+          "id": "lighting-hero-filter",
+          "badge": "Section 01",
+          "title": "Application Hero & Photometric Filter Strip",
+          "detail": "Organizes fixtures across architectural downlights, linear office luminaires, and outdoor floodlights so buyers filter models by wattage, efficacy (lm/W), CCT, and IP/IK protection ratings."
+        },
+        {
+          "id": "lighting-spec-ledger",
+          "badge": "Section 02",
+          "title": "68-Field Optical & Electrical Traceability Matrix",
+          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or IES/LDT source file."
+        },
+        {
+          "id": "lighting-cert-guard",
+          "badge": "Section 03",
+          "title": "ENEC / DLC / CE Certificate Expiry Guard Block",
+          "detail": "Displays active certification badges only when certificate numbers and validity dates are human-confirmed and unexpired in the Fact Ledger, automatically suppressing expired claims."
+        },
+        {
+          "id": "lighting-project-rfq",
+          "badge": "Section 04",
+          "title": "Structured Project RFQ Intake Form",
+          "detail": "Guides project contractors to submit lighting area, mounting height, target lux, dimming protocol, and destination market upfront, cutting repetitive follow-up emails."
+        }
+      ],
+      "multilingualRtl": {
+        "heading": "Multilingual Storefronts & Native RTL Layout Readiness",
+        "localesSummary": "Ships with static English, Simplified Chinese, and Traditional Chinese routes using standardized photometric terminology while preserving exact confirmed numbers.",
+        "rtlReadiness": "Built end-to-end with CSS logical properties for seamless RTL right-to-left layout mirroring and specification table alignment when serving Arabic and Middle East project buyers.",
+        "currencyAndUnits": "Supports clear metric and imperial dimension references without hardcoding unverified live prices; formal currency pricing is issued via merchant-approved proforma invoices."
+      },
+      "seoReadiness": {
+        "heading": "Lighthouse Static Performance & Technical SEO Baseline",
+        "staticArchitecture": "Compiles to pure static HTML and lean CSS with zero third-party ad or tracking scripts, reducing first-paint latency across international networks.",
+        "structuredMetadata": "Generates canonical URLs, multilingual hreflang alternates, sequential heading hierarchy, and clean product catalog metadata out of the box.",
+        "mobileVitals": "Locks aspect ratios to prevent cumulative layout shift (CLS) on 390px viewports and anchors a non-intrusive 44px+ sticky project inquiry bar on mobile."
+      },
+      "livePreviewFeatures": [
+        {
+          "id": "lighting-preview-themes",
+          "title": "Dual Visual Presets (Warm Architectural & Midnight Technical)",
+          "detail": "Tailored for architectural interior specifiers and industrial engineering buyers alike, maintaining WCAG AA text contrast across all cards."
+        },
+        {
+          "id": "lighting-preview-provenance",
+          "title": "Source Document Provenance Drawer",
+          "detail": "Lets buyers inspect which merchant-confirmed spec sheet or photometric test summary backs each optical parameter directly on the SKU page."
+        },
+        {
+          "id": "lighting-preview-sticky-rfq",
+          "title": "390px Mobile Trade-Show Spec Check & Sticky RFQ",
+          "detail": "Buyers walking trade-show floors or job sites on mobile can review optical tables and launch a pre-contextualized RFQ with one thumb."
+        }
+      ]
+    },
+    "appliances": {
+      "sampleCode": "KA-08 · Voltage, plug & container carton schema",
+      "industryCategory": "Appliances · Kitchen & Home Small Appliances",
+      "disclaimerBadge": "Sample template · Not real customer endorsements",
+      "title": "Small Appliance Procurement Catalog Template",
+      "summary": "A B2B wholesale catalog layout for overseas distributors and retail buyers, highlighting target-market voltage/plug matrices, food-contact compliance wording guards, and 20GP/40HQ container loading specifications.",
+      "layoutSections": [
+        {
+          "id": "appliances-category-tree",
+          "badge": "Section 01",
+          "title": "Three-Tier Category Tree & Regional Voltage Filter",
+          "detail": "Covers kitchen prep, beverage brewing, and home environment appliances with instant buyer filtering by 110-120V / 220-240V rated voltage and regional plug types."
+        },
+        {
+          "id": "appliances-plug-carton-matrix",
+          "badge": "Section 02",
+          "title": "UK / EU / US Plug & Master Carton Loading Table",
+          "detail": "Aligns rated wattage, gift-box dimensions, master carton gross/net weight, and 20GP / 40GP / 40HQ container loading counts strictly traced to confirmed packing sheets."
+        },
+        {
+          "id": "appliances-compliance-guard",
+          "badge": "Section 03",
+          "title": "LFGB / FDA Food-Contact Regulatory Wording Block",
+          "detail": "Enforces built-in export compliance wording guardrails to state food-contact material test scope accurately while blocking improper 'FDA Approved' claims."
+        },
+        {
+          "id": "appliances-bulk-rfq",
+          "badge": "Section 04",
+          "title": "Multi-SKU Container Inquiry Cart & OEM Brief Entry",
+          "detail": "Allows wholesale buyers to bundle multiple SKUs into a single RFQ specifying target plug standards, private-label packaging notes, container size, and destination port."
+        }
+      ],
+      "multilingualRtl": {
+        "heading": "Multilingual Catalogs & Native RTL Regional Readiness",
+        "localesSummary": "Generates static English, Simplified Chinese, and Traditional Chinese procurement pages with consistent international electrical and carton terminology.",
+        "rtlReadiness": "Engineered with logical inline spacing and responsive flex/grid flows so Arabic storefront views mirror cleanly into RTL right-to-left reading order for MENA importers.",
+        "currencyAndUnits": "Displays carton dimensions, weights, and capacities in clear metric units while showing MOQ and lead-time terms strictly from merchant-confirmed facts."
+      },
+      "seoReadiness": {
+        "heading": "Lighthouse Static Performance & Technical SEO Baseline",
+        "staticArchitecture": "Delivers zero-tracker static HTML pages so overseas buyers browse multi-category catalogs rapidly even on constrained mobile connections.",
+        "structuredMetadata": "Provides a single unique H1 per route, canonical metadata, accessible table headers, and built-in privacy, cookie, and data-subject rights routes.",
+        "mobileVitals": "Supports keyboard- and touch-friendly horizontal spec table scrolling on 390px screens with 44px+ minimum touch targets on every interactive control."
+      },
+      "livePreviewFeatures": [
+        {
+          "id": "appliances-preview-plug-badges",
+          "title": "At-a-Glance Regional Voltage & Plug Readiness Chips",
+          "detail": "Surfaces verified EU, UK, US, or AU plug availability on both catalog cards and SKU headers to prevent mismatched regional orders."
+        },
+        {
+          "id": "appliances-preview-container-calc",
+          "title": "Master Carton & Container Loading Reference Panel",
+          "detail": "Presents standard 20GP and 40HQ loading figures derived from confirmed master carton dimensions to speed up bulk order planning."
+        },
+        {
+          "id": "appliances-preview-compliance",
+          "title": "Scoped Safety & Food-Contact Provenance Disclosure",
+          "detail": "Distinguishes whole-appliance electrical safety certificates from food-contact material reports, hiding active badges whenever a report expires."
+        }
+      ]
+    }
+  },
+  "helpUi": {
+    "breadcrumbsNavLabel": "Help article breadcrumbs",
+    "breadcrumbHelp": "Help Center",
+    "backToHelp": "Back to Help Center",
+    "eyebrow": "Public Setup Guide & Compliance Guardrails",
+    "tocNavLabel": "On this page step table of contents",
+    "tocHeading": "On this page",
+    "checklistHeading": "Verification checklist",
+    "relatedNavLabel": "Related help guides navigation",
+    "relatedHeading": "Related setup guides",
+    "relatedAction": "Read full guide",
+    "ctaSectionHeading": "Finished reviewing these steps or ready to onboard?",
+    "ctaSectionBody": "Return to the Help Center for other public configuration guides, or continue to the invite-only onboarding pre-check. Existing merchants can sign in to open a support ticket.",
+    "primaryJoinCta": "Register with invite",
+    "secondaryHelpCta": "Back to all help guides",
+    "notFoundEyebrow": "404 · Help Article Not Found",
+    "notFoundTitle": "We could not find that help article",
+    "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, direct PSP verification, or social push guides.",
+    "notFoundBackCta": "Back to Help Center",
+    "notFoundJoinCta": "Register with an invite code"
+  },
+  "helpArticles": {
+    "domain-email": {
+      "categoryBadge": "Critical Rule",
+      "badgeTone": "danger",
+      "readingTimeLabel": "4 min read",
+      "title": "Connect Your Website Without Disrupting Business Email: Domain & MX Protection Guide",
+      "summary": "Step-by-step instructions for binding a custom storefront domain with zero disruption to existing corporate email: add only your web subdomain CNAME and ownership TXT records while preserving every MX, SPF, DKIM, and DMARC mail record. Sample DNS values below are illustrative documentation, not real customer domain endorsements.",
+      "guardrailNotice": "Critical DNS safety rule: web traffic uses HTTP/HTTPS records (CNAME / A), whereas business email delivery relies on mail routing and authentication records (MX and mail TXT/CNAME). They operate independently—never reset your DNS zone or delete existing MX records when connecting your website.",
+      "sections": [
+        {
+          "anchorId": "step-cname-txt-verify",
+          "stepNumber": "Step 01",
+          "heading": "Preview on your platform subdomain first, then add www CNAME and ownership TXT records",
+          "body": "You can review your generated storefront and inquiry forms immediately on your assigned platform preview subdomain. When ready to connect your custom domain, open your domain registrar's DNS console and add only the web host CNAME record (such as www) plus the ownership verification TXT record—with zero downtime to live services.",
+          "checklist": [
+            "Add or update only the www host CNAME record and the dedicated verification TXT record.",
+            "Never click 'Reset all DNS records' or overwrite your entire DNS zone file at your registrar.",
+            "Once TXT ownership verification completes and SSL is provisioned, buyers can reach your storefront over HTTPS."
+          ]
+        },
+        {
+          "anchorId": "step-preserve-mx-records",
+          "stepNumber": "Step 02",
+          "heading": "Never delete or alter existing MX mail exchange records",
+          "body": "Export trade communication depends on uninterrupted business email. MX (Mail Exchanger) records tell global mail servers where to deliver messages addressed to your company domain. Connecting a web storefront never requires changing MX records—keeping all existing MX hosts and priority numbers intact guarantees zero lost buyer emails.",
+          "checklist": [
+            "Export or screenshot all current MX records, host targets, and priority numbers before editing DNS.",
+            "Confirm that every root-domain (@) MX record remains identical before and after adding your www CNAME.",
+            "If redirecting your apex domain to www, use standard registrar URL forwarding or ALIAS/ANAME without touching MX entries."
+          ]
+        },
+        {
+          "anchorId": "step-keep-spf-dkim-dmarc",
+          "stepNumber": "Step 03",
+          "heading": "Preserve SPF, DKIM, and DMARC sender authentication records",
+          "body": "Alongside MX records for incoming mail, your DNS zone typically holds TXT or CNAME records (SPF, DKIM, and DMARC) that authenticate outgoing business emails. Deleting them can cause Gmail, Outlook, or corporate spam filters to quarantine or reject your quotation emails.",
+          "checklist": [
+            "Keep your existing v=spf1 TXT record intact; if updating authorized senders later, merge entries carefully within a single SPF record.",
+            "Preserve all ._domainkey DKIM public-key records and your _dmarc policy record.",
+            "After connecting your web domain, run a quick round-trip send/receive test from an external mailbox to confirm normal email delivery."
+          ]
+        },
+        {
+          "anchorId": "step-external-mailbox-boundary",
+          "stepNumber": "Step 04",
+          "heading": "Register new custom mailboxes directly with dedicated email providers (non-resale policy)",
+          "body": "The platform focuses strictly on export storefronts, the Fact Ledger, and inquiry-to-order workflows; we never resell, host, or inspect corporate mailboxes. If your domain does not yet have business email, subscribe directly with an established mail provider and configure MX records following their official guide.",
+          "checklist": [
+            "Set up new custom-domain email directly with Google Workspace, Microsoft 365, Tencent Exmail, or Zoho Mail.",
+            "Platform inquiry alert emails are sent to your designated work address via our transactional notification service without taking over your domain MX.",
+            "If your DNS registrar flags a record conflict, pause before saving and open a ticket in Merchant Admin with a DNS screenshot."
+          ]
+        }
+      ]
+    },
+    "payments": {
+      "categoryBadge": "Direct Funds",
+      "badgeTone": "ok",
+      "readingTimeLabel": "4 min read",
+      "title": "Direct PSP Connection & Proforma Invoice Anti-Fraud Verification Guide",
+      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and enable scan-to-verify proforma invoice protection against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
+      "guardrailNotice": "Non-custodial boundary: buyer trade payments settle directly into your own licensed payment provider or corporate bank account. The platform never holds merchant funds in escrow and never requests payout or withdrawal API scopes.",
+      "sections": [
+        {
+          "anchorId": "step-airwallex-scoped-key",
+          "stepNumber": "Step 01",
+          "heading": "Create a collection-only restricted API key in Airwallex",
+          "body": "Sign in to your own Airwallex merchant dashboard and generate a dedicated restricted API key scoped strictly to payment collection and reconciliation readback. Leave payout, FX transfer, and withdrawal permissions unchecked so credentials can never move funds out of your account.",
+          "checklist": [
+            "Confirm your Airwallex business entity is verified and enabled for your target settlement currencies.",
+            "Grant collection and webhook read scopes only—never enable Payout or Transfer permissions.",
+            "Configure the webhook signing secret in Merchant Admin so paid statuses reconcile automatically against invoices."
+          ]
+        },
+        {
+          "anchorId": "step-paypal-sandbox-to-live",
+          "stepNumber": "Step 02",
+          "heading": "Connect PayPal Business credentials and verify in sandbox before going live",
+          "body": "For sample orders and express buyer payments, create an app under your verified PayPal Business account in the PayPal Developer portal. Validate order callbacks and currency minor units in sandbox mode first, then switch to Live credentials for direct settlement.",
+          "checklist": [
+            "Use a verified corporate PayPal Business account rather than a personal account.",
+            "Verify currency codes and webhook receipt matching in sandbox; processing fees settle directly under your PayPal merchant agreement.",
+            "Store Client Secrets securely in Merchant Admin and never share raw credentials over chat apps."
+          ]
+        },
+        {
+          "anchorId": "step-invoice-account-verify",
+          "stepNumber": "Step 03",
+          "heading": "Lock beneficiary bank details and enable proforma invoice anti-fraud verification",
+          "body": "To counter business-email-compromise (BEC) scams where attackers intercept emails and swap PDF bank numbers, locking your verified beneficiary account in Merchant Admin attaches an online verification route to every proforma invoice so overseas buyers can confirm your official account digits before wiring funds.",
+          "checklist": [
+            "Updating locked corporate bank details requires owner step-up authentication and writes an immutable audit log entry.",
+            "Remind buyers in quotation emails to verify beneficiary account digits via the official verification link before sending wire transfers.",
+            "If a buyer reports a suspicious altered PDF, revoke the old quote link immediately in Merchant Admin and alert your buyer."
+          ]
+        }
+      ]
+    },
+    "social-push": {
+      "categoryBadge": "Channel Setup",
+      "badgeTone": "info",
+      "readingTimeLabel": "3 min read",
+      "title": "Authorized Social Channels & Mobile Home-Screen Push Setup Guide",
+      "summary": "Configure Instagram Professional account linking, review TikTok per-post human approval rules, and install Merchant Admin to your iPhone or Android Home Screen for instant buyer inquiry push alerts.",
+      "guardrailNotice": "Controlled automation boundary: scheduled social posts run strictly under written merchant authorization and seven safety gates. TikTok public publishing always requires per-post human confirmation, and a one-click global pause switch is available at all times.",
+      "sections": [
+        {
+          "anchorId": "step-instagram-pro-account",
+          "stepNumber": "Step 01",
+          "heading": "Switch Instagram to a Professional account linked to a Facebook Page",
+          "body": "Meta's official publishing API supports only Instagram Professional (Business or Creator) accounts linked to a Facebook Page. Complete the Professional account switch in Instagram and bind your company Facebook Page before starting OAuth authorization in Merchant Admin.",
+          "checklist": [
+            "Ensure the authorizing operator holds publishing permissions on both the Facebook Page and the Instagram Professional account.",
+            "Keep required content-publishing and page-read scopes enabled during the OAuth consent prompt so scheduled posts can deliver.",
+            "Merchant Admin alerts you ahead of token expiry; expired tokens pause upcoming schedules cleanly without affecting published posts."
+          ]
+        },
+        {
+          "anchorId": "step-tiktok-per-post-confirm",
+          "stepNumber": "Step 02",
+          "heading": "Review TikTok draft delivery vs. per-post confirmation for public publishing",
+          "body": "In compliance with platform safety rules and TikTok developer policies, you can route prepared short videos to your TikTok draft inbox or select public posting. Every public TikTok post requires explicit per-post human confirmation of media provenance disclosures, visibility scope, and interaction toggles.",
+          "checklist": [
+            "AI-assisted media carries provenance disclosure metadata; verify all product claims match your confirmed Fact Ledger before posting.",
+            "X (formerly Twitter) schedules omit outbound links by default under channel anti-spam guardrails.",
+            "Use the one-click global pause control in the Social workspace anytime to halt all queued posts immediately."
+          ]
+        },
+        {
+          "anchorId": "step-mobile-home-screen-push",
+          "stepNumber": "Step 03",
+          "heading": "Add Merchant Admin to your phone Home Screen for real-time inquiry push alerts",
+          "body": "No app-store binary is needed: sales reps can add Merchant Admin to their mobile Home Screen (PWA Web Push) to receive instant notifications for new buyer inquiries and urgent follow-ups, backed up automatically by work email and in-app inbox alerts.",
+          "checklist": [
+            "iPhone / iPad (iOS 16.4+): Open Merchant Admin in Safari -> tap Share -> tap 'Add to Home Screen' -> launch from the Home Screen icon and allow notifications.",
+            "Android devices: Open Merchant Admin in Chrome -> tap the browser menu 'Install app / Add to Home Screen' and allow notifications when prompted.",
+            "Push banners display redacted inquiry summaries only; full buyer contact details require an authenticated session inside Merchant Admin."
+          ]
+        }
+      ]
+    }
+  }
+}

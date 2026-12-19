@@ -1,0 +1,26 @@
+{
+  "title": "Global Automation Kill Switch",
+  "subtitle": "Pause all tenant-level automations in one place during emergencies. Review affected scopes and confirm before pausing.",
+  "statusRunning": "Automations active",
+  "statusPausedPreview": "Paused (local preview · API pending)",
+  "openConfirmBtn": "Pause all automations",
+  "resumeBtn": "Resume automations",
+  "dialogTitle": "Pause all automations?",
+  "dialogDesc": "Pausing halts all four automation scopes below. Published pages and historical records remain untouched:",
+  "scopes": {
+    "social": "Automated social publishing (scheduled posts and standing grants)",
+    "inquiry": "Automated inquiry processing (triage, routing, and reminders)",
+    "chat": "Automated customer chat replies (storefront greeting and fallback replies)",
+    "weeklyReport": "Scheduled weekly reports (automated digest generation and delivery)"
+  },
+  "phraseLabel": "Type PAUSE to confirm",
+  "phraseHint": "Enter the confirmation word to prevent accidental pauses.",
+  "phrasePlaceholder": "Type PAUSE",
+  "phraseRequired": "PAUSE",
+  "confirmPauseBtn": "Confirm pause all automations",
+  "cancelPauseBtn": "Cancel and keep running",
+  "keptNotice": "Pause cancelled — all automations remain active and no write request was sent.",
+  "pausedTitle": "Global automation pause recorded (local preview)",
+  "pausedHonestNotice": "Global pause API (PUT /api/automation/pause) is pending backend wiring. This is a local receipt preview and has not modified production schedules.",
+  "resumedNotice": "Exited local pause preview; automations remain in active state."
+}

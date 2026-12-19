@@ -1,0 +1,175 @@
+{
+  "pageTitle": "Site Plan, Standard-Rate Estimate & Fact Review",
+  "pageSubtitle": "Verify your confirmed industry pack, target markets, and site languages, inspect token and cost ranges at published standard rates, and resolve all high-risk candidate facts before opening the editor.",
+  "backToWizard": "Back to Onboarding Wizard",
+  "openFactLedger": "Attach Evidence in Fact Ledger",
+  "stepper": {
+    "ariaLabel": "Onboarding setup progress",
+    "step1": "Industry & Markets",
+    "step2": "Materials & Layout Parse",
+    "step3": "Site Plan & Fact Review",
+    "step4": "Editor Preview & Launch"
+  },
+  "summary": {
+    "badge": "Wizard Summary",
+    "title": "Confirmed Setup Configuration",
+    "description": "Synced live from your onboarding session and published industry pack catalog. Return to the wizard anytime to adjust markets or languages.",
+    "editInWizard": "Adjust in Onboarding Wizard",
+    "loading": "Loading onboarding session summary...",
+    "errorTitle": "Unable to sync wizard summary right now",
+    "errorDescription": "Your onboarding session summary could not be read temporarily. You can still review candidate facts below and continue.",
+    "retry": "Retry summary sync",
+    "industryLabel": "Confirmed Industry Pack",
+    "industryUnset": "Pending confirmation in step 1",
+    "marketsLabel": "Target Export Markets",
+    "marketsUnset": "No export markets saved yet (using general B2B export plan)",
+    "localesLabel": "Enabled Site Languages",
+    "localesUnset": "Default English (en)",
+    "primaryLocaleTag": "Default locale",
+    "checkpointLabel": "Saved Server Checkpoint",
+    "businessModels": {
+      "oem": "Direct Factory OEM / ODM",
+      "hybrid": "Factory + Export Trading",
+      "brand": "Direct-to-Market Brand",
+      "unset": "Business model not specified"
+    },
+    "checkpoints": {
+      "INDUSTRY": "Industry and business type",
+      "MARKETS": "Target markets and languages",
+      "MATERIALS": "Upload or import materials",
+      "LAYOUT_PARSE": "Free layout parsing",
+      "ESTIMATE_TOPUP": "Cost estimate and top-up",
+      "FACTS": "Candidate fact review",
+      "STYLE": "Site theme selection",
+      "PREVIEW": "Site draft preview",
+      "NOTIFICATIONS": "Notification preferences",
+      "PUBLISH": "Initial site publish",
+      "FOLLOW_UP": "Post-launch checklist"
+    },
+    "themeLabel": "Selected Site Theme",
+    "themeHint": "Theme slots bind exclusively to confirmed facts without inventing unverified claims.",
+    "themes": {
+      "technical": {
+        "name": "Midnight Technical",
+        "desc": "Highlights structured spec sheets, compliance certificates, and engineering downloads"
+      },
+      "architectural": {
+        "name": "Warm Architectural",
+        "desc": "Showcases large-format application scenes and project selection galleries"
+      },
+      "catalog": {
+        "name": "Direct OEM Catalog",
+        "desc": "Front-loads multi-level category trees, MOQ brackets, and fast RFQ actions"
+      }
+    }
+  },
+  "estimator": {
+    "badge": "Site Plan & Usage Estimator",
+    "standardRateBadge": "Estimated at standard schedule rates",
+    "title": "Planned Storefront Pages & Standard-Rate Cost Range",
+    "description": "Nothing is charged automatically before you confirm generation. Token and cost ranges scale by enabled site languages and fact volume using published standard schedule rates.",
+    "honestNotice": "Custom commercial model discounts are not applied during planning; ranges are calculated honestly at published standard schedule rates, and reviewing this page incurs zero model charges.",
+    "loading": "Calculating planned pages and standard-rate token ranges...",
+    "errorTitle": "Cost estimator card temporarily unavailable",
+    "errorDescription": "The industry pack or rate schedule endpoint could not be reached. This error affects this card only - once all high-risk candidate facts below are resolved, you may still proceed to the next step.",
+    "retry": "Retry cost estimate",
+    "totalTokensLabel": "Estimated Total Token Range",
+    "totalCostLabel": "Standard-Rate Cost Range (USD)",
+    "localeScaleLabel": "Language Multiplier",
+    "localeScaleUnit": "enabled locales",
+    "pagesHeading": "Planned Storefront Page Manifest",
+    "pageTokenUnit": "Tokens",
+    "confirmedFactsOnlyTag": "Confirmed facts only",
+    "walletNotice": "If your available balance does not cover initial multi-locale draft generation, inspect your wallet ledger or submit a bank transfer top-up slip.",
+    "openWallet": "View Wallet Balance",
+    "openWalletTransfer": "Submit Top-Up Transfer",
+    "pages": {
+      "home": {
+        "title": "Home (Brand Positioning & Core Capabilities)",
+        "scope": "Summarizes primary product lines, verified production capacity, export markets, and quick RFQ entry"
+      },
+      "products": {
+        "title": "Product Catalog & Specification Pages",
+        "scope": "Organizes category trees, structured specification tables, and MOQ guidance"
+      },
+      "company": {
+        "title": "Company & Factory Profile",
+        "scope": "Presents verified workshop lines, QA workflows, and operating history"
+      },
+      "certificates": {
+        "title": "Certificates & Compliance Evidence",
+        "scope": "Publishes only active certifications backed by verified, non-expired evidence documents"
+      },
+      "faq": {
+        "title": "Buyer FAQ & Trade Terms",
+        "scope": "Covers lead times, sample policies, Incoterms, and after-sales warranty terms"
+      },
+      "contact": {
+        "title": "Consolidated RFQ & Direct Contact",
+        "scope": "Provides multi-item inquiry forms, response expectations, and verified business contact channels"
+      }
+    }
+  },
+  "facts": {
+    "badge": "Risk-Grouped Fact Review",
+    "title": "Review Candidate Facts by Risk Tier (Writes to Fact Ledger)",
+    "description": "Extracted and imported claims remain in candidate draft status until confirmed. 100% of high-risk candidate facts (certifications, capacity, patents, founding year, customer cases, origin) must be confirmed before proceeding.",
+    "loading": "Loading candidate facts from the fact ledger...",
+    "errorTitle": "Unable to load candidate fact ledger",
+    "errorDescription": "The next step remains locked until we can verify that all high-risk candidate facts are resolved. Retry loading the fact ledger below.",
+    "retry": "Retry loading fact ledger",
+    "progressLabel": "High-risk candidate fact clearance",
+    "progressReadyHint": "All high-risk candidate facts are resolved. You can safely proceed to the site editor.",
+    "progressPendingHint": "Review and confirm every high-risk candidate fact below. Unconfirmed drafts are excluded from public pages.",
+    "counts": {
+      "pendingHigh": "Pending High-Risk Facts",
+      "pendingStandard": "Pending Standard Facts",
+      "confirmedActive": "Confirmed Active Facts"
+    },
+    "highGroupTitle": "High-Risk Candidate Facts (Mandatory Gate: Resolve 100% to Proceed)",
+    "highGroupDesc": "Covers compliance certificates, factory capacity, patents, and origin claims; server confirmation enforces valid supporting evidence and expiry dates.",
+    "highGroupClear": "Zero pending high-risk candidate facts remain. The high-risk verification gate is clear.",
+    "standardGroupTitle": "Standard Candidate Facts (Confirm Now or Batch-Edit Later in Fact Ledger)",
+    "standardGroupDesc": "Covers general colors, dimensions, MOQ, and packaging attributes; pending standard facts do not block editor access.",
+    "standardGroupClear": "No pending standard candidate facts.",
+    "confirmBtn": "Confirm to Fact Ledger",
+    "confirmingBtn": "Confirming...",
+    "confirmedFeedback": "Candidate fact confirmed and recorded in the fact ledger.",
+    "validUntilPrefix": "Valid until (UTC): ",
+    "subjectTypes": {
+      "COMPANY": "Company",
+      "PRODUCT": "Product",
+      "BRAND": "Brand",
+      "FACTORY": "Factory",
+      "OTHER": "Record"
+    },
+    "riskBadges": {
+      "HIGH": "High-Risk Gate",
+      "STANDARD": "Standard Spec"
+    },
+    "errors": {
+      "conflict": "This high-risk fact lacks verified supporting evidence or has passed its expiration date. Attach and verify the certificate in the Fact Ledger first.",
+      "login": "Your session has expired. Sign in again to confirm facts.",
+      "forbidden": "Your account does not have permission to confirm facts in the ledger.",
+      "failed": "Could not confirm this fact right now. The item remains in your pending queue - please try again."
+    }
+  },
+  "footer": {
+    "gateLockedLoading": "Verifying high-risk candidate fact status...",
+    "gateLockedError": "Fact ledger verification is unavailable. Retry loading the fact ledger before continuing.",
+    "gateLockedPendingPrefix": "Resolve the remaining ",
+    "gateLockedPendingSuffix": " high-risk candidate fact(s) to unlock the next step.",
+    "gateUnlocked": "100% of high-risk candidate facts are resolved. Proceed to the site editor to generate and preview your draft.",
+    "backOnboarding": "Back to Onboarding",
+    "proceedCta": "Proceed to Editor"
+  },
+  "routeState": {
+    "loadingLabel": "Loading site plan, standard-rate cost estimate, and candidate fact review...",
+    "errorBadge": "Route Error",
+    "errorTitle": "Unable to open Site Plan & Cost Estimate",
+    "errorDescription": "An unexpected error occurred while rendering this view. Your onboarding session and fact ledger remain intact on the server.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page",
+    "backHome": "Back to Dashboard"
+  }
+}

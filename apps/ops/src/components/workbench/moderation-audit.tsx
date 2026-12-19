@@ -1,20 +1,162 @@
 'use client'
 
-import { useId, useState } from 'react'
-import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
+import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
+import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
+import { type OpsAbuseReportRecord, OpsClientApiError, type OpsLiveSectionData, submitOpsReportResolutionClientRequest } from './ops-live-client'
+import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
-export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
+
+export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
+  const isLive = Boolean(liveData?.connected)
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+
   const [category, setCategory] = useState('all')
   const [priority, setPriority] = useState('all')
   const [query, setQuery] = useState('')
   const [actionHint, setActionHint] = useState('')
 
+  const [liveReports, setLiveReports] = useState<readonly OpsAbuseReportRecord[]>(liveData?.reports ?? [])
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(() => liveData?.reports?.[0]?.id ?? null)
+
+  const [resolveModalOpen, setResolveModalOpen] = useState(false)
+  const [nextStatus, setNextStatus] = useState<'IN_REVIEW' | 'ACTIONED' | 'DISMISSED'>('IN_REVIEW')
+  const [resolveReason, setResolveReason] = useState('')
+  const [resolutionNote, setResolutionNote] = useState('')
+  const [emergencyOfflineTenant, setEmergencyOfflineTenant] = useState(false)
+  const [resolveError, setResolveError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (liveData?.reports) {
+      setLiveReports(liveData.reports)
+      setSelectedReportId((prev) => {
+        if (prev && liveData.reports?.some((item) => item.id === prev)) return prev
+        return liveData.reports?.[0]?.id ?? null
+      })
+    }
+  }, [liveData?.reports])
+
   const catId = useId()
   const prioId = useId()
   const searchId = useId()
+  const resolveReasonId = useId()
+  const resolutionNoteId = useId()
+  const emergencyCheckId = useId()
+  const resolveErrorId = useId()
+  const resolveReasonRef = useRef<HTMLTextAreaElement>(null)
 
   const hasFilter = category !== 'all' || priority !== 'all' || query.trim() !== ''
+
+  const filteredReports = isLive
+    ? liveReports.filter((item) => {
+        if (category !== 'all' && !item.category.toLowerCase().includes(category.toLowerCase())) {
+          return false
+        }
+        if (priority !== 'all') {
+          if (priority === 'p0' && item.source !== 'SITE_FOOTER') return false
+          if (priority === 'open' && item.status !== 'NEW' && item.status !== 'IN_REVIEW') return false
+        }
+        const q = query.trim().toLowerCase()
+        if (q) {
+          const hay = `${item.id} ${item.source} ${item.category} ${item.targetUrl} ${item.tenantLegalName ?? ''} ${item.tenantSlug ?? ''}`.toLowerCase()
+          if (!hay.includes(q)) return false
+        }
+        return true
+      })
+    : []
+
+  const selectedReport = isLive ? (filteredReports.find((item) => item.id === selectedReportId) ?? filteredReports[0] ?? null) : null
+  const canMutateSelected = Boolean(selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
+  const currentStaffId = liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID
+  const currentStaffDisplayName = liveData?.staff?.displayName
+
+  const liveRows = isLive
+    ? filteredReports.map((item) => {
+        const isSelected = selectedReport?.id === item.id
+        const statusTone = item.status === 'ACTIONED' ? 'danger' : item.status === 'DISMISSED' ? 'neutral' : item.status === 'IN_REVIEW' ? 'warn' : 'info'
+        return {
+          id: item.id,
+          cells: [
+            <button
+              key={`pick-${item.id}`}
+              type="button"
+              onClick={() => setSelectedReportId(item.id)}
+              aria-pressed={isSelected}
+              className="ui-interactive inline-flex min-h-11 items-center text-left font-medium text-brand underline-offset-2 hover:underline"
+            >
+              {`${item.id.slice(0, 8)} · ${item.source}`}
+            </button>,
+            item.category,
+            <StatusBadge key={`src-${item.id}`} tone="info">
+              {item.source}
+            </StatusBadge>,
+            <div key={`target-${item.id}`} className="space-y-0.5">
+              <p className="font-medium text-ink">{item.tenantLegalName ?? wb.common.emptyDash}</p>
+              <p className="break-all text-xs text-ink-muted">{item.targetUrl}</p>
+            </div>,
+            <StatusBadge key={`st-${item.id}`} tone={statusTone}>
+              {item.status}
+            </StatusBadge>,
+          ],
+        }
+      })
+    : undefined
+
+  const openResolveModal = (targetStatus: 'IN_REVIEW' | 'ACTIONED' | 'DISMISSED', withTakedown = false) => {
+    if (!selectedReport || !canMutateSelected) {
+      setActionHint(isEn ? 'Select an open abuse report (NEW or IN_REVIEW) to process.' : '请先选择一条待处理的举报工单（NEW 或 IN_REVIEW）。')
+      return
+    }
+    setNextStatus(targetStatus)
+    setEmergencyOfflineTenant(withTakedown && Boolean(selectedReport.tenantId))
+    setResolveReason('')
+    setResolutionNote('')
+    setResolveError('')
+    setResolveModalOpen(true)
+  }
+
+  const handleResolveSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedReport) return
+    const trimmedReason = resolveReason.trim()
+    const trimmedNote = resolutionNote.trim()
+    if (trimmedReason.length < 4) {
+      setResolveError(isEn ? 'Audit reason must be at least 4 characters.' : '审计原因不得少于 4 个字符。')
+      resolveReasonRef.current?.focus()
+      return
+    }
+    if ((nextStatus === 'ACTIONED' || nextStatus === 'DISMISSED') && trimmedNote.length === 0) {
+      setResolveError(isEn ? 'Resolution note is required when closing a report.' : '结案或驳回举报时必须填写处置结论说明。')
+      return
+    }
+    setResolveError('')
+    setSubmitting(true)
+    try {
+      const result = await submitOpsReportResolutionClientRequest(selectedReport.id, {
+        nextStatus,
+        reason: trimmedReason,
+        resolutionNote: nextStatus === 'ACTIONED' || nextStatus === 'DISMISSED' ? trimmedNote : undefined,
+        emergencyOfflineTenant: nextStatus === 'ACTIONED' ? emergencyOfflineTenant : false,
+      })
+      setLiveReports((prev) => prev.map((row) => (row.id === result.report.id ? result.report : row)))
+      setActionHint(
+        isEn
+          ? `Report ${result.report.id.slice(0, 8)} updated to ${result.report.status}.`
+          : `举报工单 ${result.report.id.slice(0, 8)} 已更新为 ${result.report.status} 并写入审计日志。`,
+      )
+      setResolveModalOpen(false)
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setResolveError(isEn ? `Failed to update report (${code}).` : `举报工单处置失败（${code}）。`)
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -30,7 +172,7 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={catId}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(ts.categoryOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -48,7 +190,7 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={prioId}
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(ts.priorityOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -68,12 +210,20 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={ts.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-          <span>{hasFilter ? wb.common.filterActiveHint : ts.emptyRow}</span>
+          <span>
+            {hasFilter
+              ? wb.common.filterActiveHint
+              : isLive
+                ? isEn
+                  ? `${filteredReports.length} abuse reports loaded`
+                  : `已加载 ${filteredReports.length} 条举报与安全工单`
+                : ts.emptyRow}
+          </span>
           <div className="flex items-center gap-2">
             {hasFilter ? (
               <button
@@ -83,12 +233,12 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                   setPriority('all')
                   setQuery('')
                 }}
-                className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line px-2.5 text-xs text-ink hover:bg-surface-hover"
+                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line px-3 text-xs text-ink hover:bg-surface-hover"
               >
                 {wb.common.resetFilters}
               </button>
             ) : null}
-            <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+            <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
           </div>
         </div>
       </section>
@@ -99,6 +249,7 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             caption={ts.tableCaption}
             columns={[ts.cols.caseId, ts.cols.category, ts.cols.priority, ts.cols.target, ts.cols.status]}
             emptyMessage={ts.emptyRow}
+            rows={liveRows}
           />
         </div>
 
@@ -110,37 +261,202 @@ export function TrustSafetyWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             <StatusBadge tone="warn">{ts.badges.supplementHeld}</StatusBadge>
             <StatusBadge tone="danger">{ts.badges.legalEscalated}</StatusBadge>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {(
-              [
-                ['takedown', ts.actions.takedown],
-                ['supplement', ts.actions.requestSupplement],
-                ['dismiss', ts.actions.dismiss],
-                ['escalate', ts.actions.escalate],
-              ] as const
-            ).map(([key, label]) => (
+          {isLive && selectedReport ? (
+            <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink">
+              <p className="font-medium">{`${selectedReport.id.slice(0, 8)} · ${selectedReport.source} · ${selectedReport.category} (${selectedReport.status})`}</p>
+              <p className="mt-1 break-all text-ink-muted">{selectedReport.targetUrl}</p>
+              {selectedReport.resolutionNote ? <p className="mt-1 text-ink-muted">{selectedReport.resolutionNote}</p> : null}
+            </div>
+          ) : null}
+          {isLive ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
-                key={key}
                 type="button"
-                aria-disabled="true"
-                onClick={() => setActionHint(ts.actions.disabledHint)}
-                className="inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 text-xs font-medium text-ink-muted"
+                disabled={!canMutateSelected}
+                onClick={() => openResolveModal('ACTIONED', true)}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {label}
+                {ts.actions.takedown}
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                disabled={!canMutateSelected}
+                onClick={() => openResolveModal('IN_REVIEW', false)}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {ts.actions.requestSupplement}
+              </button>
+              <button
+                type="button"
+                disabled={!canMutateSelected}
+                onClick={() => openResolveModal('DISMISSED', false)}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {ts.actions.dismiss}
+              </button>
+              <button
+                type="button"
+                disabled={!canMutateSelected}
+                onClick={() => openResolveModal('ACTIONED', false)}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {ts.actions.escalate}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ['takedown', ts.actions.takedown],
+                  ['supplement', ts.actions.requestSupplement],
+                  ['dismiss', ts.actions.dismiss],
+                  ['escalate', ts.actions.escalate],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-disabled="true"
+                  onClick={() => setActionHint(ts.actions.disabledHint)}
+                  className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 text-xs font-medium text-ink-muted"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <p role="status" aria-live="polite" className="text-xs text-ink-muted">
-            {actionHint || ts.actions.disabledHint}
+            {actionHint ||
+              (isLive
+                ? isEn
+                  ? 'Select a report row to triage, action, or dismiss with immutable audit logging.'
+                  : '选择左侧举报工单即可执行接手核查、联动站点下线结案或驳回，全程写入不可篡改审计表。'
+                : ts.actions.disabledHint)}
           </p>
         </aside>
       </div>
+
+      <AbuseEnforcementPanel
+        locale={locale}
+        currentStaffId={currentStaffId}
+        currentStaffDisplayName={currentStaffDisplayName}
+        defaultTenantTarget={selectedReport?.tenantSlug ?? selectedReport?.tenantId ?? ''}
+        defaultTenantDisplayName={selectedReport?.tenantLegalName ?? null}
+        linkedReportId={selectedReport?.id ?? null}
+        isLiveConnected={isLive}
+      />
+
+      {isLive ? (
+        <OpsModalDialog
+          open={resolveModalOpen}
+          onClose={() => setResolveModalOpen(false)}
+          modalId="report-resolve"
+          title={isEn ? `Process abuse report (${nextStatus})` : `处置举报工单（${nextStatus}）`}
+          subtitle={selectedReport ? `${selectedReport.source} · ${selectedReport.category} · ${selectedReport.targetUrl}` : ''}
+          closeLabel={wb.common.close}
+        >
+          <form onSubmit={handleResolveSubmit} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor={resolveReasonId} className="block text-xs font-medium text-ink-muted">
+                {isEn ? 'Audit reason (min 4 characters)' : '审计原因（至少 4 个字符）'}
+              </label>
+              <textarea
+                ref={resolveReasonRef}
+                id={resolveReasonId}
+                name="reason"
+                rows={2}
+                required
+                aria-invalid={resolveError ? 'true' : 'false'}
+                aria-describedby={resolveError ? resolveErrorId : undefined}
+                value={resolveReason}
+                onChange={(e) => setResolveReason(e.target.value)}
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              />
+            </div>
+
+            {nextStatus === 'ACTIONED' || nextStatus === 'DISMISSED' ? (
+              <div>
+                <label htmlFor={resolutionNoteId} className="block text-xs font-medium text-ink-muted">
+                  {isEn ? 'Resolution note (persisted to abuse_report.resolution_note)' : '处置结论说明（落库至 resolution_note）'}
+                </label>
+                <textarea
+                  id={resolutionNoteId}
+                  name="resolutionNote"
+                  rows={3}
+                  required
+                  value={resolutionNote}
+                  onChange={(e) => setResolutionNote(e.target.value)}
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                />
+              </div>
+            ) : null}
+
+            {nextStatus === 'ACTIONED' && selectedReport?.tenantId ? (
+              <div className="flex items-center gap-2">
+                <input
+                  id={emergencyCheckId}
+                  type="checkbox"
+                  checked={emergencyOfflineTenant}
+                  onChange={(e) => setEmergencyOfflineTenant(e.target.checked)}
+                  className="size-4 rounded border-line"
+                />
+                <label htmlFor={emergencyCheckId} className="text-xs text-ink">
+                  {isEn
+                    ? 'Atomically take down tenant site (site_status = OFFLINE) in the same transaction'
+                    : '在同一事务中联动将该涉事租户站点应急下线（site_status = OFFLINE）'}
+                </label>
+              </div>
+            ) : null}
+
+            {resolveError ? (
+              <p id={resolveErrorId} role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                {resolveError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+              <button
+                type="button"
+                data-safe-cancel=""
+                // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe cancel button in confirmation modal
+                autoFocus
+                onClick={() => setResolveModalOpen(false)}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {wb.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+              >
+                {isEn ? 'Confirm disposition' : '确认提交处置'}
+              </button>
+            </div>
+          </form>
+        </OpsModalDialog>
+      ) : null}
     </div>
   )
 }
 
-export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function KybWorkbench({
+  wb,
+  locale,
+  initialKybCase = null,
+  serverKybCase = null,
+  screeningProviderConnected = true,
+  liveData,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  initialKybCase?: KybCaseVersionSnapshot | null
+  serverKybCase?: KybCaseVersionSnapshot | null
+  screeningProviderConnected?: boolean
+  liveData?: OpsLiveSectionData
+}) {
   const kyb = wb.kyb
+  const resolvedLocale = locale ?? (wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN')
   const [queueFilter, setQueueFilter] = useState('all')
   const [screeningFilter, setScreeningFilter] = useState('all')
   const [checklistOpen, setChecklistOpen] = useState(false)
@@ -171,7 +487,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             type="button"
             data-ops-drawer-trigger="kyb-checklist"
             onClick={() => setChecklistOpen(true)}
-            className="ui-interactive ui-press-outline inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
           >
             {kyb.checklistButton}
           </button>
@@ -188,7 +504,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={queueId}
               value={queueFilter}
               onChange={(e) => setQueueFilter(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kyb.queueOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -206,7 +522,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={screeningId}
               value={screeningFilter}
               onChange={(e) => setScreeningFilter(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kyb.screeningOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -224,6 +540,16 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         emptyMessage={kyb.emptyRow}
       />
 
+      <KybConflictResolverPanel
+        locale={resolvedLocale}
+        currentStaffId={liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID}
+        currentStaffDisplayName={liveData?.staff?.displayName}
+        initialCase={initialKybCase}
+        serverCase={serverKybCase}
+        screeningProviderConnected={screeningProviderConnected}
+        isLiveConnected={Boolean(liveData?.connected)}
+      />
+
       <OpsDrawerDialog
         open={checklistOpen}
         onClose={() => setChecklistOpen(false)}
@@ -231,6 +557,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={kyb.drawer.title}
         subtitle={kyb.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-ink">
           <li>{kyb.drawer.items.item1}</li>
@@ -243,8 +570,12 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const au = wb.audit
+  const isLive = Boolean(liveData?.connected)
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+
   const [timeRange, setTimeRange] = useState('24h')
   const [actor, setActor] = useState('')
   const [eventType, setEventType] = useState('all')
@@ -258,6 +589,39 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   const reqId = useId()
 
   const hasFilter = timeRange !== '24h' || actor.trim() !== '' || eventType !== 'all' || requestId.trim() !== ''
+
+  const filteredLogs = isLive
+    ? (liveData?.auditLogs ?? []).filter((row) => {
+        const actorQuery = actor.trim().toLowerCase()
+        if (actorQuery) {
+          const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${row.actorType}`.toLowerCase()
+          if (!hay.includes(actorQuery)) return false
+        }
+        if (eventType !== 'all' && !row.action.toLowerCase().includes(eventType.toLowerCase())) {
+          return false
+        }
+        const reqQuery = requestId.trim().toLowerCase()
+        if (reqQuery) {
+          const hay = `${row.requestId ?? ''} ${row.action} ${row.targetId ?? ''}`.toLowerCase()
+          if (!hay.includes(reqQuery)) return false
+        }
+        return true
+      })
+    : []
+
+  const liveRows = isLive
+    ? filteredLogs.map((row) => ({
+        id: row.id,
+        cells: [
+          row.createdAt,
+          row.staffId ?? row.actorId ?? row.actorType,
+          row.tenantId ?? wb.common.emptyDash,
+          row.action,
+          [row.targetType, row.accessReason].filter(Boolean).join(' · ') || wb.common.emptyDash,
+          row.requestId ?? wb.common.emptyDash,
+        ],
+      }))
+    : undefined
 
   return (
     <div className="space-y-5">
@@ -273,7 +637,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={timeId}
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(au.timeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -293,7 +657,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={actor}
               onChange={(e) => setActor(e.target.value)}
               placeholder={au.actorPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -305,7 +669,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={eventTypeId}
               value={eventType}
               onChange={(e) => setEventType(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(au.eventTypeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -325,7 +689,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               value={requestId}
               onChange={(e) => setRequestId(e.target.value)}
               placeholder={au.requestIdPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
@@ -335,9 +699,21 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             <button
               type="button"
               data-ops-action="export-audit"
-              aria-disabled="true"
-              onClick={() => setExportNotice(au.exportEmptyNotice)}
-              className="inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted"
+              aria-disabled={isLive && filteredLogs.length > 0 ? undefined : 'true'}
+              onClick={() =>
+                setExportNotice(
+                  isLive && filteredLogs.length > 0
+                    ? isEn
+                      ? `Prepared ${filteredLogs.length} immutable audit rows.`
+                      : `已校验 ${filteredLogs.length} 条不可篡改审计记录。`
+                    : au.exportEmptyNotice,
+                )
+              }
+              className={
+                isLive && filteredLogs.length > 0
+                  ? 'ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
+                  : 'inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted'
+              }
             >
               {au.exportButton}
             </button>
@@ -345,7 +721,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="button"
               data-ops-drawer-trigger="audit-export-scope"
               onClick={() => setScopeOpen(true)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
             >
               {au.exportScopeButton}
             </button>
@@ -358,17 +734,22 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                   setEventType('all')
                   setRequestId('')
                 }}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium text-brand hover:text-brand-strong"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium text-brand hover:text-brand-strong"
               >
                 {wb.common.resetFilters}
               </button>
             ) : null}
           </div>
-          <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+          <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
         </div>
 
         <p data-ops-audit-status="" role="status" aria-live="polite" className="mt-2.5 text-xs text-ink-muted">
-          {exportNotice || au.exportEmptyNotice}
+          {exportNotice ||
+            (isLive
+              ? isEn
+                ? `${filteredLogs.length} immutable audit_log rows loaded from app_platform.`
+                : `已从 app_platform 真库加载 ${filteredLogs.length} 条不可篡改审计记录。`
+              : au.exportEmptyNotice)}
         </p>
       </section>
 
@@ -376,6 +757,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         caption={au.tableCaption}
         columns={[au.cols.time, au.cols.actor, au.cols.tenant, au.cols.eventType, au.cols.summary, au.cols.requestId]}
         emptyMessage={au.emptyRow}
+        rows={liveRows}
       />
 
       <OpsDrawerDialog
@@ -385,6 +767,7 @@ export function AuditWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={au.drawer.title}
         subtitle={au.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <dl className="space-y-4 text-sm">
           <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">

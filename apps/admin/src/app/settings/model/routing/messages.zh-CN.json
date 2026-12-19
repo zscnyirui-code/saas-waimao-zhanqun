@@ -1,0 +1,132 @@
+{
+  "pageTitle": "七类任务模型路由编辑矩阵",
+  "pageSubtitle": "按业务任务单独配置合规主路由模型、实时核算单价与月度估价差额，并在预算上限与境内处理同意书门禁保护下向服务端提交确认。",
+  "backToModelOverview": "返回模型路由总览",
+  "jumpToWalletBudgets": "前往钱包预算设置",
+  "gatewayNote": {
+    "badge": "服务端回执确认机制",
+    "title": "路由变更须经模型网关配置接口落库确认后方才生效",
+    "description": "您可以在下方各任务卡片内试算候选模型的单价与月度费用差额；点击保存后仅当服务端返回正式确认回执才会切换为已保存状态。若当前环境尚未挂载实时网关凭据或写入接口暂未响应，系统将保留您的草稿选型而绝不伪造成功状态。"
+  },
+  "matrixHeader": {
+    "sectionTitle": "七类智能任务路由配置卡",
+    "sectionSubtitle": "覆盖建站写作、改站助手、询盘回复、实时接待、商品视觉、展示视频与合规扫描七项任务，实时校验预算额度与供应商准入。",
+    "scheduleLabel": "计费价目版本"
+  },
+  "stateBadges": {
+    "R": "当前生效（只读）",
+    "EDIT": "编辑候选中",
+    "OK": "服务端已确认保存",
+    "BUDGET": "超出任务月预算",
+    "BLOCK": "合规门禁已拦截"
+  },
+  "residency": {
+    "DOMESTIC": "境内直连（CN）",
+    "CROSS_BORDER": "跨境合规托管"
+  },
+  "billingUnits": {
+    "per1kTokens": "每千输入词元",
+    "perImage": "每张生成图片",
+    "perSecond": "每秒生成视频"
+  },
+  "dataHandling": {
+    "publicCopy": "公开营销页面范围",
+    "internalScoped": "内部业务资料隔离",
+    "redactedPersonal": "买家联系方式双向脱敏",
+    "minEval90": "最低评测门槛 90 分"
+  },
+  "tiers": {
+    "flagshipWriting": "旗舰多语长文级",
+    "balancedWriting": "标准建站写作级",
+    "reasoningTool": "结构化推理与改站级",
+    "salesDrafting": "外贸询盘草拟级",
+    "lowLatencyChat": "低延迟实时对话级",
+    "commercialImage": "商业产品视觉合成级",
+    "shortVideo": "产品短视频生成级",
+    "highPrecisionGuard": "高精度合规核验级"
+  },
+  "tasks": {
+    "site": {
+      "name": "建站与多语页面写作（site）",
+      "desc": "基于企业已核实事实库生成产品页、公司介绍与着陆页结构化公开文案。"
+    },
+    "assistant": {
+      "name": "对话改站与运营助手（assistant）",
+      "desc": "辅助商户在编辑器内调整区块属性、提炼卖点与生成多语改版建议。"
+    },
+    "reply": {
+      "name": "买家询盘回复草稿（reply）",
+      "desc": "先对买家姓名与联系方式执行双向脱敏，再起草商务跟进与报价回复。"
+    },
+    "chat": {
+      "name": "站点买方实时接待（chat）",
+      "desc": "面向站点访客提供低延迟规格答疑，超出授权范围自动转交人工客服。"
+    },
+    "image": {
+      "name": "商品主图与场景合成（image）",
+      "desc": "合成商品白底图与外贸展会背景，严格锁定原始商品几何轮廓。"
+    },
+    "video": {
+      "name": "商品展示短视频生成（video）",
+      "desc": "基于已核准商品图集生成固定时长展示短片，须经人工审阅后发布。"
+    },
+    "check": {
+      "name": "合规声明扫描与垃圾过滤（check）",
+      "desc": "执行发布前风险声明核查、质检闸门校验与垃圾询盘过滤，强制评测分达标。"
+    }
+  },
+  "cardLabels": {
+    "currentModel": "当前生效模型",
+    "currentUnitPrice": "当前计费单价",
+    "baselineMonthlyEst": "当前月度预估消耗",
+    "taskBudgetCap": "任务月度预算上限",
+    "fallbackLabel": "备用兜底策略",
+    "fallbackAutoPrefix": "自动回退至：",
+    "fallbackManualHandoff": "无同级备用端点 · 异常时暂停转人工复核",
+    "candidateSelectLabel": "选择目标路由模型",
+    "costDeltaHeading": "候选模型单价与月度估价差额",
+    "candidateUnitPrice": "候选模型单价",
+    "unitPriceDelta": "单价差额",
+    "candidateMonthlyEst": "候选月度预估",
+    "monthlyCostDelta": "月度预估差额",
+    "enterEditBtn": "调整任务模型",
+    "reEditBtn": "再次调整路由",
+    "saveRouteBtn": "保存路由变更",
+    "savingRouteBtn": "正在请求服务端确认…",
+    "cancelEditBtn": "取消并恢复生效模型",
+    "revertCompliantBtn": "切回当前合规模型"
+  },
+  "receipt": {
+    "title": "服务端已确认更新任务路由",
+    "comparisonLabel": "生效模型变更对比",
+    "previousLabel": "变更前模型",
+    "confirmedLabel": "变更后生效模型",
+    "receiptRefLabel": "服务端确认回执号",
+    "confirmedAtLabel": "确认生效时间"
+  },
+  "budgetExceeded": {
+    "title": "候选模型月度估价超出该任务预算上限",
+    "description": "为防止月度模型账单失控，超出分项预算上限的候选模型无法直接提交生效。请前往钱包调整任务月预算上限，或改选预算范围内的合规端点。",
+    "estimatedMonthlyLabel": "候选月度预估费用",
+    "budgetCapLabel": "当前任务预算上限",
+    "shortfallLabel": "月度预算缺口",
+    "walletCta": "前往钱包调整任务预算"
+  },
+  "blocked": {
+    "title": "当前候选模型被合规或准入门禁拦截",
+    "noSaveNotice": "合规拦截状态下禁止提交路由写入，请先满足下方准入条件或切回合规跨境端点。",
+    "reasons": {
+      "CONSENT_REQUIRED": "工作区尚未签署现行有效版本的境内数据处理同意书（v1.3），非公开业务资料与脱敏询盘严禁切入中国境内直连模型端点。",
+      "ELIGIBILITY_REQUIRED": "该候选模型属于地区受限旗舰供应商端点，当前工作区尚未完成受限供应商主体资格核验或复核期已届满。",
+      "EVAL_THRESHOLD_UNMET": "合规声明扫描与质检任务强制要求模型基准评测分不低于 90 分，该候选端点评测分未达门槛，禁止承载质检流量。"
+    },
+    "reviewConsentCta": "前往查阅境内处理同意书",
+    "reviewEligibilityCta": "查阅供应商资格分档规则"
+  },
+  "unconfirmedAlert": {
+    "title": "服务端尚未确认保存，已为您保留当前草稿选型",
+    "GATEWAY_UNAVAILABLE": "模型路由配置写入接口或实时网关凭据当前暂未就绪（HTTP 未确认），本次变更尚未落库生效；您的候选模型草稿已保留在当前卡片中。",
+    "NETWORK_ERROR": "连接模型路由配置接口时发生网络中断，无法确认服务端是否落库；您的候选模型草稿已安全保留，请稍后重试。",
+    "UNCONFIRMED_PAYLOAD": "服务端响应缺少权威回执编号或确认模型标识，系统拒绝伪造已保存状态并已保留您的当前草稿。"
+  }
+}

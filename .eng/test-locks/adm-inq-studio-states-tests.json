@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T14:49:54.747Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-inq-studio-states.test.ts",
+      "sha256": "80c8e5fc9dc5e861c8266b184e02272002616f5720a8d0d97bddc09c22261585"
+    }
+  ]
+}

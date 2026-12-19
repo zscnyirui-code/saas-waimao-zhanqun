@@ -1,0 +1,193 @@
+{
+  "pageTitle": "转账水单预检与预算授权",
+  "pageSubtitle": "提报线下对公转账水单凭证等待财务人工核销，配置月度按量预算分级预警与冻结守卫，并查看透明计费价目表。",
+  "backToWallet": "返回钱包与用量总览",
+  "summary": {
+    "balanceLabel": "当前可用余额",
+    "balanceHint": "核销入账前余额保持不变；零余额不影响建站与收询盘",
+    "spentLabel": "本月已用按量额度",
+    "spentHint": "仅统计模型推理与第三方按次费用",
+    "budgetCapLabel": "月度预算上限",
+    "budgetUnconfigured": "未设置上限",
+    "pendingSlipsLabel": "待核销水单数",
+    "pendingSlipsUnit": "笔待核销"
+  },
+  "transfer": {
+    "sectionTitle": "线下对公转账水单凭证提报",
+    "sectionSubtitle": "通过企业对公账户汇款后上传银行回单凭证，平台财务人工核对流水无误后入账。",
+    "onlineChannelTitle": "在线支付充值通道状态",
+    "onlineChannelNotice": "在线支付：待在线支付通道开通，当前请使用线下对公银行转账并在此提报水单凭证。",
+    "beneficiaryTitle": "平台收款专户核对清单",
+    "beneficiaryUnassignedBadge": "待下发专户",
+    "beneficiaryUnassignedNotice": "待平台财务下发专户信息。在收到平台财务正式盖章下发的专属收款账户通知前，请勿向任何非官方账户汇款；如已取得线下签约收款函，请逐项核对以下要素后再提报水单。",
+    "beneficiaryAssignedBadge": "已分配收款专户",
+    "beneficiaryAccountNameLabel": "收款户名",
+    "beneficiaryBankNameLabel": "开户银行",
+    "beneficiaryAccountNumberLabel": "收款账号",
+    "beneficiaryCurrencyLabel": "结算币种",
+    "checklistHeading": "汇款前必核四项要素",
+    "checklist": {
+      "accountName": "付款账户须为签约企业对公账户或已完成主体关联的授权账户，户名与回单一致。",
+      "currency": "汇款币种须为人民币（CNY），实到金额以银行回单入账记录为准。",
+      "referenceMemo": "汇款附言请备注企业名称，并完整抄录银行交易流水号用于幂等核对。",
+      "receiptProof": "上传含银行电子印章或回单编号的原件文件（仅限 PDF / JPG / PNG，单文件不超过 10MB）。"
+    },
+    "formTitle": "水单凭证预检表单",
+    "errorSummaryTitle": "请修正以下水单凭证填写问题后再提交：",
+    "amountLabel": "转账金额（人民币元）",
+    "amountPlaceholder": "例如 500.00",
+    "amountHint": "精确到分（最多两位小数），系统按整数分无损换算，必须大于 0。",
+    "payerNameLabel": "付款对公账户名称",
+    "payerNamePlaceholder": "请输入银行回单上的付款企业全称",
+    "remittanceRefLabel": "银行汇款流水号",
+    "remittanceRefPlaceholder": "请输入 4–64 位字母、数字或连字符流水号",
+    "remittanceRefHint": "流水号用于财务对账与防重复提报校验。",
+    "slipFileLabel": "银行水单凭证附件（PDF / JPG / PNG，<= 10MB）",
+    "slipFileHint": "支持电子回单 PDF 或清晰彩色截图（JPG / PNG），大小不超过 10MB。",
+    "slipFileSelectedPrefix": "已选附件：",
+    "submitBtn": "预检并提报水单凭证",
+    "errors": {
+      "amountEmpty": "请输入转账金额。",
+      "amountInvalid": "转账金额格式无效，请输入大于 0 的纯数字金额（最多两位小数）。",
+      "amountNonPositive": "转账金额必须大于 0.00 元。",
+      "amountOutOfRange": "单笔提报金额超出系统核验上限，请核实后分笔或联系财务核对。",
+      "payerEmpty": "请输入付款对公账户名称（至少 2 个字符）。",
+      "refEmpty": "请输入银行汇款流水号。",
+      "refInvalid": "汇款流水号需为 4–64 位字母、数字、斜杠、下划线或连字符。",
+      "fileMissing": "请选择银行水单凭证文件。",
+      "fileEmpty": "所选水单文件为空文件（0 字节），请重新上传有效回单。",
+      "fileTooLarge": "水单附件超过 10MB 上限，请压缩或导出标准电子回单 PDF 后重试。",
+      "fileUnsupported": "不支持的文件格式，仅允许上传 PDF、JPG 或 PNG 格式水单。"
+    },
+    "receipt": {
+      "pendingBadge": "已受理 · 待人工核销",
+      "duplicateBadge": "幂等拦截 · 同一流水已登记",
+      "pendingTitle": "水单凭证预检通过，已进入待财务核销队列",
+      "duplicateTitle": "检测到相同汇款流水号，已为您关联既有待核销回执（不重复入账）",
+      "honestBalancePolicy": "待财务人工核销入账，核销前余额保持不变。",
+      "receiptIdLabel": "提报回执单号",
+      "remittanceRefLabel": "银行汇款流水号",
+      "declaredAmountLabel": "申报转账金额",
+      "payerLabel": "付款账户名称",
+      "attachmentLabel": "水单附件",
+      "submittedAtLabel": "提报时间"
+    }
+  },
+  "budget": {
+    "sectionTitle": "月度预算上限、分级预警与 AI 任务自动冻结守卫",
+    "sectionSubtitle": "设置月度按量消费总上限，通过 80% 预警提醒与 100% 自动冻结守卫防止超支。",
+    "safeguardTitle": "零停机与收询盘保护承诺",
+    "safeguardPromise": "预算耗尽仅暂停按量 AI 与第三方付费任务，绝不影响买家站正常访问与免费接收询盘。",
+    "statusLabels": {
+      "UNCONFIGURED": "未配置月度预算上限",
+      "NORMAL": "预算运行正常",
+      "WARNING_80": "已达 80% 预算预警阈值",
+      "FROZEN_100": "已达 100% 上限 · 按量 AI 与第三方任务已自动冻结",
+      "EXCEEDED_UNFROZEN": "已达 100% 上限 · 自动冻结已手动关闭"
+    },
+    "warningThresholdLabel": "80% 预警线",
+    "freezeThresholdLabel": "100% 冻结线",
+    "remainingLabel": "本月剩余可用预算",
+    "monthlyCapInputLabel": "月度按量预算上限（人民币元）",
+    "monthlyCapPlaceholder": "例如 1000.00",
+    "monthlyCapHint": "按整数分精确存储与比对，输入大于 0 的月度总额。",
+    "warning80SwitchLabel": "开启 80% 预算预警提醒",
+    "warning80SwitchDesc": "当月累计消耗达到预算上限的 80% 时，向工作区所有者与财务发送预警提醒。",
+    "freeze100SwitchLabel": "开启 100% 自动冻结按量 AI 与第三方付费任务",
+    "freeze100SwitchDesc": "当月消耗触达 100% 上限时立即硬冻结新建按量任务；买家站访问与免费收询盘照常运行。",
+    "saveBtn": "保存预算守卫设置",
+    "savedFeedback": "月度预算守卫配置已更新生效。",
+    "capError": "请输入大于 0 的合法月度预算金额（最多两位小数）。"
+  },
+  "overrun": {
+    "sectionTitle": "批次任务预算预检与单次超额临时授权",
+    "sectionSubtitle": "当单批次按量任务预估费用超出本月剩余预算时，默认硬拦截，须经二次确认填写单次超额额度与授权说明后方可单次放行。",
+    "batchEstimateLabel": "当前批次任务预估按量费用（人民币元）",
+    "batchEstimatePlaceholder": "例如 30.00",
+    "evaluateBtn": "核算批次预算闸门",
+    "estimateError": "请输入大于 0 的合法批次预估费用（最多两位小数）。",
+    "projectedSpendLabel": "执行后预计本月累计",
+    "overrunShortfallLabel": "超出月度预算差额",
+    "gateStates": {
+      "unconfigured": "尚未设置月度预算上限，请先配置上方月度预算后再执行超额阈值核验。",
+      "within_budget": "当前批次预估费用在月度剩余预算范围内，可直接按正常流程执行。",
+      "blocked": "当前批次预估超出剩余月度预算，已被预算冻结守卫拦截；未经二次确认授权零放行。",
+      "authorized_single": "当前批次已获单次超额临时授权放行（仅对本批次有效，原月度预算上限保持不变）。"
+    },
+    "openDialogBtn": "申请单次超额临时授权",
+    "activeGrantBadge": "单次超额临时授权已生效",
+    "activeGrantLimitLabel": "本次授权超额上限",
+    "activeGrantReasonLabel": "授权说明记录",
+    "activeGrantScopeNote": "授权范围：仅限当前单批次任务放行，下批次自动恢复原月度预算硬冻结拦截。",
+    "dialog": {
+      "title": "确认单次超额临时授权",
+      "description": "请核对本批次预计超支差额，填写本次允许的最高超额额度与业务授权原因。取消或关闭弹窗将保持拦截状态。",
+      "closeLabel": "关闭单次超额授权弹窗",
+      "currentCapLabel": "当前月度预算上限",
+      "shortfallLabel": "本批次至少需授权超额",
+      "limitInputLabel": "单次超额授权额度（人民币元）",
+      "limitInputPlaceholder": "须大于或等于本批次超支差额",
+      "limitInputHint": "仅放行本次批次超额差额，不会永久上调月度预算上限。",
+      "reasonLabel": "单次超额授权说明",
+      "reasonPlaceholder": "请说明紧急放行原因，例如：展会新品多语目录紧急翻译批次（至少 4 个字）",
+      "cancelBtn": "取消并保持拦截",
+      "confirmBtn": "确认单次超额放行",
+      "limitInvalidError": "请输入合法的单次超额额度，且不得低于本批次超支差额。",
+      "reasonEmptyError": "请填写至少 4 个字符的单次超额授权说明以备财务审计留痕。"
+    }
+  },
+  "autoTopup": {
+    "sectionTitle": "自动充值状态说明",
+    "disabledBadge": "通道未开通 · 已禁用",
+    "switchLabel": "余额低于阈值时自动扣款充值",
+    "disabledReason": "外部自动扣款与代扣签约通道尚未开通，当前无法开启自动充值。为保障资金安全，系统不会绑定扣款授权；请使用上方线下对公转账提报水单或手动管理月度预算。"
+  },
+  "pricing": {
+    "sectionTitle": "透明按量计费价目表",
+    "sectionSubtitle": "无月租套餐、无隐形捆绑。免费基线能力永久开放，按量计费项严格按生效价目透明列支。",
+    "policyNotice": "计费公示承诺：未来正式公布或调整按量单价时，上调至少提前 30 天站内通知，下调立即生效；未定价项目在公布前不会产生静默扣费。",
+    "freeTierTitle": "免费基线项（永久免费，不受零余额或预算冻结影响）",
+    "freeTierBadge": "免费基线",
+    "freeRateText": "免费包含",
+    "freeItems": {
+      "siteBuilder": {
+        "name": "建站与多端主题编辑",
+        "desc": "站点页面搭建、模板版式切换、产品目录与事实账本维护。"
+      },
+      "hosting": {
+        "name": "托管与全球加速访问",
+        "desc": "买家站云端托管、静态资源分发与高可用在线运行。"
+      },
+      "ssl": {
+        "name": "SSL 安全证书自动签发与续期",
+        "desc": "预览域名与已核验自定义域名的 HTTPS 加密传输证书。"
+      },
+      "inquiries": {
+        "name": "收询盘与询盘收件箱管理",
+        "desc": "买家表单询盘全天候免费接收、线索归档与团队分配。"
+      },
+      "basicAnalytics": {
+        "name": "基础统计与来源概览",
+        "desc": "站点访问趋势、询盘转化漏斗与基础流量来源统计。"
+      }
+    },
+    "meteredTierTitle": "按量计费与第三方按次项（实耗透明列支）",
+    "meteredTierBadge": "按量计费",
+    "pendingRateText": "待公布",
+    "colCategory": "计费项目",
+    "colBillingUnit": "计费方式说明",
+    "colPublishedRate": "当前公示费率",
+    "meteredItems": {
+      "modelTranslationGen": {
+        "name": "模型翻译与内容生成",
+        "unit": "按多语言站点翻译、询盘辅助草稿及图文音视频生成任务的实际模型消耗结算",
+        "rateStatus": "待公布（正式商用费率表发布前不静默扣费）"
+      },
+      "thirdPartyVerification": {
+        "name": "第三方核验与外部通道按次费",
+        "unit": "按企业主体核验、外部短信提醒与社媒聚合发布网关的实际调用次数独立列支",
+        "rateStatus": "待公布（通道接入后按外部机构实付标准公示）"
+      }
+    }
+  }
+}

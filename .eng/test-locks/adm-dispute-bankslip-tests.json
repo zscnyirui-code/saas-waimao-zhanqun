@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T15:05:44.265Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-dispute-bankslip.test.ts",
+      "sha256": "8b410d4c5cfd08949ee90a10d19b57afa3c15777e565b55c5639806db7f5e2a8"
+    }
+  ]
+}

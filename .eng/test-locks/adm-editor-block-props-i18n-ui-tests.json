@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T10:24:20.238Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-block-props-i18n-ui.test.ts",
+      "sha256": "609f4b4a08365daec43ddf89093605298415dfd43f4603c502475cb37c7bff65"
+    }
+  ]
+}

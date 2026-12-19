@@ -1,0 +1,165 @@
+{
+  "pageTitle": "个人通知偏好与移动推送设置",
+  "pageSubtitle": "按业务事件逐项配置站内信、电子邮件与网页推送投递开关，管理个人免打扰时段与时区，并查看本账号已登记推送终端及 iPhone 主屏幕推送开启引导。",
+  "backToSettings": "返回系统设置",
+  "goToTeamEscalation": "团队升级与阈值路由",
+  "workspaceRefLabel": "工作区标识",
+  "memberRefLabel": "成员标识",
+  "dirtyBanner": "当前存在未保存的通知偏好或免打扰草稿修改，离开本页前请先保存或重置。",
+  "signInAction": "重新登录",
+  "errorUnauthorized": "登录会话已过期，请重新登录后再查看或保存个人通知偏好。",
+  "errorForbidden": "当前账号暂无权限读取或修改此工作区的个人通知偏好。",
+  "errorUnavailable": "通知偏好服务暂时不可用，已保留当前表单输入，请稍后重试。",
+  "matrix": {
+    "heading": "业务事件与投递渠道矩阵",
+    "subtitle": "精细管理核心经营事件在各通知渠道的投递开关与汇总摘要偏好；移动窄屏自动切换为无横向滚动的分栏事件卡片。",
+    "loadingStatus": "正在读取各项事件的合并生效通知偏好…",
+    "reloadButton": "重新读取生效偏好",
+    "resetDraftButton": "恢复已保存配置",
+    "saveButton": "保存事件渠道偏好",
+    "savingButton": "正在保存偏好…",
+    "pushUnconnectedTitle": "当前工作区尚未连接网页推送投递网关",
+    "pushUnconnectedBody": "由于网页与移动推送网关尚未接通，矩阵已自动隐藏“网页推送”开关列以免造成误解；站内信与电子邮件通知渠道均正常投递。",
+    "saveReceipt": "事件渠道与摘要偏好已保存，并已通过服务器回读核验一致。",
+    "saveDegradedTitle": "按事件渠道覆盖写接口尚未启用",
+    "saveDegradedBody": "服务器尚未开通按事件渠道偏好的数据库持久化接口，您刚才调整的开关已保留在当前页面草稿中，尚未写入数据库。",
+    "inheritedBadge": "沿用默认",
+    "customBadge": "个人覆盖",
+    "eventColHeader": "通知事件",
+    "digestLabel": "每日摘要合并",
+    "digestHint": "开启后非紧急动态归入每日汇总摘要",
+    "channels": {
+      "IN_APP": "站内信",
+      "EMAIL": "电子邮件",
+      "WEB_PUSH": "网页推送"
+    },
+    "events": {
+      "inquiry.received": {
+        "title": "新询盘到达",
+        "description": "买家提交新询盘或回复线索时即时通知负责人"
+      },
+      "inquiry.unattended": {
+        "title": "高优询盘超时升级",
+        "description": "新询盘超出未读或未跟进阈值时触发高优升级提醒"
+      },
+      "quote.accepted": {
+        "title": "报价状态更新",
+        "description": "买家在线确认接受报价单时发送成交推进提醒"
+      },
+      "site.published": {
+        "title": "站点发布完成",
+        "description": "独立站新版本通过发布上线并完成边缘切换"
+      },
+      "site.publish_failed": {
+        "title": "站点发布质检与回退告警",
+        "description": "发布前质检阻断或边缘发布失败自动回退上一版本时告警"
+      },
+      "wallet.low_balance": {
+        "title": "账单余额预警",
+        "description": "工作区钱包可用余额低于预警阈值时提前提醒充值"
+      },
+      "payment.failed": {
+        "title": "账单与收款异常提醒",
+        "description": "收款请求失败或自动扣费异常时提醒财务与负责人核查"
+      },
+      "security.alert": {
+        "title": "账号与安全告警",
+        "description": "新设备登录、两步验证变更或所有权转移等高敏安全事件"
+      }
+    }
+  },
+  "quietHours": {
+    "heading": "免打扰时段与时区配置",
+    "subtitle": "在休息时段暂停非紧急外部打扰；跨午夜时段自动顺延至次日早晨，并可配置高优升级穿透规则。",
+    "previewPrefix": "生效窗口预览：",
+    "overnightBadge": "次日",
+    "durationSuffix": "小时",
+    "timezoneLabel": "评估时区（IANA）",
+    "timezoneHint": "按所选本地时区计算免打扰起止时刻。",
+    "startHourLabel": "免打扰开始整点",
+    "endHourLabel": "免打扰结束整点",
+    "urgentBypassLabel": "允许高优询盘升级穿透免打扰",
+    "urgentBypassDescription": "开启后，超时未跟进的高优询盘升级告警可在免打扰时段继续即时触达，避免错失重要买家。",
+    "sameHourError": "免打扰开始整点与结束整点不能相同，请设置至少间隔 1 小时的时段。",
+    "invalidTimezoneError": "请选择有效的 IANA 时区后再保存免打扰配置。",
+    "saveButton": "保存免打扰配置",
+    "savingButton": "正在保存免打扰…",
+    "clearButton": "停用并清除免打扰",
+    "clearingButton": "正在清除…",
+    "resetButton": "重置免打扰草稿",
+    "savedReceipt": "免打扰时段配置已保存，并通过服务器生效偏好回读确认。",
+    "savedPartialReceipt": "免打扰起止时段已写入服务器并回读确认；时区与穿透扩展项保留在本页草稿，待偏好扩展写接口启用后同步落库。",
+    "clearedReceipt": "已清除个人免打扰时段，当前全天按正常投递时段评估。",
+    "degradedNotice": "免打扰写接口暂未就绪，已为您保留当前起止时间与时区草稿。"
+  },
+  "pushDevices": {
+    "heading": "推送终端管理与 iPhone 网页推送引导",
+    "subtitle": "管理当前账号已授权的浏览器与主屏幕推送终端，支持随时停用旧设备，并提供 iOS Safari 主屏幕推送四步自检指引。",
+    "permissionLabel": "当前浏览器通知权限",
+    "permissionGranted": "已授权通知",
+    "permissionDenied": "已被系统或浏览器拦截",
+    "permissionDefault": "待请求授权",
+    "permissionUnsupported": "当前环境暂不支持网页推送",
+    "recheckPermissionButton": "重新检测权限",
+    "authorizePushButton": "请求并开启本机网页推送",
+    "authorizingPushButton": "正在请求推送授权…",
+    "reloadButton": "刷新终端列表",
+    "iosGuideToggle": "iPhone / iPad 主屏幕网页推送引导",
+    "iosGuideTitle": "在 iPhone 与 iPad 上开启主屏幕网页推送（四步指引）",
+    "iosGuideSubtitle": "iOS 仅支持从 Safari 添加到主屏幕后的独立网页应用接收系统推送，请按以下顺序完成设置：",
+    "iosEnvStandaloneReady": "已从主屏幕图标独立打开",
+    "iosEnvSafariTab": "当前处于 Safari 标签页（需先添加主屏）",
+    "iosEnvNonSafari": "当前非 Safari 浏览器（请先用 Safari 打开）",
+    "iosEnvGeneralBrowser": "通用桌面或移动浏览器环境",
+    "iosStepDone": "已完成",
+    "iosStepCurrent": "当前步骤",
+    "iosStepUpcoming": "待完成",
+    "iosSteps": [
+      "使用 iPhone 或 iPad 自带的 Safari 浏览器打开商户后台，轻点屏幕底部的“分享”按钮。",
+      "在系统分享菜单中向上滑动，轻点“添加到主屏幕”并确认保存快捷图标。",
+      "返回手机主屏幕，轻点刚生成的商户后台主屏图标独立进入系统。",
+      "重新打开本设置页，点击下方“请求并开启本机网页推送”并在系统弹窗中允许通知。"
+    ],
+    "iosRequiresHomescreenNotice": "检测到您仍在 iOS 浏览器普通标签页中：请先点击底部分享按钮选择“添加到主屏幕”，并从主屏幕图标重新打开后台后再请求通知授权。",
+    "gatewayUnconnectedTitle": "推送投递网关暂未接通",
+    "gatewayUnconnectedBody": "当前工作区尚未配置 Web Push 密钥与移动推送网关，暂无法创建新的设备推送订阅；已登记的历史终端仍可在此查看与停用。",
+    "authorizedReceipt": "本机浏览器推送权限已开启，终端列表已同步刷新。",
+    "deniedRecoveryTitle": "通知权限已被拒绝，请按以下步骤恢复接收推送：",
+    "deniedRecoverySteps": [
+      "若使用 iPhone / iPad 主屏幕应用：打开系统“设置 -> 通知”，找到本商户后台主屏应用并开启“允许通知”。",
+      "若使用桌面或 Android 浏览器：点击地址栏左侧的站点权限图标，将“通知”权限从“阻止”改为“允许”。",
+      "完成系统或浏览器权限更改后，点击本卡片右上方的“重新检测权限”按钮刷新状态。"
+    ],
+    "loadingStatus": "正在读取已登记的推送终端列表…",
+    "emptyTitle": "暂无已登记的推送终端",
+    "emptyBody": "当前账号名下尚未登记任何浏览器或主屏幕推送设备。开启权限并接通推送网关后，终端将在此处列出。",
+    "fallbackDevicePrefix": "已登记推送终端",
+    "deviceRefLabel": "终端短码",
+    "platformLabel": "平台类型",
+    "platformIos": "iOS / iPadOS",
+    "platformAndroid": "Android",
+    "platformDesktop": "桌面浏览器",
+    "platformUnknown": "通用终端",
+    "lastSeenLabel": "最近活跃",
+    "lastSeenUnrecorded": "未记录活跃时间",
+    "statusActive": "正常启用",
+    "statusExpired": "凭证已过期",
+    "statusRevoked": "已停用",
+    "revokeButton": "停用此设备",
+    "loadMoreButton": "加载更多终端",
+    "loadingMoreButton": "正在加载…",
+    "revokeSuccessReceipt": "所选推送终端已停用，列表已同步更新。",
+    "confirmRevokeTitle": "确认停用该推送终端？",
+    "confirmRevokeDescription": "停用后系统将立即停止向该终端发送任何网页推送提醒，历史审计记录保留不变。",
+    "confirmRevokeDeviceField": "终端名称",
+    "confirmRevokePlatformField": "平台类型",
+    "confirmRevokeStatusField": "当前状态",
+    "confirmRevokeConsequences": [
+      "该浏览器或主屏幕终端将不再收到新询盘、高优升级、报价及安全告警推送。",
+      "停用后不可直接恢复；如需重新接收推送，须在原设备上重新完成通知授权。"
+    ],
+    "confirmRevokeSubmit": "确认停用终端",
+    "confirmRevokeSubmitting": "正在停用…",
+    "confirmRevokeCancel": "取消"
+  }
+}

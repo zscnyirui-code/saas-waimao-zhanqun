@@ -27,13 +27,13 @@ const FORBIDDEN_CARD_KEYS = new Set([
   'magstripe',
 ])
 
-/** FRZ-06 / §4：解析运行档位；未配置时默认 local，非法取值抛 invalid_input */
+/** FRZ-06 / §4 / B-017：解析运行档位；非生产态未配置默认 local，NODE_ENV=production 未配置失败关闭，非法取值抛 invalid_input（不回显原值） */
 export function resolveAppProfile(env: Readonly<Record<string, string | undefined>> = process.env): AppProfile {
   const raw = env.APP_PROFILE
   if (raw === undefined || raw.trim() === '') {
     // B-017：生产构建下未设档位失败关闭，不落到 local 与公开签名种子
     if (env.NODE_ENV?.trim().toLowerCase() === 'production') {
-      throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE（local、staging 或 production），不能缺省为 local')
+      throw new AppError('precondition_failed', 'B-017: NODE_ENV=production 时必须显式设置 APP_PROFILE（local、staging 或 production），不能缺省为 local')
     }
     return 'local'
   }
@@ -41,7 +41,7 @@ export function resolveAppProfile(env: Readonly<Record<string, string | undefine
   if ((APP_PROFILES as readonly string[]).includes(normalized)) {
     return normalized as AppProfile
   }
-  throw new AppError('invalid_input', `非法 APP_PROFILE 取值: ${raw}`)
+  throw new AppError('invalid_input', 'B-017: 非法 APP_PROFILE 取值（仅允许 local、staging 或 production）')
 }
 
 /** ADR-0003：production 档位严禁启动任何 sandbox 实现 */

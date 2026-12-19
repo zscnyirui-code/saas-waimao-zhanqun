@@ -1,0 +1,174 @@
+{
+  "page": {
+    "title": "拒付专案举证与收款限制复核工作台",
+    "subtitle": "围绕跨境外贸交易争议核查三项核心举证清单、执行举证截止期硬阻断、归并重复渠道回调，并对商户收款限制执行双人异体复核。"
+  },
+  "states": {
+    "loadingTitle": "正在同步拒付专案举证与收款限制状态…",
+    "emptyTitle": "当前筛选条件下暂无拒付专案记录",
+    "emptyBody": "上游收单渠道推送拒付争议通知后，专案将按外部争议单号幂等归并展示于此。",
+    "errorTitle": "拒付专案工作台数据加载失败",
+    "errorBody": "上游争议案件服务暂时不可用，请保留当前筛选条件重试。",
+    "retryAction": "按当前筛选重试",
+    "notConnectedTitle": "拒付专案实时清算后端尚未连通",
+    "notConnectedBody": "当前环境尚未接入生产收单机构实时清算接口，界面不伪造机构正式清算裁定单。",
+    "backToOverview": "返回运营总览",
+    "readonlyBannerTitle": "审计只读查阅视图",
+    "readonlyBannerBody": "当前审计角色仅具只读查阅权限，无权提交举证或变更收款限制。"
+  },
+  "sandbox": {
+    "badge": "沙箱",
+    "bannerTitle": "支付沙箱证据回放模式已启用",
+    "bannerBody": "当前未配置生产支付网关接入参数，工作台运行于本机沙箱证据回放演示环境；所有举证与收款限制回执均诚实标注沙箱徽标，绝不冒充生产机构清算回执。"
+  },
+  "filters": {
+    "heading": "拒付专案状态与关键字检索",
+    "keywordLabel": "租户名称、专案编号或外部争议单号",
+    "keywordPlaceholder": "输入租户名称、专案短编号或外部争议号",
+    "statusLabel": "专案审理阶段",
+    "allStatusesOption": "全部专案阶段",
+    "applyButton": "应用筛选",
+    "resetButton": "重置筛选",
+    "totalCasesPrefix": "当前专案总数："
+  },
+  "table": {
+    "caption": "跨境收单拒付专案三项举证进度、截止时间与收款限制总览",
+    "cols": {
+      "caseRef": "专案与外部争议号",
+      "tenant": "租户主体",
+      "amount": "争议金额",
+      "evidenceSummary": "三项举证诊断",
+      "deadline": "举证截止时间（吉隆坡时间）",
+      "lifecycle": "专案与收款状态",
+      "actions": "专案详情"
+    },
+    "inspectButton": "查看专案",
+    "selectedButton": "当前查看中",
+    "dedupCountPrefix": "幂等归并重复回调："
+  },
+  "caseStatuses": {
+    "EVIDENCE_INCOMPLETE": "待补齐证据",
+    "EVIDENCE_READY": "证据已齐待提交",
+    "UNDER_INSTITUTION_REVIEW": "支付机构已接收审理中",
+    "ADJUDICATED_MERCHANT_WON": "机构最终裁定：支持商户胜诉",
+    "ADJUDICATED_MERCHANT_LOST": "机构最终裁定：裁定不利于商户"
+  },
+  "evidence": {
+    "sectionTitle": "三项法定核心举证清单与缺项诊断",
+    "sectionSubtitle": "每笔拒付专案必须核齐形式发票、买卖双方沟通记录与物流妥投签收凭证后方可向收单机构提交申诉。",
+    "allReadySummary": "三项核心举证材料已齐备",
+    "missingPrefix": "还差",
+    "missingSeparator": "、",
+    "missingShortNames": {
+      "proforma_invoice": "形式发票",
+      "communication_log": "买卖双方沟通记录",
+      "delivery_receipt": "物流签收凭证"
+    },
+    "itemTitles": {
+      "proforma_invoice": "形式发票",
+      "communication_log": "买卖双方沟通记录",
+      "delivery_receipt": "物流妥投签收凭证"
+    },
+    "statusLabels": {
+      "READY": "已齐备",
+      "MISSING": "待补交"
+    },
+    "docRefPrefix": "凭证单号：",
+    "noDocumentYet": "尚未登记凭证单号与摘要",
+    "attachHeading": "补齐待交核心证据项",
+    "evidenceTypeLabel": "选择待补交证据类别",
+    "documentRefLabel": "凭证单据编号",
+    "documentRefPlaceholder": "例如：DHL-POD-20261217-9921",
+    "summaryLabel": "证据核验摘要（至少 4 个字符）",
+    "summaryPlaceholder": "记录发票金额核对、买方确认邮件或物流签收盖章核验结论",
+    "attachButton": "登记并补齐该项证据",
+    "submitPackageButton": "向支付机构提交完整举证包",
+    "deadlineSealedTitle": "已超过举证截止时间，专案已只读封存",
+    "deadlineSealedBody": "当前时刻已超过收单机构规定的最晚举证截止期，系统已硬性阻断证据补交与举证包提交。",
+    "adjudicationHeading": "记录支付机构最终裁定回执",
+    "adjudicateWonButton": "裁定：支持商户胜诉",
+    "adjudicateLostButton": "裁定：裁定不利于商户"
+  },
+  "callbacks": {
+    "sectionTitle": "渠道争议回调时间线与重复通知幂等归并",
+    "sectionSubtitle": "同一外部争议单号重复投递时自动归入原专案留痕，绝不派生重复专案。",
+    "replayDuplicateButton": "回放同争议号重复回调",
+    "kinds": {
+      "INITIAL_INGESTED": "首笔争议通知建档",
+      "DUPLICATE_MERGED": "重复回调幂等归并至原专案",
+      "INSTITUTION_RULING": "支付机构最终裁定回执"
+    }
+  },
+  "payout": {
+    "sectionTitle": "商户收款限制处置与双人异体复核",
+    "sectionSubtitle": "维持收款限制或限定额度条件恢复收款均须由发起人提交原因，并经另一位独立运营人员弹窗复核后生效。",
+    "currentStatusLabel": "当前生效收款状态：",
+    "statuses": {
+      "RESTRICTED": "维持收款限制",
+      "CONDITIONALLY_RESTORED": "限定额度条件恢复收款"
+    },
+    "dailyCapPrefix": "生效每日收款上限：",
+    "formHeading": "发起收款限制处置复核申请",
+    "decisionLabel": "选择收款限制处置方案",
+    "decisions": {
+      "MAINTAIN_RESTRICTION": "维持收款限制",
+      "CONDITIONAL_RESTORE_CAP": "限定额度/条件恢复收款"
+    },
+    "capAmountLabel": "限定恢复每日收款上限（主货币单位，仅条件恢复必填）",
+    "capAmountPlaceholder": "例如：1500.00",
+    "reasonLabel": "处置原因与风控依据（4–2000 字必填）",
+    "reasonPlaceholder": "请说明争议率核查结论、担保金冻结情况或维持限制依据",
+    "proposeButton": "提交双人复核申请",
+    "pendingTitle": "待第二位运营人员复核的收款限制申请",
+    "initiatorPrefix": "发起人员：",
+    "requestedAtPrefix": "申请时刻：",
+    "proposedCapPrefix": "申请限定日额度：",
+    "openReviewDialogButton": "开启第二人复核弹窗",
+    "dialog": {
+      "title": "收款限制处置双人异体复核确认",
+      "description": "请核对争议专案进度、保证金覆盖情况与发起人依据；发起人本人不可自审通过。",
+      "closeLabel": "关闭复核窗口",
+      "commentLabel": "第二人独立复核意见（4–2000 字必填）",
+      "commentPlaceholder": "请记录独立核查担保金与上游风险通报的复核意见",
+      "cancelButton": "取消",
+      "confirmButton": "确认复核并立即生效"
+    }
+  },
+  "receipts": {
+    "sectionTitle": "举证与收款限制审计回执流水",
+    "emptyText": "当前尚无操作回执记录",
+    "kinds": {
+      "EVIDENCE_SUBMITTED": "举证包已提交机构审理回执",
+      "INSTITUTION_ADJUDICATED": "支付机构最终裁定回执",
+      "PAYOUT_RESTRICTION_REVIEWED": "收款限制双人复核生效回执",
+      "CALLBACK_DEDUPLICATED": "重复争议回调幂等归并回执"
+    },
+    "disputePrefix": "外部争议号：",
+    "auditPrefix": "审计编号：",
+    "operatorPrefix": "经办与复核："
+  },
+  "errors": {
+    "deadline_passed": "已超过该拒付专案的举证截止时间（deadline_passed），禁止补交材料或提交举证包。",
+    "self_review_forbidden": "双人复核门禁拦截：禁止发起人复核自己提交的收款限制变更申请（self_review_forbidden），请交由另一位运营人员复核。",
+    "forbidden_readonly_role": "当前审计角色仅具只读查阅权限，无权提交举证或变更收款限制。",
+    "evidence_incomplete": "三项核心举证材料尚未齐备，请先补齐缺失证据后再向支付机构提交。",
+    "case_not_found": "未找到目标拒付专案记录，请刷新后重试。",
+    "case_already_submitted": "该拒付专案已提交机构或已完成最终裁定，无法再次修改举证清单。",
+    "case_not_under_review": "仅处于支付机构已接收审理中状态的专案可登记最终裁定结果。",
+    "reason_too_short": "处置原因或复核意见至少需要填写 4 个字符。",
+    "reason_too_long": "处置原因或复核意见不得超过 2000 个字符。",
+    "raw_uuid_forbidden": "文本中禁止直接填写 36 位原始内部标识符，请改用脱敏短编号。",
+    "invalid_cap_amount": "限定额度恢复收款必须输入大于零的合法金额（最多两位小数）。",
+    "no_pending_review": "当前专案不存在待复核的收款限制变更申请。",
+    "evidence_summary_too_short": "证据核验摘要至少需要填写 4 个字符，同时请填写有效的凭证单号。"
+  },
+  "liveAnnouncer": {
+    "filterUpdated": "拒付专案列表筛选条件已更新",
+    "evidenceAttached": "证据项已补齐并更新缺项诊断",
+    "evidenceSubmitted": "完整举证包已提交至支付机构审理",
+    "adjudicationRecorded": "支付机构最终裁定回执已记录",
+    "callbackDeduplicated": "重复争议回调已幂等归并至原专案",
+    "payoutProposed": "收款限制变更申请已进入待第二人复核队列",
+    "payoutConfirmed": "收款限制双人异体复核已通过并生效"
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "common": {
+    "backToOverview": "返回运营总览",
+    "timezoneNote": "时间口径：马来西亚标准时间（UTC+8）",
+    "pendingTag": "接口待接入",
+    "reload": "重新加载",
+    "nonLatinNote": "非拉丁语记录（共 {count} 个字符）"
+  },
+  "dsar": {
+    "header": {
+      "badge": "30 天法定时限 · 双人复核永久擦除",
+      "title": "数据主体请求（GDPR / CCPA）处置工作台",
+      "subtitle": "统一追踪数据访问导出与永久删除请求，严格执行 30 天法定时限（SLA）倒计时与身份、租户范围、法定豁免三项前置核验；永久擦除强制经双人复核闸门批准。"
+    },
+    "tristate": {
+      "loadingLabel": "正在加载数据主体请求队列…",
+      "emptyTitle": "当前没有待处理的数据主体请求",
+      "emptyBody": "访问、导出与永久删除请求及其责任角色核验记录接入后会在此按 30 天法定时限排序呈现。",
+      "errorMessage": "数据主体请求队列暂时无法加载，请检查合规数据库连接后重试。"
+    },
+    "queue": {
+      "caption": "GDPR / CCPA 数据主体请求队列",
+      "colRequestId": "请求单号",
+      "colTenant": "关联租户与主体",
+      "colType": "法规与请求类型",
+      "colSla": "30 天法定时限",
+      "colStatus": "当前状态",
+      "colAction": "处置入口",
+      "select": "查看请求",
+      "selected": "当前处理中"
+    },
+    "regulations": {
+      "GDPR": "欧盟 GDPR",
+      "CCPA": "加州 CCPA"
+    },
+    "roles": {
+      "CONTROLLER": "平台控制者（商户账号数据）",
+      "PROCESSOR": "平台处理者（协助商户处理买家数据）"
+    },
+    "types": {
+      "EXPORT": "数据访问与可携带导出",
+      "ERASURE": "个人数据永久擦除"
+    },
+    "statuses": {
+      "PENDING_VERIFICATION": "待完成前置核验",
+      "READY_FOR_ACTION": "核验就绪 · 待执行",
+      "EXPORT_READY": "导出副本已就绪",
+      "PENDING_ERASURE_REVIEW": "待第二人复核擦除",
+      "ERASED_FINAL": "已完成永久擦除"
+    },
+    "sla": {
+      "panelTitle": "30 天法定时限（SLA）倒计时",
+      "deadlineLabel": "法定截止时刻（UTC+8）",
+      "submittedAtLabel": "请求受理时刻（UTC+8）",
+      "remainingFormat": "剩余 {days} 天 {hours} 小时",
+      "overdueLabel": "已超出 30 天法定时限",
+      "urgency": {
+        "NORMAL": "时限正常",
+        "DUE_SOON": "临近到期（<= 5 天）",
+        "OVERDUE": "已超期告警"
+      }
+    },
+    "checklist": {
+      "legend": "前置身份与合规范围核验清单（须全部勾选后方可导出或进入擦除复核）",
+      "identityVerified": "已核验数据主体真实身份及授权委托凭证",
+      "tenantScopeVerified": "已核对关联租户范围与平台控制者/处理者责任边界",
+      "legalExemptionCleared": "已排查税务账单保留、反欺诈及涉诉保全等法定豁免例外"
+    },
+    "actions": {
+      "exportSectionTitle": "受限数据副本导出交付",
+      "exportLead": "完成上方三项核验后生成加密导出包引用，供受控限时下载交付。",
+      "completeExportCta": "生成受控导出副本回执",
+      "verificationIncompleteAlert": "请先勾选完成全部三项前置核验清单，再执行数据导出或发起永久擦除。",
+      "erasureLockedTitle": "永久擦除双人复核闸门已锁定",
+      "erasureLockedBody": "个人数据永久擦除属于不可逆高危动作。请先逐项核实并勾选上方身份、租户范围与法定豁免核验清单，完成后将解锁双人复核提交面板。",
+      "erasureGateLead": "前置核验已全部通过。请提交双人复核单，由第二位独立值班员工通过 6 位 TOTP 动态口令批准后方可执行永久擦除。"
+    },
+    "receipt": {
+      "exportTitle": "数据主体导出副本就绪回执",
+      "erasureTitle": "数据主体永久擦除终态回执",
+      "bundleRefLabel": "受控导出包编号",
+      "auditRefLabel": "合规审计编号",
+      "completedAtLabel": "完成时刻（UTC+8）"
+    }
+  },
+  "offboarding": {
+    "header": {
+      "badge": "30 天冷静期 · 法律保全互斥守卫",
+      "title": "租户停用与跨系统数据清理工作台",
+      "subtitle": "跟踪停用租户 30 天保留与冷静期倒计时、最终数据包导出确认、自定义域名/DNS/SSL 释放清单及法律保全阻断守卫；终局跨系统清理强制经双人复核确认。"
+    },
+    "tristate": {
+      "loadingLabel": "正在加载租户停用与清理任务…",
+      "emptyTitle": "当前没有进行中的租户停用或删除任务",
+      "emptyBody": "租户停用校验、30 天冷静期倒计时与不可逆注销回执接入后会在此统一跟踪。",
+      "errorMessage": "租户停用队列暂时无法加载，请检查运营数据库连接后重试。"
+    },
+    "queue": {
+      "caption": "租户停用与跨系统清理任务队列",
+      "colJobId": "任务单号",
+      "colTenant": "租户与主域名",
+      "colCountdown": "30 天保留冷静期",
+      "colHold": "法律保全状态",
+      "colStatus": "当前状态",
+      "colAction": "工作台入口",
+      "select": "查看任务",
+      "selected": "当前检视中",
+      "holdActiveBadge": "法律保全冻结中",
+      "holdClearBadge": "无激活保全"
+    },
+    "statuses": {
+      "COOLING_OFF": "30 天冷静期保留中",
+      "LEGAL_HOLD_BLOCKED": "法律保全阻断 · 禁止删除",
+      "READY_FOR_FINAL_GATE": "核对就绪 · 待终局复核",
+      "PENDING_FINAL_REVIEW": "待第二人终局复核",
+      "OFFBOARDED_PURGED": "已完成跨系统清理"
+    },
+    "countdown": {
+      "panelTitle": "30 天数据保留与冷静期倒计时",
+      "deactivatedAtLabel": "租户停用时刻（UTC+8）",
+      "retentionEndsAtLabel": "冷静期届满时刻（UTC+8）",
+      "remainingFormat": "冷静期剩余 {days} 天 {hours} 小时",
+      "elapsedBadge": "30 天冷静期已届满",
+      "activeBadge": "冷静期保护期内"
+    },
+    "legalHold": {
+      "blockedTitle": "激活法律保全阻断：当前租户严禁执行退租清理",
+      "blockedLead": "该租户处于生效中的法务或争议证据保全状态，所有跨系统数据清理、核对变更与终局复核均已硬性阻断，须待法务解除保全后方可继续。",
+      "holdRefLabel": "保全指令编号",
+      "placedAtLabel": "保全生效时刻（UTC+8）",
+      "reasonLabel": "保全原因"
+    },
+    "checklist": {
+      "exportLegend": "商户最终数据包导出确认",
+      "dataExportConfirmed": "已确认商户归档导出包生成完毕并完成交付或弃权留痕",
+      "exportArchiveRefLabel": "归档导出包参考号",
+      "dnsLegend": "域名路由、DNS 解析与边缘证书释放清单",
+      "customDomainsUnbound": "已解绑全部商户自定义域名与边缘路由映射",
+      "dnsCnameReleased": "已释放 DNS CNAME / TXT 所有权校验记录以防子域接管",
+      "sslCertificatesRevoked": "已吊销托管 TLS / SSL 边缘证书并清理续期任务"
+    },
+    "gate": {
+      "lockedTitle": "终局退租复核闸门尚未解锁",
+      "blockers": {
+        "legal_hold_active": "租户存在激活的法律保全指令，禁止提交终局清理复核。",
+        "cooling_off_active": "30 天数据保留与冷静期尚未届满，期内不可提前执行不可逆清理。",
+        "export_not_confirmed": "请先勾选确认商户最终数据包已完成导出归档。",
+        "dns_release_incomplete": "请先逐项完成自定义域名解绑、DNS CNAME 释放与 SSL 证书吊销清单。"
+      },
+      "readyLead": "30 天冷静期已满、无激活法律保全且数据导出与域名释放核对完毕，请通过双人复核闸门完成终局确认。"
+    },
+    "receipt": {
+      "title": "租户跨系统退租清理终态回执",
+      "body": "活跃业务数据、对象存储与边缘路由配置已完成清理；冷备份副本将按法定保留周期滚动淘汰。",
+      "auditRefLabel": "终局审计编号",
+      "purgedAtLabel": "清理生效时刻（UTC+8）",
+      "domainLabel": "已释放主域名"
+    }
+  },
+  "notices": {
+    "header": {
+      "badge": "双语编排预览 · UTC+8 生效窗口 · 零内部 ID 泄漏",
+      "title": "平台公告、维护通知与安全通告编排工作台",
+      "subtitle": "面向全体租户、指定订阅套餐或指定运营区域编排计划维护、政策更新与安全通告；支持中英双语实时预览与吉隆坡标准时间（UTC+8）生效窗口排程，自动拦截内部原始 UUID 泄漏。"
+    },
+    "tristate": {
+      "loadingLabel": "正在加载平台公告排程队列…",
+      "emptyTitle": "当前没有已排程或已发布的平台公告",
+      "emptyBody": "计划维护通知、平台政策更新与安全通告排程接入后会在此统一展示。",
+      "errorMessage": "平台公告队列暂时无法加载，请检查服务连接后重试。"
+    },
+    "composer": {
+      "heading": "新建双语平台通知",
+      "categoryLabel": "通知类型",
+      "audienceScopeLabel": "受众范围",
+      "planTierLabel": "目标订阅套餐层级",
+      "regionCodeLabel": "目标运营区域",
+      "deliveryModeLabel": "发布与排程方式",
+      "effectiveStartLabel": "生效开始时刻（吉隆坡 UTC+8）",
+      "effectiveEndLabel": "生效结束时刻（吉隆坡 UTC+8）",
+      "effectiveHint": "所有生效时间按 UTC+8 解析并以标准窗口格式向商户展示。",
+      "titleZhLabel": "中文通知标题（必填，至少 4 个字）",
+      "titleZhPlaceholder": "例如：东南亚边缘网关凌晨例行维护通知",
+      "bodyZhLabel": "中文通知正文（必填，至少 10 个字，严禁含内部 UUID 或规格代号）",
+      "bodyZhPlaceholder": "请清晰说明影响范围、生效窗口与商户应对建议，切勿粘贴内部 UUID 或数据库主键…",
+      "titleEnLabel": "英文通知标题（必填，至少 4 个字符，严禁混入中文）",
+      "titleEnPlaceholder": "e.g. Scheduled Edge Gateway Maintenance Window",
+      "bodyEnLabel": "英文通知正文（必填，至少 10 个字符，严禁混入中文或内部 UUID）",
+      "bodyEnPlaceholder": "Describe the maintenance impact, UTC+8 effective window, and merchant guidance without raw internal IDs…",
+      "submitScheduleCta": "排程定时通知",
+      "submitPublishCta": "立即发布通知"
+    },
+    "categories": {
+      "SCHEDULED_MAINTENANCE": "计划维护公告",
+      "POLICY_UPDATE": "平台规则与协议更新",
+      "SECURITY_ADVISORY": "安全通告与防护提醒"
+    },
+    "scopes": {
+      "ALL_TENANTS": "全体商户租户",
+      "PLAN_TIER": "按订阅套餐层级",
+      "REGION": "按运营区域"
+    },
+    "planTiers": {
+      "STARTER": "基础版（Starter）",
+      "GROWTH": "成长版（Growth）",
+      "ENTERPRISE": "企业版（Enterprise）"
+    },
+    "regions": {
+      "SEA_MY_SG": "东南亚（马来西亚 / 新加坡）",
+      "EU_EEA": "欧洲经济区（EU / EEA）",
+      "NA_US_CA": "北美（美国 / 加拿大）",
+      "GLOBAL_EDGE": "全球边缘加速节点"
+    },
+    "deliveryModes": {
+      "SCHEDULE_WINDOW": "按未来生效窗口定时排程",
+      "PUBLISH_NOW": "立即发布上线"
+    },
+    "statuses": {
+      "DRAFT_PREVIEW": "草稿实时预览",
+      "SCHEDULED": "已定时排程",
+      "PUBLISHED": "已正式发布"
+    },
+    "preview": {
+      "heading": "商户端双语通知实时预览",
+      "switchZh": "简体中文预览（zh-CN）",
+      "switchEn": "英文预览（en）",
+      "windowLabel": "生效时间窗口（UTC+8）",
+      "audienceLabel": "覆盖受众",
+      "emptyTitlePlaceholder": "待填写通知标题",
+      "emptyBodyPlaceholder": "在左侧输入中英文标题与正文后，此处将按商户后台真实呈现格式实时预览。"
+    },
+    "queue": {
+      "caption": "已排程与已发布平台通知队列",
+      "empty": "当前暂无已发布或定时排程的平台通知。",
+      "colCode": "公开通知编号",
+      "colCategory": "类型与标题",
+      "colAudience": "覆盖受众",
+      "colWindow": "生效时间窗口（UTC+8）",
+      "colStatus": "发布状态"
+    },
+    "errors": {
+      "title_zh_required": "中文通知标题不能少于 4 个字符。",
+      "body_zh_required": "中文通知正文不能少于 10 个字符。",
+      "title_en_required": "英文通知标题不能少于 4 个字符。",
+      "body_en_required": "英文通知正文不能少于 10 个字符。",
+      "english_contains_cjk": "英文通知标题或正文不得混入中文字符，请提供完整英文译本。",
+      "internal_id_leak_detected": "检测到原始内部 UUID、内部规格代号或数据库字段名，商户可见通知严禁泄漏内部标识符。",
+      "effective_window_required": "请填写完整的生效开始与结束时刻（UTC+8）。",
+      "effective_end_before_start": "生效结束时刻必须严格晚于生效开始时刻。",
+      "schedule_start_must_be_future": "定时排程模式下，生效开始时刻必须晚于当前时刻。",
+      "plan_tier_required": "请选择目标订阅套餐层级。",
+      "region_required": "请选择目标运营区域。"
+    }
+  }
+}

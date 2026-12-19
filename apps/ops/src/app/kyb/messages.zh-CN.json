@@ -1,0 +1,185 @@
+{
+  "page": {
+    "title": "企业验证例外复核",
+    "subtitle": "按当前队列筛选核对企业主体、受益所有人与制裁筛查摘要，基于读取版本号执行乐观并发复核留痕。"
+  },
+  "states": {
+    "loadingTitle": "正在同步企业验证例外队列与案件复核快照…",
+    "emptyTitle": "当前没有待处理的企业验证例外案件",
+    "emptyBody": "入驻商户触发人工企业验证例外或补件重审后，案件将自动进入此队列；您也可切换上方队列状态查看历史记录。",
+    "errorTitle": "企业验证例外队列加载失败",
+    "errorBody": "上游企业验证服务暂时不可用，请保留当前队列状态与检索条件重新请求。",
+    "retryAction": "按当前筛选重试",
+    "notConnectedTitle": "企业验证并发复核后端接口尚未接入",
+    "notConnectedBody": "当前环境尚未连通企业验证案件仓储服务，界面不展示虚构企业档案或筛查命中结果。",
+    "forbiddenTitle": "当前账号无权访问企业验证复核队列",
+    "forbiddenBody": "仅平台风控与合规授权岗位可访问企业验证例外案件，如需查阅请向平台管理员申请授权。",
+    "lockedTitle": "企业验证队列当前处于受限锁定状态",
+    "lockedBody": "当前企业验证队列或专案已被合规值班主管临时锁定，暂不开放读取与复核变更，请返回总览或联系值班主管。",
+    "backToOverview": "返回运营总览",
+    "readonlyBannerTitle": "当前为只读查阅或案件锁定状态",
+    "readonlyBannerBody": "您的岗位角色为只读权限或该案件已被锁定，所有放行、要求补件与拒绝写操作均已停用。"
+  },
+  "queue": {
+    "heading": "例外案件队列与状态筛选",
+    "statusTabsLabel": "案件处理阶段",
+    "buckets": {
+      "PENDING": "待处理",
+      "NEEDS_INFO": "补件中",
+      "RESOLVED": "已结"
+    },
+    "keywordLabel": "企业名称或案件短编号检索",
+    "keywordPlaceholder": "输入企业法定名称、案件短编号或注册地",
+    "applyButton": "应用筛选",
+    "resetButton": "重置筛选",
+    "filteredEmpty": "当前筛选条件下暂无匹配的企业验证案件，原筛选条件已保留。",
+    "versionBadgePrefix": "版本 v",
+    "selectCaseAction": "打开复核详情"
+  },
+  "riskLevels": {
+    "low": "低风险",
+    "medium": "中风险",
+    "high": "高风险"
+  },
+  "lifecycleStatuses": {
+    "PENDING_REVIEW": "待人工复核",
+    "MORE_INFO_REQUESTED": "等待商户补件",
+    "APPROVED": "已放行",
+    "REJECTED": "已拒绝"
+  },
+  "detail": {
+    "caseHeaderPrefix": "案件编号：",
+    "tenantRefPrefix": "关联租户：",
+    "loadedVersionPrefix": "当前复核基线版本：v",
+    "updatedAtPrefix": "最近更新时间：",
+    "lastReviewerPrefix": "上一复核人：",
+    "lastReasonPrefix": "上一轮复核说明：",
+    "entityCardTitle": "企业主体登记摘要",
+    "legalNameLabel": "法定企业名称",
+    "jurisdictionLabel": "注册司法辖区",
+    "regNumberMaskedLabel": "注册登记号（脱敏摘要）",
+    "incorporationYearLabel": "成立年份",
+    "industryLabel": "主营行业类目",
+    "uboCardTitle": "受益所有人结构摘要",
+    "uboCountLabel": "申报受益人数量",
+    "uboCountSuffix": "人",
+    "uboOwnershipLabel": "股权穿透摘要",
+    "uboControlLabel": "控制权核验摘要",
+    "uboRedactionNotice": "原始身份证件号码与自然人隐私字段默认隐藏，界面不展示明文证件正文。",
+    "screeningCardTitle": "制裁与关注名单筛查摘要",
+    "screeningStatusLabel": "筛查摘要结论",
+    "screeningTimeLabel": "最近筛查时间",
+    "screeningUnconnectedBanner": "服务商未接入，不可放行高风险项",
+    "screeningUnconnectedDetail": "当前环境未配置上游制裁与政治公众人物筛查服务凭据，严禁伪造零命中结论，高风险案件禁止放行。",
+    "jitGateTitle": "查看原始注册证书与身份证件扫描件",
+    "jitGateBody": "本页仅展示脱敏结构化摘要。如需查阅营业执照原件或受益人证件影像，须按验证文件范围逐次发起限时只读访问申请并全程留痕。",
+    "jitGateAction": "前往租户详情发起临时只读授权申请"
+  },
+  "decisions": {
+    "formHeading": "提交企业验证复核决定",
+    "formSubtitle": "每次提交均附带当前读取版本号执行乐观并发核验，并记录结构化审计原因。",
+    "decisionLegend": "选择复核裁定结果",
+    "options": {
+      "APPROVE": "放行（准予开通企业验证）",
+      "REQUEST_MORE_INFO": "要求补件（不放行，向商户后台下发补件清单）",
+      "REJECT": "拒绝（驳回本次企业验证申请）"
+    },
+    "supplementLegend": "勾选要求商户补充提交的材料清单（至少选择一项）",
+    "supplementItems": {
+      "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
+      "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
+      "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
+      "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
+    },
+    "merchantGuidanceLabel": "给商户的补件指引说明（选填，供商户端回读展示）",
+    "merchantGuidancePlaceholder": "请用清晰业务语言说明需补交文件的页码、签章或有效期要求",
+    "reasonLabel": "内部复核依据与审计原因（4–2000 字必填）",
+    "reasonPlaceholder": "请记录注册摘要、受益人股权比例与制裁筛查核对依据",
+    "highRiskApproveBlockedReason": "上游制裁筛查服务商未接入，当前高风险案件的放行操作已被强制禁用；您仍可选择要求补件或拒绝。",
+    "submitButtons": {
+      "APPROVE": "确认放行",
+      "REQUEST_MORE_INFO": "提交补件要求",
+      "REJECT": "确认拒绝"
+    },
+    "errors": {
+      "REASON_TOO_SHORT": "复核原因至少需要填写 4 个字符。",
+      "REASON_TOO_LONG": "复核原因不得超过 2000 个字符。",
+      "RAW_UUID_FORBIDDEN": "复核原因或商户补件说明中禁止包含内部 36 位原始标识符，请改用业务短编号。",
+      "SUPPLEMENT_ITEMS_REQUIRED": "选择“要求补件”时，请至少勾选一项需商户补充的材料。",
+      "HIGH_RISK_SCREENING_UNCONNECTED": "制裁筛查服务商未接入，严禁放行高风险企业验证案件。",
+      "FORBIDDEN_READONLY_OR_LOCKED": "当前处于只读权限或案件锁定状态，未发出任何写请求。",
+      "CASE_NOT_FOUND": "未找到目标企业验证案件，请刷新队列后重试。",
+      "WRITE_REQUEST_FAILED": "企业验证复核提交失败，本地草稿已完整保留，请稍后重试。"
+    }
+  },
+  "conflict": {
+    "bannerTitle": "这次复核没有写入",
+    "bannerBodyPrefix": "您在版本 v",
+    "bannerBodyMiddle": " 上编辑复核期间，服务端案件已更新至最新版本 v",
+    "bannerBodySuffix": "。系统已拦截本次提交以防覆盖他人最新决定，您已填写的复核草稿仍保存在本地。",
+    "draftPreservedBadge": "本地草稿已安全保留",
+    "compareAction": "对比两版依据",
+    "reloadLatestAction": "按最新版本重新复核",
+    "dialog": {
+      "title": "对比两版复核依据与变更明细",
+      "description": "并排核对您开始复核时的基线快照与服务端最新版本差异，高亮项为期间发生变更的字段。",
+      "closeLabel": "关闭版本对比弹窗",
+      "tableCaption": "企业验证案件基线版本与服务端最新版本字段级差异对照表",
+      "fieldCol": "核验字段",
+      "baseColPrefix": "复核基线版本 v",
+      "latestColPrefix": "服务端最新版本 v",
+      "changeStatusCol": "变更标记",
+      "changedBadge": "已变更",
+      "unchangedBadge": "未变更",
+      "fields": {
+        "version": "案件版本号",
+        "lifecycleStatus": "案件流转状态",
+        "riskLevel": "风险等级",
+        "entitySummary": "企业主体登记摘要",
+        "beneficialOwnerSummary": "受益所有人结构摘要",
+        "screeningSummary": "制裁筛查结论摘要",
+        "requestedSupplements": "待补件材料清单",
+        "lastReviewerLabel": "最近复核人",
+        "lastDecisionReason": "最近复核原因",
+        "updatedAtUtc8": "最近更新时间（吉隆坡时间）"
+      },
+      "noneSupplement": "无补件项",
+      "localDraftTitle": "已保留的本地未提交草稿",
+      "localDraftDecisionLabel": "草稿拟定结果：",
+      "localDraftReasonLabel": "草稿复核原因：",
+      "localDraftSupplementsLabel": "草稿勾选补件项：",
+      "localDraftGuidanceLabel": "草稿商户说明：",
+      "reloadAndCloseButton": "载入最新版本并继续复核"
+    }
+  },
+  "receipt": {
+    "heading": "企业验证复核审计回执",
+    "receiptRefLabel": "回执编号",
+    "auditRefLabel": "脱敏审计编号",
+    "actionTypeLabel": "审计动作类型",
+    "caseRefLabel": "案件短编号",
+    "committedVersionLabel": "生效版本号",
+    "decisionLabel": "复核决定",
+    "payoutReleaseLabel": "高风险权限与放行状态",
+    "payoutReleasedYes": "已准予放行",
+    "payoutReleasedNo": "未放行（维持受限拦截）",
+    "merchantReadbackLabel": "商户后台回读状态",
+    "merchantStatuses": {
+      "UNDER_VERIFICATION": "企业资料审核中",
+      "ACTION_REQUIRED_SUPPLEMENT": "待按清单补充材料（商户端可回读）",
+      "VERIFIED": "企业验证已通过",
+      "VERIFICATION_DECLINED": "企业验证未通过"
+    },
+    "supplementListLabel": "同步至商户端的补件清单",
+    "merchantGuidanceLabel": "同步至商户端的补件说明",
+    "reviewerLabel": "执行复核人",
+    "decidedAtLabel": "写入时刻（吉隆坡时间）"
+  },
+  "liveAnnouncer": {
+    "filterUpdated": "已更新企业验证队列筛选条件并保持筛选状态",
+    "caseSwitched": "已切换当前复核案件并保留原队列筛选条件",
+    "conflictDetected": "这次复核没有写入，检测到服务端版本更新，本地草稿已保留",
+    "reloadedLatest": "已切换至服务端最新版本，已保留本地草稿供继续核对",
+    "decisionCommitted": "企业验证复核决定已写入并生成审计回执"
+  }
+}

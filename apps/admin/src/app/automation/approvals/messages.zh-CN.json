@@ -1,0 +1,171 @@
+{
+  "pageTitle": "自动化授权与审批中心",
+  "pageSubtitle": "统一复核待执行的高风险站点补丁、报价到期跟进、社媒草稿与询盘升级提醒，查看当前自主度分级与常设授权上限。所有对外动作均受人工审批与一键急停保护。",
+  "headerLinks": {
+    "killswitch": "前往自动化规则中心（全局暂停）",
+    "grants": "管理社媒与常设授权",
+    "escalation": "配置询盘超时升级"
+  },
+  "standbyBanner": {
+    "badge": "待接入工作流审批服务",
+    "title": "后端工作流审批接口尚未连接",
+    "description": "当前展示待审队列结构、风险分级与审批确认流；本页操作在后端审批接口连接前不会对外触发真实邮件或线上改动。如需立即暂停自动化规则，请前往自动化规则中心启用全局暂停。"
+  },
+  "killswitchCallout": {
+    "badge": "紧急制动保障",
+    "title": "发现异常排期或批量误触发？",
+    "description": "可随时前往自动化规则中心开启全局一键暂停，立即冻结社媒发帖、询盘自动提醒、在线客服机器人与周报推送。",
+    "cta": "前往全局急停开关"
+  },
+  "autonomy": {
+    "heading": "自动执行级别（L0–L3）与升级依据",
+    "subtitle": "平台按租户授权范围与连续无阻断记录评估自动执行边界，未达授权级别的动作一律进入下方人工审批队列。",
+    "currentBadgeLabel": "当前级别",
+    "activeTag": "当前启用",
+    "levels": {
+      "L0": {
+        "name": "L0 纯人工执行",
+        "desc": "仅生成待办提醒，不自动起草或执行任何站内与对外动作。"
+      },
+      "L1": {
+        "name": "L1 草稿辅助",
+        "desc": "自动生成站点补丁、回复与社媒草稿，100% 经人工逐条批准后执行。"
+      },
+      "L2": {
+        "name": "L2 授权内受控自动",
+        "desc": "常设授权内的低风险内部提醒自动运行，中/高风险或对外动作仍需人工审批。"
+      },
+      "L3": {
+        "name": "L3 策略自治",
+        "desc": "授权额度内常规排期自动执行，保留首封自动回复撤销窗口与高风险人工二次确认。"
+      }
+    },
+    "recommendation": {
+      "title": "自主度升级建议与运行依据",
+      "recommendedPrefix": "建议可评估升级至",
+      "maintainCurrent": "建议保持当前受控级别",
+      "metricPasses": "连续质检通过次数",
+      "metricZeroBlockDays": "零合规拦截天数",
+      "metricAvgReviewMinutes": "平均人工复核耗时（分钟）"
+    }
+  },
+  "standingGrants": {
+    "heading": "常设授权摘要与首封撤销核对",
+    "subtitle": "汇总当前生效的自动化授权范围、频次上限、有效期与签署角色。",
+    "undoWindowLabel": "询盘首封自动回复撤销窗口",
+    "undoWindowUnit": "分钟内可撤回",
+    "manageGrantsCta": "前往常设授权页续签或撤销",
+    "empty": "当前暂无已签署的常设自动化授权，所有自动化动作均需逐笔人工审批。",
+    "columns": {
+      "ref": "授权编号",
+      "scope": "授权范围",
+      "cap": "额度上限",
+      "validUntil": "有效期至",
+      "signer": "签署角色",
+      "status": "状态"
+    },
+    "statuses": {
+      "ACTIVE": "生效中",
+      "EXPIRING_SOON": "即将到期",
+      "PAUSED": "已暂停"
+    }
+  },
+  "filters": {
+    "searchLabel": "筛选待审批自动化任务",
+    "riskLegend": "按风险等级筛选",
+    "categoryLegend": "按动作类别筛选",
+    "resetBtn": "重置筛选条件",
+    "riskOptions": {
+      "ALL": "全部风险",
+      "HIGH": "高风险",
+      "MEDIUM": "中风险",
+      "LOW": "低风险"
+    },
+    "categoryOptions": {
+      "ALL": "全部类别",
+      "SITE_PATCH": "站点参数补丁",
+      "QUOTE_FOLLOW_UP": "报价到期跟进",
+      "SOCIAL_DRAFT": "社媒排期草稿",
+      "INQUIRY_ESCALATION": "询盘超时升级"
+    }
+  },
+  "queue": {
+    "heading": "待人工审批队列",
+    "subtitle": "逐笔核对拟执行动作预览、影响范围与超时窗口，批准或填写原因驳回。",
+    "pendingCountSuffix": "项待审批",
+    "loadingLabel": "正在加载待审工作流队列…",
+    "errorTitle": "无法加载工作流审批队列",
+    "errorDesc": "工作流审批服务暂时不可用或网络请求超时，未执行任何自动放行操作。请稍后重试。",
+    "retryBtn": "重新加载队列",
+    "emptyTitle": "当前没有待人工审批的自动化任务",
+    "emptyDesc": "所有运行中的自动化规则均处于已处理或授权范围内，新增待审动作将实时出现在此队列。",
+    "filteredEmptyTitle": "当前筛选条件下没有匹配的待审项",
+    "filteredEmptyDesc": "请切换风险等级或动作类别，或点击重置查看全部待审批任务。",
+    "fields": {
+      "proposedAction": "拟执行动作预览",
+      "impactScope": "影响范围",
+      "affectedTarget": "关联对象",
+      "requestedBy": "发起规则",
+      "createdAt": "生成时间"
+    },
+    "expiry": {
+      "urgentPrefix": "即将超时 · 剩余",
+      "normalPrefix": "审批剩余",
+      "expired": "已超时 · 已转人工兜底",
+      "unscheduled": "长期有效 · 待人工确认",
+      "hoursShort": "小时",
+      "minutesShort": "分"
+    },
+    "actions": {
+      "approve": "批准执行",
+      "reject": "驳回并填原因"
+    }
+  },
+  "workflows": {
+    "heading": "运行中的工作流状态",
+    "subtitle": "实时跟踪正在等待人工审批或后台巡检的工作流步骤。",
+    "empty": "当前暂无运行中的自动化工作流实例。",
+    "columns": {
+      "ref": "实例编号",
+      "title": "工作流名称",
+      "step": "当前步骤",
+      "status": "运行状态",
+      "updatedAt": "最近更新"
+    },
+    "statuses": {
+      "AWAITING_APPROVAL": "等待人工审批",
+      "RUNNING": "运行巡检中",
+      "PAUSED": "已暂停",
+      "COMPLETED": "已完成"
+    }
+  },
+  "receipts": {
+    "heading": "本次会话审批回执",
+    "decisionApproved": "已批准",
+    "decisionRejected": "已驳回",
+    "reasonPrefix": "驳回原因：",
+    "standbyNote": "（待审批接口连接后落库）",
+    "persistedNote": "（已同步至工作流引擎）",
+    "statusBannerApproved": "已完成批准确认：",
+    "statusBannerRejected": "已记录驳回原因并拦截执行："
+  },
+  "dialog": {
+    "approveTitle": "确认批准该自动化动作",
+    "approveDesc": "请核对下方拟执行动作预览与影响范围，确认无误后放行工作流继续执行。",
+    "rejectTitle": "确认驳回该自动化动作",
+    "rejectDesc": "驳回后该工作流步骤将立即终止并转入人工处理，请填写不少于 4 个字符的驳回原因以便审计留痕。",
+    "highRiskWarningTitle": "高风险对外或跨页面变更确认",
+    "highRiskWarningBody": "该动作涉及公开落地页内容补丁或外部买家邮件触达，批准前必须显式确认其影响范围。",
+    "highRiskAckLabel": "我已核对拟执行动作预览与上述影响范围，确认授权执行该高风险任务",
+    "highRiskAckError": "高风险自动化任务必须先勾选影响范围确认后才能批准执行。",
+    "reasonLabel": "驳回原因（必填，至少 4 个字符）",
+    "reasonHint": "请说明参数偏差、合规顾虑或需人工修改的具体事项（至少 4 个有效字符）。",
+    "reasonPlaceholder": "例如：交期参数需与工厂排产表核对后再更新…",
+    "reasonTooShortError": "请输入至少 4 个非空白字符的驳回原因。",
+    "submitFailedError": "审批提交未成功，工作流保持待审未放行状态，请稍后重试。",
+    "cancelBtn": "取消并返回",
+    "confirmApproveBtn": "确认批准执行",
+    "confirmRejectBtn": "确认驳回任务",
+    "submittingBtn": "正在提交…"
+  }
+}

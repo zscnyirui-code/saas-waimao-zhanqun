@@ -1,0 +1,193 @@
+{
+  "pageTitle": "Member Permissions, Enterprise Verification & Audit Export",
+  "pageSubtitle": "Manage workspace member access, enterprise verification submissions, and controlled compliance audit log exports in one place.",
+  "backToSettings": "Back to Settings",
+  "workspaceBadgeLabel": "Workspace Ref",
+  "operatorBadgeLabel": "Operator Ref",
+  "banners": {
+    "loadingTitle": "Synchronizing workspace members, verification status, and audit logs...",
+    "readOnlyTitle": "Read-only workspace access",
+    "readOnlyBody": "Your account can view member directories, enterprise verification progress, and audit logs. Inviting members, changing roles, submitting verification dossiers, and exporting logs require administrator or owner permissions.",
+    "degradedTitle": "Governance and audit archive service unavailable",
+    "degradedBody": "The member governance or audit archive endpoint is not yet connected in this environment. No synthetic records are shown. Retry shortly or contact your platform administrator.",
+    "loadErrorTitle": "Unable to load workspace governance data",
+    "loadErrorBody": "A temporary network or server issue prevented loading the latest records. Use the retry action below to reload.",
+    "retryLoadButton": "Reload Data"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Administrator",
+    "member": "Member",
+    "viewer": "Viewer"
+  },
+  "memberStatuses": {
+    "active": "Active",
+    "invited": "Pending Invite",
+    "suspended": "Suspended"
+  },
+  "members": {
+    "sectionTitle": "Workspace Members & Permissions",
+    "sectionDescription": "Review masked member identities and recent activity, assign least-privilege roles, and verify member removals with a 6-digit step-up code.",
+    "emptyTitle": "No workspace member records available",
+    "colMember": "Member & Masked Ref",
+    "colRole": "Workspace Role",
+    "colLastActive": "Last Active",
+    "colStatus": "Status",
+    "colActions": "Security Actions",
+    "currentUserBadge": "Current User",
+    "neverActive": "No sign-in recorded",
+    "roleSelectAria": "Change member role",
+    "removeButton": "Remove Member",
+    "cannotRemoveSelfReason": "Safety guard: you cannot remove your own signed-in operator account.",
+    "lastOwnerProtectedReason": "Lockout guard: at least one active owner must remain in the workspace. Assign another owner first.",
+    "adminCannotMutateOwnerReason": "Permission rule: administrators cannot modify or remove owner accounts.",
+    "roleUpdatedToast": "Member role updated.",
+    "memberRemovedToast": "Member verified and removed from workspace.",
+    "roleUpdateFailed": "Role update failed. Your selected target role has been preserved so you can retry.",
+    "inviteTitle": "Invite a New Workspace Member",
+    "inviteEmailLabel": "Invitee work email",
+    "inviteEmailPlaceholder": "name@company.example",
+    "inviteRoleLabel": "Initial role",
+    "inviteSubmitButton": "Send Workspace Invite",
+    "inviteSubmittingButton": "Sending invite...",
+    "inviteSuccessNotice": "Invitation sent. Access will activate with the assigned role once accepted.",
+    "inviteErrors": {
+      "EMAIL_REQUIRED": "Enter an email address for the invitee.",
+      "INVALID_EMAIL": "Enter a valid work email address.",
+      "ALREADY_MEMBER": "This email address already belongs to a current workspace member.",
+      "INVALID_ROLE": "Select a valid workspace role.",
+      "READONLY_ACTOR": "Read-only accounts cannot invite new members.",
+      "REQUEST_FAILED": "Failed to send invitation. Your draft email and role have been preserved for retry."
+    }
+  },
+  "removeDialog": {
+    "title": "Confirm Workspace Member Removal",
+    "description": "Removing this member immediately revokes active sessions and workspace permissions. Enter a 6-digit authenticator code to confirm.",
+    "targetLabel": "Member to remove",
+    "codeLabel": "6-digit verification code",
+    "codePlaceholder": "Enter 6 digits",
+    "codeHint": "Only a valid 6-digit numeric code is accepted. No removal request is sent until verification passes.",
+    "invalidCodeError": "Enter a valid 6-digit numeric verification code.",
+    "requestFailedError": "Member removal request failed. Check your connection and try again.",
+    "closeAriaLabel": "Close member removal confirmation dialog",
+    "cancelButton": "Cancel",
+    "confirmButton": "Verify & Remove Member",
+    "confirmingButton": "Verifying & removing..."
+  },
+  "kyb": {
+    "sectionTitle": "Enterprise Entity Verification",
+    "sectionDescription": "Complete your legal entity details, registration credentials, and compliance contact step by step. Rejected dossiers can be revised and resubmitted directly.",
+    "statuses": {
+      "unsubmitted": "Unsubmitted",
+      "pending_review": "Under Review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "rejectionTitle": "Your previous submission was returned. Review the reason below, update the fields, and resubmit:",
+    "receiptTitle": "Enterprise verification dossier queued for review",
+    "receiptLabel": "Submission Receipt Ref",
+    "approvedNotice": "Enterprise entity verification has been approved and archived under compliance protection.",
+    "steps": {
+      "step1": "Step 1 · Legal Entity & Tax ID",
+      "step2": "Step 2 · Supporting Document Ref",
+      "step3": "Step 3 · Compliance Contact & Submit"
+    },
+    "fields": {
+      "entityNameLabel": "Legal entity name",
+      "entityNamePlaceholder": "Enter the full registered company name",
+      "registrationNumberLabel": "Registration number / Tax ID",
+      "registrationNumberPlaceholder": "Enter your business registration or tax identifier",
+      "documentNumberLabel": "Supporting certificate reference number",
+      "documentNumberPlaceholder": "Enter the license or registration certificate number",
+      "contactNameLabel": "Compliance contact full name",
+      "contactNamePlaceholder": "Enter the primary verification contact name",
+      "contactEmailLabel": "Compliance contact email",
+      "contactEmailPlaceholder": "compliance@company.example"
+    },
+    "validation": {
+      "entityName": "Enter a legal entity name with at least 2 characters.",
+      "registrationNumber": "Enter a registration or tax number with at least 4 characters.",
+      "documentNumber": "Enter a supporting document reference with at least 4 characters.",
+      "contactName": "Enter a compliance contact name with at least 2 characters.",
+      "contactEmail": "Enter a valid compliance contact email address."
+    },
+    "reviewSummaryTitle": "Review dossier before submission",
+    "prevStepButton": "Previous Step",
+    "nextStepButton": "Next Step",
+    "submitButton": "Submit Verification",
+    "resubmitButton": "Update & Resubmit Verification",
+    "submittingButton": "Submitting dossier...",
+    "submitFailedError": "Verification submission failed. Your multi-step draft has been preserved so you can retry immediately."
+  },
+  "audit": {
+    "sectionTitle": "Compliance Audit Logs & Controlled Export",
+    "sectionDescription": "Filter security audit records by time window, action category, and operator, or run a 4-step controlled export with a masked receipt reference.",
+    "filters": {
+      "timeRangeLabel": "Time range",
+      "actionTypeLabel": "Action category",
+      "actorQueryLabel": "Operator filter",
+      "actorQueryPlaceholder": "Filter by operator name or masked ref",
+      "resetButton": "Reset Filters"
+    },
+    "timeRanges": {
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days"
+    },
+    "categories": {
+      "all": "All categories",
+      "member_access": "Member Access & Removal",
+      "role_permission": "Role & Permission Changes",
+      "kyb_verification": "Enterprise Verification",
+      "security_export": "Security & Compliance Exports"
+    },
+    "table": {
+      "caption": "Workspace security and permission audit log records",
+      "colTime": "Recorded Time (UTC)",
+      "colCategory": "Category",
+      "colAction": "Action & Redacted Target",
+      "colActor": "Operator",
+      "colRef": "Audit Ref",
+      "emptyFiltered": "No audit log entries match the active filter criteria."
+    },
+    "pagination": {
+      "prevButton": "Previous",
+      "nextButton": "Next",
+      "pageSummaryPrefix": "Page / Total:",
+      "totalRecordsPrefix": "Matched records:"
+    },
+    "exportFlow": {
+      "panelTitle": "Controlled 4-Step Audit Log Export",
+      "panelSubtitle": "Select a time window, preview the record count, verify with a 6-digit code, and download the signed archive receipt.",
+      "step1Label": "1. Select Range",
+      "step2Label": "2. Count Preview",
+      "step3Label": "3. Step-up Verify",
+      "step4Label": "4. Download Receipt",
+      "rangeSelectLabel": "Export time window",
+      "previewButton": "Preview Record Count",
+      "previewCountLabel": "Audit records matched for export:",
+      "zeroBlockedNotice": "Zero audit records exist in the selected time range. Empty archive exports are blocked; choose another time window and preview again.",
+      "openStepUpButton": "Proceed to 6-Digit Verification",
+      "generatingNotice": "Generating signed compliance audit archive. Keep this window open...",
+      "receiptTitle": "Audit log archive is ready",
+      "receiptOrderLabel": "Masked Export Receipt Ref",
+      "receiptCountLabel": "Archived records",
+      "downloadButton": "Download Audit Archive",
+      "resetExportButton": "Start New Export",
+      "exportFailedError": "Audit archive generation failed. Your selected time range and preview count remain intact for retry."
+    },
+    "exportDialog": {
+      "title": "Verify Audit Log Export",
+      "description": "Exporting compliance audit logs requires step-up verification. Enter your 6-digit authenticator code to start archive generation.",
+      "codeLabel": "6-digit verification code",
+      "codePlaceholder": "Enter 6 digits",
+      "codeHint": "Archive generation starts immediately once your 6-digit verification code is confirmed.",
+      "invalidCodeError": "Enter a valid 6-digit numeric verification code.",
+      "closeAriaLabel": "Close audit export verification dialog",
+      "cancelButton": "Cancel Export",
+      "confirmButton": "Verify & Generate Archive",
+      "confirmingButton": "Submitting export..."
+    }
+  }
+}

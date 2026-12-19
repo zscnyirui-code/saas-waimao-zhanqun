@@ -1,0 +1,47 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { getTemplateDetailBySlug, STATIC_TEMPLATE_SLUGS } from '@/components/detail-pages/detail-pages-model'
+import { TemplateDetailView } from '@/components/detail-pages/template-detail-view'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { getWwwCopy } from '@/components/www-shell'
+
+const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+
+export function generateStaticParams(): Array<{ slug: string }> {
+  return STATIC_TEMPLATE_SLUGS.map((slug) => ({ slug }))
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const [locale, { slug }] = await Promise.all([getLocale(), params])
+  const template = getTemplateDetailBySlug(slug, locale)
+  if (!template) {
+    notFound()
+  }
+  const templatesCopy = getWwwCopy(locale).pages.templates
+  return {
+    title: `${template.title} · ${templatesCopy.title}`,
+    description: template.summary,
+    alternates: {
+      canonical: `/templates/${template.slug}`,
+    },
+  }
+}
+
+export default async function TemplateDetailRoute({ params }: { params: Promise<{ slug: string }> }) {
+  const [locale, t, { slug }] = await Promise.all([getLocale(), getTranslations(), params])
+  const template = getTemplateDetailBySlug(slug, locale)
+  if (!template) {
+    notFound()
+  }
+
+  return (
+    <TemplateDetailView
+      locale={locale}
+      adminUrl={ADMIN_URL}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      template={template}
+    />
+  )
+}

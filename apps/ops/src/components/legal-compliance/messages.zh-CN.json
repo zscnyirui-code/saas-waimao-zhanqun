@@ -1,0 +1,252 @@
+{
+  "page": {
+    "title": "法律下架来函与合规数据地图中心",
+    "subtitle": "受限法务证据库、双人复核下架与司法保全闸门、跨辖区数据驻留及子处理方登记总表（全部时间戳以吉隆坡时区 UTC+8 锚定）。"
+  },
+  "common": {
+    "backToOverview": "返回运营总览",
+    "reload": "重新加载",
+    "loadingLabel": "正在加载法务与合规登记数据…",
+    "errorMessage": "法务证据流与合规登记册暂时无法读取，请稍后重试。",
+    "emptyTitle": "当前没有待办的侵权来函或合规复审告警",
+    "emptyBody": "收到新的知识产权通知、司法协查文书或登记册到期提醒后将在此处汇总。"
+  },
+  "takedown": {
+    "heading": "知识产权下架通知与官方来函受限证据流",
+    "lead": "投诉人原始联络方式与密封证据哈希默认置于受限保险库保护之下；执行页面下架或施加司法法律保全均须经第二名独立复核人完成动态口令二次核验。",
+    "filterLabel": "案件来源筛选",
+    "filters": {
+      "ALL": "全部法务来函",
+      "IP_ONLY": "知识产权下架（DMCA / 商标）",
+      "OFFICIAL_ONLY": "司法与执法机关来函"
+    },
+    "queue": {
+      "caption": "待核验与处置中的侵权通知及官方来函队列",
+      "empty": "当前筛选条件下没有匹配的法务来函记录。",
+      "colCaseRef": "案件编号",
+      "colCategory": "来函类别",
+      "colTenant": "涉及商户与路径",
+      "colStatutorySla": "法定响应时限（UTC+8）",
+      "colStatus": "处置状态",
+      "colAction": "检视",
+      "inspectCta": "打开卷宗",
+      "selectedCta": "当前卷宗"
+    },
+    "categories": {
+      "DMCA_TAKEDOWN": "DMCA 版权侵权下架",
+      "TRADEMARK_TAKEDOWN": "注册商标侵权通知",
+      "COURT_ORDER": "法院证据保全裁定",
+      "LAW_ENFORCEMENT_ORDER": "执法与监管协查函"
+    },
+    "statuses": {
+      "INTAKE_REVIEW": "待核验取证",
+      "AUTHORITY_REJECTED": "来函核验驳回",
+      "PENDING_DUAL_REVIEW": "待第二人复核",
+      "TAKEDOWN_EXECUTED": "已执行下架",
+      "LEGAL_HOLD_ACTIVE": "法律保全生效",
+      "COUNTER_NOTICE_PENDING": "反通知恢复窗口期"
+    },
+    "sla": {
+      "cardTitle": "法定响应截止时限（吉隆坡时区 UTC+8）",
+      "submittedAtLabel": "收件登记时刻",
+      "deadlineLabel": "法定截止时刻",
+      "remainingLabel": "剩余响应时间",
+      "remainingFormat": "剩余 {hours} 小时 {minutes} 分钟",
+      "overdueText": "已超法定时限，需立即优先处置",
+      "urgency": {
+        "NORMAL": "时限充裕",
+        "DUE_SOON": "临近截止（<=12h）",
+        "OVERDUE": "已逾法定期限"
+      }
+    },
+    "vault": {
+      "title": "受限证据保险库（角色门禁与全程留痕）",
+      "restrictedBadge": "RESTRICTED",
+      "sealedNotice": "原始权利人/机关经办人联络信息及密封证据 SHA-256 摘要已脱敏。仅风控与高级法务角色在登记审计理由后可临时启封。",
+      "entityLabel": "申报主体 / 来函机关",
+      "emailLabel": "经办人电子邮箱",
+      "phoneLabel": "核验专线电话",
+      "hashLabel": "密封证据包摘要",
+      "reasonLabel": "启封审计理由（至少 4 个字符）",
+      "reasonPlaceholder": "例如：核验权利人授权委托书编号与公证网页快照哈希",
+      "unsealCta": "登记理由并临时启封",
+      "resealCta": "立即重新封存证据",
+      "receiptTitle": "本次启封已记入不可篡改平台审计日志",
+      "receiptRefLabel": "启封留痕单号",
+      "receiptTimeLabel": "启封时刻（UTC+8）",
+      "receiptActorLabel": "查阅席位",
+      "errors": {
+        "vault_role_forbidden": "当前登录角色无权启封受限法务证据库，请交由风控或平台超级管理员席位办理。",
+        "vault_reason_too_short": "请填写至少 4 个字符的明确启封审计理由。"
+      }
+    },
+    "authority": {
+      "confidentialBanner": "保密限制令：本官方来函处于司法保密状态，相关处置与保全记录对商户端审计导出严格不可见。",
+      "offlineReplyNotice": "对外正式法律复函与文书送达均通过线下法务专线完成，本工作台仅登记文书核验摘要与内部执行留痕。",
+      "verifyTitle": "官方来函管辖权与文书真伪前置核验",
+      "statusLabel": "核验状态",
+      "statuses": {
+        "NOT_REQUIRED": "商业权利通知（免司法公函核验）",
+        "PENDING_VERIFICATION": "待核验发文机关与管辖范围",
+        "VERIFIED_VALID": "已核验合法有效",
+        "REJECTED_INVALID": "核验未通过（已拒绝执行）"
+      },
+      "noteLabel": "核验纪要（至少 4 个字符）",
+      "notePlaceholder": "填写专线回拨核验人、法院案号或拒收原因",
+      "verifyApproveCta": "确认公函合法有效",
+      "verifyRejectCta": "标记核验不通过并驳回",
+      "errors": {
+        "verification_note_too_short": "请填写至少 4 个字符的官方来函核验纪要。"
+      }
+    },
+    "gate": {
+      "dispositionLegend": "选择高危法务执行动作（强制进入双人复核闸门）",
+      "dispositions": {
+        "EXECUTE_TAKEDOWN": "执行目标页面 / 站点侵权下架",
+        "PLACE_LEGAL_HOLD": "施加租户级强制法律保全（锁定删除与退租）"
+      },
+      "lockedPendingTitle": "等待完成官方来函真伪与管辖范围核验",
+      "lockedPendingBody": "司法或执法机关来函在确认文书合法有效前，系统已锁定下架与法律保全双人复核闸门。",
+      "lockedRejectedTitle": "官方来函核验未通过，处置闸门已关闭",
+      "lockedRejectedBody": "该来函已被标记为核验驳回，严禁对其目标商户执行下架或保全动作。",
+      "gateLead": "提交后须由另一名独立平台员工输入 6 位动态口令（TOTP）完成复核批准；发起人本人无法自审。",
+      "receiptTitle": "高危法务处置已生效回执",
+      "receiptRefLabel": "法务执行回执号",
+      "auditRefLabel": "关联双人复核审计号",
+      "dispositionLabel": "生效动作",
+      "effectiveAtLabel": "生效时刻（UTC+8）",
+      "reviewerLabel": "独立复核席位"
+    },
+    "counterNotice": {
+      "title": "反通知（Counter-Notice）受理与法定恢复窗口追踪",
+      "lead": "反通知必须精确关联原侵权通知编号，并确认商户同意接受司法管辖；登记后进入 14 个日历日法定等待恢复窗口。",
+      "parentRefLabel": "关联原侵权通知编号",
+      "parentRefPlaceholder": "输入当前案件编号以确认强绑定",
+      "statementLabel": "被投诉商户抗辩声明与权属说明（至少 10 个字符）",
+      "statementPlaceholder": "简述原创底片、商标授权链或合法在先使用依据（严禁填入内部原始 UUID）",
+      "consentLabel": "已核实商户签署反通知真实性声明并同意接受法定管辖法院送达",
+      "submitCta": "登记反通知并启动 14 天恢复计时",
+      "receiptTitle": "反通知已正式受理登记",
+      "counterRefLabel": "反通知登记号",
+      "filedAtLabel": "受理时刻（UTC+8）",
+      "restorationEndsLabel": "法定恢复窗口届满时刻（UTC+8）",
+      "errors": {
+        "counter_notice_not_allowed_for_official_order": "法院裁定与执法机关指令不适用商业侵权反通知程序。",
+        "counter_notice_parent_mismatch": "输入的原通知编号与当前案件编号不一致，请核对后重新填写。",
+        "jurisdiction_consent_required": "必须勾选确认商户已签署真实性声明与司法管辖同意条款。",
+        "statement_too_short": "请填写至少 10 个字符的抗辩权属摘要说明。",
+        "raw_uuid_forbidden": "抗辩说明中检测到原始内部 UUID 标识符，请移除内部标识后再提交。"
+      }
+    }
+  },
+  "registry": {
+    "heading": "合规数据地图与子处理方 / 司法辖区配置登记册",
+    "lead": "统一纳管跨辖区个人数据处理活动、五大目标市场法规基线、子处理方协议（DPA）续期与提前 30 天变更公告守卫、现行条款版本及公开合规联络通道。",
+    "kpi": {
+      "totalLabel": "纳管合规登记项",
+      "totalBadge": "五维总表",
+      "totalHint": "覆盖数据地图、辖区、子处理方、条款与通道",
+      "overdueLabel": "逾期需复审条目",
+      "overdueBadge": "周期巡检",
+      "overdueHint": "已超过预定合规复审截止日，需尽快更新",
+      "jurisdictionsLabel": "已支持司法辖区",
+      "jurisdictionsBadge": "跨境基线",
+      "jurisdictionsHint": "欧盟 / 英国 / 美国 / 新加坡 / 中国出口合规",
+      "dpaVersionLabel": "现行数据处理附录",
+      "dpaVersionBadge": "有效版本",
+      "dpaVersionHint": "与官网公开子处理方及隐私中心保持同步"
+    },
+    "controls": {
+      "tablistLabel": "合规登记册分类视图",
+      "searchLabel": "按编码、名称、区域或法规检索",
+      "searchPlaceholder": "搜索数据类别、辖区代码、供应商或条款版本…",
+      "overdueOnlyCta": "仅看逾期复审项",
+      "overdueBadgeSuffix": "逾期"
+    },
+    "tabs": {
+      "MAP": "MAP · 数据分类与驻留",
+      "JUR": "JUR · 支持司法辖区",
+      "SUB": "SUB · 子处理方与 DPA",
+      "POLICY": "POLICY · 现行协议版本",
+      "CONTACT": "CONTACT · DPO 与法务通道"
+    },
+    "reviewHealth": {
+      "CURRENT": "复审有效",
+      "DUE_SOON": "30 天内到期",
+      "OVERDUE": "逾期需复审"
+    },
+    "tables": {
+      "emptyFiltered": "当前筛选条件下无匹配登记项。",
+      "mapCaption": "处理活动数据地图与跨境存储驻留清单",
+      "mapCols": {
+        "code": "登记编码",
+        "category": "数据类别与处理用途",
+        "legalBasis": "合法性基础",
+        "residency": "主存储驻留地与接收方",
+        "retention": "保留期限",
+        "review": "下次复审截止（UTC+8）"
+      },
+      "jurCaption": "已支持司法辖区法规框架与跨境传输机制表",
+      "jurCols": {
+        "code": "辖区",
+        "framework": "适用法规框架",
+        "transfer": "跨境传输机制",
+        "residency": "驻留与流量策略",
+        "breachSla": "泄露通报时限",
+        "review": "复审状态（UTC+8）"
+      },
+      "subCaption": "第三方子处理方 DPA 签署状态、续期日与提前 30 天公告守卫",
+      "subCols": {
+        "vendor": "子处理方供应商",
+        "scope": "受托处理范围与区域",
+        "dpaStatus": "DPA 状态与续期日",
+        "noticeGuard": "30 天变更公告守卫",
+        "review": "复审状态（UTC+8）"
+      },
+      "policyCaption": "平台现行服务条款、隐私声明与数据处理附录版本对照表",
+      "policyCols": {
+        "code": "文档编码",
+        "title": "协议与政策名称",
+        "version": "现行生效版本",
+        "effectiveAt": "生效时刻（UTC+8）",
+        "reconsent": "商户重签要求",
+        "review": "复审状态（UTC+8）"
+      },
+      "contactCaption": "公开合规监督、侵权通知与执法核验联络通道",
+      "contactCols": {
+        "role": "职责通道",
+        "endpoint": "公开收件端点与密钥指纹",
+        "sla": "响应目标",
+        "verifiedAt": "最近核验（UTC+8）",
+        "review": "复审状态（UTC+8）"
+      }
+    },
+    "subprocessor": {
+      "dpaStatuses": {
+        "ACTIVE": "DPA 履行中",
+        "RENEWAL_REQUIRED": "DPA 待续签",
+        "PENDING_30D_NOTICE": "变更待满 30 天公告"
+      },
+      "subholdBadge": "公告尚不能发送（不足 30 天）",
+      "readyNoticeBadge": "满足提前公告窗口",
+      "noPendingChange": "无待生效变更",
+      "checkNoticeCta": "校验公告发送资格",
+      "subholdAlert": "子处理方变更生效日距今不足 30 个日历日（当前仅剩 {days} 天），系统已拦截对外变更公告发送。",
+      "noticeReadyStatus": "该子处理方无未满 30 天锁定期的变更，状态正常。"
+    },
+    "policy": {
+      "reconsentRequired": "需商户确认重签",
+      "reconsentNotRequired": "通知生效（免重签）"
+    },
+    "hoursUnit": "{hours} 小时",
+    "snapshot": {
+      "title": "合规登记册审计快照摘要（CSV / JSON · 零内部 UUID 脱敏输出）",
+      "lead": "供内部合规巡检与外部审计留档核对，自动剥离任何底层数据库原始 UUID 主键。",
+      "formatJson": "JSON 快照",
+      "formatCsv": "CSV 表格快照",
+      "refLabel": "快照编号",
+      "generatedAtLabel": "生成时刻（UTC+8）",
+      "summaryStatsFormat": "共 {total} 项登记 · 逾期 {overdue} 项 · 临期 {dueSoon} 项"
+    }
+  }
+}

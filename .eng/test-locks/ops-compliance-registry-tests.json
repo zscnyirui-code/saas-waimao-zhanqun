@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T17:32:02.235Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-compliance-registry.test.ts",
+      "sha256": "2b8345219e32cddd4ee811fea273ee2e1f07c16fae51d4a77fa1054bd8b55101"
+    }
+  ]
+}

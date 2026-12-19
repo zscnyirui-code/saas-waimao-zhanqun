@@ -68,6 +68,72 @@ async function readPayload(request: Request) {
   }
 }
 
+function toNullableIso(value: Date | string | null | undefined): string | null {
+  if (value === null || value === undefined) return null
+  if (value instanceof Date) return value.toISOString()
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    if (new URL(request.url).search) return failure('invalid_input')
+
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const { tenantId, userId } = session
+      const activeCheck = await tx.query<{ ok: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1
+             FROM membership m
+             JOIN tenant t ON t.id = m.tenant_id
+            WHERE m.tenant_id = $1::uuid
+              AND m.user_id = $2::uuid
+              AND m.status = 'ACTIVE'
+              AND t.status IN ('ONBOARDING', 'ACTIVE')
+         ) AS ok`,
+        [tenantId, userId],
+      )
+      if (!activeCheck.rows[0]?.ok) return failure('forbidden')
+
+      const res = await tx.query<{
+        id: string
+        status: string
+        firstResponseDueAt: Date | string | null
+        firstRespondedAt: Date | string | null
+      }>(
+        `SELECT
+           id,
+           status,
+           first_response_due_at AS "firstResponseDueAt",
+           first_responded_at AS "firstRespondedAt"
+           FROM ticket
+          WHERE tenant_id = $1::uuid
+            AND opened_by = $2::uuid
+            AND source = 'ADMIN'
+            AND category IN ('GENERAL', 'SITE')
+          ORDER BY created_at DESC, id DESC
+          LIMIT 50`,
+        [tenantId, userId],
+      )
+
+      const items = res.rows.map((row) => ({
+        id: row.id.toLowerCase(),
+        status: row.status,
+        firstResponseDueAt: toNullableIso(row.firstResponseDueAt),
+        firstRespondedAt: toNullableIso(row.firstRespondedAt),
+      }))
+
+      return Response.json({ items }, { status: 200, headers })
+    })
+  } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()

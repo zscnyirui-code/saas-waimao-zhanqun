@@ -1,0 +1,177 @@
+{
+  "pageTitle": "钱包概览与对公转账凭证",
+  "pageSubtitle": "实时核对可用余额、任务冻结中金额与当月累计用量，登记对公汇款回单并查阅版本化计费价目表。",
+  "nav": {
+    "backToWallet": "返回钱包总览",
+    "openBilling": "账单与发票明细",
+    "openTransferGovernance": "预算与转账治理"
+  },
+  "workspaceBar": {
+    "workspaceLabel": "工作区编号",
+    "accountLabel": "操作成员",
+    "roleLabel": "当前角色",
+    "refreshAction": "刷新账务数据",
+    "refreshingAction": "刷新中..."
+  },
+  "roles": {
+    "owner": "所有者",
+    "finance": "财务专员",
+    "admin": "管理员",
+    "editor": "内容编辑",
+    "sales": "业务跟进",
+    "viewer": "只读访客"
+  },
+  "summary": {
+    "heading": "钱包概览",
+    "description": "按最小货币单位无损展示当前工作区可用余额、任务冻结中金额与当月累计用量。",
+    "updatedAtLabel": "账本更新时间",
+    "unconnectedPlaceholder": "—",
+    "unconnectedCardHint": "待连接账本后展示",
+    "cards": {
+      "available": {
+        "title": "可用余额",
+        "connectedHint": "可用于启动按量计费任务与核销分录"
+      },
+      "frozen": {
+        "title": "任务冻结中",
+        "connectedHint": "执行中批处理任务预占额度，完成后按实结算"
+      },
+      "monthlyUsed": {
+        "title": "本月已用",
+        "connectedHint": "当月已结算按量服务累计扣减总额"
+      }
+    },
+    "unconnectedReasons": {
+      "NOT_CONNECTED": "钱包账本数据源尚未连接，当前不渲染任何默认余额，待账本服务就绪后自动展示真实金额。",
+      "HTTP_404": "钱包概览接口尚未挂载，当前不渲染任何默认余额，待接口上线后展示真实金额。",
+      "HTTP_501": "钱包实时账本查询尚未启用，请先通过右侧对公转账凭证通道提交汇款回单。",
+      "HTTP_503": "钱包账本服务暂时不可达，当前不展示缓存或估算余额，请稍后刷新重试。",
+      "ERROR": "钱包概览读取失败，当前无法确认实时余额，请稍后点击刷新重试。",
+      "FORBIDDEN": "当前账号无权读取完整账本余额，概览卡片已隐藏数值。"
+    }
+  },
+  "onlineTopup": {
+    "heading": "在线直充",
+    "badge": "暂未开放",
+    "notice": "暂不开放，请使用对公转账凭证提交。"
+  },
+  "transferAction": {
+    "heading": "对公转账凭证登记",
+    "description": "完成银行线下对公汇款后，上传银行回单原件（支持 PDF、PNG、JPG）并填写付款账户与凭证流水号，由财务核对后入账。",
+    "openButton": "提交转账凭证",
+    "readonlyTitle": "只读权限边界说明",
+    "readonlyNotice": "当前账号为只读或非财务角色，仅工作区所有者与财务角色可提交对公转账凭证；如需入账请联系所有者或财务人员办理。"
+  },
+  "dialog": {
+    "title": "提交对公转账凭证",
+    "description": "请如实填写银行汇款回单信息并上传清晰凭证文件。同一凭证流水号重复提交不会重复入账。",
+    "closeAriaLabel": "关闭提交对公转账凭证抽屉",
+    "fields": {
+      "amountMajor": {
+        "label": "转账金额",
+        "hint": "请输入正数金额，最多保留两位小数，系统将无损换算为最小货币单位。"
+      },
+      "currency": {
+        "label": "结算币种",
+        "options": {
+          "CNY": "人民币（CNY）",
+          "USD": "美元（USD）",
+          "EUR": "欧元（EUR）"
+        }
+      },
+      "payerAccountName": {
+        "label": "付款账户名称",
+        "hint": "请填写与银行回单一致的对公付款户名。"
+      },
+      "slipReferenceNo": {
+        "label": "凭证流水号",
+        "hint": "请填写银行回单或电汇水单上的唯一交易流水号。"
+      },
+      "voucherFile": {
+        "label": "凭证文件（PDF / PNG / JPG）",
+        "hint": "仅支持 PDF、PNG、JPG 格式原件，单文件大小上限 10 MB。",
+        "selectedPrefix": "已选文件："
+      },
+      "voucherCode": {
+        "label": "财务归档编号（选填）",
+        "hint": "可填写企业内部财务报销单号或留空由系统自动关联。"
+      }
+    },
+    "errors": {
+      "AMOUNT_REQUIRED": "请填写转账金额。",
+      "AMOUNT_INVALID_FORMAT": "请输入合法的数字金额（例如 1580.65）。",
+      "AMOUNT_TOO_MANY_DECIMALS": "转账金额最多支持两位小数。",
+      "AMOUNT_NON_POSITIVE": "转账金额必须大于零。",
+      "PAYER_REQUIRED": "请填写付款账户名称（至少 2 个字符）。",
+      "PAYER_TOO_LONG": "付款账户名称不能超过 120 个字符。",
+      "SLIP_REF_REQUIRED": "请填写银行凭证流水号（至少 4 个字符）。",
+      "SLIP_REF_TOO_LONG": "凭证流水号不能超过 64 个字符。",
+      "FILE_REQUIRED": "请上传银行转账回单文件（PDF、PNG 或 JPG）。",
+      "EMPTY_FILE": "所选凭证文件为空，请重新选择有效文件。",
+      "UNSUPPORTED_FILE_TYPE": "文件格式不在白名单内，仅允许上传 PDF、PNG 或 JPG 文件。",
+      "FILE_TOO_LARGE": "凭证文件超过 10 MB 上限，请压缩后重新上传。",
+      "SUBMIT_FORBIDDEN": "当前账号无权提交对公转账凭证，仅所有者与财务角色可操作。",
+      "SUBMIT_UNCONNECTED": "转账凭证登记服务暂未连接，草稿已保留，请稍后重试。",
+      "SUBMIT_SERVER_ERROR": "凭证提交暂时失败，您填写的表单草稿已完整保留，请直接点击重试。"
+    },
+    "actions": {
+      "cancel": "取消",
+      "submit": "确认提交凭证",
+      "submitting": "正在提交..."
+    }
+  },
+  "receipt": {
+    "heading": "转账凭证回执与核对记录",
+    "emptyHint": "当前会话尚未提交新的对公转账凭证，提交后将在此展示待核对、重复登记或已入账回执。",
+    "pending": {
+      "badge": "待财务核对",
+      "title": "待财务核对，尚未入账",
+      "summary": "银行回单已进入人工核销队列，核对完成前可用余额保持不变。",
+      "receiptRefLabel": "提交凭证号",
+      "slipRefLabel": "银行流水号",
+      "amountLabel": "申报金额",
+      "slaLabel": "预计核对时效",
+      "slaValuePrefix": "预计 ",
+      "slaValueSuffix": " 小时内完成财务核对"
+    },
+    "duplicate": {
+      "badge": "重复提交拦截",
+      "title": "该凭证已登记，未重复入账",
+      "summary": "系统检测到相同银行凭证流水号已存在登记记录，本次提交未产生重复入账分录。",
+      "slipRefLabel": "重复流水号",
+      "originalRefLabel": "原凭证记录编号",
+      "jumpToOriginal": "定位原凭证记录"
+    },
+    "matched": {
+      "badge": "已核对入账",
+      "title": "已核对入账",
+      "summary": "财务已完成银行流水核销并记入工作区可用余额。",
+      "ledgerNoLabel": "入账流水号",
+      "creditedAmountLabel": "入账金额",
+      "creditedAtLabel": "入账时间",
+      "slipRefLabel": "关联银行流水号"
+    },
+    "history": {
+      "heading": "已登记凭证记录",
+      "statePending": "待核对",
+      "stateMatched": "已入账"
+    }
+  },
+  "rates": {
+    "heading": "版本化计费价目表",
+    "description": "按生效价目版本透明列示各项按量服务费用分类、计费单位、精确单价与生效时间。",
+    "versionSelectorLabel": "选择价目版本",
+    "activeVersionTag": "当前生效",
+    "archivedVersionTag": "历史版本",
+    "captionPrefix": "计费价目表版本 ",
+    "captionEffectivePrefix": " · 生效时间 ",
+    "columns": {
+      "category": "费用分类",
+      "billingUnit": "计费单位",
+      "unitPrice": "单价",
+      "effectiveFrom": "生效时间"
+    },
+    "unconnectedNotice": "版本化价目表服务暂未连接，待费率配置同步后在此展示生效单价明细。",
+    "errorNotice": "价目表加载失败，请点击上方刷新按钮重试。"
+  }
+}

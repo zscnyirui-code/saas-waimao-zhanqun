@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T05:54:31.642Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-self-diagnostics-ui.test.ts",
+      "sha256": "47c94900be2bf690c8b300db7b394a793ff56850049cffc315951cc64db8ee4f"
+    }
+  ]
+}

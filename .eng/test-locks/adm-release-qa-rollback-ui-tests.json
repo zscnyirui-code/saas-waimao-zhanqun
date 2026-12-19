@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T21:02:41.610Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-release-qa-rollback-ui.test.ts",
+      "sha256": "3a0797070fcc1fa6e538bd4b65193fff763c2f4972304f09d6f202e824c3a200"
+    }
+  ]
+}

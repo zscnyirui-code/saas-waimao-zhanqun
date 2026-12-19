@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:14:41.903Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d2-inquiry-last-activity-retention.test.ts",
+      "sha256": "4dd8d6ec4ba6ae54f8b168f4f7f90971cc9ba379965a2f898b9b560309351281"
+    },
+    {
+      "path": "packages/local-server/tests/d2-inquiry-last-activity-retention.test.ts",
+      "sha256": "27e4e623e41a7152ee2798b1e2cd07362abd567c63b94986cdd0384b82b24705"
+    }
+  ]
+}
