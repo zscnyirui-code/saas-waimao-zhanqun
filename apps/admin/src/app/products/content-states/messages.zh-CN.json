@@ -1,0 +1,150 @@
+{
+  "pageTitle": "商品内容状态与事实核验",
+  "pageSubtitle": "集中检视单品或多型号规格来源证据、外箱物流数据、报价有效期、内部可见隔离与线上发布版本差异。",
+  "goFactLedger": "前往事实台账",
+  "backToProducts": "返回商品目录",
+  "workspaceMeta": {
+    "workspaceLabel": "工作区标识",
+    "operatorLabel": "操作成员",
+    "referenceDateLabel": "核算基准日"
+  },
+  "skuSelector": {
+    "heading": "检视商品型号",
+    "modelPrefix": "型号",
+    "categoryPrefix": "类目"
+  },
+  "specSource": {
+    "title": "参数来源核验",
+    "description": "逐条核对规格参数证据归属；认证、原产地与质保年限属于敏感声明，未绑定已核实事实库前禁止公开发布。",
+    "summaryVerified": "已核实事实库",
+    "summaryPending": "人工录入待补证",
+    "summaryMissing": "缺失",
+    "gateReadyBadge": "敏感声明已核实，允许对外公开",
+    "gateBlockedBadge": "存在未核实敏感声明，已阻断公开发布",
+    "gateBlockedDetail": "请先在事实台账中为高亮敏感声明绑定检测报告、原产地证或质保条款原件后再开启外站公开。",
+    "columns": {
+      "parameter": "规格参数",
+      "value": "当前草稿值",
+      "category": "声明属性",
+      "sourceStatus": "来源核验状态",
+      "reference": "凭证引用"
+    },
+    "categories": {
+      "GENERAL": "常规规格",
+      "CERTIFICATION": "敏感声明 · 认证",
+      "ORIGIN": "敏感声明 · 原产地",
+      "WARRANTY_YEARS": "敏感声明 · 质保年限"
+    },
+    "statuses": {
+      "VERIFIED_FACT": "已核实事实库",
+      "MANUAL_PENDING_EVIDENCE": "人工录入待补证",
+      "MISSING": "缺失"
+    },
+    "noReference": "未绑定凭证",
+    "blockingTag": "阻断公开"
+  },
+  "packaging": {
+    "title": "包装与物流规格",
+    "description": "外箱尺寸、毛净重、单箱装箱数与整柜装量分开核计；未实测字段诚实标注待补充，不填零值以免误导运费核算。",
+    "missingValue": "待补充",
+    "completeBadge": "箱规已齐备",
+    "incompleteBadge": "部分箱规待补充",
+    "fields": {
+      "outerCartonDimensionsMm": "外箱尺寸 (长×宽×高)",
+      "grossWeightKg": "单箱毛重",
+      "netWeightKg": "单箱净重",
+      "unitsPerCarton": "单箱装箱数",
+      "container20gpUnits": "20GP 装柜估算",
+      "container40hqUnits": "40HQ 装柜估算"
+    },
+    "units": {
+      "pcsPerCarton": "件 / 箱",
+      "unitsPerContainer": "件"
+    }
+  },
+  "validity": {
+    "title": "有效期与到期提醒",
+    "description": "按有效截止日自动核算有效状态；剩余不超过 14 天触发临期提醒，已过期商品支持一键延期或转为下架草稿。",
+    "validUntilLabel": "有效截止日期",
+    "unsetDate": "未设置截止日",
+    "lifecycleLabel": "草稿上架状态",
+    "lifecycleStates": {
+      "ACTIVE": "在架维护中",
+      "DRAFT_OFFLINE": "已转下架草稿"
+    },
+    "states": {
+      "NORMAL": "正常",
+      "EXPIRING_SOON": "即将到期",
+      "EXPIRED": "已过期"
+    },
+    "daysRemainingPrefix": "剩余有效天数",
+    "expiredDaysPrefix": "已逾期天数",
+    "daysUnit": "天",
+    "extendAction": "一键延期 30 天",
+    "unpublishDraftAction": "转为下架草稿",
+    "expiredNotice": "当前商品内容与价格有效期已届满，外站无法公开展示具体价格区间，请延期或转为下架草稿。"
+  },
+  "visibility": {
+    "title": "不公开与内部可见隔离",
+    "description": "受控管理商品在买家外站与内部报价台之间的可见边界；切换对外公开前自动校验敏感声明与有效期门禁。",
+    "internalBadge": "仅内部报价可见，不对外站公开",
+    "publicBadge": "已对外站公开展示",
+    "switchLabel": "对外站公开此商品内容",
+    "switchHintInternal": "当前处于内部隔离态，仅内部销售制作报价单可见。",
+    "switchHintPublic": "当前已满足事实核验与有效期门禁，可在买家站点公开展示。",
+    "blockedTitle": "无法切换为外站公开",
+    "blockedReasons": {
+      "UNVERIFIED_SENSITIVE_CLAIMS": "存在未核实的敏感声明（认证、原产地或质保年限），请补齐事实库凭证后再公开。",
+      "VALIDITY_EXPIRED": "商品内容有效期已过期，请先延长有效期后再切换为外站公开。",
+      "OFFLINE_DRAFT": "商品已转为下架草稿，请先恢复有效期并解除下架草稿状态。"
+    }
+  },
+  "versionDiff": {
+    "title": "草稿与线上版本对比",
+    "description": "并排对照当前编辑草稿与最新线上已发布版本的逐字段变更差异；可随时经确认后恢复至线上已发布版本。",
+    "draftVersionLabel": "当前编辑草稿",
+    "publishedVersionLabel": "最新已发布版本",
+    "updatedAtLabel": "更新时间",
+    "restoreButton": "恢复至线上版本",
+    "emptyDiff": "当前草稿与最新已发布版本完全一致，无待发布字段差异。",
+    "emptyFieldPlaceholder": "未设置该字段",
+    "diffKinds": {
+      "ADDED": "新增",
+      "MODIFIED": "修改",
+      "REMOVED": "删除"
+    },
+    "dialog": {
+      "title": "确认恢复至线上已发布版本",
+      "description": "恢复后将用最新线上已发布版本覆盖当前未发布的草稿改动、有效期与可见状态，历史已发送报价单不受影响。",
+      "closeAriaLabel": "关闭恢复版本确认弹窗",
+      "targetSkuLabel": "目标商品型号",
+      "fromDraftLabel": "将被放弃的草稿版本",
+      "toPublishedLabel": "将恢复的线上版本",
+      "cancelAction": "取消并保留草稿",
+      "confirmAction": "确认恢复线上版本"
+    }
+  },
+  "saveControls": {
+    "title": "变更备注与受控保存",
+    "draftNoteLabel": "本次内容修订备注",
+    "draftNotePlaceholder": "填写本次参数补证、箱规核对或延期说明",
+    "saveAction": "保存内容状态",
+    "savingAction": "正在保存...",
+    "retryAction": "重试保存草稿",
+    "savedStatus": "内容状态草稿已保存。",
+    "errorAlertTitle": "保存失败，已完整保留当前编辑草稿",
+    "errorAlertBody": "远端服务暂时未能写入本次变更，您填写的草稿字段与修订备注均未丢失，可直接点击重试保存。",
+    "readOnlyAlertTitle": "当前账号为只读成员权限",
+    "readOnlyAlertBody": "您可查阅全部规格来源核验、包装数据与线上版本对比，但修改可见范围、恢复版本与保存操作已受控禁用。"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载商品内容状态工作台",
+    "loadingHint": "正在同步规格来源核验、箱规数据与版本差异快照...",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "暂时无法打开商品内容状态专页",
+    "errorBody": "请检查网络连接后重试，或返回商品目录继续其他操作。",
+    "referenceCode": "诊断参考码",
+    "retry": "重新加载",
+    "backProducts": "返回商品目录"
+  }
+}

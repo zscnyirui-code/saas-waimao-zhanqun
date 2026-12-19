@@ -1,0 +1,193 @@
+{
+  "enforcement": {
+    "title": "四级渐进违规处置台",
+    "subtitle": "按违规严重度选择四档处置动作，必须指定适用政策条款并填写至少 10 字的商户整改说明。高影响动作（站点暂停冻结与账号封禁）强制经双人独立复核或延时生效闸门审批后方可执行。",
+    "liveBadge": "真库已连接",
+    "pendingBadge": "待接入",
+    "form": {
+      "heading": "发起租户违规处置",
+      "tenantLabel": "目标租户标识",
+      "tenantHint": "填写租户短名或唯一标识；若已在左侧选中举报工单将自动带入。",
+      "tenantPlaceholder": "输入目标租户短名或标识",
+      "pageTargetLabel": "受限页面路径（选填）",
+      "pageTargetPlaceholder": "例如 /products/industrial-led-bay",
+      "levelLegend": "渐进处置等级（必选）",
+      "levels": {
+        "L1_WARNING": {
+          "title": "一级：警告提醒",
+          "desc": "向商户发送书面合规提醒，限期自行整改，不影响当前在线访问。"
+        },
+        "L2_THROTTLE": {
+          "title": "二级：功能限流与页面下线",
+          "desc": "下线涉事违规页面并暂停批量发布或推广配额，其余合规页面维持访问。"
+        },
+        "L3_SUSPEND": {
+          "title": "三级：站点暂停冻结（需双人复核）",
+          "desc": "暂停整站公开访问与新收款链接签发；提交后进入复核闸门，批准前站点仍在线。"
+        },
+        "L4_BAN": {
+          "title": "四级：账号封禁与终止服务（需双人复核）",
+          "desc": "终止平台账号服务并冻结全部经营权限；须经独立第二人二次验证复核批准。"
+        }
+      },
+      "policyCodeLabel": "违反的平台政策条款（必选）",
+      "policyCodePlaceholder": "请选择适用的违规政策条款…",
+      "policyCodes": {
+        "COUNTERFEIT": "仿冒与假冒品牌商品",
+        "PROHIBITED_GOODS": "平台禁售与违规品类",
+        "EXPORT_CONTROLLED": "出口管制与受限物项",
+        "FRAUD": "恶意欺诈与虚假交易凭证",
+        "COPYRIGHT": "图文与影音版权侵权",
+        "TRADEMARK": "注册商标与标识侵权",
+        "IMPERSONATION": "冒充他人主体或官方机构",
+        "OTHER": "其他违反可接受使用政策情形"
+      },
+      "noticeLabel": "给商户的处置与整改说明（去首尾空白至少 10 字）",
+      "noticeHint": "该说明将脱敏投递至商户站内通知中心，请写明违规事实与整改要求，系统会自动过滤内部单号。",
+      "noticePlaceholder": "请清晰说明违规页面或内容、整改时限与材料要求（至少 10 个有效字符）…",
+      "charCountTemplate": "当前有效字数：{count}（最低要求 10 字）",
+      "submitImmediate": "立即执行处置并出具合规回执",
+      "submitToReviewGate": "提交至高危双人复核闸门"
+    },
+    "awaitingGateBanner": "高影响处置已登记至下方双人复核闸门：未经第二位员工完成二次验证复核（或延时排程到期）前，本次处置尚未生效。",
+    "history": {
+      "heading": "本次会话处置记录与审计回执",
+      "empty": "尚未发起违规处置；提交后将按吉隆坡时区（UTC+8）生成可核验审计回执。",
+      "statuses": {
+        "AWAITING_REVIEW_GATE": "待双人复核批准",
+        "EFFECTIVE": "处置已生效",
+        "REVOKED": "复核排程已撤销"
+      }
+    },
+    "receipt": {
+      "heading": "违规处置审计回执（吉隆坡时区 UTC+8）",
+      "receiptRefLabel": "处置回执编号",
+      "auditRefLabel": "内部审计流水号",
+      "levelLabel": "执行处置等级",
+      "policyLabel": "适用政策条款",
+      "decidedAtLabel": "发起时刻",
+      "effectiveAtLabel": "生效时刻",
+      "reviewerLabel": "独立复核人",
+      "directExecutionReviewer": "常规风险直通（无需第二人复核）",
+      "appealDeadlineLabel": "一次性申诉截止时刻（14 天内）",
+      "appealRuleNote": "商户可针对本次处置提交一次书面申诉，申诉将由非原处置人的独立员工复核。",
+      "merchantCopyLabel": "投递至商户端的通知正文（已自动剔除内部标识）",
+      "merchantCopyTemplate": "【{level}】适用条款：{policy}。处置说明：{notice} 生效时间：{effectiveAt}。您可在 {appealDeadline} 前提交一次申诉复核申请。"
+    },
+    "errors": {
+      "tenant_target_required": "请先填写或选择目标租户标识。",
+      "invalid_level": "请选择有效的渐进处置等级。",
+      "policy_code_required": "请选择一项违反的平台政策条款。",
+      "merchant_notice_too_short": "给商户的处置说明去首尾空白后不得少于 10 个字符。",
+      "merchant_notice_too_long": "给商户的处置说明不得超过 5000 个字符。",
+      "page_target_required": "请填写需要下线的目标页面路径。",
+      "staff_id_required": "缺少有效操作员工身份，无法提交处置。",
+      "review_gate_required": "三级与四级高影响处置必须经过双人复核或延时生效闸门。",
+      "self_review_forbidden": "发起人不能复核或批准自己提交的高影响处置。",
+      "invalid_state_transition": "当前处置记录状态不允许执行此流转。"
+    }
+  },
+  "kybConflict": {
+    "title": "企业验证乐观锁版本复核与并发冲突消解",
+    "subtitle": "每次提交企业验证复核结论均携带读取时的案件版本号；若其他复核员或商户补件已推进服务端版本，系统将阻断盲目覆盖并展示新旧字段差异对比。",
+    "liveBadge": "版本锁已启用",
+    "pendingBadge": "待接入",
+    "emptyState": "当前未载入企业验证案件；从上方审核队列选中案件后，复核提交将自动比对版本号并拦截并发覆盖。",
+    "screeningHoldBanner": "外部制裁筛查服务商暂未连接，当前高风险主体禁止直接放行；仍可作出“要求补件（不放行收款）”或“拒绝申请”决定。",
+    "meta": {
+      "caseIdLabel": "验证案件号",
+      "entityLabel": "申报企业主体",
+      "registrationLabel": "注册辖区与登记号",
+      "loadedVersionLabel": "当前工作台版本",
+      "statusLabel": "当前状态",
+      "riskLevelLabel": "风险分级",
+      "updatedAtLabel": "版本更新时刻（UTC+8）",
+      "lastReviewerLabel": "上一版本处理人",
+      "uboLabel": "最终受益人摘要",
+      "screeningLabel": "筛查结果摘要",
+      "noneValue": "—"
+    },
+    "statuses": {
+      "IN_REVIEW": "待人工复核",
+      "NEEDS_INFO": "补件不放行",
+      "APPROVED": "验证已放行",
+      "REJECTED": "验证已拒绝"
+    },
+    "riskLevels": {
+      "LOW": "低风险",
+      "MEDIUM": "中风险",
+      "HIGH": "高风险"
+    },
+    "form": {
+      "heading": "提交带版本锁的验证复核决定",
+      "expectedVersionBadge": "提交校验基准：v{version}",
+      "decisionLegend": "复核裁定结论（必选）",
+      "decisions": {
+        "APPROVED": {
+          "title": "放行通过",
+          "desc": "主体登记与受益人核验无误，解除收款与自定义域名限制。"
+        },
+        "NEEDS_INFO": {
+          "title": "要求补件（补件不放行）",
+          "desc": "退回商户补充缺失证照或核验页，期间继续冻结收款链接签发。"
+        },
+        "REJECTED": {
+          "title": "拒绝申请",
+          "desc": "主体资料失实或命中禁入规则，驳回本次企业验证。"
+        }
+      },
+      "reasonLabel": "复核依据与审核意见（至少 4 个字符）",
+      "reasonPlaceholder": "请记录主体登记核对依据、筛查排查结论或需商户补充的具体证照项…",
+      "submitButton": "按当前版本提交复核决定",
+      "blockedSubmitButton": "版本冲突未消解（请先加载最新版本）"
+    },
+    "conflict": {
+      "alertTitle": "本次复核未写入：检测到 HTTP 409 并发版本冲突",
+      "alertBody": "您正在基于旧版 v{staleVersion} 提交复核，但服务端案件已由他人推进至最新版 v{latestVersion}。为防止覆盖最新核验记录，本次提交已被安全拦截；请核对下方新旧差异后加载最新版本重新复核。",
+      "draftPreservedHint": "您填写的本地草稿意见已安全保留，加载最新版后可结合新事实核对调整。",
+      "staleCardTitle": "您的本地旧版基准（v{version}）",
+      "latestCardTitle": "服务端最新版本（v{version}）",
+      "draftDecisionLabel": "您未写入的草稿裁定",
+      "draftReasonLabel": "您未写入的草稿意见",
+      "tableCaption": "企业验证案件本地旧版快照与服务端最新版字段差异对比表",
+      "cols": {
+        "field": "核验字段",
+        "stale": "您的旧版快照（v{version}）",
+        "latest": "服务端最新版（v{version}）",
+        "state": "变更状态"
+      },
+      "changedBadge": "已变更",
+      "unchangedBadge": "无变化",
+      "fields": {
+        "status": "案件状态",
+        "updatedAtUtc8": "更新时刻（UTC+8）",
+        "lastReviewerDisplay": "最近处理人",
+        "lastDecisionReason": "最近处理依据",
+        "riskLevel": "风险分级",
+        "screeningSummary": "筛查结果摘要",
+        "uboSummary": "最终受益人摘要",
+        "registrationNo": "企业登记注册号"
+      },
+      "reloadButton": "按最新版本（v{version}）重新加载并复核"
+    },
+    "receipt": {
+      "heading": "企业验证版本复核已落库回执（UTC+8）",
+      "versionTransitionLabel": "版本演进",
+      "decisionLabel": "生效裁定",
+      "payoutHoldLabel": "收款放行状态",
+      "payoutHeldValue": "补件不放行（收款继续受控冻结）",
+      "payoutReleasedValue": "已解除验证限制",
+      "reviewerLabel": "复核员工",
+      "committedAtLabel": "写入时刻",
+      "auditRefLabel": "审计流水号"
+    },
+    "errors": {
+      "decision_required": "请选择一项企业验证复核裁定结论。",
+      "reason_too_short": "复核依据与审核意见去首尾空白后不得少于 4 个字符。",
+      "screening_unconnected_high_risk": "制裁筛查服务商未接入，高风险案件禁止直接放行，请改为要求补件或拒绝。",
+      "version_conflict_409": "案件版本已发生变更（HTTP 409），本次复核未写入，请加载最新版本后重审。",
+      "conflict_reload_required": "存在未消解的版本冲突，严禁盲目覆盖服务端新版本，请先点击重新加载按钮。",
+      "staff_id_required": "缺少有效复核员工身份。"
+    }
+  }
+}

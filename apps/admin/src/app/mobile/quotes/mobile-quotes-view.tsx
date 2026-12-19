@@ -1,21 +1,80 @@
 'use client'
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:3] · M09 手机报价单移动审批与快捷样品收款单（57:250）。
-// 零假业务数据（不写死 PI-2026-0043 / $28,400 / 银行卡尾号），所有按钮 min-h-11（>=44px），390x844 零横向溢出。
+// 实连 /api/merchant/quotes（GET）、/api/merchant/quotes/[quoteId]（GET/PATCH）、/api/merchant/quotes/[quoteId]/send（POST）；
+// 默认 autoLoad=false 保持既有样品单预览零请求锁测 100% 兼容，页面级路由默认开启 autoLoad；
+// 零假业务数据，所有交互控件 min-h-11（>=44px），390×844 min-w-0 + [overflow-wrap:anywhere] 零横向溢出。
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { QuoteRevisionDraftDialog, QuoteSendConfirmDialog } from './quote-send-dialogs'
+import {
+  evaluateMobileQuoteGuards,
+  formatIsoDateShort,
+  formatMinorCurrency,
+  formatRecipientDisplay,
+  formatTradeTerms,
+  type MobilePayoutAccountItem,
+  type MobileQuoteLineItem,
+  type MobileQuoteSummaryItem,
+  type PriceExpiryRiskKind,
+  parseMobileQuoteDetailPayload,
+  parseMobileQuotesSnapshot,
+  parseQuoteSummaryItem,
+} from './quote-send-model'
 
 type SampleCurrency = 'USD' | 'EUR' | 'MYR'
 
-export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: string; initialState?: MobileViewState }) {
+interface QuoteDetailState {
+  readonly loading: boolean
+  readonly error: boolean
+  readonly lines: readonly MobileQuoteLineItem[] | null
+}
+
+export interface MobileQuotesViewProps {
+  readonly locale: string
+  readonly initialState?: MobileViewState
+  readonly autoLoad?: boolean
+  readonly canSendQuote?: boolean
+  readonly roleLabel?: string
+}
+
+export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = false, canSendQuote = true, roleLabel }: MobileQuotesViewProps) {
   const copy = locale === 'en' ? en : zhCN
   const [viewState, setViewState] = useState<MobileViewState>(initialState)
 
+  // 真实待审报价队列与明细状态
+  const [pendingQuotes, setPendingQuotes] = useState<readonly MobileQuoteSummaryItem[]>([])
+  const [payoutAccounts, setPayoutAccounts] = useState<readonly MobilePayoutAccountItem[]>([])
+  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null)
+  const [detailsById, setDetailsById] = useState<Readonly<Record<string, QuoteDetailState>>>({})
+  const [syncingList, setSyncingList] = useState(false)
+  const [apiForbiddenForContext, setApiForbiddenForContext] = useState<string | null>(null)
+
+  const authContextKey = `${locale}:${String(canSendQuote)}`
+
+  // 发送确认弹层与退回修订草稿弹层状态
+  const [sendDialogOpen, setSendDialogOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const [sentQuoteNumber, setSentQuoteNumber] = useState<string | null>(null)
+
+  const [revisionDialogOpen, setRevisionDialogOpen] = useState(false)
+  const [savingRevision, setSavingRevision] = useState(false)
+  const [revisionError, setRevisionError] = useState<string | null>(null)
+  const [revisionSavedQuoteId, setRevisionSavedQuoteId] = useState<string | null>(null)
+
+  // 同步互斥锁：防快速连点幂等保护 + 请求世代号防竞态
+  const inFlightRef = useRef<Set<string>>(new Set())
+  const listReqSeqRef = useRef(0)
+  const hasAttemptedFetchRef = useRef(false)
+  const hasLoadedQueueRef = useRef(false)
+
+  // 快捷样品收款单草稿计算状态（100% 保持既有锁测行为）
   const [currency, setCurrency] = useState<SampleCurrency>('USD')
   const [sampleItem, setSampleItem] = useState('')
   const [sampleFee, setSampleFee] = useState('0')
@@ -25,8 +84,317 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
   const [draftSummary, setDraftSummary] = useState<{ item: string; total: string } | null>(null)
 
   useEffect(() => {
-    setViewState(initialState)
-  }, [initialState])
+    if (!autoLoad) {
+      setViewState(initialState)
+    }
+  }, [autoLoad, initialState])
+
+  const loadQuoteDetail = useCallback(
+    async (quoteId: string) => {
+      const lockKey = `detail:${quoteId}`
+      if (inFlightRef.current.has(lockKey)) return
+      inFlightRef.current.add(lockKey)
+
+      setDetailsById((prev) => ({
+        ...prev,
+        [quoteId]: { loading: true, error: false, lines: prev[quoteId]?.lines ?? null },
+      }))
+
+      try {
+        const res = await fetch(`/api/merchant/quotes/${quoteId}`, {
+          method: 'GET',
+          mode: 'same-origin',
+          cache: 'no-store',
+        })
+        if (res.status === 403) {
+          setApiForbiddenForContext(authContextKey)
+          setDetailsById((prev) => ({
+            ...prev,
+            [quoteId]: { loading: false, error: false, lines: prev[quoteId]?.lines ?? [] },
+          }))
+          return
+        }
+        if (!res.ok) {
+          setDetailsById((prev) => ({
+            ...prev,
+            [quoteId]: { loading: false, error: true, lines: null },
+          }))
+          return
+        }
+        const parsed = parseMobileQuoteDetailPayload(await res.json())
+        if (!parsed) {
+          setDetailsById((prev) => ({
+            ...prev,
+            [quoteId]: { loading: false, error: true, lines: null },
+          }))
+          return
+        }
+        if (parsed.quote) {
+          const detailedQuote = parsed.quote
+          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote } : q)))
+        }
+        setDetailsById((prev) => ({
+          ...prev,
+          [quoteId]: { loading: false, error: false, lines: parsed.lines },
+        }))
+      } catch {
+        setDetailsById((prev) => ({
+          ...prev,
+          [quoteId]: { loading: false, error: true, lines: null },
+        }))
+      } finally {
+        inFlightRef.current.delete(lockKey)
+      }
+    },
+    [authContextKey],
+  )
+
+  const loadQuotes = useCallback(async () => {
+    hasAttemptedFetchRef.current = true
+    listReqSeqRef.current += 1
+    const seq = listReqSeqRef.current
+    setSyncingList(true)
+    if (!hasLoadedQueueRef.current) {
+      setViewState('loading')
+    }
+
+    try {
+      const res = await fetch('/api/merchant/quotes', {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+      })
+      if (seq !== listReqSeqRef.current) return
+      if (res.status === 403) {
+        setApiForbiddenForContext(authContextKey)
+        hasLoadedQueueRef.current = true
+        setPendingQuotes([])
+        setPayoutAccounts([])
+        setSelectedQuoteId(null)
+        setViewState('empty')
+        return
+      }
+      if (!res.ok) {
+        hasLoadedQueueRef.current = false
+        setPendingQuotes([])
+        setSelectedQuoteId(null)
+        setViewState('error')
+        return
+      }
+      const snapshot = parseMobileQuotesSnapshot(await res.json())
+      if (seq !== listReqSeqRef.current) return
+      if (!snapshot) {
+        hasLoadedQueueRef.current = false
+        setPendingQuotes([])
+        setSelectedQuoteId(null)
+        setViewState('error')
+        return
+      }
+
+      hasLoadedQueueRef.current = true
+      setPendingQuotes(snapshot.pendingQuotes)
+      setPayoutAccounts(snapshot.payoutAccounts)
+      setDetailsById({})
+      setViewState('empty')
+
+      const firstQuote = snapshot.pendingQuotes[0] ?? null
+      setSelectedQuoteId(firstQuote ? firstQuote.id : null)
+      if (firstQuote) {
+        void loadQuoteDetail(firstQuote.id)
+      }
+    } catch {
+      if (seq !== listReqSeqRef.current) return
+      hasLoadedQueueRef.current = false
+      setPendingQuotes([])
+      setSelectedQuoteId(null)
+      setViewState('error')
+    } finally {
+      if (seq === listReqSeqRef.current) {
+        setSyncingList(false)
+      }
+    }
+  }, [authContextKey, loadQuoteDetail])
+
+  useEffect(() => {
+    if (!autoLoad) return
+    hasLoadedQueueRef.current = false
+    setSentQuoteNumber(null)
+    setRevisionSavedQuoteId(null)
+    setSendDialogOpen(false)
+    setRevisionDialogOpen(false)
+    setSendError(null)
+    setRevisionError(null)
+    void loadQuotes()
+  }, [autoLoad, loadQuotes])
+
+  const activeQuote = useMemo(() => {
+    if (pendingQuotes.length === 0) return null
+    return pendingQuotes.find((q) => q.id === selectedQuoteId) ?? pendingQuotes[0] ?? null
+  }, [pendingQuotes, selectedQuoteId])
+
+  const activeDetail = activeQuote ? detailsById[activeQuote.id] : undefined
+  const activeLines = activeDetail?.lines ?? null
+  const apiForbidden = apiForbiddenForContext === authContextKey
+  const permissionDenied = !canSendQuote || apiForbidden
+
+  const guards = useMemo(
+    () =>
+      evaluateMobileQuoteGuards({
+        quote: activeQuote,
+        lines: activeLines,
+        permissionDenied,
+      }),
+    [activeLines, activeQuote, permissionDenied],
+  )
+
+  function resolvePriceExpiryMessage(risk: PriceExpiryRiskKind): string | null {
+    if (risk === 'combined') return copy.guards.priceExpiryCombined
+    if (risk === 'expired') return copy.guards.priceExpiryExpired
+    if (risk === 'variant') return copy.guards.priceExpiryVariant
+    return null
+  }
+
+  const priceExpiryMessage = resolvePriceExpiryMessage(guards.priceExpiryRisk)
+
+  function resolveKindLabel(kind: string): string {
+    const upper = kind.toUpperCase()
+    if (upper === 'PROFORMA') return copy.kindLabels.proforma
+    if (upper === 'SAMPLE') return copy.kindLabels.sample
+    return copy.kindLabels.quote
+  }
+
+  const primaryPayoutAccount = useMemo(() => {
+    if (!activeQuote) return payoutAccounts[0] ?? null
+    return payoutAccounts.find((a) => a.currency === activeQuote.currency) ?? payoutAccounts[0] ?? null
+  }, [activeQuote, payoutAccounts])
+
+  function handleSelectQuote(quoteId: string) {
+    setSelectedQuoteId(quoteId)
+    setSendError(null)
+    setRevisionError(null)
+    const existing = detailsById[quoteId]
+    if (!existing || (existing.lines === null && !existing.loading)) {
+      void loadQuoteDetail(quoteId)
+    }
+  }
+
+  function handleOpenSendConfirm() {
+    if (!activeQuote || !guards.canSend || sending || savingRevision) return
+    setSendError(null)
+    setSendDialogOpen(true)
+  }
+
+  async function handleConfirmSendQuote() {
+    if (!activeQuote || !guards.canSend) return
+    const quoteId = activeQuote.id
+    const lockKey = `send:${quoteId}`
+    if (inFlightRef.current.has(lockKey)) return
+    inFlightRef.current.add(lockKey)
+    setSending(true)
+    setSendError(null)
+
+    try {
+      const res = await fetch(`/api/merchant/quotes/${quoteId}/send`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (res.status === 403) {
+        setApiForbiddenForContext(authContextKey)
+        setSendDialogOpen(false)
+        return
+      }
+      const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
+      if (!res.ok) {
+        setSendError(copy.guards.sendActionError)
+        return
+      }
+      const issued = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
+      const assignedNumber = issued?.number ?? activeQuote.number ?? quoteId
+      setSendDialogOpen(false)
+      setSentQuoteNumber(assignedNumber)
+      setRevisionSavedQuoteId((prev) => (prev === quoteId ? null : prev))
+      setPendingQuotes((prev) => {
+        const remaining = prev.filter((item) => item.id !== quoteId)
+        const nextQuote = remaining[0] ?? null
+        setSelectedQuoteId(nextQuote ? nextQuote.id : null)
+        if (nextQuote && !detailsById[nextQuote.id]) {
+          void loadQuoteDetail(nextQuote.id)
+        }
+        return remaining
+      })
+    } catch {
+      setSendError(copy.guards.sendActionError)
+    } finally {
+      inFlightRef.current.delete(lockKey)
+      setSending(false)
+    }
+  }
+
+  function handleOpenRevisionDialog() {
+    if (!activeQuote || !guards.canSaveRevision || sending || savingRevision) return
+    setRevisionError(null)
+    setRevisionDialogOpen(true)
+  }
+
+  async function handleSaveRevisionDraft(combinedNotes: string) {
+    if (!activeQuote || !guards.canSaveRevision) return
+    const quoteId = activeQuote.id
+    const lockKey = `revision:${quoteId}`
+    if (inFlightRef.current.has(lockKey)) return
+    inFlightRef.current.add(lockKey)
+    setSavingRevision(true)
+    setRevisionError(null)
+
+    try {
+      const res = await fetch(`/api/merchant/quotes/${quoteId}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: combinedNotes }),
+      })
+      if (res.status === 403) {
+        setApiForbiddenForContext(authContextKey)
+        setRevisionDialogOpen(false)
+        return
+      }
+      const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
+      if (!res.ok) {
+        setRevisionError(copy.revisionDialog.actionError)
+        return
+      }
+      const updated = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
+      setPendingQuotes((prev) =>
+        prev.map((item) =>
+          item.id === quoteId
+            ? {
+                ...item,
+                ...(updated ?? {}),
+                notes: updated?.notes ?? combinedNotes,
+              }
+            : item,
+        ),
+      )
+      setRevisionDialogOpen(false)
+      setRevisionSavedQuoteId(quoteId)
+    } catch {
+      setRevisionError(copy.revisionDialog.actionError)
+    } finally {
+      inFlightRef.current.delete(lockKey)
+      setSavingRevision(false)
+    }
+  }
+
+  function handleRetryFromError() {
+    if (autoLoad || hasAttemptedFetchRef.current) {
+      void loadQuotes()
+    } else {
+      setViewState('empty')
+    }
+  }
 
   const parsedSample = Number(sampleFee)
   const parsedCourier = Number(courierFee)
@@ -48,16 +416,16 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
   }
 
   return (
-    <div data-mobile-page="quotes" className="mx-auto w-full max-w-2xl space-y-4">
+    <div data-mobile-page="quotes" className="mx-auto w-full min-w-0 max-w-2xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Link
             href="/more"
-            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+            className="ui-interactive inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
           >
             ‹ {copy.backToMore}
           </Link>
-          <h1 className="text-lg font-bold text-ink">{copy.title}</h1>
+          <h1 className="min-w-0 text-lg font-bold text-ink [overflow-wrap:anywhere]">{copy.title}</h1>
         </div>
         <Link href="/quotes" className="ui-interactive inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong">
           {copy.desktopViewLink}
@@ -81,10 +449,10 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
 
       {viewState === 'error' ? (
         <section data-view-state="error" className="rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger [overflow-wrap:anywhere]">
             {copy.errorMessage}
           </p>
-          <Button type="button" variant="outline" data-action="retry" className="mt-4 min-h-11" onClick={() => setViewState('empty')}>
+          <Button type="button" variant="outline" data-action="retry" className="mt-4 min-h-11" onClick={handleRetryFromError}>
             {copy.reload}
           </Button>
         </section>
@@ -93,40 +461,254 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
       {viewState === 'empty' ? (
         <div data-view-state="empty" className="space-y-4">
           {/* Card 1: 报价发送人工审批 */}
-          <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+          <section className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="type-h3 text-ink">{copy.approvalTitle}</h2>
-              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">{copy.approvalBadge}</span>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="type-h3 text-ink">{copy.approvalTitle}</h2>
+                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                  {pendingQuotes.length > 0 ? `${pendingQuotes.length}${copy.approvalBadgeCountSuffix}` : copy.approvalBadge}
+                </span>
+              </div>
+              <Button type="button" variant="outline" data-quotes-action="load" disabled={syncingList} className="min-h-11" onClick={() => void loadQuotes()}>
+                {syncingList ? copy.syncingQueueAction : copy.loadQueueAction}
+              </Button>
             </div>
-            <div className="rounded-[var(--radius-control)] border border-dashed border-line bg-canvas p-3.5">
-              <p className="text-sm font-medium text-ink">{copy.approvalEmptyTitle}</p>
-              <p className="mt-1 text-xs text-ink-muted">{copy.approvalEmptyBody}</p>
-            </div>
-            <ul className="space-y-1 text-xs text-ink-muted">
-              <li>• {copy.approvalChecklist.tier}</li>
-              <li>• {copy.approvalChecklist.terms}</li>
-              <li>• {copy.approvalChecklist.bank}</li>
-            </ul>
+
+            {permissionDenied ? (
+              <div
+                data-quotes-guard="permission-denied"
+                className="rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-3.5 py-2.5 text-xs leading-relaxed text-warn [overflow-wrap:anywhere]"
+              >
+                {roleLabel ? (
+                  <p className="font-semibold">
+                    {copy.guards.permissionDeniedRolePrefix}
+                    {roleLabel}
+                  </p>
+                ) : null}
+                <p>{copy.guards.permissionDenied}</p>
+              </div>
+            ) : null}
+
+            {sentQuoteNumber ? (
+              <p
+                data-quotes-status="sent"
+                role="status"
+                className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs font-medium text-ok [overflow-wrap:anywhere]"
+              >
+                {copy.receipts.sentPrefix}
+                {sentQuoteNumber}
+                {copy.receipts.sentSuffix}
+              </p>
+            ) : null}
+
+            {revisionSavedQuoteId ? (
+              <p
+                data-quotes-status="revision-saved"
+                role="status"
+                className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs font-medium text-ok [overflow-wrap:anywhere]"
+              >
+                {copy.receipts.revisionSaved}
+              </p>
+            ) : null}
+
+            {pendingQuotes.length > 1 ? (
+              <fieldset className="min-w-0">
+                <legend className="sr-only">{copy.selectQuoteGroupLabel}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {pendingQuotes.map((q) => {
+                    const selected = activeQuote?.id === q.id
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        data-quote-select={q.id}
+                        aria-pressed={selected}
+                        onClick={() => handleSelectQuote(q.id)}
+                        className={`ui-interactive min-h-11 min-w-0 rounded-[var(--radius-control)] border px-3 py-2 text-left text-xs font-medium [overflow-wrap:anywhere] ${
+                          selected ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
+                        }`}
+                      >
+                        {resolveKindLabel(q.kind)} · {formatMinorCurrency(q.currency, q.totalMinor)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+
+            {activeQuote ? (
+              <div data-quotes-queue="ready" data-quotes-detail={activeQuote.id} className="min-w-0 space-y-3">
+                {priceExpiryMessage ? (
+                  <p
+                    data-quotes-risk="price-expiry"
+                    className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-2.5 text-xs leading-relaxed text-warn [overflow-wrap:anywhere]"
+                  >
+                    {priceExpiryMessage}
+                  </p>
+                ) : null}
+
+                {guards.linesLoaded && guards.hasMissingUnitPrice ? (
+                  <p
+                    data-quotes-guard="missing-price"
+                    className="rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-xs leading-relaxed text-danger [overflow-wrap:anywhere]"
+                  >
+                    {copy.guards.missingPrice}
+                  </p>
+                ) : null}
+
+                <div className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-xs">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="min-w-0 font-semibold text-ink [overflow-wrap:anywhere]">
+                      {resolveKindLabel(activeQuote.kind)} · {activeQuote.number ?? copy.draftUnassignedCode}
+                    </span>
+                    <span className="text-sm font-bold tabular-nums text-ink">{formatMinorCurrency(activeQuote.currency, activeQuote.totalMinor)}</span>
+                  </div>
+
+                  <dl className="space-y-1.5 border-t border-line pt-2">
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                      <dt className="text-ink-muted">{copy.fields.recipient}</dt>
+                      <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
+                        {formatRecipientDisplay(activeQuote, copy.fields.recipientFallback)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                      <dt className="text-ink-muted">{copy.fields.incoterm}</dt>
+                      <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
+                        {formatTradeTerms(activeQuote.incoterm, activeQuote.incotermPlace, copy.fields.incotermUnset)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                      <dt className="text-ink-muted">{copy.fields.paymentTerms}</dt>
+                      <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{activeQuote.paymentTerms ?? copy.fields.paymentTermsUnset}</dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                      <dt className="text-ink-muted">{copy.fields.validUntil}</dt>
+                      <dd className="min-w-0 font-medium tabular-nums text-ink [overflow-wrap:anywhere]">
+                        {formatIsoDateShort(activeQuote.validUntilIso) ?? copy.fields.validUntilUnset}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                      <dt className="text-ink-muted">{copy.fields.payoutAccount}</dt>
+                      <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
+                        {primaryPayoutAccount
+                          ? `${primaryPayoutAccount.bankName} (${primaryPayoutAccount.currency}${primaryPayoutAccount.accountLast4 ? ` · ****${primaryPayoutAccount.accountLast4}` : ''})`
+                          : copy.fields.payoutAccountUnset}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                {activeQuote.notes ? (
+                  <div
+                    data-quotes-saved-note=""
+                    className="min-w-0 space-y-1 rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 text-xs"
+                  >
+                    <p className="font-semibold text-ink">{copy.fields.savedRevisionNote}</p>
+                    <p className="text-ink-muted [overflow-wrap:anywhere]">{activeQuote.notes}</p>
+                  </div>
+                ) : null}
+
+                <div className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-xs">
+                  <p className="font-semibold text-ink">{copy.fields.linesHeading}</p>
+                  {activeDetail?.loading ? (
+                    <div className="flex items-center gap-2 text-ink-muted">
+                      <progress aria-label={copy.detailLoadingLabel} className="h-2 w-20 accent-brand" />
+                      <span>{copy.detailLoadingLabel}</span>
+                    </div>
+                  ) : activeDetail?.error ? (
+                    <div className="space-y-2">
+                      <p role="alert" className="text-danger [overflow-wrap:anywhere]">
+                        {copy.detailErrorMessage}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        data-quotes-action="retry-detail"
+                        className="min-h-11"
+                        onClick={() => void loadQuoteDetail(activeQuote.id)}
+                      >
+                        {copy.detailRetryAction}
+                      </Button>
+                    </div>
+                  ) : activeLines && activeLines.length > 0 ? (
+                    <ul className="space-y-2">
+                      {activeLines.map((line) => (
+                        <li
+                          key={line.id}
+                          data-quote-line={line.id}
+                          className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/60 pb-2 last:border-b-0 last:pb-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-ink [overflow-wrap:anywhere]">{line.description}</p>
+                            <p className="text-ink-muted">
+                              {line.quantity}
+                              {line.unit ? ` ${line.unit}` : ''}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right tabular-nums">
+                            {line.unitPriceMinor === null ? (
+                              <span className="rounded bg-danger-soft px-2 py-0.5 font-medium text-danger">{copy.fields.unitPricePending}</span>
+                            ) : (
+                              <span className="font-semibold text-ink">
+                                {formatMinorCurrency(activeQuote.currency, line.amountMinor ?? line.unitPriceMinor)}
+                              </span>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-ink-muted">{copy.fields.linesEmpty}</p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div data-quotes-queue="empty" className="space-y-3">
+                <div className="rounded-[var(--radius-control)] border border-dashed border-line bg-canvas p-3.5">
+                  <p className="text-sm font-medium text-ink">{copy.approvalEmptyTitle}</p>
+                  <p className="mt-1 text-xs text-ink-muted [overflow-wrap:anywhere]">{copy.approvalEmptyBody}</p>
+                </div>
+                <ul className="space-y-1 text-xs text-ink-muted">
+                  <li>• {copy.approvalChecklist.tier}</li>
+                  <li>• {copy.approvalChecklist.terms}</li>
+                  <li>• {copy.approvalChecklist.bank}</li>
+                </ul>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button type="button" variant="outline" disabled className="min-h-11 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                data-quotes-action="reject"
+                disabled={!guards.canSaveRevision || sending || savingRevision}
+                className="min-h-11 w-full"
+                onClick={handleOpenRevisionDialog}
+              >
                 {copy.rejectAction}
               </Button>
-              <Button type="button" data-quotes-action="approve" disabled className="min-h-11 w-full">
+              <Button
+                type="button"
+                data-quotes-action="approve"
+                disabled={!guards.canSend || sending || savingRevision}
+                className="min-h-11 w-full"
+                onClick={handleOpenSendConfirm}
+              >
                 {copy.approveAction}
               </Button>
             </div>
           </section>
 
-          {/* Card 2: 简化样品单极速开单 */}
+          {/* Card 2: 简化样品单极速开单（100% 保留既有锁测计算与预览撤回语义） */}
           <form
             data-quotes-form="sample"
             noValidate
             onSubmit={handleSampleSubmit}
-            className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+            className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
           >
             <div className="space-y-1">
               <h2 className="type-h3 text-ink">{copy.sampleTitle}</h2>
-              <p className="text-xs text-ink-muted">{copy.sampleSubtitle}</p>
+              <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{copy.sampleSubtitle}</p>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -179,7 +761,7 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <label htmlFor="mobile-sample-fee" className="block text-xs font-medium text-ink">
                   {copy.sampleFeeLabel} ({currency})
                 </label>
@@ -199,7 +781,7 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
                   className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <label htmlFor="mobile-courier-fee" className="block text-xs font-medium text-ink">
                   {copy.courierFeeLabel} ({currency})
                 </label>
@@ -246,6 +828,30 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
           </form>
         </div>
       ) : null}
+
+      <QuoteSendConfirmDialog
+        open={sendDialogOpen}
+        onOpenChange={setSendDialogOpen}
+        locale={locale}
+        copy={copy}
+        quote={activeQuote}
+        lines={activeLines ?? []}
+        priceExpiryMessage={priceExpiryMessage}
+        sending={sending}
+        sendError={sendError}
+        onConfirmSend={() => void handleConfirmSendQuote()}
+      />
+
+      <QuoteRevisionDraftDialog
+        open={revisionDialogOpen}
+        onOpenChange={setRevisionDialogOpen}
+        copy={copy}
+        quote={activeQuote}
+        lines={activeLines ?? []}
+        saving={savingRevision}
+        actionError={revisionError}
+        onSaveRevision={(notes) => void handleSaveRevisionDraft(notes)}
+      />
     </div>
   )
 }

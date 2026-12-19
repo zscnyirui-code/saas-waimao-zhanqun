@@ -1,0 +1,166 @@
+{
+  "pageTitle": "AI Data Processing Consent (v1.3)",
+  "pageSubtitle": "Review processing boundaries for internal materials and buyer inquiries, zero-retention terms, version diffs, and member acknowledgments.",
+  "backToSettings": "Back to Settings",
+  "draftWatermarkBadge": "DRAFT / Pending Legal Finalization",
+  "draftBannerTitle": "Official Legal Template Pending Counsel Sign-Off",
+  "draftBannerBody": "You are viewing the structured v1.3 draft preview to inspect processing boundaries and feature impact ahead of launch. Online submission stays locked until final legal text approval.",
+  "readonlyMemberBanner": "You are viewing as a workspace member (read-only). Only workspace owners can sign or withdraw organizational AI data processing consent.",
+  "statusBadges": {
+    "UNSIGNED": "Unsigned (v1.3)",
+    "UPGRADE_REQUIRED": "Re-consent Required (v1.2 -> v1.3)",
+    "SIGNED": "Active & Signed (v1.3)",
+    "REVOKED": "Consent Withdrawn (AI Paused)"
+  },
+  "reader": {
+    "heading": "AI Data Processing & Domestic Model Connectivity Agreement · Full Text v1.3",
+    "scopeSummaryLabel": "Covered Data Scope",
+    "scopeSummaryValue": "Verified company product facts, specification sheets, site drafts, buyer inquiry messages, attachment digests, and quote drafts",
+    "scrollPendingBadge": "Scroll to the bottom of the agreement to unlock signing ({percent}% read)",
+    "scrollCompleteBadge": "Scrolled to end of agreement (100%)",
+    "clauses": {
+      "scope": {
+        "title": "Article 1 · Scope of Processing & Data Minimization",
+        "body": "The platform invokes vetted enterprise model endpoints strictly when a workspace user explicitly triggers storefront draft generation, catalog translation, inquiry summarization, or smart reply assistance on selected records."
+      },
+      "zeroRetention": {
+        "title": "Article 2 · Enterprise Zero-Retention & No-Training Commitment",
+        "body": "All merchant prompts, product facts, buyer contact records, and generated outputs operate under strict enterprise zero-retention terms and are never used to train, fine-tune, or share across public foundation models."
+      },
+      "routingBoundary": {
+        "title": "Article 3 · Domestic Direct vs. Cross-Border Routing Boundary",
+        "body": "Domestic direct model endpoints require an active v1.3 consent record. Whenever consent is unsigned or withdrawn, tasks bound to domestic direct endpoints pause for manual handling rather than silently rerouting."
+      },
+      "subprocessors": {
+        "title": "Article 4 · Authorized Subprocessors & Advance Change Notice",
+        "body": "Only qualified inference clusters bound by zero-retention addenda are permitted. Compute regions and subprocessor registries are disclosed in Settings with at least 30 calendar days advance notice prior to material changes."
+      },
+      "withdrawal": {
+        "title": "Article 5 · Right to Withdraw & Manual Continuity Guarantee",
+        "body": "Workspace owners may withdraw this consent at any time with immediate effect. Withdrawal pauses dependent AI assistance while leaving buyer storefronts, manual publishing, inquiry messaging, and quoting completely unaffected."
+      }
+    },
+    "acknowledgeLabel": "I have read the complete v1.3 agreement above and accept the data processing scope and withdrawal terms on behalf of our workspace.",
+    "signButton": "Verify & Sign Consent v1.3",
+    "signingButton": "Recording signature…",
+    "disabledReasonDraft": "Final legal counsel text approval is still pending; preview is available, but signing submission is locked.",
+    "disabledReasonReadonly": "Only workspace owners can submit organizational consent signatures.",
+    "disabledReasonScroll": "Scroll to the bottom of the v1.3 agreement and check the acknowledgment box first.",
+    "disabledReasonAcknowledge": "Check the acknowledgment box above to confirm explicit acceptance.",
+    "disabledReasonAlreadySigned": "This workspace already holds an active v1.3 signature receipt."
+  },
+  "stepUp": {
+    "actionTitle": "Authorize AI Data Processing Consent v1.3",
+    "riskSummary": "Signing activates governed enterprise model routing and domestic endpoint eligibility for this workspace and issues a timestamped audit receipt."
+  },
+  "receipt": {
+    "heading": "Active Signature Receipt",
+    "versionLabel": "Signed Version",
+    "signedAtLabel": "Signed Timestamp (Tenant Timezone)",
+    "timeZoneLabel": "Tenant Timezone",
+    "signerLabel": "Authorized Signer",
+    "receiptCodeLabel": "Receipt Reference",
+    "withdrawButton": "Withdraw Processing Consent"
+  },
+  "revoked": {
+    "heading": "AI Data Processing Consent Withdrawn",
+    "body": "Consent was withdrawn at {time}. Domestic model endpoints, AI draft generation, and smart reply suggestions are paused while manual storefront and inquiry operations continue normally."
+  },
+  "withdrawDialog": {
+    "title": "Withdraw AI Data Processing Consent v1.3?",
+    "description": "Withdrawing immediately pauses the AI assistance capabilities listed below while manual storefront publishing and buyer inquiry operations stay active. You may re-sign at any time.",
+    "summaryVersionLabel": "Active Version",
+    "summaryScopeLabel": "Affected Scope",
+    "summaryScopeValue": "All AI drafting assistance and domestic direct model routes",
+    "summaryManualLabel": "Manual Core Workflows",
+    "summaryManualValue": "Storefront publishing, buyer inquiries, and quotes remain active",
+    "confirmLabel": "Confirm Withdrawal & Pause AI",
+    "confirmingLabel": "Withdrawing consent…",
+    "cancelLabel": "Keep Current Consent"
+  },
+  "versionDiff": {
+    "heading": "Version Upgrade Diff Summary (v1.2 -> v1.3)",
+    "subtitle": "Compared with v1.2, version v1.3 clarifies zero-retention coverage, domestic versus cross-border routing boundaries, and subprocessor disclosures.",
+    "colPrevious": "Previous v1.2 Baseline",
+    "colCurrent": "Updated v1.3 Commitment",
+    "changeKinds": {
+      "EXPANDED": "Expanded Scope",
+      "TIGHTENED": "Tightened Boundary",
+      "ADDED": "New Disclosure"
+    },
+    "clauses": {
+      "zeroRetentionScope": {
+        "title": "Zero-Retention Coverage Scope",
+        "previous": "Covered public product catalog descriptions and basic translation prompts.",
+        "current": "Expands zero-training retention to buyer inquiry attachment digests, quote drafts, and internal fact verification context."
+      },
+      "routingBoundary": {
+        "title": "Domestic vs. Cross-Border Routing Boundary",
+        "previous": "Switched candidate inference nodes under general task routing defaults.",
+        "current": "Separates domestic direct endpoints from cross-border redacted routes and halts domestic calls for manual handling without active v1.3 consent."
+      },
+      "subprocessorRegistry": {
+        "title": "Subprocessor Registry & Change Notice",
+        "previous": "Summarized cloud infrastructure categories inside general privacy documentation.",
+        "current": "Publishes named inference subprocessors and regional qualification tiers with a 30-day advance re-consent notice rule."
+      }
+    }
+  },
+  "memberProgress": {
+    "heading": "Workspace Member Confirmation Progress",
+    "subtitle": "Once organizational consent is active, each workspace collaborator confirms awareness of AI input hygiene and redaction rules.",
+    "progressLabel": "v1.3 Member Acknowledgment Completion",
+    "progressValueTemplate": "{confirmed} of {total} confirmed ({percent}%)",
+    "progressHint": "Members who have not yet acknowledged v1.3 see inline handling reminders before invoking AI drafting tools.",
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "MEMBER": "Member"
+    },
+    "states": {
+      "CONFIRMED_V13": "Confirmed v1.3",
+      "OUTDATED_V12": "Confirmed v1.2 only",
+      "PENDING": "Pending v1.3"
+    },
+    "confirmMemberButton": "Record v1.3 Acknowledgment",
+    "confirmedBadge": "Acknowledged v1.3"
+  },
+  "impactMatrix": {
+    "heading": "Feature Impact Upon Consent Withdrawal",
+    "subtitle": "Distinguishes AI assistance capabilities that pause on withdrawal from manual merchant workflows that always remain available.",
+    "pausedGroupTitle": "AI Capabilities Paused When Unsigned or Withdrawn",
+    "pausedBadge": "Paused on Withdrawal",
+    "unaffectedGroupTitle": "Manual Merchant Operations Always Unaffected",
+    "unaffectedBadge": "Unaffected",
+    "items": {
+      "domesticEndpoints": {
+        "title": "Domestic Direct Model Endpoints",
+        "desc": "All routes bound to domestic direct inference endpoints disable cleanly without silent fallback to unapproved providers."
+      },
+      "aiDraftGeneration": {
+        "title": "AI Storefront & Product Copy Draft Generation",
+        "desc": "Automated page drafting, selling-point extraction, and first-pass multilingual copy generation from company facts pause."
+      },
+      "smartReplySuggestions": {
+        "title": "Smart Inquiry Reply Suggestions & Summaries",
+        "desc": "Automated buyer inquiry key-point summaries, tone polishing, and suggested response drafts in the inbox pause."
+      },
+      "manualStorefront": {
+        "title": "Manual Storefront Editing, Theming & Publishing",
+        "desc": "Visual block layout editing, manual multilingual copy updates, custom domain TLS, and release publishing operate normally."
+      },
+      "manualInquiryOps": {
+        "title": "Manual Buyer Inquiries, Quotations & CRM Follow-Ups",
+        "desc": "Inbound inquiry reception, manual replies, saved reply templates, formal quote dispatch, and deal tracking remain fully operational."
+      }
+    }
+  },
+  "toasts": {
+    "signedSuccess": "AI Data Processing Consent v1.3 signed and receipt recorded.",
+    "withdrawnNotice": "AI Data Processing Consent withdrawn; dependent AI features are now paused.",
+    "memberConfirmed": "Updated workspace member v1.3 acknowledgment progress.",
+    "requestFailed": "Unable to complete the consent update. Please try again.",
+    "signUnconfirmed": "Valid server signature confirmation was not received. Your consent status remains unchanged and has not taken effect.",
+    "withdrawUnconfirmed": "Valid server withdrawal confirmation was not received. Your active signed consent remains unchanged."
+  }
+}

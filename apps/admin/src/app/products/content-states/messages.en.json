@@ -1,0 +1,150 @@
+{
+  "pageTitle": "Product Content States & Fact Verification",
+  "pageSubtitle": "Review specification source evidence, outer carton logistics data, price validity, internal-only visibility isolation, and published version diffs across SKUs.",
+  "goFactLedger": "Open Fact Ledger",
+  "backToProducts": "Back to Products",
+  "workspaceMeta": {
+    "workspaceLabel": "Workspace Ref",
+    "operatorLabel": "Operator Ref",
+    "referenceDateLabel": "Reference Date"
+  },
+  "skuSelector": {
+    "heading": "Select Product SKU",
+    "modelPrefix": "Model",
+    "categoryPrefix": "Category"
+  },
+  "specSource": {
+    "title": "Specification Source Verification",
+    "description": "Verify evidence attribution per specification; certifications, origin, and warranty years are sensitive claims that block public storefront publishing until backed by verified facts.",
+    "summaryVerified": "Verified Fact Ledger",
+    "summaryPending": "Manual Entry Pending Evidence",
+    "summaryMissing": "Missing",
+    "gateReadyBadge": "Sensitive claims verified, ready for public storefront",
+    "gateBlockedBadge": "Unverified sensitive claims block public release",
+    "gateBlockedDetail": "Attach test reports, certificate of origin, or warranty evidence in the fact ledger for highlighted sensitive claims before enabling public visibility.",
+    "columns": {
+      "parameter": "Specification",
+      "value": "Current Draft Value",
+      "category": "Claim Category",
+      "sourceStatus": "Source Status",
+      "reference": "Evidence Ref"
+    },
+    "categories": {
+      "GENERAL": "General Spec",
+      "CERTIFICATION": "Sensitive · Certification",
+      "ORIGIN": "Sensitive · Origin",
+      "WARRANTY_YEARS": "Sensitive · Warranty Years"
+    },
+    "statuses": {
+      "VERIFIED_FACT": "Verified Fact Ledger",
+      "MANUAL_PENDING_EVIDENCE": "Manual Entry Pending Evidence",
+      "MISSING": "Missing"
+    },
+    "noReference": "No evidence linked",
+    "blockingTag": "Blocks Public"
+  },
+  "packaging": {
+    "title": "Packaging & Logistics Specifications",
+    "description": "Outer carton dimensions, gross and net weights, carton quantity, and container load estimates are tracked separately; unmeasured fields remain Pending input instead of zero.",
+    "missingValue": "Pending input",
+    "completeBadge": "Packaging Complete",
+    "incompleteBadge": "Packaging Pending Input",
+    "fields": {
+      "outerCartonDimensionsMm": "Outer Carton Dimensions (L×W×H)",
+      "grossWeightKg": "Gross Weight per Carton",
+      "netWeightKg": "Net Weight per Carton",
+      "unitsPerCarton": "Units per Carton",
+      "container20gpUnits": "20GP Container Estimate",
+      "container40hqUnits": "40HQ Container Estimate"
+    },
+    "units": {
+      "pcsPerCarton": "pcs / carton",
+      "unitsPerContainer": "pcs"
+    }
+  },
+  "validity": {
+    "title": "Validity & Expiry Reminder",
+    "description": "Calculates validity status from validUntil; items within 14 days show an expiring reminder, while expired items provide one-click extension or offline draft transition.",
+    "validUntilLabel": "Valid Until",
+    "unsetDate": "Not configured",
+    "lifecycleLabel": "Draft Listing State",
+    "lifecycleStates": {
+      "ACTIVE": "Active Maintenance",
+      "DRAFT_OFFLINE": "Moved to Offline Draft"
+    },
+    "states": {
+      "NORMAL": "Normal",
+      "EXPIRING_SOON": "Expiring Soon",
+      "EXPIRED": "Expired"
+    },
+    "daysRemainingPrefix": "Days remaining",
+    "expiredDaysPrefix": "Days overdue",
+    "daysUnit": "days",
+    "extendAction": "Extend 30 Days",
+    "unpublishDraftAction": "Move to Offline Draft",
+    "expiredNotice": "Content and pricing validity has expired. Storefront price tiers are withheld until extended or moved to an offline draft."
+  },
+  "visibility": {
+    "title": "Non-Public & Internal Visibility Isolation",
+    "description": "Control visibility boundaries between the public buyer storefront and internal quoting desk; switching to public enforces sensitive-claim and validity gates.",
+    "internalBadge": "Internal quoting only, hidden from public storefront",
+    "publicBadge": "Published to public storefront",
+    "switchLabel": "Publish product content to public storefront",
+    "switchHintInternal": "Currently isolated for internal quoting workflows only.",
+    "switchHintPublic": "All fact and validity gates passed; visible on the buyer storefront.",
+    "blockedTitle": "Cannot switch to public storefront",
+    "blockedReasons": {
+      "UNVERIFIED_SENSITIVE_CLAIMS": "Unverified sensitive claims (certification, origin, or warranty years) must be backed by verified fact evidence before public release.",
+      "VALIDITY_EXPIRED": "Product validity has expired. Extend the validity date before enabling public visibility.",
+      "OFFLINE_DRAFT": "Product is marked as an offline draft. Extend validity to restore active status first."
+    }
+  },
+  "versionDiff": {
+    "title": "Draft vs Published Version Comparison",
+    "description": "Compare field-by-field differences between the current editing draft and the latest published online version, with confirmation-gated rollback.",
+    "draftVersionLabel": "Current Editing Draft",
+    "publishedVersionLabel": "Latest Published Version",
+    "updatedAtLabel": "Updated",
+    "restoreButton": "Restore Published Version",
+    "emptyDiff": "Current editing draft matches the latest published version with zero field differences.",
+    "emptyFieldPlaceholder": "Field not set",
+    "diffKinds": {
+      "ADDED": "Added",
+      "MODIFIED": "Modified",
+      "REMOVED": "Removed"
+    },
+    "dialog": {
+      "title": "Confirm Restore to Published Version",
+      "description": "Restoring replaces unsaved draft edits, validity date, and visibility scope with the latest published online snapshot. Sent historical quotes remain intact.",
+      "closeAriaLabel": "Close restore version confirmation dialog",
+      "targetSkuLabel": "Target Product SKU",
+      "fromDraftLabel": "Draft Version to Discard",
+      "toPublishedLabel": "Published Version to Restore",
+      "cancelAction": "Cancel and Keep Draft",
+      "confirmAction": "Confirm Restore Published Version"
+    }
+  },
+  "saveControls": {
+    "title": "Revision Note & Controlled Save",
+    "draftNoteLabel": "Content Revision Note",
+    "draftNotePlaceholder": "Record evidence attachment, packaging verification, or validity extension notes",
+    "saveAction": "Save Content State",
+    "savingAction": "Saving...",
+    "retryAction": "Retry Saving Draft",
+    "savedStatus": "Content state draft saved.",
+    "errorAlertTitle": "Save failed — your editing draft is preserved",
+    "errorAlertBody": "The server could not persist this update right now. All draft fields and revision notes remain intact so you can retry immediately.",
+    "readOnlyAlertTitle": "Read-only member access",
+    "readOnlyAlertBody": "You can inspect specification sources, packaging data, and version diffs, while visibility switches, version restore, and save actions are disabled."
+  },
+  "routeState": {
+    "loadingLabel": "Loading product content states workbench",
+    "loadingHint": "Synchronizing specification evidence, carton logistics, and version comparison snapshots...",
+    "errorBadge": "Route Error",
+    "errorTitle": "Unable to load Product Content States",
+    "errorBody": "Check your connection and retry, or return to the product catalog.",
+    "referenceCode": "Reference code",
+    "retry": "Retry",
+    "backProducts": "Back to Products"
+  }
+}

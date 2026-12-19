@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T15:22:47.642Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-site-pages-live.test.ts",
+      "sha256": "2cee360a9be00de1228a396520b93fd8b7ad98cd678f0d74899332a6428f6691"
+    }
+  ]
+}

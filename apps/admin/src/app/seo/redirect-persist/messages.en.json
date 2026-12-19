@@ -1,0 +1,142 @@
+{
+  "pageTitle": "Site 301 Redirect Persistence & Structured Data Rules",
+  "pageSubtitle": "Manage server-persisted 301 permanent redirect rules, block self-redirects and multi-hop loops in real time, and review system JSON-LD generation policies.",
+  "backToSeo": "Back to SEO Workbench",
+  "goDomains": "Domain Settings",
+  "demoWorkspaceHint": "You are currently in an unprovisioned demo workspace session, so site redirect rules are not fetched until workspace onboarding is completed.",
+  "contextBar": {
+    "workspaceLabel": "Workspace Ref",
+    "siteLabel": "Site Ref",
+    "modeConnected": "Server Persistence Connected",
+    "modeDegraded": "Persistence Service Unavailable",
+    "modeForbidden": "Read-Only Role Access",
+    "modeLoading": "Loading Rules",
+    "modeError": "Rule Load Error"
+  },
+  "banners": {
+    "degradedTitle": "Site redirect persistence endpoint is not yet provisioned",
+    "degradedBody": "The backend redirect storage service is not active for this site yet. No fabricated placeholder rules are shown; click reload once backend storage is ready.",
+    "forbiddenTitle": "Read-only permission for current account",
+    "forbiddenBody": "Your member role does not include site routing and redirect write permissions. Create, edit, and delete controls are hidden; contact a workspace administrator for changes.",
+    "loadErrorTitle": "Failed to load site 301 redirect rules",
+    "loadErrorBody": "Unable to retrieve the persisted 301 redirect list from the server right now. Check your connection and try reloading.",
+    "retryLoadBtn": "Reload Rules",
+    "multiHopTitle": "{count} multi-hop 301 redirect chains detected",
+    "multiHopBody": "The compiled redirect map resolves legacy paths directly to their terminal target, though editing chained rules to point straight to the final destination is recommended."
+  },
+  "metrics": {
+    "totalLabel": "Active 301 Rules",
+    "multiHopLabel": "Multi-Hop Chains",
+    "updatedAtLabel": "Last Persisted Timestamp",
+    "notSavedYet": "No recent write recorded"
+  },
+  "receipt": {
+    "savedCreate": "Persisted new rule {from} → {to}. Active rules total: {count} · Updated at: {updatedAt} · After site publishing, legacy paths return a 301 redirect.",
+    "savedUpdate": "Persisted updated rule {from} → {to}. Active rules total: {count} · Updated at: {updatedAt} · After site publishing, legacy paths return a 301 redirect.",
+    "savedDelete": "Persisted removal of source path {from}. Active rules total: {count} · Updated at: {updatedAt} · After site publishing, legacy paths return a 301 redirect."
+  },
+  "editor": {
+    "createTitle": "Add 301 Permanent Redirect Rule",
+    "editTitle": "Edit 301 Permanent Redirect Rule ({ref})",
+    "subtitle": "All rules are persisted as HTTP 301 permanent redirects after validating path safety and full-graph cycle freedom; failed saves always preserve your draft inputs.",
+    "statusBadge": "Fixed Status: 301 Permanent Redirect",
+    "fromLabel": "Source Path (Legacy Relative Path)",
+    "fromHint": "Must start with a single /, without scheme, host, query string, hash, or .. segments. Trailing slashes are normalized automatically.",
+    "fromPlaceholder": "/legacy/industrial-pump",
+    "toLabel": "Target Path (Destination Location)",
+    "toHint": "Enter an internal path starting with / (optional safe query parameters allowed). Self-redirects and closed redirect loops are blocked.",
+    "toPlaceholder": "/products/industrial-pump",
+    "submitCreateBtn": "Save & Persist 301 Rule",
+    "submitUpdateBtn": "Update & Persist 301 Rule",
+    "submittingBtn": "Saving...",
+    "retrySaveBtn": "Retry Save Now",
+    "resetBtn": "Clear Form",
+    "cancelEditBtn": "Cancel Edit",
+    "saveFailedKeepDraft": "Saving to the server failed. Your source and target path inputs are preserved so you can retry immediately."
+  },
+  "errors": {
+    "EMPTY_SOURCE": "Enter a source path starting with /.",
+    "EMPTY_TARGET": "Enter a target path starting with /.",
+    "INVALID_SOURCE_PATH": "Invalid source path: must be a clean internal path starting with a single /, without spaces, query parameters, fragments, or .. segments.",
+    "INVALID_TARGET_PATH": "Invalid target path: must be a valid path starting with / (safe query parameters allowed), without spaces, backslashes, or .. segments.",
+    "ILLEGAL_PROTOCOL": "Unsafe protocol blocked: javascript:, data:, vbscript:, and plain http:// URLs are prohibited.",
+    "OPEN_REDIRECT": "Open redirect blocked: protocol-relative // URLs and unauthorized external domains are prohibited.",
+    "SELF_REDIRECT": "Source and target paths resolve to the exact same page; self-redirect loop blocked.",
+    "DUPLICATE_SOURCE": "A 301 rule already exists for this source path. Edit the existing rule or choose another source path.",
+    "CYCLE_DETECTED": "Multi-hop redirect loop blocked ({cycle}): saving this rule would cause an infinite redirect loop.",
+    "SERVER_LOOP_DETECTED": "Server rejected redirect loop ({cycle}); write blocked and existing active rules remain intact.",
+    "SERVER_LOOP_DETECTED_GENERIC": "Server detected a redirect loop conflict; write blocked and existing active rules remain intact."
+  },
+  "rulesList": {
+    "sectionTitle": "Persisted Active 301 Redirect Rules",
+    "searchLabel": "Filter by source path, target path, or code",
+    "searchPlaceholder": "Search path keyword or rule code...",
+    "clearSearchBtn": "Clear Filter",
+    "tableCaption": "Server-persisted 301 permanent redirect rules and compiled destination locations",
+    "colRef": "Rule Ref",
+    "colFrom": "Legacy Source Path",
+    "colTo": "Direct Target Path",
+    "colCompiled": "Compiled 301 Final Location",
+    "colActions": "Actions",
+    "status301Tag": "301 Permanent",
+    "directHopTag": "1-Hop Direct",
+    "multiHopTag": "{hops}-Hop Resolved",
+    "editBtn": "Edit",
+    "deleteBtn": "Delete",
+    "emptyRules": "No persisted 301 redirect rules are configured for this site yet.",
+    "emptyFiltered": "No persisted 301 redirect rules match your current filter."
+  },
+  "deleteDialog": {
+    "title": "Delete this 301 redirect rule?",
+    "description": "Confirming immediately updates the persisted redirect table on the server; once published, the legacy path will no longer issue a 301 redirect.",
+    "closeLabel": "Close delete confirmation dialog",
+    "ruleRefLabel": "Rule Ref",
+    "statusLabel": "HTTP Status",
+    "fromLabel": "Legacy Source Path",
+    "toLabel": "Target Path",
+    "cancelBtn": "Cancel",
+    "confirmBtn": "Confirm Delete & Save",
+    "deletingBtn": "Deleting...",
+    "deleteFailed": "Failed to persist rule deletion. The existing active rule remains intact; please try again."
+  },
+  "structuredData": {
+    "sectionTitle": "Site Structured Data (JSON-LD) System Generation Rules",
+    "readonlyBadge": "Read-only system rules",
+    "subtitle": "Structured data is automatically synthesized by the publishing engine from verified company and product facts, with manual script overrides disabled.",
+    "offersPolicyCallout": "Core compliance rule: when product pricing is undisclosed or inquiry-only, the generator automatically omits the offers field instead of emitting zero or placeholder prices.",
+    "tableCaption": "Read-only JSON-LD structured data generation and field omission rules by public page type",
+    "colPageScope": "Page Scope",
+    "colSchemaType": "JSON-LD Schema Type",
+    "colFactSource": "Verified Fact Source & Synthesis Logic",
+    "colOmissionRule": "Field Omission & Fallback Policy",
+    "colControlMode": "Access Mode",
+    "readonlyModeValue": "Read-only system rules",
+    "rows": {
+      "organization": {
+        "pageScope": "Homepage & About Us page",
+        "factSource": "Synthesized from verified legal entity name, primary canonical domain, brand logo, and public contact email.",
+        "omissionRule": "Unverified certificate IDs, social profile links, or phone numbers are omitted rather than output as empty strings."
+      },
+      "website": {
+        "pageScope": "Global site root layout",
+        "factSource": "Binds the canonical primary domain and published localized site title into a standard WebSite entity.",
+        "omissionRule": "SearchAction is automatically omitted whenever public on-site search is not enabled."
+      },
+      "breadcrumb": {
+        "pageScope": "Category listings, product detail, and article pages",
+        "factSource": "Generated sequentially along the published hierarchy from homepage to the current canonical URL.",
+        "omissionRule": "Standalone landing pages without parent hierarchy automatically omit BreadcrumbList."
+      },
+      "product": {
+        "pageScope": "Public product detail pages",
+        "factSource": "Populated from published product title, primary image, SKU/model number, and verified specification facts.",
+        "omissionRule": "Automatically omits the offers field when pricing is not public; aggregateRating and review are omitted without verified evidence."
+      },
+      "article": {
+        "pageScope": "Technical guides, newsroom, and industry articles",
+        "factSource": "Extracts article headline, summary, cover asset, initial publish date, and last modified timestamp.",
+        "omissionRule": "Falls back to the verified Organization publisher when no individual author profile is configured."
+      }
+    }
+  }
+}

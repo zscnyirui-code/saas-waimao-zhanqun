@@ -1,0 +1,195 @@
+{
+  "pageTitle": "Company Profile, Notifications & Brand Archive",
+  "pageSubtitle": "Manage verified company profile details, personal notification channels and quiet hours, plus brand color contrast gates, banned tone terms, and self-hosted fonts.",
+  "nav": {
+    "backToSettings": "Back to Settings",
+    "openNotifications": "Escalation & Push Devices",
+    "openSecurity": "Two-Factor & Security"
+  },
+  "workspaceBar": {
+    "workspaceLabel": "Workspace Ref",
+    "memberLabel": "Member Ref",
+    "scopeBadge": "Tenant-isolated persistence"
+  },
+  "forbidden": {
+    "badge": "Read-only member view",
+    "title": "Your account has read-only permissions in this workspace",
+    "description": "Your current workspace role cannot modify company profile details, notification preferences, or brand archive configurations. All write actions are hidden; contact a workspace owner if changes are needed."
+  },
+  "common": {
+    "loading": "Loading active configuration…",
+    "retryAction": "Retry Saving Draft",
+    "unconnectedBadge": "Persistence endpoint pending"
+  },
+  "company": {
+    "heading": "Company Basic Profile",
+    "description": "Maintain the legal or trading company name, registered office address, confirmed headcount, and founding year used across buyer trust blocks.",
+    "badges": {
+      "idle": "Ready to edit",
+      "saving": "Saving",
+      "saved": "Saved",
+      "error": "Save failed"
+    },
+    "fields": {
+      "companyNameLabel": "Company Legal / Trading Name",
+      "companyNameHint": "Enter your official registered company name (up to 160 characters).",
+      "companyNamePlaceholder": "e.g. Starlight Precision Optics Ltd.",
+      "registeredAddressLabel": "Office / Registered Address",
+      "registeredAddressHint": "Provide your headquarters or registered business address for buyer verification.",
+      "registeredAddressPlaceholder": "e.g. Suite 800, Innovation Park, Shenzhen",
+      "employeeCountLabel": "Confirmed Employee Count",
+      "employeeCountHint": "Enter a positive whole number synchronized with confirmed company facts.",
+      "employeeCountPlaceholder": "120",
+      "foundedYearLabel": "Founded Year",
+      "foundedYearHint": "Enter a 4-digit calendar year (for example, 2015).",
+      "foundedYearPlaceholder": "2015"
+    },
+    "actions": {
+      "save": "Save Company Profile",
+      "saving": "Saving company profile…"
+    },
+    "feedback": {
+      "savedTitle": "Company basic profile saved",
+      "savedReceiptPrefix": "Authoritative receipt ref: ",
+      "savedDefaultNote": "Your updated company profile is now recorded. Editing any field starts a fresh unsaved draft.",
+      "errorTitle": "Unable to save company profile — all unsaved inputs are preserved",
+      "errorDescription": "A network interruption or temporary service failure prevented saving. Every field you entered remains intact below so you can retry immediately.",
+      "unconnectedTitle": "Company profile write endpoint is not connected in this environment",
+      "unconnectedDescription": "The backend company profile endpoint returned an unimplemented status. No fake saved state is shown, and all of your draft inputs remain preserved below."
+    },
+    "validation": {
+      "summaryError": "Please fix the highlighted company profile fields before saving.",
+      "companyNameRequired": "Enter a company name (1 to 160 characters).",
+      "registeredAddressRequired": "Enter an office or registered address (1 to 300 characters).",
+      "employeeCountInvalid": "Enter a valid positive integer employee count (1 to 2,000,000).",
+      "foundedYearInvalid": "Enter a valid 4-digit founded year (1800 through the current year)."
+    }
+  },
+  "notifications": {
+    "heading": "Notification Preference Matrix & Quiet Hours",
+    "description": "Configure In-App, Web Push, and Email delivery per business event and set your personal quiet-hours window, verified against the effective preference endpoint after saving.",
+    "matrix": {
+      "subheading": "Event × Channel Delivery Matrix",
+      "caption": "Business notification events and delivery channel toggles",
+      "eventColumn": "Business Event",
+      "channels": {
+        "IN_APP": "In-App",
+        "WEB_PUSH": "Web Push",
+        "EMAIL": "Email"
+      },
+      "events": {
+        "inquiry.received": "New buyer inquiry received",
+        "inquiry.unattended": "High-priority inquiry unattended",
+        "quote.accepted": "Buyer accepted quotation",
+        "site.published": "Storefront release published",
+        "site.publish_failed": "Storefront publish quality check failed",
+        "wallet.low_balance": "Wallet balance below threshold",
+        "payment.failed": "Billing charge or payment failed",
+        "security.alert": "Account sign-in and security alert"
+      },
+      "saveAction": "Save Notification Matrix",
+      "savingAction": "Saving & verifying effective values…",
+      "savedStatus": "Notification matrix saved and verified against effective delivery preferences.",
+      "errorAlert": "Failed to save notification matrix. Your channel selections are preserved for retry.",
+      "unconnectedAlert": "The batch notification preference write endpoint is not connected yet. Your channel selections remain preserved."
+    },
+    "quietHours": {
+      "subheading": "Personal Quiet-Hours Window",
+      "helper": "Non-urgent notifications stay silent during quiet hours. When the end hour is earlier than the start hour, the window spans overnight into the next day.",
+      "startHourLabel": "Start Hour",
+      "endHourLabel": "End Hour",
+      "timeZoneLabel": "Effective Time Zone",
+      "overnightBadge": "Overnight · Next day",
+      "sameDayBadge": "Same-day window",
+      "windowPreviewPrefix": "Active window: ",
+      "nextDayPrefix": "Next day ",
+      "sameHourError": "Start hour and end hour cannot be identical. Choose a quiet window of at least 1 hour.",
+      "invalidTimezoneError": "Select a valid standard time zone identifier.",
+      "saveAction": "Save Quiet Hours",
+      "savingAction": "Saving quiet hours…",
+      "clearAction": "Clear Quiet Hours",
+      "clearingAction": "Clearing quiet hours…",
+      "savedStatus": "Quiet-hours window saved and verified via the effective preference readback.",
+      "clearedStatus": "Quiet-hours window cleared. Notifications now follow your active channel matrix all day.",
+      "errorAlert": "Unable to save quiet hours. Your selected hours and time zone remain intact for retry.",
+      "unconnectedAlert": "Quiet-hours persistence is not connected in this environment. Your draft window is preserved."
+    }
+  },
+  "brand": {
+    "heading": "Brand Archive: Contrast Gate, Banned Tone Terms & Self-Hosted Fonts",
+    "description": "Configure primary and surface text color pairs with mandatory readability checks, manage banned copywriting phrases, and select or upload self-hosted font files.",
+    "colors": {
+      "subheading": "Brand Palette & Accessibility Contrast Hard Gate",
+      "primaryColorLabel": "Brand Primary Color (6-digit hex)",
+      "primaryColorHint": "Used for primary call-to-action surfaces and brand accents.",
+      "onPrimaryColorLabel": "Foreground Text on Primary (6-digit hex)",
+      "onPrimaryColorHint": "Text rendered on top of brand primary surfaces; must reach at least 4.5:1 contrast.",
+      "backgroundColorLabel": "Page Background Color (6-digit hex)",
+      "backgroundColorHint": "Main canvas background color across buyer pages.",
+      "textColorLabel": "Body Text Color (6-digit hex)",
+      "textColorHint": "Body copy color on the page background; must reach at least 4.5:1 contrast.",
+      "verifyServerAction": "Re-verify Contrast with Server",
+      "verifyingServerAction": "Checking server contrast…",
+      "gateBlockedTitle": "Contrast is below the mandatory 4.5:1 threshold — saving is locked",
+      "gateBlockedRatioLine": "Lowest measured contrast ratio is {measured} (minimum required {required}:1).",
+      "gateBlockedInvalidHex": "One or more color inputs are not valid 6-digit hex codes (minimum required {required}:1).",
+      "gateBlockedReason": "Why saving is disabled: insufficient foreground-to-background contrast makes buttons and copy unreadable for buyers in bright glare or low-vision conditions. Darken the darker color or lighten the lighter color until contrast reaches 4.5:1 or higher.",
+      "gatePassTitle": "All brand color pairs meet the 4.5:1 contrast threshold",
+      "gatePassSummary": "On-primary contrast {onPrimary} · Body text contrast {textBg} (required {required}:1)"
+    },
+    "bannedTerms": {
+      "subheading": "Brand Tone Banned Terms",
+      "helper": "Generated product and marketing copy will automatically block these exaggerated or prohibited phrases.",
+      "inputLabel": "Add Banned Term",
+      "inputPlaceholder": "Enter an exaggerated or prohibited phrase",
+      "addAction": "Add Banned Term",
+      "removeActionPrefix": "Remove banned term",
+      "emptyHint": "No banned tone terms configured yet. Add phrases above.",
+      "errors": {
+        "empty": "Enter a non-empty phrase to add.",
+        "tooLong": "Each banned term must be 64 characters or fewer.",
+        "duplicate": "This phrase is already in the banned terms list.",
+        "limitReached": "You can register up to 50 banned terms."
+      }
+    },
+    "fonts": {
+      "subheading": "Self-Hosted Brand Fonts (woff2 only · zero third-party font CDNs)",
+      "securityNotice": "Privacy & performance guarantee: all built-in and uploaded fonts are served strictly from first-party self-hosted storage with zero external font CDN requests.",
+      "headingFontLabel": "Self-Hosted Heading Font Family",
+      "bodyFontLabel": "Self-Hosted Body Font Family",
+      "families": {
+        "system": "System Native Sans (zero network payload)",
+        "inter": "Inter (self-hosted modern sans)",
+        "noto-sans": "Noto Sans (self-hosted multilingual sans)",
+        "noto-serif": "Noto Serif (self-hosted editorial serif)",
+        "source-sans": "Source Sans (self-hosted technical sans)",
+        "ibm-plex-sans": "IBM Plex Sans (self-hosted industrial sans)",
+        "manrope": "Manrope (self-hosted geometric sans)"
+      },
+      "uploadLabel": "Upload Self-Hosted Brand Font (.woff2 only)",
+      "uploadHint": "Maximum 5 MB per .woff2 font file. External font URLs and non-woff2 formats are rejected.",
+      "uploadAction": "Upload Self-Hosted woff2 Font",
+      "uploadingAction": "Uploading self-hosted font…",
+      "uploadedListHeading": "Registered Self-Hosted woff2 Font Assets",
+      "uploadedBadge": "Self-hosted woff2",
+      "errors": {
+        "noFile": "Choose a local .woff2 font file before uploading.",
+        "notWoff2": "Only self-hosted .woff2 compressed font files are accepted.",
+        "externalUrlForbidden": "External third-party font CDN URLs are strictly prohibited. Upload a local .woff2 file.",
+        "emptyFile": "The selected font file is empty. Choose a valid .woff2 file.",
+        "tooLarge": "Font file exceeds the 5 MB limit. Subset the font and try again.",
+        "uploadFailed": "Font upload did not complete. Your selected file remains ready for retry.",
+        "uploadUnconnected": "Custom font upload persistence is not connected in this environment; you can use any of the 7 built-in self-hosted font families above."
+      }
+    },
+    "actions": {
+      "save": "Save Brand Archive",
+      "saving": "Saving brand archive…"
+    },
+    "feedback": {
+      "savedStatus": "Brand archive saved and verified against contrast requirements.",
+      "errorAlert": "Unable to save brand archive. Your palette, banned terms, and font choices remain preserved for retry.",
+      "unconnectedAlert": "Brand archive persistence is not fully connected in this environment. All of your palette and banned-term edits remain preserved."
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "pageTitle": "未用余额退款、账单争议与超额授权",
+  "pageSubtitle": "精确核算已入账可退余额，处理已结算单笔消耗账单核查争议及长任务超额预算授权。",
+  "nav": {
+    "backToWallet": "返回钱包总览",
+    "openBilling": "对账单与票据",
+    "openCostCap": "成本熔断守卫",
+    "openTransfer": "转账与预算治理"
+  },
+  "notices": {
+    "pspUnconnectedTitle": "支付机构未接入（仅支持账本核对与人工工单）",
+    "pspUnconnectedBody": "在线原路退款通道当前未连接支付清结算机构，自动原路退回入口已隐藏；您仍可核对账本流水、处理超额冻结或提交人工财务工单。",
+    "pspUnconnectedBillingCta": "前往账本对账",
+    "pspUnconnectedTicketCta": "提交人工工单",
+    "refreshStatusCta": "刷新连接状态",
+    "freeCoreTitle": "免费官网托管与买家询盘不受影响",
+    "freeCoreBody": "站点发布展示、多语目录访问及买家询盘接收始终保持可用，不会因余额退款审核或账单争议而中断。"
+  },
+  "states": {
+    "loadingTitle": "正在同步钱包账本与清结算状态…",
+    "loadErrorTitle": "钱包退款与争议台账读取失败",
+    "loadErrorBody": "当前无法读取钱包账本快照，请检查网络或稍后重试。",
+    "retryBtn": "重新读取",
+    "forbiddenTitle": "无权操作钱包退款与账单争议",
+    "forbiddenBody": "仅工作区所有者或财务管理员可执行原路退款、发起消耗争议或审批超额预算授权。"
+  },
+  "metrics": {
+    "unconnectedValue": "—",
+    "unconnectedHint": "账本快照尚未读取",
+    "settledBalanceLabel": "已入账账本余额",
+    "settledBalanceHint": "已完成入账核对的账户总额",
+    "pendingArrivalLabel": "待到账核对金额",
+    "pendingArrivalHint": "核对中，严禁计入可用与可退余额",
+    "frozenHoldLabel": "任务与争议冻结额",
+    "frozenHoldHint": "执行预占中，冻结期间不可原路退回",
+    "refundableCapLabel": "可原路退回上限",
+    "refundableCapHint": "已剔除待到账、冻结额与不可退赠金"
+  },
+  "refundSection": {
+    "title": "原路退回未用余额",
+    "subtitle": "仅支持退回已入账且未冻结的实付余额，提交前须通过 6 位动态验证码高敏二次验证。",
+    "openRefundBtn": "申请原路退回未用余额",
+    "noRefundableHint": "当前可原路退回上限为 0，待到账与冻结额不可申请退回。",
+    "pspUnconnectedInline": "支付机构未接入（仅支持账本核对与人工工单）",
+    "submitErrorBanner": "原路退款提交未通过服务端核验，请核对二次验证码或稍后重试。",
+    "stepUpActionTitle": "确认原路退回未用钱包余额",
+    "stepUpRiskPrefix": "即将向原支付通道发起未用余额原路退回：",
+    "routesHeading": "已登记原支付退回通道",
+    "routesEmpty": "暂无可用原路退回支付通道记录。",
+    "routeCapPrefix": "通道可退上限："
+  },
+  "refundOverlay": {
+    "title": "申请原路退回未用余额",
+    "description": "退款金额须大于 0 且不超过当前可退上限；待到账与任务冻结金额不参与退回。",
+    "closeLabel": "关闭退款申请弹层",
+    "settledRowLabel": "已入账总额",
+    "pendingExcludedRowLabel": "待到账（不计入可退）",
+    "frozenExcludedRowLabel": "冻结中（不计入可退）",
+    "refundableCapRowLabel": "本次最高可退上限",
+    "routeLabel": "退回原支付通道",
+    "amountLabel": "申请退回金额",
+    "amountHint": "请输入大于 0 且不超过可退上限的精确金额。",
+    "fillMaxBtn": "填入全部可退余额",
+    "reasonLabel": "退回原因分类",
+    "reasonOptions": {
+      "UNUSED_PROJECT_BALANCE": "阶段投放结束退回未用余额",
+      "WORKSPACE_DOWNSIZE": "工作区缩减按量预算规模",
+      "DUPLICATE_TOPUP": "重复充值退回多付余款",
+      "OTHER_SETTLEMENT": "其他财务结清原路退回"
+    },
+    "noteLabel": "财务备注说明（选填）",
+    "notePlaceholder": "可补充内部对账单号或结清说明（最多 300 字）",
+    "cancelBtn": "取消",
+    "proceedStepUpBtn": "下一步：二次验证",
+    "submittingBtn": "正在提交退款…",
+    "errors": {
+      "PSP_UNCONNECTED": "支付机构未接入（仅支持账本核对与人工工单）",
+      "NO_REFUNDABLE_BALANCE": "当前无可用可退余额。",
+      "ROUTE_REQUIRED": "请选择有效的原支付退回通道。",
+      "AMOUNT_EMPTY": "请输入申请退回金额。",
+      "AMOUNT_INVALID_FORMAT": "请输入合法的货币金额格式（注意小数位数）。",
+      "AMOUNT_NON_POSITIVE": "退回金额必须大于 0。",
+      "AMOUNT_OUT_OF_RANGE": "输入的退回金额超出安全上限。",
+      "AMOUNT_EXCEEDS_REFUNDABLE_CAP": "退回金额不得超过当前可原路退回上限（待到账与冻结额不可退回）。",
+      "REASON_REQUIRED": "请选择退回原因分类。"
+    }
+  },
+  "disputeSection": {
+    "title": "单笔消耗账单争议",
+    "subtitle": "针对已结算的按量消耗流水发起单笔账单核查争议；预占冻结中或已受理流水不可重复提交。",
+    "emptyCharges": "当前暂无按量消耗账单流水记录。",
+    "colRef": "流水单号",
+    "colTitle": "消耗事项与模块",
+    "colSettledAt": "结算时间",
+    "colAmount": "结算金额",
+    "colStatus": "状态",
+    "colAction": "操作",
+    "openDisputeBtn": "发起账单争议",
+    "nonDisputableHint": "仅已结算流水可发起",
+    "statusLabels": {
+      "SETTLED": "已结算",
+      "PENDING_HOLD": "预占冻结中",
+      "DISPUTED": "争议核查中",
+      "REFUNDED": "已冲正退回"
+    }
+  },
+  "disputeOverlay": {
+    "title": "发起单笔消耗账单争议",
+    "description": "请选定争议原因分类并填写异常核查说明，提交后生成账单争议核查工单回执。",
+    "closeLabel": "关闭账单争议弹层",
+    "chargeRefLabel": "消耗流水号",
+    "chargeTitleLabel": "消耗项目",
+    "chargeSettledAtLabel": "结算时间",
+    "chargeAmountLabel": "争议金额",
+    "categoryLabel": "争议原因分类",
+    "categoryOptions": {
+      "DUPLICATE_CHARGE": "同一任务重复扣费",
+      "FAILED_JOB_BILLED": "任务执行失败或超时仍产生扣费",
+      "USAGE_QUANTITY_MISMATCH": "计费数量与实际产出明细不符",
+      "UNEXPECTED_AUTO_RUN": "非预期自动触发消耗"
+    },
+    "detailLabel": "核查说明与证据摘要",
+    "detailHint": "请填写至少 8 个字符的具体异常现象、批次时间或期望处理方式。",
+    "detailPlaceholder": "请描述该笔消耗与实际任务结果不符的具体情况…",
+    "cancelBtn": "取消",
+    "submitBtn": "提交账单争议",
+    "submittingBtn": "正在提交争议…",
+    "submitFailedError": "账单争议提交失败，已保留您填写的内容，请稍后重试。",
+    "unconnectedManualError": "在线争议接口暂未连接，请先核对账本并通过人工工单提交复核。",
+    "errors": {
+      "CHARGE_NOT_DISPUTABLE": "该笔流水处于非已结算状态，无法发起争议。",
+      "CATEGORY_REQUIRED": "请选择争议原因分类。",
+      "DETAIL_TOO_SHORT": "核查说明至少需填写 8 个有效字符。",
+      "DETAIL_TOO_LONG": "核查说明请控制在 1000 个字符以内。"
+    }
+  },
+  "overageSection": {
+    "title": "任务超额预算授权",
+    "subtitle": "当长耗时按量任务预估总额超出原定预算时，需显式确认新授权上限或拒绝并立即释放冻结额。",
+    "emptyHolds": "当前暂无待处理的任务超额授权请求。",
+    "holdRefPrefix": "授权单号：",
+    "updatedAtPrefix": "更新时间：",
+    "approvedBudgetLabel": "原批准预算",
+    "requestedTotalLabel": "申请后总预算",
+    "overageDeltaLabel": "超额增量",
+    "frozenHoldLabel": "当前冻结额",
+    "authorizedCeilingLabel": "已生效授权上限",
+    "reviewOverageBtn": "处理超额授权",
+    "statusLabels": {
+      "PENDING_AUTH": "待确认超额授权",
+      "AUTHORIZED": "已确认新上限",
+      "REJECTED_ABORTED": "已拒绝并释放冻结"
+    }
+  },
+  "overageOverlay": {
+    "title": "审批任务超额预算授权",
+    "description": "确认超额授权将允许任务在核定新上限内继续执行；拒绝则立即中止任务并将该笔冻结额归零释放。",
+    "closeLabel": "关闭超额授权弹层",
+    "taskLabel": "关联任务",
+    "approvedBudgetLabel": "原批准预算",
+    "requestedTotalLabel": "本次申请总额",
+    "overageDeltaLabel": "超额差额",
+    "currentFrozenLabel": "当前冻结金额",
+    "authorizedCapLabel": "核定新授权上限",
+    "authorizedCapHint": "新授权上限不得低于本次申请总额。",
+    "matchRequestedBtn": "按申请总额核定",
+    "riskCheckboxLabel": "我已核实超额消耗明细，同意按核定新上限继续执行该任务",
+    "riskCheckboxDesc": "若不同意调高预算，请点击“拒绝并释放冻结额”立即终止超额执行。",
+    "honestyNotice": "支付机构未接入（仅支持账本核对与人工工单）",
+    "submitFailedError": "超额授权提交失败，请稍后重试。",
+    "cancelBtn": "暂不处理",
+    "rejectReleaseBtn": "拒绝并释放冻结额",
+    "confirmAuthorizeBtn": "确认超额授权",
+    "submittingBtn": "正在处理…",
+    "errors": {
+      "RISK_NOT_ACCEPTED": "请先勾选确认超额预算授权声明。",
+      "CAP_EMPTY": "请输入核定新授权上限金额。",
+      "CAP_INVALID_FORMAT": "请输入合法的授权上限金额格式。",
+      "CAP_BELOW_REQUESTED": "核定新授权上限不得低于本次申请总额。",
+      "CAP_OUT_OF_RANGE": "输入的授权上限超出安全范围。"
+    }
+  },
+  "receipts": {
+    "refundTitle": "原路退回申请已提交支付通道",
+    "refundRefLabel": "退款回执号",
+    "refundRouteLabel": "原支付通道",
+    "refundAmountLabel": "退回金额",
+    "refundTimeLabel": "提交时间",
+    "disputeTitle": "单笔消耗账单争议已登记受理",
+    "disputeRefLabel": "争议工单号",
+    "disputeChargeRefLabel": "关联消耗流水",
+    "disputeCategoryLabel": "争议分类",
+    "disputeTimeLabel": "登记时间",
+    "overageTitle": "任务超额预算授权处理回执",
+    "overageRefLabel": "处理回执号",
+    "overageHoldRefLabel": "关联授权单",
+    "overageDecisionLabel": "审批结果",
+    "overageFrozenAfterLabel": "处理后冻结额",
+    "overageTimeLabel": "处理时间",
+    "overageDecisionValues": {
+      "AUTHORIZE_OVERAGE": "已批准新超额上限",
+      "REJECT_RELEASE_HOLD": "已拒绝超额并释放冻结额"
+    }
+  }
+}

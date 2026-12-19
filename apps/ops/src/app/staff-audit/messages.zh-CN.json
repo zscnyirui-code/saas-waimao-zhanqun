@@ -1,0 +1,106 @@
+{
+  "page": {
+    "title": "运营写操作门禁与不可篡改审计工作台",
+    "subtitle": "统一查验平台运营写操作、高危动作分级与导出留痕记录；全量时间戳按马来西亚吉隆坡时区展示，严格脱敏内部标识符并剥离商户及买家业务正文。"
+  },
+  "filters": {
+    "heading": "多维检索与游标筛选",
+    "operatorLabel": "操作人短码或标识",
+    "operatorPlaceholder": "输入员工短码（如 STF-8A12F0）…",
+    "tenantLabel": "目标租户短码",
+    "tenantPlaceholder": "输入租户短码（如 TNT-4C91B2）…",
+    "actionTypeLabel": "动作类型",
+    "allActionsOption": "全部运营动作",
+    "startTimeLabel": "起始时间（吉隆坡时区）",
+    "endTimeLabel": "截止时间（吉隆坡时区）",
+    "requestIdLabel": "请求编号",
+    "requestIdPlaceholder": "输入关联请求编号…",
+    "applyButton": "执行筛选",
+    "resetButton": "清空筛选"
+  },
+  "actions": {
+    "TENANT_FREEZE": "租户整站冻结",
+    "EMERGENCY_OFFLINE": "站点紧急下线",
+    "TENANT_DELETE": "租户清退注销",
+    "AUTOMATION_GLOBAL_PAUSE": "自动化全局暂停",
+    "WALLET_MANUAL_ADJUST": "钱包人工调账",
+    "STAFF_ROLE_CHANGE": "员工角色变更",
+    "DATA_EXPORT": "审计数据导出",
+    "TICKET_NOTE": "工单核查备注",
+    "TENANT_UNFREEZE": "租户解除冻结",
+    "SITE_RESTORE": "站点恢复上线",
+    "OTHER": "其他受控操作"
+  },
+  "riskLevels": {
+    "HIGH": "高危动作",
+    "MEDIUM": "中风险留痕",
+    "NORMAL": "常规操作"
+  },
+  "table": {
+    "sectionTitle": "不可篡改运营审计台账",
+    "sectionSubtitle": "所有写操作与数据导出均经服务端必填原因校验与幂等防重落库，仅回显元数据摘要，绝不存储或渲染客户及询盘正文。",
+    "caption": "平台运营写操作与不可篡改审计记录表（马来西亚吉隆坡时区）",
+    "globalScopeLabel": "平台全局",
+    "exportTrigger": "导出脱敏 CSV",
+    "cols": {
+      "occurredAt": "操作时间（吉隆坡时区）",
+      "operator": "操作人（脱敏）",
+      "target": "目标租户 / 对象",
+      "actionAndRisk": "动作与风险分级",
+      "reason": "操作原因",
+      "requestId": "请求编号"
+    }
+  },
+  "pagination": {
+    "pageIndicatorPrefix": "当前游标页：",
+    "nextPage": "下一页",
+    "resetCursor": "重置游标",
+    "endOfResults": "已到达当前筛选末尾"
+  },
+  "exportDialog": {
+    "title": "导出脱敏审计记录 CSV",
+    "description": "每次导出审计数据本身均作为一次审计导出操作写入不可篡改台账，请填写不少于 4 个有效字符的导出业务原因。",
+    "scopeLabel": "当前导出筛选范围",
+    "allScopeSummary": "当前未限定单项筛选，按可见分页条件导出脱敏记录",
+    "reasonLabel": "本次导出原因（4–2000 字必填）",
+    "reasonPlaceholder": "请说明本次导出审计台账的合规核查、财务对账或安全复盘事由…",
+    "reasonHint": "导出的 CSV 自动执行防公式注入转义与内部标识符脱敏，不包含任何客户或询盘正文。",
+    "cancelButton": "取消",
+    "submitButton": "记录审计并导出 CSV",
+    "submittingButton": "正在写入审计并生成 CSV…",
+    "closeButton": "关闭弹窗"
+  },
+  "exportReceipt": {
+    "title": "审计 CSV 已生成并完成导出留痕",
+    "metaPrefix": "导出审计记录已入库，导出行数：",
+    "requestRefPrefix": "关联请求编号："
+  },
+  "readonlyBanner": {
+    "title": "当前会话为只读审计权限",
+    "body": "只读角色仅可检索不可篡改审计摘要，服务端与界面已隐藏数据导出及写操作提交入口。"
+  },
+  "states": {
+    "loadingTitle": "正在加载不可篡改运营审计记录…",
+    "emptyTitle": "该时间段没有操作",
+    "emptyBody": "当前筛选时间窗口与条件下未检索到匹配的运营操作记录，可调整起止时间或清空筛选后重新查询。",
+    "errorTitle": "审计记录读取失败",
+    "errorBody": "上游审计检索暂时不可用，当前全部筛选条件与游标位置已完整保留，可直接按原筛选重试。",
+    "retryAction": "按原筛选条件重试",
+    "forbiddenTitle": "当前账号无权执行该审计操作（403）",
+    "forbiddenBody": "您的员工角色处于只读受限或未获授该模块访问权限，导出与写操作入口已安全隐藏。",
+    "backToOverview": "返回运营总览"
+  },
+  "errors": {
+    "reason_required": "操作原因不能为空，去除首尾空白后至少需要 4 个字符。",
+    "reason_too_long": "操作原因长度不能超过 2000 个字符。",
+    "forbidden": "当前角色无权执行导出或写操作（403）。",
+    "export_failed": "审计导出未能完成，请保留原因稍后重试。"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "已按筛选条件更新审计列表",
+    "filterReset": "已重置全部审计筛选条件与游标",
+    "nextPageLoaded": "已加载下一页审计记录",
+    "cursorReset": "已重置审计游标回到首页",
+    "exportCompleted": "审计导出留痕已记录并生成脱敏 CSV"
+  }
+}

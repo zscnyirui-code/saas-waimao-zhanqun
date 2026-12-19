@@ -134,7 +134,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         initialPage={loaded.page}
         locale={locale}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
-        persisted={{ pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
+        persisted={{ siteId: loaded.siteId, pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
         currentRoute={loaded.route}
         initialPages={initialPages}
         factValues={loaded.factValues}

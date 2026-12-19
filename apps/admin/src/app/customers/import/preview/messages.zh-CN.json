@@ -1,0 +1,150 @@
+{
+  "pageTitle": "客户 CSV 导入预览与修正工作台",
+  "pageSubtitle": "上传或粘贴联系人 CSV，配置列映射并预览前 20 行结构化数据；导入后查看逐行结果，行内修正异常字段后仅单独重试失败行。",
+  "workspaceBadge": "工作区参考编号",
+  "nav": {
+    "backToQuickImport": "返回快速导入",
+    "backToCustomers": "返回客户名录"
+  },
+  "steps": {
+    "upload": "1. 选择或粘贴 CSV",
+    "mapping": "2. 配置列映射与来源",
+    "preview": "3. 预览前 20 行与预检",
+    "results": "4. 逐行结果与失败重试"
+  },
+  "upload": {
+    "sectionTitle": "联系人 CSV 数据源",
+    "sectionDescription": "每次最多导入 100 行联系人，总大小不超过 64 KiB（UTF-8 编码）。仅导入已获授权的商务联系人，不会自动发送邮件或消息。",
+    "dropTitle": "选择 CSV 文件，或将文件拖到这里",
+    "dropChosen": "已载入 CSV 文件，点击或拖入新文件可重新解析",
+    "dropInputLabel": "选择联系人 CSV 文件",
+    "dropHint": "支持 UTF-8 编码 .csv 文件，单次上限 100 行、64 KiB。",
+    "pasteLabel": "或直接粘贴 CSV 文本",
+    "pastePlaceholder": "Full Name,Email,Company,Country,Phone,Notes\nAlice Chen,alice@example.com,Apex Lighting,DE,+49 30 901820,Expo booth",
+    "pasteHint": "第一行须为列标题，后续为联系人数据行。",
+    "applyPaste": "解析粘贴的 CSV",
+    "resetFile": "清空当前批次",
+    "loadedFileMeta": "当前批次文件",
+    "pastedSourceName": "剪贴板粘贴内容"
+  },
+  "parseErrors": {
+    "EMPTY_CSV": "请选择或粘贴非空的 UTF-8 CSV 内容。",
+    "BYTE_LIMIT_EXCEEDED": "CSV 内容或请求体超过 64 KiB 上限，请拆分为较小批次后再导入。",
+    "MALFORMED_CSV": "CSV 引号或换行格式不合法，请检查双引号闭合与分隔符。",
+    "NO_DATA_ROWS": "CSV 仅包含表头行，未检测到任何联系人数据行。",
+    "TOO_MANY_ROWS": "单次最多支持导入 100 行联系人数据，请拆分文件后分批导入。",
+    "COLUMN_COUNT_MISMATCH": "部分数据行的列数与表头列数不一致，请核对逗号分隔与引号转义。",
+    "UNSAFE_CONTROL_CHARS": "检测到不可见控制字符或双向文本覆盖符，请清理后重试。",
+    "MULTI_FILE_REJECTED": "每次仅支持选择一个 CSV 文件，请勿同时拖入多个文件。"
+  },
+  "mapping": {
+    "sectionTitle": "列映射与数据来源配置",
+    "sectionDescription": "将 CSV 表头映射到客户字段。邮箱为必填映射列；除“不导入”外，同一目标字段不可重复绑定多个 CSV 列。",
+    "columnHeaderTemplate": "CSV 第 {index} 列：{name}",
+    "samplePrefix": "首行示例：",
+    "sampleEmpty": "（首行为空）",
+    "targetFields": {
+      "ignore": "不导入（忽略此列）",
+      "email": "邮箱（必填）",
+      "name": "姓名",
+      "company": "公司",
+      "country": "国家 / 地区",
+      "phone": "电话",
+      "sourceNote": "来源备注"
+    },
+    "missingRequiredAlert": "列映射校验未通过：必须至少将一列映射为“邮箱（必填）”。",
+    "duplicateConflictAlert": "列映射冲突：同一目标字段不能同时绑定多个 CSV 列，请将多余列改为“不导入”或其他字段。",
+    "conflictFieldHint": "该目标字段已被多个 CSV 列重复选择",
+    "dataSourceLabel": "数据来源说明（必填）",
+    "dataSourcePlaceholder": "例如：2026 秋季行业展会名片登记",
+    "dataSourceHint": "请用一行说明联系人授权来源，限 1 至 300 个字符，不含控制字符。",
+    "dataSourceErrors": {
+      "EMPTY": "请填写联系人数据来源说明（1 至 300 个字符）。",
+      "UNSAFE_CHARS": "数据来源不能包含换行或控制字符。",
+      "TOO_LONG": "数据来源说明最多 300 个字符。"
+    }
+  },
+  "preview": {
+    "sectionTitle": "前 20 行结构化预览",
+    "sectionSubtitle": "核对列映射后的字段值与本地格式预检结果，确认无误后可执行服务端预检或正式提交导入。",
+    "tableCaption": "客户联系人导入前 20 行结构化预览表",
+    "showingAllSummary": "共解析 {total} 行，当前完整展示 {preview} 行预览",
+    "showingTruncatedSummary": "共解析 {total} 行，当前按规格仅展示前 {preview} 行结构化预览（提交时将处理全部有效行）",
+    "statsValid": "预检有效",
+    "statsDuplicate": "重复跳过",
+    "statsInvalid": "校验异常",
+    "actions": {
+      "dryRun": "服务端预检（不落库）",
+      "dryRunBusy": "正在预检…",
+      "submitImport": "确认提交导入",
+      "submitBusy": "正在导入…"
+    },
+    "dryRunPassBanner": "服务端预检已完成：预计可导入 {imported} 行，跳过重复 {skipped} 行（尚未写入正式库）。",
+    "columns": {
+      "rowNumber": "行号",
+      "status": "预检状态",
+      "email": "邮箱",
+      "name": "姓名",
+      "company": "公司",
+      "country": "国家 / 地区",
+      "phone": "电话",
+      "sourceNote": "来源备注",
+      "action": "操作"
+    },
+    "emptyCell": "—",
+    "rowLabel": "第 {row} 行"
+  },
+  "statuses": {
+    "valid": "预检通过",
+    "imported": "导入成功",
+    "skipped_duplicate": "跳过重复",
+    "validation_failed": "字段校验失败"
+  },
+  "fieldErrors": {
+    "REQUIRED_EMAIL": "邮箱不能为空，请补充有效邮箱地址。",
+    "INVALID_EMAIL": "邮箱格式不正确（需类似 buyer@company.com，且不超过 320 字符）。",
+    "NAME_TOO_LONG": "姓名长度不能超过 200 个字符。",
+    "COMPANY_TOO_LONG": "公司名称长度不能超过 200 个字符。",
+    "COUNTRY_TOO_LONG": "国家或地区长度不能超过 80 个字符。",
+    "INVALID_PHONE": "电话号码格式不正确（仅允许数字、加号、空格、括号与短横线，5 至 40 位）。",
+    "SOURCE_NOTE_TOO_LONG": "来源备注长度不能超过 300 个字符。",
+    "UNSAFE_CONTROL_CHARS": "字段包含非法控制字符，请清理后重试。",
+    "DUPLICATE_EMAIL_IN_BATCH": "邮箱与当前批次已导入或前序行重复。"
+  },
+  "reasons": {
+    "duplicateInFile": "与本文件第 {firstRow} 行邮箱重复，已自动跳过",
+    "duplicateExisting": "该邮箱在当前工作区客户库中已存在，按不覆盖策略跳过",
+    "importedOk": "已写入客户联系人名录",
+    "fixRequired": "请修正下方标红字段后单独重试"
+  },
+  "results": {
+    "sectionTitle": "逐行导入结果清单",
+    "sectionSubtitle": "已成功与已跳过重复的行已锁定，不会被重复提交；仅“字段校验失败”行开放行内编辑与单独重试。",
+    "tableCaption": "客户联系人逐行导入结果与失败修正表",
+    "kpiImported": "导入成功",
+    "kpiSkipped": "跳过重复",
+    "kpiFailed": "待修正失败行",
+    "retryFailedAll": "仅重试失败行",
+    "retryFailedBusy": "正在重试失败行…",
+    "retrySingleRow": "重试此行",
+    "lockedNoAction": "已锁定，无需重试",
+    "retryValidationBlocked": "部分待重试失败行仍存在字段格式错误，请先修正标红输入框后再重试。",
+    "receiptTitle": "联系人导入回执",
+    "receiptSummary": "本次提交成功导入 {newlyImported} 行，跳过重复 {newlySkipped} 行；当前批次累计导入 {totalImported} 行，剩余失败 {remainingFailed} 行。",
+    "receiptBatchRef": "批次参考号"
+  },
+  "banners": {
+    "forbiddenTitle": "无权导入联系人（只读阻断）",
+    "forbiddenBody": "当前账号角色无客户批量导入权限（例如只读成员或仅限查看本人询盘的业务范围）。页面已切换为只读预览态，全部写入与重试操作已锁定，请联系工作区所有者或管理员开通权限。",
+    "sessionExpiredTitle": "登录会话已过期",
+    "sessionExpiredBody": "你的登录状态已失效，当前映射与修正草稿已保留在页面中，请在新窗口或重新登录后继续。",
+    "signInLink": "前往重新登录",
+    "degraded404Title": "服务端明细接口尚未接入（HTTP 404）",
+    "degraded404Body": "目标导入或预检接口尚未在当前环境就绪。系统未伪造任何导入回执，你在页面中的列映射与行内修正草稿已完整保留。",
+    "degraded501Title": "服务端能力尚未启用（HTTP 501）",
+    "degraded501Body": "当前环境暂未启用该导入预检或逐行重试接口。页面已完整保留你修正的字段草稿，待接口开放后可直接再次提交。",
+    "degraded503Title": "导入服务暂时不可用（HTTP 503）",
+    "degraded503Body": "后端服务暂时繁忙或连接中断，无法确认刚刚的请求是否落库。你的行内修正草稿已完整保留，建议先核实客户列表后再点击重试。",
+    "invalidRequestBody": "请求负载未通过服务端格式或大小校验，请检查修正后的字段内容与 64 KiB 限制后重试。"
+  }
+}

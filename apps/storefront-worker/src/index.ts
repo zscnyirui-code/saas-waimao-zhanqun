@@ -52,7 +52,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           })
         }
 
-        // D1/D5/G1/E1：买家端同域 /_api/* REST 接口
+        // D1/D5/G1/E1/I2：买家端同域 /_api/* REST 接口
         if (url.pathname === '/_api' || url.pathname.startsWith('/_api/')) {
           return await handleApiRequest({
             request,
@@ -61,6 +61,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             runtime: config.runtime,
             maxJsonBodyBytes,
             nowMs: nowMs(),
+            pgEdge: config.pgEdge,
           })
         }
 

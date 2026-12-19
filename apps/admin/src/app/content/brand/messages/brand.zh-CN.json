@@ -1,0 +1,172 @@
+{
+  "title": "企业与品牌档案",
+  "subtitle": "按字段设置买家站公开范围，实时核对关于我们页与页脚公开呈现，并在提交变更前校验品牌色对比度与企业已确认事实。",
+  "backToContent": "返回内容工作台",
+  "openFactsLink": "管理企业事实账本",
+  "openThemeLink": "查看站点主题目录",
+  "formSection": {
+    "heading": "企业资料与字段级公开范围",
+    "description": "设为不公开的字段仅保存在企业内部或询盘跟进阶段可见，绝不会输出至买家站公开页面或页脚。",
+    "legalNameLabel": "企业法定名称",
+    "legalNamePlaceholder": "填写与营业执照一致的法定全称",
+    "legalNameHint": "用于法定信息展示与交易单据抬头核验。",
+    "displayNameLabel": "品牌对外展示名称",
+    "displayNamePlaceholder": "填写买家站顶栏与关于我们页展示的品牌名",
+    "companyStoryLabel": "公司简介故事",
+    "companyStoryPlaceholder": "概述研发制造经验、主营产线与质量体系（请勿写入未经核实的荣誉或数字）",
+    "companyStoryHint": "若服务端存在已保存的公司故事基线，页面将自动载入当前语种文本供修订。",
+    "contactPhoneLabel": "业务联系电话",
+    "contactPhonePlaceholder": "例如 +86-755-88886666",
+    "contactEmailLabel": "业务联系邮箱",
+    "contactEmailPlaceholder": "填写对外接收采购沟通的商务邮箱",
+    "factoryAddressLabel": "工厂与办公地址",
+    "factoryAddressPlaceholder": "填写工厂或办公所在省市区与详细街道门牌",
+    "primaryColorLabel": "品牌主色（六位十六进制色值）",
+    "primaryColorHint": "用于买家站主按钮与品牌强调块背景，须与按钮文字色保持至少 4.5:1 对比度。",
+    "onPrimaryColorLabel": "主色前景文字色（六位十六进制色值）",
+    "onPrimaryColorHint": "压在品牌主色按钮上的文字颜色，通常为纯白或深墨色。",
+    "submitAction": "提交品牌变更复核",
+    "submittingAction": "正在提交变更…"
+  },
+  "visibility": {
+    "publicOption": "公开展示于买家站",
+    "privateOption": "仅内部与询盘后可见",
+    "publicBadge": "公开",
+    "privateBadge": "不公开",
+    "legends": {
+      "companyName": "企业法定与展示名称公开范围",
+      "numericFacts": "已确认数字事实公开范围",
+      "companyStory": "公司简介故事公开范围",
+      "contactPhone": "业务联系电话公开范围",
+      "contactEmail": "业务联系邮箱公开范围",
+      "factoryAddress": "工厂与办公地址公开范围",
+      "brandIdentity": "品牌标志与主色公开范围"
+    },
+    "fieldNames": {
+      "companyName": "企业法定与展示名称",
+      "numericFacts": "成立年份与员工规模等数字事实",
+      "companyStory": "公司简介故事",
+      "contactPhone": "业务联系电话",
+      "contactEmail": "业务联系邮箱",
+      "factoryAddress": "工厂与办公地址",
+      "brandIdentity": "品牌标志与主色"
+    }
+  },
+  "contrast": {
+    "heading": "品牌主色无障碍对比度校验",
+    "passTitle": "对比度已达无障碍标准",
+    "failTitle": "品牌主色对比度未达无障碍标准，暂不可提交",
+    "invalidHex": "请输入有效的六位十六进制色值，并满足最低对比度要求 ",
+    "measuredPrefix": "当前文字与主色对比度比值为 ",
+    "requiredPrefix": "，最低无障碍对比度要求为 ",
+    "fixAdvice": "请调深品牌主色或调整主色前景文字色，达标后即可提交复核。",
+    "apiEmpty": "服务端暂未保存独立品牌色覆盖记录，当前按上方表单色值实时核算。",
+    "apiDegraded": "服务端品牌色对比度接口暂时无法读取，当前已启用本地实时对比度守卫。"
+  },
+  "numericFacts": {
+    "heading": "已确认企业数字事实",
+    "description": "数据直接读取自企业事实账本，未确认项诚实显示为“—”，绝不自动填充默认数值。",
+    "unconfirmedTag": "待确认",
+    "confirmedTag": "已确认",
+    "degraded": "企业数字事实暂时无法读取，请稍后重试。",
+    "labels": {
+      "founded_year": "成立年份",
+      "employee_count": "员工规模",
+      "factory_area_sqm": "厂房面积",
+      "production_lines": "产线数量",
+      "annual_capacity": "年产能"
+    }
+  },
+  "logoPreflight": {
+    "heading": "品牌标志像素与派生预检",
+    "empty": "尚未登记企业标志素材。",
+    "degraded": "品牌标志预检接口暂时无法读取，其他品牌设置不受影响。",
+    "dimensionsLabel": "原始像素尺寸",
+    "missingDimension": "未记录",
+    "pixelUnit": " 像素",
+    "resolutionLabel": "清晰度核验",
+    "variantsLabel": "已记录派生版本",
+    "variantRecorded": "已记录",
+    "variantAbsent": "未生成",
+    "lightVariant": "浅色底标志",
+    "darkVariant": "深色底标志",
+    "faviconVariant": "站点图标",
+    "resolutions": {
+      "MEETS_MINIMUM": "符合最低像素要求",
+      "BELOW_MINIMUM": "低于最低像素要求",
+      "UNKNOWN": "尺寸未知",
+      "NOT_APPLICABLE": "矢量图形无需像素门槛"
+    }
+  },
+  "storyBaseline": {
+    "heading": "公司故事服务端基线状态",
+    "loaded": "已同步服务端公司故事基线。",
+    "empty": "服务端尚未保存当前语种的公司故事原文。",
+    "missing": "服务端尚未创建企业故事档案。",
+    "degraded": "公司故事基线暂时无法读取，您仍可在上方编辑草稿。"
+  },
+  "fonts": {
+    "heading": "品牌字体方案",
+    "description": "从平台自托管字体库中选择标题与正文字体，买家站不加载任何第三方外部字体脚本。",
+    "headingFontLabel": "标题字体",
+    "bodyFontLabel": "正文字体",
+    "saveAction": "保存品牌字体",
+    "savingAction": "正在保存字体…",
+    "savedStatus": "品牌字体已更新并记录审计日志。",
+    "unchangedStatus": "所选字体与当前服务端记录一致，无需重复修改。",
+    "notFoundError": "服务端尚未初始化品牌令牌记录，请先完成基础站点建档。",
+    "conflictError": "品牌字体已被其他成员更新，请刷新页面后重新保存。",
+    "degradedError": "品牌字体保存暂时不可用，请点击重试。",
+    "families": {
+      "system": "系统默认无衬线体",
+      "inter": "现代几何无衬线体",
+      "noto-sans": "思源黑体",
+      "noto-serif": "思源宋体",
+      "source-sans": "源流黑体",
+      "ibm-plex-sans": "工业工程无衬线体",
+      "manrope": "圆润现代无衬线体"
+    }
+  },
+  "preview": {
+    "heading": "买家站公开品牌实时预览",
+    "description": "与买家站关于我们页及全站页脚渲染口径严格一致；设为不公开的字段在此处与编译产物中均彻底剔除。",
+    "hiddenCountPrefix": "已设为不公开并从公开站点剔除的字段：",
+    "allPublicNote": "当前全部核心品牌字段均设为公开展示。",
+    "aboutCardTitle": "买家站关于我们页预览",
+    "footerCardTitle": "买家站页脚预览",
+    "unnamedBrand": "未填写公开品牌名称",
+    "legalNamePrefix": "法定主体：",
+    "noPublicStory": "未公开或尚未填写公司简介故事",
+    "noPublicFacts": "暂无可公开展示的已确认数字事实",
+    "unconfirmedFactsNotice": "其余未确认数字事实保持留空（—），不会输出至买家站。",
+    "logoReadyBadge": "公开品牌标志已就绪",
+    "primarySwatchLabel": "公开品牌主色按钮示例",
+    "footerContactHeading": "商务联络与地址",
+    "noFooterContacts": "当前未公开任何页脚联络方式或地址，买家可通过站点询盘表单联系。"
+  },
+  "review": {
+    "heading": "品牌变更复核状态",
+    "idleTitle": "待提交变更",
+    "idleBody": "核对各字段公开范围与右侧买家站预览后提交复核；未提交前不会影响线上站点。",
+    "pendingTitle": "已提交品牌变更复核",
+    "pendingBody": "您的企业与品牌档案变更已进入复核队列，审核通过后将在下次站点发布时同步生效。",
+    "submissionIdPrefix": "复核单号：",
+    "savedTitle": "品牌与公开范围变更已保存",
+    "savedBody": "企业档案与字段公开范围已写入，重新发布买家站后即可同步至线上关于我们页与页脚。",
+    "receiptIdPrefix": "保存回执号：",
+    "deniedTitle": "品牌变更复核未通过",
+    "deniedReasonPrefix": "驳回原因：",
+    "deniedFallbackReason": "提交内容包含未经核验的品牌声明或主体信息不一致，请核对后重新提交。",
+    "deniedKeepInputNote": "您填写的全部表单内容与公开范围配置均已保留，可直接修改后再次提交。",
+    "editAfterDenialAction": "回到表单继续修改",
+    "unconnectedTitle": "品牌公开范围持久化接口待接入",
+    "unconnectedBody": "企业档案与字段公开范围写入服务尚未连接，本次操作未写入服务器；您当前填写的全部品牌资料与公开范围设置已完整保留在页面中。",
+    "failedLogin": "登录状态已失效，请重新登录后再提交品牌变更。",
+    "failedForbidden": "当前账号缺少企业与品牌档案写入权限，请联系企业所有者或管理员。",
+    "failedUnavailable": "品牌档案服务暂时不可用，已保留您当前的全部输入，请稍后重试。"
+  },
+  "common": {
+    "retry": "重试",
+    "loading": "正在读取…"
+  }
+}

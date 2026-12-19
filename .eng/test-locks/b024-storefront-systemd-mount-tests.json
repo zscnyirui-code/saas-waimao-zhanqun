@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T15:05:33.105Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/b024-storefront-systemd-mount.test.mjs",
+      "sha256": "0986d9fb3d1920f8ded8c793a067d4715c79c36caf39e9e75392e39096b7c2b8"
+    }
+  ]
+}

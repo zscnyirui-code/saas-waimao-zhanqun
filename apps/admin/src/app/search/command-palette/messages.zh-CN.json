@@ -1,0 +1,83 @@
+{
+  "pageTitle": "全局快捷搜索与命令中心",
+  "pageSubtitle": "通过键盘快捷键或跨模块目录直达询盘、客户、产品型号、报价收款与工作区合规设置。",
+  "nav": {
+    "openInquiries": "询盘工作台",
+    "openProducts": "产品与型号",
+    "openQuotes": "报价单管理",
+    "openSettings": "账户与设置"
+  },
+  "workspace": {
+    "scopeLabel": "当前工作区",
+    "memberLabel": "当前成员",
+    "roleLabel": "权限视角",
+    "roleDescription": "命令面板会根据当前成员角色自动隐藏无权执行的高敏写操作命令。",
+    "viewerReadonlyNotice": "当前处于只读成员视角：发布站点、创建报价单、新建产品与成员变更等写操作命令已自动隐藏。"
+  },
+  "roles": {
+    "OWNER": "所有者",
+    "ADMIN": "管理员",
+    "EDITOR": "内容编辑",
+    "SALES": "外贸业务",
+    "VIEWER": "只读成员"
+  },
+  "groups": {
+    "all": "全部分组",
+    "navigation": "页面快捷导航",
+    "inquiries_customers": "询盘与客户",
+    "products_models": "产品与型号",
+    "quotes_payments": "报价单与收款",
+    "settings_compliance": "设置与合规"
+  },
+  "groupDescriptions": {
+    "navigation": "经营总览、站点页面、可视化编辑、搜索优化、社媒营销与数据分析入口。",
+    "inquiries_customers": "买家询盘处理、分配升级规则与外贸客户名录管理。",
+    "products_models": "产品目录、规格变体、企业事实资质与媒体素材空间。",
+    "quotes_payments": "外贸报价单编制、收款请求流水、对账核销与钱包账单。",
+    "settings_compliance": "账户安全、团队成员、两步验证、审计日志、数据合规请求与法律保留核查。"
+  },
+  "trigger": {
+    "buttonLabel": "打开全局命令面板",
+    "buttonAriaLabel": "打开商户后台全局快捷搜索与命令面板",
+    "shortcutHint": "⌘K / Ctrl+K",
+    "helperText": "在非文本输入焦点处按 ⌘K 或 Ctrl+K 可随时呼出面板，按 Esc 关闭并归还焦点。"
+  },
+  "recent": {
+    "sectionTitle": "最近访问记录",
+    "sectionHint": "最多保留最近 5 条已访问的站内入口，方便高频业务快速回访。",
+    "emptyHint": "暂无最近访问记录，从命令面板或下方快捷目录跳转后将自动记录。",
+    "clearButton": "清空最近访问"
+  },
+  "directory": {
+    "sectionTitle": "跨模块快捷直达目录",
+    "sectionSubtitle": "按业务域聚合后台真实可用路由，支持按分组筛选或一键直达目标页面。",
+    "filterLabel": "按业务分组筛选快捷入口",
+    "writeBadge": "写操作",
+    "readBadge": "查阅",
+    "openAction": "前往"
+  },
+  "dialog": {
+    "title": "全局快捷搜索与命令面板",
+    "subtitle": "输入页面名称、业务关键词或站内路径快速定位目标模块",
+    "closeAriaLabel": "关闭全局命令面板",
+    "inputLabel": "搜索后台页面、询盘、产品、报价或设置项",
+    "inputPlaceholder": "搜索页面导航、询盘客户、产品型号、报价收款或合规设置...",
+    "resultsAriaLabel": "快捷命令与跨模块搜索结果",
+    "recommendedHeading": "推荐快捷入口",
+    "recentHeading": "最近访问",
+    "localFallbackNotice": "远程聚合检索接口暂未接通，当前已平滑切换为本地快捷导航目录检索。",
+    "emptyTitle": "未找到匹配的命令或记录",
+    "emptyDescription": "请尝试更换简短的业务关键词，或重置搜索词查看五大分组推荐入口。",
+    "resetQueryButton": "重置搜索关键词",
+    "errorTitle": "搜索服务暂时无法响应",
+    "errorDescription": "远程检索请求未能完成，请点击重试或清空关键词使用本地快捷导航。",
+    "retryButton": "重新搜索",
+    "loadingStatus": "正在检索匹配的命令与业务记录...",
+    "blockedHrefNotice": "已拦截非站内白名单跳转目标，请仅选择受信任的后台路由。",
+    "hintNavigate": "↑↓ 循环选择",
+    "hintConfirm": "Enter 直达路由",
+    "hintClose": "Esc 关闭归焦",
+    "remoteBadge": "远程记录",
+    "localBadge": "快捷入口"
+  }
+}

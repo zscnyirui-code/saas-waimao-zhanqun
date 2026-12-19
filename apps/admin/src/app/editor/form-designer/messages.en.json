@@ -1,0 +1,167 @@
+{
+  "pageTitle": "Inquiry Form Field Designer",
+  "pageSubtitle": "Configure buyer inquiry field visibility and trilingual labels (English, Simplified Chinese, Traditional Chinese) with a live 390px buyer viewport preview.",
+  "nav": {
+    "backToEditor": "Back to Visual Editor",
+    "openReleases": "Go to Site Releases"
+  },
+  "routeState": {
+    "loadingLabel": "Loading inquiry form field configuration",
+    "loadingTitle": "Loading Inquiry Form Field Designer",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to Open Inquiry Form Field Designer",
+    "errorDescription": "We could not load the inquiry form field configuration right now. Reload below or return home to continue other tasks.",
+    "errorHint": "Reloading does not affect your currently published storefront form.",
+    "referenceCode": "Reference",
+    "retry": "Reload",
+    "backEditor": "Back to Editor",
+    "backHome": "Back to Home"
+  },
+  "scopeBar": {
+    "workspaceLabel": "Workspace Ref",
+    "siteLabel": "Target Site",
+    "noSiteRef": "No site bound yet",
+    "compiledCountLabel": "Buyer-Visible Fields",
+    "hiddenCountLabel": "Hidden Fields",
+    "updatedAtLabel": "Last Saved",
+    "notSavedYet": "No custom changes saved yet"
+  },
+  "loadStates": {
+    "loading": "Reading inquiry form field configuration from site draft...",
+    "unconnectedTitle": "Inquiry Form Field Persistence Not Connected",
+    "unconnectedBody": "This site is not yet connected to the inquiry form field persistence endpoint or has no site draft initialized. No synthetic configuration records are shown. Return to the editor to set up your site draft first.",
+    "unauthenticatedTitle": "Session Expired",
+    "unauthenticatedBody": "Please sign in to the merchant admin console again before configuring inquiry form fields.",
+    "signInAction": "Sign In",
+    "loadErrorTitle": "Failed to Load Inquiry Form Fields",
+    "loadErrorBody": "The server could not return the inquiry form field list for this site right now. Use the button below to retry.",
+    "retryLoad": "Retry Loading"
+  },
+  "permissions": {
+    "readOnlyBadge": "Read-Only Access",
+    "readOnlyTitle": "Your current role has read-only permission",
+    "readOnlyBody": "Editing inquiry field visibility and trilingual labels requires site editor or administrator permission. You can inspect the buyer preview here, while saving is disabled."
+  },
+  "designer": {
+    "sectionTitle": "Field Visibility & Trilingual Labels",
+    "sectionHint": "Every non-hidden field requires non-empty labels in English, Simplified Chinese, and Traditional Chinese. Hidden fields are excluded from compiled buyer pages.",
+    "emailLockedBadge": "Always Required",
+    "emailLockedHint": "Business email is the mandatory channel for delivering quotations and inquiry receipts to buyers, so it stays required and cannot be hidden.",
+    "hiddenCollapsedHint": "This field is hidden and will be completely omitted from the compiled buyer inquiry form. Switch to Optional or Required to edit its trilingual labels.",
+    "visibilityGroupLabel": "Field visibility mode",
+    "modes": {
+      "required": "Required",
+      "optional": "Optional",
+      "hidden": "Hidden"
+    },
+    "fields": {
+      "email": {
+        "title": "Business Email",
+        "description": "Primary buyer email address for quotations and follow-up replies"
+      },
+      "name": {
+        "title": "Contact Name",
+        "description": "Buyer procurement contact or representative name"
+      },
+      "company": {
+        "title": "Company Name",
+        "description": "Buyer enterprise, distributor, or brand organization name"
+      },
+      "country": {
+        "title": "Country or Region",
+        "description": "Buyer market location or destination country and region"
+      },
+      "phone": {
+        "title": "Phone or Instant Messenger",
+        "description": "Direct phone or messaging contact for urgent lead-time coordination"
+      },
+      "quantity": {
+        "title": "Target Order Quantity",
+        "description": "Estimated trial order quantity or annual purchasing volume"
+      },
+      "message": {
+        "title": "Inquiry Details & Specifications",
+        "description": "Custom specifications, target lead time, packaging, and compliance notes"
+      }
+    }
+  },
+  "trilingual": {
+    "groupTitle": "Trilingual Buyer Field Labels",
+    "labelFor": {
+      "en": "English Label (en)",
+      "zh-CN": "Simplified Chinese Label (zh-CN)",
+      "zh-TW": "Traditional Chinese Label (zh-TW)"
+    },
+    "placeholderFor": {
+      "en": "Enter English buyer label",
+      "zh-CN": "Enter Simplified Chinese buyer label",
+      "zh-TW": "Enter Traditional Chinese buyer label"
+    },
+    "errors": {
+      "required": "A non-empty label in this language is required for visible fields.",
+      "unsafe": "Keep labels within 80 characters without angle brackets or control characters."
+    }
+  },
+  "actions": {
+    "save": "Save Form Configuration",
+    "saving": "Saving Configuration...",
+    "resetDraft": "Discard Unsaved Edits",
+    "retrySave": "Retry Save"
+  },
+  "saveFeedback": {
+    "savingNotice": "Saving inquiry form field settings, please wait...",
+    "savedTitle": "Inquiry form field settings saved",
+    "savedRepublishHint": "Changes have been saved to your site draft. Republish your site in Site Releases so the updated fields and trilingual labels go live for buyers.",
+    "receiptRefLabel": "Receipt Reference",
+    "validationErrorTitle": "Missing or invalid trilingual labels blocked saving",
+    "validationErrorBody": "Complete all English, Simplified Chinese, and Traditional Chinese labels for every visible field before saving. No write request was sent.",
+    "saveErrorTitle": "Save did not finish; your local draft is preserved",
+    "saveErrorBody": "The server encountered a temporary error while saving. All visibility changes and trilingual labels remain intact so you can retry immediately.",
+    "unconnectedSaveBody": "The write endpoint for inquiry form fields is not connected in this environment yet; your local edits remain preserved."
+  },
+  "preview": {
+    "panelTitle": "390px Buyer Form Live Preview",
+    "panelSubtitle": "Matches storefront compilation rules: hidden fields are excluded and required fields show an asterisk.",
+    "viewportBadge": "390px Mobile Buyer Viewport",
+    "localeGroupLabel": "Preview language",
+    "localeOptions": {
+      "en": "English (en)",
+      "zh-CN": "Simplified Chinese (zh-CN)",
+      "zh-TW": "Traditional Chinese (zh-TW)"
+    },
+    "buyerCardTitle": {
+      "en": "Request a Factory Quote",
+      "zh-CN": "Request a Factory Quote (zh-CN)",
+      "zh-TW": "Request a Factory Quote (zh-TW)"
+    },
+    "buyerCardSubtitle": {
+      "en": "Tell us your target specifications and order volume. Our export team will reply by email.",
+      "zh-CN": "Share your target specifications and order volume for an email quotation.",
+      "zh-TW": "Share your target specifications and order volume for an email quotation."
+    },
+    "requiredLegend": {
+      "en": "* Required field",
+      "zh-CN": "* Required field",
+      "zh-TW": "* Required field"
+    },
+    "optionalTag": {
+      "en": "Optional",
+      "zh-CN": "Optional",
+      "zh-TW": "Optional"
+    },
+    "samplePlaceholders": {
+      "email": "buyer@example.com",
+      "name": "Alex Morgan",
+      "company": "Northwind Imports Ltd.",
+      "country": "United States",
+      "phone": "+1 415 555 0192",
+      "quantity": "2,000 pcs",
+      "message": "OEM custom packaging & FOB Shenzhen..."
+    },
+    "submitButton": {
+      "en": "Send Inquiry",
+      "zh-CN": "Send Inquiry",
+      "zh-TW": "Send Inquiry"
+    }
+  }
+}
