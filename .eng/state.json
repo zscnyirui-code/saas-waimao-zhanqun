@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "7675e3c4ec22f2d805c02050ff6b54ead8f1607733869956a94bfd997e7ea5f5",
+  "head": "e8bc55366fe72d5a42636fda912a03c8ac3db8a4f4bd4e7288eb259dffd555ab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6667,
+  "seq": 6670,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25007,12 +25007,17 @@
           "actor": "gemini:agy1",
           "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 A7-OWN-TICKET-LIST-READ-PG（UI-AU-12）：在 apps/admin/src/app/api/support/tickets/route.ts 补齐只读 GET 处理器（保持原 POST 契约不变），基于当前会话 + ACTIVE 成员 + 活跃租户与只读 MEMBER 事务严格限定 tenant_id = session.tenantId 且 opened_by = session.userId、source = 'ADMIN'、category IN ('GENERAL', 'SITE')，按 created_at DESC, id DESC 返回最多 50 条，每条仅输出 { id, status, firstResponseDueAt, firstRespondedAt } 四键并带 Cache-Control: private, no-store，拒绝任何查询串参数且零泄露标题/正文/上下文/分配人。J2-03 测试锁 SHA256: 77732d2fb0be544d8d457026ec258f699032a1f6c88a28b518a694fe1d650c8d。",
           "ts": "2026-12-19T15:03:27.983Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-A7-OWN-TICKET-LIST-READ-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T18:07:23.787Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户按当前身份查看本人已提交的普通工单列表",
-      "updated_at": "2026-12-19T15:03:27.983Z"
+      "updated_at": "2026-12-19T18:07:23.787Z"
     },
     "A7-OWN-TICKET-STATUS-READ-PG": {
       "attempts": 0,
@@ -59956,6 +59961,28 @@
       "status": "ready",
       "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
       "updated_at": "2026-12-15T04:41:07.830Z"
+    },
+    "XR-A7-OWN-TICKET-LIST-READ-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md，覆盖 J2-04 六维与同租户成员/跨租户隔离核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T18:07:23.261Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A7-OWN-TICKET-LIST-READ-PG",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-a7-own-ticket-list-read-pg）完成 PR #1459（1141ee54）J2-04 六维独立交叉评审，结论 APPROVED：核实 GET /api/support/tickets 仅凭服务端会话在只读 MEMBER 事务与 RLS 下查询本人 ADMIN 来源 GENERAL/SITE 工单（拒绝一切查询串，排除恢复/账单争议/DSAR 与他人记录），严格白名单投影 4 字段并设 Cache-Control: private, no-store，既有 POST 零改动；锁测指纹、PGlite 3/3、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T18:07:23.558Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 A7-OWN-TICKET-LIST-READ-PG（实现 gemini-agy1 → 评审 gemini-agy6）：GET /api/support/tickets 本人普通工单列表",
+      "updated_at": "2026-12-19T18:07:23.558Z"
     },
     "XR-ADM-BUTTON-SM-TOUCH-TARGET": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-BUTTON-SM-TOUCH-TARGET-cross-review.md，核验 J2-04 六维与现代 Web 指南（form-factor-adaptation, accessibility），collab.mjs verify-review 通过。",
