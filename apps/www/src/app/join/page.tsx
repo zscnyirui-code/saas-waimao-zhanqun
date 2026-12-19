@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { JoinFunnel } from '@/components/join-funnel'
-import { parseMarketingJoinHandoff, pickAttributionParams } from '@/components/join-handoff'
+import { parseJoinReferralParam, parseMarketingJoinHandoff, pickAttributionParams } from '@/components/join-handoff'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 
@@ -21,11 +21,18 @@ export default async function JoinPage({ searchParams }: { searchParams?: Promis
   ])
   const attributionParams = pickAttributionParams(query)
   const marketingHandoff = parseMarketingJoinHandoff(query)
+  const initialReferralCode = parseJoinReferralParam(query) ?? undefined
 
   return (
     <WwwShell locale={locale} activePath="/join" adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>
       <div className="mx-auto w-full max-w-4xl px-4 py-10 md:px-8 md:py-14">
-        <JoinFunnel locale={locale} adminUrl={ADMIN_URL} attributionParams={attributionParams} marketingHandoff={marketingHandoff} />
+        <JoinFunnel
+          locale={locale}
+          adminUrl={ADMIN_URL}
+          attributionParams={attributionParams}
+          marketingHandoff={marketingHandoff}
+          initialReferralCode={initialReferralCode}
+        />
       </div>
     </WwwShell>
   )

@@ -2,7 +2,10 @@
 // - 仅允许 http/https 协议的 adminUrl，拒绝 javascript:/data:/开放重定向，并固定落点至真实存在的 /login 路由；
 // - 严格以枚举白名单校验套餐（plan）、计费视图（billing）、行业样板（industry）、语言（lang）与来源页（from）；
 // - 仅透传格式合法的 invite、白名单枚举上下文与白名单归因参数（utm_* / ref）；
-// - 严禁将邮箱、公司名称或其他非白名单字段拼入 URL（隐私保护）。
+// - 严禁将邮箱、公司名称或其他非白名单字段拼入 URL（隐私保护）；
+// - 选填推荐码（所有者 2026-12-18，ADR-0009）：/join?referral= 或 ?ref= 为 8 位推荐码时预填，交接时以 referral 透传。
+
+import { normalizeJoinReferralCode } from './join-validation'
 
 const INVITE_CODE_RE = /^[A-Za-z0-9-]{6,32}$/
 
@@ -104,6 +107,11 @@ export function pickAttributionParams(input: RawSearchParamsInput): Record<strin
   return result
 }
 
+/** 读取 /join?referral= 或 ?ref= 中的商户推荐码（referral 优先），只接受规范化后的 8 位推荐码，否则返回 null */
+export function parseJoinReferralParam(input: RawSearchParamsInput): string | null {
+  return normalizeJoinReferralCode(readRawParam(input, 'referral')) ?? normalizeJoinReferralCode(readRawParam(input, 'ref'))
+}
+
 /** 解析来自 /pricing、/rates、/cases 的官网入驻交接参数，非白名单枚举值一律丢弃 */
 export function parseMarketingJoinHandoff(input: RawSearchParamsInput): MarketingJoinHandoffContext {
   if (!input) return {}
@@ -161,6 +169,11 @@ export function buildSignupHandoffUrl(adminUrl: string, options: BuildSignupHand
   const trimmedInvite = options.inviteCode?.trim() ?? ''
   if (trimmedInvite && INVITE_CODE_RE.test(trimmedInvite)) {
     target.searchParams.set('invite', trimmedInvite)
+  }
+  // 所有者 2026-12-18（ADR-0009）：选填推荐码规范化后以 referral 传给商户后台，由后台在开户时绑定
+  const referral = normalizeJoinReferralCode(trimmedInvite)
+  if (referral) {
+    target.searchParams.set('referral', referral)
   }
 
   if (options.locale === 'zh-CN' || options.locale === 'en') {

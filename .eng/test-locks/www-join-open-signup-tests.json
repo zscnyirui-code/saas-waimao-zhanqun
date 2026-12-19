@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T06:44:07.453Z",
+  "files": [
+    {
+      "path": "apps/www/tests/www-join-open-signup.test.ts",
+      "sha256": "fb3bc709fd94a38bf45a753d0eb22b486b83b38a5d1ac41a1b6f1ecf60d29c70"
+    }
+  ]
+}

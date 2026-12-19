@@ -19,10 +19,12 @@ const inputClass =
   'ui-interactive mt-2 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-ink-subtle aria-invalid:border-danger'
 
 /**
- * 官网 /join 凭邀请码开户与登录漏斗（Figma 2:5 · 237:73937）：
+ * 官网 /join 开户与登录漏斗（Figma 2:5 · 237:73937）：
+ * - 所有者 2026-12-18 裁定（ADR-0009）：注册不需要邀请码；邀请码/推荐码一栏选填，填了才校验格式，
+ *   /join?ref=CODE（或 ?referral=CODE）预填推荐码，交接时以 referral 参数传给商户后台；
  * - 接收并预填来自 /pricing、/rates、/cases 的套餐预设、预算视图、行业样板与语种参数，展示清晰交接摘要；
  * - 按 mwg: forms / accessible-error-announcement 初始 aria-invalid="false"，显式提交后才标错并聚焦首错；
- * - 预检通过后展示诚实的双语“下一步交接卡片”，携带安全 /login 交接链接（含 invite、白名单偏好枚举与 utm/ref，不含邮箱或公司明文）；
+ * - 预检通过后展示诚实的双语“下一步交接卡片”，携带安全 /login 交接链接（含 invite/referral、白名单偏好枚举与 utm/ref，不含邮箱或公司明文）；
  * - 不发真实验证邮件、不创建假账号、不写入商户询盘、全部交互链接与按钮 >=44px（min-h-11）。
  */
 export function JoinFunnel({
@@ -30,11 +32,14 @@ export function JoinFunnel({
   adminUrl,
   attributionParams,
   marketingHandoff,
+  initialReferralCode,
 }: {
   locale: string
   adminUrl: string
   attributionParams?: Readonly<Record<string, string>>
   marketingHandoff?: MarketingJoinHandoffContext
+  /** 由 /join?ref= 解析出的规范化推荐码（选填） */
+  initialReferralCode?: string
 }) {
   const normalizedLocale: MarketingLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = (normalizedLocale === 'en' ? en : zhCN).join
@@ -44,7 +49,7 @@ export function JoinFunnel({
   const emailRef = useRef<HTMLInputElement>(null)
   const inviteRef = useRef<HTMLInputElement>(null)
 
-  const [input, setInput] = useState<JoinInput>({ company: '', email: '', inviteCode: '' })
+  const [input, setInput] = useState<JoinInput>({ company: '', email: '', inviteCode: initialReferralCode ?? '' })
   const [selectedPlan, setSelectedPlan] = useState<MarketingPlanId | ''>(marketingHandoff?.plan ?? '')
   const [selectedBilling, setSelectedBilling] = useState<MarketingBillingCycle | ''>(marketingHandoff?.billing ?? '')
   const [selectedIndustry, setSelectedIndustry] = useState<MarketingIndustryId | ''>(marketingHandoff?.industry ?? '')
@@ -340,7 +345,6 @@ export function JoinFunnel({
               id="join-invite"
               name="inviteCode"
               type="text"
-              required
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
