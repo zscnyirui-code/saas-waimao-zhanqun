@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "title": "独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储",
+      "kind": "review",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md，覆盖 J2-04 六维与 0105 RLS / AES-256-GCM / 2FA 门禁核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-auth-merchant-session-factor-pg）完成 Wave 4 P0-2 PR #1452（ed44528a）J2-04 六维独立交叉评审，结论 APPROVED：核实全程运行在 DB_ENTRY=admin（app_user + app_auth，零 app_platform）最小权限边界下，0105 session 仅存 32 字节 SHA-256 token_hash 且未过 2FA 前 readSession 严格拒绝访问，成员停用/移除即时失效，TOTP 种子采用 HKDF-SHA256 + AES-256-GCM + userId AAD 绑定（生产缺密钥失败关闭，SELECT FOR UPDATE 拦截同时间步重放），10 个恢复码仅存 SHA-256 哈希且单次消费，login_event 连续 5 次失败锁 15 分钟且跨租户受 member_logins RLS 严格隔离，非 local 档位绝不泄露 devCode，frz09-auth.test.ts 42/42 100% 兼容；双文件锁测 SHA-256 指纹、db-repositories 5/5、admin 45/45、typecheck、verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "text": "独立交叉评审 XR-AUTH-MERCHANT-SESSION-FACTOR-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "title": "完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。"
+    }
+  ]
+}
