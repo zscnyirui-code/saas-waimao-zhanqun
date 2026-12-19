@@ -14,7 +14,9 @@ import {
   isValidSignupEmail,
   isValidWorkspaceName,
   normalizeEmailCodeResponse,
+  normalizeReferralCodeInput,
   normalizeSignupCompleteResponse,
+  type ReferralReasonCode,
   type RiskRejectionCategory,
   redactRawUuid,
   type SignupCompleteSuccessSummary,
@@ -72,6 +74,7 @@ function SignupWorkbenchInner({
   const codeRef = useRef<HTMLInputElement>(null)
   const workspaceNameRef = useRef<HTMLInputElement>(null)
   const slugRef = useRef<HTMLInputElement>(null)
+  const referralCodeRef = useRef<HTMLInputElement>(null)
   const firstCheckboxRef = useRef<HTMLInputElement>(null)
 
   const sendInFlightRef = useRef(false)
@@ -85,6 +88,7 @@ function SignupWorkbenchInner({
   const [code, setCode] = useState('')
   const [workspaceName, setWorkspaceName] = useState('')
   const [workspaceSlug, setWorkspaceSlug] = useState('')
+  const [referralCodeInput, setReferralCodeInput] = useState(handoff?.referralCode ?? '')
   const [acceptedKinds, setAcceptedKinds] = useState<ReadonlySet<SignupLegalDocKind>>(() => new Set())
 
   const [challengeId, setChallengeId] = useState<string | null>(null)
@@ -100,6 +104,7 @@ function SignupWorkbenchInner({
   const [codeError, setCodeError] = useState<string | null>(null)
   const [workspaceNameError, setWorkspaceNameError] = useState<string | null>(null)
   const [slugError, setSlugError] = useState<string | null>(null)
+  const [referralError, setReferralError] = useState<ReferralReasonCode | null>(handoff?.referralInvalid ? 'INVALID_CODE' : null)
   const [agreementsError, setAgreementsError] = useState<string | null>(null)
   const [transientFailedAction, setTransientFailedAction] = useState<'send_code' | 'complete' | null>(null)
 
@@ -264,6 +269,17 @@ function SignupWorkbenchInner({
       return
     }
 
+    const trimmedReferral = referralCodeInput.trim()
+    let normalizedReferralCode: string | null = null
+    if (trimmedReferral.length > 0) {
+      normalizedReferralCode = normalizeReferralCodeInput(trimmedReferral)
+      if (normalizedReferralCode === null) {
+        setReferralError('INVALID_CODE')
+        referralCodeRef.current?.focus()
+        return
+      }
+    }
+
     completeInFlightRef.current = true
     setSubmitting(true)
     setTransientFailedAction(null)
@@ -271,6 +287,7 @@ function SignupWorkbenchInner({
     setCodeError(null)
     setWorkspaceNameError(null)
     setSlugError(null)
+    setReferralError(null)
     setAgreementsError(null)
 
     try {
@@ -288,6 +305,7 @@ function SignupWorkbenchInner({
           acceptedLegalVersions: legalLedger.filter((doc) => acceptedKinds.has(doc.kind)).map((doc) => ({ kind: doc.kind, version: doc.version })),
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),
+          ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
         }),
       })
 
@@ -308,6 +326,11 @@ function SignupWorkbenchInner({
       if (outcome.kind === 'completed') {
         setCompletedSummary(outcome.summary)
         setViewState('completed')
+        return
+      }
+      if (outcome.kind === 'referral_invalid') {
+        setReferralError(outcome.reason)
+        referralCodeRef.current?.focus()
         return
       }
       if (outcome.kind === 'backend_pending') {
@@ -457,6 +480,25 @@ function SignupWorkbenchInner({
               <dd className="font-mono text-xs text-ink-muted">{completedSummary.workspaceRef}</dd>
             </div>
           </dl>
+
+          {completedSummary.referralOutcome?.bound === true ? (
+            <div data-referral-outcome="bound" className="space-y-1 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft px-4 py-3 text-xs text-ink">
+              <p className="font-semibold text-ok">{copy.referral.boundBadge}</p>
+              {completedSummary.referralOutcome.code ? (
+                <p className="font-mono text-ink-muted">{copy.referral.boundBody.replace('{code}', completedSummary.referralOutcome.code)}</p>
+              ) : null}
+            </div>
+          ) : completedSummary.referralOutcome?.bound === false ? (
+            <div
+              role="status"
+              data-referral-outcome="unbound"
+              data-referral-reason={completedSummary.referralOutcome.reason}
+              className="space-y-1 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-4 py-3 text-xs text-ink"
+            >
+              <p className="font-semibold text-warn">{copy.referral.unlinkedNoticeTitle}</p>
+              <p className="leading-5 text-ink-muted">{copy.referral.reasons[completedSummary.referralOutcome.reason]}</p>
+            </div>
+          ) : null}
 
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Button asChild variant="default" className="ui-press-primary min-h-11 flex-1">
@@ -847,6 +889,69 @@ function SignupWorkbenchInner({
                   <p id="signup-workspace-slug-error" role="alert" className="mt-1.5 text-xs font-medium text-danger">
                     {slugError}
                   </p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="signup-referral-code" className="block text-sm font-medium text-ink">
+                  {copy.referral.label}
+                </label>
+                <p id="signup-referral-code-hint" className="mt-0.5 text-xs text-ink-muted">
+                  {copy.referral.hint}
+                </p>
+                <input
+                  ref={referralCodeRef}
+                  id="signup-referral-code"
+                  name="referralCode"
+                  type="text"
+                  maxLength={32}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  placeholder={copy.referral.placeholder}
+                  value={referralCodeInput}
+                  onChange={(e) => {
+                    setReferralCodeInput(e.target.value)
+                    setReferralError(null)
+                  }}
+                  onBlur={() => {
+                    if (referralCodeInput.trim().length > 0 && normalizeReferralCodeInput(referralCodeInput) === null) {
+                      setReferralError('INVALID_CODE')
+                    }
+                  }}
+                  aria-invalid={referralError ? 'true' : 'false'}
+                  aria-describedby={referralError ? 'signup-referral-code-hint signup-referral-code-error' : 'signup-referral-code-hint'}
+                  className={`font-mono uppercase ${INPUT_CLASS}`}
+                />
+                {referralError ? (
+                  <div
+                    id="signup-referral-code-error"
+                    role="alert"
+                    data-referral-notice="invalid"
+                    data-referral-reason={referralError}
+                    className="mt-2 space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-3 text-xs text-ink"
+                  >
+                    <p className="font-semibold text-warn">{copy.referral.invalidAlertTitle}</p>
+                    <p className="leading-5 text-ink-muted">
+                      {referralCodeInput.trim().length === 0 && handoff?.referralInvalid
+                        ? copy.handoff.referralInvalidHint
+                        : copy.referral.reasons[referralError]}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-action="clear-referral-code"
+                      onClick={() => {
+                        setReferralCodeInput('')
+                        setReferralError(null)
+                      }}
+                      className="ui-press-outline min-h-11"
+                    >
+                      {copy.referral.clearButton}
+                    </Button>
+                  </div>
                 ) : null}
               </div>
             </fieldset>
