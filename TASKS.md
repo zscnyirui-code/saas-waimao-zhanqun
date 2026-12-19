@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1446 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1453 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 100 |
-| 就绪（ready） | 1157 |
+| 等待依赖（pending） | 106 |
+| 就绪（ready） | 1158 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1157
+## 就绪（ready）· 1158
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -886,6 +886,7 @@
 | QUOTE-PAY-AC-CHECKOUT-STATES | 买家付款段：托管跳付离站确认、防诈收款核验三态、水单预览与失败保留附言、外部白名单链接守卫（UI-PAY-02） | feature | P1 |  | E3 |  |  |  |
 | QUOTE-PAY-AC-OUTCOME-STATES | 买家结果与链接失效段：7 态结果模板、processing 无障碍轮询不自动跳转、收据 PDF 下载与三失效态隐私防重付守卫（UI-PAY-03） | feature | P1 |  | E3 |  |  |  |
 | QUOTE-PAY-AC-QUOTE-STATES | 买家报价段：报价/接受/修订/历史取代/过期与撤回隐私保护/样品单/A4打印多状态模板（UI-PAY-01） | feature | P1 |  | E1 |  |  |  |
+| REFERRAL-SPEC | 开放注册与商户推荐返利：规格、ADR-0009 与裁定 R-145 ~ R-153（所有者 2026-12-18 决定） | module | P1 |  | I7 |  |  |  |
 | RENDERER-BUYER-RTL-THEME-QA | 买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（P1） | feature | P1 |  | C1 |  |  |  |
 | SEC-B017-PROD-PROFILE-FAIL-CLOSED | 全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1） | fix | P1 |  | J4 |  |  |  |
 | SEO-PAGE-META-PERSIST | 商户后台：逐页多语标题与描述服务端持久化、站点级标题模板与未核实声明搜索摘要守卫专页（P1） | feature | P1 |  | C9 |  |  |  |
@@ -1227,7 +1228,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 100
+## 等待依赖（pending）· 106
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1302,8 +1303,14 @@
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
 | OPS-LAUNCH-POLISH | 运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情） | feature | P1 | OPS-FULL-CONSOLE-SLICE、OPS-O05-O43-DETAILS | I1 |  |  |  |
 | QUOTE-PAY-AC-AFTER-STATES | 买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04） | feature | P1 | QUOTE-PAY-AC-OUTCOME-STATES | E4 |  |  |  |
+| REFERRAL-ADMIN-UI | 商户后台：我的推荐码、分享链接与返利收益 | feature | P1 | REFERRAL-SHARE-ACCRUAL | I7 |  |  |  |
+| REFERRAL-DB | 迁移 1015：推荐码、推荐关系、返利比例历史、计提、发放与钱包 REFERRAL_CREDIT 分录 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
+| REFERRAL-OPS-CONFIG | 运营台：返利比例配置（带生效时间与原因）与推荐关系、收益列表 | feature | P1 | REFERRAL-SHARE-ACCRUAL | I1 |  |  |  |
+| REFERRAL-SHARE-ACCRUAL | 推荐返利仓储：注册绑定、按实际消耗计提与冲回、发放入推荐人钱包、商户与运营读模型 | feature | P1 | REFERRAL-DB | I7 |  |  |  |
+| REFERRAL-SIGNUP-OPEN | 注册开通接入推荐码绑定（注册不再需要邀请码，推荐码选填） | feature | P1 | REFERRAL-SHARE-ACCRUAL | A1 |  |  |  |
 | RENDERER-VISUAL-RTL-PLAYWRIGHT | 买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复 | feature | P1 | C1-BLK2、C1-MOTION-LAYER | C1 |  |  |  |
 | SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
+| WWW-JOIN-OPEN-SIGNUP | 官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
 | WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |
