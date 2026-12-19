@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T13:40:14.305Z",
+  "files": [
+    {
+      "path": "packages/db/tests/fix-db-entry-runtime-guard.test.ts",
+      "sha256": "a86cc846c03a2a4e62d4b3e4509bca8e98675a7ff93a0620a5b819cc22650226"
+    }
+  ]
+}
