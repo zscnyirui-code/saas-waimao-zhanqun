@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "J4-ADMIN-STAGED-ARTIFACT-BUILD",
+      "text": "工位记录：actor=gemini:agy4（接管收口 #1171 agent/dot1-j4-admin-staged-artifact-build）。在 packages/launch-readiness/src/stage-admin-build.ts 实现离线隔离目录候选后台构建工具，同步补充操作手册 docs/engineering/runbooks/J4-admin-staged-artifact-build.md：候选构建与上一版成功产物严格使用互不嵌套、互不链接的独立目录，构建失败、无产物、受控清单子树存在未知文件或收到中断信号时均拒绝输出成功回执且绝不覆盖/损坏旧版可冷启动产物；成功时经 infra/deploy/release-manifest.mjs 核验窄证据暂存树并仅输出本次候选的 commit、buildId 与 artifact 路径（不激活、不改写发布标记）。J2-03 测试锁 .eng/test-locks/J4-ADMIN-STAGED-ARTIFACT-BUILD-tests.json（SHA256: 83036c994e69e9ae647c20151404943e4f3b30b47530ba31caf96dd73c9ed3d0，13/13 用例）与 @platform/launch-readiness 92/92 用例全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "J4-ADMIN-STAGED-ARTIFACT-BUILD",
+      "title": "新增离线隔离目录候选后台构建工具与原版产物保护验收",
+      "summary": "在 packages/launch-readiness/src/stage-admin-build.ts 实现离线隔离候选构建与 release-manifest 清单校验，确保构建失败或中断绝不污染上一版可冷启动产物。"
+    }
+  ]
+}
