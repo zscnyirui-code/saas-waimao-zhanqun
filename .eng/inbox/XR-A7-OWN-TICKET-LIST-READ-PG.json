@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-A7-OWN-TICKET-LIST-READ-PG",
+      "title": "独立交叉评审 A7-OWN-TICKET-LIST-READ-PG（实现 gemini-agy1 → 评审 gemini-agy6）：GET /api/support/tickets 本人普通工单列表",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A7",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md，覆盖 J2-04 六维与同租户成员/跨租户隔离核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-A7-OWN-TICKET-LIST-READ-PG",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-a7-own-ticket-list-read-pg）完成 PR #1459（1141ee54）J2-04 六维独立交叉评审，结论 APPROVED：核实 GET /api/support/tickets 仅凭服务端会话在只读 MEMBER 事务与 RLS 下查询本人 ADMIN 来源 GENERAL/SITE 工单（拒绝一切查询串，排除恢复/账单争议/DSAR 与他人记录），严格白名单投影 4 字段并设 Cache-Control: private, no-store，既有 POST 零改动；锁测指纹、PGlite 3/3、typecheck、verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-OWN-TICKET-LIST-READ-PG",
+      "text": "独立交叉评审 XR-A7-OWN-TICKET-LIST-READ-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-A7-OWN-TICKET-LIST-READ-PG",
+      "title": "完成 A7-OWN-TICKET-LIST-READ-PG 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维审计 PR #1459（1141ee54）GET /api/support/tickets 本人普通工单只读查询接口、同租户成员隔离与最小字段投影，实测全迁移 PGlite 3/3 用例通过，出具 docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md（APPROVED）。"
+    }
+  ]
+}
