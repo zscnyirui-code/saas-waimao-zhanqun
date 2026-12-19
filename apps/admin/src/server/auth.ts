@@ -1,65 +1,170 @@
-// 商户后台的本机登录（FRZ-09 的骨架范围）：邮箱验证码 → 服务端会话 → 空首页。
-//
-// 只在本机档位（APP_PROFILE 未设或为 local）可用，经 @platform/adapters 的内置实现（builtin，进程内存）完成；
-// 其他档位一律拒绝，不能把内置实现当成真实身份服务。真实登录（Logto、限速、两步验证、设备管理）在 M-A1 做。
-//
-// 会话令牌：浏览器拿到的是随机令牌；这里只按它的 SHA-256 摘要查找，摘要再对应到适配器里的会话。
-// 登出时删掉这条对应关系，同一令牌立即失效（不只是删 Cookie）。
+// 商户后台身份认证与服务端会话管理（FRZ-09 本机骨架 + M-A1 / AUTH-MERCHANT-SESSION-FACTOR-PG 真库仓储）：
+// - 无数据库本机档位（APP_PROFILE 未设或为 local，且未注入 PG 认证后端）：保留 @platform/adapters 内置内存实现，100% 兼容既有锁定单测；
+// - 配置真实 PostgreSQL 认证后端（configureAdminAuthBackend 或生产/预发配置 DATABASE_URL）：
+//   接入 @platform/db-repositories/merchant-auth-pg（user_account + ACTIVE membership、0105 session SHA-256 令牌哈希、
+//   0105 auth_factor TOTP / 10 个一次性恢复码第二因子门禁与 login_event 审计限速），非 local 档位绝不回显 devCode。
 
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createBuiltinAuthAdapter } from '@platform/adapters/auth-storage-edge'
 import { AppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import {
+  consumeMerchantRecoveryCodeInDb,
+  createMerchantSessionInDb,
+  findMerchantUserByEmailInDb,
+  getMerchantLoginLockStatusInDb,
+  readMerchantSessionInDb,
+  recordMerchantLoginEventInDb,
+  revokeMerchantSessionInDb,
+  verifyMerchantTotpFactorInDb,
+} from '@platform/db-repositories/merchant-auth-pg'
+import { getDb } from './db'
 import { isLocalProfile } from './profile'
 
 export const SESSION_COOKIE = 'admin_session'
 export const CHALLENGE_COOKIE = 'admin_login_challenge'
 /** A1-05：空闲 14 天过期 */
 export const SESSION_TTL_SEC = 14 * 24 * 60 * 60
-/** 本机演示租户：模块接入真实租户与成员之前，本机登录都进这个租户 */
+/** 本机演示租户：无真库本机档位下登录进入该演示租户 */
 export const LOCAL_DEV_TENANT_ID = '00000000-0000-4000-8000-00000000a001'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_EMAIL_LENGTH = 254
-/** 同一个验证码最多答错几次（本机骨架的最低防护；正式的限速在 M-A1 的 A1-11） */
+/** 同一个验证码最多答错几次 */
 const MAX_CODE_ATTEMPTS = 5
-/** 计数表的上限：伪造的挑战号也会占一条，满了就丢掉最早的，进程内存不会被撑大 */
+/** 计数表上限：满了淘汰最早的挑战，防止进程内存膨胀 */
 const MAX_TRACKED_CHALLENGES = 10_000
-/** 后台会话表上限：满了淘汰最早建立的会话（被淘汰的令牌立即失效） */
+/** 验证码挑战有效期：10 分钟 */
+const CHALLENGE_TTL_MS = 10 * 60 * 1000
+/** 后台本机内存会话表上限：满了淘汰最早建立的会话 */
 export const MAX_ADMIN_SESSIONS = 10_000
 
 type BuiltinAuth = ReturnType<typeof createBuiltinAuthAdapter>
+
+export interface AdminOtpDeliveryPayload {
+  readonly email: string
+  readonly code: string
+  readonly challengeId: string
+}
+
+export interface AdminAuthBackendConfig {
+  readonly db: Db
+  readonly otpDeliverer?: (payload: AdminOtpDeliveryPayload) => Promise<void> | void
+  readonly env?: Readonly<Record<string, string | undefined>>
+}
+
+export type AdminSecondFactorResult =
+  | {
+      readonly ok: true
+      readonly tenantId: string
+      readonly userId: string
+      readonly remainingCodes?: number
+    }
+  | {
+      readonly ok: false
+      readonly reason: 'invalid_session' | 'invalid_code' | 'already_used' | 'locked'
+      readonly lockedUntil?: string | null
+    }
+
+interface PgOtpChallenge {
+  readonly email: string
+  readonly codeHash: string
+  readonly expiresAtMs: number
+  failedAttempts: number
+  used: boolean
+}
 
 interface AuthState {
   adapter: BuiltinAuth
   /** sha256(浏览器令牌) → 适配器会话摘要与到期时间（毫秒）；Map 保持建立顺序 */
   sessions: Map<string, { adapterHash: string; expiresAtMs: number }>
-  /**
-   * 每个验证码挑战答错的次数；到上限后这个挑战作废，要重新发码。
-   * 说明：app 层计数只是冗余，真正的次数防线是适配器的每挑战计数（MAX_OTP_FAILED_ATTEMPTS）；
-   * 换成远程身份服务时，必须保留服务端的每挑战计数。
-   */
   failedAttempts: Map<string, number>
 }
 
-const globalForAuth = globalThis as unknown as { __adminLocalAuth?: AuthState }
+interface PgAuthRuntimeState {
+  config: AdminAuthBackendConfig | null
+  challenges: Map<string, PgOtpChallenge>
+  challengeByEmail: Map<string, string>
+}
 
-/** 开发模式下模块会被反复重新加载：把状态挂在 globalThis 上，免得热更新后全部掉线 */
+const globalForAuth = globalThis as unknown as {
+  __adminLocalAuth?: AuthState
+  __adminPgAuth?: PgAuthRuntimeState
+}
+
 function state(): AuthState {
   if (!globalForAuth.__adminLocalAuth) {
-    globalForAuth.__adminLocalAuth = { adapter: createBuiltinAuthAdapter('local'), sessions: new Map(), failedAttempts: new Map() }
+    globalForAuth.__adminLocalAuth = {
+      adapter: createBuiltinAuthAdapter('local'),
+      sessions: new Map(),
+      failedAttempts: new Map(),
+    }
   }
   return globalForAuth.__adminLocalAuth
 }
 
+function pgRuntime(): PgAuthRuntimeState {
+  if (!globalForAuth.__adminPgAuth) {
+    globalForAuth.__adminPgAuth = {
+      config: null,
+      challenges: new Map(),
+      challengeByEmail: new Map(),
+    }
+  }
+  return globalForAuth.__adminPgAuth
+}
+
 const sha256Hex = (s: string): string => createHash('sha256').update(s).digest('hex')
 
+function safeEqualHex(aHex: string, bHex: string): boolean {
+  const a = Buffer.from(aHex, 'hex')
+  const b = Buffer.from(bHex, 'hex')
+  if (a.byteLength !== b.byteLength) return false
+  return timingSafeEqual(a, b)
+}
+
+function isAllowedDeploymentProfile(): boolean {
+  if (isLocalProfile()) return true
+  const profile = process.env.APP_PROFILE?.trim().toLowerCase()
+  return profile === 'staging' || profile === 'production'
+}
+
+function isPgBackendEnabled(): boolean {
+  const rt = pgRuntime()
+  if (rt.config !== null) {
+    return isAllowedDeploymentProfile()
+  }
+  const hasDbUrl = Boolean(process.env.DATABASE_URL?.trim())
+  if (!hasDbUrl) return false
+  if (isLocalProfile()) {
+    return process.env.ADMIN_AUTH_BACKEND?.trim().toLowerCase() === 'pg'
+  }
+  return isAllowedDeploymentProfile()
+}
+
+async function resolveActivePgBackend(): Promise<AdminAuthBackendConfig | null> {
+  if (!isPgBackendEnabled()) return null
+  const rt = pgRuntime()
+  if (rt.config !== null) return rt.config
+  const db = await getDb()
+  return { db, env: process.env }
+}
+
+export function configureAdminAuthBackend(config: AdminAuthBackendConfig | null): void {
+  const rt = pgRuntime()
+  rt.config = config
+  rt.challenges.clear()
+  rt.challengeByEmail.clear()
+}
+
 export function isLoginAvailable(): boolean {
+  if (isPgBackendEnabled()) return true
   return isLocalProfile()
 }
 
 function assertAvailable(): void {
   if (!isLoginAvailable()) {
-    throw new AppError('forbidden', '本机登录只在 APP_PROFILE=local 下可用；其他档位要接真实身份服务（M-A1）')
+    throw new AppError('forbidden', '当前运行档位未配置 PostgreSQL 真实身份认证仓储，拒绝降级到本机内存登录（M-A1）')
   }
 }
 
@@ -67,10 +172,47 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
 }
 
-/** 同一个邮箱总是得到同一个用户编号（UUID 形状），不同邮箱不同 */
+/** 同一个邮箱在本机无库演示模式下总是得到同一个确定性 UUID */
 function localUserIdFor(email: string): string {
   const h = sha256Hex(`admin-local-user:${email}`)
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
+
+function dropPgChallenge(rt: PgAuthRuntimeState, challengeId: string): void {
+  const rec = rt.challenges.get(challengeId)
+  if (!rec) return
+  rt.challenges.delete(challengeId)
+  if (rt.challengeByEmail.get(rec.email) === challengeId) {
+    rt.challengeByEmail.delete(rec.email)
+  }
+}
+
+function issuePgOtpChallenge(rt: PgAuthRuntimeState, normalizedEmail: string): { challengeId: string; code: string } {
+  const now = Date.now()
+  for (const [id, rec] of rt.challenges) {
+    if (!rec.used && now <= rec.expiresAtMs) break
+    dropPgChallenge(rt, id)
+  }
+  const prior = rt.challengeByEmail.get(normalizedEmail)
+  if (prior !== undefined) {
+    dropPgChallenge(rt, prior)
+  }
+  while (rt.challenges.size >= MAX_TRACKED_CHALLENGES) {
+    const oldest = rt.challenges.keys().next().value
+    if (oldest === undefined) break
+    dropPgChallenge(rt, oldest)
+  }
+  const challengeId = randomUUID()
+  const code = String(randomInt(100000, 1000000))
+  rt.challenges.set(challengeId, {
+    email: normalizedEmail,
+    codeHash: sha256Hex(code),
+    expiresAtMs: now + CHALLENGE_TTL_MS,
+    failedAttempts: 0,
+    used: false,
+  })
+  rt.challengeByEmail.set(normalizedEmail, challengeId)
+  return { challengeId, code }
 }
 
 export async function startEmailLogin(email: string): Promise<{ challengeId: string; devCode?: string }> {
@@ -79,6 +221,24 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
   if (normalized.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(normalized)) {
     throw new AppError('invalid_input', '邮箱格式不对')
   }
+
+  const pgBackend = await resolveActivePgBackend()
+  if (pgBackend) {
+    const rt = pgRuntime()
+    const { challengeId, code } = issuePgOtpChallenge(rt, normalized)
+    const merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: normalized })
+    await recordMerchantLoginEventInDb(pgBackend.db, {
+      userId: merchant?.userId ?? null,
+      email: normalized,
+      event: 'CODE_SENT',
+      method: 'EMAIL_CODE',
+    })
+    if (pgBackend.otpDeliverer) {
+      await pgBackend.otpDeliverer({ email: normalized, code, challengeId })
+    }
+    return isLocalProfile() ? { challengeId, devCode: code } : { challengeId }
+  }
+
   const res = await state().adapter.issueEmailOtp(normalized)
   return res.codeForLocalDevOnly ? { challengeId: res.challengeId, devCode: res.codeForLocalDevOnly } : { challengeId: res.challengeId }
 }
@@ -86,19 +246,105 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
-): Promise<{ token: string; tenantId: string; userId: string; email: string } | null> {
+): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
-  if (!challengeId || challengeId.length > 64 || !/^\d{6}$/.test(code.trim())) return null
+  const trimmedCode = typeof code === 'string' ? code.trim() : ''
+  if (!challengeId || challengeId.length > 64 || !/^\d{6}$/.test(trimmedCode)) return null
+
+  const pgBackend = await resolveActivePgBackend()
+  if (pgBackend) {
+    const rt = pgRuntime()
+    const rec = rt.challenges.get(challengeId)
+    if (!rec || rec.used || Date.now() > rec.expiresAtMs) {
+      if (rec) dropPgChallenge(rt, challengeId)
+      return null
+    }
+    if (rec.failedAttempts >= MAX_CODE_ATTEMPTS) {
+      dropPgChallenge(rt, challengeId)
+      return null
+    }
+
+    // 先扣减尝试额度再异步核验，防止并发撞码绕过次数上限
+    rec.failedAttempts += 1
+    const matched = safeEqualHex(rec.codeHash, sha256Hex(trimmedCode))
+    const merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+
+    if (!matched) {
+      if (rec.failedAttempts >= MAX_CODE_ATTEMPTS) {
+        rec.used = true
+        dropPgChallenge(rt, challengeId)
+      }
+      await recordMerchantLoginEventInDb(pgBackend.db, {
+        userId: merchant?.userId ?? null,
+        email: rec.email,
+        event: 'LOGIN_FAILED',
+        method: 'EMAIL_CODE',
+        failureReason: 'wrong_code',
+      })
+      return null
+    }
+
+    rec.used = true
+    dropPgChallenge(rt, challengeId)
+
+    if (!merchant) {
+      await recordMerchantLoginEventInDb(pgBackend.db, {
+        userId: null,
+        email: rec.email,
+        event: 'LOGIN_FAILED',
+        method: 'EMAIL_CODE',
+        failureReason: 'account_not_found',
+      })
+      return null
+    }
+
+    const lockStatus = await getMerchantLoginLockStatusInDb(pgBackend.db, {
+      tenantId: merchant.tenantId,
+      userId: merchant.userId,
+    })
+    if (lockStatus.locked) {
+      await recordMerchantLoginEventInDb(pgBackend.db, {
+        userId: merchant.userId,
+        email: merchant.email,
+        event: 'LOGIN_FAILED',
+        method: 'EMAIL_CODE',
+        failureReason: 'locked_15m',
+      })
+      return null
+    }
+
+    const created = await createMerchantSessionInDb(pgBackend.db, {
+      userId: merchant.userId,
+      email: merchant.email,
+      loginMethod: 'EMAIL_CODE',
+      idleTtlSec: SESSION_TTL_SEC,
+    })
+
+    return created.requiresMfa
+      ? {
+          token: created.token,
+          tenantId: created.tenantId,
+          userId: created.userId,
+          email: merchant.email,
+          requiresMfa: true,
+        }
+      : {
+          token: created.token,
+          tenantId: created.tenantId,
+          userId: created.userId,
+          email: merchant.email,
+        }
+  }
+
   const s = state()
   const failed = s.failedAttempts.get(challengeId) ?? 0
   if (failed >= MAX_CODE_ATTEMPTS) return null
-  // 先记一次尝试再去核对：并发提交时每个请求都先占掉一次，不会因为“读旧值、await、写回”丢计数
   if (!s.failedAttempts.has(challengeId) && s.failedAttempts.size >= MAX_TRACKED_CHALLENGES) {
     const oldest = s.failedAttempts.keys().next().value
     if (oldest !== undefined) s.failedAttempts.delete(oldest)
   }
   s.failedAttempts.set(challengeId, failed + 1)
-  const verified = await s.adapter.verifyEmailOtp(challengeId, code)
+  const verified = await s.adapter.verifyEmailOtp(challengeId, trimmedCode)
   if (!verified.verified || !verified.email) return null
   s.failedAttempts.delete(challengeId)
   const email = normalizeEmail(verified.email)
@@ -116,8 +362,77 @@ export async function completeEmailLogin(
   return { token, tenantId: LOCAL_DEV_TENANT_ID, userId, email }
 }
 
+export async function completeAdminSecondFactor(input: {
+  readonly token: string
+  readonly mode: 'totp' | 'recovery_code'
+  readonly code: string
+  readonly timestampMs?: number
+}): Promise<AdminSecondFactorResult> {
+  if (typeof input.token !== 'string' || input.token.length === 0 || input.token.length > 256) {
+    return { ok: false, reason: 'invalid_session' }
+  }
+  const pgBackend = await resolveActivePgBackend()
+  if (!pgBackend) {
+    return { ok: false, reason: 'invalid_session' }
+  }
+
+  const pending = await readMerchantSessionInDb(pgBackend.db, {
+    token: input.token,
+    allowPendingMfa: true,
+    touchIdle: false,
+  })
+  if (!pending) {
+    return { ok: false, reason: 'invalid_session' }
+  }
+
+  if (input.mode === 'totp') {
+    const trimmed = String(input.code ?? '').trim()
+    if (!/^\d{6}$/.test(trimmed)) {
+      return { ok: false, reason: 'invalid_code' }
+    }
+    const res = await verifyMerchantTotpFactorInDb(pgBackend.db, {
+      userId: pending.userId,
+      tenantId: pending.tenantId,
+      sessionId: pending.sessionId,
+      code: trimmed,
+      timestampMs: input.timestampMs,
+      env: pgBackend.env,
+    })
+    if (res.verified) {
+      return { ok: true, tenantId: pending.tenantId, userId: pending.userId }
+    }
+    if (res.reason === 'locked') {
+      return res.lockedUntil ? { ok: false, reason: 'locked', lockedUntil: res.lockedUntil } : { ok: false, reason: 'locked' }
+    }
+    return { ok: false, reason: 'invalid_code' }
+  }
+
+  const consumed = await consumeMerchantRecoveryCodeInDb(pgBackend.db, {
+    userId: pending.userId,
+    sessionId: pending.sessionId,
+    recoveryCode: input.code,
+    ...(input.timestampMs !== undefined ? { now: input.timestampMs } : {}),
+  })
+  if (consumed.verified) {
+    return {
+      ok: true,
+      tenantId: pending.tenantId,
+      userId: pending.userId,
+      remainingCodes: consumed.remainingCodes,
+    }
+  }
+  return { ok: false, reason: consumed.reason }
+}
+
 export async function readSession(token: string | undefined | null): Promise<{ tenantId: string; userId: string } | null> {
   if (!isLoginAvailable() || typeof token !== 'string' || token.length === 0 || token.length > 128) return null
+
+  const pgBackend = await resolveActivePgBackend()
+  if (pgBackend) {
+    const active = await readMerchantSessionInDb(pgBackend.db, { token })
+    return active ? { tenantId: active.tenantId, userId: active.userId } : null
+  }
+
   const s = state()
   const key = sha256Hex(token)
   const entry = s.sessions.get(key)
@@ -137,4 +452,8 @@ export async function readSession(token: string | undefined | null): Promise<{ t
 export async function endSession(token: string | undefined | null): Promise<void> {
   if (typeof token !== 'string' || token.length === 0) return
   state().sessions.delete(sha256Hex(token))
+  const pgBackend = await resolveActivePgBackend()
+  if (pgBackend) {
+    await revokeMerchantSessionInDb(pgBackend.db, { token, reason: 'LOGOUT' })
+  }
 }
