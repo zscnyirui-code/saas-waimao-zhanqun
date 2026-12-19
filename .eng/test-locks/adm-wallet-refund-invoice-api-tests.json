@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T17:03:50.695Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-wallet-refund-invoice-api.test.ts",
+      "sha256": "1a184c8fdaee09c3f6dc6b9193e0d3ec38dda2ff4be842ba644a816b20357f4d"
+    }
+  ]
+}
