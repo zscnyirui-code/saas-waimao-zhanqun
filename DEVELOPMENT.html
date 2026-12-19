@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 DSN-AUTO 独立交叉评审（APPROVED）（XR-DSN-AUTO）</h3>
+      <p>异体工位对照 J2-04 六维、H6-01..04 与现代 Web 指南审计 PR #1465（55725ed3）自动化配方库、三栏授权流程画布及 390px 三语买家表单预览工作台，实测 3/3 锁定用例通过，出具 docs/engineering/reviews/DSN-AUTO-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台询盘隔离箱补齐权威来源校验与未知风险分诚实展示（ADM-INQ-QUARANTINE-SOURCE-GUARD）</h3>
+      <p>修复询盘隔离箱误将普通收件箱列表展示为隔离记录与默认伪造 75 风险分的问题：对无隔离依据或普通收件箱响应诚实显示未接通（计数 —），保留明确空隔离列表与权威隔离回执，并对缺失风险分的隔离项双语展示未知风险分。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：新增商户首页汇总接口 GET /api/merchant/home/summary（ADM-HOME-SUMMARY-API）</h3>
       <p>实现商户首页汇总接口，严格执行会话认证 401 fail-closed、租户隔离、已接入模块真实计数与未接入模块 null 诚实语义，响应结构对齐 home-summary-model.ts 契约且不泄漏 raw UUID。</p>
     </article>
