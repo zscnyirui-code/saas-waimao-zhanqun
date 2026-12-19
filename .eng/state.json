@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "627ce3d18a289f198a62b3b2098659538fb76a39485467ce2908291fa13f9d07",
+  "head": "5170f639ac0c699894e45399dabdddda0f424691710ebeacdb1d991f6158a1ef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6633,
+  "seq": 6634,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25905,11 +25905,17 @@
       "fps": [],
       "id": "ADM-BUTTON-SM-TOUCH-TARGET",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility（WCAG 2.5.5 / Tokens v2 触控目标 >= 44×44 CSS 像素，图标移除按钮通过 ::after 伪元素扩展热区）。补齐商户后台共享交互原语（Button sm/default/icon、SegmentedControlItem、DropdownMenuItem/RadioItem、SortableHeader、DatePicker 触发器/翻月/日期格、MultiSelect 容器/触发器/标签移除热区/选项行、InfoPopover 触发器）至 min-h-11 / size-11（>= 44px），不破坏任何既有锁测。J2-03 测试锁 SHA256: 5b5e27c216ed3f6240b355c4d9033311fef25bbac8edcd3c7a0d50b8787707dd。",
+          "ts": "2026-12-19T15:01:02.303Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "admin 按钮 sm 尺寸点击区补到 44px",
-      "updated_at": "2026-12-16T00:34:38.731Z"
+      "updated_at": "2026-12-19T15:01:02.303Z"
     },
     "ADM-COMMAND-PALETTE-WORKBENCH": {
       "accept": "在独占路径 apps/admin/src/app/search/command-palette/** 与独立锁测 apps/admin/tests/adm-command-palette-workbench.test.ts 内交付商户后台全局快捷搜索命令面板与跨模块直达专页（零修改既有 command-palette.tsx、layout.tsx、全局 messages/*.json、.eng/state.json 或 .eng/events.jsonl）：1) 原生 <dialog>（showModal()、aria-labelledby、零冗余 role/aria-modal）支持点击触发按钮与 Meta+K / Ctrl+K 快捷键呼出（外部文本输入框与 IME 组合态不劫持），Esc 或关闭按钮关闭并将焦点精确归还触发按钮；2) 支持键盘 ArrowDown / ArrowUp 首尾循环移动高亮候选、Enter 跳转站内路由，强制执行站内路径安全白名单净化（拦截 //evil、javascript:、外部域名与未登记路径）；3) 聚合页面快捷导航、询盘与客户、产品与型号、报价单与收款、设置与合规五大分组，支持对接 GET /api/merchant/search?q=... 并在 404/501 时平滑降级为本地快捷导航目录且诚实提示，按角色权限自动裁剪高敏写操作命令（VIEWER 只读角色自动隐藏发布站点、创建报价等写命令）；4) 支持最近访问记录（上限 5 条去重、一键清空）、空查询展示最近访问与推荐入口、0 匹配结果清晰空态与一键重置关键词归焦、500 搜索异常 role=\"alert\" 可重试；5) 满足 Tokens v2 零硬编码色值、交互控件全量 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出与 zh-CN/en 双语 100% 递归对称（零内部编号泄露）。",
