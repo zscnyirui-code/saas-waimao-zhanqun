@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+      "text": "工位记录：actor=gemini:swarm。完成 packages/db-repositories/src/public-inquiry-target-read.ts（强制 DB_ENTRY=edge / app_public 只读事务 SET TRANSACTION READ ONLY，按服务端规范化 hostname 与可信边缘指针交叉校验 0460 edge_route 与同租户同站点 LIVE site_release，严格拒绝跨租户篡改、SUPERSEDED 旧版、storage_prefix 失配、FROZEN/OFFLINE 站点及 SUBDOMAIN_ONLY 自定义域越界，仅返回最小内部归属四键 { tenantId, siteId, releaseId, canonicalSiteUrl }，零权限新增、零迁移改动、绝不读取 inquiry）。J2-03 测试锁 SHA256: 58ca259a3a8f9dd0c962a6967853210ccbd8808e07e58c26f212e5dbc30e01c0。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+      "title": "新增公开询盘已发布站点归属与 LIVE 版本 PG 只读核验仓储",
+      "summary": "新增 readPublicInquirySiteTargetInDb 与 requirePublicInquirySiteTargetInDb：在 app_public 只读事务下核对 edge_route 与 LIVE site_release，对缺失、冻结、下线、版本不符或跨租户失配一律失败关闭。"
+    }
+  ]
+}
