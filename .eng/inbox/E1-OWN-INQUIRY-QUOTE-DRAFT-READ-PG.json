@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG",
+      "text": "完成 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG（全迁移 PGlite 沙盒验证，不含 HTTP/UI、列表枚举、草稿写入、发信或付款）：基于 #970 在 @platform/db-repositories/own-inquiry-quote-draft 新增 readOwnInquiryQuoteDraftInDb，使用 readOnly 成员事务严格复核当前有效租户、ACTIVE 成员、当前询盘分配人（非测试、非 SPAM）及 inquiry.view/inquiry.reply/quote.create 同一业务权限，精确匹配同租户、本人创建、指定询盘与未发送的初始 QUOTE/DRAFT（revision=1、无编号/修订/发送时间戳），仅返回最小 { id, status, currency } 摘要；零业务与审计副作用，错误不暴露任何单据币种或内容。遵循 J2-03 先锁定 packages/db-repositories/tests/e1-own-inquiry-quote-draft-read-pg.test.ts SHA-256（4/4 红灯验证后转绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG",
+      "title": "商户按询盘和报价编号读取本人未发送草稿",
+      "summary": "在 @platform/db-repositories/own-inquiry-quote-draft 新增 readOwnInquiryQuoteDraftInDb，在同一报价权限与只读成员事务下精确回查本人当前接单询盘的未发送 QUOTE/DRAFT 最小摘要。"
+    }
+  ]
+}
