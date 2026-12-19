@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f6e4dbdb4e01a4436b50e18fcd3c9a47ae35038d5a9c80d50c9a3d1c03e3aea7",
+  "head": "03d7ff1c6894d0a0ad52e578e26ef180f0dab7f3ea4fc64af31725967541920c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6636,
+  "seq": 6637,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41872,11 +41872,17 @@
       "id": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
       "kind": "feature",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "工位记录：actor=gemini:swarm。完成 packages/db-repositories/src/public-inquiry-target-read.ts（强制 DB_ENTRY=edge / app_public 只读事务 SET TRANSACTION READ ONLY，按服务端规范化 hostname 与可信边缘指针交叉校验 0460 edge_route 与同租户同站点 LIVE site_release，严格拒绝跨租户篡改、SUPERSEDED 旧版、storage_prefix 失配、FROZEN/OFFLINE 站点及 SUBDOMAIN_ONLY 自定义域越界，仅返回最小内部归属四键 { tenantId, siteId, releaseId, canonicalSiteUrl }，零权限新增、零迁移改动、绝不读取 inquiry）。J2-03 测试锁 SHA256: 58ca259a3a8f9dd0c962a6967853210ccbd8808e07e58c26f212e5dbc30e01c0。",
+          "ts": "2026-12-19T15:15:14.143Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "校验公开询盘请求对应的已发布站点",
-      "updated_at": "2026-12-14T08:09:04.823Z"
+      "updated_at": "2026-12-19T15:15:14.143Z"
     },
     "D1-PUBLIC-OWNER-INBOX-DOT5": {
       "accept": "全迁移合成库中，同一受信站点两条不同键的普通表单各只返回 accepted:true，店主每次重开收件箱各新增一个 NEW/WEB_FORM 摘要；反序原键原文重试不改变两条记录的编号、状态、渠道或受理时间。不接页面、Worker、正式站点解析、自动分派或外发。",

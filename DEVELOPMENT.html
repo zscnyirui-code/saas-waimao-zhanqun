@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:swarm：新增公开询盘已发布站点归属与 LIVE 版本 PG 只读核验仓储（D1-PUBLIC-INQUIRY-TARGET-READ-PG）</h3>
+      <p>新增 readPublicInquirySiteTargetInDb 与 requirePublicInquirySiteTargetInDb：在 app_public 只读事务下核对 edge_route 与 LIVE site_release，对缺失、冻结、下线、版本不符或跨租户失配一律失败关闭。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-VIDEO-ENTRY：为买家主视觉 Hero 视频与正文 Video 区块接入点击与键盘播放控件（C7-VIDEO-ENTRY）</h3>
       <p>在 @platform/renderer 编译器中为有效 YouTube/Vimeo 配置的 Hero 视频与正文 Video 区块接入原生点击/键盘播放按钮与 hasVideoTrigger 脚本检测，零预载第三方播放器与脚本，无视频时不造假入口并保留海报及工厂参观既有交互（沙盒）。</p>
     </article>
