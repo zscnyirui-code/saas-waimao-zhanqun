@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台支持工单路由补齐本人普通工单只读列表 GET 接口（A7-OWN-TICKET-LIST-READ-PG）</h3>
+      <p>在 /api/support/tickets 新增只读 GET 接口，严格按当前登录成员与活跃租户过滤本人提交的 ADMIN 来源 GENERAL/SITE 普通工单（最多 50 条、仅输出 id/status/firstResponseDueAt/firstRespondedAt 四键与 private, no-store），兼容 /settings/tickets 与 /help 工作台列表。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台共享按钮与交互控件全面补齐 &gt;= 44px 无障碍触控目标（ADM-BUTTON-SM-TOUCH-TARGET）</h3>
       <p>按 Tokens v2 与 modern-web-guidance form-factor-adaptation 规范，将 Button（sm/default/icon）、SegmentedControlItem、DropdownMenuItem、SortableHeader、DatePicker、MultiSelect 与 InfoPopover 等交互原语统一升级至 &gt;= 44px（min-h-11 / size-11）触控尺寸。</p>
     </article>
