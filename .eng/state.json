@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "37451634510b8cb84998de76c3912c7e3c4b40283fb09029df90002abc90f0c8",
+  "head": "d644f5cd51f2132281bbc880c69d40eb7b9a2686dfe52f7324d90e4cb411ce27",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6704,
+  "seq": 6707,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28401,12 +28401,17 @@
           "actor": "gemini:agy1",
           "text": "工位记录：actor=gemini:agy1。查阅 modern-web-guidance（accessibility, responsive-table）。完成 Wave 4 Track-1 P1 ADM-INQ-QUARANTINE-SOURCE-GUARD：修复 #1374 询盘隔离箱来源核验与风险分展示——GET /api/merchant/inquiries?box=quarantine 诚实返回 501（普通收件箱 GET /api/merchant/inquiries 保持不变）；parseQuarantineListPayload 与 InquiryRulesWorkbench 严格校验权威隔离来源（普通收件箱 status=NEW/box=inbox 或无隔离依据的通用 items 一律返回 unverified_source 并展示未接通 not_connected 态，KPI 计数显示 '—'，绝不误显普通询盘）；保留明确空隔离结果 empty 态与权威隔离回执；缺失风险分时 riskScore=null、riskTier='UNKNOWN'，双语显示风险分未知/Unknown risk score，不再伪造默认 75 分。J2-03 测试锁 SHA256: b6bc6720d07df40243a0362d8d0b34db68a790de685919d4d66bc01a1ad4dd50。",
           "ts": "2026-12-19T18:26:15.584Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-ADM-INQ-QUARANTINE-SOURCE-GUARD 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-INQ-QUARANTINE-SOURCE-GUARD-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T22:04:16.772Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "询盘隔离箱只展示已被后端确认为隔离的记录",
-      "updated_at": "2026-12-19T18:26:15.584Z"
+      "updated_at": "2026-12-19T22:04:16.772Z"
     },
     "ADM-INQ-REPLY-TEMPLATES": {
       "accept": "仅在 /inquiries 复用现有壳与组件，保留 M02 和升级入口；D33 模板选前只读清单，首屏不预读，用户展开时明确同源 GET /api/replies/templates。按 #293 返回顺序每页最多 50 条，仅显示名称、用途和原语言；仅按 nextCursor 手动翻页，关闭、换会话、拒绝时清空，空与错误分开。中英、键盘、窄屏。隔离合成锁测保留 #568 同名异语言。不读正文、主题或买家，不编辑、套用、起草、通知或发送，不改共享组件、后端、旧锁。",
@@ -60145,6 +60150,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-HOME-SUMMARY-API（实现 gemini-agy2 → 评审 gemini-agy4）：商户首页经营概览汇总接口 GET /api/merchant/home/summary",
       "updated_at": "2026-12-19T20:18:24.089Z"
+    },
+    "XR-ADM-INQ-QUARANTINE-SOURCE-GUARD": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-INQ-QUARANTINE-SOURCE-GUARD-cross-review.md，覆盖 J2-04 六维与隔离箱服务端权威来源门禁、双语降级及锁测核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T22:04:16.297Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-adm-inq-quarantine-source-guard）完成 PR #1477（合并提交 3892ff5b）J2-04 六维独立交叉评审，结论 APPROVED：核实 GET /api/merchant/inquiries 先经 requireApiSession 执行未登录 401 fail-closed，box=quarantine 诚实返回 501 external_unavailable 且零普通收件箱数据透传；前端 parseQuarantineListPayload 严拒非隔离信封与无隔离来源证明条目并降级为 not_connected，KPI 显示 —，缺失风险分双语诚实显示未知。verify-tests ok=true，vitest 3/3 通过，verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T22:04:16.536Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-INQ-QUARANTINE-SOURCE-GUARD",
+      "updated_at": "2026-12-19T22:04:16.536Z"
     },
     "XR-ADM-NOTIFY-PREFS-PUT-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-NOTIFY-PREFS-PUT-API-cross-review.md，覆盖 J2-04 六维与 0154 notification_pref 个人/租户隔离核验，collab.mjs verify-review 通过。",
