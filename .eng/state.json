@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b1d1129f0d12ef5e2f7e77b068a1d055938ba56685fdfc11f66b25c700d6648d",
+  "head": "f6e4dbdb4e01a4436b50e18fcd3c9a47ae35038d5a9c80d50c9a3d1c03e3aea7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6635,
+  "seq": 6636,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -40294,11 +40294,17 @@
       "id": "C7-VIDEO-ENTRY",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 C7-VIDEO-ENTRY（C1-05/07、C7-01 R1）买家主视觉 Hero 视频与正文 Video 区块点击/键盘播放控件接入（J2-03 TDD 先行锁测 .eng/test-locks/c7-video-entry-tests.json；现代 Web 指南：lazy-load-video-and-audio、html、accessibility（首屏 LCP 主视觉海报保持 fetchpriority=\"high\" 且不加 loading=\"lazy\"，正文海报保持懒加载；使用原生 <button type=\"button\"> 搭配包含可见文本且区分区块标题的 aria-label 与 <iframe> 描述性 title；不预载第三方播放器或第三方脚本，激活后将焦点平滑移交新挂载的 iframe 且避免 full-bleed 下被负层级遮挡））。在 apps/renderer/src/compiler.ts 按 sitespec/primitives.ts 白名单校验 YouTube/Vimeo 视频编号，为有效 Hero 视频与正文 Video 渲染 [data-video-trigger] 按钮并纳入 detectInteractiveNeeds.hasVideoTrigger，支持点击及键盘 Enter/Space 独立或同页并列触发，无视频（如 Video video=null）时不生成假入口且不注入多余脚本（沙盒）。",
+          "ts": "2026-12-19T15:08:13.265Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "为买家主视觉和正文视频接入已有的点击播放控件",
-      "updated_at": "2026-12-14T08:33:22.533Z"
+      "updated_at": "2026-12-19T15:08:13.265Z"
     },
     "C7-VIDEO-ENTRY-INTAKE-DOT5": {
       "accept": "仅用合成视频编号和本地海报，核对两版买家页控件与海报点击结果，对照已有工厂参观区块。只登记入口问题，不联网或验证实际播放。",

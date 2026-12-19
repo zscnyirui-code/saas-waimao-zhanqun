@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-VIDEO-ENTRY：为买家主视觉 Hero 视频与正文 Video 区块接入点击与键盘播放控件（C7-VIDEO-ENTRY）</h3>
+      <p>在 @platform/renderer 编译器中为有效 YouTube/Vimeo 配置的 Hero 视频与正文 Video 区块接入原生点击/键盘播放按钮与 hasVideoTrigger 脚本检测，零预载第三方播放器与脚本，无视频时不造假入口并保留海报及工厂参观既有交互（沙盒）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台支持工单路由补齐本人普通工单只读列表 GET 接口（A7-OWN-TICKET-LIST-READ-PG）</h3>
       <p>在 /api/support/tickets 新增只读 GET 接口，严格按当前登录成员与活跃租户过滤本人提交的 ADMIN 来源 GENERAL/SITE 普通工单（最多 50 条、仅输出 id/status/firstResponseDueAt/firstRespondedAt 四键与 private, no-store），兼容 /settings/tickets 与 /help 工作台列表。</p>
     </article>
