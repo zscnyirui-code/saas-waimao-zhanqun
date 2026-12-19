@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-4 FIX-DB-ENTRY 独立交叉评审（APPROVED）（XR-FIX-DB-ENTRY）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1448（9e1b6bb1）数据库进程入口运行时失败关闭守卫与全仓 connectFromEnv 调用边界，实测新旧锁定套件 25/25 及 @platform/db 全量回归通过，出具 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：kyb_case 新增乐观锁 version 列与单调递增触发器及并发冲突防护 PG 仓储（OPS-MIG-KYB-CASE-VERSION）</h3>
       <p>新增 1016_ops_kyb_case_version.sql 为 kyb_case 添加 version 列与单调递增触发器 kyb_case_z_version_bump，并提供平台运营台乐观并发判定与高危双人复核 PG 仓储 ops-kyb-case-version-repo.ts。</p>
     </article>
