@@ -1,0 +1,195 @@
+{
+  "pageTitle": "型号规格来源核验与公开价格有效期工作台",
+  "pageSubtitle": "按具体型号（SKU）核对行业必填参数与可核验来源，管理公开价格有效期、临期提醒与到期自动切换询盘展示。",
+  "backToProducts": "返回产品目录",
+  "goFactLedger": "前往事实与资料库",
+  "workspaceMeta": {
+    "workspaceLabel": "工作区标识",
+    "accountLabel": "操作成员",
+    "referenceDateLabel": "当前核验日期（UTC）"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载型号规格与价格有效期工作台",
+    "loadingHint": "正在准备跨品类行业必填项、型号来源状态与价格有效期规则",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法加载型号规格与价格工作台",
+    "errorBody": "读取型号参数或价格有效期状态时出现异常，请重新加载或先返回产品目录。",
+    "referenceCode": "参考编号",
+    "retry": "重新加载",
+    "backProducts": "返回产品目录"
+  },
+  "liveSync": {
+    "heading": "后台商品与型号台账连接",
+    "description": "实时读取商户后台已登记商品及其型号规格组合；未绑定原件的组合仅作为待核对草稿，不会自动公开。",
+    "syncButton": "重新同步后台型号",
+    "syncing": "正在同步型号台账…",
+    "loadMore": "加载更多型号",
+    "loadingMore": "正在加载更多型号…",
+    "switchToPackHint": "切回上方行业包核对样例可继续对照跨品类必填规则。",
+    "activeSourceLive": "当前数据源：后台真实商品台账",
+    "activeSourceSample": "当前数据源：内置跨品类核对样例",
+    "selectLiveProductLabel": "切换后台已登记商品",
+    "emptyCatalog": "当前后台尚未登记商品记录，可先在下方四套跨品类行业包样例中核对规格来源与价格到期规则。",
+    "emptyVariants": "当前商品暂未登记子型号记录，请先补充型号后再逐项绑定来源文件。",
+    "degradedRead": "后台商品或型号读取接口暂未连接（HTTP 404 / 501），当前展示内置跨品类行业包基准样例，不会伪造远程入库结果。",
+    "errorAuth": "登录会话已失效，请重新登录后读取后台型号台账。",
+    "errorForbidden": "当前账号暂无读取该租户商品型号的权限。",
+    "errorUnavailable": "后台型号服务暂时不可用，请点击重试恢复同步；期间仍可核对行业包基准样例。",
+    "signInAction": "前往登录",
+    "retryAction": "重试同步"
+  },
+  "packs": {
+    "tablistLabel": "跨品类行业包核对样例",
+    "sectionTitle": "跨品类行业包必填属性与型号核对",
+    "sectionHint": "切换照明、厨房小家电、工业五金与家居户外四套跨品类样例，验证不同行业必填参数、来源约束与价格生命周期。",
+    "items": {
+      "lighting": {
+        "tabLabel": "照明灯饰 · T3",
+        "industryLabel": "照明灯饰行业包"
+      },
+      "appliance": {
+        "tabLabel": "厨房小家电 · AF2",
+        "industryLabel": "小家电行业包"
+      },
+      "industrial_hardware": {
+        "tabLabel": "工业五金 · PL66",
+        "industryLabel": "工业五金行业包"
+      },
+      "home_outdoor": {
+        "tabLabel": "家居户外 · W8",
+        "industryLabel": "家居户外行业包"
+      }
+    }
+  },
+  "stage": {
+    "groupLabel": "内容视图阶段",
+    "catalog": "目录资料视图",
+    "draft": "草稿核对视图",
+    "catalogNote": "展示当前型号的已确认参数、可核验来源引用与买家侧实际可见输出。",
+    "draftNote": "在草稿阶段逐项补齐型号来源标记与价格有效期，未核实条目保留在内部。"
+  },
+  "specs": {
+    "variantGroupLabel": "选择核对型号（SKU）",
+    "panelTitle": "按型号核对规格参数与来源标记",
+    "tableCaption": "当前型号规格参数、行业包必填属性与可核验来源清单",
+    "modelNoLabel": "型号代码",
+    "skuLabel": "SKU 编码",
+    "refLabel": "内部短码",
+    "verifiedProgress": "已核验来源参数",
+    "requiredBadge": "行业必填",
+    "optionalBadge": "选填参数",
+    "columns": {
+      "attribute": "规格参数",
+      "value": "记录值",
+      "sourceKind": "来源标记",
+      "sourceRef": "原件 / 台账编号"
+    },
+    "sourceLabels": {
+      "TEST_REPORT": "检测报告",
+      "FACTORY_MEASURED": "工厂实测",
+      "CONFIRMED_FACT": "已确认事实",
+      "MISSING": "待补充"
+    },
+    "sourceRefPlaceholder": "填写报告或台账编号",
+    "gateReadyBadge": "来源齐全 · 允许上架",
+    "gateBlockedBadge": "缺来源 · 阻断公开上架",
+    "gateNoSpecsBadge": "无规格记录 · 阻断上架",
+    "blockedAlertTitle": "当前型号存在未绑定来源的规格参数，已阻断公开上架",
+    "blockedAlertGuidance": "请为下列待补充参数选择「检测报告」「工厂实测」或「已确认事实」并记录编号；在补齐可核验来源前，该型号仅保留在草稿候选，不会出现在买家公开页面：",
+    "noSpecsGuidance": "当前型号尚未录入任何规格参数，请先补充行业包必填规格并绑定可核验来源后再申请公开上架。",
+    "publicListedActive": "当前状态：已允许公开上架",
+    "publicListedHeld": "当前状态：保留在内部草稿",
+    "publishAction": "允许该型号公开上架",
+    "unpublishAction": "撤回至内部草稿"
+  },
+  "pricing": {
+    "panelTitle": "公开价格有效期与到期自动转询盘",
+    "panelSubtitle": "公开价格必须附带明确有效期；临近到期提前提醒复核，一旦到期立即自动切换为买家询盘模式，绝不输出过期价格或零值占位。",
+    "states": {
+      "VALID": {
+        "badge": "有效期内 · 公开展示",
+        "title": "公开价格处于有效期内",
+        "description": "买家页面正常展示已确认公开价格，内部成本价与销售底价严格隔离不对外。"
+      },
+      "EXPIRING_SOON": {
+        "badge": "7 天内临期 · 请复核",
+        "title": "公开价格即将到期，请及时复核续期",
+        "description": "当前公开价格距离到期不足或等于 7 天；若到期前未更新有效期，系统将在到期当日自动切换为询盘模式。"
+      },
+      "EXPIRED_AUTO_RFQ": {
+        "badge": "已到期 · 自动转询盘（RFQ）",
+        "title": "公开价格已到期，买家端已自动切换为询盘模式（RFQ）",
+        "description": "到期后不再向买家页面或结构化数据输出旧公开价，也不会伪造零值占位；历史报价快照与内部成本底价保持原样留存。"
+      },
+      "UNSET_VALIDITY": {
+        "badge": "待设有效期 · 暂按询盘",
+        "title": "尚未确认公开价格有效期，当前按询盘模式保护",
+        "description": "公开价格须绑定明确截止日期后方可对外展示；未设置前买家侧维持询盘引导。"
+      },
+      "MANUAL_RFQ": {
+        "badge": "仅询盘模式（RFQ）",
+        "title": "当前商品设为不公开价格（仅接受询盘报价）",
+        "description": "买家页面统一展示获取报价入口，不展示单价或区间，适合定制化与浮动原材料产品。"
+      }
+    },
+    "meta": {
+      "validUntilLabel": "当前有效期截止日",
+      "unsetValue": "未设置",
+      "daysRemainingLabel": "剩余有效天数",
+      "daysUnit": "天",
+      "expiredDaysPrefix": "已过期",
+      "expiredToday": "今日到期（已转询盘）",
+      "internalIsolationLabel": "内部成本与底价隔离",
+      "internalIsolationValue": "仅内部报价台账可见，永不写入公开页面"
+    },
+    "form": {
+      "heading": "更新或续期公开价格有效期",
+      "modeLegend": "公开价格展示策略",
+      "modes": {
+        "TIERED_PUBLIC": "公开阶梯单价（带有效期）",
+        "RANGE_REFERENCE": "公开参考区间（带有效期）",
+        "INQUIRY_ONLY": "不公开价格 · 仅询盘（RFQ）"
+      },
+      "currencyLabel": "计价币种",
+      "minQtyLabel": "起订量（MOQ）",
+      "unitPriceLabel": "公开单价（主货币单位，禁止零值）",
+      "rangeMinLabel": "区间最低单价（禁止零值）",
+      "rangeMaxLabel": "区间最高单价（禁止零值）",
+      "validUntilLabel": "价格有效期截止日（YYYY-MM-DD）",
+      "validUntilHint": "按 UTC 公历日界判定：到达该日期当日即自动转为询盘模式。",
+      "quickExtend30": "续期 +30 天",
+      "quickExtend90": "续期 +90 天",
+      "submitSave": "保存价格与有效期配置",
+      "submitting": "正在提交价格配置…",
+      "errors": {
+        "priceEmpty": "请填写大于 0 的公开单价金额（最多两位小数）。",
+        "priceZero": "公开价格不得填写零值；若暂不公开单价，请切换为「仅询盘（RFQ）」。",
+        "priceFormat": "金额格式不正确，请输入正数且最多保留两位小数（例如 18.50）。",
+        "rangeOrder": "区间最高单价不能低于区间最低单价。",
+        "dateEmpty": "公开价格必须设置明确的有效期截止日（格式 YYYY-MM-DD）。",
+        "dateFormat": "日期格式须为 YYYY-MM-DD（例如 2027-02-15）。",
+        "dateCalendar": "该公历日期不存在（请核对大小月或闰年 2 月天数）。"
+      },
+      "feedback": {
+        "savedLive": "已同步更新后台公开价格与有效期配置。",
+        "savedSample": "已更新当前行业包核对样例的价格与有效期状态，可在下方实时核验买家端输出。",
+        "degradedUnconnected": "后台价格有效期写入接口暂未接通（HTTP 404 / 501）；本次输入已保留在当前工作台会话用于预览核对，未伪造数据库落库成功。",
+        "saveFailed": "价格有效期提交失败，已保留您填写的数值，请稍后重试。"
+      }
+    },
+    "projection": {
+      "heading": "买家端公开编译产物实时核验",
+      "variantVisibilityLabel": "当前型号公开状态",
+      "visibleValue": "已通过来源门禁 · 买家可见",
+      "hiddenValue": "未通过来源门禁 · 已从公开产物剔除",
+      "buyerPriceLabel": "买家页面价格展示",
+      "rfqDisplayValue": "请询价获取最新报价（Request a Quote）",
+      "hiddenDisplayValue": "型号未公开上架（不输出任何价格）",
+      "jsonLdLabel": "结构化数据 offers 节点",
+      "jsonLdEmitted": "输出有效期内公开报价",
+      "jsonLdOmitted": "已安全省略（不输出过期单价或零值占位）",
+      "costGuardLabel": "成本价与底价防泄漏守卫",
+      "costGuardValue": "已隔离（公开产物零内部成本字段）"
+    }
+  }
+}

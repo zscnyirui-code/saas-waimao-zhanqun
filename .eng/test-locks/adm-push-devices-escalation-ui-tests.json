@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T17:45:56.357Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-push-devices-escalation-ui.test.ts",
+      "sha256": "d6859b3e433cb30d7a9cf46d7fb1581e44040d456df5575c429c7709fe39f4fc"
+    }
+  ]
+}

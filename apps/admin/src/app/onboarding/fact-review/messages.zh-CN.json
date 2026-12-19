@@ -1,0 +1,116 @@
+{
+  "pageTitle": "免费版面解析预览与逐条事实确认",
+  "pageSubtitle": "先核对免费版面解析额度与抽取汇总，再逐张复核候选企业与商品事实；高风险声明须先补齐可核验证据，商品与车间缺实拍图时请上传真实拍摄素材。",
+  "nav": {
+    "backToWizard": "返回开通向导",
+    "continueToEstimate": "继续前往站点规划与费用预估",
+    "openFactLedger": "打开事实账本",
+    "uploadEvidence": "前往事实账本补传证据",
+    "uploadRealPhotos": "前往素材库上传实拍图",
+    "manageProductContent": "前往内容与商品页核对"
+  },
+  "parsePreview": {
+    "badge": "免费版面解析额度",
+    "title": "版面解析结果与免费额度预览",
+    "description": "汇总当前工作区文档抽取的候选事实、待人工确认条目、待补证条目与缺失实拍图数量。",
+    "loadingStatus": "正在读取版面解析汇总与事实账本…",
+    "errorTitle": "暂时无法读取版面解析汇总与事实账本",
+    "errorDescription": "接口未返回有效账本数据；当前保留未知状态，请点击右侧按钮重新读取。",
+    "retryBtn": "重新读取汇总",
+    "freeQuotaProgressLabel": "免费版面解析页数使用进度",
+    "pageTelemetryConnected": "已同步本次导入任务的真实版面解析页数。",
+    "pageTelemetryUnconnected": "当前仅连接事实账本快照，版面页数遥测尚未同步，页数显示为未知。",
+    "pageTelemetryEmpty": "当前尚无已解析文档或候选事实记录，可先返回开通向导导入资料。",
+    "metrics": {
+      "freePages": "免费额度已解析页",
+      "extractedFacts": "已抽取候选事实",
+      "pendingConfirmation": "待人工确认",
+      "evidenceRequired": "需补齐证据",
+      "missingPhoto": "缺真实实拍图"
+    },
+    "metricsUnit": {
+      "pages": "页"
+    }
+  },
+  "deck": {
+    "badge": "逐条人工复核",
+    "title": "候选事实逐卡确认",
+    "description": "每张卡片均可使用下方确认与跳过按钮、键盘左右方向键或触屏左右滑动（阈值 72px）完成复核；仅在服务端确认成功后待确认数减 1。",
+    "loadingStatus": "正在加载待确认候选事实卡片…",
+    "errorTitle": "候选事实卡片加载未完成",
+    "errorDescription": "未能读取当前租户的候选事实列表，请检查网络或权限后重试。",
+    "retryBtn": "重新加载卡片",
+    "emptyTitle": "当前暂无候选事实记录",
+    "emptyDescription": "尚未从导入资料中抽取到候选事实，或暂未录入草稿条目。可返回开通向导上传企业手册与商品表，或前往事实账本手动录入。",
+    "allConfirmedTitle": "待人工确认的候选事实已全部核对完成",
+    "allConfirmedDescription": "所有待确认候选条目均已通过服务端权威确认，可继续前往站点规划与费用预估。",
+    "counts": {
+      "pending": "待确认",
+      "confirmed": "已确认",
+      "flagged": "已标记待补料"
+    },
+    "cardPositionLabel": "当前卡片进度",
+    "flaggedBadge": "已标记待补料",
+    "confidencePrefix": "解析置信度",
+    "extractedValueLabel": "抽取候选值",
+    "extractedUnitLabel": "计量单位",
+    "noUnitLabel": "文本条目",
+    "validUntilPrefix": "有效截止日期（UTC）：",
+    "attributeKeyPrefix": "字段键：",
+    "evidenceSectionTitle": "来源页码区域与原文摘录",
+    "evidenceCropBadge": "版面定位核对框",
+    "evidenceFileLabel": "来源文档",
+    "evidencePageLabel": "页码",
+    "evidenceRegionLabel": "版面区域",
+    "evidenceSnippetLabel": "原文摘录",
+    "evidenceUnattachedNotice": "该条目来自手工草稿或未附带版面区域切片，请对照原始资料核对后再确认。",
+    "evidenceMissingBoxNotice": "当前未关联合格证书或检测报告切片，高风险与认证产地声明无法直接确认。",
+    "insufficientEvidenceTitle": "证据不足，当前已阻断确认操作",
+    "insufficientEvidenceBody": "涉及认证编号、检测标准、原产地或高风险产能声明的事实，必须先在事实账本关联合格证据文件后才能确认；确认按钮与右滑手势均已锁定，您可先左滑或点击「跳过并标记补料」继续核对后续卡片。",
+    "missingPhotoTitle": "缺少真实实拍照片，请安排拍摄或上传原片",
+    "missingPhotoBody": "该商品或车间条目尚未绑定真实拍摄照片。平台严禁使用商业图库或 AI 生成图片顶替真实产线与产品外观，请前往素材库上传现场实拍原图。",
+    "shortcutHint": "操作提示：点击下方按钮，或在聚焦卡片时按右方向键确认、左方向键跳过标记；触屏设备支持右滑确认、左滑跳过。",
+    "actions": {
+      "previous": "上一张",
+      "skip": "跳过并标记补料",
+      "confirm": "确认该条事实",
+      "confirming": "正在提交确认…"
+    },
+    "liveAnnouncements": {
+      "confirmed": "已确认 1 条候选事实，待确认数量已减 1。",
+      "skipped": "已跳过当前卡片并标记为待补料。"
+    },
+    "errors": {
+      "evidence_blocked": "当前卡片缺少必需的核验证据，无法直接确认；请先前往事实账本补传证明材料，或点击「跳过并标记补料」处理下一张。",
+      "conflict": "服务端核验未通过（高风险事实缺少已核验证据或有效截止日期已过期），待确认计数保持不变。",
+      "forbidden": "当前账号无权确认事实账本条目，请联系工作区管理员或所有者。",
+      "login": "登录会话已失效，请重新登录后继续确认候选事实。",
+      "failed": "事实确认请求未完成，当前卡片仍保留在待确认队列中，请稍后重试。"
+    },
+    "riskBadges": {
+      "HIGH": "高风险 · 须核验证据",
+      "MEDIUM": "中风险 · 建议核对原文",
+      "LOW": "常规参数"
+    },
+    "subjectTypes": {
+      "COMPANY": "企业资质",
+      "PRODUCT": "商品规格",
+      "BRAND": "品牌信息",
+      "FACTORY": "工厂与产线",
+      "OTHER": "其他主体"
+    }
+  },
+  "attributeLabels": {
+    "moq_pieces": "最小起订量（MOQ）",
+    "annual_capacity_units": "年均产能规模",
+    "ce_certificate_no": "CE 认证证书编号",
+    "iso_certificate_no": "ISO 体系认证编号",
+    "origin_country": "原产国 / 原产地",
+    "lead_time_days": "标准交货周期",
+    "housing_material": "外壳材质",
+    "workshop_area_sqm": "厂房面积",
+    "port_of_loading": "装运港",
+    "warranty_years": "质保年限",
+    "ip_rating": "防护等级"
+  }
+}

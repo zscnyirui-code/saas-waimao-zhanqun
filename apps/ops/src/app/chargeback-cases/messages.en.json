@@ -1,0 +1,174 @@
+{
+  "page": {
+    "title": "Chargeback Case Evidence & Payout Restriction Workbench",
+    "subtitle": "Verify three core dispute evidence items, enforce hard submission deadlines, deduplicate repeated gateway callbacks, and apply two-person review for payout restrictions."
+  },
+  "states": {
+    "loadingTitle": "Synchronizing chargeback cases and payout restriction state...",
+    "emptyTitle": "No chargeback cases match the active filters",
+    "emptyBody": "When upstream acquiring channels deliver dispute notifications, cases are idempotently indexed here by external dispute identifier.",
+    "errorTitle": "Failed to load chargeback case workbench data",
+    "errorBody": "Upstream dispute management service is temporarily unavailable. Retry while keeping your current filter selection.",
+    "retryAction": "Retry with active filters",
+    "notConnectedTitle": "Live acquiring settlement backend is not connected",
+    "notConnectedBody": "Live payment acquirer settlement endpoints are not wired in this environment; official clearing rulings are never fabricated.",
+    "backToOverview": "Back to operations overview",
+    "readonlyBannerTitle": "Audit read-only inspection view",
+    "readonlyBannerBody": "Current audit role has read-only inspection access and cannot submit evidence or modify payout restrictions."
+  },
+  "sandbox": {
+    "badge": "Sandbox",
+    "bannerTitle": "Payment sandbox evidence replay mode is active",
+    "bannerBody": "Live payment gateway parameters are not configured. This workbench runs local sandbox evidence replay, and every generated receipt carries an explicit Sandbox badge."
+  },
+  "filters": {
+    "heading": "Filter chargeback cases by lifecycle and keyword",
+    "keywordLabel": "Tenant name, case short reference, or external dispute ID",
+    "keywordPlaceholder": "Search tenant name, short ref, or external dispute ID",
+    "statusLabel": "Case lifecycle stage",
+    "allStatusesOption": "All lifecycle stages",
+    "applyButton": "Apply filters",
+    "resetButton": "Reset filters",
+    "totalCasesPrefix": "Total cases: "
+  },
+  "table": {
+    "caption": "Cross-border chargeback cases, three-item evidence readiness, deadlines, and payout restriction status",
+    "cols": {
+      "caseRef": "Case & external dispute ID",
+      "tenant": "Merchant tenant",
+      "amount": "Disputed amount",
+      "evidenceSummary": "Three-item evidence check",
+      "deadline": "Evidence deadline (Kuala Lumpur)",
+      "lifecycle": "Case & payout status",
+      "actions": "Case detail"
+    },
+    "inspectButton": "Inspect case",
+    "selectedButton": "Selected",
+    "dedupCountPrefix": "Deduplicated callbacks: "
+  },
+  "caseStatuses": {
+    "EVIDENCE_INCOMPLETE": "Pending evidence completion",
+    "EVIDENCE_READY": "Evidence ready to submit",
+    "UNDER_INSTITUTION_REVIEW": "Received by payment institution",
+    "ADJUDICATED_MERCHANT_WON": "Final ruling: merchant won",
+    "ADJUDICATED_MERCHANT_LOST": "Final ruling: decided against merchant"
+  },
+  "evidence": {
+    "sectionTitle": "Three statutory evidence items and missing-item diagnosis",
+    "sectionSubtitle": "Every chargeback case verifies proforma invoice, buyer-seller communication log, and delivery receipt before submission.",
+    "allReadySummary": "All three core evidence items are ready",
+    "missingPrefix": "Missing ",
+    "missingSeparator": ", ",
+    "missingShortNames": {
+      "proforma_invoice": "proforma invoice",
+      "communication_log": "buyer-seller communication log",
+      "delivery_receipt": "delivery receipt"
+    },
+    "itemTitles": {
+      "proforma_invoice": "Proforma invoice",
+      "communication_log": "Buyer-seller communication log",
+      "delivery_receipt": "Delivery receipt (proof of delivery)"
+    },
+    "statusLabels": {
+      "READY": "Ready",
+      "MISSING": "Pending"
+    },
+    "docRefPrefix": "Document ref: ",
+    "noDocumentYet": "No document reference or verification summary recorded yet",
+    "attachHeading": "Complete missing statutory evidence item",
+    "evidenceTypeLabel": "Missing evidence category",
+    "documentRefLabel": "Supporting document reference",
+    "documentRefPlaceholder": "e.g. DHL-POD-20261217-9921",
+    "summaryLabel": "Verification summary (minimum 4 characters)",
+    "summaryPlaceholder": "Record invoice verification, buyer confirmation log, or signed delivery receipt details",
+    "attachButton": "Record and mark evidence ready",
+    "submitPackageButton": "Submit full evidence package to institution",
+    "deadlineSealedTitle": "Evidence deadline has passed; case is sealed read-only",
+    "deadlineSealedBody": "Current timestamp exceeds the institution evidence submission deadline. Evidence updates and package submissions are blocked.",
+    "adjudicationHeading": "Record final payment institution adjudication receipt",
+    "adjudicateWonButton": "Ruling: merchant won",
+    "adjudicateLostButton": "Ruling: decided against merchant"
+  },
+  "callbacks": {
+    "sectionTitle": "Channel dispute callback timeline and idempotent deduplication",
+    "sectionSubtitle": "Repeated webhook deliveries for the same external dispute ID merge into the existing case without spawning duplicates.",
+    "replayDuplicateButton": "Replay duplicate dispute callback",
+    "kinds": {
+      "INITIAL_INGESTED": "Initial dispute webhook ingested",
+      "DUPLICATE_MERGED": "Duplicate callback idempotently merged into existing case",
+      "INSTITUTION_RULING": "Payment institution final adjudication callback"
+    }
+  },
+  "payout": {
+    "sectionTitle": "Merchant payout restriction disposition and two-person review",
+    "sectionSubtitle": "Maintaining restrictions or restoring payouts under a daily cap requires a reason from the initiator and approval from a second operator.",
+    "currentStatusLabel": "Effective payout status: ",
+    "statuses": {
+      "RESTRICTED": "Maintain payout restriction",
+      "CONDITIONALLY_RESTORED": "Conditionally restored with daily cap"
+    },
+    "dailyCapPrefix": "Active daily payout cap: ",
+    "formHeading": "Propose payout restriction disposition for review",
+    "decisionLabel": "Payout restriction disposition",
+    "decisions": {
+      "MAINTAIN_RESTRICTION": "Maintain payout restriction",
+      "CONDITIONAL_RESTORE_CAP": "Conditionally restore payouts with daily cap"
+    },
+    "capAmountLabel": "Daily payout cap in major units (required for conditional restore)",
+    "capAmountPlaceholder": "e.g. 1500.00",
+    "reasonLabel": "Disposition justification (4-2000 characters required)",
+    "reasonPlaceholder": "Document dispute ratio assessment, reserve coverage, or risk justification",
+    "proposeButton": "Submit for two-person review",
+    "pendingTitle": "Pending second-operator payout restriction review",
+    "initiatorPrefix": "Initiated by: ",
+    "requestedAtPrefix": "Requested at: ",
+    "proposedCapPrefix": "Proposed daily cap: ",
+    "openReviewDialogButton": "Open second-person review dialog",
+    "dialog": {
+      "title": "Two-person payout restriction review confirmation",
+      "description": "Verify dispute progress, reserve coverage, and initiator notes. Self-review by the same operator is strictly prohibited.",
+      "closeLabel": "Close review dialog",
+      "commentLabel": "Independent second-reviewer note (4-2000 characters required)",
+      "commentPlaceholder": "Record independent verification of reserve hold and issuer risk advisories",
+      "cancelButton": "Cancel",
+      "confirmButton": "Confirm review and apply disposition"
+    }
+  },
+  "receipts": {
+    "sectionTitle": "Evidence and payout restriction audit receipts",
+    "emptyText": "No execution receipts recorded yet",
+    "kinds": {
+      "EVIDENCE_SUBMITTED": "Evidence package submission receipt",
+      "INSTITUTION_ADJUDICATED": "Payment institution final ruling receipt",
+      "PAYOUT_RESTRICTION_REVIEWED": "Two-person payout restriction review receipt",
+      "CALLBACK_DEDUPLICATED": "Duplicate dispute callback deduplication receipt"
+    },
+    "disputePrefix": "Dispute ID: ",
+    "auditPrefix": "Audit ref: ",
+    "operatorPrefix": "Operator & reviewer: "
+  },
+  "errors": {
+    "deadline_passed": "Evidence submission deadline has passed (deadline_passed). Uploading items or submitting the package is blocked.",
+    "self_review_forbidden": "Two-person review gate: self-review by the initiating operator is forbidden (self_review_forbidden). Ask a second operator to confirm.",
+    "forbidden_readonly_role": "Current audit role has read-only inspection access and cannot submit evidence or modify payout restrictions.",
+    "evidence_incomplete": "All three statutory evidence items must be ready before submitting the package to the payment institution.",
+    "case_not_found": "Target chargeback case could not be found. Refresh and try again.",
+    "case_already_submitted": "This chargeback case has already been submitted or adjudicated and its evidence checklist is locked.",
+    "case_not_under_review": "Final adjudication can only be recorded while the case is under payment institution review.",
+    "reason_too_short": "Justification or review comment must contain at least 4 characters.",
+    "reason_too_long": "Justification or review comment cannot exceed 2000 characters.",
+    "raw_uuid_forbidden": "Raw 36-character internal identifiers are not allowed in notes; use short entity references instead.",
+    "invalid_cap_amount": "Conditional payout restoration requires a positive amount with up to two decimal places.",
+    "no_pending_review": "No pending payout restriction review exists on the selected case.",
+    "evidence_summary_too_short": "Evidence verification summary requires at least 4 characters and a valid document reference."
+  },
+  "liveAnnouncer": {
+    "filterUpdated": "Chargeback case filters updated",
+    "evidenceAttached": "Evidence item recorded and checklist diagnosis updated",
+    "evidenceSubmitted": "Full evidence package submitted to payment institution",
+    "adjudicationRecorded": "Payment institution final ruling recorded",
+    "callbackDeduplicated": "Duplicate dispute callback merged into existing case",
+    "payoutProposed": "Payout restriction request queued for second-person review",
+    "payoutConfirmed": "Two-person payout restriction review confirmed and applied"
+  }
+}

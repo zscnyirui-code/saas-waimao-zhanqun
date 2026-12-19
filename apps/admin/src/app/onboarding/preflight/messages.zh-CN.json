@@ -1,0 +1,178 @@
+{
+  "pageTitle": "发布前检查与上线完成台",
+  "pageSubtitle": "确认买家询盘通知渠道，完成发布前四项必检核验；全部通过后即可受控发布站点并跟进上线后待办。",
+  "backToWizard": "返回开通向导",
+  "openReleaseConsole": "打开发布历史台",
+  "routeState": {
+    "loadingLabel": "正在加载发布前检查与询盘渠道配置...",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "发布前检查工作台暂时无法打开",
+    "errorDescription": "加载站点发布检查状态时遇到临时异常，请点击重新加载或返回开通向导稍后再试。",
+    "referenceCode": "参考编号",
+    "reload": "重新加载",
+    "backHome": "返回控制台首页"
+  },
+  "channels": {
+    "stepBadge": "步骤一 · 询盘接收渠道",
+    "title": "选择并确认买家询盘通知方式",
+    "description": "站点上线后买家提交的每一封询盘都会第一时间写入站内收件箱，您可按团队值班习惯叠加邮件与浏览器推送提醒。",
+    "loadingLabel": "正在读取当前通知偏好与设备列表...",
+    "loadErrorTitle": "无法读取当前通知渠道设置",
+    "loadErrorBody": "通知偏好服务暂时不可用，请点击重试后再确认渠道。",
+    "retryLoad": "重试读取渠道",
+    "fieldsetLegend": "询盘到达通知渠道",
+    "inAppTitle": "站内询盘收件箱（必选基线）",
+    "inAppDescription": "所有买家询盘实时落库并展示在后台询盘列表中，始终开启且不可关闭。",
+    "inAppLockedBadge": "始终开启",
+    "emailTitle": "商务邮件提醒",
+    "emailDescription": "新询盘到达或超时未读时发送邮件通知给当前成员账号邮箱。",
+    "emailModeLegend": "邮件投递频率",
+    "emailModeInstant": "逐封即时提醒",
+    "emailModeDigest": "定时汇总摘要",
+    "webPushTitle": "移动与桌面浏览器推送",
+    "webPushDescription": "通过已授权浏览器或主屏幕应用接收系统级即时弹窗提醒。",
+    "activeDevicesCountLabel": "当前已激活推送设备数：",
+    "noActivePushDeviceHint": "当前账号尚未绑定处于激活状态的推送设备，可在通知设置中添加设备授权。",
+    "gatewayNoticeTitle": "外部发信与推送通道状态说明",
+    "gatewayNoticeBody": "当前外部邮件网关与推送通道处于沙箱或待接入模式：所有新询盘均实时进入站内收件箱，在外部通道正式接通前系统不会将外部邮件或推送标记为已送达。",
+    "escalationLegend": "未读提醒与升级时限",
+    "remindLabel": "首次未读提醒阈值",
+    "escalateLabel": "主管升级提醒阈值",
+    "minutesUnit": "分钟",
+    "escalationOrderError": "首次未读提醒时间必须早于升级提醒时间，请调整后再确认。",
+    "confirmButton": "确认询盘接收设置",
+    "confirmingButton": "正在保存设置...",
+    "confirmedReceipt": "询盘接收与超时升级阈值已保存生效；外部通道接通前将优先由站内收件箱兜底接收。",
+    "unconfirmedError": "询盘通知阈值暂未保存成功，当前仍未写入最新确认记录，请稍后重试或前往通知设置检查。",
+    "openNotificationSettings": "前往通知设置"
+  },
+  "checklist": {
+    "stepBadge": "步骤二 · 发布前四项必检",
+    "title": "站点受控发布就绪清单",
+    "description": "系统实时核验发布质检报告、必签协议授权、域名路由与经营联系方式；四项全部就绪后方可触发线上发布。",
+    "recheckButton": "重新核验四项清单",
+    "recheckingButton": "正在核验...",
+    "loadErrorTitle": "部分必检项暂时无法完成核验",
+    "loadErrorBody": "未能从服务端获取完整的质检、域名或询盘表单状态。为防止带病上线，发布操作已自动锁定，请点击重新核验。",
+    "statusLabels": {
+      "loading": "核验中",
+      "error": "读取失败",
+      "passedStatus": "已就绪",
+      "warning": "通过（含建议项）",
+      "blocked": "存在阻断"
+    },
+    "pillars": {
+      "qa_report": {
+        "title": "发布质检报告",
+        "passDetail": "候选版本已通过全部自动化事实、版面与合规质检，无阻断项。",
+        "warningDetail": "候选版本无阻断项，可正常发布；存在非阻断优化建议可在上线后跟进。",
+        "blockedDetail": "候选版本存在未通过的阻断项或尚未生成有效候选版本，请先修复后再发布。",
+        "errorDetail": "无法读取最新候选版本或质检报告，已按安全规则暂停发布。",
+        "loadingDetail": "正在读取候选版本与质检结果...",
+        "manageLabel": "前往编辑器检查"
+      },
+      "legal_agreement": {
+        "title": "服务协议与数据处理授权",
+        "passDetail": "平台服务条款、数据处理协议与隐私政策最新必签版本均已生效。",
+        "warningDetail": "基础协议已生效，建议按需检查智能处理补充授权状态。",
+        "blockedDetail": "检测到必签协议或数据处理条款尚未完成最新签署，完成签署前不能发布网站。",
+        "errorDetail": "无法确认协议签署状态，请前往协议与授权页核实。",
+        "loadingDetail": "正在核验协议签署状态...",
+        "manageLabel": "前往协议与授权"
+      },
+      "domain": {
+        "title": "域名与访问路由",
+        "passCustomDetail": "自定义主域名与证书均已激活，发布后买家可直接通过自定义域名访问。",
+        "passSubdomainDetail": "平台默认子域名路由已就绪，可立即首发上线；自定义域名可在发布后随时绑定。",
+        "warningDetail": "平台默认子域名已就绪；您绑定的自定义域名仍在等待解析生效，不影响首发上线。",
+        "blockedDetail": "当前站点路由尚未开通或主自定义域名校验失败，请前往域名管理排查修复。",
+        "errorDetail": "无法读取域名路由状态，请重试或前往域名管理核查。",
+        "loadingDetail": "正在读取站点域名路由...",
+        "manageLabel": "前往域名管理"
+      },
+      "contact_info": {
+        "title": "经营与询盘接收配置",
+        "passDetail": "站点询盘表单必填项与回执文案已配置就绪，买家询盘可正常送达。",
+        "warningDetail": "站内询盘接收已就绪，但外部通知渠道已关闭，建议开启邮件提醒以免漏单。",
+        "blockedDetail": "站点询盘表单或接收联系方式尚未完成有效配置，请先完善设置后再上线。",
+        "errorDetail": "无法读取站点询盘表单配置，请重试或前往设置核对。",
+        "loadingDetail": "正在核验询盘表单与联系方式...",
+        "manageLabel": "前往站点与账户设置"
+      }
+    },
+    "qahold": {
+      "badge": "发布阻断保护中",
+      "title": "请先解决以下阻断项后再发布上线",
+      "description": "只要存在任一必检阻断项，系统就会锁定线上发布指针，确保未核实事实、失效证书或损坏入口不会对外公开。",
+      "severityBlocker": "阻断",
+      "locationLabel": "位置：",
+      "fixFacts": "去核对事实与证书",
+      "fixEditor": "去编辑器修正版面",
+      "fixDomains": "去排查域名与证书",
+      "fixConsent": "去签署协议与授权",
+      "fixSettings": "去完善联系方式设置",
+      "fixSeo": "去检查搜索优化设置"
+    },
+    "warningsTitle": "非阻断优化提示（不影响本次发布）",
+    "publishBarTitle": "受控发布上线",
+    "publishReadyHint": "四项必检全部通过，点击下方按钮将触发受控编译并切换线上访问版本。",
+    "publishBlockedHint": "当前仍有未通过或未完成核验的必检项，发布按钮已安全禁用。",
+    "publishButton": "立即受控发布上线",
+    "publishingButton": "正在执行受控发布...",
+    "publishValidationFailedAlert": "服务端发布前复核发现新增质检阻断项，本次未切换线上版本，请按下方清单修复后重试。",
+    "publishServerFailedAlert": "发布请求暂时未能完成，线上版本保持不变，请稍后重试。"
+  },
+  "done": {
+    "stepBadge": "上线完成 · 发布回执与后续待办",
+    "title": "站点已正式发布上线",
+    "description": "线上版本切流已完成。以下是本次发布的权威回执，以及根据当前账户真实状态整理的首批经营跟进事项。",
+    "receiptTitle": "本次线上发布回执",
+    "versionLabel": "线上版本号",
+    "releaseRefLabel": "发布短编号",
+    "publishedAtLabel": "发布生效时间",
+    "routingLabel": "当前访问入口",
+    "platformSubdomainActive": "平台默认子域名已生效（可随时绑定独立品牌域名）",
+    "visitLiveDomain": "访问线上域名",
+    "viewInquiries": "进入询盘收件箱",
+    "backToChecklist": "查看发布检查明细",
+    "todosTitle": "发布后经营跟进清单",
+    "todosSubtitle": "每项状态均按服务端实时记录展示；暂无法读取的项目不会伪造为已完成。",
+    "refreshTodos": "刷新待办状态",
+    "refreshingTodos": "正在刷新...",
+    "todoStatuses": {
+      "pending": "待处理",
+      "completed": "已完成",
+      "unknown": "状态暂不可读"
+    },
+    "todos": {
+      "custom_domain": {
+        "title": "绑定并验证独立自定义域名",
+        "pendingDesc": "当前使用平台默认子域名承载访问，绑定企业自有域名并配置解析可提升海外买家信任度。",
+        "completedDesc": "独立自定义域名与安全证书已处于激活状态。",
+        "unknownDesc": "暂时无法读取自定义域名列表，请进入域名管理页查看。",
+        "actionLabel": "管理自定义域名"
+      },
+      "kyb_verification": {
+        "title": "完成企业主体核验（解锁高阶信任权益）",
+        "pendingDesc": "提交营业执照与受益人材料完成企业核验后，可解锁更多自定义域名、自动发帖与收款能力。",
+        "completedDesc": "企业主体核验已审核通过。",
+        "unknownDesc": "当前账号无权直接读取或暂无法获取企业核验进度，可由所有者在企业核验页查看。",
+        "actionLabel": "查看企业核验"
+      },
+      "inquiry_escalation": {
+        "title": "核对询盘超时升级与通知设备",
+        "pendingDesc": "建议确认超时提醒阈值并在常用设备上开启推送授权，缩短外贸首响时间。",
+        "completedDesc": "询盘超时提醒与升级规则已在本次向导或通知设置中确认。",
+        "unknownDesc": "暂时无法读取超时升级规则，请前往通知设置核实。",
+        "actionLabel": "配置通知与升级"
+      },
+      "seo_review": {
+        "title": "复核搜索收录摘要与结构化信息",
+        "pendingDesc": "本次发布质检包含非阻断搜索优化提示，建议补充页面摘要描述以提升搜索引擎点击率。",
+        "completedDesc": "当前线上版本无遗留搜索优化告警，可按需配置站点地图与多语关键词。",
+        "unknownDesc": "暂时无法读取质检建议明细，可前往搜索优化工作台检查。",
+        "actionLabel": "打开搜索优化台"
+      }
+    }
+  }
+}

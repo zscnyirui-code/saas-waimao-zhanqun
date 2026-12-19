@@ -1,0 +1,162 @@
+{
+  "title": "Per-Request Temporary Read-Only Access & Scope Isolation",
+  "subtitle": "Platform staff have zero default read access to merchant summaries. Every troubleshooting session requires selecting a single scope, entering a business reason of at least 4 characters, and choosing a bounded duration approved via dual review (or solo delayed activation with mandatory post-review). Unauthorized or cross-scope reads return HTTP 403, and every valid read renders a visible watermark and appends an immutable audit log entry.",
+  "liveHint": "Connected to live governance source",
+  "offlineHint": "Local state machine guard active (persistence pending connection)",
+  "scopes": {
+    "inquiries": "Inquiry Summary (delivery diagnostics & masked status)",
+    "profile": "Merchant Profile (entity registration & business contact summary)",
+    "kyb_documents": "Verification Documents (entity registry & certificate summary)",
+    "appeal_evidence": "Appeal Evidence (single-appeal statement & evidence index)",
+    "risk_records": "Risk Records (billing disputes & enforcement restriction records)"
+  },
+  "actionTypes": {
+    "TENANT_DATA_ACCESS": "Controlled Tenant Data Read (confidential flag active)",
+    "KYB_DOCUMENT_VIEW": "Read-Only Verification Document Inspection"
+  },
+  "durations": {
+    "15": "15 minutes",
+    "30": "30 minutes",
+    "60": "60 minutes"
+  },
+  "modes": {
+    "SECOND_PERSON": "Independent second-person review (default · active after peer TOTP approval)",
+    "DELAYED": "Solo on-call delayed activation (unreadable during wait, enters mandatory post-review)"
+  },
+  "states": {
+    "UNREQUESTED": "Unrequested",
+    "PENDING_REVIEW": "Pending Peer Approval",
+    "SELF": "Self-Review Blocked",
+    "MFA_FAILED": "Authenticator Verification Failed",
+    "WAIT": "Solo Delay Waiting (Read Blocked)",
+    "ACT": "Timed Read-Only Active",
+    "REV": "Delayed Active · Post-Review Required",
+    "CANCEL": "Cancelled",
+    "SCOPE": "Cross-Scope Read Blocked",
+    "STALE": "Access Expired (Revoked)",
+    "STOP": "Emergency Stopped"
+  },
+  "stateDescriptions": {
+    "UNREQUESTED": "No active temporary read-only grant is held; any read attempt strictly returns HTTP 403.",
+    "PENDING_REVIEW": "Temporary read-only request submitted and awaiting 6-digit authenticator approval from a second independent staff reviewer.",
+    "SELF": "Initiators cannot approve their own temporary read-only requests. Please wait for an independent peer reviewer.",
+    "MFA_FAILED": "Reviewer 6-digit authenticator verification failed. Access is not active; check your authenticator code and retry.",
+    "WAIT": "In solo on-call delayed wait window. Reading any merchant summary is strictly blocked until the delay countdown completes.",
+    "ACT": "Single-scope timed read-only access is active and will automatically revoke when the countdown hits zero or the linked ticket closes.",
+    "REV": "Solo delayed window is now active for the single approved scope and flagged for mandatory independent peer post-review.",
+    "CANCEL": "This temporary read-only request was actively cancelled before activation.",
+    "SCOPE": "Cross-scope read attempt blocked with HTTP 403. A single-scope grant can never be reused for another data scope.",
+    "STALE": "Temporary read-only access was automatically revoked after countdown expiry or linked ticket closure.",
+    "STOP": "Temporary read-only access was emergency-stopped and immediately revoked. Submit a new request if further troubleshooting is needed."
+  },
+  "staleReasons": {
+    "countdown_expired": "Countdown reached zero; temporary read-only access was automatically revoked.",
+    "ticket_closed": "Linked support ticket closed; temporary read-only access was automatically invalidated."
+  },
+  "form": {
+    "heading": "Submit Per-Request Temporary Read-Only Application",
+    "scopeLegend": "Single authorized data scope (choose exactly one; cross-scope reuse is forbidden)",
+    "durationLegend": "Access duration window (countdown starts upon approval or delay completion)",
+    "modeLegend": "Approval and on-call coverage mode",
+    "scheduledAtLabel": "Solo delayed effective time (Kuala Lumpur UTC+8, must be strictly in the future)",
+    "scheduledAtHint": "Reads remain blocked during the delay window, and you may cancel at any time before activation.",
+    "ticketIdLabel": "Linked ticket reference (closing the ticket revokes access immediately)",
+    "ticketIdPlaceholder": "e.g. TKT-2026-1001",
+    "reasonLabel": "Business troubleshooting reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Document the ticket investigation purpose without pasting raw buyer PII…",
+    "submitButton": "Submit Temporary Read-Only Request"
+  },
+  "statusCard": {
+    "heading": "Current Session State & Review Controls",
+    "authorizedScopeLabel": "Requested single scope",
+    "actionTypeLabel": "Governance action type",
+    "ticketLabel": "Linked ticket",
+    "noTicket": "No ticket linked",
+    "ticketClosedTag": "Closed",
+    "initiatorLabel": "Requested by",
+    "reviewerLabel": "Independent reviewer",
+    "pendingReviewer": "Awaiting independent peer reviewer",
+    "waitCountdownLabel": "Countdown to delayed activation",
+    "activeCountdownLabel": "Remaining read-only window",
+    "selfReviewBlocked": "Security policy block: you cannot approve or post-review a temporary read-only request you initiated. Ask an independent peer on duty.",
+    "nonLatinReasonNote": "Recorded justification in Chinese ({count} chars; switch language to zh-CN to inspect original text)",
+    "approveButton": "Verify TOTP & Approve Read Access",
+    "postReviewButton": "Verify TOTP & Complete Post-Review",
+    "cancelButton": "Cancel Request",
+    "stopButton": "Emergency Stop Access",
+    "closeTicketButton": "Mark Linked Ticket Closed"
+  },
+  "reader": {
+    "heading": "Read Merchant Summary by Scope (Live Scope Isolation Check)",
+    "scopeSelectLabel": "Select target data scope to read",
+    "readButton": "Read Selected Scope Summary",
+    "watermarkLead": "Read access recorded · Audit {badge}",
+    "watermarkStaffLabel": "Reader staff",
+    "watermarkScopeLabel": "Authorized scope",
+    "watermarkTimeLabel": "Read timestamp (UTC+8)",
+    "summaryHeading": "Controlled Read-Only Summary View (Export, Download & Copy Disabled)",
+    "exportDisabledNotice": "Strict read-only isolation: visible staff and audit watermarks are active; bulk export and raw buyer contact copying are disabled, and this view clears immediately on expiry or ticket closure.",
+    "tenantLabel": "Target tenant",
+    "legalNameLabel": "Legal entity",
+    "domainLabel": "Primary domain",
+    "trustStatusLabel": "Trust & site status",
+    "scopeContentLabel": "Scoped desensitized summary",
+    "pendingDataValue": "Pending connection (desensitized read-only summary renders here once repository is wired)",
+    "liveScopeReady": "Live tenant metadata verified; fine-grained desensitized scope repository remains pending connection."
+  },
+  "auditTable": {
+    "caption": "Temporary Read-Only Access Audit Trail (appended on every valid read)",
+    "empty": "No valid read events recorded in this session yet; blocked 403 attempts never expose summary data.",
+    "cols": {
+      "time": "Read Time (UTC+8)",
+      "auditBadge": "Audit Ref",
+      "reader": "Reader Staff",
+      "scope": "Scope",
+      "actionType": "Action Type"
+    }
+  },
+  "approveModal": {
+    "title": "Independent Reviewer Step-Up Verification (6-Digit TOTP)",
+    "subtitle": "Approving temporary read-only access or completing post-review requires verifying your 6-digit numeric authenticator code and documenting a review reason of at least 4 characters.",
+    "totpLabel": "6-digit authenticator code (TOTP)",
+    "totpHint": "Enter the current 6-digit numeric code from your authenticator app; failed verification moves the session to MFA failed state.",
+    "totpPlaceholder": "Enter 6-digit numeric code",
+    "reasonLabel": "Independent review reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Document the verified ticket reference and scope approval basis…",
+    "cancelButton": "Cancel",
+    "closeButton": "Close",
+    "confirmButton": "Verify & Approve Access"
+  },
+  "cancelModal": {
+    "title": "Cancel Temporary Read-Only Request",
+    "subtitle": "Cancelling terminates this request immediately so no read-only grant takes effect.",
+    "reasonLabel": "Cancellation reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Explain why this temporary read-only request is being cancelled…",
+    "cancelButton": "Keep Request",
+    "closeButton": "Close",
+    "confirmButton": "Confirm Cancellation"
+  },
+  "stopModal": {
+    "title": "Emergency Stop Active Temporary Read-Only Access",
+    "subtitle": "Stopping immediately revokes the read-only summary view and permanently invalidates the current grant.",
+    "reasonLabel": "Emergency stop reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Document the security or ticket change basis for stopping access immediately…",
+    "cancelButton": "Keep Active",
+    "closeButton": "Close",
+    "confirmButton": "Emergency Stop Now"
+  },
+  "errors": {
+    "invalid_scope": "Select a single valid controlled read-only data scope.",
+    "invalid_duration": "Select a supported access duration (15, 30, or 60 minutes).",
+    "reason_too_short": "Business justification must be at least 4 characters long.",
+    "staff_id_required": "A valid platform staff identifier is required.",
+    "effective_at_required": "Solo delayed mode requires a valid future effective timestamp (UTC+8).",
+    "effective_at_must_be_future": "Scheduled effective time must be strictly later than the current time.",
+    "self_review_forbidden": "403 Self-review blocked: you cannot approve or review your own temporary read-only request (self_review_forbidden).",
+    "mfa_totp_failed": "401 Authenticator verification failed: enter a valid 6-digit numeric code.",
+    "jit_access_required": "403 Access denied: active temporary read-only authorization is required before reading merchant summaries (jit_access_required).",
+    "scope_mismatch": "403 Scope isolation block: requested scope does not match the approved single scope; cross-scope reuse is forbidden (scope_mismatch).",
+    "effective_time_not_reached": "The solo delayed wait window has not completed yet.",
+    "invalid_state_transition": "This temporary read-only session cannot perform that action in its current state."
+  }
+}

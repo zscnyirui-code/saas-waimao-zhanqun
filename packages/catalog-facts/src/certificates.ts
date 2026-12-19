@@ -94,6 +94,7 @@ export function createCertificateHandlers(store: CatalogFactsStore): Pick<Catalo
       validUntil: validUntilDate,
       sourceKind: 'MERCHANT_INPUT',
       sourceFileId: null,
+      sourceRowOrRegion: null,
       confirmedByUserId: userId,
       confirmedAtIso: nowIso,
       supersededByFactId: null,

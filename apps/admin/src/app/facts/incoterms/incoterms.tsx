@@ -117,6 +117,11 @@ export function Incoterms({ t }: { t: typeof en }) {
           <a href="/login">{t.signIn}</a>
         </Button>
       )}
+      {state.phase === 'missing' && (
+        <Button asChild variant="outline" className="min-h-11">
+          <a href="/facts">{t.createProfile}</a>
+        </Button>
+      )}
       {(state.phase === 'failed' || state.phase === 'conflict' || state.phase === 'unknown') && (
         <Button type="button" variant="outline" className="min-h-11" onClick={read}>
           {t.reload}

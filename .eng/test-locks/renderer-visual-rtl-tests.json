@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T04:31:33.563Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/renderer-visual-rtl-playwright.test.ts",
+      "sha256": "64c1bc321e19c057d6bd2ade2f2717c8f69be685859127942519f5737d1a1daf"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T20:53:53.170Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-home-summary-counts.test.ts",
+      "sha256": "9c9de4fce5de98c6780299806c7d16654ea882d14f7a05cf3e01a9781de90fec"
+    }
+  ]
+}

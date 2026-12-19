@@ -4,7 +4,8 @@
 // 严格保留既有 <Changelog>（内含 <InquiryPreferences>）与 <LogoPreflight> 契约，不触碰其源码，空库诚实空态。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { z } from 'zod'
 import {
   getColumnSort,
   NOTIFICATION_EVENTS,
@@ -30,7 +31,7 @@ import { InfoPopover } from '@/components/ui/tooltip'
 
 type MemberSortKey = 'name' | 'mail' | 'role' | 'twoFactor' | 'lastLogin'
 type AuditSortKey = 'time' | 'actor' | 'action' | 'target' | 'ip'
-type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'verification' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
+type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
 
 const COPY = {
   'zh-CN': {
@@ -46,6 +47,19 @@ const COPY = {
     fieldEnName: '公司英文名',
     fieldFounded: '成立年份',
     fieldTeamSize: '员工人数',
+    teamSizeReadBtn: '读取已确认',
+    teamSizeReadAria: '读取已确认员工人数',
+    teamSizeLoadingBtn: '读取中…',
+    teamSizeReloadBtn: '重新读取',
+    teamSizeReloadAria: '重新读取员工人数',
+    teamSizeSignIn: '重新登录',
+    teamSizeState: {
+      loading: '正在读取员工人数…',
+      empty: '未设置',
+      login: '登录已过期，请重新登录后查看。',
+      forbidden: '你无权查看已确认的员工人数。',
+      unavailable: '暂时无法读取员工人数，请稍后重试。',
+    },
     fieldAddress: '工厂地址',
     fieldContact: '对外联络',
     fieldPhone: '对外电话',
@@ -95,14 +109,27 @@ const COPY = {
     // D19 企业验证
     verificationStatusTitle: '企业验证状态',
     verificationStepperAria: '企业验证流程进度',
-    verificationNotice: '当前尚未提交企业验证材料。T1 通过后可配置自定义域名并按授权自动发帖；在线收款须支付机构另行审核至 T2。',
+    verificationNotice: 'T1 通过后可配置自定义域名并按授权自动发帖；在线收款须支付机构另行审核至 T2。',
+    verificationState: {
+      loading: '正在读取企业验证进度…',
+      empty: '暂无企业验证记录。',
+      login: '登录已过期，请重新登录后查看。',
+      forbidden: '你无权查看企业验证进度。',
+      unavailable: '暂时无法读取企业验证进度，请稍后重试。',
+      NOT_SUBMITTED: '企业验证待提交。',
+      IN_REVIEW: '企业验证审核中。',
+      NEEDS_INFO: '企业验证需补件。请查看验证通知中的具体要求。',
+      APPROVED: '企业验证已通过。',
+      REJECTED: '企业验证未通过。请查看验证结果通知。',
+    },
+    retryStatus: '重试',
     verificationMaterialsTitle: '提交材料',
     matCompany: '公司名称（与执照一致）',
     matCreditCode: '统一社会信用代码',
     matLicense: '营业执照',
     matLegalId: '法定代表人身份证明',
     matLegalIdNote: '加密存储，仅审核员可见',
-    matEmpty: '未提交',
+    matUnknown: '未提供单项进度',
     resubmitBtn: '提交审核材料',
     saveDraftBtn: '保存草稿',
     // D28 通知
@@ -211,6 +238,19 @@ const COPY = {
     fieldEnName: 'English Name',
     fieldFounded: 'Founded Year',
     fieldTeamSize: 'Team Size',
+    teamSizeReadBtn: 'Read confirmed',
+    teamSizeReadAria: 'Read confirmed team size',
+    teamSizeLoadingBtn: 'Loading…',
+    teamSizeReloadBtn: 'Reload',
+    teamSizeReloadAria: 'Reload team size',
+    teamSizeSignIn: 'Sign in',
+    teamSizeState: {
+      loading: 'Loading team size…',
+      empty: 'Not set',
+      login: 'Your session has expired. Sign in again to view this figure.',
+      forbidden: 'You do not have permission to view confirmed team size.',
+      unavailable: 'Could not load team size right now. Try again later.',
+    },
     fieldAddress: 'Factory Address',
     fieldContact: 'Public Contact',
     fieldPhone: 'Business Phone',
@@ -257,15 +297,27 @@ const COPY = {
     rbacNoteGrantA: 'Actions like publishing by Editors or sending quotes by Sales require explicit approval from an Owner or Admin.',
     verificationStatusTitle: 'Business Verification Status',
     verificationStepperAria: 'Verification progress',
-    verificationNotice:
-      'No verification documents submitted yet. T1 unlocks custom domains and granted auto-posting; online collections require T2 review by payment providers.',
+    verificationNotice: 'T1 unlocks custom domains and granted auto-posting; online collections require T2 review by payment providers.',
+    verificationState: {
+      loading: 'Loading business verification status…',
+      empty: 'No business verification record.',
+      login: 'Your session has expired. Sign in again to check your status.',
+      forbidden: 'You do not have permission to view business verification status.',
+      unavailable: 'Could not load business verification status. Try again later.',
+      NOT_SUBMITTED: 'Business verification is pending submission.',
+      IN_REVIEW: 'Business verification is under review.',
+      NEEDS_INFO: 'More information is needed. Check the verification notice for details.',
+      APPROVED: 'Business verification approved.',
+      REJECTED: 'Business verification was not approved. Check the decision notice for details.',
+    },
+    retryStatus: 'Retry',
     verificationMaterialsTitle: 'Verification Documents',
     matCompany: 'Legal Company Name',
     matCreditCode: 'Business Registration ID',
     matLicense: 'Business License',
     matLegalId: 'Legal Representative ID',
     matLegalIdNote: 'Encrypted at rest; reviewers only',
-    matEmpty: 'Not submitted',
+    matUnknown: 'Individual status unavailable',
     resubmitBtn: 'Submit Documents',
     saveDraftBtn: 'Save Draft',
     notifyHeading: 'Notification Settings',
@@ -367,9 +419,10 @@ export interface OpsSettingsWorkbenchProps {
   title: string
   changelogSlot: ReactNode
   logoPreflightSlot: ReactNode
+  verificationScope: string
 }
 
-export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot }: OpsSettingsWorkbenchProps) {
+export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot, verificationScope }: OpsSettingsWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [section, setSection] = useState<SettingsSection>('company')
   const [memberSort, setMemberSort] = useState<SortState<MemberSortKey>>({ key: null, direction: 'none' })
@@ -433,8 +486,6 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         return { title: t.drawerDeleteTitle, desc: t.drawerDeleteDesc }
       case 'invite':
         return { title: t.drawerInviteTitle, desc: t.drawerInviteDesc }
-      case 'verification':
-        return { title: t.drawerVerifyTitle, desc: t.drawerVerifyDesc }
       case 'quietHours':
         return { title: t.drawerQuietTitle, desc: t.drawerQuietDesc }
       case 'twoFactorSetup':
@@ -518,7 +569,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <DataRow label={t.fieldContact} value="—" />
                       <DataRow label={t.fieldFounded} value="—" />
                       <DataRow label={t.fieldPhone} value="—" />
-                      <DataRow label={t.fieldTeamSize} value="—" />
+                      <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />
                       <DataRow label={t.fieldTimezone} value="—" />
                     </div>
                   </section>
@@ -672,42 +723,8 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
             </div>
           ) : null}
 
-          {/* D19 企业验证 */}
-          {section === 'verification' ? (
-            <div className="space-y-4">
-              <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
-                <Stepper aria-label={t.verificationStepperAria}>
-                  {VERIFICATION_STEPS.map((step, idx) => (
-                    <StepperItem key={step.id} step={idx + 1} label={pickText(step.label, locale)} state={step.state} />
-                  ))}
-                </Stepper>
-                <div className="rounded-[var(--radius-control)] bg-warn-soft px-4 py-3 type-body text-warn">{t.verificationNotice}</div>
-              </section>
-
-              <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <DataRow label={t.matCompany} value={t.matEmpty} />
-                  <DataRow label={t.matLicense} value={t.matEmpty} />
-                  <DataRow label={t.matCreditCode} value={t.matEmpty} />
-                  <DataRow
-                    label={t.matLegalId}
-                    value={t.matEmpty}
-                    trailing={<InfoPopover triggerLabel={t.matLegalId} title={t.matLegalId} body={t.matLegalIdNote} />}
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" onClick={() => setDrawer('verification')}>
-                    {t.resubmitBtn}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setDrawer('verification')}>
-                    {t.saveDraftBtn}
-                  </Button>
-                </div>
-              </section>
-            </div>
-          ) : null}
+          {/* 仅重建 D19：取消旧视图的查询，不改变其他设置分区及更新日志的挂载。 */}
+          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
 
           {/* D28 通知 */}
           {section === 'notifications' ? (
@@ -989,5 +1006,258 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+// D19：仅保留案件阶段。是否有权读取、是否有案件一律由当前会话的只读接口判定。
+const verificationCase = z.strictObject({
+  status: z.enum(['NOT_SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED']),
+  reviewRound: z.int32().positive(),
+  appealUsed: z.boolean(),
+  nextReviewAt: z.iso.datetime({ precision: 3 }).nullable(),
+})
+const verificationResponse = z.strictObject({ case: verificationCase.nullable() })
+type VerificationState = keyof (typeof COPY)['en']['verificationState']
+
+async function readVerification(signal: AbortSignal): Promise<VerificationState> {
+  const res = await fetch('/api/merchant/kyb/status', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+  if (res.status === 401) return 'login'
+  if (res.status === 403) return 'forbidden'
+  if (res.status !== 200) return 'unavailable'
+  const parsed = verificationResponse.safeParse(await res.json())
+  return parsed.success ? (parsed.data.case?.status ?? 'empty') : 'unavailable'
+}
+
+// 补件不是每个案件的必经步骤。只标注回包明确指向的当前步骤，不推断历史或材料状态。
+const currentStep: Partial<Record<VerificationState, string>> = {
+  NOT_SUBMITTED: 'pending',
+  IN_REVIEW: 'reviewing',
+  NEEDS_INFO: 'supplement',
+  APPROVED: 'verified',
+}
+
+function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
+  const t = COPY[locale]
+  const [status, setStatus] = useState<VerificationState>('loading')
+  const [showInfo, setShowInfo] = useState(false)
+  const feedback = useRef<HTMLParagraphElement>(null)
+  const loading = status === 'loading'
+  const failed = status === 'login' || status === 'forbidden' || status === 'unavailable'
+  const showMaterialActions = status === 'empty' || status === 'NOT_SUBMITTED' || status === 'NEEDS_INFO'
+
+  useEffect(() => {
+    if (!loading) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setStatus('unavailable')
+    }, 30_000)
+    // 同一轮已清理的挂载不发请求；超时包含回包解析，晚到结果不能覆盖新视图。
+    queueMicrotask(async () => {
+      if (signal.aborted) return
+      const next = await readVerification(signal).catch(() => 'unavailable' as const)
+      if (!signal.aborted) {
+        window.clearTimeout(timeout)
+        setStatus(next)
+      }
+    })
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [loading])
+
+  return (
+    <div className="space-y-4">
+      <section className="@container space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
+        <Stepper
+          aria-label={t.verificationStepperAria}
+          className="@max-3xl:[&>ol]:grid @md:[&>ol]:grid-cols-2 @max-3xl:[&_[data-slot=stepper-connector]]:hidden"
+        >
+          {VERIFICATION_STEPS.map((step, idx) => (
+            <StepperItem key={step.id} step={idx + 1} label={pickText(step.label, locale)} state={currentStep[status] === step.id ? 'current' : 'upcoming'} />
+          ))}
+        </Stepper>
+        <p ref={feedback} tabIndex={-1} role={failed ? 'alert' : 'status'} className="type-body-strong text-ink">
+          {t.verificationState[status]}
+        </p>
+        {status === 'unavailable' && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              feedback.current?.focus()
+              setStatus('loading')
+            }}
+          >
+            {t.retryStatus}
+          </Button>
+        )}
+        <div className="rounded-[var(--radius-control)] bg-warn-soft px-4 py-3 type-body text-warn">{t.verificationNotice}</div>
+      </section>
+
+      <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DataRow label={t.matCompany} value={t.matUnknown} />
+          <DataRow label={t.matLicense} value={t.matUnknown} />
+          <DataRow label={t.matCreditCode} value={t.matUnknown} />
+          <DataRow
+            label={t.matLegalId}
+            value={t.matUnknown}
+            trailing={<InfoPopover triggerLabel={t.matLegalId} title={t.matLegalId} body={t.matLegalIdNote} />}
+          />
+        </div>
+        {showMaterialActions && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => setShowInfo(true)}>
+              {t.resubmitBtn}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setShowInfo(true)}>
+              {t.saveDraftBtn}
+            </Button>
+          </div>
+        )}
+      </section>
+      <Sheet open={showInfo} onOpenChange={setShowInfo}>
+        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
+          <SheetHeader>
+            <SheetTitle>{t.drawerVerifyTitle}</SheetTitle>
+            <SheetDescription>{t.drawerVerifyDesc}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-2 space-y-3">
+            <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
+}
+
+// B3-01 / D27：仅员工人数栏按需复用 GET /api/company/numeric-facts 的 employee_count。
+// 未读取、加载中或任何失败态均显示“—”，绝不报零；区分无记录（未设置/Not set）与有效零（0）。
+const numericFactEntry = z.strictObject({
+  t: z.literal('number'),
+  n: z.number().finite(),
+  unit: z.string().min(1).max(32).optional(),
+})
+const employeeCountFact = z.strictObject({
+  t: z.literal('number'),
+  n: z.number().int().min(0),
+  unit: z.string().min(1).max(32).optional(),
+})
+const numericFactsResponse = z.strictObject({
+  numericFacts: z.strictObject({
+    founded_year: numericFactEntry.optional(),
+    employee_count: employeeCountFact.optional(),
+    factory_area_sqm: numericFactEntry.optional(),
+    production_lines: numericFactEntry.optional(),
+    annual_capacity: numericFactEntry.optional(),
+  }),
+})
+
+type EmployeeCountState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'empty' }
+  | { kind: 'value'; n: number; unit?: string }
+  | { kind: 'login' }
+  | { kind: 'forbidden' }
+  | { kind: 'unavailable' }
+
+async function readEmployeeCount(signal: AbortSignal): Promise<EmployeeCountState> {
+  const res = await fetch('/api/company/numeric-facts', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+  if (res.status === 401) return { kind: 'login' }
+  if (res.status === 403) return { kind: 'forbidden' }
+  if (res.status !== 200) return { kind: 'unavailable' }
+  const parsed = numericFactsResponse.safeParse(await res.json())
+  if (!parsed.success) return { kind: 'unavailable' }
+  const count = parsed.data.numericFacts.employee_count
+  if (!count) return { kind: 'empty' }
+  return { kind: 'value', n: count.n, unit: count.unit }
+}
+
+function CompanyEmployeeCountRow({ locale }: { locale: EnabledAdminLocale }) {
+  const t = locale === 'en' ? COPY.en : COPY['zh-CN']
+  const [state, setState] = useState<EmployeeCountState>({ kind: 'idle' })
+  const pending = useRef<AbortController | null>(null)
+  const loading = state.kind === 'loading'
+  const failed = state.kind === 'login' || state.kind === 'forbidden' || state.kind === 'unavailable'
+
+  useEffect(() => () => pending.current?.abort(), [])
+
+  async function load() {
+    if (pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
+    const { signal } = controller
+    setState({ kind: 'loading' })
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      pending.current = null
+      setState({ kind: 'unavailable' })
+    }, 30_000)
+    signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
+    const next = await readEmployeeCount(signal).catch((): EmployeeCountState => ({ kind: 'unavailable' }))
+    if (signal.aborted) return
+    window.clearTimeout(timeout)
+    pending.current = null
+    setState(next)
+  }
+
+  const displayValue =
+    state.kind === 'value'
+      ? `${new Intl.NumberFormat(locale).format(state.n)}${state.unit ? ` ${state.unit}` : ''}`
+      : state.kind === 'empty'
+        ? t.teamSizeState.empty
+        : '—'
+
+  const showAction = state.kind !== 'login' && state.kind !== 'forbidden'
+  const actionLabel = loading ? t.teamSizeLoadingBtn : state.kind === 'idle' ? t.teamSizeReadBtn : t.teamSizeReloadBtn
+  const actionAria = loading ? t.teamSizeLoadingBtn : state.kind === 'idle' ? t.teamSizeReadAria : t.teamSizeReloadAria
+
+  return (
+    <DataRow
+      label={t.fieldTeamSize}
+      value={
+        <span className="flex flex-col gap-1">
+          <span className="tabular-nums">{displayValue}</span>
+          {loading ? (
+            <span role="status" className="type-caption text-ink-muted">
+              {t.teamSizeState.loading}
+            </span>
+          ) : null}
+          {failed ? (
+            <span role="alert" className="type-caption text-danger">
+              {t.teamSizeState[state.kind]}
+            </span>
+          ) : null}
+          {state.kind === 'login' ? (
+            <Button asChild variant="outline" size="sm" className="mt-1 w-fit min-h-11">
+              <a href="/login">{t.teamSizeSignIn}</a>
+            </Button>
+          ) : null}
+        </span>
+      }
+      trailing={
+        showAction ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            aria-label={actionAria}
+            aria-disabled={loading ? 'true' : undefined}
+            aria-busy={loading ? 'true' : undefined}
+            onClick={loading ? undefined : () => void load()}
+          >
+            {actionLabel}
+          </Button>
+        ) : null
+      }
+    />
   )
 }

@@ -4,16 +4,16 @@
 
 ## 流程
 
-1. **同步**：`git fetch`/`git pull` 读取公开分支照常用（只读不需要凭据；读不到时用连接读取文件内容）。
-2. **登记与领取**：`node tools/eng/cli.mjs task add …`、`task claim <ID> --agent <名字>`。领取写 `eng-claim-v2/` 引用，没有 git 推送凭据时按 [ENG-CLAIMS-GIT-V2.md](../ENG-CLAIMS-GIT-V2.md) 的“GitHub 连接器工位”一节，让宿主经连接写入（`ENG_CLAIMS_GITHUB_BRIDGE` 或 `ENG_CLAIMS_CONNECTOR_MAILBOX`）。
-3. **本地开发与测试**：照常提交到本地分支（`git commit`），跑 `pnpm accept` 或任务相关的门禁。
+1. **同步与核查急停**：`git fetch`/`git pull` 读取公开分支照常用（只读不需要凭据；读不到时用连接读取文件内容），并确认仓库无开放的 `agents:stop` 急停 Issue。
+2. **建立并核实 Git-v2 单文件租约**：运行 `node tools/eng/cli.mjs --actor <家族:工位> task claim <ID> --agent <名字>`，在 `refs/heads/eng-claim-v2/<sha256(ID)>` 写入仅含唯一普通文件 `lease.json`（`100644 blob`）的单任务租约（严禁从携带整仓目录树的分支直接 `create_branch` 分叉）。没有 git 推送凭据时按 [ENG-CLAIMS-GIT-V2.md](../ENG-CLAIMS-GIT-V2.md) 的“GitHub 连接器工位”一节经宿主连接写入（`ENG_CLAIMS_GITHUB_BRIDGE` 或 `ENG_CLAIMS_CONNECTOR_MAILBOX`），写完回读引用或运行 `node tools/eng/cli.mjs claims list <ID> --json` 核实当前分支持有有效租约。本地 `task add` / `task claim` 对 `.eng/events.jsonl`、`.eng/state.json` 产生的改动在提交前用 `git checkout -- .eng/events.jsonl .eng/state.json` 还原。
+3. **本地开发、只新增分片与测试**：完成业务或文档改动并跑通门禁（`pnpm accept` 或目标包门禁、`collab.mjs verify-tests`、`pnpm gate:secrets`），在工作分支**仅新增**一个 `<= 64 KB` 的 `.eng/inbox/<任务ID>.json` 分片（`schema: 1`，含 `actor` 与 `operations`），本地 `git commit`；**严禁修改或上传 `.eng/events.jsonl`、`.eng/state.json`、`TASKS.md`、`PROGRESS.md`、`HANDOVER.md`、`DEVELOPMENT.html` 这六份全局文件**（以及主线串行渲染的 `BLOCKERS.md`、`docs/TRACEABILITY.md`）。
 4. **提交到 GitHub（代替 `git push`）**：
-   - 用连接的“建分支”操作，从 `main` 最新提交建 `agent/<任务小写>` 分支（已存在就跳过）。
-   - 列出改动：`git diff --name-status origin/main...HEAD`。
-   - 用连接的“提交多个文件”操作（常见名字 `push_files`，没有时逐个用 `create_or_update_file`，删除用 `delete_file`）把这些文件的**当前内容**写进该分支，提交说明照抄本地提交信息。`.eng/events.jsonl`、`.eng/state.json` 也要一起提交（登记的任务要进台账）。
+   - 用连接的“建分支”操作，从 `main` 最新提交建 `agent/<工位>-<任务小写>`（或 `agent/<任务小写>`）分支（已存在就跳过）。
+   - 列出改动：`git diff --name-status origin/main...HEAD`，确认仅含本任务代码/测试/文档与新增的 `.eng/inbox/<任务ID>.json` 分片，绝不包含上述六份全局文件。
+   - 用连接的“提交多个文件”操作（常见名字 `push_files`，没有时逐个用 `create_or_update_file`，删除用 `delete_file`）把这些文件的**当前内容**写进该分支，提交说明照抄本地提交信息。
    - 再用连接读回分支上的这些文件，和本地逐个比对；对不上就重写，不要开 PR。
-5. **开 PR**：用连接开 PR 到 `main`，标题写 `[<任务ID>]`，草稿即可。
-6. **标签与合并**：改了受保护路径或没有任务编号时，用连接给 PR 贴 `agents:manual`（对仓库有写权限的账号贴的都算，[AGENTS-ON-GITHUB.md](../AGENTS-ON-GITHUB.md) 3.19）。`agents-policy` 与 `agents-ci` 全绿、没有开着的 `agents:stop` Issue 时，用连接按检查过的 head 提交合并。之后再提交文件就要摘掉标签重贴。
+5. **直开正式 PR 即转下一项**：用连接向 `main` 直接开**正式 PR（Ready for review）**，标题含 `[<任务ID>]`，开完后无需轮询等待 CI，即可直接切回 `main` 认领下一项。**草稿 PR（或贴 `agents:hold`）仅限任务受阻熔断（配 `.eng/inbox/<ID>-blocked.json`）或确需暂缓合并时使用**。
+6. **受保护改动末次提交后贴标签与双绿自动合并**：改了受保护路径或确无任务编号时，必须在**末次提交完成后**用连接给当前 `head` 提交贴 `agents:manual`（对仓库有写权限的账号贴的都算，[AGENTS-ON-GITHUB.md](../AGENTS-ON-GITHUB.md) 3.17/3.19；之后若再追加提交标签即失效，须摘掉重贴；锁定测试与已有锁定清单贴标亦不放行）。同一 `head.sha` 上 `agents-policy` 与 `agents-ci` 双绿且无开放 `agents:stop` Issue 时，由 `.github/workflows/agents-automerge.yml` 自动按精确 `sha` 合并并立即串行执行 `inbox-rollup` 回放分片台账，无需工位手动合并。
 
 ## 禁止
 
@@ -57,11 +57,10 @@
 入口不可读、校验失败、基线不符、分支已存在或停机时不回退到旧路径。
 若评论触发后失去回执，先查准确分支和提交，不盲目重发。
 
-## 推荐路径：分片台账 `.eng/inbox/` 与事件驱动自动合并（ENG-22）
+## 分片台账 `.eng/inbox/` 与事件驱动自动合并要点（ENG-22）
 
-合入 `ENG-22` 后，连接器工位与所有并发云端工位均**不必再通过连接器整份上传 `.eng/events.jsonl`（2.3MB）、`.eng/state.json`（1.4MB）或 `DEVELOPMENT.html`**，也**不必轮询等待 13 分钟 CI 后再手动合并**：
+连接器工位与所有并发云端工位均**禁止在 PR 中上传或修改 `.eng/events.jsonl`、`.eng/state.json`、`TASKS.md`、`PROGRESS.md`、`HANDOVER.md`、`DEVELOPMENT.html` 这六份全局文件**，也**不必轮询等待 CI 后手动合并**：
 
-1. **只新增 1–2 KB 分片 JSON**：在工作分支的 PR 中新增 `.eng/inbox/<任务编号>.json`（`schema: 1`，含 `actor` 与 `operations`，支持 `task_add`、`task_note`、`task_set`、`blocker_add`、`changelog`），与业务代码和锁定测试一起提交即可。
-2. **开正式 PR 即脱手**：标题写 `[<任务ID>]`（若改受保护路径，最后推完提交后按 3.17/3.19 自贴 `agents:manual`），确认非草稿后即可**直接切回 `main` 领取下一个任务**。
-3. **自动合并与自动归并**：同一 `head.sha` 上 `agents-policy` 与 `agents-ci` 双绿后，`.github/workflows/agents-automerge.yml` 会自动按精确 `sha` 合并 PR 并立即运行 `inbox-rollup`，把 `.eng/inbox/*.json` 串行回放进主线台账、渲染状态视图并核验通过；若需人工把关暂缓合并，保持草稿或贴 `agents:hold` 即可。
-
+1. **只新增 `<= 64 KB` 分片 JSON**：在工作分支的 PR 中仅新增 `.eng/inbox/<任务编号>.json`（`schema: 1`，含 `actor` 与 `operations`，普通交付使用 `task_add`、`task_note`、`blocker_add`、`changelog`，参见 [AGENTS-ON-GITHUB.md](../AGENTS-ON-GITHUB.md) §3.20–3.21），与业务代码和新增锁定测试一起提交即可。
+2. **正式 PR 即转下一项，草稿限阻塞或暂缓**：先核实本分支的 Git-v2 单文件 `lease.json` 租约有效，再直开标题含 `[<任务ID>]` 的正式 PR（若改受保护路径，必须在**末次提交完成后**按 3.17/3.19 自贴 `agents:manual`），随后立即切回 `main` 认领下一项；仅当任务受阻熔断或需人工暂缓合并时才保留草稿或贴 `agents:hold`。
+3. **同一 SHA 双绿自动合并与串行归并**：同一 `head.sha` 上来自 `main` 工作流的 `agents-policy` 与 `agents-ci` 均通过且无急停时，`.github/workflows/agents-automerge.yml` 自动按精确 `sha` 合并 PR 并立即运行 `inbox-rollup`，把 `.eng/inbox/*.json` 串行回放进主线台账、重渲染全局状态视图并执行 `eng verify`。

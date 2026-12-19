@@ -12,7 +12,14 @@ import {
   requireNonEmptyString,
   type StoredPolicy,
 } from './store.ts'
-import type { AssignmentPolicy, InquiryIntentTier, InquiryRecord, InquirySubmissionInput, InquirySubmissionResult } from './types.ts'
+import type {
+  AssignmentPolicy,
+  InquiryFormQuantityContext,
+  InquiryIntentTier,
+  InquiryRecord,
+  InquirySubmissionInput,
+  InquirySubmissionResult,
+} from './types.ts'
 
 /** D1-04 常见免费/公共邮箱域名：不用于推导企业官网域名 */
 const PUBLIC_EMAIL_DOMAINS = new Set([
@@ -422,6 +429,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
 
     const nowDate = store.now()
     const nowMs = nowDate.getTime()
+    const nowIso = nowDate.toISOString()
     const domain = extractEmailDomain(buyerEmail)
     const spam = evaluateAntiSpam(store, { ...input, tenantId, idempotencyKey, buyerName, buyerEmail, message }, domain, nowMs)
     const inferredCompanyDomain = inferCompanyDomain(domain, input.hasValidMxRecord)
@@ -430,7 +438,16 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
+    const companyName = typeof input.companyName === 'string' && input.companyName.trim().length > 0 ? input.companyName.trim() : undefined
     const syntheticProbe = Boolean(input.syntheticProbe)
+    const unselectedContactFormQuantity =
+      !spam.quarantinedAsSpam &&
+      !syntheticProbe &&
+      input.entryKind === 'CONTACT_FORM' &&
+      normalizedProducts.length === 0 &&
+      isSpecificQuantity(input.requestedQuantity)
+        ? input.requestedQuantity
+        : undefined
 
     // D2-07 短时窗口内同一买家换幂等键提交自动合并为同一会话（不建重复联系人）
     if (!spam.quarantinedAsSpam && !syntheticProbe) {
@@ -442,13 +459,31 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         // A scalar cannot describe a mixed-product thread. A productless follow-up cannot revise the previous SKU's quantity.
         if (mergeTarget.productIds.length !== 1) delete mergeTarget.requestedQuantity
         else if (requestedQuantity !== undefined) mergeTarget.requestedQuantity = requestedQuantity
+        if (unselectedContactFormQuantity !== undefined) {
+          const entry: InquiryFormQuantityContext = {
+            submissionOrder: mergeTarget.mergedSubmissionCount,
+            entryKind: 'CONTACT_FORM',
+            quantity: unselectedContactFormQuantity,
+            submittedAtIso: nowIso,
+          }
+          if (mergeTarget.formQuantityContexts) {
+            mergeTarget.formQuantityContexts.push(entry)
+          } else {
+            mergeTarget.formQuantityContexts = [entry]
+          }
+        }
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
+        }
+        if (!mergeTarget.companyName && companyName !== undefined) {
+          mergeTarget.companyName = companyName
         }
         if (mergeTarget.intentTier === 'NORMAL' && intent.tier === 'HIGH_INTENT') {
           mergeTarget.intentTier = 'HIGH_INTENT'
         }
         mergeTarget.intentReasons = [...new Set([...mergeTarget.intentReasons, ...intent.reasons])]
+        const prevActivityMs = store.lastBuyerActivityMsById.get(mergeTarget.id) ?? Date.parse(mergeTarget.createdAtIso)
+        store.lastBuyerActivityMsById.set(mergeTarget.id, Math.max(prevActivityMs, nowMs))
 
         upsertContact(store, tenantId, buyerEmail, buyerName, inferredCompanyDomain, false)
         await sendBuyerAutoReceipt(store, { ...input, tenantId, idempotencyKey, buyerName }, buyerEmail)
@@ -497,18 +532,32 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       buyerName,
       buyerEmail,
       buyerPhone,
+      ...(companyName !== undefined ? { companyName } : {}),
       inferredCompanyDomain,
       buyerCountry,
       message,
       mergedSubmissionCount: 1,
       productIds: normalizedProducts,
       ...(requestedQuantity !== undefined ? { requestedQuantity } : {}),
+      ...(unselectedContactFormQuantity !== undefined
+        ? {
+            formQuantityContexts: [
+              {
+                submissionOrder: 1,
+                entryKind: 'CONTACT_FORM',
+                quantity: unselectedContactFormQuantity,
+                submittedAtIso: nowIso,
+              },
+            ],
+          }
+        : {}),
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
       ...(!spam.quarantinedAsSpam && !syntheticProbe && normalizedProducts.length > 0 ? firstAttribution(input) : {}),
-      createdAtIso: nowDate.toISOString(),
+      createdAtIso: nowIso,
       firstRespondedAtIso: null,
     }
     store.inquiriesById.set(inquiryId, record)
+    store.lastBuyerActivityMsById.set(inquiryId, nowMs)
 
     let merchantNotified = false
     let notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' = 'NONE'

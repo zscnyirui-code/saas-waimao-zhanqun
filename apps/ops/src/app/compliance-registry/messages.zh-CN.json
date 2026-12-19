@@ -1,0 +1,268 @@
+{
+  "page": {
+    "title": "合规数据地图与配置登记工作台",
+    "subtitle": "集中核对五维数据处理活动登记、子处理方三十天提前公告门禁、各辖区税务开票财务核定、条款同意版本对照及公开合规联系方式，全部修改统一留存审计台账。"
+  },
+  "states": {
+    "loadingTitle": "正在加载合规登记册与审计台账…",
+    "emptyTitle": "暂无合规配置登记记录",
+    "emptyBody": "当前尚未同步任何合规数据地图、子处理方或税务开票登记记录。",
+    "filterEmptyBody": "当前辖区或检索词下暂无匹配记录，可重置筛选条件查看全部登记项。",
+    "errorTitle": "加载合规配置登记册失败",
+    "errorBody": "读取合规配置接口暂时异常，系统已保留当前筛选条件与草稿输入，请重试。",
+    "forbiddenTitle": "当前账号无权访问合规登记专页",
+    "forbiddenBody": "您的员工会话未获授访问该合规工作台的权限，请联系平台安全管理员。",
+    "readonlyBannerTitle": "当前为只读审阅角色（无修改权限）",
+    "readonlyBannerBody": "您当前以审阅只读身份查看五维数据地图与合规登记册，所有新增、发布公告、财务签批与启用操作均已锁定。",
+    "retryAction": "保留条件并重试",
+    "backToOverview": "返回运营总览"
+  },
+  "liveAnnouncer": {
+    "filterApplied": "已更新辖区与关键词筛选结果",
+    "configSaved": "合规配置修改已确认并写入统一审计台账",
+    "gateBlocked": "操作已被合规门禁拦截，请核对提示信息"
+  },
+  "filters": {
+    "heading": "按司法辖区与关键词检索",
+    "jurisdictionLabel": "适用司法辖区",
+    "allJurisdictions": "全部司法辖区",
+    "keywordLabel": "检索关键词",
+    "keywordPlaceholder": "按处理活动、供应商、开票主体或版本号搜索",
+    "applyButton": "应用筛选",
+    "resetButton": "重置筛选"
+  },
+  "jurisdictions": {
+    "MY": "马来西亚 (MY)",
+    "SG": "新加坡 (SG)",
+    "EU": "欧盟经济区 (EU)",
+    "US": "美国 (US)",
+    "GLOBAL": "跨辖区通用 (GLOBAL)"
+  },
+  "lawfulBases": {
+    "CONTRACT_PERFORMANCE": "履行商户服务合同必需",
+    "LEGAL_OBLIGATION": "履行法定税务或监管义务",
+    "LEGITIMATE_INTEREST": "平台安全与反欺诈正当利益",
+    "EXPLICIT_CONSENT": "数据主体明示单独同意"
+  },
+  "recipientCategories": {
+    "INTERNAL_CORE": "平台核心隔离生产系统",
+    "CLOUD_INFRA_PROCESSOR": "受托云基础设施子处理方",
+    "PAYMENT_SETTLEMENT_PARTNER": "持牌跨境清结算合作机构",
+    "REGULATORY_BODY": "法定税务与主管监管机关"
+  },
+  "dataMap": {
+    "heading": "五维合规数据地图与辖区处理活动登记",
+    "description": "逐项登记并核对处理活动名称、处理用途、合法性依据、数据存放辖区与位置、接收方类别及法定保留期五要素。",
+    "caption": "平台数据处理活动五维合规数据地图（处理用途、合法性依据、存放辖区位置、接收方类别与法定保留期）",
+    "openCreateButton": "新增处理活动登记",
+    "closeEditorButton": "收起登记表单",
+    "editRowButton": "修订登记",
+    "saveDraftToConfirm": "核对并提交审计确认",
+    "cols": {
+      "activity": "处理活动标识与名称",
+      "purpose": "处理用途",
+      "lawfulBasis": "合法性依据",
+      "storage": "数据存放辖区与位置",
+      "recipient": "接收方类别",
+      "retention": "法定保留期",
+      "updatedAt": "最近更新时间",
+      "actions": "操作"
+    },
+    "form": {
+      "createTitle": "新增五维数据处理活动",
+      "editTitle": "修订五维数据处理活动",
+      "activityNameLabel": "处理活动名称",
+      "purposeLabel": "处理用途说明",
+      "lawfulBasisLabel": "合法性依据",
+      "jurisdictionLabel": "数据存放辖区",
+      "locationLabel": "具体存放区域与位置",
+      "recipientLabel": "接收方类别",
+      "retentionLabel": "法定保留期规则"
+    }
+  },
+  "subprocessors": {
+    "heading": "子处理方名录与提前三十天变更公告硬门禁",
+    "description": "新增或变更子处理方必须距离拟生效日期满 30 个日历日方可发送变更公告并同步公开状态页清单；不足 30 天一律拦截并保留草稿。",
+    "caption": "平台受托子处理方名录、拟生效日期、提前公告天数与公开状态页同步回执",
+    "editRowButton": "载入修订",
+    "saveDraftButton": "仅保存草稿",
+    "publishNoticeButton": "发送变更公告",
+    "activateButtonLabel": "切换正式启用",
+    "activateLockedLabel": "未满公告期禁启用",
+    "receiptPrefix": "公开状态页回执：",
+    "daysUnit": "天",
+    "statuses": {
+      "ACTIVE": "已正式生效",
+      "NOTICE_HOLD": "待公告保持草稿",
+      "NOTICE_PUBLISHED": "已发公告并同步状态页"
+    },
+    "cols": {
+      "vendor": "子处理方与服务范围",
+      "jurisdiction": "数据辖区",
+      "effectiveDate": "拟生效日期与提前量",
+      "status": "公告与状态页同步回执",
+      "actions": "启用与修订"
+    },
+    "form": {
+      "heading": "登记子处理方新增或变更方案",
+      "vendorNameLabel": "子处理方机构名称",
+      "serviceScopeLabel": "受托处理服务范围",
+      "jurisdictionLabel": "处理所在司法辖区",
+      "effectiveDateLabel": "拟生效日期"
+    },
+    "blockedTitle": "公告尚不能发送：子处理方变更须至少提前 30 天公告",
+    "blockedDetailPrefix": "当前草稿已为您完整保留并置入待公告保持态，直接启用已锁定。距离拟生效日期仅剩天数："
+  },
+  "tax": {
+    "heading": "各辖区税务与开票主体配置（财务运营核定门禁）",
+    "description": "未经财务运营角色核定签批前，任何税务与开票配置均处于待财务核定保持态并严禁启用。",
+    "caption": "各司法辖区税务开票主体配置、财务运营核定签批状态与启用开关",
+    "financeHoldBadge": "待财务核定保持态",
+    "financeApprovedBadge": "财务已核定可启用",
+    "activeBadge": "税务配置已生效",
+    "financeApproveButton": "财务核定签批",
+    "enableSwitchOn": "已启用",
+    "enableSwitchOff": "未启用（点击启用）",
+    "enableSwitchLocked": "待财务核定锁定",
+    "cols": {
+      "entity": "开票主体与辖区",
+      "scheme": "税制与税务登记号",
+      "prefix": "发票字轨前缀",
+      "financeStatus": "财务核定状态",
+      "enableControl": "启用控制与核定操作"
+    },
+    "form": {
+      "heading": "新增或修订税务开票主体草稿",
+      "jurisdictionLabel": "税务司法辖区",
+      "legalEntityLabel": "法定开票主体全称",
+      "taxSchemeLabel": "税种与税率方案",
+      "regNumberLabel": "税务登记识别号",
+      "invoicePrefixLabel": "发票编号前缀",
+      "enableImmediatelyLabel": "保存后请求立即启用税务配置",
+      "submitDraftButton": "提交税务配置草稿"
+    },
+    "blockedTitle": "启用请求被拒绝：税务配置未经财务运营核定前严禁启用",
+    "blockedBody": "请先由具备财务运营核定权限的专员完成核定签批后，方可开启该辖区税务开票配置。"
+  },
+  "policies": {
+    "heading": "条款与同意版本对照表",
+    "description": "集中对照平台服务条款、隐私声明、数据处理附录及同意偏好清单；尚未完成法务终审定稿的版本诚实标注草案待审定，绝不展示虚构生效时间。",
+    "caption": "平台法务条款与用户同意清单版本状态及生效对照表",
+    "draftDegradedBadge": "草案待审定",
+    "effectiveBadge": "正式定稿生效",
+    "pendingLegalTextNotice": "正式法务正文尚未审定，暂不生成生效摘要",
+    "docTypes": {
+      "TERMS_OF_SERVICE": "平台主服务条款",
+      "PRIVACY_POLICY": "隐私政策与跨境附录",
+      "DPA_ADDENDUM": "数据处理受托协议",
+      "CONSENT_PREFERENCES": "追踪与同意偏好清单"
+    },
+    "cols": {
+      "document": "条款类别与名称",
+      "version": "版本号",
+      "scope": "同意范围与变更说明",
+      "status": "法务定稿状态",
+      "effectiveAt": "生效时间与定稿摘要"
+    },
+    "form": {
+      "heading": "登记新条款或同意版本草案",
+      "docTypeLabel": "条款文档类型",
+      "docTitleLabel": "条款版本标题",
+      "versionTagLabel": "版本标签",
+      "scopeSummaryLabel": "同意范围说明",
+      "submitButton": "提交条款草案登记"
+    }
+  },
+  "contacts": {
+    "heading": "公开合规联系方式登记（三角色强制独立区分）",
+    "description": "面向商户、买家与监管机构公开的三类合规联络窗口，必须按角色独立配置专属邮箱与响应时限说明，禁止跨角色混用同一邮箱。",
+    "emailLabel": "公开受理联系邮箱",
+    "noteLabel": "受理范围与响应时限说明",
+    "saveRoleButton": "更新该角色联络配置",
+    "updatedAtPrefix": "最近更新：",
+    "roles": {
+      "DPO": {
+        "title": "数据保护官 (DPO)",
+        "badge": "个人数据与主体权利窗口"
+      },
+      "SECURITY_RESPONSE": {
+        "title": "安全响应 (CERT)",
+        "badge": "漏洞上报与安全应急窗口"
+      },
+      "LEGAL_COMPLIANCE": {
+        "title": "法务合规",
+        "badge": "监管问询与法律文书窗口"
+      }
+    }
+  },
+  "audit": {
+    "heading": "统一合规配置变更审计台账",
+    "description": "全部五维数据地图、子处理方公告、税务核定、条款草案与公开合规联系方式变更均统一按标准审计事件类型记录，内部标识全量脱敏并以吉隆坡时区呈现。",
+    "caption": "平台合规配置变更统一审计留痕台账（吉隆坡时区 UTC+8）",
+    "cols": {
+      "auditRef": "审计回执与事件类型",
+      "target": "变更对象",
+      "operator": "操作员工与角色",
+      "reason": "必填变更原因",
+      "summary": "变更摘要",
+      "createdAt": "审计记录时间"
+    },
+    "domains": {
+      "DATA_MAP": "五维数据地图",
+      "SUBPROCESSOR": "子处理方名录",
+      "TAX_INVOICING": "税务开票配置",
+      "POLICY_VERSION": "条款与同意版本",
+      "COMPLIANCE_CONTACT": "公开合规联系方式"
+    }
+  },
+  "dialog": {
+    "confirmTitle": "确认提交合规配置变更并写入审计台账",
+    "confirmDescription": "所有合规配置新增与修改均须填写至少 4 个字符的变更原因，确认后将生成不可篡改的合规配置审计记录。",
+    "closeLabel": "关闭",
+    "cancelButton": "取消返回",
+    "confirmButton": "确认提交并记录审计",
+    "submittingButton": "正在写入审计…",
+    "reasonLabel": "变更原因（必填，至少 4 个字）",
+    "reasonPlaceholder": "请说明本次合规登记、公告发布或财务核定的依据与单据说明",
+    "pendingSummaryPrefix": "待确认变更："
+  },
+  "errors": {
+    "subprocessor_notice_window_short": "公告尚不能发送：子处理方变更须至少提前 30 天公告",
+    "finance_approval_required": "未经财务运营角色核定签批前，严禁启用税务与开票配置。",
+    "finance_role_required": "仅财务运营核定角色可执行税务配置核定签批。",
+    "forbidden_readonly_role": "当前只读审阅角色无权提交合规配置修改。",
+    "reason_too_short": "变更原因不能少于 4 个有效字符，请补充合规依据说明。",
+    "reason_too_long": "变更原因不能超过 2000 个字符。",
+    "missing_required_field": "请完整填写所有必填合规登记字段后再提交。",
+    "invalid_effective_date": "请输入合法的拟生效日期（YYYY-MM-DD）。",
+    "invalid_contact_email": "请输入格式合法的公开合规联系邮箱地址。",
+    "contact_role_email_not_distinct": "数据保护官、安全响应与法务合规三类角色必须使用各自独立的专属邮箱，禁止跨角色共用。",
+    "missing_response_note": "请填写至少 4 个字符的受理范围与响应时限说明。",
+    "policy_draft_not_finalized": "尚未具备法务定稿摘要标识的条款只能按草案待审定登记，禁止标记为已生效。",
+    "duplicate_idempotency_submission": "检测到重复提交请求，已自动幂等拦截以防重复落账。"
+  },
+  "seedDefaults": {
+    "mapKybName": "跨境商户准入与主体资质核验",
+    "mapKybPurpose": "核实外贸商户企业注册资质、受益所有人合规性并履行平台准入审查",
+    "mapKybRetention": "商户合同终止后 7 年法定留存",
+    "mapInquiryName": "海外买家站点询盘与会话投递",
+    "mapInquiryPurpose": "向对应外贸商户转发海外买家采购询盘并执行反垃圾安全识别",
+    "mapInquiryRetention": "最后一次往来活动起 24 个月到期清理",
+    "mapConsentName": "欧洲访客隐私偏好与同意凭证归档",
+    "mapConsentPurpose": "记录站点访客明示同意与撤回凭证以供数据保护监管核查",
+    "mapConsentRetention": "同意撤回或会话失效后 36 个月归档备查",
+    "subCloudflareScope": "全球外贸站点边缘缓存与抗攻击流量清洗",
+    "subMailScope": "商户账单与安全验证码事务邮件投递",
+    "polTosTitle": "平台主服务协议与商户行为准则",
+    "polTosScope": "商户开户注册与续费结算必选主合同条款",
+    "polPrivacyTitle": "全球隐私声明与跨境传输保护附录",
+    "polPrivacyScope": "补充东南亚与欧盟标准合同条款受托方披露清单",
+    "polDpaTitle": "商户受托数据处理协议修订稿",
+    "polDpaScope": "细化子处理方三十天公告异议权与退订导出衔接流程",
+    "contactDpoNote": "受理数据主体查阅、更正、删除与跨境传输问询，工作日 24 小时内签收回执",
+    "contactSecNote": "7x24 小时安全事件与漏洞应急响应通道，高危通报 4 小时内人工响应",
+    "contactLegalNote": "受理司法协查、监管来函与知识产权合规通知，工作日 48 小时内正式核复",
+    "seedAuditReason": "完成季度五维数据处理活动与保留期例行盘点登记",
+    "seedAuditSummary": "核定跨境商户准入五维数据地图登记（MY）"
+  }
+}

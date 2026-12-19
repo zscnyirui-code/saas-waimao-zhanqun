@@ -17,6 +17,14 @@ import {
 } from './oss-builtin-adapters.ts'
 import type { AppProfile, PlatformAdapterSuite } from './types.ts'
 
+export {
+  type AdaptersBootEnvironmentSpec,
+  assertAdaptersBootEnvironment,
+  BOOT_ENVIRONMENT_PROFILES,
+  type BootEnvironmentProfile,
+  b017ProductionProfileProblem,
+  runAdaptersBootGuard,
+} from './boot-guard.ts'
 export { OSS_COMPONENT_CATALOG } from './catalog.ts'
 export {
   createSandboxMessagingAdapter,
@@ -44,9 +52,17 @@ export {
 export * from './types.ts'
 export * from './wallet-ledger.ts'
 
-/** FRZ-06 / ADR-0003：按运行档位构建全部 18 个外部系统适配器套件并注册跨系统租户生命周期编排 */
-export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?: string; now?: AdapterClock }): PlatformAdapterSuite {
-  const profile = opts?.profile ?? resolveAppProfile()
+/** FRZ-06 / ADR-0003 / B-017：按运行档位构建全部 18 个外部系统适配器套件并注册跨系统租户生命周期编排 */
+export function createAdapterSuite(opts?: {
+  profile?: AppProfile
+  signingSecret?: string
+  now?: AdapterClock
+  env?: Readonly<Record<string, string | undefined>>
+  nodeEnv?: string
+}): PlatformAdapterSuite {
+  const targetEnv = opts?.env ?? process.env
+  const effectiveEnv = opts?.nodeEnv !== undefined ? { ...targetEnv, NODE_ENV: opts.nodeEnv } : targetEnv
+  const profile = opts?.profile ?? resolveAppProfile(effectiveEnv)
 
   // ADR-0003：当前套件中外部付费系统使用 sandbox 实现，production 档位立即拦截
   const customDomain = createSandboxCustomDomainAdapter()

@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 14
+### 未解决 · 16
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -23,6 +23,8 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |  | 2026-12-03T06:56:38.254Z |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受；后台登录页同样开放并显示 devCode（XR-FRZ-09 L4）。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local | FIX-FRZ-06-B、FRZ-06 | 2026-12-03T09:15:00.023Z |
+| B-024 | owner_approval | 测试服挂载 waimao-storefront.service 触发锁定测试与 deploy-init 门禁待所有者裁定 | PR #1218（LAUNCH-P0-TESTSERVER-STOREFRONT）已合入 renderer release-writer 与 storefront-worker server-runtime/boot-guard/health-probe 运行入口，并依规未改动受保护路径 infra/deploy/。总控核查挂载链路发现两项须所有者拍板的红线：1）既有锁定测试 tools/accept/tests/fix-eng16-deploy-hardening.test.mjs（.eng/test-locks/locks-fix-eng-16-tests.json）与 tools/accept/tests/eng-deploy-workflow-receipt.test.mjs 分别将 deploy.sh sudo 白名单锁死为仅 waimao-stack.service / waimao-admin.service / journalctl，并锁死 5 行部署回执；2）修改 infra/deploy/server-init.sh 增加 waimao-storefront.service 与买家站 nginx 路由须提升 INIT_VERSION（4→5，由锁定测试 deploy-admin-profile.test.mjs 强制），将暂停 deploy.yml 自动部署直至所有者在 Actions 运行 deploy-init。 | 请所有者确认并处理：1）是否授权调整并重锁 fix-eng16-deploy-hardening.test.mjs（及按需调整 eng-deploy-workflow-receipt.test.mjs）以放行 waimao-storefront.service；2）确认测试服买家站点 nginx 暴露方式（独立端口或按 Host 路由，且不加后台 auth_basic）；3）待挂载 PR 合入后在 GitHub Actions 运行一次 deploy-init（输入 init）升级服务器至 INIT_VERSION=5。 | LAUNCH-P0-TESTSERVER-STOREFRONT | 2026-12-15T02:38:25.595Z |
+| B-025 | owner_approval | 远端 eng-claim-v2 有一条已合并任务引用树异常导致 eng next 报 claims_corrupt | 巡检执行 node tools/eng/cli.mjs next --actor gemini 报 claims_corrupt（单任务领取引用不是限定的单记录对象；未写入）。逐条核查远端全部 951 条 refs/heads/eng-claim-v2/* 后确认仅 1 条异常：refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4（对应已在 PR #955 合并的 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG，提交 1a390bd8 父提交为 eng-claim-v2-active 整仓合并提交 60b978a8，tree 含 .agents/.claude/.eng 等 32 项而非单一 lease.json），其余 950 条均正常。 | 请所有者核实后在 GitHub 远端清理或重置已合并任务 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG 的异常引用 refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4，并检查 eng-claim-v2-active 锚点（60b978a8）避免连接器后续再产生带整仓目录的租约提交。 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 2026-12-15T05:56:26.044Z |
 
 ### 已解决 · 9
 

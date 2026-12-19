@@ -1,6 +1,7 @@
 // 真区块所见即所得画布预览渲染（C3-PUCK-DND-CANVAS）：
 // 挂载当前 Site Theme CSS 变量与容器查询响应式规则，支持 360/768/1280 视口实时预览，
 // 零第三方外链脚本（C1-05），视频仅显示点击加载占位（C1-07），异常属性安全回退到占位视图。
+import { SHADOW_TOKENS } from '@platform/design-tokens'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
@@ -20,8 +21,8 @@ const FONT_STACK: Record<string, string> = {
 
 const SHADOW_VALUE: Record<ThemeTokens['shadow'], string> = {
   none: 'none',
-  soft: '0 4px 16px rgba(15, 23, 42, 0.08)',
-  strong: '0 10px 30px rgba(15, 23, 42, 0.18)',
+  soft: SHADOW_TOKENS['--shadow-card'],
+  strong: SHADOW_TOKENS['--shadow-floating'],
 }
 
 const SECTION_PADDING: Record<ThemeTokens['spacing']['section'], string> = {
@@ -111,11 +112,11 @@ export function buildCanvasStylesheet(): string {
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
-  background: #eef2ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  border: 1px solid var(--color-brand-soft);
 }
-.ec-pill-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.ec-pill-warn { background: var(--color-warn-soft); color: var(--color-warn); border-color: var(--color-warn-soft); }
 .ec-btn {
   display: inline-flex;
   align-items: center;
@@ -163,15 +164,15 @@ export function buildCanvasStylesheet(): string {
 .ec-slot-box {
   position: relative;
   min-height: 64px;
-  border: 1.5px dashed rgba(79, 70, 229, 0.35);
+  border: 1.5px dashed var(--color-focus-ring);
   border-radius: var(--radius-md);
   padding: 10px;
-  background: rgba(238, 242, 255, 0.25);
+  background: color-mix(in srgb, var(--color-brand-soft) 50%, transparent);
   transition: border-color var(--motion-hover) var(--motion-ease), background-color var(--motion-hover) var(--motion-ease);
 }
 .ec-slot-box:hover {
-  border-color: #4f46e5;
-  background: rgba(238, 242, 255, 0.45);
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
 }
 .ec-slot-label {
   display: inline-flex;
@@ -179,7 +180,7 @@ export function buildCanvasStylesheet(): string {
   gap: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #4f46e5;
+  color: var(--color-brand);
   margin-bottom: 6px;
 }
 
@@ -207,7 +208,7 @@ export function buildCanvasStylesheet(): string {
 .ec-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-card); }
 .product-grid-side-by-side .ec-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.85rem; align-items: center; }
 .product-grid-overlay .ec-card { position: relative; padding: 0; overflow: hidden; min-height: 160px; display: flex; align-items: flex-end; background: var(--color-primary); color: var(--color-on-primary); }
-.product-grid-overlay .ec-card-body { width: 100%; padding: 0.85rem; background: linear-gradient(transparent, rgba(15, 23, 42, 0.78)); color: #ffffff; }
+.product-grid-overlay .ec-card-body { width: 100%; padding: 0.85rem; background: linear-gradient(transparent, color-mix(in srgb, var(--color-ink) 78%, transparent)); color: var(--color-on-brand); }
 .ec-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9375rem; }
 .ec-table th, .ec-table td { border: 1px solid var(--color-border); padding: 0.6rem 0.85rem; text-align: start; }
 .ec-table.is-striped tbody tr:nth-child(even) { background: var(--color-surface); }
@@ -403,7 +404,7 @@ function renderSlotBox(
       {Slot ? (
         <Slot disallow={disallow} minEmptyHeight={48} />
       ) : (
-        <div style={{ fontSize: 12, color: '#94a3b8' }}>{locale === 'zh-CN' ? '拖入区块至此' : 'Drop blocks here'}</div>
+        <div style={{ fontSize: 12, color: 'var(--color-ink-subtle)' }}>{locale === 'zh-CN' ? '拖入区块至此' : 'Drop blocks here'}</div>
       )}
     </div>
   )

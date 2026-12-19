@@ -4,6 +4,7 @@
 // 严格遵循 Tokens v2、7 档字号、MWG sortable-table/responsive-table，零虚构余额与假账单。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useState } from 'react'
 import {
   formatCnyAmount,
@@ -34,6 +35,7 @@ const COPY = {
   'zh-CN': {
     heading: '钱包与用量',
     subtitle: '建站、托管、询盘和统计免费。钱包只扣模型用量及第三方按次费用；零余额不影响收询盘。',
+    transferGovernanceCta: '转账水单与预算授权',
     setBudget: '设置预算上限',
     topUp: '充值',
     tabsAria: '钱包视图切换',
@@ -72,7 +74,6 @@ const COPY = {
     billingHeading: '账单与发票',
     billingSubtitle: '平台功能免费，无套餐；按任务用量和第三方按次费用结算。',
     viewPricingBtn: '查看计费明细',
-    applyInvoiceBtn: '申请发票',
     invoiceTableTitle: '账单与发票',
     invoiceTableCaption: '历史账单与电子发票列表',
     invoiceRegionAria: '历史账单与发票表',
@@ -81,7 +82,7 @@ const COPY = {
     colMethod: '支付方式',
     colInvoice: '发票',
     colAction: '操作',
-    invoiceEmpty: '暂无历史账单与电子发票。实际发生结算或充值后可在此申请开票。',
+    invoiceHistoryNotLoaded: '尚未读取历史账单与发票记录。',
     priceNoticeTitle: '价格调整通知',
     priceNoticeBody: '涨价提前 30 天通知，降价立即生效；已发生用量按当时有效的价目表结算。',
     faqTitle: '计费规则说明',
@@ -95,17 +96,19 @@ const COPY = {
     drawerTopupDesc: '充值通道需在接入支付机构并完成企业核验后启用，所有充值记录均自动写入流水与可开票清单。',
     drawerUsageTitle: '本月用量明细',
     drawerUsageDesc: '当前租户本月累计模型用量与第三方按次费用均为 ¥ 0.00，暂无分项明细可导出。',
-    drawerInvoiceTitle: '申请电子发票',
-    drawerInvoiceDesc: '当前可开票金额为 ¥ 0.00。发生实际充值或结算账单后可在此提交抬头并开具电子发票。',
+    invoiceInfoTitle: '开票说明',
+    drawerInvoiceDesc: '尚未读取账单与发票记录。此处仅提供说明，不能申请或下载发票。',
     drawerCurrentBalanceLabel: '当前钱包余额',
     drawerCurrentSpendLabel: '本月累计消耗',
     drawerPolicyLabel: '零余额保护',
     drawerPolicyValue: '零余额绝不中断买家站访问与询盘接收',
+    drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
   },
   en: {
     heading: 'Wallet & Usage',
     subtitle:
       'Site builder, hosting, inquiries, and analytics are free. Wallet only covers model usage and pass-through third-party fees; zero balance never blocks inquiries.',
+    transferGovernanceCta: 'Transfer Slip & Budget',
     setBudget: 'Set Budget Cap',
     topUp: 'Top Up',
     tabsAria: 'Wallet views',
@@ -144,7 +147,6 @@ const COPY = {
     billingHeading: 'Billing & Invoices',
     billingSubtitle: 'Platform features are free with no subscription tiers; settled strictly by task usage and per-use third-party fees.',
     viewPricingBtn: 'Pricing Details',
-    applyInvoiceBtn: 'Request Invoice',
     invoiceTableTitle: 'Billing & Invoices',
     invoiceTableCaption: 'Billing statements and invoices table',
     invoiceRegionAria: 'Billing statements and invoices table',
@@ -153,7 +155,7 @@ const COPY = {
     colMethod: 'Method',
     colInvoice: 'Invoice',
     colAction: 'Action',
-    invoiceEmpty: 'No statements or invoices yet. Statements will appear here after settled usage or top-ups.',
+    invoiceHistoryNotLoaded: 'Billing statements and invoices have not been loaded.',
     priceNoticeTitle: 'Pricing Change Policy',
     priceNoticeBody:
       'Price increases are announced at least 30 days in advance; reductions take effect immediately. Past usage settles at the rate in effect when consumed.',
@@ -168,12 +170,13 @@ const COPY = {
     drawerTopupDesc: 'Top-up channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
     drawerUsageTitle: 'Monthly Usage Details',
     drawerUsageDesc: 'Current monthly metered model usage and third-party charges are both ¥ 0.00 with no line items to export.',
-    drawerInvoiceTitle: 'Request Electronic Invoice',
-    drawerInvoiceDesc: 'Invoiceable balance is currently ¥ 0.00. Eligible statements will appear after completed top-ups or settlements.',
+    invoiceInfoTitle: 'Invoicing information',
+    drawerInvoiceDesc: 'Billing and invoice history has not been loaded. This panel is for information only. You can’t request or download invoices here.',
     drawerCurrentBalanceLabel: 'Current Balance',
     drawerCurrentSpendLabel: 'Month-to-Date Spend',
     drawerPolicyLabel: 'Zero-Balance Safeguard',
     drawerPolicyValue: 'Buyer site access and inquiry intake stay unaffected at zero balance',
+    drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
   },
 } as const
 
@@ -204,7 +207,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
       case 'usageDetail':
         return { title: t.drawerUsageTitle, desc: t.drawerUsageDesc }
       case 'invoice':
-        return { title: t.drawerInvoiceTitle, desc: t.drawerInvoiceDesc }
+        return { title: t.invoiceInfoTitle, desc: t.drawerInvoiceDesc }
       default:
         return null
     }
@@ -218,6 +221,9 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/wallet/transfer">{t.transferGovernanceCta}</Link>
+          </Button>
           <Button type="button" variant="outline" onClick={() => setDrawer('budget')}>
             {t.setBudget}
           </Button>
@@ -243,7 +249,11 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
           <Breadcrumb aria-label={t.billingCrumbRoot}>
             <BreadcrumbList>
               <BreadcrumbItem>
-                <button type="button" onClick={() => setTab('overview')} className="ui-interactive rounded-[4px] font-normal text-ink-muted hover:text-ink">
+                <button
+                  type="button"
+                  onClick={() => setTab('overview')}
+                  className="ui-interactive min-h-11 rounded-[4px] font-normal text-ink-muted hover:text-ink"
+                >
                   {t.billingCrumbRoot}
                 </button>
               </BreadcrumbItem>
@@ -332,8 +342,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                           onClick={() => setLedgerFilter(key)}
                           className={
                             active
-                              ? 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-ink bg-ink px-2.5 py-1 type-caption text-on-brand'
-                              : 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-line-strong bg-surface px-2.5 py-1 type-caption text-ink hover:bg-surface-hover'
+                              ? 'ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-ink bg-ink px-3 py-1 type-caption text-on-brand'
+                              : 'ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line-strong bg-surface px-3 py-1 type-caption text-ink hover:bg-surface-hover'
                           }
                         >
                           {label}
@@ -404,7 +414,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 {t.viewPricingBtn}
               </Button>
               <Button type="button" onClick={() => setDrawer('invoice')}>
-                {t.applyInvoiceBtn}
+                {t.invoiceInfoTitle}
               </Button>
             </div>
           </div>
@@ -476,7 +486,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 <tbody>
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
-                      {t.invoiceEmpty}
+                      {t.invoiceHistoryNotLoaded}
                     </td>
                   </tr>
                 </tbody>
@@ -513,11 +523,20 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                 <SheetTitle>{drawerMeta.title}</SheetTitle>
                 <SheetDescription>{drawerMeta.desc}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 space-y-3">
-                <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
-                <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
-                <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
-              </div>
+              {drawer !== 'invoice' ? (
+                <div className="mt-2 space-y-3">
+                  <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
+                  <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
+                  <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
+                  {drawer === 'topup' || drawer === 'budget' ? (
+                    <div className="pt-2">
+                      <Button asChild variant="outline" className="min-h-11 w-full">
+                        <Link href="/wallet/transfer">{t.drawerTransferEntryCta}</Link>
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           ) : null}
         </SheetContent>

@@ -1,0 +1,259 @@
+{
+  "pageTitle": "数据导出隐私脱敏、垃圾询盘与商品生命周期确认中心",
+  "pageSubtitle": "统一管控客户与询盘数据的隐私脱敏导出、垃圾询盘归档或永久域屏蔽，以及新建商品与上架、下架、归档、删除等生命周期高危操作。",
+  "nav": {
+    "openInquiries": "询盘收件箱",
+    "openCustomers": "客户档案",
+    "openProducts": "产品目录",
+    "openQuotes": "报价单管理"
+  },
+  "states": {
+    "loadingTitle": "正在同步导出权限、待核验询盘与商品生命周期台账",
+    "loadingDescription": "正在读取数据范围统计、可疑询盘列表与商品关联报价单影响信息。",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法读取业务确认工作台",
+    "errorDescription": "业务台账或权限信息同步失败，请检查网络连接后重新加载。",
+    "errorReferenceLabel": "参考编号",
+    "retryLoad": "重新加载",
+    "backHome": "返回后台首页",
+    "forbiddenBadge": "权限受限",
+    "forbiddenTitle": "当前账号无权访问业务确认工作台",
+    "forbiddenDescription": "数据导出、垃圾询盘拉黑与商品生命周期变更需要对应的工作区成员操作权限。"
+  },
+  "exportSection": {
+    "badge": "隐私合规导出",
+    "title": "客户与经营数据隐私脱敏导出",
+    "subtitle": "默认启用个人身份信息掩码脱敏，导出前强制执行 6 位动态码本人再验证并校验角色导出权限。",
+    "openBtn": "配置并导出数据",
+    "forbiddenNotice": "当前角色无批量数据导出权限，仅限工作区所有者或授权管理员发起导出。",
+    "unconnectedBadge": "导出通道尚未接入",
+    "unconnectedTitle": "异步批量导出服务暂未接通",
+    "unconnectedDescription": "服务端批量导出任务接口尚未配置完成，本次未生成任何导出文件，请待后端接口就绪后再试。",
+    "scopes": {
+      "CUSTOMERS_CONTACTS": "客户联系人档案",
+      "INQUIRIES_LEADS": "询盘与线索会话",
+      "PRODUCTS_CATALOG": "产品与规格目录"
+    },
+    "formats": {
+      "CSV": "CSV 表格文件（UTF-8）",
+      "JSON": "JSON 结构化数据文件"
+    },
+    "recordCountLabel": "预计记录数",
+    "piiFieldsLabel": "受保护隐私字段数",
+    "receiptTitle": "数据导出申请已通过验证并登记",
+    "receiptRefLabel": "导出回执号",
+    "receiptScopeLabel": "导出范围",
+    "receiptFormatLabel": "文件格式",
+    "receiptPrivacyLabel": "隐私保护策略",
+    "receiptMaskedTag": "已启用 PII 隐私脱敏",
+    "receiptUnmaskedTag": "明文导出（已签署合规责任声明）"
+  },
+  "exportDialog": {
+    "title": "客户与数据导出隐私脱敏确认",
+    "description": "请选择导出数据范围与文件格式。为保护买方联络隐私并符合跨境数据最小化合规原则，默认开启个人敏感信息脱敏。",
+    "closeLabel": "关闭数据导出弹窗",
+    "scopeFieldLabel": "导出数据范围",
+    "formatFieldLabel": "导出文件格式",
+    "piiToggleLabel": "对个人身份信息（邮箱、电话、收件人直联方式）执行自动掩码脱敏（默认推荐）",
+    "piiToggleHint": "开启后将自动隐藏邮箱前缀与电话号码核心位，防止导出文件外泄导致买方名录被爬取。",
+    "previewTitle": "导出字段隐私效果预览",
+    "previewEmailLabel": "邮箱示例",
+    "previewPhoneLabel": "电话示例",
+    "complianceBoxTitle": "跨境数据合规与最小化留存提示",
+    "complianceBullet1": "导出文件包含商业敏感经营记录，严禁上传至未经授权的外部公共网盘或第三方工具。",
+    "complianceBullet2": "本次导出动作、数据范围与操作人身份将完整记入租户安全审计台账。",
+    "unmaskedWarningTitle": "您已取消默认隐私脱敏，将导出未掩码的明文联络方式",
+    "unmaskedAckLabel": "我确认本次明文导出已获得企业数据合规授权，并承担导出文件的保管与防泄漏责任",
+    "forbiddenAlertTitle": "无权执行数据导出",
+    "forbiddenAlertBody": "您的成员角色不具备批量导出权限，请联系工作区所有者开通或代为导出。",
+    "errors": {
+      "EXPORT_FORBIDDEN": "当前账号无数据导出权限，操作已阻断。",
+      "UNMASKED_COMPLIANCE_ACK_REQUIRED": "取消默认隐私脱敏时，必须勾选明文导出合规责任声明。",
+      "INVALID_SCOPE": "请选择有效的导出数据范围。",
+      "INVALID_FORMAT": "请选择有效的导出文件格式。"
+    },
+    "cancelBtn": "取消",
+    "proceedStepUpBtn": "下一步：6 位动态码验证"
+  },
+  "stepUpDialog": {
+    "title": "本人身份二次验证",
+    "description": "导出客户与经营数据属于敏感批量操作，请输入验证器应用中的 6 位数字动态验证码。",
+    "closeLabel": "关闭二次验证弹窗",
+    "codeLabel": "6 位数字动态验证码",
+    "codePlaceholder": "请输入 6 位数字",
+    "rejectedTitle": "动态验证码校验未通过",
+    "rejectedBody": "输入的 6 位验证码格式有误或已失效，未发出任何导出请求，请核对后重新输入。",
+    "cancelBtn": "返回修改",
+    "verifySubmitBtn": "验证并提交导出",
+    "submittingBtn": "验证提交中..."
+  },
+  "spamSection": {
+    "badge": "收件箱反垃圾防护",
+    "title": "待核验询盘垃圾标记与来源拉黑",
+    "subtitle": "支持将推广或欺诈询盘仅移入垃圾箱归档，或永久拉黑发件邮箱及整个来源域名。",
+    "emptyHonest": "当前收件箱暂无待处理的询盘记录。",
+    "unconnectedBadge": "反垃圾拉黑接口未接入",
+    "unconnectedTitle": "垃圾询盘标记与黑名单写入服务暂未接通",
+    "unconnectedDescription": "后端反垃圾处置接口返回未接入状态，当前询盘状态未发生变更，未伪造拉黑记录。",
+    "columns": {
+      "inquiryRef": "询盘编号",
+      "sender": "发件人与来源",
+      "preview": "留言摘要",
+      "status": "当前状态",
+      "actions": "操作"
+    },
+    "statusNormal": "正常待跟进",
+    "statusSpamArchived": "已归档垃圾箱",
+    "statusSpamBlocked": "已归档并拉黑来源",
+    "openSpamBtn": "标记垃圾 / 拉黑",
+    "receiptTitle": "垃圾询盘处置已生效",
+    "receiptRefLabel": "处置回执号",
+    "receiptModeLabel": "执行策略",
+    "receiptTargetLabel": "拦截目标",
+    "receiptTargetNone": "无黑名单变更（仅归档当前询盘）",
+    "undoBtn": "撤销标记并恢复",
+    "restoredNotice": "已撤销垃圾标记并将询盘恢复至正常收件箱。"
+  },
+  "spamDialog": {
+    "title": "标记垃圾询盘与来源拉黑确认",
+    "description": "请明确选择仅归档当前垃圾询盘，或同时永久拦截该发件邮箱与来源域名的后续投递。",
+    "closeLabel": "关闭垃圾询盘确认弹窗",
+    "targetInquiryLabel": "目标询盘",
+    "senderEmailLabel": "来源邮箱",
+    "senderDomainLabel": "来源域名",
+    "senderUnavailable": "未提供邮箱",
+    "modeLegend": "选择处置范围",
+    "modes": {
+      "ARCHIVE_ONLY": {
+        "title": "仅归档至垃圾箱（推荐常规误投）",
+        "description": "仅将当前这一条询盘移出待跟进队列，不拦截该邮箱或同域名其他买家的后续正常询盘，支持随时撤销。"
+      },
+      "BLOCK_SENDER_EMAIL": {
+        "title": "归档并永久拉黑该来源邮箱",
+        "description": "将当前询盘归档至垃圾箱，并永久拒收来自该单一邮箱地址的一切后续表单与邮件投递。"
+      },
+      "BLOCK_SENDER_DOMAIN": {
+        "title": "归档并永久屏蔽整个来源域名（高危范围）",
+        "description": "永久拦截该域名下所有邮箱帐号的后续询盘投递，请确认该域名不属于公共邮箱服务商或真实客户集团域。"
+      }
+    },
+    "reasonLabel": "垃圾判定原因",
+    "reasons": {
+      "UNSOLICITED_SEO_AD": "外链推销 / 营销广告群发",
+      "PHISHING_SCAM": "钓鱼欺诈 / 伪造采购水单",
+      "COMPETITOR_SCRAPING": "同行套价 / 自动化爬虫探测",
+      "MALICIOUS_ATTACHMENT": "可疑外链或恶意附件诱导"
+    },
+    "noteLabel": "备注说明（可选）",
+    "notePlaceholder": "补充核查依据，便于团队审计复盘",
+    "permanentWarningTitle": "永久拉黑二次确认",
+    "permanentAckLabel": "我已核实来源地址并非真实买方或公共邮箱域，确认永久拦截该来源后续投递",
+    "errors": {
+      "INQUIRY_REQUIRED": "未选中要处置的询盘。",
+      "SENDER_MISSING_FOR_BLOCK": "该询盘缺少可识别的邮箱或域名，仅支持选择“仅归档至垃圾箱”。",
+      "PERMANENT_BLOCK_ACK_REQUIRED": "选择永久拉黑来源邮箱或域名时，必须勾选二次确认声明。"
+    },
+    "cancelBtn": "取消",
+    "confirmArchiveBtn": "确认归档垃圾箱",
+    "confirmBlockBtn": "确认归档并永久拉黑",
+    "submittingBtn": "正在提交..."
+  },
+  "productSection": {
+    "badge": "商品生命周期与新建",
+    "title": "产品快速建档与上下架 / 归档 / 删除管控",
+    "subtitle": "新建草稿商品，或对既有商品执行上架、下架、停产归档与高危删除前的关联影响核查。",
+    "createBtn": "新建产品",
+    "emptyHonest": "当前目录暂无商品记录，可点击右上方按钮新建首款产品。",
+    "deleteUnconnectedBadge": "硬删除接口未接入",
+    "deleteUnconnectedTitle": "商品物理删除服务暂未开放，未移除现有商品记录",
+    "deleteUnconnectedDescription": "后端永久删除接口返回未接入状态，为保障历史报价单与询盘溯源完整性，建议改用“归档停产”操作。",
+    "statuses": {
+      "DRAFT": "草稿未上架",
+      "ACTIVE": "在售已上架",
+      "DISCONTINUED": "已归档停产"
+    },
+    "metrics": {
+      "skuLabel": "SKU / 确认词",
+      "modelLabel": "型号",
+      "quotesLabel": "关联报价单",
+      "inquiriesLabel": "活跃询盘",
+      "factsLabel": "已确认事实"
+    },
+    "actions": {
+      "PUBLISH": "上架销售",
+      "UNPUBLISH": "下架转草稿",
+      "ARCHIVE": "归档停产",
+      "DELETE": "永久删除"
+    },
+    "receiptTitle": "商品变更操作已完成",
+    "receiptRefLabel": "操作回执号"
+  },
+  "createProductDialog": {
+    "title": "新建产品档案",
+    "description": "创建后默认存为草稿状态，待补齐规格事实与多语种文案后再确认上架。",
+    "closeLabel": "关闭新建产品弹窗",
+    "nameLabel": "产品名称",
+    "namePlaceholder": "例如：防爆泛光灯 150W",
+    "slugLabel": "网址路径标识（Slug）",
+    "slugPlaceholder": "例如：ex-flood-150w",
+    "modelLabel": "产品型号",
+    "modelPlaceholder": "例如：EXF-150",
+    "skuLabel": "内部 SKU 编码（可选）",
+    "skuPlaceholder": "例如：SKU-EXF-150",
+    "categoryLabel": "所属产品类目",
+    "categoryUncategorized": "暂不指定类目",
+    "errors": {
+      "NAME_REQUIRED": "请输入产品名称。",
+      "SLUG_INVALID": "网址标识仅允许小写字母、数字与连字符（如 ex-flood-150w）。",
+      "MODEL_REQUIRED": "请输入产品型号。",
+      "SUBMIT_FAILED": "新建产品提交失败，请检查字段或稍后重试。"
+    },
+    "cancelBtn": "取消",
+    "submitBtn": "创建草稿产品",
+    "submittingBtn": "创建中..."
+  },
+  "lifecycleDialog": {
+    "closeLabel": "关闭商品状态确认弹窗",
+    "actions": {
+      "PUBLISH": {
+        "title": "确认上架商品",
+        "description": "上架后该商品可参与站点版本发布，并在买方目录与询盘意向商品列表中开放选择。",
+        "confirmBtn": "确认上架"
+      },
+      "UNPUBLISH": {
+        "title": "确认下架商品并转为草稿",
+        "description": "下架后下次站点发布将隐藏该商品公开详情页，已生成的历史报价单不受影响。",
+        "confirmBtn": "确认下架"
+      },
+      "ARCHIVE": {
+        "title": "确认归档停产商品（高危变更）",
+        "description": "归档停产后该商品将退出在售目录并停止新建报价引用，请先核实关联在途报价单与询盘影响。",
+        "confirmBtn": "确认归档停产"
+      },
+      "DELETE": {
+        "title": "永久删除商品档案（不可逆高危操作）",
+        "description": "删除后将永久移除该商品主档案、规格变体绑定与未发布文案草稿，且无法恢复。",
+        "confirmBtn": "永久删除商品"
+      }
+    },
+    "impactTitle": "关联业务影响范围核查",
+    "impactQuotesLabel": "关联报价单数",
+    "impactInquiriesLabel": "关联活跃询盘数",
+    "impactFactsLabel": "关联已确认事实数",
+    "activeDependencyAlert": "检测到该商品仍关联在途报价单或活跃询盘，强行归档或删除可能影响销售跟进核对，请谨慎评估。",
+    "irreversibleWarningTitle": "不可逆操作警告",
+    "irreversibleWarningBody": "商品永久删除后无法通过回收站恢复；若仅需停止对外销售并保留历史溯源，请取消并改用“下架”或“归档停产”。",
+    "phraseInputLabel": "防误触校验：请完整输入商品确认词以解锁按钮",
+    "phraseExpectedPrefix": "需输入确认词",
+    "impactAckLabel": "我已核实上述关联报价单与活跃询盘影响，确认执行本次高危状态变更",
+    "errors": {
+      "PRODUCT_REQUIRED": "未选中目标商品。",
+      "INVALID_TRANSITION": "当前商品状态不支持执行该变更动作。",
+      "PHRASE_MISMATCH": "输入的确认词与目标商品编码不匹配。",
+      "IMPACT_ACK_REQUIRED": "请先勾选关联业务影响确认声明。",
+      "SUBMIT_FAILED": "商品状态更新失败，请稍后重试。"
+    },
+    "cancelBtn": "取消",
+    "submittingBtn": "处理中..."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T16:30:52.119Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-member-offboard-ui.test.ts",
+      "sha256": "9daad6fc327ee829d22a41409c2bfb84574632bcbf75e14d736073db7659474b"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "pageTitle": "Customer CSV Import Preview & Fix Workbench",
+  "pageSubtitle": "Upload or paste a contacts CSV, map columns, and preview the first 20 structured rows. Review row-by-row outcomes after import, fix invalid fields inline, and retry failed rows only.",
+  "workspaceBadge": "Workspace reference",
+  "nav": {
+    "backToQuickImport": "Back to quick import",
+    "backToCustomers": "Back to customers"
+  },
+  "steps": {
+    "upload": "1. Load CSV",
+    "mapping": "2. Map columns & source",
+    "preview": "3. Preview first 20 rows",
+    "results": "4. Row outcomes & retry"
+  },
+  "upload": {
+    "sectionTitle": "Contacts CSV source",
+    "sectionDescription": "Import up to 100 contact rows per batch within 64 KiB (UTF-8). Only import authorized business contacts; no emails or messages are sent automatically.",
+    "dropTitle": "Choose a CSV file or drop it here",
+    "dropChosen": "CSV file loaded. Click or drop another file to re-parse.",
+    "dropInputLabel": "Choose contacts CSV file",
+    "dropHint": "UTF-8 .csv files up to 100 rows and 64 KiB per batch.",
+    "pasteLabel": "Or paste CSV text directly",
+    "pastePlaceholder": "Full Name,Email,Company,Country,Phone,Notes\nAlice Chen,alice@example.com,Apex Lighting,DE,+49 30 901820,Expo booth",
+    "pasteHint": "The first line must contain column headers followed by contact rows.",
+    "applyPaste": "Parse pasted CSV",
+    "resetFile": "Clear current batch",
+    "loadedFileMeta": "Active batch source",
+    "pastedSourceName": "Pasted clipboard CSV"
+  },
+  "parseErrors": {
+    "EMPTY_CSV": "Choose or paste non-empty UTF-8 CSV content.",
+    "BYTE_LIMIT_EXCEEDED": "The CSV file or payload exceeds the 64 KiB limit. Split it into smaller batches.",
+    "MALFORMED_CSV": "Invalid CSV quotes or line breaks. Check closing double quotes and delimiters.",
+    "NO_DATA_ROWS": "The CSV contains only a header row with no contact data rows.",
+    "TOO_MANY_ROWS": "Each batch supports up to 100 contact rows. Split the file into smaller batches.",
+    "COLUMN_COUNT_MISMATCH": "One or more rows have a different column count than the header row.",
+    "UNSAFE_CONTROL_CHARS": "Control characters or bidirectional override characters were detected. Remove them and try again.",
+    "MULTI_FILE_REJECTED": "Select a single CSV file at a time rather than multiple files."
+  },
+  "mapping": {
+    "sectionTitle": "Column mapping & provenance",
+    "sectionDescription": "Map each CSV header to a contact field. Email is required, and no target field other than Skip may be assigned to multiple CSV columns.",
+    "columnHeaderTemplate": "CSV column #{index}: {name}",
+    "samplePrefix": "First row sample: ",
+    "sampleEmpty": "(empty in row 1)",
+    "targetFields": {
+      "ignore": "Skip column (do not import)",
+      "email": "Email (required)",
+      "name": "Full name",
+      "company": "Company",
+      "country": "Country / region",
+      "phone": "Phone",
+      "sourceNote": "Source note"
+    },
+    "missingRequiredAlert": "Column mapping incomplete: map exactly one column to Email (required).",
+    "duplicateConflictAlert": "Column mapping conflict: a target field cannot be assigned to multiple CSV columns. Set extra columns to Skip or another field.",
+    "conflictFieldHint": "This target field is assigned to multiple CSV columns",
+    "dataSourceLabel": "Data source provenance (required)",
+    "dataSourcePlaceholder": "e.g. 2026 Autumn Trade Fair Booth Registration",
+    "dataSourceHint": "Describe where these contacts came from on a single line, 1 to 300 characters, without control characters.",
+    "dataSourceErrors": {
+      "EMPTY": "Enter a data source provenance description (1 to 300 characters).",
+      "UNSAFE_CHARS": "Data source cannot include line breaks or control characters.",
+      "TOO_LONG": "Data source description must be 300 characters or fewer."
+    }
+  },
+  "preview": {
+    "sectionTitle": "First 20 rows structured preview",
+    "sectionSubtitle": "Review mapped field values and local validation results before running a server preflight check or committing the import.",
+    "tableCaption": "Structured preview of the first 20 customer contact rows",
+    "showingAllSummary": "Parsed {total} rows; showing all {preview} rows in preview",
+    "showingTruncatedSummary": "Parsed {total} rows; showing the first {preview} structured rows in preview (all valid rows are processed on import)",
+    "statsValid": "Valid rows",
+    "statsDuplicate": "Duplicates skipped",
+    "statsInvalid": "Validation errors",
+    "actions": {
+      "dryRun": "Run server preflight (dry run)",
+      "dryRunBusy": "Running preflight…",
+      "submitImport": "Confirm & submit import",
+      "submitBusy": "Importing contacts…"
+    },
+    "dryRunPassBanner": "Server preflight completed: {imported} rows ready to import, {skipped} duplicate rows to skip (nothing saved yet).",
+    "columns": {
+      "rowNumber": "Row",
+      "status": "Status",
+      "email": "Email",
+      "name": "Full name",
+      "company": "Company",
+      "country": "Country / region",
+      "phone": "Phone",
+      "sourceNote": "Source note",
+      "action": "Action"
+    },
+    "emptyCell": "—",
+    "rowLabel": "Row #{row}"
+  },
+  "statuses": {
+    "valid": "Ready",
+    "imported": "Imported",
+    "skipped_duplicate": "Skipped duplicate",
+    "validation_failed": "Validation failed"
+  },
+  "fieldErrors": {
+    "REQUIRED_EMAIL": "Email is required. Enter a valid email address.",
+    "INVALID_EMAIL": "Enter a valid email address (for example buyer@company.com, up to 320 characters).",
+    "NAME_TOO_LONG": "Full name must be 200 characters or fewer.",
+    "COMPANY_TOO_LONG": "Company name must be 200 characters or fewer.",
+    "COUNTRY_TOO_LONG": "Country or region must be 80 characters or fewer.",
+    "INVALID_PHONE": "Enter a valid phone number (5 to 40 digits, plus sign, spaces, parentheses, or hyphens).",
+    "SOURCE_NOTE_TOO_LONG": "Source note must be 300 characters or fewer.",
+    "UNSAFE_CONTROL_CHARS": "Remove control characters from this field before retrying.",
+    "DUPLICATE_EMAIL_IN_BATCH": "This email duplicates a row already imported or listed earlier in this batch."
+  },
+  "reasons": {
+    "duplicateInFile": "Duplicates email on row #{firstRow} in this CSV; skipped automatically",
+    "duplicateExisting": "Email already exists in workspace contacts; skipped without overwriting",
+    "importedOk": "Saved to workspace customer contacts",
+    "fixRequired": "Correct the highlighted fields below and retry this failed row"
+  },
+  "results": {
+    "sectionTitle": "Row-by-row import outcomes",
+    "sectionSubtitle": "Imported and skipped duplicate rows are locked and never re-submitted. Only rows that failed validation remain editable for targeted retry.",
+    "tableCaption": "Customer contact row-by-row import outcomes and inline error fixes",
+    "kpiImported": "Imported",
+    "kpiSkipped": "Skipped duplicates",
+    "kpiFailed": "Failed rows to fix",
+    "retryFailedAll": "Retry failed rows only",
+    "retryFailedBusy": "Retrying failed rows…",
+    "retrySingleRow": "Retry row",
+    "lockedNoAction": "Locked, no retry needed",
+    "retryValidationBlocked": "One or more failed rows still contain validation errors. Fix the highlighted inputs before retrying.",
+    "receiptTitle": "Contact import receipt",
+    "receiptSummary": "This submission imported {newlyImported} rows and skipped {newlySkipped} duplicates. Cumulative imported in batch: {totalImported}; remaining failed rows: {remainingFailed}.",
+    "receiptBatchRef": "Batch reference"
+  },
+  "banners": {
+    "forbiddenTitle": "Contact import not permitted (read-only mode)",
+    "forbiddenBody": "Your current workspace role does not have bulk contact import permission (such as a read-only viewer or restricted sales scope). This page is locked in read-only mode; ask a workspace owner or administrator for access.",
+    "sessionExpiredTitle": "Session expired",
+    "sessionExpiredBody": "Your sign-in session expired. Your column mapping and inline fixes remain preserved on this page while you sign in again.",
+    "signInLink": "Sign in again",
+    "degraded404Title": "Server endpoint not yet connected (HTTP 404)",
+    "degraded404Body": "The requested preflight or row import endpoint is not available in this environment yet. No fake receipt was generated, and your mapping and inline draft edits remain preserved.",
+    "degraded501Title": "Server capability not yet enabled (HTTP 501)",
+    "degraded501Body": "This environment has not enabled the preflight or targeted retry endpoint yet. Your inline draft corrections are preserved so you can retry once available.",
+    "degraded503Title": "Import service temporarily unavailable (HTTP 503)",
+    "degraded503Body": "The backend service is temporarily busy or unreachable, so commit status could not be confirmed. Your inline draft edits are preserved; verify your contacts list before retrying.",
+    "invalidRequestBody": "The request payload failed server format or 64 KiB size validation. Check your edited fields and try again."
+  }
+}

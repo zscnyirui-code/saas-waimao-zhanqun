@@ -16,13 +16,14 @@ import rescheduleZhCN from './reschedule/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-/** 客户页面：移动端保留 M10（Figma 2:3 · 2292:9945），桌面端呈现 D03/D25 客户表与详情抽屉（Figma 2:2 · 6:329 / 26:2004） */
-export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ state?: string | string[] }> }) {
+/** 客户页面：移动端保留 M10，桌面与响应式工作台直连 CRM 随访与商机基线，并提供详情抽屉与隐私导出/删除确认闭环 */
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ state?: string | string[]; throughOn?: string | string[] }> }) {
   await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.customers')
   const importLabel = (locale === 'en' ? en : zhCN).title
   const followUpsLabel = (locale === 'en' ? followEn : followZhCN).title
+  const throughOn = typeof params.throughOn === 'string' ? params.throughOn : undefined
 
   return (
     <AppShell current="/customers" title={title}>
@@ -39,6 +40,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         followUpsLabel={followUpsLabel}
         openDealsLabel={(locale === 'en' ? dealsEn : dealsZhCN).title}
         rescheduleDealsLabel={(locale === 'en' ? rescheduleEn : rescheduleZhCN).title}
+        liveCrm={true}
+        routeEntryGuard={true}
+        throughOn={throughOn}
       />
     </AppShell>
   )

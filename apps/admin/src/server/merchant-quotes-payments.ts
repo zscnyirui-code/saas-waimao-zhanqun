@@ -1,0 +1,816 @@
+// Slice 5（E1 报价单/形式发票 + E3 收款计划与收款请求）：
+// 在 DB_ENTRY=admin（app_user）成员事务内执行：
+//   - 报价草稿创建、行项目更新与数据库触发器自动重算 total_minor；
+//   - 人工批准签发（quote.send）：分配连续单号，并在同一事务内写入不可变的 quote_version（满足延迟约束触发器 quote_issued_has_version）；
+//   - 基于已签发报价生成里程碑付款计划与收款请求（PSP / BANK_TRANSFER / PAYMENT_LINK），
+//     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
+import { createHash, randomBytes } from 'node:crypto'
+import { AppError, isCurrencyCode } from '@platform/core'
+import type { Db } from '@platform/db'
+import { z } from 'zod'
+import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
+import { isValidUuid } from '@/server/api-http'
+import type { AdminSession } from '@/server/session'
+
+const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const
+const POSITIVE_INT_TEXT_RE = /^[1-9][0-9]{0,14}$/
+const NON_NEG_INT_TEXT_RE = /^(0|[1-9][0-9]{0,14})$/
+const POSITIVE_DECIMAL_RE = /^(?:[1-9][0-9]{0,10}|0)(?:\.[0-9]{1,3})?$/
+const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
+
+export const quoteLineInputSchema = z.strictObject({
+  kind: z.enum(['ITEM', 'SHIPPING']).optional(),
+  productId: z.string().refine(isValidUuid).nullable().optional(),
+  description: z.string().trim().min(1).max(2000),
+  quantity: z
+    .string()
+    .regex(POSITIVE_DECIMAL_RE)
+    .refine((v) => Number(v) > 0),
+  unit: z.string().trim().min(1).max(30).nullable().optional(),
+  unitPriceMinor: z.string().regex(NON_NEG_INT_TEXT_RE).nullable().optional(),
+})
+
+export const createQuoteDraftSchema = z.strictObject({
+  kind: z.enum(['QUOTE', 'PROFORMA', 'SAMPLE']).optional(),
+  currency: z.string().refine(isCurrencyCode),
+  locale: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
+    .optional(),
+  inquiryId: z.string().refine(isValidUuid).nullable().optional(),
+  incoterm: z.enum(INCOTERMS).nullable().optional(),
+  incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
+  paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
+  leadTime: z.string().trim().min(1).max(200).nullable().optional(),
+  validUntil: z.string().datetime().nullable().optional(),
+  notes: z.string().max(5000).nullable().optional(),
+  lines: z.array(quoteLineInputSchema).min(1).max(50),
+})
+
+export const updateQuoteDraftSchema = z.strictObject({
+  incoterm: z.enum(INCOTERMS).nullable().optional(),
+  incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
+  paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
+  leadTime: z.string().trim().min(1).max(200).nullable().optional(),
+  validUntil: z.string().datetime().nullable().optional(),
+  notes: z.string().max(5000).nullable().optional(),
+  lines: z.array(quoteLineInputSchema).min(1).max(50).optional(),
+})
+
+export const sendQuoteBodySchema = z.strictObject({
+  validUntil: z.string().datetime().optional(),
+})
+
+export const planMilestoneInputSchema = z.strictObject({
+  seq: z.number().int().min(1).max(10),
+  kind: z.enum(['SAMPLE_FEE', 'DEPOSIT', 'BALANCE', 'CUSTOM']),
+  label: z.string().trim().min(1).max(100),
+  amountMinor: z.string().regex(POSITIVE_INT_TEXT_RE),
+})
+
+export const createPaymentRequestSchema = z.strictObject({
+  quoteId: z.string().refine(isValidUuid),
+  planMilestones: z.array(planMilestoneInputSchema).min(1).max(10).optional(),
+  milestoneSeq: z.number().int().min(1).max(10).optional(),
+  method: z.enum(['PSP', 'BANK_TRANSFER', 'PAYMENT_LINK']),
+  pspConnectionId: z.string().refine(isValidUuid).optional(),
+  payoutAccountId: z.string().refine(isValidUuid).optional(),
+  paymentLinkId: z.string().refine(isValidUuid).optional(),
+  paymentLinkLabel: z.string().trim().min(1).max(100).optional(),
+  paymentLinkUrl: z.string().url().max(2048).optional(),
+  transferReference: z
+    .string()
+    .regex(/^[A-Z0-9][A-Z0-9-]{5,34}$/)
+    .optional(),
+  expiresAt: z.string().datetime(),
+  note: z.string().max(500).nullable().optional(),
+  idempotencyKey: z.string().regex(IDEMPOTENCY_RE),
+})
+
+interface QuoteSqlRow {
+  id: string
+  kind: string
+  status: string
+  number: string | null
+  currency: string
+  total_minor: string
+  incoterm: string | null
+  incoterm_place: string | null
+  payment_terms: string | null
+  lead_time: string | null
+  valid_until: Date | null
+  line_count: number
+  has_issued_version: boolean
+}
+
+function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
+  return {
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    number: row.number,
+    currency: row.currency,
+    totalMinor: row.total_minor,
+    incoterm: row.incoterm,
+    incotermPlace: row.incoterm_place,
+    paymentTerms: row.payment_terms,
+    leadTime: row.lead_time,
+    validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
+    lineCount: Number(row.line_count ?? 0),
+    hasIssuedVersion: Boolean(row.has_issued_version),
+  }
+}
+
+interface PaymentRequestSqlRow {
+  id: string
+  quote_id: string
+  quote_number: string | null
+  milestone_seq: number
+  milestone_kind: string
+  label: string
+  method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
+  provider: string | null
+  status: string
+  currency: string
+  amount_minor: string
+  livemode: boolean | null
+  expires_at: Date
+}
+
+function classifySettlementEnvironment(method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK', livemode: boolean | null): string {
+  if (method === 'PSP') {
+    return livemode === true ? 'PSP_LIVE' : 'PSP_SANDBOX'
+  }
+  return 'OFFLINE_MANUAL'
+}
+
+function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPaymentRequestSummaryView {
+  return {
+    id: row.id,
+    quoteId: row.quote_id,
+    quoteNumber: row.quote_number,
+    milestoneSeq: Number(row.milestone_seq),
+    milestoneKind: row.milestone_kind,
+    label: row.label,
+    method: row.method,
+    provider: row.provider,
+    status: row.status,
+    currency: row.currency,
+    amountMinor: row.amount_minor,
+    livemode: row.livemode,
+    settlementEnvironment: classifySettlementEnvironment(row.method, row.livemode),
+    expiresAtIso: row.expires_at.toISOString(),
+  }
+}
+
+const QUOTE_SUMMARY_QUERY = `
+  SELECT q.id,
+         q.kind,
+         q.status,
+         q.number,
+         q.currency,
+         q.total_minor::text AS total_minor,
+         q.incoterm,
+         q.incoterm_place,
+         q.payment_terms,
+         q.lead_time,
+         q.valid_until,
+         coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
+         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version
+    FROM quote q
+`
+
+const PAYMENT_REQUEST_SUMMARY_QUERY = `
+  SELECT pr.id,
+         pr.quote_id,
+         q.number AS quote_number,
+         pr.milestone_seq,
+         pr.milestone_kind,
+         pr.label,
+         pr.method,
+         pr.provider,
+         pr.status,
+         pr.currency,
+         pr.amount_minor::text AS amount_minor,
+         pr.livemode,
+         pr.expires_at
+    FROM payment_request pr
+    LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
+`
+
+export async function listMerchantQuotesAndPayments(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
+
+    const quotesRes = await tx.query<QuoteSqlRow>(
+      `${QUOTE_SUMMARY_QUERY}
+       WHERE q.tenant_id = app_tenant_id()
+       ORDER BY q.updated_at DESC, q.created_at DESC
+       LIMIT 100`,
+    )
+
+    const prsRes = await tx.query<PaymentRequestSqlRow>(
+      `${PAYMENT_REQUEST_SUMMARY_QUERY}
+       WHERE pr.tenant_id = app_tenant_id()
+       ORDER BY pr.created_at DESC
+       LIMIT 100`,
+    )
+
+    const pspRes = await tx.query<{
+      id: string
+      provider: string
+      mode: string
+      credential_last4: string | null
+    }>(
+      `SELECT c.id, c.provider, c.mode, c.credential_last4
+         FROM psp_connection c
+        WHERE c.tenant_id = app_tenant_id()
+          AND c.status = 'ACTIVE'
+          AND EXISTS (
+            SELECT 1 FROM psp_capability k
+            WHERE k.tenant_id = c.tenant_id
+              AND k.psp_connection_id = c.id
+              AND k.capability = 'PAYMENTS'
+              AND k.status = 'ACTIVE'
+          )
+        ORDER BY c.created_at DESC`,
+    )
+
+    const payoutRes = await tx.query<{
+      id: string
+      label: string | null
+      bank_name: string
+      currency: string
+      account_last4: string
+    }>(
+      `SELECT id, label, bank_name, currency, account_last4
+         FROM payout_account
+        WHERE tenant_id = app_tenant_id() AND status = 'ACTIVE'
+        ORDER BY created_at DESC`,
+    )
+
+    const linksRes = await tx.query<{ id: string; label: string; url: string }>(
+      `SELECT id, label, url FROM payment_link WHERE tenant_id = app_tenant_id() AND status = 'ACTIVE' ORDER BY created_at DESC`,
+    )
+
+    const domainsRes = await tx.query<{ host: string }>(`SELECT host FROM payment_link_domain WHERE enabled = true ORDER BY host ASC`)
+
+    return {
+      quotes: quotesRes.rows.map(toQuoteSummaryView),
+      paymentRequests: prsRes.rows.map(toPaymentRequestSummaryView),
+      channels: {
+        pspConnections: pspRes.rows.map((r) => ({
+          id: r.id,
+          provider: r.provider,
+          mode: r.mode,
+          credentialLast4: r.credential_last4,
+        })),
+        payoutAccounts: payoutRes.rows.map((r) => ({
+          id: r.id,
+          label: r.label,
+          bankName: r.bank_name,
+          currency: r.currency,
+          accountLast4: r.account_last4,
+        })),
+        paymentLinks: linksRes.rows,
+        enabledLinkDomains: domainsRes.rows.map((r) => r.host),
+      },
+    }
+  })
+}
+
+export async function readMerchantQuoteDetail(db: Db, session: AdminSession, quoteId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quote')
+
+    const qRes = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const q = qRes.rows[0]
+    if (!q) throw new AppError('not_found', 'quote not found')
+
+    const linesRes = await tx.query<{
+      id: string
+      position: number
+      kind: string
+      product_id: string | null
+      description: string
+      quantity: string
+      unit: string | null
+      unit_price_minor: string | null
+      amount_minor: string | null
+    }>(
+      `SELECT id,
+              position,
+              kind,
+              product_id,
+              description,
+              quantity::text AS quantity,
+              unit,
+              unit_price_minor::text AS unit_price_minor,
+              amount_minor::text AS amount_minor
+         FROM quote_line
+        WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid
+        ORDER BY position ASC, id ASC`,
+      [quoteId],
+    )
+
+    return {
+      quote: toQuoteSummaryView(q),
+      lines: linesRes.rows.map((l) => ({
+        id: l.id,
+        position: Number(l.position),
+        kind: l.kind,
+        productId: l.product_id,
+        description: l.description,
+        quantity: l.quantity,
+        unit: l.unit,
+        unitPriceMinor: l.unit_price_minor,
+        amountMinor: l.amount_minor,
+      })),
+    }
+  })
+}
+
+export async function createMerchantQuoteDraft(
+  db: Db,
+  session: AdminSession,
+  input: z.infer<typeof createQuoteDraftSchema>,
+): Promise<MerchantQuoteSummaryView> {
+  if (input.incotermPlace && !input.incoterm) {
+    throw new AppError('invalid_input', 'incotermPlace requires incoterm')
+  }
+
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create quote')
+
+    if (input.inquiryId) {
+      const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
+      if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
+    }
+
+    const qRes = await tx.query<{ id: string }>(
+      `INSERT INTO quote (
+         tenant_id, kind, locale, currency, inquiry_id, incoterm, incoterm_place,
+         payment_terms, lead_time, valid_until, notes, created_by
+       ) VALUES (
+         app_tenant_id(), $1, $2, $3, $4::uuid, $5, $6,
+         $7, $8, $9::timestamptz, $10, app_user_id()
+       ) RETURNING id`,
+      [
+        input.kind ?? 'QUOTE',
+        input.locale ?? 'en',
+        input.currency,
+        input.inquiryId ?? null,
+        input.incoterm ?? null,
+        input.incotermPlace ?? null,
+        input.paymentTerms ?? null,
+        input.leadTime ?? null,
+        input.validUntil ?? null,
+        input.notes ?? null,
+      ],
+    )
+    const quoteId = qRes.rows[0]?.id ?? ''
+
+    for (let idx = 0; idx < input.lines.length; idx++) {
+      const line = input.lines[idx]
+      if (!line) continue
+      const kind = line.kind ?? 'ITEM'
+      const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
+      const unitPrice = line.unitPriceMinor ?? null
+      await tx.query(
+        `INSERT INTO quote_line (
+           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+         ) VALUES (
+           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+         )`,
+        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+      )
+    }
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (app_tenant_id(), 'USER', app_user_id(), 'quote.create', 'QUOTE', $1::uuid, jsonb_build_object('currency', $2::text))`,
+      [quoteId, input.currency],
+    )
+
+    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'created quote not found')
+    return toQuoteSummaryView(row)
+  })
+}
+
+export async function updateMerchantQuoteDraft(
+  db: Db,
+  session: AdminSession,
+  quoteId: string,
+  input: z.infer<typeof updateQuoteDraftSchema>,
+): Promise<MerchantQuoteSummaryView> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to update quote')
+
+    const curRes = await tx.query<{
+      id: string
+      status: string
+      incoterm: string | null
+      incoterm_place: string | null
+      payment_terms: string | null
+      lead_time: string | null
+      valid_until: Date | null
+      notes: string | null
+    }>(
+      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes
+         FROM quote
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+        FOR UPDATE`,
+      [quoteId],
+    )
+    const cur = curRes.rows[0]
+    if (!cur) throw new AppError('not_found', 'quote not found')
+    if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be modified directly')
+
+    const nextIncoterm = input.incoterm !== undefined ? input.incoterm : cur.incoterm
+    const nextIncotermPlace = input.incotermPlace !== undefined ? input.incotermPlace : cur.incoterm_place
+    if (nextIncotermPlace && !nextIncoterm) {
+      throw new AppError('invalid_input', 'incotermPlace requires incoterm')
+    }
+
+    if (input.lines) {
+      await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
+      for (let idx = 0; idx < input.lines.length; idx++) {
+        const line = input.lines[idx]
+        if (!line) continue
+        const kind = line.kind ?? 'ITEM'
+        const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
+        const unitPrice = line.unitPriceMinor ?? null
+        await tx.query(
+          `INSERT INTO quote_line (
+             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+           ) VALUES (
+             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+           )`,
+          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+        )
+      }
+    }
+
+    await tx.query(
+      `UPDATE quote
+          SET incoterm = $2,
+              incoterm_place = $3,
+              payment_terms = $4,
+              lead_time = $5,
+              valid_until = $6::timestamptz,
+              notes = $7
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [
+        quoteId,
+        nextIncoterm,
+        nextIncotermPlace,
+        input.paymentTerms !== undefined ? input.paymentTerms : cur.payment_terms,
+        input.leadTime !== undefined ? input.leadTime : cur.lead_time,
+        input.validUntil !== undefined ? input.validUntil : cur.valid_until ? cur.valid_until.toISOString() : null,
+        input.notes !== undefined ? input.notes : cur.notes,
+      ],
+    )
+
+    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'updated quote not found')
+    return toQuoteSummaryView(row)
+  })
+}
+
+export async function approveAndSendMerchantQuote(
+  db: Db,
+  session: AdminSession,
+  quoteId: string,
+  input?: z.infer<typeof sendQuoteBodySchema>,
+): Promise<MerchantQuoteSummaryView> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.send', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to approve and send quote')
+
+    const qRes = await tx.query<{
+      id: string
+      status: string
+      kind: string
+      currency: string
+      incoterm: string | null
+      incoterm_place: string | null
+      payment_terms: string | null
+      lead_time: string | null
+      valid_until: Date | null
+      terms: string | null
+      legal_name: string
+    }>(
+      `SELECT q.id, q.status, q.kind, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms,
+              t.legal_name
+         FROM quote q
+         JOIN tenant t ON t.id = q.tenant_id
+        WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
+        FOR UPDATE`,
+      [quoteId],
+    )
+    const cur = qRes.rows[0]
+    if (!cur) throw new AppError('not_found', 'quote not found')
+    if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be issued')
+
+    const linesRes = await tx.query<{
+      position: number
+      kind: string
+      description: string
+      quantity: string
+      unit: string | null
+      unit_price_minor: string | null
+      amount_minor: string | null
+    }>(
+      `SELECT position, kind, description, quantity::text AS quantity, unit,
+              unit_price_minor::text AS unit_price_minor, amount_minor::text AS amount_minor
+         FROM quote_line
+        WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid
+        ORDER BY position ASC`,
+      [quoteId],
+    )
+    if (linesRes.rows.length === 0 || linesRes.rows.some((l) => l.unit_price_minor === null)) {
+      throw new AppError('conflict', 'all quote lines must be priced before sending')
+    }
+
+    const effectiveValidUntil =
+      input?.validUntil ??
+      (cur.valid_until && cur.valid_until.getTime() > Date.now() ? cur.valid_until.toISOString() : new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString())
+
+    const rawBuyerToken = randomBytes(24).toString('base64url')
+    const tokenHashHex = createHash('sha256').update(rawBuyerToken, 'utf8').digest('hex')
+
+    const issuedRes = await tx.query<{ number: string; revision: number; total_minor: string }>(
+      `UPDATE quote
+          SET status = 'SENT',
+              approved_by = app_user_id(),
+              valid_until = $2::timestamptz,
+              public_token_hash = decode($3, 'hex')
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+        RETURNING number, revision, total_minor::text AS total_minor`,
+      [quoteId, effectiveValidUntil, tokenHashHex],
+    )
+    const issued = issuedRes.rows[0]
+    if (!issued) throw new AppError('conflict', 'failed to issue quote')
+
+    // 0610 延迟约束触发器 quote_issued_has_version：必须在同一事务写入冻结且不含买家 PII 的 quote_version
+    const frozenDocument = {
+      schemaVersion: 1,
+      sellerLegalName: cur.legal_name,
+      kind: cur.kind,
+      number: issued.number,
+      revision: issued.revision,
+      currency: cur.currency,
+      totalMinor: issued.total_minor,
+      incoterm: cur.incoterm,
+      incotermPlace: cur.incoterm_place,
+      paymentTerms: cur.payment_terms,
+      leadTime: cur.lead_time,
+      validUntil: effectiveValidUntil,
+      terms: cur.terms,
+      lines: linesRes.rows,
+    }
+
+    await tx.query(
+      `INSERT INTO quote_version (
+         tenant_id, quote_id, kind, number, revision, currency, total_minor, approved_by, document, content_sha256
+       ) VALUES (
+         app_tenant_id(), $1::uuid, $2, $3, $4::int, $5, $6::bigint, app_user_id(), $7::jsonb, decode(repeat('00', 32), 'hex')
+       )`,
+      [quoteId, cur.kind, issued.number, issued.revision, cur.currency, issued.total_minor, JSON.stringify(frozenDocument)],
+    )
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (app_tenant_id(), 'USER', app_user_id(), 'quote.send', 'QUOTE', $1::uuid, jsonb_build_object('number', $2::text))`,
+      [quoteId, issued.number],
+    )
+
+    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'issued quote not found')
+    return toQuoteSummaryView(row)
+  })
+}
+
+export async function createMerchantPaymentRequest(
+  db: Db,
+  session: AdminSession,
+  input: z.infer<typeof createPaymentRequestSchema>,
+): Promise<MerchantPaymentRequestSummaryView> {
+  if (new Date(input.expiresAt).getTime() <= Date.now()) {
+    throw new AppError('invalid_input', 'expiresAt must be in the future')
+  }
+
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create payment request')
+
+    const qRes = await tx.query<{ id: string; status: string; currency: string; total_minor: string; inquiry_id: string | null }>(
+      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id
+         FROM quote
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+        FOR UPDATE`,
+      [input.quoteId],
+    )
+    const quote = qRes.rows[0]
+    if (!quote) throw new AppError('not_found', 'quote not found')
+    if (!['SENT', 'VIEWED', 'ACCEPTED'].includes(quote.status)) {
+      throw new AppError('conflict', 'payment requests can only be created from issued active quotes')
+    }
+    const quoteTotal = BigInt(quote.total_minor)
+    if (quoteTotal <= 0n) {
+      throw new AppError('conflict', 'quote total must be greater than zero')
+    }
+
+    // 读取已有 ACTIVE payment_plan；若不存在则按传入里程碑或默认 100% 单里程碑创建
+    let planId = ''
+    const existingPlanRes = await tx.query<{ id: string }>(
+      `SELECT id FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
+      [quote.id],
+    )
+    if (existingPlanRes.rows[0]) {
+      planId = existingPlanRes.rows[0].id
+    } else {
+      const milestones =
+        input.planMilestones && input.planMilestones.length > 0
+          ? input.planMilestones.map((m) => ({
+              seq: m.seq,
+              kind: m.kind,
+              label: m.label,
+              amount_minor: Number(m.amountMinor),
+            }))
+          : [
+              {
+                seq: 1,
+                kind: 'DEPOSIT',
+                label: '100% Order Settlement',
+                amount_minor: Number(quote.total_minor),
+              },
+            ]
+
+      let sum = 0n
+      for (let i = 0; i < milestones.length; i++) {
+        const m = milestones[i]
+        if (!m || m.seq !== i + 1) throw new AppError('invalid_input', 'planMilestones seq must be 1..N')
+        sum += BigInt(m.amount_minor)
+      }
+      if (sum !== quoteTotal) {
+        throw new AppError('invalid_input', 'planMilestones amounts must sum exactly to quote total')
+      }
+
+      const insPlan = await tx.query<{ id: string }>(
+        `INSERT INTO payment_plan (tenant_id, quote_id, currency, total_minor, milestones, created_by)
+         VALUES (app_tenant_id(), $1::uuid, $2, $3::bigint, $4::jsonb, app_user_id())
+         RETURNING id`,
+        [quote.id, quote.currency, quote.total_minor, JSON.stringify(milestones)],
+      )
+      planId = insPlan.rows[0]?.id ?? ''
+    }
+
+    const milestoneSeq = input.milestoneSeq ?? 1
+
+    let pspConnectionId: string | null = null
+    let provider: string | null = null
+    let livemode: boolean | null = null
+    let payoutAccountId: string | null = null
+    let paymentLinkId: string | null = null
+    let transferReference: string | null = null
+
+    if (input.method === 'PSP') {
+      const connRes = await tx.query<{ id: string; provider: string; mode: string }>(
+        `SELECT c.id, c.provider, c.mode
+           FROM psp_connection c
+          WHERE c.tenant_id = app_tenant_id()
+            AND ($1::uuid IS NULL OR c.id = $1::uuid)
+            AND c.status = 'ACTIVE'
+            AND EXISTS (
+              SELECT 1 FROM psp_capability k
+              WHERE k.tenant_id = c.tenant_id
+                AND k.psp_connection_id = c.id
+                AND k.capability = 'PAYMENTS'
+                AND k.status = 'ACTIVE'
+            )
+          ORDER BY c.created_at DESC
+          LIMIT 1`,
+        [input.pspConnectionId ?? null],
+      )
+      const conn = connRes.rows[0]
+      if (!conn) {
+        throw new AppError('precondition_failed', 'no active PSP connection with PAYMENTS capability')
+      }
+      pspConnectionId = conn.id
+      provider = conn.provider
+      livemode = conn.mode === 'LIVE'
+    } else if (input.method === 'BANK_TRANSFER') {
+      const paRes = await tx.query<{ id: string }>(
+        `SELECT id FROM payout_account
+          WHERE tenant_id = app_tenant_id()
+            AND ($1::uuid IS NULL OR id = $1::uuid)
+            AND status = 'ACTIVE'
+          ORDER BY created_at DESC
+          LIMIT 1`,
+        [input.payoutAccountId ?? null],
+      )
+      const pa = paRes.rows[0]
+      if (!pa) {
+        throw new AppError('precondition_failed', 'no active locked payout account available')
+      }
+      payoutAccountId = pa.id
+      transferReference = input.transferReference ?? `BT-${randomBytes(5).toString('hex').toUpperCase()}`
+    } else {
+      if (input.paymentLinkId) {
+        const linkRes = await tx.query<{ id: string }>(
+          `SELECT id FROM payment_link WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`,
+          [input.paymentLinkId],
+        )
+        if (!linkRes.rows[0]) throw new AppError('not_found', 'active payment link not found')
+        paymentLinkId = linkRes.rows[0].id
+      } else if (input.paymentLinkUrl) {
+        try {
+          const insLink = await tx.query<{ id: string }>(
+            `INSERT INTO payment_link (tenant_id, kind, label, url, created_by)
+             VALUES (app_tenant_id(), 'URL', $1, $2, app_user_id())
+             RETURNING id`,
+            [input.paymentLinkLabel ?? 'External Payment Link', input.paymentLinkUrl],
+          )
+          paymentLinkId = insLink.rows[0]?.id ?? null
+        } catch (err) {
+          const code = (err as { code?: string } | null)?.code
+          if (code === '23503' || code === '23514') {
+            throw new AppError('invalid_input', 'payment link URL host is not in platform allowlist')
+          }
+          throw err
+        }
+      } else {
+        throw new AppError('invalid_input', 'PAYMENT_LINK requires paymentLinkId or allowlisted paymentLinkUrl')
+      }
+    }
+
+    let requestId = ''
+    try {
+      const prIns = await tx.query<{ id: string }>(
+        `INSERT INTO payment_request (
+           tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label,
+           method, psp_connection_id, provider, payout_account_id, payment_link_id,
+           currency, amount_minor, livemode, expires_at, note, idempotency_key,
+           transfer_reference, created_by
+         ) VALUES (
+           app_tenant_id(), $1::uuid, $2::uuid, $3::smallint, 'DEPOSIT', 'Milestone',
+           $4, $5::uuid, $6, $7::uuid, $8::uuid,
+           $9, 1, $10::boolean, $11::timestamptz, $12, $13,
+           $14, app_user_id()
+         ) RETURNING id`,
+        [
+          planId,
+          quote.id,
+          milestoneSeq,
+          input.method,
+          pspConnectionId,
+          provider,
+          payoutAccountId,
+          paymentLinkId,
+          quote.currency,
+          livemode,
+          input.expiresAt,
+          input.note ?? null,
+          input.idempotencyKey,
+          transferReference,
+        ],
+      )
+      requestId = prIns.rows[0]?.id ?? ''
+    } catch (err) {
+      if ((err as { code?: string } | null)?.code === '23505') {
+        throw new AppError('conflict', 'active payment request already exists for this milestone or idempotencyKey')
+      }
+      throw err
+    }
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (
+         app_tenant_id(),
+         'USER',
+         app_user_id(),
+         'payment_request.create',
+         'PAYMENT_REQUEST',
+         $1::uuid,
+         jsonb_build_object('quoteId', $2::text, 'method', $3::text, 'milestoneSeq', $4::int)
+       )`,
+      [requestId, quote.id, input.method, milestoneSeq],
+    )
+
+    const readback = await tx.query<PaymentRequestSqlRow>(`${PAYMENT_REQUEST_SUMMARY_QUERY} WHERE pr.tenant_id = app_tenant_id() AND pr.id = $1::uuid`, [
+      requestId,
+    ])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'created payment request not found')
+    return toPaymentRequestSummaryView(row)
+  })
+}

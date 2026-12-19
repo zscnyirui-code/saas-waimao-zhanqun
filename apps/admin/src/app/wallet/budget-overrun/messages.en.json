@@ -1,0 +1,203 @@
+{
+  "pageTitle": "Budget Governance, Overrun Continuation & Pre-Task Estimates",
+  "pageSubtitle": "Manage monthly total and four category budgets, review 1.5x overrun task holds for same-task continuation, inspect eight pre-task estimate states, and configure auto top-up preferences.",
+  "nav": {
+    "backToWallet": "Back to Wallet Overview",
+    "openTopup": "Open Top-Up & Bank Slips",
+    "openBilling": "View Billing Ledger"
+  },
+  "budgets": {
+    "title": "Monthly Total & Four Category Budgets",
+    "description": "Set monthly metered spending caps across total usage and four business categories. Reaching a budget cap pauses metered generation jobs only and never affects storefront visits or free buyer inquiries.",
+    "monthlyTotalLabel": "Monthly Total Budget (CNY)",
+    "monthlyTotalHint": "Controls overall monthly metered task expenditure for this workspace.",
+    "categories": {
+      "socialMarketing": {
+        "label": "Social Marketing (CNY)",
+        "hint": "Budget for multi-channel post drafting, localization, and scheduled campaigns."
+      },
+      "inquiryHandling": {
+        "label": "Inquiry Handling (CNY)",
+        "hint": "Budget for buyer inquiry summaries, multilingual reply drafts, and intent tagging."
+      },
+      "siteSupport": {
+        "label": "Site Support (CNY)",
+        "hint": "Budget for live reception reply assistance and knowledge base retrieval."
+      },
+      "weeklyReport": {
+        "label": "Weekly Report (CNY)",
+        "hint": "Budget for weekly business performance digests and trend analysis."
+      }
+    },
+    "metrics": {
+      "confirmedTitle": "Server-Confirmed Budgets",
+      "confirmedMonthlyTotal": "Confirmed Monthly Total",
+      "allocatedTotal": "Sum of Four Categories",
+      "unallocated": "Unallocated Reserve",
+      "overAllocated": "Category Sum Above Total Advisory"
+    },
+    "draftRestoredBanner": "Restored your unsaved budget draft from the current session. Review the values and retry saving whenever ready.",
+    "saveBtn": "Save Budget Settings",
+    "savingBtn": "Saving Budgets...",
+    "retryBtn": "Retry Saving Budgets",
+    "savedStatus": "Monthly total and four category budgets are confirmed by the server, and the local draft has been cleared.",
+    "failedStatus": "Could not reach the server while saving budgets. Your unsaved draft is preserved in session storage across page refreshes—use retry to submit again.",
+    "errors": {
+      "EMPTY": "Enter a valid budget amount (up to two decimal places).",
+      "INVALID_FORMAT": "Invalid amount format. Enter a non-negative number with up to two decimal places.",
+      "NEGATIVE": "Budget amount cannot be negative.",
+      "NON_POSITIVE": "Amount must be greater than zero.",
+      "OUT_OF_RANGE": "Budget amount exceeds the monthly safety ceiling. Check and re-enter."
+    }
+  },
+  "holds": {
+    "title": "1.5x Overrun Paused Tasks & Continuation Decisions",
+    "description": "Long-running jobs automatically pause when actual spend reaches or exceeds 1.5x of the original estimate. Confirm a new cap to continue the exact same task or stop remaining processing and release unused holds.",
+    "emptyState": "No paused tasks are currently awaiting a 1.5x overrun continuation decision.",
+    "badgePaused": "Paused at 1.5x Overrun",
+    "badgeApproved": "Approved Same-Task Continuation",
+    "badgeStopped": "Stopped Remaining Processing",
+    "fields": {
+      "taskName": "Paused Task Name",
+      "taskRef": "Task Reference",
+      "originalEstimate": "Original Estimate Cap",
+      "cap150": "1.5x Pause Threshold",
+      "actualSpent": "Current Actual Spend",
+      "requestedNewCap": "Requested New Cap"
+    },
+    "approveBtn": "Approve & Continue Same Task",
+    "stopBtn": "Stop Remaining Processing",
+    "submittingBtn": "Submitting Decision...",
+    "errorNotice": "Failed to submit hold decision. Please try again shortly.",
+    "dialog": {
+      "title": "Confirm New Cap & Continue Same Task",
+      "description": "Approving authorizes the requested cap and resumes the paused task directly under its existing task reference without creating a duplicate job.",
+      "closeLabel": "Close overrun continuation confirmation dialog",
+      "sameTaskPromise": "Same-task guarantee: execution resumes from the checkpoint with the exact same task reference, and completed steps are never billed twice.",
+      "cancelBtn": "Cancel",
+      "confirmBtn": "Confirm & Continue This Task",
+      "submittingBtn": "Authorizing Continuation..."
+    },
+    "receipts": {
+      "approvedTitle": "Overrun Continuation Receipt · Resumed Same Task",
+      "stoppedTitle": "Task Stop Receipt · Remaining Work Halted & Hold Released",
+      "receiptRefLabel": "Receipt Reference",
+      "taskRefLabel": "Continued Task Reference",
+      "stoppedTaskRefLabel": "Stopped Task Reference",
+      "effectiveCapLabel": "Effective New Cap",
+      "settledAmountLabel": "Settled Actual Spend",
+      "releasedHoldLabel": "Released Unused Hold"
+    }
+  },
+  "estimate": {
+    "title": "Eight-State Pre-Task Cost Estimate & Hold Preflight",
+    "description": "Review estimated consumption, required pre-authorization hold, available balance, and remaining category budget before starting any metered task.",
+    "switcherLabel": "Preflight State Scenario Preview",
+    "modelTier": {
+      "label": "Active Billing Model",
+      "standard": "Standard Model",
+      "economy": "Economy Model"
+    },
+    "metrics": {
+      "estimated": "Estimated Consumption",
+      "freezeHold": "Required Freeze Hold",
+      "availableBalance": "Available Balance",
+      "categoryRemaining": "Remaining Category Budget",
+      "shortfall": "Top-Up Shortfall Needed",
+      "economyEstimated": "Economy Model Estimate",
+      "economySavings": "Projected Cost Savings",
+      "lockedHoldRef": "Locked Hold Reference"
+    },
+    "actions": {
+      "switchEconomyBtn": "Switch to Economy Model to Lower Cost",
+      "switchedBadge": "Switched to Economy Model",
+      "topupLink": "Top Up Balance Now",
+      "launchReady": "Lock Hold & Start Task",
+      "launchDirect": "Start Task Without Hold",
+      "launchFromHold": "Execute with Locked Hold",
+      "launchBlocked": "Launch Blocked Until Resolved",
+      "launchedNotice": "Task passed pre-launch budget and hold verification and entered the execution queue."
+    },
+    "states": {
+      "calculating": {
+        "tab": "Calculating Quote",
+        "badge": "Calculating Estimate",
+        "sampleTaskTitle": "Five-locale product specification sheet localization",
+        "detail": "Measuring input volume and target locales to compute a transparent pre-launch cost quote. Please wait before starting."
+      },
+      "ready_to_freeze": {
+        "tab": "Ready to Freeze & Start",
+        "badge": "Balance & Budget Ready",
+        "sampleTaskTitle": "Five-locale product specification sheet localization",
+        "detail": "Both wallet balance and category budget cover this task. A temporary hold will be locked at launch and settled by actual usage."
+      },
+      "near_category_budget_warning": {
+        "tab": "Near Category Budget Warning",
+        "badge": "Approaching Category Cap",
+        "sampleTaskTitle": "Quarterly key buyer inquiry segmentation & follow-up digest",
+        "detail": "Completing this task will push category budget usage past 80%. Review remaining category headroom before proceeding."
+      },
+      "exceeds_budget_blocked": {
+        "tab": "Exceeds Budget Blocked",
+        "badge": "Blocked by Budget Cap",
+        "sampleTaskTitle": "Annual global social media campaign batch generation",
+        "detail": "Estimated spend exceeds the monthly total or remaining category budget. Raise the budget cap or reduce batch scope first."
+      },
+      "insufficient_balance_topup": {
+        "tab": "Insufficient Balance",
+        "badge": "Top-Up Required",
+        "sampleTaskTitle": "European distributor catalog multilingual executive summary",
+        "detail": "Available wallet balance is lower than the required freeze hold. Complete a top-up before launching this task."
+      },
+      "recommend_economy_model": {
+        "tab": "Recommend Economy Model",
+        "badge": "Lower Cost Model Available",
+        "sampleTaskTitle": "Multi-site customer support FAQ batch refinement",
+        "detail": "Standard model cost is relatively high for this batch. Switch to the economy model to cut both required hold and actual spend."
+      },
+      "low_cost_direct_pass": {
+        "tab": "Low-Cost Direct Pass",
+        "badge": "Hold-Exempt Micro Task",
+        "sampleTaskTitle": "Single buyer inquiry instant language & intent summary",
+        "detail": "This lightweight operation falls below the freeze threshold (zero hold locked) and can start immediately with actual usage billing."
+      },
+      "hold_locked_ready": {
+        "tab": "Hold Locked & Ready",
+        "badge": "Funds Hold Locked",
+        "sampleTaskTitle": "Weekly storefront traffic & inquiry conversion report",
+        "detail": "Pre-authorization hold has been locked and verified. The task is ready for immediate execution."
+      }
+    }
+  },
+  "autoTopup": {
+    "title": "Auto Top-Up Thresholds & Monthly Cap",
+    "description": "Configure low-balance trigger threshold, single top-up amount, and monthly cumulative auto top-up ceiling.",
+    "honestyBannerTitle": "Payment Channel Status",
+    "honestyBannerBody": "Automatic debit channel is not connected yet. Only threshold and cap preferences are saved; no automatic charge will occur.",
+    "switchLabel": "Enable Auto Top-Up Preference",
+    "switchOnBadge": "Preference Enabled",
+    "switchOffBadge": "Disabled",
+    "capReachedTitle": "Monthly auto top-up cap reached",
+    "capReachedBody": "Cumulative auto top-up spend has reached your monthly ceiling; no further auto top-ups will trigger this calendar month. Monthly total used: ",
+    "fields": {
+      "triggerThresholdLabel": "Trigger Balance Threshold (CNY)",
+      "triggerThresholdHint": "Triggers low-balance alerts or future replenishment once available balance drops below this threshold.",
+      "singleTopupLabel": "Single Top-Up Amount (CNY)",
+      "singleTopupHint": "Standard amount per replenishment event.",
+      "monthlyCapLabel": "Monthly Auto Top-Up Cap (CNY)",
+      "monthlyCapHint": "Maximum cumulative auto top-up amount per calendar month; must be greater than or equal to the single top-up amount."
+    },
+    "saveBtn": "Save Auto Top-Up Settings",
+    "savingBtn": "Saving Settings...",
+    "savedNotice": "Auto top-up preferences saved. Automatic debit channel is not connected yet. Only threshold and cap preferences are saved; no automatic charge will occur.",
+    "saveFailedNotice": "Could not save auto top-up settings. Check your network or inputs and try again.",
+    "errors": {
+      "EMPTY": "Enter a complete amount.",
+      "INVALID_FORMAT": "Enter a valid numeric amount with up to two decimal places.",
+      "NEGATIVE": "Amount cannot be negative.",
+      "NON_POSITIVE": "Both single top-up amount and monthly auto top-up cap must be greater than zero.",
+      "OUT_OF_RANGE": "Entered amount exceeds the safety ceiling. Adjust and try again.",
+      "MONTHLY_CAP_BELOW_SINGLE": "Monthly auto top-up cap cannot be less than the single top-up amount. Raise the monthly cap or lower the single amount."
+    }
+  }
+}

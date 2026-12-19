@@ -1,0 +1,210 @@
+{
+  "pageTitle": "One-Click Self-Diagnostics",
+  "pageSubtitle": "Run live checks across platform API connectivity, custom domain DNS and HTTPS certificates, and site publication QA, then copy or escalate an auto-redacted diagnostic report.",
+  "nav": {
+    "backToHelp": "Back to Help Center",
+    "openDomains": "Domains & TLS",
+    "openReleases": "Releases & Rollback"
+  },
+  "runner": {
+    "heading": "Live Self-Service Health Checks",
+    "description": "Inspect core API reachability, bound domain verification and TLS certificates, active storefront releases, and external channel integration boundaries.",
+    "hostnameLabel": "Target hostname filter (optional)",
+    "hostnamePlaceholder": "e.g. www.your-brand.com (leave blank to inspect all bound domains)",
+    "hostnameHint": "Enter a bare domain name without https:// scheme prefixes or URL paths.",
+    "hostnameInvalid": "Invalid hostname format. Enter a valid domain without scheme prefixes, slashes, or brackets.",
+    "runAction": "Run One-Click Diagnostics",
+    "runningAction": "Running checks...",
+    "rerunAction": "Re-run All Checks",
+    "checkedAtLabel": "Last checked",
+    "notCheckedYet": "Initializing initial diagnostic sweep...",
+    "retryItemAction": "Retry Check"
+  },
+  "statuses": {
+    "okState": "Passed",
+    "warnState": "Attention Needed",
+    "failState": "Action Required",
+    "unavailableState": "Not Connected / Unavailable",
+    "loadingState": "Checking"
+  },
+  "summaryBar": {
+    "passCount": "Passed",
+    "warnCount": "Warnings",
+    "failCount": "Failures",
+    "unavailableCount": "Unavailable"
+  },
+  "checks": {
+    "API_HEALTH": {
+      "title": "Help Center & Core API Connectivity",
+      "fixCta": "Open Help & Service Guides",
+      "reasons": {
+        "healthy": "Merchant admin application service and primary database connection are healthy.",
+        "health_degraded": "Health endpoint responded, but one or more runtime indicators reported a degraded state.",
+        "db_down": "Database connectivity probe reported down; read and write operations may be impacted.",
+        "health_unreachable": "Unable to reach the health probe endpoint right now. Check your network and retry."
+      },
+      "metrics": {
+        "dbLabel": "Database state",
+        "dbOk": "Healthy",
+        "dbDown": "Down",
+        "dbDegraded": "Degraded",
+        "dbUnknown": "Unknown",
+        "profileLabel": "Runtime profile"
+      },
+      "steps": {
+        "fail": [
+          "Use Retry Check on this card to rule out a transient network blip.",
+          "If the failure persists, copy the redacted diagnostic summary below and submit a high-priority support ticket."
+        ],
+        "warn": ["Verify workspace session stability before publishing storefront updates or modifying domain records."]
+      }
+    },
+    "DOMAIN_TLS": {
+      "title": "Custom Domain DNS & TLS Certificate",
+      "fixCta": "Fix in Domain Management",
+      "externalNotice": "Live external edge DNS and certificate authority probing is not connected yet; checks reflect persisted domain verification and TLS records without fabricating external probe results.",
+      "reasons": {
+        "domain_tls_active": "Bound custom domain ownership is verified and HTTPS/TLS certificates are active.",
+        "no_custom_domain_bound": "No custom domain is bound to this storefront yet; visitors can only use the default endpoint.",
+        "domain_pending_dns_or_tls": "Custom domain is registered and awaiting DNS TXT/CNAME propagation or TLS certificate issuance.",
+        "target_domain_unbound": "The specified target hostname is not bound to this storefront or has been removed.",
+        "domain_tls_failed": "Custom domain DNS verification or TLS certificate issuance failed and requires DNS record updates.",
+        "domains_forbidden": "Your current role does not have permission to inspect domain bindings. Contact a workspace administrator.",
+        "domains_unauthenticated": "Your sign-in session has expired. Sign in again to inspect domain status.",
+        "domains_unavailable": "Domain diagnostic endpoint is temporarily unavailable while sibling checks remain unaffected."
+      },
+      "failureReasons": {
+        "DNS_RECORD_MISMATCH": "DNS TXT or CNAME record values do not match expected verification targets",
+        "CAA_RESTRICTED": "Domain CAA records block the platform certificate authority from issuing TLS certificates",
+        "HOSTNAME_IN_USE": "This hostname is already claimed by another workspace",
+        "CERTIFICATE_FAILED": "Automatic TLS certificate issuance failed; verify CNAME target configuration",
+        "SAFE_BROWSING_FLAGGED": "Hostname triggered a Safe Browsing security hold that must be cleared first",
+        "OTHER": "Domain verification failed; review detailed check logs in Domain Management"
+      },
+      "metrics": {
+        "boundCountLabel": "Bound domains",
+        "activeTlsCountLabel": "Active TLS",
+        "primaryDomainLabel": "Inspected hostname",
+        "noPrimaryDomain": "None bound",
+        "failureReasonLabel": "Blocking reason"
+      },
+      "steps": {
+        "fail": [
+          "Open Domain Management to verify TXT ownership and CNAME target records without altering existing corporate email MX records.",
+          "If CAA restriction is reported, authorize the platform certificate authority at your DNS provider and re-verify."
+        ],
+        "warn": [
+          "Bind your brand hostname in Domain Management and publish the required TXT and CNAME DNS records.",
+          "Allow time for DNS propagation, then re-run diagnostics here to confirm TLS activation."
+        ],
+        "unavailable": ["Retry this card individually once the domain service recovers."]
+      }
+    },
+    "SITE_RELEASE": {
+      "title": "Storefront Release & Preflight QA Status",
+      "fixCta": "Open Release Console",
+      "reasons": {
+        "live_release_healthy": "An active storefront release is live with zero preflight QA blockers or pending warnings.",
+        "site_uninitialized": "Storefront workspace has not been initialized yet. Complete onboarding or create your first draft.",
+        "no_live_release_yet": "Storefront drafts exist, but no release has been published live for buyers yet.",
+        "no_live_release_qa_blocked": "No live release is active and recent release attempts failed preflight QA or build checks.",
+        "live_release_degraded": "Current live release reports QA blocking findings or a degraded state requiring review or rollback.",
+        "live_with_pending_or_warnings": "Storefront is live, with pending draft releases or non-blocking QA warnings awaiting review.",
+        "releases_forbidden": "Your current role cannot read storefront release history. Contact a workspace administrator.",
+        "releases_unauthenticated": "Your sign-in session has expired. Sign in again to inspect release status.",
+        "releases_unavailable": "Storefront release diagnostic endpoint is temporarily unavailable. Retry this card independently."
+      },
+      "metrics": {
+        "liveVersionLabel": "Live version",
+        "noLiveVersion": "Unpublished",
+        "pendingDraftsLabel": "Pending drafts",
+        "blockingCountLabel": "QA blockers",
+        "warningCountLabel": "QA warnings"
+      },
+      "steps": {
+        "fail": [
+          "Open Releases & Rollback to inspect preflight QA blockers, resolve missing content or policy findings, and republish.",
+          "If a recent release introduced storefront regressions, roll back atomically to the previous healthy version."
+        ],
+        "warn": ["Review pending draft versions and preflight QA warnings in the Release Console before publishing."],
+        "unavailable": ["Use Retry Check on this card to reload release and QA telemetry independently."]
+      }
+    },
+    "EXTERNAL_PROBES": {
+      "title": "External Payment Gateway & Social Channel Probes",
+      "fixCta": "View Integration Guides",
+      "externalNotice": "Live external payment service provider and third-party social channel credential probes are not connected yet; marked honestly as Not Connected rather than a merchant failure.",
+      "reasons": {
+        "external_psp_dns_unconnected": "External settlement PSP and social dispatch live probes are not connected in this environment and do not block storefront publishing or inquiry capture."
+      },
+      "steps": {
+        "unavailable": [
+          "No immediate fix is required from your team; live external PSP and social token probes activate automatically once provider credentials are connected.",
+          "Attach the redacted diagnostic summary below to a support ticket if you need assistance planning payout or social onboarding."
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "heading": "Auto-Redacted Diagnostic Bundle & Ticket Escalation",
+    "description": "Email addresses, Bearer authorization headers, API tokens, phone numbers, and 36-character internal UUIDs are automatically stripped before previewing, copying, or submitting.",
+    "noteLabel": "Additional symptoms or log snippet (optional, auto-redacted)",
+    "notePlaceholder": "Paste error symptoms, affected page paths, or timestamps. Emails, Bearer headers, secret tokens, and internal UUIDs are redacted automatically.",
+    "noteHint": "Never paste raw account passwords; every pasted snippet is sanitized before preview and ticket submission.",
+    "previewLabel": "Redacted diagnostic summary attached to clipboard & support ticket",
+    "redactionSummaryLabel": "Auto-redacted items",
+    "redactionClean": "No sensitive credentials detected and all internal UUID identifiers have been stripped.",
+    "redactionCounts": {
+      "emailCount": "Emails",
+      "bearerCount": "Bearer headers",
+      "authItemCount": "Auth keys",
+      "phoneCount": "Phones",
+      "uuidCount": "Internal UUIDs"
+    },
+    "copyAction": "Copy Redacted Summary",
+    "copiedFeedback": "Redacted diagnostic summary copied to clipboard.",
+    "copyFailedFeedback": "Clipboard access is unavailable in this browser; select directly from the preview box or submit a diagnostic ticket."
+  },
+  "ticket": {
+    "formHeading": "Submit Diagnostic Ticket",
+    "formDescription": "Escalate the auto-redacted diagnostic summary above directly to platform support with category and priority routing.",
+    "categoryLegend": "Ticket category",
+    "categories": {
+      "SITE": "Storefront, Domain & Release",
+      "GENERAL": "Account, Billing & General"
+    },
+    "priorityLabel": "Priority",
+    "priorities": {
+      "LOW": "Low (General question)",
+      "NORMAL": "Normal (Standard troubleshooting)",
+      "HIGH": "High (DNS or publishing impacted)",
+      "URGENT": "Urgent (Live storefront outage)"
+    },
+    "subjectLabel": "Ticket subject",
+    "subjectPlaceholder": "Summarize the issue for support engineers (1-200 characters)",
+    "subjectHint": "Emails, tokens, and internal UUIDs in the subject are also redacted automatically on submission.",
+    "defaultSubject": "Self-diagnostics escalation: assist with domain TLS and storefront release checks",
+    "submitAction": "Submit Diagnostic Ticket",
+    "submittingAction": "Submitting Ticket...",
+    "validation": {
+      "subject_required": "Enter a ticket subject before submitting.",
+      "subject_too_long": "Ticket subject must be 200 characters or fewer.",
+      "body_required": "Diagnostic summary cannot be empty. Run diagnostics first."
+    },
+    "receipt": {
+      "heading": "Diagnostic Ticket Submitted",
+      "deduplicatedHeading": "Matched Existing Idempotent Ticket Receipt",
+      "refLabel": "Ticket reference",
+      "statusLabel": "Current status",
+      "statusOpen": "Open — awaiting support response",
+      "bodyHint": "Support engineers received your redacted diagnostic bundle. Track updates anytime in Help Center."
+    },
+    "errors": {
+      "login": "Your sign-in session has expired. Please sign in again before submitting a support ticket.",
+      "forbidden": "Your current workspace role (such as Viewer) does not have permission to open support tickets.",
+      "conflict": "An idempotency conflict occurred for this submission key. Edit the note or retry to generate a fresh request.",
+      "invalid_input": "Ticket fields failed server validation. Check the subject length and try again.",
+      "unavailable": "Support ticket service is temporarily unavailable. Clicking Submit again safely reuses the same idempotency key without creating duplicates."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T18:56:17.436Z",
+  "files": [
+    {
+      "path": "packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts",
+      "sha256": "de2fb3ea14e8e836afce6d7990160aa6e45ff2b146295410f2c18421aab5f68c"
+    }
+  ]
+}

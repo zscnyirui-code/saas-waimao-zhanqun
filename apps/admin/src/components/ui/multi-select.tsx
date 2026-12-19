@@ -68,7 +68,7 @@ export function MultiSelect({
       <div
         data-slot="multi-select"
         className={cn(
-          'ui-interactive flex min-h-9 w-80 flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1.5 hover:border-line-strong',
+          'ui-interactive flex min-h-11 w-80 flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 hover:border-line-strong',
           disabled && 'pointer-events-none opacity-45',
           className,
         )}
@@ -77,7 +77,7 @@ export function MultiSelect({
           <span
             key={opt.value}
             data-slot="multi-select-tag"
-            className="inline-flex h-[22px] items-center gap-1 rounded-full bg-surface-muted px-2 text-xs leading-[1.125rem] text-ink"
+            className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs leading-[1.125rem] text-ink"
           >
             <span>{opt.label}</span>
             <button
@@ -85,7 +85,7 @@ export function MultiSelect({
               aria-label={removeLabel(opt.label)}
               disabled={disabled}
               onClick={() => onChange(value.filter((v) => v !== opt.value))}
-              className="ui-interactive inline-flex size-4 min-h-0 min-w-0 items-center justify-center rounded-full text-ink-muted hover:bg-line hover:text-ink"
+              className="ui-interactive relative inline-flex size-5 items-center justify-center rounded-full text-ink-muted after:absolute after:-inset-3 after:content-[''] hover:bg-line hover:text-ink"
             >
               <Icon name="x" size={12} />
             </button>
@@ -97,7 +97,7 @@ export function MultiSelect({
             data-slot="multi-select-trigger"
             disabled={disabled}
             aria-label={ariaLabel ?? placeholder}
-            className="ui-interactive inline-flex min-h-6 flex-1 items-center justify-between gap-2 rounded-[4px] px-1 text-left text-sm leading-[1.375rem] text-ink-subtle hover:text-ink"
+            className="ui-interactive inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-[4px] px-1 text-left text-sm leading-[1.375rem] text-ink-subtle hover:text-ink"
           >
             <span className="truncate">{placeholder}</span>
             <svg
@@ -131,7 +131,7 @@ export function MultiSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
-              className="mb-1.5 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-brand"
+              className="mb-1.5 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-2.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-brand"
             />
           ) : null}
           <div role="listbox" aria-multiselectable="true" className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
@@ -150,7 +150,7 @@ export function MultiSelect({
                     disabled={opt.disabled}
                     onClick={() => toggleValue(opt.value)}
                     className={cn(
-                      'ui-interactive flex h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 text-left text-sm leading-[1.375rem] hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-45',
+                      'ui-interactive flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-sm leading-[1.375rem] hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-45',
                       selected ? 'bg-brand-soft font-medium text-brand' : 'text-ink',
                     )}
                   >

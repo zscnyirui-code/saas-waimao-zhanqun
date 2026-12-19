@@ -1,0 +1,94 @@
+{
+  "queueHeading": "待复核事实队列",
+  "queueSubtitle": "按风险等级与到期日优先排序；确认操作须经二次确认并记录服务端回执。",
+  "emptyTitle": "当前尚未载入待复核队列",
+  "emptyBody": "读取事实账本后，待人工核对与临期事实将按风险优先级在此排列。",
+  "allClearedTitle": "当前账本中全部待复核条目已处理",
+  "allClearedBody": "新进件或新录入的候选事实将自动进入此队列，按风险等级与到期日排序。",
+  "loadAction": "同步待复核队列",
+  "riskLabels": {
+    "HIGH": "高风险",
+    "MEDIUM": "中风险",
+    "LOW": "低风险"
+  },
+  "expiryLabels": {
+    "expired": "已到期",
+    "expiringSoon": "临期预警",
+    "valid": "有效期内",
+    "none": "长期有效"
+  },
+  "tabsLabel": "事实核对详情视图",
+  "tabs": {
+    "source": "出处摘录",
+    "certificate": "证书范围",
+    "expiry": "临期与影响",
+    "history": "复核记录"
+  },
+  "source": {
+    "heading": "原始出处与摘录",
+    "fileLabel": "来源文件",
+    "pageLabel": "页码定位",
+    "excerptLabel": "原文摘录",
+    "pendingValue": "待接入原始出处接口",
+    "pendingHint": "单条原始文件预览与页码摘录接口接入后，将在此直接展示核对片段。"
+  },
+  "certificate": {
+    "heading": "证书持证人与声明范围核查",
+    "holderLabel": "证书持证主体",
+    "companyLabel": "当前商户主体",
+    "holderMismatchTitle": "第三方持证范围受限",
+    "holderMismatchBody": "持证主体与当前商户不一致，禁止扩大为本公司持证声明；受限态仅允许使用「由持证合作工厂生产」类限定措辞。",
+    "holderMatchBody": "请核对证书覆盖型号、标准编号与有效期，切勿超范围套用至未测型号。",
+    "flagButton": "报告证书资料问题",
+    "flagPendingNotice": "证书问题标记与复核请求接口待接入，本次未写入服务端工单。"
+  },
+  "expiry": {
+    "heading": "到期日与当天自动影响",
+    "validUntilLabel": "有效截止（UTC）",
+    "impactPagesLabel": "受影响页面数",
+    "impactPending": "待接入页面引用统计接口",
+    "sameDayImpactTitle": "到期当天自动处置规则",
+    "sameDayImpactBody": "证书或声明到期当天将自动撤下对应展示徽章，并停止相关定时帖文对外投放，已发报价历史快照保持不变。",
+    "renewalButton": "登记待补续期文件",
+    "renewalPendingNotice": "续期跟进工单接口待接入，请在取得新证后重新上传资料核验。"
+  },
+  "history": {
+    "heading": "复核轨迹与责任人",
+    "reviewerLabel": "最近复核人",
+    "reviewedAtLabel": "复核时间（UTC）",
+    "statusLabel": "当前状态",
+    "pendingNotice": "完整历史复核流水接口待接入；新确认条目实时写入服务端审计记录。"
+  },
+  "actions": {
+    "confirmTrigger": "核验并确认",
+    "rejectTrigger": "驳回此事实",
+    "highRiskBlocked": "高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。",
+    "confirmReceipt": "已由服务端确认并生效，当前事实可供站点与产品引用。",
+    "alreadyConfirmed": "该条目已由服务端确认生效。"
+  },
+  "confirmDialog": {
+    "title": "二次确认此事实条目",
+    "subtitle": "确认后将向服务端写入正式确认记录，请核对键值、内容与适用边界。",
+    "attributeLabel": "属性键",
+    "valueLabel": "事实内容",
+    "riskLabel": "风险级别",
+    "cancel": "取消",
+    "submit": "确认写入服务端",
+    "submitting": "正在提交…"
+  },
+  "rejectDialog": {
+    "title": "选择驳回原因",
+    "subtitle": "必须选择明确原因后方可提交；驳回后该候选事实不进入对外展示。",
+    "reasonGroupLabel": "驳回原因列表",
+    "reasons": {
+      "unverified_source": "缺少可核验原始出处或页码依据",
+      "holder_mismatch": "证书持证主体与商户主体不符且超范围",
+      "expired_document": "证明文件已过期或超出有效期",
+      "scope_exceeded": "表述超出认证或检测覆盖型号范围",
+      "duplicate_conflict": "与既有已确认事实冲突或重复"
+    },
+    "cancel": "取消",
+    "submit": "提交驳回原因",
+    "pendingNotice": "服务端驳回记录接口待接入，已记录所选原因供核对，未变更当前条目状态。"
+  }
+}

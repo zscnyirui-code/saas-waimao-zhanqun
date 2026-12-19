@@ -1,0 +1,205 @@
+{
+  "pageTitle": "Unused Balance Refunds, Bill Disputes & Overage Approvals",
+  "pageSubtitle": "Calculate exact settled refundable balances, submit single-charge usage disputes, and review task overage budget authorizations.",
+  "nav": {
+    "backToWallet": "Back to Wallet Overview",
+    "openBilling": "Statements & Invoices",
+    "openCostCap": "Cost Cap Guard",
+    "openTransfer": "Transfers & Budget"
+  },
+  "notices": {
+    "pspUnconnectedTitle": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "pspUnconnectedBody": "Automated original-route refund settlement is currently not connected to an external payment institution, so the automatic refund trigger is hidden. You can still reconcile ledger items, manage overage holds, or file a manual finance ticket.",
+    "pspUnconnectedBillingCta": "Open Ledger Statements",
+    "pspUnconnectedTicketCta": "File Manual Support Ticket",
+    "refreshStatusCta": "Refresh Connection Status",
+    "freeCoreTitle": "Free storefront hosting and buyer inquiries stay active",
+    "freeCoreBody": "Published storefronts, multilingual catalog pages, and buyer inquiry delivery remain active regardless of refund reviews or usage bill disputes."
+  },
+  "states": {
+    "loadingTitle": "Syncing wallet ledger and settlement status…",
+    "loadErrorTitle": "Unable to load wallet refund and dispute ledger",
+    "loadErrorBody": "The wallet snapshot could not be retrieved right now. Please check your connection and try again.",
+    "retryBtn": "Retry Loading",
+    "forbiddenTitle": "No permission to manage wallet refunds or disputes",
+    "forbiddenBody": "Only workspace owners or finance administrators can submit original-route refunds, open usage disputes, or authorize overage holds."
+  },
+  "metrics": {
+    "unconnectedValue": "—",
+    "unconnectedHint": "Ledger snapshot not loaded",
+    "settledBalanceLabel": "Settled Ledger Balance",
+    "settledBalanceHint": "Total verified balance posted to ledger",
+    "pendingArrivalLabel": "Pending Arrival Funds",
+    "pendingArrivalHint": "Under verification; strictly excluded from refundable balance",
+    "frozenHoldLabel": "Task & Dispute Frozen Holds",
+    "frozenHoldHint": "Reserved holds; non-refundable while active",
+    "refundableCapLabel": "Refundable Balance Ceiling",
+    "refundableCapHint": "Excludes pending arrivals, frozen holds, and promo grants"
+  },
+  "refundSection": {
+    "title": "Original-Route Unused Balance Refund",
+    "subtitle": "Only settled, unfrozen paid balance can be returned to the original payment method, gated by 6-digit authenticator verification.",
+    "openRefundBtn": "Request Original-Route Refund",
+    "noRefundableHint": "Current refundable ceiling is 0. Pending arrivals and frozen holds cannot be refunded.",
+    "pspUnconnectedInline": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "submitErrorBanner": "Refund verification was rejected by the server. Please check your authenticator code and try again.",
+    "stepUpActionTitle": "Authorize Original-Route Wallet Balance Refund",
+    "stepUpRiskPrefix": "Submitting unused wallet balance refund to original payment channel: ",
+    "routesHeading": "Registered Original Payment Return Channels",
+    "routesEmpty": "No eligible original payment return channels recorded yet.",
+    "routeCapPrefix": "Channel return ceiling: "
+  },
+  "refundOverlay": {
+    "title": "Request Original-Route Balance Refund",
+    "description": "Refund amount must be greater than 0 and within the refundable ceiling; pending arrivals and frozen holds are excluded.",
+    "closeLabel": "Close refund request dialog",
+    "settledRowLabel": "Settled Balance",
+    "pendingExcludedRowLabel": "Pending Arrival (Excluded)",
+    "frozenExcludedRowLabel": "Frozen Holds (Excluded)",
+    "refundableCapRowLabel": "Maximum Refundable Ceiling",
+    "routeLabel": "Original Payment Return Channel",
+    "amountLabel": "Refund Amount",
+    "amountHint": "Enter an exact positive amount up to the refundable ceiling.",
+    "fillMaxBtn": "Fill Maximum Refundable",
+    "reasonLabel": "Refund Reason Category",
+    "reasonOptions": {
+      "UNUSED_PROJECT_BALANCE": "Campaign completed with unused paid balance",
+      "WORKSPACE_DOWNSIZE": "Workspace metered budget downsized",
+      "DUPLICATE_TOPUP": "Duplicate top-up overpayment return",
+      "OTHER_SETTLEMENT": "Other finance settlement return"
+    },
+    "noteLabel": "Finance Note (Optional)",
+    "notePlaceholder": "Add internal reconciliation reference or settlement notes (up to 300 characters)",
+    "cancelBtn": "Cancel",
+    "proceedStepUpBtn": "Next: Step-up Verification",
+    "submittingBtn": "Submitting Refund…",
+    "errors": {
+      "PSP_UNCONNECTED": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+      "NO_REFUNDABLE_BALANCE": "No refundable unused balance is currently available.",
+      "ROUTE_REQUIRED": "Select a valid original payment return channel.",
+      "AMOUNT_EMPTY": "Enter a refund amount.",
+      "AMOUNT_INVALID_FORMAT": "Enter a valid currency amount matching the currency decimal precision.",
+      "AMOUNT_NON_POSITIVE": "Refund amount must be greater than 0.",
+      "AMOUNT_OUT_OF_RANGE": "Refund amount exceeds the allowed safety ceiling.",
+      "AMOUNT_EXCEEDS_REFUNDABLE_CAP": "Refund amount cannot exceed the refundable ceiling (pending arrivals and frozen holds are excluded).",
+      "REASON_REQUIRED": "Select a refund reason category."
+    }
+  },
+  "disputeSection": {
+    "title": "Single Consumption Charge Disputes",
+    "subtitle": "Open an itemized inquiry for any settled metered usage charge; pending pre-holds or already disputed charges cannot be re-submitted.",
+    "emptyCharges": "No metered usage ledger entries recorded yet.",
+    "colRef": "Charge Ref",
+    "colTitle": "Usage Item & Module",
+    "colSettledAt": "Settled At",
+    "colAmount": "Settled Amount",
+    "colStatus": "Status",
+    "colAction": "Action",
+    "openDisputeBtn": "Dispute Charge",
+    "nonDisputableHint": "Settled charges only",
+    "statusLabels": {
+      "SETTLED": "Settled",
+      "PENDING_HOLD": "Pre-hold Active",
+      "DISPUTED": "Under Dispute Review",
+      "REFUNDED": "Reversed & Credited"
+    }
+  },
+  "disputeOverlay": {
+    "title": "Submit Single Usage Charge Dispute",
+    "description": "Select a dispute category and describe the billing discrepancy to open an audited ledger review ticket.",
+    "closeLabel": "Close usage dispute dialog",
+    "chargeRefLabel": "Charge Reference",
+    "chargeTitleLabel": "Usage Item",
+    "chargeSettledAtLabel": "Settled Time",
+    "chargeAmountLabel": "Disputed Amount",
+    "categoryLabel": "Dispute Reason Category",
+    "categoryOptions": {
+      "DUPLICATE_CHARGE": "Duplicate deduction for the same task",
+      "FAILED_JOB_BILLED": "Task failed or timed out but was still billed",
+      "USAGE_QUANTITY_MISMATCH": "Billed unit count does not match delivered output",
+      "UNEXPECTED_AUTO_RUN": "Unexpected automated task execution"
+    },
+    "detailLabel": "Discrepancy Details & Evidence Summary",
+    "detailHint": "Provide at least 8 characters describing the discrepancy, batch timestamp, or expected resolution.",
+    "detailPlaceholder": "Describe how this settled usage charge differs from the actual task outcome…",
+    "cancelBtn": "Cancel",
+    "submitBtn": "Submit Charge Dispute",
+    "submittingBtn": "Submitting Dispute…",
+    "submitFailedError": "Could not submit the charge dispute. Your input has been preserved—please try again.",
+    "unconnectedManualError": "Online dispute submission is not connected yet. Please reconcile the ledger and submit a manual support ticket.",
+    "errors": {
+      "CHARGE_NOT_DISPUTABLE": "Only settled usage charges can be disputed.",
+      "CATEGORY_REQUIRED": "Select a dispute reason category.",
+      "DETAIL_TOO_SHORT": "Discrepancy explanation must be at least 8 characters.",
+      "DETAIL_TOO_LONG": "Discrepancy explanation must not exceed 1,000 characters."
+    }
+  },
+  "overageSection": {
+    "title": "Task Overage Budget Authorizations",
+    "subtitle": "When a long-running metered job exceeds its approved budget, explicitly authorize a new ceiling or reject to abort and release the frozen hold.",
+    "emptyHolds": "No pending task overage authorization requests.",
+    "holdRefPrefix": "Hold Ref: ",
+    "updatedAtPrefix": "Updated: ",
+    "approvedBudgetLabel": "Approved Budget",
+    "requestedTotalLabel": "Requested Total",
+    "overageDeltaLabel": "Overage Delta",
+    "frozenHoldLabel": "Current Frozen Hold",
+    "authorizedCeilingLabel": "Authorized Ceiling",
+    "reviewOverageBtn": "Review Overage",
+    "statusLabels": {
+      "PENDING_AUTH": "Pending Authorization",
+      "AUTHORIZED": "New Ceiling Authorized",
+      "REJECTED_ABORTED": "Rejected & Hold Released"
+    }
+  },
+  "overageOverlay": {
+    "title": "Review Task Overage Authorization",
+    "description": "Authorizing overage allows the task to proceed within the new ceiling; rejecting immediately aborts the overage and releases the frozen hold to zero.",
+    "closeLabel": "Close overage authorization dialog",
+    "taskLabel": "Target Task",
+    "approvedBudgetLabel": "Approved Budget",
+    "requestedTotalLabel": "Requested Total",
+    "overageDeltaLabel": "Overage Delta",
+    "currentFrozenLabel": "Current Frozen Hold",
+    "authorizedCapLabel": "Authorized New Ceiling",
+    "authorizedCapHint": "The authorized ceiling must be at least the requested total.",
+    "matchRequestedBtn": "Match Requested Total",
+    "riskCheckboxLabel": "I have reviewed the overage estimate and authorize continuing within the new ceiling",
+    "riskCheckboxDesc": "Select Reject & Release Hold below if you prefer to abort the task and release reserved funds immediately.",
+    "honestyNotice": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "submitFailedError": "Could not record the overage decision. Please try again.",
+    "cancelBtn": "Decide Later",
+    "rejectReleaseBtn": "Reject & Release Hold",
+    "confirmAuthorizeBtn": "Authorize Overage",
+    "submittingBtn": "Processing…",
+    "errors": {
+      "RISK_NOT_ACCEPTED": "Confirm the overage authorization acknowledgement checkbox first.",
+      "CAP_EMPTY": "Enter an authorized ceiling amount.",
+      "CAP_INVALID_FORMAT": "Enter a valid currency format for the authorized ceiling.",
+      "CAP_BELOW_REQUESTED": "Authorized ceiling cannot be lower than the requested total.",
+      "CAP_OUT_OF_RANGE": "Authorized ceiling exceeds the allowed safety range."
+    }
+  },
+  "receipts": {
+    "refundTitle": "Original-route refund request submitted to payment channel",
+    "refundRefLabel": "Refund Receipt",
+    "refundRouteLabel": "Payment Channel",
+    "refundAmountLabel": "Refund Amount",
+    "refundTimeLabel": "Submitted At",
+    "disputeTitle": "Single usage charge dispute registered for review",
+    "disputeRefLabel": "Dispute Ticket",
+    "disputeChargeRefLabel": "Target Charge",
+    "disputeCategoryLabel": "Dispute Category",
+    "disputeTimeLabel": "Registered At",
+    "overageTitle": "Task overage authorization decision recorded",
+    "overageRefLabel": "Decision Receipt",
+    "overageHoldRefLabel": "Hold Reference",
+    "overageDecisionLabel": "Decision",
+    "overageFrozenAfterLabel": "Frozen Hold After",
+    "overageTimeLabel": "Acted At",
+    "overageDecisionValues": {
+      "AUTHORIZE_OVERAGE": "Authorized new overage ceiling",
+      "REJECT_RELEASE_HOLD": "Rejected overage and released hold"
+    }
+  }
+}
