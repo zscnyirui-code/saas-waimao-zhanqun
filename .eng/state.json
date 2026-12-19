@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3f34c0d301ad5228e2db804e433e41b3c8cc6e43b4811f998368b426d9a6d252",
+  "head": "5975b0e6e4204ef1ab0c8a91f7dcf113fc4ef0e85892092a12a841edb266c0bf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6692,
+  "seq": 6695,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -51471,13 +51471,18 @@
           "actor": "gemini:agy1",
           "text": "完成 H1-POLICY-ROUTE-KEY（全量 80 迁移 PGlite 与旧 0001-0006 基线双库沙盒验证，无真实模型调用或外部联网）：更新 @platform/db-repositories 的 registerModelPolicyByPlatform，在事务内按 pg_constraint 检测 0200_h1_model_routing.sql 的四列唯一约束 model_policy_route_key（task_key, data_level, requires_cn_consent, requires_eligibility），全迁移库下按四列唯一键新增与同键更新（保持原 policyId 不换号、支持同任务多条件路由并存与备用端点/限额更新、完整保留 MG001/MG002/MG003 与 model_policy_pii_guard 触发器约束及审计一致性），同时无缝兼容旧 0001-0006 基线两列唯一键。遵循 J2-03 先锁定 packages/db-repositories/tests/h1-policy-route-key.test.ts SHA-256（复现 42P10 红灯后转绿）。",
           "ts": "2026-12-19T17:06:50.527Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "经非实现工位 gemini:agy2 独立交叉评审（任务 XR-H1-POLICY-ROUTE-KEY），结论 APPROVED。评审报告见 docs/engineering/reviews/H1-POLICY-ROUTE-KEY-cross-review.md，主仓锁测指纹核验与 PGlite 双库测试 2/2 通过。",
+          "ts": "2026-12-19T20:11:57.295Z"
         }
       ],
       "parent": "M-H1",
       "priority": "P1",
       "status": "ready",
       "title": "恢复平台公开文案策略在全迁移库的登记与更新",
-      "updated_at": "2026-12-19T17:06:50.527Z"
+      "updated_at": "2026-12-19T20:11:57.295Z"
     },
     "H1-POLICY-ROUTE-KEY-INTAKE-DOT5": {
       "accept": "对照隔离旧基线与当前全迁移 PGlite，真实仓储登记合成公开文案端点及策略，独立读回事务结果和审计。只登记实证缺口，不调模型或外联。",
@@ -62027,6 +62032,27 @@
       "status": "completed",
       "title": "交叉评审 FU-SITESPEC-PATCH-SIZE sitespec 补丁规模上限、增量记账与深度上限（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-09T17:33:48.619Z"
+    },
+    "XR-H1-POLICY-ROUTE-KEY": {
+      "attempts": 0,
+      "created_at": "2026-12-19T20:11:56.806Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-H1-POLICY-ROUTE-KEY",
+      "kind": "review",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 H1-POLICY-ROUTE-KEY（PR #1155 / 合并提交 7a0968f3）独立交叉评审，结论 APPROVED（无高危/中危缺陷，记录 2 项低危非阻塞观察 O-01/O-02）。已核验 J2-04 六维清单：平台角色 app_platform 与租户隔离、参数化 SQL 防注入、model_policy_route_key 四列唯一键幂等登记与同键更新不换号、全量迁移库契约一致性与旧 0001-0006 基线 fail-closed 兼容、敏感数据与锁测真实性。主仓实跑 verify-tests（ok: true, checked: 1）与 vitest tests/h1-policy-route-key.test.ts（2/2 passed）全绿。",
+          "ts": "2026-12-19T20:11:57.079Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 H1-POLICY-ROUTE-KEY",
+      "updated_at": "2026-12-19T20:11:57.079Z"
     },
     "XR-J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。",
