@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "actor": "gemini:referral",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "REFERRAL-SPEC",
+      "title": "开放注册与商户推荐返利：规格、ADR-0009 与裁定 R-145 ~ R-153（所有者 2026-12-18 决定）",
+      "kind": "module",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-05", "A1-10"],
+      "deps": [],
+      "accept": "A1/A5/I1/I7 模块规格、manifest、rulings（R-145 所有者已确认；R-146 ~ R-153 待所有者确认）与 docs/ADR/0009 写明：注册不再需要邀请码；推荐码选填、每个租户自动拥有；返利 = 被推荐方实际消耗的平台加价部分 × 运营可配比例，永久有效，以钱包余额（REFERRAL_CREDIT，能花不能退）发放。"
+    },
+    {
+      "op": "task_add",
+      "id": "REFERRAL-DB",
+      "title": "迁移 1015：推荐码、推荐关系、返利比例历史、计提、发放与钱包 REFERRAL_CREDIT 分录",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-05", "A1-10"],
+      "deps": ["REFERRAL-SPEC"],
+      "accept": "新增迁移 packages/db/migrations/1015_i7_referral.sql（不改已应用迁移）：referral_code（建租户自动生成、不可改）、referral（仅注册时绑定、24 小时内且无钱包流水、不可改；拒绝自荐、共用成员、同一法定名称、推荐人停用、循环）、referral_share_config（平台级、只增不改、不许追溯、调整写 audit_log；初始 2000 bps）、referral_accrual（每条 USAGE 流水最多一次、冲正记相反冲回）、referral_payout / referral_payout_item 与 wallet_ledger 新分录 REFERRAL_CREDIT；全部登记 table_registry、强制 RLS；packages/db 全库不变量与迁移测试全绿。"
+    },
+    {
+      "op": "task_add",
+      "id": "REFERRAL-SHARE-ACCRUAL",
+      "title": "推荐返利仓储：注册绑定、按实际消耗计提与冲回、发放入推荐人钱包、商户与运营读模型",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-05", "A5-05"],
+      "deps": ["REFERRAL-DB"],
+      "accept": "packages/db-repositories/src/referral.ts：normalizeReferralCode、bindReferralAtSignupInTx（保存点、失败返回原因不挡注册）、accrueReferralSharesInTx（幂等）、payoutReferralCreditsInTx（净额为负结转、缺钱包/汇率/停用跳过）、getMyReferralSummaryInDb（wallet.manage 读权限、被推荐方打码）、setReferralShareRateInDb / listReferralShareConfigInDb / listReferralsForOpsInDb；锁定验收测试 packages/db-repositories/tests/i7-referral-pg.test.ts 全绿。"
+    },
+    {
+      "op": "task_add",
+      "id": "REFERRAL-SIGNUP-OPEN",
+      "title": "注册开通接入推荐码绑定（注册不再需要邀请码，推荐码选填）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A1",
+      "fps": ["A1-10"],
+      "deps": ["REFERRAL-SHARE-ACCRUAL"],
+      "accept": "注册开通（/api/signup/complete 落地时）在开通租户的同一平台事务里调用 bindReferralAtSignupInTx；推荐码无效时提示原因并允许不带推荐码继续；商户后台注册页透传 ?ref= / referral 参数。"
+    },
+    {
+      "op": "task_add",
+      "id": "WWW-JOIN-OPEN-SIGNUP",
+      "title": "官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-04", "I7-05"],
+      "deps": ["REFERRAL-SPEC"],
+      "accept": "apps/www /join 漏斗去掉邀请码必填，推荐码选填（填了才校验 8 位十六进制），?ref= 合法时预填，交接到商户后台注册页时透传 referral 参数，保留 I7-04 归因参数白名单。"
+    },
+    {
+      "op": "task_add",
+      "id": "REFERRAL-OPS-CONFIG",
+      "title": "运营台：返利比例配置（带生效时间与原因）与推荐关系、收益列表",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I1",
+      "fps": ["I1-03", "I7-05"],
+      "deps": ["REFERRAL-SHARE-ACCRUAL"],
+      "accept": "apps/ops 新增推荐返利页：查看比例历史、新增比例（万分比、生效时间不早于现在、原因 4–500 字，写审计日志），列出推荐关系与计提/已发放金额。"
+    },
+    {
+      "op": "task_add",
+      "id": "REFERRAL-ADMIN-UI",
+      "title": "商户后台：我的推荐码、分享链接与返利收益",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-05"],
+      "deps": ["REFERRAL-SHARE-ACCRUAL"],
+      "accept": "apps/admin 新增 /settings/referral：展示本店推荐码、分享链接 /join?ref=CODE、当前比例、推荐了谁（打码）、计提/已发/待发合计与发放记录；只有所有者、管理员、财务可见。"
+    },
+    {
+      "op": "task_note",
+      "id": "REFERRAL-DB",
+      "text": "工位记录：actor=gemini（referral 工位）。迁移 1015_i7_referral.sql 新增 6 张表并给 wallet_ledger 加 REFERRAL_CREDIT 分录（CREATE OR REPLACE a5_wallet_ledger_apply 增加一条分支，其余分支逐字保留；约束 wallet_ledger_kind_check / sign / source 先删后加）。触发器一律以调用者身份执行，未用 SECURITY DEFINER。验证：packages/db 全部测试 24 个文件 538 通过、6 跳过（含全库不变量与迁移器）；仅在 PGlite 上验证，未在真 PostgreSQL 上验证。"
+    },
+    {
+      "op": "task_note",
+      "id": "REFERRAL-SHARE-ACCRUAL",
+      "text": "工位记录：actor=gemini（referral 工位）。J2-03 先写验收测试 packages/db-repositories/tests/i7-referral-pg.test.ts（14 项：推荐码生成与不可改、绑定成功与 9 种失败原因、只增不改、计提基数与向下取整、冻结结算计提、幂等重放、冲正冲回、比例历史与不许追溯与审计日志、商户列级只读、美元与马币发放（汇率向下取整）、不重复发放、净额为负结转、返利不可退款、跨租户隔离、商户汇总打码与权限、运营列表），锁定于 .eng/test-locks/referral-db-tests.json（sha256 f861d01a5a8313983a3ebfb461e9ce98b263d2e8a6d4a619fb082985bdd23299）。packages/db-repositories 全部测试 131 个文件 657 通过、1 跳过；typecheck 通过。未在真 PostgreSQL 上验证。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-18",
+      "task": "REFERRAL-DB",
+      "title": "开放注册与商户推荐返利：规格、迁移 1015 与返利仓储",
+      "summary": "按所有者 2026-12-18 决定：注册不再需要邀请码，推荐码选填，每个租户自动拥有推荐码；推荐人按被推荐方实际消耗的平台加价部分 × 运营可配比例（初始 20%，待确认）永久获得返利，以钱包余额 REFERRAL_CREDIT 发放（能花不能退）。新增规格与 ADR-0009、裁定 R-145 ~ R-153、迁移 1015（推荐码、推荐关系、比例历史、计提、发放）与 db-repositories 返利仓储及锁定验收测试。"
+    }
+  ]
+}
