@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1471 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1472 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1175 |
+| 就绪（ready） | 1176 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1175
+## 就绪（ready）· 1176
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -916,6 +916,7 @@
 | XR-ADM-EDITOR-TOKENS-V2 | 独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2 | review | P1 |  | C3 |  |  |  |
 | XR-ADM-NOTIFY-PREFS-PUT-API | 独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType] | review | P1 |  | A6 |  |  |  |
 | XR-C7-CATEGORY-MATCH | 独立交叉评审 C7-CATEGORY-MATCH | review | P1 |  | C7 |  |  |  |
+| XR-C7-PRODUCT-GRID | 独立交叉评审 C7-PRODUCT-GRID | review | P1 |  | C7 |  |  |  |
 | XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG | 独立交叉评审 D1-PUBLIC-INQUIRY-TARGET-READ-PG（实现 gemini-swarm → 评审 gemini-agy6）：公开询盘已发布站点归属与 LIVE 版本只读校验 | review | P1 |  | D1 |  |  |  |
 | XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
 | XR-DSN-AUTO | 独立交叉评审 DSN-AUTO（实现 gemini-agy2 → 评审 gemini-agy6）：自动化配方库、三栏授权画布与 390px 三语询盘预览 | review | P1 |  | H6 |  |  |  |

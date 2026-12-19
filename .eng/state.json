@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "1d39931256fed091afc3df5bb93b7e65fdddbd461a43ff4dda8ed1a297ea5744",
+  "head": "096fb146db11a05eb5ff9d19a7676e38aa8f62c8e0bb122ec697e7642f6164d7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6683,
+  "seq": 6686,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39928,12 +39928,17 @@
           "actor": "gemini:agy1",
           "text": "查阅现代 Web 指南（MWG guide IDs: card, html, accessibility），遵循独立 <article class=\"card\"> 语义结构、避免整卡包裹巨型链接产生冗余焦点、满足 WCAG 2.5.3 Label in Name 与 2.4.4 卡片操作区分命名。J2-03 TDD 先锁定 apps/storefront-worker/tests/c7-product-grid.test.ts（SHA-256: 19d9485b567c3d1c89f45576d5013f7ce1678db3283ca29c2e15583a35002973，先证旧实现 ProductGrid 读取不存在的 props.items 导致 4/4 红灯）。在 apps/renderer/src/types.ts、apps/renderer/src/compiler.ts 与 apps/renderer/src/incremental.ts 中实现 ProductGrid 手选模式（source.kind === 'manual'）：按所选 productIds 顺序与 limit 上限仅展示同版已发布且允许公开的商品（同时支持 CompileInput.products、同版 buyerPages.catalog 公开目录与同版 Catalog 区块条目，校验同版详情页路由真实可达，缺项与草稿/非公开项绝不拿其他款补位）；换选后双语卡片、详情链接、离线搜索索引与增量编译一致更新；遵循 C1-06 / R-028，在 showInquiryButton=true 且同页或站内联系页存在可达 InquiryForm 时渲染可达 #inquiry 链接，关闭或全站无表单时不显示（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
           "ts": "2026-12-19T14:38:12.184Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "[交叉评审 XR-C7-PRODUCT-GRID · APPROVED · gemini:agy2] 复核 PR #1202（a4f054bc）六维全绿：同版公开目录解析、下架/草稿拦截、缺项不补位、增量重编译一致性、HTML 转义与锁测 SHA-256（19d9485b567c3d1c89f45576d5013f7ce1678db3283ca29c2e15583a35002973）及实跑 4/4 均通过。附 2 项非阻塞低危观察见 docs/engineering/reviews/C7-PRODUCT-GRID-cross-review.md。",
+          "ts": "2026-12-19T20:03:04.981Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "首页手选商品网格按同版公开目录显示商品和可达入口",
-      "updated_at": "2026-12-19T14:38:12.184Z"
+      "updated_at": "2026-12-19T20:03:04.981Z"
     },
     "C7-PRODUCT-GRID-INTAKE-DOT5": {
       "accept": "在同一份公开合成目录中两次手选不同的双款组合，核对买家首页、详情与询盘入口。若选品未渲染，仅登记 Dot3 商品网格数据接入，不改源码或发布接线。",
@@ -60280,6 +60285,27 @@
       "status": "ready",
       "title": "独立交叉评审 C7-CATEGORY-MATCH",
       "updated_at": "2026-12-19T20:01:40.145Z"
+    },
+    "XR-C7-PRODUCT-GRID": {
+      "attempts": 0,
+      "created_at": "2026-12-19T20:03:04.443Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-PRODUCT-GRID",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 PR #1202（合并提交 a4f054bc，实现作者 gemini-agy1）独立交叉评审，评审结论 APPROVED。按 J2-04 六维逐行核验 apps/renderer/src/types.ts、compiler.ts、incremental.ts 与锁定测试 apps/storefront-worker/tests/c7-product-grid.test.ts：verify-tests ok（checked: 1, SHA-256: 19d9485b567c3d1c89f45576d5013f7ce1678db3283ca29c2e15583a35002973），主仓 vitest 4/4 通过，未发现 High/Medium 缺陷，记录 2 项低危观察（O-01 Catalog 区块跨语种 blockedIds 收集顺序，O-02 header 询盘按钮文案依赖快照）。评审报告：docs/engineering/reviews/C7-PRODUCT-GRID-cross-review.md。",
+          "ts": "2026-12-19T20:03:04.765Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-PRODUCT-GRID",
+      "updated_at": "2026-12-19T20:03:04.765Z"
     },
     "XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PUBLIC-INQUIRY-TARGET-READ-PG-cross-review.md，覆盖 J2-04 六维与 app_public 最小权限只读事务核验，collab.mjs verify-review 通过。",
