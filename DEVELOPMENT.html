@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：新增商户首页汇总接口 GET /api/merchant/home/summary（ADM-HOME-SUMMARY-API）</h3>
+      <p>实现商户首页汇总接口，严格执行会话认证 401 fail-closed、租户隔离、已接入模块真实计数与未接入模块 null 诚实语义，响应结构对齐 home-summary-model.ts 契约且不泄漏 raw UUID。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 A7-OWN-TICKET-LIST-READ-PG 独立交叉评审（APPROVED）（XR-A7-OWN-TICKET-LIST-READ-PG）</h3>
       <p>异体工位按 J2-04 六维审计 PR #1459（1141ee54）GET /api/support/tickets 本人普通工单只读查询接口、同租户成员隔离与最小字段投影，实测全迁移 PGlite 3/3 用例通过，出具 docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md（APPROVED）。</p>
     </article>
