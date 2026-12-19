@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-RELEASE-RETENTION-QA-DOT5",
+      "title": "发布历史保留数量与原锁定契约冲突的独立复现",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C6",
+      "deps": ["PKG-31"],
+      "accept": "对照 C6-07/08 的 20 版要求，独立验证本地适配器 21 次发布后可选回滚集合；记录旧锁冲突，不改业务、旧测试或锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "C6-RELEASE-RETENTION-QA-DOT5",
+      "text": "C6 要求保留 20 个版本，现有发布入口上限为 10。21 次合成发布后历史仅 v12–v21，尝试 v2 返回 not_found，回滚 v12 的对照成功。原 PKG31 锁测 13/13，通过不等于覆盖 20 版。仅本地适配器复现，不代表测试服或线上丢失。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "C6 发布保留：明确 20 版的版本化入口并保留旧 10 版锁",
+      "detail": "既有锁定断言与 C6-07 规格的保留数量不同；未发现把 20 改成 10 的更晚裁定。直接改变旧入口会与锁冲突。",
+      "needs": "Dot2 按当前规格提供可独立验收的兼容或版本化实现并明确调用方迁移，Dot5 锁定 21 版窗口与在窗回滚证据；不改旧锁、不绕门禁。",
+      "affects": ["C6-RELEASE-RETENTION-QA-DOT5"]
+    }
+  ]
+}
