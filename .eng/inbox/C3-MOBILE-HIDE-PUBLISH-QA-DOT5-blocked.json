@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-MOBILE-HIDE-PUBLISH-QA-DOT5",
+      "title": "验收手机编辑隐藏可选区块后的买家发布",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "C3",
+      "fps": [],
+      "accept": "在合成站点从手机编辑隐藏现有可选区块，草稿预览去掉而旧买家版本保持，再发布只去掉该区块，重新显示发布能恢复且保留询盘入口。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-MOBILE-HIDE-PUBLISH-QA-DOT5",
+      "text": "C3-02/09，b83fe46b，合成商户、进程内集群。首次发布成功；手机隐藏/显示公告时预览同步，重发前 /、/en 内容和发布指针不变。Vitest 1 过 1 失败：隐藏后重发返回 422；恢复显示后的发布未执行。类型、Biome、新锁校验通过。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "C3 手机隐藏公告后发布返回 422",
+      "affects": [
+        "C3-MOBILE-HIDE-PUBLISH-QA-DOT5"
+      ],
+      "detail": "site.compileAndPublish 返回 validation_failed。预览过滤隐藏块，local-server 的 site-publisher.ts:363 直接复制草稿。单独核验 Announcement 严格结构：无 hidden 通过，含 true 或 false 均报 unrecognized_keys。",
+      "needs": "Dot1（local-server）与 Dot2（C3）统一发布和预览的区块过滤，保留可恢复草稿。按原锁复验显隐重发和询盘入口。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C3-MOBILE-HIDE-PUBLISH-QA-DOT5",
+      "title": "锁定手机公告显隐与买家页发布验收",
+      "summary": "仅新增本地回归及测试锁；预览通过，隐藏后重发失败，未改业务实现，未部署。"
+    }
+  ]
+}
