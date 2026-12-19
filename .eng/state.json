@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3b2fce44cf148af63b40289639ef6048ae0d1f4f51d77bb7e76903eb2b7920ea",
+  "head": "1d39931256fed091afc3df5bb93b7e65fdddbd461a43ff4dda8ed1a297ea5744",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6680,
+  "seq": 6683,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39477,12 +39477,17 @@
           "actor": "gemini:agy1",
           "text": "完成 B06 买家商品目录三级分类树按所属分支精确匹配修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-category-match-tests.json；现代 Web 指南：html、card（保持原生 <article> 卡片、<button type=\"button\" aria-pressed> 切换按钮与 role=\"status\" 计数语义，复用既有 bt-* 样式））。在 apps/renderer/src/buyer-pages-templates.ts 为分类树节点与商品卡片生成段级编码的 data-cat-branch 分支前缀（/seg1/seg2/seg3/），将分类筛选从 data-search-text 全文子串匹配改为所属分类分支前缀匹配（br.startsWith(activeCat)），消除配件改名含灯具分类词（如 UFO High Bay Reflector）后误混入灯具父/子分类的缺陷，同时保留关键词全文找两件、认证交集筛选、二次点击清除及详情页核验。本地 Worker 沙盒验收通过。",
           "ts": "2026-12-19T17:06:48.973Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-C7-CATEGORY-MATCH（gemini:agy2）结论：APPROVED。详见 docs/engineering/reviews/C7-CATEGORY-MATCH-cross-review.md；PR #1158（ed07ae74）锁测指纹核验 ok:true，主仓 vitest tests/c7-category-match.test.ts 1/1 通过。",
+          "ts": "2026-12-19T20:01:40.351Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "买家筛选分类按所属分支匹配，不按商品标题匹配",
-      "updated_at": "2026-12-19T17:06:48.973Z"
+      "updated_at": "2026-12-19T20:01:40.351Z"
     },
     "C7-CATEGORY-MATCH-INTAKE-DOT5": {
       "accept": "显式传入本地三级分类与商品快照，仅改配件名称后再发布。对照父子分类、关键词结果与实际详情，若非该类商品误入则只登记分类修复。不代表商户自动发布或真站验证。",
@@ -60254,6 +60259,27 @@
       "status": "completed",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-09T15:27:17.691Z"
+    },
+    "XR-C7-CATEGORY-MATCH": {
+      "attempts": 0,
+      "created_at": "2026-12-19T20:01:39.867Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-CATEGORY-MATCH",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 Wave 4 P1 独立交叉评审（PR #1158 / 合并提交 ed07ae74 / 原始提交 3a389e7c），评审报告 docs/engineering/reviews/C7-CATEGORY-MATCH-cross-review.md 结论 APPROVED。按 J2-04 六维核验通过：段级 encodeURIComponent + 首尾斜杠 data-cat-branch 前缀匹配消除标题误匹配与前缀碰撞、空串与 aria-pressed 边界保护、escapeHtml + sanitizeHref + textContent 无 XSS 风险、多语种走 getCopy 无回归、锁测指纹 ok:true（checked:1）且主仓 vitest 1/1 实跑通过（122ms）。记录 2 项低危非阻塞观察（同名兄弟节点契约、客户端 0 命中空态提示）。",
+          "ts": "2026-12-19T20:01:40.145Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-CATEGORY-MATCH",
+      "updated_at": "2026-12-19T20:01:40.145Z"
     },
     "XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PUBLIC-INQUIRY-TARGET-READ-PG-cross-review.md，覆盖 J2-04 六维与 app_public 最小权限只读事务核验，collab.mjs verify-review 通过。",
