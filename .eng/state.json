@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3752610126b3483aa2f59a9d06a398769d50cd36ec24b1bd909dd280d8c18f83",
+  "head": "b187b5cbe81bd5f441fef24c1e5316c7914847f57a6ead9002bd0915c553e4c5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6651,
+  "seq": 6660,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25922,12 +25922,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility（WCAG 2.5.5 / Tokens v2 触控目标 >= 44×44 CSS 像素，图标移除按钮通过 ::after 伪元素扩展热区）。补齐商户后台共享交互原语（Button sm/default/icon、SegmentedControlItem、DropdownMenuItem/RadioItem、SortableHeader、DatePicker 触发器/翻月/日期格、MultiSelect 容器/触发器/标签移除热区/选项行、InfoPopover 触发器）至 min-h-11 / size-11（>= 44px），不破坏任何既有锁测。J2-03 测试锁 SHA256: 5b5e27c216ed3f6240b355c4d9033311fef25bbac8edcd3c7a0d50b8787707dd。",
           "ts": "2026-12-19T15:01:02.303Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-ADM-BUTTON-SM-TOUCH-TARGET 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-BUTTON-SM-TOUCH-TARGET-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T17:54:03.804Z"
         }
       ],
       "priority": "P2",
       "status": "ready",
       "title": "admin 按钮 sm 尺寸点击区补到 44px",
-      "updated_at": "2026-12-19T15:01:02.303Z"
+      "updated_at": "2026-12-19T17:54:03.804Z"
     },
     "ADM-COMMAND-PALETTE-WORKBENCH": {
       "accept": "在独占路径 apps/admin/src/app/search/command-palette/** 与独立锁测 apps/admin/tests/adm-command-palette-workbench.test.ts 内交付商户后台全局快捷搜索命令面板与跨模块直达专页（零修改既有 command-palette.tsx、layout.tsx、全局 messages/*.json、.eng/state.json 或 .eng/events.jsonl）：1) 原生 <dialog>（showModal()、aria-labelledby、零冗余 role/aria-modal）支持点击触发按钮与 Meta+K / Ctrl+K 快捷键呼出（外部文本输入框与 IME 组合态不劫持），Esc 或关闭按钮关闭并将焦点精确归还触发按钮；2) 支持键盘 ArrowDown / ArrowUp 首尾循环移动高亮候选、Enter 跳转站内路由，强制执行站内路径安全白名单净化（拦截 //evil、javascript:、外部域名与未登记路径）；3) 聚合页面快捷导航、询盘与客户、产品与型号、报价单与收款、设置与合规五大分组，支持对接 GET /api/merchant/search?q=... 并在 404/501 时平滑降级为本地快捷导航目录且诚实提示，按角色权限自动裁剪高敏写操作命令（VIEWER 只读角色自动隐藏发布站点、创建报价等写命令）；4) 支持最近访问记录（上限 5 条去重、一键清空）、空查询展示最近访问与推荐入口、0 匹配结果清晰空态与一键重置关键词归焦、500 搜索异常 role=\"alert\" 可重试；5) 满足 Tokens v2 零硬编码色值、交互控件全量 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出与 zh-CN/en 双语 100% 递归对称（零内部编号泄露）。",
@@ -29200,12 +29205,17 @@
           "actor": "gemini:agy1",
           "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 ADM-NOTIFY-PREFS-PUT-API（UI-DX-07）：新增 apps/admin/src/app/api/notifications/preferences/[eventType]/route.ts，校验同源 Origin、NOTIFIABLE_EVENTS 白名单与严格 JSON 载荷，剥离常驻 IN_APP 并对外部渠道去重后幂等写入 0154 notification_pref（notification_pref_one_row），支持置空删除个人覆盖回退至租户级默认，经 createNotificationPreferenceRepository.readEffective 读回合并生效偏好并严格遵循跨成员与跨租户 RLS 隔离。J2-03 测试锁 SHA256: cb6aef65305cfd9d92bf4b303be9efc1d8a1bb1ce46d71b6d795085524278c86。",
           "ts": "2026-12-19T14:59:35.500Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-ADM-NOTIFY-PREFS-PUT-API 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-NOTIFY-PREFS-PUT-API-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T17:54:06.009Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType]",
-      "updated_at": "2026-12-19T14:59:35.500Z"
+      "updated_at": "2026-12-19T17:54:06.009Z"
     },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
@@ -57571,12 +57581,17 @@
           "actor": "gemini:agy4",
           "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M4 完成 OPS-MIG-KYB-CASE-VERSION：1) 新增迁移 packages/db/migrations/1016_ops_kyb_case_version.sql，为 kyb_case 增加 version int NOT NULL DEFAULT 1 CHECK (version >= 1)（存量行回填为 1）及 BEFORE INSERT OR UPDATE 触发器 kyb_case_z_version_bump（INSERT 强制归一为 1，每次 UPDATE 强制置 OLD.version + 1，与既有 kyb_case_guard / touch_updated_at 并存）；2) 新增平台运营台仓储 packages/db-repositories/src/ops-kyb-case-version-repo.ts（getOpsKybCaseSnapshotInDb、decideKybCaseInDb / decideKybCase、finalizeHighRiskKybDecisionInDb），强制 DB_ENTRY=ops 与角色最小权限（REVIEWER / SUPPORT / FINANCE_OPS 只读禁写），乐观锁版本不匹配时零脏写返回 version_conflict 与最新案件快照，匹配时原子推进 kyb_case 与 staff_action（支持高危 SECOND_PERSON 双人复核拦截自审与复核前版本漂移）。J2-03 测试锁 .eng/test-locks/ops-mig-kyb-case-version-tests.json（SHA256: 0f14727610182e4468b1dba95679e5eec77d77433ef3a86316f38d9f315dc2a6）全绿。",
           "ts": "2026-12-19T14:49:33.429Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-OPS-MIG-KYB-CASE-VERSION 已审核通过（APPROVED，报告：docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T17:54:08.011Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "kyb_case 新增 version 乐观锁列及仓储并发冲突返回（M4）",
-      "updated_at": "2026-12-19T14:49:33.429Z"
+      "updated_at": "2026-12-19T17:54:08.011Z"
     },
     "OPS-MIG-PROCESSING-ACTIVITY": {
       "accept": "按 DISPATCH-2026-12-15 §2-M2：新增迁移建 processing_activity（含 RLS 与平台角色授权），提供平台只读仓储与 PG 集成测试，供 UI-OP-12a 使用。",
@@ -59904,6 +59919,50 @@
       "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
       "updated_at": "2026-12-15T04:41:07.830Z"
     },
+    "XR-ADM-BUTTON-SM-TOUCH-TARGET": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-BUTTON-SM-TOUCH-TARGET-cross-review.md，核验 J2-04 六维与现代 Web 指南（form-factor-adaptation, accessibility），collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T17:54:03.327Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-BUTTON-SM-TOUCH-TARGET",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "现代 Web 指南：form-factor-adaptation, accessibility（核验 >= 44x44 CSS 像素触控目标与紧凑图标伪元素热区扩展）。由非实现分支、非 agy2 异体工位（gemini:agy6，分支 agent/xr-adm-button-sm-touch-target）完成 PR #1457（e363c480）J2-04 六维独立交叉评审，结论 APPROVED：核实 Button sm/default/icon、SegmentedControlItem、DropdownMenuItem/RadioItem、SortableHeader、DatePicker（含窄屏 max-w 防溢出）、MultiSelect（含 ::after 热区扩展）与 InfoPopover 全面达标 >= 44px 且不破坏既有锁测；锁测指纹、7/7 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T17:54:03.597Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标",
+      "updated_at": "2026-12-19T17:54:03.597Z"
+    },
+    "XR-ADM-NOTIFY-PREFS-PUT-API": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-NOTIFY-PREFS-PUT-API-cross-review.md，覆盖 J2-04 六维与 0154 notification_pref 个人/租户隔离核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T17:54:05.349Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-NOTIFY-PREFS-PUT-API",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-adm-notify-prefs-put-api）完成 PR #1461（f58d9fb1）J2-04 六维独立交叉评审，结论 APPROVED：核实 PUT /api/notifications/preferences/[eventType] 强制同源 Origin、Content-Type、无查询串、原型污染拦截、NOTIFIABLE_EVENTS 白名单与 z.strictObject 校验，自动剥离常驻 IN_APP 并去重外部渠道，在 0154 notification_pref 单行唯一约束与 user_id = app_user_id() RLS 下幂等 upsert/delete 且读回合并生效偏好；锁测指纹、PGlite 2/2、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T17:54:05.648Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
+      "updated_at": "2026-12-19T17:54:05.648Z"
+    },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
       "attempts": 1,
@@ -61991,6 +62050,28 @@
       "status": "ready",
       "title": "独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储",
       "updated_at": "2026-12-19T14:34:16.418Z"
+    },
+    "XR-OPS-MIG-KYB-CASE-VERSION": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M4 乐观并发核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T17:54:07.597Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-MIG-KYB-CASE-VERSION",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy4 异体工位（gemini:agy6，分支 agent/xr-ops-mig-kyb-case-version）完成 PR #1454（7babeea2）J2-04 六维独立交叉评审，结论 APPROVED：核实 1016_ops_kyb_case_version.sql 增量添加 kyb_case.version（回填 1）与 kyb_case_z_version_bump 单调递增触发器（未触碰已应用迁移），ops-kyb-case-version-repo.ts 强制 DB_ENTRY=ops + PLATFORM_ADMIN/OPERATIONS 写角色守卫（REVIEWER/SUPPORT/FINANCE_OPS 403）、原子乐观锁冲突返回 version_conflict 且零脏写、HIGH 风险强制 SECOND_PERSON/DELAYED 并拦截自审；锁测指纹、PGlite 4/4、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T17:54:07.805Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-MIG-KYB-CASE-VERSION（实现 gemini-agy4 → 评审 gemini-agy6）：1016 kyb_case.version 乐观锁迁移与 PG 仓储",
+      "updated_at": "2026-12-19T17:54:07.805Z"
     }
   },
   "tests": {
