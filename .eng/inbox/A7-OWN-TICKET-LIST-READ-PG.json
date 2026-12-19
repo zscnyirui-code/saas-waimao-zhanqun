@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A7-OWN-TICKET-LIST-READ-PG",
+      "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 A7-OWN-TICKET-LIST-READ-PG（UI-AU-12）：在 apps/admin/src/app/api/support/tickets/route.ts 补齐只读 GET 处理器（保持原 POST 契约不变），基于当前会话 + ACTIVE 成员 + 活跃租户与只读 MEMBER 事务严格限定 tenant_id = session.tenantId 且 opened_by = session.userId、source = 'ADMIN'、category IN ('GENERAL', 'SITE')，按 created_at DESC, id DESC 返回最多 50 条，每条仅输出 { id, status, firstResponseDueAt, firstRespondedAt } 四键并带 Cache-Control: private, no-store，拒绝任何查询串参数且零泄露标题/正文/上下文/分配人。J2-03 测试锁 SHA256: 77732d2fb0be544d8d457026ec258f699032a1f6c88a28b518a694fe1d650c8d。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "A7-OWN-TICKET-LIST-READ-PG",
+      "title": "商户后台支持工单路由补齐本人普通工单只读列表 GET 接口",
+      "summary": "在 /api/support/tickets 新增只读 GET 接口，严格按当前登录成员与活跃租户过滤本人提交的 ADMIN 来源 GENERAL/SITE 普通工单（最多 50 条、仅输出 id/status/firstResponseDueAt/firstRespondedAt 四键与 private, no-store），兼容 /settings/tickets 与 /help 工作台列表。"
+    }
+  ]
+}
