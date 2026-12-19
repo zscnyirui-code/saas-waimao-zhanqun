@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "DSN-AUTO",
+      "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility、design-token-reactivity（全部交互按钮与 role=switch 均具备 min-h-11 >= 44px 触控尺寸，语义 label/for/lang 关联与零硬编码色值）。交付 apps/admin/src/components/automation 自动化配方库与流程画布工作台（SITE-GAP-AUDIT A6–A7 / 模块 H6）：内置 4 套外贸配方卡片、触发条件→执行动作→授权范围三栏流程画布、H6-01..04 自主度门禁（禁 L3、锁定动作禁升 L2、TikTok 固定 L1、全局暂停开关保留配方状态）以及 Figma DSN-AUTO（2309:3908..2311:4439）询价字段设计器与 390px 英/简/繁三语买家预览。J2-03 测试锁 SHA256: dd5e652ae5224db101015b21c3ae1c47d06ea55558b669546d97351bb3dbf39e。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "DSN-AUTO",
+      "title": "交付自动化配方库、三栏授权流程画布与 390px 三语询盘字段预览工作台",
+      "summary": "新增 @/components/automation（H2/H6 内置外贸自动化配方卡片、触发→动作→常设授权三栏画布、全局暂停开关与 L0–L2 自主度守卫），并集成 Figma DSN-AUTO 询价字段必填/选填/隐藏切换与 390px 英/简/繁移动买家预览。"
+    }
+  ]
+}
