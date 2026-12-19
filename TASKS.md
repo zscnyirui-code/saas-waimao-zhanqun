@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1480 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1481 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1184 |
+| 就绪（ready） | 1185 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1184
+## 就绪（ready）· 1185
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -925,6 +925,7 @@
 | XR-C7-PRODUCT-GRID | 独立交叉评审 C7-PRODUCT-GRID | review | P1 |  | C7 |  |  |  |
 | XR-C7-VIDEO-ENTRY | 独立交叉评审 C7-VIDEO-ENTRY | review | P1 |  | C7 |  |  |  |
 | XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG | 独立交叉评审 D1-PUBLIC-INQUIRY-TARGET-READ-PG（实现 gemini-swarm → 评审 gemini-agy6）：公开询盘已发布站点归属与 LIVE 版本只读校验 | review | P1 |  | D1 |  |  |  |
+| XR-D5-CHAT-INCREMENTAL | 独立交叉评审 D5-CHAT-INCREMENTAL | review | P1 |  | D5 |  |  |  |
 | XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
 | XR-DSN-AUTO | 独立交叉评审 DSN-AUTO（实现 gemini-agy2 → 评审 gemini-agy6）：自动化配方库、三栏授权画布与 390px 三语询盘预览 | review | P1 |  | H6 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
