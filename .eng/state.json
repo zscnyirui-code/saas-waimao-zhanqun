@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0675bb9f20d41bb2bef3c5d74bcb0fbc50abf67818ff8a2247c76a030ff47b11",
+  "head": "77e1936647124da316e07eb2603103b60862e663c9dd15ad088261981df986b8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6661,
+  "seq": 6664,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27386,12 +27386,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2。现代 Web 指南：design-token-reactivity、form-factor-adaptation（编辑器画布与覆盖层统一消费 @platform/design-tokens 单一来源 Tokens v2 变量，不硬编码 rgb/rgba/hsl/#hex 色值）。替换 block-preview.tsx 中残留的 rgba() 阴影、插槽边框/底色与卡片渐变遮罩为 SHADOW_TOKENS 及 var(--color-focus-ring) / var(--color-brand-soft) / var(--color-ink)，统一 editor-overrides.tsx 覆盖徽标语义令牌 var(--color-on-brand) 以及 placeholder.tsx / fields.tsx 的 Tokens v2 圆角与字体变量，并保持既有锁测 100% 兼容。J2-03 测试锁 SHA256: 8574bc63f82a2ac70cd4f4fa7f977becc56d2756b6da89e5e8e5a2ad0e6e6398。",
           "ts": "2026-12-19T14:38:10.610Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-ADM-EDITOR-TOKENS-V2 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-EDITOR-TOKENS-V2-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T17:59:31.816Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "Puck 编辑器覆盖层硬编码色值改用设计令牌变量",
-      "updated_at": "2026-12-19T14:38:10.610Z"
+      "updated_at": "2026-12-19T17:59:31.816Z"
     },
     "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
       "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
@@ -59946,6 +59951,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标",
       "updated_at": "2026-12-19T17:54:03.597Z"
+    },
+    "XR-ADM-EDITOR-TOKENS-V2": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-EDITOR-TOKENS-V2-cross-review.md，核验 J2-04 六维与现代 Web 指南（css），collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T17:59:31.281Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-EDITOR-TOKENS-V2",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "现代 Web 指南：css（核验画布与覆盖层消除内联硬编码色值并统一消费 Tokens v2 自定义属性）。由非实现分支、非 agy2 异体工位（gemini:agy6，分支 agent/xr-adm-editor-tokens-v2）完成 PR #1455（d9f41571）J2-04 六维独立交叉评审，结论 APPROVED：核实 block-preview、editor-overrides、fields、placeholder 零裸 rgb/rgba/hsl/#hex 色值并接入 @platform/design-tokens SHADOW_TOKENS 与 var(--color-*)；锁测指纹、4/4 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T17:59:31.544Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2",
+      "updated_at": "2026-12-19T17:59:31.544Z"
     },
     "XR-ADM-NOTIFY-PREFS-PUT-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-NOTIFY-PREFS-PUT-API-cross-review.md，覆盖 J2-04 六维与 0154 notification_pref 个人/租户隔离核验，collab.mjs verify-review 通过。",
