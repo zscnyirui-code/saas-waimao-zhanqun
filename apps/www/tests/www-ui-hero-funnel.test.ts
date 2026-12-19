@@ -30,9 +30,10 @@ describe('WWW-UI-HERO-FUNNEL · W01 官网首屏与完整分区（Figma 15:2）'
     expect(html).toContain('text-[32px]')
     expect(html).toContain('href="#main"')
     expect(html).toContain('id="main"')
-    expect(html).toContain('凭邀请码开户')
+    // 所有者 2026-12-18 裁定：注册不需要邀请码，推荐码可选（WWW-HOME-REDESIGN）
+    expect(html).toContain('免费注册')
     expect(html).toContain('浏览模板')
-    expect(html).toContain('凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估')
+    expect(html).toContain('注册免费，无需邀请码；有推荐码可在注册时填写。')
     expect(html).toContain('示例行业 · 非客户背书')
     expect(html).toContain('事实账本')
     expect(html).toContain('AI 建站')
