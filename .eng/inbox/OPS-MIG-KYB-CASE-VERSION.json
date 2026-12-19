@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "OPS-MIG-KYB-CASE-VERSION",
+      "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M4 完成 OPS-MIG-KYB-CASE-VERSION：1) 新增迁移 packages/db/migrations/1016_ops_kyb_case_version.sql，为 kyb_case 增加 version int NOT NULL DEFAULT 1 CHECK (version >= 1)（存量行回填为 1）及 BEFORE INSERT OR UPDATE 触发器 kyb_case_z_version_bump（INSERT 强制归一为 1，每次 UPDATE 强制置 OLD.version + 1，与既有 kyb_case_guard / touch_updated_at 并存）；2) 新增平台运营台仓储 packages/db-repositories/src/ops-kyb-case-version-repo.ts（getOpsKybCaseSnapshotInDb、decideKybCaseInDb / decideKybCase、finalizeHighRiskKybDecisionInDb），强制 DB_ENTRY=ops 与角色最小权限（REVIEWER / SUPPORT / FINANCE_OPS 只读禁写），乐观锁版本不匹配时零脏写返回 version_conflict 与最新案件快照，匹配时原子推进 kyb_case 与 staff_action（支持高危 SECOND_PERSON 双人复核拦截自审与复核前版本漂移）。J2-03 测试锁 .eng/test-locks/ops-mig-kyb-case-version-tests.json（SHA256: 0f14727610182e4468b1dba95679e5eec77d77433ef3a86316f38d9f315dc2a6）全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "OPS-MIG-KYB-CASE-VERSION",
+      "title": "kyb_case 新增乐观锁 version 列与单调递增触发器及并发冲突防护 PG 仓储",
+      "summary": "新增 1016_ops_kyb_case_version.sql 为 kyb_case 添加 version 列与单调递增触发器 kyb_case_z_version_bump，并提供平台运营台乐观并发判定与高危双人复核 PG 仓储 ops-kyb-case-version-repo.ts。"
+    }
+  ]
+}
