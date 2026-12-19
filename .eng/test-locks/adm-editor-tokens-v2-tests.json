@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T14:05:50.251Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-tokens-v2.test.ts",
+      "sha256": "8574bc63f82a2ac70cd4f4fa7f977becc56d2756b6da89e5e8e5a2ad0e6e6398"
+    }
+  ]
+}

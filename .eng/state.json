@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "584a699dd181676347c827eb192b6ca1c539b598555196c542fd3bb1bf70f46f",
+  "head": "b69e03ea17c43de7d9dbdfe96ad63f01560a9323b3698df880fba319b4e8dc56",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6625,
+  "seq": 6627,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27358,11 +27358,17 @@
       "fps": [],
       "id": "ADM-EDITOR-TOKENS-V2",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：design-token-reactivity、form-factor-adaptation（编辑器画布与覆盖层统一消费 @platform/design-tokens 单一来源 Tokens v2 变量，不硬编码 rgb/rgba/hsl/#hex 色值）。替换 block-preview.tsx 中残留的 rgba() 阴影、插槽边框/底色与卡片渐变遮罩为 SHADOW_TOKENS 及 var(--color-focus-ring) / var(--color-brand-soft) / var(--color-ink)，统一 editor-overrides.tsx 覆盖徽标语义令牌 var(--color-on-brand) 以及 placeholder.tsx / fields.tsx 的 Tokens v2 圆角与字体变量，并保持既有锁测 100% 兼容。J2-03 测试锁 SHA256: 8574bc63f82a2ac70cd4f4fa7f977becc56d2756b6da89e5e8e5a2ad0e6e6398。",
+          "ts": "2026-12-19T14:38:10.610Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "Puck 编辑器覆盖层硬编码色值改用设计令牌变量",
-      "updated_at": "2026-12-16T00:34:38.884Z"
+      "updated_at": "2026-12-19T14:38:10.610Z"
     },
     "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
       "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
@@ -39800,11 +39806,17 @@
       "id": "C7-PRODUCT-GRID",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: card, html, accessibility），遵循独立 <article class=\"card\"> 语义结构、避免整卡包裹巨型链接产生冗余焦点、满足 WCAG 2.5.3 Label in Name 与 2.4.4 卡片操作区分命名。J2-03 TDD 先锁定 apps/storefront-worker/tests/c7-product-grid.test.ts（SHA-256: 19d9485b567c3d1c89f45576d5013f7ce1678db3283ca29c2e15583a35002973，先证旧实现 ProductGrid 读取不存在的 props.items 导致 4/4 红灯）。在 apps/renderer/src/types.ts、apps/renderer/src/compiler.ts 与 apps/renderer/src/incremental.ts 中实现 ProductGrid 手选模式（source.kind === 'manual'）：按所选 productIds 顺序与 limit 上限仅展示同版已发布且允许公开的商品（同时支持 CompileInput.products、同版 buyerPages.catalog 公开目录与同版 Catalog 区块条目，校验同版详情页路由真实可达，缺项与草稿/非公开项绝不拿其他款补位）；换选后双语卡片、详情链接、离线搜索索引与增量编译一致更新；遵循 C1-06 / R-028，在 showInquiryButton=true 且同页或站内联系页存在可达 InquiryForm 时渲染可达 #inquiry 链接，关闭或全站无表单时不显示（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
+          "ts": "2026-12-19T14:38:12.184Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "首页手选商品网格按同版公开目录显示商品和可达入口",
-      "updated_at": "2026-12-14T08:19:26.295Z"
+      "updated_at": "2026-12-19T14:38:12.184Z"
     },
     "C7-PRODUCT-GRID-INTAKE-DOT5": {
       "accept": "在同一份公开合成目录中两次手选不同的双款组合，核对买家首页、详情与询盘入口。若选品未渲染，仅登记 Dot3 商品网格数据接入，不改源码或发布接线。",
