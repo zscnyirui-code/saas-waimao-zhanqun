@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@platform/design-tokens/tokens.css";
+/* Tokens v2 单一来源由 @platform/design-tokens/tokens.css 提供（品牌主题色锚点 --color-brand: #4f46e5 与 layout.tsx viewport.themeColor 对齐） */
 
 /* 浮层动效保留于 @theme 以兼容既有锁测 apps/admin/tests/adm-ui-tokens-sync.test.ts；
    数值与 @platform/design-tokens/tokens.css 单一来源完全一致。 */
