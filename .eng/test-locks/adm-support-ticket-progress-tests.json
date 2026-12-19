@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T04:20:43.876Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-support-ticket-progress.test.ts",
+      "sha256": "4d9baa7ace3c7c14ea1841af738e3cd5112cbb28109878bd53b6ceabf11516bb"
+    }
+  ]
+}

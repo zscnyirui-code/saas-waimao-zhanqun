@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T09:35:54.016Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-payments-list-drawer-ui.test.ts",
+      "sha256": "8193e6cb4b346fea8a10d4dd8103024180c9f96327ce9c90ce2a3a92eec37ec0"
+    }
+  ]
+}

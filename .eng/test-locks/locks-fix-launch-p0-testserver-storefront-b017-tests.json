@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "lockedBy": "gemini:swarm",
+  "lockedAt": "2026-12-15",
+  "task": "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/fix-launch-p0-testserver-storefront-b017.test.ts",
+      "sha256": "13531cc135d90bf4df938540967330a7f556ed0c2901bd70a0551afd522a65a6"
+    }
+  ]
+}

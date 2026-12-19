@@ -1,0 +1,252 @@
+{
+  "pageTitle": "数据主体请求与账户注销",
+  "pageSubtitle": "依法办理企业工作区的数据查阅、可携带导出、资料更正及账户与工作区删除请求，全程记录法定处理时限与合规留痕。",
+  "nav": {
+    "backToSettings": "返回设置中心",
+    "openTwoFactor": "两步验证设置",
+    "openLegalHold": "核查协议与合规保留"
+  },
+  "accountBar": {
+    "workspaceLabel": "当前工作区",
+    "accountLabel": "操作人标识",
+    "roleLabel": "当前角色",
+    "roles": {
+      "owner": "所有者",
+      "admin": "管理员",
+      "editor": "内容编辑",
+      "sales": "业务跟单",
+      "finance": "财务专员",
+      "viewer": "只读成员"
+    }
+  },
+  "legalReviewNotice": "相关法定答复周期、留存义务及权利边界说明以正式生效协议与法务审定文本为准。",
+  "menu": {
+    "heading": "选择要办理的数据主体请求类型",
+    "subheading": "可携带导出与工作区删除属于高敏资产动作，提交前须通过本人身份验证器 6 位动态码核验；如暂不办理可随时返回。",
+    "dismissButton": "暂不处理并返回",
+    "stepUpTag": "需 6 位动态码二次验证",
+    "ownerOnlyTag": "仅所有者可发起",
+    "cards": {
+      "lookup": {
+        "title": "数据查阅",
+        "description": "申请查阅本工作区当前存储的企业资料、成员账号范围及处理用途摘要。"
+      },
+      "portability": {
+        "title": "可携带导出",
+        "description": "申请将已确认的企业资料、产品事实与业务记录打包为结构化文件供下载迁移。"
+      },
+      "rectification": {
+        "title": "资料更正",
+        "description": "针对存在误差或已变更的登记字段提交更正说明，交由合规工单核验更新。"
+      },
+      "erasure": {
+        "title": "账户与工作区删除",
+        "description": "申请注销并擦除当前企业工作区（仅所有者可操作，提交后享有 90 天冷静恢复期）。"
+      }
+    }
+  },
+  "composers": {
+    "cancelButton": "暂不处理",
+    "submittingButton": "正在提交请求…",
+    "lookup": {
+      "title": "发起数据查阅请求",
+      "description": "提交后系统将按法定处理周期汇编当前工作区的数据目录与处理范围说明。",
+      "noteLabel": "查阅范围补充说明（选填）",
+      "notePlaceholder": "例如：查阅企业档案、成员操作记录与询盘留存摘要",
+      "submitButton": "提交查阅请求"
+    },
+    "portability": {
+      "title": "发起可携带数据导出请求",
+      "description": "导出包生成后将签发有时效限制的受控下载链接，请在验证本人 6 位动态码后提交。",
+      "formatLabel": "导出文件格式",
+      "formats": {
+        "json": "JSON 结构化数据包（推荐）",
+        "csv": "CSV 表格清单归档",
+        "zip": "ZIP 综合压缩归档"
+      },
+      "noteLabel": "导出备注说明（选填）",
+      "notePlaceholder": "例如：用于年度合规归档或跨系统迁移备份",
+      "submitButton": "核验身份并申请导出"
+    },
+    "rectification": {
+      "title": "发起资料更正请求",
+      "description": "请指明需要更正的字段名称及准确的目标内容，未填写完整前不会提交请求。",
+      "targetFieldLabel": "待更正字段或记录项",
+      "targetFieldPlaceholder": "例如：对外英文登记名称 / 税务登记地址",
+      "proposedCorrectionLabel": "申请更正后的准确内容",
+      "proposedCorrectionPlaceholder": "请填写更正后的完整准确内容与核验依据说明",
+      "submitButton": "提交更正请求",
+      "errors": {
+        "targetFieldRequired": "请填写需要更正的字段或记录项名称。",
+        "proposedCorrectionRequired": "请填写申请更正后的准确内容说明。"
+      }
+    },
+    "erasure": {
+      "title": "发起账户与工作区删除请求",
+      "description": "本操作将启动企业工作区注销与数据擦除流程，提交前须确认恢复期规则并完成本人二次验证。",
+      "recoveryCalloutTitle": "提交后享有 90 天冷静恢复期，90 天内可撤回恢复",
+      "recoveryCalloutBody": "删除申请受理后将先进入 90 天冷静恢复期；在 90 天届满前，工作区所有者可随时撤回申请并完整恢复业务数据，期满后按法定留存边界执行不可逆擦除。",
+      "reasonLabel": "注销与删除原因说明（选填）",
+      "reasonPlaceholder": "例如：企业经营主体合并或业务终止，申请注销本工作区",
+      "openConfirmButton": "核对删除影响并继续",
+      "forbiddenTitle": "当前账号无权发起账户与工作区删除",
+      "forbiddenDescription": "为防止企业资产被误删，仅工作区所有者可发起账户与工作区删除请求。如需办理注销，请联系当前工作区所有者操作（提交后享有 90 天冷静恢复期）。",
+      "legalHoldBlockedTitle": "当前工作区处于协议或法律保留状态，暂不可发起擦除",
+      "legalHoldBlockedDescription": "在解除待签署重大协议更新或合规保全事项前，账户与工作区删除功能已依法锁定禁用。请前往合规保留专页核查详情。",
+      "legalHoldLinkLabel": "前往核查法律保留详情"
+    },
+    "errors": {
+      "submitFailed": "请求提交未能完成，请稍后重试。"
+    }
+  },
+  "collection": {
+    "heading": "数据主体请求办理记录",
+    "subheading": "点击任一请求可读取最新生命周期回执、法定处理剩余天数、受限下载链接或合规说明。",
+    "loadingTitle": "正在读取数据主体请求记录",
+    "refreshButton": "刷新记录",
+    "columns": {
+      "ref": "请求单号",
+      "kind": "请求类型",
+      "status": "当前状态",
+      "createdAt": "提交时间（UTC）",
+      "action": "详情核查"
+    },
+    "inspectButton": "查看详情",
+    "selectedButton": "当前查看中",
+    "empty": {
+      "title": "当前工作区尚无已提交的数据主体请求",
+      "description": "当你需要查阅个人与企业处理记录、导出可携带副本、更正登记资料或申请注销工作区时，可从上方四类入口发起。"
+    },
+    "loadError": {
+      "title": "暂时无法读取数据主体请求列表",
+      "description": "网络波动或隐私合规服务响应异常，未对现有请求产生任何变更。请点击下方按钮重试。",
+      "retryButton": "重新加载请求列表"
+    },
+    "unconnected": {
+      "title": "当前环境尚未接入数据主体请求持久化接口",
+      "description": "后端隐私请求服务返回未开通状态。为保持界面诚实，本页不展示写死的虚假计数或伪造历史任务记录。",
+      "recheckButton": "重新检测接口状态"
+    },
+    "forbidden": {
+      "title": "当前会话无权访问本工作区的数据主体请求记录",
+      "description": "服务端返回无权访问状态（例如受限协查会话），页面已关闭全部数据主体请求发起与下载入口。"
+    }
+  },
+  "kinds": {
+    "lookup": "数据查阅",
+    "portability": "可携带导出",
+    "rectification": "资料更正",
+    "erasure": "账户与工作区删除"
+  },
+  "statuses": {
+    "pending": "处理中",
+    "ready": "副本已就绪",
+    "partial": "部分完成",
+    "legal_hold": "法律保留暂停",
+    "denied": "已拒绝"
+  },
+  "detail": {
+    "heading": "请求办理详情与合规回执",
+    "loadingTitle": "正在读取请求详情…",
+    "createdAtLabel": "提交时间（UTC）",
+    "updatedAtLabel": "最近更新（UTC）",
+    "unknownTime": "待同步时间戳",
+    "noteLabel": "请求说明",
+    "recoveryWindowNotice": "本删除请求处于 {days} 天冷静恢复期保护范围内，期满前所有者可申请撤回恢复。",
+    "recoveryDeadlineLabel": "恢复期截止时间（UTC）",
+    "pending": {
+      "title": "请求正在合规队列中办理",
+      "description": "系统正在核对多模块数据范围并执行脱敏汇编，将在法定处理期限内更新结果。",
+      "statutoryLimitLabel": "法定办理期限",
+      "statutoryDaysValue": "{days} 个日历日",
+      "dueAtLabel": "预计最晚办结时间（UTC）",
+      "countdownValue": "距法定期限剩余 {days} 天"
+    },
+    "ready": {
+      "title": "可携带数据副本已准备就绪",
+      "description": "请在签名链接有效期内完成下载并妥善加密保管；链接过期后将自动失效以防泄露。",
+      "formatLabel": "归档格式",
+      "expiresAtLabel": "下载链接过期时间（UTC）",
+      "downloadButton": "下载受限签名数据包",
+      "expiredNotice": "该受限签名下载链接已过有效期，如仍需获取副本请重新发起可携带导出请求。"
+    },
+    "partial": {
+      "title": "请求已部分完成（含受限排除项说明）",
+      "description": "以下已核准范围的数据已完成整理；部分受法定留存或第三方权益约束的数据类别未包含在本次交付中。",
+      "completedHeading": "已完成并包含的数据范围",
+      "completedEmpty": "暂无已完成类别明细",
+      "excludedHeading": "未包含的数据类别与具体合规原因",
+      "reasonPrefix": "未包含原因："
+    },
+    "legalHold": {
+      "title": "因处于法律保留或必签协议拦截状态，本请求已暂停办理",
+      "description": "工作区存在尚未解除的法律保留或重大协议重签要求，期间禁止执行数据擦除操作。请先前往法律保留专页核查并处理。",
+      "defaultReason": "检测到当前工作区处于合规保留状态，擦除与变更动作已依法挂起。",
+      "linkLabel": "前往法律保留专页核查（/legal-hold）"
+    },
+    "denied": {
+      "title": "该数据主体请求未获批准",
+      "description": "经合规与法定留存规则核验，当前请求因下述法定事由无法执行：",
+      "defaultReason": "当前工作区存在法定强制保存期内的履约或财务记录，暂不满足执行条件。",
+      "regulationLabel": "合规依据条款"
+    },
+    "error": {
+      "title": "读取该请求的详细回执失败",
+      "description": "服务暂时未返回完整回执信息，请点击下方按钮重新读取该请求详情。",
+      "retryButton": "重试读取详情"
+    },
+    "unconnected": {
+      "title": "请求详情读取接口尚未接入",
+      "description": "后端详情端点返回未开通状态，待接口就绪后可在此核查实时办理进度。"
+    },
+    "forbidden": {
+      "title": "当前会话无权查看该请求详情",
+      "description": "服务端拒绝了本条请求的详情读取权限。"
+    }
+  },
+  "erasureConfirmDialog": {
+    "title": "确认发起账户与工作区删除申请",
+    "description": "请仔细核对删除影响范围与冷静期恢复规则，勾选确认后将进入本人 6 位动态码二次验证。",
+    "closeAriaLabel": "关闭删除确认对话框",
+    "recoveryHighlight": "提交后享有 90 天冷静恢复期，90 天内可撤回恢复。冷静期届满且无法律保留事项后，工作区数据将被永久擦除。",
+    "impactItems": [
+      "冷静期内站点对外发布与自动化任务将暂停，防止产生新的外部履约承诺。",
+      "法定税务、结算流水与安全审计记录将按适用法规保留至法定期满后自动销毁。",
+      "90 天恢复期内工作区所有者可随时撤回注销申请并恢复全部在用业务配置。"
+    ],
+    "acknowledgeLabel": "我已知悉提交后享有 90 天冷静恢复期，并确认代表本企业工作区继续验证身份",
+    "cancelButton": "取消并返回",
+    "proceedButton": "下一步：输入 6 位动态码验证"
+  },
+  "stepUpDialog": {
+    "closeAriaLabel": "关闭高敏操作身份再验证对话框",
+    "cancelButton": "取消提交",
+    "processingButton": "正在核验并提交请求…",
+    "codeLabel": "本人身份验证器 6 位动态码",
+    "codeHint": "请输入身份验证器当前显示的 6 位纯数字动态码；取消或关闭窗口不会发出任何写请求。",
+    "codePlaceholder": "000000",
+    "portability": {
+      "title": "验证身份以提交可携带导出请求",
+      "description": "可携带数据包包含企业核心经营与客户联系记录，须先核验本人当前有效的 6 位动态码。",
+      "confirmButton": "验证并提交导出请求"
+    },
+    "erasure": {
+      "title": "验证身份以提交账户与工作区删除请求",
+      "description": "核验通过后将正式登记工作区删除工单并进入 90 天冷静恢复期。",
+      "confirmButton": "验证并提交删除申请"
+    },
+    "errors": {
+      "required": "请输入身份验证器中的 6 位数字动态码。",
+      "invalidFormat": "动态码格式不正确，请输入完整的 6 位纯数字。",
+      "verifyFailed": "动态码核验未通过，请求尚未提交（剩余可尝试 {remaining} 次）。",
+      "locked": "尝试次数过多，请稍后再试。",
+      "serverError": "服务暂时繁忙，请求未重复入库，请稍后重试。"
+    }
+  },
+  "feedback": {
+    "submittedLookup": "数据查阅请求已登记受理，可在下方详情面板查看法定办理进度。",
+    "submittedPortability": "已完成本人二次验证并提交可携带导出请求。",
+    "submittedRectification": "资料更正请求已提交至合规核验队列。",
+    "submittedErasure": "已完成本人二次验证并提交删除请求，现已进入 90 天冷静恢复期。"
+  }
+}

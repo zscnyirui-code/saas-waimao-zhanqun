@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T11:59:01.557Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-ui-mount-closeout.test.ts",
+      "sha256": "f289047201b5a040a42bb16505f1d864464264c2c74d4c54461f65e76d3f3b31"
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "pageTitle": "预算控制、超额续跑与任务前估价",
+  "pageSubtitle": "统一管理月度总预算与四项分项预算、处理超过原预估 1.5 倍的暂停任务续跑授权、核对任务开始前八态估价与自动充值偏好。",
+  "nav": {
+    "backToWallet": "返回钱包总览",
+    "openTopup": "前往充值与水单",
+    "openBilling": "查看账单明细"
+  },
+  "budgets": {
+    "title": "月度总预算与四项分项预算",
+    "description": "按自然月设定按量付费总预算与四类业务分项预算。预算触顶仅暂停按量生成任务，不影响买家站正常访问与免费接收询盘。",
+    "monthlyTotalLabel": "月度总预算（元）",
+    "monthlyTotalHint": "控制工作区当月全部按量任务的总体支出上限。",
+    "categories": {
+      "socialMarketing": {
+        "label": "社媒营销（元）",
+        "hint": "多平台帖文草拟、翻译与排期生成预算。"
+      },
+      "inquiryHandling": {
+        "label": "询盘处理（元）",
+        "hint": "买家询盘摘要、多语回复草稿与意图分类预算。"
+      },
+      "siteSupport": {
+        "label": "站点客服（元）",
+        "hint": "在线接待辅助应答与常见问题检索预算。"
+      },
+      "weeklyReport": {
+        "label": "经营周报（元）",
+        "hint": "每周经营数据汇总与多维趋势解读预算。"
+      }
+    },
+    "metrics": {
+      "confirmedTitle": "服务端已确认预算",
+      "confirmedMonthlyTotal": "已确认月度总预算",
+      "allocatedTotal": "当前四项分项合计",
+      "unallocated": "未分配机动额度",
+      "overAllocated": "分项合计超出总预算提醒"
+    },
+    "draftRestoredBanner": "已从当前会话恢复上次未提交成功的预算草稿，核对无误后可直接重试保存。",
+    "saveBtn": "保存预算设置",
+    "savingBtn": "正在保存预算…",
+    "retryBtn": "重试保存预算",
+    "savedStatus": "月度总预算与四项分项预算已由服务端确认生效，本地临时草稿已清理。",
+    "failedStatus": "保存预算时连接异常，未提交的预算草稿已保存在当前会话中，刷新页面也不会丢失，请点击重试。",
+    "errors": {
+      "EMPTY": "请输入有效的预算金额（支持最多两位小数）。",
+      "INVALID_FORMAT": "金额格式不正确，请输入非负数字且最多保留两位小数。",
+      "NEGATIVE": "预算金额不能为负数。",
+      "NON_POSITIVE": "金额必须大于 0。",
+      "OUT_OF_RANGE": "预算金额超出单月安全上限，请核对后重新输入。"
+    }
+  },
+  "holds": {
+    "title": "1.5 倍超额停顿任务与续跑决断",
+    "description": "当长耗时任务实际消耗达到或超过原预估上限的 1.5 倍时自动暂停保护。您可二次确认放行新上限以续跑同一任务，或立即停止剩余处理并释放未用预留额度。",
+    "emptyState": "当前没有触发 1.5 倍超额停顿的待决断任务。",
+    "badgePaused": "超 1.5 倍已暂停待确认",
+    "badgeApproved": "已批准续跑同一任务",
+    "badgeStopped": "已停止剩余处理",
+    "fields": {
+      "taskName": "被暂停任务名称",
+      "taskRef": "任务编号",
+      "originalEstimate": "原预估上限",
+      "cap150": "1.5 倍自动停顿线",
+      "actualSpent": "当前已用金额",
+      "requestedNewCap": "申请放行新上限"
+    },
+    "approveBtn": "批准续跑同一任务",
+    "stopBtn": "停止剩余处理",
+    "submittingBtn": "正在提交决断…",
+    "errorNotice": "决断提交未成功，请稍后重试。",
+    "dialog": {
+      "title": "确认放行新上限并续跑同一任务",
+      "description": "确认后将按申请放行的新上限继续执行当前暂停任务（保持原任务编号不变，不会新建重复任务）。",
+      "closeLabel": "关闭超额续跑确认弹窗",
+      "sameTaskPromise": "续跑保障：批准后直接从断点恢复原任务，任务编号保持严格一致，已完成的进度不会重复计费。",
+      "cancelBtn": "取消",
+      "confirmBtn": "确认批准并续跑该任务",
+      "submittingBtn": "正在授权续跑…"
+    },
+    "receipts": {
+      "approvedTitle": "超额续跑授权回执 · 已恢复同一任务执行",
+      "stoppedTitle": "任务停止回执 · 已终止剩余处理并释放未用预留",
+      "receiptRefLabel": "回执编号",
+      "taskRefLabel": "续跑任务编号",
+      "stoppedTaskRefLabel": "已停止任务编号",
+      "effectiveCapLabel": "生效新上限",
+      "settledAmountLabel": "已用实结金额",
+      "releasedHoldLabel": "释放未用预留"
+    }
+  },
+  "estimate": {
+    "title": "任务开始前八态估价与冻结预检",
+    "description": "任务启动前先透明核算预估费用、所需冻结预留额度、可用余额与分项剩余预算，杜绝暗扣。",
+    "switcherLabel": "预检状态场景预览",
+    "modelTier": {
+      "label": "当前计费模型",
+      "standard": "标准模型",
+      "economy": "经济模型"
+    },
+    "metrics": {
+      "estimated": "本次预估消耗",
+      "freezeHold": "需冻结预留额度",
+      "availableBalance": "当前可用余额",
+      "categoryRemaining": "所属分项剩余预算",
+      "shortfall": "需补充充值差额",
+      "economyEstimated": "改换经济模型预估",
+      "economySavings": "预计可节省金额",
+      "lockedHoldRef": "已锁定预留单号"
+    },
+    "actions": {
+      "switchEconomyBtn": "改换经济模型降本启动",
+      "switchedBadge": "已切换至经济模型",
+      "topupLink": "前往充值补足余额",
+      "launchReady": "冻结预留并启动任务",
+      "launchDirect": "免冻结直接启动任务",
+      "launchFromHold": "按已锁定预留立即执行",
+      "launchBlocked": "当前条件未满足，暂不可启动",
+      "launchedNotice": "任务已通过启动前预算与冻结核验，进入执行队列。"
+    },
+    "states": {
+      "calculating": {
+        "tab": "询价计算中",
+        "badge": "正在核算估价",
+        "sampleTaskTitle": "多站点产品规格书五语同步译校",
+        "detail": "正在按任务输入规模与目标语种实时测算预估消耗，请稍候完成后再启动。"
+      },
+      "ready_to_freeze": {
+        "tab": "正常可冻结启动",
+        "badge": "预算与余额充足",
+        "sampleTaskTitle": "多站点产品规格书五语同步译校",
+        "detail": "可用余额与分项预算均充足，启动时将先行冻结预留额度，完成后按实际消耗多退少不超上限结算。"
+      },
+      "near_category_budget_warning": {
+        "tab": "逼近分项预算预警",
+        "badge": "逼近分项预算上限",
+        "sampleTaskTitle": "季度重点买家询盘深度分层与跟进建议",
+        "detail": "本次任务完成后所属分项预算使用率将超过 80%，建议核对分项剩余额度后知情启动。"
+      },
+      "exceeds_budget_blocked": {
+        "tab": "超出预算阻断",
+        "badge": "超出预算已阻断",
+        "sampleTaskTitle": "全量海外社媒年度图文排期批量生成",
+        "detail": "本次预估消耗超出当前月度总预算或分项剩余预算，系统已阻断启动；请先上调预算或缩减批次规模。"
+      },
+      "insufficient_balance_topup": {
+        "tab": "余额不足需先充值",
+        "badge": "可用余额不足",
+        "sampleTaskTitle": "欧洲渠道产品画册多语摘要生成",
+        "detail": "当前钱包可用余额低于本次所需冻结额度，请先完成充值入账后再启动该任务。"
+      },
+      "recommend_economy_model": {
+        "tab": "推荐改换经济模型",
+        "badge": "可改换经济模型降本",
+        "sampleTaskTitle": "多站点客服常见问答批量改写与润色",
+        "detail": "标准模型预估消耗较高；改用经济模型可在保障基础质量的前提下显著降低本次冻结与实耗成本。"
+      },
+      "low_cost_direct_pass": {
+        "tab": "低消耗免冻结直通",
+        "badge": "微额免预冻结直通",
+        "sampleTaskTitle": "单条买家询盘即时语种识别与意图摘要",
+        "detail": "本次任务属于微额低消耗操作，无需预先冻结资金（冻结额为 0），可直接启动并按实际消耗记账。"
+      },
+      "hold_locked_ready": {
+        "tab": "冻结预留已锁定就绪",
+        "badge": "资金预留已锁定",
+        "sampleTaskTitle": "上周全站流量与询盘转化经营周报生成",
+        "detail": "所需资金预留单已成功锁定就绪，可立即开始执行本次任务。"
+      }
+    }
+  },
+  "autoTopup": {
+    "title": "自动充值阈值与月度上限设置",
+    "description": "配置低余额触发阈值、单次充值金额与每月自动充值封顶上限。",
+    "honestyBannerTitle": "扣款通道状态说明",
+    "honestyBannerBody": "自动扣款通道暂未接入，当前仅保存阈值与上限偏好，不会发生自动扣款。",
+    "switchLabel": "启用自动充值偏好",
+    "switchOnBadge": "偏好已开启",
+    "switchOffBadge": "已关闭",
+    "capReachedTitle": "本月自动充值已达上限",
+    "capReachedBody": "当月累计自动充值额度已达到设定的月度封顶上限，本自然月内不再触发新的自动充值。本月累计：",
+    "fields": {
+      "triggerThresholdLabel": "触发余额阈值（元）",
+      "triggerThresholdHint": "当可用余额低于该金额时触发充值提醒或后续自动补款。",
+      "singleTopupLabel": "单次充值金额（元）",
+      "singleTopupHint": "每次触发时的标准单笔充值金额。",
+      "monthlyCapLabel": "每月自动充值上限（元）",
+      "monthlyCapHint": "自然月累计自动充值最高封顶金额，必须大于或等于单次充值金额。"
+    },
+    "saveBtn": "保存自动充值设置",
+    "savingBtn": "正在保存设置…",
+    "savedNotice": "自动充值偏好已保存。自动扣款通道暂未接入，当前仅保存阈值与上限偏好，不会发生自动扣款。",
+    "saveFailedNotice": "自动充值设置保存未成功，请检查网络或输入后重试。",
+    "errors": {
+      "EMPTY": "请填写完整的金额。",
+      "INVALID_FORMAT": "请输入合法金额数字，最多保留两位小数。",
+      "NEGATIVE": "金额不能为负数。",
+      "NON_POSITIVE": "单次充值金额与每月自动充值上限均须大于 0。",
+      "OUT_OF_RANGE": "输入金额超出安全上限，请调整后重试。",
+      "MONTHLY_CAP_BELOW_SINGLE": "每月自动充值上限不能小于单次充值金额，请调高每月上限或调低单次充值金额。"
+    }
+  }
+}

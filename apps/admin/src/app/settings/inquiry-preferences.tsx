@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import en from './inquiry-preferences.en.json'
 import zhCN from './inquiry-preferences.zh-CN.json'
+import { NotifyPrefsEditor } from './notify-prefs-editor'
 
 const events = ['received', 'unattended'] as const
 type Inquiry = (typeof events)[number]
@@ -126,7 +127,9 @@ function Details({ t }: { t: typeof en }) {
 
 export function InquiryPreferences({ locale, ref }: { locale: EnabledAdminLocale; ref: Ref<HTMLElement> }) {
   const [open, setOpen] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
   const t = locale === 'en' ? en : zhCN
+  const editorToggleLabel = locale === 'en' ? 'Quiet hours & event preferences' : '免打扰与事件偏好管理'
   return (
     <section
       ref={ref}
@@ -151,6 +154,24 @@ export function InquiryPreferences({ locale, ref }: { locale: EnabledAdminLocale
       </h2>
       <div id="inquiry-prefs" hidden={!open}>
         {open && <Details t={t} />}
+      </div>
+      <div className="mt-3">
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full min-h-11 justify-between whitespace-normal text-left text-ink"
+          aria-expanded={editorOpen}
+          aria-controls="notify-prefs-editor"
+          onClick={() => setEditorOpen((prev) => !prev)}
+        >
+          {editorToggleLabel}
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+            <path d={editorOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+          </svg>
+        </Button>
+        <div id="notify-prefs-editor" hidden={!editorOpen}>
+          {editorOpen && <NotifyPrefsEditor locale={locale} />}
+        </div>
       </div>
     </section>
   )

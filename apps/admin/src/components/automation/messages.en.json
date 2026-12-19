@@ -1,0 +1,77 @@
+{
+  "headerBadge": "H2 Workflows · H6 Standing Grants",
+  "title": "Automation Recipe Library & Inquiry Field Designer",
+  "subtitle": "Enable B2B trade workflows like building blocks within L0–L2 standing grants, and preview inquiry form fields across 390px trilingual buyer viewports.",
+  "globalPauseLabel": "Pause All L2 Automations",
+  "globalPauseActiveHint": "All L2 automated executions are suspended. Individual recipe switches are preserved and will resume when unpaused.",
+  "globalPauseIdleHint": "Active recipes execute strictly within signed standing grants; L1 drafts always wait for human approval.",
+  "pausedBanner": "Global kill-switch active: 0 automated external side effects will run until resumed.",
+  "recipesHeading": "Built-in Trade Recipes",
+  "selectRecipeAction": "Inspect Canvas",
+  "selectedRecipeBadge": "Active in Canvas",
+  "recipeToggleOn": "Enabled",
+  "recipeToggleOff": "Disabled",
+  "recipePausedTag": "Suspended by Global Pause",
+  "canvasHeading": "Three-Column Workflow & Standing Grant Canvas",
+  "columns": {
+    "trigger": "1. Trigger Condition",
+    "action": "2. Workflow Action",
+    "scope": "3. Standing Grant & Autonomy Scope"
+  },
+  "autonomyHeading": "Autonomy Level (L3 Unattended Forbidden)",
+  "tiktokChannelToggle": "Include TikTok Channel (Fixed L1 Approval)",
+  "guardFeedback": {
+    "l3_forbidden": "L3 full unattended autonomy is prohibited by platform safety policy (H6-01).",
+    "level_locked": "This action is locked at its mandatory human-approval tier (H6-02).",
+    "tiktok_fixed_l1": "TikTok publishing is locked to L1 human approval even when standing grants exist (H6-02).",
+    "email_locked_required": "Business email is mandatory for buyer inquiry receipts and cannot be optional or hidden.",
+    "unknown_recipe": "Unknown automation recipe."
+  },
+  "recipes": {
+    "inquiry-2h-sla-reminder": {
+      "title": "2h Unanswered Inquiry SLA Reminder & L1 Draft",
+      "workflowCode": "W5 · Inquiry Triage",
+      "trigger": "New buyer inquiry remains unreplied for 2 hours during business window",
+      "action": "Notify assigned sales owner & prepare fact-grounded L1 reply draft",
+      "scope": "Locked at L1: AI drafts reply and alerts owner; outbound buyer email never sends without human approval"
+    },
+    "expo-14d-countdown-post": {
+      "title": "14-Day Trade Show Countdown Post",
+      "workflowCode": "W11/W12 · Social Schedule",
+      "trigger": "14 days before registered exhibition opening date",
+      "action": "Generate booth invitation & product highlight post from confirmed facts",
+      "scope": "L2 Standing Grant (LinkedIn / Facebook, max 3 posts/week); TikTok channel always requires L1 approval"
+    },
+    "cert-30d-expiry-badge": {
+      "title": "30-Day Certificate Expiry Badge Guard",
+      "workflowCode": "W9/W4 · Compliance Sync",
+      "trigger": "Confirmed certificate valid_until enters 30-day expiry window or expires",
+      "action": "Alert compliance owner and withdraw expired certificate badge from storefront",
+      "scope": "Upgradable from L1 to L2 standing grant for automatic expired-badge withdrawal with audit trail"
+    },
+    "buyer-instant-ack-receipt": {
+      "title": "Instant Buyer Inquiry Localized Receipt",
+      "workflowCode": "W5 · Buyer Receipt",
+      "trigger": "Verified buyer submits public inquiry form with explicit privacy consent",
+      "action": "Send localized acknowledgement receipt with inquiry reference number",
+      "scope": "L2 Transactional Receipt (toggleable on/off at any time; zero unverified commercial promises)"
+    }
+  },
+  "formDesigner": {
+    "heading": "Inquiry Form Field Designer & 390px Buyer Preview",
+    "subtitle": "Configure B2B inquiry fields (required, optional, hidden) and verify mobile buyer rendering in English, Simplified Chinese, and Traditional Chinese.",
+    "modes": {
+      "required": "Required",
+      "optional": "Optional",
+      "hidden": "Hidden"
+    },
+    "lockedRequiredBadge": "Locked Required",
+    "previewHeading": "390px Mobile Buyer Preview",
+    "previewBadge": "390px Viewport",
+    "locales": {
+      "en": "English (EN)",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文"
+    }
+  }
+}

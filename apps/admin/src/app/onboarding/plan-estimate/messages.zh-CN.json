@@ -1,0 +1,175 @@
+{
+  "pageTitle": "建站规划、标准费率预估与候选事实复核",
+  "pageSubtitle": "核对已确认的行业包、目标市场与站点语言，查看按公布标准费率核算的页面生成消耗区间，并在进入站点编辑器前完成全部高风险候选事实确认。",
+  "backToWizard": "返回向导上一步",
+  "openFactLedger": "前往事实账本补充证据",
+  "stepper": {
+    "ariaLabel": "建站开通进度",
+    "step1": "行业与市场",
+    "step2": "资料与版面解析",
+    "step3": "站点规划与事实复核",
+    "step4": "编辑器预览与发布"
+  },
+  "summary": {
+    "badge": "向导配置汇总",
+    "title": "当前建站会话配置",
+    "description": "以下信息同步自您的开通向导进度与已发布行业包目录；如需调整行业或语言，可随时返回向导修改。",
+    "editInWizard": "返回开通向导调整",
+    "loading": "正在读取开通向导会话配置…",
+    "errorTitle": "暂时无法同步向导汇总信息",
+    "errorDescription": "向导会话暂时未能读回，您仍可继续核对下方候选事实并推进流程。",
+    "retry": "重试读取汇总",
+    "industryLabel": "已确认行业包",
+    "industryUnset": "待在向导第一步确认行业包",
+    "marketsLabel": "目标出口市场",
+    "marketsUnset": "尚未保存目标国家（默认按通用外贸站点规划）",
+    "localesLabel": "站点启用语言",
+    "localesUnset": "默认英语 (en)",
+    "primaryLocaleTag": "默认主语种",
+    "checkpointLabel": "当前服务端步骤",
+    "businessModels": {
+      "oem": "源头工厂 OEM / ODM",
+      "hybrid": "工贸一体",
+      "brand": "品牌出海",
+      "unset": "未指定经营模式"
+    },
+    "checkpoints": {
+      "INDUSTRY": "行业与业务类型",
+      "MARKETS": "目标市场与语言",
+      "MATERIALS": "上传或导入资料",
+      "LAYOUT_PARSE": "免费版面解析",
+      "ESTIMATE_TOPUP": "费用预估与充值",
+      "FACTS": "候选事实确认",
+      "STYLE": "站点主题选型",
+      "PREVIEW": "站点草稿预览",
+      "NOTIFICATIONS": "询盘通知设置",
+      "PUBLISH": "首次站点发布",
+      "FOLLOW_UP": "发布后引导任务"
+    },
+    "themeLabel": "建站主题风格选型",
+    "themeHint": "仅将已确认事实填入对应主题槽位，不自动编造参数。",
+    "themes": {
+      "technical": {
+        "name": "精密工业技术风",
+        "desc": "突出规格参数表、认证证书与工程资料下载"
+      },
+      "architectural": {
+        "name": "现代空间画册风",
+        "desc": "突出应用场景大图与项目选型展示"
+      },
+      "catalog": {
+        "name": "高转化工厂直采风",
+        "desc": "突出多级分类目录、起订量区间与快捷询盘"
+      }
+    }
+  },
+  "estimator": {
+    "badge": "站点规划与消耗测算",
+    "standardRateBadge": "按标准价估算",
+    "title": "六大核心页面规划与标准费率消耗区间",
+    "description": "在正式触发生成前不会扣除任何余额。当前测算依据已启用语种数与事实条目规模，按平台公布的标准价目表区间估算。",
+    "honestNotice": "当前未绑定专属商业模型折扣路由，统一按平台标准公布单价估算预计 Token 与金额区间；本页浏览与事实确认不产生模型扣费。",
+    "loading": "正在结合行业包目录核算站点页面与标准费率区间…",
+    "errorTitle": "费用预估卡片暂时无法加载",
+    "errorDescription": "行业包或费率估算接口暂时不可用。该异常仅影响本卡片展示，只要下方高风险候选事实全部处理完毕，您仍可直接继续进入下一步。",
+    "retry": "重新加载费用预估",
+    "totalTokensLabel": "预计总消耗 Token 区间",
+    "totalCostLabel": "标准价预计金额区间 (USD)",
+    "localeScaleLabel": "计价语种规模",
+    "localeScaleUnit": "个站点语种",
+    "pagesHeading": "规划生成的站点页面清单",
+    "pageTokenUnit": "Tokens",
+    "confirmedFactsOnlyTag": "仅引用已确认事实",
+    "walletNotice": "若当前可用余额不足以覆盖首次多语种草稿生成，可先前往钱包查看实时余额或提交对公转账水单充值。",
+    "openWallet": "查看钱包余额",
+    "openWalletTransfer": "提交转账充值水单",
+    "pages": {
+      "home": {
+        "title": "首页（品牌定位与核心制造能力）",
+        "scope": "汇总主营品类、核心产能指标、重点出口市场与快速询盘入口"
+      },
+      "products": {
+        "title": "产品中心与规格详情页",
+        "scope": "按分类树组织产品列表、结构化规格参数表与起订量说明"
+      },
+      "company": {
+        "title": "企业与工厂实力页",
+        "scope": "展示真实产线设备、研发质检流程与已核实经营历史"
+      },
+      "certificates": {
+        "title": "资质认证与检测报告页",
+        "scope": "仅展示具备有效证明文件且未过期的认证与合规声明"
+      },
+      "faq": {
+        "title": "常见采购问答与贸易条款页",
+        "scope": "解答交期、打样政策、贸易术语与售后质保常见问题"
+      },
+      "contact": {
+        "title": "合并询盘与直接联系页",
+        "scope": "提供多产品询盘表单、业务响应说明与已核实办公联系渠道"
+      }
+    }
+  },
+  "facts": {
+    "badge": "候选事实分级复核",
+    "title": "按风险等级复核待确认事实（确认后写入事实账本）",
+    "description": "AI 抽取或导入的内容均先处于候选态。高风险事实（认证、产能、专利、成立年份、客户案例、原产地等）必须 100% 确认完毕后才能进入站点编辑器。",
+    "loading": "正在读取事实账本待复核条目…",
+    "errorTitle": "暂时无法读取候选事实账本",
+    "errorDescription": "在确认高风险候选事实已全部清零前，下一步按钮将保持锁定以确保合规安全。请点击下方按钮重试。",
+    "retry": "重试读取事实账本",
+    "progressLabel": "高风险候选事实清零进度",
+    "progressReadyHint": "全部高风险候选事实已处理完毕，可安全进入站点编辑器。",
+    "progressPendingHint": "请逐条核对并确认下方高风险候选事实，未确认条目不会写入公开页面。",
+    "counts": {
+      "pendingHigh": "待处理高风险事实",
+      "pendingStandard": "待处理常规事实",
+      "confirmedActive": "账本已确认有效事实"
+    },
+    "highGroupTitle": "高风险候选事实（必选门禁：须全部处理完方可继续）",
+    "highGroupDesc": "涉及合规认证、工厂产能、专利资质与原产地声明；确认时服务端会校验有效证据与到期日。",
+    "highGroupClear": "当前已无待处理的高风险候选事实，高风险门禁已通过。",
+    "standardGroupTitle": "常规候选事实（可在此确认或稍后在事实账本批量维护）",
+    "standardGroupDesc": "涉及常规外观颜色、尺寸、起订量与包装参数，未确认不会阻塞进入站点编辑器。",
+    "standardGroupClear": "当前没有待处理的常规候选事实。",
+    "confirmBtn": "确认写入事实账本",
+    "confirmingBtn": "正在确认…",
+    "confirmedFeedback": "该条候选事实已确认并写入事实账本。",
+    "validUntilPrefix": "有效期至 (UTC)：",
+    "subjectTypes": {
+      "COMPANY": "企业主体",
+      "PRODUCT": "商品条目",
+      "BRAND": "品牌资料",
+      "FACTORY": "工厂产线",
+      "OTHER": "关联资料"
+    },
+    "riskBadges": {
+      "HIGH": "高风险必核",
+      "STANDARD": "常规参数"
+    },
+    "errors": {
+      "conflict": "该高风险事实缺少已通过核验的证明文件或已超过有效截止日期，服务端拒绝直接确认。请先前往事实账本补充有效证书证据。",
+      "login": "登录状态已过期，请重新登录后再确认事实。",
+      "forbidden": "当前账号没有确认事实账本的写入权限，请联系工作区所有者。",
+      "failed": "暂时无法提交事实确认请求，当前条目仍保留在待处理列表，请稍后重试。"
+    }
+  },
+  "footer": {
+    "gateLockedLoading": "正在核验高风险候选事实状态，请稍候…",
+    "gateLockedError": "事实账本暂未完成核验，请先重试加载事实账本后再继续。",
+    "gateLockedPendingPrefix": "还需处理完 ",
+    "gateLockedPendingSuffix": " 条高风险候选事实后才能进入下一步。",
+    "gateUnlocked": "高风险候选事实已 100% 处理完毕，现在可以进入站点编辑器生成与预览页面。",
+    "backOnboarding": "返回开通向导",
+    "proceedCta": "进入下一步（站点编辑器）"
+  },
+  "routeState": {
+    "loadingLabel": "正在加载站点规划、费用预估与候选事实复核工作台…",
+    "errorBadge": "页面加载异常",
+    "errorTitle": "暂时无法打开站点规划与费用预估页面",
+    "errorDescription": "加载页面组件时遇到意外问题，您的向导进度与事实账本数据均安全保存在服务端，请重新加载或返回向导首页。",
+    "referenceCode": "诊断参考码",
+    "reload": "重新加载页面",
+    "backHome": "返回工作台首页"
+  }
+}

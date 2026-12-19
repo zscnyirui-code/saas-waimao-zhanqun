@@ -1,0 +1,276 @@
+{
+  "pageTitle": "Standing Authorizations, Autonomy & Workflow Approvals",
+  "pageSubtitle": "Manage standing automation authorizations, renewals, and revocations, verify buyer inquiry first-reply undo windows, review four-tier autonomy metrics, and process human workflow approvals.",
+  "nav": {
+    "backToGrants": "Back to Overview",
+    "openAutomationCenter": "Automation Center",
+    "openEscalation": "Inquiry SLA & Escalation"
+  },
+  "workspaceMeta": {
+    "workspaceRefLabel": "Workspace Ref",
+    "operatorRefLabel": "Operator Ref",
+    "auditRuleNotice": "Every authorization sign-off, renewal, revocation, and workflow approval decision requires verification and is recorded in the 24-month audit trail."
+  },
+  "states": {
+    "loadingTitle": "Loading standing authorizations and workflow approval queue",
+    "loadingDescription": "Synchronizing workspace standing authorizations, autonomy metrics, and active workflow runs.",
+    "errorBadge": "Load Interrupted",
+    "errorTitle": "Unable to load standing authorizations and approvals",
+    "errorDescription": "We could not retrieve standing authorizations, autonomy metrics, or active workflow runs. Use the button below to retry.",
+    "errorReferenceLabel": "Diagnostic Ref",
+    "retryLoad": "Reload Data",
+    "backToMarketingGrants": "Back to Authorizations",
+    "forbiddenBadge": "Read-Only Access",
+    "forbiddenTitle": "Your account has read-only visibility on this page",
+    "forbiddenDescription": "Signing, renewing, or revoking standing authorizations and approving or rejecting gated workflows require Workspace Owner or authorized Admin permissions."
+  },
+  "receipt": {
+    "badge": "Action Receipt Recorded",
+    "dismiss": "Dismiss Receipt",
+    "refLabel": "Receipt Ref",
+    "targetLabel": "Target Item",
+    "timeLabel": "Recorded At (UTC)",
+    "kinds": {
+      "signed": "Standing authorization signed and active immediately",
+      "renewed": "Standing authorization renewed with extended validity",
+      "revoked": "Standing authorization revoked; matching actions now require human approval",
+      "first_reply_withdrawn": "Buffered inquiry first auto-reply withdrawn and moved to human drafts",
+      "approval_approved": "Workflow step approved for execution",
+      "approval_rejected": "Workflow step rejected and returned for revision"
+    }
+  },
+  "autonomy": {
+    "sectionTitle": "Workspace Autonomy Tiers & Promotion Readiness",
+    "sectionSubtitle": "Outbound actions progress across four autonomy tiers; promotion unlocks only after verified error-free approval thresholds are met.",
+    "currentBadge": "Active Workspace Tier",
+    "tiers": {
+      "tier0": {
+        "badge": "Tier 0",
+        "title": "Full Manual Execution",
+        "description": "The system provides reminders and fact lookup only; operators draft, review, and send every outbound item manually."
+      },
+      "tier1": {
+        "badge": "Tier 1",
+        "title": "Drafted with Human Sign-Off",
+        "description": "Drafts are prepared from verified facts and preflight checks, requiring explicit human approval before each dispatch."
+      },
+      "tier2": {
+        "badge": "Tier 2",
+        "title": "Rule-Bounded Execution",
+        "description": "Low-risk routine actions run within configured caps and undo windows, escalating to human review whenever thresholds trigger."
+      },
+      "tier3": {
+        "badge": "Tier 3",
+        "title": "Standing Authorization Execution",
+        "description": "Actions execute end-to-end under a written standing authorization within monthly budgets, daily caps, and validity dates."
+      }
+    },
+    "upgradeCard": {
+      "badge": "Autonomy Upgrade Recommendation",
+      "titleEligible": "Promotion thresholds met for recommended standing authorization",
+      "titleBlocked": "Promotion thresholds not yet satisfied",
+      "recommendedScopeLabel": "Recommended Scope",
+      "targetTierText": "Target Promotion: Tier {tier}",
+      "maxTierReached": "Workspace is already operating at the highest standing authorization tier.",
+      "metrics": {
+        "approvalRateLabel": "Consecutive Approval Rate",
+        "approvalRateTarget": "Target >= {target}%",
+        "zeroInterceptionLabel": "Zero-Interception Streak",
+        "zeroInterceptionTarget": "Target >= {target} days",
+        "budgetHeadroomLabel": "Monthly Budget Headroom",
+        "budgetHeadroomTarget": "Target >= {target}%",
+        "pendingMetric": "Pending data",
+        "daysValue": "{days} days"
+      },
+      "missingTitle": "Upgrade is locked until these missing thresholds are met:",
+      "missingReasons": {
+        "APPROVAL_RATE_LOW": "Consecutive human approval rate is below the 98% threshold",
+        "ZERO_INTERCEPTION_DAYS_LOW": "Zero preflight interception streak is under 14 consecutive days",
+        "BUDGET_HEADROOM_LOW": "Remaining monthly automation budget headroom is below 25%"
+      },
+      "ctaUpgrade": "Accept & Sign Standing Authorization",
+      "ctaDisabled": "Thresholds Unmet (Locked)"
+    }
+  },
+  "grantsSection": {
+    "title": "Standing Automation Authorizations",
+    "subtitle": "Each standing authorization defines an explicit scope, channels, daily frequency cap, monthly budget cap, and expiry date, with step-up verified renewal and revocation.",
+    "signNewCta": "Sign New Authorization",
+    "tableCaption": "Registered workspace standing automation authorizations",
+    "columns": {
+      "refAndScope": "Reference & Scope",
+      "channels": "Channels",
+      "limits": "Daily & Monthly Caps",
+      "validity": "Validity & Countdown",
+      "signer": "Signed By",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "scopes": {
+      "social_publish": "Scheduled Social Post Auto-Publishing",
+      "inquiry_first_reply": "Buyer Inquiry First Receipt Auto-Reply",
+      "comment_faq": "Social FAQ Comment Auto-Response",
+      "fact_sync": "Verified Product Fact Sync Updates"
+    },
+    "channels": {
+      "linkedin": "LinkedIn Company Page",
+      "facebook": "Facebook Business Page",
+      "instagram": "Instagram Business Profile",
+      "email_inquiry": "Buyer Inquiry Email Receipt",
+      "site_content": "Public Site Content Pages"
+    },
+    "status": {
+      "active": "Active",
+      "expiring_soon": "Expiring Soon",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "limitsFormat": {
+      "dailyCap": "Up to {count} / day",
+      "monthlyBudget": "Monthly cap {budget} ({used} used)"
+    },
+    "countdown": {
+      "remainingDays": "{days} days left",
+      "expiringSoonDays": "Expiring soon · {days} days left",
+      "expired": "Validity ended",
+      "revoked": "Terminated by operator",
+      "unknown": "Pending sync"
+    },
+    "actions": {
+      "renew": "Renew",
+      "revoke": "Revoke"
+    },
+    "emptyTitle": "No standing automation authorizations signed",
+    "emptyDescription": "Until an owner or admin signs a standing authorization, every outbound post and auto-receipt remains under manual human sign-off."
+  },
+  "firstReplySection": {
+    "title": "Buyer Inquiry First Auto-Reply Undo Window",
+    "subtitle": "Automated first replies to new buyer inquiries pause inside a buffer window before external delivery so operators can inspect and withdraw them in one click.",
+    "policyEnabledBadge": "Undo Buffer Active · {minutes} min",
+    "policyDisabledBadge": "First Auto-Reply Paused",
+    "remainingWindowText": "Undo countdown: {minutes}m {seconds}s",
+    "windowClosedText": "Undo window closed · Dispatched",
+    "withdrawnText": "Withdrawn · Converted to manual inbox draft",
+    "withdrawCta": "Withdraw Pending First Reply",
+    "withdrawnCta": "Withdrawn",
+    "windowExpiredCta": "Dispatched",
+    "emptyTitle": "No buffered inquiry first replies waiting right now",
+    "emptyDescription": "When a new buyer inquiry triggers an automated first receipt, its countdown and one-click withdrawal button appear here.",
+    "withdrawError": "Could not withdraw the pending first reply. Please try again."
+  },
+  "workflowsSection": {
+    "runsTitle": "Active Automation Workflows",
+    "runsSubtitle": "Track live execution status, current step progress, and linked standing authorization references across active workflows.",
+    "runsTableCaption": "Active automation workflow runs and current steps",
+    "runsColumns": {
+      "workflow": "Workflow & Reference",
+      "grantBasis": "Authorization Basis",
+      "currentStep": "Current Step",
+      "status": "Status",
+      "updatedAt": "Updated (UTC)"
+    },
+    "manualTriggerLabel": "Manual Trigger / Per-Item Sign-Off",
+    "stepProgress": "Step {current} / {total}",
+    "runStatus": {
+      "running": "Running",
+      "awaiting_approval": "Awaiting Approval",
+      "paused": "Paused",
+      "failed": "Blocked",
+      "completed": "Completed"
+    },
+    "runsEmptyTitle": "No active automation workflows running",
+    "runsEmptyDescription": "Scheduled publishing, fact synchronization, and quote approval runs will report their live step progress here.",
+    "approvalsTitle": "Human Workflow Approval Queue",
+    "approvalsSubtitle": "Actions hitting discount thresholds, newly connected channels, or policy checks pause here for explicit approval or reasoned rejection.",
+    "triggerReasonLabel": "Trigger Reason",
+    "impactLabel": "Impact Summary",
+    "requestedByLabel": "Requested By",
+    "submittedAtLabel": "Submitted (UTC)",
+    "approveCta": "Approve & Run",
+    "approvingCta": "Approving...",
+    "rejectCta": "Reject",
+    "approvalsEmptyTitle": "Human approval queue is clear",
+    "approvalsEmptyDescription": "All gated workflow checkpoints have been processed. High-risk outbound actions never bypass human approval.",
+    "approveError": "Could not submit approval decision. The item remains in the queue for retry."
+  },
+  "dialogs": {
+    "closeAriaLabel": "Close dialog",
+    "signRenew": {
+      "signTitle": "Sign New Standing Authorization",
+      "signDescription": "Configure explicit scope, channels, daily frequency cap, and monthly budget limits, then verify your identity with a 6-digit authenticator code.",
+      "renewTitle": "Renew Standing Authorization",
+      "renewDescription": "Review the scope and cap settings for this authorization, select an extension period, and confirm renewal with a 6-digit authenticator code.",
+      "targetRefLabel": "Target Authorization Ref",
+      "scopeLabel": "Authorization Scope",
+      "scopeHint": "Each standing authorization governs one specific outbound action category.",
+      "channelsLegend": "Applicable Channels (select at least one)",
+      "dailyLimitLabel": "Daily Execution Cap (actions/day)",
+      "dailyLimitHint": "Enter an integer from 1 to 500. Excess actions automatically route to human approval.",
+      "monthlyBudgetLabel": "Monthly Budget Cap (USD)",
+      "monthlyBudgetHint": "Enter an amount from 1 to 100000. Automated spend halts once the cap is reached.",
+      "durationLabel": "Validity Duration",
+      "durationOptions": {
+        "days30": "30 days (recommended pilot term)",
+        "days60": "60 days (mid-quarter term)",
+        "days90": "90 days (standard quarterly term)"
+      },
+      "termsLabel": "I confirm signing this written standing authorization with the scope and caps above on behalf of the workspace, revocable at any time",
+      "stepUpLabel": "6-Digit Authenticator Code",
+      "stepUpHint": "Enter the 6-digit code from your authenticator app. No write request is sent unless verification succeeds.",
+      "stepUpPlaceholder": "000000",
+      "cancelCta": "Cancel",
+      "confirmSignCta": "Verify & Sign Authorization",
+      "confirmRenewCta": "Verify & Confirm Renewal",
+      "processingCta": "Verifying & Saving...",
+      "errors": {
+        "CHANNELS_REQUIRED": "Select at least one applicable channel.",
+        "INVALID_DAILY_LIMIT": "Daily execution cap must be a whole number between 1 and 500.",
+        "INVALID_MONTHLY_BUDGET": "Monthly budget cap must be a valid amount between 1 and 100000.",
+        "TERMS_REQUIRED": "You must acknowledge the written standing authorization statement before continuing.",
+        "STEP_UP_REQUIRED": "Enter your 6-digit authenticator code.",
+        "STEP_UP_INVALID_SIX_DIGITS": "Authenticator code must be exactly 6 numeric digits.",
+        "verifyFailed": "Authenticator verification failed. Remaining attempts: {remaining}.",
+        "locked": "Too many failed verification attempts. Step-up verification is temporarily locked.",
+        "serverError": "Unable to save the authorization right now. Your form entries are preserved for retry."
+      }
+    },
+    "revoke": {
+      "title": "Revoke Standing Authorization",
+      "description": "Revoking immediately terminates this authorization and routes all dependent queued tasks back to human per-item approval.",
+      "summaryScopeLabel": "Authorization Scope",
+      "summaryRefLabel": "Authorization Ref",
+      "summaryLimitsLabel": "Configured Caps",
+      "stepUpLabel": "Enter 6-Digit Authenticator Code to Revoke",
+      "stepUpHint": "Step-up verification prevents accidental disruption of active outbound workflows.",
+      "stepUpPlaceholder": "000000",
+      "cancelCta": "Keep Authorization",
+      "confirmCta": "Verify & Revoke Immediately",
+      "processingCta": "Revoking...",
+      "errors": {
+        "STEP_UP_REQUIRED": "Enter your 6-digit authenticator code to confirm revocation.",
+        "STEP_UP_INVALID_SIX_DIGITS": "Authenticator code must be exactly 6 numeric digits.",
+        "verifyFailed": "Authenticator verification failed. Remaining attempts: {remaining}.",
+        "locked": "Too many failed verification attempts. Revocation verification is temporarily locked.",
+        "serverError": "Unable to revoke the authorization right now. Your input is preserved for retry."
+      }
+    },
+    "rejectWorkflow": {
+      "title": "Reject Pending Workflow Action",
+      "description": "Provide a clear rejection reason and revision guidance (required, at least 5 characters) so the draft can be corrected.",
+      "approvalRefLabel": "Approval Ref",
+      "actionTitleLabel": "Pending Action",
+      "reasonLabel": "Rejection Reason & Revision Notes (Required)",
+      "reasonHint": "Explain the pricing, fact citation, or channel compliance issue in 5 to 500 characters.",
+      "reasonPlaceholder": "Example: Discount exceeds our quarterly key-account tier ceiling; revise to standard FOB payment terms.",
+      "cancelCta": "Cancel",
+      "confirmCta": "Confirm Rejection",
+      "processingCta": "Submitting Rejection...",
+      "errors": {
+        "REASON_REQUIRED": "A rejection reason is required before rejecting a workflow step.",
+        "REASON_TOO_SHORT": "Rejection reason is too short; enter at least 5 characters.",
+        "REASON_TOO_LONG": "Rejection reason must not exceed 500 characters.",
+        "serverError": "Could not submit the rejection. Your draft reason has been preserved so you can retry."
+      }
+    }
+  }
+}

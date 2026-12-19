@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T14:15:30.578Z",
+  "files": [
+    {
+      "path": "apps/www/tests/www-w08-token-consume.test.ts",
+      "sha256": "69e1e0c3dead6a4bf02515bf8941fd2e7176c1981f392db0af7e5fca91320a82"
+    }
+  ]
+}

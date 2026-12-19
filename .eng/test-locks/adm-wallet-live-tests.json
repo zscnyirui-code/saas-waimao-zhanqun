@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-17T19:18:47.284Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-wallet-live.test.ts",
+      "sha256": "9f8bfd06bed0f4e7fdd9d35db239824bb6928bbbcfefc14f1d6deb2a8058dfe1"
+    }
+  ]
+}

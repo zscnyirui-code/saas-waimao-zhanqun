@@ -1,0 +1,188 @@
+{
+  "pageTitle": "团队成员角色与邀请管理",
+  "pageSubtitle": "统一管理组织成员的角色能力边界、最后一位所有者防锁定保护以及邮箱邀请与一次性链接分发。",
+  "nav": {
+    "backToSettings": "返回设置中心",
+    "openOwnership": "所有权转让与冷静期",
+    "openAudit": "成员操作记录"
+  },
+  "states": {
+    "loadingTitle": "正在加载团队角色与邀请工作台",
+    "loadingDescription": "正在同步组织成员名录、角色权限矩阵与待接受邀请队列…",
+    "errorBadge": "团队工作台加载异常",
+    "errorTitle": "暂时无法读取团队成员与邀请数据",
+    "errorDescription": "网络波动或服务暂时不可用，当前未更改任何成员权限与邀请状态。请稍后重试。",
+    "errorReferenceLabel": "诊断参考码",
+    "retryLoad": "重新加载工作台",
+    "backToSettings": "返回设置中心",
+    "unconnectedBadge": "团队管理接口待接入",
+    "unconnectedTitle": "当前环境尚未接入团队成员与邀请存储接口",
+    "unconnectedDescription": "服务端返回接口未开通状态，页面不会展示虚构成员名录或伪造邀请成功回执。待后端接口连通后可在此直接管理。",
+    "emptyMembersTitle": "当前筛选条件下暂无匹配成员",
+    "emptyMembersDescription": "可清除搜索关键词或切换为全部角色筛选查看完整团队名录。",
+    "emptyInvitationsTitle": "当前暂无待接受的成员邀请",
+    "emptyInvitationsDescription": "新发送的成员邀请将在此展示预设角色、有效倒计时以及重发或撤销操作。"
+  },
+  "banners": {
+    "readonlyTitle": "当前为只读权限视图",
+    "readonlyDescription": "你当前的组织角色仅具备名录与权限矩阵查阅权限，角色变更、移除成员与发送邀请入口已自动隐藏并由服务端同步拦截。",
+    "lastOwnerTitle": "最后一位所有者防锁定保护已生效",
+    "lastOwnerDescription": "组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "cooldownTitle": "操作过于频繁，已进入保护冷却",
+    "cooldownDescription": "请在 {seconds} 秒冷却结束后再提交团队变更或邀请请求。",
+    "emailUnconfiguredBadge": "系统发信未接入",
+    "emailConfiguredBadge": "系统发信已就绪"
+  },
+  "feedback": {
+    "roleUpdated": "已更新成员 {name} 的组织角色。",
+    "memberRemoved": "已移除成员 {name} 并同步吊销其活跃会话。",
+    "inviteEmailSent": "已向 {email} 提交成员邀请，等待对方在有效期内确认加入。",
+    "inviteManualLinkReady": "系统发信未接入，已生成一次性邀请链接供手动复制发送（未发送任何邮件）。",
+    "inviteResentEmail": "已重新向 {email} 发送邀请邮件并刷新有效期。",
+    "inviteResentManual": "系统发信未接入，已刷新 {email} 的一次性邀请链接供手动复制发送。",
+    "inviteRevoked": "已撤销发往 {email} 的待接受邀请，原链接立即失效。",
+    "linkCopied": "已复制一次性邀请链接至剪贴板。",
+    "conflict409Role": "检测到并发版本冲突（服务端最新版本为 v{version}），当前未覆盖他人修改，请先刷新最新成员名录后再核对提交。",
+    "conflict409SeatLimit": "当前组织成员与待接受邀请总数已达席位上限，请先撤销闲置邀请或升级席位配额。",
+    "conflict409DuplicateInvite": "该邮箱已存在活跃成员或待接受邀请，无需重复提交。",
+    "unconnectedAction": "目标团队写接口当前尚未接入，系统未执行任何虚构写入。",
+    "error500Action": "服务暂时繁忙，已完整保留你刚才的输入内容，可点击右侧按钮直接重试。",
+    "retryAction": "立即重试",
+    "reloadRoster": "刷新最新成员名录",
+    "copyOneTimeLink": "复制一次性邀请链接"
+  },
+  "roles": {
+    "all": "全部角色",
+    "owner": "所有者",
+    "admin": "管理员",
+    "member": "普通成员",
+    "viewer": "只读成员"
+  },
+  "roleSummaries": {
+    "owner": "拥有组织最高治理权，涵盖站点发布、报价审批、财务开票及所有者委任。",
+    "admin": "负责日常站点运营、询盘报价审批与普通成员管理，不可变更所有者。",
+    "member": "负责日常站点草稿维护与分配询盘报价跟进，不接触财务账单与成员任免。",
+    "viewer": "仅可查阅被授权的业务看板与名录说明，不可发起任何编辑或外发动作。"
+  },
+  "matrix": {
+    "title": "角色能力边界矩阵",
+    "subtitle": "四类组织角色在核心业务域的权限边界由单一矩阵定义，前后端一致执行。",
+    "roleColumn": "业务能力域",
+    "domains": {
+      "site_publish": {
+        "label": "站点编辑发布",
+        "hint": "页面草稿维护、主题配置与正式上线发布"
+      },
+      "inquiry_quote": {
+        "label": "询盘报价审批",
+        "hint": "买家询盘跟进、报价单草拟与超限额审批"
+      },
+      "wallet_invoice": {
+        "label": "钱包充值开票",
+        "hint": "余额充值、月度预算上限与税务发票抬头"
+      },
+      "team_management": {
+        "label": "团队成员管理",
+        "hint": "成员邀请、角色任免与会话吊销移除"
+      }
+    },
+    "levels": {
+      "full": "完整权限",
+      "limited": "受限执行",
+      "readonly": "仅可查阅",
+      "none": "无访问权"
+    },
+    "cellNotes": {
+      "site_publish": {
+        "owner": "编辑与正式发布上线",
+        "admin": "编辑与正式发布上线",
+        "member": "编辑草稿，发布需审批",
+        "viewer": "只读浏览站点配置"
+      },
+      "inquiry_quote": {
+        "owner": "全量跟进与超限审批",
+        "admin": "全量跟进与超限审批",
+        "member": "跟进分配询盘与草拟报价",
+        "viewer": "只读查阅分配记录"
+      },
+      "wallet_invoice": {
+        "owner": "充值、预算与税务开票",
+        "admin": "查阅账单与下载发票",
+        "member": "不可访问钱包与账单",
+        "viewer": "不可访问钱包与账单"
+      },
+      "team_management": {
+        "owner": "全角色任免与所有者委任",
+        "admin": "邀请与管理非所有者成员",
+        "member": "只读查看名录与权限",
+        "viewer": "只读查看名录与权限"
+      }
+    }
+  },
+  "directory": {
+    "title": "组织成员名录",
+    "subtitle": "共 {total} 位活跃成员（活跃所有者 {owners} 位）{seatText}",
+    "seatUsage": " · 席位占用 {used}/{limit}",
+    "searchLabel": "搜索团队成员",
+    "searchPlaceholder": "按成员姓名、邮箱或短编号筛选…",
+    "clearFilters": "重置筛选",
+    "roleFilterLegend": "按角色筛选成员",
+    "currentUserBadge": "当前登录",
+    "versionBadge": "版本 v{version}",
+    "roleSelectLabel": "变更 {name} 的角色",
+    "removeButton": "移除成员",
+    "soleOwnerLockNote": "唯一活跃所有者受防锁定保护：组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "adminCannotEditOwnerNote": "管理员不可修改或移除所有者账号。"
+  },
+  "invite": {
+    "title": "邀请新成员加入组织",
+    "subtitle": "邀请链接默认 7 天内有效；加入后按预设角色立即授予对应业务权限。",
+    "emailLabel": "受邀人工作邮箱",
+    "emailPlaceholder": "例如 colleague@company.com",
+    "emailHint": "提交前将自动核验邮箱格式、在职成员名录及待接受队列，拦截重复发送。",
+    "roleLabel": "预设组织角色",
+    "submitButton": "发送成员邀请",
+    "submittingButton": "正在创建邀请…",
+    "manualLinkTitle": "一次性邀请链接（请手动复制并通过安全渠道发给受邀成员）",
+    "validation": {
+      "EMAIL_REQUIRED": "请输入受邀成员的工作邮箱地址。",
+      "INVALID_EMAIL_FORMAT": "邮箱格式不正确，请输入包含有效域名的完整邮箱地址。",
+      "ALREADY_MEMBER": "该邮箱已是当前组织的在职成员，请直接在名录中调整角色。",
+      "DUPLICATE_PENDING_INVITE": "该邮箱已有待接受的邀请记录，可在下方队列中重发或撤销。",
+      "SEAT_LIMIT_REACHED": "当前组织席位已满，请先撤销闲置待接受邀请或释放席位。",
+      "FORBIDDEN_ROLE": "当前账号为只读角色，无权发起成员邀请。",
+      "ADMIN_CANNOT_INVITE_OWNER": "管理员仅可邀请管理员、普通成员或只读成员，不可直接委任所有者。"
+    }
+  },
+  "queue": {
+    "title": "待接受邀请队列",
+    "subtitle": "集中管理尚未确认加入的邀请，支持刷新有效期重发或立即撤销失效。",
+    "presetRoleLabel": "预设角色",
+    "sentCountLabel": "已生成 {count} 次",
+    "countdownRemaining": "剩余 {days} 天 {hours} 小时到期",
+    "countdownHoursOnly": "剩余 {hours} 小时 {minutes} 分钟到期",
+    "countdownExpired": "邀请已过期",
+    "manualDeliveryTag": "待手动复制链接",
+    "emailDeliveryTag": "邮件通道分发",
+    "resendButton": "重发邀请",
+    "revokeButton": "撤销邀请",
+    "copyLinkButton": "复制邀请链接"
+  },
+  "dialogs": {
+    "closeAriaLabel": "关闭确认对话框",
+    "cancelButton": "取消并返回",
+    "processingButton": "正在提交…",
+    "removeMember": {
+      "title": "确认移除团队成员？",
+      "description": "即将把 {name}（{email}）移出当前组织，其已登录会话将立即被吊销且无法继续访问后台数据。",
+      "confirmButton": "确认移除并吊销会话"
+    },
+    "ownerRoleChange": {
+      "promoteTitle": "确认委任为组织所有者？",
+      "promoteDescription": "即将授予 {name}（{email}）最高所有者权限，对方将可管理全部站点发布、钱包开票与其他所有者账号。",
+      "demoteTitle": "确认调降所有者角色？",
+      "demoteDescription": "即将把 {name}（{email}）由所有者调整为 {targetRole}，调整后其将失去所有者专属财务与最高任免权限。",
+      "confirmButton": "确认变更所有者权限"
+    }
+  }
+}

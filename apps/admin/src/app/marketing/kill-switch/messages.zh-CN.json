@@ -1,0 +1,145 @@
+{
+  "pageTitle": "自动化紧急暂停开关",
+  "pageSubtitle": "当出现营销素材有误、价格变更或节假日静默需求时，一键冻结社媒自动派发或全部自动化工作流；买家前台原始询盘始终照常入库不丢单。",
+  "nav": {
+    "backToMarketing": "返回营销工作台",
+    "openAutomationCenter": "打开自动化总览"
+  },
+  "workspaceBar": {
+    "workspaceLabel": "当前工作区",
+    "operatorLabel": "当前成员",
+    "roleLabels": {
+      "owner": "所有者",
+      "admin": "管理员",
+      "editor": "内容编辑",
+      "operator": "运营专员",
+      "viewer": "只读成员"
+    },
+    "statusBadges": {
+      "running": "自动化运行中",
+      "paused": "自动化已暂停",
+      "unconnected": "调度状态待接入",
+      "forbidden": "只读查看权限",
+      "load_error": "状态读取异常"
+    },
+    "refreshBtn": "刷新队列状态",
+    "refreshingBtn": "刷新中…"
+  },
+  "banner": {
+    "regionLabel": "自动化暂停状态常驻提醒",
+    "pausedHeadingPrefix": "自动化已暂停（当前范围：",
+    "pausedHeadingSuffix": "）",
+    "frozenCountPrefix": "当前已冻结排期：",
+    "frozenCountUnit": "项",
+    "pausedTimePrefix": "生效时间：",
+    "buyerSafetyNote": "买家前台原始询盘投递仍照常入库不丢单，站内基础安全提醒保持在线。",
+    "resumeCta": "恢复运行",
+    "readOnlyBadge": "只读角色仅可查看暂停状态"
+  },
+  "readOnlyGate": {
+    "title": "当前账户为只读权限，无法暂停或恢复自动化工作流",
+    "description": "你仍可实时查看当前自动化暂停状态与各队列待处理排期计数。如需执行紧急暂停或恢复运行，请联系工作区所有者或具备营销运营权限的管理员。"
+  },
+  "runtimeNotice": {
+    "unconnectedTitle": "自动化调度控制接口尚未在当前环境开通",
+    "unconnectedDescription": "系统将在调度网关就绪后实时同步在途社媒贴文与跟进排期数量，当前页面不会虚报已暂停状态。",
+    "loadErrorTitle": "暂时无法读取自动化排期队列状态",
+    "loadErrorDescription": "请检查网络或稍后重试；在未获得服务端权威状态前，不会更改现有自动化运行配置。",
+    "retryLoadBtn": "重新读取状态"
+  },
+  "scopeSection": {
+    "heading": "选择暂停影响范围",
+    "description": "切换范围可实时预览即将被冻结的在途与排队任务数量，确认无误后再发起暂停。",
+    "options": {
+      "social_dispatch": {
+        "badge": "局部止损",
+        "title": "仅暂停社媒自动派发",
+        "summary": "立即冻结各社媒渠道待发帖与定时发布队列，保留站内询盘超时提醒、自动跟进草稿与人工待办。",
+        "keptSummary": "保留项：站内询盘超时提醒、人工待办流转、买家前台原始询盘入库"
+      },
+      "all_automation": {
+        "badge": "全局冻结",
+        "title": "暂停全部自动化工作流",
+        "summary": "同时冻结社媒自动派发、自动跟进草稿与定时周报派发；买家前台原始询盘投递仍照常入库不丢单。",
+        "keptSummary": "保留项：买家前台原始询盘照常入库不丢单、账户安全与系统基础通知"
+      }
+    }
+  },
+  "previewSection": {
+    "heading": "即将暂停的在途与排队任务预览",
+    "description": "以下计数实时映射所选范围下的受影响队列，确认弹窗中将再次核对。",
+    "metrics": {
+      "socialLabel": "即将暂停社媒待发帖",
+      "followUpLabel": "即将暂停自动跟进排期",
+      "weeklyReportLabel": "即将暂停定时周报派期",
+      "totalLabel": "合计受影响任务数",
+      "unit": "项"
+    },
+    "buyerIntakePromise": "底线保护：无论选择哪种暂停范围，买家在前台站点提交的原始询盘均照常入库并触发基础收件记录，绝不丢单。",
+    "internalEscalationKept": "当前范围保留站内询盘超时提醒与人工待办。",
+    "openPauseBtn": "暂停所选自动化范围",
+    "openResumePanelBtn": "恢复自动化运行"
+  },
+  "pauseReceipt": {
+    "badge": "权威暂停回执",
+    "heading": "自动化已暂停",
+    "receiptRefLabel": "回执编号",
+    "pausedAtLabel": "实际暂停时间",
+    "activeScopeLabel": "生效范围",
+    "frozenTotalLabel": "已冻结排期总数",
+    "frozenBreakdownLabel": "冻结明细",
+    "preservedHeading": "保留不断流的基础通知与收单保护",
+    "preservedBuyerIntake": "买家前台原始询盘投递照常入库，不丢单、不阻断客户提交",
+    "preservedInternalAlerts": "站内询盘超时提醒与人工待办通知持续生效",
+    "preservedCoreSecurity": "工作区安全审计与系统重要通知持续生效"
+  },
+  "pauseFailure": {
+    "badge": "拦截未生效告警",
+    "heading": "本次未暂停",
+    "description": "服务端未确认暂停生效，当前自动化工作流仍在照常运行。系统绝不误报已暂停，请核查以下未暂停原因后一键重试：",
+    "defaultReason": "自动化调度服务未返回暂停生效确认，请稍后重试。",
+    "retryBtn": "一键重试暂停",
+    "retryingBtn": "正在重试暂停…"
+  },
+  "resumeReceipt": {
+    "badge": "权威恢复回执",
+    "heading": "自动化工作流已恢复正常运行",
+    "resumedAtLabel": "恢复生效时间",
+    "restoredCountLabel": "已恢复排队任务数",
+    "skippedWithdrawnLabel": "已跳过手工撤回排期数"
+  },
+  "resumeFailure": {
+    "badge": "恢复未生效告警",
+    "heading": "本次未能恢复运行，当前仍保持已暂停状态",
+    "description": "为防止排期状态不一致，系统已维持原有暂停保护与顶栏提醒。请核查以下原因后重试：",
+    "defaultReason": "调度队列恢复请求未完成确认，工作流仍处于已暂停保护状态。",
+    "retryBtn": "重新确认并恢复运行"
+  },
+  "pauseDialog": {
+    "title": "确认暂停所选自动化工作流？",
+    "description": "确认后将立即向调度中心提交冻结指令，在途待发排期将被挂起直至你手动恢复。",
+    "closeAriaLabel": "关闭暂停确认弹窗",
+    "selectedScopeLabel": "即将生效范围",
+    "metricsHeading": "本次即将暂停的任务数量核对",
+    "socialCountLabel": "社媒待发帖数",
+    "followUpCountLabel": "自动跟进排期数",
+    "weeklyReportCountLabel": "定时周报排期数",
+    "totalCountLabel": "合计受影响任务数",
+    "safetyReminder": "买家前台原始询盘投递仍照常入库不丢单；取消本次弹窗不会发出任何更改请求。",
+    "cancelBtn": "暂不暂停",
+    "confirmBtn": "确认立即暂停",
+    "submittingBtn": "正在提交暂停指令…"
+  },
+  "resumeDialog": {
+    "title": "确认恢复自动化工作流运行？",
+    "description": "确认后将解除当前暂停状态，仍在队列中的有效排期将按既定时间窗口继续执行。",
+    "closeAriaLabel": "关闭恢复确认弹窗",
+    "currentScopeLabel": "当前暂停范围",
+    "resumableCountLabel": "即将恢复的排期队列数量",
+    "withdrawnCountLabel": "暂停期间已手工撤回排期数",
+    "withdrawnNonResendNotice": "暂停期间商户已手工撤回的排期不会因恢复而重新发送。",
+    "cancelBtn": "保持暂停",
+    "confirmBtn": "确认恢复运行",
+    "submittingBtn": "正在提交恢复指令…"
+  }
+}

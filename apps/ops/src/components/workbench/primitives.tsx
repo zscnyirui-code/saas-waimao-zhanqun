@@ -62,6 +62,8 @@ export function ResponsiveTable({
   return (
     <section
       aria-labelledby={captionId}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: mwg responsive-table requires keyboard-scrollable region wrapper
+      tabIndex={0}
       className="w-full max-w-full overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
     >
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
@@ -110,10 +112,17 @@ function focusFirstDialogControl(dialog: HTMLDialogElement): void {
   preferred?.focus()
 }
 
+function isPointerOutsideDialog(event: { clientX: number; clientY: number }, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) return false
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+}
+
 /**
- * 原生 <dialog> 侧滑抽屉（mwg: dialog）：
+ * 原生 <dialog> 侧滑抽屉（mwg: dialog / light-dismiss-a-dialog）：
  * - 不写冗余 role="dialog" 或 aria-modal，交由浏览器原生模态 top-layer、inert 背景与 Esc 关闭；
- * - 使用 dialogRef.showModal()，在不支持原生焦点迁移/回焦的轻量 DOM 环境中平滑降级为自动进焦与回焦触发元素。
+ * - 使用 dialogRef.showModal()，在不支持原生焦点迁移/回焦的轻量 DOM 环境中平滑降级为自动进焦与回焦触发元素；
+ * - 只读抽屉可开启 lightDismiss，按指针起止均在抽屉边界外判定轻触遮罩关闭，避免拖选误关。
  */
 export function OpsDrawerDialog({
   open,
@@ -122,6 +131,7 @@ export function OpsDrawerDialog({
   title,
   subtitle,
   closeLabel,
+  lightDismiss = false,
   children,
 }: {
   open: boolean
@@ -130,12 +140,14 @@ export function OpsDrawerDialog({
   title: string
   subtitle: string
   closeLabel: string
+  lightDismiss?: boolean
   children: ReactNode
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const wasOpenRef = useRef(false)
+  const pressedOutsideRef = useRef(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -155,6 +167,7 @@ export function OpsDrawerDialog({
       }
       focusFirstDialogControl(dialog)
     } else {
+      pressedOutsideRef.current = false
       if (dialog.hasAttribute('open')) {
         if (typeof dialog.close === 'function') {
           dialog.close()
@@ -182,6 +195,16 @@ export function OpsDrawerDialog({
       onCancel={(event) => {
         event.preventDefault()
         onClose()
+      }}
+      onPointerDown={(event) => {
+        if (!lightDismiss || !open || !dialogRef.current) return
+        pressedOutsideRef.current = isPointerOutsideDialog(event, dialogRef.current)
+      }}
+      onPointerUp={(event) => {
+        if (!lightDismiss || !open || !dialogRef.current) return
+        const shouldClose = pressedOutsideRef.current && isPointerOutsideDialog(event, dialogRef.current)
+        pressedOutsideRef.current = false
+        if (shouldClose) onClose()
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {

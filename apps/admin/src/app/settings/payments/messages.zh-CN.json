@@ -1,0 +1,198 @@
+{
+  "pageTitle": "收款渠道接入与正式环境切换",
+  "pageSubtitle": "配置跨境在线收款渠道或线下对公电汇凭据，执行沙箱回调完整性诊断，并在通过企业信任等级、沙箱回执与合规签署三项门禁后经动态口令切换正式清算环境。",
+  "nav": {
+    "backToSettings": "返回系统设置",
+    "openVerification": "企业认证与信任等级",
+    "openRefundWorkbench": "收款退款与水单核销"
+  },
+  "states": {
+    "loadingTitle": "正在加载收款渠道接入配置",
+    "loadingDescription": "正在同步支付机构连接状态、掩码凭据摘要、沙箱回调诊断与正式环境门禁条件。",
+    "errorBadge": "加载受阻",
+    "errorTitle": "暂时无法读取收款渠道配置",
+    "errorDescription": "收款渠道连接状态读取失败，请检查网络连接后重新加载。",
+    "retryLoad": "重新加载",
+    "forbiddenBadge": "权限受限",
+    "forbiddenTitle": "当前账号无权配置收款渠道凭据",
+    "forbiddenDescription": "支付机构密钥配置、沙箱联通性测试与正式资金清算切换仅限工作区所有者或财务管理员操作。",
+    "backendUnconnectedTitle": "收款渠道持久化接口尚未接通",
+    "backendUnconnectedBody": "当前环境尚未接入支付机构连接服务，您填写的凭据可在本地完成格式校验并保存为掩码草稿摘要，原始密钥不会在界面留存或回显。"
+  },
+  "environments": {
+    "DRAFT": "草稿待激活",
+    "SANDBOX": "沙箱测试环境",
+    "LIVE": "正式清算环境"
+  },
+  "providers": {
+    "AIRWALLEX": {
+      "name": "Airwallex 空中云汇",
+      "badge": "多币种全球收单",
+      "summary": "支持美元、欧元、英镑等多币种跨境卡组织收单与全球本地清算账户直连。"
+    },
+    "STRIPE": {
+      "name": "Stripe 国际收单",
+      "badge": "全球信用卡与钱包",
+      "summary": "支持国际信用卡、Apple Pay、Google Pay 与欧洲本地支付方式的实时授权清算。"
+    },
+    "PAYPAL": {
+      "name": "PayPal 企业收款",
+      "badge": "海外买家账户直付",
+      "summary": "支持全球贸易买家通过 PayPal 企业余额或绑定卡完成订单里程碑付款。"
+    },
+    "OFFLINE_WIRE": {
+      "name": "线下对公电汇（Wire）",
+      "badge": "银行 SWIFT 电汇",
+      "summary": "向买家展示外贸对公受益人银行账户摘要，收款后配合银行水单人工核销入账。"
+    }
+  },
+  "formSection": {
+    "heading": "收款渠道与只写掩码凭据",
+    "description": "所有接口密钥与银行账号均采用只写不读机制：提交保存后立即清空输入框，界面仅展示末尾四位掩码摘要。",
+    "connectionRefLabel": "渠道连接编号",
+    "environmentLabel": "当前运行环境",
+    "providerLegend": "选择收款结算渠道",
+    "clientIdLabel": "商户客户端或公钥标识",
+    "clientIdPlaceholder": "例如：awx_client_global_01 或 acct_merchant_01",
+    "clientIdHint": "用于标识当前商户收款应用账户，不包含敏感签名私钥。",
+    "apiSecretFieldLabel": "接口访问私钥（只写不读）",
+    "apiSecretFieldPlaceholder": "输入支付机构签发的接口访问私钥",
+    "apiSecretRotatePlaceholder": "已保存掩码凭据；如需轮换请重新输入新私钥，留空则保持原凭据",
+    "apiSecretFieldHint": "保存后立即清除输入明文，服务端与前端均绝不回显原始私钥。",
+    "webhookSecretFieldLabel": "异步回调验签密钥（只写不读）",
+    "webhookSecretFieldPlaceholder": "输入 Webhook 异步通知签名校验密钥",
+    "webhookSecretRotatePlaceholder": "已保存掩码验签密钥；如需轮换请重新输入，留空则保持不变",
+    "webhookSecretFieldHint": "用于校验收款成功、退款与拒付争议回调请求的数字签名完整性。",
+    "savedMaskPrefix": "当前已存掩码：",
+    "unconfiguredMaskText": "尚未保存掩码凭据",
+    "writeOnlySecurityNote": "安全保护：敏感凭据输入框已关闭浏览器自动填充，提交后仅保留脱敏掩码。",
+    "bankNameLabel": "收款开户银行名称",
+    "bankNamePlaceholder": "例如：HSBC Hong Kong Commercial Banking",
+    "accountHolderLabel": "对公受益人户名",
+    "accountHolderPlaceholder": "输入与外贸营业执照一致的英文或中文公司全称",
+    "swiftBicLabel": "SWIFT / BIC 国际银行代码",
+    "swiftBicPlaceholder": "例如：HSBCHKHHHKH",
+    "swiftBicHint": "请输入 8 位或 11 位标准国际银行识别码。",
+    "currencyLabel": "主结算币种",
+    "wireAccountFieldLabel": "对公收款账号或 IBAN（只写掩码）",
+    "wireAccountFieldPlaceholder": "输入完整对公银行账号或 IBAN",
+    "wireAccountRotatePlaceholder": "已保存尾号掩码；如需变更对公账号请重新输入完整账号",
+    "wireAccountFieldHint": "完整银行账号保存后即刻清空输入并仅显示尾号掩码摘要。",
+    "returnUrlLabel": "支付完成白名单回跳链接（HTTPS）",
+    "returnUrlPlaceholder": "https://pay.your-domain.com/checkout/return",
+    "returnUrlHint": "仅允许已备案业务域名的 HTTPS 固定路径，严禁使用 http:// 明文协议或携带外部跳转参数。",
+    "saveBtn": "保存渠道凭据",
+    "savingBtn": "正在保存凭据…",
+    "saveDraftBtn": "保存凭据草稿",
+    "savedNoticeTitle": "渠道凭据已更新并完成掩码归档",
+    "savedNoticeBody": "原始密钥输入已从内存与表单清空，当前仅保留不可逆掩码摘要。",
+    "draftSavedNoticeTitle": "凭据已通过本地校验并存为草稿",
+    "draftSavedNoticeBody": "输入明文已清空并生成掩码摘要；待平台收款通道服务接通后即可发起联调测试。",
+    "errors": {
+      "CLIENT_ID_REQUIRED": "请填写商户客户端或公钥标识。",
+      "API_SECRET_REQUIRED": "首次配置请填写接口访问私钥。",
+      "WEBHOOK_SECRET_REQUIRED": "首次配置请填写异步回调验签密钥。",
+      "BANK_NAME_REQUIRED": "请填写收款开户银行名称。",
+      "ACCOUNT_HOLDER_REQUIRED": "请填写对公受益人户名。",
+      "SWIFT_BIC_INVALID": "请输入合法的 8 位或 11 位字母数字 SWIFT / BIC 代码。",
+      "WIRE_ACCOUNT_REQUIRED": "首次配置请填写对公收款账号或 IBAN。",
+      "EMPTY_URL": "请填写支付完成后的 HTTPS 白名单回跳链接。",
+      "INSECURE_HTTP": "拒绝非安全 http:// 明文链接，回跳地址必须使用 https:// 加密协议。",
+      "INVALID_PROTOCOL": "回跳地址协议不合法，仅允许 https:// 域名路径。",
+      "OPEN_REDIRECT_RISK": "检测到潜在开放重定向或内嵌凭据风险，请移除跳转查询参数、双斜杠或账号前缀。",
+      "INVALID_URL_FORMAT": "请输入包含有效公共域名的完整 HTTPS 地址（不支持 localhost 或纯 IP 地址）。",
+      "SAVE_FAILED": "渠道凭据保存失败，请稍后重试。"
+    }
+  },
+  "sandboxSection": {
+    "heading": "沙箱测试收款与异步回调完整性诊断",
+    "description": "在正式收单前模拟一笔沙箱收款并核验必选异步通知事件，防止线上掉单、退款失步或拒付漏报。",
+    "runTestBtn": "发起沙箱测试收款",
+    "testingBtn": "正在核验沙箱回调…",
+    "pendingPlatformBtn": "待平台开通",
+    "pendingPlatformTitle": "平台沙箱联调通道待开通",
+    "pendingPlatformBody": "当前工作区尚未分配平台侧支付机构沙箱联调凭据。您可以先将商户收款配置保存为草稿，沙箱收款测试将在平台开通后开放，系统不会伪造测试通过结果。",
+    "untestedTitle": "尚未执行沙箱联通性测试",
+    "untestedBody": "保存渠道掩码凭据与白名单回跳链接后，点击上方按钮触发沙箱收款与必选异步事件核验。",
+    "incompleteBadge": "沙箱回执不完整",
+    "incompleteTitle": "检测到缺失的必选 Webhook 异步通知事件",
+    "incompleteBody": "测试收款请求已发出，但以下关键资金状态事件尚未收到有效验签回执，正式环境切换已阻断：",
+    "missingEventsHeading": "缺失的必选 Webhook 事件清单",
+    "remediationTitle": "排查与修复指引",
+    "remediationSteps": [
+      "登录支付机构开发者控制台，确认沙箱 Webhook 接收地址已指向平台回调网关且使用 HTTPS。",
+      "在事件订阅列表中勾选上方列出的全部缺失必选事件并保存订阅配置。",
+      "核对上方填写的异步回调验签密钥与支付机构控制台显示的签名密钥一致后，重新发起沙箱测试。"
+    ],
+    "verifiedBadge": "沙箱验证已通过",
+    "verifiedTitle": "沙箱测试收款与全部必选 Webhook 回执核验通过",
+    "verifiedBody": "收款入账、失败通知、原路退款、拒付争议创建及结算打款回调均已完成签名核验。",
+    "verifiedAtLabel": "最近验证通过时间",
+    "verifiedEventsHeading": "已核验通过的必选事件",
+    "webhookDescriptions": {
+      "payment_intent.succeeded": "买家付款授权与资金入账成功通知",
+      "payment_intent.payment_failed": "付款扣款失败或风控拒付通知",
+      "charge.refunded": "原路全额或部分退款完成回执",
+      "charge.dispute.created": "发卡行拒付争议立案与举证预警通知",
+      "payout.paid": "结算批次划转至对公银行账户回执"
+    },
+    "testErrorNotice": "沙箱测试请求暂时未能完成，请检查网络或渠道配置后重试。"
+  },
+  "goLiveSection": {
+    "heading": "切换正式环境门禁清单",
+    "description": "切换至真实资金清算环境前，必须同时满足企业信任等级、沙箱全绿回执与收款合规协议签署三项门禁条件。",
+    "gates": {
+      "kybTitle": "企业主体认证与信任等级达标",
+      "kybTierPrefix": "当前等级：",
+      "kybPassedHint": "企业主体已达可开启正式跨境收单的信任等级要求（T1 / T2）。",
+      "kybBlockedHint": "T0 初始未认证状态不可开启真实资金收单，请先完成企业主体核验。",
+      "kybActionLink": "前往查看企业认证"
+    },
+    "sandboxGate": {
+      "title": "沙箱测试收款与必选 Webhook 全部通过",
+      "passedHint": "沙箱收款及全部必选异步回调事件均已核验全绿。",
+      "blockedHint": "沙箱测试尚未执行、待平台开通或仍存在缺失的必选 Webhook 回执。"
+    },
+    "termsGate": {
+      "title": "跨境收款与反洗钱合规条款签署",
+      "checkboxLabel": "我代表商户主体确认已审阅并签署《跨境贸易收款结算、反洗钱与拒付争议处理合规条款》",
+      "passedHint": "已确认签署跨境收款与反洗钱合规协议。",
+      "blockedHint": "切换正式收款前须勾选确认并签署跨境收款合规条款。"
+    },
+    "statusPassed": "已达标",
+    "statusBlocked": "未达标",
+    "blockerSummaryHeading": "当前暂不可切换正式环境，需先完成以下事项：",
+    "blockerReasons": {
+      "KYB_TIER_T0_BLOCKED": "当前企业认证信任等级为 T0，需提升至 T1 或 T2 后方可开启正式收款。",
+      "SANDBOX_NOT_VERIFIED": "沙箱收款测试与必选 Webhook 完整性核验尚未全部通过。",
+      "COMPLIANCE_TERMS_UNSIGNED": "尚未勾选签署跨境贸易收款与反洗钱合规条款。"
+    },
+    "goLiveBtn": "切换正式（Go Live）",
+    "alreadyLiveBtn": "正式清算环境运行中",
+    "liveReceiptBadge": "正式环境已启用",
+    "liveReceiptTitle": "收款渠道已正式切换至生产资金清算模式",
+    "liveReceiptBody": "新发起的外贸订单收款单将通过正式清算通道处理真实资金交割。",
+    "liveReceiptRefLabel": "正式启用回执号",
+    "liveReceiptChannelLabel": "已启用渠道",
+    "liveReceiptActivatedAtLabel": "正式生效时间"
+  },
+  "stepUpDialog": {
+    "title": "切换正式清算环境本人二次验证",
+    "description": "启用真实资金收单属于高风险财务变更，请输入身份验证器生成的 6 位数字动态验证码完成确认。",
+    "closeLabel": "关闭二次验证弹窗",
+    "summaryChannelLabel": "目标收款渠道",
+    "summaryRefLabel": "渠道连接编号",
+    "summaryReturnUrlLabel": "白名单回跳地址",
+    "promptBadge": "安全门禁核验",
+    "promptBody": "核验通过前系统不会向生产清算网关发送任何环境切换请求。",
+    "failedBadge": "动态验证码未通过",
+    "failedTitle": "二次验证失败，正式环境切换请求已阻断",
+    "failedBody": "请输入有效的 6 位数字身份验证器动态码后重新确认；验证未通过时不会执行正式环境切换。",
+    "totpFieldLabel": "6 位数字动态验证码",
+    "totpFieldPlaceholder": "000000",
+    "totpFieldHint": "请打开企业绑定的身份验证器应用，输入当前有效的 6 位纯数字动态口令。",
+    "cancelBtn": "取消",
+    "confirmBtn": "验证并启用正式环境",
+    "submittingBtn": "正在启用正式环境…"
+  }
+}

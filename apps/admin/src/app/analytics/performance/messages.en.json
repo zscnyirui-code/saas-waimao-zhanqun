@@ -1,0 +1,92 @@
+{
+  "pageTitle": "Performance Overview: Daily Pageviews, Top Products & Funnel",
+  "pageSubtitle": "Reads archived daily totals and observed product detail visits across the preceding 30 complete UTC days, separating observed days from unrecorded days without padding zeros.",
+  "nav": {
+    "trafficSources": "Recorded traffic sources",
+    "weeklyReports": "Weekly report recipients",
+    "inquiryInbox": "Open inquiry inbox",
+    "productCatalog": "Open product catalog"
+  },
+  "common": {
+    "loading": "Loading latest observed metrics...",
+    "retry": "Reload module",
+    "signIn": "Sign in again",
+    "unauthenticated": "Your session has expired. Please sign in again to inspect performance analytics.",
+    "forbidden": "Access restricted. Only active workspace owners can view or refresh this analytics module.",
+    "failed": "Analytics storage is temporarily unavailable. Use the button below to retry this panel independently."
+  },
+  "routeState": {
+    "loadingLabel": "Loading performance analytics overview workspace",
+    "errorBadge": "Page load interrupted",
+    "errorTitle": "Unable to open performance analytics overview",
+    "errorDescription": "An unexpected issue interrupted the pageviews or product ranking workspace. Select Reload page below to try again.",
+    "referenceCode": "Reference code",
+    "reload": "Reload page"
+  },
+  "pageviews": {
+    "title": "Daily Pageviews & Observation Coverage",
+    "scope": "Reads stored daily rollups across the preceding 30 complete UTC days. Missing dates indicate unrecorded days rather than zero traffic and are never padded with zeros.",
+    "periodGroupLabel": "Select UTC observation window",
+    "periods": {
+      "7d": "Last 7 UTC days",
+      "14d": "Last 14 UTC days",
+      "30d": "Last 30 UTC days"
+    },
+    "observedSumLabel": "Observed pageviews sum",
+    "observedDaysLabel": "Observed UTC days",
+    "unrecordedDaysLabel": "Unrecorded UTC days (not assumed zero)",
+    "latestObservedLabel": "Latest observed day views",
+    "latestDayPrefix": "Latest observed UTC day: ",
+    "latestDayNone": "No observed dates in selected window",
+    "coverageSummary": "Window coverage honesty: observed dates sum exact archived values (including explicit archived zeros), while unrecorded dates remain unknown rather than assumed zero.",
+    "chartCaption": "Relative distribution of observed UTC daily pageviews (check the table below for exact counts)",
+    "tableCaption": "Observed daily UTC pageviews breakdown",
+    "colDay": "Archived UTC date",
+    "colViews": "Observed pageviews",
+    "emptyAll": "No archived site pageview records exist across the preceding 30 complete UTC days.",
+    "emptyWindow": "No observed UTC daily pageviews fall within the selected window. Switch to a wider window to inspect archived days."
+  },
+  "topProducts": {
+    "title": "Top Viewed Products Ranking (Top 10)",
+    "scope": "Ranks up to 10 catalog items by observed product detail views over the preceding 30 complete UTC days with internal raw UUID identifiers scrubbed.",
+    "itemPrefix": "Catalog item",
+    "tableCaption": "Top 10 viewed products and relative share over 30 complete UTC days",
+    "colRank": "Rank",
+    "colProduct": "Product display label",
+    "colViews": "Observed views",
+    "colShare": "Share of Top 10",
+    "shareLabelPrefix": "Share of Top 10 views",
+    "empty": "No product detail view events were observed across the preceding 30 complete UTC days."
+  },
+  "funnel": {
+    "title": "Desktop Conversion Funnel & Cross-Navigation",
+    "scope": "Connects traffic source inspection, product detail interest, buyer inquiry handling, and weekly digest recipients while marking unlinked attribution stages honestly.",
+    "attributionNotice": "External ad networks, social attribution providers, and end-to-end visitor-to-inquiry conversion rollups are not connected yet; unlinked stages remain shown as a dash rather than fabricated conversion percentages.",
+    "stages": {
+      "sitePageviews": {
+        "step": "Stage 1 - Site Traffic Rollup",
+        "title": "Observed site pageviews in window",
+        "hint": "Derived from stored daily UTC totals. Inspect channel distribution in recorded traffic sources.",
+        "action": "Inspect recorded traffic sources"
+      },
+      "productViews": {
+        "step": "Stage 2 - Product Detail Interest",
+        "title": "30-day Top 10 product views sum",
+        "hint": "Derived from observed product detail view events. Maintain copy and specs in the product catalog.",
+        "action": "Manage product catalog"
+      },
+      "buyerInquiries": {
+        "step": "Stage 3 - Buyer Inquiries & Follow-Up",
+        "title": "Cross-stage visitor attribution pending",
+        "hint": "Session-level visitor-to-inquiry attribution rollups are not connected yet. Review live buyer leads directly in the inquiry inbox.",
+        "action": "Open buyer inquiry inbox"
+      },
+      "weeklyDigest": {
+        "step": "Stage 4 - Weekly Digest & Recipients",
+        "title": "Weekly report recipient roster",
+        "hint": "Workspace owners receive weekly digests by default and can manage additional team recipients.",
+        "action": "Configure weekly recipients"
+      }
+    }
+  }
+}

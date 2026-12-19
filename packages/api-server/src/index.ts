@@ -2,12 +2,14 @@
 
 import { randomUUID } from 'node:crypto'
 import { AppError, isPermission, pickLocale, STAFF_ROLES, type StaffRole } from '@platform/core'
+import { assertApiServerBootEnvironment, resolveApiServerProfile, runApiServerBootGuard } from './boot-guard.ts'
 import { registerBuiltinProcedures } from './builtin-procedures.ts'
 import { getLocalizedErrorMessage, mapErrorCodeToHttpStatus, resolvePublicErrorLocale, toPublicErrorResponse } from './error-mapping.ts'
 import { createIdempotencyStore, extractIdempotencyKey, paginateByCursor } from './pagination-and-idempotency.ts'
 import type { AdminProcedureSpec, CreatePlatformApiServerDeps, OpsProcedureSpec, OpsStaffContext, PlatformApiServer, SessionResolverResult } from './types.ts'
 
 export * from './types.ts'
+export { assertApiServerBootEnvironment, resolveApiServerProfile, runApiServerBootGuard }
 
 const RPC_PREFIX = '/api/rpc/'
 const STAFF_ROLE_SET: ReadonlySet<string> = new Set(STAFF_ROLES)
@@ -84,6 +86,9 @@ function jsonOkResponse(data: unknown): Response {
 }
 
 export function createPlatformApiServer(deps: CreatePlatformApiServerDeps): PlatformApiServer {
+  // B-017：启动入口强制校验运行档位，NODE_ENV=production 且未显式设置合法 APP_PROFILE 时立即失败关闭
+  resolveApiServerProfile({ env: deps.env, nodeEnv: deps.nodeEnv })
+
   const adminProcedures = new Map<string, AdminProcedureSpec<Record<string, unknown>, unknown>>()
   const opsProcedures = new Map<string, OpsProcedureSpec<Record<string, unknown>, unknown>>()
   const idempotencyStore = createIdempotencyStore()

@@ -1,0 +1,140 @@
+{
+  "pageTitle": "模型路由偏好与单任务月预算",
+  "pageSubtitle": "按核心业务任务配置模型路由档位、单任务月预算上限及超预算处置策略，实时查看生效路由与拦截或降级状态。",
+  "nav": {
+    "openModelOverview": "模型路由总览",
+    "openAiConsent": "数据处理授权",
+    "backToSettings": "返回设置"
+  },
+  "banners": {
+    "providerKeysUnactivatedBadge": "直连未开通",
+    "providerKeysUnactivatedTitle": "模型供应商直连密钥尚未开通，当前实际生效路由统一走平台默认通道",
+    "providerKeysUnactivatedDesc": "您现在仍可正常编辑并保存各任务的路由偏好、单任务月预算上限与超限处置策略；保存后系统将立即持久存储并在密钥开通后自动按偏好调度。",
+    "readonlyRoleTitle": "当前账号角色仅支持查看路由与预算配置",
+    "readonlyRoleDesc": "修改模型路由偏好或单任务月预算上限需要工作区所有者或管理员权限。当前页面已切换为只读视图。",
+    "unconnectedTitle": "模型路由与预算配置服务暂未接入或维护中",
+    "unconnectedDesc": "当前环境尚未连通实时模型路由存储接口，下方显示本地基准配置预览；您可以稍后重试同步。",
+    "loadErrorTitle": "读取模型路由与月预算数据失败",
+    "loadErrorDesc": "网络请求异常或服务暂时繁忙，请点击重试重新拉取最新配置。",
+    "retryLoad": "重新加载",
+    "saveSuccessTitle": "路由偏好与单任务月预算已保存并完成回读核验",
+    "saveErrorTitle": "保存未完成，已为您完整保留当前未提交的修改草稿",
+    "saveErrorUnconnected": "目标路由保存接口暂不可用，未修改服务端生效记录。请保留草稿稍后重试。",
+    "saveErrorGeneric": "提交路由与预算配置时发生异常，您可以直接点击右侧按钮重试保存。",
+    "retrySave": "重试保存"
+  },
+  "summary": {
+    "billingCycleLabel": "当前计费周期",
+    "totalMonthlyCapLabel": "单任务月预算合计",
+    "totalUsedLabel": "本月累计消耗",
+    "attentionTasksLabel": "需关注任务数",
+    "workspaceRefLabel": "工作区标识",
+    "receiptRefLabel": "最近确认凭据"
+  },
+  "matrix": {
+    "sectionTitle": "核心任务路由偏好与月预算矩阵",
+    "sectionSubtitle": "支持按任务独立设置质量/均衡/省钱/指定模型四档偏好与无损分值月预算；建站核心任务受连续性保护仅支持超限自动降级。",
+    "tableCaption": "七类核心智能任务的生效路由、运行状态、路由偏好档位、单任务月预算上限与超出上限处置动作配置表",
+    "columns": {
+      "task": "业务任务与策略边界",
+      "effectiveRoute": "实际生效路由与运行状态",
+      "preference": "路由偏好档位",
+      "monthlyCap": "单任务月预算上限（元）",
+      "overCapAction": "超出上限动作"
+    },
+    "platformDefaultUnactivated": "平台默认（未开通）",
+    "fallbackPrefix": "备用回退：",
+    "siteNoHardBlockBadge": "连续性保护：禁止硬拦截",
+    "siteNoHardBlockHint": "建站核心任务策略不允许硬拦截，超出月预算后仅支持自动降级至经济档模型。",
+    "usedOfCapPrefix": "本月已用",
+    "usagePercentSuffix": "已用",
+    "preferenceLabelPrefix": "路由偏好：",
+    "pinnedModelLabelPrefix": "指定模型：",
+    "monthlyCapLabelPrefix": "月预算上限（元）：",
+    "overCapActionLabelPrefix": "超限处置动作：",
+    "validation": {
+      "empty": "请输入有效的月预算金额（元），最多保留两位小数。",
+      "negative": "月预算上限不能为负数，请输入大于或等于 0 的金额。",
+      "invalidFormat": "金额格式不正确，请输入数字且最多保留两位小数（如 500.00）。",
+      "overMax": "输入的月预算金额超出系统单任务上限，请调低后重试。"
+    },
+    "preferences": {
+      "quality": "质量优先",
+      "balanced": "均衡",
+      "cost_saver": "省钱",
+      "pinned_model": "指定模型"
+    },
+    "preferenceHints": {
+      "quality": "优先调度高推理与多语精修旗舰档模型",
+      "balanced": "兼顾响应时延、生成质量与调用单价",
+      "cost_saver": "优先调度高吞吐经济档模型降低日常成本",
+      "pinned_model": "固定使用所选兼容模型，故障时自动回退备用端点"
+    },
+    "routeStates": {
+      "normal": "正常",
+      "nearing_cap": "预算将尽",
+      "blocked": "超预算拦截",
+      "fallback_unavailable": "模型不可用回退"
+    },
+    "appliedActions": {
+      "blocked": "当前动作：已暂停高成本调用并拦截新请求，待上调月预算或下个账期自动恢复。",
+      "autoDowngraded": "当前动作：本月用量已达预算上限，已自动降级至经济档模型继续服务。",
+      "nearingCap": "当前动作：本月预算使用率已达预警线，按所选路由运行并持续监控消耗。",
+      "fallbackUnavailable": "当前动作：目标主模型暂不可用，已自动回退至同区域备用模型保障可用性。",
+      "normalPlatformDefault": "当前动作：按平台默认托管通道执行；已保存的偏好与预算将在密钥开通后自动生效。",
+      "normalActive": "当前动作：预算余量充足，按当前路由偏好正常运行。"
+    },
+    "overCapActions": {
+      "downgrade": "超出后自动降级",
+      "block": "超出后拦截"
+    },
+    "tasks": {
+      "inquiry_reply": {
+        "name": "询盘回复",
+        "desc": "买家询盘意图识别、报价要点提炼与多轮外贸跟进草稿生成。"
+      },
+      "multilingual_translation": {
+        "name": "多语翻译",
+        "desc": "产品规格、页面文案与买家沟通记录的多语种术语对齐翻译。"
+      },
+      "site_generation": {
+        "name": "站点生成",
+        "desc": "独立站页面版块编排、主题文案生成与整站结构初始化。"
+      },
+      "social_content": {
+        "name": "社媒内容",
+        "desc": "海外社媒帖文、产品卖点短文案与营销话题标签批量创作。"
+      },
+      "doc_parsing": {
+        "name": "资料解析",
+        "desc": "认证证书、规格表与产品手册的结构化事实字段提取。"
+      },
+      "live_chat_cs": {
+        "name": "站点客服",
+        "desc": "访客在线问答实时响应、常见售前答疑与人工转接摘要。"
+      },
+      "weekly_report": {
+        "name": "经营周报",
+        "desc": "流量转化、询盘质量与内容投放表现的周期汇总简报。"
+      }
+    }
+  },
+  "footer": {
+    "dirtyHint": "您有尚未保存的路由或月预算修改，点击保存后立即同步。",
+    "cleanHint": "当前表单与最近一次加载或保存的配置保持一致。",
+    "resetDraft": "还原未保存修改",
+    "saveRoutes": "保存偏好与月预算",
+    "savingRoutes": "正在保存…"
+  },
+  "hardBlockDialog": {
+    "title": "确认启用超预算硬拦截策略",
+    "description": "以下任务已被切换为“超出后拦截”。当单月消耗达到设定上限后，系统将立即暂停对应任务的新增调用请求：",
+    "affectedTasksHeading": "即将启用超预算硬拦截的任务",
+    "consequencePause": "达到单任务月预算上限后，新发起的调用将被直接拦截，直至上调上限或进入下个自然月账期。",
+    "consequenceAlternative": "若希望超限后不中断业务，可取消并将动作保留为“超出后自动降级”。",
+    "closeLabel": "关闭确认窗口",
+    "cancel": "返回修改",
+    "confirm": "确认并保存",
+    "confirming": "正在提交…"
+  }
+}

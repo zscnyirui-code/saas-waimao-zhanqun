@@ -147,3 +147,6 @@
 | **CI 并发策略** | 各自正常提交 | 本地/服务器全绿后推，开放正式 PR 限 4–6 个 | 每 30 分钟巡检并排障 |
 | **受保护路径** | 不碰 | 不碰（提交需求给总控） | 统一评估、修复并走 `agents:manual` |
 | **真库与容器环境** | 云端沙盒（PGlite） | 服务器 `/home/agents/swarm-worktrees/*` + 独立 `test_db` | 只读巡检与 GitHub Actions 核验 |
+
+
+> **2026-12-15 总控更新**：已全面开启 `carbon` 模型 + 蜂群模式 + **并发无限制**；多 AI 与新进 AI 六赛道零撞车矩阵详见 [new-ai-onboarding-and-swarm-matrix.md](new-ai-onboarding-and-swarm-matrix.md)。

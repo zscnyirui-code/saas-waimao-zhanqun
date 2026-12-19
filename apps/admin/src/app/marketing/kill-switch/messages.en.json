@@ -1,0 +1,145 @@
+{
+  "pageTitle": "Automation Emergency Kill Switch",
+  "pageSubtitle": "Freeze scheduled social publishing or all automated workflows immediately during pricing updates, creative revisions, or holiday quiet periods while keeping storefront buyer inquiries safely stored.",
+  "nav": {
+    "backToMarketing": "Back to Marketing Workbench",
+    "openAutomationCenter": "Open Automation Overview"
+  },
+  "workspaceBar": {
+    "workspaceLabel": "Workspace",
+    "operatorLabel": "Member",
+    "roleLabels": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "editor": "Editor",
+      "operator": "Operator",
+      "viewer": "Read-only Viewer"
+    },
+    "statusBadges": {
+      "running": "Automation Running",
+      "paused": "Automation Paused",
+      "unconnected": "Scheduler Pending Connection",
+      "forbidden": "Read-only Access",
+      "load_error": "Status Load Error"
+    },
+    "refreshBtn": "Refresh Queue Status",
+    "refreshingBtn": "Refreshing..."
+  },
+  "banner": {
+    "regionLabel": "Persistent automation pause status banner",
+    "pausedHeadingPrefix": "Automation paused (Active scope: ",
+    "pausedHeadingSuffix": ")",
+    "frozenCountPrefix": "Frozen schedules: ",
+    "frozenCountUnit": "items",
+    "pausedTimePrefix": "Effective since: ",
+    "buyerSafetyNote": "Storefront buyer inquiry submissions continue to save normally without losing leads, and core safety alerts stay active.",
+    "resumeCta": "Resume Operations",
+    "readOnlyBadge": "Read-only role can view pause status only"
+  },
+  "readOnlyGate": {
+    "title": "Your account has read-only access and cannot pause or resume automated workflows",
+    "description": "You can still inspect live automation pause status and queued schedule counts. Contact a workspace owner or an administrator with marketing permissions to pause or resume workflows."
+  },
+  "runtimeNotice": {
+    "unconnectedTitle": "Automation scheduler control endpoint is not enabled in this environment yet",
+    "unconnectedDescription": "In-flight social posts and follow-up schedule counts will sync automatically once the scheduler gateway is connected. This page never reports a false paused status.",
+    "loadErrorTitle": "Unable to load automation schedule queue status right now",
+    "loadErrorDescription": "Check network connectivity and retry. Existing automation execution states remain unchanged until an authoritative server status is returned.",
+    "retryLoadBtn": "Retry Status Check"
+  },
+  "scopeSection": {
+    "heading": "Select Pause Scope",
+    "description": "Switch scopes to preview the exact in-flight and queued tasks that will be frozen before confirming.",
+    "options": {
+      "social_dispatch": {
+        "badge": "Scoped Freeze",
+        "title": "Pause Social Auto-Dispatch Only",
+        "summary": "Immediately freeze queued and scheduled social posts across channels while keeping internal inquiry timeout alerts, follow-up drafts, and manual tasks active.",
+        "keptSummary": "Preserved: internal inquiry timeout reminders, manual to-do routing, storefront buyer inquiry intake"
+      },
+      "all_automation": {
+        "badge": "Global Freeze",
+        "title": "Pause All Automated Workflows",
+        "summary": "Freeze social auto-dispatch, automated follow-up drafts, and scheduled weekly reports together while storefront raw buyer inquiries continue to save without losing leads.",
+        "keptSummary": "Preserved: storefront raw buyer inquiry intake without lead loss, account security and baseline notifications"
+      }
+    }
+  },
+  "previewSection": {
+    "heading": "Upcoming Paused In-Flight and Queued Tasks Preview",
+    "description": "Counts below reflect the live queues affected by your selected scope and are verified again before confirmation.",
+    "metrics": {
+      "socialLabel": "Social posts to pause",
+      "followUpLabel": "Auto follow-ups to pause",
+      "weeklyReportLabel": "Weekly reports to pause",
+      "totalLabel": "Total affected tasks",
+      "unit": "tasks"
+    },
+    "buyerIntakePromise": "Baseline guarantee: regardless of pause scope, raw buyer inquiries submitted on your storefront are saved directly to your database without losing leads.",
+    "internalEscalationKept": "Internal inquiry timeout alerts and manual to-do items remain active under this scope.",
+    "openPauseBtn": "Pause Selected Automation Scope",
+    "openResumePanelBtn": "Resume Automated Workflows"
+  },
+  "pauseReceipt": {
+    "badge": "Authoritative Pause Receipt",
+    "heading": "Automation Paused",
+    "receiptRefLabel": "Receipt Reference",
+    "pausedAtLabel": "Effective Pause Time",
+    "activeScopeLabel": "Active Scope",
+    "frozenTotalLabel": "Total Frozen Schedules",
+    "frozenBreakdownLabel": "Frozen Breakdown",
+    "preservedHeading": "Baseline Notifications and Lead Intake Kept Active",
+    "preservedBuyerIntake": "Storefront raw buyer inquiries continue saving normally with zero lead loss",
+    "preservedInternalAlerts": "Internal inquiry timeout reminders and manual task notifications remain active",
+    "preservedCoreSecurity": "Workspace security audit alerts and critical system notifications remain active"
+  },
+  "pauseFailure": {
+    "badge": "Pause Not Applied Alert",
+    "heading": "Not Paused in This Attempt",
+    "description": "The server did not confirm an effective pause, and automated workflows are still running. Review the server-reported reasons below and retry:",
+    "defaultReason": "The automation scheduler did not confirm the pause command. Please retry shortly.",
+    "retryBtn": "Retry Pause Now",
+    "retryingBtn": "Retrying Pause..."
+  },
+  "resumeReceipt": {
+    "badge": "Authoritative Resume Receipt",
+    "heading": "Automated Workflows Resumed",
+    "resumedAtLabel": "Effective Resume Time",
+    "restoredCountLabel": "Restored Queued Tasks",
+    "skippedWithdrawnLabel": "Skipped Manually Withdrawn Schedules"
+  },
+  "resumeFailure": {
+    "badge": "Resume Not Applied Alert",
+    "heading": "Unable to Resume — Workflows Remain Paused",
+    "description": "To prevent schedule drift, existing pause protection and the top status banner remain active. Review the reason below and retry:",
+    "defaultReason": "The scheduler queue did not confirm the resume request, and workflows remain safely paused.",
+    "retryBtn": "Review and Retry Resume"
+  },
+  "pauseDialog": {
+    "title": "Confirm pausing the selected automation scope?",
+    "description": "Confirming sends an immediate freeze command to the scheduler, holding queued tasks until you manually resume.",
+    "closeAriaLabel": "Close pause confirmation dialog",
+    "selectedScopeLabel": "Scope to Apply",
+    "metricsHeading": "Tasks to Be Paused Under Selected Scope",
+    "socialCountLabel": "Pending social posts",
+    "followUpCountLabel": "Scheduled auto follow-ups",
+    "weeklyReportCountLabel": "Scheduled weekly reports",
+    "totalCountLabel": "Total affected tasks",
+    "safetyReminder": "Storefront raw buyer inquiries continue saving normally without lead loss. Canceling sends zero write requests.",
+    "cancelBtn": "Keep Running",
+    "confirmBtn": "Confirm Immediate Pause",
+    "submittingBtn": "Submitting Pause Command..."
+  },
+  "resumeDialog": {
+    "title": "Confirm resuming automated workflow execution?",
+    "description": "Confirming lifts the current pause so active schedules remaining in queue continue within their configured windows.",
+    "closeAriaLabel": "Close resume confirmation dialog",
+    "currentScopeLabel": "Currently Paused Scope",
+    "resumableCountLabel": "Queued schedules ready to resume",
+    "withdrawnCountLabel": "Schedules manually withdrawn during pause",
+    "withdrawnNonResendNotice": "Schedules manually withdrawn by your team during the pause will not be resent upon resuming.",
+    "cancelBtn": "Stay Paused",
+    "confirmBtn": "Confirm Resume Execution",
+    "submittingBtn": "Submitting Resume Command..."
+  }
+}

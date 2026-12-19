@@ -1,0 +1,140 @@
+{
+  "pageTitle": "Model Routing Preferences & Task Budgets",
+  "pageSubtitle": "Configure model routing tiers, per-task monthly budget caps, and over-budget protection policies across core business tasks.",
+  "nav": {
+    "openModelOverview": "Routing Overview",
+    "openAiConsent": "Data Processing Consent",
+    "backToSettings": "Back to Settings"
+  },
+  "banners": {
+    "providerKeysUnactivatedBadge": "Direct Keys Inactive",
+    "providerKeysUnactivatedTitle": "Direct provider keys are not activated; active calls currently run on the platform default channel",
+    "providerKeysUnactivatedDesc": "You can still edit and save per-task routing preferences, monthly budget caps, and over-cap policies now. Saved settings persist immediately and activate automatically once direct provider keys are enabled.",
+    "readonlyRoleTitle": "Your current workspace role has view-only access to routing and budget settings",
+    "readonlyRoleDesc": "Updating model routing preferences or per-task monthly budget caps requires workspace owner or administrator permissions.",
+    "unconnectedTitle": "Model routing and budget storage service is not connected or under maintenance",
+    "unconnectedDesc": "Live routing persistence endpoints are currently unreachable in this environment. Baseline preview values are shown below; retry later to sync.",
+    "loadErrorTitle": "Unable to load model routing preferences and monthly budgets",
+    "loadErrorDesc": "A network issue or temporary service interruption occurred. Select retry to fetch the latest configuration.",
+    "retryLoad": "Reload Settings",
+    "saveSuccessTitle": "Routing preferences and per-task monthly budgets saved and verified",
+    "saveErrorTitle": "Save did not complete; your unsaved draft changes have been preserved",
+    "saveErrorUnconnected": "The routing persistence endpoint is currently unavailable. No server records were changed; keep your draft and retry shortly.",
+    "saveErrorGeneric": "An unexpected error occurred while saving your routing and budget configuration. Use retry to submit your draft again.",
+    "retrySave": "Retry Save"
+  },
+  "summary": {
+    "billingCycleLabel": "Billing Cycle",
+    "totalMonthlyCapLabel": "Total Task Monthly Caps",
+    "totalUsedLabel": "Used This Month",
+    "attentionTasksLabel": "Tasks Needing Attention",
+    "workspaceRefLabel": "Workspace Ref",
+    "receiptRefLabel": "Latest Receipt"
+  },
+  "matrix": {
+    "sectionTitle": "Core Task Routing Preference & Monthly Budget Matrix",
+    "sectionSubtitle": "Set Quality, Balanced, Cost Saver, or Pinned Model tiers and lossless cent-level monthly caps per task. Core site generation enforces continuity protection with automatic downgrade only.",
+    "tableCaption": "Configuration matrix of active routes, runtime states, routing preference tiers, monthly budget caps, and over-budget actions across seven core tasks",
+    "columns": {
+      "task": "Business Task & Policy",
+      "effectiveRoute": "Effective Route & Runtime State",
+      "preference": "Routing Preference",
+      "monthlyCap": "Monthly Budget Cap (CNY)",
+      "overCapAction": "Over-Cap Action"
+    },
+    "platformDefaultUnactivated": "Platform default (not activated)",
+    "fallbackPrefix": "Fallback: ",
+    "siteNoHardBlockBadge": "Continuity Guard: Hard Block Disabled",
+    "siteNoHardBlockHint": "Core site-generation policy forbids hard blocking; exceeding monthly budget automatically downgrades to an economy tier model.",
+    "usedOfCapPrefix": "Used",
+    "usagePercentSuffix": "used",
+    "preferenceLabelPrefix": "Routing preference: ",
+    "pinnedModelLabelPrefix": "Pinned model: ",
+    "monthlyCapLabelPrefix": "Monthly budget cap (CNY): ",
+    "overCapActionLabelPrefix": "Over-cap action: ",
+    "validation": {
+      "empty": "Enter a valid monthly budget cap in CNY with up to two decimal places.",
+      "negative": "Monthly budget cap cannot be negative. Enter an amount greater than or equal to 0.",
+      "invalidFormat": "Invalid currency format. Enter digits with at most two decimal places (for example, 500.00).",
+      "overMax": "Monthly budget cap exceeds the maximum supported per-task limit. Enter a lower amount."
+    },
+    "preferences": {
+      "quality": "Quality First",
+      "balanced": "Balanced",
+      "cost_saver": "Cost Saver",
+      "pinned_model": "Pinned Model"
+    },
+    "preferenceHints": {
+      "quality": "Prioritizes flagship reasoning and multilingual refinement models",
+      "balanced": "Balances response latency, output quality, and unit cost",
+      "cost_saver": "Prioritizes high-throughput economy models to reduce daily spend",
+      "pinned_model": "Locks to a selected compatible model with automatic regional backup fallback"
+    },
+    "routeStates": {
+      "normal": "Normal",
+      "nearing_cap": "Nearing Cap",
+      "blocked": "Blocked Over Budget",
+      "fallback_unavailable": "Fallback (Model Unavailable)"
+    },
+    "appliedActions": {
+      "blocked": "Action taken: High-cost calls paused and new requests blocked until cap is raised or next billing cycle.",
+      "autoDowngraded": "Action taken: Monthly cap reached; automatically downgraded to economy tier model to maintain continuity.",
+      "nearingCap": "Action taken: Monthly spend reached warning threshold; running on selected route with active budget monitoring.",
+      "fallbackUnavailable": "Action taken: Primary target model temporarily unavailable; automatically routed to regional backup model.",
+      "normalPlatformDefault": "Action taken: Running on platform-managed default channel; saved preference and cap will activate once provider keys are enabled.",
+      "normalActive": "Action taken: Within monthly budget cap; routing normally on selected preference."
+    },
+    "overCapActions": {
+      "downgrade": "Auto-downgrade over cap",
+      "block": "Block over cap"
+    },
+    "tasks": {
+      "inquiry_reply": {
+        "name": "Inquiry Replies",
+        "desc": "Buyer intent extraction, quotation key points, and multi-turn trade follow-up drafting."
+      },
+      "multilingual_translation": {
+        "name": "Multilingual Translation",
+        "desc": "Terminology-aligned translation for product specs, site copy, and buyer communications."
+      },
+      "site_generation": {
+        "name": "Site Generation",
+        "desc": "Storefront section layout orchestration, theme copy generation, and site structure bootstrap."
+      },
+      "social_content": {
+        "name": "Social Content",
+        "desc": "Social campaign posts, short product highlights, and hashtag ideation across channels."
+      },
+      "doc_parsing": {
+        "name": "Document Parsing",
+        "desc": "Structured fact extraction from certificates, specification sheets, and product manuals."
+      },
+      "live_chat_cs": {
+        "name": "Live Chat Support",
+        "desc": "Real-time visitor Q&A responses, pre-sales assistance, and human handoff summaries."
+      },
+      "weekly_report": {
+        "name": "Weekly Business Digest",
+        "desc": "Periodic executive summaries of traffic conversion, inquiry quality, and content performance."
+      }
+    }
+  },
+  "footer": {
+    "dirtyHint": "You have unsaved routing or monthly budget edits ready to save.",
+    "cleanHint": "Form controls match the latest loaded or saved configuration.",
+    "resetDraft": "Discard Unsaved Edits",
+    "saveRoutes": "Save Preferences & Budgets",
+    "savingRoutes": "Saving…"
+  },
+  "hardBlockDialog": {
+    "title": "Confirm Over-Budget Hard Blocking",
+    "description": "The following tasks were switched to block over cap. Once monthly spend reaches the configured cap, new requests for these tasks will pause immediately:",
+    "affectedTasksHeading": "Tasks Enabling Hard Blocking",
+    "consequencePause": "New calls will be intercepted once the task monthly cap is reached until you raise the cap or the next monthly cycle begins.",
+    "consequenceAlternative": "To keep tasks running without interruption after reaching the cap, cancel and choose auto-downgrade over cap instead.",
+    "closeLabel": "Close confirmation dialog",
+    "cancel": "Back to Edit",
+    "confirm": "Confirm & Save",
+    "confirming": "Submitting…"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "title": "High-Risk Dual-Person Review & Delayed Execution Gate",
+  "subtitle": "Every high-risk operational action requires step-up approval from a second independent staff member, or a future delayed schedule with mandatory post-review during solo coverage. All timestamps are recorded in Kuala Lumpur time (UTC+8).",
+  "offlineHint": "Live database is not connected; the review state machine validates transitions locally while persistence remains pending connection.",
+  "liveHint": "Connected to live platform governance; submissions and approvals write directly to staff action and immutable audit tables.",
+  "onlineBanner": "The site remains online until the review takes effect and updates its status.",
+  "selfReviewBlocked": "You cannot review an enforcement action you initiated. Please wait for an independent reviewer.",
+  "form": {
+    "heading": "Submit High-Risk Enforcement for Review",
+    "actionTypeLabel": "High-risk enforcement action",
+    "actionTypes": {
+      "TENANT_FREEZE": "Freeze tenant (pause publishing, automation, and payouts)",
+      "SITE_FREEZE": "Freeze site (retain DNS routing while locking updates)",
+      "SITE_TAKEDOWN": "Take down violating site (block public storefront access)"
+    },
+    "modeLegend": "Review and activation mode",
+    "modes": {
+      "SECOND_PERSON": "Second-person review (default · takes effect after independent peer approval)",
+      "DELAYED": "Solo on-call delayed execution (countdown to future time, then enters mandatory post-review)"
+    },
+    "effectiveAtLabel": "Scheduled effective time (Kuala Lumpur UTC+8, must be strictly in the future)",
+    "effectiveAtHint": "You may revoke the schedule with a written reason at any time before it takes effect.",
+    "reasonLabel": "Enforcement basis and reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Provide the ticket ID, verified violation summary, or policy basis without pasting raw buyer PII…",
+    "submitButton": "Submit to Review Gate"
+  },
+  "queue": {
+    "heading": "Pending Reviews & Recent Enforcement Receipts",
+    "empty": "No pending or scheduled high-risk enforcement items right now.",
+    "initiatorLabel": "Initiated by",
+    "requestedAtLabel": "Requested at",
+    "scheduledAtLabel": "Scheduled effective time",
+    "countdownLabel": "Countdown to activation",
+    "reasonLabel": "Request reason",
+    "revokeReasonLabel": "Revocation reason",
+    "nonLatinReasonNote": "Recorded justification in Chinese ({count} chars; switch language to zh-CN to inspect original text)",
+    "approveButton": "Approve Review",
+    "postReviewButton": "Complete Post-Review",
+    "revokeButton": "Revoke Schedule",
+    "statuses": {
+      "PENDING_REVIEW": "Pending Second-Person Review",
+      "SCHEDULED_DELAYED": "Scheduled Delayed Activation",
+      "POST_REVIEW_REQUIRED": "Effective · Post-Review Required",
+      "EFFECTIVE": "Approved & Effective",
+      "REVOKED": "Revoked (Will Not Execute)"
+    }
+  },
+  "receipt": {
+    "heading": "High-Risk Enforcement Receipt",
+    "actionLabel": "Action Type",
+    "effectiveAtLabel": "Effective Time (UTC+8)",
+    "reviewerLabel": "Independent Reviewer",
+    "pendingPostReviewer": "Awaiting independent peer post-review",
+    "auditRefLabel": "Audit Reference",
+    "reviewNoteLabel": "Review Note"
+  },
+  "stepUpModal": {
+    "title": "Independent Review Step-Up Verification (6-Digit TOTP)",
+    "subtitle": "Approving a high-risk enforcement action requires verifying your own 6-digit authenticator code and providing an independent review reason of at least 4 characters.",
+    "totpLabel": "6-digit authenticator code (TOTP)",
+    "totpPlaceholder": "Enter 6-digit numeric code",
+    "totpHint": "Open your authenticator app and enter the current 6-digit numeric code.",
+    "reasonLabel": "Independent review reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Document the verified evidence reference and approval basis…",
+    "cancelButton": "Cancel",
+    "closeButton": "Close",
+    "confirmButton": "Verify & Approve Action"
+  },
+  "revokeModal": {
+    "title": "Revoke Pending High-Risk Schedule",
+    "subtitle": "Revoking immediately moves this item to a terminal revoked state so it never executes.",
+    "reasonLabel": "Revocation reason (required, at least 4 characters)",
+    "reasonPlaceholder": "Explain why this freeze request or delayed schedule is being cancelled…",
+    "cancelButton": "Keep Schedule",
+    "closeButton": "Close",
+    "confirmButton": "Confirm Revocation"
+  },
+  "errors": {
+    "high_risk_review_required": "High-risk actions cannot skip review. Choose second-person review or delayed execution.",
+    "effective_at_required": "Delayed execution requires a valid future effective timestamp (UTC+8).",
+    "effective_at_must_be_future": "Scheduled effective time must be strictly later than the current time.",
+    "reason_too_short": "Reason must be at least 4 characters long.",
+    "self_review_forbidden": "You cannot review an enforcement action you initiated. Ask another staff reviewer.",
+    "invalid_totp_code": "Enter a valid 6-digit numeric authenticator code.",
+    "totp_verification_failed": "Authenticator code verification failed. Check the code and try again.",
+    "invalid_state_transition": "This enforcement record can no longer transition from its current state.",
+    "effective_time_not_reached": "The scheduled effective time has not been reached yet.",
+    "staff_id_required": "A valid platform staff identifier is required.",
+    "live_request_failed": "Governance API request failed. Please try again."
+  }
+}

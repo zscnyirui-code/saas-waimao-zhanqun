@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { parseCatalogViewState } from '@/components/desktop/catalog-data'
-import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
+import { FactsDesktopWorkbench, type MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 import { requireSession } from '@/server/session'
 import { CompanyStory } from './company-story'
 import { DntInventory } from './dnt-inventory'
@@ -25,10 +28,25 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   const title = t('facts')
   const incotermsTitle = (locale === 'en' ? en : zhCN).title
 
+  let initialSnapshot: MerchantFactsSnapshotView | null = null
+  if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    try {
+      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session)
+    } catch {
+      initialSnapshot = null
+    }
+  }
+
   return (
     <AppShell current="/facts" title={title}>
       <div className="space-y-6">
-        <FactsDesktopWorkbench locale={locale} incotermsTitle={incotermsTitle} initialState={parseCatalogViewState(params.state)} />
+        <FactsDesktopWorkbench
+          locale={locale}
+          incotermsTitle={incotermsTitle}
+          initialState={parseCatalogViewState(params.state)}
+          liveEnabled={!unprovisionedDemo}
+          initialSnapshot={initialSnapshot}
+        />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <PendingSyncPages key={randomUUID()} />}
