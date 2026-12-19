@@ -17,7 +17,7 @@ interface GroupLinkItem {
 /**
  * 手机后台 M06「更多」分组卡片（Figma 2:3 · 12:421）：
  * ① 身份卡（头像 + 成员/工作台 + 企业组织说明）
- * ② 经营卡（运营待办 / 客户→M10 / 报价与收款 / 产品→M11 / 资料与事实 / 素材→M12 / 数据→M13）
+ * ② 经营卡（运营待办 / 移动审批与站点 / 客户→M10 / 报价与收款 / 产品→M11 / 资料与事实 / 素材→M12 / 数据→M13）
  * ③ 账户卡（钱包与用量 / 设置 / 帮助与支持 / 退出登录 --color-danger）
  */
 export function MoreGroupedCards({
@@ -35,6 +35,7 @@ export function MoreGroupedCards({
 
   const businessItems: GroupLinkItem[] = [
     { key: 'todo', label: copy.todo, href: '/', icon: 'home' },
+    { key: 'approvals', label: copy.approvals, href: '/mobile/approvals', icon: 'quotes' },
     { key: 'customers', label: copy.customers, href: '/customers', icon: 'customers' },
     { key: 'quotes', label: copy.quotes, href: '/quotes', icon: 'quotes' },
     { key: 'products', label: copy.products, href: '/mobile/products', icon: 'products' },

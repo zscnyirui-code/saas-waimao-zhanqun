@@ -1,0 +1,193 @@
+{
+  "pageTitle": "成员权限、企业验证与审计导出",
+  "pageSubtitle": "集中管理工作区成员访问权限、企业主体资质核验与受控合规审计日志归档。",
+  "backToSettings": "返回系统设置",
+  "workspaceBadgeLabel": "工作区标识",
+  "operatorBadgeLabel": "当前操作人标识",
+  "banners": {
+    "loadingTitle": "正在同步工作区成员、企业核验与审计日志…",
+    "readOnlyTitle": "当前账号为只读访问权限",
+    "readOnlyBody": "您当前仅可查阅成员名录、企业验证进度与审计日志；成员邀请、角色变更、企业验证提交及日志导出均需要管理员或所有者权限。",
+    "degradedTitle": "成员治理与审计归档服务暂未就绪",
+    "degradedBody": "当前环境尚未连通成员权限或审计归档后端接口，页面已保持空白实况而不填充示例记录。请稍后重试或联系平台管理员。",
+    "loadErrorTitle": "工作区治理数据加载失败",
+    "loadErrorBody": "网络波动或服务异常导致暂时无法拉取最新状态，请点击下方按钮重新加载。",
+    "retryLoadButton": "重新加载数据"
+  },
+  "roles": {
+    "owner": "所有者",
+    "admin": "管理员",
+    "member": "普通成员",
+    "viewer": "只读访客"
+  },
+  "memberStatuses": {
+    "active": "正常活跃",
+    "invited": "待接受邀请",
+    "suspended": "已停用"
+  },
+  "members": {
+    "sectionTitle": "工作区成员与权限管理",
+    "sectionDescription": "查看工作区成员脱敏身份与活跃状态，按最小权限原则分配角色，高敏移除操作须通过动态码二次验证。",
+    "emptyTitle": "暂无可展示的工作区成员记录",
+    "colMember": "成员与脱敏标识",
+    "colRole": "工作区角色",
+    "colLastActive": "最近活跃时间",
+    "colStatus": "成员状态",
+    "colActions": "安全操作",
+    "currentUserBadge": "当前登录",
+    "neverActive": "尚未首次登录",
+    "roleSelectAria": "变更成员角色",
+    "removeButton": "移除成员",
+    "cannotRemoveSelfReason": "安全保护：严禁移除当前登录操作者本人账号。",
+    "lastOwnerProtectedReason": "防锁定保护：工作区至少需保留一位活跃所有者，请先委任其他所有者。",
+    "adminCannotMutateOwnerReason": "权限限制：管理员不可修改或移除所有者账号。",
+    "roleUpdatedToast": "成员角色权限已更新。",
+    "memberRemovedToast": "已通过二次验证并移除指定成员。",
+    "roleUpdateFailed": "角色变更未能完成，已保留您选择的目标角色以便重试。",
+    "inviteTitle": "邀请新成员加入工作区",
+    "inviteEmailLabel": "受邀成员企业邮箱",
+    "inviteEmailPlaceholder": "name@company.example",
+    "inviteRoleLabel": "初始分配角色",
+    "inviteSubmitButton": "发送工作区邀请",
+    "inviteSubmittingButton": "正在发送邀请…",
+    "inviteSuccessNotice": "邀请已发出，受邀成员接受后将按所选角色激活访问权限。",
+    "inviteErrors": {
+      "EMAIL_REQUIRED": "请输入受邀成员邮箱地址。",
+      "INVALID_EMAIL": "请输入格式有效的企业邮箱地址。",
+      "ALREADY_MEMBER": "该邮箱已存在于当前工作区成员名录中。",
+      "INVALID_ROLE": "请选择有效的工作区角色。",
+      "READONLY_ACTOR": "当前只读账号无权发送成员邀请。",
+      "REQUEST_FAILED": "邀请请求发送失败，已保留您填写的邮箱与角色，请稍后重试。"
+    }
+  },
+  "removeDialog": {
+    "title": "确认移除工作区成员",
+    "description": "移除后该成员的会话与工作区访问授权将立即吊销。请输入身份验证器生成的 6 位数字动态码完成确认。",
+    "targetLabel": "待移除成员",
+    "codeLabel": "6 位二次验证动态码",
+    "codePlaceholder": "请输入 6 位数字",
+    "codeHint": "仅接受 6 位纯数字动态验证码，校验未通过前不会向服务端发起移除请求。",
+    "invalidCodeError": "请输入有效的 6 位数字动态验证码。",
+    "requestFailedError": "移除成员请求失败，请检查网络连接后重试。",
+    "closeAriaLabel": "关闭移除成员确认框",
+    "cancelButton": "取消并保留",
+    "confirmButton": "验证并移除成员",
+    "confirmingButton": "正在验证并移除…"
+  },
+  "kyb": {
+    "sectionTitle": "企业主体资质验证",
+    "sectionDescription": "按步骤填写企业主体注册信息、证明材料编号与合规联系人，驳回后可原位修订并重新提交核验。",
+    "statuses": {
+      "unsubmitted": "未提交",
+      "pending_review": "审核中",
+      "approved": "已通过",
+      "rejected": "已驳回"
+    },
+    "rejectionTitle": "上次提交未通过审核，请按以下原因修订后重新提交：",
+    "receiptTitle": "企业验证资料已进入审核队列",
+    "receiptLabel": "受理回执单号",
+    "approvedNotice": "企业主体资质已核验通过，当前主体信息处于受保护归档状态。",
+    "steps": {
+      "step1": "第 1 步 · 企业主体与税号",
+      "step2": "第 2 步 · 证明材料编号",
+      "step3": "第 3 步 · 合规联系人与提交"
+    },
+    "fields": {
+      "entityNameLabel": "企业法定主体名称",
+      "entityNamePlaceholder": "请输入营业执照或登记证上的完整企业名称",
+      "registrationNumberLabel": "注册号 / 统一社会信用代码或税号",
+      "registrationNumberPlaceholder": "请输入企业注册号或税务登记编号",
+      "documentNumberLabel": "证明材料档案编号",
+      "documentNumberPlaceholder": "请输入证照副本编号或资质核验凭证号",
+      "contactNameLabel": "企业合规联系人姓名",
+      "contactNamePlaceholder": "请输入负责资质核验对接的联系人姓名",
+      "contactEmailLabel": "合规联系人邮箱",
+      "contactEmailPlaceholder": "compliance@company.example"
+    },
+    "validation": {
+      "entityName": "请填写至少 2 个字符的企业法定主体名称。",
+      "registrationNumber": "请填写至少 4 个字符的注册号或税号。",
+      "documentNumber": "请填写至少 4 个字符的证明材料编号。",
+      "contactName": "请填写至少 2 个字符的合规联系人姓名。",
+      "contactEmail": "请填写格式有效的合规联系人邮箱。"
+    },
+    "reviewSummaryTitle": "提交前资料核对",
+    "prevStepButton": "上一步",
+    "nextStepButton": "下一步",
+    "submitButton": "提交企业验证",
+    "resubmitButton": "修改完成并重新提交",
+    "submittingButton": "正在提交验证资料…",
+    "submitFailedError": "企业验证提交失败，已完整保留您填写的分步资料草稿，请直接重试。"
+  },
+  "audit": {
+    "sectionTitle": "合规审计日志与受控导出",
+    "sectionDescription": "按时间窗口、操作类别与操作者检索关键安全审计记录，并通过四步受控校验导出脱敏归档清单。",
+    "filters": {
+      "timeRangeLabel": "时间范围",
+      "actionTypeLabel": "操作类型",
+      "actorQueryLabel": "操作者检索",
+      "actorQueryPlaceholder": "输入操作者姓名或脱敏标识",
+      "resetButton": "重置筛选"
+    },
+    "timeRanges": {
+      "24h": "最近 24 小时",
+      "7d": "最近 7 天",
+      "30d": "最近 30 天",
+      "90d": "最近 90 天"
+    },
+    "categories": {
+      "all": "全部操作类型",
+      "member_access": "成员准入与移除",
+      "role_permission": "角色与权限变更",
+      "kyb_verification": "企业资质验证",
+      "security_export": "安全与合规导出"
+    },
+    "table": {
+      "caption": "工作区安全与权限审计日志列表",
+      "colTime": "记录时间 (UTC)",
+      "colCategory": "操作类别",
+      "colAction": "操作详情与脱敏对象",
+      "colActor": "操作者",
+      "colRef": "审计单号",
+      "emptyFiltered": "当前筛选条件下没有匹配的审计日志记录。"
+    },
+    "pagination": {
+      "prevButton": "上一页",
+      "nextButton": "下一页",
+      "pageSummaryPrefix": "当前页 / 总页数：",
+      "totalRecordsPrefix": "匹配条数："
+    },
+    "exportFlow": {
+      "panelTitle": "受控四步审计日志导出",
+      "panelSubtitle": "依次完成时间范围选择、导出条数校验预览、6 位动态码二次确认与归档文件生成。",
+      "step1Label": "1. 选择范围",
+      "step2Label": "2. 数量预览",
+      "step3Label": "3. 二次验证",
+      "step4Label": "4. 下载回执",
+      "rangeSelectLabel": "导出时间范围",
+      "previewButton": "预览可导出条数",
+      "previewCountLabel": "预计导出审计记录条数：",
+      "zeroBlockedNotice": "所选时间范围内匹配到 0 条审计日志，系统已阻断空归档导出，请调整时间范围后重新预览。",
+      "openStepUpButton": "进入 6 位动态码二次验证",
+      "generatingNotice": "正在生成受控审计归档文件并签名校验，请勿关闭页面…",
+      "receiptTitle": "审计日志归档已生成完毕",
+      "receiptOrderLabel": "脱敏导出单号",
+      "receiptCountLabel": "归档记录条数",
+      "downloadButton": "下载审计归档文件",
+      "resetExportButton": "发起新的导出",
+      "exportFailedError": "审计归档生成失败，已保留您选择的导出范围与预览结果，请重新尝试。"
+    },
+    "exportDialog": {
+      "title": "审计日志导出二次验证",
+      "description": "导出合规审计日志属于受控高敏操作，请输入 6 位数字动态验证码确认本次导出申请。",
+      "codeLabel": "6 位二次验证动态码",
+      "codePlaceholder": "请输入 6 位数字",
+      "codeHint": "验证通过后将立即开始生成所选时间范围的脱敏审计归档。",
+      "invalidCodeError": "请输入有效的 6 位数字动态验证码。",
+      "closeAriaLabel": "关闭审计导出二次验证框",
+      "cancelButton": "取消导出",
+      "confirmButton": "确认并开始生成",
+      "confirmingButton": "正在提交导出…"
+    }
+  }
+}

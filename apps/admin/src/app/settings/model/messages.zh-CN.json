@@ -1,0 +1,219 @@
+{
+  "pageTitle": "模型路由、价目表与供应商准入",
+  "pageSubtitle": "集中查阅七类智能任务的路由分配、按版本归档的计费单价、境内数据处理同意书状态及供应商资格准入规则。",
+  "backToSettings": "返回设置总览",
+  "readonlyBanner": {
+    "badge": "只读登记表模式",
+    "title": "实时模型网关密钥尚未接入，当前展示只读端点登记表",
+    "description": "第三方模型供应商生产密钥尚未挂载至当前环境，本页面仅按平台已登记的端点台账、版本价目与合规规则只读呈现，不会发起任何外部模型调用或产生计费。"
+  },
+  "consentGate": {
+    "sectionTitle": "境内数据处理同意书门禁",
+    "sectionSubtitle": "非公开业务资料与脱敏后的买家询盘进入中国境内直连模型端点前，须由工作区所有者签署现行有效版本的同意书。",
+    "versionLabel": "要求签署版本",
+    "signedVersionLabel": "历史签署版本",
+    "scopeLabel": "覆盖数据范围",
+    "scopeValue": "内部业务资料与已脱敏买家询盘（公开宣传文本不受此限，高敏受限数据严禁送入任何第三方模型）",
+    "ownerOnlyHint": "仅工作区在册所有者可执行签署或撤回操作，普通成员为只读查阅视角。",
+    "legalPendingTitle": "正式同意书法务定稿待接入",
+    "legalPendingDesc": "现行 v1.3 版境内处理同意书正式法律条文尚待法务审定发布，线上签署与撤回提交通道暂未开放；在此期间所有非公开任务的境内直连端点保持禁用，自动保持跨境合规端点路由。",
+    "states": {
+      "UNSIGNED": {
+        "badge": "未签署",
+        "summary": "当前工作区尚未签署 v1.3 版境内数据处理同意书，所有依赖同意书的境内模型选项已置灰停用。"
+      },
+      "OUTDATED_VERSION": {
+        "badge": "版本升级待重签",
+        "summary": "同意书版本已发生升级，原签署版本已失效；在所有者完成新版重签前，境内模型路由选项保持停用。"
+      },
+      "REVOKED": {
+        "badge": "已撤回",
+        "summary": "工作区所有者已撤回境内数据处理同意书，网关虚拟密钥白名单已同步移除境内直连端点。"
+      },
+      "SIGNED_CURRENT": {
+        "badge": "已签署生效",
+        "summary": "现行版本境内数据处理同意书处于有效状态，可在下方任务矩阵中预览已授权的境内直连端点。"
+      }
+    },
+    "upgradePromptPrefix": "版本变更核对：已由旧版 ",
+    "upgradePromptMiddle": " 升级至现行 ",
+    "upgradePromptSuffix": "，须重新确认授权范围后方可恢复境内端点准入。",
+    "signedAtLabel": "签署生效时间（租户时区）",
+    "revokedAtLabel": "撤回生效时间（租户时区）",
+    "coveredProvidersLabel": "授权境内供应商",
+    "affectedTasksLabel": "受撤回影响并已锁定跨境路由的非公开任务",
+    "signCtaDisabled": "签署 v1.3 同意书（待法务文本开放）",
+    "signCtaReadonly": "签署状态只读预览"
+  },
+  "taskMatrix": {
+    "sectionTitle": "七类智能任务路由总览",
+    "sectionSubtitle": "展示每类业务任务当前生效的主模型层级、数据驻留辖区、四位小数计费单价与备用兜底策略。",
+    "tableCaption": "七类任务模型路由与计费单价对照表",
+    "nofallBannerTitle": "无可用备用端点时任务将停在人工复核",
+    "nofallBannerDesc": "当某项任务不存在满足同级合规与最低评测分门槛的备用端点时，系统绝不静默降级至低分或未核验模型，执行流会自动暂停并转入人工接手处理。",
+    "columns": {
+      "task": "业务任务类别",
+      "modelAndTier": "当前分配模型与层级",
+      "residency": "数据驻留类别",
+      "unitPrice": "标准计费单价",
+      "fallback": "备用兜底策略",
+      "domesticOption": "境内候选端点门禁"
+    },
+    "residency": {
+      "DOMESTIC": "境内直连（CN）",
+      "CROSS_BORDER": "跨境合规托管"
+    },
+    "dataHandling": {
+      "redactedPersonal": "入模前双向脱敏",
+      "internalScoped": "内部资料隔离",
+      "minEval90": "最低评测门槛 90 分"
+    },
+    "billingUnits": {
+      "per1kTokens": "每千输入词元",
+      "perImage": "每张生成图片",
+      "perSecond": "每秒生成视频"
+    },
+    "fallback": {
+      "eligiblePrefix": "自动回退至：",
+      "nofallBadge": "无兜底 · 暂停转人工",
+      "nofallDetail": "无合资格备用端点，异常或限流时直接停在人工复核，不作降级输出。"
+    },
+    "domesticControl": {
+      "blockedLabel": "境内端点不可用（需 v1.3 同意书）",
+      "previewDomestic": "预览境内直连端点",
+      "usingDomesticPreview": "当前预览境内直连（点击切回跨境默认）",
+      "jumpToConsent": "查看同意书要求"
+    },
+    "tiers": {
+      "flagshipWriting": "旗舰多语长文级",
+      "balancedWriting": "标准建站写作级",
+      "reasoningTool": "结构化推理与改站级",
+      "salesDrafting": "外贸询盘草拟级",
+      "lowLatencyChat": "低延迟实时对话级",
+      "commercialImage": "商业产品视觉合成级",
+      "shortVideo": "产品短视频生成级",
+      "highPrecisionGuard": "高精度合规核验级"
+    },
+    "tasks": {
+      "site": {
+        "name": "建站与多语页面写作（site）",
+        "desc": "基于企业已核实事实库生成产品页、公司介绍与着陆页结构化文案。"
+      },
+      "assistant": {
+        "name": "对话改站与运营助手（assistant）",
+        "desc": "辅助商户在编辑器内调整版面区块属性、提炼卖点与生成改版建议。"
+      },
+      "reply": {
+        "name": "买家询盘回复草稿（reply）",
+        "desc": "先对买家联系方式与姓名做双向脱敏，再起草多语商务跟进与报价回复。"
+      },
+      "chat": {
+        "name": "站点买方实时接待（chat）",
+        "desc": "面向访客的实时产品答疑与规格引导，超范围诉求自动升级人工坐席。"
+      },
+      "image": {
+        "name": "商品主图与场景合成（image）",
+        "desc": "生成商品白底图与外贸展会场景背景，严格保留原始产品几何外观。"
+      },
+      "video": {
+        "name": "商品展示短视频生成（video）",
+        "desc": "按已核准商品图集生成固定时长展示片段，生成后须经商户审阅发布。"
+      },
+      "check": {
+        "name": "合规声明扫描与垃圾过滤（check）",
+        "desc": "发布前风险声明扫描、质检闸门复核与垃圾询盘识别，强制要求评测分达标。"
+      }
+    }
+  },
+  "presets": {
+    "sectionTitle": "路由预设对比预览（标准 / 高质量）",
+    "sectionSubtitle": "对比两套平台预设的模型选型与准入前提；实时模型网关接入前支持只读切换预览。",
+    "activePreviewBadge": "当前预览预设",
+    "switchPreviewBtn": "切换至此预设预览",
+    "previewingBtn": "正在预览此预设",
+    "blockedTitle": "当前租户暂不可启用该预设",
+    "blockedReasons": {
+      "ELIGIBILITY_REQUIRED": "受限供应商资格未核验通过：高质量预设包含受限类旗舰跨境端点，须先完成企业主体核验并由平台确认受限供应商合资格状态。",
+      "CONSENT_REQUIRED": "境内数据处理同意书未生效：未签署现行 v1.3 版同意书前，不可启用包含境内直连非公开路由的方案。"
+    },
+    "readonlySaveHint": "只读登记表模式下暂不写入预设变更。",
+    "items": {
+      "standard": {
+        "name": "标准预设（均衡成本与低延迟）",
+        "badge": "平台默认基线",
+        "summary": "全部七类任务默认分配至已获准的区域子处理者跨境合规端点，无需受限供应商额外资格即可满足日常建站、询盘草拟与质检需求。",
+        "highlights": "默认走跨境零训练协议端点；文本任务配备异地合规备用模型，视觉与高门槛核验任务保留人工兜底。"
+      },
+      "high": {
+        "name": "高质量预设（旗舰推理与多语精修）",
+        "badge": "需受限供应商资格",
+        "summary": "将建站写作、改站推理与询盘草拟升级至零保留企业直连旗舰模型，适合多语种复杂技术规格书与高客单价定制沟通。",
+        "highlights": "要求工作区对受限旗舰供应商处于合资格且未过复核期状态；未满足资格时自动阻断选型。"
+      }
+    }
+  },
+  "priceSchedule": {
+    "sectionTitle": "版本化模型端点价目表",
+    "sectionSubtitle": "公开展示各版本计费周期内已登记端点的标准单价（精确至小数点后四位并标注结算币种）。",
+    "versionSwitcherLabel": "切换价目表版本",
+    "effectiveDateLabel": "版本生效日期",
+    "tableCaption": "按版本归档的模型端点单价与准入台账",
+    "versions": {
+      "2026-Q4.v2": "2026-Q4.v2（现行生效版）",
+      "2026-Q3.v1": "2026-Q3.v1（历史归档版）"
+    },
+    "columns": {
+      "endpoint": "模型端点与供应商",
+      "residency": "数据驻留与辖区",
+      "qualification": "供应商资格分档",
+      "primaryPrice": "输入或主计费单价",
+      "outputPrice": "输出词元单价",
+      "cachedPrice": "缓存命中单价",
+      "status": "当前准入状态"
+    },
+    "notApplicable": "按主单价计费",
+    "statuses": {
+      "AVAILABLE": "跨境合规可用",
+      "CONSENT_LOCKED": "待签 v1.3 同意书",
+      "ELIGIBILITY_LOCKED": "需受限供应商资格",
+      "SANDBOX_ONLY": "仅限评测沙盒",
+      "HARD_BLOCKED": "未核验已拦截"
+    }
+  },
+  "qualifications": {
+    "sectionTitle": "供应商数据处理资格四档说明（Class A–D）",
+    "sectionSubtitle": "平台按数据处理协议、零保留技术开关与训练豁免条款将模型供应商划分为四类准入等级。",
+    "retentionLabel": "留存与训练条款",
+    "ruleLabel": "生产路由准入规则",
+    "tiers": {
+      "A": {
+        "code": "Class A",
+        "title": "零保留企业直连协议（Zero-Retention Direct Enterprise DPA）",
+        "badge": "可承载生产主路由",
+        "retention": "已签署直连企业数据处理附录，技术侧强制开启零数据保留（0 天留存），严禁用于模型训练。",
+        "rule": "允许处理公开内容、内部业务资料及经双向脱敏后的个人询盘数据；若属地区受限厂商须同时核验商户主体资格。"
+      },
+      "B": {
+        "code": "Class B",
+        "title": "区域子处理者准入（Regional Subprocessor Approved）",
+        "badge": "跨境默认生产可用",
+        "retention": "托管于中国境外合规云区域（如新加坡、欧盟），合同承诺不用于任何模型训练，滥用审计日志留存受控且到期自动销毁。",
+        "rule": "所有活跃商户均可作为默认主路由与异地备用兜底端点，无需另行签署境内数据处理同意书。"
+      },
+      "C": {
+        "code": "Class C",
+        "title": "仅限沙盒与评测（Sandbox / Eval Only）",
+        "badge": "禁止接入生产流量",
+        "retention": "仅用于离线基准测试集与合成样本质量评估，尚未完成生产级零保留审计闭环。",
+        "rule": "严禁传入真实商户内部资料或任何买方询盘文本，不会出现在商户可选的主模型或备用模型白名单中。"
+      },
+      "D": {
+        "code": "Class D",
+        "title": "已拦截 / 未核验（Blocked / Unverified）",
+        "badge": "网关与数据库双重硬拦截",
+        "retention": "未提供不用于训练承诺、数据处理条款未经法务核验，或商户受限资格已逾期回到未知状态。",
+        "rule": "由应用层路由纯函数与数据库写入触发器对称拦截，任何调用请求立即失败关闭。"
+      }
+    }
+  }
+}

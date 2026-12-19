@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T11:56:50.249Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-onboarding-resume-import.test.ts",
+      "sha256": "9da7b5dca3bb9594b8facf2e5c69204cb4377859b70124daa92544a38f683627"
+    }
+  ]
+}

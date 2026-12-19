@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T12:48:23.184Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-members-invite-ui.test.ts",
+      "sha256": "68fdf8c09399f1ed126af55c8599acc90f9e792bce3e714a10d1bd1f14bfe5a4"
+    }
+  ]
+}

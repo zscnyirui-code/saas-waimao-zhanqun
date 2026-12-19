@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T11:53:29.632Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-cost-cap-dialog.test.ts",
+      "sha256": "d926471b17d678c1f3954b343d6cefa7be58a0446389b45bbe51907edce49c16"
+    }
+  ]
+}

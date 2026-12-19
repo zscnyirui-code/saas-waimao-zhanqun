@@ -1,0 +1,20 @@
+{
+  "closeLabel": "关闭对话框",
+  "cancelLabel": "取消",
+  "confirmLabel": "确认执行",
+  "confirmingLabel": "正在处理…",
+  "dangerBadge": "高风险不可逆操作",
+  "irreversibleSummaryHeading": "本次操作影响摘要",
+  "phraseLabel": "请输入确认词以继续",
+  "phraseHintPrefix": "需精确输入：",
+  "phrasePlaceholder": "输入上方确认词",
+  "phraseMismatch": "输入内容与确认词不一致。",
+  "errorFallback": "操作未能完成，请检查网络或权限后重试。",
+  "unsavedTitle": "放弃未保存的修改？",
+  "unsavedDescription": "当前页面仍有尚未保存的改动，离开后这些内容将不会被保留。",
+  "unsavedStay": "留在当前页",
+  "unsavedLeave": "放弃并离开",
+  "sessionExpiredTitle": "登录状态已过期",
+  "sessionExpiredDescription": "为保障账户安全，请重新登录后继续当前操作。",
+  "sessionExpiredAction": "前往重新登录"
+}

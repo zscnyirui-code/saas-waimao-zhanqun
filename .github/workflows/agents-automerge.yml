@@ -62,6 +62,7 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
           node tools/eng/github/cli.mjs inbox-rollup
+          node tools/eng/cli.mjs verify
           if [ -z "$(git status --porcelain)" ]; then
             echo "没有待归并的分片台账变更。"
             exit 0

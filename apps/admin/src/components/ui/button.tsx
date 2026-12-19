@@ -18,9 +18,9 @@ export const buttonVariants = cva(
         danger: `border-danger bg-danger text-on-brand hover:bg-danger/90 ${ACTIVE_GUARD}:bg-danger/90 ${ACTIVE_GUARD}:shadow-none`,
       },
       size: {
-        sm: 'px-2.5 py-1 text-xs',
-        default: 'px-4 py-2',
-        icon: 'size-9 p-0',
+        sm: 'min-h-11 px-3 py-1.5 text-xs',
+        default: 'min-h-11 px-4 py-2',
+        icon: 'size-11 p-0',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

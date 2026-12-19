@@ -20,11 +20,30 @@ function runTs(r) {
   return 0
 }
 
+const AGGREGATE_CHECK_NAMES = new Set(['agents-policy', 'agents-ci'])
+
 function latestFailedForSha(runs, headSha) {
   const list = Array.isArray(runs) ? runs.filter((r) => isObj(r) && r.headSha === headSha && r.status === 'completed') : []
   if (list.length === 0) return false
-  const latest = [...list].sort((a, b) => runTs(a) - runTs(b)).at(-1)
-  return latest?.conclusion === 'failure' || latest?.conclusion === 'timed_out'
+  const byName = new Map()
+  for (const r of list) {
+    const key = typeof r.name === 'string' && r.name ? r.name : '__default__'
+    const prev = byName.get(key)
+    if (!prev || runTs(r) >= runTs(prev)) byName.set(key, r)
+  }
+  const failed = [...byName.values()].filter((r) => r?.conclusion === 'failure' || r?.conclusion === 'timed_out')
+  if (failed.length === 0) return false
+  if (byName.size <= 1) return true
+  const maxFailureTs = Math.max(...failed.map(runTs))
+  const latestAggregate = [...AGGREGATE_CHECK_NAMES]
+    .map((n) => byName.get(n))
+    .filter(Boolean)
+    .sort((a, b) => runTs(a) - runTs(b))
+    .at(-1)
+  if (latestAggregate?.conclusion === 'success' && runTs(latestAggregate) > maxFailureTs) {
+    return false
+  }
+  return true
 }
 
 export function parseDiagnosisMarker(body) {

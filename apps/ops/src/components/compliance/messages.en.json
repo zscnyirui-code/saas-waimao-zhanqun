@@ -1,0 +1,255 @@
+{
+  "common": {
+    "backToOverview": "Back to Overview",
+    "timezoneNote": "Time standard: Malaysia Time (UTC+8)",
+    "pendingTag": "Pending API connection",
+    "reload": "Reload",
+    "nonLatinNote": "Non-Latin record ({count} characters)"
+  },
+  "dsar": {
+    "header": {
+      "badge": "30-Day Statutory SLA · Dual-Person Erasure Review",
+      "title": "Data Subject Request (GDPR / CCPA) Workbench",
+      "subtitle": "Track data export and permanent erasure requests under a strict 30-day statutory SLA countdown, enforce pre-action verification checks, and require dual-person Review Gate approval before permanent erasure."
+    },
+    "tristate": {
+      "loadingLabel": "Loading data subject request queue…",
+      "emptyTitle": "No pending data subject requests",
+      "emptyBody": "Access, export, and permanent erasure requests with controller verification will appear here sorted by 30-day statutory SLA once connected.",
+      "errorMessage": "Unable to load the data subject request queue right now. Check the compliance database connection and try again."
+    },
+    "queue": {
+      "caption": "GDPR / CCPA data subject request queue",
+      "colRequestId": "Request ID",
+      "colTenant": "Tenant & Subject",
+      "colType": "Regulation & Type",
+      "colSla": "30-Day Statutory SLA",
+      "colStatus": "Status",
+      "colAction": "Action",
+      "select": "Inspect Request",
+      "selected": "Selected"
+    },
+    "regulations": {
+      "GDPR": "EU GDPR",
+      "CCPA": "California CCPA"
+    },
+    "roles": {
+      "CONTROLLER": "Platform Controller (Merchant Account Data)",
+      "PROCESSOR": "Platform Processor (Assisting Merchant Buyer Request)"
+    },
+    "types": {
+      "EXPORT": "Data Access & Portability Export",
+      "ERASURE": "Permanent Personal Data Erasure"
+    },
+    "statuses": {
+      "PENDING_VERIFICATION": "Pending Verification",
+      "READY_FOR_ACTION": "Verified · Ready",
+      "EXPORT_READY": "Export Package Ready",
+      "PENDING_ERASURE_REVIEW": "Pending Second-Person Erasure Review",
+      "ERASED_FINAL": "Permanently Erased"
+    },
+    "sla": {
+      "panelTitle": "30-Day Statutory SLA Countdown",
+      "deadlineLabel": "Statutory Deadline (UTC+8)",
+      "submittedAtLabel": "Submitted At (UTC+8)",
+      "remainingFormat": "{days}d {hours}h remaining",
+      "overdueLabel": "Exceeded 30-day statutory SLA",
+      "urgency": {
+        "NORMAL": "On Track",
+        "DUE_SOON": "Due Soon (<= 5d)",
+        "OVERDUE": "Overdue Alert"
+      }
+    },
+    "checklist": {
+      "legend": "Pre-Action Identity & Scope Verification Checklist (all 3 required before export or erasure review)",
+      "identityVerified": "Verified data subject identity and authorized request credentials",
+      "tenantScopeVerified": "Confirmed tenant scope and platform controller vs. processor responsibility",
+      "legalExemptionCleared": "Cleared tax retention, anti-fraud, and active legal hold exemptions"
+    },
+    "actions": {
+      "exportSectionTitle": "Restricted Data Export Package Delivery",
+      "exportLead": "Complete all three verification checks above to issue a signed, time-limited export package receipt.",
+      "completeExportCta": "Generate Restricted Export Receipt",
+      "verificationIncompleteAlert": "Complete all three pre-action verification checks before generating an export or submitting permanent erasure.",
+      "erasureLockedTitle": "Permanent Erasure Dual-Person Review Gate Locked",
+      "erasureLockedBody": "Permanent personal data erasure is irreversible. Verify and check identity, tenant scope, and statutory exemption items above to unlock the dual-person Review Gate.",
+      "erasureGateLead": "All verification checks passed. Submit the erasure request to the dual-person Review Gate; a second independent reviewer must approve with a 6-digit TOTP code before permanent erasure executes."
+    },
+    "receipt": {
+      "exportTitle": "Data Subject Export Package Receipt",
+      "erasureTitle": "Permanent Data Erasure Final Receipt",
+      "bundleRefLabel": "Restricted Export Package Ref",
+      "auditRefLabel": "Compliance Audit Reference",
+      "completedAtLabel": "Completed At (UTC+8)"
+    }
+  },
+  "offboarding": {
+    "header": {
+      "badge": "30-Day Cooling-Off · Legal-Hold Mutual Exclusion Guard",
+      "title": "Tenant Offboarding & Cross-System Purge Workbench",
+      "subtitle": "Enforce the 30-day retention and cooling-off countdown, confirm final merchant archive export, verify domain/DNS/SSL release, hard-block tenants under active legal hold, and require dual-person Review Gate final confirmation."
+    },
+    "tristate": {
+      "loadingLabel": "Loading tenant offboarding jobs…",
+      "emptyTitle": "No active tenant offboarding jobs",
+      "emptyBody": "Deactivation checks, 30-day cooling-off timers, and irreversible cross-system purge receipts will appear here once connected.",
+      "errorMessage": "Unable to load tenant offboarding jobs right now. Verify the ops database connection and retry."
+    },
+    "queue": {
+      "caption": "Tenant offboarding and cross-system purge queue",
+      "colJobId": "Job ID",
+      "colTenant": "Tenant & Primary Domain",
+      "colCountdown": "30-Day Cooling-Off",
+      "colHold": "Legal Hold",
+      "colStatus": "Status",
+      "colAction": "Action",
+      "select": "Inspect Job",
+      "selected": "Selected",
+      "holdActiveBadge": "Active Legal Hold",
+      "holdClearBadge": "No Legal Hold"
+    },
+    "statuses": {
+      "COOLING_OFF": "30-Day Cooling-Off Active",
+      "LEGAL_HOLD_BLOCKED": "Blocked by Legal Hold",
+      "READY_FOR_FINAL_GATE": "Checks Ready · Pending Final Gate",
+      "PENDING_FINAL_REVIEW": "Pending Second-Person Final Review",
+      "OFFBOARDED_PURGED": "Offboarded & Purged"
+    },
+    "countdown": {
+      "panelTitle": "30-Day Retention & Cooling-Off Countdown",
+      "deactivatedAtLabel": "Deactivated At (UTC+8)",
+      "retentionEndsAtLabel": "Cooling-Off Ends At (UTC+8)",
+      "remainingFormat": "{days}d {hours}h remaining in cooling-off",
+      "elapsedBadge": "30-Day Cooling-Off Elapsed",
+      "activeBadge": "Within Cooling-Off Window"
+    },
+    "legalHold": {
+      "blockedTitle": "Active Legal Hold Blocker: Offboarding & Deletion Strictly Prohibited",
+      "blockedLead": "This tenant is subject to an active legal or dispute preservation hold. All checklist mutations, cross-system purges, and final Review Gate submissions remain hard-blocked until Legal releases the hold.",
+      "holdRefLabel": "Legal Hold Reference",
+      "placedAtLabel": "Hold Placed At (UTC+8)",
+      "reasonLabel": "Preservation Reason"
+    },
+    "checklist": {
+      "exportLegend": "Final Merchant Data Export Confirmation",
+      "dataExportConfirmed": "Confirmed final merchant archive export package has been delivered or formally waived",
+      "exportArchiveRefLabel": "Archive Export Reference",
+      "dnsLegend": "Domain Routing, DNS Records & Edge TLS Release Checklist",
+      "customDomainsUnbound": "Unbound all custom merchant domains and storefront edge routes",
+      "dnsCnameReleased": "Released DNS CNAME / TXT ownership records to prevent subdomain takeover",
+      "sslCertificatesRevoked": "Revoked managed edge TLS / SSL certificates and cancelled renewal jobs"
+    },
+    "gate": {
+      "lockedTitle": "Final Offboarding Review Gate Locked",
+      "blockers": {
+        "legal_hold_active": "An active legal hold blocks all offboarding and purge submissions for this tenant.",
+        "cooling_off_active": "The mandatory 30-day retention and cooling-off period has not elapsed yet.",
+        "export_not_confirmed": "Confirm final merchant data export archive completion before final offboarding.",
+        "dns_release_incomplete": "Complete custom domain unbinding, DNS CNAME release, and SSL revocation checks first."
+      },
+      "readyLead": "The 30-day cooling-off window has elapsed with no active legal hold, and data export plus DNS release checks are complete. Proceed with dual-person Review Gate confirmation."
+    },
+    "receipt": {
+      "title": "Tenant Offboarding & Cross-System Purge Receipt",
+      "body": "Active database records, object storage assets, and edge routing entries have been purged; encrypted backups expire on their rolling retention schedule.",
+      "auditRefLabel": "Final Audit Reference",
+      "purgedAtLabel": "Purged Effective Time (UTC+8)",
+      "domainLabel": "Released Primary Domain"
+    }
+  },
+  "notices": {
+    "header": {
+      "badge": "Bilingual Preview · UTC+8 Effective Window · Zero Internal ID Leakage",
+      "title": "Platform Notices, Maintenance & Security Advisory Composer",
+      "subtitle": "Compose scheduled maintenance, policy updates, and security advisories scoped to all tenants, plan tiers, or operating regions with live zh-CN/en preview, Malaysia Time (UTC+8) windows, and automated raw internal ID leakage guards."
+    },
+    "tristate": {
+      "loadingLabel": "Loading platform notices schedule…",
+      "emptyTitle": "No scheduled or published platform notices",
+      "emptyBody": "Scheduled maintenance windows, policy updates, and security advisories will appear here once connected.",
+      "errorMessage": "Unable to load platform notices right now. Check service connectivity and try again."
+    },
+    "composer": {
+      "heading": "Compose Bilingual Platform Notice",
+      "categoryLabel": "Notice Category",
+      "audienceScopeLabel": "Audience Scope",
+      "planTierLabel": "Target Plan Tier",
+      "regionCodeLabel": "Target Operating Region",
+      "deliveryModeLabel": "Publish & Schedule Mode",
+      "effectiveStartLabel": "Effective Start Time (Kuala Lumpur UTC+8)",
+      "effectiveEndLabel": "Effective End Time (Kuala Lumpur UTC+8)",
+      "effectiveHint": "All timestamps are interpreted and displayed to merchants in UTC+8.",
+      "titleZhLabel": "Simplified Chinese Title (required, min 4 chars)",
+      "titleZhPlaceholder": "Enter Simplified Chinese notice headline",
+      "bodyZhLabel": "Simplified Chinese Body (required, min 10 chars, no raw internal UUIDs)",
+      "bodyZhPlaceholder": "Provide impact scope, UTC+8 window, and merchant guidance without raw UUIDs or internal keys…",
+      "titleEnLabel": "English Title (required, min 4 chars, no CJK characters)",
+      "titleEnPlaceholder": "e.g. Scheduled Edge Gateway Maintenance Window",
+      "bodyEnLabel": "English Body (required, min 10 chars, no CJK or raw internal UUIDs)",
+      "bodyEnPlaceholder": "Describe the maintenance impact, UTC+8 effective window, and merchant guidance without raw internal IDs…",
+      "submitScheduleCta": "Schedule Notice Window",
+      "submitPublishCta": "Publish Notice Immediately"
+    },
+    "categories": {
+      "SCHEDULED_MAINTENANCE": "Scheduled Maintenance",
+      "POLICY_UPDATE": "Policy & Agreement Update",
+      "SECURITY_ADVISORY": "Security Advisory"
+    },
+    "scopes": {
+      "ALL_TENANTS": "All Merchant Tenants",
+      "PLAN_TIER": "By Subscription Plan Tier",
+      "REGION": "By Operating Region"
+    },
+    "planTiers": {
+      "STARTER": "Starter Tier",
+      "GROWTH": "Growth Tier",
+      "ENTERPRISE": "Enterprise Tier"
+    },
+    "regions": {
+      "SEA_MY_SG": "Southeast Asia (Malaysia / Singapore)",
+      "EU_EEA": "European Economic Area (EU / EEA)",
+      "NA_US_CA": "North America (US / Canada)",
+      "GLOBAL_EDGE": "Global Edge Network"
+    },
+    "deliveryModes": {
+      "SCHEDULE_WINDOW": "Schedule for Future Effective Window",
+      "PUBLISH_NOW": "Publish Immediately"
+    },
+    "statuses": {
+      "DRAFT_PREVIEW": "Live Draft Preview",
+      "SCHEDULED": "Scheduled",
+      "PUBLISHED": "Published"
+    },
+    "preview": {
+      "heading": "Live Merchant-Facing Bilingual Preview",
+      "switchZh": "Simplified Chinese (zh-CN)",
+      "switchEn": "English (en)",
+      "windowLabel": "Effective Window (UTC+8)",
+      "audienceLabel": "Target Audience",
+      "emptyTitlePlaceholder": "Untitled Notice Draft",
+      "emptyBodyPlaceholder": "Enter Simplified Chinese and English notice copy on the left to preview the exact merchant-facing notice card."
+    },
+    "queue": {
+      "caption": "Scheduled and published platform notices queue",
+      "empty": "No scheduled or published platform notices yet.",
+      "colCode": "Public Notice Code",
+      "colCategory": "Category & Headline",
+      "colAudience": "Target Audience",
+      "colWindow": "Effective Window (UTC+8)",
+      "colStatus": "Delivery Status"
+    },
+    "errors": {
+      "title_zh_required": "Simplified Chinese title must be at least 4 characters.",
+      "body_zh_required": "Simplified Chinese body must be at least 10 characters.",
+      "title_en_required": "English title must be at least 4 characters.",
+      "body_en_required": "English body must be at least 10 characters.",
+      "english_contains_cjk": "English title and body must not contain CJK characters.",
+      "internal_id_leak_detected": "Detected a raw internal UUID, internal spec code, or database key. Merchant-facing notices must never leak internal identifiers.",
+      "effective_window_required": "Provide both effective start and end timestamps (UTC+8).",
+      "effective_end_before_start": "Effective end time must be strictly later than effective start time.",
+      "schedule_start_must_be_future": "Scheduled notice start time must be strictly in the future.",
+      "plan_tier_required": "Select a target subscription plan tier.",
+      "region_required": "Select a target operating region."
+    }
+  }
+}

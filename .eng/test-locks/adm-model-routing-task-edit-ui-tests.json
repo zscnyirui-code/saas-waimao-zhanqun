@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T09:09:03.548Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-model-routing-task-edit-ui.test.ts",
+      "sha256": "506315d7f43865a9a74d50b672654e1a19b72bb00108a2c1c9b85f4176c8072f"
+    }
+  ]
+}

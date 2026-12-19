@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T06:57:48.202Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-referrals-config.test.ts",
+      "sha256": "6e053f4457df43db20138c6de5210c03dc7730601b43ec5e7a421a376027c1ee"
+    }
+  ]
+}

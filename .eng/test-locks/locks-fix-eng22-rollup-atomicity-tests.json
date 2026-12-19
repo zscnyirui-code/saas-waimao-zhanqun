@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T00:20:55.256Z",
+  "files": [
+    {
+      "path": "tools/eng/tests/fix-eng22-rollup-atomicity.test.mjs",
+      "sha256": "fafb09044c5f27a3abbf661c0474bfc6188214da57001dfda6a311825358dd27"
+    }
+  ]
+}

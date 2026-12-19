@@ -1,0 +1,193 @@
+{
+  "enforcement": {
+    "title": "Four-Tier Progressive Abuse Enforcement",
+    "subtitle": "Select one of four progressive enforcement tiers, specify the violated policy clause, and enter a merchant notice of at least 10 characters. High-impact actions (Storefront Suspend and Account Ban) must pass through the dual-person review gate before taking effect.",
+    "liveBadge": "Live DB",
+    "pendingBadge": "Pending connection",
+    "form": {
+      "heading": "Submit Tenant Abuse Enforcement",
+      "tenantLabel": "Target tenant identifier",
+      "tenantHint": "Enter the tenant slug or identifier; selecting an abuse report on the left pre-fills this target.",
+      "tenantPlaceholder": "Enter target tenant slug or identifier",
+      "pageTargetLabel": "Restricted page path (optional)",
+      "pageTargetPlaceholder": "e.g. /products/industrial-led-bay",
+      "levelLegend": "Progressive enforcement level (required)",
+      "levels": {
+        "L1_WARNING": {
+          "title": "Level 1: Formal Warning",
+          "desc": "Send a written compliance warning requiring remediation within deadline while keeping the site live."
+        },
+        "L2_THROTTLE": {
+          "title": "Level 2: Feature Throttle & Page Takedown",
+          "desc": "Take down offending pages and throttle bulk publishing quotas while keeping compliant pages accessible."
+        },
+        "L3_SUSPEND": {
+          "title": "Level 3: Storefront Suspend (Dual Review Required)",
+          "desc": "Suspend public storefront traffic and new payment links; stays online until approved in the review gate."
+        },
+        "L4_BAN": {
+          "title": "Level 4: Account Ban & Service Termination (Dual Review Required)",
+          "desc": "Terminate account service and freeze workspace access; requires independent second-person step-up approval."
+        }
+      },
+      "policyCodeLabel": "Violated platform policy clause (required)",
+      "policyCodePlaceholder": "Select applicable violated policy clause…",
+      "policyCodes": {
+        "COUNTERFEIT": "Counterfeit or unauthorized branded goods",
+        "PROHIBITED_GOODS": "Prohibited or restricted merchandise",
+        "EXPORT_CONTROLLED": "Export-controlled items or Dual-Use violations",
+        "FRAUD": "Fraudulent payment requests or falsified trade proofs",
+        "COPYRIGHT": "Copyrighted media or catalog text infringement",
+        "TRADEMARK": "Registered trademark or emblem infringement",
+        "IMPERSONATION": "Entity or authority impersonation",
+        "OTHER": "Other acceptable-use policy violation"
+      },
+      "noticeLabel": "Merchant notice & remediation instructions (min 10 trimmed characters)",
+      "noticeHint": "Delivered to the merchant notification inbox with internal identifiers automatically scrubbed.",
+      "noticePlaceholder": "State the violation details, affected pages, and remediation requirements (at least 10 characters)…",
+      "charCountTemplate": "Trimmed length: {count} characters (minimum 10 required)",
+      "submitImmediate": "Execute Enforcement & Issue Receipt",
+      "submitToReviewGate": "Submit to Dual-Person Review Gate"
+    },
+    "awaitingGateBanner": "High-impact enforcement queued in the dual-person review gate below: this action is not effective until a second staff reviewer completes step-up approval (or a delayed schedule matures).",
+    "history": {
+      "heading": "Session Enforcement Log & Audit Receipts",
+      "empty": "No enforcement actions submitted yet. Completed actions issue verifiable receipts in Kuala Lumpur time (UTC+8).",
+      "statuses": {
+        "AWAITING_REVIEW_GATE": "Awaiting Dual Review",
+        "EFFECTIVE": "Enforcement Effective",
+        "REVOKED": "Review Schedule Revoked"
+      }
+    },
+    "receipt": {
+      "heading": "Enforcement Audit Receipt (Kuala Lumpur UTC+8)",
+      "receiptRefLabel": "Receipt Reference",
+      "auditRefLabel": "Internal Audit Reference",
+      "levelLabel": "Enforcement Tier",
+      "policyLabel": "Policy Clause",
+      "decidedAtLabel": "Initiated At",
+      "effectiveAtLabel": "Effective At",
+      "reviewerLabel": "Independent Reviewer",
+      "directExecutionReviewer": "Standard-risk direct execution (no second reviewer required)",
+      "appealDeadlineLabel": "One-Time Appeal Deadline (14-day window)",
+      "appealRuleNote": "The merchant may submit one written appeal for this disposition, reviewed by an independent staff member other than the initiator.",
+      "merchantCopyLabel": "Merchant-Facing Notice Copy (internal identifiers scrubbed)",
+      "merchantCopyTemplate": "[{level}] Policy clause: {policy}. Notice: {notice} Effective at: {effectiveAt}. You may submit one appeal request before {appealDeadline}."
+    },
+    "errors": {
+      "tenant_target_required": "Enter or select a target tenant identifier.",
+      "invalid_level": "Select a valid progressive enforcement tier.",
+      "policy_code_required": "Select a violated platform policy clause.",
+      "merchant_notice_too_short": "Merchant notice must contain at least 10 characters after trimming.",
+      "merchant_notice_too_long": "Merchant notice must not exceed 5000 characters.",
+      "page_target_required": "Enter the target page path to take down.",
+      "staff_id_required": "A valid staff identity is required to submit enforcement.",
+      "review_gate_required": "Level 3 and Level 4 high-impact actions must pass through the dual-person review gate.",
+      "self_review_forbidden": "Initiators cannot review or approve their own high-impact enforcement request.",
+      "invalid_state_transition": "This state transition is not permitted for the current enforcement record."
+    }
+  },
+  "kybConflict": {
+    "title": "Versioned Business Verification Review & Conflict Resolver",
+    "subtitle": "Every verification review submission carries the loaded case version. If another reviewer or merchant supplement updates the server record first, blind overwrites are blocked with a side-by-side field comparison.",
+    "liveBadge": "Optimistic Lock Active",
+    "pendingBadge": "Pending connection",
+    "emptyState": "No verification case selected yet. Once a case is loaded from the review queue above, submitting a decision verifies the case version and prevents concurrent overwrites.",
+    "screeningHoldBanner": "External sanctions screening provider is not connected. High-risk entities cannot be approved directly; you may still request supplement documents (holding payouts) or reject the case.",
+    "meta": {
+      "caseIdLabel": "Case Reference",
+      "entityLabel": "Declared Legal Entity",
+      "registrationLabel": "Jurisdiction & Registration No.",
+      "loadedVersionLabel": "Loaded Workspace Version",
+      "statusLabel": "Current Status",
+      "riskLevelLabel": "Risk Tier",
+      "updatedAtLabel": "Last Updated (UTC+8)",
+      "lastReviewerLabel": "Previous Reviewer",
+      "uboLabel": "Beneficial Ownership Summary",
+      "screeningLabel": "Screening Summary",
+      "noneValue": "—"
+    },
+    "statuses": {
+      "IN_REVIEW": "In Manual Review",
+      "NEEDS_INFO": "Supplement Required (Payout Held)",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "riskLevels": {
+      "LOW": "Low Risk",
+      "MEDIUM": "Medium Risk",
+      "HIGH": "High Risk"
+    },
+    "form": {
+      "heading": "Submit Version-Locked Verification Decision",
+      "expectedVersionBadge": "Expected base version: v{version}",
+      "decisionLegend": "Verification decision (required)",
+      "decisions": {
+        "APPROVED": {
+          "title": "Approve Verification",
+          "desc": "Entity registration and beneficial owners verified; lift payout and custom domain holds."
+        },
+        "NEEDS_INFO": {
+          "title": "Request Supplement (Hold Payout)",
+          "desc": "Require additional registration or identity proofs while keeping payout links held."
+        },
+        "REJECTED": {
+          "title": "Reject Verification",
+          "desc": "Falsified records or prohibited entity finding; reject this verification application."
+        }
+      },
+      "reasonLabel": "Review rationale & audit note (min 4 characters)",
+      "reasonPlaceholder": "Document registry cross-check findings, screening notes, or exact supplemental documents required…",
+      "submitButton": "Submit Decision for Loaded Version",
+      "blockedSubmitButton": "Version Conflict Active (Reload Latest First)"
+    },
+    "conflict": {
+      "alertTitle": "Decision Not Saved: HTTP 409 Concurrent Version Conflict Detected",
+      "alertBody": "Your review was prepared against stale version v{staleVersion}, while the server record has already advanced to v{latestVersion}. Blind overwrite is blocked to protect the newer decision; inspect the differences below and reload the latest version to re-review.",
+      "draftPreservedHint": "Your local draft rationale has been preserved so you can re-evaluate it against the latest case facts.",
+      "staleCardTitle": "Your Stale Workspace Base (v{version})",
+      "latestCardTitle": "Latest Server Version (v{version})",
+      "draftDecisionLabel": "Your Unsaved Draft Decision",
+      "draftReasonLabel": "Your Unsaved Draft Rationale",
+      "tableCaption": "Side-by-side comparison between your stale verification snapshot and the latest server version",
+      "cols": {
+        "field": "Verification Field",
+        "stale": "Your Stale Snapshot (v{version})",
+        "latest": "Latest Server Version (v{version})",
+        "state": "Diff Status"
+      },
+      "changedBadge": "Changed",
+      "unchangedBadge": "Unchanged",
+      "fields": {
+        "status": "Case Status",
+        "updatedAtUtc8": "Updated At (UTC+8)",
+        "lastReviewerDisplay": "Last Reviewer",
+        "lastDecisionReason": "Last Decision Rationale",
+        "riskLevel": "Risk Tier",
+        "screeningSummary": "Screening Summary",
+        "uboSummary": "Beneficial Ownership Summary",
+        "registrationNo": "Registration Number"
+      },
+      "reloadButton": "Reload Latest (v{version}) & Re-Review"
+    },
+    "receipt": {
+      "heading": "Versioned Verification Decision Receipt (UTC+8)",
+      "versionTransitionLabel": "Version Commit",
+      "decisionLabel": "Committed Decision",
+      "payoutHoldLabel": "Payout Release State",
+      "payoutHeldValue": "Payout held pending compliance clearance",
+      "payoutReleasedValue": "Verification hold released",
+      "reviewerLabel": "Reviewer",
+      "committedAtLabel": "Committed At",
+      "auditRefLabel": "Audit Reference"
+    },
+    "errors": {
+      "decision_required": "Select a business verification decision.",
+      "reason_too_short": "Review rationale must be at least 4 characters after trimming.",
+      "screening_unconnected_high_risk": "Sanctions screening provider is unconnected; high-risk cases cannot be approved directly. Request supplement or reject instead.",
+      "version_conflict_409": "Case version changed on the server (HTTP 409). Your decision was not written; reload the latest version to re-review.",
+      "conflict_reload_required": "An unresolved version conflict is active. Reload the latest version before submitting to prevent blind overwrite.",
+      "staff_id_required": "A valid reviewer staff identity is required."
+    }
+  }
+}

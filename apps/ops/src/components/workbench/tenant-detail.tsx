@@ -1,17 +1,22 @@
 'use client'
 
-import { type FormEvent, useEffect, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { JitAccessPanel } from '../jit-access/jit-access-panel'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { ReviewGate } from '../review-gate/review-gate'
+import { fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
+import { type JitReadOnlyState, parseJitState } from './detail-state'
+import {
+  createClientIdempotencyKey,
+  OpsClientApiError,
+  type OpsLiveTenantDetailData,
+  type OpsTenantDetailSnapshot,
+  submitOpsGovernanceClientRequest,
+} from './ops-live-client'
 import { type BadgeTone, KpiCard, OpsModalDialog, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
-export type JitReadOnlyState = 'unrequested' | 'pending_approval' | 'authorized'
-
-export function parseJitState(raw: string | string[] | undefined): JitReadOnlyState {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === 'pending_approval' || value === 'authorized') return value
-  return 'unrequested'
-}
+export { type JitReadOnlyState, parseJitState }
 
 const JIT_WINDOW_SECONDS = 30 * 60
 
@@ -32,13 +37,20 @@ export function TenantDetailWorkbench({
   tenantId,
   locale,
   initialJitState = 'unrequested',
+  liveDetail,
 }: {
   tenantId: string
   locale: string
   initialJitState?: JitReadOnlyState
+  liveDetail?: OpsLiveTenantDetailData
 }) {
   const wb = locale === 'en' ? en.workbench : zhCN.workbench
   const td = wb.tenantDetail
+  const isEn = locale === 'en'
+  const isLive = Boolean(liveDetail?.connected && liveDetail.detail)
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+
+  const [detail, setDetail] = useState<OpsTenantDetailSnapshot | undefined>(liveDetail?.detail)
 
   const [jitState, setJitState] = useState<JitReadOnlyState>(initialJitState)
   const [remainingSeconds, setRemainingSeconds] = useState(JIT_WINDOW_SECONDS)
@@ -57,6 +69,13 @@ export function TenantDetailWorkbench({
   const [freezeReason, setFreezeReason] = useState('')
   const [freezeReasonError, setFreezeReasonError] = useState(false)
   const [freezeNotice, setFreezeNotice] = useState('')
+  const [freezeSubmitting, setFreezeSubmitting] = useState(false)
+
+  const [emergencyModalOpen, setEmergencyModalOpen] = useState(false)
+  const [emergencyReason, setEmergencyReason] = useState('')
+  const [emergencyReasonError, setEmergencyReasonError] = useState(false)
+  const [emergencyNotice, setEmergencyNotice] = useState('')
+  const [emergencySubmitting, setEmergencySubmitting] = useState(false)
 
   const [ledgerModalOpen, setLedgerModalOpen] = useState(false)
   const [ledgerType, setLedgerType] = useState<'credit' | 'reversal'>('credit')
@@ -67,18 +86,30 @@ export function TenantDetailWorkbench({
   const [ledgerReasonError, setLedgerReasonError] = useState(false)
   const [ledgerNotice, setLedgerNotice] = useState('')
 
+  useEffect(() => {
+    setDetail(liveDetail?.detail)
+  }, [liveDetail?.detail])
+
   const jitScopeId = useId()
   const jitReasonId = useId()
   const jitReasonErrorId = useId()
   const freezeModeId = useId()
   const freezeReasonId = useId()
   const freezeReasonErrorId = useId()
+  const emergencyReasonId = useId()
+  const emergencyReasonErrorId = useId()
   const ledgerTypeId = useId()
   const ledgerCurrencyId = useId()
   const ledgerAmountId = useId()
   const ledgerAmountErrorId = useId()
   const ledgerReasonId = useId()
   const ledgerReasonErrorId = useId()
+
+  const jitReasonRef = useRef<HTMLTextAreaElement>(null)
+  const freezeReasonRef = useRef<HTMLTextAreaElement>(null)
+  const emergencyReasonRef = useRef<HTMLTextAreaElement>(null)
+  const ledgerAmountRef = useRef<HTMLInputElement>(null)
+  const ledgerReasonRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     setJitState(initialJitState)
@@ -95,10 +126,20 @@ export function TenantDetailWorkbench({
     return () => window.clearInterval(timer)
   }, [jitState])
 
+  const refreshLiveDetail = async () => {
+    const res = await fetch(`/api/ops/tenants/${encodeURIComponent(tenantId)}`)
+    if (!res.ok) return
+    const json = (await res.json().catch(() => ({}))) as { detail?: OpsTenantDetailSnapshot }
+    if (json.detail) {
+      setDetail(json.detail)
+    }
+  }
+
   const handleJitSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (jitReason.trim() === '') {
       setJitReasonError(true)
+      jitReasonRef.current?.focus()
       return
     }
     setJitReasonError(false)
@@ -112,15 +153,119 @@ export function TenantDetailWorkbench({
     setRevokeNotice(td.jit.revokePendingNotice)
   }
 
-  const handleFreezeSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleFreezeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (freezeReason.trim() === '') {
+    const trimmed = freezeReason.trim()
+    if (trimmed === '' || (isLive && trimmed.length < 4)) {
       setFreezeReasonError(true)
       setFreezeNotice('')
+      freezeReasonRef.current?.focus()
       return
     }
     setFreezeReasonError(false)
-    setFreezeNotice(td.actions.freezeModal.pendingNotice)
+
+    if (!isLive) {
+      setFreezeNotice(td.actions.freezeModal.pendingNotice)
+      return
+    }
+
+    setFreezeSubmitting(true)
+    setFreezeNotice('')
+    try {
+      const result = await submitOpsGovernanceClientRequest(tenantId, {
+        operation: freezeMode === 'unfreeze' ? 'UNFREEZE' : 'REQUEST_FREEZE',
+        freezeKind: 'TENANT_FREEZE',
+        reason: trimmed,
+        idempotencyKey: createClientIdempotencyKey('ops-frz'),
+      })
+      await refreshLiveDetail()
+      setFreezeNotice(
+        result.staffAction.status === 'PENDING_REVIEW'
+          ? isEn
+            ? 'Freeze request submitted; awaiting independent second-person approval.'
+            : '租户冻结申请已写入治理队列，等待第二位独立平台员工复核批准。'
+          : isEn
+            ? `Tenant status updated to ${result.tenant.status}.`
+            : `租户状态已更新为 ${result.tenant.status}。`,
+      )
+      setFreezeModalOpen(false)
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setFreezeNotice(isEn ? `Governance action failed (${code}).` : `治理操作执行失败（${code}）。`)
+    } finally {
+      setFreezeSubmitting(false)
+    }
+  }
+
+  const handleReviewGateSubmitLive = async (record: ReviewGateRecord): Promise<ReviewGateRecord | undefined> => {
+    if (!isLive) return undefined
+    if (record.reviewMode !== 'SECOND_PERSON') return undefined
+    if (record.actionType !== 'TENANT_FREEZE' && record.actionType !== 'SITE_FREEZE') return undefined
+
+    const result = await submitOpsGovernanceClientRequest(tenantId, {
+      operation: 'REQUEST_FREEZE',
+      freezeKind: record.actionType,
+      reason: record.requestReason,
+      idempotencyKey: createClientIdempotencyKey('ops-rg-frz'),
+    })
+    await refreshLiveDetail()
+    return {
+      ...fromOpsStaffActionRecord(result.staffAction, tenantId),
+      initiatorDisplayName: record.initiatorDisplayName,
+    }
+  }
+
+  const handleReviewGateApproveLive = async (
+    record: ReviewGateRecord,
+    input: { readonly totpCode: string; readonly reason: string },
+  ): Promise<ReviewGateRecord | undefined> => {
+    if (!isLive) return undefined
+    const isPersistedFreeze =
+      detail?.pendingActions.some((act) => act.id === record.id && act.status === 'PENDING_REVIEW') &&
+      (record.actionType === 'TENANT_FREEZE' || record.actionType === 'SITE_FREEZE')
+    if (!isPersistedFreeze) return undefined
+
+    const result = await submitOpsGovernanceClientRequest(tenantId, {
+      operation: 'APPROVE_FREEZE',
+      staffActionId: record.id,
+      reason: input.reason,
+    })
+    await refreshLiveDetail()
+    setJitNotice(isEn ? 'Second-person review completed and freeze took effect.' : '双人复核已通过，租户冻结与审计落库已生效。')
+    return {
+      ...fromOpsStaffActionRecord(result.staffAction, tenantId),
+      reviewerDisplayName: record.reviewerDisplayName,
+    }
+  }
+
+  const handleEmergencySubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!detail) return
+    const trimmed = emergencyReason.trim()
+    if (trimmed.length < 4) {
+      setEmergencyReasonError(true)
+      setEmergencyNotice('')
+      emergencyReasonRef.current?.focus()
+      return
+    }
+    setEmergencyReasonError(false)
+    setEmergencySubmitting(true)
+    setEmergencyNotice('')
+    try {
+      const nextOp = detail.tenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
+      await submitOpsGovernanceClientRequest(tenantId, {
+        operation: nextOp,
+        reason: trimmed,
+        idempotencyKey: createClientIdempotencyKey('ops-detail-emg'),
+      })
+      await refreshLiveDetail()
+      setEmergencyModalOpen(false)
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setEmergencyNotice(isEn ? `Emergency switch failed (${code}).` : `应急下线开关操作失败（${code}）。`)
+    } finally {
+      setEmergencySubmitting(false)
+    }
   }
 
   const handleLedgerSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -132,10 +277,30 @@ export function TenantDetailWorkbench({
     setLedgerReasonError(invalidReason)
     if (invalidAmount || invalidReason) {
       setLedgerNotice('')
+      if (invalidAmount) ledgerAmountRef.current?.focus()
+      else ledgerReasonRef.current?.focus()
       return
     }
     setLedgerNotice(td.actions.ledgerModal.pendingNotice)
   }
+
+  const liveGateRecords =
+    isLive && detail
+      ? detail.pendingActions
+          .filter((item) => item.riskLevel === 'HIGH' || item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
+          .map((item) => fromOpsStaffActionRecord(item, tenantId))
+      : undefined
+
+  const currentStaffId = liveDetail?.staff?.staffId ?? 'staff-local-operator'
+  const currentStaffDisplayName = liveDetail?.staff?.displayName ?? liveDetail?.staff?.email ?? undefined
+
+  const activityRows =
+    isLive && detail
+      ? detail.recentAuditLogs.map((log) => ({
+          id: log.id,
+          cells: [log.createdAt, log.action, log.staffId ?? log.actorId ?? log.actorType, log.accessReason ?? 'OK'],
+        }))
+      : undefined
 
   return (
     <div data-ops-tenant-detail={tenantId} className="min-w-0 space-y-6">
@@ -143,7 +308,7 @@ export function TenantDetailWorkbench({
         <nav aria-label={td.backToTenants} className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <a
             href="/tenants"
-            className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium text-ink hover:bg-surface-hover"
           >
             ← {td.backToTenants}
           </a>
@@ -152,7 +317,7 @@ export function TenantDetailWorkbench({
             {td.tenantIdLabel}: {tenantId}
           </span>
         </nav>
-        <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+        <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
       </div>
 
       <PolicyNotice tone="info">{td.privacyBanner}</PolicyNotice>
@@ -162,11 +327,39 @@ export function TenantDetailWorkbench({
           {td.overviewTitle}
         </h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <KpiCard label={td.cards.identity.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.identity.hint} />
-          <KpiCard label={td.cards.trustTier.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.trustTier.hint} />
+          <KpiCard
+            label={td.cards.identity.title}
+            value={isLive && detail ? detail.tenant.legalName : wb.common.emptyDash}
+            badge={isLive && detail ? detail.tenant.status : wb.common.pendingBadge}
+            hint={
+              isLive && detail
+                ? [detail.tenant.slug, detail.tenant.primaryDomain, detail.tenant.country, detail.tenant.industryPack].filter(Boolean).join(' · ')
+                : td.cards.identity.hint
+            }
+          />
+          <KpiCard
+            label={td.cards.trustTier.title}
+            value={isLive && detail ? detail.tenant.trustLevel : wb.common.emptyDash}
+            badge={isLive && detail ? detail.tenant.siteStatus : wb.common.pendingBadge}
+            hint={
+              isLive && detail && detail.edgeRoutes.length > 0
+                ? detail.edgeRoutes.map((route) => `${route.hostname} (${route.siteStatus})`).join(', ')
+                : td.cards.trustTier.hint
+            }
+          />
           <KpiCard label={td.cards.wallet.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.wallet.hint} />
-          <KpiCard label={td.cards.modelEligibility.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.modelEligibility.hint} />
-          <KpiCard label={td.cards.riskFlags.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.riskFlags.hint} />
+          <KpiCard
+            label={td.cards.modelEligibility.title}
+            value={isLive && detail ? (detail.tenant.industryPack ?? wb.common.emptyDash) : wb.common.emptyDash}
+            badge={isLive ? liveBadge : wb.common.pendingBadge}
+            hint={td.cards.modelEligibility.hint}
+          />
+          <KpiCard
+            label={td.cards.riskFlags.title}
+            value={isLive && detail ? String(detail.tenant.openAbuseReportCount) : wb.common.emptyDash}
+            badge={isLive && detail ? detail.tenant.siteStatus : wb.common.pendingBadge}
+            hint={td.cards.riskFlags.hint}
+          />
         </div>
       </section>
 
@@ -220,7 +413,7 @@ export function TenantDetailWorkbench({
                   setRevokeNotice('')
                   setRevokeModalOpen(true)
                 }}
-                className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3.5 text-sm font-medium text-danger hover:bg-danger-soft"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3.5 text-sm font-medium text-danger hover:bg-danger-soft"
               >
                 {td.jit.revokeButton}
               </button>
@@ -232,7 +425,7 @@ export function TenantDetailWorkbench({
                   setJitReasonError(false)
                   setJitModalOpen(true)
                 }}
-                className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
                 {td.jit.requestButton}
               </button>
@@ -246,10 +439,32 @@ export function TenantDetailWorkbench({
                 setFreezeNotice('')
                 setFreezeModalOpen(true)
               }}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {td.actions.freezeButton}
             </button>
+
+            {isLive && detail ? (
+              <button
+                type="button"
+                data-ops-action="emergency-offline-toggle"
+                onClick={() => {
+                  setEmergencyReason('')
+                  setEmergencyReasonError(false)
+                  setEmergencyNotice('')
+                  setEmergencyModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3.5 text-sm font-medium text-danger hover:bg-danger-soft"
+              >
+                {detail.tenant.siteStatus === 'OFFLINE'
+                  ? isEn
+                    ? 'Restore site online'
+                    : '恢复站点上线'
+                  : isEn
+                    ? 'Emergency site takedown'
+                    : '站点应急下线开关'}
+              </button>
+            ) : null}
 
             <button
               type="button"
@@ -260,18 +475,52 @@ export function TenantDetailWorkbench({
                 setLedgerNotice('')
                 setLedgerModalOpen(true)
               }}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {td.actions.ledgerButton}
             </button>
           </div>
         </div>
+
+        <JitAccessPanel
+          locale={locale}
+          tenantId={tenantId}
+          currentStaffId={currentStaffId}
+          currentStaffDisplayName={currentStaffDisplayName}
+          isLiveConnected={isLive}
+          liveTenantSummary={
+            isLive && detail
+              ? {
+                  legalName: detail.tenant.legalName,
+                  slug: detail.tenant.slug,
+                  primaryDomain: detail.tenant.primaryDomain,
+                  country: detail.tenant.country,
+                  status: detail.tenant.status,
+                  siteStatus: detail.tenant.siteStatus,
+                  trustLevel: detail.tenant.trustLevel,
+                  openAbuseReportCount: detail.tenant.openAbuseReportCount,
+                }
+              : undefined
+          }
+        />
+
+        <ReviewGate
+          locale={locale}
+          tenantId={tenantId}
+          currentStaffId={currentStaffId}
+          currentStaffDisplayName={currentStaffDisplayName}
+          externalRecords={liveGateRecords}
+          isLiveConnected={isLive}
+          onRecordSubmitted={handleReviewGateSubmitLive}
+          onRecordApproved={handleReviewGateApproveLive}
+        />
       </section>
 
       <ResponsiveTable
         caption={td.activityTitle}
         columns={[td.activityCols.time, td.activityCols.action, td.activityCols.actor, td.activityCols.result]}
         emptyMessage={td.activityEmptyRow}
+        rows={activityRows}
       />
 
       <OpsModalDialog
@@ -294,7 +543,7 @@ export function TenantDetailWorkbench({
               name="scope"
               value={jitScope}
               onChange={(e) => setJitScope(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(td.jit.modal.scopeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -309,11 +558,12 @@ export function TenantDetailWorkbench({
               {td.jit.modal.reasonLabel}
             </label>
             <textarea
+              ref={jitReasonRef}
               id={jitReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={jitReasonError ? 'true' : undefined}
+              aria-invalid={jitReasonError ? 'true' : 'false'}
               aria-describedby={jitReasonError ? jitReasonErrorId : undefined}
               value={jitReason}
               onChange={(e) => {
@@ -321,7 +571,7 @@ export function TenantDetailWorkbench({
                 if (jitReasonError && e.target.value.trim() !== '') setJitReasonError(false)
               }}
               placeholder={td.jit.modal.reasonPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {jitReasonError ? (
               <p id={jitReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -337,13 +587,13 @@ export function TenantDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside confirmation modals
               autoFocus
               onClick={() => setJitModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {td.jit.modal.confirmButton}
             </button>
@@ -372,13 +622,13 @@ export function TenantDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside confirmation modals
               autoFocus
               onClick={() => setRevokeModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-white hover:opacity-95"
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-on-brand hover:opacity-95"
             >
               {td.jit.revokeModal.confirmButton}
             </button>
@@ -404,7 +654,7 @@ export function TenantDetailWorkbench({
               name="mode"
               value={freezeMode}
               onChange={(e) => setFreezeMode(e.target.value === 'unfreeze' ? 'unfreeze' : 'freeze')}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               <option value="freeze">{td.actions.freezeModal.modeOptions.freeze}</option>
               <option value="unfreeze">{td.actions.freezeModal.modeOptions.unfreeze}</option>
@@ -416,11 +666,12 @@ export function TenantDetailWorkbench({
               {td.actions.freezeModal.reasonLabel}
             </label>
             <textarea
+              ref={freezeReasonRef}
               id={freezeReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={freezeReasonError ? 'true' : undefined}
+              aria-invalid={freezeReasonError ? 'true' : 'false'}
               aria-describedby={freezeReasonError ? freezeReasonErrorId : undefined}
               value={freezeReason}
               onChange={(e) => {
@@ -428,7 +679,7 @@ export function TenantDetailWorkbench({
                 if (freezeReasonError && e.target.value.trim() !== '') setFreezeReasonError(false)
               }}
               placeholder={td.actions.freezeModal.reasonPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {freezeReasonError ? (
               <p id={freezeReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -450,19 +701,100 @@ export function TenantDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside destructive confirmation modals
               autoFocus
               onClick={() => setFreezeModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-white hover:opacity-95"
+              disabled={freezeSubmitting}
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-on-brand hover:opacity-95 disabled:opacity-50"
             >
               {td.actions.freezeModal.confirmButton}
             </button>
           </div>
         </form>
       </OpsModalDialog>
+
+      {isLive && detail ? (
+        <OpsModalDialog
+          open={emergencyModalOpen}
+          onClose={() => setEmergencyModalOpen(false)}
+          modalId="emergency-offline"
+          title={
+            detail.tenant.siteStatus === 'OFFLINE'
+              ? isEn
+                ? 'Restore tenant site online'
+                : '恢复租户站点上线'
+              : isEn
+                ? 'Emergency site takedown'
+                : '站点应急下线开关'
+          }
+          subtitle={`${detail.tenant.legalName} (${detail.tenant.primaryDomain ?? detail.tenant.slug})`}
+          closeLabel={wb.common.close}
+        >
+          <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
+            <PolicyNotice tone="warn">
+              {isEn
+                ? 'Updates tenant.site_status and edge_route.site_status immediately and writes an immutable audit_log entry.'
+                : '立即同步更新租户与边缘域名路由状态（edge_route），并在同一事务写入不可篡改审计日志。'}
+            </PolicyNotice>
+
+            <div>
+              <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">
+                {td.actions.freezeModal.reasonLabel}
+              </label>
+              <textarea
+                ref={emergencyReasonRef}
+                id={emergencyReasonId}
+                name="reason"
+                rows={3}
+                required
+                aria-invalid={emergencyReasonError ? 'true' : 'false'}
+                aria-describedby={emergencyReasonError ? emergencyReasonErrorId : undefined}
+                value={emergencyReason}
+                onChange={(e) => {
+                  setEmergencyReason(e.target.value)
+                  if (emergencyReasonError && e.target.value.trim().length >= 4) setEmergencyReasonError(false)
+                }}
+                placeholder={td.actions.freezeModal.reasonPlaceholder}
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              />
+              {emergencyReasonError ? (
+                <p id={emergencyReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
+                  {td.actions.freezeModal.reasonError}
+                </p>
+              ) : null}
+            </div>
+
+            {emergencyNotice ? (
+              <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                {emergencyNotice}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+              <button
+                type="button"
+                data-safe-cancel=""
+                // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside destructive confirmation modals
+                autoFocus
+                onClick={() => setEmergencyModalOpen(false)}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {wb.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={emergencySubmitting}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-on-brand hover:opacity-95 disabled:opacity-50"
+              >
+                {td.actions.freezeModal.confirmButton}
+              </button>
+            </div>
+          </form>
+        </OpsModalDialog>
+      ) : null}
 
       <OpsModalDialog
         open={ledgerModalOpen}
@@ -483,7 +815,7 @@ export function TenantDetailWorkbench({
                 name="adjustType"
                 value={ledgerType}
                 onChange={(e) => setLedgerType(e.target.value === 'reversal' ? 'reversal' : 'credit')}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
               >
                 <option value="credit">{td.actions.ledgerModal.typeOptions.credit}</option>
                 <option value="reversal">{td.actions.ledgerModal.typeOptions.reversal}</option>
@@ -499,7 +831,7 @@ export function TenantDetailWorkbench({
                 name="currency"
                 value={ledgerCurrency}
                 onChange={(e) => setLedgerCurrency(e.target.value === 'MYR' ? 'MYR' : 'USD')}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
               >
                 <option value="USD">USD</option>
                 <option value="MYR">MYR</option>
@@ -512,13 +844,14 @@ export function TenantDetailWorkbench({
               {td.actions.ledgerModal.amountLabel}
             </label>
             <input
+              ref={ledgerAmountRef}
               id={ledgerAmountId}
               name="amount"
               type="number"
               min="0.01"
               step="0.01"
               required
-              aria-invalid={ledgerAmountError ? 'true' : undefined}
+              aria-invalid={ledgerAmountError ? 'true' : 'false'}
               aria-describedby={ledgerAmountError ? ledgerAmountErrorId : undefined}
               value={ledgerAmount}
               onChange={(e) => {
@@ -526,7 +859,7 @@ export function TenantDetailWorkbench({
                 if (ledgerAmountError && Number(e.target.value) > 0) setLedgerAmountError(false)
               }}
               placeholder={td.actions.ledgerModal.amountPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {ledgerAmountError ? (
               <p id={ledgerAmountErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -540,11 +873,12 @@ export function TenantDetailWorkbench({
               {td.actions.ledgerModal.reasonLabel}
             </label>
             <textarea
+              ref={ledgerReasonRef}
               id={ledgerReasonId}
               name="reason"
               rows={3}
               required
-              aria-invalid={ledgerReasonError ? 'true' : undefined}
+              aria-invalid={ledgerReasonError ? 'true' : 'false'}
               aria-describedby={ledgerReasonError ? ledgerReasonErrorId : undefined}
               value={ledgerReason}
               onChange={(e) => {
@@ -552,7 +886,7 @@ export function TenantDetailWorkbench({
                 if (ledgerReasonError && e.target.value.trim() !== '') setLedgerReasonError(false)
               }}
               placeholder={td.actions.ledgerModal.reasonPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {ledgerReasonError ? (
               <p id={ledgerReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -574,13 +908,13 @@ export function TenantDetailWorkbench({
               // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe action inside financial confirmation modals
               autoFocus
               onClick={() => setLedgerModalOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {td.actions.ledgerModal.confirmButton}
             </button>

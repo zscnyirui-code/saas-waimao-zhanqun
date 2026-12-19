@@ -1,0 +1,227 @@
+{
+  "pageTitle": "询盘隔离箱、分配规则与退信抑制",
+  "pageSubtitle": "集中审核高风险隔离询盘、按买家地区与产品品类配置销售自动分配优先级，并管理邮件硬退信与投诉抑制名单。",
+  "nav": {
+    "backToInquiries": "返回询盘收件箱",
+    "openEscalation": "超时升级设置"
+  },
+  "states": {
+    "loadingTitle": "正在加载询盘风控与分配规则工作台",
+    "loadingDescription": "正在同步隔离箱清单、自动分配规则与退信抑制记录，请稍候。",
+    "errorBadge": "页面加载受阻",
+    "errorTitle": "暂时无法打开询盘规则工作台",
+    "errorDescription": "工作台初始化未完成，请点击重新加载或先返回询盘收件箱处理日常会话。",
+    "errorReferenceLabel": "诊断参考号",
+    "retryLoad": "重新加载页面",
+    "backToInbox": "返回询盘收件箱"
+  },
+  "kpi": {
+    "quarantineCountLabel": "待审隔离询盘",
+    "quarantineCountHint": "命中风险阈值暂未进入主收件箱的入站线索",
+    "activeRulesCountLabel": "生效分配规则",
+    "activeRulesCountHint": "按优先级从高到低匹配地区与品类路由",
+    "suppressionCountLabel": "退信与拒收抑制项",
+    "suppressionCountHint": "仅留存脱敏指纹，自动拦截外发邮件保护域信誉"
+  },
+  "tabs": {
+    "ariaLabel": "工作台模块快速定位",
+    "quarantine": "询盘隔离箱",
+    "rules": "自动分配规则",
+    "suppressions": "退信抑制名单"
+  },
+  "quarantine": {
+    "sectionTitle": "询盘隔离箱审核队列",
+    "sectionSubtitle": "核验命中反垃圾策略的入站询盘：确认真实商机后一键放行回到主收件箱，或确认垃圾并可选同步写入退信拒收抑制名单。",
+    "loadingLabel": "正在读取隔离箱询盘清单",
+    "emptyTitle": "当前隔离箱暂无待审核询盘",
+    "emptyDescription": "所有正常买家询盘已直接进入主收件箱，新的疑似高风险线索将在此处等待人工复核。",
+    "errorTitle": "隔离箱清单读取失败",
+    "errorDescription": "服务端暂时未能返回隔离询盘列表，请稍后点击重试。",
+    "forbiddenTitle": "当前账号无权查看隔离箱清单",
+    "forbiddenDescription": "请联系工作台管理员开通询盘风控审核权限后再试。",
+    "notConnectedTitle": "询盘隔离箱后端接口尚未接入",
+    "notConnectedDescription": "当前环境尚未挂载隔离箱查询服务（HTTP 404/501），系统不会将其伪装为空列表；待接口上线后点击重新检查即可生效。",
+    "mutationNotConnected": "当前环境尚未接入隔离箱处置写入接口（HTTP 404/501），该询盘仍保留在当前列表中，未执行虚假变更。",
+    "mutationForbidden": "当前角色无权执行隔离箱放行或确认垃圾操作。",
+    "mutationError": "隔离箱处置请求提交失败，请检查网络后重试。",
+    "retryBtn": "重新加载隔离箱",
+    "recheckBtn": "重新检查接口状态",
+    "releaseBtn": "放行至收件箱",
+    "releasingBtn": "放行中…",
+    "confirmSpamBtn": "确认垃圾",
+    "releasedReceiptPrefix": "已放行询盘至主收件箱：",
+    "openMainInboxLink": "前往主收件箱查看",
+    "spamReceiptPrefix": "已确认并归档垃圾询盘：",
+    "spamReceiptWithSuppression": "已确认垃圾询盘并同步写入抑制名单：",
+    "table": {
+      "caption": "询盘隔离箱待审列表",
+      "colRefAndRegion": "隔离编号 / 来源地区",
+      "colBuyerSummary": "买家脱敏摘要",
+      "colHitReason": "命中原因 / 风险分",
+      "colReceivedAt": "接收时间 (UTC)",
+      "colActions": "审核处置"
+    },
+    "riskTier": {
+      "HIGH": "高风险",
+      "MEDIUM": "中风险",
+      "LOW": "低风险",
+      "scoreSuffix": "分"
+    },
+    "hitReasons": {
+      "HIGH_RISK_SCORE": "综合反欺诈高风险分",
+      "DISPOSABLE_DOMAIN": "一次性临时邮箱域名",
+      "HONEYPOT_TRIGGERED": "触发隐藏蜜罐字段",
+      "LINK_FLOOD": "正文包含密集外链推广",
+      "SUSPICIOUS_CONTENT": "疑似批量营销或诱导文本"
+    },
+    "spamDialog": {
+      "title": "确认将该隔离询盘标记为垃圾？",
+      "description": "确认后该条目将移出隔离箱且不再触发超时提醒；如需阻止向该来源继续外发回执或通知邮件，可同步加入抑制名单。",
+      "closeLabel": "关闭确认垃圾弹窗",
+      "refLabel": "隔离编号",
+      "regionLabel": "来源地区",
+      "riskLabel": "风险评分",
+      "summaryLabel": "脱敏摘要",
+      "syncSuppressionLabel": "同步将该发件方脱敏指纹加入退信与拒收抑制名单",
+      "syncSuppressionHint": "启用后系统仅记录不可逆脱敏哈希与域名掩码，不会存储买家明文隐私信息。",
+      "cancelBtn": "取消并保留",
+      "confirmBtn": "确认标记垃圾",
+      "submittingBtn": "提交中…"
+    }
+  },
+  "rules": {
+    "sectionTitle": "地区 / 品类自动分配规则与优先级",
+    "sectionSubtitle": "新询盘按优先级从第 1 位向下依次匹配买家地区与询盘品类，命中首条规则即路由给对应销售成员；未命中任何规则时转交兜底负责人。",
+    "loadingLabel": "正在读取自动分配规则配置",
+    "emptyTitle": "尚未配置地区或品类细分路由规则",
+    "emptyDescription": "可在上方添加第一条分配规则；在未配置细分规则前，入站询盘将统一转交兜底负责人跟进。",
+    "errorTitle": "自动分配规则读取失败",
+    "errorDescription": "暂时无法获取当前租户的询盘分配规则，请点击重试。",
+    "notConnectedTitle": "自动分配规则后端接口尚未接入",
+    "notConnectedDescription": "当前环境尚未挂载询盘分配规则服务（HTTP 404/501），界面不会伪造本地规则已生效；请待后端就绪后重新检查。",
+    "saveNotConnected": "分配规则写入接口尚未接入（HTTP 404/501），当前调整尚未持久化落库。",
+    "saveError": "保存分配规则失败，当前顺序与草稿已为您保留，请稍后重试。",
+    "savedReceipt": "分配规则与优先级顺序已保存生效，回读顺序校验一致。",
+    "readOnlyTitle": "只读角色权限保护",
+    "readOnlyDescription": "当前账号为只读权限（Viewer 或无规则修改授权），可查看现有路由优先级与兜底负责人，但已禁用新增、排序与保存操作。",
+    "retryBtn": "重新加载规则",
+    "recheckBtn": "重新检查规则接口",
+    "saveBtn": "保存规则与优先级顺序",
+    "savingBtn": "正在保存…",
+    "unsavedBadge": "有未保存的顺序或规则变更",
+    "fallback": {
+      "label": "默认兜底负责人",
+      "hint": "当入站询盘未命中任何地区或品类规则时自动指派给该成员",
+      "unassignedOption": "暂不指定（保持待认领队列）"
+    },
+    "form": {
+      "heading": "新增或编辑自动分配规则",
+      "editingHeading": "编辑现有分配规则",
+      "regionLabel": "买家地区条件",
+      "categoryLabel": "询盘品类条件",
+      "assigneeLabel": "指派销售成员",
+      "assigneePlaceholder": "请选择负责跟进的销售成员",
+      "addBtn": "添加至规则队列",
+      "updateBtn": "更新此规则",
+      "cancelEditBtn": "取消编辑",
+      "errorAssigneeRequired": "请选择至少一位负责接收询盘的销售成员。",
+      "errorInvalidMember": "所选销售成员不在当前有效成员列表中，请重新选择。",
+      "errorDuplicateCondition": "已存在相同“买家地区 + 询盘品类”组合的分配规则，请直接调整原规则优先级或编辑负责人。"
+    },
+    "regions": {
+      "ALL": "全部地区（不限国家/大洲）",
+      "EU": "欧洲经济区 (EU)",
+      "NA": "北美地区 (NA)",
+      "MEA": "中东与非洲 (MEA)",
+      "SEA": "东南亚地区 (SEA)",
+      "LATAM": "拉丁美洲 (LATAM)",
+      "DE": "德国 (DE)",
+      "US": "美国 (US)",
+      "GB": "英国 (GB)",
+      "JP": "日本 (JP)"
+    },
+    "categories": {
+      "ALL": "全部产品品类（通用）",
+      "SOLAR_STORAGE": "光伏与储能设备",
+      "INDUSTRIAL_LIGHTING": "工业防爆与商业照明",
+      "CNC_MACHINERY": "数控机床与精密加工",
+      "PACKAGING": "环保包装与印刷耗材",
+      "ELECTRONICS": "电子元器件与传感器"
+    },
+    "table": {
+      "caption": "询盘自动分配优先级规则列表",
+      "colPriority": "优先级排序",
+      "colRegion": "买家地区",
+      "colCategory": "询盘品类",
+      "colAssignee": "指派销售成员",
+      "colActions": "排序与操作"
+    },
+    "reorder": {
+      "dragHandleLabel": "按住拖拽或使用上下方向键调整规则优先级",
+      "dragBadge": "拖拽排序",
+      "moveUpBtn": "上移",
+      "moveDownBtn": "下移",
+      "moveUpAriaPrefix": "上移规则优先级：",
+      "moveDownAriaPrefix": "下移规则优先级：",
+      "editBtn": "编辑",
+      "deleteBtn": "移除",
+      "liveMovedTemplate": "规则 {ref} 已调整至优先级第 {priority} 位。"
+    }
+  },
+  "suppressions": {
+    "sectionTitle": "退信与投诉抑制名单",
+    "sectionSubtitle": "展示因硬退信、垃圾投诉、买家退订或隐私擦除墓碑而禁止再次外发邮件的脱敏指纹记录，全程不展示或留存买家明文邮箱。",
+    "loadingLabel": "正在读取退信与投诉抑制名单",
+    "emptyTitle": "当前暂无退信或投诉抑制记录",
+    "emptyDescription": "发信通道运行健康，当外部邮局回报硬退信或投诉回执时会自动在此生成脱敏保护记录。",
+    "filteredEmptyTitle": "未找到匹配当前筛选词的抑制记录",
+    "filteredEmptyDescription": "请尝试按脱敏域名片段、短编号、哈希前缀或抑制原因关键词重新检索。",
+    "errorTitle": "退信抑制名单读取失败",
+    "errorDescription": "暂时无法获取抑制记录，请点击重试。",
+    "forbiddenTitle": "当前账号无权查看退信抑制名单",
+    "forbiddenDescription": "请联系管理员授权发信合规与退信名单权限。",
+    "notConnectedTitle": "退信抑制名单后端接口尚未接入",
+    "notConnectedDescription": "当前环境尚未挂载退信抑制名单服务（HTTP 404/501），未返回任何模拟空数据；待服务接入后可重新检查。",
+    "deleteNotConnected": "退信抑制移除接口尚未接入（HTTP 404/501），该脱敏保护记录未被移除。",
+    "deleteForbidden": "当前角色无权移除退信抑制保护记录。",
+    "deleteError": "移除抑制记录失败，请稍后重试。",
+    "removedReceiptPrefix": "已从退信抑制名单移除记录：",
+    "retryBtn": "重新加载抑制名单",
+    "recheckBtn": "重新检查抑制接口",
+    "search": {
+      "heading": "检索退信抑制记录",
+      "keywordLabel": "按脱敏掩码、哈希指纹或原因筛选",
+      "keywordPlaceholder": "输入域名片段、哈希前缀或记录编号…",
+      "clearBtn": "清空筛选"
+    },
+    "reasons": {
+      "HARD_BOUNCE": "硬退信（邮箱不存在或永久拒收）",
+      "SPAM_COMPLAINT": "收件方垃圾邮件投诉",
+      "BUYER_UNSUBSCRIBE": "买家主动退订拒收",
+      "GDPR_ERASURE_TOMBSTONE": "隐私删除权永久拒收墓碑"
+    },
+    "table": {
+      "caption": "邮件退信与投诉脱敏抑制记录表",
+      "colTarget": "脱敏掩码 / 哈希指纹",
+      "colReason": "抑制原因",
+      "colCreatedAt": "记录时间 (UTC)",
+      "colActions": "管理操作",
+      "removeBtn": "移除抑制",
+      "privacyRedactedTag": "仅存单向哈希指纹"
+    },
+    "removeDialog": {
+      "title": "确认移除该退信抑制保护记录？",
+      "description": "移除后系统将解除对该收件指纹的外发拦截，请务必在收件方邮局故障已修复并取得明确同意后再执行移除。",
+      "closeLabel": "关闭移除抑制确认弹窗",
+      "riskWarningTitle": "发信域名信誉受损风险提示",
+      "riskWarningBody": "若目标邮箱仍处于失效或已投诉状态，再次发信将触发重复硬退信或二次投诉，可能导致租户共用发信子域被邮局降权或自动熔断。",
+      "refLabel": "抑制编号",
+      "fingerprintLabel": "脱敏指纹",
+      "reasonLabel": "抑制原因",
+      "createdAtLabel": "记录时间",
+      "cancelBtn": "取消并保留保护",
+      "confirmBtn": "知晓风险并移除",
+      "removingBtn": "正在移除…"
+    }
+  }
+}

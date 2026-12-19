@@ -1,0 +1,510 @@
+// 团队成员角色权限矩阵、最后一位所有者防锁定硬保护与成员邀请纯同构领域模型（无客户端指令、零副作用）。
+
+export const TEAM_ROLES = ['owner', 'admin', 'member', 'viewer'] as const
+export type TeamRole = (typeof TEAM_ROLES)[number]
+
+export const TEAM_CAPABILITY_DOMAINS = ['site_publish', 'inquiry_quote', 'wallet_invoice', 'team_management'] as const
+export type TeamCapabilityDomain = (typeof TEAM_CAPABILITY_DOMAINS)[number]
+
+export type CapabilityAccessLevel = 'full' | 'limited' | 'readonly' | 'none'
+
+export type TeamShortRefPrefix = 'MBR' | 'INV' | 'ORG' | 'SCP' | 'REF'
+
+/**
+ * 4 类组织角色 × 4 大业务域权限边界单一真源：
+ * 界面矩阵渲染与前端交互守卫统一读取此定义，与后端权限门禁对齐。
+ */
+export const ROLE_CAPABILITY_MATRIX: Readonly<Record<TeamRole, Readonly<Record<TeamCapabilityDomain, CapabilityAccessLevel>>>> = {
+  owner: {
+    site_publish: 'full',
+    inquiry_quote: 'full',
+    wallet_invoice: 'full',
+    team_management: 'full',
+  },
+  admin: {
+    site_publish: 'full',
+    inquiry_quote: 'full',
+    wallet_invoice: 'limited',
+    team_management: 'limited',
+  },
+  member: {
+    site_publish: 'limited',
+    inquiry_quote: 'limited',
+    wallet_invoice: 'none',
+    team_management: 'readonly',
+  },
+  viewer: {
+    site_publish: 'readonly',
+    inquiry_quote: 'readonly',
+    wallet_invoice: 'none',
+    team_management: 'readonly',
+  },
+} as const
+
+export const TEAM_API_ENDPOINTS = {
+  workspace: '/api/team/roles-invite',
+  memberRole: (memberId: string): string => `/api/team/members/${encodeURIComponent(memberId)}/role`,
+  memberRemove: (memberId: string): string => `/api/team/members/${encodeURIComponent(memberId)}`,
+  invitations: '/api/team/invitations',
+  invitationResend: (invitationId: string): string => `/api/team/invitations/${encodeURIComponent(invitationId)}/resend`,
+  invitationRevoke: (invitationId: string): string => `/api/team/invitations/${encodeURIComponent(invitationId)}`,
+} as const
+
+const RAW_UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function fnv1aHex(input: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return hash.toString(16).toUpperCase().padStart(8, '0')
+}
+
+export function containsRawUuid(value: string): boolean {
+  return RAW_UUID_TEST_RE.test(value)
+}
+
+export function toShortTeamRef(rawId: string, prefix: TeamShortRefPrefix = 'REF'): string {
+  const cleaned = String(rawId ?? '').trim()
+  if (!cleaned) return `${prefix}-00000000`
+  return `${prefix}-${fnv1aHex(cleaned.toLowerCase())}`
+}
+
+export function redactRawUuids(value: string, prefix: TeamShortRefPrefix = 'REF'): string {
+  if (!value) return ''
+  return String(value).replace(RAW_UUID_GLOBAL_RE, (matched) => toShortTeamRef(matched, prefix))
+}
+
+export function buildTeamScopeKey(tenantId: string, userId: string, locale: string): string {
+  return `team-scope-${fnv1aHex(`${tenantId}:${userId}:${locale}`)}`
+}
+
+export function normalizeTeamRole(raw: string | null | undefined): TeamRole {
+  const normalized = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+  if (normalized === 'owner') return 'owner'
+  if (normalized === 'admin') return 'admin'
+  if (normalized === 'viewer' || normalized === 'readonly' || normalized === 'read_only') return 'viewer'
+  if (normalized === 'member' || normalized === 'sales' || normalized === 'editor' || normalized === 'finance') return 'member'
+  return 'viewer'
+}
+
+export function sanitizeManualInvitePath(rawUrl: string | null | undefined): string | null {
+  const trimmed = String(rawUrl ?? '').trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return redactRawUuids(trimmed, 'INV')
+  }
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return redactRawUuids(parsed.toString(), 'INV')
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+export interface TeamMemberInput {
+  readonly id: string
+  readonly displayName: string
+  readonly email: string
+  readonly role: TeamRole | string
+  readonly status?: 'active' | 'suspended' | string
+  readonly version?: number
+  readonly isCurrentUser?: boolean
+  readonly lastActiveAtIso?: string | null
+}
+
+export interface TeamInvitationInput {
+  readonly id: string
+  readonly email: string
+  readonly role: TeamRole | string
+  readonly status?: 'pending' | 'expired' | 'revoked' | string
+  readonly expiresAtIso: string
+  readonly invitedByDisplay?: string | null
+  readonly manualInviteUrl?: string | null
+  readonly sentCount?: number
+}
+
+export interface TeamWorkspaceSnapshotInput {
+  readonly actorRole?: TeamRole | string | null
+  readonly actorMemberId?: string | null
+  readonly emailConfigured?: boolean
+  readonly seatLimit?: number | null
+  readonly members?: readonly TeamMemberInput[]
+  readonly invitations?: readonly TeamInvitationInput[]
+}
+
+export interface NormalizedTeamMember {
+  readonly id: string
+  readonly shortRef: string
+  readonly displayName: string
+  readonly email: string
+  readonly role: TeamRole
+  readonly status: 'active' | 'suspended'
+  readonly version: number
+  readonly isCurrentUser: boolean
+  readonly lastActiveAtIso: string | null
+}
+
+export interface NormalizedTeamInvitation {
+  readonly id: string
+  readonly shortRef: string
+  readonly email: string
+  readonly role: TeamRole
+  readonly status: 'pending' | 'expired' | 'revoked'
+  readonly expiresAtIso: string
+  readonly invitedByDisplay: string | null
+  readonly manualInviteUrl: string | null
+  readonly sentCount: number
+}
+
+export interface NormalizedTeamWorkspaceSnapshot {
+  readonly actorRole: TeamRole
+  readonly actorMemberShortRef: string | null
+  readonly emailConfigured: boolean
+  readonly seatLimit: number | null
+  readonly members: readonly NormalizedTeamMember[]
+  readonly invitations: readonly NormalizedTeamInvitation[]
+}
+
+export function normalizeTeamMember(input: TeamMemberInput, index = 0): NormalizedTeamMember {
+  const rawId = String(input.id ?? '').trim() || `member-${index + 1}`
+  const shortRef = toShortTeamRef(rawId, 'MBR')
+  const rawName = redactRawUuids(String(input.displayName ?? '').trim(), 'MBR')
+  const email = redactRawUuids(
+    String(input.email ?? '')
+      .trim()
+      .toLowerCase(),
+    'MBR',
+  )
+  const statusNorm =
+    String(input.status ?? 'active')
+      .trim()
+      .toLowerCase() === 'suspended'
+      ? 'suspended'
+      : 'active'
+  const parsedVersion = typeof input.version === 'number' && Number.isInteger(input.version) && input.version >= 1 ? input.version : 1
+
+  return {
+    id: rawId,
+    shortRef,
+    displayName: rawName || email || shortRef,
+    email,
+    role: normalizeTeamRole(input.role),
+    status: statusNorm,
+    version: parsedVersion,
+    isCurrentUser: Boolean(input.isCurrentUser),
+    lastActiveAtIso: input.lastActiveAtIso ? String(input.lastActiveAtIso).trim() : null,
+  }
+}
+
+export function normalizeTeamInvitation(input: TeamInvitationInput, index = 0): NormalizedTeamInvitation {
+  const rawId = String(input.id ?? '').trim() || `invite-${index + 1}`
+  const shortRef = toShortTeamRef(rawId, 'INV')
+  const rawStatus = String(input.status ?? 'pending')
+    .trim()
+    .toLowerCase()
+  const status: 'pending' | 'expired' | 'revoked' = rawStatus === 'expired' ? 'expired' : rawStatus === 'revoked' ? 'revoked' : 'pending'
+  const sentCount = typeof input.sentCount === 'number' && Number.isInteger(input.sentCount) && input.sentCount >= 1 ? input.sentCount : 1
+
+  return {
+    id: rawId,
+    shortRef,
+    email: redactRawUuids(
+      String(input.email ?? '')
+        .trim()
+        .toLowerCase(),
+      'INV',
+    ),
+    role: normalizeTeamRole(input.role),
+    status,
+    expiresAtIso: String(input.expiresAtIso ?? '').trim(),
+    invitedByDisplay: input.invitedByDisplay ? redactRawUuids(String(input.invitedByDisplay).trim(), 'MBR') : null,
+    manualInviteUrl: sanitizeManualInvitePath(input.manualInviteUrl),
+    sentCount,
+  }
+}
+
+export function normalizeTeamWorkspaceSnapshot(input: TeamWorkspaceSnapshotInput): NormalizedTeamWorkspaceSnapshot {
+  const actorRole = normalizeTeamRole(input.actorRole ?? 'viewer')
+  const actorMemberShortRef = input.actorMemberId ? toShortTeamRef(input.actorMemberId, 'MBR') : null
+  const seatLimit = typeof input.seatLimit === 'number' && Number.isInteger(input.seatLimit) && input.seatLimit > 0 ? input.seatLimit : null
+  const members = (input.members ?? []).map((m, idx) => normalizeTeamMember(m, idx))
+  const invitations = (input.invitations ?? []).map((inv, idx) => normalizeTeamInvitation(inv, idx)).filter((inv) => inv.status === 'pending')
+
+  return {
+    actorRole,
+    actorMemberShortRef,
+    emailConfigured: Boolean(input.emailConfigured),
+    seatLimit,
+    members,
+    invitations,
+  }
+}
+
+export function countActiveOwners(members: readonly NormalizedTeamMember[]): number {
+  let count = 0
+  for (const member of members) {
+    if (member.role === 'owner' && member.status === 'active') {
+      count += 1
+    }
+  }
+  return count
+}
+
+export interface ActorWorkspaceAccess {
+  readonly actorRole: TeamRole
+  readonly isReadOnlyView: boolean
+  readonly canInvite: boolean
+  readonly canManageMembers: boolean
+  readonly canAssignOwner: boolean
+}
+
+export function evaluateActorWorkspaceAccess(actorRole: TeamRole, forbidden403 = false): ActorWorkspaceAccess {
+  if (forbidden403 || actorRole === 'member' || actorRole === 'viewer') {
+    return {
+      actorRole,
+      isReadOnlyView: true,
+      canInvite: false,
+      canManageMembers: false,
+      canAssignOwner: false,
+    }
+  }
+  if (actorRole === 'admin') {
+    return {
+      actorRole,
+      isReadOnlyView: false,
+      canInvite: true,
+      canManageMembers: true,
+      canAssignOwner: false,
+    }
+  }
+  return {
+    actorRole: 'owner',
+    isReadOnlyView: false,
+    canInvite: true,
+    canManageMembers: true,
+    canAssignOwner: true,
+  }
+}
+
+export type MemberMutationReason =
+  | 'ALLOWED'
+  | 'READONLY_ACTOR'
+  | 'LAST_OWNER_LOCKOUT'
+  | 'ADMIN_CANNOT_MUTATE_OWNER'
+  | 'ADMIN_CANNOT_GRANT_OWNER'
+  | 'NO_OP_SAME_ROLE'
+  | 'MEMBER_NOT_FOUND'
+
+export interface MemberMutationDecision {
+  readonly allowed: boolean
+  readonly requiresConfirmDialog: boolean
+  readonly reason: MemberMutationReason
+}
+
+export interface EvaluateMemberMutationParams {
+  readonly actorRole: TeamRole
+  readonly forbidden403?: boolean
+  readonly members: readonly NormalizedTeamMember[]
+  readonly targetMemberId: string
+  readonly intent: 'change-role' | 'remove'
+  readonly nextRole?: TeamRole
+}
+
+/**
+ * 最后一位所有者防锁定硬保护与角色任免边界判定：
+ * - member / viewer 或 403 -> 全局只读拦截；
+ * - 组织内仅剩 1 位活跃 owner 时，任何对该唯一 owner 的降权或移除一律拒绝（LAST_OWNER_LOCKOUT）；
+ * - admin 不可变更或移除 owner，亦不可委任新 owner；
+ * - 移除任意成员、委任新 owner 或降权既有 owner 均要求原生 <dialog> 二次确认。
+ */
+export function evaluateMemberMutationGuard({
+  actorRole,
+  forbidden403 = false,
+  members,
+  targetMemberId,
+  intent,
+  nextRole,
+}: EvaluateMemberMutationParams): MemberMutationDecision {
+  const access = evaluateActorWorkspaceAccess(actorRole, forbidden403)
+  if (access.isReadOnlyView) {
+    return { allowed: false, requiresConfirmDialog: false, reason: 'READONLY_ACTOR' }
+  }
+
+  const target = members.find((m) => m.id === targetMemberId || m.shortRef === targetMemberId)
+  if (!target) {
+    return { allowed: false, requiresConfirmDialog: false, reason: 'MEMBER_NOT_FOUND' }
+  }
+
+  if (intent === 'change-role') {
+    if (!nextRole || nextRole === target.role) {
+      return { allowed: false, requiresConfirmDialog: false, reason: 'NO_OP_SAME_ROLE' }
+    }
+  }
+
+  if (actorRole === 'admin' && target.role === 'owner') {
+    return { allowed: false, requiresConfirmDialog: false, reason: 'ADMIN_CANNOT_MUTATE_OWNER' }
+  }
+
+  if (actorRole === 'admin' && intent === 'change-role' && nextRole === 'owner') {
+    return { allowed: false, requiresConfirmDialog: false, reason: 'ADMIN_CANNOT_GRANT_OWNER' }
+  }
+
+  const activeOwnerCount = countActiveOwners(members)
+  if (target.role === 'owner' && target.status === 'active' && activeOwnerCount <= 1) {
+    if (intent === 'remove' || (intent === 'change-role' && nextRole !== 'owner')) {
+      return {
+        allowed: false,
+        requiresConfirmDialog: false,
+        reason: 'LAST_OWNER_LOCKOUT',
+      }
+    }
+  }
+
+  const requiresConfirmDialog = intent === 'remove' || target.role === 'owner' || nextRole === 'owner'
+  return {
+    allowed: true,
+    requiresConfirmDialog,
+    reason: 'ALLOWED',
+  }
+}
+
+export function filterTeamMembers(
+  members: readonly NormalizedTeamMember[],
+  filter: { readonly roleFilter?: 'all' | TeamRole; readonly query?: string },
+): readonly NormalizedTeamMember[] {
+  const roleFilter = filter.roleFilter ?? 'all'
+  const query = String(filter.query ?? '')
+    .trim()
+    .toLowerCase()
+
+  return members.filter((member) => {
+    if (roleFilter !== 'all' && member.role !== roleFilter) {
+      return false
+    }
+    if (!query) return true
+    return member.displayName.toLowerCase().includes(query) || member.email.toLowerCase().includes(query) || member.shortRef.toLowerCase().includes(query)
+  })
+}
+
+export type InvitationValidationErrorCode =
+  | 'EMAIL_REQUIRED'
+  | 'INVALID_EMAIL_FORMAT'
+  | 'ALREADY_MEMBER'
+  | 'DUPLICATE_PENDING_INVITE'
+  | 'SEAT_LIMIT_REACHED'
+  | 'FORBIDDEN_ROLE'
+  | 'ADMIN_CANNOT_INVITE_OWNER'
+
+export type InvitationValidationResult =
+  | { readonly ok: true; readonly normalizedEmail: string; readonly role: TeamRole }
+  | { readonly ok: false; readonly code: InvitationValidationErrorCode }
+
+export interface ValidateInvitationDraftParams {
+  readonly rawEmail: string
+  readonly role: TeamRole
+  readonly actorRole: TeamRole
+  readonly members: readonly NormalizedTeamMember[]
+  readonly invitations: readonly NormalizedTeamInvitation[]
+  readonly seatLimit?: number | null
+  readonly nowMs?: number
+}
+
+export function validateInvitationDraft({
+  rawEmail,
+  role,
+  actorRole,
+  members,
+  invitations,
+  seatLimit,
+  nowMs,
+}: ValidateInvitationDraftParams): InvitationValidationResult {
+  if (actorRole === 'member' || actorRole === 'viewer') {
+    return { ok: false, code: 'FORBIDDEN_ROLE' }
+  }
+  if (actorRole === 'admin' && role === 'owner') {
+    return { ok: false, code: 'ADMIN_CANNOT_INVITE_OWNER' }
+  }
+
+  const normalizedEmail = String(rawEmail ?? '')
+    .trim()
+    .toLowerCase()
+  if (!normalizedEmail) {
+    return { ok: false, code: 'EMAIL_REQUIRED' }
+  }
+  if (normalizedEmail.length > 254 || !EMAIL_FORMAT_RE.test(normalizedEmail)) {
+    return { ok: false, code: 'INVALID_EMAIL_FORMAT' }
+  }
+
+  if (members.some((m) => m.email.toLowerCase() === normalizedEmail)) {
+    return { ok: false, code: 'ALREADY_MEMBER' }
+  }
+
+  const referenceNow = nowMs ?? Date.now()
+  const activePendingInvites = invitations.filter((inv) => {
+    if (inv.status !== 'pending') return false
+    const parsedExp = Date.parse(inv.expiresAtIso)
+    if (Number.isFinite(parsedExp) && parsedExp <= referenceNow) return false
+    return true
+  })
+
+  if (activePendingInvites.some((inv) => inv.email.toLowerCase() === normalizedEmail)) {
+    return { ok: false, code: 'DUPLICATE_PENDING_INVITE' }
+  }
+
+  if (typeof seatLimit === 'number' && seatLimit > 0) {
+    const activeMembersCount = members.filter((m) => m.status === 'active').length
+    if (activeMembersCount + activePendingInvites.length >= seatLimit) {
+      return { ok: false, code: 'SEAT_LIMIT_REACHED' }
+    }
+  }
+
+  return {
+    ok: true,
+    normalizedEmail,
+    role,
+  }
+}
+
+export interface InviteCountdownResult {
+  readonly expired: boolean
+  readonly remainingDays: number
+  readonly remainingHours: number
+  readonly remainingMinutes: number
+  readonly urgency: 'expired' | 'critical' | 'normal'
+}
+
+export function computeInviteCountdown(expiresAtIso: string, nowMs = Date.now()): InviteCountdownResult {
+  const expiresMs = Date.parse(expiresAtIso)
+  if (!Number.isFinite(expiresMs) || expiresMs <= nowMs) {
+    return {
+      expired: true,
+      remainingDays: 0,
+      remainingHours: 0,
+      remainingMinutes: 0,
+      urgency: 'expired',
+    }
+  }
+
+  const diffMs = expiresMs - nowMs
+  const totalMinutes = Math.max(1, Math.floor(diffMs / 60_000))
+  const remainingDays = Math.floor(totalMinutes / (60 * 24))
+  const remainingHours = Math.floor((totalMinutes % (60 * 24)) / 60)
+  const remainingMinutes = totalMinutes % 60
+
+  return {
+    expired: false,
+    remainingDays,
+    remainingHours,
+    remainingMinutes,
+    urgency: diffMs <= 24 * 60 * 60 * 1000 ? 'critical' : 'normal',
+  }
+}

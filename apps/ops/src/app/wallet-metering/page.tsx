@@ -1,0 +1,58 @@
+import type { Metadata } from 'next'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { OpsShell } from '@/components/ops-shell'
+import { getLocalDevExpectedTotp } from '@/server/staff-session'
+import enCopy from './messages.en.json'
+import zhCopy from './messages.zh-CN.json'
+import { requireWalletMeteringOpsSession } from './ops-route-session'
+import { parseExplicitWalletMeteringViewState } from './wallet-metering-model'
+import { WalletMeteringWorkbench } from './wallet-metering-workbench'
+
+export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  const copy = locale === 'en' ? enCopy : zhCopy
+  return { title: copy.page.title }
+}
+
+/** 平台运营台 /wallet-metering 专页：承载钱包人工调账、冲正、补偿与免费上限调整，以及每日计量对账与第三方费用回收月表 */
+export default async function OpsWalletMeteringPage({
+  searchParams,
+}: {
+  readonly searchParams?: Promise<{ state?: string | string[]; provider?: string | string[] }>
+}) {
+  const session = await requireWalletMeteringOpsSession('/wallet-metering')
+  const [locale, t, params] = await Promise.all([
+    getLocale(),
+    getTranslations(),
+    searchParams ?? Promise.resolve<{ state?: string | string[]; provider?: string | string[] }>({}),
+  ])
+  const copy = locale === 'en' ? enCopy : zhCopy
+  const explicitState = parseExplicitWalletMeteringViewState(params.state)
+  const providerRaw = Array.isArray(params.provider) ? params.provider[0] : params.provider
+  const providerConnected = providerRaw !== 'disconnected'
+  const expectedTotpCode = getLocalDevExpectedTotp() ?? undefined
+  const staffStatusLabel = `${session.email} · ${session.role}`
+
+  return (
+    <OpsShell
+      current="/wallet-metering"
+      locale={locale}
+      title={copy.page.title}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      staffStatusLabel={staffStatusLabel}
+    >
+      <WalletMeteringWorkbench
+        locale={locale}
+        viewState={explicitState}
+        providerConnected={providerConnected}
+        currentStaffId={session.staffId}
+        currentStaffRole={session.role}
+        expectedTotpCode={expectedTotpCode}
+      />
+    </OpsShell>
+  )
+}

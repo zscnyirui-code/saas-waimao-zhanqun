@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-16T01:21:37.367Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-site-maintenance-console-ui.test.ts",
+      "sha256": "d88f73655bc52534f425c82884ee6fbd0045f8a6d271b459792e1a5cb3477b65"
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "pageTitle": "Business Verification & Trust Tier Workbench",
+  "pageSubtitle": "Manage legal entity verification, beneficial owner equity declarations, review appeals, and trust tier capability comparisons.",
+  "backToSettings": "Back to Settings",
+  "goDomainsHeader": "Custom Domains Workbench",
+  "loading": {
+    "ariaLabel": "Loading business verification status",
+    "title": "Syncing business verification case progress…",
+    "subtitle": "Reading entity verification stage, review round, and trust tier from your active workspace session."
+  },
+  "errors": {
+    "unauthenticatedTitle": "Your session has expired",
+    "unauthenticatedDesc": "Sign in again to check business verification progress or submit corporate credentials.",
+    "forbiddenTitle": "You do not have permission to access business verification",
+    "forbiddenDesc": "Business verification involves restricted corporate certificates and beneficial owner records, and is open only to active workspace owners.",
+    "unavailableTitle": "Temporarily unable to read business verification status",
+    "unavailableDesc": "The verification status endpoint timed out or is temporarily unavailable. Case stage is not guessed; try again shortly.",
+    "signInCta": "Sign in again",
+    "retryCta": "Retry status check"
+  },
+  "overview": {
+    "workspaceLabel": "Workspace Reference",
+    "caseRefLabel": "Case Reference",
+    "currentTierLabel": "Current Trust Tier",
+    "refreshBtn": "Refresh case status",
+    "refreshingBtn": "Refreshing…",
+    "phaseStepperAria": "Business verification stage progression",
+    "steps": {
+      "prepare": "Dossier Prep",
+      "review": "Compliance Review",
+      "supplement": "Supplement or Appeal",
+      "verified": "Verified Active"
+    }
+  },
+  "prerequisites": {
+    "FIRST_TOPUP_REQUIRED": "Complete your initial wallet top-up with sufficient balance to cover the verification fee.",
+    "LEGAL_TERMS_REQUIRED": "Have the workspace owner accept the latest platform service agreements and compliance terms.",
+    "VERIFIED_EMAIL_REQUIRED": "Verify the primary corporate contact email address.",
+    "WALLET_FEE_BALANCE": "Available wallet balance is insufficient to cover the verification fee; top up your wallet first.",
+    "GENERIC_PREREQUISITE": "Complete all required workspace onboarding prerequisites in settings first."
+  },
+  "branches": {
+    "noCaseTitle": "No business verification case record on file yet",
+    "noCaseDesc": "No verification case record has been created for this workspace yet. Enter your legal entity credentials and beneficial owner equity breakdown below to start your initial review.",
+    "kyb": {
+      "badge": "Pending Submission",
+      "title": "Prepare and submit legal entity and beneficial owner credentials",
+      "desc": "Ensure your legal company name, registration number, original registration scan, and beneficial owner shares totaling 100.00% match official records."
+    },
+    "kybwait": {
+      "badge": "Prerequisites Unmet",
+      "title": "Prerequisites required before starting business verification",
+      "desc": "Complete each missing prerequisite below before verification dossier submission unlocks:",
+      "lockedHint": "Dossier submission remains locked until all prerequisites are satisfied; no fee is charged prematurely.",
+      "goOnboardingCta": "Open Onboarding Checklist",
+      "goLegalCta": "Review Pending Agreements"
+    },
+    "kybpending": {
+      "badge": "Under Compliance Review",
+      "title": "Your business verification dossier is in the compliance review queue",
+      "desc": "Corporate details and beneficial owner records are locked while under review. Watch in-app notifications for decision updates.",
+      "reviewRoundLabel": "Current review round",
+      "reviewRoundUnit": "Round {round}",
+      "reviewRoundFallback": "Round 1",
+      "nextReviewLabel": "Estimated review completion",
+      "nextReviewFallback": "Awaiting queue slot assignment"
+    },
+    "kybmore": {
+      "badge": "Additional Information Required",
+      "title": "Provide supplemental verification materials requested by reviewers",
+      "desc": "Compliance reviewers requested updates on the following items. Reconcile each item and resubmit below:",
+      "itemsHeading": "Requested supplement items",
+      "defaultItem": "Verify that your latest stamped registration scan, registered address, and beneficial owner equity proof are complete and legible.",
+      "reviewerNoteLabel": "Reviewer instructions"
+    },
+    "kybdeny": {
+      "badge": "Verification Not Approved",
+      "title": "Your business verification application was not approved",
+      "desc": "Review the decision reason category below. Each review round allows one supplemental appeal for manual re-evaluation.",
+      "reasonCategoryLabel": "Rejection reason category",
+      "reasonNoteLabel": "Decision review note",
+      "categories": {
+        "ENTITY_MISMATCH": "Entity information mismatch (submitted name, registration code, or representative differs from certificate)",
+        "LICENSE_UNVERIFIABLE": "Registration certificate unverifiable (blurry, expired, unstamped, or non-original scan)",
+        "UBO_INCOMPLETE": "Incomplete ultimate beneficial owner or actual controller equity ownership documentation",
+        "COMPLIANCE_RESTRICTED": "Restricted jurisdiction or trade compliance screening criteria not met",
+        "GENERAL_COMPLIANCE": "Corporate compliance verification did not meet platform admission requirements"
+      },
+      "appealAvailableNotice": "One online appeal remains available for this review round. Provide verified registry evidence to request manual compliance re-review.",
+      "appealExhaustedNotice": "The single online appeal quota for this review round has already been used. If your official corporate registration changed materially, open a support ticket for manual assistance.",
+      "contactSupportCta": "Open Support Tickets",
+      "appealForm": {
+        "title": "Submit Manual Compliance Review Appeal",
+        "subtitle": "Your appeal routes directly to the compliance team for manual review. Only one appeal is permitted per round.",
+        "errorSummaryTitle": "Complete the required appeal fields below:",
+        "reasonLabel": "Appeal statement and clarification",
+        "reasonPlaceholder": "Explain updated registry records, official verification lookup details, or equity structure clarifications (at least 10 characters)",
+        "reasonHint": "Provide objective registry facts (10–1000 characters). Do not enter passwords or payment secret keys.",
+        "evidenceLabel": "Supporting document summary or registry reference",
+        "evidencePlaceholder": "e.g. Certified commercial registry extract reference or notarized articles code",
+        "evidenceHint": "Provide the supporting document title or official registry filing reference (2–200 characters).",
+        "truthLabel": "I confirm that this appeal statement and supporting registry records are authentic, and acknowledge the single-appeal limit per round.",
+        "submitBtn": "Submit Appeal for Manual Review",
+        "submittingBtn": "Submitting appeal…",
+        "validation": {
+          "reasonRequired": "Enter an appeal statement of at least 10 characters.",
+          "reasonTooLong": "Appeal statement cannot exceed 1000 characters.",
+          "evidenceRequired": "Enter a supporting document summary or registry reference (at least 2 characters).",
+          "evidenceTooLong": "Supporting document summary cannot exceed 200 characters.",
+          "truthRequired": "Confirm the truthfulness and single-appeal declaration before submitting."
+        },
+        "endpointUnreadyTitle": "Online appeal submission endpoint is not yet connected",
+        "endpointUnreadyDesc": "The appeal write endpoint is not yet provisioned in this environment. Your entered appeal details are preserved and no appeal acceptance is fabricated.",
+        "submitFailedDesc": "Unable to submit appeal right now. Check your connection and try again."
+      }
+    },
+    "appealed": {
+      "badge": "Appeal Pending Manual Review",
+      "title": "Appeal submitted and awaiting manual compliance review",
+      "desc": "Your appeal has been queued with compliance specialists for manual review. The appeal quota for this round is now locked.",
+      "receiptCodeLabel": "Appeal reference code",
+      "reviewRoundLabel": "Review round",
+      "nextReviewLabel": "Estimated manual review time",
+      "nextReviewFallback": "Queued for manual compliance specialist assignment"
+    },
+    "recheck": {
+      "badge": "Periodic Recheck Reminder",
+      "title": "Periodic corporate verification recheck is due or approaching",
+      "desc": "To keep custom domains and automated publishing compliant, corporate credentials undergo periodic review every 12 months or upon entity changes. Existing unlocked capabilities remain active during scheduled recheck.",
+      "overdueTag": "Recheck deadline reached — verify and update promptly",
+      "upcomingTag": "Approaching scheduled annual recheck window",
+      "nextReviewLabel": "Scheduled recheck target date",
+      "toggleUpdateOpen": "Entity or equity changed — expand recheck submission form",
+      "toggleUpdateClose": "Collapse recheck submission form",
+      "goDomainsCta": "Check Custom Domain Status"
+    },
+    "trust": {
+      "badge": "Entity Verified",
+      "title": "Business entity verification is active",
+      "desc": "Your workspace passed corporate compliance verification. Custom brand domain binding, automated TLS provisioning, and authorized social publishing are unlocked.",
+      "nextAnnualReviewLabel": "Next scheduled annual recheck",
+      "nextAnnualReviewFallback": "Scheduled automatically on annual cycle",
+      "goDomainsCta": "Go to Custom Domains"
+    }
+  },
+  "materials": {
+    "sectionTitle": "Verification Material Record Checklist",
+    "sectionSubtitle": "Displays strictly server-reported per-document statuses; when the status endpoint omits per-document outcomes, items remain marked as individual status unavailable without client-side guessing.",
+    "statusLabels": {
+      "UNKNOWN": "Individual status unavailable",
+      "PENDING": "Pending manual check",
+      "ACCEPTED": "Item verified",
+      "REJECTED": "Item requires update"
+    },
+    "slots": {
+      "REGISTRATION_CERT": {
+        "title": "Business License / Certificate of Incorporation",
+        "note": "Field-encrypted inside isolated restricted storage bucket"
+      },
+      "LEGAL_REP_ID": {
+        "title": "Legal Representative or Authorized Director Record",
+        "note": "Read-only access restricted to authorized compliance reviewers"
+      },
+      "UBO_DECLARATION": {
+        "title": "Ultimate Beneficial Owner & Controller Equity Schedule",
+        "note": "Validated to exact 100.00% using decimal basis points"
+      },
+      "CONTROL_PROOF": {
+        "title": "Corporate Domain or Business Email Control Proof",
+        "note": "Every read access is recorded in the compliance audit log"
+      }
+    }
+  },
+  "tiers": {
+    "sectionTitle": "T0 / T1 / T2 Trust Tier Capability Comparison",
+    "sectionSubtitle": "Higher-risk outbound publishing and online payment capabilities unlock progressively with entity and payment partner verification.",
+    "caption": "Comparison of T0, T1, and T2 trust tiers across custom domain binding, automated social posting, online payment collection, and single-transaction limits",
+    "colCapability": "Platform Capability",
+    "currentTag": "Current Tier",
+    "tierHeaders": {
+      "T0": "T0 Email Verified",
+      "T1": "T1 Business Verified",
+      "T2": "T2 Payment Partner Approved"
+    },
+    "tierSummaries": {
+      "T0": "Initial workspace tier supporting catalog editing and preview subdomain publishing.",
+      "T1": "Unlocks custom brand domain binding and authorized social auto-posting after entity verification.",
+      "T2": "Unlocks online payment collection and settlement quotas after payment partner due diligence."
+    },
+    "rows": {
+      "customDomain": {
+        "label": "Custom Domain Binding",
+        "T0": "Locked (platform preview subdomain only, served with search engine noindex directive)",
+        "T1": "Unlocked (bind custom brand domains, automated TLS certificates, search engine indexing enabled)",
+        "T2": "Unlocked (custom brand domains plus verified payment checkout domain alignment)"
+      },
+      "socialAutoPost": {
+        "label": "Automated Social Posting",
+        "T0": "Locked (in-app content drafting and preview only)",
+        "T1": "Unlocked (scheduled and automated publishing on authorized social accounts)",
+        "T2": "Unlocked (full-channel automated publishing and conversion attribution)"
+      },
+      "onlinePayment": {
+        "label": "Online Payment Collection",
+        "T0": "Locked (buyer inquiries and offline quotation sheets only)",
+        "T1": "Locked (requires separate beneficial owner and settlement account review by payment partners)",
+        "T2": "Unlocked (online payment links, international card acquiring, and corporate settlement)"
+      },
+      "singleTxLimit": {
+        "label": "Single-Transaction Limit",
+        "T0": "No online checkout quota (0 limit; online payment requests unavailable)",
+        "T1": "No online checkout quota (offline trade contracts and bank slip reconciliation only)",
+        "T2": "Subject to payment partner approved per-transaction cap by settlement currency and risk tier"
+      }
+    }
+  },
+  "submission": {
+    "sectionTitle": "Legal Entity & Beneficial Owner Dossier Submission",
+    "supplementTitle": "Supplemental Business Verification Materials Submission",
+    "recheckTitle": "Periodic Recheck Corporate Update Submission",
+    "sectionSubtitle": "All starred fields are required. When automated external screening is not connected, submissions route directly into the manual compliance review queue.",
+    "requiredMark": "Required",
+    "errorSummaryTitle": "Resolve the following form issues before submitting:",
+    "fields": {
+      "legalName": {
+        "label": "Legal Entity Name",
+        "placeholder": "Enter the exact legal company name shown on your registration certificate",
+        "hint": "Must match your registration certificate character for character (2–200 characters)."
+      },
+      "countryRegion": {
+        "label": "Country or Region of Incorporation",
+        "placeholder": "Select country or region of incorporation",
+        "hint": "Registration number format validation adapts to the selected jurisdiction."
+      },
+      "registrationNumber": {
+        "label": "Unified Social Credit Code / Registration Number",
+        "placeholder": "e.g. 18-character credit code, Singapore UEN, or business registration number",
+        "hint": "Mainland China entities use an 18-character (or 15-character) code; other jurisdictions use 4–32 alphanumeric characters."
+      },
+      "legalRepresentative": {
+        "label": "Legal Representative / Authorized Director Name",
+        "placeholder": "Enter the full legal name of the registered representative or director",
+        "hint": "Enter the individual's full legal name (2–100 characters)."
+      },
+      "registeredAddress": {
+        "label": "Registered Business Address",
+        "placeholder": "Enter the complete registered address printed on your registration certificate",
+        "hint": "Must match your official registration document (5–300 characters)."
+      },
+      "licenseFile": {
+        "label": "Registration Certificate (Business License / Certificate of Incorporation)",
+        "hint": "Upload a clear color scan or photo of the original certificate (PDF, JPG, or PNG, up to 10MB).",
+        "selectedPrefix": "Selected file: ",
+        "clearBtn": "Remove selected file"
+      },
+      "uboDeclaration": {
+        "label": "Corporate Entity & Beneficial Owner Compliance Declaration",
+        "statement": "I confirm that the legal entity, legal representative, and all beneficial owners or controllers totaling 100.00% equity are accurate and authentic, and none appear on international trade sanctions or restricted entity lists."
+      },
+      "supplementRemark": {
+        "label": "Additional Compliance Notes (Optional)",
+        "placeholder": "Add context on company name changes, renewed certificates, or multi-layer holding structures (up to 500 characters)",
+        "hint": "Visible only to compliance reviewers. Do not include account passwords or private keys."
+      }
+    },
+    "countries": {
+      "CN": "Mainland China (CN)",
+      "HK": "Hong Kong SAR (HK)",
+      "SG": "Singapore (SG)",
+      "MY": "Malaysia (MY)",
+      "VN": "Vietnam (VN)",
+      "US": "United States (US)",
+      "GB": "United Kingdom (GB)",
+      "DE": "Germany (DE)",
+      "JP": "Japan (JP)",
+      "OTHER": "Other Country or Region"
+    },
+    "ubo": {
+      "legend": "Ultimate Beneficial Owners (UBO) & Equity Breakdown (Exact Decimal Sum Must Equal 100.00%)",
+      "helper": "Enter share percentages for all shareholders or beneficial owners (up to 2 decimal places, calculated in exact integer basis points where 10000 = 100.00%). Submission stays disabled unless the total equals 100.00%.",
+      "rowTitle": "Beneficial Owner / Shareholder #{index}",
+      "fullNameLabel": "Full Legal Name",
+      "fullNamePlaceholder": "Enter individual or shareholder legal name",
+      "nationalityLabel": "Nationality / Jurisdiction",
+      "residenceLabel": "Country or Region of Residence",
+      "sharePctLabel": "Ownership Share (%)",
+      "sharePctPlaceholder": "e.g. 33.33",
+      "isControllerLabel": "Also acts as actual corporate controller",
+      "addBtn": "Add beneficial owner row",
+      "removeBtn": "Remove row",
+      "totalLabel": "Current entered equity total",
+      "targetLabel": "Required exact total: 100.00% (10000 bps)",
+      "exactBadge": "Equity total equals exact 100.00%",
+      "underAlert": "Current beneficial owner equity total is {total}, which is {delta} short of 100.00%. Submission is disabled until balanced.",
+      "overAlert": "Current beneficial owner equity total is {total}, exceeding 100.00% by {delta}. Submission is disabled until adjusted to 100.00%.",
+      "invalidAlert": "One or more beneficial owner share percentages have an invalid format (enter 0.01 to 100.00 with at most 2 decimal places). Submission is disabled."
+    },
+    "validation": {
+      "legal_name_required": "Enter the legal entity name (2–200 characters).",
+      "country_required": "Select the country or region of incorporation.",
+      "reg_number_required": "Enter the unified social credit code or business registration number.",
+      "reg_number_invalid": "Registration number format does not match the selected jurisdiction.",
+      "representative_required": "Enter the legal representative or authorized director name (2–100 characters).",
+      "address_required": "Enter the complete registered business address (5–300 characters).",
+      "license_required": "Attach an original scan of your business license or registration certificate.",
+      "license_invalid": "Certificate file must be a non-empty PDF, JPG, or PNG up to 10MB.",
+      "ubo_rows_invalid": "Complete full name, nationality, residence, and valid ownership percentage for every beneficial owner row.",
+      "ubo_sum_mismatch": "Beneficial owner share percentages must sum to exact 100.00%.",
+      "ubo_declaration_required": "Confirm the corporate entity and beneficial owner compliance declaration."
+    },
+    "actions": {
+      "submitBtn": "Submit Verification Dossier",
+      "submitSupplementBtn": "Submit Supplemental Dossier",
+      "submittingBtn": "Submitting to review queue…"
+    },
+    "receipts": {
+      "manualQueueTitle": "Verification dossier queued for manual compliance review",
+      "manualQueueDesc": "Your corporate entity and beneficial owner dossier has entered the manual compliance review queue. Status is never automatically marked approved before manual verification completes.",
+      "submissionRefLabel": "Submission receipt reference",
+      "submittedAtLabel": "Queued timestamp",
+      "endpointUnreadyTitle": "Verification dossier submission endpoint is not yet connected",
+      "endpointUnreadyDesc": "The formal dossier submission and upload signing endpoint is not yet ready in this environment. Your entered entity and beneficial owner details remain intact, and automatic approval is never fabricated.",
+      "submitFailedTitle": "Unable to submit verification dossier",
+      "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly."
+    }
+  }
+}

@@ -32,7 +32,7 @@ export function WwwFeaturesPage({
 
   return (
     <WwwShell locale={locale} activePath="/features" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
-      <section className="bg-[#090d16] px-4 py-14 text-white md:px-8 md:py-16">
+      <section className="bg-sidebar px-4 py-14 text-white md:px-8 md:py-16">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-medium text-sidebar-ink">{copy.eyebrow}</p>
           <h1 className="mt-2 max-w-3xl text-[28px] font-bold leading-[36px] md:text-[40px] md:leading-[48px]">{copy.title}</h1>
