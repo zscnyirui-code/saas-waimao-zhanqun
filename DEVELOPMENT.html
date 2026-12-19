@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：恢复平台公开文案策略在全迁移库的登记与更新（H1-POLICY-ROUTE-KEY）</h3>
+      <p>registerModelPolicyByPlatform 适配 0200_h1_model_routing.sql 的四列唯一键（task_key, data_level, requires_cn_consent, requires_eligibility），消除全迁移库 42P10 冲突目标错误并保留旧基线兼容与全部合规触发器约束。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-CATEGORY-MATCH：修复买家目录页 B06 分类筛选按商品标题全文误匹配问题（C7-CATEGORY-MATCH）</h3>
+      <p>在 apps/renderer/src/buyer-pages-templates.ts 为三级分类树按钮与商品卡片写入规范化分类分支路径 data-cat-branch，分类筛选按所属分支前缀匹配而非全文子串匹配，保留关键词搜索、认证组合、清除恢复与原组件样式，并锁定 Worker 离线 DOM 验收测试（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：实现 SEO 逐页 meta 与 301 重定向读写接口（ADM-SEO-META-REDIRECT-API）</h3>
+      <p>新增 apps/admin/src/app/api/seo/** 与前端契约路由处理器，接入 PostgreSQL page.draft_data、site.settings.seo 与 redirect 表，复用 requireApiSession/requireJsonMutationSession 认证与 CSRF 防护、RLS 租户隔离、路径与重定向环路/开放重定向校验，并新增 7 项 pglite 实库锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台自动化一键暂停读写接口 GET/PUT /api/automation/pause（ADM-AUTOMATION-PAUSE-API）</h3>
+      <p>新增 apps/admin/src/app/api/automation/pause/route.ts 实现租户级自动化一键暂停读写接口：GET 返回租户与平台叠加暂停状态、scope/activeScope/dbScope、pausedBy、role/canManage 与 queueCounts；PUT 执行会话 401、同源 Origin 403、Content-Type 415、严格 Zod 参数校验 400、VIEWER 403 只读保护与平台级暂停 409 防误解除，幂等持久化到 automation_switch 并写入 audit_log。新增并锁定 PGlite 集成测试 apps/admin/tests/adm-automation-pause-api.test.ts（7/7 通过）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：新建 O30 数据地图 processing_activity 只追加表迁移与 O46.MAP 平台仓储（OPS-MIG-PROCESSING-ACTIVITY）</h3>
+      <p>新增 1017_ops_processing_activity.sql 创建带强制行级安全与只增不改约束的 processing_activity 表，并提供版本追加与 O46.MAP 数据地图只读投影 PG 仓储 ops-processing-activity-repo.ts。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）（XR-AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
       <p>异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。</p>
     </article>

@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d20a5aa94d4d36f7c2fe8a1e21ca3f7addc1c0be9584de4942d4d3e319a61b31",
+  "head": "34bfd60d10d1d80d5875fc2bd2088cca24f08d7a8262d846d2edc31146bc6c22",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6640,
+  "seq": 6645,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25896,11 +25896,17 @@
       "fps": [],
       "id": "ADM-AUTOMATION-PAUSE-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 GET/PUT /api/automation/pause 实现（apps/admin/src/app/api/automation/pause/route.ts）：复用 automation_switch / platform_automation_switch 表、app_user 会话 RLS 租户隔离、app_member_can('autopilot.grant','write') 权限校验、幂等持久化与 audit_log 审计日志；兼容 UI-DX-22 与 marketing/kill-switch 契约。新增并锁定 PGlite 集成测试 apps/admin/tests/adm-automation-pause-api.test.ts（7/7 通过，sha256: 5c87f28de9cb8f49f2e23212a5608d7553a2b320931e9ff96b0463f93cc6d54a），adm-automation-kill-switch.test.ts（11/11 通过），biome check 0 error / 0 warning。",
+          "ts": "2026-12-19T17:06:00.706Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "自动化一键暂停读写接口 GET/PUT /api/automation/pause",
-      "updated_at": "2026-12-16T00:34:38.260Z"
+      "updated_at": "2026-12-19T17:06:00.706Z"
     },
     "ADM-BUTTON-SM-TOUCH-TARGET": {
       "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。",
@@ -30537,11 +30543,17 @@
       "fps": [],
       "id": "ADM-SEO-META-REDIRECT-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 SEO 逐页 meta、站点级 SEO 模板与站内 301 重定向读写接口（PG 持久化 + RLS 租户隔离 + 自循环/开放重定向/非法路径校验）。已覆盖 /api/seo/meta、/api/seo/redirects 以及前端实际请求的 /api/merchant/pages/meta、/api/merchant/pages/[pageId]/meta、/api/merchant/sites/[siteId]/settings/seo、/api/merchant/sites/[siteId]/redirects 和兼容路径 /api/pages/[pageId]/meta、/api/sites/[siteId]/settings/seo、/api/sites/[siteId]/redirects。新增并锁定验收测试 apps/admin/tests/adm-seo-meta-redirect-api.test.ts（.eng/test-locks/adm-seo-meta-redirect-api-tests.json，SHA256: 18799e553ebc5c56c13a49bafa91a3bda8e08c85fb1b5abf3e528d23ba9c9ee4）。",
+          "ts": "2026-12-19T17:06:02.609Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "SEO 逐页 meta 与 301 重定向读写接口",
-      "updated_at": "2026-12-16T00:34:38.576Z"
+      "updated_at": "2026-12-19T17:06:02.609Z"
     },
     "ADM-SEO-PAGE-META": {
       "accept": "在独占路径 apps/admin/src/app/seo/page-meta/** 交付 /seo/page-meta 独立工作台（page/loading/error、纯 RSC 领域模型 page-meta-model.ts、实时 SERP 预览面板、站点模板卡片、主工作台组件与 zh-CN/en 双语对称字典）：1) 覆盖包含产品模板页（LED/UFO）的站点页面清单，支持按页 × 多语种配置 title、description、canonicalPath 与 noindex 开关，以及站点级 titleTemplate（{{pageTitle}} | {{siteName}}，兼容 %s）与 defaultDescription 模板管理；2) 接入搜索摘要合规守卫（seo-guard）拦截未核实认证与绝对化承诺，对接 PATCH /api/pages/[id]/meta 与 PATCH /api/sites/[id]/settings/seo（200 展示“发布后生效”回执并脱敏 36 位 UUID；404/501 诚实展示只读/未接入降级回执，绝不伪造已持久化成功；5xx/网络异常保留草稿并支持重试）；3) 实时 SERP 搜索摘要与社交分享卡预览、标题（<=60 字符）/描述（<=160 字符）字数与截断告警、缺失 Meta 筛选与一键定位跳页聚焦；4) 遵循 Tokens v2 零硬编码色值、min-h-11 触控目标、390px 零横向溢出、36 位 UUID 全量脱敏与 zh-CN/en 双语零混排。",
@@ -39389,11 +39401,17 @@
       "id": "C7-CATEGORY-MATCH",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 B06 买家商品目录三级分类树按所属分支精确匹配修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-category-match-tests.json；现代 Web 指南：html、card（保持原生 <article> 卡片、<button type=\"button\" aria-pressed> 切换按钮与 role=\"status\" 计数语义，复用既有 bt-* 样式））。在 apps/renderer/src/buyer-pages-templates.ts 为分类树节点与商品卡片生成段级编码的 data-cat-branch 分支前缀（/seg1/seg2/seg3/），将分类筛选从 data-search-text 全文子串匹配改为所属分类分支前缀匹配（br.startsWith(activeCat)），消除配件改名含灯具分类词（如 UFO High Bay Reflector）后误混入灯具父/子分类的缺陷，同时保留关键词全文找两件、认证交集筛选、二次点击清除及详情页核验。本地 Worker 沙盒验收通过。",
+          "ts": "2026-12-19T17:06:48.973Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "买家筛选分类按所属分支匹配，不按商品标题匹配",
-      "updated_at": "2026-12-14T08:29:00.855Z"
+      "updated_at": "2026-12-19T17:06:48.973Z"
     },
     "C7-CATEGORY-MATCH-INTAKE-DOT5": {
       "accept": "显式传入本地三级分类与商品快照，仅改配件名称后再发布。对照父子分类、关键词结果与实际详情，若非该类商品误入则只登记分类修复。不代表商户自动发布或真站验证。",
@@ -51329,12 +51347,18 @@
       "id": "H1-POLICY-ROUTE-KEY",
       "kind": "fix",
       "module": "H1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 H1-POLICY-ROUTE-KEY（全量 80 迁移 PGlite 与旧 0001-0006 基线双库沙盒验证，无真实模型调用或外部联网）：更新 @platform/db-repositories 的 registerModelPolicyByPlatform，在事务内按 pg_constraint 检测 0200_h1_model_routing.sql 的四列唯一约束 model_policy_route_key（task_key, data_level, requires_cn_consent, requires_eligibility），全迁移库下按四列唯一键新增与同键更新（保持原 policyId 不换号、支持同任务多条件路由并存与备用端点/限额更新、完整保留 MG001/MG002/MG003 与 model_policy_pii_guard 触发器约束及审计一致性），同时无缝兼容旧 0001-0006 基线两列唯一键。遵循 J2-03 先锁定 packages/db-repositories/tests/h1-policy-route-key.test.ts SHA-256（复现 42P10 红灯后转绿）。",
+          "ts": "2026-12-19T17:06:50.527Z"
+        }
+      ],
       "parent": "M-H1",
       "priority": "P1",
       "status": "ready",
       "title": "恢复平台公开文案策略在全迁移库的登记与更新",
-      "updated_at": "2026-12-14T08:31:34.188Z"
+      "updated_at": "2026-12-19T17:06:50.527Z"
     },
     "H1-POLICY-ROUTE-KEY-INTAKE-DOT5": {
       "accept": "对照隔离旧基线与当前全迁移 PGlite，真实仓储登记合成公开文案端点及策略，独立读回事务结果和审计。只登记实证缺口，不调模型或外联。",
@@ -57540,11 +57564,17 @@
       "fps": [],
       "id": "OPS-MIG-PROCESSING-ACTIVITY",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M2 完成 OPS-MIG-PROCESSING-ACTIVITY：1) 新增迁移 packages/db/migrations/1017_ops_processing_activity.sql，创建平台级只追加表 processing_activity（UNIQUE(code, version)、DATA_LEVELS 子集约束、retention_policy 外键、BEFORE INSERT 触发器 trg_processing_activity_guard 核验在任平台员工/连续递增版本号/生效时间不倒退/已登记 subprocessor_codes、ENABLE+FORCE RLS 及 app_make_append_only 只增不改保护，同迁移登记 table_registry PLATFORM/I5/append_only=true/public_read=false）；2) 新增平台运营台 PG 仓储 packages/db-repositories/src/ops-processing-activity-repo.ts（listProcessingActivitiesInDb、appendProcessingActivityVersionInDb 联动 COMPLIANCE_CONFIG_CHANGE staff_action + audit_log、listO46DataMapViewInDb 最新版数据地图联表投影）。J2-03 测试锁 .eng/test-locks/ops-mig-processing-activity-tests.json（SHA256: 1b983d951add15d8dcfafbc160fb302f23da89ee11073f8a5104ff3449968d7d）全绿。",
+          "ts": "2026-12-19T17:05:00.310Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "O30 数据地图 processing_activity 新表迁移与平台只读仓储（M2）",
-      "updated_at": "2026-12-16T00:34:36.881Z"
+      "updated_at": "2026-12-19T17:05:00.310Z"
     },
     "OPS-NAV-CURRENT-VISIBILITY": {
       "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。",
