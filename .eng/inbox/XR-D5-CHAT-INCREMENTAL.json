@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D5-CHAT-INCREMENTAL",
+      "title": "独立交叉评审 D5-CHAT-INCREMENTAL",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D5",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md，覆盖 J2-04 六维与客服开关增量脏页判定、事实快照一致性与锁测核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D5-CHAT-INCREMENTAL",
+      "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-d5-chat-incremental）完成 PR #1156（合并提交 8123f44c）J2-04 六维独立交叉评审，结论 APPROVED：核实 incremental.ts 正确追踪全站 enableStorefrontChat 与页面 ChatLauncher 有效注入态变化，并在使用自动事实摘要时按排序后的 usableChatFactsSnapshot 触发重编，零页面可复用时切换 mode=FULL_REBUILD。verify-tests ok=true，vitest 4/4 通过，verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "D5-CHAT-INCREMENTAL",
+      "text": "独立交叉评审 XR-D5-CHAT-INCREMENTAL 已审核通过（APPROVED，报告：docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-D5-CHAT-INCREMENTAL",
+      "title": "完成 D5-CHAT-INCREMENTAL 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维审计 PR #1156（8123f44c）客服浮窗开关与事实摘要增量重编译逻辑，实测锁测指纹与用例 4/4 全绿，出具 docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md（APPROVED）。"
+    }
+  ]
+}
