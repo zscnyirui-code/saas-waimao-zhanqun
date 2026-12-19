@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1466 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1467 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1170 |
+| 就绪（ready） | 1171 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1170
+## 就绪（ready）· 1171
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -313,6 +313,7 @@
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | ADM-MOBILE-QUOTE-SEND | 手机报价审批、OS02 发送确认弹层、无权角色原因与版本修订草稿闭环（UI-MB-04 / P1） | feature | P1 |  | E1 |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
+| ADM-MOBILE-SHEETS-ONBOARDING-WIRE | 手机更多导航 /content 入口、OG08/OG09 移动底部弹层挂载与开通向导真库接口贯通 | feature | P1 |  |  |  |  |  |
 | ADM-MODEL-CONSENT-UI | 商户后台：境内数据处理同意书签署、版本升级重签门禁、成员只读视角与撤回影响清单专页（UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-OVERVIEW-UI | 商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-TASK-EDIT-UI | 商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1） | feature | P1 |  |  |  |  |  |
