@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:swarm：收紧买家站公开询盘 JSON 与表单统一服务端 Turnstile 核验及明确同意门禁（FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>修复 storefront-worker 公开询盘真库入口的核验与同意边界：统一各提交格式经服务端 turnstile.verifyToken 核验（缺失/未过 403，不可用/异常 503），在消耗一次性核验令牌前校验明确隐私同意与字段约束（未确认同意返回 422 且零写入），忽略公开请求体自述的 syntheticProbe，保留匿名回执与同键幂等并锁定 4 组独立 PGlite 验收测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按商品绑定的规格表展示该商品已确认的公开参数（C7-PRODUCT-SPEC）</h3>
       <p>为 @platform/renderer 的 SpecTable 区块实现 product 模式与按商品增量编译精准重编：仅按语言格式化展示所选商品当前已确认未过期的公开规格，严拒他款与内部事实，无展示项时跳过空表。</p>
     </article>

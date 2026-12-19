@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4878106543da7ea092c3142295caadb6998a1e35ec88b6006175c4f5990725d5",
+  "head": "8ff5aa41d6d7cd67f8118e882a2f0eb91e72e424484f9bf91dd54a4a392571e3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6612,
+  "seq": 6614,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -47949,11 +47949,17 @@
       "id": "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成公开买家询盘（JSON / urlencoded / multipart）统一服务端 Turnstile 核验与明确隐私同意门禁修复：1) J2-03 独立测试子代理先编写并锁定 apps/storefront-worker/tests/fix-d1-public-inquiry-verification-consent.test.ts（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json，SHA-256 5974ef7bee9db110f213660ba4e59f29a1c318c6173c42ffea0b9f833f4b208d）；2) 在 apps/storefront-worker/src/api.ts 统一抽取 verifyServerTurnstileToken、parseExplicitJsonInquiryConsent 与 prevalidatePublicInquiryFields，真库公开入口严禁采信客户端自述 turnstileVerified 或未鉴权 syntheticProbe，在核销一次性令牌前前置校验明确同意与字段边界，核验器缺失或异常一律 503 失败关闭；3) storefront-worker 全量测试、local-server 全量测试、launch-real-pg-e2e、typecheck 与 biome 全绿（隔离内存 PGlite 验证，未接真实外部网络或生产库）。",
+          "ts": "2026-12-19T13:46:41.613Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "收紧公开询盘的服务端核验与明确同意要求",
-      "updated_at": "2026-12-15T17:45:21.155Z"
+      "updated_at": "2026-12-19T13:46:41.613Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -60311,6 +60317,24 @@
       "status": "pending",
       "title": "交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）",
       "updated_at": "2026-12-13T03:29:55.131Z"
+    },
+    "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT": {
+      "accept": "由非 swarm 异体工位按 J2-04 独立复核分支 agent/swarm-fix-d1-public-inquiry-verification-consent 的实现与锁定测试（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json），出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md 并通过 collab.mjs verify-review。",
+      "attempts": 0,
+      "created_at": "2026-12-19T13:46:41.852Z",
+      "deps": [
+        "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "kind": "review",
+      "module": "D1",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审）",
+      "updated_at": "2026-12-19T13:46:41.852Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
