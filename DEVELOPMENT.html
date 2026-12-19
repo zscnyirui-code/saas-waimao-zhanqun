@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：O32 拒付证据清单 PG 仓储：复用 dispute.evidence_checklist 与幂等回调（M3）（OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>在 @platform/db-repositories 新增 ops-dispute-evidence-repo.ts，提供 getDisputeCase、updateEvidenceItem、submitDisputeEvidence 与 recordDisputeFromWebhookInDb，复用 0630 dispute 证据清单与截止时间约束，不扩展 staff_action 枚举，完整覆盖过期拦截、缺项拦截、REVIEWER 403 鉴权与回调幂等防重。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：[DS-DESIGN-TOKENS-PKG] 新建 packages/design-tokens 统一 admin/www/ops 三端设计令牌（DS-DESIGN-TOKENS-PKG）</h3>
+      <p>依据 docs/engineering/frontend-ui-launch-2026-12-14/DISPATCH-2026-12-15.md §4 与 docs/engineering/DESIGN-STANDARD-UNIFY-2026-12-11.md（Tokens v2 · 01 Slate Daylight）：新建 private ESM 工作区包 @platform/design-tokens（src/tokens.ts、src/tokens.css、src/index.ts 及 tailwindPreset）；更新 apps/admin、apps/www、apps/ops 的 package.json、globals.css 与 pnpm-lock.yaml（workspace:* 纯链接，无外部新依赖，供应链策略 425/425 通过）；新增并锁定验收测试 packages/design-tokens/tests/design-tokens.test.ts（覆盖 37 条声明零漂移、三端单一来源校验与 WCAG 2.1 AA 对比度）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台注册页接入选填推荐码透传与开户事务绑定适配（REFERRAL-SIGNUP-OPEN）</h3>
       <p>商户后台 /signup 新增选填推荐码输入框并支持 ?ref= / ?referral= 自动预填与规范化；推荐码无效或被拒时按 10 类原因提示并允许一键清空继续注册；新增 signup-referral-binding 适配层供开户事务同事务调用 bindReferralAtSignupInTx。</p>
     </article>

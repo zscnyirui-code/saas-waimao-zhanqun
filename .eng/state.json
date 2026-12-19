@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "177bf5bff813584fd01fb3b7ab744c329c22602022ddecce53dd8ece5387628e",
+  "head": "2fe74031929ed579629576b958f1a98bc97764f3cdd17b889c59eacf811f47d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6608,
+  "seq": 6610,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45114,11 +45114,17 @@
       "fps": [],
       "id": "DS-DESIGN-TOKENS-PKG",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 packages/design-tokens（@platform/design-tokens，private ESM）单一来源迁移，收敛 Tokens v2 · 01 Slate Daylight 全部 37 条声明（35 条 @theme + 2 条响应式 --target-size）。apps/admin、apps/www、apps/ops 三端 package.json 已接入 workspace:* 依赖，globals.css 改用 @import '@platform/design-tokens/tokens.css' 并移除全部 --color-* / --radius-* / --shadow-* / --font-sans / --target-size 重复定义（grep --color- 0 命中）；仅保留 4 条与单一来源一致的 --motion-* 桥接行以兼容既有锁测 adm-ui-tokens-sync.test.ts。新增 J2-03 锁测 packages/design-tokens/tests/design-tokens.test.ts（5/5 通过）及测试锁 .eng/test-locks/ds-design-tokens-pkg-tests.json。已知锁测冲突（未改既有锁测）：apps/admin/tests/adm-admin-playwright-audit.test.ts 第 72 行直接正则匹配 apps/admin/src/app/globals.css 中的 --color-brand: #4f46e5，待合并人工评审时决定同步更新该锁测。",
+          "ts": "2026-12-19T13:40:20.654Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "新建 packages/design-tokens 统一 admin、www、ops 三端设计令牌（UI-DS-01，所有者已批准）",
-      "updated_at": "2026-12-16T00:34:37.038Z"
+      "updated_at": "2026-12-19T13:40:20.654Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -57131,11 +57137,17 @@
       "fps": [],
       "id": "OPS-DISPUTE-EVIDENCE-PG",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M3 与 Wave 4 Track-4 实现 O32 拒付证据清单 PG 仓储 packages/db-repositories/src/ops-dispute-evidence-repo.ts（getDisputeCase / updateEvidenceItem / submitDisputeEvidence / recordDisputeFromWebhookInDb）：直接复用 0630 dispute.evidence_checklist、evidence_due_at、e_evidence_checklist_ok 与 UNIQUE(tenant_id, provider, provider_dispute_id)（不新建表），不扩展 staff_action 动作枚举（复用 REFUND_REQUEST_DECISION + audit_log），落实过期返回 deadline_passed、未齐返回 evidence_incomplete、REVIEWER/SUPPORT 写操作 403 forbidden 及默认沙箱回执标记。J2-03 测试锁 SHA256: 28c63f095253af680aeea859d1b453a95ec38ed4273ee048671436f98d50f8ea。",
+          "ts": "2026-12-19T13:40:22.371Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
-      "updated_at": "2026-12-16T00:34:36.728Z"
+      "updated_at": "2026-12-19T13:40:22.371Z"
     },
     "OPS-DSAR-CASE-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/dsar-workflow/** 与独立锁测 apps/ops/tests/ops-dsar-case-workflow.test.ts 内交付平台运营台数据主体请求专案处置与部分失败容错工作台（零修改既有路由、共享组件及全局 messages/*.json）：1) 数据控制者（CONTROLLER：商户账号自身数据，平台直接处置）vs 数据处理者（PROCESSOR：买家询盘与订单数据，平台锁定唯一目标商户租户范围协助办理）双责任角色显式辨析、30 天法定期限倒计时与临期预警及超期高亮；2) 硬性规则 1（未核验身份或未核定租户范围严禁推进）：身份或目标租户范围未核实时，所有导出、签名链接、更正、删除提交一律硬拦截并返回 identity_unverified 错误码（0 写请求），界面禁用执行按钮并提示先完成核验；3) 完整闭环四类处置：查阅与可携带导出（副本生成 -> 失败重试 -> 副本就绪经原生 <dialog> 二次确认发放限时签名下载链接）、单一字段更正（字段名、原值摘要、更正值与核验凭据 -> 正式更正回执）、跨子系统数据删除（法律保全 legalHoldActive=true 硬阻断删除并说明原因，税务账单等法定保留例外豁免核对）；4) 硬性规则 2（部分失败严禁标为 completed）：跨子系统删除或导出时任一子系统返回失败，整体专案状态严格保持 partial_failure、列出失败子系统与原因并支持仅对失败子系统单独重试，全部子系统成功后才生成最终完成回执；5) 满足原生 <dialog> 审计原因+工单号+6 位动态码门禁、403 只读阻断、404/501/503 诚实降级、Tokens v2 零硬编码色值、全交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出及 zh-CN/en 100% 递归对称零内部规格代号泄露。",
