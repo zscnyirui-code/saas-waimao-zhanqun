@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "text": "由非实现分支、非 swarm 异体工位（gemini:agy6，分支 agent/xr-fix-d1-public-inquiry-verification-consent）完成 PR #1443（d3a04847）J2-04 六维独立交叉评审，结论 APPROVED：1) 核实 POST /_api/inquiry 的 JSON、urlencoded、multipart 三种格式在 pgEdge 真库路径统一调用 verifyServerTurnstileToken（缺失/未过 403，不可用/抛错 503），不再采信客户端 turnstileVerified 自述，硬编码 isTest: false 阻断匿名 syntheticProbe 隐藏询盘（闭合 F-01）；2) parseExplicitJsonInquiryConsent 严格校验明确隐私同意，并在消耗一次性 Turnstile 令牌前完成同意与字段列宽预校验（闭合 F-03、F-04）；3) buildLandingUrl 拦截 // 协议相对路径（闭合 F-05 落地地址项），站点冻结/归属只读核验按任务契约保持由 D1-PUBLIC-INQUIRY-TARGET-READ-PG 专职收口；4) 锁测 SHA-256 指纹、storefront-worker 全量测试、typecheck、verify-review 与 gate:secrets 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "text": "独立交叉评审 XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 已审核通过（APPROVED，报告：docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "title": "完成 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维逐行审计 PR #1443（d3a04847）公开买家询盘统一服务端 Turnstile 核验、明确隐私同意前置门禁、syntheticProbe 防越权与匿名幂等回执，实测 PGlite 锁定验收套件与全量回归通过，出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md（APPROVED）。"
+    }
+  ]
+}
