@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "77e1936647124da316e07eb2603103b60862e663c9dd15ad088261981df986b8",
+  "head": "4313ed4cf73879d7499ade26b69d9b667e0ddbe357b88651b9579a5500d403e6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6664,
+  "seq": 6665,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45563,11 +45563,17 @@
       "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG",
       "kind": "feature",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG（全迁移 PGlite 沙盒验证，不含 HTTP/UI、列表枚举、草稿写入、发信或付款）：基于 #970 在 @platform/db-repositories/own-inquiry-quote-draft 新增 readOwnInquiryQuoteDraftInDb，使用 readOnly 成员事务严格复核当前有效租户、ACTIVE 成员、当前询盘分配人（非测试、非 SPAM）及 inquiry.view/inquiry.reply/quote.create 同一业务权限，精确匹配同租户、本人创建、指定询盘与未发送的初始 QUOTE/DRAFT（revision=1、无编号/修订/发送时间戳），仅返回最小 { id, status, currency } 摘要；零业务与审计副作用，错误不暴露任何单据币种或内容。遵循 J2-03 先锁定 packages/db-repositories/tests/e1-own-inquiry-quote-draft-read-pg.test.ts SHA-256（4/4 红灯验证后转绿）。",
+          "ts": "2026-12-19T18:00:09.815Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户按询盘和报价编号读取本人未发送草稿",
-      "updated_at": "2026-12-14T08:42:20.767Z"
+      "updated_at": "2026-12-19T18:00:09.815Z"
     },
     "E1-PREFILL-CURRENCY": {
       "accept": "Dot2 仅处理 catalog-facts，供 Dot3 后续对接。E1-01/03、B4-05。先锁同型号、同量、同最小单位整数的 VND、USD、KWD 三版；从兼容入口逐行核对当次源币种与整数，后续改价不改旧结果。不得靠解析展示文案、默认币种或自行换汇。保持已过期或无价留空、旧接口与锁不变，保留人工批准，不接真实制单、发送或支付。",
