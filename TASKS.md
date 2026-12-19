@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1482 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1483 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1186 |
+| 就绪（ready） | 1187 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1186
+## 就绪（ready）· 1187
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -919,6 +919,7 @@
 | XR-ADM-HOME-SUMMARY-API | 独立交叉评审 ADM-HOME-SUMMARY-API（实现 gemini-agy2 → 评审 gemini-agy4）：商户首页经营概览汇总接口 GET /api/merchant/home/summary | review | P1 |  | ADM |  |  |  |
 | XR-ADM-INQ-QUARANTINE-SOURCE-GUARD | 独立交叉评审 ADM-INQ-QUARANTINE-SOURCE-GUARD | review | P1 |  | D2 |  |  |  |
 | XR-ADM-NOTIFY-PREFS-PUT-API | 独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType] | review | P1 |  | A6 |  |  |  |
+| XR-ADM-SEO-META-REDIRECT-API | 独立交叉评审 ADM-SEO-META-REDIRECT-API（实现 gemini-agy2 → 评审 gemini-agy4）：逐页 SEO 元数据与站内 301 重定向接口 | review | P1 |  | ADM |  |  |  |
 | XR-ADM-WALLET-REFUND-INVOICE-API | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-API | review | P1 |  | A5 |  |  |  |
 | XR-C6-FACT-QA-LOCATION-PG | 独立交叉评审 C6-FACT-QA-LOCATION-PG | review | P1 |  | C6 |  |  |  |
 | XR-C7-CATEGORY-MATCH | 独立交叉评审 C7-CATEGORY-MATCH | review | P1 |  | C7 |  |  |  |

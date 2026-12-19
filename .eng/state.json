@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0457d490713bbd66603d652bc794b89655a8cd0e3aaa89cf1b5d7f48036f2514",
+  "head": "fd6f64b950d2bdb275e02270910bb268d75f2e64a354d1ae49f6c017887f5aaa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6716,
+  "seq": 6719,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30616,12 +30616,17 @@
           "actor": "gemini:agy2",
           "text": "完成 SEO 逐页 meta、站点级 SEO 模板与站内 301 重定向读写接口（PG 持久化 + RLS 租户隔离 + 自循环/开放重定向/非法路径校验）。已覆盖 /api/seo/meta、/api/seo/redirects 以及前端实际请求的 /api/merchant/pages/meta、/api/merchant/pages/[pageId]/meta、/api/merchant/sites/[siteId]/settings/seo、/api/merchant/sites/[siteId]/redirects 和兼容路径 /api/pages/[pageId]/meta、/api/sites/[siteId]/settings/seo、/api/sites/[siteId]/redirects。新增并锁定验收测试 apps/admin/tests/adm-seo-meta-redirect-api.test.ts（.eng/test-locks/adm-seo-meta-redirect-api-tests.json，SHA256: 18799e553ebc5c56c13a49bafa91a3bda8e08c85fb1b5abf3e528d23ba9c9ee4）。",
           "ts": "2026-12-19T17:06:02.609Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-SEO-META-REDIRECT-API 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-SEO-META-REDIRECT-API-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T22:20:02.742Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "SEO 逐页 meta 与 301 重定向读写接口",
-      "updated_at": "2026-12-19T17:06:02.609Z"
+      "updated_at": "2026-12-19T22:20:02.742Z"
     },
     "ADM-SEO-PAGE-META": {
       "accept": "在独占路径 apps/admin/src/app/seo/page-meta/** 交付 /seo/page-meta 独立工作台（page/loading/error、纯 RSC 领域模型 page-meta-model.ts、实时 SERP 预览面板、站点模板卡片、主工作台组件与 zh-CN/en 双语对称字典）：1) 覆盖包含产品模板页（LED/UFO）的站点页面清单，支持按页 × 多语种配置 title、description、canonicalPath 与 noindex 开关，以及站点级 titleTemplate（{{pageTitle}} | {{siteName}}，兼容 %s）与 defaultDescription 模板管理；2) 接入搜索摘要合规守卫（seo-guard）拦截未核实认证与绝对化承诺，对接 PATCH /api/pages/[id]/meta 与 PATCH /api/sites/[id]/settings/seo（200 展示“发布后生效”回执并脱敏 36 位 UUID；404/501 诚实展示只读/未接入降级回执，绝不伪造已持久化成功；5xx/网络异常保留草稿并支持重试）；3) 实时 SERP 搜索摘要与社交分享卡预览、标题（<=60 字符）/描述（<=160 字符）字数与截断告警、缺失 Meta 筛选与一键定位跳页聚焦；4) 遵循 Tokens v2 零硬编码色值、min-h-11 触控目标、390px 零横向溢出、36 位 UUID 全量脱敏与 zh-CN/en 双语零混排。",
@@ -60209,6 +60214,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
       "updated_at": "2026-12-19T17:54:05.648Z"
+    },
+    "XR-ADM-SEO-META-REDIRECT-API": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-SEO-META-REDIRECT-API-cross-review.md，核验 J2-04 六维与 7/7 真实 PGlite 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T22:20:02.267Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SEO-META-REDIRECT-API",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、非 agy2 异体工位（gemini:agy4，分支 agent/xr-adm-seo-meta-redirect-api）完成 PR #1463（5844ba2c）J2-04 六维独立交叉评审，结论 APPROVED：核实危险协议/开放重定向/路径穿越/自跳转与多跳成环拦截、db.asTenant RLS 隔离、同源校验与 z.strictObject 校验；锁单指纹、7/7 真实 PGlite 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T22:20:02.535Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SEO-META-REDIRECT-API（实现 gemini-agy2 → 评审 gemini-agy4）：逐页 SEO 元数据与站内 301 重定向接口",
+      "updated_at": "2026-12-19T22:20:02.535Z"
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
