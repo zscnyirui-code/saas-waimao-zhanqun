@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a374b2bfe182106ad2be15315d8b72d6ea8aa78e464b4119f1185190d73ac374",
+  "head": "177bf5bff813584fd01fb3b7ab744c329c22602022ddecce53dd8ece5387628e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6607,
+  "seq": 6608,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -59002,11 +59002,17 @@
       "id": "REFERRAL-SIGNUP-OPEN",
       "kind": "feature",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。完成商户后台 /signup 选填推荐码透传（?ref= / ?referral= 规范化与异常提示不阻断）、SignupWorkbench 选填推荐码输入框与一键清空继续、全量 10 个 reason 中英文映射及 4xx referral_invalid / 2xx referralOutcome 回执展示、以及开户事务绑定适配层 signup-referral-binding.ts（封装 bindReferralAtSignupInTx，空值跳过且绝不抛错）。J2-03 测试锁 SHA256: a84a47f67e9e354ae9c7a8ddcbfbd1600f68be7a9b1a073c8d538a28c2878e66。",
+          "ts": "2026-12-19T09:23:01.496Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "注册开通接入推荐码绑定（注册不再需要邀请码，推荐码选填）",
-      "updated_at": "2026-12-19T07:16:13.745Z"
+      "updated_at": "2026-12-19T09:23:01.496Z"
     },
     "REFERRAL-SPEC": {
       "accept": "A1/A5/I1/I7 模块规格、manifest、rulings（R-145 所有者已确认；R-146 ~ R-153 待所有者确认）与 docs/ADR/0009 写明：注册不再需要邀请码；推荐码选填、每个租户自动拥有；返利 = 被推荐方实际消耗的平台加价部分 × 运营可配比例，永久有效，以钱包余额（REFERRAL_CREDIT，能花不能退）发放。",

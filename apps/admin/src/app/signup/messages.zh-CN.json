@@ -7,6 +7,8 @@
     "verifiedBadge": "已关联开户交接凭证",
     "verifiedBody": "当前开户流程已绑定交接参考号 {ref}，验证通过后将自动关联至新工作区。",
     "inviteLabel": "邀请凭证",
+    "referralLabel": "推荐码",
+    "referralInvalidHint": "地址栏中的推荐码参数无效，系统未自动填入；您仍可直接完成注册。",
     "sanitizedTitle": "无效的交接参数已被安全清理",
     "sanitizedBody": "地址栏中的交接参数格式不合法，系统已自动剔除异常内容；您仍可继续填写邮箱完成开户验证。"
   },
@@ -136,5 +138,27 @@
     "body": "当前环境尚未接入开户核验与租户创建后端接口，系统不会伪造新工作区。待服务端就绪后可返回本页继续完成开户。",
     "backToFormButton": "返回开户表单重试",
     "backToLoginButton": "前往登录页"
+  },
+  "referral": {
+    "label": "推荐码（选填）",
+    "hint": "填写 8 位十六进制推荐码，例如 A1B2C3D4；留空也可直接完成注册。",
+    "placeholder": "例如：A1B2C3D4",
+    "clearButton": "清空推荐码并继续",
+    "boundBadge": "推荐码已绑定",
+    "boundBody": "已关联推荐码 {code}。",
+    "unlinkedNoticeTitle": "工作区已开通，推荐码未绑定",
+    "invalidAlertTitle": "推荐码未生效，可清空后继续注册",
+    "reasons": {
+      "INVALID_CODE": "推荐码格式不正确，请输入 8 位十六进制字符（0-9、A-F），或留空直接注册。",
+      "NOT_FOUND": "未找到对应的推荐码，请核对后重试或清空继续注册。",
+      "SELF_REFERRAL": "不能使用本工作区自己的推荐码。",
+      "SHARED_MEMBER": "推荐人与当前账号存在共同成员，无法建立推荐关系。",
+      "SAME_LEGAL_NAME": "推荐人与当前注册主体属于同一法律实体，无法建立推荐关系。",
+      "REFERRER_NOT_ACTIVE": "该推荐码所属工作区当前未处于可用状态。",
+      "CYCLE": "检测到循环推荐关系，无法绑定该推荐码。",
+      "WINDOW_EXPIRED": "已超过推荐绑定有效时间窗口，推荐码未生效。",
+      "ALREADY_BOUND": "该工作区已绑定过推荐码，不能重复绑定。",
+      "HAS_WALLET_ACTIVITY": "该工作区已有钱包流水，无法再补绑推荐码。"
+    }
   }
 }
