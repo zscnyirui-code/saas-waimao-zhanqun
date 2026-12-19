@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "H1-POLICY-ROUTE-KEY",
+      "text": "完成 H1-POLICY-ROUTE-KEY（全量 80 迁移 PGlite 与旧 0001-0006 基线双库沙盒验证，无真实模型调用或外部联网）：更新 @platform/db-repositories 的 registerModelPolicyByPlatform，在事务内按 pg_constraint 检测 0200_h1_model_routing.sql 的四列唯一约束 model_policy_route_key（task_key, data_level, requires_cn_consent, requires_eligibility），全迁移库下按四列唯一键新增与同键更新（保持原 policyId 不换号、支持同任务多条件路由并存与备用端点/限额更新、完整保留 MG001/MG002/MG003 与 model_policy_pii_guard 触发器约束及审计一致性），同时无缝兼容旧 0001-0006 基线两列唯一键。遵循 J2-03 先锁定 packages/db-repositories/tests/h1-policy-route-key.test.ts SHA-256（复现 42P10 红灯后转绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "H1-POLICY-ROUTE-KEY",
+      "title": "恢复平台公开文案策略在全迁移库的登记与更新",
+      "summary": "registerModelPolicyByPlatform 适配 0200_h1_model_routing.sql 的四列唯一键（task_key, data_level, requires_cn_consent, requires_eligibility），消除全迁移库 42P10 冲突目标错误并保留旧基线兼容与全部合规触发器约束。"
+    }
+  ]
+}
