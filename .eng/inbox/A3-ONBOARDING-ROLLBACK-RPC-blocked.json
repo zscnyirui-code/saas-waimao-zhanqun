@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "external_review",
+      "title": "A3-ONBOARDING-ROLLBACK-RPC（#470）未完成：内置 RPC 数量与独立回退入口的冻结契约冲突",
+      "detail": "076ea3e3 的 agents-ci 在 packages/rpc-client/tests/rpc-client.test.ts:269 失败：PKG-27 要求挂载扩展之前商户和运营过程合计恰好 16，新增 onboarding.rollbackStep 后为 17。A3 独立验收直接从 createPlatformApiServer 创建后调用回退，没有安装扩展；现有商户集群也未挂载该扩展。只移到扩展层会让回退入口缺失。保留两个锁、已有实现及权限校验，暂停交接和合并。",
+      "needs": "请 dot3（rpc-client）与 API 入口维护方正式约定兼容的注册方案，由独立验收方按治理流程补齐版本化契约及实际入口消费验证。保留旧锁，不隐藏过程、不删旧入口、不按会话回调裁剪。两套契约可同时满足后再从本分支复验。"
+    }
+  ]
+}
