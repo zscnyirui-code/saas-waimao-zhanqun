@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 D1-PUBLIC-INQUIRY-TARGET-READ-PG 独立交叉评审（APPROVED）（XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG）</h3>
+      <p>异体工位按 J2-04 六维审计 PR #1464（e6eb1a9b）公开询盘站点归属与 LIVE 版本 app_public 只读核验仓储，实测 PGlite 双租户/冻结/版本失配 3/3 用例全绿，出具 docs/engineering/reviews/D1-PUBLIC-INQUIRY-TARGET-READ-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：D5-CHAT-INCREMENTAL：修复客服开关切换时静态站点增量编译页面浮窗与共享 CSS/JS 资源同步刷新（D5-CHAT-INCREMENTAL）</h3>
+      <p>补齐 apps/renderer/src/incremental.ts 对 enableStorefrontChat 开关及页面独立 ChatLauncher 区块的逐页脏判定与可用事实摘要快照比对，消除开关开启漏渲染按钮或关闭/撤回后残留缺件资源引用的缺陷，并锁定 4 项 J2-03 独立验收测试（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：D1-PLAIN-FORM-RECEIPT-UI：修复普通买家询盘表单仅按可核实 inquiryId 回执展示已受理状态（D1-PLAIN-FORM-RECEIPT-UI）</h3>
+      <p>在 apps/renderer/src/compiler.ts 校验同源 Worker 返回 200/201 且含有效 JSON inquiryId 才显示已受理，缺回执或断网时保留输入并按当前语言提示未确认，兼容 #1009 表单传输契约并锁定 12 项隔离 DOM 验收测试（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台新增钱包概览、转账水单、余额退款、消耗争议与开票登记真库 API（ADM-WALLET-REFUND-INVOICE-API）</h3>
+      <p>补齐 /api/wallet/summary、/api/wallet/transfer-slips、/api/wallet/refunds、/api/wallet/usage/[usageId]/disputes 与 /api/wallet/invoices（含详情）五组 PostgreSQL 真库接口，遵循 0151/0152/0140 行级安全、A5-05 币种锁定、决策 88 运营补偿不可退及全量短码脱敏。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：恢复平台公开文案策略在全迁移库的登记与更新（H1-POLICY-ROUTE-KEY）</h3>
       <p>registerModelPolicyByPlatform 适配 0200_h1_model_routing.sql 的四列唯一键（task_key, data_level, requires_cn_consent, requires_eligibility），消除全迁移库 42P10 冲突目标错误并保留旧基线兼容与全部合规触发器约束。</p>
     </article>
