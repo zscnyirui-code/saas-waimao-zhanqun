@@ -5,6 +5,7 @@ import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import {
   appendBuyerPagesToRelease,
+  buildProductGridDependencySnapshot,
   type CompileInput,
   compileSinglePageForLocale,
   compileStaticSiteRelease,
@@ -95,6 +96,29 @@ function usesDynamicAllCertificates(root: unknown): boolean {
     if (obj.type === 'CertificateWall' && obj.props && typeof obj.props === 'object') {
       const source = (obj.props as Record<string, unknown>).source
       if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'all') {
+        return true
+      }
+    }
+    for (const val of Object.values(obj)) {
+      stack.push(val)
+    }
+  }
+  return false
+}
+
+function usesManualProductGrid(root: unknown): boolean {
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === null || typeof node !== 'object') continue
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item)
+      continue
+    }
+    const obj = node as Record<string, unknown>
+    if (obj.type === 'ProductGrid' && obj.props && typeof obj.props === 'object') {
+      const source = (obj.props as Record<string, unknown>).source
+      if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'manual') {
         return true
       }
     }
@@ -283,6 +307,7 @@ export function compileIncrementalSiteRelease(
 
   // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
   let certSnapshotChanged: boolean | null = null
+  let productGridSnapshotChanged: boolean | null = null
   const productSpecChangedById = new Map<string, boolean>()
   const dirtyPageIds = new Set<string>()
   const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
@@ -311,6 +336,20 @@ export function compileIncrementalSiteRelease(
         certSnapshotChanged = usableCertificateSnapshot(prevFacts, previousInput.today) !== usableCertificateSnapshot(nextFacts, nextInput.today)
       }
       if (certSnapshotChanged) {
+        pageDirty = true
+      }
+    }
+
+    if (!pageDirty && usesManualProductGrid(page.document)) {
+      if (productGridSnapshotChanged === null) {
+        try {
+          const prevPlan = prepareCompilePlan(previousInput, registry)
+          productGridSnapshotChanged = buildProductGridDependencySnapshot(previousInput, prevPlan) !== buildProductGridDependencySnapshot(nextInput, nextPlan)
+        } catch {
+          productGridSnapshotChanged = true
+        }
+      }
+      if (productGridSnapshotChanged) {
         pageDirty = true
       }
     }
