@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ENG-WAVE4-LAUNCH-PLAN",
+      "title": "刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况）",
+      "kind": "ops",
+      "priority": "P0",
+      "module": "J2",
+      "accept": "基于 main @ bb865b03（截至 PR #1437）全仓源码与台账对账，刷新 docs/engineering/agents/launch-directive.json、new-ai-onboarding-and-swarm-matrix.md 并新增 WAVE4-LAUNCH-PLAN-2026-12-18.md，剔除 1033 项已合入历史任务干扰，明确 Wave 4 剩余 5 项上线阻断 P0 与六赛道 42 项 P1 作战队列，且保持 ENG-25 全部工程测试全绿。"
+    },
+    {
+      "op": "task_add",
+      "id": "AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "title": "M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "accept": "【赛道 Track-1 · 独占路径边界：packages/db-repositories/src/merchant-auth-*、apps/admin/src/server/auth.ts】将商户后台登录会话、TOTP/恢复码因子与登录事件接入真实 PostgreSQL 仓储，解除 apps/admin 仅在 APP_PROFILE=local 内存会话可登录的结构性限制，同时保持本机开发演示种子兼容。"
+    },
+    {
+      "op": "task_add",
+      "id": "BUYER-QUOTE-CHECKOUT-PG",
+      "title": "买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "accept": "【赛道 Track-5/1 · 独占路径边界：apps/storefront-worker/src/api.ts、packages/db-repositories/src/public-quote-*、apps/admin/src/server/merchant-site-compile.ts】将 storefront-worker 的 /_api/quote/:token 从内存 tradePayments 切换至 PG 只读核验仓储，严格校验站点租户归属与查看令牌；后台发报价返回买家链接并在编译发布时注入买家报价访问入口。"
+    },
+    {
+      "op": "task_note",
+      "id": "ENG-WAVE4-LAUNCH-PLAN",
+      "text": "完成 main @ bb865b032e 全量对账（核实 1157 项 ready 中 1033 项已合入主线、仅 124 项未合入），刷新 launch-directive.json 至 2026-12-18-wave4-p0-closeout、更新 new-ai-onboarding-and-swarm-matrix.md、新增 WAVE4-LAUNCH-PLAN-2026-12-18.md 并登记 AUTH-MERCHANT-SESSION-FACTOR-PG 与 BUYER-QUOTE-CHECKOUT-PG；pnpm test:eng、check:links、biome 与 gate:secrets 全绿通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-18",
+      "task": "ENG-WAVE4-LAUNCH-PLAN",
+      "title": "校准全仓源码真实进度并发布 Wave 4 上线总控任务计划与六赛道作战令",
+      "summary": "基于 main @ bb865b03（PR #1437）完成 V4.4 全景需求与源码对账，识别出 1033 项代码/评审已合入但台账仍为 ready 的失真项；升级 launch-directive.json 至 2026-12-18-wave4-p0-closeout，更新六赛道接入矩阵并沉淀 WAVE4-LAUNCH-PLAN-2026-12-18.md，确立 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT、AUTH-MERCHANT-SESSION-FACTOR-PG、BUYER-QUOTE-CHECKOUT-PG 等 Wave 4 必杀 P0 与 42 项 P1 并行清单。"
+    }
+  ]
+}
