@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-MIG-KYB-CASE-VERSION",
+      "title": "独立交叉评审 OPS-MIG-KYB-CASE-VERSION（实现 gemini-agy4 → 评审 gemini-agy6）：1016 kyb_case.version 乐观锁迁移与 PG 仓储",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M4 乐观并发核验，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-MIG-KYB-CASE-VERSION",
+      "text": "由非实现分支、非 agy4 异体工位（gemini:agy6，分支 agent/xr-ops-mig-kyb-case-version）完成 PR #1454（7babeea2）J2-04 六维独立交叉评审，结论 APPROVED：核实 1016_ops_kyb_case_version.sql 增量添加 kyb_case.version（回填 1）与 kyb_case_z_version_bump 单调递增触发器（未触碰已应用迁移），ops-kyb-case-version-repo.ts 强制 DB_ENTRY=ops + PLATFORM_ADMIN/OPERATIONS 写角色守卫（REVIEWER/SUPPORT/FINANCE_OPS 403）、原子乐观锁冲突返回 version_conflict 且零脏写、HIGH 风险强制 SECOND_PERSON/DELAYED 并拦截自审；锁测指纹、PGlite 4/4、typecheck、verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-MIG-KYB-CASE-VERSION",
+      "text": "独立交叉评审 XR-OPS-MIG-KYB-CASE-VERSION 已审核通过（APPROVED，报告：docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md），无高/中危缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-OPS-MIG-KYB-CASE-VERSION",
+      "title": "完成 OPS-MIG-KYB-CASE-VERSION 独立交叉评审（APPROVED）",
+      "summary": "异体工位按 J2-04 六维审计 PR #1454（7babeea2）迁移 1016 kyb_case.version 单调触发器、乐观并发冲突消解与高危双人复核仓储，实测全迁移 PGlite 4/4 用例全绿，出具 docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md（APPROVED）。"
+    }
+  ]
+}
