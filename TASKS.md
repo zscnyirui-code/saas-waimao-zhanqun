@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1457 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1461 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1161 |
+| 就绪（ready） | 1165 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1161
+## 就绪（ready）· 1165
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -125,9 +125,11 @@
 | UX-FIX-NAV-CLEANUP-P1P2 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验 | fix | P0 | FRZ-04 |  |  |  |  |
 | WWW-SIGNUP-INVITE-WIRE | 平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a） | feature | P0 |  | A1 |  |  |  |
 | WWW-W08-TOKEN-CONSUME | W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0） | feature | P0 |  | I7 |  |  |  |
+| XR-AUTH-MERCHANT-SESSION-FACTOR-PG | 独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储 | review | P0 |  | A1 |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
 | XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
+| XR-FIX-DB-ENTRY | 独立交叉评审 FIX-DB-ENTRY（实现 gemini-agy4 → 评审 gemini-agy6）：connectFromEnv / createEntryDb 数据库入口运行时失败关闭守卫 | review | P0 |  | A1 |  |  |  |
 | XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
@@ -908,12 +910,14 @@
 | WWW-UI-HERO-FUNNEL | 补齐平台官网 W01 首屏与邀请码开户/登录注册漏斗 | feature | P1 | FRZ-09 |  |  |  |  |
 | WWW-W08-ACTION-LEGAL | 官网 W08 签名短链确认页与 F01 法律文档页（apps/www） | feature | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-W08-ACTION-ROUTE-RENDER | 修复官网 W08 确认页的 Next.js 服务端渲染边界 | fix | P1 |  | I7 |  |  |  |
+| XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |
 | A2-MEMBER-TENANT-STATE-PG | A2：在已认证的成员事务内只读核对当前租户生命周期 | feature | P2 | FRZ-03、FRZ-04、PKG-18 | A2 |  |  |  |
 | A3-CHURN-LATE-WINDOW-DEDUPE | A3-12 首次评估已到 72 小时的向导提醒去重 | fix | P2 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |

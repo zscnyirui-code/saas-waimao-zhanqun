@@ -10,6 +10,74 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG 独立交叉评审（APPROVED）（XR-AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1452（ed44528a）M-A1 商户真库身份会话、0105 auth_factor AES-256-GCM TOTP / 一次性恢复码第二因子门禁与 login_event 限速隔离，实测 PGlite 锁定套件与 FRZ-09 回归 50/50 全绿，出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:swarm：新增公开询盘已发布站点归属与 LIVE 版本 PG 只读核验仓储（D1-PUBLIC-INQUIRY-TARGET-READ-PG）</h3>
+      <p>新增 readPublicInquirySiteTargetInDb 与 requirePublicInquirySiteTargetInDb：在 app_public 只读事务下核对 edge_route 与 LIVE site_release，对缺失、冻结、下线、版本不符或跨租户失配一律失败关闭。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-VIDEO-ENTRY：为买家主视觉 Hero 视频与正文 Video 区块接入点击与键盘播放控件（C7-VIDEO-ENTRY）</h3>
+      <p>在 @platform/renderer 编译器中为有效 YouTube/Vimeo 配置的 Hero 视频与正文 Video 区块接入原生点击/键盘播放按钮与 hasVideoTrigger 脚本检测，零预载第三方播放器与脚本，无视频时不造假入口并保留海报及工厂参观既有交互（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台支持工单路由补齐本人普通工单只读列表 GET 接口（A7-OWN-TICKET-LIST-READ-PG）</h3>
+      <p>在 /api/support/tickets 新增只读 GET 接口，严格按当前登录成员与活跃租户过滤本人提交的 ADMIN 来源 GENERAL/SITE 普通工单（最多 50 条、仅输出 id/status/firstResponseDueAt/firstRespondedAt 四键与 private, no-store），兼容 /settings/tickets 与 /help 工作台列表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：商户后台共享按钮与交互控件全面补齐 &gt;= 44px 无障碍触控目标（ADM-BUTTON-SM-TOUCH-TARGET）</h3>
+      <p>按 Tokens v2 与 modern-web-guidance form-factor-adaptation 规范，将 Button（sm/default/icon）、SegmentedControlItem、DropdownMenuItem、SortableHeader、DatePicker、MultiSelect 与 InfoPopover 等交互原语统一升级至 &gt;= 44px（min-h-11 / size-11）触控尺寸。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户后台新增按事件保存个人通知偏好 PUT 接口（ADM-NOTIFY-PREFS-PUT-API）</h3>
+      <p>新增 PUT /api/notifications/preferences/[eventType] 真库接口，支持按 NOTIFIABLE_EVENTS 幂等写入或清除当前登录成员在 0154 notification_pref 的渠道与每日摘要偏好，并实时返回合并后的生效通知配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：交付自动化配方库、三栏授权流程画布与 390px 三语询盘字段预览工作台（DSN-AUTO）</h3>
+      <p>新增 @/components/automation（H2/H6 内置外贸自动化配方卡片、触发→动作→常设授权三栏画布、全局暂停开关与 L0–L2 自主度守卫），并集成 Figma DSN-AUTO 询价字段必填/选填/隐藏切换与 390px 英/简/繁移动买家预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 Wave 4 P0-4 FIX-DB-ENTRY 独立交叉评审（APPROVED）（XR-FIX-DB-ENTRY）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1448（9e1b6bb1）数据库进程入口运行时失败关闭守卫与全仓 connectFromEnv 调用边界，实测新旧锁定套件 25/25 及 @platform/db 全量回归通过，出具 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：kyb_case 新增乐观锁 version 列与单调递增触发器及并发冲突防护 PG 仓储（OPS-MIG-KYB-CASE-VERSION）</h3>
+      <p>新增 1016_ops_kyb_case_version.sql 为 kyb_case 添加 version 列与单调递增触发器 kyb_case_z_version_bump，并提供平台运营台乐观并发判定与高危双人复核 PG 仓储 ops-kyb-case-version-repo.ts。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：首页手选商品网格按同版公开目录显示商品和可达入口（C7-PRODUCT-GRID）</h3>
+      <p>为 @platform/renderer 的 ProductGrid 区块接入 manual 手选模式：严格按所选顺序与数量上限过滤展示同版已发布公开且详情页可达的商品（缺项不补位），对齐 C1-06 / R-028 可达询盘入口与增量编译一致性。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy2：Puck 可视化编辑器覆盖层与画布样式全面接入 @platform/design-tokens Tokens v2 变量（ADM-EDITOR-TOKENS-V2）</h3>
+      <p>清理编辑器 block-preview.tsx、editor-overrides.tsx、fields.tsx、placeholder.tsx 残留的 rgba() 阴影与覆盖层色值字面量，统一复用 @platform/design-tokens 的 SHADOW_TOKENS 与 var(--color-*) / var(--radius-*) / var(--font-sans) 设计令牌。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 OPS-DISPUTE-EVIDENCE-PG 独立交叉评审（APPROVED）（XR-OPS-DISPUTE-EVIDENCE-PG）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1447（2754abe6）O32 拒付证据清单 PG 仓储、0630 组合外键与触发器约束、运营员工写权限边界、截止时间守卫及回调幂等，实测全迁移 PGlite 5/5 用例通过，出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 独立交叉评审（APPROVED）（XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
+      <p>异体工位按 J2-04 六维逐行审计 PR #1443（d3a04847）公开买家询盘统一服务端 Turnstile 核验、明确隐私同意前置门禁、syntheticProbe 防越权与匿名幂等回执，实测 PGlite 锁定验收套件与全量回归通过，出具 docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 DS-DESIGN-TOKENS-PKG 独立交叉评审（APPROVED）（XR-DS-DESIGN-TOKENS-PKG）</h3>
+      <p>异体工位对照 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css、dark-mode）审计 PR #1446（ba38592e）@platform/design-tokens 37 条令牌单一来源与三端样式去重，实测锁定套件与后台令牌回归全绿，出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md（APPROVED）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：统一连接器普通交付与根入口 AGENTS.md 的分片台账及自动合并规程（ENG-CONNECTOR-INBOX-DOCS）</h3>
+      <p>修订 docs/engineering/agents/connector-workstation.md 普通流程与根入口 AGENTS.md 领取/交付闭环条款：统一要求核实 Git-v2 单文件 lease.json 租约、PR 只新增 .eng/inbox/&lt;ID&gt;.json 分片而不上传六份全局文件、普通交付直开正式 PR 即转下一项并交由同一 SHA 双绿自动合并（草稿仅限阻塞或暂缓）、受保护改动于末次提交后贴 agents:manual，同时原样保留 #321 专段原文。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy1：商户身份会话、0105 auth_factor 与 login_event 接入 PG 仓储（AUTH-MERCHANT-SESSION-FACTOR-PG）</h3>
+      <p>新增 merchant-auth-pg 真实 PostgreSQL 仓储（DB_ENTRY=admin 最小角色边界、0105 session 仅存 SHA-256 摘要、auth_factor AES-256-GCM TOTP 加密与 10 个一次性恢复码、login_event 连续 5 次失败 15 分钟锁定），并将 apps/admin/src/server/auth.ts 接入真库会话与第二因子核验，同时保持本机无库演示模式 100% 向后兼容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：收紧 connectFromEnv / createEntryDb / assertAppIdentity 数据库入口运行时失败关闭守卫（FIX-DB-ENTRY）</h3>
+      <p>在 packages/db/src/connect.ts 对 opts 与 entry 增加严格运行时校验（Object.hasOwn(DB_ENTRIES, entry)），拦截缺失、非法及原型属性键入口参数在建连接池前失败关闭，防止非 local 生产进程退化为全功能 all 角色。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:swarm：收紧买家站公开询盘 JSON 与表单统一服务端 Turnstile 核验及明确同意门禁（FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT）</h3>
       <p>修复 storefront-worker 公开询盘真库入口的核验与同意边界：统一各提交格式经服务端 turnstile.verifyToken 核验（缺失/未过 403，不可用/异常 503），在消耗一次性核验令牌前校验明确隐私同意与字段约束（未确认同意返回 422 且零写入），忽略公开请求体自述的 syntheticProbe，保留匿名回执与同键幂等并锁定 4 组独立 PGlite 验收测试。</p>
     </article>

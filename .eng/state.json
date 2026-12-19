@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "8ff5aa41d6d7cd67f8118e882a2f0eb91e72e424484f9bf91dd54a4a392571e3",
+  "head": "d20a5aa94d4d36f7c2fe8a1e21ca3f7addc1c0be9584de4942d4d3e319a61b31",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6614,
+  "seq": 6640,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25002,11 +25002,17 @@
       "id": "A7-OWN-TICKET-LIST-READ-PG",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 A7-OWN-TICKET-LIST-READ-PG（UI-AU-12）：在 apps/admin/src/app/api/support/tickets/route.ts 补齐只读 GET 处理器（保持原 POST 契约不变），基于当前会话 + ACTIVE 成员 + 活跃租户与只读 MEMBER 事务严格限定 tenant_id = session.tenantId 且 opened_by = session.userId、source = 'ADMIN'、category IN ('GENERAL', 'SITE')，按 created_at DESC, id DESC 返回最多 50 条，每条仅输出 { id, status, firstResponseDueAt, firstRespondedAt } 四键并带 Cache-Control: private, no-store，拒绝任何查询串参数且零泄露标题/正文/上下文/分配人。J2-03 测试锁 SHA256: 77732d2fb0be544d8d457026ec258f699032a1f6c88a28b518a694fe1d650c8d。",
+          "ts": "2026-12-19T15:03:27.983Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户按当前身份查看本人已提交的普通工单列表",
-      "updated_at": "2026-12-15T22:00:59.895Z"
+      "updated_at": "2026-12-19T15:03:27.983Z"
     },
     "A7-OWN-TICKET-STATUS-READ-PG": {
       "attempts": 0,
@@ -25905,11 +25911,17 @@
       "fps": [],
       "id": "ADM-BUTTON-SM-TOUCH-TARGET",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility（WCAG 2.5.5 / Tokens v2 触控目标 >= 44×44 CSS 像素，图标移除按钮通过 ::after 伪元素扩展热区）。补齐商户后台共享交互原语（Button sm/default/icon、SegmentedControlItem、DropdownMenuItem/RadioItem、SortableHeader、DatePicker 触发器/翻月/日期格、MultiSelect 容器/触发器/标签移除热区/选项行、InfoPopover 触发器）至 min-h-11 / size-11（>= 44px），不破坏任何既有锁测。J2-03 测试锁 SHA256: 5b5e27c216ed3f6240b355c4d9033311fef25bbac8edcd3c7a0d50b8787707dd。",
+          "ts": "2026-12-19T15:01:02.303Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "admin 按钮 sm 尺寸点击区补到 44px",
-      "updated_at": "2026-12-16T00:34:38.731Z"
+      "updated_at": "2026-12-19T15:01:02.303Z"
     },
     "ADM-COMMAND-PALETTE-WORKBENCH": {
       "accept": "在独占路径 apps/admin/src/app/search/command-palette/** 与独立锁测 apps/admin/tests/adm-command-palette-workbench.test.ts 内交付商户后台全局快捷搜索命令面板与跨模块直达专页（零修改既有 command-palette.tsx、layout.tsx、全局 messages/*.json、.eng/state.json 或 .eng/events.jsonl）：1) 原生 <dialog>（showModal()、aria-labelledby、零冗余 role/aria-modal）支持点击触发按钮与 Meta+K / Ctrl+K 快捷键呼出（外部文本输入框与 IME 组合态不劫持），Esc 或关闭按钮关闭并将焦点精确归还触发按钮；2) 支持键盘 ArrowDown / ArrowUp 首尾循环移动高亮候选、Enter 跳转站内路由，强制执行站内路径安全白名单净化（拦截 //evil、javascript:、外部域名与未登记路径）；3) 聚合页面快捷导航、询盘与客户、产品与型号、报价单与收款、设置与合规五大分组，支持对接 GET /api/merchant/search?q=... 并在 404/501 时平滑降级为本地快捷导航目录且诚实提示，按角色权限自动裁剪高敏写操作命令（VIEWER 只读角色自动隐藏发布站点、创建报价等写命令）；4) 支持最近访问记录（上限 5 条去重、一键清空）、空查询展示最近访问与推荐入口、0 匹配结果清晰空态与一键重置关键词归焦、500 搜索异常 role=\"alert\" 可重试；5) 满足 Tokens v2 零硬编码色值、交互控件全量 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出与 zh-CN/en 双语 100% 递归对称（零内部编号泄露）。",
@@ -27358,11 +27370,17 @@
       "fps": [],
       "id": "ADM-EDITOR-TOKENS-V2",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：design-token-reactivity、form-factor-adaptation（编辑器画布与覆盖层统一消费 @platform/design-tokens 单一来源 Tokens v2 变量，不硬编码 rgb/rgba/hsl/#hex 色值）。替换 block-preview.tsx 中残留的 rgba() 阴影、插槽边框/底色与卡片渐变遮罩为 SHADOW_TOKENS 及 var(--color-focus-ring) / var(--color-brand-soft) / var(--color-ink)，统一 editor-overrides.tsx 覆盖徽标语义令牌 var(--color-on-brand) 以及 placeholder.tsx / fields.tsx 的 Tokens v2 圆角与字体变量，并保持既有锁测 100% 兼容。J2-03 测试锁 SHA256: 8574bc63f82a2ac70cd4f4fa7f977becc56d2756b6da89e5e8e5a2ad0e6e6398。",
+          "ts": "2026-12-19T14:38:10.610Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "Puck 编辑器覆盖层硬编码色值改用设计令牌变量",
-      "updated_at": "2026-12-16T00:34:38.884Z"
+      "updated_at": "2026-12-19T14:38:10.610Z"
     },
     "ADM-EDITOR-UNSAVED-LEAVE-GUARD": {
       "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。",
@@ -29171,11 +29189,17 @@
       "fps": [],
       "id": "ADM-NOTIFY-PREFS-PUT-API",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "工位记录：actor=gemini:agy1。完成 Wave 4 Track-1 P1 ADM-NOTIFY-PREFS-PUT-API（UI-DX-07）：新增 apps/admin/src/app/api/notifications/preferences/[eventType]/route.ts，校验同源 Origin、NOTIFIABLE_EVENTS 白名单与严格 JSON 载荷，剥离常驻 IN_APP 并对外部渠道去重后幂等写入 0154 notification_pref（notification_pref_one_row），支持置空删除个人覆盖回退至租户级默认，经 createNotificationPreferenceRepository.readEffective 读回合并生效偏好并严格遵循跨成员与跨租户 RLS 隔离。J2-03 测试锁 SHA256: cb6aef65305cfd9d92bf4b303be9efc1d8a1bb1ce46d71b6d795085524278c86。",
+          "ts": "2026-12-19T14:59:35.500Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "通知偏好按事件类型保存接口 PUT /api/notifications/preferences/[eventType]",
-      "updated_at": "2026-12-16T00:34:38.105Z"
+      "updated_at": "2026-12-19T14:59:35.500Z"
     },
     "ADM-ONBOARDING-CONFIRM-INDUSTRY": {
       "accept": "仅接通向导首步：复用 #950 的真实开通会话、#905 的已发布行业目录和 #931 的同源行业确认接口。选择真实已发布行业与合法业务类型，显式确认时仅提交该会话的 sessionId、industryCode 和 businessType；没有有效会话或有效选项不提交。仅在回执属于当前会话且服务端已到 MARKETS 时显示已保存并可继续；失败、超时、失效回执或选择变更时保留输入且不宣称成功，避免重复提交。不得把原本地演示步骤、样例行业或任意 2xx 当成服务端进度。独立先锁后开发，隔离验证真实目录选项、有效回执、错误与并行重复操作；不更改现有锁、身份权限、市场步骤、数据模型或部署，不使用真实商户资料。",
@@ -31707,11 +31731,22 @@
       "id": "AUTH-MERCHANT-SESSION-FACTOR-PG",
       "kind": "feature",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "工位记录：actor=gemini:agy1。完成 Wave 4 P0-2 AUTH-MERCHANT-SESSION-FACTOR-PG（M-A1）：新增 packages/db-repositories/src/merchant-auth-pg.ts（严格兼容 DB_ENTRY=admin 的 app_auth + app_user 最小权限边界，实现 user_account + ACTIVE membership 活跃租户身份核验、0105 session 32 字节 SHA-256 token_hash 与 14d 空闲/60d 上限/登出吊销/成员停用即失效、0105 auth_factor AES-256-GCM TOTP 密钥加密与 userId AAD 隔离 + 10 个一次性 SHA-256 恢复码、login_event 连续 5 次失败锁定 15 分钟与 member_logins 跨租户行级安全查询）；更新 apps/admin/src/server/auth.ts 接入 PG 认证仓储与 completeAdminSecondFactor 第二因子门禁，非 local 档位绝不回显 devCode，无库本机档位 100% 兼容 FRZ-09 既有锁测。J2-03 测试锁 SHA256: 209e9f037d55e06e2aab77a01fd89b7efdd4b8fd0ef43c66d464a362360ae3f8, 3e6bdb6eab74851574352c35558e748479c563f93bf067e9cdecff4104b7708a。",
+          "ts": "2026-12-19T14:34:08.000Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-AUTH-MERCHANT-SESSION-FACTOR-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T15:22:04.819Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储",
-      "updated_at": "2026-12-19T08:13:16.442Z"
+      "updated_at": "2026-12-19T15:22:04.819Z"
     },
     "B1-APPLIANCE-CSV-QA-DOT5": {
       "accept": "合成家电表通过真实 CSV 解析及候选筛选，保留行列和文件来源，正确规范重量、功率及容量；未经确认需要核实的材质不进入候选。",
@@ -39794,11 +39829,17 @@
       "id": "C7-PRODUCT-GRID",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: card, html, accessibility），遵循独立 <article class=\"card\"> 语义结构、避免整卡包裹巨型链接产生冗余焦点、满足 WCAG 2.5.3 Label in Name 与 2.4.4 卡片操作区分命名。J2-03 TDD 先锁定 apps/storefront-worker/tests/c7-product-grid.test.ts（SHA-256: 19d9485b567c3d1c89f45576d5013f7ce1678db3283ca29c2e15583a35002973，先证旧实现 ProductGrid 读取不存在的 props.items 导致 4/4 红灯）。在 apps/renderer/src/types.ts、apps/renderer/src/compiler.ts 与 apps/renderer/src/incremental.ts 中实现 ProductGrid 手选模式（source.kind === 'manual'）：按所选 productIds 顺序与 limit 上限仅展示同版已发布且允许公开的商品（同时支持 CompileInput.products、同版 buyerPages.catalog 公开目录与同版 Catalog 区块条目，校验同版详情页路由真实可达，缺项与草稿/非公开项绝不拿其他款补位）；换选后双语卡片、详情链接、离线搜索索引与增量编译一致更新；遵循 C1-06 / R-028，在 showInquiryButton=true 且同页或站内联系页存在可达 InquiryForm 时渲染可达 #inquiry 链接，关闭或全站无表单时不显示（本地沙盒 / builtin 存储与边缘 Worker 核验全绿）。",
+          "ts": "2026-12-19T14:38:12.184Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "首页手选商品网格按同版公开目录显示商品和可达入口",
-      "updated_at": "2026-12-14T08:19:26.295Z"
+      "updated_at": "2026-12-19T14:38:12.184Z"
     },
     "C7-PRODUCT-GRID-INTAKE-DOT5": {
       "accept": "在同一份公开合成目录中两次手选不同的双款组合，核对买家首页、详情与询盘入口。若选品未渲染，仅登记 Dot3 商品网格数据接入，不改源码或发布接线。",
@@ -40258,11 +40299,17 @@
       "id": "C7-VIDEO-ENTRY",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 C7-VIDEO-ENTRY（C1-05/07、C7-01 R1）买家主视觉 Hero 视频与正文 Video 区块点击/键盘播放控件接入（J2-03 TDD 先行锁测 .eng/test-locks/c7-video-entry-tests.json；现代 Web 指南：lazy-load-video-and-audio、html、accessibility（首屏 LCP 主视觉海报保持 fetchpriority=\"high\" 且不加 loading=\"lazy\"，正文海报保持懒加载；使用原生 <button type=\"button\"> 搭配包含可见文本且区分区块标题的 aria-label 与 <iframe> 描述性 title；不预载第三方播放器或第三方脚本，激活后将焦点平滑移交新挂载的 iframe 且避免 full-bleed 下被负层级遮挡））。在 apps/renderer/src/compiler.ts 按 sitespec/primitives.ts 白名单校验 YouTube/Vimeo 视频编号，为有效 Hero 视频与正文 Video 渲染 [data-video-trigger] 按钮并纳入 detectInteractiveNeeds.hasVideoTrigger，支持点击及键盘 Enter/Space 独立或同页并列触发，无视频（如 Video video=null）时不生成假入口且不注入多余脚本（沙盒）。",
+          "ts": "2026-12-19T15:08:13.265Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "为买家主视觉和正文视频接入已有的点击播放控件",
-      "updated_at": "2026-12-14T08:33:22.533Z"
+      "updated_at": "2026-12-19T15:08:13.265Z"
     },
     "C7-VIDEO-ENTRY-INTAKE-DOT5": {
       "accept": "仅用合成视频编号和本地海报，核对两版买家页控件与海报点击结果，对照已有工厂参观区块。只登记入口问题，不联网或验证实际播放。",
@@ -41830,11 +41877,17 @@
       "id": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
       "kind": "feature",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "工位记录：actor=gemini:swarm。完成 packages/db-repositories/src/public-inquiry-target-read.ts（强制 DB_ENTRY=edge / app_public 只读事务 SET TRANSACTION READ ONLY，按服务端规范化 hostname 与可信边缘指针交叉校验 0460 edge_route 与同租户同站点 LIVE site_release，严格拒绝跨租户篡改、SUPERSEDED 旧版、storage_prefix 失配、FROZEN/OFFLINE 站点及 SUBDOMAIN_ONLY 自定义域越界，仅返回最小内部归属四键 { tenantId, siteId, releaseId, canonicalSiteUrl }，零权限新增、零迁移改动、绝不读取 inquiry）。J2-03 测试锁 SHA256: 58ca259a3a8f9dd0c962a6967853210ccbd8808e07e58c26f212e5dbc30e01c0。",
+          "ts": "2026-12-19T15:15:14.143Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "校验公开询盘请求对应的已发布站点",
-      "updated_at": "2026-12-14T08:09:04.823Z"
+      "updated_at": "2026-12-19T15:15:14.143Z"
     },
     "D1-PUBLIC-OWNER-INBOX-DOT5": {
       "accept": "全迁移合成库中，同一受信站点两条不同键的普通表单各只返回 accepted:true，店主每次重开收件箱各新增一个 NEW/WEB_FORM 摘要；反序原键原文重试不改变两条记录的编号、状态、渠道或受理时间。不接页面、Worker、正式站点解析、自动分派或外发。",
@@ -45131,12 +45184,17 @@
           "actor": "gemini:agy2",
           "text": "完成 packages/design-tokens（@platform/design-tokens，private ESM）单一来源迁移，收敛 Tokens v2 · 01 Slate Daylight 全部 37 条声明（35 条 @theme + 2 条响应式 --target-size）。apps/admin、apps/www、apps/ops 三端 package.json 已接入 workspace:* 依赖，globals.css 改用 @import '@platform/design-tokens/tokens.css' 并移除全部 --color-* / --radius-* / --shadow-* / --font-sans / --target-size 重复定义（grep --color- 0 命中）；仅保留 4 条与单一来源一致的 --motion-* 桥接行以兼容既有锁测 adm-ui-tokens-sync.test.ts。新增 J2-03 锁测 packages/design-tokens/tests/design-tokens.test.ts（5/5 通过）及测试锁 .eng/test-locks/ds-design-tokens-pkg-tests.json。已知锁测冲突（未改既有锁测）：apps/admin/tests/adm-admin-playwright-audit.test.ts 第 72 行直接正则匹配 apps/admin/src/app/globals.css 中的 --color-brand: #4f46e5，待合并人工评审时决定同步更新该锁测。",
           "ts": "2026-12-19T13:40:20.654Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-DS-DESIGN-TOKENS-PKG 已审核通过（APPROVED，报告：docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:12.205Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "新建 packages/design-tokens 统一 admin、www、ops 三端设计令牌（UI-DS-01，所有者已批准）",
-      "updated_at": "2026-12-19T13:40:20.654Z"
+      "updated_at": "2026-12-19T14:34:12.205Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -45148,11 +45206,17 @@
       "id": "DSN-AUTO",
       "kind": "feature",
       "module": "H6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位记录：actor=gemini:agy2。现代 Web 指南：form-factor-adaptation、accessibility、design-token-reactivity（全部交互按钮与 role=switch 均具备 min-h-11 >= 44px 触控尺寸，语义 label/for/lang 关联与零硬编码色值）。交付 apps/admin/src/components/automation 自动化配方库与流程画布工作台（SITE-GAP-AUDIT A6–A7 / 模块 H6）：内置 4 套外贸配方卡片、触发条件→执行动作→授权范围三栏流程画布、H6-01..04 自主度门禁（禁 L3、锁定动作禁升 L2、TikTok 固定 L1、全局暂停开关保留配方状态）以及 Figma DSN-AUTO（2309:3908..2311:4439）询价字段设计器与 390px 英/简/繁三语买家预览。J2-03 测试锁 SHA256: dd5e652ae5224db101015b21c3ae1c47d06ea55558b669546d97351bb3dbf39e。",
+          "ts": "2026-12-19T14:58:15.450Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Figma：自动化配方库与流程画布、询价表单字段设计器",
-      "updated_at": "2026-12-03T10:06:57.544Z"
+      "updated_at": "2026-12-19T14:58:15.450Z"
     },
     "DSN-BLK": {
       "attempts": 1,
@@ -47016,11 +47080,17 @@
       "id": "ENG-CONNECTOR-INBOX-DOCS",
       "kind": "fix",
       "module": "ENG",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成连接器工位普通交付（docs/engineering/agents/connector-workstation.md）与根协同入口（AGENTS.md）两处普通流程统一修订，严格对齐 AGENTS-ON-GITHUB.md §3.20–3.21 与 ENG-CLAIMS-GIT-V2.md：1) 要求核实 Git-v2 单文件 lease.json 租约（严禁从整仓分支分叉）；2) PR 仅新增 <=64KB .eng/inbox/<ID>.json 分片，严禁修改或上传 .eng/events.jsonl、.eng/state.json、TASKS.md、PROGRESS.md、HANDOVER.md、DEVELOPMENT.html 六份全局文件；3) 普通交付直开正式 PR 即切回 main 转下一项，草稿 PR（或 agents:hold）仅限阻塞熔断或暂缓合并；4) 同一 head.sha 双绿由 agents-automerge.yml 自动合并并串行执行 inbox-rollup；5) 受保护路径改动须在末次提交完成后贴 agents:manual；6) 完整保留 connector-workstation.md 中 #321 单项登记专段原文不变，零触碰工具与门禁代码。",
+          "ts": "2026-12-19T14:34:09.878Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "统一连接器普通交付与根工位的分片和自动合并说明",
-      "updated_at": "2026-12-13T13:30:34.147Z"
+      "updated_at": "2026-12-19T14:34:09.878Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5": {
       "accept": "只读比对连接器普通流程、根工位入口与 §3.20–3.21，登记总控修订，不动受保护文档和 #321 特殊入口。",
@@ -47954,12 +48024,17 @@
           "actor": "gemini:swarm",
           "text": "完成公开买家询盘（JSON / urlencoded / multipart）统一服务端 Turnstile 核验与明确隐私同意门禁修复：1) J2-03 独立测试子代理先编写并锁定 apps/storefront-worker/tests/fix-d1-public-inquiry-verification-consent.test.ts（.eng/test-locks/fix-d1-public-inquiry-verification-consent-tests.json，SHA-256 5974ef7bee9db110f213660ba4e59f29a1c318c6173c42ffea0b9f833f4b208d）；2) 在 apps/storefront-worker/src/api.ts 统一抽取 verifyServerTurnstileToken、parseExplicitJsonInquiryConsent 与 prevalidatePublicInquiryFields，真库公开入口严禁采信客户端自述 turnstileVerified 或未鉴权 syntheticProbe，在核销一次性令牌前前置校验明确同意与字段边界，核验器缺失或异常一律 503 失败关闭；3) storefront-worker 全量测试、local-server 全量测试、launch-real-pg-e2e、typecheck 与 biome 全绿（隔离内存 PGlite 验证，未接真实外部网络或生产库）。",
           "ts": "2026-12-19T13:46:41.613Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 已审核通过（APPROVED，报告：docs/engineering/reviews/FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:14.315Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "收紧公开询盘的服务端核验与明确同意要求",
-      "updated_at": "2026-12-19T13:46:41.613Z"
+      "updated_at": "2026-12-19T14:34:14.315Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -47971,11 +48046,22 @@
       "id": "FIX-DB-ENTRY",
       "kind": "fix",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。闭合 Wave 4 P0-4 FIX-DB-ENTRY：在 packages/db/src/connect.ts 新增 assertValidDbEntry（Object.hasOwn(DB_ENTRIES, entry)）运行时失败关闭守卫，覆盖 connectFromEnv（opts 与 opts.entry 缺失/空白/大小写错误/未知值/Object.prototype 属性键均在建连接池与发 SQL 前立即拒绝；非 APP_PROFILE=local 档位请求 all 入口在建池前失败关闭）、createEntryDb（严防退化为 createDb 缺省 all）与 assertAppIdentity（发查询前校验 entry）；全仓核对所有 connectFromEnv 调用方均显式传入最小权限 entry，且 @platform/db 主入口不暴露 createDb / createEntryDb。J2-03 测试锁 .eng/test-locks/fix-db-entry-tests.json（SHA256: a86cc846c03a2a4e62d4b3e4509bca8e98675a7ff93a0620a5b819cc22650226）与既有 locks-fix-db-entry-tests.json 全绿。",
+          "ts": "2026-12-19T14:11:49.712Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-FIX-DB-ENTRY 已审核通过（APPROVED，报告：docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:51:13.595Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem",
-      "updated_at": "2026-12-12T15:41:20.658Z"
+      "updated_at": "2026-12-19T14:51:13.595Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -57160,12 +57246,17 @@
           "actor": "gemini:agy4",
           "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M3 与 Wave 4 Track-4 实现 O32 拒付证据清单 PG 仓储 packages/db-repositories/src/ops-dispute-evidence-repo.ts（getDisputeCase / updateEvidenceItem / submitDisputeEvidence / recordDisputeFromWebhookInDb）：直接复用 0630 dispute.evidence_checklist、evidence_due_at、e_evidence_checklist_ok 与 UNIQUE(tenant_id, provider, provider_dispute_id)（不新建表），不扩展 staff_action 动作枚举（复用 REFUND_REQUEST_DECISION + audit_log），落实过期返回 deadline_passed、未齐返回 evidence_incomplete、REVIEWER/SUPPORT 写操作 403 forbidden 及默认沙箱回执标记。J2-03 测试锁 SHA256: 28c63f095253af680aeea859d1b453a95ec38ed4273ee048671436f98d50f8ea。",
           "ts": "2026-12-19T13:40:22.371Z"
+        },
+        {
+          "actor": "gemini:agy6",
+          "text": "独立交叉评审 XR-OPS-DISPUTE-EVIDENCE-PG 已审核通过（APPROVED，报告：docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T14:34:16.659Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3）",
-      "updated_at": "2026-12-19T13:40:22.371Z"
+      "updated_at": "2026-12-19T14:34:16.659Z"
     },
     "OPS-DSAR-CASE-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/dsar-workflow/** 与独立锁测 apps/ops/tests/ops-dsar-case-workflow.test.ts 内交付平台运营台数据主体请求专案处置与部分失败容错工作台（零修改既有路由、共享组件及全局 messages/*.json）：1) 数据控制者（CONTROLLER：商户账号自身数据，平台直接处置）vs 数据处理者（PROCESSOR：买家询盘与订单数据，平台锁定唯一目标商户租户范围协助办理）双责任角色显式辨析、30 天法定期限倒计时与临期预警及超期高亮；2) 硬性规则 1（未核验身份或未核定租户范围严禁推进）：身份或目标租户范围未核实时，所有导出、签名链接、更正、删除提交一律硬拦截并返回 identity_unverified 错误码（0 写请求），界面禁用执行按钮并提示先完成核验；3) 完整闭环四类处置：查阅与可携带导出（副本生成 -> 失败重试 -> 副本就绪经原生 <dialog> 二次确认发放限时签名下载链接）、单一字段更正（字段名、原值摘要、更正值与核验凭据 -> 正式更正回执）、跨子系统数据删除（法律保全 legalHoldActive=true 硬阻断删除并说明原因，税务账单等法定保留例外豁免核对）；4) 硬性规则 2（部分失败严禁标为 completed）：跨子系统删除或导出时任一子系统返回失败，整体专案状态严格保持 partial_failure、列出失败子系统与原因并支持仅对失败子系统单独重试，全部子系统成功后才生成最终完成回执；5) 满足原生 <dialog> 审计原因+工单号+6 位动态码门禁、403 只读阻断、404/501/503 诚实降级、Tokens v2 零硬编码色值、全交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出及 zh-CN/en 100% 递归对称零内部规格代号泄露。",
@@ -57428,11 +57519,17 @@
       "fps": [],
       "id": "OPS-MIG-KYB-CASE-VERSION",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4。按 DISPATCH-2026-12-15 §2-M4 完成 OPS-MIG-KYB-CASE-VERSION：1) 新增迁移 packages/db/migrations/1016_ops_kyb_case_version.sql，为 kyb_case 增加 version int NOT NULL DEFAULT 1 CHECK (version >= 1)（存量行回填为 1）及 BEFORE INSERT OR UPDATE 触发器 kyb_case_z_version_bump（INSERT 强制归一为 1，每次 UPDATE 强制置 OLD.version + 1，与既有 kyb_case_guard / touch_updated_at 并存）；2) 新增平台运营台仓储 packages/db-repositories/src/ops-kyb-case-version-repo.ts（getOpsKybCaseSnapshotInDb、decideKybCaseInDb / decideKybCase、finalizeHighRiskKybDecisionInDb），强制 DB_ENTRY=ops 与角色最小权限（REVIEWER / SUPPORT / FINANCE_OPS 只读禁写），乐观锁版本不匹配时零脏写返回 version_conflict 与最新案件快照，匹配时原子推进 kyb_case 与 staff_action（支持高危 SECOND_PERSON 双人复核拦截自审与复核前版本漂移）。J2-03 测试锁 .eng/test-locks/ops-mig-kyb-case-version-tests.json（SHA256: 0f14727610182e4468b1dba95679e5eec77d77433ef3a86316f38d9f315dc2a6）全绿。",
+          "ts": "2026-12-19T14:49:33.429Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "kyb_case 新增 version 乐观锁列及仓储并发冲突返回（M4）",
-      "updated_at": "2026-12-16T00:34:36.579Z"
+      "updated_at": "2026-12-19T14:49:33.429Z"
     },
     "OPS-MIG-PROCESSING-ACTIVITY": {
       "accept": "按 DISPATCH-2026-12-15 §2-M2：新增迁移建 processing_activity（含 RLS 与平台角色授权），提供平台只读仓储与 PG 集成测试，供 UI-OP-12a 使用。",
@@ -59778,6 +59875,28 @@
       "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
       "updated_at": "2026-12-09T22:16:52.272Z"
     },
+    "XR-AUTH-MERCHANT-SESSION-FACTOR-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/AUTH-MERCHANT-SESSION-FACTOR-PG-cross-review.md，覆盖 J2-04 六维与 0105 RLS / AES-256-GCM / 2FA 门禁核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T15:22:04.462Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-AUTH-MERCHANT-SESSION-FACTOR-PG",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy6，分支 agent/xr-auth-merchant-session-factor-pg）完成 Wave 4 P0-2 PR #1452（ed44528a）J2-04 六维独立交叉评审，结论 APPROVED：核实全程运行在 DB_ENTRY=admin（app_user + app_auth，零 app_platform）最小权限边界下，0105 session 仅存 32 字节 SHA-256 token_hash 且未过 2FA 前 readSession 严格拒绝访问，成员停用/移除即时失效，TOTP 种子采用 HKDF-SHA256 + AES-256-GCM + userId AAD 绑定（生产缺密钥失败关闭，SELECT FOR UPDATE 拦截同时间步重放），10 个恢复码仅存 SHA-256 哈希且单次消费，login_event 连续 5 次失败锁 15 分钟且跨租户受 member_logins RLS 严格隔离，非 local 档位绝不泄露 devCode，frz09-auth.test.ts 42/42 100% 兼容；双文件锁测 SHA-256 指纹、db-repositories 5/5、admin 45/45、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T15:22:04.647Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储",
+      "updated_at": "2026-12-19T15:22:04.647Z"
+    },
     "XR-C1-BLK2": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:52.262Z",
@@ -59943,6 +60062,28 @@
       "status": "pending",
       "title": "独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）",
       "updated_at": "2026-12-13T13:15:02.689Z"
+    },
+    "XR-DS-DESIGN-TOKENS-PKG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md，核验 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css, dark-mode），collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T14:34:11.726Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DS-DESIGN-TOKENS-PKG",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "现代 Web 指南：css, dark-mode（核验 :root 自定义属性单一来源组织与浅色主题 color-scheme: light / accent-color 声明）。由非实现分支、非 agy2 异体工位（gemini:agy6，分支 agent/xr-ds-design-tokens-pkg）完成 PR #1446（ba38592e）J2-04 六维独立交叉评审，结论 APPROVED：核实 37 条 Tokens v2 声明（tokens.ts + tokens.css + tailwindPreset）零色值篡改纯搬迁、admin/www/ops 三端 globals.css 消除本地 --color-* 重复定义、WCAG 2.1 AA 对比度达标且兼容 adm-ui-tokens-sync.test.ts（8/8）；锁测 SHA-256 指纹、design-tokens 5/5 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T14:34:11.967Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌",
+      "updated_at": "2026-12-19T14:34:11.967Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -60330,11 +60471,39 @@
       "id": "XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
       "kind": "review",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 swarm 异体工位（gemini:agy6，分支 agent/xr-fix-d1-public-inquiry-verification-consent）完成 PR #1443（d3a04847）J2-04 六维独立交叉评审，结论 APPROVED：1) 核实 POST /_api/inquiry 的 JSON、urlencoded、multipart 三种格式在 pgEdge 真库路径统一调用 verifyServerTurnstileToken（缺失/未过 403，不可用/抛错 503），不再采信客户端 turnstileVerified 自述，硬编码 isTest: false 阻断匿名 syntheticProbe 隐藏询盘（闭合 F-01）；2) parseExplicitJsonInquiryConsent 严格校验明确隐私同意，并在消耗一次性 Turnstile 令牌前完成同意与字段列宽预校验（闭合 F-03、F-04）；3) buildLandingUrl 拦截 // 协议相对路径（闭合 F-05 落地地址项），站点冻结/归属只读核验按任务契约保持由 D1-PUBLIC-INQUIRY-TARGET-READ-PG 专职收口；4) 锁测 SHA-256 指纹、storefront-worker 全量测试、typecheck、verify-review 与 gate:secrets 全绿。",
+          "ts": "2026-12-19T14:34:14.070Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审）",
-      "updated_at": "2026-12-19T13:46:41.852Z"
+      "updated_at": "2026-12-19T14:34:14.070Z"
+    },
+    "XR-FIX-DB-ENTRY": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md，核验 J2-04 六维与全仓 connectFromEnv 调用方最小权限边界，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T14:51:13.233Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-DB-ENTRY",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy4 异体工位（gemini:agy6，分支 agent/xr-fix-db-entry）完成 Wave 4 P0-4 PR #1448（9e1b6bb1）J2-04 六维独立交叉评审，结论 APPROVED：核实 connectFromEnv、createEntryDb 与 assertAppIdentity 均前置 Object.hasOwn(DB_ENTRIES, entry) 同步失败关闭守卫（拦截缺失、非法、大小写错误与 Object.prototype 属性键且 0 建池/0 查询），非 APP_PROFILE=local 严拒 all 全角色入口，@platform/db 主入口不暴露 createDb/createEntryDb，全仓生产调用点均显式传入最小权限 entry；新旧两份测试锁 SHA-256 指纹、25/25 专项用例、@platform/db 全量测试、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T14:51:13.422Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 FIX-DB-ENTRY（实现 gemini-agy4 → 评审 gemini-agy6）：connectFromEnv / createEntryDb 数据库入口运行时失败关闭守卫",
+      "updated_at": "2026-12-19T14:51:13.422Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
@@ -61725,6 +61894,28 @@
       "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-03T00:53:22.025Z"
+    },
+    "XR-OPS-DISPUTE-EVIDENCE-PG": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M3 约束，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T14:34:16.172Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-DISPUTE-EVIDENCE-PG",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "由非实现分支、非 agy4 异体工位（gemini:agy6，分支 agent/xr-ops-dispute-evidence-pg）完成 PR #1447（2754abe6）J2-04 六维独立交叉评审，结论 APPROVED：核实复用 0630 dispute.evidence_checklist 与组合外键、DB_ENTRY=ops + verifyOpsPlatformStaffInDb 角色授权矩阵（REVIEWER/SUPPORT 写操作 403）、SELECT FOR UPDATE 并发与截止时间守卫（deadline_passed）、UNIQUE(tenant_id, provider, provider_dispute_id) 回调重放幂等、不扩展 staff_action 动作枚举（复用 REFUND_REQUEST_DECISION + audit_log）及沙箱诚实标示；锁测 SHA-256 指纹、PGlite 5/5 用例、typecheck、verify-review 与 gate:secrets 全绿。",
+          "ts": "2026-12-19T14:34:16.418Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储",
+      "updated_at": "2026-12-19T14:34:16.418Z"
     }
   },
   "tests": {

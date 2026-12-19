@@ -46,11 +46,23 @@ import type {
   CompiledReleaseArtifact,
   CompileInquiryFormFieldConfig,
   CompileInquiryFormSettings,
+  CompilePublicProductItem,
   CompilePublicSpecAttribute,
   RenderAssetMeta,
   SearchIndexDocument,
   SiteSpec,
 } from './types.ts'
+
+export interface ResolvedPublicProductCard {
+  readonly id: string
+  readonly sku: string
+  readonly name: string
+  readonly summary: string
+  readonly image: { readonly assetId: string; readonly alt: string } | null
+  readonly detailHref: string
+}
+
+const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
 
 export interface CompileInput {
   readonly tenantId: string
@@ -63,6 +75,7 @@ export interface CompileInput {
   readonly theme: Theme
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly products?: readonly CompilePublicProductItem[]
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly buyerPages?: BuyerPagesCompileInput
   readonly enableStorefrontChat?: boolean
@@ -77,6 +90,7 @@ interface CompileContext {
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly today: string
   readonly theme: Theme
@@ -453,6 +467,29 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
   return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
 
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/
+const VIMEO_VIDEO_ID_RE = /^\d{6,12}$/
+
+function parseValidVideoEmbed(raw: unknown): { readonly provider: 'youtube' | 'vimeo'; readonly videoId: string } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const rec = raw as Record<string, unknown>
+  const provider = rec.provider
+  const videoId = typeof rec.videoId === 'string' ? rec.videoId.trim() : ''
+  if (provider === 'youtube' && YOUTUBE_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'youtube', videoId }
+  }
+  if (provider === 'vimeo' && VIMEO_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'vimeo', videoId }
+  }
+  return null
+}
+
+function renderVideoPlayControls(labelSubject: string): string {
+  const trimmed = labelSubject.trim()
+  const ariaLabel = trimmed ? `Play video: ${trimmed}` : 'Play video'
+  return `<button type="button" class="btn btn-primary video-play-btn" data-video-trigger="true" aria-label="${escapeHtml(ariaLabel)}">Play video</button><p class="video-privacy-note">Video loads only after you press play.</p>`
+}
+
 const NEVER_PUBLIC_SPEC_KEYS: ReadonlySet<string> = new Set(['cost_price', 'floor_price', 'unit_cost', 'bottom_price'])
 
 const ORIGIN_COUNTRY_ENUM_LABELS: Readonly<Partial<Record<SiteLocale, Readonly<Record<string, string>>>>> = {
@@ -682,9 +719,13 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
           : ''
       } else if (media.kind === 'video') {
-        const video = asRecord(media.video)
+        const validEmbed = parseValidVideoEmbed(media.video)
         const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster', requireAsset: true })
-        mediaHtml = `<div class="hero-media video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${poster}</div>`
+        mediaHtml = validEmbed
+          ? `<div class="hero-media video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${poster}${renderVideoPlayControls(headline)}</div>`
+          : poster
+            ? `<div class="hero-media">${poster}</div>`
+            : ''
       }
       const actionsHtml =
         props.primaryAction || props.secondaryAction
@@ -767,9 +808,14 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     }
     case 'Video': {
       const title = asString(props.title, 'Video')
-      const video = asRecord(props.video)
+      const validEmbed = parseValidVideoEmbed(props.video)
       const posterHtml = props.poster ? renderResolvedImage(props.poster, ctx, { className: 'video-poster' }) : ''
-      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2><div class="video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${posterHtml}</div></section>`
+      const bodyHtml = validEmbed
+        ? `<div class="video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${posterHtml}${renderVideoPlayControls(title)}</div>`
+        : posterHtml
+          ? `<div class="video-poster-only">${posterHtml}</div>`
+          : ''
+      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2>${bodyHtml}</section>`
     }
     case 'Faq': {
       const title = asString(props.title)
@@ -989,6 +1035,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'UtilityMessage':
       return renderUtilityMessage(props, idAttr, ctx)
     case 'ProductGrid':
+      return renderProductGrid(props, idAttr, ctx)
     case 'CategoryGrid':
     case 'RelatedProducts': {
       const title = asString(props.title)
@@ -1217,6 +1264,12 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
           if (typeof r.value === 'string') parts.push(r.value)
         }
       }
+      if (block.type === 'ProductGrid') {
+        for (const item of resolveManualProductGridItems(props, ctx)) {
+          parts.push(item.name)
+          if (item.summary) parts.push(item.summary)
+        }
+      }
       if (block.type === 'CertificateWall') {
         // Match the rendered list: selected values are already localized; all-mode ignores map insertion order.
         if (source.kind === 'selected') {
@@ -1370,18 +1423,28 @@ const BLOCK_CSS: readonly string[] = [
   `.hero-split .hero-media img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; }`,
   `.hero-full-bleed { position: relative; isolation: isolate; color: var(--color-on-primary); background: var(--color-primary); overflow: hidden; }`,
   `.hero-full-bleed .hero-inner { position: static; min-height: 28rem; align-content: center; }`,
-  `.hero-full-bleed .hero-media { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media:not(.video-placeholder) { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media.video-placeholder { position: relative; z-index: 1; color: var(--color-text); }`,
   `.hero-full-bleed .hero-media img { width: 100%; height: 100%; object-fit: cover; }`,
   `.hero-full-bleed .hero-copy { position: relative; max-width: 40rem; padding-block: 3rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }`,
   `.hero-boxed .hero-inner { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 2rem; }`,
   `.hero-boxed .hero-media img { border-radius: var(--radius-md); width: 100%; }`,
+  `.block-video .video-placeholder, .hero-media.video-placeholder { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border); background: var(--color-surface); }`,
+  `.video-placeholder iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }`,
   `@media (min-width: 48rem) { .hero-split .hero-inner { grid-template-columns: 1fr 1fr; } .hero-split.align-end .hero-copy { order: 2; } }`,
   // ProductGrid 变体
   `.product-grid-image-top .card { display: flex; flex-direction: column; gap: 0.5rem; }`,
   `.product-grid-side-by-side .card-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }`,
   `.product-grid-side-by-side .card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }`,
+  `.product-grid-side-by-side .card-body:only-child { grid-column: 1 / -1; }`,
   `.product-grid-overlay .card { position: relative; padding: 0; overflow: hidden; color: #fff; }`,
   `.product-grid-overlay .card h3 { position: absolute; inset-inline: 0; bottom: 0; margin: 0; padding: 1.5rem 1rem 0.75rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }`,
+  `.product-grid-overlay .card .card-body { position: relative; padding: 1rem; color: var(--color-text); }`,
+  `.product-grid-overlay .card .card-body h3 { position: static; padding: 0; background: none; }`,
+  `.card-body { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }`,
+  `.card-summary { margin: 0; color: var(--color-text-muted); font-size: 0.92rem; }`,
+  `.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.35rem; }`,
+  `@media (min-width: 56rem) { .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
   // 公告条
   `.block-announcement { padding-block: 0.5rem; font-size: 0.9rem; background: var(--color-primary); color: var(--color-on-primary); }`,
   `.block-announcement p { margin: 0; }`,
@@ -1594,21 +1657,30 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasVideoTrigger) {
     parts.push(
+      '  function activateVideoTrigger(btn) {',
+      '    var box = btn.closest(".video-placeholder");',
+      '    if (!box || box.querySelector("iframe")) return;',
+      '    var provider = box.getAttribute("data-provider");',
+      '    var vid = box.getAttribute("data-video-id") || "";',
+      '    var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
+      '    if (!src) return;',
+      '    var frame = document.createElement("iframe");',
+      '    frame.src = src;',
+      '    frame.title = btn.getAttribute("aria-label") || "Video player";',
+      '    frame.allow = "autoplay; fullscreen; picture-in-picture";',
+      '    frame.allowFullscreen = true;',
+      '    box.innerHTML = "";',
+      '    box.appendChild(frame);',
+      '    if (typeof frame.focus === "function") frame.focus();',
+      '  }',
       '  document.querySelectorAll("[data-video-trigger]").forEach(function (btn) {',
-      '    btn.addEventListener("click", function () {',
-      '      var box = btn.closest(".video-placeholder");',
-      '      if (!box) return;',
-      '      var provider = box.getAttribute("data-provider");',
-      '      var vid = box.getAttribute("data-video-id") || "";',
-      '      var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
-      '      if (!src) return;',
-      '      var frame = document.createElement("iframe");',
-      '      frame.src = src;',
-      '      frame.title = btn.getAttribute("aria-label") || "Video player";',
-      '      frame.allow = "autoplay; fullscreen; picture-in-picture";',
-      '      frame.allowFullscreen = true;',
-      '      box.innerHTML = "";',
-      '      box.appendChild(frame);',
+      '    btn.addEventListener("click", function () { activateVideoTrigger(btn); });',
+      '    btn.addEventListener("keydown", function (ev) {',
+      '      if (ev.key === "Enter") { ev.preventDefault(); activateVideoTrigger(btn); }',
+      '      else if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); }',
+      '    });',
+      '    btn.addEventListener("keyup", function (ev) {',
+      '      if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); activateVideoTrigger(btn); }',
       '    });',
       '  });',
     )
@@ -1753,6 +1825,12 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
       if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
       if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
+      if (blk.type === 'Hero' && asRecord(props.media).kind === 'video' && parseValidVideoEmbed(asRecord(props.media).video) !== null) {
+        hasVideoTrigger = true
+      }
+      if (blk.type === 'Video' && parseValidVideoEmbed(props.video) !== null) {
+        hasVideoTrigger = true
+      }
       if (blk.type === 'Showcase' || blk.type === 'Tabs') hasShowcaseControls = true
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
@@ -1846,6 +1924,42 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
   ko: '홈',
 }
 
+const PRODUCT_DETAIL_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'View Details',
+  'zh-CN': '查看详情',
+  'zh-TW': '檢視詳情',
+  es: 'Ver detalles',
+  de: 'Details ansehen',
+  fr: 'Voir les détails',
+  pt: 'Ver detalhes',
+  ar: 'عرض التفاصيل',
+  ru: 'Подробнее',
+  ja: '詳細を見る',
+  vi: 'Xem chi tiết',
+  id: 'Lihat detail',
+  ms: 'Lihat butiran',
+  th: 'ดูรายละเอียด',
+  ko: '상세 보기',
+}
+
+const PRODUCT_INQUIRY_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'Send Inquiry',
+  'zh-CN': '发送询盘',
+  'zh-TW': '發送詢價',
+  es: 'Enviar consulta',
+  de: 'Anfrage senden',
+  fr: 'Envoyer une demande',
+  pt: 'Enviar consulta',
+  ar: 'إرسال استفسار',
+  ru: 'Отправить запрос',
+  ja: 'お問い合わせ',
+  vi: 'Gửi yêu cầu',
+  id: 'Kirim permintaan',
+  ms: 'Hantar pertanyaan',
+  th: 'ส่งคำถาม',
+  ko: '문의하기',
+}
+
 const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
 
 function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
@@ -1875,6 +1989,293 @@ function resolveReachableContactInquiryHref(ctx: CompileContext): string | null 
     return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
   }
   return null
+}
+
+function resolveReachableSiteInquiryHrefForLocale(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): string | null {
+  for (const candidate of pagesById.values()) {
+    if (candidate.type !== 'CONTACT') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (pageData && blocksHaveInquiryForm(asArray(pageData.content))) {
+      return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+    }
+  }
+  for (const candidate of pagesById.values()) {
+    if (candidate.type === 'CONTACT' || candidate.type === 'NOT_FOUND') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (pageData && blocksHaveInquiryForm(asArray(pageData.content))) {
+      return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+    }
+  }
+  return null
+}
+
+function resolveReachableProductInquiryHref(ctx: CompileContext): string | null {
+  if (ctx.hasPageInquiryForm) return '#inquiry'
+  return resolveReachableSiteInquiryHrefForLocale(ctx.settings, ctx.locale, ctx.pagesById)
+}
+
+function resolveManualProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
+  const source = asRecord(props.source)
+  if (source.kind !== 'manual') return []
+  const rawLimit = typeof props.limit === 'number' && Number.isFinite(props.limit) ? Math.max(1, Math.trunc(props.limit)) : 12
+  const seen = new Set<string>()
+  const out: ResolvedPublicProductCard[] = []
+  for (const rawId of asArray(source.productIds)) {
+    const id = asString(rawId).trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const product = ctx.publicProductsById.get(id)
+    if (!product) continue
+    out.push(product)
+    if (out.length >= rawLimit) break
+  }
+  return out
+}
+
+function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const title = asString(props.title)
+  const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
+  const gridVariant = resolveVariant('ProductGrid', props, ctx)
+  const variantClass = gridVariant ? ` product-grid-${escapeHtml(gridVariant)}` : ''
+  const source = asRecord(props.source)
+
+  let itemsHtml = ''
+  if (source.kind === 'manual') {
+    const selected = resolveManualProductGridItems(props, ctx)
+    const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
+    const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
+    const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
+    const inquiryHref = props.showInquiryButton === true ? resolveReachableProductInquiryHref(ctx) : null
+
+    itemsHtml = selected
+      .map((item) => {
+        const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+        const summaryHtml = item.summary ? `<p class="card-summary">${escapeHtml(item.summary)}</p>` : ''
+        const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
+        const inquiryLinkHtml = inquiryHref
+          ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
+          : ''
+        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}</div></div></article>`
+      })
+      .join('')
+  } else if (Array.isArray(props.items) && props.items.length > 0) {
+    itemsHtml = asArray(props.items)
+      .map((raw) => {
+        const item = asRecord(raw)
+        const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+        return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
+      })
+      .join('')
+  }
+
+  return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
+}
+
+function normalizeCatalogRoutePath(rawPath: string): string {
+  const clean = rawPath.split(/[?#]/)[0] ?? '/'
+  const trimmed = clean.replace(/^\/+|\/+$/g, '')
+  return trimmed.length === 0 ? '/' : `/${trimmed}`
+}
+
+function resolveLinkHrefForLocale(
+  link: Link | undefined,
+  locale: SiteLocale,
+  defaultLocale: SiteLocale,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): { href: string; external: boolean } {
+  if (!link) return { href: '#', external: false }
+  switch (link.kind) {
+    case 'page': {
+      const target = pagesById.get(link.pageId)
+      if (!target) return { href: '#', external: false }
+      return { href: localizedRoute(target.route, locale, defaultLocale), external: false }
+    }
+    case 'product':
+      return { href: localizedRoute(`/products/${link.productId}`, locale, defaultLocale), external: false }
+    case 'category':
+      return { href: localizedRoute(`/categories/${link.categoryId}`, locale, defaultLocale), external: false }
+    case 'url':
+      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
+    case 'inquiry':
+      return { href: '#inquiry', external: false }
+  }
+}
+
+function collectCatalogBlockItems(blocks: readonly unknown[], out: Record<string, unknown>[]): void {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    const props = asRecord(blk.props)
+    if (blk.type === 'Catalog' && Array.isArray(props.items)) {
+      for (const rawItem of props.items) {
+        if (rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)) {
+          out.push(rawItem as Record<string, unknown>)
+        }
+      }
+    }
+    for (const slotKey of LAYOUT_SLOT_KEYS) {
+      if (slotKey === 'items' && blk.type === 'Catalog') continue
+      if (Array.isArray(props[slotKey])) {
+        collectCatalogBlockItems(props[slotKey] as unknown[], out)
+      }
+    }
+  }
+}
+
+function buildPublicProductsByLocale(
+  input: CompileInput,
+  validatedSettings: SiteSettings,
+  resolvableFacts: ReadonlyMap<string, ResolvableFact>,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>> {
+  const defaultLocale = validatedSettings.defaultLocale
+  const locales = validatedSettings.locales
+  const out = new Map<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>()
+
+  const blockedIds = new Set<string>()
+  for (const item of input.products ?? []) {
+    const id = asString(item.id).trim()
+    if (!id) continue
+    if ((item.status ?? 'ACTIVE') !== 'ACTIVE' || item.publicVisible === false) {
+      blockedIds.add(id)
+    }
+  }
+  for (const rawCatProd of input.buyerPages?.catalog?.products ?? []) {
+    const rec = rawCatProd as unknown as Record<string, unknown>
+    const id = asString(rec.id).trim()
+    if (!id) continue
+    const st = typeof rec.status === 'string' ? rec.status : 'ACTIVE'
+    if (st !== 'ACTIVE' || rec.publicVisible === false) {
+      blockedIds.add(id)
+    }
+  }
+
+  for (const locale of locales) {
+    const publishedRoutes = new Set<string>()
+    const detailTitleByRoute = new Map<string, { readonly localeTitle: string; readonly defaultTitle: string; readonly hasExplicitLocale: boolean }>()
+
+    for (const page of input.site.pages) {
+      if (page.type === 'NOT_FOUND' || !page.route || page.route.includes(':slug')) continue
+      const doc = asRecord(page.document)
+      const localesMap = asRecord(doc.locales)
+      const rawLocaleData = localesMap[locale] as PageData | undefined
+      const rawDefaultData = localesMap[defaultLocale] as PageData | undefined
+      const effectiveData = rawLocaleData ?? rawDefaultData
+      if (!effectiveData) continue
+
+      const locRoute = normalizeCatalogRoutePath(localizedRoute(page.route, locale, defaultLocale))
+      publishedRoutes.add(locRoute)
+      const resolvedLocaleTitle = rawLocaleData
+        ? asString(resolveFactRefs(rawLocaleData.root.props.title, resolvableFacts, { locale, today: input.today })).trim()
+        : ''
+      const resolvedDefaultTitle = rawDefaultData
+        ? asString(resolveFactRefs(rawDefaultData.root.props.title, resolvableFacts, { locale: defaultLocale, today: input.today })).trim()
+        : ''
+      detailTitleByRoute.set(locRoute, {
+        localeTitle: resolvedLocaleTitle,
+        defaultTitle: resolvedDefaultTitle,
+        hasExplicitLocale: Boolean(rawLocaleData),
+      })
+    }
+
+    if (input.buyerPages?.catalog) {
+      publishedRoutes.add(normalizeCatalogRoutePath(localizedRoute('/products', locale, defaultLocale)))
+    }
+
+    const resolveReachableDetailHref = (rawHref: string): string | null => {
+      const trimmed = rawHref.trim()
+      if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null
+      const match = trimmed.match(/^([^?#]*)(.*)$/)
+      const rawPath = match?.[1] ?? trimmed
+      const suffix = match?.[2] ?? ''
+      if (rawPath.startsWith('/_api/') || rawPath.startsWith('/assets/')) return null
+      const normPath = normalizeCatalogRoutePath(rawPath)
+      const alreadyPrefixed = locales.some((loc) => loc !== defaultLocale && (normPath === `/${loc}` || normPath.startsWith(`/${loc}/`)))
+      const locPath = alreadyPrefixed ? normPath : normalizeCatalogRoutePath(localizedRoute(normPath, locale, defaultLocale))
+      if (!publishedRoutes.has(locPath)) return null
+      return `${locPath}${suffix}`
+    }
+
+    const byId = new Map<string, ResolvedPublicProductCard>()
+
+    for (const item of input.products ?? []) {
+      const id = asString(item.id).trim()
+      if (!id || blockedIds.has(id) || byId.has(id)) continue
+      const detailHref = resolveReachableDetailHref(asString(item.detailHref))
+      if (!detailHref) continue
+      const name = (typeof item.name === 'string' ? item.name : localizeText(item.name, locale, defaultLocale)).trim()
+      if (!name) continue
+      const summary = (typeof item.summary === 'string' ? item.summary : item.summary ? localizeText(item.summary, locale, defaultLocale) : '').trim()
+      let image: { readonly assetId: string; readonly alt: string } | null = null
+      if (item.image && typeof item.image.assetId === 'string' && item.image.assetId.trim().length > 0) {
+        const alt = typeof item.image.alt === 'string' ? item.image.alt : localizeText(item.image.alt, locale, defaultLocale)
+        image = { assetId: item.image.assetId.trim(), alt }
+      }
+      byId.set(id, { id, sku: asString(item.sku).trim(), name, summary, image, detailHref })
+    }
+
+    for (const p of input.buyerPages?.catalog?.products ?? []) {
+      const id = asString(p.id).trim()
+      if (!id || blockedIds.has(id) || byId.has(id)) continue
+      const detailHref = resolveReachableDetailHref(asString(p.detailHref))
+      if (!detailHref) continue
+      const routeOnly = normalizeCatalogRoutePath(detailHref)
+      const detailMeta = detailTitleByRoute.get(routeOnly)
+      let name = asString(p.name).trim()
+      if (locale !== defaultLocale && detailMeta?.hasExplicitLocale && detailMeta.localeTitle && (!name || name === detailMeta.defaultTitle)) {
+        name = detailMeta.localeTitle
+      }
+      if (!name) continue
+      const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
+      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref })
+    }
+
+    for (const page of input.site.pages) {
+      if (page.type === 'NOT_FOUND' || !page.route || page.route.includes(':slug')) continue
+      const doc = asRecord(page.document)
+      const localesMap = asRecord(doc.locales)
+      const rawPageData = (localesMap[locale] ?? localesMap[defaultLocale]) as PageData | undefined
+      if (!rawPageData) continue
+      const resolvedPage = resolveFactRefs(rawPageData, resolvableFacts, { locale, today: input.today })
+      const catalogItems: Record<string, unknown>[] = []
+      collectCatalogBlockItems(asArray(resolvedPage.content), catalogItems)
+      for (const item of catalogItems) {
+        const id = asString(item.id).trim()
+        if (!id || blockedIds.has(id) || byId.has(id)) continue
+        if ((typeof item.status === 'string' && item.status !== 'ACTIVE') || item.publicVisible === false) {
+          blockedIds.add(id)
+          continue
+        }
+        if (!item.link || typeof item.link !== 'object') continue
+        const resolvedLink = resolveLinkHrefForLocale(item.link as Link, locale, defaultLocale, pagesById)
+        if (resolvedLink.external) continue
+        const detailHref = resolveReachableDetailHref(resolvedLink.href)
+        if (!detailHref) continue
+        const name = asString(item.name).trim()
+        if (!name) continue
+        const summary = [
+          asString(item.specSummary).trim(),
+          asString(item.moq).trim() ? `MOQ: ${asString(item.moq).trim()}` : '',
+          asString(item.priceHint).trim(),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        const imgRec = asRecord(item.image)
+        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
+        byId.set(id, { id, sku: '', name, summary, image, detailHref })
+      }
+    }
+
+    out.set(locale, byId)
+  }
+
+  return out
 }
 
 function renderHeader(ctx: CompileContext, currentRoute: string): string {
@@ -2120,6 +2521,7 @@ export interface PreparedCompilePlan {
   readonly baseUrl: string
   readonly resolvableFacts: ReadonlyMap<string, ResolvableFact>
   readonly pagesById: ReadonlyMap<string, SitePageInput>
+  readonly publicProductsByLocale: ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>
   readonly cssContent: string
   readonly hashedCssPath: string
   readonly jsContent: string | null
@@ -2159,6 +2561,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     pagesById.set(page.id, page)
   }
 
+  const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
+
   const cssContent = buildThemeCss(input.theme, validation.settings)
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
@@ -2188,6 +2592,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     baseUrl,
     resolvableFacts,
     pagesById,
+    publicProductsByLocale,
     cssContent,
     hashedCssPath,
     jsContent,
@@ -2200,6 +2605,25 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     siteNoindex,
     chatAssets,
   }
+}
+
+export function buildProductGridDependencySnapshot(input: CompileInput, plan: PreparedCompilePlan): string {
+  const locales = [...plan.validatedSettings.locales].sort()
+  const snapshot = locales.map((locale) => {
+    const byId = plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS
+    const entries = [...byId.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([, card]) => ({
+        card,
+        asset: card.image ? (input.assets.get(card.image.assetId) ?? null) : null,
+      }))
+    return {
+      locale,
+      inquiryTarget: resolveReachableSiteInquiryHrefForLocale(plan.validatedSettings, locale, plan.pagesById),
+      entries,
+    }
+  })
+  return JSON.stringify(snapshot)
 }
 
 export function resolvePageFilePath(route: string, pageType: SitePageInput['type'], locale: SiteLocale, defaultLocale: SiteLocale): string {
@@ -2248,6 +2672,7 @@ export function compileSinglePageForLocale(
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
     publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,
     theme: input.theme,
@@ -2426,6 +2851,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
     publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,
     theme: input.theme,
