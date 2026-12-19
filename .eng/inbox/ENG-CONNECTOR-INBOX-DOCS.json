@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ENG-CONNECTOR-INBOX-DOCS",
+      "text": "完成连接器工位普通交付（docs/engineering/agents/connector-workstation.md）与根协同入口（AGENTS.md）两处普通流程统一修订，严格对齐 AGENTS-ON-GITHUB.md §3.20–3.21 与 ENG-CLAIMS-GIT-V2.md：1) 要求核实 Git-v2 单文件 lease.json 租约（严禁从整仓分支分叉）；2) PR 仅新增 <=64KB .eng/inbox/<ID>.json 分片，严禁修改或上传 .eng/events.jsonl、.eng/state.json、TASKS.md、PROGRESS.md、HANDOVER.md、DEVELOPMENT.html 六份全局文件；3) 普通交付直开正式 PR 即切回 main 转下一项，草稿 PR（或 agents:hold）仅限阻塞熔断或暂缓合并；4) 同一 head.sha 双绿由 agents-automerge.yml 自动合并并串行执行 inbox-rollup；5) 受保护路径改动须在末次提交完成后贴 agents:manual；6) 完整保留 connector-workstation.md 中 #321 单项登记专段原文不变，零触碰工具与门禁代码。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "ENG-CONNECTOR-INBOX-DOCS",
+      "title": "统一连接器普通交付与根入口 AGENTS.md 的分片台账及自动合并规程",
+      "summary": "修订 docs/engineering/agents/connector-workstation.md 普通流程与根入口 AGENTS.md 领取/交付闭环条款：统一要求核实 Git-v2 单文件 lease.json 租约、PR 只新增 .eng/inbox/<ID>.json 分片而不上传六份全局文件、普通交付直开正式 PR 即转下一项并交由同一 SHA 双绿自动合并（草稿仅限阻塞或暂缓）、受保护改动于末次提交后贴 agents:manual，同时原样保留 #321 专段原文。"
+    }
+  ]
+}
