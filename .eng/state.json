@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0923cde49d92219639fe17800d41e4c8c56114e331e442304300664968ad4ec2",
+  "head": "0457d490713bbd66603d652bc794b89655a8cd0e3aaa89cf1b5d7f48036f2514",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6713,
+  "seq": 6716,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41966,12 +41966,17 @@
           "actor": "gemini:agy1",
           "text": "完成普通买家联系/询盘表单按可核实服务端回执展示受理状态修复（J2-03 TDD 先行锁测 .eng/test-locks/d1-plain-form-receipt-ui-tests.json；现代 Web 指南：forms、html（提交中禁用提交按钮防重复投递、通过 role=\"status\" aria-live=\"polite\" 播报真实受理/未确认/拒收状态、未确认或异常时完整保留买家输入））。在 apps/renderer/src/compiler.ts（buildInteractiveJs）对齐 #1009 普通表单同源 Worker 契约：仅当 HTTP 状态为 200 或 201 且 JSON 含合法非空 inquiryId（无 error/code）时才展示已受理状态；对 200/201 缺编号/空串/占位值/非 JSON/HTML、202/204 及断网异常一律提示未确认并保留买家输入；按当前页面语言（en / zh-CN / zh-TW）展示且不声称商户已收到或已持久化；不改动服务端、自定义表单动作、三步询盘页或聊天组件。隔离浏览器 DOM 与 #1009 传输测试全绿（沙盒）。",
           "ts": "2026-12-19T17:51:37.641Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-D1-PLAIN-FORM-RECEIPT-UI 已审核通过（APPROVED，报告：docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-19T22:19:13.587Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "普通买家询盘表单按可核实回执展示受理状态",
-      "updated_at": "2026-12-19T17:51:37.641Z"
+      "updated_at": "2026-12-19T22:19:13.587Z"
     },
     "D1-PUBLIC-INQUIRY-INSERT-PG": {
       "accept": "仅新增隔离可验的 D1 仓储入口，输入为上游已完成校验且由服务端绑定到同一租户/站点及可信公开同意版本的普通表单。沿用 edge 的 asPublic 和 0500 既有限权契约，只写允许字段，不查询/返回历史行、联系人或重复身份，不改变现有权限、表、测试锁或公开 HTTP。数据库提交成功或合法幂等重放仅给非识别性确认；失败不能报成功。独立事前锁测用全迁移的原生隔离 PostgreSQL 和合成数据，证同租户同键只落一条、另一租户同键互不影响、实际事务失败不误报；计数/断言由独立测试审计身份完成，不给应用增加读取权。该库切片不接真实 Worker、未验证入网请求、反垃圾外部服务、分派、通知、发布或生产；#396 正常表单格式及 #347 完整 Worker 回执和发布上下文另行接续。",
@@ -60504,6 +60509,28 @@
       "status": "ready",
       "title": "独立交叉评审 C7-VIDEO-ENTRY",
       "updated_at": "2026-12-19T20:56:06.310Z"
+    },
+    "XR-D1-PLAIN-FORM-RECEIPT-UI": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md，覆盖 J2-04 六维与普通询盘表单回执强校验、三语文案、失败保留输入与锁测核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-19T22:19:10.098Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-PLAIN-FORM-RECEIPT-UI",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "由非实现分支、非 agy1 异体工位（gemini:agy2，分支 agent/agy2-xr-d1-plain-form-receipt-ui）完成 PR #1159（合并提交 deeb0d47）J2-04 六维独立交叉评审，结论 APPROVED：核实 compiler.ts 普通询盘表单运行时严格校验 HTTP 200/201 与非占位合法 inquiryId 才置 accepted，缺失回执/空体/网络异常均进 unconfirmed 且保留用户输入，全程 textContent 渲染防 XSS，支持简中/繁中/英文三语文案。verify-tests ok=true，vitest 12/12 通过，verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-19T22:19:13.348Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D1-PLAIN-FORM-RECEIPT-UI",
+      "updated_at": "2026-12-19T22:19:13.348Z"
     },
     "XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PUBLIC-INQUIRY-TARGET-READ-PG-cross-review.md，覆盖 J2-04 六维与 app_public 最小权限只读事务核验，collab.mjs verify-review 通过。",
