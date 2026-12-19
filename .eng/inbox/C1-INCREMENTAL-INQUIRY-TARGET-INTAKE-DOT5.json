@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"C1-INCREMENTAL-INQUIRY-TARGET-INTAKE-DOT5","title":"核验联系页变更后增量构建是否保留过期询盘入口","kind":"review","priority":"P1","module":"C1","deps":["FRZ-05","PKG-03","PKG-09","PKG-13","PKG-14","PKG-16","PKG-31"],"accept":"同版全量对照本地 Worker，英简隐私与条款跟随无显式引用的联系页改址及单语表单撤回、恢复；确认偏差仅登记，不改源码或提交询盘。"},
+    {"op":"task_add","id":"C1-INCREMENTAL-INQUIRY-TARGET","title":"增量构建按语种同步页头询盘按钮与联系表单","kind":"fix","priority":"P1","module":"C1","deps":["FRZ-05","PKG-03","PKG-09","PKG-13","PKG-14","PKG-16","PKG-31"],"accept":"Dot3，C1-06、R-028 / C6-12。先锁测：导航未引用联系页时，英简隐私与条款页头随改址抵达同语种表单唯一锚点；仅撤回、恢复简中表单时相应去掉、恢复按钮。增量与全量一致，保留本页锚点、关闭按钮配置与无关页复用。仅本地 Worker。"},
+    {"op":"task_note","id":"C1-INCREMENTAL-INQUIRY-TARGET-INTAKE-DOT5","text":"54932659 合成双语站，24 次本地 Worker GET。导航只留首页，/contact 改 /project-desk：增量复用隐私、条款，英简四个页头链接 4/4 指向旧址、返回 404；新址各 200、有唯一锚点及表单。保留显式导航时，仅撤回简中表单，两页仍指向无锚点的 200；恢复时两页仍无按钮。英文正常。全量对照正确。"},
+    {"op":"changelog","date":"2026-12-14","task":"C1-INCREMENTAL-INQUIRY-TARGET-INTAKE-DOT5","title":"登记增量页头询盘入口失效","summary":"#1114 全量按同语种表单选目标，增量未追踪隐式依赖。只登记，不改代码、不外联、不提交询盘。"}
+  ]
+}
