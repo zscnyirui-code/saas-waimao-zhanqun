@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "FIX-DB-ENTRY",
+      "text": "独立交叉评审（XR-FIX-DB-ENTRY，actor=gemini:agy2）结论：APPROVED。已复核 PR #1448（9e1b6bb1 / 178d65ab）对 packages/db/src/connect.ts 的 assertValidDbEntry（Object.hasOwn(DB_ENTRIES, entry)）运行时 fail-closed 守卫、非 local 档位禁 all 校验、createEntryDb 与 assertAppIdentity 入口绑定、@platform/db 主入口导出边界及全仓 apps/admin、apps/ops、apps/storefront-worker、packages/api-server 与 scripts 调用点，均无漏传或绕过通道。实测 pnpm --filter @platform/db exec tsc --noEmit 通过，pnpm --filter @platform/db test（含 fix-db-entry-runtime-guard.test.ts 7 passed、fix-db-entry.test.ts 18 passed、connect.test.ts 62 passed）全包 25 files / 545 passed 全绿，测试锁 SHA256 一致。记录 2 项低危纵深防御建议（client.ts:110-113 与 apps/admin/src/server/db.ts:7-11）见 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "FIX-DB-ENTRY",
+      "title": "独立交叉评审 XR-FIX-DB-ENTRY：APPROVED",
+      "summary": "完成 Wave 4 P0-4 任务 FIX-DB-ENTRY（PR #1448，9e1b6bb1）的独立源码审计与 @platform/db 全量测试复核（545 passed，tsc 零错误），确认 connectFromEnv / createEntryDb / assertAppIdentity 运行时 fail-closed 与最小角色边界成立，结论 APPROVED。"
+    }
+  ]
+}
