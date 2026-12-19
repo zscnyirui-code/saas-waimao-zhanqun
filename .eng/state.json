@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "141bab14f33d7fd3fd23a55580f7d92501071a249e653a33cf131cf991946090",
+  "head": "34bfd60d10d1d80d5875fc2bd2088cca24f08d7a8262d846d2edc31146bc6c22",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6643,
+  "seq": 6645,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39401,11 +39401,17 @@
       "id": "C7-CATEGORY-MATCH",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 B06 买家商品目录三级分类树按所属分支精确匹配修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-category-match-tests.json；现代 Web 指南：html、card（保持原生 <article> 卡片、<button type=\"button\" aria-pressed> 切换按钮与 role=\"status\" 计数语义，复用既有 bt-* 样式））。在 apps/renderer/src/buyer-pages-templates.ts 为分类树节点与商品卡片生成段级编码的 data-cat-branch 分支前缀（/seg1/seg2/seg3/），将分类筛选从 data-search-text 全文子串匹配改为所属分类分支前缀匹配（br.startsWith(activeCat)），消除配件改名含灯具分类词（如 UFO High Bay Reflector）后误混入灯具父/子分类的缺陷，同时保留关键词全文找两件、认证交集筛选、二次点击清除及详情页核验。本地 Worker 沙盒验收通过。",
+          "ts": "2026-12-19T17:06:48.973Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "买家筛选分类按所属分支匹配，不按商品标题匹配",
-      "updated_at": "2026-12-14T08:29:00.855Z"
+      "updated_at": "2026-12-19T17:06:48.973Z"
     },
     "C7-CATEGORY-MATCH-INTAKE-DOT5": {
       "accept": "显式传入本地三级分类与商品快照，仅改配件名称后再发布。对照父子分类、关键词结果与实际详情，若非该类商品误入则只登记分类修复。不代表商户自动发布或真站验证。",
@@ -51341,12 +51347,18 @@
       "id": "H1-POLICY-ROUTE-KEY",
       "kind": "fix",
       "module": "H1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 H1-POLICY-ROUTE-KEY（全量 80 迁移 PGlite 与旧 0001-0006 基线双库沙盒验证，无真实模型调用或外部联网）：更新 @platform/db-repositories 的 registerModelPolicyByPlatform，在事务内按 pg_constraint 检测 0200_h1_model_routing.sql 的四列唯一约束 model_policy_route_key（task_key, data_level, requires_cn_consent, requires_eligibility），全迁移库下按四列唯一键新增与同键更新（保持原 policyId 不换号、支持同任务多条件路由并存与备用端点/限额更新、完整保留 MG001/MG002/MG003 与 model_policy_pii_guard 触发器约束及审计一致性），同时无缝兼容旧 0001-0006 基线两列唯一键。遵循 J2-03 先锁定 packages/db-repositories/tests/h1-policy-route-key.test.ts SHA-256（复现 42P10 红灯后转绿）。",
+          "ts": "2026-12-19T17:06:50.527Z"
+        }
+      ],
       "parent": "M-H1",
       "priority": "P1",
       "status": "ready",
       "title": "恢复平台公开文案策略在全迁移库的登记与更新",
-      "updated_at": "2026-12-14T08:31:34.188Z"
+      "updated_at": "2026-12-19T17:06:50.527Z"
     },
     "H1-POLICY-ROUTE-KEY-INTAKE-DOT5": {
       "accept": "对照隔离旧基线与当前全迁移 PGlite，真实仓储登记合成公开文案端点及策略，独立读回事务结果和审计。只登记实证缺口，不调模型或外联。",
