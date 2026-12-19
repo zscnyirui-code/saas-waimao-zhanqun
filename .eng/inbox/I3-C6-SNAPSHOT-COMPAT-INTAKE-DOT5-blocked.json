@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"I3-C6-SNAPSHOT-COMPAT-INTAKE-DOT5","title":"核对编辑交稿与整站发布快照的共用门禁冲突","kind":"review","priority":"P1","module":"I3","deps":["FRZ-03","FRZ-04","FRZ-05","FRZ-09","PKG-18","C3-PUCK-B"],"fps":[],"accept":"核对两次 CI 的同一断言与发布前后快照结构，仅登记阻塞，不改旧锁、业务或门禁。"},
+    {"op":"task_note","id":"I3-C6-SNAPSHOT-COMPAT-INTAKE-DOT5","text":"648298dd：#1120 https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49248821655 与 #1122 https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49249315764 均在 test:admin 的 i3-editor-publisher-receipt-dot5.test.ts:127 失败，差异含 /not-found。锁哈希相符，整包失败不等于各文件改锁。"},
+    {"op":"blocker_add","kind":"other","affects":["I3-C6-SNAPSHOT-COMPAT-INTAKE-DOT5"],"title":"共用 CI：交稿与整站版本结构冲突","detail":"#1050 断言 pages 仅首页 {id,route,locale,document:saved}。#1077 仍写 1.0，首页改为 document.locales[locale]，merchant-site-compile.ts:474 缺页补 CONTACT、PRIVACY、TERMS、NOT_FOUND。","needs":"Dot2/Dot4 可在原 C6-MERCHANT-PUBLISH-PG 线按流程修复，不以本草稿合入为前置。"},
+    {"op":"task_set","id":"I3-C6-SNAPSHOT-COMPAT-INTAKE-DOT5","status":"blocked","reason":"待共用快照回归通过"},
+    {"op":"task_add","id":"C6-PUBLISH-SNAPSHOT-COMPAT","kind":"fix","module":"C6","priority":"P0","deps":["FRZ-04","FRZ-05","C3-PUCK-B","PKG-14","PKG-15","PKG-16","PKG-18","PKG-31"],"title":"兼容编辑交稿与完整发布快照","accept":"Dot2 主责、Dot4 协同。沿原线排重，补锁验证同次发布保留原交稿与完整多语站点、合规页及逐版审计。旧版不改，test:admin、verify:locked-tests 及双门禁通过；不改旧锁、不减页面。"}
+  ]
+}
