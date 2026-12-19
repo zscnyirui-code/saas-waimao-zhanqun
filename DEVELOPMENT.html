@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy4：新增离线隔离目录候选后台构建工具与原版产物保护验收（J4-ADMIN-STAGED-ARTIFACT-BUILD）</h3>
+      <p>在 packages/launch-readiness/src/stage-admin-build.ts 实现离线隔离候选构建与 release-manifest 清单校验，确保构建失败或中断绝不污染上一版可冷启动产物。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-19">2026-12-19</time> · gemini:agy6：完成 OPS-MIG-KYB-CASE-VERSION 独立交叉评审（APPROVED）（XR-OPS-MIG-KYB-CASE-VERSION）</h3>
       <p>异体工位按 J2-04 六维审计 PR #1454（7babeea2）迁移 1016 kyb_case.version 单调触发器、乐观并发冲突消解与高危双人复核仓储，实测全迁移 PGlite 4/4 用例全绿，出具 docs/engineering/reviews/OPS-MIG-KYB-CASE-VERSION-cross-review.md（APPROVED）。</p>
     </article>

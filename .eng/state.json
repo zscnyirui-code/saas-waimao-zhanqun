@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b187b5cbe81bd5f441fef24c1e5316c7914847f57a6ead9002bd0915c553e4c5",
+  "head": "0675bb9f20d41bb2bef3c5d74bcb0fbc50abf67818ff8a2247c76a030ff47b11",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6660,
+  "seq": 6661,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -53198,11 +53198,17 @@
       "id": "J4-ADMIN-STAGED-ARTIFACT-BUILD",
       "kind": "infra",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4（接管收口 #1171 agent/dot1-j4-admin-staged-artifact-build）。在 packages/launch-readiness/src/stage-admin-build.ts 实现离线隔离目录候选后台构建工具，同步补充操作手册 docs/engineering/runbooks/J4-admin-staged-artifact-build.md：候选构建与上一版成功产物严格使用互不嵌套、互不链接的独立目录，构建失败、无产物、受控清单子树存在未知文件或收到中断信号时均拒绝输出成功回执且绝不覆盖/损坏旧版可冷启动产物；成功时经 infra/deploy/release-manifest.mjs 核验窄证据暂存树并仅输出本次候选的 commit、buildId 与 artifact 路径（不激活、不改写发布标记）。J2-03 测试锁 .eng/test-locks/J4-ADMIN-STAGED-ARTIFACT-BUILD-tests.json（SHA256: 83036c994e69e9ae647c20151404943e4f3b30b47530ba31caf96dd73c9ed3d0，13/13 用例）与 @platform/launch-readiness 92/92 用例全绿。",
+          "ts": "2026-12-19T17:57:27.514Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "在隔离目录构建候选后台并保留上一版可启动产物",
-      "updated_at": "2026-12-14T03:04:12.016Z"
+      "updated_at": "2026-12-19T17:57:27.514Z"
     },
     "J4-AUTOMERGE-DEPLOY-HANDOFF-INTAKE-DOT5": {
       "accept": "记录经核验的自动合并令牌与 push 工作流之间的触发缺口，新增总控实施任务与离线验收边界。仅登记，不改受保护路径、权限或实际部署。",
