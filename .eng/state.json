@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a6bdb9b4fce8f369b4704b7fa3297dcb5616b2c5a12108b57386712d65083c9e",
+  "head": "028d0f3bc721b33447c8add76bfd4d61c4199d9ed7f3bb31c8ca4aaf57bdf206",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6834,
+  "seq": 6837,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41388,12 +41388,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：tabs, forms, accessible-error-announcement, validate-input-after-interaction, responsive-table, accessibility, css-layout, form-factor-adaptation（legacy-scan 0 findings）。严格执行 J2-03 测试先行（.eng/test-locks/ct-new-sku-batch-gate-tests.json 先写先锁验红再实现转绿）：在 apps/admin/src/app/products/new-sku/** 端到端交付 UI-CT-03 新建产品门禁与批量预检工作台：1) 纯 RSC 模型 new-sku-model.ts 实现 36 位 UUID 全量脱敏（WSP/ACT/PRD/AST/CAT/VAR/BAT 短码）、行业包差异门槛（lighting 80 / appliance 85 / machinery 80 / electronics 85）四维整数评分与阻断项清单、TSV/JSON 批量导入解析及逐条预检隔离（确保 publishPayload 仅含 QUALIFIED 合格项）；2) new-sku-workbench.tsx 支持单品建档先存草稿（DRAFT）、未达门槛严格禁用并拦截 ACTIVE 上架、补齐达标后解锁上架及 404/501 诚实降级；3) batch-preflight-panel.tsx 提供桌面语义化 <table>（caption + scope=\"col\"/\"row\"）与 390px 堆叠卡片双形态分流及合格批量文案预览；4) trilingual-copy-panel.tsx 提供 en / zh-CN / zh-TW 三语标签页（左右方向键与 Home/End 导航、lang 局部语种标记）、expected + next 基线快照 PUT 保存、/api/merchant/products/[productId]/assets 文件关联复用及 B-005 AI 接口 404/501 诚实手动降级（零伪造翻译）；typecheck、10/10 锁测 + 97/97 关联回归测试、verify-tests、biome check 与 secret-scan 全部通过。",
           "ts": "2026-12-16T17:12:02.245Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-CT-NEW-SKU-BATCH-GATE（gemini-agy4）结论：APPROVED，无阻断缺陷（J2-04 六维及 Tokens v2 / 无障碍核验通过）。",
+          "ts": "2026-12-20T08:01:23.619Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "新建产品完整度评分门禁、批量预检过滤与三语文案编辑专页工作台（UI-CT-03）",
-      "updated_at": "2026-12-16T17:12:02.245Z"
+      "updated_at": "2026-12-20T08:01:23.619Z"
     },
     "CT-VARIANT-PRICE-VALIDITY": {
       "accept": "在独占路径 apps/admin/src/app/products/variants/** 交付 /products/variants 独立专页工作台（page/loading/error、纯 RSC 领域模型、交互组件与 zh-CN/en 双语字典）：1) 按型号（SKU / Variant）展示规格参数与可核验来源标记（检测报告 / 工厂实测 / 已确认事实 / 待补充），存在无来源标记参数的型号严格阻断公开上架并给出明确双语引导，桌面语义化表格 + 390px 卡片双形态无溢出；2) 公开价格有效期（validUntil）配置、7 天内临期提醒与到期自动切换为询盘模式（RFQ，B4-05 规则：绝不输出过期公开价、绝不伪造 0.00、严格隔离内部成本价与底价）；3) 内置照明（T3）、小家电（AF2）、工业五金（PL66）、家居户外（W8）4 套跨品类行业包示例单行 Tab 切换及目录资料/草稿双视图核对，诚实接通后端 GET /api/merchant/products、GET .../variants（含游标分页）与 PATCH .../pricing 接口并在 404/501 时保留输入诚实降级提示；4) 全量遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、36 位 UUID 全量脱敏与中英双语零混排。",
@@ -61162,6 +61167,28 @@
       "status": "pending",
       "title": "独立交叉评审 CT-ASSET-UPLOAD-FOLDERS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T05:59:58.766Z"
+    },
+    "XR-CT-NEW-SKU-BATCH-GATE": {
+      "accept": "完成 J2-04 六维与 Tokens v2/无障碍独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全部通过并合入评审报告",
+      "attempts": 0,
+      "created_at": "2026-12-20T08:01:23.141Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-CT-NEW-SKU-BATCH-GATE",
+      "kind": "review",
+      "module": "CT",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "gemini-agy4 完成 CT-NEW-SKU-BATCH-GATE（PR #1358 / 93b2e111）独立交叉评审，结论 APPROVED；verify-tests ok（1/1）、vitest 10/10 passed、tsc 零错误、无阻断缺陷。报告：docs/engineering/reviews/CT-NEW-SKU-BATCH-GATE-cross-review.md",
+          "ts": "2026-12-20T08:01:23.403Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 CT-NEW-SKU-BATCH-GATE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T08:01:23.403Z"
     },
     "XR-D1-PLAIN-FORM-RECEIPT-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md，覆盖 J2-04 六维与普通询盘表单回执强校验、三语文案、失败保留输入与锁测核验，collab.mjs verify-review 通过。",
