@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e7047e0566a83b0b59a064e72d943deadcce967576a10c3c0af0772027996be1",
+  "head": "dbf6ca6b607b4f7e40a51b481a8361f0befcbc72a097ff60c54011f26b347209",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6752,
+  "seq": 6755,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45160,12 +45160,17 @@
           "actor": "gemini",
           "text": "工位记录：actor=gemini。MWG guide: autofill-sign-in-form。J2-03 先锁后测：锁定 .eng/test-locks/deploy-access-gate-page-tests.json（access-gate 14 项、部署侧 8 项，先红后绿）。未改任何既有锁定测试与清单：模板保留与 server-init 一致的 IP 直连后台 Basic Auth 块。网关跳转用绝对 Location（Next.js proxy 相对地址报 Invalid URL，本机浏览器实测修复）。本地：部署相关 node --test 全绿、access-gate tsc 与 vitest 14/14、admin/ops tsc 0 error、biome 0 error、verify-tests mismatches=0。未提升 INIT_VERSION（b024 锁定为 6）。PR 贴 agents:manual（受保护部署路径与 pnpm-lock）。",
           "ts": "2026-12-18T14:12:42.810Z"
+        },
+        {
+          "actor": "gemini:agy2",
+          "text": "独立交叉评审 XR-DEPLOY-ACCESS-GATE-PAGE 已审核通过（APPROVED，报告：docs/engineering/reviews/DEPLOY-ACCESS-GATE-PAGE-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-20T02:08:29.215Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18）",
-      "updated_at": "2026-12-18T14:12:42.810Z"
+      "updated_at": "2026-12-20T02:08:29.215Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
@@ -60834,6 +60839,28 @@
       "status": "ready",
       "title": "独立交叉评审 D5-CHAT-INCREMENTAL",
       "updated_at": "2026-12-19T22:17:36.170Z"
+    },
+    "XR-DEPLOY-ACCESS-GATE-PAGE": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DEPLOY-ACCESS-GATE-PAGE-cross-review.md，覆盖 J2-04 六维与访问密码网关 HMAC Cookie、防开放重定向、同源校验及两份锁测核验，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T02:08:28.741Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DEPLOY-ACCESS-GATE-PAGE",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "由非实现分支、异体工位（gemini:agy2，分支 agent/agy2-xr-deploy-access-gate-page）完成 PR #1437（合并提交 974f0f34）J2-04 六维独立交叉评审，结论 APPROVED：核实 packages/access-gate 使用 HMAC-SHA256 不可逆 Cookie（HttpOnly/SameSite=Lax/HTTPS Secure）与定长比较、safeNextPath 拦截开放重定向与控制字符、POST 同源校验与 400ms 延迟防暴破、官网公开且 /api/health 放行、部署脚本不打印明文密码。verify-tests ok=true（2 文件），vitest 14/14 与 node:test 8/8 全部通过，verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-20T02:08:29.009Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 DEPLOY-ACCESS-GATE-PAGE",
+      "updated_at": "2026-12-20T02:08:29.009Z"
     },
     "XR-DEPLOY-AUTOMERGE-HANDOFF-TEST": {
       "accept": "由非实现分支独立复核 evaluateDeployHandoff、cli.mjs deploy-handoff 与 agents-automerge.yml 的同 SHA 单次去重、失败/非主线/停工/漂移失败关闭、最小权限与环境保护边界，按模板写 docs/engineering/reviews/DEPLOY-AUTOMERGE-HANDOFF-TEST-cross-review.md 并经 collab.mjs verify-review 通过。",
