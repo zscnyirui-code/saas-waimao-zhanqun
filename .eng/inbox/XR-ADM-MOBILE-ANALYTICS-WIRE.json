@@ -9,24 +9,25 @@
       "kind": "review",
       "priority": "P1",
       "module": "ADM",
-      "status": "done",
-      "note": "完成 PR #1360（合并提交 08b37051）独立交叉评审，结论 APPROVED。"
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md，核验 J2-04 六维与 10/10 锁测，collab.mjs verify-review 通过。"
     },
     {
       "op": "task_note",
       "id": "XR-ADM-MOBILE-ANALYTICS-WIRE",
-      "note": "已对照 J2-04 六维与 Tokens v2 / 无障碍规范完成审查：verify-tests 通过、vitest 10/10 通过、tsc --noEmit 零错误、无高/中危或阻塞性缺陷，留 3 条低危强化建议。报告见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。"
+      "text": "已对照 J2-04 六维与 Tokens v2 / 无障碍规范完成审查：verify-tests 通过、vitest 10/10 通过、tsc --noEmit 零错误、无高/中危或阻塞性缺陷，留 3 条低危强化建议。报告见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。"
     },
     {
       "op": "task_note",
       "id": "ADM-MOBILE-ANALYTICS-WIRE",
-      "note": "独立交叉评审（XR-ADM-MOBILE-ANALYTICS-WIRE，评审作者 gemini-agy4）结论：APPROVED。详见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。"
+      "text": "独立交叉评审（XR-ADM-MOBILE-ANALYTICS-WIRE，评审作者 gemini-agy4）结论：APPROVED。详见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。"
     },
     {
       "op": "changelog",
       "date": "2026-12-20",
-      "module": "ADM",
-      "summary": "[XR-ADM-MOBILE-ANALYTICS-WIRE] 完成 ADM-MOBILE-ANALYTICS-WIRE（PR #1360 / 08b37051）独立交叉评审，结论 APPROVED（gemini:agy4）。"
+      "task": "XR-ADM-MOBILE-ANALYTICS-WIRE",
+      "title": "完成 ADM-MOBILE-ANALYTICS-WIRE 独立交叉评审（APPROVED）",
+      "summary": "独立交叉评审 PR #1360（08b37051）移动端转化漏斗分析页面，复核 10/10 锁定验收测试与类型检查全绿，出具 APPROVED 评审报告。"
     }
   ]
 }
