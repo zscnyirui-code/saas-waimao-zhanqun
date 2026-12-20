@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0d27a85fd186cfdbf59567b10473f2f55f7cacddde2ccfa304314c3a1e28926b",
+  "head": "b7857eb693f9afc24ae8e60866ffc777585d8170cc595a9fcef037fee18d61ed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7023,
+  "seq": 7028,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36220,12 +36220,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=BUYER-BASKET-FLOW-STATES（P1 / C5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessibility；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-basket-flow-states.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 13 项验收测试 apps/renderer/tests/buyer-basket-flow-states.test.ts 并运行 vitest 确认红灯基线，一次性锁定至 .eng/test-locks/buyer-basket-flow-states-tests.json（sha256: 846ac77be721c76657ec8dad40680fe4055467592d420b690ba013266454141c），随后在独占路径实现 apps/renderer/src/buyer-basket-flow-states.ts，零修改任何既有文件。全部本地门禁实测通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest 3 套 28 项（buyer-basket-flow-states 13/13、buyer-report-form-receipt 8/8、buyer-dsar-imprint 7/7）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 2/2 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5587 文件 0 处疑似密钥。",
           "ts": "2026-12-18T13:35:00.189Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-BUYER-BASKET-FLOW-STATES 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/BUYER-BASKET-FLOW-STATES-cross-review.md）。",
+          "ts": "2026-12-20T21:08:29.731Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块",
-      "updated_at": "2026-12-18T13:35:00.189Z"
+      "updated_at": "2026-12-20T21:08:29.731Z"
     },
     "BUYER-COOKIE-CONSENT-PANEL": {
       "accept": "在独占路径 apps/renderer/src/buyer-cookie-consent-panel.ts 与独立锁测 apps/renderer/tests/buyer-cookie-consent-panel.test.ts 内交付买家站 Cookie 偏好与隐私合规渲染器（零修改既有文件）：1) 渲染一方 Cookie 横幅（全部接受、拒绝非必要、管理选项三个 >=44px 按钮）与原生 <dialog> 偏好设置弹窗（aria-labelledby 关联标题，不叠加冗余 role=dialog 或 aria-modal，支持 Esc/cancel 关闭回滚未保存草稿并将焦点精确归还触发按钮），严格区分必要项（Strictly Necessary，永久开启且锁定不可关闭）与统计分析项（Analytics，默认关闭，买家可自主开关），仅读写一方 Cookie（SameSite=Lax; Path=/），零第三方追踪脚本；2) 提供 shouldDispatchPageview 与 dispatchConsentGuardedPageview 硬守卫，未做选择、拒绝非必要或关闭统计开关时 /_api/pageview 请求调用次数严格为 0，仅显式同意后才允许同源 POST 上报；3) 保存后渲染隐私中心状态视图（已开启/已关闭可选统计追踪与更新时间，支持随时撤回或更改），subProcessors 非空时逐项渲染名称/用途/数据处理地区，为空数组时诚实显示三语“子处理方清单待商户确认”；4) 渲染页脚常驻四项合规入口（法律条款、隐私中心、举报不当内容与常驻 Cookie 设置按钮），zh-TW 地道繁体中文且除专有名词 Cookie 外零英文单词残留与零简体错字；5) 全部样式采用 Tokens v2 CSS 自定义属性（零硬编码十六进制色值与 rgb/hsl），>=44px 触控高度，36 位 UUID 全量确定性脱敏，HTML 转义防 XSS，零内部规格代号泄露。",
@@ -62064,6 +62069,28 @@
       "title": "独立交叉评审 B7-TM-PAIR-RECONFIRM",
       "updated_at": "2026-12-20T14:11:40.440Z"
     },
+    "XR-BUYER-BASKET-FLOW-STATES": {
+      "accept": "完成买家站多品询盘车五态状态机、5 秒无障碍删除撤销与同型号去重原生弹窗的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T21:08:29.223Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-BASKET-FLOW-STATES",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1431（合并提交 e8c2d823）J2-04 六维与询盘车安全/无障碍核查，锁测 verify-tests ok（1/1）、vitest 13/13 passed、tsc --noEmit 零报错。",
+          "ts": "2026-12-20T21:08:29.536Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-BASKET-FLOW-STATES（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T21:08:29.536Z"
+    },
     "XR-BUYER-COOKIE-CONSENT-PANEL": {
       "accept": "完成买家站一方 Cookie 偏好原生弹窗、拒绝零追踪守卫与隐私中心回执的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
       "attempts": 0,
@@ -62852,6 +62879,28 @@
       "status": "ready",
       "title": "独立交叉评审 D5-CHAT-EN-HOW-MUCH",
       "updated_at": "2026-12-20T19:14:11.448Z"
+    },
+    "XR-D5-CHAT-FACT-TOKEN-BOUNDARIES": {
+      "accept": "verify-review 与 D5-CHAT-FACT-TOKEN-BOUNDARIES 锁测 16/16 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T21:08:31.101Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D5-CHAT-FACT-TOKEN-BOUNDARIES",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D5-CHAT-FACT-TOKEN-BOUNDARIES 独立交叉评审：verify-tests 1/1 零篡改，vitest d5-chat-fact-token-boundaries.test.ts 16/16 通过；型号与功率整词边界匹配、防子串误配、输入顺序无关及商业/质保/预算优先级均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T21:08:31.265Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D5-CHAT-FACT-TOKEN-BOUNDARIES",
+      "updated_at": "2026-12-20T21:08:31.265Z"
     },
     "XR-D5-CHAT-INCREMENTAL": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md，覆盖 J2-04 六维与客服开关增量脏页判定、事实快照一致性与锁测核验，collab.mjs verify-review 通过。",
