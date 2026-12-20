@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b89d62e17553f6161826e5797e97ae4a88e369a54e3db3cc49220fa8141d14e3",
+  "head": "6d59117c6c0beedd98ad855dc690c53169087a7b7b5d19bc19781c7107862905",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6982,
+  "seq": 6983,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39311,12 +39311,18 @@
       "id": "C6-PRODUCT-MAIN-PHOTO",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy5",
+          "text": "完成显式发布时商品目录与详情合格公开主图绑定闭环（Dot2）：assembleMerchantSiteSpecFromDb 仅在在架品（ACTIVE）同时具备已确认商品级 MAIN 关联、UPLOADED 实拍素材、独立 PUBLIC 已确认 CLEAN 源文件、干净或已确认未过期权利记录、且非原始路径的 RESPONSIVE 公开派生图真实对象字节时绑定双语替代文本与内容哈希派生图；SiteEngine 与 storefront-worker 支持 rawBody 二进制无损响应；全迁移隔离库锁测 c6-product-main-photo.test.ts 验证两版发布、中英目录与详情字节与 alt、仅甲换图重发前不变、重发后仅甲变且乙图与首版历史字节不变、未获公开许可/未确认主图一律不配图。",
+          "ts": "2026-12-20T19:03:43.195Z"
+        }
+      ],
       "parent": "M-C6",
       "priority": "P1",
       "status": "ready",
       "title": "显式发布时为自动生成的商品目录和详情绑定合格主图",
-      "updated_at": "2026-12-14T13:34:13.521Z"
+      "updated_at": "2026-12-20T19:03:43.195Z"
     },
     "C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5": {
       "accept": "按 B4-06、C2-05/07 与 C6 静审商品级已确认且另获公开许可的实拍主图是否用于自动目录和详情；与手动配槽、版本恢复分开，只登记。",
