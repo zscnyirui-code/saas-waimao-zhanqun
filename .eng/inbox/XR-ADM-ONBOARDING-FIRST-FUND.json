@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-ONBOARDING-FIRST-FUND",
+      "title": "独立交叉评审 ADM-ONBOARDING-FIRST-FUND（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "ADM",
+      "deps": [],
+      "accept": "完成 J2-04 六维独立交叉评审报告 docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md，并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-ONBOARDING-FIRST-FUND",
+      "text": "完成对 PR #1350（合并提交 40c748ba）的 J2-04 六维及 Tokens v2 / 无障碍独立交叉评审，结论 APPROVED；实跑 verify-tests 通过（1/1 锁单无篡改）、vitest 13/13 通过、tsc --noEmit 退出码 0；记录 3 条 LOW 非阻塞改进建议（401/403 独立无权态、POST Idempotency-Key 头、404/501 本地降级单据提示）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-FIRST-FUND",
+      "text": "独立交叉评审 XR-ADM-ONBOARDING-FIRST-FUND（gemini-agy2 → gemini-agy4）已通过，结论 APPROVED，报告见 docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md；无阻塞缺陷，仅 3 条 LOW 非阻塞建议。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ADM-ONBOARDING-FIRST-FUND",
+      "title": "完成 ADM-ONBOARDING-FIRST-FUND 独立交叉评审（APPROVED）",
+      "summary": "gemini-agy4 按 J2-04 六维规范及 Tokens v2/无障碍标准完成开通向导费用预估、首充币种锁定与对公转账待核对工作台交叉评审，实测 verify-tests/vitest(13/13)/tsc/verify-review/secret-scan 全绿，无阻塞缺陷，记录 3 条 LOW 非阻塞建议。"
+    }
+  ]
+}
