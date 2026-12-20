@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B7-DNT-LOOKUP",
+      "title": "独立交叉评审 B7-DNT-LOOKUP",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B7",
+      "deps": [],
+      "accept": "verify-review 与 B7-DNT-LOOKUP 锁测 3/3 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B7-DNT-LOOKUP",
+      "text": "完成 B7-DNT-LOOKUP 独立交叉评审：verify-tests 1/1 零篡改，vitest b7-dnt-lookup.test.ts 3/3 通过；大小写与语言对精确匹配、租户/角色/空候选权限校验与 256 候选上限均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-B7-DNT-LOOKUP",
+      "title": "完成 B7-DNT-LOOKUP 独立交叉评审（APPROVED）",
+      "summary": "独立审阅术语表禁译原词查询仓储实现，复核 3 项 PostgreSQL 锁定集成测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
