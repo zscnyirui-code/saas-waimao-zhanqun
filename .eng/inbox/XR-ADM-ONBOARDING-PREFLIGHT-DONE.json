@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-ONBOARDING-PREFLIGHT-DONE",
+      "title": "独立交叉评审 ADM-ONBOARDING-PREFLIGHT-DONE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "ADM",
+      "deps": [],
+      "accept": "完成 J2-04 六维独立交叉评审、本地门禁实测与报告校验，输出 APPROVED/CHANGES_REQUESTED 结论并提交 PR。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-ONBOARDING-PREFLIGHT-DONE",
+      "text": "完成 ADM-ONBOARDING-PREFLIGHT-DONE（PR #1341 / a7616546）独立交叉评审，结论 APPROVED（无阻断缺陷，2 条非阻断优化建议）。verify-tests、vitest（12/12）、tsc --noEmit 均已实测通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-PREFLIGHT-DONE",
+      "text": "gemini-agy4 完成独立交叉评审（XR-ADM-ONBOARDING-PREFLIGHT-DONE）：结论 APPROVED，报告见 docs/engineering/reviews/ADM-ONBOARDING-PREFLIGHT-DONE-cross-review.md。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ADM-ONBOARDING-PREFLIGHT-DONE",
+      "title": "完成 ADM-ONBOARDING-PREFLIGHT-DONE 独立交叉评审（APPROVED）",
+      "summary": "gemini-agy4 对 gemini-agy2 实现的 /onboarding/preflight 开通发布前检查与发布后待办工作台完成 J2-04 六维与 Tokens v2/无障碍独立评审，verify-tests 与 12/12 测试及 tsc 全部通过，记录 2 条非阻断建议。"
+    }
+  ]
+}
