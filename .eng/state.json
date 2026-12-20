@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f58bec79abd28c2147f4c053d0e6dfffcb2fcedcb045ed07dc3cc317e36624ae",
+  "head": "9809b7b7a55aa37d9b0881f87c2b121184f082cc2d96933fb6f1e8f9d5533ba9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6808,
+  "seq": 6810,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63403,6 +63403,28 @@
       "status": "ready",
       "title": "独立交叉评审 REFERRAL-OPS-CONFIG",
       "updated_at": "2026-12-19T23:02:15.814Z"
+    },
+    "XR-SEC-CSP-HEADERS": {
+      "accept": "verify-review 与 sec-csp-headers 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T06:09:27.338Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-SEC-CSP-HEADERS",
+      "kind": "review",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 SEC-CSP-HEADERS（提交 022d46b6）独立交叉评审：verify-tests 1/1 零篡改，vitest sec-csp-headers.test.ts 3/3 通过；三端 CSP 防劫持指令与最小权限 frame-src 均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T06:09:27.581Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 SEC-CSP-HEADERS",
+      "updated_at": "2026-12-20T06:09:27.581Z"
     }
   },
   "tests": {
