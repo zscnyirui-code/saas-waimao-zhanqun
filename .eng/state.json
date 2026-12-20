@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "28eaded22638b2767f8d239b25e688a81ec277a13fb20b1be8c59bdc2ed62535",
+  "head": "5a19ebfec3bc8df82225382085583bd7d7b6b88920ab12285e8c4a03fad49e5a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6970,
+  "seq": 6973,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25835,12 +25835,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：dialog, accessibility, forms（legacy-scan 0 findings）。在独占路径 apps/admin/src/app/automation/approvals/**、apps/admin/tests/adm-automation-approvals-ui.test.ts、.eng/test-locks/adm-automation-approvals-ui-tests.json 与 .eng/inbox/ADM-AUTOMATION-APPROVALS-UI.json 内完成 UI-DK-15 自动化授权与审批中心闭环：1) 构建无 'use client' 的纯 RSC 领域模型 automation-approvals-model.ts（零硬编码色值），提供 36 位原始 UUID 全局脱敏（scrubUuidText）、短参考码生成（APV-XXXXXX / WFL-XXXXXX / GRT-XXXXXX）、到期倒计时四态计算（URGENT / NORMAL / EXPIRED / UNSCHEDULED）、风险等级×四类动作交叉筛选排序与批准/驳回双重校验规则；2) 模块化拆分 autonomy-grants-summary-section.tsx、approval-queue-section.tsx、approval-decision-dialog.tsx 与 automation-approvals-workbench.tsx，补齐 page.tsx（requireSession + AppShell + LocalDemoNotice）、loading.tsx 与 'use client' error.tsx；3) 直连 GET /api/merchant/workflows/runs、GET /api/merchant/automation/grants 与 POST /api/merchant/workflows/approvals/[id]（cache: 'no-store'），内存 ref 维护短参考码到后端标识映射使全 DOM textContent 与 innerHTML 零原始 UUID 泄漏，404 未挂载时诚实呈现待接入横幅并引导前往 /automation 全局急停开关，503 故障独立隔离并支持重试；4) J2-03 先红后锁再绿：adm-automation-approvals-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:ffecd8eddfe41e312d3ffa606fe334ae7292fc12e402acd450ee5195d5dc245d -> 9/9 全绿；联动 adm-automation-kill-switch-ui / ux-hygiene-guard / adm-route-state-boundaries / adm-tokens-a11y-fix / i18n-admin-language-zero-quality 共 6 套 39/39 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全量零告警通过）。",
           "ts": "2026-12-16T09:11:56.809Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-AUTOMATION-APPROVALS-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-AUTOMATION-APPROVALS-UI-cross-review.md）。",
+          "ts": "2026-12-20T18:37:47.881Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15 / P1）",
-      "updated_at": "2026-12-16T09:11:56.809Z"
+      "updated_at": "2026-12-20T18:37:47.881Z"
     },
     "ADM-AUTOMATION-GRANTS": {
       "accept": "在独占路径 apps/admin/src/app/marketing/grants/workbench/** 与独立锁测 apps/admin/tests/adm-automation-grants.test.ts 内交付 UI-DK-15 常设授权、自主度分级与工作流审批专页（零改动既有路由与全局 messages/*.json）：1) 读取 GET /api/merchant/automation/grants 展示常设授权清单（作用范围、适用渠道、频次与月度预算上限、有效期倒计时、脱敏签署人、状态），签署新授权（POST /api/merchant/automation/grants）、到期续签与撤销授权（POST /api/merchant/automation/grants/:id/revoke）全程强制原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）确认与 6 位动态码二次验证（未通过或取消 0 次写请求），成功后展示 36 位 UUID 全量脱敏回执，并支持询盘首封自动回复撤销缓冲时间窗核对与一键撤回待发首封；2) 展示 0 级至 3 级共 4 档自主度分级与当前工作区档位，升级建议卡附带真实依据指标（连续核准率、连续零拦截天数、月度预算余量），未达晋升门槛时禁用升级按钮并明确列出缺失指标；3) 读取 GET /api/merchant/workflows/runs 展示运行中工作流状态与步骤进度及人工待审批队列（空队列诚实空态），审批提交 POST /api/merchant/workflows/approvals/:id 支持批准执行与必填原因驳回（空白或不足字数前端硬拦截且 0 请求发出）；4) 满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、403 只读零写入口、500/501 保草稿诚实重试及 zh-CN/en 100% 递归对称（零内部规格/画框编号泄露）。",
@@ -60588,6 +60593,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-AUDIT-LOG-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T10:20:50.435Z"
+    },
+    "XR-ADM-AUTOMATION-APPROVALS-UI": {
+      "accept": "完成 J2-04 六维与审批风控校验/UUID 脱敏/404 诚实降级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T18:37:47.469Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-AUTOMATION-APPROVALS-UI",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1332（合并提交 41b4c80c）J2-04 六维与审批队列安全/降级核查，锁测 verify-tests ok（1/1）、vitest 9/9 passed、tsc --noEmit 零报错，双语 119/119 键 100% 对称，记录 1 条非阻塞演进建议。",
+          "ts": "2026-12-20T18:37:47.714Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-AUTOMATION-APPROVALS-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T18:37:47.714Z"
     },
     "XR-ADM-AUTOMATION-PAUSE-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-AUTOMATION-PAUSE-API-cross-review.md，核验 J2-04 六维与 7/7 真实 PGlite 锁测，collab.mjs verify-review 通过。",
