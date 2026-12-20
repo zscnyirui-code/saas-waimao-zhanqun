@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9809b7b7a55aa37d9b0881f87c2b121184f082cc2d96933fb6f1e8f9d5533ba9",
+  "head": "914f2ee4d515b10b263912e3c20492dac2d69e915b4e6a64e81a624ed0c0c54c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6810,
+  "seq": 6812,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61589,6 +61589,28 @@
       "status": "ready",
       "title": "独立交叉评审 ENG-CLAIMS-GIT-V2",
       "updated_at": "2026-12-20T05:10:55.068Z"
+    },
+    "XR-ENG-CLAIMS-GIT-V2-POLICY": {
+      "accept": "verify-review 与 eng-claims-git-v2-policy 锁测 2/2 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T06:19:32.117Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-CLAIMS-GIT-V2-POLICY",
+      "kind": "review",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 ENG-CLAIMS-GIT-V2-POLICY 独立交叉评审：verify-tests 1/1 零篡改，node --test claims-git-v2-policy.test.mjs 2/2 通过；确认提交读取、分支哈希核验、XR 阻断与双写失败关闭均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T06:19:32.383Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ENG-CLAIMS-GIT-V2-POLICY",
+      "updated_at": "2026-12-20T06:19:32.383Z"
     },
     "XR-ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ENG-CONNECTOR-INBOX-DOCS-cross-review.md，核验文档与 ENG-22/Git-v2 一致性，collab.mjs verify-review 通过。",
