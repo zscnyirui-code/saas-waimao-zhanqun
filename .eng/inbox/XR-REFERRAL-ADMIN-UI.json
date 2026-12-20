@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-REFERRAL-ADMIN-UI",
+      "title": "独立交叉评审 REFERRAL-ADMIN-UI",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I7",
+      "deps": [],
+      "accept": "verify-review 与 referral-admin-ui 锁测 14/14 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-REFERRAL-ADMIN-UI",
+      "text": "完成 REFERRAL-ADMIN-UI（PR #1441 / e568bad0）独立交叉评审：verify-tests 1/1 零篡改，vitest referral-settings-ui.test.ts 14/14 通过；纯 SSR、Tokens v2 与 MWG 表格/表单无障碍合规，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-REFERRAL-ADMIN-UI",
+      "title": "完成 REFERRAL-ADMIN-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户后台 /settings/referral 推荐返利页面、纯函数金额格式化模型与双语文案，复核 14 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
