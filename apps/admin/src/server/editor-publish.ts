@@ -961,6 +961,7 @@ export async function runPublishRelease(
       session,
       siteId,
       activeLocale: locale,
+      storefrontTarget,
       ...(activePageId
         ? {
             activePage: {

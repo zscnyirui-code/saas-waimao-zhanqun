@@ -125,7 +125,8 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         const headers = buildSafeResponseHeaders(edgeRes.headers)
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
-        return new Response(emptyBody ? null : edgeRes.body, {
+        const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
+        return new Response(responseBody, {
           status: edgeRes.status,
           headers,
         })
