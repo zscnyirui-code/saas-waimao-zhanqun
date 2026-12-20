@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "3623e1e3e1bcd4da65bc78e7919a614f9c9c8dd8338f3470f17ca05d7d52ca3b",
+  "head": "e9aee5aed4c0459b00f9a9bdffc957ea8f730335d147c753d26793d6c5684993",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7036,
+  "seq": 7038,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -60966,6 +60966,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-FACTS-INTAKE-PARSE（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T20:59:33.610Z"
+    },
+    "XR-ADM-FINANCE-RECON-EXPORTS": {
+      "accept": "verify-review 与 ADM-FINANCE-RECON-EXPORTS 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T22:07:49.225Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-FINANCE-RECON-EXPORTS",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-FINANCE-RECON-EXPORTS（PR #1425）独立交叉评审：verify-tests 1/1 零篡改，vitest 11/11 通过，tsc --noEmit 0 错误，i18n 99/99 完全对称，静态扫描 0 命中；BigInt 无损金额、角色白名单与 CSV 公式注入防护符合规格，报告见 docs/engineering/reviews/ADM-FINANCE-RECON-EXPORTS-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-20T22:07:49.579Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-FINANCE-RECON-EXPORTS（PR #1425）",
+      "updated_at": "2026-12-20T22:07:49.579Z"
     },
     "XR-ADM-HOME-SUMMARY-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-HOME-SUMMARY-API-cross-review.md，核验 J2-04 六维与 home-summary-model 契约，collab.mjs verify-review 通过。",
