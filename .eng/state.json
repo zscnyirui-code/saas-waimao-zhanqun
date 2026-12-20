@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e41de33894e3ab779f4366016641cf5d7488b1c2ecfdd08d18c70e91a9cb74b1",
+  "head": "3623e1e3e1bcd4da65bc78e7919a614f9c9c8dd8338f3470f17ca05d7d52ca3b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7034,
+  "seq": 7036,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61625,6 +61625,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-SEO-REDIRECTS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T08:02:45.622Z"
+    },
+    "XR-ADM-SETTINGS-SECURITY": {
+      "accept": "verify-review 与 ADM-SETTINGS-SECURITY 锁测 13/13 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T22:06:57.341Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SETTINGS-SECURITY",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-SETTINGS-SECURITY（PR #1424）独立交叉评审：verify-tests 1/1 零篡改，vitest 13/13 通过，tsc --noEmit 0 错误，i18n 154/154 完全对称，静态扫描 0 命中；Cookie/路径/Token/UUID 脱敏与五态探针符合规格（附 1 条低优先级非阻断建议 OBS-1），报告见 docs/engineering/reviews/ADM-SETTINGS-SECURITY-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-20T22:06:57.609Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SETTINGS-SECURITY（PR #1424）",
+      "updated_at": "2026-12-20T22:06:57.609Z"
     },
     "XR-ADM-SHARE-PREVIEW-WEEKLY": {
       "accept": "完成 J2-04 六维与限时预览链接安全属性/周报收件人校验/诚实降级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
