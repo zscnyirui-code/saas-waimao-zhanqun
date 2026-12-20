@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6bd9302a7b987118a2dc2341807f4fd7b2dbeac1973f7b1776d670d854f66aaf",
+  "head": "04c28e63c2620d4821c69c792444d16511f53bd16bde70bfa37c19e30e24bc30",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6954,
+  "seq": 6957,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -60095,12 +60095,17 @@
           "actor": "gemini:agy3",
           "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance、form-factor-adaptation。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突。",
           "ts": "2026-12-20T10:45:54.237Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-WWW-HOME-REDESIGN 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/WWW-HOME-REDESIGN-cross-review.md）。",
+          "ts": "2026-12-20T16:52:21.690Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18）",
-      "updated_at": "2026-12-20T10:45:54.237Z"
+      "updated_at": "2026-12-20T16:52:21.690Z"
     },
     "WWW-JOIN-OPEN-SIGNUP": {
       "accept": "apps/www /join 漏斗去掉邀请码必填，推荐码选填（填了才校验 8 位十六进制），?ref= 合法时预填，交接到商户后台注册页时透传 referral 参数，保留 I7-04 归因参数白名单。",
@@ -64795,6 +64800,28 @@
       "status": "ready",
       "title": "独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T11:04:47.327Z"
+    },
+    "XR-WWW-HOME-REDESIGN": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / LCP 图像优先级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:52:21.227Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-HOME-REDESIGN",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy3，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1439（合并提交 b9da4033）J2-04 六维与开放注册/示例截图/Tokens v2 核查，两份锁测 verify-tests ok（1/1 + 1/1）、vitest 23/23 passed、tsc --noEmit 零报错，记录 2 条非阻塞演进建议。",
+          "ts": "2026-12-20T16:52:21.465Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-HOME-REDESIGN（实现 gemini-agy3 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T16:52:21.465Z"
     }
   },
   "tests": {
