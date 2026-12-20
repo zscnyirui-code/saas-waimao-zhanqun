@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6ddb61c8f5743ea94fbfefa45978bc6851fe143d1966537e482635038a923340",
+  "head": "b9beb5b985c6b235f9f0d206fe9e131a0adeb36ff44db56c46d913b08ea582d0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7017,
+  "seq": 7020,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -58444,12 +58444,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=OPS-TENANT-OFFBOARD-WORKFLOW（P1, module=I5）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/ops/src/app/tenant-offboard --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：编写 11 项完整验收测试 apps/ops/tests/ops-tenant-offboard-workflow.test.ts，锁定至 .eng/test-locks/ops-tenant-offboard-workflow-tests.json（sha256: 92e92b27cd704beaf3a7d55bb998175775680cb6c7d9fde8f2f3dc610c7ee951），并在独占路径新增 apps/ops/src/app/tenant-offboard/{page.tsx,loading.tsx,error.tsx,ops-route-session.ts,tenant-offboard-model.ts,tenant-offboard-dialog.tsx,tenant-offboard-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/ops typecheck 0 error；2) pnpm --filter @platform/ops test 全量 30 套 264 项 100% 通过（含 ops-tenant-offboard-workflow 11/11）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 10/10 文件 0 warning / 0 error；5) mwg legacy-scan totalFindings=0；6) secret-scan 5595 文件 0 处疑似密钥。",
           "ts": "2026-12-18T13:35:03.073Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-OPS-TENANT-OFFBOARD-WORKFLOW 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/OPS-TENANT-OFFBOARD-WORKFLOW-cross-review.md）。",
+          "ts": "2026-12-20T21:02:20.945Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "平台运营台：停用租户五子系统删除联动、法律保全互斥硬拦截与只读数据保留策略专页（P1）",
-      "updated_at": "2026-12-18T13:35:03.073Z"
+      "updated_at": "2026-12-20T21:02:20.945Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
@@ -65087,6 +65092,28 @@
       "status": "ready",
       "title": "独立交叉评审 OPS-MIG-PROCESSING-ACTIVITY（实现 gemini-agy4 → 评审 gemini-agy6）：1017 O30 数据地图只追加表迁移与 O46.MAP 仓储",
       "updated_at": "2026-12-19T18:40:46.180Z"
+    },
+    "XR-OPS-TENANT-OFFBOARD-WORKFLOW": {
+      "accept": "完成运营台停用租户五子系统删除联动、法律保全硬拦截与部分失败单独重试的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T21:02:20.465Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-TENANT-OFFBOARD-WORKFLOW",
+      "kind": "review",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1429（合并提交 e152b1e6）J2-04 六维与高危删除编排核查，锁测 verify-tests ok（1/1）、vitest 11/11 passed、tsc --noEmit 零报错，双语 134/134 键 100% 对称。",
+          "ts": "2026-12-20T21:02:20.737Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-TENANT-OFFBOARD-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T21:02:20.737Z"
     },
     "XR-QUOTE-PAY-AC-AFTER-STATES": {
       "attempts": 0,
