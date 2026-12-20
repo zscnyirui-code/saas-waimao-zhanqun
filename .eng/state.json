@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2816c4f0e4d92a7190e49fc3e52f726f22d26779052811e9c0fa7345a733559e",
+  "head": "91ae3652133c9f3467c5245543c8cfcce6ffe1bdcb5406577986d000a6d7856a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6878,
+  "seq": 6879,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36359,11 +36359,17 @@
       "fps": [],
       "id": "BUYER-ZH-DEMO-WORDING",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "按 DISPATCH-2026-12-15 §3 所有者批准方案，在 apps/renderer/src/demo-site.ts 清理简中买家站可见文案中的“演示”/“示例内容”字样（首页主标题改为“商用 LED 照明工程解决方案”，隐私说明正文改为“商务联系方式仅用于回复询盘与提供报价支持。”）。同步更新 3 份受影响锁测断言与 sha256 哈希，并新增锁测 apps/renderer/tests/buyer-zh-demo-wording.test.ts 及 .eng/test-locks/buyer-zh-demo-wording-tests.json。注：英文文案保留不变以避免触发未列入本单授权的第 4 份锁测 apps/storefront-worker/tests/c7-offline-resume-worker-dot5.test.ts。",
+          "ts": "2026-12-20T10:46:32.905Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准）",
-      "updated_at": "2026-12-16T00:34:37.191Z"
+      "updated_at": "2026-12-20T10:46:32.905Z"
     },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,
