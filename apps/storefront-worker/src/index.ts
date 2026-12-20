@@ -60,6 +60,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             hostname,
             runtime: config.runtime,
             maxJsonBodyBytes,
+            nowMs: nowMs(),
             pgEdge: config.pgEdge,
           })
         }

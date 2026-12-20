@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D5-CHAT-WIDGET-LEAD-BRIDGE",
+      "text": "完成 D5-02 买家站客服浮窗明确同意留资后的同源 Worker 询盘受理与回执桥接（J2-03 TDD 先行锁测 .eng/test-locks/d5-chat-widget-lead-bridge-tests.json；现代 Web 指南：forms、html、light-dismiss-a-dialog（保持原生 <dialog closedby=\"any\"> 弹窗、显式勾选同意门控、提交中按钮防重与 role=\"status\" 回执播报））。在 apps/storefront-worker/src/api.ts 与 index.ts 实施正式同域校验（核对 Sec-Fetch-Site / Origin / Referer 与当前站点 Host 一致）并在 /_api/chat 进入留资模式（LEAD_CAPTURE_PROMPT / BUDGET_DEGRADED_LEAVE_MESSAGE）时签发绑定（tenantId, hostname, sessionId, TTL）的 HMAC leadHandoffToken；/_api/inquiry 对 AI_CHAT_HANDOFF 显式同意提交核验同源来源头与签名令牌并经服务端 Turnstile 适配器校验后落库返回真实 inquiryId；在 packages/crm-inquiries/src/spam-and-intake.ts 保留非垃圾 AI_CHAT_HANDOFF 询盘的净站内落地页路径；在 apps/renderer/src/buyer-chat-widget.ts 携带同会话令牌与稳定幂等键提交，并核实 200/201 有效回执编号。买家回执编号与商户收件箱唯一客服留资询盘编号、正文及落地页一致（本地沙盒）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D5-CHAT-WIDGET-LEAD-BRIDGE",
+      "title": "D5-CHAT-WIDGET-LEAD-BRIDGE：接通买家客服浮窗明确同意留资后的同源询盘受理与回执编号",
+      "summary": "在 storefront-worker、crm-inquiries 与 renderer 浮窗脚本间打通正式同域头校验、同会话签名留资移交令牌（经服务端 Turnstile 沙盒核验）及站内落地页保留，确保买家明确同意留资后展示的服务端回执编号与商户收件箱唯一 AI_CHAT_HANDOFF 询盘编号、正文及落地页完全一致（沙盒）。"
+    }
+  ]
+}
