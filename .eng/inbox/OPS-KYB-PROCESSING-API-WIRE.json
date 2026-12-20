@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-KYB-PROCESSING-API-WIRE",
+      "title": "挂载平台运营台企业验证乐观锁复核与 O30/O46 数据处理活动登记簿 PostgreSQL HTTP API 路由",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [
+        "OPS-MIG-KYB-CASE-VERSION",
+        "OPS-MIG-PROCESSING-ACTIVITY"
+      ],
+      "accept": "在 apps/ops/src/app/api/ops/ 下挂载 kyb/cases、kyb/cases/[caseId]/decision、kyb/actions/[staffActionId]/finalize 与 compliance-registry 路由，直连 DB_ENTRY=ops 真库仓储，执行 RBAC 只读/可写校验、同源 CSRF 保护、原始注册号脱敏、409 version_conflict 最新快照返回与子处理方/生效时间门禁。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-KYB-PROCESSING-API-WIRE",
+      "text": "完成 /api/ops/kyb/cases、/api/ops/kyb/cases/[caseId]/decision、/api/ops/kyb/actions/[staffActionId]/finalize 与 /api/ops/compliance-registry 四组 Next.js 路由与服务端脱敏适配接线。86 份全迁移 PGlite + DB_ENTRY=ops 真库锁测 ops-kyb-processing-api-wire.test.ts 3/3 通过，tsc --noEmit、biome check 与 secret-scan 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "OPS-KYB-PROCESSING-API-WIRE",
+      "title": "打通平台运营台 KYB 乐观锁复核与 O30/O46 数据处理活动 HTTP API 路由",
+      "summary": "挂载运营台 KYB 版本锁判定、高危双人复核终审与数据处理活动登记路由并锁定全迁移真库验收测试。"
+    }
+  ]
+}
