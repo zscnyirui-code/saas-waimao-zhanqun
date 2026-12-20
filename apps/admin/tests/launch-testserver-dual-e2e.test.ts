@@ -1,12 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { verifyServerReceipt } from '../../../infra/deploy/check-deploy-run.mjs'
-import { verifyStorefrontReceipt } from '../../../infra/deploy/verify-storefront-receipt.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const CHECK_DEPLOY_RUN_URL = pathToFileURL(resolve(HERE, '../../../infra/deploy/check-deploy-run.mjs')).href
+const VERIFY_STOREFRONT_RECEIPT_URL = pathToFileURL(resolve(HERE, '../../../infra/deploy/verify-storefront-receipt.mjs')).href
 const RECEIPT_DOC_PATH = resolve(HERE, '../../../docs/engineering/LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT.md')
+
+const { verifyServerReceipt } = (await import(CHECK_DEPLOY_RUN_URL)) as {
+  verifyServerReceipt: (logText: string, expectedSha: string) => string
+}
+const { verifyStorefrontReceipt } = (await import(VERIFY_STOREFRONT_RECEIPT_URL)) as {
+  verifyStorefrontReceipt: (logText: string, expectedSha: string) => string
+}
 
 const EXPECTED_RUN_ID = '50635730933'
 const EXPECTED_JOB_ID = '156244421773'
@@ -18,18 +25,20 @@ function extractFencedBlock(markdown: string, infoTag: string): string {
   const escapedTag = infoTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const pattern = new RegExp(`\`\`\`text\\s+${escapedTag}\\r?\\n([\\s\\S]*?)\\r?\\n\`\`\``, 'm')
   const match = pattern.exec(markdown)
-  if (!match) {
+  const captured = match?.[1]
+  if (!captured) {
     throw new Error(`Missing fenced block: \`\`\`text ${infoTag}`)
   }
-  return match[1].replace(/\r\n/g, '\n')
+  return captured.replace(/\r\n/g, '\n')
 }
 
 function extractTargetSha(markdown: string): string {
   const match = /目标提交 SHA\s*\|\s*`([0-9a-f]{40})`/.exec(markdown)
-  if (!match) {
+  const captured = match?.[1]
+  if (!captured) {
     throw new Error('Missing 40-char lowercase target commit SHA in receipt doc')
   }
-  return match[1]
+  return captured
 }
 
 describe('LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT · 测试服同提交双服务实机回执与失败关闭核验', () => {
