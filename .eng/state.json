@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c6c938023e063b6f2abd67835eb9d30d6ca54a573dd2aaec88bfa6a853432ae0",
+  "head": "4a21991af5cc4602216a75f7fe310fa7b9b8cf6e678a7c34797ff50df52c90f2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6903,
+  "seq": 6905,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61425,6 +61425,28 @@
       "status": "ready",
       "title": "独立交叉评审 B3-CONTACTS-PG",
       "updated_at": "2026-12-20T09:11:03.766Z"
+    },
+    "XR-B7-DNT-LOOKUP": {
+      "accept": "verify-review 与 B7-DNT-LOOKUP 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T12:12:51.304Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B7-DNT-LOOKUP",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 B7-DNT-LOOKUP 独立交叉评审：verify-tests 1/1 零篡改，vitest b7-dnt-lookup.test.ts 3/3 通过；大小写与语言对精确匹配、租户/角色/空候选权限校验与 256 候选上限均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T12:12:51.532Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 B7-DNT-LOOKUP",
+      "updated_at": "2026-12-20T12:12:51.532Z"
     },
     "XR-BUYER-QUOTE-CHECKOUT-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
