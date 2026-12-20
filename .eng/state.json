@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "25cff7f86f3136cfb2f6f31e85d7f4986ada33b6da2b8615855c3e3cf30188b2",
+  "head": "668e9eeaaccf25d59be6c71ea82fd125ed6ca8686c403d38ee8f833ff8ea09f2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6789,
+  "seq": 6792,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29772,12 +29772,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG guide IDs: dialog, copy-button, accessible-error-announcement, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/quotes/payments --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 测试先行并一次性锁定：先编写 9 项完整验收测试 apps/admin/tests/adm-payment-request-detail.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-payment-request-detail-tests.json（sha256: 7b51e850917759724e3e173915505c05cf05594467ab88e0d093537920c4a43e），随后完成 apps/admin/src/app/quotes/payments/[requestId]/** 全套实现：1) 纯领域模型 payment-request-detail-model.ts 实现无损 BigInt 多币种多语言金额格式化、36 位 UUID 确定性短码脱敏（PRQ/QTE/EVT/RCP）、状态时间线四阶段推导及角色/通道门禁矩阵；2) 原生 <dialog> + showModal() 双形态弹层驱动 copy/share/remind/edit/offline/cancel × confirm/loading/receipt/error 全部 24 种 DOM 变体组合逐一真实交互断言；3) 严格落实财务角色线下收款隔离、edit/cancel 二次确认 + OX01 6 位 TOTP 二次验证（失败 0 请求）、RD26 收款通道受限横幅与 B-008 发信未连接诚实门禁，以及 visibilitychange 驱动的后台轮询自动暂停/恢复；4) typecheck、vitest（新锁测 9/9 + 关联收款/弹窗回归共 38/38 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-17T00:55:52.735Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-PAYMENT-REQUEST-DETAIL（gemini-agy4，2026-12-19）：结论 APPROVED，报告见 docs/engineering/reviews/ADM-PAYMENT-REQUEST-DETAIL-cross-review.md。本地实测 verify-tests ok=true、vitest 9/9 passed、typecheck 0 error。",
+          "ts": "2026-12-20T05:02:03.569Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户 D26 收款单详情、6×4=24 操作态矩阵、角色/OX01 二次验证门禁与 RD26/B-008 诚实态工作台（UI-PAY-07 / UI-DK-04b）",
-      "updated_at": "2026-12-17T00:55:52.735Z"
+      "updated_at": "2026-12-20T05:02:03.569Z"
     },
     "ADM-PAYMENT-REQUEST-DETAIL-API": {
       "accept": "收款单详情、水单核销、退款与争议状态接口接 PG，诚实返回未接入字段；供 UI-DK-04b / UI-DK-05 使用。",
@@ -60368,6 +60373,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
       "updated_at": "2026-12-19T17:54:05.648Z"
+    },
+    "XR-ADM-PAYMENT-REQUEST-DETAIL": {
+      "accept": "由非实现分支独立工位 gemini:agy4 对 PR #1371（ADM-PAYMENT-REQUEST-DETAIL，合并提交 96142d78）执行 J2-04 六维（租户隔离、权限矩阵、幂等性、错误处理、敏感数据、规格逐条对照）与 Tokens v2 / 无障碍规范独立交叉评审，实测 verify-tests / vitest / typecheck / verify-review / secret-scan 门禁并产出 docs/engineering/reviews/ADM-PAYMENT-REQUEST-DETAIL-cross-review.md。",
+      "attempts": 0,
+      "created_at": "2026-12-20T05:02:03.158Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-PAYMENT-REQUEST-DETAIL",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成独立交叉评审：actor=gemini:agy4, agent=gemini-agy4, target=ADM-PAYMENT-REQUEST-DETAIL (PR #1371 / 96142d78, author=gemini-agy2), verdict=APPROVED。发现 0 个阻塞/高危/中危缺陷，记录 3 条低危强化建议（缺省 viewerRole/b007Connected/b008Connected 最小权限回退、写接口 Idempotency-Key、时间线 aria-current=\"step\"）。产出 docs/engineering/reviews/ADM-PAYMENT-REQUEST-DETAIL-cross-review.md。",
+          "ts": "2026-12-20T05:02:03.385Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-PAYMENT-REQUEST-DETAIL（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T05:02:03.385Z"
     },
     "XR-ADM-PRIVACY-DSAR-UI": {
       "attempts": 0,
