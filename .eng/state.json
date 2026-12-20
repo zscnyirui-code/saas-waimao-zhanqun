@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4a21991af5cc4602216a75f7fe310fa7b9b8cf6e678a7c34797ff50df52c90f2",
+  "head": "4a2bd47ff821ee16aac111877dbbc54379219217ec92aa136ff2c5c89bdfedc1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6905,
+  "seq": 6908,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -48128,12 +48128,17 @@
           "actor": "gemini:agy2",
           "text": "修复 PR #1274（3a977c63e89c15b55cdf4f54d8db318a8c59c3bd）引入的商户移动端后台生产构建边界回归：新增零服务端/Cookie/请求头依赖的纯函数模块 apps/admin/src/components/mobile/mobile-return-url.ts 承载 sanitizeMobileReturnPath 与 buildMobileLoginRedirectUrl；mobile-auth-loop.tsx 客户端组件改为直接依赖 ./mobile-return-url，切断客户端打包图对 @/server/session 与 next/headers 的引用；mobile-auth-guard.ts 保留 requireMobileSession 服务端守卫并原样重导出两项纯函数，既有锁定测试 adm-mobile-approval-auth-loop.test.ts 零改动全绿。补齐 J2-03 锁定回归测试 fix-adm-mobile-auth-build-boundary.test.ts（7/7 通过），无凭据无外网隔离环境执行 pnpm install --frozen-lockfile --prefer-offline 与 APP_PROFILE=local pnpm --filter @platform/admin run build（Next.js 16.4.6 Turbopack）退出码 0。",
           "ts": "2026-12-16T09:36:42.704Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已通过异体工位 gemini-agy4 独立交叉评审（XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY），结论 APPROVED；详情见 docs/engineering/reviews/FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY-cross-review.md。",
+          "ts": "2026-12-20T12:15:03.789Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "修复商户移动审批登录态的后台生产构建边界",
-      "updated_at": "2026-12-16T09:36:42.704Z"
+      "updated_at": "2026-12-20T12:15:03.789Z"
     },
     "FIX-AUTOMERGE-CONCURRENCY-CATCHUP": {
       "accept": "1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过",
@@ -62513,6 +62518,28 @@
       "status": "ready",
       "title": "独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）",
       "updated_at": "2026-12-15T12:41:53.581Z"
+    },
+    "XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY": {
+      "accept": "完成 J2-04 六维与 Client/Server 构建边界安全独立交叉评审，落盘评审报告并通过 verify-tests、vitest、tsc、verify-review、secret-scan 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T12:15:03.340Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "gemini-agy4 完成 FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY（PR #1335 / 55da2543）独立交叉评审，结论 APPROVED（无缺陷）；verify-tests 通过（1/1）、vitest 通过（7/7）、tsc --noEmit 零错误、verify-review 通过、secret-scan 零命中。",
+          "ts": "2026-12-20T12:15:03.591Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T12:15:03.591Z"
     },
     "XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-AUTOMERGE-CONCURRENCY-CATCHUP-cross-review.md，经 collab.mjs verify-review 通过",
