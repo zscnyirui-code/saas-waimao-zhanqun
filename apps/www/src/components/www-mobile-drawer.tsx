@@ -18,6 +18,8 @@ export interface WwwNavItem {
  */
 export function WwwMobileDrawer({
   items,
+  moreItems = [],
+  moreLabel,
   activePath,
   brandName,
   homeLabel,
@@ -29,6 +31,9 @@ export function WwwMobileDrawer({
   drawerLabel,
 }: {
   items: readonly WwwNavItem[]
+  /** 次要入口（如公开价目表、系统状态），在抽屉内以「更多」分组呈现，不占桌面顶栏 */
+  moreItems?: readonly WwwNavItem[]
+  moreLabel?: string
   activePath?: WwwRoutePath
   brandName: string
   homeLabel: string
@@ -116,7 +121,7 @@ export function WwwMobileDrawer({
               className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white"
             >
               <span aria-hidden="true" className="size-7 shrink-0 rounded-[var(--radius-control)] bg-brand" />
-              <span className="truncate">{brandName}</span>
+              <span className="text-balance break-keep leading-tight">{brandName}</span>
             </a>
             <button
               ref={closeButtonRef}
@@ -156,6 +161,27 @@ export function WwwMobileDrawer({
                 </li>
               ))}
             </ul>
+            {moreItems.length > 0 ? (
+              <>
+                <p id="www-drawer-more" className="mt-5 px-3 text-xs font-medium uppercase tracking-wide text-sidebar-ink">
+                  {moreLabel}
+                </p>
+                <ul aria-labelledby="www-drawer-more" className="mt-1 space-y-1">
+                  {moreItems.map((item) => (
+                    <li key={item.href}>
+                      <a
+                        href={item.href}
+                        onClick={closeDrawer}
+                        aria-current={activePath === item.href ? 'page' : undefined}
+                        className="ui-interactive flex min-h-11 items-center rounded-[var(--radius-control)] border border-transparent px-3 text-sm text-sidebar-ink hover:bg-white/10 hover:text-white aria-[current=page]:border-brand aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </nav>
 
           <div className="mt-6 flex flex-col gap-2.5 border-t border-white/10 pt-4">

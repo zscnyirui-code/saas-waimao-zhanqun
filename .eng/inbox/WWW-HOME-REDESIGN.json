@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-HOME-REDESIGN",
+      "title": "官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "I7",
+      "fps": ["I7-01", "I7-02", "I7-03"],
+      "deps": [],
+      "accept": "在独占路径 apps/www/src/components/{www-landing.tsx,www-shell.tsx,www-mobile-drawer.tsx,language-switcher.tsx,messages/*.json}、apps/www/public/showcase/** 与独立锁测 apps/www/tests/www-home-redesign.test.ts 内交付首页改版（不改 /join、join-funnel*、注册交接逻辑）：1) 按所有者 2026-12-18 裁定注册不需要邀请码，首页与顶栏/抽屉主 CTA 改为「免费注册 / Sign up free」指向 /join，轻提推荐码可选，首页全文无邀请制字样；2) 首屏展示 apps/renderer 内置模板 T01/T02 用虚构示例资料渲染的真实买家站截图（webp、srcset、width/height、alt，首屏唯一 fetchpriority=high，折叠以下 loading=lazy），并标注为示例；3) 新增三步上线、示例买家站（可点击 /templates/lighting、/templates/appliances，标注示例 · 非客户背书）、上线之后收益、为什么可以放心（事实可追溯、平台不经手货款、自动化可审批可急停、按量 +30% 不订阅）与价格预告分区；4) 桌面顶栏精简为 5 项，公开价目表/系统状态移到抽屉「更多」与页脚，页脚新增联系/帮助入口（不虚构邮箱电话）且 security.txt 归入法律与安全分组，品牌名不截断，语言切换改深色样式；5) Tokens v2、Display 48/56 与 32/40、min-h-11、WCAG 2.2 AA、zh-CN/en 键成对。"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-HOME-REDESIGN",
+      "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance、form-factor-adaptation。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-18",
+      "task": "WWW-HOME-REDESIGN",
+      "title": "官网首页改版：真实示例买家站截图、免费注册入口、精简顶栏与信任分区",
+      "summary": "按所有者 2026-12-18 裁定把首页与顶栏的「凭邀请码开户」改为「免费注册」（推荐码可选）；首屏与示例分区换上平台渲染器生成的灯饰 T01 / 小家电 T02 示例买家站真实截图（webp + srcset，首屏唯一高优先级），新增三步上线、可点击示例站、上线之后收益、为什么可以放心与价格预告分区；桌面顶栏精简为 5 项，价目表与系统状态移到抽屉「更多」和页脚，页脚加联系/帮助入口并把 security.txt 归入法律与安全，修复品牌名截断与语言切换白色药丸。"
+    }
+  ]
+}
