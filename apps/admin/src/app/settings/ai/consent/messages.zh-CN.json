@@ -112,6 +112,8 @@
     "progressLabel": "v1.3 成员知悉确认完成度",
     "progressValueTemplate": "已确认 {confirmed} / {total} 人（{percent}%）",
     "progressHint": "未完成 v1.3 知悉确认的成员在使用智能草稿前将收到内联规范提示。",
+    "emptyUnavailableNotice": "当前未接通服务端成员确认进度，暂无可核验记录。",
+    "unpersistedConfirmNotice": "当前未接通成员独立确认持久化，暂不可在本地记录确认。",
     "roles": {
       "OWNER": "所有者",
       "ADMIN": "管理员",

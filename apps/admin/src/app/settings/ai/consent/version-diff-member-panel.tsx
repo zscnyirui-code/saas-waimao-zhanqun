@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { type AiConsentSnapshot, type MemberConfirmationState, summarizeMemberConfirmations } from './ai-consent-model'
+import { type AiConsentSnapshot, isAuthoritativeConfirmedMember, type MemberConfirmationState, summarizeMemberConfirmations } from './ai-consent-model'
 import type { AiConsentCopy } from './consent-reader-card'
 
 const MEMBER_STATE_BADGE: Record<MemberConfirmationState, string> = {
@@ -14,11 +14,14 @@ const MEMBER_STATE_BADGE: Record<MemberConfirmationState, string> = {
 export interface VersionDiffMemberPanelProps {
   readonly copy: AiConsentCopy
   readonly snapshot: AiConsentSnapshot
+  readonly memberConfirmNotice?: string | null
   readonly onConfirmMember: (memberCode: string) => void
 }
 
-export function VersionDiffMemberPanel({ copy, snapshot, onConfirmMember }: VersionDiffMemberPanelProps) {
-  const summary = summarizeMemberConfirmations(snapshot.members)
+export function VersionDiffMemberPanel({ copy, snapshot, memberConfirmNotice = null, onConfirmMember }: VersionDiffMemberPanelProps) {
+  const connected = snapshot.memberProgressConnected !== false
+  const visibleMembers = connected ? snapshot.members : []
+  const summary = summarizeMemberConfirmations(visibleMembers, snapshot.currentVersion)
   const progressValueText = copy.memberProgress.progressValueTemplate
     .replace('{confirmed}', String(summary.confirmedCount))
     .replace('{total}', String(summary.totalCount))
@@ -81,45 +84,70 @@ export function VersionDiffMemberPanel({ copy, snapshot, onConfirmMember }: Vers
           hint={copy.memberProgress.progressHint}
         />
 
-        <ul className="divide-y divide-line rounded-[var(--radius-control)] border border-line bg-canvas">
-          {snapshot.members.map((member) => {
-            const isConfirmed = member.confirmationState === 'CONFIRMED_V13'
-            return (
-              <li key={member.code} data-member-code={member.code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{member.displayName}</span>
-                    <span className="rounded bg-surface px-2 py-0.5 text-xs text-ink-muted">{copy.memberProgress.roles[member.role]}</span>
-                    <span className="font-mono text-xs text-ink-subtle">{member.code}</span>
-                  </div>
-                  <div>
-                    <span
-                      className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${MEMBER_STATE_BADGE[member.confirmationState]}`}
-                    >
-                      {copy.memberProgress.states[member.confirmationState]}
-                    </span>
-                  </div>
-                </div>
+        {memberConfirmNotice ? (
+          <p
+            role="status"
+            aria-live="polite"
+            data-member-confirm-notice="unpersisted"
+            className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3.5 py-2.5 text-xs text-warn"
+          >
+            {memberConfirmNotice}
+          </p>
+        ) : null}
 
-                {isConfirmed ? (
-                  <span className="text-xs font-medium text-ok">{copy.memberProgress.confirmedBadge}</span>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-action="confirm-member-v13"
-                    disabled={snapshot.status !== 'SIGNED'}
-                    onClick={() => onConfirmMember(member.code)}
-                    className="ui-press-outline min-h-11"
-                  >
-                    {copy.memberProgress.confirmMemberButton}
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        {!connected || visibleMembers.length === 0 ? (
+          <p
+            role="status"
+            aria-live="polite"
+            data-member-progress-state="unavailable"
+            className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 text-xs text-ink-muted"
+          >
+            {copy.memberProgress.emptyUnavailableNotice}
+          </p>
+        ) : (
+          <ul className="divide-y divide-line rounded-[var(--radius-control)] border border-line bg-canvas">
+            {visibleMembers.map((member) => {
+              const isConfirmed = isAuthoritativeConfirmedMember(member, snapshot.currentVersion)
+              const displayState: MemberConfirmationState = isConfirmed
+                ? 'CONFIRMED_V13'
+                : member.confirmationState === 'OUTDATED_V12'
+                  ? 'OUTDATED_V12'
+                  : 'PENDING'
+              return (
+                <li key={member.code} data-member-code={member.code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{member.displayName}</span>
+                      <span className="rounded bg-surface px-2 py-0.5 text-xs text-ink-muted">{copy.memberProgress.roles[member.role]}</span>
+                      <span className="font-mono text-xs text-ink-subtle">{member.code}</span>
+                    </div>
+                    <div>
+                      <span className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${MEMBER_STATE_BADGE[displayState]}`}>
+                        {copy.memberProgress.states[displayState]}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isConfirmed ? (
+                    <span className="text-xs font-medium text-ok">{copy.memberProgress.confirmedBadge}</span>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-action="confirm-member-v13"
+                      disabled={snapshot.status !== 'SIGNED'}
+                      onClick={() => onConfirmMember(member.code)}
+                      className="ui-press-outline min-h-11"
+                    >
+                      {copy.memberProgress.confirmMemberButton}
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </section>
     </div>
   )
