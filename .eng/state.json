@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "fe0ba0ade8f0546302310df091fcbb35901440c492da02d0ecfe5b570cb7ed04",
+  "head": "25cff7f86f3136cfb2f6f31e85d7f4986ada33b6da2b8615855c3e3cf30188b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6786,
+  "seq": 6789,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30328,12 +30328,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, agent=gemini-agy2, taskId=ADM-PSP-ONBOARDING（UI-DK-06 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, privacy；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/settings/payments --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项全红线验收测试 apps/admin/tests/adm-psp-onboarding.test.ts 验证 8/8 红灯基线，一次锁定至 .eng/test-locks/adm-psp-onboarding-tests.json（sha256: 4b288514723e9fed94dc9c2095638cc8a23ae3276485473138fd1d180ebe4882），随后交付文件清单：apps/admin/src/app/settings/payments/{page.tsx,loading.tsx,error.tsx,psp-onboarding-model.ts,psp-onboarding-overlay.tsx,psp-onboarding-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 8/8 全绿 + 关联 5 套支付/KYB/安全/路由/文案卫生回归共 71/71 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
           "ts": "2026-12-16T23:42:45.630Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审（XR-ADM-PSP-ONBOARDING）由异体工位 gemini:agy4 完成，结论：APPROVED（报告：docs/engineering/reviews/ADM-PSP-ONBOARDING-cross-review.md）。",
+          "ts": "2026-12-20T04:58:00.820Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "收款渠道只写掩码凭据、沙箱 Webhook 完整性诊断、RD45 三项门禁与 OX01 切正式工作台（UI-DK-06）",
-      "updated_at": "2026-12-16T23:42:45.630Z"
+      "updated_at": "2026-12-20T04:58:00.820Z"
     },
     "ADM-PUSH-DEVICES-ESCALATION-UI": {
       "accept": "在独占路径 apps/admin/src/app/settings/notifications/** 与 apps/admin/tests/adm-push-devices-escalation-ui.test.ts 内新增 /settings/notifications 路由与模块化客户端工作台：1）推送设备管理（UI-MB-09）直连 GET /api/notifications/push-devices（支持 ?after 游标分页），展示脱敏终端名称、平台归类、最近活跃记录与浏览器推送权限状态，提供权限被拒分步恢复指引与 iOS 主屏幕网页推送引导，停用设备经 ConfirmDialog 原生 <dialog> 二次确认后调用 DELETE /api/notifications/push-devices/[deviceId] 并回读刷新，Web Push VAPID 与移动推送网关未配置时诚实降级提示，绝不伪造已订阅或已送达；2）询盘升级路由（UI-DK-26）直连 GET/POST /api/notifications/inquiry-escalation，严格校验 1..1440 / 1..10080 整数与升级阈值不早于未读提醒阈值（非法输入零 POST、aria-invalid + aria-describedby、聚焦首错控件并播报 role=alert），支持升级接收角色与键盘可达的渠道回退顺序调整（诚实披露写接口边界），并直连 GET /api/notifications/preferences/effective 检视合并生效渠道、摘要、免打扰与账号时区；3）免打扰时段（UI-DK-26）直连 POST /api/notifications/quiet-hours 严格 schema 并回读 effective，支持跨夜次日标识、同小时拦截、账号时区展示与紧急询盘升级绕过开关；Tokens v2 零硬编码色值、全控件 min-h-11、中英双语键 100% 对称、零原始 UUID 泄漏且 J2-03 独立锁测全绿。",
@@ -60384,6 +60389,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-PRIVACY-DSAR-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T02:50:47.345Z"
+    },
+    "XR-ADM-PSP-ONBOARDING": {
+      "accept": "完成对 ADM-PSP-ONBOARDING（PR #1372 / 7fadfd05）的 J2-04 六维独立交叉评审、本地门禁实测（verify-tests / vitest / typecheck / verify-review / secret-scan）并提交评审报告 docs/engineering/reviews/ADM-PSP-ONBOARDING-cross-review.md。",
+      "attempts": 0,
+      "created_at": "2026-12-20T04:58:00.327Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-PSP-ONBOARDING",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4, agent=gemini-agy4, taskId=XR-ADM-PSP-ONBOARDING。已完成对 ADM-PSP-ONBOARDING（PR #1372 / 7fadfd05，实现作者 gemini-agy2）的 J2-04 六维独立交叉评审，结论为 APPROVED，未发现高危/中危/阻塞性缺陷（3 条低风险强化建议已记录）。本地门禁实测：verify-tests ok=true（checked=1, mismatches=[]）、vitest tests/adm-psp-onboarding.test.ts 8/8 passed、typecheck 0 error。",
+          "ts": "2026-12-20T04:58:00.597Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-PSP-ONBOARDING（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T04:58:00.597Z"
     },
     "XR-ADM-RECON-REFUNDS": {
       "accept": "由非实现分支独立工位 gemini:agy4 对 PR #1376（ADM-RECON-REFUNDS，合并提交 b13eacfa）执行 J2-04 六维（租户隔离、权限矩阵、幂等性、错误处理、敏感数据、规格逐条对照）与 Tokens v2 / 无障碍规范独立交叉评审，实测 verify-tests / vitest / typecheck / verify-review / secret-scan 门禁并产出 docs/engineering/reviews/ADM-RECON-REFUNDS-cross-review.md。",
