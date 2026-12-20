@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-A6-DIGEST-ROUTING-ISOLATION-QA",
+      "title": "独立交叉评审 A6-DIGEST-ROUTING-ISOLATION-QA（实现 codex-dot1 → 评审 gemini-agy4）：同成员双租户静默退订与推送降级汇总隔离",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A6",
+      "deps": [],
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/A6-DIGEST-ROUTING-ISOLATION-QA-cross-review.md，核验 J2-04 六维与锁测回归，collab.mjs verify-review 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-A6-DIGEST-ROUTING-ISOLATION-QA",
+      "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-a6-digest-routing-isolation-qa）完成 PR #881（9538dbb8）J2-04 六维独立交叉评审，结论 APPROVED：核实双租户跨时区静默边界、同租户他成员隔离、并发冲刷幂等单次投递与 WEB_PUSH 失败降级 EMAIL；锁单指纹、1/1 用例、typecheck、verify-review 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-DIGEST-ROUTING-ISOLATION-QA",
+      "text": "独立交叉评审 XR-A6-DIGEST-ROUTING-ISOLATION-QA 已审核通过（APPROVED，报告：docs/engineering/reviews/A6-DIGEST-ROUTING-ISOLATION-QA-cross-review.md），无缺陷。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-19",
+      "task": "XR-A6-DIGEST-ROUTING-ISOLATION-QA",
+      "title": "完成 A6-DIGEST-ROUTING-ISOLATION-QA 独立交叉评审（APPROVED）",
+      "summary": "异体工位对照 J2-04 六维审计 PR #881（9538dbb8）通知静默与推送降级隔离 QA 验收测试，实测锁单与用例全绿，出具 docs/engineering/reviews/A6-DIGEST-ROUTING-ISOLATION-QA-cross-review.md（APPROVED）。"
+    }
+  ]
+}
