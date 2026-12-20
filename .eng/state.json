@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6273a697d2083b8945ab66d82f3e5758d1ffe98f1fae9f831999f627c7b77f24",
+  "head": "f241a12c317af33645a5c08808113ca2abe5d63cb33639b51009d20a56dd7fbc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6859,
+  "seq": 6862,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26575,12 +26575,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG guide IDs: dialog, light-dismiss-a-dialog, responsive-table, forms, accessible-error-announcement, accessibility, css-layout, form-factor-adaptation；legacy-scan apps/admin/src/app/finance/disputes --json 0 findings across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-dispute-bankslip.test.ts 验证 8/8 红灯基线，一次锁定至 .eng/test-locks/adm-dispute-bankslip-tests.json（sha256: 8b410d4c5cfd08949ee90a10d19b57afa3c15777e565b55c5639806db7f5e2a8），随后实现 apps/admin/src/app/finance/disputes/** 全套路由与组件。纯 RSC 领域模型结合 @platform/core currencyExponent 与 BigInt 整数分位实现多币种零浮点运算及 36 位 UUID 全量脱敏；水单核对采用单一语义化 <table>（<caption>、<th scope=\"col\">、<th scope=\"row\">）配合 390px 卡片折行；原路退款授权复用原生 <dialog> + showModal()（零冗余 role=\"dialog\"/aria-modal），超可退上限 1 分即实时触发 role=\"alert\" 拦截，404/501 诚实降级且 200 进入 awaiting_issuer_receipt 等待机构回执诚实态。typecheck、vitest（adm-dispute-bankslip + adm-cost-cap-dialog 共 15/15 全绿）、verify-tests、biome check 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T15:50:28.694Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-DISPUTE-BANKSLIP（gemini-agy2 → gemini-agy4）已通过，结论 APPROVED，报告见 docs/engineering/reviews/ADM-DISPUTE-BANKSLIP-cross-review.md；无阻塞缺陷，仅 2 条 LOW 建议（actorRole 透传、POST Idempotency-Key）。",
+          "ts": "2026-12-20T09:16:06.189Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1）",
-      "updated_at": "2026-12-16T15:50:28.694Z"
+      "updated_at": "2026-12-20T09:16:06.189Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
@@ -60414,6 +60419,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-DIALOGS-EXPORT-SPAM-PRODUCT（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T06:53:14.512Z"
+    },
+    "XR-ADM-DISPUTE-BANKSLIP": {
+      "accept": "完成 J2-04 六维独立交叉评审报告 docs/engineering/reviews/ADM-DISPUTE-BANKSLIP-cross-review.md，并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T09:16:05.696Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-DISPUTE-BANKSLIP",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成对 PR #1354（合并提交 cbeaa9b1）的 J2-04 六维及 Tokens v2 / 无障碍独立交叉评审，结论 APPROVED；实跑 verify-tests 通过（1/1 锁单无篡改）、vitest 8/8 通过、tsc --noEmit 退出码 0、secret-scan 0 处疑似密钥；记录 2 条 LOW 非阻塞改进建议（服务端 actorRole 透传与 POST 幂等键头）。",
+          "ts": "2026-12-20T09:16:05.947Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-DISPUTE-BANKSLIP（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T09:16:05.947Z"
     },
     "XR-ADM-EDITOR-TOKENS-V2": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-EDITOR-TOKENS-V2-cross-review.md，核验 J2-04 六维与现代 Web 指南（css），collab.mjs verify-review 通过。",
