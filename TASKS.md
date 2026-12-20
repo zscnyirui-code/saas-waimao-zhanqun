@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1600 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1602 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1299 |
+| 就绪（ready） | 1301 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1299
+## 就绪（ready）· 1301
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -968,6 +968,7 @@
 | XR-ADM-SEO-META-REDIRECT-API | 独立交叉评审 ADM-SEO-META-REDIRECT-API（实现 gemini-agy2 → 评审 gemini-agy4）：逐页 SEO 元数据与站内 301 重定向接口 | review | P1 |  | ADM |  |  |  |
 | XR-ADM-SEO-PAGE-META | 独立交叉评审 ADM-SEO-PAGE-META（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-SEO-REDIRECTS | 独立交叉评审 ADM-SEO-REDIRECTS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-SETTINGS-MEMBERS-AUDIT | 独立交叉评审 ADM-SETTINGS-MEMBERS-AUDIT（PR #1422） | review | P1 |  | A1 |  |  |  |
 | XR-ADM-SETTINGS-SECURITY | 独立交叉评审 ADM-SETTINGS-SECURITY（PR #1424） | review | P1 |  | A1 |  |  |  |
 | XR-ADM-SHARE-PREVIEW-WEEKLY | 独立交叉评审 ADM-SHARE-PREVIEW-WEEKLY（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | C1 |  |  |  |
 | XR-ADM-SITE-TEMPLATE-CENTER | 独立交叉评审 ADM-SITE-TEMPLATE-CENTER（PR #1426） | review | P1 |  | C1 |  |  |  |
@@ -1034,6 +1035,7 @@
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
 | XR-H1-POLICY-ROUTE-KEY | 独立交叉评审 H1-POLICY-ROUTE-KEY | review | P1 |  | H1 |  |  |  |
+| XR-INQ-NOTIFICATION-RECOVERY-MOUNT | 独立交叉评审 INQ-NOTIFICATION-RECOVERY-MOUNT（PR #1421） | review | P1 |  | D2 |  |  |  |
 | XR-J4-ADMIN-STAGED-ARTIFACT-BUILD | 独立交叉评审 J4-ADMIN-STAGED-ARTIFACT-BUILD | review | P1 |  | J4 |  |  |  |
 | XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | XR-OPS-DSAR-CASE-WORKFLOW | 独立交叉评审 OPS-DSAR-CASE-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | I5 |  |  |  |
