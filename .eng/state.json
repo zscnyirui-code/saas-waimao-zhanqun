@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ac33aba2adaaa45bb98148a90638c79267c69301e8154f2da5995893e3f97e58",
+  "head": "b0209d929fd6b990aea2d575b3f9444ba856b8f62deddab3001b9f41ffbf49b0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6870,
+  "seq": 6873,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29439,12 +29439,17 @@
           "actor": "gemini:agy2",
           "text": "遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-onboarding-first-fund-tests.json），编码前查阅并应用 MWG 指南（dialog、forms、accessibility、css-layout、form-factor-adaptation、validate-input-after-interaction）：首充币种锁定二次确认基于原生 <dialog>（零冗余 role=\"dialog\"/aria-modal）；5 项互斥结算币种采用 <fieldset>/<legend> + 可见 radio（严禁用 <ul>/<ol> 包裹）；表单采用显式 <label htmlFor> 置顶、aria-describedby 关联提示与报错、提交失败聚焦 role=\"alert\" 摘要，入账回执与待核对状态采用 role=\"status\"；全部交互控件满足 min-h-11（>=44px）；mwg legacy-scan 与 secret-scan 均为 0 findings。",
           "ts": "2026-12-16T13:42:42.989Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-ONBOARDING-FIRST-FUND（gemini-agy2 → gemini-agy4）已通过，结论 APPROVED，报告见 docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md；无阻塞缺陷，仅 3 条 LOW 非阻塞建议。",
+          "ts": "2026-12-20T10:20:00.928Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "开通向导费用预估、首充币种锁定与对公转账待核对工作台（UI-AU-16）",
-      "updated_at": "2026-12-16T13:42:42.989Z"
+      "updated_at": "2026-12-20T10:20:00.928Z"
     },
     "ADM-ONBOARDING-INDUSTRY-DIRECTORY": {
       "accept": "A3-01/L09：原行业选项旁独立只读目录，默认收起；显式展开才用 #315 同源 GET 取每页至多 20 条，按原序和原有游标续页，本地语言显示名称，不假设与当前选项或租户绑定一致。空、拒绝、失效、失败分别提示，关闭、离步与视图切换清屏防迟到。保留 #807 和 #865 原交互和旧锁，不代选、不确认、不推进、不发布，不写数据或改接口权限。中英键盘窄屏，合成隔离验收。",
@@ -60693,6 +60698,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
       "updated_at": "2026-12-19T17:54:05.648Z"
+    },
+    "XR-ADM-ONBOARDING-FIRST-FUND": {
+      "accept": "完成 J2-04 六维独立交叉评审报告 docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md，并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T10:20:00.434Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ONBOARDING-FIRST-FUND",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成对 PR #1350（合并提交 40c748ba）的 J2-04 六维及 Tokens v2 / 无障碍独立交叉评审，结论 APPROVED；实跑 verify-tests 通过（1/1 锁单无篡改）、vitest 13/13 通过、tsc --noEmit 退出码 0；记录 3 条 LOW 非阻塞改进建议（401/403 独立无权态、POST Idempotency-Key 头、404/501 本地降级单据提示）。",
+          "ts": "2026-12-20T10:20:00.684Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ONBOARDING-FIRST-FUND（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T10:20:00.684Z"
     },
     "XR-ADM-OWNERSHIP-SUPPORT-GRANT": {
       "accept": "完成 J2-04 六维与 Tokens v2/无障碍独立交叉评审，落盘评审报告并通过 verify-tests、vitest、typecheck、verify-review 与 secret-scan 门禁。",
