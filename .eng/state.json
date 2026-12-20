@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "05da40df75f1ced6689c0c948c7c2cd00680d9c0549f8aeb2307f8ef3c768f0b",
+  "head": "9baf01e70bebe50c88e7abd8fcfae5709338b69fd484b1f1b665490669a45ae0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6854,
+  "seq": 6857,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30588,12 +30588,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：dialog, responsive-table, accessibility, forms, css-layout, form-factor-adaptation（mwg legacy-scan apps/admin/src/app/settings/security --json totalFindings=0）。遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-roles-devices-ui-tests.json，sha256:08acab6ceff2a9388cb1d477c24e8e820c32f81343e0367f65b9f878608ed701）：1) 纯 RSC 领域模型 roles-devices-model.ts 复用 @platform/core 权威 PERMISSION_MATRIX/ROLES/PERMISSIONS/can/grantablePermissions，严格执行 36 位 UUID 确定性脱敏（MBR-XXXXXX / SES-XXXXXX / EVT-XXXXXX）、IPv4/IPv6 尾段脱敏、开放重定向拦截、禁退当前与严禁操作他人会话守卫及最近 20 条登录事件倒序截断；2) 可导出 ForbiddenStateCard 支持页面级与动作级复用，按权威矩阵自动推导联系工作区所有者或管理员；3) 三个核心表（角色权限矩阵、成员移除表、最近登录事件表）均采用语义 <table> 桌面布局与 @container 390px 卡片化零横向溢出，移除成员与设备下线二次确认均基于原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal）；4) typecheck、30/30 锁定测试（adm-roles-devices-ui 10/10 + adm-members-invite-ui 11/11 + adm-devices-passkeys-ui 9/9）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全量零告警通过。",
           "ts": "2026-12-16T15:44:10.511Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-ROLES-DEVICES-UI（评审人 gemini-agy4）结论 APPROVED，报告见 docs/engineering/reviews/ADM-ROLES-DEVICES-UI-cross-review.md。",
+          "ts": "2026-12-20T09:04:00.990Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "角色权限矩阵、全局无权说明与移除成员会话吊销工作台（UI-AU-08）",
-      "updated_at": "2026-12-16T15:44:10.511Z"
+      "updated_at": "2026-12-20T09:04:00.990Z"
     },
     "ADM-ROUTE-STATE-BOUNDARIES": {
       "accept": "新增 components/ui/route-state.tsx（RouteSkeleton/RouteError）及中英文消息 JSON；site/pages、marketing、wallet、settings、live-chat、automation 6 个路由目录均具备 loading.tsx 与 'use client' error.tsx；零重复 <main>、支持 reduced-motion、role=alert 诚实错误提示零堆栈泄露、可聚焦 >=44px 重试按钮调用 reset() 且含首页入口；J2-03 锁测、Playwright 1440/390 双视口与全量本地门禁全绿。",
@@ -60738,6 +60743,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-RECON-REFUNDS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T03:52:49.020Z"
+    },
+    "XR-ADM-ROLES-DEVICES-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2/无障碍核查，通过 verify-tests / vitest / tsc / verify-review / secret-scan 并出具 APPROVED 报告",
+      "attempts": 0,
+      "created_at": "2026-12-20T09:04:00.635Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ROLES-DEVICES-UI",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-ROLES-DEVICES-UI（PR #1353，0be7bcc9）独立交叉评审，结论 APPROVED；仅记录 2 项非阻塞 P3 观察/建议（F-01 会话归一化未传 raw actorUserId 的隐私权衡，F-02 英文模式下权限条件说明全角标点）。verify-tests/vitest(10/10)/tsc 均通过。",
+          "ts": "2026-12-20T09:04:00.814Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ROLES-DEVICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T09:04:00.814Z"
     },
     "XR-ADM-SEO-META-REDIRECT-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-SEO-META-REDIRECT-API-cross-review.md，核验 J2-04 六维与 7/7 真实 PGlite 锁测，collab.mjs verify-review 通过。",
