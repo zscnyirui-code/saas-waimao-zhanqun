@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D5-CHAT-EN-HOW-MUCH",
+      "title": "独立交叉评审 D5-CHAT-EN-HOW-MUCH",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D5",
+      "deps": [],
+      "accept": "verify-review 与 D5-CHAT-EN-HOW-MUCH 锁测 4/4 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D5-CHAT-EN-HOW-MUCH",
+      "text": "完成 D5-CHAT-EN-HOW-MUCH 独立交叉评审：verify-tests 1/1 零篡改，vitest d5-chat-en-how-much.test.ts 4/4 通过；英文批量询价与功耗问答分流、无幻觉报价、AI 披露及预算降级优先级均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-D5-CHAT-EN-HOW-MUCH",
+      "title": "完成 D5-CHAT-EN-HOW-MUCH 独立交叉评审（APPROVED）",
+      "summary": "独立审阅买家站英文询价与参数问答意图分流及预算降级实现，复核 4 项锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
