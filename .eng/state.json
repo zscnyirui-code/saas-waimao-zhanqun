@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "609e2488f126d3e18390a8b6095ce49f584fb7ecfa74fc6b07cea7778340921f",
+  "head": "af3ec3e6075bed4b2a2569d1903af0a083a51734e79e9dbaa68a2200475153f6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6827,
+  "seq": 6830,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28826,12 +28826,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG guide IDs: progress, responsive-table, accessibility, forms, css-layout, form-factor-adaptation；mwg legacy-scan apps/admin/src/app/mobile/analytics/funnel --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 apps/admin/tests/adm-mobile-analytics-wire.test.ts（显式覆盖 0 / null / 500 三态断言与 A09 筛选无记录重置闭环）验证红灯基线，一次锁定至 .eng/test-locks/adm-mobile-analytics-wire-tests.json（sha256: 8def1e50e163e9439a4f072fa4fc34940b28a9dfddd8fecbed4985e2ac732b28），随后在 apps/admin/src/app/mobile/analytics/funnel/** 完成全套路由与组件实现。纯 RSC 模型 mobile-funnel-model.ts 基于 64 位 BigInt 运算实现 7d/30d/90d 时间窗切片、渠道过滤、0/未知/失败三态精确解析与 36 位 UUID 全量脱敏；工作台 mobile-funnel-workbench.tsx 并发零参数请求三大统计接口并支持单模块故障隔离重试与 A09 一键重置。typecheck、锁定测试（adm-mobile-analytics-wire 10/10 + 关联 mobile/analytics 回归共 63/63 全绿）、verify-tests、biome check 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T19:47:59.334Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审（XR-ADM-MOBILE-ANALYTICS-WIRE，评审作者 gemini-agy4）结论：APPROVED。详见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。",
+          "ts": "2026-12-20T07:06:12.875Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户移动端转化漏斗与经营指标专页接真工作台（UI-MB-05a / P1）",
-      "updated_at": "2026-12-16T19:47:59.334Z"
+      "updated_at": "2026-12-20T07:06:12.875Z"
     },
     "ADM-MOBILE-APPROVAL-AUTH-LOOP": {
       "accept": "【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。",
@@ -60440,6 +60445,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-INQ-RULES（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T05:03:00.980Z"
+    },
+    "XR-ADM-MOBILE-ANALYTICS-WIRE": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md，核验 J2-04 六维与 10/10 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T07:06:12.528Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MOBILE-ANALYTICS-WIRE",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "已对照 J2-04 六维与 Tokens v2 / 无障碍规范完成审查：verify-tests 通过、vitest 10/10 通过、tsc --noEmit 零错误、无高/中危或阻塞性缺陷，留 3 条低危强化建议。报告见 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md。",
+          "ts": "2026-12-20T07:06:12.712Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-MOBILE-ANALYTICS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T07:06:12.712Z"
     },
     "XR-ADM-MOBILE-LISTS-WIRE": {
       "accept": "按 docs/engineering/reviews/ADM-INQ-RULES-cross-review.md 格式出具 docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md，核验 J2-04 六维与 8/8 锁测，collab.mjs verify-review 与 secret-scan 通过。",
