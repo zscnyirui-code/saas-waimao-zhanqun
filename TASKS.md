@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1575 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1577 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1274 |
+| 就绪（ready） | 1276 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1274
+## 就绪（ready）· 1276
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -80,6 +80,7 @@
 | ENG-25-AGY2-UI-DIRECTIVE | 新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由 | ops | P0 |  |  |  |  |  |
 | ENG-27-DIRECTIVE-MULTI-AI-ROUTING | 升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群 | infra | P0 |  | J2 |  |  |  |
 | ENG-LAUNCH-WAVE1-DISPATCH | 总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵 | ops | P0 |  | J2 |  |  |  |
+| ENG-WAVE4-6X-CARBON-DIRECTIVE | 升级总控作战令为 6 路 carbon 蜂群终局收口矩阵并开启部署五服务默认全探活 | ops | P0 |  | J4 |  |  |  |
 | ENG-WAVE4-LAUNCH-PLAN | 刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况） | ops | P0 |  | J2 |  |  |  |
 | FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 修复商户移动审批登录态的后台生产构建边界 | fix | P0 |  | I3 |  |  |  |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
@@ -998,6 +999,7 @@
 | XR-D4-BASELINE-CURSOR-HANDOFF-QA | 独立交叉评审 D4-BASELINE-CURSOR-HANDOFF-QA（实现 codex-dot1 → 评审 gemini-agy4）：商机编辑基线游标改派、降权与跨租户隔离验收 | review | P1 |  | D4 |  |  |  |
 | XR-D4-HISTORY-SPAM-REFILL-QA | 独立交叉评审 D4-HISTORY-SPAM-REFILL-QA（实现 codex-dot1 → 评审 gemini-agy4）：联系人历史标垃圾后补位与锚点退役验收 | review | P1 |  | D4 |  |  |  |
 | XR-D5-CHAT-INCREMENTAL | 独立交叉评审 D5-CHAT-INCREMENTAL | review | P1 |  | D5 |  |  |  |
+| XR-D5-CHAT-WIDGET-LEAD-BRIDGE | 独立交叉评审 D5-CHAT-WIDGET-LEAD-BRIDGE（实现 gemini-agy1 → 评审 gemini-agy3） | review | P1 |  | D5 |  |  |  |
 | XR-DEPLOY-ACCESS-GATE-PAGE | 独立交叉评审 DEPLOY-ACCESS-GATE-PAGE | review | P1 |  | J4 |  |  |  |
 | XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
 | XR-DSN-AUTO | 独立交叉评审 DSN-AUTO（实现 gemini-agy2 → 评审 gemini-agy6）：自动化配方库、三栏授权画布与 390px 三语询盘预览 | review | P1 |  | H6 |  |  |  |
