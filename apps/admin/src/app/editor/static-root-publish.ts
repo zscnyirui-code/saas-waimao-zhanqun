@@ -168,7 +168,11 @@ export async function executeEditorAtomicPublish(
               throw err
             }
           },
+          ...(configured.siteEngine.readObject
+            ? { readObject: (req: { tenantId: string; path: string }) => configured.siteEngine.readObject?.(req) ?? Promise.resolve(null) }
+            : {}),
         },
+        ...(configured.storage ? { storage: configured.storage } : {}),
         ...(configured.edgeKv
           ? {
               edgeKv: {
@@ -263,7 +267,9 @@ export async function executeEditorAtomicPublish(
                 throw err
               }
             },
+            readObject: (req: { tenantId: string; path: string }) => bundle.storage.getObject(req),
           },
+          storage: bundle.storage,
           edgeKv: {
             resolveHost: (hostname) => bundle.edgeKv.resolveHost(hostname),
             async putRoute(pointer) {
@@ -299,7 +305,9 @@ export async function executeEditorAtomicPublish(
                 throw err
               }
             },
+            readObject: (req: { tenantId: string; path: string }) => bundle.storage.getObject(req),
           },
+          storage: bundle.storage,
           edgeKv: bundle.edgeKv,
         }
       }

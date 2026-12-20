@@ -1,6 +1,6 @@
 // C2 AI 建站 + C4 对话改站补丁守卫 + C5 多语言过期追踪 + C7 边缘路由/安全头/Cookie隔离 + C8 子域名防仿冒/自定义域名/孤儿CNAME清扫 + C9 结构化数据与站点地图。
 
-import type { CustomDomainAdapter, EdgeKvAdapter, ObjectStorageAdapter } from '@platform/adapters'
+import type { CustomDomainAdapter, EdgeKvAdapter, ObjectStorageAdapter, StoredObjectMeta } from '@platform/adapters'
 import type { FactRecord, TrustLevel } from '@platform/core'
 import type { BlockRegistry } from '@platform/sitespec'
 
@@ -36,6 +36,8 @@ export interface EdgeHttpResponse {
   readonly status: number
   readonly headers: Readonly<Record<string, string>>
   readonly body: string
+  /** 二进制静态资源（如公开派生图片 WebP/AVIF/PNG/JPEG）的原始字节；存在时边缘 Worker 原样无损下发 */
+  readonly rawBody?: Uint8Array
 }
 
 export interface StructuredProductSeoInput {
@@ -103,8 +105,9 @@ export interface SiteEngine {
     trustLevel: TrustLevel
     servingState?: StorefrontServingState
     redirectMap?: Readonly<Record<string, string>>
-    files: Readonly<Record<string, { readonly content: string; readonly contentType: string }>>
+    files: Readonly<Record<string, { readonly content: string | Uint8Array; readonly contentType: string }>>
   }): Promise<{ storagePrefix: string }>
+  readObject?(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   setServingState(tenantId: string, state: StorefrontServingState): void
   createSignedPreviewToken(input: { tenantId: string; releaseId: string; expiresAtMs: number }): string
   handleStorefrontRequest(req: EdgeHttpRequest, nowMs?: number): Promise<EdgeHttpResponse>

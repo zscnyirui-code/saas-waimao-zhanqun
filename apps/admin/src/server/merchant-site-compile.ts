@@ -42,9 +42,11 @@ export interface StorefrontPublishTarget {
       trustLevel: TrustLevel
       servingState?: 'NORMAL' | 'FROZEN_ABUSE' | 'OFFLINE'
       redirectMap?: Readonly<Record<string, string>>
-      files: Readonly<Record<string, { readonly content: string; readonly contentType: string }>>
+      files: Readonly<Record<string, { readonly content: string | Uint8Array; readonly contentType: string }>>
     }): Promise<{ storagePrefix: string }>
+    readObject?(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   }
+  readonly storage?: Pick<ObjectStorageAdapter, 'getObject'>
   readonly edgeKv?: Pick<EdgeKvAdapter, 'putRoute'> & Partial<Pick<EdgeKvAdapter, 'resolveHost'>>
   readonly now?: () => Date
 }
@@ -256,6 +258,9 @@ function createLocalPublishTargetSiteEngine(params: {
       }
       return { storagePrefix }
     },
+    readObject(input) {
+      return params.storage.getObject(input)
+    },
   }
 }
 
@@ -296,6 +301,7 @@ export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBun
     cacheKey,
     target: {
       siteEngine,
+      storage,
       edgeKv,
     },
     siteEngine,
@@ -512,6 +518,19 @@ interface PublicSourceFileDownloadRow {
   category: string | null
 }
 
+interface QualifiedProductMainPhotoRow {
+  product_id: string
+  asset_id: string
+  asset_storage_key: string
+  source_storage_key: string
+  alt_text: Record<string, string> | null
+  rendition_format: 'WEBP' | 'AVIF' | 'PNG' | 'JPEG'
+  rendition_width: number | null
+  rendition_height: number | null
+  rendition_storage_key: string
+  rendition_mime_type: string
+}
+
 export interface AuthoredSpecPageEntry {
   readonly id: string | null
   readonly route: string
@@ -530,6 +549,7 @@ export interface AssembledMerchantSitePayload {
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
 }
 
@@ -1362,6 +1382,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     readonly route: string
     readonly document: PageData
   }
+  readonly storefrontTarget?: StorefrontPublishTarget | null
 }): Promise<AssembledMerchantSitePayload> {
   const { db, session, siteId, activeLocale } = params
 
@@ -1409,6 +1430,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     let productFactRows: ProductFactRow[] = []
     let confirmedTierProductIds: string[] = []
     let productAssetDownloadRows: ConfirmedProductAssetDownloadRow[] = []
+    let productMainPhotoRows: QualifiedProductMainPhotoRow[] = []
 
     if (productIds.length > 0) {
       variantRows = (
@@ -1497,6 +1519,91 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                )
              )
            ORDER BY pa.sort_order ASC, pa.product_id ASC, pa.asset_id ASC`,
+          [session.tenantId, productIds],
+        )
+      ).rows
+      productMainPhotoRows = (
+        await tx.query<QualifiedProductMainPhotoRow>(
+          `SELECT DISTINCT ON (pa.product_id)
+                  pa.product_id,
+                  pa.asset_id,
+                  a.storage_key AS asset_storage_key,
+                  sf.storage_key AS source_storage_key,
+                  a.alt_text,
+                  r.format AS rendition_format,
+                  r.width AS rendition_width,
+                  r.height AS rendition_height,
+                  r.storage_key AS rendition_storage_key,
+                  r.mime_type AS rendition_mime_type
+             FROM product_asset pa
+             JOIN product p ON p.tenant_id = pa.tenant_id AND p.id = pa.product_id
+             JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
+             JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+             JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+            WHERE pa.tenant_id = $1::uuid
+              AND pa.product_id = ANY($2::uuid[])
+              AND p.status = 'ACTIVE'
+              AND pa.variant_id IS NULL
+              AND pa.role = 'MAIN'
+              AND pa.confirmed_by IS NOT NULL
+              AND pa.confirmed_at IS NOT NULL
+              AND a.kind = 'IMAGE'
+              AND a.origin = 'UPLOADED'
+              AND sf.data_level = 'PUBLIC'
+              AND sf.data_level_confirmed_by IS NOT NULL
+              AND sf.data_level_confirmed_at IS NOT NULL
+              AND sf.scan_status = 'CLEAN'
+              AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
+              AND NOT ('THIRD_PARTY_WATERMARK' = ANY(a.rights_issues))
+              AND (
+                cardinality(a.rights_issues) = 0
+                OR (
+                  a.rights_confirmed_by IS NOT NULL
+                  AND a.rights_confirmed_at IS NOT NULL
+                  AND (
+                    NOT ('THIRD_PARTY_LOGO' = ANY(a.rights_issues))
+                    OR EXISTS (
+                      SELECT 1 FROM asset_rights ar
+                       WHERE ar.tenant_id = a.tenant_id
+                         AND ar.asset_id = a.id
+                         AND ar.kind = 'LOGO_PERMISSION'
+                         AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
+                    )
+                  )
+                  AND (
+                    NOT ('FACE' = ANY(a.rights_issues))
+                    OR EXISTS (
+                      SELECT 1 FROM asset_rights ar
+                       WHERE ar.tenant_id = a.tenant_id
+                         AND ar.asset_id = a.id
+                         AND ar.kind = 'PORTRAIT_CONSENT'
+                         AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
+                    )
+                  )
+                )
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM asset_rights ar
+                 WHERE ar.tenant_id = a.tenant_id
+                   AND ar.asset_id = a.id
+                   AND ar.valid_until IS NOT NULL
+                   AND ar.valid_until <= (now() AT TIME ZONE 'UTC')::date
+              )
+              AND r.purpose = 'RESPONSIVE'
+              AND r.format IN ('WEBP', 'AVIF', 'PNG', 'JPEG')
+              AND r.size_bytes > 0
+              AND r.storage_key <> a.storage_key
+              AND r.storage_key <> sf.storage_key
+            ORDER BY pa.product_id ASC,
+                     CASE r.format
+                       WHEN 'WEBP' THEN 1
+                       WHEN 'AVIF' THEN 2
+                       WHEN 'PNG' THEN 3
+                       WHEN 'JPEG' THEN 4
+                       ELSE 9
+                     END ASC,
+                     COALESCE(r.width, 0) DESC,
+                     r.id ASC`,
           [session.tenantId, productIds],
         )
       ).rows
@@ -1628,6 +1735,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       productFacts: productFactRows,
       confirmedTierProductIds,
       productAssetDownloads: productAssetDownloadRows,
+      productMainPhotos: productMainPhotoRows,
       confirmedFacts,
       passedFactEvidences,
       activeCertificates,
@@ -1830,6 +1938,85 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return undefined
   }
 
+  const effectiveStorageTarget = params.storefrontTarget !== undefined ? params.storefrontTarget : resolveEffectiveStorefrontPublishTarget()
+  const readRenditionObject = async (storageKey: string): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null> => {
+    if (effectiveStorageTarget?.storage?.getObject) {
+      return effectiveStorageTarget.storage.getObject({ tenantId: session.tenantId, path: storageKey })
+    }
+    if (effectiveStorageTarget?.siteEngine.readObject) {
+      return effectiveStorageTarget.siteEngine.readObject({ tenantId: session.tenantId, path: storageKey })
+    }
+    return null
+  }
+
+  interface StagedQualifiedMainPhoto {
+    readonly assetId: string
+    readonly releaseRelPath: string
+    readonly publicPath: string
+    readonly contentType: string
+    readonly bytes: Uint8Array
+    readonly actualSha256: string
+    readonly width: number
+    readonly height: number
+    readonly altTextMap: Record<string, string> | null
+  }
+
+  const FORMAT_EXT_AND_MIME: Readonly<Record<QualifiedProductMainPhotoRow['rendition_format'], { readonly ext: string; readonly mime: string }>> = {
+    WEBP: { ext: 'webp', mime: 'image/webp' },
+    AVIF: { ext: 'avif', mime: 'image/avif' },
+    PNG: { ext: 'png', mime: 'image/png' },
+    JPEG: { ext: 'jpg', mime: 'image/jpeg' },
+  }
+
+  const qualifiedPhotoByProduct = new Map<string, StagedQualifiedMainPhoto>()
+  const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
+  const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
+
+  for (const row of snapshot.productMainPhotos) {
+    if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) {
+      continue
+    }
+    const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
+    if (!fmt) continue
+    const storedObj = await readRenditionObject(row.rendition_storage_key).catch(() => null)
+    if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) {
+      continue
+    }
+    const bytes = new Uint8Array(storedObj.body)
+    const actualSha256 = createHash('sha256').update(bytes).digest('hex')
+    const releaseRelPath = `assets/products/photo.${actualSha256}.${fmt.ext}`
+    const contentType = fmt.mime
+    const width = typeof row.rendition_width === 'number' && row.rendition_width > 0 ? Math.trunc(row.rendition_width) : 1200
+    const height = typeof row.rendition_height === 'number' && row.rendition_height > 0 ? Math.trunc(row.rendition_height) : 900
+
+    binaryFiles[releaseRelPath] = { content: bytes, contentType }
+    const staged: StagedQualifiedMainPhoto = {
+      assetId: row.asset_id,
+      releaseRelPath,
+      publicPath: `/${releaseRelPath}`,
+      contentType,
+      bytes,
+      actualSha256,
+      width,
+      height,
+      altTextMap: row.alt_text,
+    }
+    qualifiedPhotoByProduct.set(row.product_id, staged)
+    stagedPhotoByAssetId.set(row.asset_id, staged)
+  }
+
+  const productPhotoAltFor = (photo: StagedQualifiedMainPhoto, product: ProductRow, locale: SiteLocale): string => {
+    const rawDirect = photo.altTextMap?.[locale]
+    if (typeof rawDirect === 'string' && rawDirect.trim().length > 0) {
+      return sanitizePlainText(rawDirect, 200)
+    }
+    const rawFallback = photo.altTextMap?.[defaultLocale]
+    if (typeof rawFallback === 'string' && rawFallback.trim().length > 0) {
+      return sanitizePlainText(rawFallback, 200)
+    }
+    return sanitizePlainText(productTitleFor(product, locale), 200)
+  }
+
   let catalogPageId: string | null = null
   const generatedCatalogPages: SitePageInput[] = []
   const detailRouteByProduct = new Map<string, string>()
@@ -1850,12 +2037,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       detailRouteByProduct.set(product.id, detailRoute)
 
       const productFacts = (factsByProduct.get(product.id) ?? []).slice(0, 60)
+      const mainPhoto = qualifiedPhotoByProduct.get(product.id)
       const detailLocales: Partial<Record<SiteLocale, PageData>> = {}
 
       for (const loc of locales) {
         const title = productTitleFor(product, loc)
         const desc = productDescFor(product, loc)
         const zh = loc === 'zh-CN'
+        const mainPhotoAlt = mainPhoto ? productPhotoAltFor(mainPhoto, product, loc) : ''
         const content: PageData['content'] = [
           {
             type: 'Hero',
@@ -1864,7 +2053,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               _v: 1,
               headline: title,
               ...(desc ? { subheadline: desc } : {}),
-              media: { kind: 'none' },
+              media: mainPhoto
+                ? {
+                    kind: 'image',
+                    image: {
+                      assetId: mainPhoto.assetId,
+                      alt: mainPhotoAlt,
+                    },
+                  }
+                : { kind: 'none' },
               align: 'start',
             },
           },
@@ -1905,6 +2102,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             props: {
               title,
               ...(desc ? { description: desc } : {}),
+              ...(mainPhoto ? { ogImage: { assetId: mainPhoto.assetId, alt: mainPhotoAlt } } : {}),
             },
           },
           content,
@@ -1935,10 +2133,19 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           const primaryFact = productFacts[0]
           const desc = productDescFor(product, loc)
           const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
+          const mainPhoto = qualifiedPhotoByProduct.get(product.id)
           return {
             id: product.id,
             name: productTitleFor(product, loc),
             ...(primaryFact ? { specSummary: { $fact: primaryFact.id } } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
+            ...(mainPhoto
+              ? {
+                  image: {
+                    assetId: mainPhoto.assetId,
+                    alt: productPhotoAltFor(mainPhoto, product, loc),
+                  },
+                }
+              : {}),
             link: { kind: 'page' as const, pageId: targetPageId },
           }
         })
@@ -2039,6 +2246,19 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const assets = new Map<string, RenderAssetMeta>()
   for (const a of snapshot.assets) {
+    const stagedPhoto = stagedPhotoByAssetId.get(a.id)
+    if (stagedPhoto) {
+      const fallbackAlt = (typeof stagedPhoto.altTextMap?.[defaultLocale] === 'string' && stagedPhoto.altTextMap[defaultLocale].trim()) || brandEn
+      assets.set(a.id, {
+        id: a.id,
+        publicPath: stagedPhoto.publicPath,
+        width: stagedPhoto.width,
+        height: stagedPhoto.height,
+        altText: sanitizePlainText(fallbackAlt, 200),
+        contentSha256: stagedPhoto.actualSha256,
+      })
+      continue
+    }
     assets.set(a.id, {
       id: a.id,
       publicPath: a.storage_key.startsWith('/') ? a.storage_key : `/${a.storage_key}`,
@@ -2385,6 +2605,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     authoredSpecPages,
     generatedCatalogPages,
     assets,
+    binaryFiles,
     buyerPages,
   }
 }
@@ -2447,13 +2668,18 @@ export async function compileAndCutoverStorefrontRelease(params: {
 
   const previousRoute = target.edgeKv?.resolveHost ? await target.edgeKv.resolveHost(hostname).catch(() => null) : null
 
+  const releaseFiles: Record<string, { readonly content: string | Uint8Array; readonly contentType: string }> = {
+    ...artifact.files,
+    ...(assembled.binaryFiles ?? {}),
+  }
+
   const published = await target.siteEngine.publishStaticRelease({
     tenantId: session.tenantId,
     releaseId,
     trustLevel: assembled.trustLevel,
     servingState: assembled.servingState,
     redirectMap: {},
-    files: artifact.files,
+    files: releaseFiles,
   })
 
   if (target.edgeKv) {
@@ -2475,6 +2701,6 @@ export async function compileAndCutoverStorefrontRelease(params: {
   return {
     hostname,
     storagePrefix: `${published.storagePrefix.replace(/\/+$/, '')}/`,
-    filePaths: Object.keys(artifact.files).sort(),
+    filePaths: Object.keys(releaseFiles).sort(),
   }
 }

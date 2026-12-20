@@ -98,7 +98,7 @@ function buildCandidateStoragePaths(pathname: string): readonly string[] | null 
 export function createEdgeServingHandlers(
   deps: SiteEngineDeps,
   state: SiteEngineState,
-): Pick<SiteEngine, 'publishStaticRelease' | 'setServingState' | 'createSignedPreviewToken' | 'handleStorefrontRequest'> {
+): Pick<SiteEngine, 'publishStaticRelease' | 'readObject' | 'setServingState' | 'createSignedPreviewToken' | 'handleStorefrontRequest'> {
   const adminHost = normalizeHostname(deps.adminControlPlaneDomain)
   const platformRoot = normalizeHostname(deps.platformSiteRootDomain)
   const hmacMaterial = resolveHmacMaterial(deps)
@@ -196,6 +196,11 @@ export function createEdgeServingHandlers(
     }
 
     return { storagePrefix }
+  }
+
+  const readObject: NonNullable<SiteEngine['readObject']> = async (input) => {
+    const tid = assertSafeIdentifier(input.tenantId, 'tenantId')
+    return deps.storage.getObject({ tenantId: tid, path: input.path })
   }
 
   const setServingState: SiteEngine['setServingState'] = (tenantId, servingState) => {
@@ -377,6 +382,7 @@ export function createEdgeServingHandlers(
 
       const cacheControl = isPreview ? 'no-store' : HASHED_ASSET_RE.test(relPath) ? 'public, max-age=31536000, immutable' : 'public, max-age=60'
 
+      const rawBody = req.method === 'HEAD' ? undefined : new Uint8Array(stored.body)
       const body = req.method === 'HEAD' ? '' : new TextDecoder().decode(stored.body)
       return {
         status: 200,
@@ -386,6 +392,7 @@ export function createEdgeServingHandlers(
           cacheControl,
         }),
         body,
+        ...(rawBody ? { rawBody } : {}),
       }
     }
 
@@ -393,8 +400,7 @@ export function createEdgeServingHandlers(
     // validated route's first segment, never a request header or an arbitrary directory.
     const firstSegment = candidates[0]?.split('/', 1)[0]
     const locale = OPEN_SITE_LOCALES.find((value) => value === firstSegment)
-    const readMissingPage = (path: string) =>
-      deps.storage.getObject({ tenantId: pointer.tenantId, path: `${targetStoragePrefix}/${path}` })
+    const readMissingPage = (path: string) => deps.storage.getObject({ tenantId: pointer.tenantId, path: `${targetStoragePrefix}/${path}` })
     const localized404 = locale ? await readMissingPage(`${locale}/404.html`) : null
     const custom404 = localized404 ?? (await readMissingPage('404.html'))
     const body404 = req.method === 'HEAD' ? '' : custom404 ? new TextDecoder().decode(custom404.body) : NOT_FOUND_HTML
@@ -411,6 +417,7 @@ export function createEdgeServingHandlers(
 
   return {
     publishStaticRelease,
+    readObject,
     setServingState,
     createSignedPreviewToken,
     handleStorefrontRequest,
