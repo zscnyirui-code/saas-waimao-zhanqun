@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "694db28f0e7459a9638445053c05f03a85155238c82dfb4c758fa1f232b2a6f9",
+  "head": "ac4ac066e23ddc46d7a3127d89bb9c9dedbcff01e2bcc12037b27f7e017402f9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7008,
+  "seq": 7011,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36236,12 +36236,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=BUYER-COOKIE-CONSENT-PANEL（P1 / module=I5）。查阅现代 Web 指南（MWG guide IDs: dialog, platform-controls-dismiss-dialog, privacy, accessibility；legacy-scan totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先行编写 14 项验收测试 apps/renderer/tests/buyer-cookie-consent-panel.test.ts，确认红灯后一次性锁定至 .eng/test-locks/buyer-cookie-consent-panel-tests.json（sha256: db85511cc2da45fe0d0adb497a96ad9ac77ef998a0816c8eaa95f3d866085de5），随后在独占路径新增 apps/renderer/src/buyer-cookie-consent-panel.ts，零修改任何既有文件。全部本地门禁实测通过：1) pnpm --filter @platform/renderer typecheck 0 error；2) vitest 3 套 29/29 全绿（buyer-cookie-consent-panel 14/14、buyer-dsar-imprint 7/7、buyer-report-form-receipt 8/8）；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 0 findings。",
           "ts": "2026-12-18T13:59:18.082Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-BUYER-COOKIE-CONSENT-PANEL 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/BUYER-COOKIE-CONSENT-PANEL-cross-review.md）。",
+          "ts": "2026-12-20T20:08:31.189Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站：一方 Cookie 偏好横幅、原生 dialog 偏好设置弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规导航独立渲染模块（P1）",
-      "updated_at": "2026-12-18T13:59:18.082Z"
+      "updated_at": "2026-12-20T20:08:31.189Z"
     },
     "BUYER-DSAR-IMPRINT": {
       "accept": "在独占路径 apps/renderer/src/buyer-dsar-imprint.ts 与独立锁测 apps/renderer/tests/buyer-dsar-imprint.test.ts 内交付 UI-BY-03b 买家站 DSAR 分类型表单回执、/legal 站点政策汇总页与 /imprint 法定披露模块化渲染器（零改动既有 compiler.ts、buyer-pages-templates.ts、buyer-site-pages.ts 或 index.ts，确保既有视觉基线零漂移）：1) DSAR 三类型（access 数据查阅与可携带范围选择/核验邮箱/关联单号、correct 待更正字段名/原记录值/目标值与说明、erase 删除范围确认/法定财务税务留存例外知情提示与确认）渲染专属语义化表单控件，receipt 回执态强制 meta robots=noindex,nofollow 并通过 role=status 展示 36 位 UUID 确定性脱敏回执号、申请类型、提交时间与法定处理时限；2) Worker 路由表契约硬守卫（跨包读取 apps/storefront-worker/src/api.ts 源码核验）：默认未接通态或 Worker 未注册 POST /_api/dsar 时编译产物绝不出现 action=/_api/dsar 或任何 /_api/* 死链接，诚实降级为 mailto: 隐私联系人申请入口与离线说明，仅当显式开启且 Worker 路由契约核验通过时才输出 POST 表单；3) /legal 汇总隐私政策、服务条款、Cookie 政策及条件性 Imprint 入口与更新时间；/imprint 展示法定名称、注册地址、商业注册号与联系渠道，任一必填法定字段缺失或空白时整页返回 null；4) 完整支持 en/zh-CN/zh-TW（及 ar RTL），zh-TW 零简体残留、en 零中文残留、可见文案零内部编号，Tokens v2 零硬编码色值，>=44px 触控目标，100% 通过 auditBuyerTemplateHtml。",
@@ -61994,6 +61999,28 @@
       "status": "ready",
       "title": "独立交叉评审 B7-TM-PAIR-RECONFIRM",
       "updated_at": "2026-12-20T14:11:40.440Z"
+    },
+    "XR-BUYER-COOKIE-CONSENT-PANEL": {
+      "accept": "完成买家站一方 Cookie 偏好原生弹窗、拒绝零追踪守卫与隐私中心回执的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T20:08:30.838Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-COOKIE-CONSENT-PANEL",
+      "kind": "review",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1432（合并提交 d7f8f64c）J2-04 六维与隐私合规核查，锁测 verify-tests ok（1/1）、vitest 14/14 passed、tsc --noEmit 零报错。",
+          "ts": "2026-12-20T20:08:31.020Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-COOKIE-CONSENT-PANEL（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T20:08:31.020Z"
     },
     "XR-BUYER-FOOTER-I18N": {
       "accept": "完成 J2-04 六维与静态编译安全（HTML 转义/多语零串语/RTL/无障碍）独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿，提交评审报告与分片台账。",
