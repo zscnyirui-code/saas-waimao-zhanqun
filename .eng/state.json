@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9121bd533fbe6c580dfe36d98ef86bf6148ece44fc98903fdbf3e786cc74e1ab",
+  "head": "f652f7667056ba2ab907c59c5d1c04192f647ac78e67d8f9306601d1355b795b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6938,
+  "seq": 6941,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26540,13 +26540,18 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：dialog, passkey-management。在独占路径 apps/admin/src/app/settings/devices/**、apps/admin/tests/adm-devices-passkeys-ui.test.ts 与 .eng/test-locks/adm-devices-passkeys-ui-tests.json 内交付 /settings/devices 设备会话与通行密钥工作台（UI-DK-20 / P1）：1) 纯 RSC 领域模型 devices-passkeys-model.ts（无 use client、零硬编码色值）提供 36 位 UUID 确定性短码脱敏（SES-XXXXXX / PK-XXXXXX）、无填充 Base64URL 校验、User-Agent 与 AAGUID 提供方解析（含全零 AAGUID 回退）及当前会话禁退守卫；2) 活跃设备会话面板展示当前会话徽标与防误退保护，其他设备展示浏览器/OS/地区/最近活跃时间，退出单设备与退出其他全部设备均经原生 <dialog>（ConfirmDialog）二次确认后才发起 DELETE；3) 通行密钥（WebAuthn）面板展示 4 项登记前置核对清单、浏览器 PublicKeyCredential 能力诚实检测（不支持时自动隐藏登记按钮并说明原因）、服务端未接入诚实降级提示（零伪造已登记通行密钥）、已接入时 Signal API 被动同步与删除 <dialog> 确认，以及返回 /settings 链接；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / error.tsx 边界、Tokens v2、min-h-11 触控尺寸、zh-CN/en 100% 键集对称与全 DOM 零 36 位 UUID 泄漏。J2-03 先红后锁再绿：adm-devices-passkeys-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:901212b3e9c8310240262af3863cc37bbc9e9ab9d5119929fe85dc0f2a7dea38 -> 9/9 全绿，关联卫生/路由边界/令牌/外壳/i18n 回归套件共 6 文件 55/55 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
           "ts": "2026-12-16T09:24:36.781Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-DEVICES-PASSKEYS-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-DEVICES-PASSKEYS-UI-cross-review.md）。",
+          "ts": "2026-12-20T16:01:56.124Z"
         }
       ],
       "priority": "P1",
       "status": "testing",
       "status_reason": "完成独占路径实现与 J2-03 锁测及全门禁验收。",
       "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
-      "updated_at": "2026-12-16T09:24:36.781Z"
+      "updated_at": "2026-12-20T16:01:56.124Z"
     },
     "ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "在独占路径 apps/admin/src/app/dialogs/export-spam-product/** 与独立锁测 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 内交付 /dialogs/export-spam-product 专页工作台（UI-OV-09a）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 export-spam-product-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 export-spam-product-overlay.tsx、主工作台 export-spam-product-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) OT07 客户/数据导出隐私脱敏确认弹窗：支持选择导出范围与 CSV/JSON 格式、默认勾选 PII 隐私脱敏选项与掩码效果预览、取消脱敏时强制勾选明文导出合规责任声明、OX01 6 位 TOTP 再验证门禁、403 无权导出阻断与 404/501 后端未接入诚实态；3) OT08 垃圾询盘标记与拉黑确认弹窗：清晰区分仅归档垃圾箱与永久拉黑来源邮箱/域名，永久拉黑强制二次确认防误触，支持取消与一键撤销回执及未接入诚实态；4) OT11 新建产品与商品上架/下架/归档/删除生命周期确认弹窗：新建草稿商品调用 POST /api/merchant/products，上下架/归档调用 PATCH /api/merchant/products/[id]/basic，高危归档与删除前强制输入精确确认词并核实关联报价单/活跃询盘影响与不可逆警告；5) 原生 <dialog> 无冗余 ARIA、Escape 关闭与焦点归还、Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -60575,6 +60580,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T07:02:20.288Z"
+    },
+    "XR-ADM-DEVICES-PASSKEYS-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 会话与通行密钥安全边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:01:55.524Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-DEVICES-PASSKEYS-UI",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1334（合并提交 32b1495e）J2-04 六维与设备会话/通行密钥工作台核查，verify-tests ok（1/1）、vitest 9/9 passed、tsc --noEmit 零报错，记录 4 条非阻塞观察项。",
+          "ts": "2026-12-20T16:01:55.911Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-DEVICES-PASSKEYS-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T16:01:55.911Z"
     },
     "XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "verify-tests 1/1、vitest 8/8、verify-review 通过、secret-scan 0 命中，结论 APPROVED",
