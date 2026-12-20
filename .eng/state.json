@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "4a2bd47ff821ee16aac111877dbbc54379219217ec92aa136ff2c5c89bdfedc1",
+  "head": "0059e43c04aef2fa7c5af05e8dbcb34e6af1cb803f108a1f88f626bf0659687e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6908,
+  "seq": 6910,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61452,6 +61452,28 @@
       "status": "ready",
       "title": "独立交叉评审 B7-DNT-LOOKUP",
       "updated_at": "2026-12-20T12:12:51.532Z"
+    },
+    "XR-B7-GLOSSARY-RPC-VALIDATION": {
+      "accept": "verify-review 与 B7-GLOSSARY-RPC-VALIDATION 锁测 1/1 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T12:17:25.849Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B7-GLOSSARY-RPC-VALIDATION",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 B7-GLOSSARY-RPC-VALIDATION 独立交叉评审：verify-tests 1/1 零篡改，vitest b7-glossary-rpc-validation.test.ts 1/1 通过；9 类非法译法 400 拒绝且不覆盖旧术语、合法更新与纯禁译词保存均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T12:17:26.121Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 B7-GLOSSARY-RPC-VALIDATION",
+      "updated_at": "2026-12-20T12:17:26.121Z"
     },
     "XR-BUYER-QUOTE-CHECKOUT-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
