@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "title": "独立交叉评审 D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D5",
+      "deps": [],
+      "accept": "verify-review 与 D5-CHAT-ZH-TW-LEAD-CAPTURE 锁测 14/14 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "text": "完成 D5-CHAT-ZH-TW-LEAD-CAPTURE 独立交叉评审：verify-tests 1/1 零篡改，vitest d5-chat-zh-tw-lead-capture.test.ts 14/14 通过；繁中 11 类商业问句留资识别、无 Cookie 与无副作用、无数字/承诺幻觉及预算降级均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "title": "完成 D5-CHAT-ZH-TW-LEAD-CAPTURE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅买家站繁体中文商业询价留资捕获与合规披露实现，复核 14 项锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
