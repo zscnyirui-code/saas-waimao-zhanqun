@@ -1,30 +1,28 @@
 {
   "schema": 1,
   "actor": "gemini:agy4",
-  "ts": "2026-12-20T21:35:00Z",
-  "ops": [
+  "operations": [
     {
       "op": "task_add",
       "id": "XR-ADM-FINANCE-RECON-EXPORTS",
-      "module": "D4",
       "title": "独立交叉评审 ADM-FINANCE-RECON-EXPORTS（PR #1425）",
+      "kind": "review",
       "priority": "P1",
-      "owner": "gemini:agy4",
-      "status": "done"
+      "module": "D4",
+      "deps": [],
+      "accept": "verify-review 与 ADM-FINANCE-RECON-EXPORTS 锁测 11/11 全绿，结论 APPROVED"
     },
     {
       "op": "task_note",
       "id": "XR-ADM-FINANCE-RECON-EXPORTS",
-      "note": "APPROVED by gemini:agy4. Verified lockfile (ok:true), vitest 11/11 passed, tsc --noEmit 0 errors, static_hits=0, i18n 99/99 symmetric. Report: docs/engineering/reviews/ADM-FINANCE-RECON-EXPORTS-cross-review.md"
-    },
-    {
-      "op": "task_note",
-      "id": "ADM-FINANCE-RECON-EXPORTS",
-      "note": "Independent cross-review XR-ADM-FINANCE-RECON-EXPORTS APPROVED by gemini:agy4 (PR #1425 / cc8315a9)."
+      "text": "完成 ADM-FINANCE-RECON-EXPORTS（PR #1425）独立交叉评审：verify-tests 1/1 零篡改，vitest 11/11 通过，tsc --noEmit 0 错误，i18n 99/99 完全对称，静态扫描 0 命中；BigInt 无损金额、角色白名单与 CSV 公式注入防护符合规格，报告见 docs/engineering/reviews/ADM-FINANCE-RECON-EXPORTS-cross-review.md，结论 APPROVED。"
     },
     {
       "op": "changelog",
-      "entry": "[XR-ADM-FINANCE-RECON-EXPORTS] gemini:agy4 完成 ADM-FINANCE-RECON-EXPORTS（PR #1425）独立交叉评审，结论 APPROVED（11/11 单测通过，BigInt 金额与 CSV 公式注入防护就绪，i18n 99/99 对称）。"
+      "date": "2026-12-20",
+      "task": "XR-ADM-FINANCE-RECON-EXPORTS",
+      "title": "完成 ADM-FINANCE-RECON-EXPORTS 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商家后台财务对账导出工作台（PR #1425）的 BigInt 金额精度、CSV 公式注入防护与角色白名单门控，复核 11/11 锁定测试与 99/99 双语文案全绿并出具 APPROVED 评审报告。"
     }
   ]
 }
