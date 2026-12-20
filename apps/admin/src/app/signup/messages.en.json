@@ -7,6 +7,8 @@
     "verifiedBadge": "Invite Handoff Linked",
     "verifiedBody": "This registration session is linked to handoff reference {ref} and will attach automatically once your workspace is created.",
     "inviteLabel": "Invite Reference",
+    "referralLabel": "Referral code",
+    "referralInvalidHint": "The referral parameter in the URL was invalid and was not prefilled. You can still register directly.",
     "sanitizedTitle": "Malformed handoff parameter removed",
     "sanitizedBody": "An invalid handoff parameter in the URL was stripped for security. You can still verify your work email below to register."
   },
@@ -136,5 +138,27 @@
     "body": "Backend provisioning services are not enabled in this environment yet, so no workspace record was fabricated. Revisit this page once connected.",
     "backToFormButton": "Back to Registration Form",
     "backToLoginButton": "Go to Sign-in"
+  },
+  "referral": {
+    "label": "Referral code (optional)",
+    "hint": "Enter an 8-character hexadecimal referral code, e.g. A1B2C3D4. You can leave this blank to register directly.",
+    "placeholder": "e.g., A1B2C3D4",
+    "clearButton": "Clear referral code and continue",
+    "boundBadge": "Referral code linked",
+    "boundBody": "Linked referral code {code}.",
+    "unlinkedNoticeTitle": "Workspace created; referral code was not linked",
+    "invalidAlertTitle": "Referral code could not be applied; clear it to continue",
+    "reasons": {
+      "INVALID_CODE": "Invalid referral code format. Enter 8 hexadecimal characters (0-9, A-F), or leave it blank to register.",
+      "NOT_FOUND": "This referral code was not found. Check it and try again, or clear it to continue.",
+      "SELF_REFERRAL": "You cannot use your own workspace's referral code.",
+      "SHARED_MEMBER": "The referrer shares a member with this account, so a referral cannot be linked.",
+      "SAME_LEGAL_NAME": "The referrer matches the same legal entity, so a referral cannot be linked.",
+      "REFERRER_NOT_ACTIVE": "The referring workspace is not currently active.",
+      "CYCLE": "A referral cycle was detected, so this code cannot be linked.",
+      "WINDOW_EXPIRED": "The referral binding window has expired, so this code was not applied.",
+      "ALREADY_BOUND": "This workspace is already linked to a referral code.",
+      "HAS_WALLET_ACTIVITY": "This workspace already has wallet activity and can no longer bind a referral code."
+    }
   }
 }

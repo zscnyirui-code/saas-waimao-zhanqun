@@ -21,7 +21,7 @@ export function renderPlaceholder(label: string, slots: readonly string[], props
         padding: 12,
         margin: 4,
         border: '1px solid var(--color-line-strong)',
-        borderRadius: 6,
+        borderRadius: 'var(--radius-control)',
         background: 'var(--color-surface)',
         opacity: hidden ? 0.45 : 1,
       }}
@@ -41,5 +41,5 @@ export function renderPlaceholder(label: string, slots: readonly string[], props
 }
 
 export function RootRender({ children }: { children?: ReactNode }): ReactNode {
-  return <div style={{ padding: 8, fontFamily: 'system-ui, sans-serif' }}>{children}</div>
+  return <div style={{ padding: 8, fontFamily: 'var(--font-sans)' }}>{children}</div>
 }

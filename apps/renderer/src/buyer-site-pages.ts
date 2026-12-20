@@ -29,6 +29,7 @@ import {
   renderTechnicalDownloadsFaqPage,
   type TechnicalDownloadsFaqPageInput,
 } from './buyer-pages-templates.ts'
+import { type BuyerQuoteCheckoutEntryConfig, renderBuyerLiveQuoteEntryPage } from './buyer-quote-live-entry.ts'
 import type { BuyerThemePresetId } from './buyer-site-themes.ts'
 
 export interface BuyerQuoteBundleInput {
@@ -59,6 +60,7 @@ export interface BuyerPagesCompileInput {
   readonly downloadsFaq?: Omit<TechnicalDownloadsFaqPageInput, keyof BuyerPageShellOptions>
   readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
   readonly quotes?: readonly BuyerQuoteBundleInput[]
+  readonly quoteCheckoutEntry?: BuyerQuoteCheckoutEntryConfig
 }
 
 export interface AppendBuyerTemplatePagesParams {
@@ -304,6 +306,44 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
     }
   }
 
+  if (buyerPages?.quoteCheckoutEntry?.enabled) {
+    const entry = buyerPages.quoteCheckoutEntry
+    routes.push({
+      baseRoute: '/quote',
+      indexable: false,
+      render: (locale, shell, availableRoutes) => {
+        const contactRoute = localizedRoute('/contact', locale, defaultLocale)
+        const safeContactHref = availableRoutes.has(contactRoute) ? contactRoute : localizedRoute('/inquiry', locale, defaultLocale)
+        return renderBuyerLiveQuoteEntryPage({
+          ...shell,
+          mode: 'quote',
+          apiQuoteBasePath: entry.apiQuoteBasePath ?? '/_api/quote',
+          wireSlipUploadAction: entry.wireSlipUploadAction ?? '/_api/payments/wire-slip',
+          quoteRouteHref: localizedRoute('/quote', locale, defaultLocale),
+          checkoutRouteHref: localizedRoute('/quote/checkout', locale, defaultLocale),
+          safeContactHref,
+        }).html
+      },
+    })
+    routes.push({
+      baseRoute: '/quote/checkout',
+      indexable: false,
+      render: (locale, shell, availableRoutes) => {
+        const contactRoute = localizedRoute('/contact', locale, defaultLocale)
+        const safeContactHref = availableRoutes.has(contactRoute) ? contactRoute : localizedRoute('/inquiry', locale, defaultLocale)
+        return renderBuyerLiveQuoteEntryPage({
+          ...shell,
+          mode: 'checkout',
+          apiQuoteBasePath: entry.apiQuoteBasePath ?? '/_api/quote',
+          wireSlipUploadAction: entry.wireSlipUploadAction ?? '/_api/payments/wire-slip',
+          quoteRouteHref: localizedRoute('/quote', locale, defaultLocale),
+          checkoutRouteHref: localizedRoute('/quote/checkout', locale, defaultLocale),
+          safeContactHref,
+        }).html
+      },
+    })
+  }
+
   return routes
 }
 
@@ -354,7 +394,14 @@ function localizeInternalHref(
   }
 }
 
-function rewriteBuyerPageLinks(html: string, locale: SiteLocale, settings: SiteSettings, availableRoutes: ReadonlySet<string>): string {
+const BUYER_LANG_PILL_LABELS: Readonly<Partial<Record<SiteLocale, string>>> = {
+  en: 'EN',
+  'zh-CN': '简体',
+  'zh-TW': '繁體',
+  ar: 'العربية',
+}
+
+function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: string, settings: SiteSettings, availableRoutes: ReadonlySet<string>): string {
   const defaultLocale = settings.defaultLocale
   const locales = settings.locales
   const fallbackHref = localizedRoute('/inquiry', locale, defaultLocale)
@@ -371,16 +418,7 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, settings: SiteS
     return `<ul class="bt-nav-list">\n${cleaned}</ul>`
   })
 
-  // 2. 清理语言切换胶囊中不存在的语言路由
-  out = out.replace(/<a class="bt-lang-pill"([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
-    const normPath = normalizeRoutePath(href)
-    if (!availableRoutes.has(normPath)) {
-      return ''
-    }
-    return `<a class="bt-lang-pill"${pre}href="${escapeHtml(normPath)}"${post}>${label}</a>\n`
-  })
-
-  // 3. 清理页脚中指向不存在路由的链接
+  // 2. 清理页脚中指向不存在路由的链接
   out = out.replace(/<div class="bt-footer-links">([\s\S]*?)<\/div>/, (_m, inner: string) => {
     const cleaned = inner.replace(/<a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
       const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
@@ -392,7 +430,7 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, settings: SiteS
     return `<div class="bt-footer-links">\n${cleaned}</div>`
   })
 
-  // 4. 重写其余所有站内链接：存在的按语言加前缀，不存在的降级到同语言 /inquiry（避免死链）
+  // 3. 重写其余所有普通站内链接：存在的按当前页语言加前缀，不存在的降级到同语言 /inquiry（避免死链）
   out = out.replace(/\bhref="(\/[^"]*)"/g, (_m, href: string) => {
     if (href.startsWith('//')) return `href="${href}"`
     const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
@@ -400,6 +438,20 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, settings: SiteS
       return `href="${escapeHtml(resolved.href)}"`
     }
     return `href="${escapeHtml(fallbackHref)}"`
+  })
+
+  // 4. 在普通站内链接重写之后恢复语言切换胶囊（C5-09）：
+  // 严格按 settings.locales 与同版真实存在路由生成，不给无前缀默认语种误加当前页语言前缀，也不残留未开通语种胶囊
+  out = out.replace(/<div class="bt-lang-switch"([^>]*)>[\s\S]*?<\/div>/, (_div, attrs: string) => {
+    const pills: string[] = []
+    for (const targetLocale of locales) {
+      const targetRoute = normalizeRoutePath(localizedRoute(baseRoute, targetLocale, defaultLocale))
+      if (!availableRoutes.has(targetRoute)) continue
+      const currentAttr = targetLocale === locale ? ' aria-current="true"' : ''
+      const pillLabel = BUYER_LANG_PILL_LABELS[targetLocale] ?? targetLocale.toUpperCase()
+      pills.push(`<a class="bt-lang-pill" href="${escapeHtml(targetRoute)}"${currentAttr}>${escapeHtml(pillLabel)}</a>`)
+    }
+    return `<div class="bt-lang-switch"${attrs}>\n${pills.join('\n')}${pills.length > 0 ? '\n' : ''}</div>`
   })
 
   return out
@@ -496,8 +548,9 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
       const noInlineJsHtml = extractInlineScriptsToAssets(rawHtml, files)
       const pageNoindex = siteNoindex || !planned.indexable
       const canonicalUrl = `${baseUrl}${locRoute}`
-      const seoHtml = injectSeoMeta({
-        html: noInlineJsHtml,
+      const rewrittenHtml = rewriteBuyerPageLinks(noInlineJsHtml, locale, planned.baseRoute, settings, availableRoutes)
+      const finalHtml = injectSeoMeta({
+        html: rewrittenHtml,
         canonicalUrl,
         pageNoindex,
         baseRoute: planned.baseRoute,
@@ -505,7 +558,6 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
         settings,
         availableRoutes,
       })
-      const finalHtml = rewriteBuyerPageLinks(seoHtml, locale, settings, availableRoutes)
 
       files[filePath] = {
         content: finalHtml,

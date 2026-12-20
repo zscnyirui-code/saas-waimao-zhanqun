@@ -1,0 +1,102 @@
+// ADM-HOME-SUMMARY-API：商户首页经营概览汇总接口 GET /api/merchant/home/summary。
+// 严格遵循会话认证（fail-closed 401）、租户隔离（仅使用 session.tenantId/userId）、
+// 与未接入字段严格返回 null（禁止伪造 0）；响应结构 100% 对齐 dashboard-summary/home-summary-model.ts。
+import { isAppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import { listOwnDueDealFollowUpsInDb } from '@platform/db-repositories/own-deal-followup-due'
+import { listSiteReleasesForRollbackFromDb } from '@platform/db-repositories/site-domain-rollback'
+import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
+import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
+
+export const dynamic = 'force-dynamic'
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+
+interface SafeMetricError {
+  readonly status: 'error'
+  readonly referenceCode: string
+}
+
+function isForbiddenError(error: unknown): boolean {
+  if (isAppError(error) && error.code === 'forbidden') return true
+  if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return true
+  const pgCode = (error as { code?: unknown } | null)?.code
+  return pgCode === '42501'
+}
+
+function isQaFailedRelease(release: { readonly status?: string | null; readonly qaStatus?: string | null }): boolean {
+  const status = typeof release.status === 'string' ? release.status.toUpperCase() : ''
+  const qaStatus = typeof release.qaStatus === 'string' ? release.qaStatus.toUpperCase() : ''
+  return status === 'QA_FAILED' || qaStatus === 'FAIL' || qaStatus === 'FAILED'
+}
+
+async function safeRead<T>(fn: () => Promise<T>, refCode: string, errors: Record<string, SafeMetricError>, errorKeys: readonly string[]): Promise<T | null> {
+  try {
+    return await fn()
+  } catch (error) {
+    // 成员无某模块权限时按未接入降级为 null，不向外泄漏错误细节
+    if (isForbiddenError(error)) return null
+    for (const key of errorKeys) {
+      errors[key] = { status: 'error', referenceCode: refCode }
+    }
+    return null
+  }
+}
+
+export async function GET(_request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+
+    const db: Db = await getDb()
+    const now = new Date()
+    const utcToday = now.toISOString().slice(0, 10)
+    const windowStartMs = now.getTime() - SEVEN_DAYS_MS
+    const errors: Record<string, SafeMetricError> = {}
+
+    const [inquiriesResult, factsResult, releasesResult, dueDealsResult] = await Promise.all([
+      safeRead(() => listMerchantInboxInquiries(db, session), 'ERR-INQ', errors, ['unrepliedInquiries', 'inquiriesTotal']),
+      safeRead(() => listMerchantFactsSnapshot(db, session), 'ERR-FCT', errors, ['factsToConfirm']),
+      safeRead(() => listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }), 'ERR-QAF', errors, ['qaFailures']),
+      safeRead(() => listOwnDueDealFollowUpsInDb(db, session.tenantId, session.userId, utcToday), 'ERR-EXP', errors, ['expiring']),
+    ])
+
+    let unrepliedInquiries: number | null = null
+    let inquiriesTotal: number | null = null
+    if (inquiriesResult !== null) {
+      const items = inquiriesResult.items
+      unrepliedInquiries = items.filter((item) => item.status === 'NEW').length
+      inquiriesTotal = items.filter((item) => {
+        const ms = Date.parse(item.receivedAtIso)
+        return Number.isFinite(ms) && ms >= windowStartMs
+      }).length
+    }
+
+    const factsToConfirm = factsResult !== null ? factsResult.counts.pending : null
+    const qaFailures = releasesResult !== null ? releasesResult.releases.filter(isQaFailedRelease).length : null
+    const expiring = dueDealsResult !== null ? dueDealsResult.length : null
+
+    const hasErrors = Object.keys(errors).length > 0
+    return jsonOk({
+      todos: {
+        unrepliedInquiries,
+        factsToConfirm,
+        postsToConfirm: null,
+        qaFailures,
+        expiring,
+      },
+      stats: {
+        inquiriesTotal,
+        conversionRate: null,
+        quotesSent: null,
+        uniqueVisitors: null,
+      },
+      ...(hasErrors ? { errors } : {}),
+      updatedAt: now.toISOString(),
+    })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "pageTitle": "Global Quick Search & Command Center",
+  "pageSubtitle": "Jump directly to inquiries, customers, product models, quotes, payments, and compliance settings via keyboard shortcuts or the grouped directory.",
+  "nav": {
+    "openInquiries": "Inquiries Desk",
+    "openProducts": "Products & Models",
+    "openQuotes": "Quotes",
+    "openSettings": "Account Settings"
+  },
+  "workspace": {
+    "scopeLabel": "Workspace",
+    "memberLabel": "Member",
+    "roleLabel": "Role Perspective",
+    "roleDescription": "High-sensitivity write commands are automatically filtered according to the active member role.",
+    "viewerReadonlyNotice": "Read-only viewer role active: write commands such as publishing sites, creating quotes, adding products, and member changes are hidden."
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "ADMIN": "Admin",
+    "EDITOR": "Editor",
+    "SALES": "Sales",
+    "VIEWER": "Viewer"
+  },
+  "groups": {
+    "all": "All Groups",
+    "navigation": "Quick Navigation",
+    "inquiries_customers": "Inquiries & Customers",
+    "products_models": "Products & Models",
+    "quotes_payments": "Quotes & Payments",
+    "settings_compliance": "Settings & Compliance"
+  },
+  "groupDescriptions": {
+    "navigation": "Business overview, site pages, visual editor, search optimization, social marketing, and analytics.",
+    "inquiries_customers": "Buyer inquiry handling, routing escalation rules, and customer directory management.",
+    "products_models": "Product catalog, specification variants, verified company facts, and media storage.",
+    "quotes_payments": "Export quote drafting, payment request ledger, reconciliation, and wallet billing.",
+    "settings_compliance": "Account security, team members, two-factor authentication, audit log, privacy requests, and legal hold review."
+  },
+  "trigger": {
+    "buttonLabel": "Open Command Palette",
+    "buttonAriaLabel": "Open merchant admin global quick search and command palette",
+    "shortcutHint": "⌘K / Ctrl+K",
+    "helperText": "Press ⌘K or Ctrl+K outside text fields to open the modal command palette, and press Esc to close and return focus."
+  },
+  "recent": {
+    "sectionTitle": "Recent Visits",
+    "sectionHint": "Up to 5 recently visited internal destinations are kept for rapid repeat access.",
+    "emptyHint": "No recent visits yet. Destinations opened from the command palette or directory below will appear here.",
+    "clearButton": "Clear Recent Visits"
+  },
+  "directory": {
+    "sectionTitle": "Cross-Module Shortcut Directory",
+    "sectionSubtitle": "Verified merchant admin routes organized across five business domains for instant filtering and navigation.",
+    "filterLabel": "Filter shortcuts by business group",
+    "writeBadge": "Write",
+    "readBadge": "View",
+    "openAction": "Open"
+  },
+  "dialog": {
+    "title": "Global Quick Search & Command Palette",
+    "subtitle": "Type a page name, business keyword, or internal route path to jump directly",
+    "closeAriaLabel": "Close global command palette",
+    "inputLabel": "Search admin pages, inquiries, products, quotes, or settings",
+    "inputPlaceholder": "Search navigation, inquiries, product models, quotes, payments, or compliance...",
+    "resultsAriaLabel": "Quick commands and cross-module search results",
+    "recommendedHeading": "Recommended Shortcuts",
+    "recentHeading": "Recent Visits",
+    "localFallbackNotice": "Remote unified search endpoint is not connected yet; showing matches from the local shortcut directory.",
+    "emptyTitle": "No matching commands or records found",
+    "emptyDescription": "Try a shorter business keyword or reset the search query to browse recommended shortcuts across all five groups.",
+    "resetQueryButton": "Reset Search Keyword",
+    "errorTitle": "Search service is temporarily unavailable",
+    "errorDescription": "The remote search request could not be completed. Retry the search or clear the keyword to browse local shortcuts.",
+    "retryButton": "Retry Search",
+    "loadingStatus": "Searching matching commands and business records...",
+    "blockedHrefNotice": "Blocked an untrusted navigation target outside the internal route allowlist.",
+    "hintNavigate": "↑↓ Cycle options",
+    "hintConfirm": "Enter Open route",
+    "hintClose": "Esc Close & return focus",
+    "remoteBadge": "Remote Record",
+    "localBadge": "Shortcut"
+  }
+}

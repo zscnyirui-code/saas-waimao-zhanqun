@@ -337,7 +337,7 @@ describe('P1-3 演示站修正', () => {
     }
   })
 
-  it('面向买家的标题、表单、回执与版权里不再出现“演示/demo”字样', () => {
+  it('面向买家的标题、表单、回执、正文与版权里不再出现“演示/demo”字样', () => {
     const pages = Object.entries(plain.files).filter(([p]) => p.endsWith('.html'))
     for (const [path, file] of pages) {
       for (const banned of [
@@ -350,10 +350,19 @@ describe('P1-3 演示站修正', () => {
         '演示内容，保留所有权利',
         '发一条测试询盘',
         '演示站点的联系表单',
+        '演示站点（示例内容）',
+        '演示内容：商务联系方式只用于回复询盘。',
       ]) {
         expect(file.content, `${path}: ${banned}`).not.toContain(banned)
       }
       expect(file.content.match(/<title>[^<]*<\/title>/)?.[0] ?? '', path).not.toMatch(/demo|演示/i)
+      if (path.startsWith('zh-CN/')) {
+        const visibleText = file.content
+          .replace(/<!--[\s\S]*?-->/g, ' ')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+        expect(visibleText, `${path} body`).not.toMatch(/演示|示例内容/)
+      }
     }
   })
 })

@@ -224,5 +224,22 @@
       "team": { "title": "6. Invite Teammates", "desc": "Assign scoped roles; invites never auto-grant owner privileges.", "tag": "Todo", "href": "/settings" }
     },
     "notifyOptional": "Optional: Receive new inquiry notifications on mobile (delivery times not guaranteed)"
+  },
+  "subroutes": {
+    "resumeImport": "Open Server Material Import & Resume Workbench",
+    "factReview": "Open Card-by-Card Fact Review Workbench",
+    "planEstimate": "Open Live Token Estimate Workbench",
+    "firstFund": "Open First Top-Up & Bank Slip Workbench",
+    "stylePreview": "Open Live Style Variant A/B/C Preview Workbench",
+    "preflight": "Open Live Pre-Publish 4-Check Preflight Workbench"
+  },
+  "liveSync": {
+    "syncFactsAction": "Refresh Live Fact Ledger Counts",
+    "factsStatusPrefix": "Confirmed facts:",
+    "factsStatusDraftPrefix": "Pending review:",
+    "factsError": "Could not load live fact counts from server right now.",
+    "syncReleasesAction": "Refresh Live Site Releases",
+    "releasesStatusPrefix": "Recorded site releases:",
+    "releasesError": "Could not load live site releases from server right now."
   }
 }

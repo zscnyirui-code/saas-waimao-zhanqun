@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T17:11:46.460Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c6-fact-qa-location-pg.test.ts",
+      "sha256": "7d106ae300a046fccd75f32269902ae3852358d94a218bc7bfc003b9fbfdec0b"
+    }
+  ]
+}

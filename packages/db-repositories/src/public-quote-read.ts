@@ -1,0 +1,363 @@
+// BUYER-QUOTE-CHECKOUT-PG: public read-only buyer quote & milestone checkout verification repository.
+// Uses edge entry (app_public) only inside an explicit READ ONLY transaction with transaction-local
+// app.buyer_token so 0610/0620 RLS policies strictly enforce tenant binding, SHA-256 token match,
+// active status / validity window, and zero PII / private storage key leakage.
+import { AppError, toAppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import { assertUuidInput, toIsoTimestamp } from './helpers.ts'
+
+const MIN_BUYER_TOKEN_LEN = 20
+const MAX_BUYER_TOKEN_LEN = 256
+const MAX_HOSTNAME_LEN = 253
+
+export interface PublicQuoteReadTarget {
+  readonly tenantId: string
+  readonly siteId?: string | null
+  readonly hostname?: string | null
+  readonly requireLiveEdgeRoute?: boolean
+}
+
+export interface PublicQuoteLineView {
+  readonly position: number
+  readonly kind: 'ITEM' | 'SHIPPING'
+  readonly sku: string | null
+  readonly description: string
+  readonly quantity: string
+  readonly unit: string | null
+  readonly unitPriceMinor: string
+  readonly amountMinor: string
+}
+
+export interface PublicQuotePaymentRequestView {
+  readonly id: string
+  readonly milestoneSeq: number
+  readonly milestoneKind: 'SAMPLE_FEE' | 'DEPOSIT' | 'BALANCE' | 'CUSTOM'
+  readonly label: string
+  readonly method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
+  readonly currency: string
+  readonly amountMinor: string
+  readonly status: string
+  readonly expiresAtIso: string
+  readonly allowedPaymentMethods: readonly string[]
+  readonly note: string | null
+  readonly checkoutUrl: string | null
+  readonly transferReference: string | null
+  readonly paidAtIso: string | null
+}
+
+export interface PublicQuoteViewRecord {
+  readonly quoteId: string
+  readonly tenantId: string
+  readonly versionId: string
+  readonly kind: 'QUOTE' | 'PROFORMA' | 'SAMPLE'
+  readonly quoteNumber: string
+  readonly revision: number
+  readonly status: 'SENT' | 'VIEWED' | 'ACCEPTED'
+  readonly locale: string
+  readonly currency: string
+  readonly totalMinor: string
+  readonly totalAmountMinor: number
+  readonly sellerLegalName: string | null
+  readonly incoterm: string | null
+  readonly incotermPlace: string | null
+  readonly paymentTerms: string | null
+  readonly leadTime: string | null
+  readonly terms: string | null
+  readonly validUntilIso: string | null
+  readonly sentAtIso: string | null
+  readonly issuedAtIso: string
+  readonly acceptedAtIso: string | null
+  readonly contentSha256: string
+  readonly lines: readonly PublicQuoteLineView[]
+  readonly paymentRequests: readonly PublicQuotePaymentRequestView[]
+}
+
+interface QuoteJoinRow {
+  readonly quote_id: string
+  readonly tenant_id: string
+  readonly kind: 'QUOTE' | 'PROFORMA' | 'SAMPLE'
+  readonly quote_number: string | null
+  readonly revision: number
+  readonly status: 'SENT' | 'VIEWED' | 'ACCEPTED'
+  readonly locale: string
+  readonly currency: string
+  readonly total_minor: string
+  readonly valid_until: Date | string | null
+  readonly sent_at: Date | string | null
+  readonly accepted_at: Date | string | null
+  readonly version_id: string
+  readonly document: unknown
+  readonly content_sha256: string
+  readonly issued_at: Date | string
+}
+
+interface PaymentRequestRow {
+  readonly id: string
+  readonly milestone_seq: number
+  readonly milestone_kind: 'SAMPLE_FEE' | 'DEPOSIT' | 'BALANCE' | 'CUSTOM'
+  readonly label: string
+  readonly method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
+  readonly currency: string
+  readonly amount_minor: string
+  readonly status: string
+  readonly expires_at: Date | string
+  readonly allowed_payment_methods: readonly string[] | null
+  readonly note: string | null
+  readonly checkout_url: string | null
+  readonly transfer_reference: string | null
+  readonly paid_at: Date | string | null
+}
+
+interface EdgeRouteBindingRow {
+  readonly tenant_id: string
+  readonly site_id: string
+  readonly release_id: string | null
+  readonly site_status: string
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function normalizeOptionalHostname(raw: string | null | undefined): string | null {
+  if (raw === undefined || raw === null) return null
+  if (typeof raw !== 'string') {
+    throw new AppError('invalid_input', 'hostname must be a string')
+  }
+  const normalized = raw.trim().toLowerCase().replace(/\.+$/, '')
+  if (!normalized) return null
+  if (normalized.length > MAX_HOSTNAME_LEN || /[\s\0/\\]/.test(normalized)) {
+    throw new AppError('invalid_input', 'Invalid hostname')
+  }
+  return normalized
+}
+
+function readOptionalTrimmedText(value: unknown, maxLen: number): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed
+}
+
+function readMinorText(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    return String(Math.trunc(value))
+  }
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+    return value.trim()
+  }
+  return '0'
+}
+
+function readQuantityText(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return String(value)
+  }
+  if (typeof value === 'string' && /^(?:[1-9]\d*|0)(?:\.\d+)?$/.test(value.trim())) {
+    return value.trim()
+  }
+  return '1'
+}
+
+function parseFrozenLines(rawLines: unknown): readonly PublicQuoteLineView[] {
+  if (!Array.isArray(rawLines)) return []
+  const out: PublicQuoteLineView[] = []
+  for (let idx = 0; idx < rawLines.length && idx < 200; idx += 1) {
+    const item = rawLines[idx]
+    if (!isPlainObject(item)) continue
+    const description = readOptionalTrimmedText(item.description, 2000)
+    if (!description) continue
+    const rawPos = typeof item.position === 'number' && Number.isInteger(item.position) && item.position >= 0 ? item.position : idx
+    const kind = item.kind === 'SHIPPING' ? 'SHIPPING' : 'ITEM'
+    const sku = readOptionalTrimmedText(item.sku ?? item.model_no ?? item.modelNo, 120)
+    const unit = readOptionalTrimmedText(item.unit, 30)
+    const unitPriceMinor = readMinorText(item.unit_price_minor ?? item.unitPriceMinor)
+    const amountMinor = readMinorText(item.amount_minor ?? item.amountMinor)
+    out.push({
+      position: rawPos,
+      kind,
+      sku,
+      description,
+      quantity: readQuantityText(item.quantity),
+      unit,
+      unitPriceMinor,
+      amountMinor,
+    })
+  }
+  return out
+}
+
+function parseFrozenDocument(doc: unknown) {
+  const rec = isPlainObject(doc) ? doc : {}
+  return {
+    sellerLegalName: readOptionalTrimmedText(rec.sellerLegalName ?? rec.seller_legal_name ?? rec.seller, 300),
+    incoterm: readOptionalTrimmedText(rec.incoterm, 16),
+    incotermPlace: readOptionalTrimmedText(rec.incotermPlace ?? rec.incoterm_place, 200),
+    paymentTerms: readOptionalTrimmedText(rec.paymentTerms ?? rec.payment_terms, 2000),
+    leadTime: readOptionalTrimmedText(rec.leadTime ?? rec.lead_time, 200),
+    terms: readOptionalTrimmedText(rec.terms, 50_000),
+    lines: parseFrozenLines(rec.lines),
+  }
+}
+
+/**
+ * Public read-only buyer quote & active payment request reader (`app_public` / edge entry).
+ * Verifies tenant & optional edge_route site binding and sets transaction-local `app.buyer_token`
+ * inside a `READ ONLY` transaction so PostgreSQL RLS (`0610` / `0620`) blocks cross-tenant,
+ * forged, draft, revised, or expired quotes without leaking any buyer PII or private PDF keys.
+ */
+export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string): Promise<PublicQuoteViewRecord> {
+  if (db.roles.length !== 1 || db.roles[0] !== 'app_public') {
+    throw new AppError('forbidden', 'Edge entry required')
+  }
+  if (!isPlainObject(target)) {
+    throw new AppError('invalid_input', 'Invalid quote read target')
+  }
+
+  const tenantId = assertUuidInput(target.tenantId, 'tenantId')
+  const siteId = target.siteId === undefined || target.siteId === null ? null : assertUuidInput(target.siteId, 'siteId')
+  const hostname = normalizeOptionalHostname(target.hostname)
+  const requireLiveEdgeRoute = target.requireLiveEdgeRoute === true
+
+  if (typeof buyerToken !== 'string') {
+    throw new AppError('not_found', 'Quote not found')
+  }
+  const normalizedToken = buyerToken.trim()
+  if (normalizedToken.length < MIN_BUYER_TOKEN_LEN || normalizedToken.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(normalizedToken)) {
+    throw new AppError('not_found', 'Quote not found')
+  }
+
+  try {
+    return await db.asPublic({ tenantId }, async (tx) => {
+      await tx.query('SET TRANSACTION READ ONLY')
+      await tx.query("SELECT set_config('app.buyer_token', $1, true)", [normalizedToken])
+
+      if (hostname !== null) {
+        const routeRes = await tx.query<EdgeRouteBindingRow>(
+          `SELECT tenant_id, site_id, release_id, site_status
+             FROM public.edge_route
+            WHERE hostname = $1`,
+          [hostname],
+        )
+        const routeRow = routeRes.rows[0]
+        if (routeRow) {
+          if (
+            routeRow.tenant_id.toLowerCase() !== tenantId ||
+            (siteId !== null && routeRow.site_id.toLowerCase() !== siteId) ||
+            routeRow.site_status === 'FROZEN' ||
+            routeRow.site_status === 'OFFLINE' ||
+            !routeRow.release_id
+          ) {
+            throw new AppError('not_found', 'Quote not found for this storefront')
+          }
+        } else if (requireLiveEdgeRoute) {
+          throw new AppError('not_found', 'Published storefront route not found')
+        }
+      }
+
+      const quoteRes = await tx.query<QuoteJoinRow>(
+        `SELECT q.id AS quote_id,
+                q.tenant_id,
+                q.kind,
+                q.number AS quote_number,
+                q.revision,
+                q.status,
+                q.locale,
+                q.currency,
+                q.total_minor::text AS total_minor,
+                q.valid_until,
+                q.sent_at,
+                q.accepted_at,
+                qv.id AS version_id,
+                qv.document,
+                encode(qv.content_sha256, 'hex') AS content_sha256,
+                qv.issued_at
+           FROM public.quote q
+           JOIN public.quote_version qv
+             ON qv.tenant_id = q.tenant_id
+            AND qv.quote_id = q.id
+          WHERE q.tenant_id = $1::uuid
+          LIMIT 2`,
+        [tenantId],
+      )
+
+      if (quoteRes.rows.length !== 1) {
+        throw new AppError('not_found', 'Quote not found')
+      }
+      const q = quoteRes.rows[0]
+      if (!q || q.tenant_id.toLowerCase() !== tenantId || !q.quote_number || (q.status !== 'SENT' && q.status !== 'VIEWED' && q.status !== 'ACCEPTED')) {
+        throw new AppError('not_found', 'Quote not found')
+      }
+
+      const prRes = await tx.query<PaymentRequestRow>(
+        `SELECT id,
+                milestone_seq,
+                milestone_kind,
+                label,
+                method,
+                currency,
+                amount_minor::text AS amount_minor,
+                status,
+                expires_at,
+                allowed_payment_methods,
+                note,
+                checkout_url,
+                transfer_reference,
+                paid_at
+           FROM public.payment_request
+          WHERE tenant_id = $1::uuid
+            AND quote_id = $2::uuid
+          ORDER BY milestone_seq ASC, id ASC`,
+        [tenantId, q.quote_id],
+      )
+
+      const frozen = parseFrozenDocument(q.document)
+      const parsedTotalNum = Number(q.total_minor)
+      const totalAmountMinor = Number.isSafeInteger(parsedTotalNum) ? parsedTotalNum : 0
+
+      return {
+        quoteId: q.quote_id,
+        tenantId,
+        versionId: q.version_id,
+        kind: q.kind,
+        quoteNumber: q.quote_number,
+        revision: Number(q.revision),
+        status: q.status,
+        locale: q.locale,
+        currency: q.currency,
+        totalMinor: q.total_minor,
+        totalAmountMinor,
+        sellerLegalName: frozen.sellerLegalName,
+        incoterm: frozen.incoterm,
+        incotermPlace: frozen.incotermPlace,
+        paymentTerms: frozen.paymentTerms,
+        leadTime: frozen.leadTime,
+        terms: frozen.terms,
+        validUntilIso: toIsoTimestamp(q.valid_until),
+        sentAtIso: toIsoTimestamp(q.sent_at),
+        issuedAtIso: toIsoTimestamp(q.issued_at) ?? new Date(0).toISOString(),
+        acceptedAtIso: toIsoTimestamp(q.accepted_at),
+        contentSha256: q.content_sha256,
+        lines: frozen.lines,
+        paymentRequests: prRes.rows.map((pr) => ({
+          id: pr.id,
+          milestoneSeq: Number(pr.milestone_seq),
+          milestoneKind: pr.milestone_kind,
+          label: pr.label,
+          method: pr.method,
+          currency: pr.currency,
+          amountMinor: pr.amount_minor,
+          status: pr.status,
+          expiresAtIso: toIsoTimestamp(pr.expires_at) ?? new Date(0).toISOString(),
+          allowedPaymentMethods: Array.isArray(pr.allowed_payment_methods) ? [...pr.allowed_payment_methods] : [],
+          note: pr.note,
+          checkoutUrl: pr.checkout_url,
+          transferReference: pr.transfer_reference,
+          paidAtIso: toIsoTimestamp(pr.paid_at),
+        })),
+      }
+    })
+  } catch (err) {
+    throw toAppError(err)
+  }
+}

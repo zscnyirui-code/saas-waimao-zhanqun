@@ -80,7 +80,7 @@ export function InquiryRulesWorkbench({ locale, userRole = 'admin', viewportMode
       if (controller.signal.aborted) return
       if (!parsed.ok) {
         setQuarantineItems([])
-        setQuarantineState('error')
+        setQuarantineState(parsed.reason === 'unverified_source' ? 'not_connected' : 'error')
         return
       }
 
@@ -182,6 +182,7 @@ export function InquiryRulesWorkbench({ locale, userRole = 'admin', viewportMode
     }
   }, [])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 语种或视口模式在同根重绘切换时同步刷新三组服务端快照
   useEffect(() => {
     void loadQuarantine()
     void loadRules()
@@ -191,7 +192,7 @@ export function InquiryRulesWorkbench({ locale, userRole = 'admin', viewportMode
       rulesAbortRef.current?.abort()
       suppressionsAbortRef.current?.abort()
     }
-  }, [loadQuarantine, loadRules, loadSuppressions])
+  }, [locale, viewportMode, loadQuarantine, loadRules, loadSuppressions])
 
   const handleQuarantineItemRemoved = useCallback((safeKey: string) => {
     setQuarantineItems((prev) => {

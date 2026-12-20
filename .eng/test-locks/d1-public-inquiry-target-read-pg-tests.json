@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T14:29:19.468Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/d1-public-inquiry-target-read-pg.test.ts",
+      "sha256": "4a6d245629b9baa8f80994fb80f58ad262071c73ee29b31b3edf1af8cce7df65"
+    }
+  ]
+}

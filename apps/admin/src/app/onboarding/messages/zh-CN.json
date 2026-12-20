@@ -199,5 +199,22 @@
       "team": { "title": "6. 邀请同事协作", "desc": "按角色分配权限；邀请不会自动授予所有者权限。", "tag": "待办", "href": "/settings" }
     },
     "notifyOptional": "可选：开启手机端新询盘通知提醒（送达与回复时间不作保证）"
+  },
+  "subroutes": {
+    "resumeImport": "打开服务端资料导入与断点续办工作台",
+    "factReview": "打开逐条事实核验专页",
+    "planEstimate": "打开实时用量费用预估工作台",
+    "firstFund": "打开首充币种锁定与转账水单工作台",
+    "stylePreview": "打开 A/B/C 风格选型与实时预览工作台",
+    "preflight": "打开上线前四项真库体检工作台"
+  },
+  "liveSync": {
+    "syncFactsAction": "按需读取服务端事实台账统计",
+    "factsStatusPrefix": "已确认事实：",
+    "factsStatusDraftPrefix": "待核对事实：",
+    "factsError": "暂时无法读取服务端事实台账，请稍后重试。",
+    "syncReleasesAction": "按需读取服务端站点版本记录",
+    "releasesStatusPrefix": "服务端发布版本数：",
+    "releasesError": "暂时无法读取服务端站点发布记录，请稍后重试。"
   }
 }

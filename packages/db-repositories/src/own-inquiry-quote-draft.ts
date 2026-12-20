@@ -93,3 +93,82 @@ export async function createOwnInquiryQuoteDraftInDb(db: Db, tenantId: string, u
     throw toAppError(error)
   }
 }
+
+export interface ReadOwnInquiryQuoteDraftInput {
+  readonly inquiryId: string
+  readonly quoteId: string
+}
+
+export interface OwnInquiryQuoteDraftSummary {
+  readonly id: string
+  readonly status: 'DRAFT'
+  readonly currency: string
+}
+
+/**
+ * E1-01：在同一业务权限下按询盘与报价编号只读精确查找本人当前接单询盘下未发送的 QUOTE/DRAFT 最小摘要。
+ * 使用 readOnly 成员事务，零业务写入、零审计写入，错误不暴露任何单据内容。
+ */
+export async function readOwnInquiryQuoteDraftInDb(
+  db: Db,
+  tenantId: string,
+  userId: string,
+  input: ReadOwnInquiryQuoteDraftInput,
+): Promise<OwnInquiryQuoteDraftSummary> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  const user = assertUuidInput(userId, 'userId')
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input) ||
+    Object.keys(input).length !== 2 ||
+    Object.keys(input).some((key) => key !== 'inquiryId' && key !== 'quoteId')
+  ) {
+    throw new AppError('invalid_input', 'inquiryId and quoteId are required')
+  }
+  const inquiry = assertUuidInput(input.inquiryId, 'inquiryId')
+  const quote = assertUuidInput(input.quoteId, 'quoteId')
+
+  try {
+    return await db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const auth = await tx.query<{ allowed: boolean }>(
+        `SELECT (
+                  app_member_can($1::uuid, 'inquiry.view', 'read')
+                  AND app_member_can($1::uuid, 'inquiry.reply', 'write')
+                  AND app_member_can($1::uuid, 'quote.create', 'write')
+                ) AS allowed
+           FROM tenant t
+           JOIN membership m ON m.tenant_id = t.id AND m.user_id = $2::uuid AND m.status = 'ACTIVE'
+           JOIN inquiry i ON i.tenant_id = t.id AND i.id = $3::uuid AND i.assignee_id = m.user_id
+          WHERE t.id = $1::uuid AND t.status IN ('ACTIVE', 'ONBOARDING') AND NOT i.is_test AND i.status <> 'SPAM'`,
+        [tenant, user, inquiry],
+      )
+      if (!auth.rows[0]?.allowed) throw denied()
+
+      const found = await tx.query<OwnInquiryQuoteDraftSummary>(
+        `SELECT id, status, currency
+           FROM quote
+          WHERE id = $1::uuid
+            AND tenant_id = $2::uuid
+            AND created_by = $3::uuid
+            AND inquiry_id = $4::uuid
+            AND kind = 'QUOTE'
+            AND status = 'DRAFT'
+            AND revision = 1
+            AND revises_quote_id IS NULL
+            AND number_seq IS NULL
+            AND number_year IS NULL
+            AND sent_at IS NULL
+            AND approved_by IS NULL
+            AND public_token_hash IS NULL`,
+        [quote, tenant, user, inquiry],
+      )
+      const row = found.rows[0]
+      if (!row) throw new AppError('not_found', 'quote draft not found')
+      return { id: row.id, status: 'DRAFT', currency: row.currency }
+    })
+  } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') throw denied()
+    throw toAppError(error)
+  }
+}

@@ -35,7 +35,15 @@ export interface QuarantineBoxPanelProps {
 function riskBadgeClass(tier: QuarantineRiskTier): string {
   if (tier === 'HIGH') return 'border-danger/30 bg-danger-soft text-danger'
   if (tier === 'MEDIUM') return 'border-warn/30 bg-warn-soft text-warn'
-  return 'border-info/30 bg-info-soft text-info'
+  if (tier === 'LOW') return 'border-info/30 bg-info-soft text-info'
+  return 'border-line bg-surface-muted text-ink-muted'
+}
+
+function formatRiskBadgeLabel(item: NormalizedQuarantineInquiry, riskCopy: InquiryRulesMessages['quarantine']['riskTier']): string {
+  if (item.riskScore === null || item.riskTier === 'UNKNOWN') {
+    return riskCopy.UNKNOWN
+  }
+  return `${riskCopy[item.riskTier]} · ${item.riskScore} ${riskCopy.scoreSuffix}`
 }
 
 export function QuarantineBoxPanel({
@@ -312,7 +320,7 @@ export function QuarantineBoxPanel({
                               riskBadgeClass(item.riskTier),
                             )}
                           >
-                            {copy.riskTier[item.riskTier]} · {item.riskScore} {copy.riskTier.scoreSuffix}
+                            {formatRiskBadgeLabel(item, copy.riskTier)}
                           </span>
                           <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.hitReasons[item.hitReasonCode]}</p>
                           {item.hitReasonDetail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{item.hitReasonDetail}</p> : null}
@@ -374,7 +382,7 @@ export function QuarantineBoxPanel({
                         riskBadgeClass(item.riskTier),
                       )}
                     >
-                      {copy.riskTier[item.riskTier]} · {item.riskScore} {copy.riskTier.scoreSuffix}
+                      {formatRiskBadgeLabel(item, copy.riskTier)}
                     </span>
                   </div>
 
@@ -460,7 +468,10 @@ export function QuarantineBoxPanel({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <DataRow label={copy.spamDialog.refLabel} value={spamTarget.shortRef} />
               <DataRow label={copy.spamDialog.regionLabel} value={spamTarget.sourceRegion} />
-              <DataRow label={copy.spamDialog.riskLabel} value={`${spamTarget.riskScore} ${copy.riskTier.scoreSuffix}`} />
+              <DataRow
+                label={copy.spamDialog.riskLabel}
+                value={spamTarget.riskScore === null ? copy.riskTier.UNKNOWN : `${spamTarget.riskScore} ${copy.riskTier.scoreSuffix}`}
+              />
               <DataRow label={copy.spamDialog.summaryLabel} value={spamTarget.buyerMaskedSummary} className="sm:col-span-3" />
             </div>
 

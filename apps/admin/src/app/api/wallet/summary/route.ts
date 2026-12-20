@@ -1,0 +1,52 @@
+// A5 / ADM-WALLET-REFUND-INVOICE-API：只读钱包概览接口 GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串）。
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (new URL(request.url).search) return jsonFailure('invalid_input')
+
+    const db = await getDb()
+    const snapshot = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      await requireActiveWalletMemberRole(tx, session)
+      return readWalletFinancialSnapshotInTx(tx, session.tenantId)
+    })
+
+    if (!snapshot.walletOpened) {
+      return jsonOk({
+        walletOpened: false,
+        currency: null,
+        balanceMicros: null,
+        heldMicros: null,
+        availableMicros: null,
+        monthlySpendMicros: null,
+        nonRefundableGrantMicros: null,
+        refundableMicros: null,
+        remittanceCode: null,
+        autoTopupEnabled: false,
+        invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+      })
+    }
+
+    return jsonOk({
+      walletOpened: true,
+      currency: snapshot.currency,
+      balanceMicros: String(snapshot.balanceMicros ?? 0n),
+      heldMicros: String(snapshot.heldMicros ?? 0n),
+      availableMicros: String(snapshot.availableMicros ?? 0n),
+      monthlySpendMicros: String(snapshot.monthlySpendMicros ?? 0n),
+      nonRefundableGrantMicros: String(snapshot.nonRefundableGrantMicros ?? 0n),
+      refundableMicros: String(snapshot.refundableMicros ?? 0n),
+      remittanceCode: snapshot.remittanceCode,
+      autoTopupEnabled: snapshot.autoTopupEnabled,
+      invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+    })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1415 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1553 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 100 |
-| 就绪（ready） | 1126 |
+| 等待依赖（pending） | 110 |
+| 就绪（ready） | 1254 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1126
+## 就绪（ready）· 1254
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -61,12 +61,15 @@
 | ADM-QUOTE-EDITOR-STATES | 商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0） | feature | P0 |  | E1 |  |  |  |
 | ADM-SETTINGS-TOTP-RECOVERY | 商户后台：两步验证（TOTP）真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02 / P0） | feature | P0 |  | A1 |  |  |  |
 | ADM-SIGNUP-VERIFY-TENANT | 商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b） | feature | P0 |  | A1 |  |  |  |
+| AUTH-MERCHANT-SESSION-FACTOR-PG | M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储 | feature | P0 |  | A1 |  |  |  |
 | BUYER-DSAR-IMPRINT | 买家站点：DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b / P0） | feature | P0 |  | C10 |  |  |  |
 | BUYER-FOOTER-I18N | 买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾） | fix | P0 |  |  |  |  |  |
+| BUYER-QUOTE-CHECKOUT-PG | 买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环 | feature | P0 |  | E1 |  |  |  |
 | BUYER-REPORT-FORM-RECEIPT | 买家站：三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04 / P0） | feature | P0 |  | C10 |  |  |  |
 | BUYER-WORKER-PUBLIC-ENDPOINTS-PG | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0） | feature | P0 |  | C10 |  |  |  |
 | C6-PUBLISH-FACT-EXPIRY-UTC | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C6 |  |  |  |
 | COMPILE-MERCHANT-FACTS-FULL-INPUT | 商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0） | feature | P0 |  | C6 |  |  |  |
+| DEPLOY-ACCESS-GATE-PAGE | 测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18） | feature | P0 |  | J4 |  |  |  |
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
 | DEPLOY-B024-STOREFRONT-MOUNT | 测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=6） | infra | P0 |  | J4 |  |  |  |
 | DOCS-UI-LAUNCH-REQUIREMENTS | 前端 UI 上线全量需求报告（Figma 4428 帧复核，197 个工作包基线，对应 PR #1237） | ops | P0 |  | I3 |  |  |  |
@@ -77,6 +80,7 @@
 | ENG-25-AGY2-UI-DIRECTIVE | 新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由 | ops | P0 |  |  |  |  |  |
 | ENG-27-DIRECTIVE-MULTI-AI-ROUTING | 升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群 | infra | P0 |  | J2 |  |  |  |
 | ENG-LAUNCH-WAVE1-DISPATCH | 总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵 | ops | P0 |  | J2 |  |  |  |
+| ENG-WAVE4-LAUNCH-PLAN | 刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况） | ops | P0 |  | J2 |  |  |  |
 | FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 修复商户移动审批登录态的后台生产构建边界 | fix | P0 |  | I3 |  |  |  |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
 | FIX-BUYER-PAGES-INQUIRY | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C1 |  |  |  |
@@ -121,9 +125,15 @@
 | UX-FIX-NAV-CLEANUP-P1P2 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验 | fix | P0 | FRZ-04 |  |  |  |  |
 | WWW-SIGNUP-INVITE-WIRE | 平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a） | feature | P0 |  | A1 |  |  |  |
 | WWW-W08-TOKEN-CONSUME | W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0） | feature | P0 |  | I7 |  |  |  |
+| XR-AUTH-MERCHANT-SESSION-FACTOR-PG | 独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储 | review | P0 |  | A1 |  |  |  |
+| XR-BUYER-QUOTE-CHECKOUT-PG | 独立交叉评审 BUYER-QUOTE-CHECKOUT-PG（实现 swarm → 评审 gemini-agy4）：买家公开报价单与分期收银台真库链 | review | P0 |  | E2 |  |  |  |
+| XR-BUYER-REPORT-FORM-RECEIPT | 独立交叉评审 BUYER-REPORT-FORM-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）：买家站三语 /report 合规举报表单、同源人机验证与脱敏回执渲染器 | review | P0 |  | C10 |  |  |  |
+| XR-DEPLOY-B024-STOREFRONT-MOUNT | 独立交叉评审 DEPLOY-B024-STOREFRONT-MOUNT（实现 gemini → 评审 gemini-agy4）：测试服买家站边缘服务挂载与三段式 Nginx 分流 | review | P0 |  | DEPLOY |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
 | XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
+| XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 独立交叉评审 FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY（实现 gemini-agy2 → 评审 gemini-agy4） | review | P0 |  | ADM |  |  |  |
+| XR-FIX-DB-ENTRY | 独立交叉评审 FIX-DB-ENTRY（实现 gemini-agy4 → 评审 gemini-agy6）：connectFromEnv / createEntryDb 数据库入口运行时失败关闭守卫 | review | P0 |  | A1 |  |  |  |
 | XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
@@ -223,11 +233,14 @@
 | ADM-AUDIT-LOG-UI | 商户后台 /settings/audit 审计日志多维筛选、403 无权态与二次验证导出工作台（UI-MB-08 / P1） | feature | P1 |  | A2 |  |  |  |
 | ADM-AUTOMATION-APPROVALS-UI | 商户后台 /automation/approvals 自动化授权与审批中心（UI-DK-15 / P1） | feature | P1 |  | G1 |  |  |  |
 | ADM-AUTOMATION-GRANTS | 商户后台：常设自动化授权签署续签撤销、四档自主度分级升级评估与工作流人工审批工作台（UI-DK-15 / P1） | feature | P1 |  | H6 |  |  |  |
+| ADM-AUTOMATION-KILL-SWITCH | 商户后台：一键暂停全部或社媒自动化、失败防误报已暂停、顶栏常驻暂停横幅与二次确认恢复专页（P1） | feature | P1 |  | H6 |  |  |  |
 | ADM-AUTOMATION-PAUSE-API | 自动化一键暂停读写接口 GET/PUT /api/automation/pause | feature | P1 |  |  |  |  |  |
+| ADM-COMMAND-PALETTE-WORKBENCH | 商户后台：全局快捷搜索命令面板、键盘上下键焦点闭环与跨模块直达专页（P1） | feature | P1 |  | I3 |  |  |  |
 | ADM-COMPANY-STORY-TRADETERMS-UI | 企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（UI-DK-19 / P1） | feature | P1 |  | B3 |  |  |  |
 | ADM-CONTENT-F04-STATES | 补齐商户内容工作台与 F04 询盘通知恢复状态画框 | fix | P1 |  |  |  |  |  |
 | ADM-COST-CAP-DIALOG | 额度 1.5x 成本上限确认弹窗、暂停/恢复与放行回执（UI-OV-11a / P1） | feature | P1 |  | A5 |  |  |  |
 | ADM-CRM-CONTACT-IMPORT | 商户在客户页选择 CSV 并填写来源后明确导入联系人 | feature | P1 | FRZ-09、ADM-UI、PKG-10 | D4 |  |  |  |
+| ADM-CRM-CONTACTS-LIVE | 商户后台客户名录分页检索、详情抽屉、隐私二次验证导出删除、导入失败行下载与跟进移交专页 | feature | P1 |  | D3 |  |  |  |
 | ADM-CRM-DEAL-BASELINES | 商户按页读取本人未关闭商机的跟进日期和预计金额编辑基线 | feature | P1 | FRZ-09、PKG-04、PKG-10、PKG-34 | D4 |  |  |  |
 | ADM-CRM-DEAL-RESCHEDULE | 商户为本人未关闭商机显式调整跟进日期 | feature | P1 | FRZ-09、ADM-UI、PKG-18 | D4 |  |  |  |
 | ADM-CRM-DRAWER-FOCUS | 桌面客户列表关闭新增说明与详情抽屉时归焦至本次触发按钮 | fix | P1 | FRZ-09、ADM-UI | D4 |  |  |  |
@@ -245,6 +258,7 @@
 | ADM-EDITOR-BLOCK-PROPS-I18N-UI | 站点可视化编辑器区块属性面板、事实选择器绑定与多语种预览对比闭环（P1） | feature | P1 |  | C3 |  |  |  |
 | ADM-EDITOR-CREATE-FORM | 编辑器新建页面未成功时保留输入并拦截重复提交 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-CUSTOM-DRAFT | 编辑器可保存已选择的自定义页现有语种草稿 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-FORM-DESIGNER | 商户后台编辑器：询价表单字段设计器、三语标签校验与 390 买家实时预览专页（P1） | feature | P1 |  | C3 |  |  |  |
 | ADM-EDITOR-FORM-INVENTORY | 编辑器按需核对当前页已存草稿的询价表单可选字段 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-EDITOR-HISTORY-READ-STATE | 编辑器读取版本历史失败时撤下旧列表并提示重新展开 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-LOCALE-COVERAGE | 商户首页编辑器：只读核对已存英简繁草稿与翻译状态 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C5 |  |  |  |
@@ -272,11 +286,14 @@
 | ADM-FACT-STORY-VIEW | 商户后台：企业档案编辑者按需查看已存公司故事的各语言原文 | feature | P1 | FRZ-09、ADM-UI | B3 |  |  |  |
 | ADM-FACT-TRADE-POLICIES | 商户按需查看企业样品、质保和售后条款原文 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-FACT-UNCONNECTED-STATES | 资料与事实：进件、待人工确认与即将到期证书三项缺数据时不报空或零 | fix | P1 | FRZ-09、ADM-UI |  |  |  |  |
+| ADM-FACTS-INTAKE-PARSE | 商户后台：资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（P1） | feature | P1 |  | B2 |  |  |  |
+| ADM-FINANCE-RECON-EXPORTS | 财务日结月结对账报表预览、无损 BigInt 金额汇总、五态导出回执与财务角色门禁专页 | feature | P1 |  | D4 |  |  |  |
 | ADM-GLOBAL-OVERLAYS-CMDK | 商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层） | feature | P1 |  | B1 |  |  |  |
 | ADM-GLOSSARY-PARSEJOBS-UI | 专有名词禁译表管理与文档资料解析任务诊断重试工作台（UI-DX-11 / UI-DK-12, P1） | feature | P1 |  | B7 |  |  |  |
 | ADM-HELP-CHANGELOG-SUPPORT-UI | 商户后台帮助中心指南检索、产品更新日志流与支持工单进度追踪工作台（UI-DK-21 + UI-AU-12 / P1） | feature | P1 |  | A7 |  |  |  |
 | ADM-HELP-DRAWER-TICKETS | 帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12） | feature | P1 |  | A7 |  |  |  |
 | ADM-HOME-SUMMARY-API | 商户首页汇总接口 GET /api/merchant/home/summary | feature | P1 |  |  |  |  |  |
+| ADM-HOME-SUMMARY-COUNTS | 商户后台：经营概览五类实时待办动态计数、七天经营统计诚实未接入态与单卡容错重试专页（P1） | feature | P1 |  | I3 |  |  |  |
 | ADM-HOME-UNCONNECTED-STATES | 商户首页对未接入的自动化、网站与询盘不再误报空状态 | fix | P1 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-INQ-DRAWER-FOCUS | 桌面询盘抽屉关闭后回到实际触发按钮 | fix | P1 | FRZ-09、ADM-UI | D2 |  |  |  |
 | ADM-INQ-OWN-ASSIGNED-PAGE | 把商户询盘页的「仅看我的」接到真实分页（Dot4） | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
@@ -300,6 +317,7 @@
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | ADM-MOBILE-QUOTE-SEND | 手机报价审批、OS02 发送确认弹层、无权角色原因与版本修订草稿闭环（UI-MB-04 / P1） | feature | P1 |  | E1 |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
+| ADM-MOBILE-SHEETS-ONBOARDING-WIRE | 手机更多导航 /content 入口、OG08/OG09 移动底部弹层挂载与开通向导真库接口贯通 | feature | P1 |  |  |  |  |  |
 | ADM-MODEL-CONSENT-UI | 商户后台：境内数据处理同意书签署、版本升级重签门禁、成员只读视角与撤回影响清单专页（UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-OVERVIEW-UI | 商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1） | feature | P1 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-TASK-EDIT-UI | 商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1） | feature | P1 |  |  |  |  |  |
@@ -330,10 +348,12 @@
 | ADM-PROD-PACK-SESSION | 商品页重新取得会话并生成视图后不沿用旧行业包预览 | fix | P1 | FRZ-09、ADM-UI、PKG-04 | B6 |  |  |  |
 | ADM-PROD-RELATION-SWITCH-QA | 商户后台：锁定同账号切换租户后商品关联的读写权限 | review | P1 | FRZ-09、PKG-04、PKG-08 | B4 |  |  |  |
 | ADM-PROD-VARIANT-ASSET-QA | 商户商品规格与素材关联的独立分页联验 | review | P1 | FRZ-09、PKG-18 | B4 |  |  |  |
+| ADM-PRODUCT-CONTENT-STATES | 商户后台商品内容来源核验、包装规格、有效期到期、不公开隔离与版本对比专页 | feature | P1 |  | B2 |  |  |  |
 | ADM-PSP-ONBOARDING | 收款渠道只写掩码凭据、沙箱 Webhook 完整性诊断、RD45 三项门禁与 OX01 切正式工作台（UI-DK-06） | feature | P1 |  | E3 |  |  |  |
 | ADM-PUSH-DEVICES-ESCALATION-UI | 推送设备管理、询盘超时升级路由与个人免打扰设置专页闭环（UI-MB-09 + UI-DK-26 / P1） | feature | P1 |  | A6 |  |  |  |
 | ADM-QUOTE-DISPUTE-EVIDENCE | 商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间 | feature | P1 | ADM-UI、PKG-11 | E4 |  |  |  |
 | ADM-RECON-REFUNDS | 对账流水主工作台、水单核销三态、无损 BigInt 退款上限校验、OX01 二次验证与机构回执时间线（UI-DK-05） | feature | P1 |  | E3 |  |  |  |
+| ADM-RECONCILE-REFUND-DISPUTE | 商户水单核销财务门禁、二次验证全额部分退款与争议举证倒计时三回执专页 | feature | P1 |  | E3 |  |  |  |
 | ADM-RELEASE-QA-ROLLBACK-UI | 商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1） | feature | P1 |  | C6 |  |  |  |
 | ADM-ROLES-DEVICES-UI | 角色权限矩阵、全局无权说明与移除成员会话吊销工作台（UI-AU-08） | feature | P1 |  | A2 |  |  |  |
 | ADM-ROUTE-STATE-BOUNDARIES | 商户后台通用路由加载/出错边界原语（RouteSkeleton / RouteError）及 6 核心路由分段挂载 | feature | P1 |  | I3 |  |  |  |
@@ -351,10 +371,14 @@
 | ADM-SETTINGS-INQUIRY-PREFS | A6 商户在设置中按需查看本人两类询盘的摘要和免打扰偏好 | feature | P1 | FRZ-09、ADM-UI | A6 |  |  |  |
 | ADM-SETTINGS-KYB-STATUS | Dot4：设置页企业验证进度与店主查询结果一致 | fix | P1 | FRZ-04、FRZ-09、ADM-UI | A4 |  |  |  |
 | ADM-SETTINGS-LOGO-PREFLIGHT | 商户设置按需预检当前品牌标志的像素尺寸与派生记录 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
+| ADM-SETTINGS-MEMBERS-AUDIT | 商户后台成员与权限管理、企业验证提交与审计日志受控导出专页 | feature | P1 |  | A1 |  |  |  |
 | ADM-SETTINGS-PROFILE-SAVE | 商户端设置：企业基本资料保存四态、通知偏好矩阵与免打扰窗口、品牌色对比度硬门禁与自托管字体专页（UI-DK-19 / P1） | feature | P1 |  | B3 |  |  |  |
+| ADM-SETTINGS-SECURITY | 商户后台登录设备会话管理、通行密钥（WebAuthn）能力降级与一键全脱敏自助诊断工单专页 | feature | P1 |  | A1 |  |  |  |
+| ADM-SHARE-PREVIEW-WEEKLY | 商户后台：网站限时预览分享链接生成吊销与经营周报收件人发送专页（P1） | feature | P1 |  | C1 |  |  |  |
 | ADM-SITE-MAINTENANCE-CONSOLE-UI | 商户后台站点维护台：运行交付总览、单页语种覆盖检视与已保存版本差异对比工作台（UI-DK-07 / P1） | feature | P1 |  | C3 |  |  |  |
 | ADM-SITE-PAGE-SLOT-GUARD | 站点页面管理：防止静态页面槽位的去编辑误开首页 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
 | ADM-SITE-PAGES-LIVE | 商户后台：站点真实页面清单、主题深链、页面级 Meta 乐观锁保存与隐私同意统计联动工作台（UI-DK-07 / P1） | feature | P1 |  | C3 |  |  |  |
+| ADM-SITE-TEMPLATE-CENTER | 商户后台：站点模板中心十行业 × 明暗双维筛选、询盘强调配色切换、八页套件预览与原生 dialog 换用草稿确认专页（P1） | feature | P1 |  | C1 |  |  |  |
 | ADM-SUPPORT-TICKET-PROGRESS | Dot4：从普通工单回执手动刷新本人处理进展 | feature | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-15、PKG-18 | A7 |  |  |  |
 | ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5 | 核对商户能否从工单回执按原编号刷新进展 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-15、PKG-18 | A7 |  |  |  |
 | ADM-SUPPORT-TICKET-RECEIPT-TIMEOUT | Dot4：普通工单的提交等待时限覆盖回执正文读取 | fix | P1 | FRZ-09、ADM-UI、PKG-18 | A7 |  |  |  |
@@ -366,11 +390,15 @@
 | ADM-UI-MOUNT-CLOSEOUT | 未挂载 UI 组件收口：编辑器区块属性面板、手机询盘更多底部弹层与内容工作台入口 | feature | P1 |  |  |  |  |  |
 | ADM-WALLET-BILLING-INVOICES-UI | 商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-BUDGET-INVOICE | 月度预算上限与零余额提醒联动、自动充值阈值与支付未接入诚实守卫、税务开票抬头与版本价目表工作台（UI-OV-06b） | feature | P1 |  | A5 |  |  |  |
+| ADM-WALLET-BUDGET-OVERRUN-UI | 商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-INVOICE-UNCONNECTED | 钱包账单页区分未读取历史与真实空表，开票入口仅显示说明 | fix | P1 | FRZ-09、ADM-UI | A5 |  |  |  |
+| ADM-WALLET-LIVE | 商户钱包用量流水分页单笔详情、零余额可用功能引导、开票税号校验申请与账单争议调整分录专页 | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-REFUND-DISPUTE | 钱包未用余额原路退回、单笔消耗账单争议、任务超额授权与高敏二次验证工作台（UI-OV-06c） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-REFUND-INVOICE-API | 钱包退款、争议与开票接口 | feature | P1 |  |  |  |  |  |
+| ADM-WALLET-REFUND-INVOICE-UI | 未用余额退款、单笔消耗争议回执、开票申请与已开具样票安全预览工作台 | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-TOPUP | 钱包充值支付全状态工作台、对公银行转账水单核对队列、待到账余额隔离与 B-007 诚实守卫（UI-OV-06a） | feature | P1 |  | A5 |  |  |  |
 | ADM-WALLET-TRANSFER-BUDGET-UI | 商户后台钱包转账水单凭证预检、月度预算冻结阈值与超额授权闭环（UI-DX-01..02 / P1） | feature | P1 |  | A5 |  |  |  |
+| ADM-WALLET-TRANSFER-SLIP-UI | 商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1） | feature | P1 |  | A5 |  |  |  |
 | B1-APPLIANCE-CSV-QA-DOT5 | 锁定家电目录 CSV 导入规范化与来源保留 | review | P1 | PKG-01、PKG-07 | B1 |  |  |  |
 | B1-CSV-ENUM-OPTION | 产品表按行业包中英文选项还原灯具安装方式 | fix | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |
 | B1-CSV-ENUM-OPTION-INTAKE-DOT5 | 核验并登记商品表安装方式中英文枚举导入缺口 | review | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |
@@ -450,6 +478,9 @@
 | B7-PG-TM-RELEASE-DOT5 | 验收同一商品句段在两页复用翻译记忆，重发时只更新已改语种 | review | P1 | FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-18、PKG-34 | B7 |  |  |  |
 | B7-TERM-REVISION-PREVIEW-DOT5 | 验收商品术语更正后旧译文复核与编辑器预览 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-16、PKG-22、PKG-27 | B7 |  |  |  |
 | B7-TERM-UPGRADE-READBACK-DOT5 | 验收旧版中文商品术语带数据升级后按语言对更正与回读 | review | P1 | FRZ-04、PKG-18、PKG-34 | B7 |  |  |  |
+| BUYER-BASKET-FLOW-STATES | 买家站询盘车多品五态状态机、5 秒无障碍删除撤销、同品去重原生对话框确认与来源型号归因链路独立渲染模块 | feature | P1 |  | C5 |  |  |  |
+| BUYER-COOKIE-CONSENT-PANEL | 买家站：一方 Cookie 偏好横幅、原生 dialog 偏好设置弹窗、拒绝零追踪守卫、隐私中心状态与三语页脚合规导航独立渲染模块（P1） | feature | P1 |  | I5 |  |  |  |
+| BUYER-PAGES-REAL-DATA | 买家站：供应商信息页 /supplier、空态路由与 Sitemap 自动裁剪、三语 QC/OEM 文案与 OEM 三步复核回执模块化渲染器（P1） | feature | P1 |  | C2 |  |  |  |
 | BUYER-SITE-TEMPLATES-SLICE | 买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer） | feature | P1 | FRZ-04 | C1 |  |  |  |
 | BUYER-ZH-DEMO-WORDING | 买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准） | fix | P1 |  |  |  |  |  |
 | C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5 | C1 已发布文章正文只在重新发布后切换的独立验收 | review | P1 | FRZ-04、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
@@ -787,6 +818,7 @@
 | I7-FIRST-TOUCH-FUNNEL-DOT5 | 核对官网访客换渠道回访后运营漏斗的首访归因 | review | P1 | PKG-12、PKG-23、PKG-25、PKG-27 | I7 |  |  |  |
 | I7-WWW-SIGNUP-HANDOFF | 自举官网中英开户入口交接到可用流程 | fix | P1 | FRZ-05、FRZ-09、PKG-23、PKG-25 | I7 |  |  |  |
 | I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5 | 登记自举官网中英开户表单提交后没有可继续的开通入口 | review | P1 | FRZ-05、FRZ-09、PKG-23、PKG-25 | I7 |  |  |  |
+| INQ-NOTIFICATION-RECOVERY-MOUNT | 商户后台：询盘通知投递失败恢复、一键重发与切换备用收件邮箱专页（P1） | feature | P1 |  | D2 |  |  |  |
 | J3-CERT-SWEEP-HANDOFF-DOT5 | 锁定巡检跨日接手后到期证书只结转一次 | review | P1 | PKG-08、PKG-12、PKG-13、PKG-19 | J3 |  |  |  |
 | J3-FACT-QA-LOCATION-INTAKE-DOT5 | 核对两页各有未确认事实时发布报告能否指明页面和文档位置 | review | P1 | FRZ-03、FRZ-04、FRZ-05、FRZ-09、PKG-18 | J3 |  |  |  |
 | J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5 | 核对首次发布冒烟回滚后的向导版本与两次提醒资格 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-16、PKG-19、PKG-25、PKG-31 | J3 |  |  |  |
@@ -841,7 +873,10 @@
 | J5-QUARTERLY-REVIEW-HANDOFF-DOT5 | 验收开源组件季度复查在中断、换班重试与目录重建后的交接 | review | P1 | FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | OPS-APPEAL-REVIEW-WORKBENCH | 运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-AUTOMATION-PAUSE-RESUME | 平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1） | feature | P1 |  | I1 |  |  |  |
+| OPS-CHARGEBACK-CASE | 平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台 | feature | P1 |  | E4 |  |  |  |
+| OPS-COMPLIANCE-REGISTRY | 运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台 | feature | P1 |  | I5 |  |  |  |
 | OPS-DISPUTE-EVIDENCE-PG | O32 拒付证据清单 PG 仓储：优先复用 dispute.evidence_checklist（M3） | infra | P1 |  |  |  |  |  |
+| OPS-DSAR-CASE-WORKFLOW | 平台运营台：数据主体请求责任角色辨析、身份核验硬门禁、四类处置与跨子系统部分失败容错工作台（P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-DSAR-OFFBOARDING-NOTICES-UI | 运营台数据主体请求（DSAR）、租户停用跨系统清理与平台双语通知编排三大工作台闭环（UI-OP-07 / UI-OP-08 / P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-ENFORCEMENT-ACTIONS | 平台运营台：举报分拣、四级合规处置、高危双人复核闸门与强制双关联结案工作台（UI-OP-06 / O03·O16·O21·O26） | feature | P1 |  | I2 |  |  |  |
 | OPS-ENFORCEMENT-KYB-CONFLICT-UI | 运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1） | feature | P1 |  | I2 |  |  |  |
@@ -852,20 +887,27 @@
 | OPS-MIG-PROCESSING-ACTIVITY | O30 数据地图 processing_activity 新表迁移与平台只读仓储（M2） | infra | P1 |  |  |  |  |  |
 | OPS-NAV-CURRENT-VISIBILITY | 运营台窄屏横向导航只在当前项被裁切时将其显示出来 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-NAV-FIGMA-ALIGN | 运营台导航 Figma O 编号权威对齐、44px 点击区与仅本机 O00 研发验收页（UI-OP-17） | feature | P1 |  | I1 |  |  |  |
+| OPS-NOTICE-AUTHORITY-FLOW | 平台运营台：侵权通知与反通知原单关联、监管来函来源范围核验及受限披露商户审计屏蔽工作台（P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-O05-O43-DETAILS | 运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页 | feature | P1 |  |  |  |  |  |
+| OPS-TENANT-OFFBOARD-WORKFLOW | 平台运营台：停用租户五子系统删除联动、法律保全互斥硬拦截与只读数据保留策略专页（P1） | feature | P1 |  | I5 |  |  |  |
 | OPS-UI-RETRY-STATE | 运营台错误面板原路重试不再直接判为空态 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | OPS-WALLET-ADJUST-METERING | 平台运营台：钱包人工调账、冲正、补偿额度与每日计量对账工作台（UI-OP-13 / O13·O22·O37·O38） | feature | P1 |  | I1 |  |  |  |
 | QUOTE-PAY-AC-CHECKOUT-STATES | 买家付款段：托管跳付离站确认、防诈收款核验三态、水单预览与失败保留附言、外部白名单链接守卫（UI-PAY-02） | feature | P1 |  | E3 |  |  |  |
 | QUOTE-PAY-AC-OUTCOME-STATES | 买家结果与链接失效段：7 态结果模板、processing 无障碍轮询不自动跳转、收据 PDF 下载与三失效态隐私防重付守卫（UI-PAY-03） | feature | P1 |  | E3 |  |  |  |
 | QUOTE-PAY-AC-QUOTE-STATES | 买家报价段：报价/接受/修订/历史取代/过期与撤回隐私保护/样品单/A4打印多状态模板（UI-PAY-01） | feature | P1 |  | E1 |  |  |  |
+| REFERRAL-SPEC | 开放注册与商户推荐返利：规格、ADR-0009 与裁定 R-145 ~ R-153（所有者 2026-12-18 决定） | module | P1 |  | I7 |  |  |  |
 | RENDERER-BUYER-RTL-THEME-QA | 买家站多行业模板、阿拉伯语 RTL 镜像排版与主题对比度全链路视觉回归锁测（P1） | feature | P1 |  | C1 |  |  |  |
 | SEC-B017-PROD-PROFILE-FAIL-CLOSED | 全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1） | fix | P1 |  | J4 |  |  |  |
+| SEO-PAGE-META-PERSIST | 商户后台：逐页多语标题与描述服务端持久化、站点级标题模板与未核实声明搜索摘要守卫专页（P1） | feature | P1 |  | C9 |  |  |  |
+| SEO-REDIRECT-PERSIST | 站点 301 重定向规则服务端读写持久化、成环双向阻断、失败保稿重试与只读结构化数据规则专页 | feature | P1 |  | C9 |  |  |  |
 | SITE-DOMAIN-TLS-ROLLBACK-PG | 站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1） | feature | P1 |  | C6 |  |  |  |
 | TPL-T01-LIGHTING-8P | 买家站 T01 灯饰 8 页三语内置模板与 DL-12 型号询盘上下文（UI-BY-07a / P1） | feature | P1 |  | C1 |  |  |  |
 | TPL-T02-APPLIANCE-8P | 买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1） | feature | P1 |  | C1 |  |  |  |
+| TXDOC-RECEIPT-REFUND-ZHTW | 交易单据扩展：RC- 付款收据、RF- 退款确认单与 en/zh-CN/zh-TW 三语繁简可打印渲染器（P1） | feature | P1 |  | E1 |  |  |  |
 | WWW-DRAWER-BREAKPOINT | 官网窄屏导航切到桌面断点时关闭原生抽屉并释放模态 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |
+| WWW-HOME-REDESIGN | 官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18） | feature | P1 |  | I7 |  |  |  |
 | WWW-JOIN-PRECHECK-STATE | 官网开户表单编辑时撤销已过时的本地格式反馈 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-MARKETING-SIGNUP-PLANS-UI | 营销官网 apps/www 套餐对比、透明费率、案例与入驻向导平滑交接闭环（UI-WW-01/02/04 / P1） | feature | P1 |  | I7 |  |  |  |
 | WWW-STATUS-404-CODE | 官网未知事件详情真实 HTTP 404 路由边界与组件 Tokens v2 色值变量收口（P1） | fix | P1 |  | I7 |  |  |  |
@@ -874,12 +916,97 @@
 | WWW-UI-HERO-FUNNEL | 补齐平台官网 W01 首屏与邀请码开户/登录注册漏斗 | feature | P1 | FRZ-09 |  |  |  |  |
 | WWW-W08-ACTION-LEGAL | 官网 W08 签名短链确认页与 F01 法律文档页（apps/www） | feature | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-W08-ACTION-ROUTE-RENDER | 修复官网 W08 确认页的 Next.js 服务端渲染边界 | fix | P1 |  | I7 |  |  |  |
+| XR-A6-DIGEST-ROUTING-ISOLATION-QA | 独立交叉评审 A6-DIGEST-ROUTING-ISOLATION-QA（实现 codex-dot1 → 评审 gemini-agy4）：同成员双租户静默退订与推送降级汇总隔离 | review | P1 |  | A6 |  |  |  |
+| XR-A6-INBOX-MARK-READ | 独立交叉评审 A6-INBOX-MARK-READ | review | P1 |  | A6 |  |  |  |
+| XR-A7-OWN-TICKET-LIST-READ-PG | 独立交叉评审 A7-OWN-TICKET-LIST-READ-PG（实现 gemini-agy1 → 评审 gemini-agy6）：GET /api/support/tickets 本人普通工单列表 | review | P1 |  | A7 |  |  |  |
+| XR-ADM-AUDIT-LOG-UI | 独立交叉评审 ADM-AUDIT-LOG-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-AUTOMATION-PAUSE-API | 独立交叉评审 ADM-AUTOMATION-PAUSE-API（实现 gemini-agy2 → 评审 gemini-agy4）：自动化一键暂停读写接口 GET/PUT /api/automation/pause | review | P1 |  | H6 |  |  |  |
+| XR-ADM-BUTTON-SM-TOUCH-TARGET | 独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标 | review | P1 |  | I3 |  |  |  |
+| XR-ADM-COST-CAP-DIALOG | 独立交叉评审 ADM-COST-CAP-DIALOG（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-CRM-IMPORT-PREVIEW | 独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT | 独立交叉评审 ADM-DIALOGS-EXPORT-SPAM-PRODUCT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-DISPUTE-BANKSLIP | 独立交叉评审 ADM-DISPUTE-BANKSLIP（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-EDITOR-TOKENS-V2 | 独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2 | review | P1 |  | C3 |  |  |  |
+| XR-ADM-HOME-SUMMARY-API | 独立交叉评审 ADM-HOME-SUMMARY-API（实现 gemini-agy2 → 评审 gemini-agy4）：商户首页经营概览汇总接口 GET /api/merchant/home/summary | review | P1 |  | ADM |  |  |  |
+| XR-ADM-INQ-QUARANTINE-SOURCE-GUARD | 独立交叉评审 ADM-INQ-QUARANTINE-SOURCE-GUARD | review | P1 |  | D2 |  |  |  |
+| XR-ADM-INQ-RULES | 独立交叉评审 ADM-INQ-RULES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-KYB-CASE-SCREENS | 独立交叉评审 ADM-KYB-CASE-SCREENS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-MEMBERS-INVITE-UI | 独立交叉评审 ADM-MEMBERS-INVITE-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-MOBILE-ANALYTICS-WIRE | 独立交叉评审 ADM-MOBILE-ANALYTICS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-MOBILE-LISTS-WIRE | 独立交叉评审 ADM-MOBILE-LISTS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：商户移动端客户/产品/素材三列网格接真、原生客户交接弹窗与到期跟进工作台 | review | P1 |  | ADM |  |  |  |
+| XR-ADM-MOBILE-SHEETS-ONBOARDING-WIRE | 独立交叉评审 ADM-MOBILE-SHEETS-ONBOARDING-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：手机 /content 入口、OG08/OG09 弹层挂载与向导真库贯通 | review | P1 |  | ADM |  |  |  |
+| XR-ADM-NOTIFY-PREFS-MOBILE | 独立交叉评审 ADM-NOTIFY-PREFS-MOBILE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-NOTIFY-PREFS-PUT-API | 独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType] | review | P1 |  | A6 |  |  |  |
+| XR-ADM-ONBOARDING-FACT-SWIPE | 独立交叉评审 ADM-ONBOARDING-FACT-SWIPE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-ONBOARDING-FIRST-FUND | 独立交叉评审 ADM-ONBOARDING-FIRST-FUND（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-ONBOARDING-PREFLIGHT-DONE | 独立交叉评审 ADM-ONBOARDING-PREFLIGHT-DONE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-ONBOARDING-RESUME-IMPORT | 独立交叉评审 ADM-ONBOARDING-RESUME-IMPORT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-ONBOARDING-STYLE-PREVIEW | 独立交叉评审 ADM-ONBOARDING-STYLE-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-OWNERSHIP-SUPPORT-GRANT | 独立交叉评审 ADM-OWNERSHIP-SUPPORT-GRANT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-PAYMENT-REFUND-DIALOGS | 独立交叉评审 ADM-PAYMENT-REFUND-DIALOGS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-PAYMENT-REQUEST-DETAIL | 独立交叉评审 ADM-PAYMENT-REQUEST-DETAIL（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-PRIVACY-DSAR-UI | 独立交叉评审 ADM-PRIVACY-DSAR-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-PSP-ONBOARDING | 独立交叉评审 ADM-PSP-ONBOARDING（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-RECON-REFUNDS | 独立交叉评审 ADM-RECON-REFUNDS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-ROLES-DEVICES-UI | 独立交叉评审 ADM-ROLES-DEVICES-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-SEO-META-REDIRECT-API | 独立交叉评审 ADM-SEO-META-REDIRECT-API（实现 gemini-agy2 → 评审 gemini-agy4）：逐页 SEO 元数据与站内 301 重定向接口 | review | P1 |  | ADM |  |  |  |
+| XR-ADM-SEO-PAGE-META | 独立交叉评审 ADM-SEO-PAGE-META（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-SEO-REDIRECTS | 独立交叉评审 ADM-SEO-REDIRECTS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-UI-MOUNT-CLOSEOUT | 独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-WALLET-REFUND-DISPUTE | 独立交叉评审 ADM-WALLET-REFUND-DISPUTE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-WALLET-REFUND-INVOICE-API | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-API | review | P1 |  | A5 |  |  |  |
+| XR-ADM-WALLET-TOPUP | 独立交叉评审 ADM-WALLET-TOPUP（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-B2-FACT-RISK-READ | 独立交叉评审 B2-FACT-RISK-READ | review | P1 |  | B2 |  |  |  |
+| XR-B3-BRAND-LOGO-ASSET-KIND-PG | 独立交叉评审 B3-BRAND-LOGO-ASSET-KIND-PG | review | P1 |  | B3 |  |  |  |
+| XR-B3-BRAND-VOICE-PG | 独立交叉评审 B3-BRAND-VOICE-PG | review | P1 |  | B3 |  |  |  |
+| XR-B3-COMPANY-PORTS-PG | 独立交叉评审 B3-COMPANY-PORTS-PG | review | P1 |  | B3 |  |  |  |
+| XR-B3-COMPANY-SAMPLE-POLICY-PG | 独立交叉评审 B3-COMPANY-SAMPLE-POLICY-PG | review | P1 |  | B3 |  |  |  |
+| XR-B3-COMPANY-WARRANTY-AFTER-SALES-PG | 独立交叉评审 B3-COMPANY-WARRANTY-AFTER-SALES-PG | review | P1 |  | B3 |  |  |  |
+| XR-B3-CONTACTS-PG | 独立交叉评审 B3-CONTACTS-PG | review | P1 |  | B3 |  |  |  |
+| XR-B7-DNT-LOOKUP | 独立交叉评审 B7-DNT-LOOKUP | review | P1 |  | B7 |  |  |  |
+| XR-B7-GLOSSARY-RPC-VALIDATION | 独立交叉评审 B7-GLOSSARY-RPC-VALIDATION | review | P1 |  | B7 |  |  |  |
+| XR-C5-BUYER-LOCALE-RETURN | 独立交叉评审 C5-BUYER-LOCALE-RETURN（实现 gemini-agy1 → 评审 gemini-agy4）：买家模板语言切换器回切同页默认语种 | review | P1 |  | C5 |  |  |  |
+| XR-C6-FACT-QA-LOCATION-PG | 独立交叉评审 C6-FACT-QA-LOCATION-PG | review | P1 |  | C6 |  |  |  |
+| XR-C7-CATEGORY-MATCH | 独立交叉评审 C7-CATEGORY-MATCH | review | P1 |  | C7 |  |  |  |
+| XR-C7-PRODUCT-GRID | 独立交叉评审 C7-PRODUCT-GRID | review | P1 |  | C7 |  |  |  |
+| XR-C7-PRODUCT-SPEC | 独立交叉评审 C7-PRODUCT-SPEC（实现 gemini-agy1 → 评审 gemini-agy4）：按商品绑定规格表展示已确认公开参数与增量失效 | review | P1 |  | C7 |  |  |  |
+| XR-C7-VIDEO-ENTRY | 独立交叉评审 C7-VIDEO-ENTRY | review | P1 |  | C7 |  |  |  |
+| XR-CT-NEW-SKU-BATCH-GATE | 独立交叉评审 CT-NEW-SKU-BATCH-GATE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | CT |  |  |  |
+| XR-CT-VARIANT-PRICE-VALIDITY | 独立交叉评审 CT-VARIANT-PRICE-VALIDITY（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | CT |  |  |  |
+| XR-D1-PLAIN-FORM-RECEIPT-UI | 独立交叉评审 D1-PLAIN-FORM-RECEIPT-UI | review | P1 |  | D1 |  |  |  |
+| XR-D1-PUBLIC-INQUIRY-TARGET-READ-PG | 独立交叉评审 D1-PUBLIC-INQUIRY-TARGET-READ-PG（实现 gemini-swarm → 评审 gemini-agy6）：公开询盘已发布站点归属与 LIVE 版本只读校验 | review | P1 |  | D1 |  |  |  |
+| XR-D1-QUOTE-ATTRIBUTION-REPLAY-QA | 独立交叉评审 D1-QUOTE-ATTRIBUTION-REPLAY-QA（实现 codex-dot1 → 评审 gemini-agy4）：单品询价重放保留首次数量与来源 | review | P1 |  | D1 |  |  |  |
+| XR-D1-QUOTE-SCOPE-MERGE-QA | 独立交叉评审 D1-QUOTE-SCOPE-MERGE-QA（实现 codex-dot1 → 评审 gemini-agy4）：补充询价合并成多款后移除单款数量标量 | review | P1 |  | D1 |  |  |  |
+| XR-D4-BASELINE-CURSOR-HANDOFF-QA | 独立交叉评审 D4-BASELINE-CURSOR-HANDOFF-QA（实现 codex-dot1 → 评审 gemini-agy4）：商机编辑基线游标改派、降权与跨租户隔离验收 | review | P1 |  | D4 |  |  |  |
+| XR-D4-HISTORY-SPAM-REFILL-QA | 独立交叉评审 D4-HISTORY-SPAM-REFILL-QA（实现 codex-dot1 → 评审 gemini-agy4）：联系人历史标垃圾后补位与锚点退役验收 | review | P1 |  | D4 |  |  |  |
+| XR-D5-CHAT-INCREMENTAL | 独立交叉评审 D5-CHAT-INCREMENTAL | review | P1 |  | D5 |  |  |  |
+| XR-DEPLOY-ACCESS-GATE-PAGE | 独立交叉评审 DEPLOY-ACCESS-GATE-PAGE | review | P1 |  | J4 |  |  |  |
+| XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
+| XR-DSN-AUTO | 独立交叉评审 DSN-AUTO（实现 gemini-agy2 → 评审 gemini-agy6）：自动化配方库、三栏授权画布与 390px 三语询盘预览 | review | P1 |  | H6 |  |  |  |
+| XR-E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | 独立交叉评审 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | review | P1 |  | E1 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
+| XR-ENG-CLAIMS-GIT-CONNECTOR | 独立交叉评审 ENG-CLAIMS-GIT-CONNECTOR | review | P1 |  | J2 |  |  |  |
+| XR-ENG-CLAIMS-GIT-V2 | 独立交叉评审 ENG-CLAIMS-GIT-V2 | review | P1 |  | J2 |  |  |  |
+| XR-ENG-CLAIMS-GIT-V2-POLICY | 独立交叉评审 ENG-CLAIMS-GIT-V2-POLICY | review | P1 |  | J2 |  |  |  |
+| XR-ENG-CONNECTOR-INBOX-DOCS | 独立交叉评审 ENG-CONNECTOR-INBOX-DOCS（实现 gemini-agy6 → 评审 gemini-agy4）：统一连接器与根工位分片及自动合并说明 | review | P1 |  | ENG |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| XR-H1-POLICY-ROUTE-KEY | 独立交叉评审 H1-POLICY-ROUTE-KEY | review | P1 |  | H1 |  |  |  |
+| XR-J4-ADMIN-STAGED-ARTIFACT-BUILD | 独立交叉评审 J4-ADMIN-STAGED-ARTIFACT-BUILD | review | P1 |  | J4 |  |  |  |
+| XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
+| XR-OPS-MIG-KYB-CASE-VERSION | 独立交叉评审 OPS-MIG-KYB-CASE-VERSION（实现 gemini-agy4 → 评审 gemini-agy6）：1016 kyb_case.version 乐观锁迁移与 PG 仓储 | review | P1 |  | I1 |  |  |  |
+| XR-OPS-MIG-PROCESSING-ACTIVITY | 独立交叉评审 OPS-MIG-PROCESSING-ACTIVITY（实现 gemini-agy4 → 评审 gemini-agy6）：1017 O30 数据地图只追加表迁移与 O46.MAP 仓储 | review | P1 |  | I5 |  |  |  |
+| XR-QUOTE-PAY-AC-AFTER-STATES | 独立交叉评审 QUOTE-PAY-AC-AFTER-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | C7 |  |  |  |
+| XR-QUOTE-PAY-AC-OUTCOME-STATES | 独立交叉评审 QUOTE-PAY-AC-OUTCOME-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | C7 |  |  |  |
+| XR-REFERRAL-ADMIN-UI | 独立交叉评审 REFERRAL-ADMIN-UI | review | P1 |  | I7 |  |  |  |
+| XR-REFERRAL-DB | 独立交叉评审 REFERRAL-DB | review | P1 |  | I7 |  |  |  |
+| XR-REFERRAL-OPS-CONFIG | 独立交叉评审 REFERRAL-OPS-CONFIG | review | P1 |  | A5 |  |  |  |
+| XR-SEC-CSP-HEADERS | 独立交叉评审 SEC-CSP-HEADERS | review | P1 |  | I2 |  |  |  |
+| XR-TPL-T01-LIGHTING-8P | 独立交叉评审 TPL-T01-LIGHTING-8P（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | TPL |  |  |  |
+| XR-TPL-T02-APPLIANCE-8P | 独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | TPL |  |  |  |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |
 | A2-MEMBER-TENANT-STATE-PG | A2：在已认证的成员事务内只读核对当前租户生命周期 | feature | P2 | FRZ-03、FRZ-04、PKG-18 | A2 |  |  |  |
 | A3-CHURN-LATE-WINDOW-DEDUPE | A3-12 首次评估已到 72 小时的向导提醒去重 | fix | P2 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
@@ -1050,6 +1177,7 @@
 | C5-SOURCE-EDIT-STALE | 草稿保存源内容变更时，标记直接译文过期（PR #309 补登） | feature | P2 |  | C5 |  |  |  |
 | C6-PG-PUBLISH-CONTRACT | 明确旧 PostgreSQL 发布仓储的退役或接入合同 | fix | P2 | FRZ-04、PKG-04、PKG-08、PKG-16 | C6 |  |  |  |
 | C6-QA-REPORT-READ | 读取发布版本的已存质检报告（PR #165 补登） | feature | P2 |  | C6 |  |  |  |
+| C6-ROLLBACK-REASON-COPY | 纠正质检回滚对话框对原因留存的双语提示 | fix | P2 |  | C6 |  |  |  |
 | C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-BASKET-ADD-INTAKE-DOT5 | 核验买家从目录加入两个型号后询盘车仍为空 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-CERT-SEARCH-REPUBLISH-QA | 验收商户调整双语证书墙后静态搜索与买家正文同步切换 | review | P2 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25、PKG-31 |  |  |  |  |
@@ -1196,7 +1324,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 100
+## 等待依赖（pending）· 110
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1244,6 +1372,7 @@
 | XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup） | review | P0 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP |  |  |  |  |
 | XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |
 | XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  |  |  |
+| XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | 独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审） | review | P0 | FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | D1 |  |  |  |
 | XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  |  |  |
 | XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  |  |  |
 | ADM-ADMIN-PLAYWRIGHT-AUDIT | 商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复 | fix | P1 | ADM-UI、ADM-DESK-OPS、ADM-DESK-CATALOG、ADM-DESK-SALES | ADM |  |  |  |
@@ -1271,12 +1400,21 @@
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
 | OPS-LAUNCH-POLISH | 运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情） | feature | P1 | OPS-FULL-CONSOLE-SLICE、OPS-O05-O43-DETAILS | I1 |  |  |  |
 | QUOTE-PAY-AC-AFTER-STATES | 买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04） | feature | P1 | QUOTE-PAY-AC-OUTCOME-STATES | E4 |  |  |  |
+| REFERRAL-ADMIN-UI | 商户后台：我的推荐码、分享链接与返利收益 | feature | P1 | REFERRAL-SHARE-ACCRUAL | I7 |  |  |  |
+| REFERRAL-DB | 迁移 1015：推荐码、推荐关系、返利比例历史、计提、发放与钱包 REFERRAL_CREDIT 分录 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
+| REFERRAL-OPS-CONFIG | 运营台：返利比例配置（带生效时间与原因）与推荐关系、收益列表 | feature | P1 | REFERRAL-SHARE-ACCRUAL | I1 |  |  |  |
+| REFERRAL-SHARE-ACCRUAL | 推荐返利仓储：注册绑定、按实际消耗计提与冲回、发放入推荐人钱包、商户与运营读模型 | feature | P1 | REFERRAL-DB | I7 |  |  |  |
+| REFERRAL-SIGNUP-OPEN | 注册开通接入推荐码绑定（注册不再需要邀请码，推荐码选填） | feature | P1 | REFERRAL-SHARE-ACCRUAL | A1 |  |  |  |
 | RENDERER-VISUAL-RTL-PLAYWRIGHT | 买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复 | feature | P1 | C1-BLK2、C1-MOTION-LAYER | C1 |  |  |  |
 | SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
+| WWW-JOIN-OPEN-SIGNUP | 官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
 | WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
+| XR-CT-ASSET-UPLOAD-FOLDERS | 独立交叉评审 CT-ASSET-UPLOAD-FOLDERS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | CT-ASSET-UPLOAD-FOLDERS | CT |  |  |  |
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |
 | XR-FIX-POLICY-CONCURRENCY | 交叉评审 FIX-POLICY-CONCURRENCY：agents-policy.yml 按 PR 并发去重（实现分支 agent/gemini-fix-policy-concurrency） | review | P1 | FIX-POLICY-CONCURRENCY |  |  |  |  |
+| XR-QUOTE-PAY-AC-CHECKOUT-STATES | 独立交叉评审 QUOTE-PAY-AC-CHECKOUT-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | QUOTE-PAY-AC-CHECKOUT-STATES | C7 |  |  |  |
+| XR-QUOTE-PAY-AC-QUOTE-STATES | 独立交叉评审 QUOTE-PAY-AC-QUOTE-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | QUOTE-PAY-AC-QUOTE-STATES | C7 |  |  |  |
 | ADM-DESK-SALES | 商户后台桌面销售组 3 页（询盘 D02/D33、客户 D03/D25、报价与收款 D04/D23） | feature | P2 | ADM-UI-PRIMITIVES |  |  |  |  |
 | ADM-EDITOR-TOKENS-V2 | Puck 编辑器覆盖层硬编码色值改用设计令牌变量 | fix | P2 | DS-DESIGN-TOKENS-PKG |  |  |  |  |
 | ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |

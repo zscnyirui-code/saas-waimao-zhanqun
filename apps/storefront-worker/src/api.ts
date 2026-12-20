@@ -7,6 +7,7 @@ import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
+import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
@@ -300,10 +301,113 @@ async function resolvePublishedSiteByHost(
 
 function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
   if (!landingPath) return undefined
-  if (landingPath.startsWith('/')) {
+  if (landingPath.startsWith('/') && !landingPath.startsWith('//')) {
     return `${canonicalSiteUrl.replace(/\/+$/, '')}${landingPath}`
   }
   return undefined
+}
+
+function parseExplicitJsonInquiryConsent(rawConsent: unknown): Record<string, unknown> {
+  if (rawConsent === true) {
+    return { explicit: true, source: 'storefront_json', value: true }
+  }
+  if (typeof rawConsent === 'string') {
+    const normalized = rawConsent.trim().toLowerCase()
+    if (normalized && EXPLICIT_CONSENT_VALUES.has(normalized)) {
+      return { explicit: true, source: 'storefront_json', value: normalized }
+    }
+  }
+  if (rawConsent !== null && typeof rawConsent === 'object' && !Array.isArray(rawConsent)) {
+    const record = rawConsent as Record<string, unknown>
+    if (record.explicit === true) {
+      return { ...record, explicit: true }
+    }
+  }
+  throw new AppError('validation_failed', 'Explicit consent is required')
+}
+
+function prevalidatePublicInquiryFields(fields: {
+  readonly idempotencyKey: string
+  readonly buyerName: string
+  readonly buyerEmail: string
+  readonly buyerPhone?: string
+  readonly companyName?: string
+  readonly subject?: string
+}): void {
+  if (!IDEMPOTENCY_KEY_RE.test(fields.idempotencyKey)) {
+    throw new AppError('invalid_input', 'idempotencyKey must be 16-128 characters of [A-Za-z0-9_.:-]')
+  }
+  if (!BASIC_EMAIL_RE.test(fields.buyerEmail) || fields.buyerEmail.length > 320) {
+    throw new AppError('validation_failed', 'email must be a valid email address')
+  }
+  if (fields.buyerName.length > 200) {
+    throw new AppError('invalid_input', 'buyerName exceeds maximum length')
+  }
+  if (fields.buyerPhone !== undefined && fields.buyerPhone.length > 50) {
+    throw new AppError('invalid_input', 'buyerPhone exceeds maximum length')
+  }
+  if (fields.companyName !== undefined && fields.companyName.length > 300) {
+    throw new AppError('invalid_input', 'companyName exceeds maximum length')
+  }
+  if (fields.subject !== undefined && fields.subject.length > 300) {
+    throw new AppError('invalid_input', 'subject exceeds maximum length')
+  }
+}
+
+async function verifyServerTurnstileToken(runtime: PlatformBackendRuntime, tenantId: string, turnstileToken: string | undefined): Promise<Response | null> {
+  if (!turnstileToken) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  const verifier = runtime.adapters?.turnstile
+  if (!verifier || typeof verifier.verifyToken !== 'function') {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  let verifyResult: { verified: boolean }
+  try {
+    verifyResult = await verifier.verifyToken({
+      tenantId,
+      token: turnstileToken,
+      remoteAction: 'inquiry_form',
+    })
+  } catch {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (verifyResult?.verified !== true) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  return null
 }
 
 async function submitAndRespondInquiry(runtime: PlatformBackendRuntime, tenantId: string, input: InquirySubmissionInput): Promise<Response> {
@@ -393,58 +497,22 @@ async function handleFormInquiry(
     requestedQuantity = parsedQuantity
   }
 
+  if (pgTarget) {
+    prevalidatePublicInquiryFields({
+      idempotencyKey,
+      buyerName,
+      buyerEmail,
+      buyerPhone,
+      companyName,
+      subject,
+    })
+  }
+
   // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
   const turnstileToken = optionalFormString(fields, 'cf-turnstile-response') ?? optionalFormString(fields, 'turnstileToken')
-  if (!turnstileToken) {
-    return jsonResponse(
-      403,
-      {
-        code: 'forbidden',
-        message: 'Turnstile verification failed',
-      },
-      { noindex: true },
-    )
-  }
-
-  const verifier = runtime.adapters?.turnstile
-  if (!verifier || typeof verifier.verifyToken !== 'function') {
-    return jsonResponse(
-      503,
-      {
-        code: 'service_unavailable',
-        message: 'Turnstile verification unavailable',
-      },
-      { noindex: true },
-    )
-  }
-
-  let verifyResult: { verified: boolean }
-  try {
-    verifyResult = await verifier.verifyToken({
-      tenantId,
-      token: turnstileToken,
-      remoteAction: 'inquiry_form',
-    })
-  } catch {
-    return jsonResponse(
-      503,
-      {
-        code: 'service_unavailable',
-        message: 'Turnstile verification unavailable',
-      },
-      { noindex: true },
-    )
-  }
-
-  if (verifyResult?.verified !== true) {
-    return jsonResponse(
-      403,
-      {
-        code: 'forbidden',
-        message: 'Turnstile verification failed',
-      },
-      { noindex: true },
-    )
+  const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileToken)
+  if (turnstileFailure) {
+    return turnstileFailure
   }
 
   if (pgTarget) {
@@ -524,16 +592,12 @@ async function handleInquiry(
 
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
-  // D1-04：Turnstile 未通过的请求在网关直接拦截，不落库（亦完全忽略请求体伪造的 tenantId）
-  if (body.turnstileVerified !== true) {
-    return jsonResponse(
-      403,
-      {
-        code: 'forbidden',
-        message: 'Turnstile verification failed',
-      },
-      { noindex: true },
-    )
+  if (body['cf-turnstile-response'] !== undefined && body.turnstileToken !== undefined) {
+    throw new AppError('invalid_input', 'Duplicate Turnstile token field')
+  }
+  const turnstileChallenge = optionalStringField(body, 'cf-turnstile-response') ?? optionalStringField(body, 'turnstileToken')
+  if (turnstileChallenge !== undefined && turnstileChallenge.length > MAX_FORM_TOKEN_CHARS) {
+    throw new AppError('invalid_input', 'Turnstile token exceeds maximum length')
   }
 
   const rawEntryKind = body.entryKind
@@ -570,25 +634,38 @@ async function handleInquiry(
   }
 
   const idempotencyKey = requireStringField(body, 'idempotencyKey')
-  const buyerName = requireStringField(body, 'buyerName')
-  const buyerEmail = requireStringField(body, 'buyerEmail')
-  const buyerPhone = optionalStringField(body, 'buyerPhone')
-  const companyName = optionalStringField(body, 'companyName')
+  const buyerName = body.buyerName !== undefined || body.name === undefined ? requireStringField(body, 'buyerName') : requireStringField(body, 'name')
+  const buyerEmail = body.buyerEmail !== undefined || body.email === undefined ? requireStringField(body, 'buyerEmail') : requireStringField(body, 'email')
+  const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
+  const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
   const message = requireStringField(body, 'message')
-  const honeypotValue = optionalStringField(body, 'honeypotValue')
+  const honeypotValue = optionalStringField(body, 'honeypotValue') ?? optionalStringField(body, 'honeypot')
   const utmSource = optionalStringField(body, 'utmSource')
   const sourceSocialPostId = optionalStringField(body, 'sourceSocialPostId')
   const landingPath = optionalStringField(body, 'landingPath')
+  const subject = optionalStringField(body, 'subject')
 
   if (pgEdge && resolvedSite) {
+    // 同意不可推断：在核销一次性 Turnstile 令牌前完成明确同意与字段格式预校验
+    const consent = parseExplicitJsonInquiryConsent(body.consent)
+    prevalidatePublicInquiryFields({
+      idempotencyKey,
+      buyerName,
+      buyerEmail,
+      buyerPhone,
+      companyName,
+      subject,
+    })
+
+    // D1-04：公开真库入口只信任服务端 Turnstile 核验结果，绝不采信客户端 turnstileVerified 自述
+    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+    if (turnstileFailure) {
+      return turnstileFailure
+    }
+
     if (honeypotValue) {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
-    const rawConsent = body.consent
-    const consent: Record<string, unknown> =
-      rawConsent !== null && typeof rawConsent === 'object' && !Array.isArray(rawConsent)
-        ? (rawConsent as Record<string, unknown>)
-        : { explicit: true, source: 'storefront_json' }
     const rawCountry = extractCountryCode(request)
     const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
     const submission: PublicInquirySubmission = {
@@ -600,12 +677,12 @@ async function handleInquiry(
       buyerPhone: buyerPhone ?? null,
       buyerCompany: companyName ?? null,
       buyerCountry,
-      subject: optionalStringField(body, 'subject') ?? null,
+      subject: subject ?? null,
       landingUrl: buildLandingUrl(resolvedSite.canonicalSiteUrl, landingPath) ?? null,
       utm: utmSource ? { source: utmSource } : undefined,
       viewedProductIds: productIds,
       sourcePostId: sourceSocialPostId ?? null,
-      isTest: body.syntheticProbe === true,
+      isTest: false,
       intakeSignals:
         requestedQuantity !== undefined
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
@@ -613,6 +690,25 @@ async function handleInquiry(
     }
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
     return jsonResponse(202, receipt, { noindex: true })
+  }
+
+  if (body.consent !== undefined) {
+    parseExplicitJsonInquiryConsent(body.consent)
+  }
+  if (turnstileChallenge !== undefined) {
+    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+    if (turnstileFailure) {
+      return turnstileFailure
+    }
+  } else if (body.turnstileVerified !== true) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
   }
 
   const input: InquirySubmissionInput = {
@@ -1136,8 +1232,31 @@ async function handleChat(request: Request, hostname: string, runtime: PlatformB
   return jsonResponse(200, reply, { noindex: true })
 }
 
-async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const buyerViewCode = decodeSingleSegment(pathname, '/_api/quote/')
+  if (pgEdge) {
+    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+    if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
+      const probe = await runtime.siteEngine.handleStorefrontRequest({
+        method: 'HEAD',
+        hostname,
+        pathname: '/',
+      })
+      if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
+        throw new AppError('not_found', 'Quote not found for this storefront')
+      }
+    }
+    const quote = await readPublicQuoteByTokenInDb(
+      pgEdge.edgeDb,
+      {
+        tenantId: site.tenantId,
+        siteId: site.siteId,
+        hostname,
+      },
+      buyerViewCode,
+    )
+    return jsonResponse(200, quote, { noindex: true })
+  }
   const tenantId = await resolveTenantIdByHost(runtime, hostname)
   const quote = runtime.tradePayments.viewQuoteByBuyerToken(buyerViewCode)
   if (quote.tenantId !== tenantId) {
@@ -1228,7 +1347,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleQuoteView(pathname, hostname, runtime)
+    return handleQuoteView(pathname, hostname, runtime, pgEdge)
   }
 
   if (pathname.startsWith('/_api/invoice-verify/')) {

@@ -84,7 +84,7 @@ export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Ove
                 padding: '2px 8px',
                 borderRadius: '0 0 4px 0',
                 background: 'var(--color-brand)',
-                color: 'var(--color-surface)',
+                color: 'var(--color-on-brand)',
                 fontSize: 12,
                 fontWeight: 400,
                 lineHeight: 1.5,

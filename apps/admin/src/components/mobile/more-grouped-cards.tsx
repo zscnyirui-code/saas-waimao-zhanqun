@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { MobileShareActionSheet } from './mobile-action-sheets'
 
 interface GroupLinkItem {
   key: string
@@ -17,8 +19,8 @@ interface GroupLinkItem {
 /**
  * 手机后台 M06「更多」分组卡片（Figma 2:3 · 12:421）：
  * ① 身份卡（头像 + 成员/工作台 + 企业组织说明）
- * ② 经营卡（运营待办 / 移动审批与站点 / 客户→M10 / 报价与收款 / 产品→M11 / 资料与事实 / 素材→M12 / 数据→M13）
- * ③ 账户卡（钱包与用量 / 设置 / 帮助与支持 / 退出登录 --color-danger）
+ * ② 经营卡（运营待办 / 移动审批与站点 / 客户→M10 / 报价与收款 / 产品→M11 / 资料与事实 / 素材→M12 / 数据→M13 / 内容工作台）
+ * ③ 账户卡（钱包与用量 / 设置 / 帮助与支持 / 快捷分享 OG09 / 退出登录 --color-danger）
  */
 export function MoreGroupedCards({
   locale,
@@ -32,6 +34,11 @@ export function MoreGroupedCards({
   onNavigate?: () => void
 }) {
   const copy = (locale === 'en' ? en : zhCN).m06
+  const [shareSheetOpen, setShareSheetOpen] = useState(false)
+
+  const origin = typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin) ? window.location.origin : 'https://admin.workspace.local'
+  const normalizedPath = current.startsWith('/') ? current : `/${current}`
+  const shareUrl = `${origin}${normalizedPath}`
 
   const businessItems: GroupLinkItem[] = [
     { key: 'todo', label: copy.todo, href: '/', icon: 'home' },
@@ -41,6 +48,7 @@ export function MoreGroupedCards({
     { key: 'products', label: copy.products, href: '/mobile/products', icon: 'products' },
     { key: 'facts', label: copy.facts, href: '/facts', icon: 'facts' },
     { key: 'assets', label: copy.assets, href: '/assets', icon: 'assets' },
+    { key: 'content', label: copy.content, href: '/content', icon: 'site' },
     { key: 'analytics', label: copy.analytics, href: '/mobile/analytics', icon: 'analytics' },
     { key: 'editor', label: copy.editor, href: '/editor', icon: 'site' },
     { key: 'seo', label: copy.seo, href: '/seo', icon: 'site' },
@@ -56,7 +64,7 @@ export function MoreGroupedCards({
   ]
 
   const rowClass =
-    'ui-interactive flex min-h-[47px] items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand'
+    'ui-interactive flex min-h-11 min-h-[47px] items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand'
 
   return (
     <div className="space-y-3">
@@ -131,11 +139,27 @@ export function MoreGroupedCards({
             </li>
           ))}
           <li>
+            <button
+              type="button"
+              data-mobile-share-trigger="true"
+              onClick={() => setShareSheetOpen(true)}
+              className="ui-interactive flex min-h-11 min-h-[47px] w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <NavIcon name="site" className="size-4 shrink-0 text-ink-muted" />
+                <span className="truncate">{copy.quickShare}</span>
+              </span>
+              <span aria-hidden="true" className="text-xs text-ink-subtle">
+                ›
+              </span>
+            </button>
+          </li>
+          <li>
             {signOutAction ? (
               <form action={signOutAction}>
                 <button
                   type="submit"
-                  className="ui-interactive flex min-h-[47px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
+                  className="ui-interactive flex min-h-11 min-h-[47px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"
                 >
                   <Icon name="logOut" size={16} className="shrink-0" />
                   <span>{copy.signOut}</span>
@@ -145,7 +169,7 @@ export function MoreGroupedCards({
               <Link
                 href="/login"
                 onClick={onNavigate}
-                className="ui-interactive flex min-h-[47px] items-center gap-3 px-4 py-3 text-sm font-medium text-danger hover:bg-danger-soft"
+                className="ui-interactive flex min-h-11 min-h-[47px] items-center gap-3 px-4 py-3 text-sm font-medium text-danger hover:bg-danger-soft"
               >
                 <Icon name="logOut" size={16} className="shrink-0" />
                 <span>{copy.signOut}</span>
@@ -154,6 +178,8 @@ export function MoreGroupedCards({
           </li>
         </ul>
       </section>
+
+      <MobileShareActionSheet open={shareSheetOpen} onOpenChange={setShareSheetOpen} locale={locale} shareUrl={shareUrl} shareTitle={copy.quickShareTitle} />
     </div>
   )
 }

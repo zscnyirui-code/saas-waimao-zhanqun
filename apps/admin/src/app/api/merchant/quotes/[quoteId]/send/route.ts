@@ -13,7 +13,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
     const parsed = sendQuoteBodySchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     const quote = await approveAndSendMerchantQuote(await getDb(), auth.session, quoteId, parsed.data)
-    return jsonOk({ quote })
+    return jsonOk({
+      quote,
+      buyerViewToken: quote.buyerViewToken,
+      buyerViewUrl: quote.buyerViewUrl,
+      buyerCheckoutUrl: quote.buyerCheckoutUrl,
+    })
   } catch (error) {
     return mapRouteError(error)
   }

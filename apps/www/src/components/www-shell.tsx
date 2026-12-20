@@ -5,23 +5,44 @@ import { WwwMobileDrawer, type WwwNavItem, type WwwRoutePath } from './www-mobil
 
 export type { WwwRoutePath }
 
+/** 官网全部公开子页路由（桌面顶栏 + 手机抽屉「更多」分组 + 页脚共同覆盖），顺序保持既有锁测约定 */
 export const WWW_PRIMARY_NAV_ROUTES: readonly WwwRoutePath[] = ['/features', '/pricing', '/rates', '/cases', '/templates', '/help', '/status'] as const
+
+/**
+ * 桌面顶栏只放买家决策最常用的 5 个入口（所有者 2026-12-18 评审：顶栏过挤）：
+ * 「公开价目表」并入「价格」页内链接，「系统状态」移到页脚与手机抽屉的「更多」分组。
+ */
+export const WWW_HEADER_NAV_ROUTES: readonly WwwRoutePath[] = ['/features', '/templates', '/cases', '/pricing', '/help'] as const
+
+/** 只出现在手机抽屉「更多」分组与页脚的次要入口 */
+export const WWW_SECONDARY_NAV_ROUTES: readonly WwwRoutePath[] = ['/rates', '/status'] as const
 
 export function getWwwCopy(locale: string) {
   return locale === 'en' ? en : zhCN
 }
 
+function navLabelFor(locale: string, href: WwwRoutePath): string {
+  const { nav } = getWwwCopy(locale)
+  const labels: Partial<Record<WwwRoutePath, string>> = {
+    '/features': nav.product,
+    '/pricing': nav.pricing,
+    '/rates': nav.rates,
+    '/cases': nav.cases,
+    '/templates': nav.templates,
+    '/help': nav.help,
+    '/status': nav.status,
+  }
+  return labels[href] ?? href
+}
+
+/** 桌面顶栏导航项 */
 export function getWwwNavItems(locale: string): WwwNavItem[] {
-  const copy = getWwwCopy(locale)
-  return [
-    { href: '/features', label: copy.nav.product },
-    { href: '/pricing', label: copy.nav.pricing },
-    { href: '/rates', label: copy.nav.rates },
-    { href: '/cases', label: copy.nav.cases },
-    { href: '/templates', label: copy.nav.templates },
-    { href: '/help', label: copy.nav.help },
-    { href: '/status', label: copy.nav.status },
-  ]
+  return WWW_HEADER_NAV_ROUTES.map((href) => ({ href, label: navLabelFor(locale, href) }))
+}
+
+/** 手机抽屉「更多」分组导航项 */
+export function getWwwSecondaryNavItems(locale: string): WwwNavItem[] {
+  return WWW_SECONDARY_NAV_ROUTES.map((href) => ({ href, label: navLabelFor(locale, href) }))
 }
 
 export function WwwHeader({
@@ -37,6 +58,7 @@ export function WwwHeader({
 }) {
   const copy = getWwwCopy(locale)
   const items = getWwwNavItems(locale)
+  const moreItems = getWwwSecondaryNavItems(locale)
   const loginHref = `${adminUrl.replace(/\/$/, '')}/login`
 
   return (
@@ -45,10 +67,11 @@ export function WwwHeader({
         <a
           href="/"
           aria-current={activePath === '/' ? 'page' : undefined}
-          className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium text-white sm:text-base"
+          className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium leading-tight text-white sm:text-base"
         >
           <span aria-hidden="true" className="size-8 shrink-0 rounded-[var(--radius-control)] bg-brand" />
-          <span className="truncate">{copy.brandName}</span>
+          {/* 品牌名暂定（决策 19 未定）：允许在窄屏换行，不再用省略号截断 */}
+          <span className="max-w-[11rem] text-balance break-keep sm:max-w-none">{copy.brandName}</span>
         </a>
 
         <nav aria-label={copy.navLabel} className="hidden items-center gap-1 text-sm text-sidebar-ink lg:flex">
@@ -57,7 +80,7 @@ export function WwwHeader({
               key={item.href}
               href={item.href}
               aria-current={activePath === item.href ? 'page' : undefined}
-              className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-2.5 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
+              className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-transparent px-3 py-1 hover:bg-white/10 hover:text-white aria-[current=page]:border-white/30 aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
             >
               {item.label}
             </a>
@@ -68,19 +91,21 @@ export function WwwHeader({
           {languageSwitcher}
           <a
             href={loginHref}
-            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-white/15 px-3 text-xs font-medium text-white hover:bg-white/10 sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-white/15 px-3 text-sm font-medium text-white hover:bg-white/10 sm:inline-flex"
           >
             {copy.nav.signIn}
           </a>
           <a
             href="/join"
             aria-current={activePath === '/join' ? 'page' : undefined}
-            className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
+            className="ui-interactive hidden min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong sm:inline-flex"
           >
             {copy.nav.join}
           </a>
           <WwwMobileDrawer
             items={items}
+            moreItems={moreItems}
+            moreLabel={copy.nav.more}
             activePath={activePath}
             brandName={copy.brandName}
             homeLabel={copy.nav.home}
@@ -97,101 +122,73 @@ export function WwwHeader({
   )
 }
 
+const FOOTER_LINK = 'ui-interactive inline-flex min-h-6 items-center hover:text-white'
+
+function FooterColumn({ heading, links }: { heading: string; links: ReadonlyArray<{ href: string; label: string }> }) {
+  return (
+    <div>
+      <h2 className="text-sm font-medium text-white">{heading}</h2>
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {links.map((link) => (
+          <li key={link.href}>
+            <a href={link.href} className={FOOTER_LINK}>
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function WwwFooter({ locale }: { locale: string }) {
   const copy = getWwwCopy(locale)
+  const f = copy.footer
 
   return (
     <footer className="bg-sidebar px-4 py-12 text-sidebar-ink md:px-8">
-      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <p className="text-base font-medium text-white">{copy.brandName}</p>
-          <p className="mt-2 text-xs text-sidebar-ink">{copy.footer.copyright}</p>
+          <p className="mt-2 max-w-xs text-sm leading-6">{f.tagline}</p>
+          {/* 联系入口：未开通公开邮箱/电话前一律走帮助中心，不虚构联系方式 */}
+          <a
+            href="/help"
+            className="ui-interactive mt-4 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-white/15 px-4 text-sm font-medium text-white hover:bg-white/10"
+          >
+            {f.contact}
+          </a>
+          <p className="mt-4 text-xs">{f.copyright}</p>
         </div>
-        <div>
-          <h2 className="text-sm font-medium text-white">{copy.footer.colProduct}</h2>
-          <ul className="mt-3 space-y-2 text-xs">
-            <li>
-              <a href="/features" className="ui-interactive hover:text-white">
-                {copy.footer.aiSite}
-              </a>
-            </li>
-            <li>
-              <a href="/features#pipeline" className="ui-interactive hover:text-white">
-                {copy.footer.inquiryQuote}
-              </a>
-            </li>
-            <li>
-              <a href="/features#tracks" className="ui-interactive hover:text-white">
-                {copy.footer.socialAuto}
-              </a>
-            </li>
-            <li>
-              <a href="/pricing" className="ui-interactive hover:text-white">
-                {copy.footer.pricing}
-              </a>
-            </li>
-            <li>
-              <a href="/rates" className="ui-interactive hover:text-white">
-                {copy.footer.rates}
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="text-sm font-medium text-white">{copy.footer.colCompany}</h2>
-          <ul className="mt-3 space-y-2 text-xs">
-            <li>
-              <a href="/cases" className="ui-interactive hover:text-white">
-                {copy.footer.cases}
-              </a>
-            </li>
-            <li>
-              <a href="/templates" className="ui-interactive hover:text-white">
-                {copy.footer.templates}
-              </a>
-            </li>
-            <li>
-              <a href="/help" className="ui-interactive hover:text-white">
-                {copy.footer.help}
-              </a>
-            </li>
-            <li>
-              <a href="/status" className="ui-interactive hover:text-white">
-                {copy.footer.status}
-              </a>
-            </li>
-            <li>
-              <a href="/.well-known/security.txt" className="ui-interactive hover:text-white">
-                {copy.footer.securityTxt}
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h2 className="text-sm font-medium text-white">{copy.footer.colLegal}</h2>
-          <ul className="mt-3 space-y-2 text-xs">
-            <li>
-              <a href="/legal/terms" className="ui-interactive hover:text-white">
-                {copy.footer.terms}
-              </a>
-            </li>
-            <li>
-              <a href="/legal/privacy" className="ui-interactive hover:text-white">
-                {copy.footer.privacy}
-              </a>
-            </li>
-            <li>
-              <a href="/status#subprocessors" className="ui-interactive hover:text-white">
-                {copy.footer.subprocessors}
-              </a>
-            </li>
-            <li>
-              <a href="/status#security" className="ui-interactive hover:text-white">
-                {copy.footer.security}
-              </a>
-            </li>
-          </ul>
-        </div>
+        <FooterColumn
+          heading={f.colProduct}
+          links={[
+            { href: '/features', label: f.aiSite },
+            { href: '/features#pipeline', label: f.inquiryQuote },
+            { href: '/features#tracks', label: f.socialAuto },
+            { href: '/pricing', label: f.pricing },
+            { href: '/rates', label: f.rates },
+          ]}
+        />
+        <FooterColumn
+          heading={f.colResources}
+          links={[
+            { href: '/templates', label: f.templates },
+            { href: '/cases', label: f.cases },
+            { href: '/help', label: f.help },
+            { href: '/status', label: f.status },
+          ]}
+        />
+        <FooterColumn
+          heading={f.colLegal}
+          links={[
+            { href: '/legal/terms', label: f.terms },
+            { href: '/legal/privacy', label: f.privacy },
+            { href: '/status#subprocessors', label: f.subprocessors },
+            { href: '/status#security', label: f.security },
+            { href: '/.well-known/security.txt', label: f.securityTxt },
+          ]}
+        />
       </div>
     </footer>
   )

@@ -46,10 +46,23 @@ import type {
   CompiledReleaseArtifact,
   CompileInquiryFormFieldConfig,
   CompileInquiryFormSettings,
+  CompilePublicProductItem,
+  CompilePublicSpecAttribute,
   RenderAssetMeta,
   SearchIndexDocument,
   SiteSpec,
 } from './types.ts'
+
+export interface ResolvedPublicProductCard {
+  readonly id: string
+  readonly sku: string
+  readonly name: string
+  readonly summary: string
+  readonly image: { readonly assetId: string; readonly alt: string } | null
+  readonly detailHref: string
+}
+
+const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
 
 export interface CompileInput {
   readonly tenantId: string
@@ -62,6 +75,8 @@ export interface CompileInput {
   readonly theme: Theme
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly products?: readonly CompilePublicProductItem[]
+  readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly buyerPages?: BuyerPagesCompileInput
   readonly enableStorefrontChat?: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
@@ -75,6 +90,8 @@ interface CompileContext {
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>
+  readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly today: string
   readonly theme: Theme
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
@@ -450,15 +467,192 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
   return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
 
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/
+const VIMEO_VIDEO_ID_RE = /^\d{6,12}$/
+
+function parseValidVideoEmbed(raw: unknown): { readonly provider: 'youtube' | 'vimeo'; readonly videoId: string } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const rec = raw as Record<string, unknown>
+  const provider = rec.provider
+  const videoId = typeof rec.videoId === 'string' ? rec.videoId.trim() : ''
+  if (provider === 'youtube' && YOUTUBE_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'youtube', videoId }
+  }
+  if (provider === 'vimeo' && VIMEO_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'vimeo', videoId }
+  }
+  return null
+}
+
+function renderVideoPlayControls(labelSubject: string): string {
+  const trimmed = labelSubject.trim()
+  const ariaLabel = trimmed ? `Play video: ${trimmed}` : 'Play video'
+  return `<button type="button" class="btn btn-primary video-play-btn" data-video-trigger="true" aria-label="${escapeHtml(ariaLabel)}">Play video</button><p class="video-privacy-note">Video loads only after you press play.</p>`
+}
+
+const NEVER_PUBLIC_SPEC_KEYS: ReadonlySet<string> = new Set(['cost_price', 'floor_price', 'unit_cost', 'bottom_price'])
+
+const ORIGIN_COUNTRY_ENUM_LABELS: Readonly<Partial<Record<SiteLocale, Readonly<Record<string, string>>>>> = {
+  en: { CN: 'China', VN: 'Vietnam', MY: 'Malaysia', SG: 'Singapore', OTHER: 'Other' },
+  'zh-CN': { CN: '中国', VN: '越南', MY: '马来西亚', SG: '新加坡', OTHER: '其他地区' },
+  'zh-TW': { CN: '中國', VN: '越南', MY: '馬來西亞', SG: '新加坡', OTHER: '其他地區' },
+}
+
+const CRI_RA_ENUM_LABELS: Readonly<Partial<Record<SiteLocale, Readonly<Record<string, string>>>>> = {
+  en: { ra70: 'CRI ≥ 70', ra80: 'CRI ≥ 80', ra90: 'CRI ≥ 90', ra95: 'CRI ≥ 95' },
+  'zh-CN': { ra70: 'Ra ≥ 70', ra80: 'Ra ≥ 80', ra90: 'Ra ≥ 90', ra95: 'Ra ≥ 95' },
+  'zh-TW': { ra70: 'Ra ≥ 70', ra80: 'Ra ≥ 80', ra90: 'Ra ≥ 90', ra95: 'Ra ≥ 95' },
+}
+
+/** B6 通用层与行业包明确定义的对外公开产品规格属性顺序与多语言标签（严禁含成本/底价等内部属性） */
+const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
+  { key: 'model_number', labels: { en: 'Model Number / SKU', 'zh-CN': '产品型号 / SKU', 'zh-TW': '產品型號 / SKU' } },
+  { key: 'dimensions', labels: { en: 'Product Dimensions', 'zh-CN': '外形尺寸', 'zh-TW': '外形尺寸' } },
+  { key: 'weight', labels: { en: 'Net Weight', 'zh-CN': '产品净重', 'zh-TW': '產品淨重' } },
+  { key: 'material', labels: { en: 'Primary Material', 'zh-CN': '主体材质', 'zh-TW': '主體材質' } },
+  { key: 'color_options', labels: { en: 'Available Colors / Finishes', 'zh-CN': '可选颜色 / 表面处理', 'zh-TW': '可選顏色 / 表面處理' } },
+  { key: 'moq', labels: { en: 'Minimum Order Quantity (MOQ)', 'zh-CN': '最小起订量 (MOQ)', 'zh-TW': '最小起訂量 (MOQ)' } },
+  { key: 'lead_time_days', labels: { en: 'Standard Lead Time', 'zh-CN': '标准交期', 'zh-TW': '標準交期' } },
+  {
+    key: 'origin_country',
+    labels: { en: 'Country of Origin', 'zh-CN': '原产地', 'zh-TW': '原產地' },
+    enumLabels: ORIGIN_COUNTRY_ENUM_LABELS,
+  },
+  { key: 'warranty_months', labels: { en: 'Warranty Period', 'zh-CN': '质保期限', 'zh-TW': '質保期限' } },
+  { key: 'certifications', labels: { en: 'Product Certifications', 'zh-CN': '持有产品认证', 'zh-TW': '持有產品認證' } },
+  { key: 'packaging_spec', labels: { en: 'Packaging Specification', 'zh-CN': '包装规格与箱规', 'zh-TW': '包裝規格與箱規' } },
+  { key: 'oem_odm_supported', labels: { en: 'OEM / ODM Customization', 'zh-CN': '支持 OEM / ODM 定制', 'zh-TW': '支援 OEM / ODM 客製' } },
+  { key: 'spec_effective_date', labels: { en: 'Specification Effective Date', 'zh-CN': '规格生效日期', 'zh-TW': '規格生效日期' } },
+  { key: 'wattage', labels: { en: 'Rated Wattage', 'zh-CN': '额定功率', 'zh-TW': '額定功率' } },
+  { key: 'luminous_flux', labels: { en: 'Luminous Flux', 'zh-CN': '光通量', 'zh-TW': '光通量' } },
+  { key: 'luminous_efficacy', labels: { en: 'Luminous Efficacy', 'zh-CN': '光效', 'zh-TW': '光效' } },
+  { key: 'color_temperature_cct', labels: { en: 'Color Temperature (CCT)', 'zh-CN': '色温 (CCT)', 'zh-TW': '色溫 (CCT)' } },
+  {
+    key: 'cri_ra',
+    labels: { en: 'Color Rendering Index (CRI)', 'zh-CN': '显色指数 (CRI)', 'zh-TW': '演色性指數 (CRI)' },
+    enumLabels: CRI_RA_ENUM_LABELS,
+  },
+  { key: 'beam_angle', labels: { en: 'Beam Angle', 'zh-CN': '光束角', 'zh-TW': '光束角' } },
+  { key: 'ip_rating', labels: { en: 'Ingress Protection (IP)', 'zh-CN': '防护等级 (IP)', 'zh-TW': '防護等級 (IP)' } },
+  { key: 'ik_rating', labels: { en: 'Impact Protection (IK)', 'zh-CN': '抗冲击等级 (IK)', 'zh-TW': '抗衝擊等級 (IK)' } },
+  { key: 'input_voltage', labels: { en: 'Input Voltage', 'zh-CN': '输入电压', 'zh-TW': '輸入電壓' } },
+  { key: 'power_factor', labels: { en: 'Power Factor (PF)', 'zh-CN': '功率因数 (PF)', 'zh-TW': '功率因數 (PF)' } },
+  { key: 'lifespan_hours', labels: { en: 'Rated Lifespan', 'zh-CN': '额定寿命', 'zh-TW': '額定壽命' } },
+  { key: 'dimming_protocol', labels: { en: 'Dimming Protocol', 'zh-CN': '调光协议', 'zh-TW': '調光協定' } },
+  { key: 'rated_power', labels: { en: 'Rated Power', 'zh-CN': '额定功率', 'zh-TW': '額定功率' } },
+  { key: 'voltage_frequency', labels: { en: 'Voltage & Frequency', 'zh-CN': '额定电压与频率', 'zh-TW': '額定電壓與頻率' } },
+  { key: 'capacity_liters', labels: { en: 'Capacity', 'zh-CN': '额定容量', 'zh-TW': '額定容量' } },
+  { key: 'noise_level_db', labels: { en: 'Noise Level', 'zh-CN': '运行噪音', 'zh-TW': '運行噪音' } },
+  { key: 'cord_length', labels: { en: 'Power Cord Length', 'zh-CN': '电源线长度', 'zh-TW': '電源線長度' } },
+  { key: 'plug_type', labels: { en: 'Plug Standard', 'zh-CN': '插头制式', 'zh-TW': '插頭制式' } },
+  { key: 'food_contact_material', labels: { en: 'Food-Contact Material', 'zh-CN': '食品接触材质', 'zh-TW': '食品接觸材質' } },
+  { key: 'heating_method', labels: { en: 'Heating Method', 'zh-CN': '加热方式', 'zh-TW': '加熱方式' } },
+]
+
+function humanizeSpecAttributeKey(rawKey: string): string {
+  return rawKey
+    .replace(/^x_/, '')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
+}
+
+function isFactExplicitlyNonPublic(fact: FactRecord): boolean {
+  const extra = fact as unknown as {
+    dataLevel?: unknown
+    publicVisible?: unknown
+    publicOnSite?: unknown
+    isPublic?: unknown
+    supersededByFactId?: unknown
+  }
+  if (typeof extra.supersededByFactId === 'string' && extra.supersededByFactId.length > 0) return true
+  if (extra.dataLevel !== undefined && extra.dataLevel !== 'PUBLIC') return true
+  if (extra.publicVisible === false || extra.publicOnSite === false || extra.isPublic === false) return true
+  return false
+}
+
+function isFactExplicitlyMarkedPublic(fact: FactRecord): boolean {
+  const extra = fact as unknown as {
+    dataLevel?: unknown
+    publicVisible?: unknown
+    publicOnSite?: unknown
+    isPublic?: unknown
+  }
+  return extra.dataLevel === 'PUBLIC' || extra.publicVisible === true || extra.publicOnSite === true || extra.isPublic === true
+}
+
+export function resolveProductSpecRowsForLocale(params: {
+  readonly productId: string
+  readonly confirmedFacts: ReadonlyMap<string, FactRecord>
+  readonly today: string
+  readonly locale: SiteLocale
+  readonly defaultLocale: SiteLocale
+  readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
+}): readonly { readonly label: string; readonly value: string }[] {
+  const targetProductId = params.productId.trim().toLowerCase()
+  if (!targetProductId) return []
+
+  const sortedFacts = [...params.confirmedFacts.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const factByAttrKey = new Map<string, FactRecord>()
+  for (const fact of sortedFacts) {
+    if (fact.subjectType !== 'PRODUCT') continue
+    if (typeof fact.subjectId !== 'string' || fact.subjectId.trim().toLowerCase() !== targetProductId) continue
+    if (!isFactUsable({ status: fact.status, valid_until: fact.validUntil }, params.today)) continue
+    if (isFactExplicitlyNonPublic(fact)) continue
+    const attrKey = fact.attributeKey.trim().toLowerCase()
+    if (!attrKey || NEVER_PUBLIC_SPEC_KEYS.has(attrKey)) continue
+    if (!factByAttrKey.has(attrKey)) {
+      factByAttrKey.set(attrKey, fact)
+    }
+  }
+  if (factByAttrKey.size === 0) return []
+
+  const dictionary = params.publicSpecAttributes ?? DEFAULT_PUBLIC_SPEC_ATTRIBUTES
+  const rows: { readonly label: string; readonly value: string }[] = []
+
+  for (const def of dictionary) {
+    const attrKey = def.key.trim().toLowerCase()
+    if (!attrKey || NEVER_PUBLIC_SPEC_KEYS.has(attrKey)) continue
+    if (def.publicVisible === false) continue
+    if (def.dataLevel !== undefined && def.dataLevel !== 'PUBLIC') continue
+    const fact = factByAttrKey.get(attrKey)
+    if (!fact) continue
+    factByAttrKey.delete(attrKey)
+
+    const label = (localizeText(def.labels, params.locale, params.defaultLocale) || humanizeSpecAttributeKey(attrKey)).trim()
+    const enumMap = def.enumLabels?.[params.locale] ?? def.enumLabels?.[params.defaultLocale]
+    const value = formatFactValue(fact.value, params.locale, enumMap ? { enumLabels: enumMap } : undefined).trim()
+    if (label && value) {
+      rows.push({ label, value })
+    }
+  }
+
+  if (params.publicSpecAttributes === undefined && factByAttrKey.size > 0) {
+    const remaining = [...factByAttrKey.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    for (const [attrKey, fact] of remaining) {
+      if (!isFactExplicitlyMarkedPublic(fact)) continue
+      const label = humanizeSpecAttributeKey(attrKey).trim()
+      const value = formatFactValue(fact.value, params.locale).trim()
+      if (label && value) {
+        rows.push({ label, value })
+      }
+    }
+  }
+
+  return rows
+}
+
 function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
   return blocks
     .map((raw) => {
       const blk = raw as ComponentData
       const html = renderBlock(blk, ctx)
+      if (!html) return ''
       const props = asRecord(blk.props)
       const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
       return annotateBlockMotionHtml(html, preset)
     })
+    .filter(Boolean)
     .join('\n')
 }
 
@@ -525,9 +719,13 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
           : ''
       } else if (media.kind === 'video') {
-        const video = asRecord(media.video)
+        const validEmbed = parseValidVideoEmbed(media.video)
         const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster', requireAsset: true })
-        mediaHtml = `<div class="hero-media video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${poster}</div>`
+        mediaHtml = validEmbed
+          ? `<div class="hero-media video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${poster}${renderVideoPlayControls(headline)}</div>`
+          : poster
+            ? `<div class="hero-media">${poster}</div>`
+            : ''
       }
       const actionsHtml =
         props.primaryAction || props.secondaryAction
@@ -558,6 +756,20 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'SpecTable': {
       const title = asString(props.title)
       const source = asRecord(props.source)
+      const striped = props.striped === true ? ' is-striped' : ''
+      if (source.kind === 'product') {
+        const resolvedRows = resolveProductSpecRowsForLocale({
+          productId: asString(source.productId),
+          confirmedFacts: ctx.confirmedFacts,
+          today: ctx.today,
+          locale: ctx.locale,
+          defaultLocale: ctx.settings.defaultLocale,
+          publicSpecAttributes: ctx.publicSpecAttributes,
+        })
+        if (resolvedRows.length === 0) return ''
+        const rowsHtml = resolvedRows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${escapeHtml(row.value)}</td></tr>`).join('')
+        return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rowsHtml}</tbody></table></div></section>`
+      }
       const rows =
         source.kind === 'rows'
           ? asArray(source.rows)
@@ -567,7 +779,6 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
               })
               .join('')
           : ''
-      const striped = props.striped === true ? ' is-striped' : ''
       return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
     }
     case 'CertificateWall': {
@@ -597,9 +808,14 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     }
     case 'Video': {
       const title = asString(props.title, 'Video')
-      const video = asRecord(props.video)
+      const validEmbed = parseValidVideoEmbed(props.video)
       const posterHtml = props.poster ? renderResolvedImage(props.poster, ctx, { className: 'video-poster' }) : ''
-      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2><div class="video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${posterHtml}</div></section>`
+      const bodyHtml = validEmbed
+        ? `<div class="video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${posterHtml}${renderVideoPlayControls(title)}</div>`
+        : posterHtml
+          ? `<div class="video-poster-only">${posterHtml}</div>`
+          : ''
+      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2>${bodyHtml}</section>`
     }
     case 'Faq': {
       const title = asString(props.title)
@@ -819,6 +1035,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'UtilityMessage':
       return renderUtilityMessage(props, idAttr, ctx)
     case 'ProductGrid':
+      return renderProductGrid(props, idAttr, ctx)
     case 'CategoryGrid':
     case 'RelatedProducts': {
       const title = asString(props.title)
@@ -962,6 +1179,24 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
     for (const raw of list) {
       const block = raw as ComponentData
       const props = asRecord(block.props)
+      const source = asRecord(props.source)
+      if (block.type === 'SpecTable' && source.kind === 'product') {
+        const resolvedRows = resolveProductSpecRowsForLocale({
+          productId: asString(source.productId),
+          confirmedFacts: ctx.confirmedFacts,
+          today: ctx.today,
+          locale: ctx.locale,
+          defaultLocale: ctx.settings.defaultLocale,
+          publicSpecAttributes: ctx.publicSpecAttributes,
+        })
+        if (resolvedRows.length === 0) continue
+        if (typeof props.title === 'string' && props.title.trim().length > 0) parts.push(props.title.trim())
+        for (const row of resolvedRows) {
+          parts.push(row.label)
+          parts.push(row.value)
+        }
+        continue
+      }
       for (const key of ['eyebrow', 'headline', 'subheadline', 'title', 'intro', 'summary', 'text', 'address', 'caption', 'templateDisclaimer']) {
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
@@ -1022,12 +1257,17 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
           }
         }
       }
-      const source = asRecord(props.source)
       if (Array.isArray(source.rows)) {
         for (const row of source.rows) {
           const r = asRecord(row)
           if (typeof r.label === 'string') parts.push(r.label)
           if (typeof r.value === 'string') parts.push(r.value)
+        }
+      }
+      if (block.type === 'ProductGrid') {
+        for (const item of resolveManualProductGridItems(props, ctx)) {
+          parts.push(item.name)
+          if (item.summary) parts.push(item.summary)
         }
       }
       if (block.type === 'CertificateWall') {
@@ -1183,18 +1423,28 @@ const BLOCK_CSS: readonly string[] = [
   `.hero-split .hero-media img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; }`,
   `.hero-full-bleed { position: relative; isolation: isolate; color: var(--color-on-primary); background: var(--color-primary); overflow: hidden; }`,
   `.hero-full-bleed .hero-inner { position: static; min-height: 28rem; align-content: center; }`,
-  `.hero-full-bleed .hero-media { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media:not(.video-placeholder) { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media.video-placeholder { position: relative; z-index: 1; color: var(--color-text); }`,
   `.hero-full-bleed .hero-media img { width: 100%; height: 100%; object-fit: cover; }`,
   `.hero-full-bleed .hero-copy { position: relative; max-width: 40rem; padding-block: 3rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }`,
   `.hero-boxed .hero-inner { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 2rem; }`,
   `.hero-boxed .hero-media img { border-radius: var(--radius-md); width: 100%; }`,
+  `.block-video .video-placeholder, .hero-media.video-placeholder { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border); background: var(--color-surface); }`,
+  `.video-placeholder iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }`,
   `@media (min-width: 48rem) { .hero-split .hero-inner { grid-template-columns: 1fr 1fr; } .hero-split.align-end .hero-copy { order: 2; } }`,
   // ProductGrid 变体
   `.product-grid-image-top .card { display: flex; flex-direction: column; gap: 0.5rem; }`,
   `.product-grid-side-by-side .card-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }`,
   `.product-grid-side-by-side .card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }`,
+  `.product-grid-side-by-side .card-body:only-child { grid-column: 1 / -1; }`,
   `.product-grid-overlay .card { position: relative; padding: 0; overflow: hidden; color: #fff; }`,
   `.product-grid-overlay .card h3 { position: absolute; inset-inline: 0; bottom: 0; margin: 0; padding: 1.5rem 1rem 0.75rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }`,
+  `.product-grid-overlay .card .card-body { position: relative; padding: 1rem; color: var(--color-text); }`,
+  `.product-grid-overlay .card .card-body h3 { position: static; padding: 0; background: none; }`,
+  `.card-body { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }`,
+  `.card-summary { margin: 0; color: var(--color-text-muted); font-size: 0.92rem; }`,
+  `.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.35rem; }`,
+  `@media (min-width: 56rem) { .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
   // 公告条
   `.block-announcement { padding-block: 0.5rem; font-size: 0.9rem; background: var(--color-primary); color: var(--color-on-primary); }`,
   `.block-announcement p { margin: 0; }`,
@@ -1379,14 +1629,99 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     )
   } else if (flags.hasForm) {
     parts.push(
+      '  function resolvePlainFormCopy(form) {',
+      '    var langEl = typeof form.closest === "function" ? form.closest("[lang]") : null;',
+      '    var rawLang = (langEl && typeof langEl.getAttribute === "function" && langEl.getAttribute("lang")) || (document.documentElement && typeof document.documentElement.getAttribute === "function" && document.documentElement.getAttribute("lang")) || (document.documentElement && document.documentElement.lang) || "en";',
+      '    var low = String(rawLang).trim().toLowerCase();',
+      '    if (low === "zh-tw" || low === "zh-hk" || low === "zh-mo" || low.indexOf("zh-hant") === 0) {',
+      '      return {',
+      '        sending: "正在送出…",',
+      '        accepted: "已受理本次提交（回執編號：{id}）。",',
+      '        unconfirmed: "未能確認受理回執（未取得有效回執編號），您填寫的內容已保留。",',
+      '        network: "連線異常，受理狀態未確認，您填寫的內容已保留。",',
+      '        rejected: "本次送出未被受理，您填寫的內容已保留，請檢查後重試。"',
+      '      };',
+      '    }',
+      '    if (low.indexOf("zh") === 0) {',
+      '      return {',
+      '        sending: "正在提交…",',
+      '        accepted: "已受理本次提交（回执编号：{id}）。",',
+      '        unconfirmed: "未能确认受理回执（未返回有效回执编号），您填写的内容已保留。",',
+      '        network: "连接异常，受理状态未确认，您填写的内容已保留。",',
+      '        rejected: "本次提交未被受理，您填写的内容已保留，请检查后重试。"',
+      '      };',
+      '    }',
+      '    return {',
+      '      sending: "Submitting…",',
+      '      accepted: "Submission accepted (reference: {id}).",',
+      '      unconfirmed: "Acceptance receipt could not be confirmed (missing valid inquiry ID). Your entries are preserved.",',
+      '      network: "Connection interrupted; acceptance could not be confirmed. Your entries are preserved.",',
+      '      rejected: "Submission was not accepted. Your entries are preserved—please check and try again."',
+      '    };',
+      '  }',
+      '  function setPlainFormStatus(statusEl, text, state, inquiryId) {',
+      '    if (!statusEl) return;',
+      '    statusEl.textContent = text;',
+      '    if (typeof statusEl.setAttribute === "function") {',
+      '      if (state) statusEl.setAttribute("data-state", state);',
+      '      else if (typeof statusEl.removeAttribute === "function") statusEl.removeAttribute("data-state");',
+      '      if (inquiryId) statusEl.setAttribute("data-inquiry-id", inquiryId);',
+      '      else if (typeof statusEl.removeAttribute === "function") statusEl.removeAttribute("data-inquiry-id");',
+      '    }',
+      '  }',
+      '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
+      '    if (httpStatus !== 200 && httpStatus !== 201) return "";',
+      '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
+      '    if (data.error !== undefined || data.code !== undefined || data.ok === false) return "";',
+      '    if (data.deduplicated !== undefined && typeof data.deduplicated !== "boolean") return "";',
+      '    if (typeof data.inquiryId !== "string") return "";',
+      '    var trimmed = data.inquiryId.trim();',
+      '    if (!trimmed || !/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(trimmed)) return "";',
+      '    if (/^(null|undefined|true|false|nan|none|pending|unknown)$/i.test(trimmed)) return "";',
+      '    return trimmed;',
+      '  }',
       '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
       '    form.addEventListener("submit", function (ev) {',
       '      ev.preventDefault();',
+      '      if (typeof form.reportValidity === "function" && !form.reportValidity()) return;',
       '      var status = form.querySelector(".form-status");',
+      '      var submitBtn = form.querySelector(\'[type="submit"]\');',
+      '      var copy = resolvePlainFormCopy(form);',
+      '      if (submitBtn) submitBtn.disabled = true;',
+      '      setPlainFormStatus(status, copy.sending, "sending", "");',
       '      var body = new FormData(form);',
       '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
-      '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || "Submitted") : "Error"; })',
-      '        .catch(function () { if (status) status.textContent = "Network error"; });',
+      '        .then(function (r) {',
+      '          var reader = typeof r.clone === "function" ? r.clone() : r;',
+      '          var readText = typeof reader.text === "function" ? reader.text() : Promise.resolve("");',
+      '          return readText.then(function (raw) {',
+      '            if (!raw || !raw.trim()) return { ok: r.ok, status: r.status, parsedOk: false, data: null };',
+      '            try {',
+      '              return { ok: r.ok, status: r.status, parsedOk: true, data: JSON.parse(raw) };',
+      '            } catch (_e) {',
+      '              return { ok: r.ok, status: r.status, parsedOk: false, data: null };',
+      '            }',
+      '          });',
+      '        })',
+      '        .then(function (res) {',
+      '          if (submitBtn) submitBtn.disabled = false;',
+      '          if (!res.ok) {',
+      '            setPlainFormStatus(status, copy.rejected, "error", "");',
+      '            return;',
+      '          }',
+      '          var verifiedId = extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data);',
+      '          if (!verifiedId) {',
+      '            setPlainFormStatus(status, copy.unconfirmed, "unconfirmed", "");',
+      '            return;',
+      '          }',
+      '          var customSuccess = (form.getAttribute("data-success-message") || "").trim();',
+      '          var msg = customSuccess || copy.accepted.replace("{id}", verifiedId);',
+      '          setPlainFormStatus(status, msg, "accepted", verifiedId);',
+      '        })',
+      '        .catch(function () {',
+      '          if (submitBtn) submitBtn.disabled = false;',
+      '          setPlainFormStatus(status, copy.network, "unconfirmed", "");',
+      '        });',
       '    });',
       '  });',
     )
@@ -1407,21 +1742,30 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasVideoTrigger) {
     parts.push(
+      '  function activateVideoTrigger(btn) {',
+      '    var box = btn.closest(".video-placeholder");',
+      '    if (!box || box.querySelector("iframe")) return;',
+      '    var provider = box.getAttribute("data-provider");',
+      '    var vid = box.getAttribute("data-video-id") || "";',
+      '    var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
+      '    if (!src) return;',
+      '    var frame = document.createElement("iframe");',
+      '    frame.src = src;',
+      '    frame.title = btn.getAttribute("aria-label") || "Video player";',
+      '    frame.allow = "autoplay; fullscreen; picture-in-picture";',
+      '    frame.allowFullscreen = true;',
+      '    box.innerHTML = "";',
+      '    box.appendChild(frame);',
+      '    if (typeof frame.focus === "function") frame.focus();',
+      '  }',
       '  document.querySelectorAll("[data-video-trigger]").forEach(function (btn) {',
-      '    btn.addEventListener("click", function () {',
-      '      var box = btn.closest(".video-placeholder");',
-      '      if (!box) return;',
-      '      var provider = box.getAttribute("data-provider");',
-      '      var vid = box.getAttribute("data-video-id") || "";',
-      '      var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
-      '      if (!src) return;',
-      '      var frame = document.createElement("iframe");',
-      '      frame.src = src;',
-      '      frame.title = btn.getAttribute("aria-label") || "Video player";',
-      '      frame.allow = "autoplay; fullscreen; picture-in-picture";',
-      '      frame.allowFullscreen = true;',
-      '      box.innerHTML = "";',
-      '      box.appendChild(frame);',
+      '    btn.addEventListener("click", function () { activateVideoTrigger(btn); });',
+      '    btn.addEventListener("keydown", function (ev) {',
+      '      if (ev.key === "Enter") { ev.preventDefault(); activateVideoTrigger(btn); }',
+      '      else if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); }',
+      '    });',
+      '    btn.addEventListener("keyup", function (ev) {',
+      '      if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); activateVideoTrigger(btn); }',
       '    });',
       '  });',
     )
@@ -1566,6 +1910,12 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
       if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
       if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
+      if (blk.type === 'Hero' && asRecord(props.media).kind === 'video' && parseValidVideoEmbed(asRecord(props.media).video) !== null) {
+        hasVideoTrigger = true
+      }
+      if (blk.type === 'Video' && parseValidVideoEmbed(props.video) !== null) {
+        hasVideoTrigger = true
+      }
       if (blk.type === 'Showcase' || blk.type === 'Tabs') hasShowcaseControls = true
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
@@ -1659,6 +2009,42 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
   ko: '홈',
 }
 
+const PRODUCT_DETAIL_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'View Details',
+  'zh-CN': '查看详情',
+  'zh-TW': '檢視詳情',
+  es: 'Ver detalles',
+  de: 'Details ansehen',
+  fr: 'Voir les détails',
+  pt: 'Ver detalhes',
+  ar: 'عرض التفاصيل',
+  ru: 'Подробнее',
+  ja: '詳細を見る',
+  vi: 'Xem chi tiết',
+  id: 'Lihat detail',
+  ms: 'Lihat butiran',
+  th: 'ดูรายละเอียด',
+  ko: '상세 보기',
+}
+
+const PRODUCT_INQUIRY_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'Send Inquiry',
+  'zh-CN': '发送询盘',
+  'zh-TW': '發送詢價',
+  es: 'Enviar consulta',
+  de: 'Anfrage senden',
+  fr: 'Envoyer une demande',
+  pt: 'Enviar consulta',
+  ar: 'إرسال استفسار',
+  ru: 'Отправить запрос',
+  ja: 'お問い合わせ',
+  vi: 'Gửi yêu cầu',
+  id: 'Kirim permintaan',
+  ms: 'Hantar pertanyaan',
+  th: 'ส่งคำถาม',
+  ko: '문의하기',
+}
+
 const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
 
 function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
@@ -1688,6 +2074,293 @@ function resolveReachableContactInquiryHref(ctx: CompileContext): string | null 
     return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
   }
   return null
+}
+
+function resolveReachableSiteInquiryHrefForLocale(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): string | null {
+  for (const candidate of pagesById.values()) {
+    if (candidate.type !== 'CONTACT') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (pageData && blocksHaveInquiryForm(asArray(pageData.content))) {
+      return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+    }
+  }
+  for (const candidate of pagesById.values()) {
+    if (candidate.type === 'CONTACT' || candidate.type === 'NOT_FOUND') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (pageData && blocksHaveInquiryForm(asArray(pageData.content))) {
+      return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+    }
+  }
+  return null
+}
+
+function resolveReachableProductInquiryHref(ctx: CompileContext): string | null {
+  if (ctx.hasPageInquiryForm) return '#inquiry'
+  return resolveReachableSiteInquiryHrefForLocale(ctx.settings, ctx.locale, ctx.pagesById)
+}
+
+function resolveManualProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
+  const source = asRecord(props.source)
+  if (source.kind !== 'manual') return []
+  const rawLimit = typeof props.limit === 'number' && Number.isFinite(props.limit) ? Math.max(1, Math.trunc(props.limit)) : 12
+  const seen = new Set<string>()
+  const out: ResolvedPublicProductCard[] = []
+  for (const rawId of asArray(source.productIds)) {
+    const id = asString(rawId).trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const product = ctx.publicProductsById.get(id)
+    if (!product) continue
+    out.push(product)
+    if (out.length >= rawLimit) break
+  }
+  return out
+}
+
+function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const title = asString(props.title)
+  const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
+  const gridVariant = resolveVariant('ProductGrid', props, ctx)
+  const variantClass = gridVariant ? ` product-grid-${escapeHtml(gridVariant)}` : ''
+  const source = asRecord(props.source)
+
+  let itemsHtml = ''
+  if (source.kind === 'manual') {
+    const selected = resolveManualProductGridItems(props, ctx)
+    const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
+    const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
+    const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
+    const inquiryHref = props.showInquiryButton === true ? resolveReachableProductInquiryHref(ctx) : null
+
+    itemsHtml = selected
+      .map((item) => {
+        const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+        const summaryHtml = item.summary ? `<p class="card-summary">${escapeHtml(item.summary)}</p>` : ''
+        const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
+        const inquiryLinkHtml = inquiryHref
+          ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
+          : ''
+        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}</div></div></article>`
+      })
+      .join('')
+  } else if (Array.isArray(props.items) && props.items.length > 0) {
+    itemsHtml = asArray(props.items)
+      .map((raw) => {
+        const item = asRecord(raw)
+        const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+        return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
+      })
+      .join('')
+  }
+
+  return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
+}
+
+function normalizeCatalogRoutePath(rawPath: string): string {
+  const clean = rawPath.split(/[?#]/)[0] ?? '/'
+  const trimmed = clean.replace(/^\/+|\/+$/g, '')
+  return trimmed.length === 0 ? '/' : `/${trimmed}`
+}
+
+function resolveLinkHrefForLocale(
+  link: Link | undefined,
+  locale: SiteLocale,
+  defaultLocale: SiteLocale,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): { href: string; external: boolean } {
+  if (!link) return { href: '#', external: false }
+  switch (link.kind) {
+    case 'page': {
+      const target = pagesById.get(link.pageId)
+      if (!target) return { href: '#', external: false }
+      return { href: localizedRoute(target.route, locale, defaultLocale), external: false }
+    }
+    case 'product':
+      return { href: localizedRoute(`/products/${link.productId}`, locale, defaultLocale), external: false }
+    case 'category':
+      return { href: localizedRoute(`/categories/${link.categoryId}`, locale, defaultLocale), external: false }
+    case 'url':
+      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
+    case 'inquiry':
+      return { href: '#inquiry', external: false }
+  }
+}
+
+function collectCatalogBlockItems(blocks: readonly unknown[], out: Record<string, unknown>[]): void {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    const props = asRecord(blk.props)
+    if (blk.type === 'Catalog' && Array.isArray(props.items)) {
+      for (const rawItem of props.items) {
+        if (rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)) {
+          out.push(rawItem as Record<string, unknown>)
+        }
+      }
+    }
+    for (const slotKey of LAYOUT_SLOT_KEYS) {
+      if (slotKey === 'items' && blk.type === 'Catalog') continue
+      if (Array.isArray(props[slotKey])) {
+        collectCatalogBlockItems(props[slotKey] as unknown[], out)
+      }
+    }
+  }
+}
+
+function buildPublicProductsByLocale(
+  input: CompileInput,
+  validatedSettings: SiteSettings,
+  resolvableFacts: ReadonlyMap<string, ResolvableFact>,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>> {
+  const defaultLocale = validatedSettings.defaultLocale
+  const locales = validatedSettings.locales
+  const out = new Map<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>()
+
+  const blockedIds = new Set<string>()
+  for (const item of input.products ?? []) {
+    const id = asString(item.id).trim()
+    if (!id) continue
+    if ((item.status ?? 'ACTIVE') !== 'ACTIVE' || item.publicVisible === false) {
+      blockedIds.add(id)
+    }
+  }
+  for (const rawCatProd of input.buyerPages?.catalog?.products ?? []) {
+    const rec = rawCatProd as unknown as Record<string, unknown>
+    const id = asString(rec.id).trim()
+    if (!id) continue
+    const st = typeof rec.status === 'string' ? rec.status : 'ACTIVE'
+    if (st !== 'ACTIVE' || rec.publicVisible === false) {
+      blockedIds.add(id)
+    }
+  }
+
+  for (const locale of locales) {
+    const publishedRoutes = new Set<string>()
+    const detailTitleByRoute = new Map<string, { readonly localeTitle: string; readonly defaultTitle: string; readonly hasExplicitLocale: boolean }>()
+
+    for (const page of input.site.pages) {
+      if (page.type === 'NOT_FOUND' || !page.route || page.route.includes(':slug')) continue
+      const doc = asRecord(page.document)
+      const localesMap = asRecord(doc.locales)
+      const rawLocaleData = localesMap[locale] as PageData | undefined
+      const rawDefaultData = localesMap[defaultLocale] as PageData | undefined
+      const effectiveData = rawLocaleData ?? rawDefaultData
+      if (!effectiveData) continue
+
+      const locRoute = normalizeCatalogRoutePath(localizedRoute(page.route, locale, defaultLocale))
+      publishedRoutes.add(locRoute)
+      const resolvedLocaleTitle = rawLocaleData
+        ? asString(resolveFactRefs(rawLocaleData.root.props.title, resolvableFacts, { locale, today: input.today })).trim()
+        : ''
+      const resolvedDefaultTitle = rawDefaultData
+        ? asString(resolveFactRefs(rawDefaultData.root.props.title, resolvableFacts, { locale: defaultLocale, today: input.today })).trim()
+        : ''
+      detailTitleByRoute.set(locRoute, {
+        localeTitle: resolvedLocaleTitle,
+        defaultTitle: resolvedDefaultTitle,
+        hasExplicitLocale: Boolean(rawLocaleData),
+      })
+    }
+
+    if (input.buyerPages?.catalog) {
+      publishedRoutes.add(normalizeCatalogRoutePath(localizedRoute('/products', locale, defaultLocale)))
+    }
+
+    const resolveReachableDetailHref = (rawHref: string): string | null => {
+      const trimmed = rawHref.trim()
+      if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null
+      const match = trimmed.match(/^([^?#]*)(.*)$/)
+      const rawPath = match?.[1] ?? trimmed
+      const suffix = match?.[2] ?? ''
+      if (rawPath.startsWith('/_api/') || rawPath.startsWith('/assets/')) return null
+      const normPath = normalizeCatalogRoutePath(rawPath)
+      const alreadyPrefixed = locales.some((loc) => loc !== defaultLocale && (normPath === `/${loc}` || normPath.startsWith(`/${loc}/`)))
+      const locPath = alreadyPrefixed ? normPath : normalizeCatalogRoutePath(localizedRoute(normPath, locale, defaultLocale))
+      if (!publishedRoutes.has(locPath)) return null
+      return `${locPath}${suffix}`
+    }
+
+    const byId = new Map<string, ResolvedPublicProductCard>()
+
+    for (const item of input.products ?? []) {
+      const id = asString(item.id).trim()
+      if (!id || blockedIds.has(id) || byId.has(id)) continue
+      const detailHref = resolveReachableDetailHref(asString(item.detailHref))
+      if (!detailHref) continue
+      const name = (typeof item.name === 'string' ? item.name : localizeText(item.name, locale, defaultLocale)).trim()
+      if (!name) continue
+      const summary = (typeof item.summary === 'string' ? item.summary : item.summary ? localizeText(item.summary, locale, defaultLocale) : '').trim()
+      let image: { readonly assetId: string; readonly alt: string } | null = null
+      if (item.image && typeof item.image.assetId === 'string' && item.image.assetId.trim().length > 0) {
+        const alt = typeof item.image.alt === 'string' ? item.image.alt : localizeText(item.image.alt, locale, defaultLocale)
+        image = { assetId: item.image.assetId.trim(), alt }
+      }
+      byId.set(id, { id, sku: asString(item.sku).trim(), name, summary, image, detailHref })
+    }
+
+    for (const p of input.buyerPages?.catalog?.products ?? []) {
+      const id = asString(p.id).trim()
+      if (!id || blockedIds.has(id) || byId.has(id)) continue
+      const detailHref = resolveReachableDetailHref(asString(p.detailHref))
+      if (!detailHref) continue
+      const routeOnly = normalizeCatalogRoutePath(detailHref)
+      const detailMeta = detailTitleByRoute.get(routeOnly)
+      let name = asString(p.name).trim()
+      if (locale !== defaultLocale && detailMeta?.hasExplicitLocale && detailMeta.localeTitle && (!name || name === detailMeta.defaultTitle)) {
+        name = detailMeta.localeTitle
+      }
+      if (!name) continue
+      const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
+      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref })
+    }
+
+    for (const page of input.site.pages) {
+      if (page.type === 'NOT_FOUND' || !page.route || page.route.includes(':slug')) continue
+      const doc = asRecord(page.document)
+      const localesMap = asRecord(doc.locales)
+      const rawPageData = (localesMap[locale] ?? localesMap[defaultLocale]) as PageData | undefined
+      if (!rawPageData) continue
+      const resolvedPage = resolveFactRefs(rawPageData, resolvableFacts, { locale, today: input.today })
+      const catalogItems: Record<string, unknown>[] = []
+      collectCatalogBlockItems(asArray(resolvedPage.content), catalogItems)
+      for (const item of catalogItems) {
+        const id = asString(item.id).trim()
+        if (!id || blockedIds.has(id) || byId.has(id)) continue
+        if ((typeof item.status === 'string' && item.status !== 'ACTIVE') || item.publicVisible === false) {
+          blockedIds.add(id)
+          continue
+        }
+        if (!item.link || typeof item.link !== 'object') continue
+        const resolvedLink = resolveLinkHrefForLocale(item.link as Link, locale, defaultLocale, pagesById)
+        if (resolvedLink.external) continue
+        const detailHref = resolveReachableDetailHref(resolvedLink.href)
+        if (!detailHref) continue
+        const name = asString(item.name).trim()
+        if (!name) continue
+        const summary = [
+          asString(item.specSummary).trim(),
+          asString(item.moq).trim() ? `MOQ: ${asString(item.moq).trim()}` : '',
+          asString(item.priceHint).trim(),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        const imgRec = asRecord(item.image)
+        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
+        byId.set(id, { id, sku: '', name, summary, image, detailHref })
+      }
+    }
+
+    out.set(locale, byId)
+  }
+
+  return out
 }
 
 function renderHeader(ctx: CompileContext, currentRoute: string): string {
@@ -1933,6 +2606,7 @@ export interface PreparedCompilePlan {
   readonly baseUrl: string
   readonly resolvableFacts: ReadonlyMap<string, ResolvableFact>
   readonly pagesById: ReadonlyMap<string, SitePageInput>
+  readonly publicProductsByLocale: ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>
   readonly cssContent: string
   readonly hashedCssPath: string
   readonly jsContent: string | null
@@ -1972,6 +2646,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     pagesById.set(page.id, page)
   }
 
+  const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
+
   const cssContent = buildThemeCss(input.theme, validation.settings)
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
@@ -2001,6 +2677,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     baseUrl,
     resolvableFacts,
     pagesById,
+    publicProductsByLocale,
     cssContent,
     hashedCssPath,
     jsContent,
@@ -2013,6 +2690,25 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     siteNoindex,
     chatAssets,
   }
+}
+
+export function buildProductGridDependencySnapshot(input: CompileInput, plan: PreparedCompilePlan): string {
+  const locales = [...plan.validatedSettings.locales].sort()
+  const snapshot = locales.map((locale) => {
+    const byId = plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS
+    const entries = [...byId.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([, card]) => ({
+        card,
+        asset: card.image ? (input.assets.get(card.image.assetId) ?? null) : null,
+      }))
+    return {
+      locale,
+      inquiryTarget: resolveReachableSiteInquiryHrefForLocale(plan.validatedSettings, locale, plan.pagesById),
+      entries,
+    }
+  })
+  return JSON.stringify(snapshot)
 }
 
 export function resolvePageFilePath(route: string, pageType: SitePageInput['type'], locale: SiteLocale, defaultLocale: SiteLocale): string {
@@ -2061,6 +2757,8 @@ export function compileSinglePageForLocale(
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
+    publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,
     theme: input.theme,
     canonicalUrl,
@@ -2238,6 +2936,8 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
+    publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,
     theme: input.theme,
     canonicalUrl,

@@ -5,6 +5,7 @@ import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import {
   appendBuyerPagesToRelease,
+  buildProductGridDependencySnapshot,
   type CompileInput,
   compileSinglePageForLocale,
   compileStaticSiteRelease,
@@ -12,6 +13,7 @@ import {
   prepareCompilePlan,
   resolveLocalizedPageRoute,
   resolvePageFilePath,
+  resolveProductSpecRowsForLocale,
 } from './compiler.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument } from './types.ts'
 
@@ -104,6 +106,72 @@ function usesDynamicAllCertificates(root: unknown): boolean {
   return false
 }
 
+function usesManualProductGrid(root: unknown): boolean {
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === null || typeof node !== 'object') continue
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item)
+      continue
+    }
+    const obj = node as Record<string, unknown>
+    if (obj.type === 'ProductGrid' && obj.props && typeof obj.props === 'object') {
+      const source = (obj.props as Record<string, unknown>).source
+      if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'manual') {
+        return true
+      }
+    }
+    for (const val of Object.values(obj)) {
+      stack.push(val)
+    }
+  }
+  return false
+}
+
+function collectProductSpecProductIds(root: unknown): Set<string> {
+  const out = new Set<string>()
+  const stack: unknown[] = [root]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === null || typeof node !== 'object') continue
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item)
+      continue
+    }
+    const obj = node as Record<string, unknown>
+    if (obj.type === 'SpecTable' && obj.props && typeof obj.props === 'object') {
+      const source = (obj.props as Record<string, unknown>).source
+      if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'product') {
+        const pid = (source as Record<string, unknown>).productId
+        if (typeof pid === 'string' && pid.trim().length > 0) {
+          out.add(pid.trim().toLowerCase())
+        }
+      }
+    }
+    for (const val of Object.values(obj)) {
+      stack.push(val)
+    }
+  }
+  return out
+}
+
+function productSpecSnapshotForProduct(productId: string, input: CompileInput, locales: readonly SiteLocale[], defaultLocale: SiteLocale): string {
+  const sortedLocales = [...locales].sort()
+  const perLocale = sortedLocales.map((locale) => ({
+    locale,
+    rows: resolveProductSpecRowsForLocale({
+      productId,
+      confirmedFacts: input.confirmedFacts,
+      today: input.today,
+      locale,
+      defaultLocale,
+      publicSpecAttributes: input.publicSpecAttributes,
+    }),
+  }))
+  return JSON.stringify(perLocale)
+}
+
 function buildFactLookup(facts: ReadonlyMap<string, FactRecord>): Map<string, FactRecord> {
   const map = new Map<string, FactRecord>()
   for (const [id, rec] of facts.entries()) {
@@ -141,6 +209,35 @@ function usableCertificateSnapshot(facts: ReadonlyMap<string, FactRecord>, today
     .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, today))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   return canonicalJson(certs)
+}
+
+function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as { type?: unknown; props?: unknown }
+    const props = blk.props && typeof blk.props === 'object' && !Array.isArray(blk.props) ? (blk.props as Record<string, unknown>) : {}
+    if (blk.type === 'ChatLauncher') return props
+    for (const slotKey of ['children', 'first', 'second', 'third', 'items']) {
+      if (Array.isArray(props[slotKey])) {
+        const nested = findChatLauncherBlockProps(props[slotKey] as unknown[])
+        if (nested) return nested
+      }
+    }
+  }
+  return null
+}
+
+function hasExplicitChatFacts(chatProps: Record<string, unknown> | null): boolean {
+  if (!Array.isArray(chatProps?.publishedFactsSummary)) return false
+  return (chatProps.publishedFactsSummary as unknown[]).some((v) => typeof v === 'string' && v.trim().length > 0)
+}
+
+function usableChatFactsSnapshot(facts: ReadonlyMap<string, FactRecord>, today: string): string {
+  const usable = [...facts.values()]
+    .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, today))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, 12)
+  return canonicalJson(usable)
 }
 
 function parsePreviousSearchIndex(previousArtifact: CompiledReleaseArtifact, locales: readonly SiteLocale[]): Map<string, SearchIndexDocument> | null {
@@ -237,8 +334,13 @@ export function compileIncrementalSiteRelease(
     }
   }
 
-  // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
+  // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更、客服开关有效态变更或站内链接目标路由变化
+  const prevChatEnabled = previousInput.enableStorefrontChat === true
+  const nextChatEnabled = nextInput.enableStorefrontChat === true
   let certSnapshotChanged: boolean | null = null
+  let chatFactsChanged: boolean | null = null
+  let productGridSnapshotChanged: boolean | null = null
+  const productSpecChangedById = new Map<string, boolean>()
   const dirtyPageIds = new Set<string>()
   const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
   const changedLocales = nextPlan.siteNoindex ? [] : changedBreadcrumbLocales(prevBreadcrumbs, nextPlan.breadcrumbScopes)
@@ -270,6 +372,37 @@ export function compileIncrementalSiteRelease(
       }
     }
 
+    if (!pageDirty && usesManualProductGrid(page.document)) {
+      if (productGridSnapshotChanged === null) {
+        try {
+          const prevPlan = prepareCompilePlan(previousInput, registry)
+          productGridSnapshotChanged = buildProductGridDependencySnapshot(previousInput, prevPlan) !== buildProductGridDependencySnapshot(nextInput, nextPlan)
+        } catch {
+          productGridSnapshotChanged = true
+        }
+      }
+      if (productGridSnapshotChanged) {
+        pageDirty = true
+      }
+    }
+
+    if (!pageDirty) {
+      const specProductIds = collectProductSpecProductIds(page.document)
+      for (const pid of specProductIds) {
+        let changed = productSpecChangedById.get(pid)
+        if (changed === undefined) {
+          const locales = nextPlan.validatedSettings.locales
+          const defLocale = nextPlan.validatedSettings.defaultLocale
+          changed = productSpecSnapshotForProduct(pid, previousInput, locales, defLocale) !== productSpecSnapshotForProduct(pid, nextInput, locales, defLocale)
+          productSpecChangedById.set(pid, changed)
+        }
+        if (changed) {
+          pageDirty = true
+          break
+        }
+      }
+    }
+
     if (!pageDirty) {
       for (const assetId of collectReferencedAssetIds(page.document)) {
         if (didAssetChange(assetId, previousInput.assets, nextInput.assets)) {
@@ -296,6 +429,22 @@ export function compileIncrementalSiteRelease(
       for (const locale of nextPlan.validatedSettings.locales) {
         const rawPageData = localesMap[locale] ?? localesMap[nextPlan.validatedSettings.defaultLocale]
         if (!rawPageData) continue
+        const chatProps = findChatLauncherBlockProps(Array.isArray(rawPageData.content) ? rawPageData.content : [])
+        const prevInjectsChat = prevChatEnabled || chatProps !== null
+        const nextInjectsChat = nextChatEnabled || chatProps !== null
+        if (prevInjectsChat !== nextInjectsChat) {
+          pageDirty = true
+          break
+        }
+        if (nextInjectsChat && !hasExplicitChatFacts(chatProps)) {
+          if (chatFactsChanged === null) {
+            chatFactsChanged = usableChatFactsSnapshot(prevFacts, previousInput.today) !== usableChatFactsSnapshot(nextFacts, nextInput.today)
+          }
+          if (chatFactsChanged) {
+            pageDirty = true
+            break
+          }
+        }
         const expectedFilePath = resolvePageFilePath(page.route, page.type, locale, nextPlan.validatedSettings.defaultLocale)
         if (!previousArtifact.files[expectedFilePath]) {
           pageDirty = true
@@ -398,7 +547,7 @@ export function compileIncrementalSiteRelease(
       motionScriptGzipBytes: nextPlan.motionScriptGzipBytes,
       searchDocumentsCount,
     },
-    mode: 'INCREMENTAL',
+    mode: prevChatEnabled !== nextChatEnabled && reusedPageIds.length === 0 ? 'FULL_REBUILD' : 'INCREMENTAL',
     recompiledPageIds,
     reusedPageIds,
   }

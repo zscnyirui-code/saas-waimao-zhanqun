@@ -1,0 +1,662 @@
+// BUYER-QUOTE-CHECKOUT-PG · 买家端动态令牌报价查看页（/quote）与里程碑结账页（/quote/checkout）静态编译入口。
+// 遵循 MWG responsive-table（tabindex="0" role="region" aria-labelledby + sticky 表头 + @container 窄屏堆叠）
+// 与 MWG dialog（原生 <dialog closedby="any" aria-labelledby>，无冗余 role/aria-modal，overscroll-behavior: contain）。
+// 静态 HTML 外壳零商业金额与零买家 PII；同源外置脚本（经 buyer-site-pages 自动外置至 /assets/buyer.<hash>.js）
+// 从 ?token= 或 /quote/<token> 解析查看令牌并请求同域只读接口 /_api/quote/<token>，失败/过期/未找到时展示中性安全提示。
+
+import type { SiteLocale } from '@platform/core'
+import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
+
+export interface BuyerQuoteCheckoutEntryConfig {
+  readonly enabled?: boolean
+  readonly apiQuoteBasePath?: string
+  readonly wireSlipUploadAction?: string
+}
+
+export interface RenderBuyerLiveQuoteEntryParams extends BuyerPageShellOptions {
+  readonly mode: 'quote' | 'checkout'
+  readonly apiQuoteBasePath?: string
+  readonly wireSlipUploadAction?: string
+  readonly quoteRouteHref: string
+  readonly checkoutRouteHref: string
+  readonly safeContactHref: string
+}
+
+type EntryLang = 'en' | 'zh-CN' | 'zh-TW' | 'ar'
+
+interface LiveEntryCopy {
+  readonly quoteTitle: string
+  readonly quoteDesc: string
+  readonly checkoutTitle: string
+  readonly checkoutDesc: string
+  readonly eyebrowQuote: string
+  readonly eyebrowCheckout: string
+  readonly loadingNotice: string
+  readonly unavailableHeading: string
+  readonly unavailableBody: string
+  readonly contactSupplierCta: string
+  readonly proceedCheckoutCta: string
+  readonly backToQuoteCta: string
+  readonly sellerLabel: string
+  readonly revisionLabel: string
+  readonly statusLabel: string
+  readonly validUntilLabel: string
+  readonly incotermLabel: string
+  readonly paymentTermsLabel: string
+  readonly leadTimeLabel: string
+  readonly totalLabel: string
+  readonly tableCaption: string
+  readonly colItem: string
+  readonly colSku: string
+  readonly colQty: string
+  readonly colUnitPrice: string
+  readonly colSubtotal: string
+  readonly milestonesHeading: string
+  readonly noMilestonesBody: string
+  readonly payHostedCta: string
+  readonly transferRefLabel: string
+  readonly expiresAtLabel: string
+  readonly pciSafeNote: string
+  readonly wireSectionTitle: string
+  readonly wirePayerRefLabel: string
+  readonly wirePaidOnLabel: string
+  readonly wireSubmitCta: string
+  readonly wireSubmittedNotice: string
+  readonly dialogTitle: string
+  readonly dialogBody: string
+  readonly dialogCancel: string
+  readonly dialogConfirm: string
+}
+
+const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
+  en: {
+    quoteTitle: 'Online Quotation & Proforma Invoice',
+    quoteDesc: 'Verify issued quotation terms, line items, and milestone settlement schedule.',
+    checkoutTitle: 'Milestone Payment Checkout',
+    checkoutDesc: 'Complete milestone settlement via licensed hosted checkout or verified bank transfer.',
+    eyebrowQuote: 'Signed Buyer Quotation Link',
+    eyebrowCheckout: 'Direct Merchant Milestone Settlement',
+    loadingNotice: 'Verifying signed quotation token...',
+    unavailableHeading: 'Quotation Link Unavailable or Expired',
+    unavailableBody:
+      'This quotation link is missing, expired, or has been superseded. Commercial details are withheld for trade privacy; please contact the supplier for an active link.',
+    contactSupplierCta: 'Contact Supplier Safely',
+    proceedCheckoutCta: 'Proceed to Milestone Checkout',
+    backToQuoteCta: 'Back to Quotation Details',
+    sellerLabel: 'Seller Legal Entity',
+    revisionLabel: 'Revision',
+    statusLabel: 'Status',
+    validUntilLabel: 'Valid Until',
+    incotermLabel: 'Incoterms',
+    paymentTermsLabel: 'Payment Terms',
+    leadTimeLabel: 'Lead Time',
+    totalLabel: 'Grand Total',
+    tableCaption: 'Issued quotation line items',
+    colItem: 'Description',
+    colSku: 'Model / SKU',
+    colQty: 'Qty',
+    colUnitPrice: 'Unit Price',
+    colSubtotal: 'Subtotal',
+    milestonesHeading: 'Active Milestone Payment Requests',
+    noMilestonesBody: 'No payable milestone request is currently open for this quotation.',
+    payHostedCta: 'Continue to Hosted Checkout',
+    transferRefLabel: 'Bank Transfer Reference',
+    expiresAtLabel: 'Expires',
+    pciSafeNote: 'Card details are entered only on the licensed payment provider domain — never on this storefront.',
+    wireSectionTitle: 'Submit Bank Wire Remittance Reference',
+    wirePayerRefLabel: 'Remittance Reference / Bank Memo',
+    wirePaidOnLabel: 'Payment Date (YYYY-MM-DD)',
+    wireSubmitCta: 'Record Wire Transfer Notice',
+    wireSubmittedNotice: 'Wire remittance notice submitted for merchant finance reconciliation.',
+    dialogTitle: 'Confirm Redirect to Payment Provider',
+    dialogBody: 'You are leaving this storefront to complete payment on an external licensed payment provider page.',
+    dialogCancel: 'Stay on Page',
+    dialogConfirm: 'Continue to Provider',
+  },
+  'zh-CN': {
+    quoteTitle: '在线报价单与形式发票',
+    quoteDesc: '核验已签发报价单条款、产品明细与分阶段付款计划。',
+    checkoutTitle: '里程碑收款结账',
+    checkoutDesc: '通过持牌托管结账页或对公银行转账完成里程碑付款。',
+    eyebrowQuote: '买家签名报价单链接',
+    eyebrowCheckout: '商户直连里程碑结算',
+    loadingNotice: '正在核验签名报价访问令牌…',
+    unavailableHeading: '报价链接不可用或已过有效期',
+    unavailableBody: '该报价链接缺失、已过期或已被新版本替代。为保护商业隐私，金额与明细已隐藏，请联系供应商获取最新有效链接。',
+    contactSupplierCta: '安全联系供应商',
+    proceedCheckoutCta: '前往里程碑付款结账',
+    backToQuoteCta: '返回报价单详情',
+    sellerLabel: '卖方法定主体',
+    revisionLabel: '版本',
+    statusLabel: '状态',
+    validUntilLabel: '有效期至',
+    incotermLabel: '贸易术语',
+    paymentTermsLabel: '付款条款',
+    leadTimeLabel: '交期',
+    totalLabel: '总计金额',
+    tableCaption: '已签发报价产品明细',
+    colItem: '规格与项目说明',
+    colSku: '型号 / SKU',
+    colQty: '数量',
+    colUnitPrice: '单价',
+    colSubtotal: '小计',
+    milestonesHeading: '当前有效里程碑收款单',
+    noMilestonesBody: '当前报价暂无待支付的里程碑收款请求。',
+    payHostedCta: '前往托管收银台支付',
+    transferRefLabel: '银行汇款附言码',
+    expiresAtLabel: '到期时间',
+    pciSafeNote: '银行卡信息仅在持牌支付机构托管页面输入，本站绝不采集或存储卡号。',
+    wireSectionTitle: '提交银行电汇付款回执附言',
+    wirePayerRefLabel: '汇款附言 / 银行流水参考号',
+    wirePaidOnLabel: '付款日期 (YYYY-MM-DD)',
+    wireSubmitCta: '提交水单核销申报',
+    wireSubmittedNotice: '电汇申报已记录，等待商户财务核对入账。',
+    dialogTitle: '确认跳转至外部支付机构',
+    dialogBody: '您即将离开当前买家站点，前往外部持牌支付机构托管页面完成付款。',
+    dialogCancel: '留在当前页',
+    dialogConfirm: '确认前往支付机构',
+  },
+  'zh-TW': {
+    quoteTitle: '線上報價單與形式發票',
+    quoteDesc: '核驗已簽發報價單條款、產品明細與分階段付款計畫。',
+    checkoutTitle: '里程碑收款結帳',
+    checkoutDesc: '透過持牌託管結帳頁或銀行電匯完成里程碑付款。',
+    eyebrowQuote: '買家簽名報價單連結',
+    eyebrowCheckout: '商戶直連里程碑結算',
+    loadingNotice: '正在核驗簽名報價存取權杖…',
+    unavailableHeading: '報價連結不可用或已過有效期',
+    unavailableBody: '此報價連結缺失、已過期或已被新版本取代。為保護商業隱私，金額與明細已隱藏，請聯絡供應商取得最新有效連結。',
+    contactSupplierCta: '安全聯絡供應商',
+    proceedCheckoutCta: '前往里程碑付款結帳',
+    backToQuoteCta: '返回報價單詳情',
+    sellerLabel: '賣方法定主體',
+    revisionLabel: '版本',
+    statusLabel: '狀態',
+    validUntilLabel: '有效期至',
+    incotermLabel: '貿易術語',
+    paymentTermsLabel: '付款條款',
+    leadTimeLabel: '交期',
+    totalLabel: '總計金額',
+    tableCaption: '已簽發報價產品明細',
+    colItem: '規格與項目說明',
+    colSku: '型號 / SKU',
+    colQty: '數量',
+    colUnitPrice: '單價',
+    colSubtotal: '小計',
+    milestonesHeading: '目前有效里程碑收款單',
+    noMilestonesBody: '目前報價暫無待付款的里程碑收款請求。',
+    payHostedCta: '前往託管收銀台付款',
+    transferRefLabel: '銀行匯款附言碼',
+    expiresAtLabel: '到期時間',
+    pciSafeNote: '信用卡資訊僅於持牌支付機構託管頁面輸入，本站絕不蒐集或儲存卡號。',
+    wireSectionTitle: '提交銀行電匯付款回執附言',
+    wirePayerRefLabel: '匯款附言 / 銀行流水參考號',
+    wirePaidOnLabel: '付款日期 (YYYY-MM-DD)',
+    wireSubmitCta: '提交水單核銷申報',
+    wireSubmittedNotice: '電匯申報已記錄，等待商戶財務核對入帳。',
+    dialogTitle: '確認跳轉至外部支付機構',
+    dialogBody: '您即將離開目前買家站點，前往外部持牌支付機構託管頁面完成付款。',
+    dialogCancel: '留在目前頁面',
+    dialogConfirm: '確認前往支付機構',
+  },
+  ar: {
+    quoteTitle: 'عرض السعر الإلكتروني والفاتورة المبدئية',
+    quoteDesc: 'تحقق من شروط عرض السعر المعتمد والبنود وجدول الدفعات المرحلية.',
+    checkoutTitle: 'صفحة دفع المرحلة المالية',
+    checkoutDesc: 'أكمل تسوية الدفعة عبر بوابة الدفع المرخصة أو التحويل البنكي الموثق.',
+    eyebrowQuote: 'رابط عرض سعر موقّع للمشتري',
+    eyebrowCheckout: 'تسوية مباشرة للمراحل المالية',
+    loadingNotice: 'جارٍ التحقق من رمز عرض السعر الموقّع...',
+    unavailableHeading: 'رابط عرض السعر غير متاح أو منتهي الصلاحية',
+    unavailableBody: 'رابط عرض السعر مفقود أو منتهي الصلاحية أو تم استبداله بإصدار أحدث. تم إخفاء التفاصيل التجارية لحماية الخصوصية.',
+    contactSupplierCta: 'التواصل الآمن مع المورد',
+    proceedCheckoutCta: 'المتابعة إلى دفع المراحل',
+    backToQuoteCta: 'العودة إلى تفاصيل عرض السعر',
+    sellerLabel: 'الكيان القانوني للبائع',
+    revisionLabel: 'الإصدار',
+    statusLabel: 'الحالة',
+    validUntilLabel: 'صالح حتى',
+    incotermLabel: 'شروط التجارة الدولية',
+    paymentTermsLabel: 'شروط الدفع',
+    leadTimeLabel: 'مدة التوريد',
+    totalLabel: 'الإجمالي الكلي',
+    tableCaption: 'بنود عرض السعر المعتمدة',
+    colItem: 'الوصف والمواصفات',
+    colSku: 'الطراز / SKU',
+    colQty: 'الكمية',
+    colUnitPrice: 'سعر الوحدة',
+    colSubtotal: 'المجموع الفرعي',
+    milestonesHeading: 'طلبات الدفع المرحلية النشطة',
+    noMilestonesBody: 'لا يوجد طلب دفع مرحلي مفتوح حالياً لهذا العرض.',
+    payHostedCta: 'المتابعة إلى صفحة الدفع المستضافة',
+    transferRefLabel: 'مرجع التحويل البنكي',
+    expiresAtLabel: 'ينتهي في',
+    pciSafeNote: 'يتم إدخال بيانات البطاقة حصراً في صفحة مزود الدفع المرخص ولا يجمع هذا الموقع أي أرقام بطاقات.',
+    wireSectionTitle: 'إرسال إشعار مرجع التحويل البنكي',
+    wirePayerRefLabel: 'مرجع التحويل / ملاحظة البنك',
+    wirePaidOnLabel: 'تاريخ الدفع (YYYY-MM-DD)',
+    wireSubmitCta: 'تسجيل إشعار التحويل البنكي',
+    wireSubmittedNotice: 'تم تسجيل إشعار التحويل البنكي بانتظار مطابقة قسم المالية.',
+    dialogTitle: 'تأكيد الانتقال إلى مزود الدفع',
+    dialogBody: 'أنت تغادر هذا الموقع لإتمام الدفع على صفحة خارجية تابعة لمزود دفع مرخص.',
+    dialogCancel: 'البقاء في الصفحة',
+    dialogConfirm: 'المتابعة إلى مزود الدفع',
+  },
+}
+
+function getLiveEntryCopy(locale: SiteLocale): LiveEntryCopy {
+  if (locale === 'zh-CN' || locale === 'zh-TW' || locale === 'ar') {
+    return LIVE_ENTRY_COPY[locale]
+  }
+  return LIVE_ENTRY_COPY.en
+}
+
+function escapeHtml(raw: string): string {
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+const LIVE_ENTRY_CSS = `
+.bt-live-quote-wrap {
+  display: grid;
+  gap: 1.5rem;
+}
+.bt-live-meta-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin-block: 1rem;
+}
+.bt-live-meta-item {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bt-border);
+  border-radius: var(--bt-radius);
+  background: var(--bt-surface);
+}
+.bt-quote-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(32rem, 80vh);
+  container-type: inline-size;
+  border: 1px solid var(--bt-border);
+  border-radius: var(--bt-radius);
+}
+.bt-quote-table-wrap table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.bt-quote-table-wrap caption {
+  text-align: start;
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+}
+.bt-quote-table-wrap thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--bt-surface);
+}
+.bt-quote-table-wrap th,
+.bt-quote-table-wrap td {
+  padding: 0.75rem 1rem;
+  text-align: start;
+  border-block-end: 1px solid var(--bt-border);
+}
+.bt-quote-table-wrap tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bt-surface);
+}
+@container (width < 600px) {
+  .bt-quote-table-wrap table,
+  .bt-quote-table-wrap thead,
+  .bt-quote-table-wrap tbody,
+  .bt-quote-table-wrap tr,
+  .bt-quote-table-wrap th,
+  .bt-quote-table-wrap td {
+    display: block;
+  }
+  .bt-quote-table-wrap thead {
+    display: none;
+  }
+  .bt-quote-table-wrap tr {
+    margin-block-end: 1rem;
+    border-block-end: 2px solid var(--bt-border);
+  }
+  .bt-quote-table-wrap tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+  .bt-quote-table-wrap td[data-col-label]::before {
+    content: attr(data-col-label) ": ";
+    font-weight: 600;
+  }
+}
+.bt-milestone-list {
+  display: grid;
+  gap: 1rem;
+}
+.bt-live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}
+.bt-live-actions .bt-btn {
+  min-block-size: 2.75rem;
+}
+dialog.bt-leave-dialog {
+  max-inline-size: min(30rem, 92vw);
+  border: 1px solid var(--bt-border);
+  border-radius: var(--bt-radius);
+  background: var(--bt-surface);
+  color: var(--bt-text);
+  padding: 1.5rem;
+}
+dialog.bt-leave-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.bt-leave-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+`
+
+function buildLiveQuoteEntryScript(): string {
+  return `(function () {
+  const root = document.querySelector('[data-live-quote-entry]');
+  if (!root) return;
+  const mode = root.getAttribute('data-entry-mode') || 'quote';
+  const apiBase = (root.getAttribute('data-api-quote-base') || '/_api/quote').replace(/\\/+$/, '');
+  const quoteHrefBase = root.getAttribute('data-quote-href') || '/quote';
+  const checkoutHrefBase = root.getAttribute('data-checkout-href') || '/quote/checkout';
+  const loadingEl = document.getElementById('bt-live-quote-loading');
+  const errorEl = document.getElementById('bt-live-quote-unavailable');
+  const contentEl = document.getElementById('bt-live-quote-content');
+  const liveRegion = document.getElementById('bt-live-quote-status');
+
+  function extractBuyerToken() {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get('token') || '').trim();
+    if (fromQuery.length >= 20 && fromQuery.length <= 256) return fromQuery;
+    const m = window.location.pathname.match(/\\/quote\\/([A-Za-z0-9_-]{20,256})(?:\\/checkout)?\\/?$/);
+    return m && m[1] ? m[1] : '';
+  }
+
+  function formatMinor(currency, minorStr) {
+    const upper = String(currency || 'USD').toUpperCase();
+    const zeroDec = upper === 'JPY' || upper === 'KRW' || upper === 'VND';
+    const raw = Number(minorStr || '0');
+    if (!Number.isFinite(raw)) return upper + ' 0';
+    const val = zeroDec ? raw.toFixed(0) : (raw / 100).toFixed(2);
+    return upper + ' ' + val;
+  }
+
+  function showUnavailable() {
+    if (loadingEl) loadingEl.hidden = true;
+    if (contentEl) contentEl.hidden = true;
+    if (errorEl) errorEl.hidden = false;
+    if (liveRegion && errorEl) {
+      const h = errorEl.querySelector('h2');
+      liveRegion.textContent = h ? h.textContent : '';
+    }
+  }
+
+  function addMetaItem(grid, label, value) {
+    if (!grid || !value) return;
+    const box = document.createElement('div');
+    box.className = 'bt-live-meta-item';
+    const dt = document.createElement('div');
+    dt.className = 'bt-eyebrow';
+    dt.textContent = label;
+    const dd = document.createElement('div');
+    dd.style.fontWeight = '600';
+    dd.textContent = value;
+    box.appendChild(dt);
+    box.appendChild(dd);
+    grid.appendChild(box);
+  }
+
+  function withQuoteQuery(basePath, code) {
+    const qs = new URLSearchParams();
+    qs.set('token', code);
+    return basePath + '?' + qs.toString();
+  }
+
+  const quoteCode = extractBuyerToken();
+  if (!quoteCode) {
+    showUnavailable();
+    return;
+  }
+
+  const checkoutLink = document.getElementById('bt-live-go-checkout');
+  if (checkoutLink) {
+    checkoutLink.setAttribute('href', withQuoteQuery(checkoutHrefBase, quoteCode));
+  }
+  const backQuoteLink = document.getElementById('bt-live-back-quote');
+  if (backQuoteLink) {
+    backQuoteLink.setAttribute('href', withQuoteQuery(quoteHrefBase, quoteCode));
+  }
+
+  fetch(apiBase + '/' + encodeURIComponent(quoteCode), {
+    method: 'GET',
+    mode: 'same-origin',
+    headers: { accept: 'application/json' }
+  })
+    .then(function (res) {
+      if (!res.ok) throw new Error('quote_not_found');
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || typeof data.quoteNumber !== 'string') {
+        showUnavailable();
+        return;
+      }
+      if (loadingEl) loadingEl.hidden = true;
+      if (errorEl) errorEl.hidden = true;
+      if (contentEl) contentEl.hidden = false;
+
+      const numEl = document.getElementById('bt-live-quote-number');
+      if (numEl) numEl.textContent = data.quoteNumber + ' · v' + String(data.revision || 1);
+
+      const metaGrid = document.getElementById('bt-live-meta-grid');
+      if (metaGrid) {
+        metaGrid.textContent = '';
+        addMetaItem(metaGrid, root.getAttribute('data-lbl-seller') || 'Seller', data.sellerLegalName || '');
+        addMetaItem(metaGrid, root.getAttribute('data-lbl-status') || 'Status', data.status || '');
+        addMetaItem(metaGrid, root.getAttribute('data-lbl-total') || 'Total', formatMinor(data.currency, data.totalMinor));
+        if (data.validUntilIso) {
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-valid') || 'Valid Until', String(data.validUntilIso).slice(0, 10));
+        }
+        if (data.incoterm) {
+          const inc = data.incotermPlace ? data.incoterm + ' ' + data.incotermPlace : data.incoterm;
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-incoterm') || 'Incoterms', inc);
+        }
+        if (data.paymentTerms) {
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-payterms') || 'Payment Terms', data.paymentTerms);
+        }
+        if (data.leadTime) {
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-leadtime') || 'Lead Time', data.leadTime);
+        }
+      }
+
+      const tbody = document.getElementById('bt-live-lines-tbody');
+      if (tbody && Array.isArray(data.lines)) {
+        tbody.textContent = '';
+        const lblSku = root.getAttribute('data-lbl-sku') || 'SKU';
+        const lblQty = root.getAttribute('data-lbl-qty') || 'Qty';
+        const lblUnit = root.getAttribute('data-lbl-unitprice') || 'Unit Price';
+        const lblSub = root.getAttribute('data-lbl-subtotal') || 'Subtotal';
+        data.lines.forEach(function (line) {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = String(line.description || '');
+          const tdSku = document.createElement('td');
+          tdSku.setAttribute('data-col-label', lblSku);
+          tdSku.textContent = String(line.sku || '—');
+          const tdQty = document.createElement('td');
+          tdQty.setAttribute('data-col-label', lblQty);
+          tdQty.textContent = line.unit ? String(line.quantity) + ' ' + String(line.unit) : String(line.quantity || '');
+          const tdPrice = document.createElement('td');
+          tdPrice.setAttribute('data-col-label', lblUnit);
+          tdPrice.textContent = formatMinor(data.currency, line.unitPriceMinor);
+          const tdSub = document.createElement('td');
+          tdSub.setAttribute('data-col-label', lblSub);
+          tdSub.textContent = formatMinor(data.currency, line.amountMinor);
+          tr.appendChild(th);
+          tr.appendChild(tdSku);
+          tr.appendChild(tdQty);
+          tr.appendChild(tdPrice);
+          tr.appendChild(tdSub);
+          tbody.appendChild(tr);
+        });
+      }
+
+      const msList = document.getElementById('bt-live-milestones');
+      const prs = Array.isArray(data.paymentRequests) ? data.paymentRequests : [];
+      if (msList) {
+        msList.textContent = '';
+        if (prs.length === 0) {
+          const emptyP = document.createElement('p');
+          emptyP.textContent = root.getAttribute('data-lbl-nomilestones') || '';
+          msList.appendChild(emptyP);
+        } else {
+          const dialog = document.getElementById('checkout-leave-dialog');
+          const dialogConfirmLink = document.getElementById('checkout-leave-confirm-link');
+          prs.forEach(function (pr) {
+            const card = document.createElement('div');
+            card.className = 'bt-card';
+            const title = document.createElement('h3');
+            title.textContent = '#' + String(pr.milestoneSeq) + ' ' + String(pr.label || pr.milestoneKind) + ' · ' + formatMinor(pr.currency, pr.amountMinor);
+            card.appendChild(title);
+            const meta = document.createElement('p');
+            meta.textContent = String(pr.method) + ' · ' + String(pr.status);
+            card.appendChild(meta);
+            if (pr.transferReference) {
+              const refP = document.createElement('p');
+              refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ' + String(pr.transferReference);
+              card.appendChild(refP);
+            }
+            if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'bt-btn bt-btn-primary';
+              btn.textContent = root.getAttribute('data-lbl-payhosted') || 'Continue';
+              btn.addEventListener('click', function () {
+                if (dialogConfirmLink) dialogConfirmLink.setAttribute('href', pr.checkoutUrl);
+                if (dialog && typeof dialog.showModal === 'function') {
+                  dialog.showModal();
+                }
+              });
+              card.appendChild(btn);
+            }
+            msList.appendChild(card);
+          });
+        }
+      }
+
+      if (liveRegion) {
+        liveRegion.textContent = data.quoteNumber;
+      }
+    })
+    .catch(function () {
+      showUnavailable();
+    });
+})();`
+}
+
+export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryParams): RenderedBuyerPageArtifact {
+  const copy = getLiveEntryCopy(input.locale)
+  const isCheckout = input.mode === 'checkout'
+  const apiQuoteBasePath = input.apiQuoteBasePath ?? '/_api/quote'
+  const wireSlipAction = input.wireSlipUploadAction ?? '/_api/payments/wire-slip'
+
+  const linesTableHtml = isCheckout
+    ? ''
+    : [
+        `<div tabindex="0" role="region" aria-labelledby="quote-lines-caption" class="bt-quote-table-wrap">`,
+        `<table>`,
+        `<caption id="quote-lines-caption">${escapeHtml(copy.tableCaption)}</caption>`,
+        `<thead>`,
+        `<tr>`,
+        `<th scope="col">${escapeHtml(copy.colItem)}</th>`,
+        `<th scope="col">${escapeHtml(copy.colSku)}</th>`,
+        `<th scope="col">${escapeHtml(copy.colQty)}</th>`,
+        `<th scope="col">${escapeHtml(copy.colUnitPrice)}</th>`,
+        `<th scope="col">${escapeHtml(copy.colSubtotal)}</th>`,
+        `</tr>`,
+        `</thead>`,
+        `<tbody id="bt-live-lines-tbody"></tbody>`,
+        `</table>`,
+        `</div>`,
+      ].join('\n')
+
+  const checkoutExtraHtml = isCheckout
+    ? [
+        `<div class="bt-card">`,
+        `<p style="margin:0">${escapeHtml(copy.pciSafeNote)}</p>`,
+        `</div>`,
+        `<dialog id="checkout-leave-dialog" class="bt-leave-dialog" closedby="any" aria-labelledby="checkout-leave-dialog-title">`,
+        `<h2 id="checkout-leave-dialog-title">${escapeHtml(copy.dialogTitle)}</h2>`,
+        `<p>${escapeHtml(copy.dialogBody)}</p>`,
+        `<form method="dialog" class="bt-live-actions">`,
+        `<button type="submit" value="cancel" class="bt-btn bt-btn-secondary" autofocus>${escapeHtml(copy.dialogCancel)}</button>`,
+        `<a id="checkout-leave-confirm-link" href="#" rel="noopener noreferrer" class="bt-btn bt-btn-primary">${escapeHtml(copy.dialogConfirm)}</a>`,
+        `</form>`,
+        `</dialog>`,
+      ].join('\n')
+    : ''
+
+  const actionLinksHtml = isCheckout
+    ? `<div class="bt-live-actions"><a id="bt-live-back-quote" class="bt-btn bt-btn-secondary" href="${escapeHtml(input.quoteRouteHref)}">${escapeHtml(copy.backToQuoteCta)}</a></div>`
+    : `<div class="bt-live-actions"><a id="bt-live-go-checkout" class="bt-btn bt-btn-primary" href="${escapeHtml(input.checkoutRouteHref)}">${escapeHtml(copy.proceedCheckoutCta)}</a></div>`
+
+  const mainHtml = [
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
+    `<header>`,
+    `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
+    `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,
+    `</header>`,
+    `<div id="bt-live-quote-status" class="bt-sr-only" aria-live="polite"></div>`,
+    `<div id="bt-live-quote-loading" class="bt-card"><p style="margin:0">${escapeHtml(copy.loadingNotice)}</p></div>`,
+    `<div id="bt-live-quote-unavailable" class="bt-card" hidden>`,
+    `<h2>${escapeHtml(copy.unavailableHeading)}</h2>`,
+    `<p>${escapeHtml(copy.unavailableBody)}</p>`,
+    `<div class="bt-live-actions"><a class="bt-btn bt-btn-primary" href="${escapeHtml(input.safeContactHref)}">${escapeHtml(copy.contactSupplierCta)}</a></div>`,
+    `</div>`,
+    `<div id="bt-live-quote-content" hidden>`,
+    `<div class="bt-card">`,
+    `<h2 id="bt-live-quote-number"></h2>`,
+    `<div id="bt-live-meta-grid" class="bt-live-meta-grid"></div>`,
+    actionLinksHtml,
+    `</div>`,
+    linesTableHtml,
+    `<section class="bt-card">`,
+    `<h2>${escapeHtml(copy.milestonesHeading)}</h2>`,
+    `<div id="bt-live-milestones" class="bt-milestone-list"></div>`,
+    `</section>`,
+    checkoutExtraHtml,
+    `</div>`,
+    `</section>`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  return renderBuyerShellDocument({
+    pageId: isCheckout ? 'P02_MILESTONE_CHECKOUT' : 'P01_QUOTE_PI',
+    figmaNodeId: isCheckout ? '45:2-P02-LIVE' : '45:2-P01-LIVE',
+    title: isCheckout ? copy.checkoutTitle : copy.quoteTitle,
+    description: isCheckout ? copy.checkoutDesc : copy.quoteDesc,
+    noindex: true,
+    shell: {
+      ...input,
+      activeNav: isCheckout ? 'payment' : 'quote',
+      includeStickyMobileBar: false,
+    },
+    mainHtml,
+    extraCss: LIVE_ENTRY_CSS,
+    inlineJs: buildLiveQuoteEntryScript(),
+  })
+}

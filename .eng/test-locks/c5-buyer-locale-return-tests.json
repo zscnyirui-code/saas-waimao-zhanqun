@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T13:20:51.335Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/c5-buyer-locale-return.test.ts",
+      "sha256": "07cb6fb123684aad3a5d5eadba7bbd89d4fd5d906ba317ac6e92130efdf7f07d"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ export type CategoryRouteCode = (typeof CATEGORY_ROUTE_CODES)[number]
 
 export type QuarantineHitReasonCode = 'HIGH_RISK_SCORE' | 'DISPOSABLE_DOMAIN' | 'HONEYPOT_TRIGGERED' | 'LINK_FLOOD' | 'SUSPICIOUS_CONTENT'
 
-export type QuarantineRiskTier = 'HIGH' | 'MEDIUM' | 'LOW'
+export type QuarantineRiskTier = 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN'
 export type AssignmentMode = 'RULES' | 'ROUND_ROBIN' | 'MANUAL'
 export type SuppressionReasonCode = 'HARD_BOUNCE' | 'SPAM_COMPLAINT' | 'BUYER_UNSUBSCRIBE' | 'GDPR_ERASURE_TOMBSTONE'
 export type ResourceSectionState = 'loading' | 'ready' | 'empty' | 'error' | 'not_connected' | 'forbidden'
@@ -28,7 +28,7 @@ export interface NormalizedQuarantineInquiry {
   readonly senderDomain: string | null
   readonly hitReasonCode: QuarantineHitReasonCode
   readonly hitReasonDetail: string
-  readonly riskScore: number
+  readonly riskScore: number | null
   readonly riskTier: QuarantineRiskTier
   readonly receivedAtIso: string
   readonly receivedAtDisplay: string
@@ -202,24 +202,64 @@ function pickString(record: Record<string, unknown>, keys: readonly string[]): s
   return ''
 }
 
+function isKnownQuarantineHitReason(raw: string): raw is QuarantineHitReasonCode {
+  const upper = raw.trim().toUpperCase()
+  return (
+    upper === 'HIGH_RISK_SCORE' || upper === 'DISPOSABLE_DOMAIN' || upper === 'HONEYPOT_TRIGGERED' || upper === 'LINK_FLOOD' || upper === 'SUSPICIOUS_CONTENT'
+  )
+}
+
 function normalizeHitReasonCode(raw: string): QuarantineHitReasonCode {
   const upper = raw.trim().toUpperCase()
-  if (
-    upper === 'HIGH_RISK_SCORE' ||
-    upper === 'DISPOSABLE_DOMAIN' ||
-    upper === 'HONEYPOT_TRIGGERED' ||
-    upper === 'LINK_FLOOD' ||
-    upper === 'SUSPICIOUS_CONTENT'
-  ) {
+  if (isKnownQuarantineHitReason(upper)) {
     return upper
   }
   return 'HIGH_RISK_SCORE'
 }
 
-function resolveRiskTier(score: number): QuarantineRiskTier {
+function parseOptionalRiskScore(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.max(0, Math.min(100, Math.round(raw)))
+  }
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    const parsed = Number(raw.trim())
+    if (Number.isFinite(parsed)) {
+      return Math.max(0, Math.min(100, Math.round(parsed)))
+    }
+  }
+  return null
+}
+
+function resolveRiskTier(score: number | null): QuarantineRiskTier {
+  if (score === null) return 'UNKNOWN'
   if (score >= 80) return 'HIGH'
   if (score >= 50) return 'MEDIUM'
   return 'LOW'
+}
+
+const NORMAL_INBOX_STATUSES = new Set(['NEW', 'IN_PROGRESS', 'TRIAGED', 'REPLIED', 'FOLLOW_UP', 'QUOTED', 'WON', 'LOST'])
+
+function isExplicitNonQuarantineItem(rec: Record<string, unknown>): boolean {
+  const itemBox = pickString(rec, ['box', 'sourceBox']).toLowerCase()
+  if (itemBox && itemBox !== 'quarantine') return true
+  if (rec.quarantined === false || rec.isQuarantined === false) return true
+  const itemStatus = pickString(rec, ['status']).toUpperCase()
+  if (NORMAL_INBOX_STATUSES.has(itemStatus) && itemBox !== 'quarantine' && rec.quarantined !== true && rec.isQuarantined !== true) {
+    return true
+  }
+  return false
+}
+
+function hasItemQuarantineProvenance(rec: Record<string, unknown>): boolean {
+  if (isExplicitNonQuarantineItem(rec)) return false
+  const itemBox = pickString(rec, ['box', 'sourceBox']).toLowerCase()
+  if (itemBox === 'quarantine') return true
+  if (rec.quarantined === true || rec.isQuarantined === true) return true
+  const itemStatus = pickString(rec, ['status']).toUpperCase()
+  if (itemStatus === 'QUARANTINED') return true
+  const rawReason = pickString(rec, ['hitReasonCode', 'reasonCode', 'quarantineReason']).toUpperCase()
+  return isKnownQuarantineHitReason(rawReason)
 }
 
 export function normalizeQuarantineInquiry(input: unknown): NormalizedQuarantineInquiry | null {
@@ -240,8 +280,7 @@ export function normalizeQuarantineInquiry(input: unknown): NormalizedQuarantine
   const summarySegments = [buyerName, buyerCompany, maskedEmail, rawSummary].filter((seg) => seg.length > 0)
   const buyerMaskedSummary = summarySegments.length > 0 ? summarySegments.join(' · ') : toShortEntityRef(rawId, 'QRN')
 
-  const rawScore = Number(rec.riskScore ?? rec.spamScore ?? 75)
-  const riskScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 75
+  const riskScore = parseOptionalRiskScore(rec.riskScore !== undefined && rec.riskScore !== null ? rec.riskScore : rec.spamScore)
   const hitReasonCode = normalizeHitReasonCode(pickString(rec, ['hitReasonCode', 'reasonCode', 'quarantineReason']))
   const rawReasonDetail = pickString(rec, ['hitReasonDetail', 'reasonDetail', 'hitReason'])
   const hitReasonDetail = redactPlaintextEmails(redactRawUuids(rawReasonDetail, 'TRC'))
@@ -265,15 +304,39 @@ export function normalizeQuarantineInquiry(input: unknown): NormalizedQuarantine
 
 export function parseQuarantineListPayload(
   payload: unknown,
-): { readonly ok: true; readonly items: readonly NormalizedQuarantineInquiry[] } | { readonly ok: false } {
+): { readonly ok: true; readonly items: readonly NormalizedQuarantineInquiry[] } | { readonly ok: false; readonly reason?: 'unverified_source' } {
+  const rec = asRecord(payload)
+  const dataRec = rec ? asRecord(rec.data) : null
+
+  if (rec) {
+    const outerBox = pickString(rec, ['box', 'sourceBox', 'scope']).toLowerCase()
+    const innerBox = dataRec ? pickString(dataRec, ['box', 'sourceBox', 'scope']).toLowerCase() : ''
+    const boxTag = outerBox || innerBox
+    if ((boxTag && boxTag !== 'quarantine') || rec.quarantineConfirmed === false || rec.isQuarantine === false || dataRec?.quarantineConfirmed === false) {
+      return { ok: false, reason: 'unverified_source' }
+    }
+  }
+
+  const envelopeConfirmed = Boolean(
+    rec &&
+      (pickString(rec, ['box', 'sourceBox', 'scope']).toLowerCase() === 'quarantine' ||
+        (dataRec && pickString(dataRec, ['box', 'sourceBox', 'scope']).toLowerCase() === 'quarantine') ||
+        rec.quarantineConfirmed === true ||
+        rec.isQuarantine === true ||
+        dataRec?.quarantineConfirmed === true ||
+        dataRec?.isQuarantine === true ||
+        Array.isArray(rec.quarantineItems) ||
+        Array.isArray(dataRec?.quarantineItems)),
+  )
+
   const unwrap = (() => {
     if (Array.isArray(payload)) return payload
-    const rec = asRecord(payload)
     if (!rec) return null
+    if (Array.isArray(rec.quarantineItems)) return rec.quarantineItems
     if (Array.isArray(rec.items)) return rec.items
     if (Array.isArray(rec.inquiries)) return rec.inquiries
-    const dataRec = asRecord(rec.data)
     if (dataRec) {
+      if (Array.isArray(dataRec.quarantineItems)) return dataRec.quarantineItems
       if (Array.isArray(dataRec.items)) return dataRec.items
       if (Array.isArray(dataRec.inquiries)) return dataRec.inquiries
     }
@@ -281,11 +344,22 @@ export function parseQuarantineListPayload(
   })()
 
   if (!unwrap) return { ok: false }
+  if (unwrap.length === 0) return { ok: true, items: [] }
+
   const items: NormalizedQuarantineInquiry[] = []
   for (const entry of unwrap) {
-    const normalized = normalizeQuarantineInquiry(entry)
+    const itemRec = asRecord(entry)
+    if (!itemRec) continue
+    if (isExplicitNonQuarantineItem(itemRec)) {
+      return { ok: false, reason: 'unverified_source' }
+    }
+    if (!envelopeConfirmed && !hasItemQuarantineProvenance(itemRec)) {
+      return { ok: false, reason: 'unverified_source' }
+    }
+    const normalized = normalizeQuarantineInquiry(itemRec)
     if (normalized) items.push(normalized)
   }
+
   return { ok: true, items }
 }
 
