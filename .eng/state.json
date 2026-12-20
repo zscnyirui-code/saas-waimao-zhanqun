@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "dfb8e29ddc98e583c64ce4066ea8c09a9f9398ee59fcc9e37d8cca54184d5923",
+  "head": "b7852ac33f644581b6f3c624504364a1ebe38f6a89942aabba91eff155931935",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6960,
+  "seq": 6963,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30718,12 +30718,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：accessibility, forms。在独占路径 apps/admin/src/app/help/diagnostics/**、apps/admin/tests/adm-self-diagnostics-ui.test.ts 与 .eng/test-locks/adm-self-diagnostics-ui-tests.json 内交付 /help/diagnostics 一键自助诊断工作台（UI-AU-13 / P1）：1) 纯 RSC 领域模型 self-diagnostics-model.ts（无客户端指令、零硬编码色值）实现目标主机名校验、GET /api/health + GET /api/site/domains + GET /api/site/releases + 外部渠道探针四项 PASS/WARN/FAIL/UNAVAILABLE 分级、邮箱/Bearer 认证头/密钥令牌/手机号/36 位 UUID 全量脱敏与 POST /api/support/tickets 严格五键载荷构造；2) 模块化客户端工作台（self-diagnostics-workbench.tsx、diagnostics-checks-section.tsx、diagnostics-bundle-ticket-section.tsx）与路由边界（page.tsx requireSession + isUnprovisionedLocalDemoSession -> LocalDemoNotice + AppShell、loading.tsx、error.tsx），支持并发 no-store 巡检、请求中禁用复查、单卡 503/403 独立隔离重试、外部边缘 DNS 与第三方支付/社媒探针诚实未连接提示及 /site/domains、/site/releases、/help 修复深链；3) 自动脱敏诊断摘要实时预览、一键复制与一键提交支持工单（503 失败重试幂等键复用、201 短单号回执与幂等键轮换），全程 DOM textContent/innerHTML 零 36 位原始 UUID 泄漏，zh-CN/en 100% 键集对齐且英文零中文残留，全交互控件 min-h-11（>=44px）。J2-03 独立锁测 5/5 全绿（关联回归 9 个测试文件 55/55 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
           "ts": "2026-12-16T08:33:12.954Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-SELF-DIAGNOSTICS-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-SELF-DIAGNOSTICS-UI-cross-review.md）。",
+          "ts": "2026-12-20T18:03:47.454Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台 /help/diagnostics 一键自助诊断工作台（UI-AU-13 / P1）",
-      "updated_at": "2026-12-16T08:33:12.954Z"
+      "updated_at": "2026-12-20T18:03:47.454Z"
     },
     "ADM-SEO-LOCALIZED-META": {
       "accept": "C9-01 / C5-09 的 /seo S02 本地编辑：仅在原有页面槽位与编辑语种内读写标题和描述，切换后预览匹配对应文案，不串用其他语种的编辑值、校验错误或保存提示。保留既有英文示例与页面共享路径、规范地址、收录、结构化数据和跳转逻辑；不新增启用语种、自动翻译、请求、持久化或发布。不改 #807 冻结测试，仅合成离线验收。",
@@ -61281,6 +61286,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-ROLES-DEVICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T09:04:00.814Z"
+    },
+    "XR-ADM-SELF-DIAGNOSTICS-UI": {
+      "accept": "完成 J2-04 六维与诊断脱敏/Zod 严格载荷/幂等工单键/外部探针诚实降级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T18:03:46.969Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SELF-DIAGNOSTICS-UI",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1331（合并提交 eb84bca2）J2-04 六维与诊断脱敏/幂等工单核查，锁测 verify-tests ok（1/1）、vitest 5/5 passed、tsc --noEmit 零报错，双语 135/135 键 100% 对称，记录 1 条非阻塞一致性建议。",
+          "ts": "2026-12-20T18:03:47.245Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SELF-DIAGNOSTICS-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T18:03:47.245Z"
     },
     "XR-ADM-SEO-META-REDIRECT-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-SEO-META-REDIRECT-API-cross-review.md，核验 J2-04 六维与 7/7 真实 PGlite 锁测，collab.mjs verify-review 通过。",
