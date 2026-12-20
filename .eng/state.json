@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "81ac4f91acacdc46dbef3785b8944f0d4f87a7130fe8c9d82de0a5e4b80282fc",
+  "head": "67370fcaa94eef9b9f1d63a3f9259bc7c5919d07013aa3aa770067aaf65d283b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6763,
+  "seq": 6766,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31513,12 +31513,17 @@
           "actor": "gemini:agy2",
           "text": "处理遗漏核查报告 §2-1 的三处已合入未挂载收口：1) editor-client.tsx 以默认折叠按钮（>=44px）挂载 #1269 EditorBlockPropsWorkbench；2) mobile-inquiry-detail.tsx 挂载 #1256 MobileInquiryMoreSheet（OG10），保留原有 OS04 弹层零破坏并诚实降级未接入的导出/标记垃圾接口；3) app-shell.tsx 顶栏挂载 /content 内容工作台入口，不修改被 FRZ-09 锁定的 14 项 DESKTOP_NAV。已查本地 modern-web-guidance：dialog、navigation-drawer、accessibility、form-factor-adaptation。J2-03 锁测 .eng/test-locks/adm-ui-mount-closeout-tests.json。",
           "ts": "2026-12-18T13:02:35.495Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审（XR-ADM-UI-MOUNT-CLOSEOUT，gemini-agy4）结论：APPROVED。详见 docs/engineering/reviews/ADM-UI-MOUNT-CLOSEOUT-cross-review.md。",
+          "ts": "2026-12-20T02:53:18.980Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "未挂载 UI 组件收口：编辑器区块属性面板、手机询盘更多底部弹层与内容工作台入口",
-      "updated_at": "2026-12-18T13:02:35.495Z"
+      "updated_at": "2026-12-20T02:53:18.980Z"
     },
     "ADM-UI-PRIMITIVES": {
       "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",
@@ -60395,6 +60400,27 @@
       "status": "completed",
       "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
       "updated_at": "2026-12-09T22:16:52.272Z"
+    },
+    "XR-ADM-UI-MOUNT-CLOSEOUT": {
+      "attempts": 0,
+      "created_at": "2026-12-20T02:53:18.407Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-UI-MOUNT-CLOSEOUT",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 PR #1282（67ac649d）独立交叉评审，结论 APPROVED。核查 J2-04 六维与 Tokens v2 / >=44px 无障碍语义无缺陷；verify-tests 通过（checked: 1, mismatches: []），vitest 3/3 passed，@platform/admin typecheck 通过。",
+          "ts": "2026-12-20T02:53:18.730Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T02:53:18.730Z"
     },
     "XR-ADM-WALLET-REFUND-INVOICE-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md，覆盖 J2-04 六维与钱包六个接口的租户 RLS、权限矩阵、不可退补偿额度拦截、零裸 UUID 暴露与锁测核验，collab.mjs verify-review 通过。",
