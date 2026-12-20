@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "914f2ee4d515b10b263912e3c20492dac2d69e915b4e6a64e81a624ed0c0c54c",
+  "head": "42710bdbaec9a73e1c20b43ff5f628a3360ed659487d42e4a7de3b861118b223",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6812,
+  "seq": 6815,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26543,12 +26543,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, agent=gemini-agy2, taskId=ADM-DIALOGS-EXPORT-SPAM-PRODUCT（UI-OV-09a / P1）。现代 Web 指南核验（MWG guide IDs: dialog, light-dismiss-a-dialog, platform-controls-dismiss-dialog, form-factor-adaptation, accessible-error-announcement, privacy；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/dialogs/export-spam-product --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 8 项全红线验收单元测试 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 验证 8/8 红灯基线，一次性锁定至 .eng/test-locks/adm-dialogs-export-spam-product-tests.json（sha256: d6c0661b6c96587f5c23241445e024fb26d8410e65bb65e88c94b1d0aff8f33c），随后交付文件清单：apps/admin/src/app/dialogs/export-spam-product/{page.tsx,loading.tsx,error.tsx,export-spam-product-model.ts,export-spam-product-overlay.tsx,export-spam-product-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 8/8 全绿 + 关联 6 套弹窗/文案卫生/双语回归共 57/57 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 0 处疑似密钥。",
           "ts": "2026-12-16T23:07:37.432Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已完成异体独立交叉评审 XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT（gemini:agy2 → gemini:agy4），结论 APPROVED，详见 docs/engineering/reviews/ADM-DIALOGS-EXPORT-SPAM-PRODUCT-cross-review.md。",
+          "ts": "2026-12-20T06:53:14.752Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "客户数据导出隐私脱敏、垃圾询盘归档/永久拉黑、新建产品与商品上下架/归档/删除生命周期确认工作台（UI-OV-09a）",
-      "updated_at": "2026-12-16T23:07:37.432Z"
+      "updated_at": "2026-12-20T06:53:14.752Z"
     },
     "ADM-DISPUTE-BANKSLIP": {
       "accept": "在独占路径 apps/admin/src/app/finance/disputes/** 与 apps/admin/tests/adm-dispute-bankslip.test.ts 内交付 /finance/disputes 工作台（UI-MB-13b）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 dispute-bankslip-model.ts、原生 <dialog> 退款二次确认组件 refund-confirm-dialog.tsx、主工作台 dispute-bankslip-workbench.tsx 与对称中英字典；2）落实财务/所有者角色守卫与 HTTP 403 无权态，非财务/所有者角色或接口 403 时渲染明确无权提示并隐藏全部举证、水单核销与退款写入按钮；3）拒付举证面板接通 GET /api/merchant/disputes/evidence-queue，支持补传签收证明与举证摘要，已过机构截止时间（deadline_passed）强拦截禁用提交并提示截止已过，完整呈现裁决状态（支持商户 won / 维持拒付 lost / 人工录入审核中 under_review），B-007 未接通时诚实说明“裁决状态仅展示人工录入结果”；4）水单与流水匹配面板接通 GET/POST /api/finance/bank-slips，采用单一语义化响应式表格（390px 卡片化折行）与 BigInt 分位金额精确比对，区分可手工核销态与不可手工核销态（金额不符、币种不符、已核销、渠道托管单、流水未到账），禁用按钮并说明阻断原因；5）退款金额与授权检查全程采用 BigInt 整数分位（结合 @platform/core currencyExponent 支持多币种精度），严格校验 > 0n 且 <= 可退余额上限（超额实时 role=\"alert\" 拦截），提交前经原生 <dialog> 二次确认，200 成功后进入 awaiting_issuer_receipt（等待机构退款回执）诚实态，404/501 诚实告知后端未接通且绝不伪造已退款到账；6）全 DOM 36 位原始 UUID 脱敏、全交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值、中英零混排与 J2-03 测试先行一次锁定。",
@@ -60283,6 +60288,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标",
       "updated_at": "2026-12-19T17:54:03.597Z"
+    },
+    "XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
+      "accept": "verify-tests 1/1、vitest 8/8、verify-review 通过、secret-scan 0 命中，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T06:53:14.265Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-DIALOGS-EXPORT-SPAM-PRODUCT 独立交叉评审（PR #1369 / ca4d43d5）：verify-tests 1/1 零篡改，vitest 8/8 通过，Tokens v2/无障碍/双语 197 键对称，secret-scan 0 命中；J2-04 六维核查未发现高/中危或阻塞缺陷（记录 4 条低危强化建议），结论 APPROVED。",
+          "ts": "2026-12-20T06:53:14.512Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-DIALOGS-EXPORT-SPAM-PRODUCT（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T06:53:14.512Z"
     },
     "XR-ADM-EDITOR-TOKENS-V2": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-EDITOR-TOKENS-V2-cross-review.md，核验 J2-04 六维与现代 Web 指南（css），collab.mjs verify-review 通过。",
