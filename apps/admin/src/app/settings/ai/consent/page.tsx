@@ -20,11 +20,13 @@ export default async function SettingsAiConsentPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  // 默认严格呈现 B-010 法务未定稿诚实状态（legalTemplateFinalized: false），且绝不向客户端透传原始会话 UUID。
+  // 默认严格呈现 B-010 法务未定稿诚实状态，且在服务端未返回真实成员进度前不将样例成员显示为真实记录。
   const initialSnapshot = buildDefaultAiConsentSnapshot({
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
     legalTemplateFinalized: false,
+    members: [],
+    memberProgressConnected: false,
   })
 
   return (

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1560 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1569 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 110 |
-| 就绪（ready） | 1261 |
+| 等待依赖（pending） | 112 |
+| 就绪（ready） | 1268 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1261
+## 就绪（ready）· 1268
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -926,6 +926,7 @@
 | XR-ADM-BUTTON-SM-TOUCH-TARGET | 独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标 | review | P1 |  | I3 |  |  |  |
 | XR-ADM-COST-CAP-DIALOG | 独立交叉评审 ADM-COST-CAP-DIALOG（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-CRM-IMPORT-PREVIEW | 独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-DEVICES-PASSKEYS-UI | 独立交叉评审 ADM-DEVICES-PASSKEYS-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | I1 |  |  |  |
 | XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT | 独立交叉评审 ADM-DIALOGS-EXPORT-SPAM-PRODUCT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-DISPUTE-BANKSLIP | 独立交叉评审 ADM-DISPUTE-BANKSLIP（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-EDITOR-TOKENS-V2 | 独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2 | review | P1 |  | C3 |  |  |  |
@@ -938,6 +939,7 @@
 | XR-ADM-MOBILE-ANALYTICS-WIRE | 独立交叉评审 ADM-MOBILE-ANALYTICS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-MOBILE-LISTS-WIRE | 独立交叉评审 ADM-MOBILE-LISTS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：商户移动端客户/产品/素材三列网格接真、原生客户交接弹窗与到期跟进工作台 | review | P1 |  | ADM |  |  |  |
 | XR-ADM-MOBILE-SHEETS-ONBOARDING-WIRE | 独立交叉评审 ADM-MOBILE-SHEETS-ONBOARDING-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：手机 /content 入口、OG08/OG09 弹层挂载与向导真库贯通 | review | P1 |  | ADM |  |  |  |
+| XR-ADM-MODEL-ROUTING-TASK-EDIT-UI | 独立交叉评审 ADM-MODEL-ROUTING-TASK-EDIT-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-NOTIFY-PREFS-MOBILE | 独立交叉评审 ADM-NOTIFY-PREFS-MOBILE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-NOTIFY-PREFS-PUT-API | 独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType] | review | P1 |  | A6 |  |  |  |
 | XR-ADM-ONBOARDING-FACT-SWIPE | 独立交叉评审 ADM-ONBOARDING-FACT-SWIPE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
@@ -956,6 +958,7 @@
 | XR-ADM-SEO-PAGE-META | 独立交叉评审 ADM-SEO-PAGE-META（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-SEO-REDIRECTS | 独立交叉评审 ADM-SEO-REDIRECTS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-UI-MOUNT-CLOSEOUT | 独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
+| XR-ADM-WALLET-BILLING-INVOICES-UI | 独立交叉评审 ADM-WALLET-BILLING-INVOICES-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | A5 |  |  |  |
 | XR-ADM-WALLET-REFUND-DISPUTE | 独立交叉评审 ADM-WALLET-REFUND-DISPUTE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-WALLET-REFUND-INVOICE-API | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-API | review | P1 |  | A5 |  |  |  |
 | XR-ADM-WALLET-TOPUP | 独立交叉评审 ADM-WALLET-TOPUP（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
@@ -973,10 +976,13 @@
 | XR-B7-TM-PAIR-RECONFIRM | 独立交叉评审 B7-TM-PAIR-RECONFIRM | review | P1 |  | B7 |  |  |  |
 | XR-BUYER-ZH-DEMO-WORDING | 独立交叉评审 BUYER-ZH-DEMO-WORDING（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | BUYER |  |  |  |
 | XR-C5-BUYER-LOCALE-RETURN | 独立交叉评审 C5-BUYER-LOCALE-RETURN（实现 gemini-agy1 → 评审 gemini-agy4）：买家模板语言切换器回切同页默认语种 | review | P1 |  | C5 |  |  |  |
+| XR-C5-HREFLANG-INDEXABLE-SIBLINGS | 独立交叉评审 C5-HREFLANG-INDEXABLE-SIBLINGS | review | P1 |  | C5 |  |  |  |
 | XR-C6-FACT-QA-LOCATION-PG | 独立交叉评审 C6-FACT-QA-LOCATION-PG | review | P1 |  | C6 |  |  |  |
 | XR-C7-CATEGORY-MATCH | 独立交叉评审 C7-CATEGORY-MATCH | review | P1 |  | C7 |  |  |  |
 | XR-C7-PRODUCT-GRID | 独立交叉评审 C7-PRODUCT-GRID | review | P1 |  | C7 |  |  |  |
 | XR-C7-PRODUCT-SPEC | 独立交叉评审 C7-PRODUCT-SPEC（实现 gemini-agy1 → 评审 gemini-agy4）：按商品绑定规格表展示已确认公开参数与增量失效 | review | P1 |  | C7 |  |  |  |
+| XR-C7-SEARCH-CERTIFICATE-WALL | 独立交叉评审 C7-SEARCH-CERTIFICATE-WALL | review | P1 |  | C7 |  |  |  |
+| XR-C7-SEARCH-EXCERPT-UNICODE | 独立交叉评审 C7-SEARCH-EXCERPT-UNICODE | review | P1 |  | C7 |  |  |  |
 | XR-C7-VIDEO-ENTRY | 独立交叉评审 C7-VIDEO-ENTRY | review | P1 |  | C7 |  |  |  |
 | XR-CT-NEW-SKU-BATCH-GATE | 独立交叉评审 CT-NEW-SKU-BATCH-GATE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | CT |  |  |  |
 | XR-CT-VARIANT-PRICE-VALIDITY | 独立交叉评审 CT-VARIANT-PRICE-VALIDITY（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | CT |  |  |  |
@@ -1014,6 +1020,7 @@
 | XR-SEC-CSP-HEADERS | 独立交叉评审 SEC-CSP-HEADERS | review | P1 |  | I2 |  |  |  |
 | XR-TPL-T01-LIGHTING-8P | 独立交叉评审 TPL-T01-LIGHTING-8P（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | TPL |  |  |  |
 | XR-TPL-T02-APPLIANCE-8P | 独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | TPL |  |  |  |
+| XR-WWW-HOME-REDESIGN | 独立交叉评审 WWW-HOME-REDESIGN（实现 gemini-agy3 → 评审 gemini-agy4） | review | P1 |  | I7 |  |  |  |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |
 | A2-MEMBER-TENANT-STATE-PG | A2：在已认证的成员事务内只读核对当前租户生命周期 | feature | P2 | FRZ-03、FRZ-04、PKG-18 | A2 |  |  |  |
 | A3-CHURN-LATE-WINDOW-DEDUPE | A3-12 首次评估已到 72 小时的向导提醒去重 | fix | P2 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
@@ -1331,7 +1338,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 110
+## 等待依赖（pending）· 112
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1405,6 +1412,7 @@
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| OPS-KYB-PROCESSING-API-WIRE | 挂载平台运营台企业验证乐观锁复核与 O30/O46 数据处理活动登记簿 PostgreSQL HTTP API 路由 | feature | P1 | OPS-MIG-KYB-CASE-VERSION、OPS-MIG-PROCESSING-ACTIVITY | I1 |  |  |  |
 | OPS-LAUNCH-POLISH | 运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情） | feature | P1 | OPS-FULL-CONSOLE-SLICE、OPS-O05-O43-DETAILS | I1 |  |  |  |
 | QUOTE-PAY-AC-AFTER-STATES | 买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04） | feature | P1 | QUOTE-PAY-AC-OUTCOME-STATES | E4 |  |  |  |
 | REFERRAL-ADMIN-UI | 商户后台：我的推荐码、分享链接与返利收益 | feature | P1 | REFERRAL-SHARE-ACCRUAL | I7 |  |  |  |
@@ -1416,6 +1424,7 @@
 | SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
 | WWW-JOIN-OPEN-SIGNUP | 官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
 | WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
+| XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立交叉评审 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4（企业数字替代确认联动档案、待同步清单与编辑器预检） | review | P1 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | B3 |  |  |  |
 | XR-CT-ASSET-UPLOAD-FOLDERS | 独立交叉评审 CT-ASSET-UPLOAD-FOLDERS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | CT-ASSET-UPLOAD-FOLDERS | CT |  |  |  |
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |

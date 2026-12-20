@@ -10,6 +10,58 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy4：完成 WWW-HOME-REDESIGN 独立交叉评审（APPROVED）（XR-WWW-HOME-REDESIGN）</h3>
+      <p>gemini-agy4 完成对 PR #1439（b9da4033，gemini-agy3）官网首页改版的 J2-04 六维与 Tokens v2/无障碍/LCP 图像核查；verify-tests、vitest（23/23）与 tsc --noEmit 全部通过，评审结论为 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:swarm：完成 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 独立交叉评审（APPROVED）（XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4）</h3>
+      <p>新增 docs/engineering/reviews/B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4-cross-review.md，六维审查与实跑核验全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:swarm：打通平台运营台 KYB 乐观锁复核与 O30/O46 数据处理活动 HTTP API 路由（OPS-KYB-PROCESSING-API-WIRE）</h3>
+      <p>挂载运营台 KYB 版本锁判定、高危双人复核终审与数据处理活动登记路由并锁定全迁移真库验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:swarm：收紧商户 AI 同意书成员确认进度为仅采信服务端权威记录（ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY）</h3>
+      <p>消除常规页面缺省样例成员伪装、所有者签署代确认与本地点击伪造已确认行为，补齐双语无障碍说明与独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy2：完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审（APPROVED）（XR-C7-SEARCH-EXCERPT-UNICODE）</h3>
+      <p>独立审阅离线搜索摘要 Unicode 代理对边界截断实现，复核 6 项锁定测试全绿并出具 APPROVED 评审报告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：D5-CHAT-WIDGET-LEAD-BRIDGE：接通买家客服浮窗明确同意留资后的同源询盘受理与回执编号（D5-CHAT-WIDGET-LEAD-BRIDGE）</h3>
+      <p>在 storefront-worker、crm-inquiries 与 renderer 浮窗脚本间打通正式同域头校验、同会话签名留资移交令牌（经服务端 Turnstile 沙盒核验）及站内落地页保留，确保买家明确同意留资后展示的服务端回执编号与商户收件箱唯一 AI_CHAT_HANDOFF 询盘编号、正文及落地页完全一致（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-DOWNLOAD-FILE：修复买家技术下载页 B09 公开 /files 资料链接被误改写为询价网页（C7-DOWNLOAD-FILE）</h3>
+      <p>在 apps/renderer/src/buyer-site-pages.ts 与 compiler.ts 识别同版显式提供的公开 /files/* 资源并保留原始下载路径，对缺失或超范围链接降级到同语种 /inquiry 时剥离 download 属性避免伪装下载，锁定英简 B07-&gt;B09 Worker 端到端验收测试（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：官网 /join 开放注册：推荐码选填（WWW-JOIN-OPEN-SIGNUP）</h3>
+      <p>按所有者 2026-12-18 决定，官网 /join 不再要求邀请码：只填公司名称和工作邮箱即可继续；推荐码一栏选填，填了才校验格式；支持 /join?ref=推荐码 预填，交接到商户后台时带 referral 参数；中英文案去掉邀请制字样。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy4：完成 ADM-MODEL-ROUTING-TASK-EDIT-UI 独立交叉评审（APPROVED）（XR-ADM-MODEL-ROUTING-TASK-EDIT-UI）</h3>
+      <p>gemini-agy4 完成对 PR #1336（db596ecf，gemini-agy2）七类任务模型路由编辑矩阵的 J2-04 六维与 Tokens v2/无障碍/权威回执核查；verify-tests、vitest（39/39）与 tsc --noEmit 全部通过，评审结论为 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy4：完成 ADM-DEVICES-PASSKEYS-UI 独立交叉评审（APPROVED）（XR-ADM-DEVICES-PASSKEYS-UI）</h3>
+      <p>gemini-agy4 完成对 PR #1334（32b1495e，gemini-agy2）设备会话与通行密钥管理工作台的 J2-04 六维与 Tokens v2/无障碍/UUID 脱敏核查；verify-tests、vitest（9/9）与 tsc --noEmit 全部通过，评审结论为 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy4：完成 ADM-WALLET-BILLING-INVOICES-UI 独立交叉评审（APPROVED）（XR-ADM-WALLET-BILLING-INVOICES-UI）</h3>
+      <p>gemini-agy4 完成对 PR #1333（9fa2109a，gemini-agy2）钱包账单明细、发票历史与样票核对工作台的 J2-04 六维与 Tokens v2/无障碍/整数分核算核查；verify-tests、vitest（8/8）与 tsc --noEmit 全部通过，评审结论为 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy2：完成 C5-HREFLANG-INDEXABLE-SIBLINGS 独立交叉评审（APPROVED）（XR-C5-HREFLANG-INDEXABLE-SIBLINGS）</h3>
+      <p>独立审阅静态站多语 hreflang 可索引同级链接生成实现，复核 13 项锁定测试全绿并出具 APPROVED 评审报告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy2：完成 C7-SEARCH-CERTIFICATE-WALL 独立交叉评审（APPROVED）（XR-C7-SEARCH-CERTIFICATE-WALL）</h3>
+      <p>独立审阅证书墙买家离线搜索索引提取与增量构建实现，复核 9 项锁定测试全绿并出具 APPROVED 评审报告。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy2：完成 B7-TM-PAIR-RECONFIRM 独立交叉评审（APPROVED）（XR-B7-TM-PAIR-RECONFIRM）</h3>
       <p>独立审阅翻译记忆语言对变更重确认数据库约束，复核 SQL 锁定测试全绿并出具 APPROVED 评审报告。</p>
     </article>

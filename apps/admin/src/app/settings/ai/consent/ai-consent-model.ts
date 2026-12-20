@@ -50,6 +50,7 @@ export interface AiConsentSnapshot {
   readonly withdrawnAt: string | null
   readonly formattedWithdrawnAt: string | null
   readonly members: readonly AiConsentMemberEntry[]
+  readonly memberProgressConnected?: boolean
   readonly diffClauses: readonly AiConsentDiffClause[]
   readonly impactEntries: readonly AiFeatureImpactEntry[]
 }
@@ -69,6 +70,7 @@ export interface SignConsentGateInput {
   readonly submitting?: boolean
 }
 
+const UUID_SINGLE_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
 const ISO_TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):?(\d{2}))$/i
 
@@ -126,7 +128,7 @@ function shortDeterministicHash(seed: string): string {
   return (hash % 1679616).toString(36).toUpperCase().padStart(4, '0')
 }
 
-/** 校验服务端返回的签署或撤回时间是否为真实日历范围内的有效 ISO-8601 时间戳。 */
+/** 校验服务端返回的签署、撤回或成员确认时间是否为真实日历范围内的有效 ISO-8601 时间戳。 */
 export function isValidConsentTimestamp(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const trimmed = value.trim()
@@ -163,6 +165,16 @@ export function redactRawUuid(value: string, fallbackPrefix = 'REF'): string {
   return replaced || `${fallbackPrefix}-0000`
 }
 
+/** 判定单条成员记录是否同时具备同一成员标识、当前目标版本及有效服务端确认时间戳。 */
+export function isAuthoritativeConfirmedMember(member: AiConsentMemberEntry, currentVersion = AI_CONSENT_CURRENT_VERSION): boolean {
+  if (typeof member.code !== 'string') return false
+  const code = member.code.trim()
+  if (!code || UUID_SINGLE_RE.test(code)) return false
+  if (member.confirmationState !== 'CONFIRMED_V13') return false
+  if (typeof member.confirmedVersion !== 'string' || member.confirmedVersion.trim() !== currentVersion) return false
+  return isValidConsentTimestamp(member.confirmedAt)
+}
+
 /** 判定阅读滚动容器是否真正滚动到底部（未测量 0/0/0 或负数一律返回 false）。 */
 export function isScrolledToConsentBottom(metrics: ScrollViewportMetrics, tolerancePx = 24): boolean {
   const { scrollTop, clientHeight, scrollHeight } = metrics
@@ -197,17 +209,36 @@ export function canSignAiConsent(input: SignConsentGateInput): boolean {
   return true
 }
 
-export function summarizeMemberConfirmations(members: readonly AiConsentMemberEntry[]): {
+export function summarizeMemberConfirmations(
+  members: readonly AiConsentMemberEntry[],
+  currentVersion = AI_CONSENT_CURRENT_VERSION,
+): {
   readonly confirmedCount: number
   readonly totalCount: number
   readonly percent: number
   readonly isComplete: boolean
 } {
-  const totalCount = members.length
+  const deduped = new Map<string, AiConsentMemberEntry>()
+  for (const member of members) {
+    if (!member || typeof member.code !== 'string') continue
+    const key = member.code.trim()
+    if (!key) continue
+    const prev = deduped.get(key)
+    if (!prev || (!isAuthoritativeConfirmedMember(prev, currentVersion) && isAuthoritativeConfirmedMember(member, currentVersion))) {
+      deduped.set(key, member)
+    }
+  }
+
+  const totalCount = deduped.size
   if (totalCount === 0) {
     return { confirmedCount: 0, totalCount: 0, percent: 0, isComplete: false }
   }
-  const confirmedCount = members.filter((m) => m.confirmationState === 'CONFIRMED_V13').length
+  let confirmedCount = 0
+  for (const member of deduped.values()) {
+    if (isAuthoritativeConfirmedMember(member, currentVersion)) {
+      confirmedCount += 1
+    }
+  }
   const percent = Math.round((confirmedCount / totalCount) * 100)
   return {
     confirmedCount,
@@ -236,23 +267,55 @@ export function formatTimestampInTimeZone(iso: string, timeZone: string, locale:
   }
 }
 
-function sanitizeMemberEntry(raw: Partial<AiConsentMemberEntry>, index: number): AiConsentMemberEntry {
+function sanitizeMemberEntry(raw: Partial<AiConsentMemberEntry>, index: number, currentVersion = AI_CONSENT_CURRENT_VERSION): AiConsentMemberEntry | null {
+  if (!isPlainRecord(raw)) return null
+  const rawCode = typeof raw.code === 'string' ? raw.code.trim() : ''
+  if (!rawCode) return null
+
   const role: MemberRoleKind = raw.role === 'OWNER' || raw.role === 'ADMIN' || raw.role === 'MEMBER' ? raw.role : 'MEMBER'
-  const confirmationState: MemberConfirmationState =
-    raw.confirmationState === 'CONFIRMED_V13' || raw.confirmationState === 'OUTDATED_V12' || raw.confirmationState === 'PENDING'
-      ? raw.confirmationState
-      : 'PENDING'
-  const fallbackCode = `MBR-${String(index + 1).padStart(2, '0')}`
-  const code = redactRawUuid(typeof raw.code === 'string' && raw.code.trim() ? raw.code : fallbackCode, 'MBR')
+  const code = redactRawUuid(rawCode, 'MBR')
   const displayName = redactRawUuid(typeof raw.displayName === 'string' && raw.displayName.trim() ? raw.displayName : `Member ${index + 1}`, 'MBR')
+  const rawVersion = typeof raw.confirmedVersion === 'string' && raw.confirmedVersion.trim() ? redactRawUuid(raw.confirmedVersion.trim(), 'VER') : null
+  const validConfirmedAt = isValidConsentTimestamp(raw.confirmedAt) ? raw.confirmedAt.trim() : null
+
+  let confirmationState: MemberConfirmationState = 'PENDING'
+  let confirmedVersion: string | null = null
+  let confirmedAt: string | null = null
+
+  if (raw.confirmationState === 'CONFIRMED_V13' && rawVersion === currentVersion && validConfirmedAt !== null) {
+    confirmationState = 'CONFIRMED_V13'
+    confirmedVersion = rawVersion
+    confirmedAt = validConfirmedAt
+  } else if (rawVersion !== null && rawVersion !== currentVersion && validConfirmedAt !== null) {
+    confirmationState = 'OUTDATED_V12'
+    confirmedVersion = rawVersion
+    confirmedAt = validConfirmedAt
+  }
+
   return {
     code,
     displayName,
     role,
     confirmationState,
-    confirmedVersion: typeof raw.confirmedVersion === 'string' ? redactRawUuid(raw.confirmedVersion, 'VER') : null,
-    confirmedAt: typeof raw.confirmedAt === 'string' ? raw.confirmedAt : null,
+    confirmedVersion,
+    confirmedAt,
   }
+}
+
+function sanitizeAndDedupeMembers(
+  rawList: readonly Partial<AiConsentMemberEntry>[],
+  currentVersion = AI_CONSENT_CURRENT_VERSION,
+): readonly AiConsentMemberEntry[] {
+  const byCode = new Map<string, AiConsentMemberEntry>()
+  rawList.forEach((item, idx) => {
+    const sanitized = sanitizeMemberEntry(item, idx, currentVersion)
+    if (!sanitized) return
+    const existing = byCode.get(sanitized.code)
+    if (!existing || (!isAuthoritativeConfirmedMember(existing, currentVersion) && isAuthoritativeConfirmedMember(sanitized, currentVersion))) {
+      byCode.set(sanitized.code, sanitized)
+    }
+  })
+  return [...byCode.values()]
 }
 
 function sanitizeReceipt(
@@ -302,6 +365,10 @@ export interface DefaultConsentSnapshotOverrides extends Partial<AiConsentSnapsh
  * 默认严格保持 `legalTemplateFinalized: false`（诚实表达 B-010 法务文本待定稿门禁），且绝不伪造缺省签署回执或撤回时间。
  */
 export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotOverrides = {}): AiConsentSnapshot {
+  const currentVersion =
+    typeof overrides.currentVersion === 'string' && overrides.currentVersion.trim() ? overrides.currentVersion.trim() : AI_CONSENT_CURRENT_VERSION
+  const previousVersion =
+    typeof overrides.previousVersion === 'string' && overrides.previousVersion.trim() ? overrides.previousVersion.trim() : AI_CONSENT_PREVIOUS_VERSION
   const tenantTimeZone = typeof overrides.tenantTimeZone === 'string' && overrides.tenantTimeZone.trim() ? overrides.tenantTimeZone.trim() : 'Asia/Shanghai'
   const signerDisplayName = redactRawUuid(
     typeof overrides.signerDisplayName === 'string' && overrides.signerDisplayName.trim() ? overrides.signerDisplayName : 'Workspace Owner',
@@ -313,8 +380,11 @@ export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotO
       : 'UPGRADE_REQUIRED'
   const legalTemplateFinalized = Boolean(overrides.legalTemplateFinalized)
   const isOwner = overrides.isOwner !== undefined ? Boolean(overrides.isOwner) : true
-  const members = Array.isArray(overrides.members) ? overrides.members.map((m, idx) => sanitizeMemberEntry(m, idx)) : DEFAULT_MEMBERS
-  const receipt = overrides.receipt ? sanitizeReceipt(overrides.receipt, tenantTimeZone, signerDisplayName) : null
+  const hasExplicitMembers = Array.isArray(overrides.members)
+  const members = sanitizeAndDedupeMembers(hasExplicitMembers ? overrides.members : DEFAULT_MEMBERS, currentVersion)
+  const memberProgressConnected =
+    typeof overrides.memberProgressConnected === 'boolean' ? overrides.memberProgressConnected : !hasExplicitMembers || members.length > 0
+  const receipt = overrides.receipt ? sanitizeReceipt(overrides.receipt, tenantTimeZone, signerDisplayName, currentVersion) : null
   const withdrawnAt = typeof overrides.withdrawnAt === 'string' && isValidConsentTimestamp(overrides.withdrawnAt) ? overrides.withdrawnAt.trim() : null
   const formattedWithdrawnAt =
     withdrawnAt !== null
@@ -331,8 +401,8 @@ export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotO
         : requestedStatus
 
   return {
-    currentVersion: AI_CONSENT_CURRENT_VERSION,
-    previousVersion: AI_CONSENT_PREVIOUS_VERSION,
+    currentVersion,
+    previousVersion,
     status,
     legalTemplateFinalized,
     isOwner,
@@ -342,12 +412,13 @@ export function buildDefaultAiConsentSnapshot(overrides: DefaultConsentSnapshotO
     withdrawnAt: status === 'REVOKED' ? withdrawnAt : null,
     formattedWithdrawnAt: status === 'REVOKED' ? formattedWithdrawnAt : null,
     members,
+    memberProgressConnected,
     diffClauses: overrides.diffClauses ?? DEFAULT_DIFF_CLAUSES,
     impactEntries: overrides.impactEntries ?? DEFAULT_IMPACT_ENTRIES,
   }
 }
 
-/** 归一化服务端返回的同意书载荷并彻底剥离任何原始 UUID；确认数据缺失时保留原状态，不伪造替代回执或时间。 */
+/** 归一化服务端返回的同意书载荷并彻底剥离任何原始 UUID；确认数据缺失时保留原状态，不伪造替代回执或成员确认时间。 */
 export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiConsentSnapshot): AiConsentSnapshot {
   const base = fallback ?? buildDefaultAiConsentSnapshot()
   if (!isPlainRecord(raw)) return base
@@ -359,9 +430,10 @@ export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiCons
   )
   const legalTemplateFinalized = typeof raw.legalTemplateFinalized === 'boolean' ? raw.legalTemplateFinalized : base.legalTemplateFinalized
   const isOwner = typeof raw.isOwner === 'boolean' ? raw.isOwner : base.isOwner
-  const members = Array.isArray(raw.members)
-    ? raw.members.map((item, idx) => sanitizeMemberEntry((item ?? {}) as Partial<AiConsentMemberEntry>, idx))
-    : base.members
+  const hasRemoteMembers = Array.isArray(raw.members)
+  const members = hasRemoteMembers ? sanitizeAndDedupeMembers(raw.members as readonly Partial<AiConsentMemberEntry>[], base.currentVersion) : base.members
+  const memberProgressConnected =
+    typeof raw.memberProgressConnected === 'boolean' ? raw.memberProgressConnected : hasRemoteMembers ? true : (base.memberProgressConnected ?? true)
 
   const candidateReceipt = raw.receipt !== undefined ? sanitizeReceipt(raw.receipt, tenantTimeZone, signerDisplayName, base.currentVersion) : base.receipt
   const candidateWithdrawnAt = raw.withdrawnAt !== undefined ? (isValidConsentTimestamp(raw.withdrawnAt) ? raw.withdrawnAt.trim() : null) : base.withdrawnAt
@@ -398,6 +470,7 @@ export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiCons
     tenantTimeZone,
     signerDisplayName,
     members,
+    memberProgressConnected,
     receipt,
     withdrawnAt,
     formattedWithdrawnAt: status === 'REVOKED' ? (candidateFormattedWithdrawnAt ?? base.formattedWithdrawnAt ?? undefined) : null,
@@ -406,7 +479,7 @@ export function normalizeRemoteAiConsentSnapshot(raw: unknown, fallback?: AiCons
 
 /**
  * 仅当签署端点返回符合契约的权威确认载荷（当前版本、非空服务端回执编号与有效签署时间）时生成新快照；
- * 任一字段缺失或非法一律返回 `null`，绝不在客户端伪造回执编号或时间戳。
+ * 所有者签署回执绝不自动代替成员确认、不写入成员确认时间、不增加已确认人数（除非服务端响应显式携带权威 members 列表）。
  */
 export function applyAuthoritativeSignedConsent(
   prev: AiConsentSnapshot,
@@ -436,16 +509,11 @@ export function applyAuthoritativeSignedConsent(
   const formattedSignedAt = formatTimestampInTimeZone(validatedReceipt.signedAt, validatedReceipt.tenantTimeZone, input.locale)
   if (!formattedSignedAt) return null
 
-  const updatedMembers = prev.members.map((m) =>
-    m.role === 'OWNER'
-      ? {
-          ...m,
-          confirmationState: 'CONFIRMED_V13' as const,
-          confirmedVersion: prev.currentVersion,
-          confirmedAt: validatedReceipt.signedAt,
-        }
-      : m,
-  )
+  const hasRemoteMembers = Array.isArray(remoteObj.members)
+  const nextMembers = hasRemoteMembers
+    ? sanitizeAndDedupeMembers(remoteObj.members as readonly Partial<AiConsentMemberEntry>[], prev.currentVersion)
+    : prev.members
+  const nextMemberProgressConnected = hasRemoteMembers ? true : prev.memberProgressConnected
 
   return {
     ...prev,
@@ -453,7 +521,8 @@ export function applyAuthoritativeSignedConsent(
     tenantTimeZone: validatedReceipt.tenantTimeZone,
     withdrawnAt: null,
     formattedWithdrawnAt: null,
-    members: updatedMembers,
+    members: nextMembers,
+    memberProgressConnected: nextMemberProgressConnected,
     receipt: {
       ...validatedReceipt,
       formattedSignedAt,
@@ -494,18 +563,7 @@ export function applyAuthoritativeWithdrawnConsent(
   }
 }
 
-export function confirmMemberVersionSnapshot(prev: AiConsentSnapshot, memberCode: string, confirmedAtIso: string): AiConsentSnapshot {
-  return {
-    ...prev,
-    members: prev.members.map((m) =>
-      m.code === memberCode
-        ? {
-            ...m,
-            confirmationState: 'CONFIRMED_V13' as const,
-            confirmedVersion: AI_CONSENT_CURRENT_VERSION,
-            confirmedAt: confirmedAtIso,
-          }
-        : m,
-    ),
-  }
+/** 本地未持久化点击不得代替服务端成员确认或写入确认时间，原样返回快照以保持导出兼容。 */
+export function confirmMemberVersionSnapshot(prev: AiConsentSnapshot, _memberCode: string, _confirmedAtIso: string): AiConsentSnapshot {
+  return prev
 }

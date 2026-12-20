@@ -1,6 +1,6 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
@@ -10,6 +10,107 @@ import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
+
+const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
+const runtimeHmacKeys = new WeakMap<PlatformBackendRuntime, Buffer>()
+
+function getRuntimeHmacKey(runtime: PlatformBackendRuntime): Buffer {
+  let key = runtimeHmacKeys.get(runtime)
+  if (!key) {
+    key = randomBytes(32)
+    runtimeHmacKeys.set(runtime, key)
+  }
+  return key
+}
+
+function verifySameOriginRequest(request: Request, url: URL, expectedHostname: string): boolean {
+  const normExpected = normalizeHostname(expectedHostname)
+  if (!normExpected) return false
+
+  const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase()
+  if (secFetchSite && secFetchSite !== 'same-origin') {
+    return false
+  }
+
+  const originRaw = request.headers.get('origin')?.trim()
+  if (originRaw) {
+    try {
+      const parsed = new URL(originRaw)
+      if (normalizeHostname(parsed.hostname) !== normExpected || parsed.protocol !== url.protocol) {
+        return false
+      }
+    } catch {
+      return false
+    }
+  }
+
+  const refererRaw = request.headers.get('referer')?.trim()
+  if (refererRaw) {
+    try {
+      const parsed = new URL(refererRaw)
+      if (normalizeHostname(parsed.hostname) !== normExpected || parsed.protocol !== url.protocol) {
+        return false
+      }
+    } catch {
+      return false
+    }
+  }
+
+  return true
+}
+
+function issueChatLeadHandoffToken(
+  runtime: PlatformBackendRuntime,
+  params: { readonly tenantId: string; readonly hostname: string; readonly sessionId: string; readonly nowMs: number },
+): string {
+  const encodedPayload = Buffer.from(
+    JSON.stringify({
+      t: params.tenantId,
+      h: normalizeHostname(params.hostname),
+      s: params.sessionId,
+      e: params.nowMs + CHAT_LEAD_TOKEN_TTL_MS,
+    }),
+    'utf8',
+  ).toString('base64url')
+  const sig = createHmac('sha256', getRuntimeHmacKey(runtime)).update(encodedPayload).digest('base64url')
+  return `${encodedPayload}.${sig}`
+}
+
+function verifyChatLeadHandoffToken(
+  runtime: PlatformBackendRuntime,
+  rawToken: string,
+  expected: { readonly tenantId: string; readonly hostname: string; readonly sessionId: string; readonly nowMs: number },
+): boolean {
+  const dotIdx = rawToken.indexOf('.')
+  if (dotIdx <= 0 || dotIdx !== rawToken.lastIndexOf('.')) return false
+  const encodedPayload = rawToken.slice(0, dotIdx)
+  const providedSig = rawToken.slice(dotIdx + 1)
+  if (!encodedPayload || !providedSig) return false
+
+  const expectedSig = createHmac('sha256', getRuntimeHmacKey(runtime)).update(encodedPayload).digest('base64url')
+  const a = Buffer.from(expectedSig, 'utf8')
+  const b = Buffer.from(providedSig, 'utf8')
+  if (a.byteLength !== b.byteLength || !timingSafeEqual(a, b)) return false
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as {
+      t?: unknown
+      h?: unknown
+      s?: unknown
+      e?: unknown
+    }
+    return (
+      parsed.t === expected.tenantId &&
+      parsed.h === normalizeHostname(expected.hostname) &&
+      parsed.s === expected.sessionId &&
+      typeof parsed.e === 'number' &&
+      Number.isFinite(parsed.e) &&
+      expected.nowMs <= parsed.e
+    )
+  } catch {
+    return false
+  }
+}
 
 const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'CONTACT_FORM',
@@ -354,7 +455,12 @@ function prevalidatePublicInquiryFields(fields: {
   }
 }
 
-async function verifyServerTurnstileToken(runtime: PlatformBackendRuntime, tenantId: string, turnstileToken: string | undefined): Promise<Response | null> {
+async function verifyServerTurnstileToken(
+  runtime: PlatformBackendRuntime,
+  tenantId: string,
+  turnstileToken: string | undefined,
+  remoteAction = 'inquiry_form',
+): Promise<Response | null> {
   if (!turnstileToken) {
     return jsonResponse(
       403,
@@ -383,7 +489,7 @@ async function verifyServerTurnstileToken(runtime: PlatformBackendRuntime, tenan
     verifyResult = await verifier.verifyToken({
       tenantId,
       token: turnstileToken,
-      remoteAction: 'inquiry_form',
+      remoteAction,
     })
   } catch {
     return jsonResponse(
@@ -566,13 +672,25 @@ async function handleFormInquiry(
 
 async function handleInquiry(
   request: Request,
+  url: URL,
   hostname: string,
   runtime: PlatformBackendRuntime,
   maxJsonBodyBytes: number,
+  nowMs: number,
   pgEdge?: StorefrontPgEdgeConfig,
 ): Promise<Response> {
   const resolvedSite = pgEdge ? await resolvePublishedSiteByHost(runtime, hostname, pgEdge) : null
   const tenantId = resolvedSite ? resolvedSite.tenantId : await resolveTenantIdByHost(runtime, hostname)
+  if (!verifySameOriginRequest(request, url, hostname)) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Cross-origin inquiry submission rejected',
+      },
+      { noindex: true },
+    )
+  }
   const mediaType = extractMediaType(request.headers.get('content-type'))
 
   if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
@@ -592,7 +710,9 @@ async function handleInquiry(
 
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
-  if (body['cf-turnstile-response'] !== undefined && body.turnstileToken !== undefined) {
+  const hasCfTurnstileField = body['cf-turnstile-response'] !== undefined
+  const hasTurnstileTokenField = body.turnstileToken !== undefined
+  if (hasCfTurnstileField && hasTurnstileTokenField) {
     throw new AppError('invalid_input', 'Duplicate Turnstile token field')
   }
   const turnstileChallenge = optionalStringField(body, 'cf-turnstile-response') ?? optionalStringField(body, 'turnstileToken')
@@ -645,6 +765,42 @@ async function handleInquiry(
   const landingPath = optionalStringField(body, 'landingPath')
   const subject = optionalStringField(body, 'subject')
 
+  const verifyChatHandoffOrTurnstile = async (): Promise<Response | null> => {
+    if (hasCfTurnstileField || hasTurnstileTokenField) {
+      return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+    }
+    if (body.leadHandoffToken !== undefined) {
+      if (entryKind !== 'AI_CHAT_HANDOFF') {
+        return jsonResponse(
+          403,
+          {
+            code: 'forbidden',
+            message: 'Chat lead handoff token is only valid for AI_CHAT_HANDOFF',
+          },
+          { noindex: true },
+        )
+      }
+      parseExplicitJsonInquiryConsent(body.consent)
+      const handoffProof = optionalStringField(body, 'leadHandoffToken')
+      const sessionId = optionalStringField(body, 'sessionId')
+      const hasOriginProvenance = Boolean(
+        request.headers.get('origin')?.trim() || request.headers.get('referer')?.trim() || request.headers.get('sec-fetch-site')?.trim(),
+      )
+      if (!hasOriginProvenance || !handoffProof || !sessionId || !verifyChatLeadHandoffToken(runtime, handoffProof, { tenantId, hostname, sessionId, nowMs })) {
+        return jsonResponse(
+          403,
+          {
+            code: 'forbidden',
+            message: 'Invalid or cross-origin chat lead handoff token',
+          },
+          { noindex: true },
+        )
+      }
+      return verifyServerTurnstileToken(runtime, tenantId, handoffProof, 'chat_lead_handoff')
+    }
+    return null
+  }
+
   if (pgEdge && resolvedSite) {
     // 同意不可推断：在核销一次性 Turnstile 令牌前完成明确同意与字段格式预校验
     const consent = parseExplicitJsonInquiryConsent(body.consent)
@@ -657,8 +813,18 @@ async function handleInquiry(
       subject,
     })
 
-    // D1-04：公开真库入口只信任服务端 Turnstile 核验结果，绝不采信客户端 turnstileVerified 自述
-    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+    // D1-04：公开真库入口只信任服务端 Turnstile 或服务端签名客服留资交接令牌核验结果，绝不采信客户端 turnstileVerified 自述
+    if (!hasCfTurnstileField && !hasTurnstileTokenField && body.leadHandoffToken === undefined) {
+      return jsonResponse(
+        403,
+        {
+          code: 'forbidden',
+          message: 'Turnstile verification failed',
+        },
+        { noindex: true },
+      )
+    }
+    const turnstileFailure = await verifyChatHandoffOrTurnstile()
     if (turnstileFailure) {
       return turnstileFailure
     }
@@ -692,11 +858,11 @@ async function handleInquiry(
     return jsonResponse(202, receipt, { noindex: true })
   }
 
-  if (body.consent !== undefined) {
+  if (body.consent !== undefined || body.leadHandoffToken !== undefined) {
     parseExplicitJsonInquiryConsent(body.consent)
   }
-  if (turnstileChallenge !== undefined) {
-    const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+  if (hasCfTurnstileField || hasTurnstileTokenField || body.leadHandoffToken !== undefined) {
+    const turnstileFailure = await verifyChatHandoffOrTurnstile()
     if (turnstileFailure) {
       return turnstileFailure
     }
@@ -1202,8 +1368,25 @@ async function handlePageview(request: Request, hostname: string, runtime: Platf
   )
 }
 
-async function handleChat(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
+async function handleChat(
+  request: Request,
+  url: URL,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  nowMs: number,
+): Promise<Response> {
   const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  if (!verifySameOriginRequest(request, url, hostname)) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Cross-origin chat request rejected',
+      },
+      { noindex: true },
+    )
+  }
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   const sessionId = requireStringField(body, 'sessionId')
@@ -1228,6 +1411,16 @@ async function handleChat(request: Request, hostname: string, runtime: PlatformB
     publishedFactsSummary,
     dailyChatBudgetExhausted: body.dailyChatBudgetExhausted,
   })
+
+  if (reply.mode === 'LEAD_CAPTURE_PROMPT' || reply.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE') {
+    const handoffProof = issueChatLeadHandoffToken(runtime, {
+      tenantId,
+      hostname,
+      sessionId,
+      nowMs,
+    })
+    return jsonResponse(200, { ...reply, leadHandoffToken: handoffProof }, { noindex: true })
+  }
 
   return jsonResponse(200, reply, { noindex: true })
 }
@@ -1278,9 +1471,11 @@ export async function handleApiRequest(ctx: {
   readonly hostname: string
   readonly runtime: PlatformBackendRuntime
   readonly maxJsonBodyBytes: number
+  readonly nowMs?: number
   readonly pgEdge?: StorefrontPgEdgeConfig
 }): Promise<Response> {
   const { request, url, hostname, runtime, maxJsonBodyBytes, pgEdge } = ctx
+  const currentNowMs = ctx.nowMs ?? Date.now()
   const method = request.method.toUpperCase()
   const pathname = url.pathname
 
@@ -1295,7 +1490,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInquiry(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+    return handleInquiry(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs, pgEdge)
   }
 
   if (pathname === '/_api/report') {
@@ -1340,7 +1535,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleChat(request, hostname, runtime, maxJsonBodyBytes)
+    return handleChat(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs)
   }
 
   if (pathname.startsWith('/_api/quote/')) {

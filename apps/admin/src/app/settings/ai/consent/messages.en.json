@@ -112,6 +112,8 @@
     "progressLabel": "v1.3 Member Acknowledgment Completion",
     "progressValueTemplate": "{confirmed} of {total} confirmed ({percent}%)",
     "progressHint": "Members who have not yet acknowledged v1.3 see inline handling reminders before invoking AI drafting tools.",
+    "emptyUnavailableNotice": "Server member confirmation progress is not connected yet; no verifiable records are available.",
+    "unpersistedConfirmNotice": "Member confirmation persistence is not connected yet; confirmation cannot be recorded locally.",
     "roles": {
       "OWNER": "Owner",
       "ADMIN": "Admin",

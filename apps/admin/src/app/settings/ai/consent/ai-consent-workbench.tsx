@@ -11,7 +11,6 @@ import {
   buildDefaultAiConsentSnapshot,
   canSignAiConsent,
   computeConsentScrollPercent,
-  confirmMemberVersionSnapshot,
   isScrolledToConsentBottom,
   normalizeRemoteAiConsentSnapshot,
 } from './ai-consent-model'
@@ -49,7 +48,7 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
   const { pushToast } = useToast()
 
   const [snapshot, setSnapshot] = useState<AiConsentSnapshot>(() =>
-    initialSnapshot ? normalizeRemoteAiConsentSnapshot(initialSnapshot, buildDefaultAiConsentSnapshot()) : buildDefaultAiConsentSnapshot(),
+    initialSnapshot ? normalizeRemoteAiConsentSnapshot(initialSnapshot, buildDefaultAiConsentSnapshot(initialSnapshot)) : buildDefaultAiConsentSnapshot(),
   )
   const [scrolledToBottom, setScrolledToBottom] = useState(false)
   const [scrollPercent, setScrollPercent] = useState(0)
@@ -58,6 +57,7 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [memberConfirmNotice, setMemberConfirmNotice] = useState<string | null>(null)
 
   const withdrawTriggerRef = useRef<HTMLButtonElement>(null)
 
@@ -208,11 +208,10 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
     pushToast({ tone: 'warn', message: copy.toasts.withdrawnNotice })
   }
 
-  const handleConfirmMember = (memberCode: string) => {
+  const handleConfirmMember = (_memberCode: string) => {
     if (snapshot.status !== 'SIGNED') return
-    const confirmedAt = snapshot.receipt?.signedAt ?? ''
-    setSnapshot((prev) => confirmMemberVersionSnapshot(prev, memberCode, confirmedAt))
-    pushToast({ tone: 'info', message: copy.toasts.memberConfirmed })
+    // 无服务端成员独立确认持久化时，本地点击绝不改写确认状态、不写入确认时间、不增加人数、不发新请求，也不提示成功。
+    setMemberConfirmNotice(copy.memberProgress.unpersistedConfirmNotice)
   }
 
   const pausedConsequences = snapshot.impactEntries
@@ -238,7 +237,7 @@ export function AiConsentWorkbench({ locale, initialSnapshot, autoFetch = false 
           onRequestWithdraw={handleRequestWithdraw}
         />
 
-        <VersionDiffMemberPanel copy={copy} snapshot={snapshot} onConfirmMember={handleConfirmMember} />
+        <VersionDiffMemberPanel copy={copy} snapshot={snapshot} memberConfirmNotice={memberConfirmNotice} onConfirmMember={handleConfirmMember} />
       </div>
 
       <WithdrawalImpactPanel copy={copy} snapshot={snapshot} />
