@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "271af09632dc6ed86c21af036bd08c8f93c58919404fae06ba637157943c3aad",
+  "head": "28eaded22638b2767f8d239b25e688a81ec277a13fb20b1be8c59bdc2ed62535",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6967,
+  "seq": 6970,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -60137,12 +60137,17 @@
           "actor": "gemini:referral",
           "text": "工位记录：actor=gemini（referral 工位）。MWG 查阅 forms、required-field-feedback、accessible-error-announcement。J2-03 先锁后写：apps/www/tests/www-join-open-signup.test.ts（14 项：留空通过、填了才校验、推荐码规范化、?referral=/?ref= 预填优先级、referral 交接参数、原 invite 透传不变、中英文案无邀请制字样且标明选填、推荐码栏非 required、错误聚焦与恢复、/join 路由预填）先红后锁至 .eng/test-locks/www-join-open-signup-tests.json（sha256 fb3bc709fd94a38bf45a753d0eb22b486b83b38a5d1ac41a1b6f1ecf60d29c70）。实现只改 /join 漏斗：join-validation.ts、join-handoff.ts、join-funnel.tsx、app/join/page.tsx 与 messages 的 join 段。与开放注册直接冲突的既有锁测按所有者 2026-12-18 授权在独立 commit 中只改冲突断言并重锁：www-launch-polish.test.ts 第3步、www-join-precheck-state.test.ts 两个三项错误用例、www-ui-hero-funnel.test.ts L87。本地：@platform/www vitest 18 个文件 244 项全绿，typecheck 与 biome 通过。",
           "ts": "2026-12-20T16:10:21.104Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-WWW-JOIN-OPEN-SIGNUP 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/WWW-JOIN-OPEN-SIGNUP-cross-review.md）。",
+          "ts": "2026-12-20T18:36:31.215Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填",
-      "updated_at": "2026-12-20T16:10:21.104Z"
+      "updated_at": "2026-12-20T18:36:31.215Z"
     },
     "WWW-JOIN-PRECHECK-STATE": {
       "accept": "官网 /join 仅双语本地格式反馈。任意字段编辑撤销上次通过，只清该字段旧错并保留其他字段错误与提示，须再次显式核验才计算；保持原格式、初始无障碍提示、输入、链接及旧锁，不发请求、不创建账号、不核验真实邀请码，真实组件隔离合成测试先证差异。",
@@ -64920,6 +64925,28 @@
       "status": "ready",
       "title": "独立交叉评审 WWW-HOME-REDESIGN（实现 gemini-agy3 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T16:52:21.465Z"
+    },
+    "XR-WWW-JOIN-OPEN-SIGNUP": {
+      "accept": "完成 J2-04 六维与开放注册/推荐码选填/PII 安全交接核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T18:36:30.735Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-JOIN-OPEN-SIGNUP",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-referral，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1440（合并提交 f8e34fe0）J2-04 六维与开放注册/推荐码归一化核查，锁测 verify-tests ok（1/1）、vitest 51/51 passed、tsc --noEmit 零报错，双语 594/594 键 100% 对称。",
+          "ts": "2026-12-20T18:36:31.011Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-JOIN-OPEN-SIGNUP（实现 gemini-referral → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T18:36:31.011Z"
     }
   },
   "tests": {
