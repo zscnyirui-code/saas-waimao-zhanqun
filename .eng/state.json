@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5c34288f3d1e6c69da3868778779ad61901232c756b083de7427f4ce095debdb",
+  "head": "789d93a4bf9686c448e478af1075a3e6f7a702ccc54fe0c370da0a80de635c43",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6895,
+  "seq": 6897,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61305,6 +61305,28 @@
       "status": "ready",
       "title": "独立交叉评审 B3-COMPANY-PORTS-PG",
       "updated_at": "2026-12-20T11:01:11.620Z"
+    },
+    "XR-B3-COMPANY-SAMPLE-POLICY-PG": {
+      "accept": "verify-review 与 B3-COMPANY-SAMPLE-POLICY-PG 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T11:49:49.234Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B3-COMPANY-SAMPLE-POLICY-PG",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 B3-COMPANY-SAMPLE-POLICY-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest b3-company-sample-policy-pg.test.ts 8/8 通过；原文保真、清除删键、幂等重试与并发/权限隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T11:49:49.477Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 B3-COMPANY-SAMPLE-POLICY-PG",
+      "updated_at": "2026-12-20T11:49:49.477Z"
     },
     "XR-B3-COMPANY-WARRANTY-AFTER-SALES-PG": {
       "accept": "verify-review 与 B3-COMPANY-WARRANTY-AFTER-SALES-PG 锁测 9/9 全绿，结论 APPROVED",
