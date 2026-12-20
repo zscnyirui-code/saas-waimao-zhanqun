@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9f5cc38a470fb4ac2618a67400f497db430b7a82ed70f1de48df1f1817373916",
+  "head": "41327b823e04ffa5cd765b5500248420e6628e066e1cf7087aa5e99a7cff981a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6917,
+  "seq": 6920,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28764,12 +28764,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：forms, accessibility, sms-otp-form, validate-input-after-interaction, accessible-error-announcement。在独占路径 apps/admin/src/app/login/**、apps/admin/tests/adm-login-limited-timeout.test.ts 与 .eng/test-locks/adm-login-limited-timeout-tests.json 内完整交付 UI-AU-01（P1）：1) 纯同构守卫模型 login-guard-model.ts 与 actions.ts / state.ts 双轨计数（同时覆盖 prev.failedAttempts 链式累加与非空 challengeId 内存计数，新发码及登录成功后重置），确保第 1..5 次错误保持 invalidCode（100% 兼容既有 frz09-login-actions 锁测），第 6 次起返回 error='limited' 与 retryAfterSec=900；LoginForm 渲染 data-login-limited='true' 锁定卡片、aria-live='polite' 每秒实时递减倒计时、换邮箱重置回邮箱步按钮与联系客服 /help 链接，主提交按钮 disabled 且绝不混显 invalidCode；2) parseLoginReason 严格白名单仅放行 'expired'（role='status' 会话过期横幅，不污染 role='alert'），sanitizeLoginNextPath 严格仅放行单斜杠站内相对路径并拦截 //evil.com、协议绝对地址、反斜杠、控制字符、路径穿越与 /login 自循环，经 hidden next 透传至 verifyCode 安全回跳（无 next 时保持跳转 '/'）；3) 短信通道支持 b008-disabled（SMS_PROVIDER_MODE=disabled 整块渲染 smsNoSendNotice 降级卡与 44px 返回邮箱按钮）、connected（60 秒 aria-live='polite' 重发冷却倒计时与归零重发）及默认 interactive-fallback（100% 兼容既有 frz09-ui-sms-error 锁测）；4) 满足 Tokens v2 零硬编码 hex 色值、min-h-11（>=44px）触控尺寸、390px 防溢出布局与 zh-CN/en 100% 键集对称零中文残留。J2-03 先红后锁再绿：adm-login-limited-timeout.test.ts（红基线 -> 一次锁定 sha256:3b2e98d80cd1b6fb6c5c6e3275276302e55b6a1fe3acc55ba6c30686446e3420 -> 5/5 全绿，连同 frz09-login-actions / frz09-auth / frz09-ui-sms-error / frz09-nav-locale / ux-hygiene-guard / adm-tokens-a11y-fix / i18n-admin-language-zero-quality / adm-ui-button-pressed 共 9 文件 121/121 全绿）。",
           "ts": "2026-12-16T10:18:59.350Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "2026-12-20 经 gemini:agy4 独立交叉评审（XR-ADM-LOGIN-LIMITED-TIMEOUT）核验通过，结论 APPROVED；报告见 docs/engineering/reviews/ADM-LOGIN-LIMITED-TIMEOUT-cross-review.md。",
+          "ts": "2026-12-20T13:18:08.677Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1）",
-      "updated_at": "2026-12-16T10:18:59.350Z"
+      "updated_at": "2026-12-20T13:18:08.677Z"
     },
     "ADM-MEMBER-OFFBOARD-UI": {
       "accept": "在独占路径 apps/admin/src/app/team/member-offboard/** 与独立锁测 apps/admin/tests/adm-member-offboard-ui.test.ts 内交付 UI-DX-12 成员离任交接与即时会话吊销专页（零修改既有文件与全局 messages/*.json）：1) 读取 GET /api/members 与 GET /api/members/:id/open-work，清晰列出待离任成员名下未完成的买家询盘与跟进事项，显式承诺「移交接手人后严格保留原首次响应截止时间，不重新起算」，移交载荷与完成回执 1:1 保留原首响截止时刻不重置；2) 合格接手人下拉选择器严格仅列出同工作区在职（active）、非待离任本人且具备询盘跟进处理权限的成员（viewer 只读、已离任成员、无询盘权限角色及待离任本人一律排除）；3) 提交 POST /api/members/:id/offboard（携带 expectedVersion 乐观锁与接手人标识）前必须经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认与 6 位动态码验证（取消或未填/填错码时 0 写请求），成功后立即吊销全部活跃登录会话并展示正式交接回执；4) 闭环 start -> check_open_work -> completed_receipt、stale_conflict（409 提示「待移交事项已发生变化，请重新核对最新清单后再提交」并自动拉取最新快照）、cancelled_kept（取消后在职资格不变且 0 离任请求）、forbidden_deny（非工作区 owner 或 403 无权提示且严格 0 提交按钮）、already_offboarded_readonly（历史已离任成员只读归档）及 501/500 诚实降级保留草稿重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
@@ -60687,6 +60692,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-KYB-CASE-SCREENS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T09:02:46.562Z"
+    },
+    "XR-ADM-LOGIN-LIMITED-TIMEOUT": {
+      "accept": "完成 J2-04 六维、Tokens v2、无障碍与账号限流防枚举独立交叉评审，落盘评审报告并通过 verify-tests / vitest / tsc / verify-review / secret-scan 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T13:18:08.196Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-LOGIN-LIMITED-TIMEOUT",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "2026-12-20 独立交叉评审完成（gemini-agy2 → gemini-agy4）：评审结论 APPROVED；verify-tests ok（checked: 1, mismatches: []），vitest 1 passed (5/5)，tsc --noEmit 零报错；无阻塞性或功能性缺陷，记录 2 项非阻塞演进建议（多实例共享限流存储、React StrictMode 下倒计时复位写法）。报告见 docs/engineering/reviews/ADM-LOGIN-LIMITED-TIMEOUT-cross-review.md。",
+          "ts": "2026-12-20T13:18:08.459Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-LOGIN-LIMITED-TIMEOUT（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T13:18:08.459Z"
     },
     "XR-ADM-MEMBERS-INVITE-UI": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍规范审查，出具 docs/engineering/reviews/ADM-MEMBERS-INVITE-UI-cross-review.md 并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁。",
