@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY",
+      "text": "修正 /settings/ai/consent 成员确认进度权威性（遵循 modern-web-guidance: accessibility, progress）：常规页面缺少服务端成员进度时显示未接通/暂无可核验记录（0/0）且不渲染样例成员；仅按同一成员、当前版本 v1.3 与有效 ISO 确认时间计入已确认并去重；所有者签署回执与本地点击不再代替成员确认、不写入确认时间、不增加人数且不弹成功提示，仅以 role=status 内联说明暂不可确认。新锁测 adm-ai-consent-member-progress-authority.test.ts 4/4 通过，既有锁测 adm-ai-consent.test.ts (7/7) 与 adm-ai-consent-authoritative-receipt.test.ts 100% 兼容全绿，tsc --noEmit、biome check 与 secret-scan 全过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY",
+      "title": "收紧商户 AI 同意书成员确认进度为仅采信服务端权威记录",
+      "summary": "消除常规页面缺省样例成员伪装、所有者签署代确认与本地点击伪造已确认行为，补齐双语无障碍说明与独立锁测。"
+    }
+  ]
+}
