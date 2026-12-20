@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a2f4984d1905c9c027f6efb124df989dfe5f43cc68afd63a89e0d1223917902c",
+  "head": "9121bd533fbe6c580dfe36d98ef86bf6148ece44fc98903fdbf3e786cc74e1ab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6935,
+  "seq": 6938,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31733,12 +31733,17 @@
           "actor": "gemini:agy2",
           "text": "遵循离线现代 Web 指南（MWG guide IDs: accessibility, responsive-table, sortable-table, dialog；legacy-scan 0 findings）：1）严守独占路径 apps/admin/src/app/wallet/billing/**，零改动 /wallet/page.tsx 与 /wallet/transfer/**；2）构建纯 RSC 领域模型 wallet-billing-model.ts，全程整数分运算与 Intl 金额分组格式化（zh-CN: ¥ / en: CNY）、账期与 15-20 位纳税人识别号严格校验、36 位原始 UUID 全局脱敏与样票强制剥离正式税票号/下载权限；3）交付 BillingHistorySection、TaxProfileSampleSection 与 WalletBillingWorkbench，区分已开具发票引用（含不可信附件安全阻断禁渲染 <a download>）与非税务核对样票（样票仅供核对，不可作税务凭证 / Sample statement for reference only），覆盖 B-007 在线充值未开通与 B-010 税务条款法务审定诚实提示、RD20 零余额保护引导卡、开票资料预登记预览、样票复制/打印导出及 RD19 原生 <dialog> 账单核查回执；4）补齐 page.tsx（requireSession + isUnprovisionedLocalDemoSession -> LocalDemoNotice + AppShell + /wallet 与 /wallet/transfer 导航）、loading.tsx 与 'use client' error.tsx；5）J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-wallet-billing-invoices-ui-tests.json，SHA-256: 07b5a116f8e76fdfbc680acbc87271c3c6b94525c7c94544d5321122644f920f），typecheck、7 套 Vitest（50/50）、Biome check 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T09:14:36.743Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-WALLET-BILLING-INVOICES-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-WALLET-BILLING-INVOICES-UI-cross-review.md）。",
+          "ts": "2026-12-20T15:56:22.551Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1）",
-      "updated_at": "2026-12-16T09:14:36.743Z"
+      "updated_at": "2026-12-20T15:56:22.551Z"
     },
     "ADM-WALLET-BUDGET-INVOICE": {
       "accept": "在独占路径 apps/admin/src/app/wallet/budget-invoice/** 与独立锁测 apps/admin/tests/adm-wallet-budget-invoice.test.ts 内交付 /wallet/budget-invoice 专页工作台（UI-OV-06b，含 1440 桌面居中弹窗与 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构无损 BigInt 领域模型 wallet-budget-invoice-model.ts、原生 <dialog> 双形态容器 wallet-budget-invoice-overlay.tsx、交互工作台 wallet-budget-invoice-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 月度消耗预算上限、低余额阈值与告警比例（10%–100%）全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 币种小数位语义），零余额与低余额预警同时联动界面横幅、Toast 即时提示与站内信通知列表；3) 自动充值阈值支持触发余额下限、单次自动补足金额（必须 > 0）与月度自动充值熔断上限（必须 >= 单次补足额）校验；严守支付机构未接入诚实守卫：当 pspConnected === false 时严格禁用自动充值开关与保存按钮并清晰说明“支付机构未接入”，但月度预算表单与税务开票抬头表单依然正常开放可编辑保存；4) 企业税务开票抬头支持法定名称、税号/注册编号、注册地址与收票邮箱格式校验及保存回执，版本化按量计费价目表采用无损 micros 单价格式化清晰列出当前生效版本与提前至少 30 天通知的即将生效版本（含生效日期、单价与计费单位明细）；5) 严格区分加载骨架屏、真实空价目表态、500 错误可重试态、404/501 接口未接入诚实态及 viewer/403 只读权限门禁，遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 ux-hygiene-guard。",
@@ -61252,6 +61257,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T02:53:18.730Z"
+    },
+    "XR-ADM-WALLET-BILLING-INVOICES-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 整数分核算与非税务样票边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T15:56:22.180Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-BILLING-INVOICES-UI",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1333（合并提交 9fa2109a）J2-04 六维与钱包账单/发票引用/样票核对工作台核查，verify-tests ok（1/1）、vitest 8/8 passed、tsc --noEmit 零报错，记录 2 条非阻塞观察项。",
+          "ts": "2026-12-20T15:56:22.363Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-BILLING-INVOICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T15:56:22.363Z"
     },
     "XR-ADM-WALLET-REFUND-DISPUTE": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍规范独立交叉评审，verify-tests / vitest / tsc / verify-review / secret-scan 全部通过，并产出 docs/engineering/reviews/ADM-WALLET-REFUND-DISPUTE-cross-review.md。",
