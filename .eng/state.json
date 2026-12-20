@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "11d10f2dafef204e9a1cdc7adb128a17577bbc82642e2e97e123e0b5dc1cc50a",
+  "head": "6ddb61c8f5743ea94fbfefa45978bc6851fe143d1966537e482635038a923340",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7014,
+  "seq": 7017,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28009,12 +28009,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=ADM-FACTS-INTAKE-PARSE（module=B2, priority=P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, responsive-table, accessible-error-announcement；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/facts/intake-parse --json totalFindings=0 across 33 guides / 35 rules）。严格执行 J2-03 TDD 先红后锁再绿：先编写 14 项（12 组场景，含双语矩阵）完整验收测试 apps/admin/tests/adm-facts-intake-parse.test.ts 验证 14/14 红灯基线，一次性锁定至 .eng/test-locks/adm-facts-intake-parse-tests.json（sha256: 49bc41fbeb3f12fc9ecf42185d0427d2b25d4c3a5be895b43ff36d040b7b956d），随后在独占路径新增 apps/admin/src/app/facts/intake-parse/{page.tsx,loading.tsx,error.tsx,intake-parse-model.ts,intake-parse-dialogs.tsx,intake-parse-workbench.tsx,messages.zh-CN.json,messages.en.json}，零改动既有文件。全量本地门禁通过：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 4 套 36 项（adm-facts-intake-parse 14/14、adm-route-state-boundaries 6/6、ux-hygiene-guard 7/7、i18n-admin-language-zero-quality 9/9）全绿；3) collab.mjs verify-tests ok=true（checked=1, mismatches=0）；4) biome check 9/9 文件 0 error / 0 warning；5) mwg legacy-scan totalFindings=0；6) secret-scan 5594 文件 0 处疑似密钥。",
           "ts": "2026-12-18T13:33:55.940Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-FACTS-INTAKE-PARSE 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-FACTS-INTAKE-PARSE-cross-review.md）。",
+          "ts": "2026-12-20T20:59:33.862Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台：资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（P1）",
-      "updated_at": "2026-12-18T13:33:55.940Z"
+      "updated_at": "2026-12-20T20:59:33.862Z"
     },
     "ADM-FINANCE-RECON-EXPORTS": {
       "accept": "实现 /finance/reconciliation-exports 财务对账报表预览与导出专页，支持日结/月结、币种与账期多维筛选，全部收款总额、退款抵扣、手续费与净结算金额采用 BigInt 整数最小货币单位无损汇总并按币种小数位（USD/EUR/CNY 2 位、JPY 0 位）格式化，提供前 20 行防公式注入转义 CSV 预览、五态导出生命周期（含 202 轮询与防连点锁、500 保留筛选重试、403 财务门禁）及外部网关未接通诚实账本说明，通过 J2-03 测试锁与双语 UX 卫生门禁。",
@@ -60902,6 +60907,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2",
       "updated_at": "2026-12-19T17:59:31.544Z"
+    },
+    "XR-ADM-FACTS-INTAKE-PARSE": {
+      "accept": "完成资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T20:59:33.345Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-FACTS-INTAKE-PARSE",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1428（合并提交 dc24a07e）J2-04 六维与租户权限/进件解析核查，锁测 verify-tests ok（1/1）、vitest 14/14 passed、tsc --noEmit 零报错，双语 131/131 键 100% 对称。",
+          "ts": "2026-12-20T20:59:33.610Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-FACTS-INTAKE-PARSE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T20:59:33.610Z"
     },
     "XR-ADM-HOME-SUMMARY-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-HOME-SUMMARY-API-cross-review.md，核验 J2-04 六维与 home-summary-model 契约，collab.mjs verify-review 通过。",
