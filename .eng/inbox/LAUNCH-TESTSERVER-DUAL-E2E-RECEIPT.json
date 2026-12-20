@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
+      "text": "采录测试服 INIT_VERSION=6 生效后 deploy.yml Run #50635730933 (Job #156244421773, completed/success) 同提交 SHA 76b456e5af223be9a17957b81eb71af338c1a31d 的后台 5 行回执与买家站 5 行回执写入 docs/engineering/LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT.md，证明 waimao-admin 与 waimao-storefront 双服务、PostgreSQL 18.7 (最新迁移 1018_c6_fact_qa_location.sql)、同版静态产物 SHA-256、后台 401 保护与未知域 421 边缘隔离均已在线全绿（B-024 已实质打通，严守 B-016 零 IPv4/口令入库）。独立验收测试 apps/admin/tests/launch-testserver-dual-e2e.test.ts 7/7 通过，verify-tests、biome check 与 gate:secrets 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
+      "title": "归档测试服同提交双服务实机部署回执并锁定契约测试（Wave 4 P0-5 收口）",
+      "summary": "新增 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT.md 与 7 项正负例及脱敏锁测，完成 Wave 4 最后一项 P0 实机双服务回执闭环。"
+    }
+  ]
+}
