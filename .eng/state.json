@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6e2e49f6f8e0c00ede68ac677355e4f6ef09bd7b03b58d45ce603cce14766caa",
+  "head": "4bf08a2e3ad70f079dfbfc3b4a51dd3a74c0d08e1e8fb90cb7bec03f5bc0fae9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6997,
+  "seq": 7000,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30442,12 +30442,17 @@
           "actor": "gemini:agy2",
           "text": "已在独占目录 apps/admin/src/app/products/content-states/** 交付五维商品内容状态专页及 12 项 J2-03 TDD 锁定验收测试（apps/admin/tests/adm-product-content-states.test.ts），typecheck、vitest（34/34）、verify-tests、biome、mwg legacy-scan（0 findings）与 secret-scan（0 findings）全绿通过。",
           "ts": "2026-12-18T13:42:23.359Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-PRODUCT-CONTENT-STATES 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-PRODUCT-CONTENT-STATES-cross-review.md）。",
+          "ts": "2026-12-20T19:17:03.874Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台商品内容来源核验、包装规格、有效期到期、不公开隔离与版本对比专页",
-      "updated_at": "2026-12-18T13:42:23.359Z"
+      "updated_at": "2026-12-20T19:17:03.874Z"
     },
     "ADM-PSP-ONBOARDING": {
       "accept": "在独占路径 apps/admin/src/app/settings/payments/** 与独立锁测 apps/admin/tests/adm-psp-onboarding.test.ts 内交付 /settings/payments 收款渠道接入与正式环境切换工作台（UI-DK-06 / D51 / RD45 / RD46 / RD47 / B-007 / OX01）：1) 支持 Airwallex、Stripe、PayPal 与线下对公电汇（Wire）渠道切换，敏感凭据输入框严格采用 type=\"password\" + autocomplete=\"off\" 只写不读机制，保存后立即清空明文输入并仅展示不可逆掩码摘要，同时严格校验 HTTPS 白名单回跳链接并拦截 http:// 与开放重定向风险，对接 GET/PUT /api/merchant/psp/connections 且在 404/501 未接入时诚实展示未接入横幅与本地草稿校验反馈；2) 对接 POST /api/merchant/psp/connections/[id]/sandbox-test：在 B-007 无平台沙箱凭据时允许保存草稿且按钮诚实显示“待平台开通”绝不伪造通过，RD46 回执不完整清晰列出缺失必选 Webhook 事件清单与排查修复指引，RD47 通过态展示全绿回执与验证时间戳；3) RD45 切换正式三项门禁（KYB T1/T2 达标、RD47 沙箱通过、跨境收款合规条款签署）任一未过时 Go Live 按钮严格 disabled 并通过 aria-describedby 精确指向原因说明节点；4) 三项全绿后点击弹出原生 <dialog> 强制要求 OX01 6 位数字 TOTP 二次验证，校验失败展示告警并确保 0 请求发往 /go-live，通过后调用 POST /api/merchant/psp/connections/[id]/go-live 并展示脱敏回执；5) 全面遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 zh-CN/en 双语 100% 递归对称。",
@@ -61338,6 +61343,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-PRIVACY-DSAR-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T02:50:47.345Z"
+    },
+    "XR-ADM-PRODUCT-CONTENT-STATES": {
+      "accept": "完成 J2-04 六维与商品敏感声明事实台账门禁/包装规格/有效期/草稿恢复核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T19:17:03.120Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-PRODUCT-CONTENT-STATES",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1433（合并提交 35f4d986）J2-04 六维与商品内容五维状态核查，锁测 verify-tests ok（1/1）、vitest 12/12 passed、tsc --noEmit 零报错，双语 110/110 键 100% 对称。",
+          "ts": "2026-12-20T19:17:03.464Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-PRODUCT-CONTENT-STATES（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T19:17:03.464Z"
     },
     "XR-ADM-PSP-ONBOARDING": {
       "accept": "完成对 ADM-PSP-ONBOARDING（PR #1372 / 7fadfd05）的 J2-04 六维独立交叉评审、本地门禁实测（verify-tests / vitest / typecheck / verify-review / secret-scan）并提交评审报告 docs/engineering/reviews/ADM-PSP-ONBOARDING-cross-review.md。",
