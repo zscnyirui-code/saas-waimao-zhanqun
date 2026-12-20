@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini-agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ENG-WAVE4-6X-CARBON-DIRECTIVE",
+      "title": "独立交叉评审 ENG-WAVE4-6X-CARBON-DIRECTIVE（实现 gemini-swarm → 评审 gemini-agy6）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "ENG",
+      "deps": [],
+      "accept": "完成 ENG-WAVE4-6X-CARBON-DIRECTIVE J2-04 六维独立交叉评审并通过 verify-review 校验，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ENG-WAVE4-6X-CARBON-DIRECTIVE",
+      "text": "独立审阅 6 路 carbon 终局作战令与 deploy.sh 自适应多应用默认探活逻辑，核验 JSON/Shell 语法与线上实机部署回执全绿，结论 APPROVED。（原任务 PR #1580 @ 7d5beb54b，评审报告 docs/engineering/reviews/ENG-WAVE4-6X-CARBON-DIRECTIVE-cross-review.md）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ENG-WAVE4-6X-CARBON-DIRECTIVE",
+      "title": "完成 ENG-WAVE4-6X-CARBON-DIRECTIVE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 6 路 carbon 终局作战令与 deploy.sh 自适应多应用默认探活逻辑，核验 JSON/Shell 语法与线上实机部署回执全绿，结论 APPROVED。"
+    }
+  ]
+}
