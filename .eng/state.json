@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9b2d58f7770415b58e8c049166ea5f8f590692dcabb75439b50b176c35098c48",
+  "head": "22093ab99b213775b574e4605995faf3963c63dda06c9276eaf10671cd791e62",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6886,
+  "seq": 6889,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29664,13 +29664,18 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：accessibility, forms, dialog, css-layout, switch, tabs, form-factor-adaptation。在独占路径 apps/admin/src/app/onboarding/style-preview/**、apps/admin/tests/adm-onboarding-style-preview.test.ts 与 .eng/test-locks/adm-onboarding-style-preview-tests.json 内交付 /onboarding/style-preview 风格选型与生成预览工作台（UI-AU-17a / P1）：1) 纯 RSC 领域模型 style-preview-model.ts（无 use client、零硬编码色值）将 A（工业专业）/ B（现代展厅）/ C（简约目录）关联至 @platform/renderer/builtin-themes 内置行业主题结构参数，提供全量 36 位 UUID 脱敏与短参考码生成、未付费/未上线水印保护评估及 POST /api/onboarding/generate 回执诚实分类；2) style-scheme-selector.tsx 与 style-layout-stage.tsx 支持 A/B/C 三套版式（boxed/overlay/centered、split/side-by-side/compact、full-bleed/image-top/columns）及 1440px 桌面 / 390px 手机单栏视口（max-w-[390px] + min-w-0 + overflow-x-clip，零 100vw）实时切换，注入已确认商户事实并默认展示预览水印叠加层与未上线/商业导出锁定诚实横幅；3) draft-generation-panel.tsx 对接 POST /api/onboarding/generate，在 404/501/503 或 aiRewritten=false 时诚实降级为内置行业模板骨架直出预览（明确标注未经 AI 改写），403/500/网络异常渲染 role=alert，200 权威 AI 回执切入 ai_ready，并提供前往 /onboarding/preflight 与返回 /onboarding/fact-review 衔接入口；4) style-zoom-dialog.tsx 采用原生 <dialog> + showModal()/close() 放大预览（零冗余 role=dialog 与 aria-modal，关闭精准归焦触发器）。J2-03 先红后锁再绿：adm-onboarding-style-preview.test.ts（0/13 红基线 -> 一次锁定 sha256:3045cdd1c7a578e45a70b999ab91784b233397f6b3627c634fcecb861ed8e6a5 -> 13/13 全绿；关联 onboarding 9 个测试套件 170/170 全绿；typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
           "ts": "2026-12-16T12:40:13.720Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已完成独立交叉评审（XR-ADM-ONBOARDING-STYLE-PREVIEW，评审人 gemini-agy4，结论 APPROVED），报告见 docs/engineering/reviews/ADM-ONBOARDING-STYLE-PREVIEW-cross-review.md；记录 3 条 LOW 非阻塞建议（F-01~F-03）。",
+          "ts": "2026-12-20T11:02:20.182Z"
         }
       ],
       "priority": "P1",
       "status": "testing",
       "status_reason": "完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。",
       "title": "开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）",
-      "updated_at": "2026-12-16T12:40:13.720Z"
+      "updated_at": "2026-12-20T11:02:20.182Z"
     },
     "ADM-ORG-SWITCH-MENU": {
       "accept": "在独占路径 apps/admin/src/app/settings/switch-org/** 与独立锁定验收测试 apps/admin/tests/adm-org-switch-menu.test.ts 内交付 UI-AU-09 用户菜单与组织工作区切换专页（零修改既有 app-shell.tsx 或全局 messages/*.json）：1) 单组织诚实隐藏切换入口与多组织工作区清单：账号仅隶属 1 个工作区时不渲染组织切换列表与切换按钮，仅清晰展示当前工作区名称、脱敏短码、角色徽标与账号安全快捷入口（个人安全设置、登录设备、账户设置、退出登录）；隶属 2 个及以上工作区时渲染可切换组织清单（工作区名称、脱敏短码、owner/admin/member/viewer 角色、live/draft/frozen 站点状态与当前选中 aria-current=\"true\"）；2) 换签权限即时重载与跨租户残留清零（Zero Cross-Tenant Leakage）：切换工作区调用 POST /api/auth/switch-org（仅携带脱敏短码），存在本地未保存草稿时先弹出原生 <dialog>（showModal()、aria-labelledby，无冗余 role=\"dialog\"/aria-modal）二次确认，支持 Escape 与取消关闭并精准归还焦点；换签成功后强制清零旧租户 localStorage/sessionStorage 缓存键、站内未读计数、已选站点头像、未保存草稿与临时筛选状态，并立即按新组织角色重载权限摘要（如从 owner 切到 viewer 立即收回全部管理写操作徽标与入口）；3) 403/423/500 切换失败保留原活跃工作区与本地数据绝不进入半切换污染状态；4) 完整覆盖加载骨架屏、真实单组织态、404/501 未接入诚实态与 500 可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、1440/390 零横向溢出、zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。",
@@ -60806,6 +60811,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-ONBOARDING-FIRST-FUND（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T10:20:00.684Z"
+    },
+    "XR-ADM-ONBOARDING-STYLE-PREVIEW": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍核验，出具 docs/engineering/reviews/ADM-ONBOARDING-STYLE-PREVIEW-cross-review.md 并通过 verify-tests、vitest、tsc、verify-review、secret-scan",
+      "attempts": 0,
+      "created_at": "2026-12-20T11:02:19.683Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ONBOARDING-STYLE-PREVIEW",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "gemini-agy4 完成独立交叉评审（APPROVED）：verify-tests 1/1 通过，vitest 13/13 通过，tsc --noEmit 零错误，secret-scan 6153 文件 0 疑似密钥；记录 3 条 LOW 非阻塞建议（F-01~F-03），无阻塞缺陷。",
+          "ts": "2026-12-20T11:02:19.960Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ONBOARDING-STYLE-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T11:02:19.960Z"
     },
     "XR-ADM-OWNERSHIP-SUPPORT-GRANT": {
       "accept": "完成 J2-04 六维与 Tokens v2/无障碍独立交叉评审，落盘评审报告并通过 verify-tests、vitest、typecheck、verify-review 与 secret-scan 门禁。",
