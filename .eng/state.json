@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a9b5b052fbeeb61d16708e1a96d787d1a893313b7c9f5dc29a31eef22937ae41",
+  "head": "f3dd0f096f9895093e7ea51a89665d57d8c20b09e3af7d5589fcc38f3f9f6518",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6843,
+  "seq": 6846,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31771,12 +31771,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG guide IDs: dialog, light-dismiss-a-dialog, form-factor-adaptation, accessible-error-announcement, validate-input-after-interaction, responsive-table, forms, accessibility, css-layout；mwg legacy-scan apps/admin/src/app/wallet/refund-dispute --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项完整验收测试 apps/admin/tests/adm-wallet-refund-dispute.test.ts 验证 9/9 红灯基线，一次锁定至 .eng/test-locks/adm-wallet-refund-dispute-tests.json（sha256: 663d8714938c69c58783b00788594cf3ac75e95d2eb52a9b81aeaabef2dd895f），随后实现 apps/admin/src/app/wallet/refund-dispute/**：1) 纯 RSC 领域模型 wallet-refund-dispute-model.ts 基于 BigInt 与 @platform/core currencyExponent 精确核算余额，严格剔除待到账（pendingArrivalMinor）与冻结额（frozenHoldMinor），并实现 36 位 UUID 全量确定性脱敏；2) refund-dispute-overlay.tsx 实现 1440 桌面原生 <dialog>（showModal + aria-labelledby，零冗余 role/aria-modal、百分比流体宽度）与 390 移动底部弹层双形态原语；3) wallet-refund-dispute-workbench.tsx 集成 StepUpDialog 6 位 TOTP 强制门禁（未通过再验证 0 次 POST /api/wallet/refunds）、B-007 404/501/503 及 pspConnected:false 诚实隐藏原路退回按钮守卫、单笔消耗账单争议（POST /api/wallet/disputes）与任务超额授权确认/拒绝（POST /api/wallet/holds/[id]/decision）；4) typecheck、vitest（新锁测 9/9 + 4 套关联钱包回归共 41/41 全绿）、verify-tests、biome check、mwg legacy-scan 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T18:26:01.176Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已通过 gemini:agy4 独立交叉评审（XR-ADM-WALLET-REFUND-DISPUTE），评审结论：APPROVED。详见 docs/engineering/reviews/ADM-WALLET-REFUND-DISPUTE-cross-review.md。",
+          "ts": "2026-12-20T08:06:18.131Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "钱包未用余额原路退回、单笔消耗账单争议、任务超额授权与高敏二次验证工作台（UI-OV-06c）",
-      "updated_at": "2026-12-16T18:26:01.176Z"
+      "updated_at": "2026-12-20T08:06:18.131Z"
     },
     "ADM-WALLET-REFUND-INVOICE-API": {
       "accept": "钱包退款、争议、开票接口接 PG；供 UI-DX-03 / UI-OV-06 使用。",
@@ -60790,6 +60795,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T02:53:18.730Z"
+    },
+    "XR-ADM-WALLET-REFUND-DISPUTE": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍规范独立交叉评审，verify-tests / vitest / tsc / verify-review / secret-scan 全部通过，并产出 docs/engineering/reviews/ADM-WALLET-REFUND-DISPUTE-cross-review.md。",
+      "attempts": 0,
+      "created_at": "2026-12-20T08:06:17.663Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-REFUND-DISPUTE",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-WALLET-REFUND-DISPUTE（PR #1364，5d6b59b6）独立交叉评审，结论 APPROVED。verify-tests（1/1）、vitest（9/9）、tsc --noEmit（0 错误）全部通过；发现 2 项非阻断 P3 建议（holds decision 404/501/503 后续接入后端需改为强一致确认、useEffect 依赖 props 可收窄为 shouldAutoFetch）。",
+          "ts": "2026-12-20T08:06:17.923Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-REFUND-DISPUTE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T08:06:17.923Z"
     },
     "XR-ADM-WALLET-REFUND-INVOICE-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md，覆盖 J2-04 六维与钱包六个接口的租户 RLS、权限矩阵、不可退补偿额度拦截、零裸 UUID 暴露与锁测核验，collab.mjs verify-review 通过。",
