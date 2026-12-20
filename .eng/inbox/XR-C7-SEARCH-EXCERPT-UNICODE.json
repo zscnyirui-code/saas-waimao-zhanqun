@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-C7-SEARCH-EXCERPT-UNICODE",
+      "title": "独立交叉评审 C7-SEARCH-EXCERPT-UNICODE",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C7",
+      "deps": [],
+      "accept": "verify-review 与 C7-SEARCH-EXCERPT-UNICODE 锁测 6/6 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-C7-SEARCH-EXCERPT-UNICODE",
+      "text": "完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审：verify-tests 1/1 零篡改，vitest c7-search-excerpt-unicode.test.ts 6/6 通过；UTF-16 代理对安全截断、220 单元边界、noindex 排除与增量一致性均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-C7-SEARCH-EXCERPT-UNICODE",
+      "title": "完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅离线搜索摘要 Unicode 代理对边界截断实现，复核 6 项锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
