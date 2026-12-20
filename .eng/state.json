@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5a9a272b8f6e3fd5b76145a90fa54c6211378d9c3310161e961b95d32df4299b",
+  "head": "382934e0f20c2978bc4113bc23730a5abb3e8430f1b6b84081392b0f4fe14f14",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6737,
+  "seq": 6740,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -42097,12 +42097,17 @@
           "actor": "codex:dot1",
           "text": "临时代质量线验收，补上 #702、#713 所记问题在 #847 和 #854 修复后的整链回归。基线 9a1ae06c，本地 Worker 两名合成买家询同款灯具，首交各 201；同键交换数量及推广字段后交错重放各 200，均返回原编号。商户 RPC 在重放前和每次重放后仍仅两条，分别保留 37、84、最初来源、帖子、商品和不含查询串及片段的落地路径。两次沙箱回执尝试均被抑制，外部请求和送达均为零。新测 1/1，邻近锁测 8/8，4 份指纹、local-server 类型检查与 Biome 通过。只覆盖显式 JSON 与内存链路，不代表 #396 的静态表单、PG 或真实投递已通过。",
           "ts": "2026-12-13T20:14:21.194Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-D1-QUOTE-ATTRIBUTION-REPLAY-QA 已审核通过（APPROVED，报告：docs/engineering/reviews/D1-QUOTE-ATTRIBUTION-REPLAY-QA-cross-review.md），无高/中危缺陷。",
+          "ts": "2026-12-20T00:03:11.414Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "锁定单品询价数量与推广归因从 Worker 到商户收件箱的联合重放",
-      "updated_at": "2026-12-13T20:14:21.194Z"
+      "updated_at": "2026-12-20T00:03:11.414Z"
     },
     "D1-QUOTE-SCOPE-MERGE-QA": {
       "accept": "D1-06/10、D2-07 和 #847：同一买家在本地 Worker 短时内按新键补充询价，商户 RPC 保持同一会话。同款明确新数量替换旧量；无商品的补充不能更改；增加第二款后不再显示代表整笔的单一数量。纯合成，不涉及 PG、浏览器或真实外发。",
@@ -60654,6 +60659,28 @@
       "status": "ready",
       "title": "独立交叉评审 D1-PUBLIC-INQUIRY-TARGET-READ-PG（实现 gemini-swarm → 评审 gemini-agy6）：公开询盘已发布站点归属与 LIVE 版本只读校验",
       "updated_at": "2026-12-19T17:51:40.847Z"
+    },
+    "XR-D1-QUOTE-ATTRIBUTION-REPLAY-QA": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-QUOTE-ATTRIBUTION-REPLAY-QA-cross-review.md，核验 J2-04 六维与锁测回归，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T00:03:10.987Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-QUOTE-ATTRIBUTION-REPLAY-QA",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-d1-quote-attribution-replay-qa）完成 PR #882（29212e9f）J2-04 六维独立交叉评审，结论 APPROVED：核实双买家交错幂等重放不覆盖首次数量与归因、不重复发信、严格沙盒与外网阻断；锁单指纹、1/1 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-20T00:03:11.231Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D1-QUOTE-ATTRIBUTION-REPLAY-QA（实现 codex-dot1 → 评审 gemini-agy4）：单品询价重放保留首次数量与来源",
+      "updated_at": "2026-12-20T00:03:11.231Z"
     },
     "XR-D2-PLATFORM-FIRST-REPLY": {
       "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
