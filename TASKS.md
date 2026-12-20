@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1501 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1502 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 107 |
-| 就绪（ready） | 1205 |
+| 就绪（ready） | 1206 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1205
+## 就绪（ready）· 1206
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -956,6 +956,7 @@
 | XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | XR-OPS-MIG-KYB-CASE-VERSION | 独立交叉评审 OPS-MIG-KYB-CASE-VERSION（实现 gemini-agy4 → 评审 gemini-agy6）：1016 kyb_case.version 乐观锁迁移与 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | XR-OPS-MIG-PROCESSING-ACTIVITY | 独立交叉评审 OPS-MIG-PROCESSING-ACTIVITY（实现 gemini-agy4 → 评审 gemini-agy6）：1017 O30 数据地图只追加表迁移与 O46.MAP 仓储 | review | P1 |  | I5 |  |  |  |
+| XR-QUOTE-PAY-AC-AFTER-STATES | 独立交叉评审 QUOTE-PAY-AC-AFTER-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | C7 |  |  |  |
 | XR-REFERRAL-DB | 独立交叉评审 REFERRAL-DB | review | P1 |  | I7 |  |  |  |
 | XR-REFERRAL-OPS-CONFIG | 独立交叉评审 REFERRAL-OPS-CONFIG | review | P1 |  | A5 |  |  |  |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |

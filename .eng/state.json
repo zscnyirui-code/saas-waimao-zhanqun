@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "6f31eefd0a7bafeaf338afe270844534ee809fe7d2adce7043bbeb8fc59964bc",
+  "head": "56bbf02eb9f238f5930865136bd4a5cc996028bb5cabdc017d19b0df3277e3b9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6772,
+  "seq": 6775,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -59225,12 +59225,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=QUOTE-PAY-AC-AFTER-STATES（UI-PAY-04 / P1）。现代 Web 指南核验（MWG guide IDs: accessible-error-announcement, form-factor-adaptation, privacy；node tools/dev/mwg.mjs legacy-scan apps/renderer/src/buyer-quote-ac-after.ts --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 测试先行：先编写 9 项全红线验收测试 apps/renderer/tests/quote-ac-after-states.test.ts 验证 9/9 新特性红灯基线，一次性锁定至 .eng/test-locks/quote-pay-ac-after-states-tests.json（sha256: 2410a289e34574bc319ff9d69f89a901698244f2215f01046da5cefe013f3b96），随后交付 apps/renderer/src/buyer-quote-ac-after.ts 并向后兼容接入 buyer-pages-templates.ts 与 index.ts。本地门禁全绿：1) pnpm --filter @platform/renderer typecheck 0 error；2) pnpm --filter @platform/renderer test 43/43 文件 466/466 测试全绿；3) pnpm --filter @platform/launch-readiness test 8/8 文件 79/79 测试全绿（视觉与发布基线零漂移）；4) collab.mjs verify-tests ok=true（mismatches=0）；5) pnpm exec biome check 0 warning / 0 error；6) mwg legacy-scan 0 findings；7) secret-scan 5347 文件 0 处疑似密钥。",
           "ts": "2026-12-17T02:15:29.536Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "交叉评审完成：XR-QUOTE-PAY-AC-AFTER-STATES（实现 gemini-agy2 → 评审 gemini-agy4），结论 APPROVED，报告见 docs/engineering/reviews/QUOTE-PAY-AC-AFTER-STATES-cross-review.md。",
+          "ts": "2026-12-20T03:51:33.327Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04）",
-      "updated_at": "2026-12-17T02:15:29.536Z"
+      "updated_at": "2026-12-20T03:51:33.327Z"
     },
     "QUOTE-PAY-AC-CHECKOUT-STATES": {
       "accept": "在 apps/renderer/src/buyer-quote-ac-checkout.ts 交付 UI-PAY-02 买家付款段 13 状态模块化渲染器并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-checkout-states.test.ts：1) 完整覆盖 pay / air / paypal / verify / mismatch / flagged / wire / prooffail / proof / pending / external / externalreturn / blocked 共 13 种付款、核验、水单与外链状态；2) 选择 Airwallex 或 PayPal 时弹出 MWG 原生 <dialog closedby=\"any\" aria-labelledby> 离站确认（无冗余 role/aria-modal，关闭后焦点回到触发按钮），写明即将跳转的目标支付机构域名并提示“卡号只在支付机构页面输入”（E3-02）；无支付通道凭据（B-007）时跳付按钮诚实显示“支付通道未连接”并禁用外跳，仅开放银行转账核验与水单前端校验；3) 防诈骗银行收款核验三态支持 verify（一致通过）、mismatch（不一致醒目警示“停止转账 Stop Transfer”+安全举报）、flagged（已记录差异回执并阻断继续汇款展示）；4) 银行水单上传带 accept=\"image/*,application/pdf\" 与移动端 capture=\"environment\"，支持上传前预览（proof）与文件大小上限/白名单类型校验，失败停在 prooffail 且 100% 完整保留买家已填写的汇款附言（remittanceMemo）并提供重试，提交后进入 pending；5) 外部白名单链接守卫仅放行商户已登记白名单域名的 HTTPS 链接，无白名单、越权域名、伪造子域或非 HTTPS 协议时强制渲染 blocked 态且 HTML 严禁输出任何指向未授权外链的 href，支付机构回跳渲染 externalreturn；6) en / zh-CN / zh-TW 三语对称且 zh-TW 零简体残留，全页 noindex, nofollow，零第三方外链脚本，Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 视觉基线。",
@@ -63019,6 +63024,27 @@
       "status": "ready",
       "title": "独立交叉评审 OPS-MIG-PROCESSING-ACTIVITY（实现 gemini-agy4 → 评审 gemini-agy6）：1017 O30 数据地图只追加表迁移与 O46.MAP 仓储",
       "updated_at": "2026-12-19T18:40:46.180Z"
+    },
+    "XR-QUOTE-PAY-AC-AFTER-STATES": {
+      "attempts": 0,
+      "created_at": "2026-12-20T03:51:32.739Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-QUOTE-PAY-AC-AFTER-STATES",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "工位记录：actor=gemini:agy4，独立交叉评审 QUOTE-PAY-AC-AFTER-STATES（PR #1377，合并提交 2b8a9b5d，实现作者 gemini-agy2），结论 APPROVED。J2-04 六维逐项核查全部通过，未发现 High/Medium/Low 缺陷。本地门禁实测：verify-tests ok=true（checked=1, mismatches=0）、vitest quote-ac-after-states.test.ts 1/1 文件 9/9 用例全绿、renderer typecheck 零错误、verify-review ok=true、secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-20T03:51:33.038Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 QUOTE-PAY-AC-AFTER-STATES（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T03:51:33.038Z"
     },
     "XR-REFERRAL-DB": {
       "accept": "verify-review 与 referral-db 锁测 14/14 全绿，结论 APPROVED",
