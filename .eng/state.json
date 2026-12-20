@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "160167e254ca9c802824ed32a4df9b06479e4dd770a392186827447f134d2b3d",
+  "head": "ea38c3cc1b3e4ea8fb1cde3d4b9bb34b4f50a410b557b95b461bf9f43092ae0a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7044,
+  "seq": 7046,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63099,6 +63099,28 @@
       "status": "ready",
       "title": "独立交叉评审 D5-CHAT-ZH-CN-LEAD-BOUNDARIES",
       "updated_at": "2026-12-20T22:13:08.029Z"
+    },
+    "XR-D5-CHAT-ZH-TW-LEAD-CAPTURE": {
+      "accept": "verify-review 与 D5-CHAT-ZH-TW-LEAD-CAPTURE 锁测 14/14 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T23:00:33.605Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D5-CHAT-ZH-TW-LEAD-CAPTURE 独立交叉评审：verify-tests 1/1 零篡改，vitest d5-chat-zh-tw-lead-capture.test.ts 14/14 通过；繁中 11 类商业问句留资识别、无 Cookie 与无副作用、无数字/承诺幻觉及预算降级均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T23:00:33.792Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "updated_at": "2026-12-20T23:00:33.792Z"
     },
     "XR-DEPLOY-ACCESS-GATE-PAGE": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DEPLOY-ACCESS-GATE-PAGE-cross-review.md，覆盖 J2-04 六维与访问密码网关 HMAC Cookie、防开放重定向、同源校验及两份锁测核验，collab.mjs verify-review 通过。",
