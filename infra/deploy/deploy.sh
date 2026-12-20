@@ -91,7 +91,7 @@ case "$code" in
     ;;
 esac
 
-if [ "${CHECK_MULTI_APP:-0}" = "1" ]; then
+if [ "${CHECK_MULTI_APP:-1}" = "1" ]; then
   www_code=000
   for _ in $(seq 1 30); do
     sleep 1
