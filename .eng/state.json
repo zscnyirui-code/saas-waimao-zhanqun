@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e6c5b4eebd8044d5080dbb4f49fcf5e92bc75b98de2aa5110d2fb477a53ecc79",
+  "head": "a6bdb9b4fce8f369b4704b7fa3297dcb5616b2c5a12108b57386712d65083c9e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6832,
+  "seq": 6834,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -60819,6 +60819,28 @@
       "status": "ready",
       "title": "独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储",
       "updated_at": "2026-12-19T15:22:04.647Z"
+    },
+    "XR-B2-FACT-RISK-READ": {
+      "accept": "verify-review 与 B2-FACT-RISK-READ 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T07:56:20.482Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B2-FACT-RISK-READ",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 B2-FACT-RISK-READ 独立交叉评审：verify-tests 1/1 零篡改，vitest b2-fact-risk-read.test.ts 3/3 通过；库内 risk_level 保真、租户隔离、排除未确认高风险草稿及 0001-0006 基线兼容均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T07:56:20.681Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 B2-FACT-RISK-READ",
+      "updated_at": "2026-12-20T07:56:20.681Z"
     },
     "XR-BUYER-QUOTE-CHECKOUT-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
