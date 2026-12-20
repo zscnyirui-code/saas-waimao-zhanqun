@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "651b4a046c36a739b58d32865a947a1b63ad0de0053280c5a1a9bb195cc578d7",
+  "head": "2816c4f0e4d92a7190e49fc3e52f726f22d26779052811e9c0fa7345a733559e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6876,
+  "seq": 6878,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -59956,6 +59956,32 @@
       "status": "ready",
       "title": "平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status）",
       "updated_at": "2026-12-13T15:50:18.596Z"
+    },
+    "WWW-HOME-REDESIGN": {
+      "accept": "在独占路径 apps/www/src/components/{www-landing.tsx,www-shell.tsx,www-mobile-drawer.tsx,language-switcher.tsx,messages/*.json}、apps/www/public/showcase/** 与独立锁测 apps/www/tests/www-home-redesign.test.ts 内交付首页改版（不改 /join、join-funnel*、注册交接逻辑）：1) 按所有者 2026-12-18 裁定注册不需要邀请码，首页与顶栏/抽屉主 CTA 改为「免费注册 / Sign up free」指向 /join，轻提推荐码可选，首页全文无邀请制字样；2) 首屏展示 apps/renderer 内置模板 T01/T02 用虚构示例资料渲染的真实买家站截图（webp、srcset、width/height、alt，首屏唯一 fetchpriority=high，折叠以下 loading=lazy），并标注为示例；3) 新增三步上线、示例买家站（可点击 /templates/lighting、/templates/appliances，标注示例 · 非客户背书）、上线之后收益、为什么可以放心（事实可追溯、平台不经手货款、自动化可审批可急停、按量 +30% 不订阅）与价格预告分区；4) 桌面顶栏精简为 5 项，公开价目表/系统状态移到抽屉「更多」与页脚，页脚新增联系/帮助入口（不虚构邮箱电话）且 security.txt 归入法律与安全分组，品牌名不截断，语言切换改深色样式；5) Tokens v2、Display 48/56 与 32/40、min-h-11、WCAG 2.2 AA、zh-CN/en 键成对。",
+      "attempts": 0,
+      "created_at": "2026-12-20T10:45:53.968Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I7-01",
+        "I7-02",
+        "I7-03"
+      ],
+      "id": "WWW-HOME-REDESIGN",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy3",
+          "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance、form-factor-adaptation。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突。",
+          "ts": "2026-12-20T10:45:54.237Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18）",
+      "updated_at": "2026-12-20T10:45:54.237Z"
     },
     "WWW-JOIN-OPEN-SIGNUP": {
       "accept": "apps/www /join 漏斗去掉邀请码必填，推荐码选填（填了才校验 8 位十六进制），?ref= 合法时预填，交接到商户后台注册页时透传 referral 参数，保留 I7-04 归因参数白名单。",

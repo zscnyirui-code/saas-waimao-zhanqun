@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1539 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1540 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 110 |
-| 就绪（ready） | 1240 |
+| 就绪（ready） | 1241 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1240
+## 就绪（ready）· 1241
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -906,6 +906,7 @@
 | TXDOC-RECEIPT-REFUND-ZHTW | 交易单据扩展：RC- 付款收据、RF- 退款确认单与 en/zh-CN/zh-TW 三语繁简可打印渲染器（P1） | feature | P1 |  | E1 |  |  |  |
 | WWW-DRAWER-BREAKPOINT | 官网窄屏导航切到桌面断点时关闭原生抽屉并释放模态 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |
+| WWW-HOME-REDESIGN | 官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18） | feature | P1 |  | I7 |  |  |  |
 | WWW-JOIN-PRECHECK-STATE | 官网开户表单编辑时撤销已过时的本地格式反馈 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-MARKETING-SIGNUP-PLANS-UI | 营销官网 apps/www 套餐对比、透明费率、案例与入驻向导平滑交接闭环（UI-WW-01/02/04 / P1） | feature | P1 |  | I7 |  |  |  |
 | WWW-STATUS-404-CODE | 官网未知事件详情真实 HTTP 404 路由边界与组件 Tokens v2 色值变量收口（P1） | fix | P1 |  | I7 |  |  |  |
