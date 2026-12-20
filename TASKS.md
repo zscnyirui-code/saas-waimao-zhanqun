@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1544 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1545 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 110 |
-| 就绪（ready） | 1245 |
+| 就绪（ready） | 1246 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1245
+## 就绪（ready）· 1246
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -998,6 +998,7 @@
 | XR-REFERRAL-DB | 独立交叉评审 REFERRAL-DB | review | P1 |  | I7 |  |  |  |
 | XR-REFERRAL-OPS-CONFIG | 独立交叉评审 REFERRAL-OPS-CONFIG | review | P1 |  | A5 |  |  |  |
 | XR-SEC-CSP-HEADERS | 独立交叉评审 SEC-CSP-HEADERS | review | P1 |  | I2 |  |  |  |
+| XR-TPL-T02-APPLIANCE-8P | 独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | TPL |  |  |  |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |
 | A2-MEMBER-TENANT-STATE-PG | A2：在已认证的成员事务内只读核对当前租户生命周期 | feature | P2 | FRZ-03、FRZ-04、PKG-18 | A2 |  |  |  |
 | A3-CHURN-LATE-WINDOW-DEDUPE | A3-12 首次评估已到 72 小时的向导提醒去重 | fix | P2 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |

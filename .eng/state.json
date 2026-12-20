@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "22093ab99b213775b574e4605995faf3963c63dda06c9276eaf10671cd791e62",
+  "head": "deb3608802b0b3d718fde85a6b2341b5dd1da894102668601ffe49c613e985f4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6889,
+  "seq": 6892,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -59829,12 +59829,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：html, accessibility, forms, css-layout, responsive-design, responsive-table, form-factor-adaptation。在独占路径 apps/renderer/src/builtin-template-t02.ts、apps/renderer/src/builtin-site-templates.ts、apps/renderer/src/index.ts、apps/renderer/tests/tpl-t02-appliance-8p.test.ts 与 .eng/test-locks/tpl-t02-appliance-8p-tests.json 内交付 UI-BY-07b 买家站 T02 小家电 8 页三语内置模板与双端条款预览：1) 新增 T02_APPLIANCE_TEMPLATE（绑定内置主题 appliance-minimal Fresh 模式与 Figma 页 10 113:254..113:1700 / 页 15 BM/T02 24 个三语移动帧），由既有 FULL_BLOCK_REGISTRY 区块拼装 Home、Collection、Model、About、Customization、Evidence、FAQ、Contact 八页；2) 在 builtin-site-templates.ts 与 index.ts 导出 T02_APPLIANCE_TEMPLATE、FULL_BUILTIN_SITE_TEMPLATES（完整 10 套 T01..T10）及 findBuiltinSiteTemplate / getBuiltinSiteTemplate / resolveBuiltinSiteTemplate / findBuiltinSiteTemplatesForIndustry，严格保持 BUILTIN_SITE_TEMPLATES（8 套）与 ALL_BUILTIN_SITE_TEMPLATES（9 套）向后兼容既有锁测；3) 提供 buildT02ApplianceSiteSpec、buildT02ApplianceCompileInput、buildT02InquiryContext 与 buildT02ModelInquiryHref，全站 8 页 × en/zh-CN/zh-TW 共 24 张静态编译 HTML 均输出本地化 H1、语义地标、零第三方脚本、零外链图片、零小家电禁用违规声明（无 FDA approved / 整机 UL Recognized）且 zh-TW 零简体字泄漏，旗舰型号 AF-55 通过 ?productSku=AF-55&model=AF-55#inquiry、SKU 元信息、已确认电气/LFGB 食品接触事实与表单 productSku / model 字段完整贯穿 Model (/products/af-55) 与 Contact (/contact) 询盘链路；4) 提供桌面（2247:16880）与手机（2213:127891）双端 renderT02TermsPreviewPage 及静态 /terms 缺文案诚实兜底状态（对齐 FRZ09-UI-DESKTOP-TERMS：未传获批正文时明确提示仅为预览、保留 BRIGHTWAY APPLIANCES 与 AF-55、noindex、绝不编造虚假法务条款、同源校验返回原进入页、Tokens v2 零硬编码色值且触控目标 >=44px）。J2-03 先红后锁再绿：tpl-t02-appliance-8p.test.ts 10/10 全绿，@platform/renderer 全量 39 个测试文件 427/427 全绿，@platform/launch-readiness 8 个测试文件 79/79 全绿（visual-baselines.json 零漂移），typecheck / biome / secret-scan / verify-tests 全部通过。",
           "ts": "2026-12-16T12:23:43.629Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-TPL-T02-APPLIANCE-8P（gemini-agy4）已完成，结论 APPROVED，报告见 docs/engineering/reviews/TPL-T02-APPLIANCE-8P-cross-review.md。",
+          "ts": "2026-12-20T11:04:47.491Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
-      "updated_at": "2026-12-16T12:23:43.629Z"
+      "updated_at": "2026-12-20T11:04:47.491Z"
     },
     "TXDOC-RECEIPT-REFUND-ZHTW": {
       "accept": "在独占路径 packages/transactional-docs/src/receipt-refund-zhtw.ts 与独立锁测 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 内交付三语四类交易单据渲染扩展（零修改既有文件）：1) 导出 renderPaymentReceiptDocument（强制校验 RC- 连续编号前缀，输出商户法定名称、收据号、关联合同或形式发票号、已收金额与币种、付款方式与流水号、平台核验二维码链接及贸易术语税费提示）与 renderRefundConfirmationDocument（强制校验 RF- 连续编号前缀与 RC- 原收款单号，输出退款金额与币种、原路退回说明、退款原因、平台核验二维码链接及贸易术语税费提示）；2) 导出 renderTransactionalDocLocalized 与 renderProformaInvoiceDocumentLocalized，完整支持 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类单据共 12 组合打印 HTML 与纯文本渲染，其中 zh-TW 采用地道繁体中文（報價單、形式發票、付款收據、退款確認單、總計、稅費說明、核驗連結）且零简体字混入；3) 全量金额基于无损 BigInt 最小货币单位格式化千分位（零浮点运算，兼容 0/2/3 位小数币种及超大整数精度），全部 11 项 Incoterms 仅作清关与进口税费责任提示（不虚构税率或法定税票编号）；4) 复用 sanitize.ts 严格转义全部动态字段并拦截非 http/https 核验链接协议，使用语义化 <main>、<table>（含 <caption> 与 <th scope=\"col\">）、Tokens v2 CSS 变量与 @media print 样式且零内部规格代号泄露。",
@@ -64173,6 +64178,28 @@
       "status": "ready",
       "title": "独立交叉评审 SEC-CSP-HEADERS",
       "updated_at": "2026-12-20T06:09:27.581Z"
+    },
+    "XR-TPL-T02-APPLIANCE-8P": {
+      "accept": "完成 TPL-T02-APPLIANCE-8P（PR #1343，合并提交 ce532a56）的 J2-04 六维及 Tokens v2 / 无障碍 / 8 页模板规范独立交叉评审，提交 docs/engineering/reviews/TPL-T02-APPLIANCE-8P-cross-review.md 与 .eng/inbox/XR-TPL-T02-APPLIANCE-8P.json，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan。",
+      "attempts": 0,
+      "created_at": "2026-12-20T11:04:47.099Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-TPL-T02-APPLIANCE-8P",
+      "kind": "review",
+      "module": "TPL",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成独立交叉评审：verify-tests 通过（checked: 1, mismatches: []），vitest tests/tpl-t02-appliance-8p.test.ts 10/10 通过，tsc --noEmit 零错误，J2-04 六维与 Tokens v2 / 无障碍 / 8 页模板规范核验全部通过，未发现缺陷，结论 APPROVED。",
+          "ts": "2026-12-20T11:04:47.327Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T11:04:47.327Z"
     }
   },
   "tests": {
