@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "668e9eeaaccf25d59be6c71ea82fd125ed6ca8686c403d38ee8f833ff8ea09f2",
+  "head": "0a86ef9756849a18475f52cd30193a1c1e8685660365a9614b660a6a93bff92a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6792,
+  "seq": 6795,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28465,12 +28465,17 @@
           "actor": "gemini:agy2",
           "text": "工位记录：actor=gemini:agy2, taskId=ADM-INQ-RULES（UI-DK-26 / D49 / P1）。现代 Web 指南核验（MWG guide IDs: dialog, forms, accessible-error-announcement, form-factor-adaptation, drag-and-drop；node tools/dev/mwg.mjs legacy-scan apps/admin/src/app/inquiries/rules --json totalFindings=0 across 33 guides / 35 rules）。严格遵循 J2-03 TDD 先红后锁再绿：先编写 9 项全红线验收测试 apps/admin/tests/adm-inq-rules.test.ts 验证 9/9 红灯基线，一次性锁定至 .eng/test-locks/adm-inq-rules-tests.json（sha256: adbbce9fea20ff607c6b814c64fef3bddabd6eece1fe08cbd4bdbc1790d9f563），随后交付 apps/admin/src/app/inquiries/rules/{page.tsx,loading.tsx,error.tsx,inquiry-rules-model.ts,inquiry-rules-dialog.tsx,quarantine-box-panel.tsx,assignment-rules-panel.tsx,suppression-list-panel.tsx,inquiry-rules-workbench.tsx,messages.zh-CN.json,messages.en.json}。本地门禁全绿：1) pnpm --filter @platform/admin typecheck 0 error；2) vitest 新锁测 9/9 全绿 + 关联询盘/弹窗与全局令牌/国际化/文案卫生回归共 122/122 全绿；3) collab.mjs verify-tests ok=true（mismatches=0）；4) pnpm exec biome check 0 warning / 0 error；5) mwg legacy-scan 0 findings；6) secret-scan 5321 文件 0 处疑似密钥。",
           "ts": "2026-12-17T01:58:38.637Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已完成异体独立交叉评审 XR-ADM-INQ-RULES（gemini:agy4），结论 APPROVED，报告见 docs/engineering/reviews/ADM-INQ-RULES-cross-review.md。",
+          "ts": "2026-12-20T05:03:01.153Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台：询盘隔离箱、地区/品类自动分配规则与退信抑制名单工作台（UI-DK-26 / D49）",
-      "updated_at": "2026-12-17T01:58:38.637Z"
+      "updated_at": "2026-12-20T05:03:01.153Z"
     },
     "ADM-INQ-STUDIO-STATES": {
       "accept": "在独占路径 apps/admin/src/app/inquiries/studio/** 与独立锁测 apps/admin/tests/adm-inq-studio-states.test.ts 内交付 UI-DK-02 询盘双语回复工作台与分渠道送达恢复专页（零改动既有路由与全局 messages/*.json）：1) 三大真实业务动作闭环（未选中询盘时全部 disabled 且 0 请求，选中可写询盘后真实发请求）：「编辑草稿」进入可编辑双语草稿区并提交 PUT /api/merchant/inquiries/:id/reply-draft、「批准发送」提交 POST /api/merchant/inquiries/:id/reply-send（发信通道未配置时诚实展示“已入发送队列（发信通道尚未配置）”，绝不伪造“已送达”）、「生成报价」提交 POST /api/merchant/inquiries/:id/quote-drafts 并在成功后跳转 /quotes?quote=<id>；2) 完整覆盖并由 data-inq-state 驱动可断言 10 个询盘子状态：spam（垃圾标记原生 <dialog> 二次确认）、quarantine（安全隔离原生 <dialog> 二次确认）、converted_quote（已转报价）、internal_note（内部备注 PATCH /api/merchant/inquiries/:id 保存）、attachment_preview（附件沙盒安全预览）、needs_approval（待人工核实商业承诺）、blocked（内容被拦截：展示原因与建议，提供「改写后再发」与「转人工处理」，并将焦点自动移至拦截卡片标题）、send_failed_retry（失败完整保留草稿重试）、sent_receipt（已发送/入队回执）、readonly_non_assignee（非负责人只读态且严格 0 写操作入口）；3) 分渠道送达恢复与升级事件时间线：读取 GET /api/merchant/inquiries/:id/deliveries 展示分渠道状态与失败重试（空数据诚实展示空态），读取 GET /api/merchant/inquiries/:id/events 展示生命周期与「超时提醒已升级」事件时间线；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 三栏与 390 列表/详情分屏零横向溢出、原生 <dialog> 无冗余 ARIA、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框编号泄露）。",
@@ -60329,6 +60334,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-INQ-QUARANTINE-SOURCE-GUARD",
       "updated_at": "2026-12-19T22:04:16.536Z"
+    },
+    "XR-ADM-INQ-RULES": {
+      "accept": "verify-review 与 adm-inq-rules 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T05:03:00.797Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-INQ-RULES",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-INQ-RULES（PR #1374 / 154be7f3）独立交叉评审：verify-tests 1/1 零篡改，vitest adm-inq-rules.test.ts 9/9 通过，typecheck 零错误；J2-04 六维与 Tokens v2/无障碍合规，未发现高/中危或阻塞缺陷，结论 APPROVED。",
+          "ts": "2026-12-20T05:03:00.980Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-INQ-RULES（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T05:03:00.980Z"
     },
     "XR-ADM-MOBILE-SHEETS-ONBOARDING-WIRE": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-MOBILE-SHEETS-ONBOARDING-WIRE-cross-review.md，核验 J2-04 六维与 4/4 锁测，collab.mjs verify-review 通过。",
