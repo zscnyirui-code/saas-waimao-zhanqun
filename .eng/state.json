@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "41327b823e04ffa5cd765b5500248420e6628e066e1cf7087aa5e99a7cff981a",
+  "head": "0634d1de865e47da2a1a2dd3099cb8dcf58cc4727ae4efc8ef629703c0d01c72",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6920,
+  "seq": 6923,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36394,12 +36394,17 @@
           "actor": "gemini:agy2",
           "text": "按 DISPATCH-2026-12-15 §3 所有者批准方案，在 apps/renderer/src/demo-site.ts 清理简中买家站可见文案中的“演示”/“示例内容”字样（首页主标题改为“商用 LED 照明工程解决方案”，隐私说明正文改为“商务联系方式仅用于回复询盘与提供报价支持。”）。同步更新 3 份受影响锁测断言与 sha256 哈希，并新增锁测 apps/renderer/tests/buyer-zh-demo-wording.test.ts 及 .eng/test-locks/buyer-zh-demo-wording-tests.json。注：英文文案保留不变以避免触发未列入本单授权的第 4 份锁测 apps/storefront-worker/tests/c7-offline-resume-worker-dot5.test.ts。",
           "ts": "2026-12-20T10:46:32.905Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-BUYER-ZH-DEMO-WORDING（gemini:agy4）结论 APPROVED：简中首页与隐私政策文案已净化且零买家可见“演示/示例内容”残留，4 份测试锁单、vitest 22/22 与 tsc 全部通过，无阻塞缺陷。英文文案保留属预期范围。",
+          "ts": "2026-12-20T13:22:05.839Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "买家站简中页面去掉“演示”字样并经 agents:manual 同步更新 3 份锁定测试（所有者已批准）",
-      "updated_at": "2026-12-20T10:46:32.905Z"
+      "updated_at": "2026-12-20T13:22:05.839Z"
     },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,
@@ -61594,6 +61599,28 @@
       "status": "ready",
       "title": "独立交叉评审 BUYER-REPORT-FORM-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）：买家站三语 /report 合规举报表单、同源人机验证与脱敏回执渲染器",
       "updated_at": "2026-12-20T03:02:42.474Z"
+    },
+    "XR-BUYER-ZH-DEMO-WORDING": {
+      "accept": "完成 PR #1445（50d34560）J2-04 六维与品牌文案规范独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿并落盘评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T13:22:05.383Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-ZH-DEMO-WORDING",
+      "kind": "review",
+      "module": "BUYER",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成独立交叉评审，结论 APPROVED（无阻塞缺陷）。已核查 50d34560 完整 diff、demo-site.ts 及 4 份锁单（全部 ok:true），vitest 22/22 通过、tsc --noEmit 通过。报告：docs/engineering/reviews/BUYER-ZH-DEMO-WORDING-cross-review.md。",
+          "ts": "2026-12-20T13:22:05.668Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-ZH-DEMO-WORDING（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T13:22:05.668Z"
     },
     "XR-C1-BLK2": {
       "attempts": 0,
