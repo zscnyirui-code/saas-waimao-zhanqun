@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "cef01f16cad59169b9fb40634f0cc08d7f7f2ce665167af864de0a8a3aa2dea6",
+  "head": "0f0607b64e492abc99b59408e3b0cf2d30311a13f39ba214142ed12b6f38ccc1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6803,
+  "seq": 6806,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41303,12 +41303,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：progress, dialog, forms, accessible-error-announcement, validate-input-after-interaction, accessibility（legacy-scan 0 findings）。遵循 J2-03 TDD 先写先锁再实现（.eng/test-locks/ct-asset-upload-folders-tests.json）：在 apps/admin/src/app/assets/upload/** 交付 UI-CT-05a 素材上传、去重、失败重试与分组专页工作台：1) 纯 RSC 模型 asset-upload-model.ts 实现 36 位 UUID 全量脱敏（WSP/ACT/AST/FLD 短码）、文件格式与 50MB 上限预检、同步 FIPS 180-4 SHA-256 内容指纹及同名同字节大小摘要去重匹配、分组名称无障碍校验、B5-01 五类来源标记归一化（FACTORY_SHOOT / CERT_SCAN / RENDER_3D / AI_COMPOSITE / UNVERIFIED）与真实产品位资格判定，以及 B-006 未连接响应（404/501/503/storageConnected:false）归类；2) asset-upload-workbench.tsx 对接 GET/POST /api/merchant/assets（cache: 'no-store'）及预签名 PUT 直传进度，遇到存储未连接诚实渲染 role=\"alert\"“对象存储未连接”横幅并将待传项保留为 pending_storage（unavailable 进度态，全 DOM 零“已上传”/Uploaded 伪造文案），命中重复文件直接拦截二次上传请求并提供一键「复用原素材」高亮定位，失败项保留队列并支持单条精准重试，支持分组新建保存回执（folderok）与目录筛选；3) asset-detail-drawer.tsx 提供无障碍抽屉展示 B5-01 五类来源标记、像素尺寸、内容指纹摘要与分组调整；typecheck、ct-asset-upload-folders (10/10) + 关联 assets 回归测试 (8 files / 98 passed)、verify-tests、biome check 与 secret-scan 全部通过。",
           "ts": "2026-12-16T22:49:19.178Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-CT-ASSET-UPLOAD-FOLDERS 已通过（gemini-agy4，结论 APPROVED，2026-12-20）。核查 J2-04 六维、B-006 存储未连接诚实保留队列、SHA-256 去重拦截、单条失败重试、B5-01 五类来源标记、Tokens v2 与双语对称均达标，零高/中危缺陷。见 docs/engineering/reviews/CT-ASSET-UPLOAD-FOLDERS-cross-review.md。",
+          "ts": "2026-12-20T05:59:59.011Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "素材上传、内容指纹去重、单条失败重试、分组归类与 B5-01 来源标记工作台（UI-CT-05a）",
-      "updated_at": "2026-12-16T22:49:19.178Z"
+      "updated_at": "2026-12-20T05:59:59.011Z"
     },
     "CT-BRAND-PROFILE-VISIBILITY": {
       "accept": "新增 /content/brand 路由及配套 loading.tsx（RouteSkeleton）/ error.tsx（RouteError），纯增量不改任何既有文件；针对企业与品牌 7 类核心字段提供显式公开范围开关（public vs private），设为 private 的字段从买家站关于我们页与页脚公开预览中彻底剔除，未确认数字事实诚实展示 — 不伪造默认值；接线真实品牌接口（color-contrast / logo-preflight / numeric-facts / story/edit-baseline / PUT brand/fonts）支持单接口失败降级与重试，低对比度（< 4.5:1）禁用提交并给出无障碍比值提示；完整支持 idle / review_pending / brand_saved / brand_denied（含原因保留输入重编）/ write_unconnected（PATCH /api/company/profile 404 诚实提示不伪造成功并保留输入）；全控件 min-h-11、Tokens v2、中英单语纯净零混排与 J2-03 锁测全绿。",
@@ -60928,6 +60933,29 @@
       "status": "ready",
       "title": "独立交叉评审 C7-VIDEO-ENTRY",
       "updated_at": "2026-12-19T20:56:06.310Z"
+    },
+    "XR-CT-ASSET-UPLOAD-FOLDERS": {
+      "attempts": 0,
+      "created_at": "2026-12-20T05:59:58.464Z",
+      "deps": [
+        "CT-ASSET-UPLOAD-FOLDERS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-CT-ASSET-UPLOAD-FOLDERS",
+      "kind": "review",
+      "module": "CT",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 CT-ASSET-UPLOAD-FOLDERS（PR #1362，1a3d537f，实现作者 gemini-agy2）的 J2-04 六维与 Tokens v2 / 无障碍独立交叉评审，结论 APPROVED，未发现高危/中危/阻塞性缺陷（记录 4 条低危强化建议）。实测 verify-tests ok=true、vitest 10/10 passed、tsc -p tsconfig.json 零错误。评审报告见 docs/engineering/reviews/CT-ASSET-UPLOAD-FOLDERS-cross-review.md。",
+          "ts": "2026-12-20T05:59:58.766Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 CT-ASSET-UPLOAD-FOLDERS（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T05:59:58.766Z"
     },
     "XR-D1-PLAIN-FORM-RECEIPT-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md，覆盖 J2-04 六维与普通询盘表单回执强校验、三语文案、失败保留输入与锁测核验，collab.mjs verify-review 通过。",
