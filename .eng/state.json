@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f5e4a94c1220c10b104782db8e0175df2fcbfed66cbbbfac816554566291db12",
+  "head": "05da40df75f1ced6689c0c948c7c2cd00680d9c0549f8aeb2307f8ef3c768f0b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6851,
+  "seq": 6854,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28675,12 +28675,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：responsive-table, forms, accessible-error-announcement, validate-input-after-interaction, accessibility, css-layout, form-factor-adaptation（legacy-scan 0 findings）。遵循 J2-03 TDD 先写先锁再实现（.eng/test-locks/adm-kyb-case-screens-tests.json）：在 apps/admin/src/app/settings/verification/** 交付 UI-AU-11 企业验证专页五阶段及衍生状态与 T0/T1/T2 能力对照工作台：1) 纯 RSC 模型 verification-model.ts 实现 36 位 UUID 脱敏（WSP/ACT/KYB/SUB/APL 短码）、纯字符串转整数基点（10000 = 100.00%，消除 33.33+33.33+33.34 浮点精度陷阱）、全阶段状态分支归一化（kyb/kybwait/kybpending/kybmore/kybdeny/appealed/recheck/trust）与 matUnknown 零推断材料清单；2) verification-workbench.tsx 直连 GET /api/merchant/kyb/status（no-store），处理 401/403/503 与重试，在 kybdeny 严格仅对 appealUsed===false 开放 POST /api/merchant/kyb/appeals（201 流转 appealed，404/501 诚实降级）；3) verification-tiers-table.tsx 提供桌面语义化 <table>（caption + scope=\"col\"/\"row\"）与 390px 堆叠卡片双形态四维能力对照；4) verification-submission-panel.tsx 实现 UBO 动态增删行、!== 10000 基点实时 role=\"alert\" 差额提示与提交按钮强制 disabled，POST /api/merchant/kyb/submissions 成功明确展示“已进入人工审核队列”，404/501 诚实提示接口未就绪；typecheck、adm-kyb-case-screens (10/10) + adm-kyb-submit-page (6/6) + adm-settings-kyb-status (30/30)、verify-tests、biome check 与 secret-scan 全部通过。",
           "ts": "2026-12-16T15:57:08.474Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-KYB-CASE-SCREENS（gemini-agy4）结论 APPROVED，评审报告见 docs/engineering/reviews/ADM-KYB-CASE-SCREENS-cross-review.md。",
+          "ts": "2026-12-20T09:02:46.794Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "企业验证 KYB 专页五阶段状态与 T0/T1/T2 能力对照工作台（UI-AU-11）",
-      "updated_at": "2026-12-16T15:57:08.474Z"
+      "updated_at": "2026-12-20T09:02:46.794Z"
     },
     "ADM-KYB-SUBMIT-PAGE": {
       "accept": "新增 /settings/kyb 独立路由（page.tsx、loading.tsx、error.tsx、kyb-workbench.tsx、kyb-model.ts、messages.zh-CN.json、messages.en.json），挂载直连 GET /api/merchant/kyb/status（no-store）覆盖加载骨架、401/403/500 诚实告警与一键重试；完整呈现 T0/T1/T2 信任等级进阶与五态审核状态矩阵（未提交/审核中/需补件/已通过/已驳回）；实现企业材料预检与补件表单（法定全称、信用代码/注册号、注册国家/地区、法定代表人/受益人声明、PDF/JPG/PNG <=10MB 营业执照附件校验与 role=alert 错误汇总）；外部筛查通道未接入（B-011）时诚实降级保存本地预检草稿绝不伪造官方筛查通过，接入提交回调时防连点并展示回执；通过态深链引导至 /site/domains；全控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。",
@@ -60492,6 +60497,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-INQ-RULES（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T05:03:00.980Z"
+    },
+    "XR-ADM-KYB-CASE-SCREENS": {
+      "accept": "docs/engineering/reviews/ADM-KYB-CASE-SCREENS-cross-review.md 通过 verify-review，J2-04 六维清单齐备，锁定测试 verify-tests/vitest/tsc 与 secret-scan 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T09:02:46.325Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-KYB-CASE-SCREENS",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-KYB-CASE-SCREENS 独立交叉评审（实现 gemini-agy2 → 评审 gemini-agy4），结论 APPROVED。J2-04 六维与 Tokens v2 / 无障碍均通过；verify-tests ok（checked:1），vitest 10/10 通过，tsc --noEmit 通过；发现 0 个阻塞缺陷、2 条非阻塞联调建议。",
+          "ts": "2026-12-20T09:02:46.562Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-KYB-CASE-SCREENS（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T09:02:46.562Z"
     },
     "XR-ADM-MOBILE-ANALYTICS-WIRE": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md，核验 J2-04 六维与 10/10 锁测，collab.mjs verify-review 通过。",
