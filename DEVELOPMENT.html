@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-20">2026-12-20</time> · gemini:agy2：完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审（APPROVED）（XR-C7-SEARCH-EXCERPT-UNICODE）</h3>
+      <p>独立审阅离线搜索摘要 Unicode 代理对边界截断实现，复核 6 项锁定测试全绿并出具 APPROVED 评审报告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：D5-CHAT-WIDGET-LEAD-BRIDGE：接通买家客服浮窗明确同意留资后的同源询盘受理与回执编号（D5-CHAT-WIDGET-LEAD-BRIDGE）</h3>
+      <p>在 storefront-worker、crm-inquiries 与 renderer 浮窗脚本间打通正式同域头校验、同会话签名留资移交令牌（经服务端 Turnstile 沙盒核验）及站内落地页保留，确保买家明确同意留资后展示的服务端回执编号与商户收件箱唯一 AI_CHAT_HANDOFF 询盘编号、正文及落地页完全一致（沙盒）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C7-DOWNLOAD-FILE：修复买家技术下载页 B09 公开 /files 资料链接被误改写为询价网页（C7-DOWNLOAD-FILE）</h3>
+      <p>在 apps/renderer/src/buyer-site-pages.ts 与 compiler.ts 识别同版显式提供的公开 /files/* 资源并保留原始下载路径，对缺失或超范围链接降级到同语种 /inquiry 时剥离 download 属性避免伪装下载，锁定英简 B07-&gt;B09 Worker 端到端验收测试（沙盒）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-18">2026-12-18</time> · gemini:referral：官网 /join 开放注册：推荐码选填（WWW-JOIN-OPEN-SIGNUP）</h3>
       <p>按所有者 2026-12-18 决定，官网 /join 不再要求邀请码：只填公司名称和工作邮箱即可继续；推荐码一栏选填，填了才校验格式；支持 /join?ref=推荐码 预填，交接到商户后台时带 referral 参数；中英文案去掉邀请制字样。</p>
     </article>

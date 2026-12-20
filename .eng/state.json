@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "061b05a7e8bb88bad39d6f47f88e0797b73fe41a89881942ad3e6f2f4c6d92e4",
+  "head": "baca692c6e230ab678bf9a5f856e380067d47200bee4030e8b7a4e2bfa6f2d03",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6945,
+  "seq": 6949,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39836,11 +39836,17 @@
       "id": "C7-DOWNLOAD-FILE",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 B09 技术下载页公开 /files 配光资料直达与缺失文件防伪装修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-download-file-tests.json；现代 Web 指南：card（保持卡片内独立原生链接动作语义，缺失文件回退为普通咨询导航时不保留 download 属性避免误下载 HTML 页面））。在 apps/renderer/src/buyer-site-pages.ts 支持同版显式提供的公开 /files/*（buyerPages.publicFiles 严格限定 files/* 范围失败关闭，兼容 CompileInput.assets 已登记的 /files/* publicPath）：英简（en / zh-CN）从工厂页 B07 进入 B09 后沿下载按钮直读同版 /files 配光文件原始型号、Content-Type 与字节，保留 /assets 与常规页面多语言前缀；未提供的缺失文件降级到同语种 /inquiry 并剥离 download 属性。本地 Worker 沙盒验收通过。",
+          "ts": "2026-12-20T16:11:17.379Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让技术下载页返回同版公开资料而非询价网页",
-      "updated_at": "2026-12-14T08:29:01.501Z"
+      "updated_at": "2026-12-20T16:11:17.379Z"
     },
     "C7-DOWNLOAD-FILE-INTAKE-DOT5": {
       "accept": "英简工厂页进入 B09，沿实际按钮比对显式装包的 /files 与 /assets 附件类型和字节；若编译后误指询价页，则只登记入口修复。不代替自动上传、商户发布或站外下载。",
@@ -45225,12 +45231,18 @@
       "id": "D5-CHAT-WIDGET-LEAD-BRIDGE",
       "kind": "fix",
       "module": "D5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 D5-02 买家站客服浮窗明确同意留资后的同源 Worker 询盘受理与回执桥接（J2-03 TDD 先行锁测 .eng/test-locks/d5-chat-widget-lead-bridge-tests.json；现代 Web 指南：forms、html、light-dismiss-a-dialog（保持原生 <dialog closedby=\"any\"> 弹窗、显式勾选同意门控、提交中按钮防重与 role=\"status\" 回执播报））。在 apps/storefront-worker/src/api.ts 与 index.ts 实施正式同域校验（核对 Sec-Fetch-Site / Origin / Referer 与当前站点 Host 一致）并在 /_api/chat 进入留资模式（LEAD_CAPTURE_PROMPT / BUDGET_DEGRADED_LEAVE_MESSAGE）时签发绑定（tenantId, hostname, sessionId, TTL）的 HMAC leadHandoffToken；/_api/inquiry 对 AI_CHAT_HANDOFF 显式同意提交核验同源来源头与签名令牌并经服务端 Turnstile 适配器校验后落库返回真实 inquiryId；在 packages/crm-inquiries/src/spam-and-intake.ts 保留非垃圾 AI_CHAT_HANDOFF 询盘的净站内落地页路径；在 apps/renderer/src/buyer-chat-widget.ts 携带同会话令牌与稳定幂等键提交，并核实 200/201 有效回执编号。买家回执编号与商户收件箱唯一客服留资询盘编号、正文及落地页一致（本地沙盒）。",
+          "ts": "2026-12-20T16:11:18.920Z"
+        }
+      ],
       "parent": "M-D5",
       "priority": "P1",
       "status": "ready",
       "title": "接通客服浮窗明确同意留资后的询盘受理与回执",
-      "updated_at": "2026-12-14T08:37:09.055Z"
+      "updated_at": "2026-12-20T16:11:18.920Z"
     },
     "D5-CHAT-WIDGET-LEAD-INTAKE-DOT5": {
       "accept": "静态核对同版浮窗、同源 Worker 和商户收件箱的正常受理路径与现有锁测。只登记缺口，不发送询盘、不调用模型或外联。",
@@ -62061,6 +62073,28 @@
       "status": "ready",
       "title": "独立交叉评审 C7-SEARCH-CERTIFICATE-WALL",
       "updated_at": "2026-12-20T15:02:25.976Z"
+    },
+    "XR-C7-SEARCH-EXCERPT-UNICODE": {
+      "accept": "verify-review 与 C7-SEARCH-EXCERPT-UNICODE 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:11:20.432Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-SEARCH-EXCERPT-UNICODE",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审：verify-tests 1/1 零篡改，vitest c7-search-excerpt-unicode.test.ts 6/6 通过；UTF-16 代理对安全截断、220 单元边界、noindex 排除与增量一致性均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T16:11:20.637Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-SEARCH-EXCERPT-UNICODE",
+      "updated_at": "2026-12-20T16:11:20.637Z"
     },
     "XR-C7-VIDEO-ENTRY": {
       "attempts": 0,
