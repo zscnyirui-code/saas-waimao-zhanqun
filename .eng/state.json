@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0b2826c5233ab574fdd34de878b4b24be1e265dae1d03220d7c115bcc2fc12bb",
+  "head": "e7047e0566a83b0b59a064e72d943deadcce967576a10c3c0af0772027996be1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6749,
+  "seq": 6752,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -44389,12 +44389,17 @@
           "actor": "codex:dot1",
           "text": "独立验收 dot3 #387 的只读联系人历史，基于 9a1ae06c。完整迁移的 PGlite 合成库，标垃圾仅作为已提交的测试夹具；实际调用 listContactInquiryHistoryInDb。新增 1 项与原历史、跨渠道回读 10 项共 11/11，独立指纹、仓储类型和 Biome 检查通过。仅验证最近询盘摘要，不是业务写入、完整时间线或实站验收。",
           "ts": "2026-12-13T20:15:13.283Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-D4-HISTORY-SPAM-REFILL-QA 已审核通过（APPROVED，报告：docs/engineering/reviews/D4-HISTORY-SPAM-REFILL-QA-cross-review.md），无缺陷。",
+          "ts": "2026-12-20T01:44:58.775Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "D4 联系人最近历史在询盘标垃圾后按可见范围补位",
-      "updated_at": "2026-12-13T20:15:13.283Z"
+      "updated_at": "2026-12-20T01:44:58.775Z"
     },
     "D4-IMPORT-COMMIT-RECEIPT-DOT5": {
       "accept": "D4-06：本地合成 CSV 经实际 ContactImport、同源 POST 和全迁移 PGlite。首批新增两项、重复一项，提交后仅夹具丢弃回执，界面提示先核实且不重发。只读核实后显式补录两项既有及一项新增，显示新增 1、跳过 2；原记录不变，共三联系人两条计数审计。无真实资料、联系或外发。",
@@ -60785,6 +60790,28 @@
       "status": "ready",
       "title": "独立交叉评审 D4-BASELINE-CURSOR-HANDOFF-QA（实现 codex-dot1 → 评审 gemini-agy4）：商机编辑基线游标改派、降权与跨租户隔离验收",
       "updated_at": "2026-12-20T01:06:23.604Z"
+    },
+    "XR-D4-HISTORY-SPAM-REFILL-QA": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-HISTORY-SPAM-REFILL-QA-cross-review.md，核验 J2-04 六维与真实 PGlite 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T01:44:58.426Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D4-HISTORY-SPAM-REFILL-QA",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-d4-history-spam-refill-qa）完成 PR #883（72ec3104）J2-04 六维独立交叉评审，结论 APPROVED：核实全量迁移 PGlite 下 SALES/VIEWER 两种可见范围标垃圾补位、锚点退役防回流、仅投影 4 摘要字段与 xmin 零写副作用；锁单指纹、1/1 真实 PGlite 用例、typecheck、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-20T01:44:58.610Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D4-HISTORY-SPAM-REFILL-QA（实现 codex-dot1 → 评审 gemini-agy4）：联系人历史标垃圾后补位与锚点退役验收",
+      "updated_at": "2026-12-20T01:44:58.610Z"
     },
     "XR-D5-CHAT-INCREMENTAL": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md，覆盖 J2-04 六维与客服开关增量脏页判定、事实快照一致性与锁测核验，collab.mjs verify-review 通过。",
