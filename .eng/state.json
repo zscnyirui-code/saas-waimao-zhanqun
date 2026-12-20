@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "91ae3652133c9f3467c5245543c8cfcce6ffe1bdcb5406577986d000a6d7856a",
+  "head": "1babcc66596a93afece0f98ac980983e7e5d522d8aa8bf1d5bf3145b9a33210c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6879,
+  "seq": 6882,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26057,12 +26057,17 @@
           "actor": "gemini:agy2",
           "text": "遵循离线现代 Web 指南（MWG guide IDs: dialog, light-dismiss-a-dialog, platform-controls-dismiss-dialog, checkbox, accessible-error-announcement, accessibility, forms, css-layout, form-factor-adaptation；legacy-scan 0 findings）：1）严守独占路径 apps/admin/src/app/wallet/cost-cap/**，零改动 /wallet/page.tsx、/wallet/billing/**、/wallet/transfer/**、/api/** 与全局 messages/*.json；2）交付纯领域模型 wallet-cost-cap-model.ts（无 'use client'），全程采用 BigInt 整数分（CNY minor units）精确计算原预算 1.5x 熔断线（交叉相乘 E*2n > B*3n 零浮点误差）、Intl 金额分组格式化（zh-CN: ¥ / en: CNY）、36 位原始 UUID 全局脱敏、风险勾选+新上限校验及暂停/中止/放行状态机；3）交付 CostCapConfirmDialog（复用共用原生 <dialog> + showModal() + aria-labelledby，绝不叠加冗余 role='dialog' 或 aria-modal）与 WalletCostCapWorkbench，覆盖 OX10/OXCAP 1.5x 强拦截二次确认、OXSTOP 一键暂停与拒绝新上限中止释放冻结额（状态为 ABORTED_RELEASED 且冻结额回读严格为 0）、超 1.5x 暂停后恢复防绕过守卫、OXRES 确认后放行及包含操作时间戳/上限金额/状态/B-005与B-007未接通无真实扣款声明的诚实回执；4）补齐 page.tsx（requireSession + isUnprovisionedLocalDemoSession -> LocalDemoNotice + AppShell + 钱包三级导航）、loading.tsx、'use client' error.tsx 与 messages.{zh-CN,en}.json；5）J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-cost-cap-dialog-tests.json，SHA-256: d926471b17d678c1f3954b343d6cefa7be58a0446389b45bbe51907edce49c16），typecheck、4 套钱包 Vitest（32/32）、Biome check 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T12:25:00.804Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审已通过（XR-ADM-COST-CAP-DIALOG，结论：APPROVED，评审人：gemini-agy4，2026-12-20）。未发现高/中/低危阻塞缺陷；见 docs/engineering/reviews/ADM-COST-CAP-DIALOG-cross-review.md。",
+          "ts": "2026-12-20T10:54:20.002Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "额度 1.5x 成本上限确认弹窗、暂停/恢复与放行回执（UI-OV-11a / P1）",
-      "updated_at": "2026-12-16T12:25:00.804Z"
+      "updated_at": "2026-12-20T10:54:20.002Z"
     },
     "ADM-CRM": {
       "attempts": 0,
@@ -60449,6 +60454,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标",
       "updated_at": "2026-12-19T17:54:03.597Z"
+    },
+    "XR-ADM-COST-CAP-DIALOG": {
+      "accept": "完成 PR #1344（d21af0c9）在 apps/admin/src/app/wallet/cost-cap/ 的 J2-04 六维独立交叉评审、verify-tests、vitest、tsc、verify-review 与 secret-scan 实测核验，并提交评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T10:54:19.537Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-COST-CAP-DIALOG",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论 APPROVED（2026-12-20，gemini-agy4 → gemini-agy2）。已核验 apps/admin/src/app/wallet/cost-cap/ 全部 8 个文件与锁定测试 apps/admin/tests/adm-cost-cap-dialog.test.ts：verify-tests ok（1/1）、vitest 7/7 passed、tsc --noEmit exit 0、硬编码色值与 100vw 扫描 NONE、zh-CN/en 98 键 100% 对称且英文零中文残留。未发现阻塞性缺陷，记录 2 条非阻塞信息性改进建议。报告：docs/engineering/reviews/ADM-COST-CAP-DIALOG-cross-review.md。",
+          "ts": "2026-12-20T10:54:19.802Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-COST-CAP-DIALOG（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T10:54:19.802Z"
     },
     "XR-ADM-CRM-IMPORT-PREVIEW": {
       "accept": "verify-review 与 adm-crm-import-preview 锁测 10/10 全绿，结论 APPROVED",
