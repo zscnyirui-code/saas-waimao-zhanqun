@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-ONBOARDING-RESUME-IMPORT",
+      "title": "独立交叉评审 ADM-ONBOARDING-RESUME-IMPORT（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "ADM",
+      "deps": [],
+      "accept": "产出 docs/engineering/reviews/ADM-ONBOARDING-RESUME-IMPORT-cross-review.md 并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-ONBOARDING-RESUME-IMPORT",
+      "text": "完成独立交叉评审：核验 J2-04 六维（租户隔离/权限矩阵/幂等性/错误处理/敏感数据/规格逐条对照）与 Tokens v2 / 无障碍规范，结论 APPROVED；实跑 verify-tests（ok:true）、vitest（14/14 passed）、tsc --noEmit（0 errors）；记录 2 项非阻塞 P3 观察（F-01/F-02）。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-RESUME-IMPORT",
+      "text": "独立交叉评审 XR-ADM-ONBOARDING-RESUME-IMPORT（gemini-agy4，2026-12-20）结论 APPROVED，评审报告见 docs/engineering/reviews/ADM-ONBOARDING-RESUME-IMPORT-cross-review.md。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ADM-ONBOARDING-RESUME-IMPORT",
+      "title": "独立交叉评审 ADM-ONBOARDING-RESUME-IMPORT（APPROVED）",
+      "summary": "gemini-agy4 对 PR #1345（769c0f07）执行 J2-04 六维与 Tokens v2 / 无障碍独立交叉评审，verify-tests/vitest(14/14)/tsc 全绿，结论 APPROVED（含 2 项 P3 非阻塞观察）。"
+    }
+  ]
+}
