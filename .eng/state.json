@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "04c28e63c2620d4821c69c792444d16511f53bd16bde70bfa37c19e30e24bc30",
+  "head": "dfb8e29ddc98e583c64ce4066ea8c09a9f9398ee59fcc9e37d8cca54184d5923",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6957,
+  "seq": 6960,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25448,12 +25448,17 @@
           "actor": "gemini:swarm",
           "text": "修正 /settings/ai/consent 成员确认进度权威性（遵循 modern-web-guidance: accessibility, progress）：常规页面缺少服务端成员进度时显示未接通/暂无可核验记录（0/0）且不渲染样例成员；仅按同一成员、当前版本 v1.3 与有效 ISO 确认时间计入已确认并去重；所有者签署回执与本地点击不再代替成员确认、不写入确认时间、不增加人数且不弹成功提示，仅以 role=status 内联说明暂不可确认。新锁测 adm-ai-consent-member-progress-authority.test.ts 4/4 通过，既有锁测 adm-ai-consent.test.ts (7/7) 与 adm-ai-consent-authoritative-receipt.test.ts 100% 兼容全绿，tsc --noEmit、biome check 与 secret-scan 全过。",
           "ts": "2026-12-20T16:35:48.289Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY-cross-review.md）。",
+          "ts": "2026-12-20T18:03:00.667Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户 AI 同意书成员进度不得把本地操作显示为已确认",
-      "updated_at": "2026-12-20T16:35:48.289Z"
+      "updated_at": "2026-12-20T18:03:00.667Z"
     },
     "ADM-AI-ROUTING-PREFS": {
       "accept": "在独占路径 apps/admin/src/app/settings/ai/routing-prefs/** 与独立锁测 apps/admin/tests/adm-ai-routing-prefs.test.ts 内交付商户后台模型路由偏好矩阵与单任务月预算工作台（零修改既有文件、全局 messages/*.json 及主台账）：1) 统一语义化表格矩阵覆盖 7 类核心业务任务（询盘回复、多语翻译、站点生成、社媒内容、资料解析、站点客服、经营周报）× 4 档路由偏好（quality / balanced / cost_saver / pinned_model）× 4 种运行状态（normal / nearing_cap / blocked / fallback_unavailable）× 中英双语；2) 建站核心任务（site_generation）遵循连续性保护策略禁止硬拦截、仅允许超限自动降级并显式提示，其余任务支持无损 BigInt 分值月预算上限编辑（formatCnyAmount 零浮点误差展示）与超出上限拦截/降级切换；3) 超预算拦截任务行严格携带 data-route-state=\"blocked\" 并在行内显式说明当前已采取暂停与拦截或自动降级动作；4) 对接 GET/PUT /api/merchant/ai/routes 与 GET /api/merchant/ai/budgets（支持自定义 fetch 注入，404/501/503 诚实提示未接入），当供应商直连密钥未开通（providerKeysConfigured: false）时全行诚实显示“平台默认（未开通）” / \"Platform default (not activated)\" 但仍允许编辑保存偏好与月预算并 1:1 回读，配套原生 <dialog> 高危硬拦截确认门禁、防重提交、保存失败保留草稿重试及 403 只读角色门禁；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏及双语 JSON 100% 递归对称零内部编号泄露。",
@@ -60529,6 +60534,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T13:26:09.616Z"
+    },
+    "XR-ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY": {
+      "accept": "完成 J2-04 六维与成员确认进度后端权威性/诚实降级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T18:03:00.085Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY",
+      "kind": "review",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-swarm，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1577（合并提交 738b7aad）J2-04 六维与成员确认权威性收口核查，锁测 verify-tests ok（1/1）、vitest 4/4 passed、tsc --noEmit 零报错，双语 108/108 键 100% 对称。",
+          "ts": "2026-12-20T18:03:00.465Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY（实现 gemini-swarm → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T18:03:00.465Z"
     },
     "XR-ADM-AUDIT-LOG-UI": {
       "accept": "完成 PR #1349（0f427d25）J2-04 六维与 Tokens v2/无障碍独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿并产出评审报告",
