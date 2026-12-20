@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "076bc96f53d7533d2c22e2c98d4efe9cce93c69c233abbe26d6d456da6845b71",
+  "head": "ac33aba2adaaa45bb98148a90638c79267c69301e8154f2da5995893e3f97e58",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6867,
+  "seq": 6870,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29743,12 +29743,17 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：dialog, accessibility, forms, css-layout, form-factor-adaptation（legacy-scan 0 findings）。遵循 J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-ownership-support-grant-tests.json）：在 apps/admin/src/app/settings/ownership/** 交付 UI-AU-10 所有权转让 24h 冷静期与客服临时只读授权工作台：1) 纯 RSC 模型 ownership-support-model.ts 负责 36 位 UUID 严密脱敏（MBR/TRF/SUP/TKT 短码）、仅 OWNER 转让守卫、风险声明守卫、<=120 分钟与 READ_ONLY 强拦截、24h/2h 倒计时格式化及授权到期自动流转 NO_ACCESS；2) ownership-transfer-panel.tsx 复用 StepUpDialog（原生 <dialog> + showModal），未完成 6 位 TOTP 核验零 POST 请求，冷静期内 aria-live=\"polite\" 倒计时常驻并支持 DELETE /api/ownership-transfers 一键撤销，非 owner 或 403 展示明确无权态；3) ownership-support-workbench.tsx 与 support-grant-panel.tsx 采用 <fieldset>/<legend> 单选时长预设（零 <ul> 包裹 checkbox/radio），超过 120 分钟行内 role=\"alert\" 强拦截，生效期顶部常驻只读查看状态条与一键立即收回（DELETE /api/support-grants），收回或到期立即转入 noaccess 回执态，并附 OX11 违规滥用举报（/report）与安全工单（/settings/tickets）入口；4) 全部 9 个源码与字典文件零硬编码色值、双语 72 键 100% 对称、全交互控件 min-h-11（>=44px）；typecheck、adm-ownership-support-grant (10/10) + adm-devices-passkeys-ui (9/9) + adm-overlay-toast-stepup (2/2)、verify-tests、biome check 与 secret-scan 全部通过。",
           "ts": "2026-12-16T13:08:56.955Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-ADM-OWNERSHIP-SUPPORT-GRANT（评审作者 gemini-agy4）已完成，结论 APPROVED。报告见 docs/engineering/reviews/ADM-OWNERSHIP-SUPPORT-GRANT-cross-review.md。",
+          "ts": "2026-12-20T10:12:47.792Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "所有权转让 24 小时冷静期与客服临时只读授权工作台（UI-AU-10）",
-      "updated_at": "2026-12-16T13:08:56.955Z"
+      "updated_at": "2026-12-20T10:12:47.792Z"
     },
     "ADM-PARSE-JOB-PROGRESS-UI": {
       "attempts": 0,
@@ -60688,6 +60693,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
       "updated_at": "2026-12-19T17:54:05.648Z"
+    },
+    "XR-ADM-OWNERSHIP-SUPPORT-GRANT": {
+      "accept": "完成 J2-04 六维与 Tokens v2/无障碍独立交叉评审，落盘评审报告并通过 verify-tests、vitest、typecheck、verify-review 与 secret-scan 门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T10:12:47.258Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-OWNERSHIP-SUPPORT-GRANT",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-OWNERSHIP-SUPPORT-GRANT（PR #1347，合并提交 3230f763，实现 gemini-agy2）独立交叉评审，结论 APPROVED。实测 verify-tests ok（1/1）、vitest 10 passed (10)、tsc --noEmit 0 错误、中英文案 100/100 键对齐、零硬编码色值。记录 3 项 Info 级非阻塞建议（SSR 默认角色、失败时表单重置、DELETE 幂等键头）。",
+          "ts": "2026-12-20T10:12:47.551Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-OWNERSHIP-SUPPORT-GRANT（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T10:12:47.551Z"
     },
     "XR-ADM-PAYMENT-REFUND-DIALOGS": {
       "accept": "verify-review 与 adm-payment-refund-dialogs 锁测 10/10 全绿，结论 APPROVED",
