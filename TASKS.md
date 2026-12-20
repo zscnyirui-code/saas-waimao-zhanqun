@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1567 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1568 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 111 |
+| 等待依赖（pending） | 112 |
 | 就绪（ready） | 1267 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1337,7 +1337,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 111
+## 等待依赖（pending）· 112
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1423,6 +1423,7 @@
 | SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
 | WWW-JOIN-OPEN-SIGNUP | 官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
 | WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
+| XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立交叉评审 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4（企业数字替代确认联动档案、待同步清单与编辑器预检） | review | P1 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | B3 |  |  |  |
 | XR-CT-ASSET-UPLOAD-FOLDERS | 独立交叉评审 CT-ASSET-UPLOAD-FOLDERS（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | CT-ASSET-UPLOAD-FOLDERS | CT |  |  |  |
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |
