@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f001e9924ad22a4a64e0cf17697223411c364ae6321ab1602350a49e2480c9bc",
+  "head": "39d04e013af9e3622d00b8a2551be42d711ec46a31dd7ab26bf4e1ff4b0fa831",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6929,
+  "seq": 6931,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61582,6 +61582,28 @@
       "status": "ready",
       "title": "独立交叉评审 B7-TM-EXACT",
       "updated_at": "2026-12-20T13:04:52.714Z"
+    },
+    "XR-B7-TM-PAIR-RECONFIRM": {
+      "accept": "verify-review 与 1000_b7_tm_pair_reconfirm.sql 锁测 1/1 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T14:11:40.181Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B7-TM-PAIR-RECONFIRM",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 B7-TM-PAIR-RECONFIRM 独立交叉评审：verify-tests 1/1 零篡改，baseline.test.ts -t 1000_b7_tm_pair_reconfirm 1/1 通过；改源/目标语言必须重新确认且同语言对幂等更新均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T14:11:40.440Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 B7-TM-PAIR-RECONFIRM",
+      "updated_at": "2026-12-20T14:11:40.440Z"
     },
     "XR-BUYER-FOOTER-I18N": {
       "accept": "完成 J2-04 六维与静态编译安全（HTML 转义/多语零串语/RTL/无障碍）独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿，提交评审报告与分片台账。",
