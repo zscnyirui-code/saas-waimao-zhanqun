@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-TENANT-OFFBOARD-WORKFLOW",
+      "title": "独立交叉评审 OPS-TENANT-OFFBOARD-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I5",
+      "deps": [],
+      "accept": "完成运营台停用租户五子系统删除联动、法律保全硬拦截与部分失败单独重试的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-TENANT-OFFBOARD-WORKFLOW",
+      "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1429（合并提交 e152b1e6）J2-04 六维与高危删除编排核查，锁测 verify-tests ok（1/1）、vitest 11/11 passed、tsc --noEmit 零报错，双语 134/134 键 100% 对称。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-TENANT-OFFBOARD-WORKFLOW",
+      "text": "XR-OPS-TENANT-OFFBOARD-WORKFLOW 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/OPS-TENANT-OFFBOARD-WORKFLOW-cross-review.md）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-OPS-TENANT-OFFBOARD-WORKFLOW",
+      "title": "完成 OPS-TENANT-OFFBOARD-WORKFLOW 独立交叉评审（APPROVED）",
+      "summary": "gemini-agy4 完成对 PR #1429（e152b1e6，gemini-agy2）运营台停用租户五子系统删除编排与法律保全互斥拦截的 J2-04 六维核查；verify-tests、vitest（11/11）与 tsc --noEmit 全部通过，评审结论为 APPROVED。"
+    }
+  ]
+}
