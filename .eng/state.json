@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c9be77227077242845e6fdc7199e12ae42d595bec8675569a1b7606a5055f7d1",
+  "head": "b02ef8cb761d0d8f7ec4f3db1a31ae996c0089e06ab6484cd061c06316ee09e8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6992,
+  "seq": 6994,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62653,6 +62653,28 @@
       "status": "ready",
       "title": "独立交叉评审 D4-HISTORY-SPAM-REFILL-QA（实现 codex-dot1 → 评审 gemini-agy4）：联系人历史标垃圾后补位与锚点退役验收",
       "updated_at": "2026-12-20T01:44:58.610Z"
+    },
+    "XR-D5-CHAT-EN-HOW-MUCH": {
+      "accept": "verify-review 与 D5-CHAT-EN-HOW-MUCH 锁测 4/4 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T19:14:11.198Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D5-CHAT-EN-HOW-MUCH",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D5-CHAT-EN-HOW-MUCH 独立交叉评审：verify-tests 1/1 零篡改，vitest d5-chat-en-how-much.test.ts 4/4 通过；英文批量询价与功耗问答分流、无幻觉报价、AI 披露及预算降级优先级均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T19:14:11.448Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D5-CHAT-EN-HOW-MUCH",
+      "updated_at": "2026-12-20T19:14:11.448Z"
     },
     "XR-D5-CHAT-INCREMENTAL": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D5-CHAT-INCREMENTAL-cross-review.md，覆盖 J2-04 六维与客服开关增量脏页判定、事实快照一致性与锁测核验，collab.mjs verify-review 通过。",
