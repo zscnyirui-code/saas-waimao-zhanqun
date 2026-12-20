@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0f0607b64e492abc99b59408e3b0cf2d30311a13f39ba214142ed12b6f38ccc1",
+  "head": "f58bec79abd28c2147f4c053d0e6dfffcb2fcedcb045ed07dc3cc317e36624ae",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6806,
+  "seq": 6808,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61545,6 +61545,28 @@
       "status": "pending",
       "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
       "updated_at": "2026-12-13T02:05:34.937Z"
+    },
+    "XR-ENG-CLAIMS-GIT-CONNECTOR": {
+      "accept": "verify-review 与 eng-claims-git-connector 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T06:07:56.067Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-CLAIMS-GIT-CONNECTOR",
+      "kind": "review",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 ENG-CLAIMS-GIT-CONNECTOR 独立交叉评审：verify-tests 1/1 零篡改，node --test claims-git-v2-connector.test.mjs 3/3 通过；并发单胜出、快进更新与丢包恢复、禁双写及桥接密钥隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T06:07:56.306Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ENG-CLAIMS-GIT-CONNECTOR",
+      "updated_at": "2026-12-20T06:07:56.306Z"
     },
     "XR-ENG-CLAIMS-GIT-V2": {
       "accept": "verify-review 与 eng-claims-git-v2 锁测 3/3 全绿，结论 APPROVED",
