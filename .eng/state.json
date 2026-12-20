@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d21057b94c9740b082b65a4bb2b032627bf64cdcfbfb54cb54849932a7691d01",
+  "head": "49071c7a326f1b83012d5bb4bfbac163e760ed97f56f564535f2079aecdeac98",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7050,
+  "seq": 7053,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64087,11 +64087,17 @@
       "fps": [],
       "id": "XR-FIX-INBOX-C3-PUCK-DND",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅分片台账越级 task_set passed 门禁拦截与历史隔离分片清理，锁测与哈希校验全绿，结论 APPROVED。（原任务 PR #456 @ 92198db98，评审报告 docs/engineering/reviews/FIX-INBOX-C3-PUCK-DND-cross-review.md）。",
+          "ts": "2026-12-20T23:18:26.761Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd）",
-      "updated_at": "2026-12-13T05:27:49.184Z"
+      "updated_at": "2026-12-20T23:18:26.761Z"
     },
     "XR-FIX-INBOX-D1-FORM-TRANSPORT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-INBOX-D1-FORM-TRANSPORT-cross-review.md，经 collab.mjs verify-review 通过",
@@ -64104,11 +64110,17 @@
       "fps": [],
       "id": "XR-FIX-INBOX-D1-FORM-TRANSPORT",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅分片台账全状态流转（TRANSITIONS + deps 初始态）沙盒推演守卫与隔离分片清理，锁测全绿，结论 APPROVED。（原任务 PR #1093 @ f0e73443c，评审报告 docs/engineering/reviews/FIX-INBOX-D1-FORM-TRANSPORT-cross-review.md）。",
+          "ts": "2026-12-20T23:18:28.652Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport）",
-      "updated_at": "2026-12-14T08:30:20.082Z"
+      "updated_at": "2026-12-20T23:18:28.652Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
@@ -64595,11 +64607,17 @@
       "fps": [],
       "id": "XR-FIX-POLICY-CONCURRENCY",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅 agents-policy.yml 按 PR 并发去重配置及 automerge/healer 兼容性锁测，验证安全边界与门禁语义完备，结论 APPROVED。（原任务 PR #1094 @ fad32b89d，评审报告 docs/engineering/reviews/FIX-POLICY-CONCURRENCY-cross-review.md）。",
+          "ts": "2026-12-20T23:18:30.505Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "交叉评审 FIX-POLICY-CONCURRENCY：agents-policy.yml 按 PR 并发去重（实现分支 agent/gemini-fix-policy-concurrency）",
-      "updated_at": "2026-12-14T08:30:20.675Z"
+      "updated_at": "2026-12-20T23:18:30.505Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
