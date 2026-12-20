@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f5515817037fe2007ebeea07f99e39fd3bc6d895575f5dc05a8f7557a6808791",
+  "head": "c6c938023e063b6f2abd67835eb9d30d6ca54a573dd2aaec88bfa6a853432ae0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6900,
+  "seq": 6903,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29426,13 +29426,18 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：accessibility, forms, form-factor-adaptation, swipe-to-remove。在独占路径 apps/admin/src/app/onboarding/fact-review/**、apps/admin/tests/adm-onboarding-fact-swipe.test.ts 与 .eng/test-locks/adm-onboarding-fact-swipe-tests.json 内交付 /onboarding/fact-review 免费版面解析预览与逐条事实确认工作台（UI-AU-15 / P1）：1) 纯 RSC 领域模型 fact-swipe-model.ts（无客户端指令、零硬编码色值）提供 36 位 UUID 严密脱敏（FACT-01 等稳定脱敏短码）、免费版面解析额度与页数汇总（未接入页数遥测时诚实返回 null 绝不虚构）、候选事实字段值与计量单位拆分、Access/evidence 与 Access/missing 守卫判定及 72px 水平主导滑动阈值分类；2) layout-parse-preview-card.tsx（w4）展示免费版面解析额度页数、已抽取候选事实数、待人工确认数、需补齐证据数与缺真实实拍图数，加载/报错态以 — 诚实占位绝不伪造 0；3) fact-swipe-review-deck.tsx（w6）直连 GET /api/merchant/facts 与 POST /api/merchant/facts/[factId]/confirm，支持指针/触屏左右滑动（>=72px，touch-pan-y 保留纵向滚动）、显式 min-h-11 按钮（上一张 / 跳过并标记补料 / 确认该条事实）与聚焦卡片 ArrowLeft/ArrowRight 键盘快捷键 1:1 等价操作，仅在服务端 2xx 权威确认回执后使待确认计数减 1，4xx/5xx/网络异常保留原计数并渲染 role=alert；4) Access/evidence 证据不足时同时禁用确认按钮并硬阻断右滑手势与 ArrowRight（零 confirm 请求）且引导前往 /facts 补传材料，Access/missing 缺实拍图时渲染真实拍摄上传引导（/assets 与 /content）且绝不使用图库或 AI 假图；5) 满足 requireSession()、isUnprovisionedLocalDemoSession -> LocalDemoNotice、RouteSkeleton / RouteError 边界、Tokens v2、min-h-11、zh-CN/en 100% 键集对齐与全 DOM 零 UUID 泄漏。J2-03 先红后锁再绿：adm-onboarding-fact-swipe.test.ts（0/14 红基线 -> 一次锁定 sha256:87d96a29820d5ed5c39c7d4ae6c521f2d7ee6695322142ee09fbd4f872537924 -> 14/14 全绿，关联套件 6 文件 51/51 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
           "ts": "2026-12-16T10:14:49.116Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "已由 gemini:agy4 完成独立交叉评审（XR-ADM-ONBOARDING-FACT-SWIPE），评审结论 APPROVED，详见 docs/engineering/reviews/ADM-ONBOARDING-FACT-SWIPE-cross-review.md。",
+          "ts": "2026-12-20T12:12:19.522Z"
         }
       ],
       "priority": "P1",
       "status": "testing",
       "status_reason": "完成独占路径实现、J2-03 先红后锁再绿验收及全量门禁核验。",
       "title": "开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1）",
-      "updated_at": "2026-12-16T10:14:49.116Z"
+      "updated_at": "2026-12-20T12:12:19.522Z"
     },
     "ADM-ONBOARDING-FIRST-FUND": {
       "accept": "交付独立路由 /onboarding/first-fund（含 page/loading/error、纯 RSC 领域模型 first-fund-model.ts、工作台组件与 zh-CN/en 双语字典）：全程 BigInt 整数最小货币单位（minor units，零浮点误差）展示首轮建站预估消耗区间与权威可用余额；支持 @platform/core 全部结算币种（USD/CNY/MYR/SGD/VND）首充选择、二次确认与永久锁定只读态；在线支付网关未接通时诚实裁剪为仅对公银行转账 + 人工财务核对，缺关键流水号或非法金额进入 evidence_insufficient 拦截，pending_review 待核对态绝不虚增可用余额，仅权威 credited 后展示首次入账回执并更新余额；提供 /onboarding/fact-review 与 /onboarding/style-preview 向导衔接入口；Tokens v2 零硬编码色值、min-h-11 触控高度、390px 零横向溢出、36 位 UUID 脱敏。",
@@ -60804,6 +60809,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-NOTIFY-PREFS-PUT-API（实现 gemini-agy1 → 评审 gemini-agy6）：PUT /api/notifications/preferences/[eventType]",
       "updated_at": "2026-12-19T17:54:05.648Z"
+    },
+    "XR-ADM-ONBOARDING-FACT-SWIPE": {
+      "accept": "verify-tests、vitest（14/14）、tsc --noEmit、verify-review 与 secret-scan 全部通过；产出 docs/engineering/reviews/ADM-ONBOARDING-FACT-SWIPE-cross-review.md（APPROVED）",
+      "attempts": 0,
+      "created_at": "2026-12-20T12:12:19.178Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ONBOARDING-FACT-SWIPE",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-ONBOARDING-FACT-SWIPE（PR #1340，合并提交 792c72a4，实现 gemini-agy2）独立交叉评审，结论 APPROVED（无 P0/P1/P2 阻塞缺陷，记录 2 项 P3 非阻塞观察）。verify-tests、vitest 14/14、tsc --noEmit 全通过。",
+          "ts": "2026-12-20T12:12:19.356Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ONBOARDING-FACT-SWIPE（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T12:12:19.356Z"
     },
     "XR-ADM-ONBOARDING-FIRST-FUND": {
       "accept": "完成 J2-04 六维独立交叉评审报告 docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md，并通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁。",
