@@ -24,7 +24,7 @@ const languages = {
     accept: 'Accept',
     decline: 'Decline',
   },
-  'zh-CN': { home: '/zh-CN', privacy: '/zh-CN/buyer-notice', body: '演示内容：商务联系方式只用于回复询盘。', accept: '接受', decline: '拒绝' },
+  'zh-CN': { home: '/zh-CN', privacy: '/zh-CN/buyer-notice', body: '商务联系方式仅用于回复询盘与提供报价支持。', accept: '接受', decline: '拒绝' },
 }
 type Language = keyof typeof languages
 

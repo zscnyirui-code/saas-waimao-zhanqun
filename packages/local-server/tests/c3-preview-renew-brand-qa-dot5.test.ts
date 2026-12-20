@@ -11,7 +11,7 @@ const origin = 'https://' + hostname
 const pages = [
   { path: '/', file: 'index.html', lang: 'en', text: 'Demo storefront (sample content)' },
   { path: '/contact', file: 'contact/index.html', lang: 'en', text: 'Contact us' },
-  { path: '/zh-CN', file: 'zh-CN/index.html', lang: 'zh-CN', text: '演示站点（示例内容）' },
+  { path: '/zh-CN', file: 'zh-CN/index.html', lang: 'zh-CN', text: '商用 LED 照明工程解决方案' },
   { path: '/zh-CN/contact', file: 'zh-CN/contact/index.html', lang: 'zh-CN', text: '联系我们' },
 ] as const
 

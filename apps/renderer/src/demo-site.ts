@@ -99,7 +99,7 @@ const ZH: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
         props: {
           id: 'demo-home-hero',
           _v: 1,
-          headline: '演示站点（示例内容）',
+          headline: '商用 LED 照明工程解决方案',
           subheadline: '浏览商用 LED 照明方案，或直接提交项目询盘。',
           media: { kind: 'none' },
           align: 'start',
@@ -112,7 +112,7 @@ const ZH: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
     root: { props: { title: '联系我们', description: '联系外贸销售团队获取报价与技术支持。' } },
     content: [inquiryForm('demo-contact-inquiry', '联系我们', '提交询盘', '感谢联系，我们已收到您的询盘。', '提交即表示同意我们为回复询盘处理你的联系方式。')],
   },
-  PRIVACY: richText('demo-privacy', '隐私政策', '外贸询盘与商务联系方式处理说明。', '演示内容：商务联系方式只用于回复询盘。'),
+  PRIVACY: richText('demo-privacy', '隐私政策', '外贸询盘与商务联系方式处理说明。', '商务联系方式仅用于回复询盘与提供报价支持。'),
   TERMS: richText('demo-terms', '服务条款', '外贸报价与供货通用条款。', '商业报价以书面确认为准。'),
   NOT_FOUND: richText('demo-404', '页面不存在', '找不到你要的页面。', '找不到你要的页面。', true),
 }

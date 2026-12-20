@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-19T08:31:00.661Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/buyer-zh-demo-wording.test.ts",
+      "sha256": "18091ff98a584351bf8e239b6730fa5cfa945adf44d835cdcda7ad10d533a1be"
+    }
+  ]
+}
