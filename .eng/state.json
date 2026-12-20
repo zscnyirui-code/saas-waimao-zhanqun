@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "39d04e013af9e3622d00b8a2551be42d711ec46a31dd7ab26bf4e1ff4b0fa831",
+  "head": "04c28e63c2620d4821c69c792444d16511f53bd16bde70bfa37c19e30e24bc30",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6931,
+  "seq": 6957,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25443,11 +25443,17 @@
       "id": "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY",
       "kind": "fix",
       "module": "H1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "修正 /settings/ai/consent 成员确认进度权威性（遵循 modern-web-guidance: accessibility, progress）：常规页面缺少服务端成员进度时显示未接通/暂无可核验记录（0/0）且不渲染样例成员；仅按同一成员、当前版本 v1.3 与有效 ISO 确认时间计入已确认并去重；所有者签署回执与本地点击不再代替成员确认、不写入确认时间、不增加人数且不弹成功提示，仅以 role=status 内联说明暂不可确认。新锁测 adm-ai-consent-member-progress-authority.test.ts 4/4 通过，既有锁测 adm-ai-consent.test.ts (7/7) 与 adm-ai-consent-authoritative-receipt.test.ts 100% 兼容全绿，tsc --noEmit、biome check 与 secret-scan 全过。",
+          "ts": "2026-12-20T16:35:48.289Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户 AI 同意书成员进度不得把本地操作显示为已确认",
-      "updated_at": "2026-12-16T10:37:46.494Z"
+      "updated_at": "2026-12-20T16:35:48.289Z"
     },
     "ADM-AI-ROUTING-PREFS": {
       "accept": "在独占路径 apps/admin/src/app/settings/ai/routing-prefs/** 与独立锁测 apps/admin/tests/adm-ai-routing-prefs.test.ts 内交付商户后台模型路由偏好矩阵与单任务月预算工作台（零修改既有文件、全局 messages/*.json 及主台账）：1) 统一语义化表格矩阵覆盖 7 类核心业务任务（询盘回复、多语翻译、站点生成、社媒内容、资料解析、站点客服、经营周报）× 4 档路由偏好（quality / balanced / cost_saver / pinned_model）× 4 种运行状态（normal / nearing_cap / blocked / fallback_unavailable）× 中英双语；2) 建站核心任务（site_generation）遵循连续性保护策略禁止硬拦截、仅允许超限自动降级并显式提示，其余任务支持无损 BigInt 分值月预算上限编辑（formatCnyAmount 零浮点误差展示）与超出上限拦截/降级切换；3) 超预算拦截任务行严格携带 data-route-state=\"blocked\" 并在行内显式说明当前已采取暂停与拦截或自动降级动作；4) 对接 GET/PUT /api/merchant/ai/routes 与 GET /api/merchant/ai/budgets（支持自定义 fetch 注入，404/501/503 诚实提示未接入），当供应商直连密钥未开通（providerKeysConfigured: false）时全行诚实显示“平台默认（未开通）” / \"Platform default (not activated)\" 但仍允许编辑保存偏好与月预算并 1:1 回读，配套原生 <dialog> 高危硬拦截确认门禁、防重提交、保存失败保留草稿重试及 403 只读角色门禁；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏及双语 JSON 100% 递归对称零内部编号泄露。",
@@ -26540,13 +26546,18 @@
           "actor": "gemini:agy2",
           "text": "现代 Web 指南（MWG）：dialog, passkey-management。在独占路径 apps/admin/src/app/settings/devices/**、apps/admin/tests/adm-devices-passkeys-ui.test.ts 与 .eng/test-locks/adm-devices-passkeys-ui-tests.json 内交付 /settings/devices 设备会话与通行密钥工作台（UI-DK-20 / P1）：1) 纯 RSC 领域模型 devices-passkeys-model.ts（无 use client、零硬编码色值）提供 36 位 UUID 确定性短码脱敏（SES-XXXXXX / PK-XXXXXX）、无填充 Base64URL 校验、User-Agent 与 AAGUID 提供方解析（含全零 AAGUID 回退）及当前会话禁退守卫；2) 活跃设备会话面板展示当前会话徽标与防误退保护，其他设备展示浏览器/OS/地区/最近活跃时间，退出单设备与退出其他全部设备均经原生 <dialog>（ConfirmDialog）二次确认后才发起 DELETE；3) 通行密钥（WebAuthn）面板展示 4 项登记前置核对清单、浏览器 PublicKeyCredential 能力诚实检测（不支持时自动隐藏登记按钮并说明原因）、服务端未接入诚实降级提示（零伪造已登记通行密钥）、已接入时 Signal API 被动同步与删除 <dialog> 确认，以及返回 /settings 链接；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / error.tsx 边界、Tokens v2、min-h-11 触控尺寸、zh-CN/en 100% 键集对称与全 DOM 零 36 位 UUID 泄漏。J2-03 先红后锁再绿：adm-devices-passkeys-ui.test.ts（0/9 红基线 -> 一次锁定 sha256:901212b3e9c8310240262af3863cc37bbc9e9ab9d5119929fe85dc0f2a7dea38 -> 9/9 全绿，关联卫生/路由边界/令牌/外壳/i18n 回归套件共 6 文件 55/55 全绿，typecheck / biome / mwg legacy-scan / secret-scan 全部零告警通过）。",
           "ts": "2026-12-16T09:24:36.781Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-DEVICES-PASSKEYS-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-DEVICES-PASSKEYS-UI-cross-review.md）。",
+          "ts": "2026-12-20T16:01:56.124Z"
         }
       ],
       "priority": "P1",
       "status": "testing",
       "status_reason": "完成独占路径实现与 J2-03 锁测及全门禁验收。",
       "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
-      "updated_at": "2026-12-16T09:24:36.781Z"
+      "updated_at": "2026-12-20T16:01:56.124Z"
     },
     "ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "在独占路径 apps/admin/src/app/dialogs/export-spam-product/** 与独立锁测 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 内交付 /dialogs/export-spam-product 专页工作台（UI-OV-09a）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 export-spam-product-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 export-spam-product-overlay.tsx、主工作台 export-spam-product-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) OT07 客户/数据导出隐私脱敏确认弹窗：支持选择导出范围与 CSV/JSON 格式、默认勾选 PII 隐私脱敏选项与掩码效果预览、取消脱敏时强制勾选明文导出合规责任声明、OX01 6 位 TOTP 再验证门禁、403 无权导出阻断与 404/501 后端未接入诚实态；3) OT08 垃圾询盘标记与拉黑确认弹窗：清晰区分仅归档垃圾箱与永久拉黑来源邮箱/域名，永久拉黑强制二次确认防误触，支持取消与一键撤销回执及未接入诚实态；4) OT11 新建产品与商品上架/下架/归档/删除生命周期确认弹窗：新建草稿商品调用 POST /api/merchant/products，上下架/归档调用 PATCH /api/merchant/products/[id]/basic，高危归档与删除前强制输入精确确认词并核实关联报价单/活跃询盘影响与不可逆警告；5) 原生 <dialog> 无冗余 ARIA、Escape 关闭与焦点归还、Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -29241,12 +29252,17 @@
           "actor": "gemini:agy2",
           "text": "完成 /settings/model/routing 七类任务 × 五态（site 无 BLOCK 共 34 精确组合）路由编辑矩阵与 TaskRouteCard 组件：整数微美元/美分计算单价与月度估价差额、BUDGET 超预算态展示预算缺口并直链 /wallet、BLOCK 合规拦截态严格移除保存按钮、PUT /api/model-routing/tasks/[task] 仅在 HTTP 2xx 且返回权威确认回执时进入 OK 新旧模型对比态（503/404/网络异常或残缺响应诚实保留草稿并以 role=alert 提示），全页面零原始 UUID 泄露、中英双语键 100% 对称、Tokens v2 与 min-h-11 全绿，J2-03 39 项锁测通过。",
           "ts": "2026-12-16T09:37:57.810Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-MODEL-ROUTING-TASK-EDIT-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-MODEL-ROUTING-TASK-EDIT-UI-cross-review.md）。",
+          "ts": "2026-12-20T16:04:02.514Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1）",
-      "updated_at": "2026-12-16T09:37:57.810Z"
+      "updated_at": "2026-12-20T16:04:02.514Z"
     },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
@@ -31733,12 +31749,17 @@
           "actor": "gemini:agy2",
           "text": "遵循离线现代 Web 指南（MWG guide IDs: accessibility, responsive-table, sortable-table, dialog；legacy-scan 0 findings）：1）严守独占路径 apps/admin/src/app/wallet/billing/**，零改动 /wallet/page.tsx 与 /wallet/transfer/**；2）构建纯 RSC 领域模型 wallet-billing-model.ts，全程整数分运算与 Intl 金额分组格式化（zh-CN: ¥ / en: CNY）、账期与 15-20 位纳税人识别号严格校验、36 位原始 UUID 全局脱敏与样票强制剥离正式税票号/下载权限；3）交付 BillingHistorySection、TaxProfileSampleSection 与 WalletBillingWorkbench，区分已开具发票引用（含不可信附件安全阻断禁渲染 <a download>）与非税务核对样票（样票仅供核对，不可作税务凭证 / Sample statement for reference only），覆盖 B-007 在线充值未开通与 B-010 税务条款法务审定诚实提示、RD20 零余额保护引导卡、开票资料预登记预览、样票复制/打印导出及 RD19 原生 <dialog> 账单核查回执；4）补齐 page.tsx（requireSession + isUnprovisionedLocalDemoSession -> LocalDemoNotice + AppShell + /wallet 与 /wallet/transfer 导航）、loading.tsx 与 'use client' error.tsx；5）J2-03 TDD 先红后锁再绿（.eng/test-locks/adm-wallet-billing-invoices-ui-tests.json，SHA-256: 07b5a116f8e76fdfbc680acbc87271c3c6b94525c7c94544d5321122644f920f），typecheck、7 套 Vitest（50/50）、Biome check 与 secret-scan 全部零告警通过。",
           "ts": "2026-12-16T09:14:36.743Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-ADM-WALLET-BILLING-INVOICES-UI 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/ADM-WALLET-BILLING-INVOICES-UI-cross-review.md）。",
+          "ts": "2026-12-20T15:56:22.551Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1）",
-      "updated_at": "2026-12-16T09:14:36.743Z"
+      "updated_at": "2026-12-20T15:56:22.551Z"
     },
     "ADM-WALLET-BUDGET-INVOICE": {
       "accept": "在独占路径 apps/admin/src/app/wallet/budget-invoice/** 与独立锁测 apps/admin/tests/adm-wallet-budget-invoice.test.ts 内交付 /wallet/budget-invoice 专页工作台（UI-OV-06b，含 1440 桌面居中弹窗与 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构无损 BigInt 领域模型 wallet-budget-invoice-model.ts、原生 <dialog> 双形态容器 wallet-budget-invoice-overlay.tsx、交互工作台 wallet-budget-invoice-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 月度消耗预算上限、低余额阈值与告警比例（10%–100%）全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 币种小数位语义），零余额与低余额预警同时联动界面横幅、Toast 即时提示与站内信通知列表；3) 自动充值阈值支持触发余额下限、单次自动补足金额（必须 > 0）与月度自动充值熔断上限（必须 >= 单次补足额）校验；严守支付机构未接入诚实守卫：当 pspConnected === false 时严格禁用自动充值开关与保存按钮并清晰说明“支付机构未接入”，但月度预算表单与税务开票抬头表单依然正常开放可编辑保存；4) 企业税务开票抬头支持法定名称、税号/注册编号、注册地址与收票邮箱格式校验及保存回执，版本化按量计费价目表采用无损 micros 单价格式化清晰列出当前生效版本与提前至少 30 天通知的即将生效版本（含生效日期、单价与计费单位明细）；5) 严格区分加载骨架屏、真实空价目表态、500 错误可重试态、404/501 接口未接入诚实态及 viewer/403 只读权限门禁，遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 ux-hygiene-guard。",
@@ -39821,11 +39842,17 @@
       "id": "C7-DOWNLOAD-FILE",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 B09 技术下载页公开 /files 配光资料直达与缺失文件防伪装修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-download-file-tests.json；现代 Web 指南：card（保持卡片内独立原生链接动作语义，缺失文件回退为普通咨询导航时不保留 download 属性避免误下载 HTML 页面））。在 apps/renderer/src/buyer-site-pages.ts 支持同版显式提供的公开 /files/*（buyerPages.publicFiles 严格限定 files/* 范围失败关闭，兼容 CompileInput.assets 已登记的 /files/* publicPath）：英简（en / zh-CN）从工厂页 B07 进入 B09 后沿下载按钮直读同版 /files 配光文件原始型号、Content-Type 与字节，保留 /assets 与常规页面多语言前缀；未提供的缺失文件降级到同语种 /inquiry 并剥离 download 属性。本地 Worker 沙盒验收通过。",
+          "ts": "2026-12-20T16:11:17.379Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让技术下载页返回同版公开资料而非询价网页",
-      "updated_at": "2026-12-14T08:29:01.501Z"
+      "updated_at": "2026-12-20T16:11:17.379Z"
     },
     "C7-DOWNLOAD-FILE-INTAKE-DOT5": {
       "accept": "英简工厂页进入 B09，沿实际按钮比对显式装包的 /files 与 /assets 附件类型和字节；若编译后误指询价页，则只登记入口修复。不代替自动上传、商户发布或站外下载。",
@@ -45210,12 +45237,18 @@
       "id": "D5-CHAT-WIDGET-LEAD-BRIDGE",
       "kind": "fix",
       "module": "D5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 D5-02 买家站客服浮窗明确同意留资后的同源 Worker 询盘受理与回执桥接（J2-03 TDD 先行锁测 .eng/test-locks/d5-chat-widget-lead-bridge-tests.json；现代 Web 指南：forms、html、light-dismiss-a-dialog（保持原生 <dialog closedby=\"any\"> 弹窗、显式勾选同意门控、提交中按钮防重与 role=\"status\" 回执播报））。在 apps/storefront-worker/src/api.ts 与 index.ts 实施正式同域校验（核对 Sec-Fetch-Site / Origin / Referer 与当前站点 Host 一致）并在 /_api/chat 进入留资模式（LEAD_CAPTURE_PROMPT / BUDGET_DEGRADED_LEAVE_MESSAGE）时签发绑定（tenantId, hostname, sessionId, TTL）的 HMAC leadHandoffToken；/_api/inquiry 对 AI_CHAT_HANDOFF 显式同意提交核验同源来源头与签名令牌并经服务端 Turnstile 适配器校验后落库返回真实 inquiryId；在 packages/crm-inquiries/src/spam-and-intake.ts 保留非垃圾 AI_CHAT_HANDOFF 询盘的净站内落地页路径；在 apps/renderer/src/buyer-chat-widget.ts 携带同会话令牌与稳定幂等键提交，并核实 200/201 有效回执编号。买家回执编号与商户收件箱唯一客服留资询盘编号、正文及落地页一致（本地沙盒）。",
+          "ts": "2026-12-20T16:11:18.920Z"
+        }
+      ],
       "parent": "M-D5",
       "priority": "P1",
       "status": "ready",
       "title": "接通客服浮窗明确同意留资后的询盘受理与回执",
-      "updated_at": "2026-12-14T08:37:09.055Z"
+      "updated_at": "2026-12-20T16:11:18.920Z"
     },
     "D5-CHAT-WIDGET-LEAD-INTAKE-DOT5": {
       "accept": "静态核对同版浮窗、同源 Worker 和商户收件箱的正常受理路径与现有锁测。只登记缺口，不发送询盘、不调用模型或外联。",
@@ -57886,6 +57919,31 @@
       "title": "运营台 O42 知识条目编辑后撤销过期的本地校验反馈",
       "updated_at": "2026-12-13T22:35:17.979Z"
     },
+    "OPS-KYB-PROCESSING-API-WIRE": {
+      "accept": "在 apps/ops/src/app/api/ops/ 下挂载 kyb/cases、kyb/cases/[caseId]/decision、kyb/actions/[staffActionId]/finalize 与 compliance-registry 路由，直连 DB_ENTRY=ops 真库仓储，执行 RBAC 只读/可写校验、同源 CSRF 保护、原始注册号脱敏、409 version_conflict 最新快照返回与子处理方/生效时间门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:40:41.174Z",
+      "deps": [
+        "OPS-MIG-KYB-CASE-VERSION",
+        "OPS-MIG-PROCESSING-ACTIVITY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KYB-PROCESSING-API-WIRE",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 /api/ops/kyb/cases、/api/ops/kyb/cases/[caseId]/decision、/api/ops/kyb/actions/[staffActionId]/finalize 与 /api/ops/compliance-registry 四组 Next.js 路由与服务端脱敏适配接线。86 份全迁移 PGlite + DB_ENTRY=ops 真库锁测 ops-kyb-processing-api-wire.test.ts 3/3 通过，tsc --noEmit、biome check 与 secret-scan 全绿。",
+          "ts": "2026-12-20T16:40:41.428Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "挂载平台运营台企业验证乐观锁复核与 O30/O46 数据处理活动登记簿 PostgreSQL HTTP API 路由",
+      "updated_at": "2026-12-20T16:40:41.428Z"
+    },
     "OPS-KYB-REVIEW-VERSIONED": {
       "accept": "在独占路径 apps/ops/src/app/kyb/** 与独立锁定测试 apps/ops/tests/ops-kyb-review-versioned.test.ts 内交付 UI-OP-03（O06 / O20 / O45 / F07 共 23 帧）企业验证例外复核与并发版本复核工作台：1) KYB 例外队列与案件摘要（/kyb/[caseId]）：支持待处理（PENDING）、补件中（NEEDS_INFO）、已结（RESOLVED）三档队列筛选与关键词检索，案件切换、500 重试及提交后严格保持原筛选条件不丢失，详情页仅展示脱敏企业主体摘要、受益所有人摘要与制裁筛查摘要（自动剥离原始证件正文，查看原始证件走临时只读授权门禁提示）；2) 三类 KYB 复核决定与审计门禁：支持放行（APPROVE）、要求补件（REQUEST_MORE_INFO，不放行且产出商户后台可回读的结构化补件清单）、拒绝（REJECT）三类决定，强制校验 4–2000 字复核原因并携带读取时的 expectedVersion 提交 KYB_DECISION，原因不足、未选补件项或 403/只读岗位/锁定案件严格 0 写请求拦截；3) 乐观并发版本 409 冲突比对与草稿保护：命中 409 Conflict 时立即展示“这次复核没有写入 / This review was not saved”且绝不覆盖服务端最新决定，提供原生 <dialog> 并排高亮两版差异（对比两版依据）、完整保留本地未提交草稿（localDraft）以及“按最新版本重新复核”一键重载闭环；4) 制裁筛查服务商未接入高风险拦截诚实态：screeningProviderConnected === false 时诚实显示“服务商未接入，不可放行高风险项”，高风险案件（riskLevel === 'high'）放行控件与提交按钮严格 disabled、说明原因且 0 写请求；5) 严格区分 loading、200 empty、500 按原筛选重试 error、404/501 not_connected 与 403/423/只读锁定无权态，符合 Tokens v2、原生 <dialog>（零冗余 role/aria-modal、Escape 焦点回退）、min-h-11（>=44px）、1440/390 零横向溢出、36 位 UUID 全量脱敏、吉隆坡时区（UTC+8）及 zh-CN/en 双语 100% 递归对称且通过三端可见文案卫生守卫。",
       "attempts": 0,
@@ -60037,12 +60095,17 @@
           "actor": "gemini:agy3",
           "text": "工位记录：actor=gemini:agy3。MWG 查阅 optimize-image-priority、card、performance、form-factor-adaptation。J2-03 先锁后写：apps/www/tests/www-home-redesign.test.ts（17 项）先红后锁至 .eng/test-locks/www-home-redesign-tests.json。截图来源：apps/renderer compileStaticSiteRelease(buildT01LightingCompileInput / buildT02ApplianceCompileInput, FULL_BLOCK_REGISTRY) 静态输出；模板引用的 /media/*.webp 在仓库内不存在，渲染截图时用 AI 生成的示意产品图临时填充（仅存在于截图像素中，未入库），首页明确标注为示例、非客户背书。本地验证：pnpm --filter @platform/www typecheck 0 error；vitest 247 项中 246 通过；新锁测 17/17；collab verify-tests 全部 www 锁清单 ok；Playwright 1440/390 中英四组截图横向溢出 0、坏图 0、dev 模式 LCP 416–756ms。已知冲突（需所有者裁定，见 PR 说明）：既有锁测 apps/www/tests/www-ui-hero-funnel.test.ts L33/L35 断言首页含「凭邀请码开户」与「凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估」，与所有者 2026-12-18 开放注册裁定直接冲突。",
           "ts": "2026-12-20T10:45:54.237Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-WWW-HOME-REDESIGN 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/WWW-HOME-REDESIGN-cross-review.md）。",
+          "ts": "2026-12-20T16:52:21.690Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18）",
-      "updated_at": "2026-12-20T10:45:54.237Z"
+      "updated_at": "2026-12-20T16:52:21.690Z"
     },
     "WWW-JOIN-OPEN-SIGNUP": {
       "accept": "apps/www /join 漏斗去掉邀请码必填，推荐码选填（填了才校验 8 位十六进制），?ref= 合法时预填，交接到商户后台注册页时透传 referral 参数，保留 I7-04 归因参数白名单。",
@@ -60059,11 +60122,17 @@
       "id": "WWW-JOIN-OPEN-SIGNUP",
       "kind": "feature",
       "module": "I7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:referral",
+          "text": "工位记录：actor=gemini（referral 工位）。MWG 查阅 forms、required-field-feedback、accessible-error-announcement。J2-03 先锁后写：apps/www/tests/www-join-open-signup.test.ts（14 项：留空通过、填了才校验、推荐码规范化、?referral=/?ref= 预填优先级、referral 交接参数、原 invite 透传不变、中英文案无邀请制字样且标明选填、推荐码栏非 required、错误聚焦与恢复、/join 路由预填）先红后锁至 .eng/test-locks/www-join-open-signup-tests.json（sha256 fb3bc709fd94a38bf45a753d0eb22b486b83b38a5d1ac41a1b6f1ecf60d29c70）。实现只改 /join 漏斗：join-validation.ts、join-handoff.ts、join-funnel.tsx、app/join/page.tsx 与 messages 的 join 段。与开放注册直接冲突的既有锁测按所有者 2026-12-18 授权在独立 commit 中只改冲突断言并重锁：www-launch-polish.test.ts 第3步、www-join-precheck-state.test.ts 两个三项错误用例、www-ui-hero-funnel.test.ts L87。本地：@platform/www vitest 18 个文件 244 项全绿，typecheck 与 biome 通过。",
+          "ts": "2026-12-20T16:10:21.104Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填",
-      "updated_at": "2026-12-19T07:16:13.971Z"
+      "updated_at": "2026-12-20T16:10:21.104Z"
     },
     "WWW-JOIN-PRECHECK-STATE": {
       "accept": "官网 /join 仅双语本地格式反馈。任意字段编辑撤销上次通过，只清该字段旧错并保留其他字段错误与提示，须再次显式核验才计算；保持原格式、初始无障碍提示、输入、链接及旧锁，不发请求、不创建账号、不核验真实邀请码，真实组件隔离合成测试先证差异。",
@@ -60571,6 +60640,28 @@
       "title": "独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T07:02:20.288Z"
     },
+    "XR-ADM-DEVICES-PASSKEYS-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 会话与通行密钥安全边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:01:55.524Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-DEVICES-PASSKEYS-UI",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1334（合并提交 32b1495e）J2-04 六维与设备会话/通行密钥工作台核查，verify-tests ok（1/1）、vitest 9/9 passed、tsc --noEmit 零报错，记录 4 条非阻塞观察项。",
+          "ts": "2026-12-20T16:01:55.911Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-DEVICES-PASSKEYS-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T16:01:55.911Z"
+    },
     "XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "verify-tests 1/1、vitest 8/8、verify-review 通过、secret-scan 0 命中，结论 APPROVED",
       "attempts": 0,
@@ -60834,6 +60925,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-MOBILE-SHEETS-ONBOARDING-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：手机 /content 入口、OG08/OG09 弹层挂载与向导真库贯通",
       "updated_at": "2026-12-20T02:16:42.439Z"
+    },
+    "XR-ADM-MODEL-ROUTING-TASK-EDIT-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 34 组合契约核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:04:01.998Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MODEL-ROUTING-TASK-EDIT-UI",
+      "kind": "review",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1336（合并提交 db596ecf）J2-04 六维与 34 组合模型路由编辑矩阵核查，verify-tests ok（1/1）、vitest 39/39 passed、tsc --noEmit 零报错，记录 3 条非阻塞观察项。",
+          "ts": "2026-12-20T16:04:02.295Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-MODEL-ROUTING-TASK-EDIT-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T16:04:02.295Z"
     },
     "XR-ADM-NOTIFY-PREFS-MOBILE": {
       "accept": "verify-review 与 adm-notify-prefs-mobile 锁测 9/9 全绿，结论 APPROVED",
@@ -61253,6 +61366,28 @@
       "title": "独立交叉评审 ADM-UI-MOUNT-CLOSEOUT（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T02:53:18.730Z"
     },
+    "XR-ADM-WALLET-BILLING-INVOICES-UI": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 整数分核算与非税务样票边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T15:56:22.180Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-BILLING-INVOICES-UI",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy2，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1333（合并提交 9fa2109a）J2-04 六维与钱包账单/发票引用/样票核对工作台核查，verify-tests ok（1/1）、vitest 8/8 passed、tsc --noEmit 零报错，记录 2 条非阻塞观察项。",
+          "ts": "2026-12-20T15:56:22.363Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-BILLING-INVOICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T15:56:22.363Z"
+    },
     "XR-ADM-WALLET-REFUND-DISPUTE": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍规范独立交叉评审，verify-tests / vitest / tsc / verify-review / secret-scan 全部通过，并产出 docs/engineering/reviews/ADM-WALLET-REFUND-DISPUTE-cross-review.md。",
       "attempts": 0,
@@ -61494,6 +61629,30 @@
       "status": "ready",
       "title": "独立交叉评审 B3-CONTACTS-PG",
       "updated_at": "2026-12-20T09:11:03.766Z"
+    },
+    "XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4": {
+      "accept": "由异体工位对 PR #405 合入的 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 执行六维核验并实跑锁测与 SHA-256 指纹校验。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:43:20.644Z",
+      "deps": [
+        "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "异体独立交叉评审通过（实现作者 codex-dot4，评审作者 gemini-swarm，结论 APPROVED）。实跑 86 份全迁移 PGlite vitest 2/2 通过，verify-tests 指纹一致，verify-review 六维校验通过。",
+          "ts": "2026-12-20T16:43:20.871Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4（企业数字替代确认联动档案、待同步清单与编辑器预检）",
+      "updated_at": "2026-12-20T16:43:20.871Z"
     },
     "XR-B7-DNT-LOOKUP": {
       "accept": "verify-review 与 B7-DNT-LOOKUP 锁测 3/3 全绿，结论 APPROVED",
@@ -61845,6 +62004,28 @@
       "title": "独立交叉评审 C5-BUYER-LOCALE-RETURN（实现 gemini-agy1 → 评审 gemini-agy4）：买家模板语言切换器回切同页默认语种",
       "updated_at": "2026-12-19T23:06:43.574Z"
     },
+    "XR-C5-HREFLANG-INDEXABLE-SIBLINGS": {
+      "accept": "verify-review 与 C5-HREFLANG-INDEXABLE-SIBLINGS 锁测 13/13 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T15:04:23.160Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C5-HREFLANG-INDEXABLE-SIBLINGS",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 C5-HREFLANG-INDEXABLE-SIBLINGS 独立交叉评审：verify-tests 1/1 零篡改，vitest c5-hreflang-indexable-siblings.test.ts 13/13 通过；可索引同级 hreflang 互链、noindex 剔除与 x-default 规则均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T15:04:23.419Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C5-HREFLANG-INDEXABLE-SIBLINGS",
+      "updated_at": "2026-12-20T15:04:23.419Z"
+    },
     "XR-C6-FACT-QA-LOCATION-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/C6-FACT-QA-LOCATION-PG-cross-review.md，覆盖 J2-04 六维与 1018 SQL 迁移安全性、RLS 租户隔离、定位准确性、幂等与失败关闭、无敏感信息泄露、锁测真实性，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -61930,6 +62111,50 @@
       "status": "ready",
       "title": "独立交叉评审 C7-PRODUCT-SPEC（实现 gemini-agy1 → 评审 gemini-agy4）：按商品绑定规格表展示已确认公开参数与增量失效",
       "updated_at": "2026-12-19T23:19:28.510Z"
+    },
+    "XR-C7-SEARCH-CERTIFICATE-WALL": {
+      "accept": "verify-review 与 C7-SEARCH-CERTIFICATE-WALL 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T15:02:25.798Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-SEARCH-CERTIFICATE-WALL",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 C7-SEARCH-CERTIFICATE-WALL 独立交叉评审：verify-tests 1/1 零篡改，vitest c7-search-certificate-wall.test.ts 9/9 通过；仅索引买家可见已确认未过期证书、全量/增量一致与内部标记过滤均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T15:02:25.976Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-SEARCH-CERTIFICATE-WALL",
+      "updated_at": "2026-12-20T15:02:25.976Z"
+    },
+    "XR-C7-SEARCH-EXCERPT-UNICODE": {
+      "accept": "verify-review 与 C7-SEARCH-EXCERPT-UNICODE 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:11:20.432Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-SEARCH-EXCERPT-UNICODE",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 C7-SEARCH-EXCERPT-UNICODE 独立交叉评审：verify-tests 1/1 零篡改，vitest c7-search-excerpt-unicode.test.ts 6/6 通过；UTF-16 代理对安全截断、220 单元边界、noindex 排除与增量一致性均符合规格，结论 APPROVED。",
+          "ts": "2026-12-20T16:11:20.637Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-SEARCH-EXCERPT-UNICODE",
+      "updated_at": "2026-12-20T16:11:20.637Z"
     },
     "XR-C7-VIDEO-ENTRY": {
       "attempts": 0,
@@ -64575,6 +64800,28 @@
       "status": "ready",
       "title": "独立交叉评审 TPL-T02-APPLIANCE-8P（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T11:04:47.327Z"
+    },
+    "XR-WWW-HOME-REDESIGN": {
+      "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / LCP 图像优先级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T16:52:21.227Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-HOME-REDESIGN",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy3，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1439（合并提交 b9da4033）J2-04 六维与开放注册/示例截图/Tokens v2 核查，两份锁测 verify-tests ok（1/1 + 1/1）、vitest 23/23 passed、tsc --noEmit 零报错，记录 2 条非阻塞演进建议。",
+          "ts": "2026-12-20T16:52:21.465Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-HOME-REDESIGN（实现 gemini-agy3 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T16:52:21.465Z"
     }
   },
   "tests": {

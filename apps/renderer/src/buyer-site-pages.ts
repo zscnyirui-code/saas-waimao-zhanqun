@@ -31,6 +31,12 @@ import {
 } from './buyer-pages-templates.ts'
 import { type BuyerQuoteCheckoutEntryConfig, renderBuyerLiveQuoteEntryPage } from './buyer-quote-live-entry.ts'
 import type { BuyerThemePresetId } from './buyer-site-themes.ts'
+import type { RenderAssetMeta } from './types.ts'
+
+export interface BuyerPublicFileEntry {
+  readonly content: string
+  readonly contentType: string
+}
 
 export interface BuyerQuoteBundleInput {
   readonly token: string
@@ -53,6 +59,7 @@ export interface BuyerPagesCompileInput {
   readonly contactEmail?: string
   readonly whatsappHref?: string
   readonly reportSiteHref?: string
+  readonly publicFiles?: Readonly<Record<string, BuyerPublicFileEntry>>
   readonly basket?: Omit<InquiryBasketPageInput, keyof BuyerPageShellOptions>
   readonly catalog?: Omit<CatalogSearchPageInput, keyof BuyerPageShellOptions>
   readonly factory?: Omit<FactoryCapabilitiesPageInput, keyof BuyerPageShellOptions>
@@ -65,6 +72,7 @@ export interface BuyerPagesCompileInput {
 
 export interface AppendBuyerTemplatePagesParams {
   readonly buyerPages: BuyerPagesCompileInput | undefined
+  readonly assets?: ReadonlyMap<string, RenderAssetMeta>
   readonly settings: SiteSettings
   readonly theme: Theme
   readonly baseUrl: string
@@ -74,6 +82,45 @@ export interface AppendBuyerTemplatePagesParams {
 }
 
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/
+
+function normalizePublicFilesRelPath(rawPath: string): string | null {
+  if (typeof rawPath !== 'string' || rawPath.length === 0) return null
+  if (/[?#\0\\]/.test(rawPath) || rawPath.endsWith('/')) return null
+  const trimmed = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath
+  if (!trimmed.startsWith('files/') || trimmed.length <= 'files/'.length) return null
+  const segments = trimmed.split('/')
+  if (segments.some((seg) => seg === '' || seg === '.' || seg === '..')) return null
+  return trimmed
+}
+
+function stageAndCollectPublicFiles(
+  buyerPages: BuyerPagesCompileInput | undefined,
+  assets: ReadonlyMap<string, RenderAssetMeta> | undefined,
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+): Set<string> {
+  const availablePublicFiles = new Set<string>()
+  if (buyerPages?.publicFiles) {
+    for (const [rawKey, entry] of Object.entries(buyerPages.publicFiles)) {
+      const rel = normalizePublicFilesRelPath(rawKey)
+      if (!rel || !entry || typeof entry.content !== 'string' || typeof entry.contentType !== 'string' || entry.contentType.trim().length === 0) {
+        throw new AppError('validation_failed', 'invalid public file entry: only explicit /files/* paths with content and contentType are allowed')
+      }
+      files[rel] = { content: entry.content, contentType: entry.contentType }
+      availablePublicFiles.add(`/${rel}`)
+    }
+  }
+  for (const existingKey of Object.keys(files)) {
+    const rel = normalizePublicFilesRelPath(existingKey)
+    if (rel) availablePublicFiles.add(`/${rel}`)
+  }
+  if (assets) {
+    for (const meta of assets.values()) {
+      const rel = normalizePublicFilesRelPath(meta.publicPath)
+      if (rel) availablePublicFiles.add(`/${rel}`)
+    }
+  }
+  return availablePublicFiles
+}
 
 function sha256Short(input: string): string {
   return createHash('sha256').update(input, 'utf8').digest('hex').slice(0, 12)
@@ -375,6 +422,7 @@ function localizeInternalHref(
   locale: SiteLocale,
   defaultLocale: SiteLocale,
   locales: readonly SiteLocale[],
+  availablePublicFiles: ReadonlySet<string>,
 ): { readonly href: string; readonly routePath: string; readonly isSpecial: boolean } {
   if (!rawHref.startsWith('/') || rawHref.startsWith('//')) {
     return { href: rawHref, routePath: rawHref, isSpecial: true }
@@ -386,6 +434,9 @@ function localizeInternalHref(
     return { href: rawHref, routePath: rawPath, isSpecial: true }
   }
   const normPath = normalizeRoutePath(rawPath)
+  if (availablePublicFiles.has(normPath)) {
+    return { href: `${normPath}${suffix}`, routePath: normPath, isSpecial: true }
+  }
   const locPath = hasLocalePrefix(normPath, locales, defaultLocale) ? normPath : localizedRoute(normPath, locale, defaultLocale)
   return {
     href: `${locPath}${suffix}`,
@@ -401,7 +452,14 @@ const BUYER_LANG_PILL_LABELS: Readonly<Partial<Record<SiteLocale, string>>> = {
   ar: 'العربية',
 }
 
-function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: string, settings: SiteSettings, availableRoutes: ReadonlySet<string>): string {
+function rewriteBuyerPageLinks(
+  html: string,
+  locale: SiteLocale,
+  baseRoute: string,
+  settings: SiteSettings,
+  availableRoutes: ReadonlySet<string>,
+  availablePublicFiles: ReadonlySet<string>,
+): string {
   const defaultLocale = settings.defaultLocale
   const locales = settings.locales
   const fallbackHref = localizedRoute('/inquiry', locale, defaultLocale)
@@ -409,7 +467,7 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: stri
   // 1. 清理主导航中指向不存在路由的 <li>
   let out = html.replace(/<ul class="bt-nav-list">([\s\S]*?)<\/ul>/, (_m, inner: string) => {
     const cleaned = inner.replace(/<li><a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a><\/li>\s*/g, (_li, pre, href, post, label) => {
-      const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+      const resolved = localizeInternalHref(href, locale, defaultLocale, locales, availablePublicFiles)
       if (!resolved.isSpecial && !availableRoutes.has(resolved.routePath)) {
         return ''
       }
@@ -421,7 +479,7 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: stri
   // 2. 清理页脚中指向不存在路由的链接
   out = out.replace(/<div class="bt-footer-links">([\s\S]*?)<\/div>/, (_m, inner: string) => {
     const cleaned = inner.replace(/<a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
-      const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+      const resolved = localizeInternalHref(href, locale, defaultLocale, locales, availablePublicFiles)
       if (!resolved.isSpecial && !availableRoutes.has(resolved.routePath)) {
         return ''
       }
@@ -433,7 +491,7 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: stri
   // 3. 重写其余所有普通站内链接：存在的按当前页语言加前缀，不存在的降级到同语言 /inquiry（避免死链）
   out = out.replace(/\bhref="(\/[^"]*)"/g, (_m, href: string) => {
     if (href.startsWith('//')) return `href="${href}"`
-    const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+    const resolved = localizeInternalHref(href, locale, defaultLocale, locales, availablePublicFiles)
     if (resolved.isSpecial || availableRoutes.has(resolved.routePath)) {
       return `href="${escapeHtml(resolved.href)}"`
     }
@@ -452,6 +510,19 @@ function rewriteBuyerPageLinks(html: string, locale: SiteLocale, baseRoute: stri
       pills.push(`<a class="bt-lang-pill" href="${escapeHtml(targetRoute)}"${currentAttr}>${escapeHtml(pillLabel)}</a>`)
     }
     return `<div class="bt-lang-switch"${attrs}>\n${pills.join('\n')}${pills.length > 0 ? '\n' : ''}</div>`
+  })
+
+  // 5. 若原本带 download 的链接因目标文件缺失降级为 /inquiry 或空锚点，剥离 download 属性，防止把缺失文件/网页伪装成文件下载
+  const escapedFallback = escapeHtml(fallbackHref)
+  out = out.replace(/<a\b([^>]*)>/g, (full, attrs: string) => {
+    if (!/\sdownload(?:\s|=|$)/.test(attrs)) return full
+    const hrefMatch = attrs.match(/\bhref="([^"]*)"/)
+    const finalHref = hrefMatch?.[1] ?? ''
+    if (finalHref === escapedFallback || finalHref === '#' || finalHref === '') {
+      const cleanedAttrs = attrs.replace(/\s+download(?:="[^"]*")?(?=\s|$)/g, '')
+      return `<a${cleanedAttrs}>`
+    }
+    return full
   })
 
   return out
@@ -491,8 +562,9 @@ function injectSeoMeta(params: {
 }
 
 export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams): void {
-  const { buyerPages, settings, theme, baseUrl, siteNoindex, files, sitemapRoutes } = params
+  const { buyerPages, assets, settings, theme, baseUrl, siteNoindex, files, sitemapRoutes } = params
   validateQuoteTokens(buyerPages)
+  const availablePublicFiles = stageAndCollectPublicFiles(buyerPages, assets, files)
 
   const defaultLocale = settings.defaultLocale
   const plannedRoutes = buildPlannedRoutes(buyerPages, defaultLocale)
@@ -548,7 +620,7 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
       const noInlineJsHtml = extractInlineScriptsToAssets(rawHtml, files)
       const pageNoindex = siteNoindex || !planned.indexable
       const canonicalUrl = `${baseUrl}${locRoute}`
-      const rewrittenHtml = rewriteBuyerPageLinks(noInlineJsHtml, locale, planned.baseRoute, settings, availableRoutes)
+      const rewrittenHtml = rewriteBuyerPageLinks(noInlineJsHtml, locale, planned.baseRoute, settings, availableRoutes, availablePublicFiles)
       const finalHtml = injectSeoMeta({
         html: rewrittenHtml,
         canonicalUrl,

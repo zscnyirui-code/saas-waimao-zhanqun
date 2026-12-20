@@ -1,0 +1,308 @@
+// OPS-KYB-PROCESSING-API-WIRE（Wave 4 Track-4 P1）：
+// 平台运营台企业验证（kyb_case 乐观锁 version 列表/单件快照、复核判定与双人复核）及 O30/O46 数据处理活动登记簿 HTTP 路由服务端适配层。
+// 严格遵循 DB_ENTRY=ops（app_platform）最小权限边界、角色读写守卫与原始注册号明文脱敏（R-044..R-048）。
+
+import { AppError, type DataLevel, type StaffRole } from '@platform/core'
+import type { Db } from '../../../../packages/db/src/index.ts'
+import {
+  type DecideKybCaseResult,
+  decideKybCaseInDb,
+  finalizeHighRiskKybDecisionInDb,
+  getOpsKybCaseSnapshotInDb,
+  KYB_CASE_DECISION_READ_ROLES,
+  KYB_CASE_DECISION_WRITE_ROLES,
+  type OpsKybCaseSnapshot,
+  type OpsKybCaseStatus,
+  type OpsKybDecisionStatus,
+  type OpsKybRiskLevel,
+  type OpsStaffReviewMode,
+  type OpsStaffRiskLevel,
+} from '../../../../packages/db-repositories/src/ops-kyb-case-version-repo.ts'
+import { assertOpsDbEntry, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import {
+  type AppendProcessingActivityResult,
+  appendProcessingActivityVersionInDb,
+  listO46DataMapViewInDb,
+  listProcessingActivitiesInDb,
+  type OpsO46DataMapViewItem,
+  type OpsProcessingActivityRecord,
+  type OpsProcessingLegalBasis,
+  PROCESSING_ACTIVITY_READ_ROLES,
+  PROCESSING_ACTIVITY_WRITE_ROLES,
+} from '../../../../packages/db-repositories/src/ops-processing-activity-repo.ts'
+
+export { KYB_CASE_DECISION_READ_ROLES, KYB_CASE_DECISION_WRITE_ROLES, PROCESSING_ACTIVITY_READ_ROLES, PROCESSING_ACTIVITY_WRITE_ROLES }
+
+const VALID_KYB_STATUS_FILTER = new Set<string>(['NOT_SUBMITTED', 'IN_REVIEW', 'APPROVED', 'NEEDS_INFO', 'REJECTED'])
+
+export interface OpsRedactedKybCaseView {
+  readonly id: string
+  readonly tenantId: string
+  readonly version: number
+  readonly status: OpsKybCaseStatus
+  readonly reviewRound: number
+  readonly appealUsed: boolean
+  readonly registrationCountry: string | null
+  readonly registrationNoMasked: string | null
+  readonly legalName: string | null
+  readonly riskLevel: OpsKybRiskLevel | null
+  readonly riskScore: number | null
+  readonly registryCheck: 'MATCH' | 'MISMATCH' | 'UNAVAILABLE' | null
+  readonly decidedBy: string | null
+  readonly decidedAtIso: string | null
+  readonly decisionReason: string | null
+  readonly approvedAtIso: string | null
+  readonly submittedAtIso: string | null
+  readonly updatedAtIso: string
+}
+
+export function maskRegistrationNumber(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (trimmed.length <= 4) return '****'
+  return `****${trimmed.slice(-4)}`
+}
+
+export function redactOpsKybCaseSnapshot(item: OpsKybCaseSnapshot): OpsRedactedKybCaseView {
+  return {
+    id: item.id,
+    tenantId: item.tenantId,
+    version: item.version,
+    status: item.status,
+    reviewRound: item.reviewRound,
+    appealUsed: item.appealUsed,
+    registrationCountry: item.registrationCountry,
+    registrationNoMasked: maskRegistrationNumber(item.registrationNo),
+    legalName: item.legalName,
+    riskLevel: item.riskLevel,
+    riskScore: item.riskScore,
+    registryCheck: item.registryCheck,
+    decidedBy: item.decidedBy,
+    decidedAtIso: item.decidedAtIso,
+    decisionReason: item.decisionReason,
+    approvedAtIso: item.approvedAtIso,
+    submittedAtIso: item.submittedAtIso,
+    updatedAtIso: item.updatedAtIso,
+  }
+}
+
+export function canStaffReadKybCases(role: StaffRole): boolean {
+  return (KYB_CASE_DECISION_READ_ROLES as readonly string[]).includes(role)
+}
+
+export function canStaffWriteKybCases(role: StaffRole): boolean {
+  return (KYB_CASE_DECISION_WRITE_ROLES as readonly string[]).includes(role)
+}
+
+export function canStaffReadProcessingActivities(role: StaffRole): boolean {
+  return (PROCESSING_ACTIVITY_READ_ROLES as readonly string[]).includes(role)
+}
+
+export function canStaffWriteProcessingActivities(role: StaffRole): boolean {
+  return (PROCESSING_ACTIVITY_WRITE_ROLES as readonly string[]).includes(role)
+}
+
+interface SqlKybListRow {
+  id: string
+  tenant_id: string
+  version: number | string
+  status: OpsKybCaseStatus
+  review_round: number | string
+  appeal_used: boolean
+  registration_country: string | null
+  registration_no: string | null
+  legal_name: string | null
+  risk_level: OpsKybRiskLevel | null
+  risk_score: number | string | null
+  registry_check: 'MATCH' | 'MISMATCH' | 'UNAVAILABLE' | null
+  decided_by: string | null
+  decided_at: Date | string | null
+  decision_reason: string | null
+  approved_at: Date | string | null
+  submitted_at: Date | string | null
+  updated_at: Date | string
+}
+
+function toIso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString()
+}
+
+function toOptionalIso(value: Date | string | null | undefined): string | null {
+  if (value === null || value === undefined) return null
+  return toIso(value)
+}
+
+export async function listRedactedOpsKybCasesFromDb(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly caseId?: string | null
+    readonly status?: string | null
+    readonly limit?: number
+  },
+): Promise<readonly OpsRedactedKybCaseView[]> {
+  assertOpsDbEntry(db)
+  if (input.caseId && input.caseId.trim().length > 0) {
+    const single = await getOpsKybCaseSnapshotInDb(db, {
+      staffId: input.staffId,
+      caseId: input.caseId.trim(),
+      reason: '运营台接口按案件 ID 读取企业验证乐观锁快照',
+    })
+    return [redactOpsKybCaseSnapshot(single)]
+  }
+
+  const statusFilter = input.status?.trim() ? input.status.trim().toUpperCase() : null
+  if (statusFilter !== null && !VALID_KYB_STATUS_FILTER.has(statusFilter)) {
+    throw new AppError('invalid_input', `Invalid KYB status filter: ${statusFilter}`)
+  }
+  const safeLimit = typeof input.limit === 'number' && Number.isInteger(input.limit) && input.limit >= 1 && input.limit <= 200 ? input.limit : 50
+
+  const reason = '运营台接口读取企业验证案件队列快照'
+  const verified = await verifyOpsPlatformStaffInDb(db, {
+    staffId: input.staffId,
+    reason,
+    allowedRoles: KYB_CASE_DECISION_READ_ROLES,
+  })
+
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const cols = `
+      id, tenant_id, version, status, review_round, appeal_used,
+      registration_country, registration_no, legal_name, risk_level, risk_score,
+      registry_check, decided_by, decided_at, decision_reason, approved_at, submitted_at, updated_at
+    `
+    const res = statusFilter
+      ? await tx.query<SqlKybListRow>(`SELECT ${cols} FROM kyb_case WHERE status = $1 ORDER BY updated_at DESC, id ASC LIMIT $2`, [statusFilter, safeLimit])
+      : await tx.query<SqlKybListRow>(`SELECT ${cols} FROM kyb_case ORDER BY updated_at DESC, id ASC LIMIT $1`, [safeLimit])
+
+    return res.rows.map((row) =>
+      redactOpsKybCaseSnapshot({
+        id: row.id.toLowerCase(),
+        tenantId: row.tenant_id.toLowerCase(),
+        version: Number(row.version),
+        status: row.status,
+        reviewRound: Number(row.review_round),
+        appealUsed: Boolean(row.appeal_used),
+        registrationCountry: row.registration_country ? row.registration_country.trim() : null,
+        registrationNo: row.registration_no,
+        legalName: row.legal_name,
+        riskLevel: row.risk_level,
+        riskScore: row.risk_score === null || row.risk_score === undefined ? null : Number(row.risk_score),
+        registryCheck: row.registry_check,
+        decidedBy: row.decided_by ? row.decided_by.toLowerCase() : null,
+        decidedAtIso: toOptionalIso(row.decided_at),
+        decisionReason: row.decision_reason,
+        approvedAtIso: toOptionalIso(row.approved_at),
+        submittedAtIso: toOptionalIso(row.submitted_at),
+        updatedAtIso: toIso(row.updated_at),
+      }),
+    )
+  })
+}
+
+export async function submitOpsKybDecisionFromApi(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly caseId: string
+    readonly body: Readonly<Record<string, unknown>>
+  },
+): Promise<DecideKybCaseResult> {
+  const b = input.body
+  return decideKybCaseInDb(db, {
+    staffId: input.staffId,
+    caseId: input.caseId,
+    expectedVersion: b.expectedVersion as number,
+    decision: b.decision as OpsKybDecisionStatus,
+    reason: b.reason as string,
+    idempotencyKey: b.idempotencyKey as string,
+    riskLevel: (b.riskLevel as OpsKybRiskLevel | null | undefined) ?? null,
+    riskScore: (b.riskScore as number | null | undefined) ?? null,
+    ruleVersion: typeof b.ruleVersion === 'string' ? b.ruleVersion : null,
+    nextReviewAtIso: typeof b.nextReviewAtIso === 'string' ? b.nextReviewAtIso : null,
+    staffRiskLevel: (b.staffRiskLevel as OpsStaffRiskLevel | undefined) ?? 'NORMAL',
+    reviewMode: (b.reviewMode as OpsStaffReviewMode | undefined) ?? 'NONE',
+    delayedEffectiveAtIso: typeof b.delayedEffectiveAtIso === 'string' ? b.delayedEffectiveAtIso : null,
+  })
+}
+
+export async function finalizeOpsHighRiskKybDecisionFromApi(
+  db: Db,
+  input: {
+    readonly reviewerStaffId: string
+    readonly staffActionId: string
+    readonly body: Readonly<Record<string, unknown>>
+  },
+): Promise<DecideKybCaseResult> {
+  const b = input.body
+  return finalizeHighRiskKybDecisionInDb(db, {
+    reviewerStaffId: input.reviewerStaffId,
+    staffActionId: input.staffActionId,
+    expectedVersion: b.expectedVersion as number,
+    reviewNote: b.reviewNote as string,
+  })
+}
+
+export async function readOpsComplianceRegistryFromDb(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly code?: string | null
+    readonly onlyLatestVersion?: boolean
+    readonly locationCountry?: string | null
+  },
+): Promise<{
+  readonly activities: readonly OpsProcessingActivityRecord[]
+  readonly dataMap: readonly OpsO46DataMapViewItem[]
+}> {
+  const [activities, dataMap] = await Promise.all([
+    listProcessingActivitiesInDb(db, {
+      staffId: input.staffId,
+      code: input.code ?? null,
+      onlyLatestVersion: input.onlyLatestVersion ?? false,
+      reason: '运营台接口读取 O30 数据处理活动登记版本列表',
+    }),
+    listO46DataMapViewInDb(db, {
+      staffId: input.staffId,
+      locationCountry: input.locationCountry ?? null,
+      reason: '运营台接口读取 O46.MAP 合规数据地图最新有效视图',
+    }),
+  ])
+  return { activities, dataMap }
+}
+
+export async function appendOpsProcessingActivityFromApi(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly body: Readonly<Record<string, unknown>>
+  },
+): Promise<AppendProcessingActivityResult> {
+  const b = input.body
+  const effectiveFromIso = typeof b.effectiveFromIso === 'string' ? b.effectiveFromIso : typeof b.effectiveFrom === 'string' ? b.effectiveFrom : ''
+  const effectiveUntilIso =
+    typeof b.effectiveUntilIso === 'string'
+      ? b.effectiveUntilIso
+      : typeof b.effectiveUntil === 'string'
+        ? b.effectiveUntil
+        : b.effectiveUntilIso === null || b.effectiveUntil === null
+          ? null
+          : undefined
+
+  return appendProcessingActivityVersionInDb(db, {
+    staffId: input.staffId,
+    code: b.code as string,
+    name: b.name as string,
+    purpose: b.purpose as string,
+    legalBasis: b.legalBasis as OpsProcessingLegalBasis,
+    dataCategories: b.dataCategories as readonly DataLevel[],
+    dataSubjects: b.dataSubjects as readonly string[],
+    retentionPolicyId: typeof b.retentionPolicyId === 'string' ? b.retentionPolicyId : null,
+    subprocessorCodes: (b.subprocessorCodes as readonly string[] | undefined) ?? [],
+    locations: (b.locations as readonly string[] | undefined) ?? [],
+    effectiveFromIso,
+    effectiveUntilIso,
+    reason: b.reason as string,
+    idempotencyKey: b.idempotencyKey as string,
+  })
+}
