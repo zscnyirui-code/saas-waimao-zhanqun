@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ea38c3cc1b3e4ea8fb1cde3d4b9bb34b4f50a410b557b95b461bf9f43092ae0a",
+  "head": "4adb8cfbdc23831019797266b1d1c77094a25d793ae0f3ed9c45be3ee9806d0a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7046,
+  "seq": 7048,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61537,6 +61537,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-RECON-REFUNDS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T03:52:49.020Z"
+    },
+    "XR-ADM-RECONCILE-REFUND-DISPUTE": {
+      "accept": "verify-review 与 ADM-RECONCILE-REFUND-DISPUTE 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-20T23:03:41.705Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-RECONCILE-REFUND-DISPUTE",
+      "kind": "review",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-RECONCILE-REFUND-DISPUTE（PR #1419）独立交叉评审：verify-tests 1/1 零篡改，vitest 12/12 通过，tsc --noEmit 0 错误，i18n 189/189 完全对称，静态扫描 0 命中；水单核销财务门禁、BigInt 无损全额/部分退款二次验证与争议举证倒计时符合规格，报告见 docs/engineering/reviews/ADM-RECONCILE-REFUND-DISPUTE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-20T23:03:41.957Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-RECONCILE-REFUND-DISPUTE（PR #1419）",
+      "updated_at": "2026-12-20T23:03:41.957Z"
     },
     "XR-ADM-ROLES-DEVICES-UI": {
       "accept": "完成 J2-04 六维与 Tokens v2/无障碍核查，通过 verify-tests / vitest / tsc / verify-review / secret-scan 并出具 APPROVED 报告",
