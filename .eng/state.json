@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "369b6d7c5504e2df7b5ac0a8258d8ad66d5b72cb656e90663be6c658aa11e365",
+  "head": "b89d62e17553f6161826e5797e97ae4a88e369a54e3db3cc49220fa8141d14e3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6978,
+  "seq": 6982,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39862,12 +39862,17 @@
           "actor": "gemini:agy1",
           "text": "完成 B09 技术下载页公开 /files 配光资料直达与缺失文件防伪装修复（J2-03 TDD 先行锁测 .eng/test-locks/c7-download-file-tests.json；现代 Web 指南：card（保持卡片内独立原生链接动作语义，缺失文件回退为普通咨询导航时不保留 download 属性避免误下载 HTML 页面））。在 apps/renderer/src/buyer-site-pages.ts 支持同版显式提供的公开 /files/*（buyerPages.publicFiles 严格限定 files/* 范围失败关闭，兼容 CompileInput.assets 已登记的 /files/* publicPath）：英简（en / zh-CN）从工厂页 B07 进入 B09 后沿下载按钮直读同版 /files 配光文件原始型号、Content-Type 与字节，保留 /assets 与常规页面多语言前缀；未提供的缺失文件降级到同语种 /inquiry 并剥离 download 属性。本地 Worker 沙盒验收通过。",
           "ts": "2026-12-20T16:11:17.379Z"
+        },
+        {
+          "actor": "gemini-agy3",
+          "text": "XR-C7-DOWNLOAD-FILE 独立交叉评审通过（APPROVED，评审人 gemini-agy3，报告 docs/engineering/reviews/C7-DOWNLOAD-FILE-cross-review.md）。",
+          "ts": "2026-12-20T18:54:22.197Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "让技术下载页返回同版公开资料而非询价网页",
-      "updated_at": "2026-12-20T16:11:17.379Z"
+      "updated_at": "2026-12-20T18:54:22.197Z"
     },
     "C7-DOWNLOAD-FILE-INTAKE-DOT5": {
       "accept": "英简工厂页进入 B09，沿实际按钮比对显式装包的 /files 与 /assets 附件类型和字节；若编译后误指询价页，则只登记入口修复。不代替自动上传、商户发布或站外下载。",
@@ -55207,11 +55212,17 @@
       "id": "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
       "kind": "chain",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "采录测试服 INIT_VERSION=6 生效后 deploy.yml Run #50635730933 (Job #156244421773, completed/success) 同提交 SHA 76b456e5af223be9a17957b81eb71af338c1a31d 的后台 5 行回执与买家站 5 行回执写入 docs/engineering/LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT.md，证明 waimao-admin 与 waimao-storefront 双服务、PostgreSQL 18.7 (最新迁移 1018_c6_fact_qa_location.sql)、同版静态产物 SHA-256、后台 401 保护与未知域 421 边缘隔离均已在线全绿（B-024 已实质打通，严守 B-016 零 IPv4/口令入库）。独立验收测试 apps/admin/tests/launch-testserver-dual-e2e.test.ts 7/7 通过，verify-tests、biome check 与 gate:secrets 全绿。",
+          "ts": "2026-12-20T18:54:20.108Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "测试服同提交 SHA 双服务（waimao-admin + waimao-storefront）真机 PG 18.7 + Playwright 端到端验收回执（P0）",
-      "updated_at": "2026-12-15T09:08:10.301Z"
+      "updated_at": "2026-12-20T18:54:20.108Z"
     },
     "LEGAL-RESIGN-GATE": {
       "attempts": 0,
@@ -62181,6 +62192,28 @@
       "status": "ready",
       "title": "独立交叉评审 C7-CATEGORY-MATCH",
       "updated_at": "2026-12-19T20:01:40.145Z"
+    },
+    "XR-C7-DOWNLOAD-FILE": {
+      "accept": "完成 J2-04 六维与公开下载路径隔离核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T18:54:21.787Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-DOWNLOAD-FILE",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini-agy3",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-agy1，评审作者 gemini-agy3，日期 2026-12-20）。已完成 PR #1157（合并提交 02966b7b4e）J2-04 六维核查，verify-tests ok（1/1）、vitest 2/2 passed、tsc --noEmit 零报错。",
+          "ts": "2026-12-20T18:54:21.992Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C7-DOWNLOAD-FILE（实现 gemini-agy1 → 评审 gemini-agy3）",
+      "updated_at": "2026-12-20T18:54:21.992Z"
     },
     "XR-C7-PRODUCT-GRID": {
       "attempts": 0,
