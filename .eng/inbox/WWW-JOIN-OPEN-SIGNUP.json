@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:referral",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "WWW-JOIN-OPEN-SIGNUP",
+      "text": "工位记录：actor=gemini（referral 工位）。MWG 查阅 forms、required-field-feedback、accessible-error-announcement。J2-03 先锁后写：apps/www/tests/www-join-open-signup.test.ts（14 项：留空通过、填了才校验、推荐码规范化、?referral=/?ref= 预填优先级、referral 交接参数、原 invite 透传不变、中英文案无邀请制字样且标明选填、推荐码栏非 required、错误聚焦与恢复、/join 路由预填）先红后锁至 .eng/test-locks/www-join-open-signup-tests.json（sha256 fb3bc709fd94a38bf45a753d0eb22b486b83b38a5d1ac41a1b6f1ecf60d29c70）。实现只改 /join 漏斗：join-validation.ts、join-handoff.ts、join-funnel.tsx、app/join/page.tsx 与 messages 的 join 段。与开放注册直接冲突的既有锁测按所有者 2026-12-18 授权在独立 commit 中只改冲突断言并重锁：www-launch-polish.test.ts 第3步、www-join-precheck-state.test.ts 两个三项错误用例、www-ui-hero-funnel.test.ts L87。本地：@platform/www vitest 18 个文件 244 项全绿，typecheck 与 biome 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-18",
+      "task": "WWW-JOIN-OPEN-SIGNUP",
+      "title": "官网 /join 开放注册：推荐码选填",
+      "summary": "按所有者 2026-12-18 决定，官网 /join 不再要求邀请码：只填公司名称和工作邮箱即可继续；推荐码一栏选填，填了才校验格式；支持 /join?ref=推荐码 预填，交接到商户后台时带 referral 参数；中英文案去掉邀请制字样。"
+    }
+  ]
+}

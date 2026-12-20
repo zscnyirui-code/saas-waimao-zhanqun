@@ -154,6 +154,8 @@ describe('WWW-LAUNCH-POLISH · /join 校验错误自动聚焦与独立 Metadata�
 
     // 3) 公司和邮箱合法、邀请码非法：焦点移至邀请码
     await setInputValue(email, 'owner@example.invalid')
+    // 所有者 2026-12-18 授权：邀请码/推荐码改为选填，留空合法；此处填入格式错误的码
+    await setInputValue(invite, 'ab')
     await submitForm()
     expect(document.activeElement).toBe(invite)
     expect(email.getAttribute('aria-invalid')).toBe('false')

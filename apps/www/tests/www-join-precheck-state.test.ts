@@ -130,6 +130,8 @@ describe.each(['zh-CN', 'en'] as const)('/join %s', (locale) => {
     expect(validation.validateJoinInput).toHaveBeenCalledTimes(3)
   })
   it.each(fields)('三项错误后编辑 %s：仍不合格也先撤该项，其他提示保留，显式再检才恢复错误', async (field) => {
+    // 所有者 2026-12-18 授权：邀请码/推荐码改为选填，留空合法；先填入格式错误的码以保留三项错误场景
+    await change('invite', 'ab')
     await submit()
     feedback(fields)
     await change(field, invalid[field])
@@ -140,9 +142,11 @@ describe.each(['zh-CN', 'en'] as const)('/join %s', (locale) => {
     await change(field, edited[field])
     feedback(fields.filter((key) => key !== field))
     expect(validation.validateJoinInput).toHaveBeenCalledTimes(2)
-    for (const key of fields) if (key !== field) expect(input(key).value).toBe('')
+    for (const key of fields) if (key !== field) expect(input(key).value).toBe(key === 'invite' ? 'ab' : '')
   })
   it('逐个改正旧错，最后一项消失仍不是成功；显式核验使用当前三个值', async () => {
+    // 所有者 2026-12-18 授权：邀请码/推荐码改为选填，留空合法；先填入格式错误的码以保留三项错误场景
+    await change('invite', 'ab')
     await submit()
     feedback(fields)
     for (const [index, field] of fields.entries()) {
