@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-MOBILE-LISTS-WIRE",
+      "title": "独立交叉评审 ADM-MOBILE-LISTS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：商户移动端客户/产品/素材三列网格接真、原生客户交接弹窗与到期跟进工作台",
+      "kind": "review",
+      "priority": "P1",
+      "module": "ADM",
+      "deps": [],
+      "accept": "按 docs/engineering/reviews/ADM-INQ-RULES-cross-review.md 格式出具 docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md，核验 J2-04 六维与 8/8 锁测，collab.mjs verify-review 与 secret-scan 通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-MOBILE-LISTS-WIRE",
+      "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-adm-mobile-lists-wire）完成 PR #1366（409b933b）J2-04 六维独立交叉评审，结论 APPROVED：核实 /mobile/lists 三 Tab 真实接线与 M12 三列网格、四态诚实区分、RM08 原生 <dialog> 客户交接、RM09 到期跟进单参数契约、36 位 UUID 全量脱敏、Tokens v2 零硬编码色值与 min-h-11 无障碍规范；锁单指纹、8/8 用例、typecheck 与 secret-scan 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-LISTS-WIRE",
+      "text": "独立交叉评审 XR-ADM-MOBILE-LISTS-WIRE 已审核通过（APPROVED，报告：docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md），无阻塞性缺陷（含 3 条低危后续强化建议）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ADM-MOBILE-LISTS-WIRE",
+      "title": "完成 ADM-MOBILE-LISTS-WIRE 独立交叉评审（APPROVED）",
+      "summary": "异体工位对照 J2-04 六维审计 PR #1366（409b933b）移动端客户/产品/素材三列网格接真、原生客户交接弹窗与到期跟进工作台改动，实测 8/8 用例与类型检查全绿，出具 docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md（APPROVED）。"
+    }
+  ]
+}
