@@ -91,7 +91,9 @@ case "$code" in
     ;;
 esac
 
-if [ "${CHECK_MULTI_APP:-1}" = "1" ]; then
+default_multi_app=0
+[ -f /etc/systemd/system/waimao-www.service ] && default_multi_app=1
+if [ "${CHECK_MULTI_APP:-$default_multi_app}" = "1" ]; then
   www_code=000
   for _ in $(seq 1 30); do
     sleep 1

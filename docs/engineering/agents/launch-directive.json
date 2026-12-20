@@ -123,7 +123,7 @@
       "model_mode": "carbon 模型 + 6 路蜂群模式（浏览器视觉验收 · 零本地滞留）",
       "brief": "docs/engineering/agents/agy2-ui-frontend-brief.md",
       "instructions": [
-        "【2026-12-20 校准】DS-DESIGN-TOKENS-PKG (#1446)、BUYER-ZH-DEMO-WORDING (#1445)、WWW-HOME-REDESIGN (#1439)、ADM-EDITOR-TOKENS-V2 (#1455)、ADM-BUTTON-SM-TOUCH-TARGET (#1457)、ADM-MOBILE-SHEETS-ONBOARDING-WIRE (#1473) 均已合入 main！",
+        "【2026-12-20 校准 · apps/www、apps/admin、apps/ops 三端 Tokens v2】DS-DESIGN-TOKENS-PKG (#1446)、BUYER-ZH-DEMO-WORDING (#1445)、WWW-HOME-REDESIGN (#1439)、ADM-EDITOR-TOKENS-V2 (#1455)、ADM-BUTTON-SM-TOUCH-TARGET (#1457)、ADM-MOBILE-SHEETS-ONBOARDING-WIRE (#1473) 均已合入 main！",
         "【当前主攻】优先跟进在途 XR PR（#1569..#1571），并认领新合入非本人实现 PR 的异体交叉评审（XR-D5-CHAT-WIDGET-LEAD-BRIDGE、XR-C7-DOWNLOAD-FILE、XR-LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT 等）；开正式 PR 前必先签发匹配分支的 Git-v2 单文件 lease.json 租约。"
       ]
     },
