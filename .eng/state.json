@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0bbb5052fa32579216b56dd6982e73fe5aad9796bdf7cac4fa8b70bb00206b9b",
+  "head": "245d8facee9a1699e467279f21701dc119424051fbab510556cf0963f907cf18",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7002,
+  "seq": 7005,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39331,13 +39331,18 @@
           "actor": "gemini:agy5",
           "text": "完成显式发布时商品目录与详情合格公开主图绑定闭环（Dot2）：assembleMerchantSiteSpecFromDb 仅在在架品（ACTIVE）同时具备已确认商品级 MAIN 关联、UPLOADED 实拍素材、独立 PUBLIC 已确认 CLEAN 源文件、干净或已确认未过期权利记录、且非原始路径的 RESPONSIVE 公开派生图真实对象字节时绑定双语替代文本与内容哈希派生图；SiteEngine 与 storefront-worker 支持 rawBody 二进制无损响应；全迁移隔离库锁测 c6-product-main-photo.test.ts 验证两版发布、中英目录与详情字节与 alt、仅甲换图重发前不变、重发后仅甲变且乙图与首版历史字节不变、未获公开许可/未确认主图一律不配图。",
           "ts": "2026-12-20T19:03:43.195Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "XR-C6-PRODUCT-MAIN-PHOTO 独立交叉评审通过（APPROVED，评审人 gemini-agy4，报告 docs/engineering/reviews/C6-PRODUCT-MAIN-PHOTO-cross-review.md）。",
+          "ts": "2026-12-20T19:55:29.542Z"
         }
       ],
       "parent": "M-C6",
       "priority": "P1",
       "status": "ready",
       "title": "显式发布时为自动生成的商品目录和详情绑定合格主图",
-      "updated_at": "2026-12-20T19:03:43.195Z"
+      "updated_at": "2026-12-20T19:55:29.542Z"
     },
     "C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5": {
       "accept": "按 B4-06、C2-05/07 与 C6 静审商品级已确认且另获公开许可的实拍主图是否用于自动目录和详情；与手动配槽、版本恢复分开，只登记。",
@@ -62268,6 +62273,28 @@
       "status": "ready",
       "title": "独立交叉评审 C6-FACT-QA-LOCATION-PG",
       "updated_at": "2026-12-19T20:09:51.941Z"
+    },
+    "XR-C6-PRODUCT-MAIN-PHOTO": {
+      "accept": "完成显式发布商品合格公开派生主图绑定与边缘二进制无损下发的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
+      "attempts": 0,
+      "created_at": "2026-12-20T19:55:28.996Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C6-PRODUCT-MAIN-PHOTO",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审结论：APPROVED（实现作者 gemini-swarm，评审作者 gemini-agy4，日期 2026-12-20）。已完成 PR #1587（合并提交 c43eca14）J2-04 六维与显式发布主图/二进制无损下发核查，锁测 verify-tests ok（1/1）、PGlite 集成 vitest 1/1 passed、tsc --noEmit 零报错。",
+          "ts": "2026-12-20T19:55:29.301Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C6-PRODUCT-MAIN-PHOTO（实现 gemini-swarm → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T19:55:29.301Z"
     },
     "XR-C7-CATEGORY-MATCH": {
       "attempts": 0,
