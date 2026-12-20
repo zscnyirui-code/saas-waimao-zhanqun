@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "67370fcaa94eef9b9f1d63a3f9259bc7c5919d07013aa3aa770067aaf65d283b",
+  "head": "0631d30e8a36e48639aa6348775dcb3e8a6f6ab26af7ed6b9fe784f24e55b745",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6766,
+  "seq": 6769,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45247,12 +45247,17 @@
           "actor": "gemini",
           "text": "按所有者授权采用推荐五服务拓扑合入：1) waimao-storefront 监听 127.0.0.1:3400，与 #1365 合入的 waimao-www(3200)、waimao-ops(3300) 及既有 waimao-admin(3100)、waimao-stack(4000) 零端口冲突共存，INIT_VERSION 升至 6；2) Nginx 80 拆为三段式（default_server 未知域边缘直接返回 421；后台域含 DEPLOY_HOST/127.0.0.1/admin.neutral-host.test 保留 Basic Auth 401；买家域 *.sites.neutral-host.test / *.site.local / *.preview.local / storefront.local / storefront.residential-agent.com 关闭 auth_basic 直达 127.0.0.1:3400），并完整保留 residential-agent.com 官网/后台/运营台 HTTPS 反代；3) deploy.yml 同步 .release-commit，run-storefront.mjs + storefront-entry.mjs 在进程启动时刻编译发布带运行版本水印的同版买家页，verify-storefront.sh + verify-storefront-receipt.mjs 从 HTTP 页面响应实际提取运行版本 SHA 与磁盘产物 SHA-256 核对。",
           "ts": "2026-12-17T15:33:15.574Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "独立交叉评审 XR-DEPLOY-B024-STOREFRONT-MOUNT 已审核通过（APPROVED，报告：docs/engineering/reviews/DEPLOY-B024-STOREFRONT-MOUNT-cross-review.md），无阻断缺陷。",
+          "ts": "2026-12-20T02:56:34.826Z"
         }
       ],
       "priority": "P0",
       "status": "ready",
       "title": "测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=6）",
-      "updated_at": "2026-12-17T15:33:15.574Z"
+      "updated_at": "2026-12-20T02:56:34.826Z"
     },
     "DEPLOY-MULTI-APP-DOMAIN": {
       "attempts": 0,
@@ -60958,6 +60963,28 @@
       "status": "pending",
       "title": "独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）",
       "updated_at": "2026-12-13T13:15:02.689Z"
+    },
+    "XR-DEPLOY-B024-STOREFRONT-MOUNT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DEPLOY-B024-STOREFRONT-MOUNT-cross-review.md，核验 J2-04 六维与 3/3 锁测，collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-20T02:56:34.222Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DEPLOY-B024-STOREFRONT-MOUNT",
+      "kind": "review",
+      "module": "DEPLOY",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非实现分支、异体工位（gemini:agy4，分支 agent/xr-deploy-b024-storefront-mount）完成 PR #1263（aa08e16d）J2-04 六维独立交叉评审，结论 APPROVED：核实 INIT_VERSION=6 五服务端口零冲突、三段式 Nginx 域名分流（后台 401、买家域直达 3400、未知域边缘 421）、app_login_edge 最小权限与 .release-commit 固化；锁单指纹、3/3 实测用例、verify-review 与 secret-scan 全绿。",
+          "ts": "2026-12-20T02:56:34.609Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 DEPLOY-B024-STOREFRONT-MOUNT（实现 gemini → 评审 gemini-agy4）：测试服买家站边缘服务挂载与三段式 Nginx 分流",
+      "updated_at": "2026-12-20T02:56:34.609Z"
     },
     "XR-DS-DESIGN-TOKENS-PKG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md，核验 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css, dark-mode），collab.mjs verify-review 通过。",
