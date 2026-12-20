@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e76a898f8e12a1964ee306a85c4336158d8c9b0768a92381ff70a541840061f7",
+  "head": "f001e9924ad22a4a64e0cf17697223411c364ae6321ab1602350a49e2480c9bc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6926,
+  "seq": 6929,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61582,6 +61582,33 @@
       "status": "ready",
       "title": "独立交叉评审 B7-TM-EXACT",
       "updated_at": "2026-12-20T13:04:52.714Z"
+    },
+    "XR-BUYER-FOOTER-I18N": {
+      "accept": "完成 J2-04 六维与静态编译安全（HTML 转义/多语零串语/RTL/无障碍）独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿，提交评审报告与分片台账。",
+      "attempts": 0,
+      "created_at": "2026-12-20T13:38:23.647Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-FOOTER-I18N",
+      "kind": "review",
+      "module": "BUYER",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 PR #1330（eb74bc84）代码与锁定测试审查：15 个 SiteLocale 全量覆盖 FOOTER_LEGAL_COPY，privacyHref/termsHref 统一经 localizedRoute 解析，BUYER_REPORT_FORM_HREF 指向 /_api/report 且附 rel=nofollow，全部插值经 escapeHtml 转义；无阻塞缺陷，结论 APPROVED。",
+          "ts": "2026-12-20T13:38:23.898Z"
+        },
+        {
+          "actor": "gemini:agy4",
+          "text": "本地门禁实测：verify-tests ok=true（checked=1, mismatches=0）；vitest tests/buyer-footer-i18n.test.ts 4/4 passed；tsc --noEmit 退出码 0；仅发现 compiler.ts:1539 无关格式微调（非阻塞提示）。",
+          "ts": "2026-12-20T13:38:24.139Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-FOOTER-I18N（实现 gemini-agy2 → 评审 gemini-agy4）",
+      "updated_at": "2026-12-20T13:38:24.139Z"
     },
     "XR-BUYER-QUOTE-CHECKOUT-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
