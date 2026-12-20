@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1509 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1510 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 107 |
+| 等待依赖（pending） | 108 |
 | 就绪（ready） | 1213 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
@@ -1283,7 +1283,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 107
+## 等待依赖（pending）· 108
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1371,6 +1371,7 @@
 | XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | XR-FIX-INBOX-D1-FORM-TRANSPORT | 交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport） | review | P1 | FIX-INBOX-D1-FORM-TRANSPORT |  |  |  |  |
 | XR-FIX-POLICY-CONCURRENCY | 交叉评审 FIX-POLICY-CONCURRENCY：agents-policy.yml 按 PR 并发去重（实现分支 agent/gemini-fix-policy-concurrency） | review | P1 | FIX-POLICY-CONCURRENCY |  |  |  |  |
+| XR-QUOTE-PAY-AC-CHECKOUT-STATES | 独立交叉评审 QUOTE-PAY-AC-CHECKOUT-STATES（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 | QUOTE-PAY-AC-CHECKOUT-STATES | C7 |  |  |  |
 | ADM-DESK-SALES | 商户后台桌面销售组 3 页（询盘 D02/D33、客户 D03/D25、报价与收款 D04/D23） | feature | P2 | ADM-UI-PRIMITIVES |  |  |  |  |
 | ADM-EDITOR-TOKENS-V2 | Puck 编辑器覆盖层硬编码色值改用设计令牌变量 | fix | P2 | DS-DESIGN-TOKENS-PKG |  |  |  |  |
 | ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |
