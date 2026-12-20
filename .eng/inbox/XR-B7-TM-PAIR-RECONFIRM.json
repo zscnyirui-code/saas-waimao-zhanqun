@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B7-TM-PAIR-RECONFIRM",
+      "title": "独立交叉评审 B7-TM-PAIR-RECONFIRM",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B7",
+      "deps": [],
+      "accept": "verify-review 与 1000_b7_tm_pair_reconfirm.sql 锁测 1/1 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B7-TM-PAIR-RECONFIRM",
+      "text": "完成 B7-TM-PAIR-RECONFIRM 独立交叉评审：verify-tests 1/1 零篡改，baseline.test.ts -t 1000_b7_tm_pair_reconfirm 1/1 通过；改源/目标语言必须重新确认且同语言对幂等更新均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-B7-TM-PAIR-RECONFIRM",
+      "title": "完成 B7-TM-PAIR-RECONFIRM 独立交叉评审（APPROVED）",
+      "summary": "独立审阅翻译记忆语言对变更重确认数据库约束，复核 SQL 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
