@@ -34,24 +34,67 @@ pnpm --filter @platform/admin run build
 pnpm --filter @platform/www run build
 pnpm --filter @platform/ops run build
 
+MIGRATIONS_DIR="$ROOT/packages/db/migrations"
+EXPECTED_TOTAL=""
+EXPECTED_LATEST=""
+if [ -d "$MIGRATIONS_DIR" ]; then
+  mig_meta="$(node --input-type=module -e '
+    import { readdirSync } from "node:fs";
+    const dir = process.argv[1];
+    const files = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".sql")).map((e) => e.name);
+    if (files.length === 0) { console.log("EMPTY"); process.exit(0); }
+    const re = /^\d{4}_[a-z0-9_]+\.sql$/;
+    const seen = new Map();
+    for (const f of files) {
+      if (!re.test(f)) { console.error("错误：迁移文件命名不合法：" + f); process.exit(1); }
+      const p = f.slice(0, 4);
+      if (seen.has(p)) { console.error("错误：发现重复编号迁移：" + seen.get(p) + " 与 " + f); process.exit(1); }
+      seen.set(p, f);
+    }
+    files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    console.log(files.length + " " + files[files.length - 1]);
+  ' "$MIGRATIONS_DIR")"
+  if [ "$mig_meta" != "EMPTY" ]; then
+    EXPECTED_TOTAL="${mig_meta%% *}"
+    EXPECTED_LATEST="${mig_meta#* }"
+  fi
+fi
+
 say "重启数据库服务并等待迁移完成"
+pre_stack="$(curl -fsS -m 3 http://127.0.0.1:4000/health 2>/dev/null || true)"
 sudo -n /usr/bin/systemctl restart waimao-stack.service
 ok=0
-for _ in $(seq 1 90); do
+for attempt in $(seq 1 90); do
   sleep 2
   stack="$(curl -fsS -m 3 http://127.0.0.1:4000/health 2>/dev/null)" || continue
+  if [ "$attempt" = 1 ] && [ -n "$pre_stack" ] && [ "${SKIP_PRE_STACK_DEDUPE:-0}" != "1" ] && [ "$stack" = "$pre_stack" ]; then
+    continue
+  fi
   state="$(node -e '
+    const expectedTotalRaw = process.argv[1];
+    const expectedLatest = process.argv[2];
+    const hasExpected = expectedTotalRaw !== "" && expectedLatest !== "";
+    const expectedTotal = hasExpected ? Number(expectedTotalRaw) : 0;
     let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{
       const by=Object.fromEntries(JSON.parse(s).services.map(x=>[x.name,x]));
       const pg=by.postgres?.status, mig=by.migrate?.status;
       if(pg==="failed"||pg==="not_installed"||mig==="failed") console.log("failed");
       else if((pg==="running"||pg==="external")&&mig==="done") {
         const detail=by.migrate.detail;
-        const valid=/^(?:本次应用 [1-9]\d* 个迁移|没有待应用的迁移)，最新 \d{4}_[a-z0-9_]+\.sql$/;
-        console.log(typeof detail==="string"&&valid.test(detail)?"ready "+detail:"failed");
+        const valid=/^(?:本次应用 ([1-9]\d*) 个迁移|没有待应用的迁移)，最新 (\d{4}_[a-z0-9_]+\.sql)$/;
+        const m = typeof detail==="string" ? valid.exec(detail) : null;
+        if(!m){ console.log("failed"); return; }
+        const applied = m[1] ? Number(m[1]) : 0;
+        const latest = m[2];
+        if(!Number.isSafeInteger(applied)){ console.log("failed"); return; }
+        if(hasExpected && (latest !== expectedLatest || applied > expectedTotal)) {
+          console.log("failed");
+          return;
+        }
+        console.log("ready "+detail);
       }
       else console.log("waiting");
-    }catch{console.log("waiting")}})' <<<"$stack")"
+    }catch{console.log("waiting")}})' "$EXPECTED_TOTAL" "$EXPECTED_LATEST" <<<"$stack")"
   case "$state" in
     "ready "*) migration="${state#ready }"; ok=1; break ;;
     failed) break ;;
@@ -72,11 +115,11 @@ for _ in $(seq 1 45); do
   sleep 2
   : > "$HEALTH_TMP"
   code="$(curl -sS -m 5 -o "$HEALTH_TMP" -w '%{http_code}' http://127.0.0.1:3100/api/health 2>/dev/null)" || code=000
-  case "$code" in 200|503) break ;; esac
+  [[ "$code" == 200 ]] && break
 done
 case "$code" in
   200)
-    if ! node -e 'const j = JSON.parse(require("node:fs").readFileSync(0,"utf8")); process.exit(j && j.ok === true && j.db === "ok" ? 0 : 1)' <"$HEALTH_TMP" 2>/dev/null; then
+    if ! node -e 'const j = JSON.parse(require("node:fs").readFileSync(0,"utf8")); process.exit(j !== null && typeof j === "object" && !Array.isArray(j) && Object.getPrototypeOf(j) === Object.prototype && j.ok === true && j.db === "ok" ? 0 : 1)' <"$HEALTH_TMP" 2>/dev/null; then
       echo "错误：后台健康 JSON 未满足 ok:true 且 db:ok" >&2
       exit 1
     fi

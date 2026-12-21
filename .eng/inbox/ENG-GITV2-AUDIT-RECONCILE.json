@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ENG-GITV2-AUDIT-RECONCILE",
+      "text": "提交 FIX-ENG-DEPLOY-RECEIPT 部署回执迁移核对修复与 .eng/reconcile/p0-and-audit-2026-12-21.json 全量 170 项 P0 台账及 22 项 audit 异常串行核销清单。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "ENG-GITV2-AUDIT-RECONCILE",
+      "title": "闭合部署回执迁移集合核对并执行全仓 243 项 P0 台账与 22 项审计异常总平账",
+      "summary": "交付 FIX-ENG-DEPLOY-RECEIPT（绑定目标提交迁移集合、统一健康 JSON 严格判据、瞬时 503 重试与 BOM 剥离），并通过串行核销清单将 170 项滞留 P0 任务与 22 项 eng audit 历史不一致一次性清零。"
+    }
+  ]
+}
