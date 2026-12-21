@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "045ab69225eeb6852f94a024268661de74befedae775d3f98017b089b4b94119",
+  "head": "f0b1b11e44ca07a4ab14bf8b26c6508f4430b515bd9a029fdc4b09b855b2ded9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11709,
+  "seq": 11710,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54997,11 +54997,17 @@
       "id": "D3-BILINGUAL-PREVIEW-RPC",
       "kind": "feature",
       "module": "D3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已在 packages/local-server/src/cluster.ts 独立新增商户后台过程 inquiries.previewBilingualReply（inquiry.reply / write），复用 @platform/crm-inquiries 既有 createNotificationsAndCrmProHub 并与 runtime.crmInquiries 共享同一 CRM store；严格仅允许 inquiryId、referencedFactIds、targetLocale（仅 en / zh-CN），拒绝自由模板、附件及发信字段；沿用可信会话、同店租户隔离、已确认事实校验、L1 锁定不自动发信、首响不变及单次审计（inquiry.bilingual_reply_drafted）。保留旧英文 RPC inquiries.draftReply 及商业待填项行为。新增锁测 packages/local-server/tests/d3-bilingual-preview-rpc.test.ts 与锁单 .eng/test-locks/locks-d3-bilingual-preview-rpc-tests.json。",
+          "ts": "2026-12-21T22:57:05.563Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot2 商户 RPC 接入 Dot3 现有双语询盘草稿预览",
-      "updated_at": "2026-12-14T14:06:24.764Z"
+      "updated_at": "2026-12-21T22:57:05.563Z"
     },
     "D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5": {
       "accept": "对照 D3-01/06 与商户 RPC、CRM 双语能力及原锁，核实显式语言和事实对照缺口。仅登记英简预览接线，不改旧稿、界面或发信。",
