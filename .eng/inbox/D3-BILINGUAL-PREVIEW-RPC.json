@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D3-BILINGUAL-PREVIEW-RPC",
+      "text": "已在 packages/local-server/src/cluster.ts 独立新增商户后台过程 inquiries.previewBilingualReply（inquiry.reply / write），复用 @platform/crm-inquiries 既有 createNotificationsAndCrmProHub 并与 runtime.crmInquiries 共享同一 CRM store；严格仅允许 inquiryId、referencedFactIds、targetLocale（仅 en / zh-CN），拒绝自由模板、附件及发信字段；沿用可信会话、同店租户隔离、已确认事实校验、L1 锁定不自动发信、首响不变及单次审计（inquiry.bilingual_reply_drafted）。保留旧英文 RPC inquiries.draftReply 及商业待填项行为。新增锁测 packages/local-server/tests/d3-bilingual-preview-rpc.test.ts 与锁单 .eng/test-locks/locks-d3-bilingual-preview-rpc-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "D3-BILINGUAL-PREVIEW-RPC",
+      "title": "商户后台双语回复草稿预览 RPC 接线",
+      "summary": "在 packages/local-server 新增 inquiries.previewBilingualReply 商户 RPC 接入 Dot3 双语草稿预览（en/zh-CN），保留旧英文 RPC 与 L1 人工确认边界。"
+    }
+  ]
+}

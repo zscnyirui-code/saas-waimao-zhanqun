@@ -15,6 +15,7 @@
     "@platform/adapters": "workspace:*",
     "@platform/api-server": "workspace:*",
     "@platform/core": "workspace:*",
+    "@platform/crm-inquiries": "workspace:*",
     "@platform/db-repositories": "workspace:*",
     "@platform/editor-engine": "workspace:*",
     "@platform/guards": "workspace:*",

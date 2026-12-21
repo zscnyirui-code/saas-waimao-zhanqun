@@ -706,6 +706,9 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+      '@platform/crm-inquiries':
+        specifier: workspace:*
+        version: link:../crm-inquiries
       '@platform/db-repositories':
         specifier: workspace:*
         version: link:../db-repositories
