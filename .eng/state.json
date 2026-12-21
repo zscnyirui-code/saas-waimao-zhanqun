@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "30d09c53186085d92e4fc15016594bb61183e2772208ba08c82be8d1763e5551",
+  "head": "49803ee9e738308384400b135c4481c44e3c691b2900d9d1069613d7d811592a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7061,
+  "seq": 7063,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -65719,6 +65719,28 @@
       "status": "ready",
       "title": "独立交叉评审 SEO-PAGE-META-PERSIST（PR #1420）",
       "updated_at": "2026-12-20T23:10:10.130Z"
+    },
+    "XR-SEO-REDIRECT-PERSIST": {
+      "accept": "verify-review 与 SEO-REDIRECT-PERSIST 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T00:14:12.748Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-SEO-REDIRECT-PERSIST",
+      "kind": "review",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 SEO-REDIRECT-PERSIST（PR #1417）独立交叉评审：verify-tests 1/1 零篡改，vitest 11/11 通过，tsc --noEmit 0 错误，i18n 110/110 完全对称，静态扫描 0 命中；301 规则成环/开放重定向阻断与只读结构化数据规则符合规格（附 1 条非阻断观察 OBS-1），报告见 docs/engineering/reviews/SEO-REDIRECT-PERSIST-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T00:14:12.983Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 SEO-REDIRECT-PERSIST（PR #1417）",
+      "updated_at": "2026-12-21T00:14:12.983Z"
     },
     "XR-TPL-T01-LIGHTING-8P": {
       "accept": "完成 TPL-T01-LIGHTING-8P（PR #1338 / 635ea28b）独立交叉评审报告 docs/engineering/reviews/TPL-T01-LIGHTING-8P-cross-review.md，并通过 verify-tests、vitest、tsc、verify-review、secret-scan",
