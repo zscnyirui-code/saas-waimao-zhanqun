@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "title": "独立交叉评审 D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D4",
+      "deps": [],
+      "accept": "verify-review 与 D4-OWN-DEAL-FOLLOWUP-DUE-PG 锁测 9/9 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "text": "完成 D4-OWN-DEAL-FOLLOWUP-DUE-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d4-own-deal-followup-due-pg.test.ts 9/9 通过；单次只读 MEMBER 查询、纯公历日边界保真、前50条排序截断及权限租户隔离均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "title": "完成 D4-OWN-DEAL-FOLLOWUP-DUE-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 PG 本人到期跟进商机列表查询实现与 9 项锁定验收测试，确认单次只读隔离、公历边界与权限矩阵全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
