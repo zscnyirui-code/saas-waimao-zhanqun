@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D3-BILINGUAL-FACT-LOCALE",
+      "title": "独立交叉评审 D3-BILINGUAL-FACT-LOCALE",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D3",
+      "deps": [],
+      "accept": "verify-review 与 D3-BILINGUAL-FACT-LOCALE 锁测 5/5 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D3-BILINGUAL-FACT-LOCALE",
+      "text": "完成 D3-BILINGUAL-FACT-LOCALE 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-bilingual-fact-locale.test.ts 5/5 通过；多类型事实按目标语种无损本地化、显式覆盖零污染及未核实/过期事实拒收均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-D3-BILINGUAL-FACT-LOCALE",
+      "title": "完成 D3-BILINGUAL-FACT-LOCALE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅双语草稿多类型事实本地化格式化、显式语种覆盖与事实有效性门禁实现，复核 5 项锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
