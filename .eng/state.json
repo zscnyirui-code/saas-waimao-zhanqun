@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "40dab2fc4903efbc5a0cba4bae5c81cb4e75cb19d74c042fb40a3a594bb4f186",
+  "head": "fb0b2e2bd4a87987e6377f4091a60f168686d612badbec3aa89449112bb1ede9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7158,
+  "seq": 7160,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63825,6 +63825,28 @@
       "status": "ready",
       "title": "独立交叉评审 D3-REPLY-TEMPLATE-CONTENT-PG",
       "updated_at": "2026-12-21T14:49:30.217Z"
+    },
+    "XR-D3-REPLY-TEMPLATE-CREATE-PG": {
+      "accept": "verify-review 与 D3-REPLY-TEMPLATE-CREATE-PG 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T14:57:03.976Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D3-REPLY-TEMPLATE-CREATE-PG",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D3-REPLY-TEMPLATE-CREATE-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-reply-template-create-pg.test.ts 9/9 通过；按店OWNER/ADMIN鉴权、去空白同名冲突脱敏、并发防upsert与审计回滚均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T14:57:04.265Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D3-REPLY-TEMPLATE-CREATE-PG",
+      "updated_at": "2026-12-21T14:57:04.265Z"
     },
     "XR-D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-BASELINE-CURSOR-HANDOFF-QA-cross-review.md，核验 J2-04 六维与 3/3 真实 PGlite 锁测，collab.mjs verify-review 通过。",
