@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-FIX-C6-PUBLISH-SPEC-PAGES",
+      "title": "独立交叉评审 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "verify-review 与 FIX-C6-PUBLISH-SPEC-PAGES 锁测 1/1 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-FIX-C6-PUBLISH-SPEC-PAGES",
+      "text": "完成 P0 任务 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 1/1 通过，tsc --noEmit 0 错误，静态与密钥扫描 0 命中；site_spec_version.spec.pages 仅存真实草稿页不混入 auto-404-body 且保留事实质检与买家静态编译符合规格，报告见 docs/engineering/reviews/FIX-C6-PUBLISH-SPEC-PAGES-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-FIX-C6-PUBLISH-SPEC-PAGES",
+      "title": "完成 P0 任务 FIX-C6-PUBLISH-SPEC-PAGES 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户发布落库快照过滤编译期兜底 404 页修复（PR #1137），复核 1/1 锁定测试与类型检查全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
