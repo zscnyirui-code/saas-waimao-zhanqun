@@ -126,10 +126,10 @@
 | XR-ADM-MOBILE-INQUIRY-DETAIL | P0 | 独立交叉评审 ADM-MOBILE-INQUIRY-DETAIL（PR #1243） | verify-review 与 ADM-MOBILE-INQUIRY-DETAIL 锁测 8/8 全绿，结论 APPROVED |
 | XR-ADM-OVERLAY-CONFIRM-DIALOG | P0 | 独立交叉评审 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242） | verify-review 与 ADM-OVERLAY-CONFIRM-DIALOG 锁测 7/7 全绿，结论 APPROVED |
 | XR-ADM-PAYMENTS-LIST-DRAWER-UI | P0 | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | verify-review 与 ADM-PAYMENTS-LIST-DRAWER-UI 锁测 7/7 全绿，结论 APPROVED |
+| XR-ADM-QUOTE-PRICE-SOURCE-GUARD | P0 | 独立交叉评审 ADM-QUOTE-PRICE-SOURCE-GUARD（PR #1240） | verify-review 与 ADM-QUOTE-PRICE-SOURCE-GUARD 锁测 4/4 全绿，结论 APPROVED |
 | XR-DOMAIN-C8-UI-WIRE | P0 | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | verify-review 与 DOMAIN-C8-UI-WIRE 锁测 7/7 全绿，结论 APPROVED |
 | A1-HOME-FACT-REENTRY-DOT5 | P1 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | 全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。 |
 | A1-PROVISION-OWNER-RETRY-DOT5 | P1 | 验收开户合成事务中断后重试与店主状态回读 | 全迁移本地库，暂时取消事务末尾审计结果时不留开户残片；恢复后显式重试只生成一名店主和一份有效回执，正常后台读回未完成状态。不涉及真实开户、外联或认证。 |
-| A1-TERMS-VERSION-RECEIPT-PG-DOT5 | P1 | 锁定工作区协议版本更新后的历史回执与重读 | 全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。 |
 
 ### 恢复指令
 

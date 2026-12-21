@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1681 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1683 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 52 |
-| 就绪（ready） | 1284 |
+| 就绪（ready） | 1286 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 19 |
 | 已完成（completed） | 316 |
 
-## 就绪（ready）· 1284
+## 就绪（ready）· 1286
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -27,6 +27,7 @@
 | XR-ADM-MOBILE-INQUIRY-DETAIL | 独立交叉评审 ADM-MOBILE-INQUIRY-DETAIL（PR #1243） | review | P0 |  | D2 |  |  |  |
 | XR-ADM-OVERLAY-CONFIRM-DIALOG | 独立交叉评审 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242） | review | P0 |  | I3 |  |  |  |
 | XR-ADM-PAYMENTS-LIST-DRAWER-UI | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | review | P0 |  | E3 |  |  |  |
+| XR-ADM-QUOTE-PRICE-SOURCE-GUARD | 独立交叉评审 ADM-QUOTE-PRICE-SOURCE-GUARD（PR #1240） | review | P0 |  | E1 |  |  |  |
 | XR-DOMAIN-C8-UI-WIRE | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | review | P0 |  | C8 |  |  |  |
 | A1-HOME-FACT-REENTRY-DOT5 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-PROVISION-OWNER-RETRY-DOT5 | 验收开户合成事务中断后重试与店主状态回读 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
@@ -967,6 +968,7 @@
 | XR-DS-DESIGN-TOKENS-PKG | 独立交叉评审 DS-DESIGN-TOKENS-PKG（实现 gemini-agy2 → 评审 gemini-agy6）：新建 @platform/design-tokens 统一三端设计令牌 | review | P1 |  | I3 |  |  |  |
 | XR-DSN-AUTO | 独立交叉评审 DSN-AUTO（实现 gemini-agy2 → 评审 gemini-agy6）：自动化配方库、三栏授权画布与 390px 三语询盘预览 | review | P1 |  | H6 |  |  |  |
 | XR-E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | 独立交叉评审 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | review | P1 |  | E1 |  |  |  |
+| XR-E1-PROFORMA-EMPTY-LINES | 独立交叉评审 E1-PROFORMA-EMPTY-LINES | review | P1 |  | E1 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-ENG-CLAIMS-GIT-CONNECTOR | 独立交叉评审 ENG-CLAIMS-GIT-CONNECTOR | review | P1 |  | J2 |  |  |  |
 | XR-ENG-CLAIMS-GIT-V2 | 独立交叉评审 ENG-CLAIMS-GIT-V2 | review | P1 |  | J2 |  |  |  |

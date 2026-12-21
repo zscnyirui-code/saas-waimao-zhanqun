@@ -7823,7 +7823,7 @@
       }
     }
   },
-  "head": "9f231d128d1bc02ab3cf3af5ebd4727dd45e58c0c178db3c602a5b629a7a4f12",
+  "head": "1efb4253bfc0fa49bb54867e9df52404deea7a3f4cebea39468e9704e8835e05",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22641,7 +22641,7 @@
     }
   },
   "schema": 1,
-  "seq": 7766,
+  "seq": 7770,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64134,6 +64134,28 @@
       "title": "独立交叉评审 ADM-QUOTE-EDITOR-STATES（PR #1388）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "XR-ADM-QUOTE-PRICE-SOURCE-GUARD": {
+      "accept": "verify-review 与 ADM-QUOTE-PRICE-SOURCE-GUARD 锁测 4/4 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T20:13:49.334Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-QUOTE-PRICE-SOURCE-GUARD",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-QUOTE-PRICE-SOURCE-GUARD（PR #1240）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 4/4 通过，tsc --noEmit 0 错误，静态扫描 0 命中；F04 空价草稿 unitPriceMinor: null 守卫、禁发门禁与按需加载企业贸易条款档案均符合规格，报告见 docs/engineering/reviews/ADM-QUOTE-PRICE-SOURCE-GUARD-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T20:13:49.638Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-QUOTE-PRICE-SOURCE-GUARD（PR #1240）",
+      "updated_at": "2026-12-21T20:13:49.638Z"
+    },
     "XR-ADM-RECON-REFUNDS": {
       "accept": "由非实现分支独立工位 gemini:agy4 对 PR #1376（ADM-RECON-REFUNDS，合并提交 b13eacfa）执行 J2-04 六维（租户隔离、权限矩阵、幂等性、错误处理、敏感数据、规格逐条对照）与 Tokens v2 / 无障碍规范独立交叉评审，实测 verify-tests / vitest / typecheck / verify-review / secret-scan 门禁并产出 docs/engineering/reviews/ADM-RECON-REFUNDS-cross-review.md。",
       "attempts": 0,
@@ -67042,6 +67064,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG",
       "updated_at": "2026-12-19T23:11:46.607Z"
+    },
+    "XR-E1-PROFORMA-EMPTY-LINES": {
+      "accept": "verify-review 与 E1-PROFORMA-EMPTY-LINES 锁测 15/15 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T20:13:51.805Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-PROFORMA-EMPTY-LINES",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-PROFORMA-EMPTY-LINES 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-proforma-empty-lines.test.ts 15/15 通过；已审批空明细拒绝、免费样品零金额渲染、草稿收款户隐匿及冷静期/溢出校验均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T20:13:52.448Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-PROFORMA-EMPTY-LINES",
+      "updated_at": "2026-12-21T20:13:52.448Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
