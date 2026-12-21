@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-I2",
+      "text": "完成模块 I2 信任与安全（I2-01..I2-08）独立锁定验收测试 apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts 及锁单 .eng/test-locks/locks-m-i1-i2-i5-tests.json；覆盖可接受使用政策、发布前扫描来源、页脚举报入库与四级合规处置、侵权下架/反通知/最终裁决、制裁与高风险筛查阻断、申诉复核原处置人回避与证据 JIT 门禁、拒付证据清单诊断与截止锁、官方监管来函核验与受限披露屏蔽商户审计。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-I2",
+      "title": "I2 信任与安全模块验收测试闭环",
+      "summary": "新增 apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts 逐条验收 I2-01..I2-08 并锁定 SHA-256，覆盖跨租户证据隔离与审计屏蔽导出。"
+    }
+  ]
+}
