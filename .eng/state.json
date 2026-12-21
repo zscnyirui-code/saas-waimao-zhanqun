@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "d5b4b4ceb6e7f83615ac3d829dc6fe0fe5f7cdbf12d25b0e340ba9ebe64b6fa5",
+  "head": "086e7c6f6dbc51d6ac9d4434c532ea2c711e08b0f75fa1348cc3f18cbad5d98e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7084,
+  "seq": 7086,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63142,6 +63142,28 @@
       "status": "ready",
       "title": "独立交叉评审 D2-MEMBER-INBOX-PG",
       "updated_at": "2026-12-21T02:56:28.409Z"
+    },
+    "XR-D2-MEMBER-INQUIRY-TIMELINE-PG": {
+      "accept": "verify-review 与 D2-MEMBER-INQUIRY-TIMELINE-PG 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T04:07:00.999Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-MEMBER-INQUIRY-TIMELINE-PG",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D2-MEMBER-INQUIRY-TIMELINE-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d2-member-inquiry-timeline-pg.test.ts 9/9 通过；单条只读 SQL、3 字段最小投影、改派实时复核与微秒前 20 条截断均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T04:07:01.251Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D2-MEMBER-INQUIRY-TIMELINE-PG",
+      "updated_at": "2026-12-21T04:07:01.251Z"
     },
     "XR-D2-PLATFORM-FIRST-REPLY": {
       "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
