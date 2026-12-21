@@ -7823,7 +7823,7 @@
       }
     }
   },
-  "head": "b4a1b4f528fa8d6fdf070615b128413fc89e2b548819ee92829602f2ee192cb5",
+  "head": "6025d796ead08aacad377c95690fb19e7d347c20eb517605a4f8dc2f213610e3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22641,7 +22641,7 @@
     }
   },
   "schema": 1,
-  "seq": 7760,
+  "seq": 7764,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63614,6 +63614,28 @@
       "title": "独立交叉评审 ADM-MOBILE-APPROVAL-AUTH-LOOP（PR #1274）",
       "updated_at": "2026-12-21T19:19:14.661Z"
     },
+    "XR-ADM-MOBILE-HOME-WIRE": {
+      "accept": "verify-review 与 ADM-MOBILE-HOME-WIRE 锁测 5/5 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T20:09:26.000Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MOBILE-HOME-WIRE",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-MOBILE-HOME-WIRE（PR #1244）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 5/5 通过，tsc --noEmit 0 错误，i18n 29/29 完全对称，静态扫描 0 命中；实时待办计数、网站发布状态与单卡故障隔离均符合规格，报告见 docs/engineering/reviews/ADM-MOBILE-HOME-WIRE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T20:09:26.307Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-MOBILE-HOME-WIRE（PR #1244）",
+      "updated_at": "2026-12-21T20:09:26.307Z"
+    },
     "XR-ADM-MOBILE-LISTS-WIRE": {
       "accept": "按 docs/engineering/reviews/ADM-INQ-RULES-cross-review.md 格式出具 docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md，核验 J2-04 六维与 8/8 锁测，collab.mjs verify-review 与 secret-scan 通过。",
       "attempts": 0,
@@ -63877,6 +63899,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-ORG-SWITCH-MENU（PR #1387）",
       "updated_at": "2026-12-21T17:55:24.059Z"
+    },
+    "XR-ADM-OVERLAY-CONFIRM-DIALOG": {
+      "accept": "verify-review 与 ADM-OVERLAY-CONFIRM-DIALOG 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T20:09:28.378Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-OVERLAY-CONFIRM-DIALOG",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 18/18 完全对称，静态扫描 0 命中；原生 dialog 高危确认契约、confirmPhrase 阻断、Esc 精准归焦与防开放重定向 401 离页守卫均符合规格，报告见 docs/engineering/reviews/ADM-OVERLAY-CONFIRM-DIALOG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T20:09:28.600Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242）",
+      "updated_at": "2026-12-21T20:09:28.600Z"
     },
     "XR-ADM-OWNERSHIP-SUPPORT-GRANT": {
       "accept": "完成 J2-04 六维与 Tokens v2/无障碍独立交叉评审，落盘评审报告并通过 verify-tests、vitest、typecheck、verify-review 与 secret-scan 门禁。",

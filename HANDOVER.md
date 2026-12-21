@@ -122,14 +122,14 @@
 |---|---|---|---|
 | XR-ADM-INQUIRY-CATALOG-ACTIONS-WIRE | P0 | 独立交叉评审 ADM-INQUIRY-CATALOG-ACTIONS-WIRE（PR #1272） | verify-review 与 ADM-INQUIRY-CATALOG-ACTIONS-WIRE 锁测 9/9 全绿，结论 APPROVED |
 | XR-ADM-MOBILE-APPROVAL-AUTH-LOOP | P0 | 独立交叉评审 ADM-MOBILE-APPROVAL-AUTH-LOOP（PR #1274） | verify-review 与 ADM-MOBILE-APPROVAL-AUTH-LOOP 锁测 8/8 全绿，结论 APPROVED |
+| XR-ADM-MOBILE-HOME-WIRE | P0 | 独立交叉评审 ADM-MOBILE-HOME-WIRE（PR #1244） | verify-review 与 ADM-MOBILE-HOME-WIRE 锁测 5/5 全绿，结论 APPROVED |
+| XR-ADM-OVERLAY-CONFIRM-DIALOG | P0 | 独立交叉评审 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242） | verify-review 与 ADM-OVERLAY-CONFIRM-DIALOG 锁测 7/7 全绿，结论 APPROVED |
 | XR-ADM-PAYMENTS-LIST-DRAWER-UI | P0 | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | verify-review 与 ADM-PAYMENTS-LIST-DRAWER-UI 锁测 7/7 全绿，结论 APPROVED |
 | XR-DOMAIN-C8-UI-WIRE | P0 | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | verify-review 与 DOMAIN-C8-UI-WIRE 锁测 7/7 全绿，结论 APPROVED |
 | A1-HOME-FACT-REENTRY-DOT5 | P1 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | 全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。 |
 | A1-PROVISION-OWNER-RETRY-DOT5 | P1 | 验收开户合成事务中断后重试与店主状态回读 | 全迁移本地库，暂时取消事务末尾审计结果时不留开户残片；恢复后显式重试只生成一名店主和一份有效回执，正常后台读回未完成状态。不涉及真实开户、外联或认证。 |
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | P1 | 锁定工作区协议版本更新后的历史回执与重读 | 全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。 |
 | A2-COMPANY-FIGURES-INTAKE-DOT5 | P1 | 核验已确认员工人数在设置页仍显示空白 | 合成店主及只读成员中英真实设置与 numeric-facts GET，核对无记录、确认零、待确认和确认新值；如证实读回差异仅登记 Dot4 修复，不改权限、原锁、样式或在线数据。 |
-| A2-DELEGATED-FACT-RPC-DOT5 | P1 | 锁定管理员代邀编辑后的商品事实协作与操作归属 | 合成团队由业主邀请管理员，管理员邀请编辑和只读成员。编辑通过真实本地 RPC 提议更正，同团队只读成员在业主确认前读取旧值、确认后读取新值，核对邀请、加入、提议及确认的审计操作人和目标。无外部邀请、登录或邮件发送。 |
-| A2-DUAL-INVITE-ROLE-DOT5 | P1 | 锁定同一协作者在两店独立受邀时的岗位与原邀请归属 | 合成成员在入驻店与营业店分别正常邀请同一邮箱担任编辑和业务，另两名管理者同岗重发；两份待确认回执分别保留七天期限与原邀请人，成员清单和岗位不变，每店一笔签发审计。仅本地仓储，不含入组、页面或发送。 |
 
 ### 恢复指令
 
