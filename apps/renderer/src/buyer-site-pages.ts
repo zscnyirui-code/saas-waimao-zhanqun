@@ -476,10 +476,21 @@ function rewriteBuyerPageLinks(
     return `<ul class="bt-nav-list">\n${cleaned}</ul>`
   })
 
-  // 2. 清理页脚中指向不存在路由的链接
+  // 2. 清理页脚中指向不存在路由的链接，并将 #cookies / #dsar 对齐到同站同语已生成的 B11 /privacy-center 唯一锚点（C10-PRIVACY-PANEL）
+  const privacyPolicyRoute = normalizeRoutePath(localizedRoute('/privacy', locale, defaultLocale))
+  const privacyCenterRoute = normalizeRoutePath(localizedRoute('/privacy-center', locale, defaultLocale))
+  const hasPrivacyCenter = availableRoutes.has(privacyCenterRoute)
   out = out.replace(/<div class="bt-footer-links">([\s\S]*?)<\/div>/, (_m, inner: string) => {
     const cleaned = inner.replace(/<a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
       const resolved = localizeInternalHref(href, locale, defaultLocale, locales, availablePublicFiles)
+      const hashIndex = resolved.href.indexOf('#')
+      const anchorFragment = hashIndex >= 0 ? resolved.href.slice(hashIndex) : ''
+      if (resolved.routePath === privacyPolicyRoute && (anchorFragment === '#cookies' || anchorFragment === '#dsar')) {
+        if (!hasPrivacyCenter) {
+          return ''
+        }
+        return `<a${pre}href="${escapeHtml(`${privacyCenterRoute}${anchorFragment}`)}"${post}>${label}</a>\n`
+      }
       if (!resolved.isSpecial && !availableRoutes.has(resolved.routePath)) {
         return ''
       }
