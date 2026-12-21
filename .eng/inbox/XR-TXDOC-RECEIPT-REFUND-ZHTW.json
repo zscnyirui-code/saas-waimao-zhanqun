@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-TXDOC-RECEIPT-REFUND-ZHTW",
+      "title": "独立交叉评审 TXDOC-RECEIPT-REFUND-ZHTW（PR #1413）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "E1",
+      "deps": [],
+      "accept": "verify-review 与 TXDOC-RECEIPT-REFUND-ZHTW 锁测 11/11 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-TXDOC-RECEIPT-REFUND-ZHTW",
+      "text": "完成 TXDOC-RECEIPT-REFUND-ZHTW（PR #1413）独立交叉评审：verify-tests 1/1 零篡改，packages/transactional-docs vitest 11/11 通过，tsc --noEmit 0 错误，危险调用扫描 0 命中；QT/PI/RC/RF 四类单据三语繁简渲染、BigInt 无损金额与草稿隐藏账户规则符合规格，报告见 docs/engineering/reviews/TXDOC-RECEIPT-REFUND-ZHTW-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-TXDOC-RECEIPT-REFUND-ZHTW",
+      "title": "完成 TXDOC-RECEIPT-REFUND-ZHTW 独立交叉评审（APPROVED）",
+      "summary": "独立审阅交易收据、退款确认单与三语繁简版本打印渲染器（PR #1413），复核 11/11 锁定测试与类型检查全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
