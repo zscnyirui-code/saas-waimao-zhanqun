@@ -153,6 +153,26 @@ export interface ResolvedStorefrontPriceView {
   readonly referenceUnitPriceMinorForQuote: number | null
 }
 
+export interface QuotePrefillWithCurrencyLine {
+  readonly productId: string
+  readonly modelCode: string
+  readonly quantity: number
+  readonly unitPriceMinor: number | null
+  readonly currency: string | null
+  readonly currencyExponent: number | null
+  readonly sourcePolicyMode: PriceDisplayMode | null
+  readonly sourcePolicyVersion: string | null
+  readonly requiresManualPriceEntry: boolean
+}
+
+export interface QuotePrefillWithCurrencyResult {
+  readonly incoterm: IncotermStandard
+  readonly loadingPort: string
+  readonly paymentTermsSummary: string
+  readonly requiresHumanApproval: true
+  readonly lines: readonly QuotePrefillWithCurrencyLine[]
+}
+
 export type EngineeringAttachmentKind = 'IES' | 'LDT' | 'STEP_3D' | 'CAD_DWG' | 'MANUAL_PDF'
 
 export interface EngineeringAttachment {
@@ -254,6 +274,11 @@ export interface BrandAndCatalogStudio {
       readonly requiresManualPriceEntry: boolean
     }[]
   }
+  prefillQuoteWithSourceCurrency(input: {
+    readonly tenantId: string
+    readonly today: string
+    readonly items: readonly { readonly productId: string; readonly quantity: number }[]
+  }): QuotePrefillWithCurrencyResult
   setCompanyContacts(tenantId: string, actor: Actor, contacts: CompanyContactsConfig): Promise<void>
   getStorefrontPublicContacts(tenantId: string): Readonly<Record<string, string>>
   generateBrandLogoVariants(input: {

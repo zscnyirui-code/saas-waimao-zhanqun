@@ -2,7 +2,7 @@
 // 企业五项数值同步 B2 事实与受影响页面追踪、贸易条款与报价预填、公开联系方式过滤、
 // 品牌标志三变体生成、WCAG 4.5 对比度调色板与自托管字体门禁、品牌语气校验、已确认事实故事生成、工厂实拍相册禁 AI 图。
 
-import { AppError, type FactValue, formatFactValue, isFactUsable } from '@platform/core'
+import { AppError, currencyExponent, type FactValue, formatFactValue, isCurrencyCode, isFactUsable } from '@platform/core'
 import { brandLogoResolution } from '@platform/core/brand-logo-resolution'
 import type {
   BrandAndCatalogStudio,
@@ -14,6 +14,8 @@ import type {
   ExtractedBrandPalette,
   FactoryGalleryGroup,
   IncotermStandard,
+  ProductPricePolicy,
+  QuotePrefillWithCurrencyLine,
   SelfHostedFontKey,
   TradeTermsProfile,
 } from './brand-catalog-studio.ts'
@@ -28,6 +30,7 @@ import {
   requireTenantProduct,
   resolveStorefrontPriceInternal,
   type StudioContext,
+  sha256Hex,
 } from './studio-state.ts'
 import type { FactEvidenceBinding } from './types.ts'
 
@@ -196,6 +199,7 @@ export function createBrandProfileHandlers(
   | 'setTradeTermsProfile'
   | 'getTradeTermsProfile'
   | 'prefillQuoteFromCatalogAndTradeTerms'
+  | 'prefillQuoteWithSourceCurrency'
   | 'setCompanyContacts'
   | 'getStorefrontPublicContacts'
   | 'generateBrandLogoVariants'
@@ -424,6 +428,82 @@ export function createBrandProfileHandlers(
       paymentTermsSummary: terms.paymentTermsSummary,
       lines,
     }
+  }
+
+  const computePricePolicyVersion = (policy: ProductPricePolicy): string => {
+    const normalizedCurrency = policy.currency.trim().toUpperCase()
+    const sortedTiers =
+      policy.tiers !== undefined
+        ? [...policy.tiers]
+            .sort((a, b) => a.minQty - b.minQty || a.unitPriceMinor - b.unitPriceMinor)
+            .map((t) => ({ minQty: t.minQty, unitPriceMinor: t.unitPriceMinor }))
+        : null
+    const canonical = JSON.stringify({
+      mode: policy.mode,
+      currency: normalizedCurrency,
+      validUntilDate: policy.validUntilDate ?? null,
+      tiers: sortedTiers,
+      rangeMinMinor: policy.rangeMinMinor ?? null,
+      rangeMaxMinor: policy.rangeMaxMinor ?? null,
+    })
+    return `pp_${sha256Hex(canonical).slice(0, 16)}`
+  }
+
+  const prefillQuoteWithSourceCurrency: BrandAndCatalogStudio['prefillQuoteWithSourceCurrency'] = (input) => {
+    const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
+    const today = requireIsoDate(input.today, 'today')
+    const studioBucket = getOrCreateStudioTenant(ctx, tenantId)
+    const terms = studioBucket.tradeTerms
+    if (!terms) {
+      throw new AppError('precondition_failed', `Trade terms profile not configured for tenant ${tenantId}`)
+    }
+
+    const lines: QuotePrefillWithCurrencyLine[] = input.items.map((item) => {
+      if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+        throw new AppError('invalid_input', 'Quote line quantity must be positive')
+      }
+      const product = requireTenantProduct(ctx, tenantId, item.productId)
+      const extra = getOrCreateProductExtra(studioBucket, product.id)
+      const policy = extra.pricePolicy
+      const resolved = resolveStorefrontPriceInternal(policy, today, item.quantity)
+
+      if (!policy || resolved.effectiveMode === 'INQUIRY_ONLY' || resolved.degradedDueToExpiry || resolved.referenceUnitPriceMinorForQuote === null) {
+        return Object.freeze({
+          productId: product.id,
+          modelCode: product.modelCode,
+          quantity: item.quantity,
+          unitPriceMinor: null,
+          currency: null,
+          currencyExponent: null,
+          sourcePolicyMode: policy ? resolved.effectiveMode : null,
+          sourcePolicyVersion: null,
+          requiresManualPriceEntry: true,
+        })
+      }
+
+      const normalizedCurrency = policy.currency.trim().toUpperCase()
+      const exponent = isCurrencyCode(normalizedCurrency) ? currencyExponent(normalizedCurrency) : null
+
+      return Object.freeze({
+        productId: product.id,
+        modelCode: product.modelCode,
+        quantity: item.quantity,
+        unitPriceMinor: resolved.referenceUnitPriceMinorForQuote,
+        currency: normalizedCurrency,
+        currencyExponent: exponent,
+        sourcePolicyMode: resolved.effectiveMode,
+        sourcePolicyVersion: computePricePolicyVersion(policy),
+        requiresManualPriceEntry: false,
+      })
+    })
+
+    return Object.freeze({
+      incoterm: terms.defaultIncoterm,
+      loadingPort: terms.defaultLoadingPort,
+      paymentTermsSummary: terms.paymentTermsSummary,
+      requiresHumanApproval: true as const,
+      lines: Object.freeze(lines),
+    })
   }
 
   const setCompanyContacts: BrandAndCatalogStudio['setCompanyContacts'] = async (tenantId, actor, contacts) => {
@@ -677,6 +757,7 @@ export function createBrandProfileHandlers(
     setTradeTermsProfile,
     getTradeTermsProfile,
     prefillQuoteFromCatalogAndTradeTerms,
+    prefillQuoteWithSourceCurrency,
     setCompanyContacts,
     getStorefrontPublicContacts,
     generateBrandLogoVariants,

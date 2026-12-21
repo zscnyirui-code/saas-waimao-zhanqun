@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-PREFILL-CURRENCY",
+      "text": "在 packages/catalog-facts 新增兼容预填入口 prefillQuoteWithSourceCurrency 与类型 QuotePrefillWithCurrencyLine / QuotePrefillWithCurrencyResult（导出于 index.ts），返回结构化 currency、currencyExponent（来自 @platform/core）、sourcePolicyMode、sourcePolicyVersion（规范化策略 SHA-256 指纹）及 requiresHumanApproval: true；结果深度 Object.freeze 不可变。保持既有 prefillQuoteFromCatalogAndTradeTerms 返回形状与锁测 100% 不变。新增并锁定 packages/catalog-facts/tests/e1-prefill-currency.test.ts（VND/USD/KWD 同最小单位整数 12345、区间价、过期/无价/INQUIRY_ONLY/低于 MOQ 留空、跨租户拒绝）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "E1-PREFILL-CURRENCY",
+      "title": "为目录报价预填提供可核对来源币种的兼容契约",
+      "summary": "新增 prefillQuoteWithSourceCurrency 兼容入口返回结构化源币种、小数指数、最小单位整数与来源策略版本指纹并冻结快照，保留既有 prefillQuoteFromCatalogAndTradeTerms 行为与锁测不变。"
+    }
+  ]
+}
