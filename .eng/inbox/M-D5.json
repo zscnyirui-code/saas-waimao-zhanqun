@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-D5",
+      "text": "Added module acceptance lock suite covering D5-01..D5-09 (EU AI Act disclosure on all reply modes, grounded published facts with exact token/model boundary matching, EN/zh-CN/zh-TW lead-capture prompts for pricing/lead time/MOQ/customization, strict boundary refusal for unverified certs/warranties & prompt injection blocking, PII-redacted log-safe previews, 4,000-char anti-abuse limit & daily budget leave-message degradation, AI_CHAT_HANDOFF inquiry bridge, WhatsApp 24h free-text/template window enforcement, cross-tenant chat session isolation, audit logging, and symmetric zh-CN/en copy) in packages/crm-inquiries/tests/m-d4-d5-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-d4-d5-module-acceptance-tests.json. Full packages/crm-inquiries vitest suite green (41 files, 305 tests), tsc --noEmit passed, biome check passed."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-D5",
+      "title": "D5 站点 AI 客服模块验收锁测",
+      "summary": "新增独立模块验收套件覆盖 D5-01..D5-09（欧盟 AI 法披露、基于已发布事实的精确型号匹配、中英文留资引导、认证与质保越界转人工、提示词注入拦截与日志脱敏、长度上限与日预算耗尽降级留言、人工转交建询盘、WhatsApp 24 小时会话窗与模板校验、跨租户隔离、审计日志与中英文案），并写入测试锁。"
+    }
+  ]
+}
