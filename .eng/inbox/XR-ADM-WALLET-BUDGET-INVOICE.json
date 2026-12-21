@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-WALLET-BUDGET-INVOICE",
+      "title": "独立交叉评审 ADM-WALLET-BUDGET-INVOICE（PR #1381）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "verify-review 与 ADM-WALLET-BUDGET-INVOICE 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-WALLET-BUDGET-INVOICE",
+      "text": "完成 P1 任务 ADM-WALLET-BUDGET-INVOICE（PR #1381）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 242/242 完全对称，静态扫描 0 命中；pspConnected=false 诚实守卫、月度预算/开票抬头独立保存与 viewer/403 只读拦截符合规格，报告见 docs/engineering/reviews/ADM-WALLET-BUDGET-INVOICE-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-WALLET-BUDGET-INVOICE",
+      "title": "完成 P1 任务 ADM-WALLET-BUDGET-INVOICE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅月度预算与零余额提醒、自动充值阈值诚实守卫、税务开票抬头与版本价目表工作台（PR #1381），复核 7/7 锁定测试与 242/242 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
