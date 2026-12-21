@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-MODEL-CONSENT-UI",
+      "title": "独立交叉评审 ADM-MODEL-CONSENT-UI（PR #1400）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "H1",
+      "deps": [],
+      "accept": "verify-review 与 ADM-MODEL-CONSENT-UI 锁测 12/12 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-MODEL-CONSENT-UI",
+      "text": "完成 P1 任务 ADM-MODEL-CONSENT-UI（PR #1400）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 12/12 通过，tsc --noEmit 0 错误，i18n 122/122 完全对称，静态扫描 0 命中；境内数据处理同意书签署、版本升级重签、成员只读与撤回影响清单符合规格，报告见 docs/engineering/reviews/ADM-MODEL-CONSENT-UI-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-MODEL-CONSENT-UI",
+      "title": "完成 P1 任务 ADM-MODEL-CONSENT-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户后台境内数据处理同意书签署、版本升级重签与撤回影响清单专页（PR #1400），复核 12/12 锁定测试与 122/122 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
