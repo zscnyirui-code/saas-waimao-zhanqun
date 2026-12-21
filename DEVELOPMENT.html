@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy4：完成 P0 任务 OPS-QUEUES-TICKETS-PG 独立交叉评审（APPROVED）（XR-OPS-QUEUES-TICKETS-PG）</h3>
+      <p>独立审阅运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（PR #1304），复核 7/7 锁定测试与 99/99 双语文案全绿并出具 APPROVED 评审报告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · wave5-lane2：商户询盘详情 PG 读回支持未选品联系表单采购数量（D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG）</h3>
+      <p>在 getOwnInquiryMessageInDb（并复用 extractUnboundContactFormQuantity 至 readMerchantInquiryDetail）中按白名单输出未绑定商品（viewed_product_ids/product_ids 为空且无 inquiry_item）的正常非测试非垃圾 WEB_FORM + CONTACT_FORM 显式有限正数采购数量与表单来源；补齐独立锁测 d2-own-inquiry-form-quantity-read-pg.test.ts 及锁单 locks-d2-own-inquiry-form-quantity-read-pg-tests.json。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy4：完成 P0 任务 OPS-DUAL-REVIEW-GATE 独立交叉评审（APPROVED）（XR-OPS-DUAL-REVIEW-GATE）</h3>
       <p>独立审阅运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（PR #1294），复核 7/7 锁定测试与 71/71 双语文案全绿并出具 APPROVED 评审报告。</p>
     </article>

@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "4eecee49cc18a6a281aa693960cb255ca8f7a216f0f6e78b1dd749a9f51f8ea2",
+  "head": "bac75b12a31d00cb3b4184fcf3fe217cc303f374230ba4dc815a8555f74e342f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11702,
+  "seq": 11705,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54264,11 +54264,17 @@
       "id": "D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG",
       "kind": "feature",
       "module": "D2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "wave5-lane2",
+          "text": "完成 D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG：仅在 PostgreSQL 既有商户询盘详情读回链路（packages/db-repositories/src/own-inquiry-message.ts 与 apps/admin/src/server/merchant-inquiries-workbench.ts）白名单输出未绑定商品的 WEB_FORM + CONTACT_FORM 显式有限正数采购数量与表单来源 { entryKind: 'CONTACT_FORM', quantity }；缺失/非法/已选品/非 WEB_FORM/非 CONTACT_FORM/测试/垃圾均省略或维持原契约，不读正文猜测、不推断单位/价格/报价、不透出整段 intake_signals、不扩大角色/分配范围/联系人脱敏权限；写入仓储、Worker、公开回执、三步询盘、数据库权限与既有测试锁均未改动。",
+          "ts": "2026-12-21T22:21:16.130Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户询盘详情读回未选品联系表单的采购数量",
-      "updated_at": "2026-12-15T20:35:39.428Z"
+      "updated_at": "2026-12-21T22:21:16.130Z"
     },
     "D2-OWN-INQUIRY-ITEMS-PG": {
       "accept": "单次只读 MEMBER 查询要求可用租户、ACTIVE 成员及查看和回复双权，否则 forbidden；非本人当前真实非垃圾询盘返回 null，匹配无条目返回空页。仅 inquiry_item 按 position、id 升序游标 20+1，保留产品名快照、可空 productId、精确数量文本与单位，不读推断产品或现目录。",
@@ -89297,6 +89303,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/OPS-NOTICE-AUTHORITY-FLOW-cross-review.md）",
       "title": "独立交叉评审 OPS-NOTICE-AUTHORITY-FLOW（PR #1412）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-OPS-QUEUES-TICKETS-PG": {
+      "accept": "verify-review 与 OPS-QUEUES-TICKETS-PG 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T22:21:19.672Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-QUEUES-TICKETS-PG",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 OPS-QUEUES-TICKETS-PG（PR #1304）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，i18n 99/99 完全对称，静态扫描 0 命中；五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环均符合规格，报告见 docs/engineering/reviews/OPS-QUEUES-TICKETS-PG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T22:21:19.961Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-QUEUES-TICKETS-PG（PR #1304）",
+      "updated_at": "2026-12-21T22:21:19.961Z"
     },
     "XR-OPS-STAFF-ACTION-AUDIT-PG": {
       "accept": "verify-review 与 OPS-STAFF-ACTION-AUDIT-PG 锁测 10/10 全绿，结论 APPROVED",
