@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D3-REPLY-TEMPLATE-CREATE-PG",
+      "title": "独立交叉评审 D3-REPLY-TEMPLATE-CREATE-PG",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D3",
+      "deps": [],
+      "accept": "verify-review 与 D3-REPLY-TEMPLATE-CREATE-PG 锁测 9/9 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D3-REPLY-TEMPLATE-CREATE-PG",
+      "text": "完成 D3-REPLY-TEMPLATE-CREATE-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-reply-template-create-pg.test.ts 9/9 通过；按店OWNER/ADMIN鉴权、去空白同名冲突脱敏、并发防upsert与审计回滚均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-D3-REPLY-TEMPLATE-CREATE-PG",
+      "title": "完成 D3-REPLY-TEMPLATE-CREATE-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 PG 共享回复模板创建、去空白同名防重、并发互斥与审计回滚实现，复核 9 项锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
