@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1680 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1681 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 52 |
-| 就绪（ready） | 1283 |
+| 就绪（ready） | 1284 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,13 +17,14 @@
 | 已通过（passed） | 19 |
 | 已完成（completed） | 316 |
 
-## 就绪（ready）· 1283
+## 就绪（ready）· 1284
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | XR-ADM-INQUIRY-CATALOG-ACTIONS-WIRE | 独立交叉评审 ADM-INQUIRY-CATALOG-ACTIONS-WIRE（PR #1272） | review | P0 |  | D2 |  |  |  |
 | XR-ADM-MOBILE-APPROVAL-AUTH-LOOP | 独立交叉评审 ADM-MOBILE-APPROVAL-AUTH-LOOP（PR #1274） | review | P0 |  | I3 |  |  |  |
 | XR-ADM-MOBILE-HOME-WIRE | 独立交叉评审 ADM-MOBILE-HOME-WIRE（PR #1244） | review | P0 |  | I3 |  |  |  |
+| XR-ADM-MOBILE-INQUIRY-DETAIL | 独立交叉评审 ADM-MOBILE-INQUIRY-DETAIL（PR #1243） | review | P0 |  | D2 |  |  |  |
 | XR-ADM-OVERLAY-CONFIRM-DIALOG | 独立交叉评审 ADM-OVERLAY-CONFIRM-DIALOG（PR #1242） | review | P0 |  | I3 |  |  |  |
 | XR-ADM-PAYMENTS-LIST-DRAWER-UI | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | review | P0 |  | E3 |  |  |  |
 | XR-DOMAIN-C8-UI-WIRE | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | review | P0 |  | C8 |  |  |  |
