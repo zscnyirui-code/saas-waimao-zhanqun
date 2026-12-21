@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "67022c23c32a2d2e75703f23079e5f36b291ea4ac5449c1abc2e2e9e3c98d43a",
+  "head": "a6c3df48db0aee7f2dfd9a6aa8a79a14a171574e79458ebceb7c04b0a7681c2a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11706,
+  "seq": 11708,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41001,12 +41001,18 @@
       "kind": "feature",
       "line": 6,
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已完成 B4-11 产品目标市场认证提示只读查询：在 packages/industry-packs/src/market-cert-hints.ts 新增 queryMarketCertHintsFromRegistry，并在 index.ts 导出 queryMarketCertHints 与类型契约。严格只读行业包 certMatrix 已有提示，返回深冻结只读对象并始终标记 claimStatus=unverified_reference_only、isProductCertified=false 及中英文免责声明；未知行业包/非法输入返回明确错误码，无匹配目标市场返回空数组。新增独立锁定验收测试 packages/industry-packs/tests/b4-market-cert-hints-read.test.ts 与锁单 .eng/test-locks/locks-b4-market-cert-hints-read-tests.json。",
+          "ts": "2026-12-21T22:38:36.809Z"
+        }
+      ],
       "parent": "M-B4",
       "priority": "P2",
       "status": "ready",
       "title": "B4-11 产品目标市场认证提示只读查询",
-      "updated_at": "2026-12-11T23:27:34.128Z"
+      "updated_at": "2026-12-21T22:38:36.809Z"
     },
     "B4-MERCHANT-DRAFT-COPY-WRITE-PG": {
       "accept": "同租户 ACTIVE 成员以 product.manage/write 仅保存 DRAFT 商品的英简繁单语言文案。首次基线 null，修改核对已读五字段，旧基线不覆盖，原值重放不重复写。保留可空描述、数组顺序和重复项，以当前成员记 USER 及脱敏审计。复用现有读取验收，不碰 HTTP 实现、生成、发布、商品状态或权限。",
@@ -74924,11 +74930,17 @@
       "kind": "module",
       "line": 13,
       "module": "I7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已完成模块 I7（I7-01..I7-04）验收套件 apps/www/tests/m-i7-module-acceptance.test.ts 与锁单 .eng/test-locks/locks-m-i7-tests.json：覆盖核心路由齐全、3 组中英文文案 JSON 键 100% 对称（594/95/69 键，无空串）、自用 design-tokens/i18n/health/security.txt/启动守卫、开放注册免邀请码与来源/推荐码安全透传（防开放重定向与隐私脱敏）、quick-action-token 跨租户隔离/篡改拒收/审计回执与防重放。未改动既有锁定测试与受隔离目录。",
+          "ts": "2026-12-21T22:38:39.599Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "模块 I7 平台官网与获客（R1，4 个功能点）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-21T22:38:39.599Z"
     },
     "M-J1": {
       "accept": "docs/spec/modules/ 里 J1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",

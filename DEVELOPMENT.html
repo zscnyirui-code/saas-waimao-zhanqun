@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：模块 I7 平台官网与获客独立锁定验收套件补齐（M-I7）</h3>
+      <p>新增 apps/www/tests/m-i7-module-acceptance.test.ts 并锁定 SHA-256，核验 I7-01..I7-04、跨租户隔离、审计回执与中英文文案完整性。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：B4-11 产品目标市场认证提示只读查询接口与锁测落盘（B4-MARKET-CERT-HINTS-READ）</h3>
+      <p>新增深冻结只读查询 queryMarketCertHints（仅返回行业包常见认证参考提示，不声称已取得认证），覆盖全部预置行业包与异常边界测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：审批请求持久化所挂的人工步骤编号（H2-APPROVAL-STEP-LINK）</h3>
       <p>recordWorkflowStepAndApprovalInDb 在 0201+ 全迁移库同一事务写入 approval_request.step_id 并保留 0001–0006 兼容与失败回滚；新增锁测覆盖重连外键关联、可空与回滚原子性，5 份测试 34/34 全绿。</p>
     </article>
