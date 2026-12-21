@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "79d3dcc40f6320035bd97f89cc10f2240e697ac9c1740629abcd57ff2aef157a",
+  "head": "41d86bfe2526c9295533780eb0e9bf8560fb4911afc81ff1b85f86e58eea381e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7080,
+  "seq": 7082,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63076,6 +63076,28 @@
       "status": "ready",
       "title": "独立交叉评审 D2-ASSIGNED-INBOX-STATUS-PG",
       "updated_at": "2026-12-21T01:54:40.208Z"
+    },
+    "XR-D2-AUTO-ASSIGN-SQL": {
+      "accept": "verify-review 与 D2-AUTO-ASSIGN-SQL 锁测 4/4 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T02:58:24.732Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-AUTO-ASSIGN-SQL",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D2-AUTO-ASSIGN-SQL 独立交叉评审：verify-tests 1/1 零篡改，vitest d2-auto-assign-sql.test.ts 4/4 通过；MANUAL/RULES/ROUND_ROBIN 自动分配、重复调用幂等及跨租户隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T02:58:25.103Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D2-AUTO-ASSIGN-SQL",
+      "updated_at": "2026-12-21T02:58:25.103Z"
     },
     "XR-D2-MEMBER-INBOX-PG": {
       "accept": "verify-review 与 D2-MEMBER-INBOX-PG 锁测 8/8 全绿，结论 APPROVED",
