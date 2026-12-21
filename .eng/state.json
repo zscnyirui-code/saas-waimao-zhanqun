@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "8088d683bf0389da396e7e9dec7297f2f98eb5e3a23b1b8d3a65faf770889d61",
+  "head": "d006acc023ce08c3ef40268e39b5c00afa044354054ad12cf550432393a2a505",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11730,
+  "seq": 11737,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45279,11 +45279,17 @@
       "id": "C10-PRIVACY-PANEL",
       "kind": "fix",
       "module": "C10",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "修复 apps/renderer/src/buyer-site-pages.ts 的 rewriteBuyerPageLinks 页脚处理逻辑：当同站同语已生成 B11 /privacy-center 时将 /privacy#cookies 与 /privacy#dsar 重写为 /privacy-center#cookies 与 /privacy-center#dsar（多语自动带前缀）；未生成 B11 时省略无效悬空锚点，保留普通隐私政策、举报链接与既有 .bt-footer-links 样式。新增锁测 apps/renderer/tests/c10-privacy-panel-footer-links.test.ts（2/2 通过），@platform/renderer 52/52 文件 541/541 全绿，tsc 0 错误。",
+          "ts": "2026-12-21T23:56:57.325Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "让买家从页脚直达已生成的 Cookie 设置和数据权利区块",
-      "updated_at": "2026-12-14T08:27:49.209Z"
+      "updated_at": "2026-12-21T23:56:57.325Z"
     },
     "C10-PRIVACY-PANEL-INTAKE-DOT5": {
       "accept": "从英简工厂页和下载页沿真实页脚链接核对目标区块，对照隐私政策与站点地图中的隐私中心。仅登记入口修复，不改变同意或提交数据请求。",
@@ -51694,12 +51700,17 @@
           "actor": "gemini",
           "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
           "ts": "2026-11-28T04:59:49.115Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "新增锁定验收套件 packages/orchestration/tests/ch6-h7-f2-f3-acceptance.test.ts 并通过锁单核验：覆盖签署常设授权→F1连接社媒→F2事实绑定周计划→F3七道闸门全过→沙箱发帖回执→一键暂停与撤销授权立即拦截及跨租户隔离。实测 @platform/orchestration 32/32 文件 122/122 全绿，tsc 0 错误。",
+          "ts": "2026-12-21T23:57:00.085Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端）",
-      "updated_at": "2026-11-28T04:59:49.115Z"
+      "updated_at": "2026-12-21T23:57:00.085Z"
     },
     "CH-7": {
       "accept": "浏览器端到端跑通并留截图与日志；在沙箱适配器上运行，结果如实标注为沙箱",
@@ -74057,12 +74068,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:43.851Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "在 packages/orchestration/tests/ch6-h7-f2-f3-acceptance.test.ts 锁定验证 F2-01..F2-09：周内容计划严格仅引用已确认事实、PLANNED 状态绑定与多样性相似度检查通过。实测 @platform/orchestration 32/32 文件 122/122 全绿。",
+          "ts": "2026-12-21T23:57:02.853Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 F2 内容计划（R2，9 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.851Z"
+      "updated_at": "2026-12-21T23:57:02.853Z"
     },
     "M-F3": {
       "accept": "docs/spec/modules/ 里 F3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74103,12 +74119,17 @@
           "actor": "gemini",
           "text": "社媒自动发布七道程序闸门与文本去重/重写放弃策略已在 packages/guards 落地并通过 55 项测试（含 52 种不合格帖子全拦截，TR-000059，任务 PKG-01）；待 FRZ-04 落库后对接授权与发布队列。",
           "ts": "2026-11-27T21:24:13.120Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "新增锁定验收套件 packages/guards/tests/m-f3-gates-acceptance.test.ts（8/8 通过）并在 packages/orchestration 联动验证 CH-6 端到端闭环：完整覆盖七道闸门（事实/过期、平台规则与 X 链接限制、本租户与跨租户独特性及重写两次放弃、未授权人脸与商标、余额与幂等、禁发日与一键全停/平台紧急熔断、授权撤销/过期/周上限）。@platform/guards 7/7 文件 226/226 全绿，tsc 0 错误。",
+          "ts": "2026-12-21T23:57:05.479Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 F3 自动发布与闸门（R2，16 个功能点）",
-      "updated_at": "2026-11-27T21:24:13.120Z"
+      "updated_at": "2026-12-21T23:57:05.479Z"
     },
     "M-F4": {
       "accept": "docs/spec/modules/ 里 F4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74681,12 +74702,17 @@
           "actor": "gemini",
           "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
           "ts": "2026-11-28T04:59:48.706Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "在 packages/orchestration/tests/ch6-h7-f2-f3-acceptance.test.ts 锁定验证 H7-01..H7-08：RBAC 严格继承（VIEWER 只读查询零副作用、发布与发报价被拒；EDITOR 无 inquiry.reply 被拒）、未知指令克制拒答、买家 PII 自动脱敏、写操作必走 H6 确认卡、跨租户确认阻断及审计账本链完整。",
+          "ts": "2026-12-21T23:57:08.174Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 H7 经营助手（对话入口）（R2，8 个功能点）",
-      "updated_at": "2026-11-28T04:59:48.706Z"
+      "updated_at": "2026-12-21T23:57:08.174Z"
     },
     "M-I1": {
       "accept": "docs/spec/modules/ 里 I1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -86235,6 +86261,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE",
       "updated_at": "2026-12-21T23:04:56.974Z"
+    },
+    "XR-E1-QUOTE-REVISION-LIMIT": {
+      "accept": "verify-review 与 E1-QUOTE-REVISION-LIMIT 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T23:57:10.875Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-REVISION-LIMIT",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-QUOTE-REVISION-LIMIT 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-quote-revision-limit.test.ts 3/3 通过；1..999 版本上限、权限/租户/行校验优先级守恒及第1000版原子零副作用拒绝均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T23:57:11.130Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-QUOTE-REVISION-LIMIT",
+      "updated_at": "2026-12-21T23:57:11.130Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
