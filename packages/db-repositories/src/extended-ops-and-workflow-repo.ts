@@ -381,12 +381,33 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
         const summaryZh = assertNonEmptyText(input.approval.summaryZh, 'approval.summaryZh')
         const expiresAtIso = assertNonEmptyText(input.approval.expiresAtIso, 'approval.expiresAtIso')
 
-        const approvalRes = await tx.query<{ id: string }>(
-          `INSERT INTO approval_request (tenant_id, run_id, subject_type, subject_id, requested_from, channel, summary_zh, status, expires_at)
-           VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::uuid, $6, $7, 'PENDING', $8::timestamptz)
-           RETURNING id`,
-          [tenantId, runId, input.approval.subjectType, subjectId, requestedFrom, input.approval.channel, summaryZh, expiresAtIso],
+        // 0201_h2_workflow.sql 新增 step_id 列及复合外键 (tenant_id, step_id) -> workflow_step(tenant_id, id)；
+        // 保留仅执行 0001–0006 基础迁移的旧库兼容，不引用不存在的列。
+        const stepIdProbe = await tx.query<{ has_step_id: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1
+             FROM pg_catalog.pg_attribute
+             WHERE attrelid = 'approval_request'::regclass
+               AND attname = 'step_id'
+               AND attnum > 0
+               AND NOT attisdropped
+           ) AS has_step_id`,
         )
+        const hasStepId = stepIdProbe.rows[0]?.has_step_id === true
+
+        const approvalRes = hasStepId
+          ? await tx.query<{ id: string }>(
+              `INSERT INTO approval_request (tenant_id, run_id, step_id, subject_type, subject_id, requested_from, channel, summary_zh, status, expires_at)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6::uuid, $7, $8, 'PENDING', $9::timestamptz)
+               RETURNING id`,
+              [tenantId, runId, stepRow.id, input.approval.subjectType, subjectId, requestedFrom, input.approval.channel, summaryZh, expiresAtIso],
+            )
+          : await tx.query<{ id: string }>(
+              `INSERT INTO approval_request (tenant_id, run_id, subject_type, subject_id, requested_from, channel, summary_zh, status, expires_at)
+               VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::uuid, $6, $7, 'PENDING', $8::timestamptz)
+               RETURNING id`,
+              [tenantId, runId, input.approval.subjectType, subjectId, requestedFrom, input.approval.channel, summaryZh, expiresAtIso],
+            )
         const approvalRow = approvalRes.rows[0]
         if (!approvalRow) {
           throw new AppError('internal', 'failed to insert approval_request')
