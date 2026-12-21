@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-I7",
+      "text": "已完成模块 I7（I7-01..I7-04）验收套件 apps/www/tests/m-i7-module-acceptance.test.ts 与锁单 .eng/test-locks/locks-m-i7-tests.json：覆盖核心路由齐全、3 组中英文文案 JSON 键 100% 对称（594/95/69 键，无空串）、自用 design-tokens/i18n/health/security.txt/启动守卫、开放注册免邀请码与来源/推荐码安全透传（防开放重定向与隐私脱敏）、quick-action-token 跨租户隔离/篡改拒收/审计回执与防重放。未改动既有锁定测试与受隔离目录。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-I7",
+      "title": "模块 I7 平台官网与获客独立锁定验收套件补齐",
+      "summary": "新增 apps/www/tests/m-i7-module-acceptance.test.ts 并锁定 SHA-256，核验 I7-01..I7-04、跨租户隔离、审计回执与中英文文案完整性。"
+    }
+  ]
+}
