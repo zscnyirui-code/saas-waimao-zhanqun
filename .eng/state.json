@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5cbf2139c3c47d969267eb6e2a16c6ea11741c2ef046fb623a2a3602d13e7626",
+  "head": "f4e1edcdcdaf4c600837acf03eb3d0002832daa90df5253e4c44a01290f02d8d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7168,
+  "seq": 7170,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63913,6 +63913,28 @@
       "status": "ready",
       "title": "独立交叉评审 D3-REPLY-TEMPLATE-CREATE-PG",
       "updated_at": "2026-12-21T14:57:04.265Z"
+    },
+    "XR-D3-REPLY-TEMPLATE-RENAME-PG": {
+      "accept": "verify-review 与 D3-REPLY-TEMPLATE-RENAME-PG 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T15:59:15.494Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D3-REPLY-TEMPLATE-RENAME-PG",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D3-REPLY-TEMPLATE-RENAME-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-reply-template-rename-pg.test.ts 9/9 通过；单事务改名、重放幂等、历史遗留名与100码点校验、按店鉴权与审计回滚均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T15:59:15.676Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D3-REPLY-TEMPLATE-RENAME-PG",
+      "updated_at": "2026-12-21T15:59:15.676Z"
     },
     "XR-D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-BASELINE-CURSOR-HANDOFF-QA-cross-review.md，核验 J2-04 六维与 3/3 真实 PGlite 锁测，collab.mjs verify-review 通过。",
