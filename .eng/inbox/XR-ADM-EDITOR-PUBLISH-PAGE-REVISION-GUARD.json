@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "title": "独立交叉评审 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD（PR #1211）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "verify-review 与 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "text": "完成 P0 任务 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD（PR #1211）独立交叉评审：verify-tests 2/2 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，危险 DOM 与密钥扫描 0 命中；编辑器发布准备匹配当前页面与已保存草稿版本守卫符合规格，报告见 docs/engineering/reviews/ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "title": "完成 P0 任务 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD 独立交叉评审（APPROVED）",
+      "summary": "独立审阅编辑器发布准备页面与已保存草稿版本匹配守卫（PR #1211），复核 7/7 锁定测试与类型检查全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
