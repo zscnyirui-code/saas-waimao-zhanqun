@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：审批请求持久化所挂的人工步骤编号（H2-APPROVAL-STEP-LINK）</h3>
+      <p>recordWorkflowStepAndApprovalInDb 在 0201+ 全迁移库同一事务写入 approval_request.step_id 并保留 0001–0006 兼容与失败回滚；新增锁测覆盖重连外键关联、可空与回滚原子性，5 份测试 34/34 全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy4：完成 P0 任务 OPS-QUEUES-TICKETS-PG 独立交叉评审（APPROVED）（XR-OPS-QUEUES-TICKETS-PG）</h3>
       <p>独立审阅运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（PR #1304），复核 7/7 锁定测试与 99/99 双语文案全绿并出具 APPROVED 评审报告。</p>
     </article>
