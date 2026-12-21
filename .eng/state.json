@@ -7823,7 +7823,7 @@
       }
     }
   },
-  "head": "fbefd01189f74752437d7409223b422236e090d48bfa1ee1925020300dd5179f",
+  "head": "f1af3599ce1bebf4082057be8be44d1d7b7a036b24fb52a6f085b90d8bfd610e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22641,7 +22641,7 @@
     }
   },
   "schema": 1,
-  "seq": 7774,
+  "seq": 7776,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -67130,6 +67130,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-PROFORMA-TAX-LOCALE",
       "updated_at": "2026-12-21T20:52:59.290Z"
+    },
+    "XR-E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY": {
+      "accept": "verify-review 与 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T22:00:00.619Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-quote-approval-expiry-boundary.test.ts 3/3 通过；T-1ms 正常审批并记单条 quote.sent 审计、T+0ms/T+1ms 及重试原子拒绝且草稿与审计零变更，结论 APPROVED。",
+          "ts": "2026-12-21T22:00:00.847Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "updated_at": "2026-12-21T22:00:00.847Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
