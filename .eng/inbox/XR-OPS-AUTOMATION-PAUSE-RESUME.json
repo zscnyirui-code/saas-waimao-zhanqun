@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-AUTOMATION-PAUSE-RESUME",
+      "title": "独立交叉评审 OPS-AUTOMATION-PAUSE-RESUME（PR #1396）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "verify-review 与 OPS-AUTOMATION-PAUSE-RESUME 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-AUTOMATION-PAUSE-RESUME",
+      "text": "完成 P1 任务 OPS-AUTOMATION-PAUSE-RESUME（PR #1396）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，i18n 160/160 完全对称，静态扫描 0 命中；三层紧急暂停、不合格租户硬剔除、已撤排期防复活与 DELAYED 生命周期符合规格，报告见 docs/engineering/reviews/OPS-AUTOMATION-PAUSE-RESUME-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-OPS-AUTOMATION-PAUSE-RESUME",
+      "title": "完成 P1 任务 OPS-AUTOMATION-PAUSE-RESUME 独立交叉评审（APPROVED）",
+      "summary": "独立审阅平台运营台自动化紧急暂停、合格租户延时恢复与已撤排期防复活工作台（PR #1396），复核 7/7 锁定测试与 160/160 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
