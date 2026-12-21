@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "30b837cdc13ab320d8bbb4382b5e413bc1b9188ad5f76e94e25948b70784cde2",
+  "head": "2232cb9092e358b7053f7cec14da1bcbe1d8f645b15b6a005b3db5a9cdffeb10",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7176,
+  "seq": 7178,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62110,6 +62110,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-WALLET-BILLING-INVOICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T15:56:22.363Z"
+    },
+    "XR-ADM-WALLET-BUDGET-INVOICE": {
+      "accept": "verify-review 与 ADM-WALLET-BUDGET-INVOICE 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T17:18:54.308Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-BUDGET-INVOICE",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-WALLET-BUDGET-INVOICE（PR #1381）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 242/242 完全对称，静态扫描 0 命中；pspConnected=false 诚实守卫、月度预算/开票抬头独立保存与 viewer/403 只读拦截符合规格，报告见 docs/engineering/reviews/ADM-WALLET-BUDGET-INVOICE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T17:18:54.640Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-BUDGET-INVOICE（PR #1381）",
+      "updated_at": "2026-12-21T17:18:54.640Z"
     },
     "XR-ADM-WALLET-BUDGET-OVERRUN-UI": {
       "accept": "verify-review 与 ADM-WALLET-BUDGET-OVERRUN-UI 锁测 12/12 全绿，结论 APPROVED",
