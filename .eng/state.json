@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "8d3c1b665de32be7567e57f8a61caa42eb06dc81ea38af6f4f49f46e1856b1e4",
+  "head": "8e990b72d3c4e8235fdc2acf5fc3eeccead1a1a6c685cd8516277d7870225151",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7194,
+  "seq": 7196,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64177,6 +64177,28 @@
       "status": "ready",
       "title": "独立交叉评审 D4-OWN-DEAL-EDIT-BASELINES-PG",
       "updated_at": "2026-12-21T18:22:03.844Z"
+    },
+    "XR-D4-OWN-DEAL-STAGE-PG": {
+      "accept": "verify-review 与 D4-OWN-DEAL-STAGE-PG 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T18:54:43.214Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D4-OWN-DEAL-STAGE-PG",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D4-OWN-DEAL-STAGE-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d4-own-deal-stage-pg.test.ts 8/8 通过；单次只读 MEMBER 查询、6阶段含结单重开可见性、指派转移与权限租户隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T18:54:43.502Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D4-OWN-DEAL-STAGE-PG",
+      "updated_at": "2026-12-21T18:54:43.502Z"
     },
     "XR-D5-CHAT-EN-HOW-MUCH": {
       "accept": "verify-review 与 D5-CHAT-EN-HOW-MUCH 锁测 4/4 全绿，结论 APPROVED",
