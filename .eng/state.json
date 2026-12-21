@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f5f70a34cc8258804a743cab7676e2e91455172a8dc603a56a2bacef6d2cf1c4",
+  "head": "405e534de581f5d135b13b0a9891ee548f4173a03e0e78ce806b4bf1a72b153c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7180,
+  "seq": 7182,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61230,6 +61230,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-KYB-CASE-SCREENS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T09:02:46.562Z"
+    },
+    "XR-ADM-LOGIN-FACTOR-RECOVERY": {
+      "accept": "verify-review 与 ADM-LOGIN-FACTOR-RECOVERY 锁测 5/5 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T17:21:48.034Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-LOGIN-FACTOR-RECOVERY",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-LOGIN-FACTOR-RECOVERY（PR #1383）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 5/5 通过，tsc --noEmit 0 错误，i18n 100/100 完全对称，静态扫描 0 命中；安全跳转防开放重定向、challenge 令牌净化与三模式恢复申诉符合规格，报告见 docs/engineering/reviews/ADM-LOGIN-FACTOR-RECOVERY-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T17:21:48.291Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-LOGIN-FACTOR-RECOVERY（PR #1383）",
+      "updated_at": "2026-12-21T17:21:48.291Z"
     },
     "XR-ADM-LOGIN-LIMITED-TIMEOUT": {
       "accept": "完成 J2-04 六维、Tokens v2、无障碍与账号限流防枚举独立交叉评审，落盘评审报告并通过 verify-tests / vitest / tsc / verify-review / secret-scan 门禁。",

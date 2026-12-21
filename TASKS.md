@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1665 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1666 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1364 |
+| 就绪（ready） | 1365 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1364
+## 就绪（ready）· 1365
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -127,6 +127,7 @@
 | WWW-SIGNUP-INVITE-WIRE | 平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a） | feature | P0 |  | A1 |  |  |  |
 | WWW-W08-TOKEN-CONSUME | W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0） | feature | P0 |  | I7 |  |  |  |
 | XR-ADM-INQ-STUDIO-STATES | 独立交叉评审 ADM-INQ-STUDIO-STATES（PR #1393） | review | P0 |  | D3 |  |  |  |
+| XR-ADM-LOGIN-FACTOR-RECOVERY | 独立交叉评审 ADM-LOGIN-FACTOR-RECOVERY（PR #1383） | review | P0 |  | A1 |  |  |  |
 | XR-ADM-QUOTE-EDITOR-STATES | 独立交叉评审 ADM-QUOTE-EDITOR-STATES（PR #1388） | review | P0 |  | E1 |  |  |  |
 | XR-ADM-SETTINGS-TOTP-RECOVERY | 独立交叉评审 ADM-SETTINGS-TOTP-RECOVERY（PR #1392） | review | P0 |  | A1 |  |  |  |
 | XR-ADM-SIGNUP-VERIFY-TENANT | 独立交叉评审 ADM-SIGNUP-VERIFY-TENANT（PR #1384） | review | P0 |  | A1 |  |  |  |
