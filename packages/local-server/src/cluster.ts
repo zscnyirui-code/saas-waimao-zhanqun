@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
 import { AppError, SITE_LOCALES, type SiteLocale, type TenantContext } from '@platform/core'
+import { createNotificationsAndCrmProHub } from '@platform/crm-inquiries'
 import {
   createVisualEditorEngine,
   type EditorBlockFieldBinding,
@@ -32,6 +33,8 @@ const VALID_SITE_LOCALES = new Set<string>(SITE_LOCALES)
 const VALID_SOURCE_MODES = new Set(['TEMPLATE', 'BLANK', 'AI_GENERATED'])
 const VALID_VIEWPORT_MODES = new Set<EditorViewportMode>(['DESKTOP', 'TABLET', 'MOBILE_SIMPLIFIED'])
 const VALID_OFFICIAL_LOCALES = new Set<OfficialSiteLocale>(['zh-CN', 'en'])
+const VALID_BILINGUAL_PREVIEW_LOCALES = new Set<'en' | 'zh-CN'>(['en', 'zh-CN'])
+const ALLOWED_BILINGUAL_PREVIEW_KEYS = new Set(['inquiryId', 'referencedFactIds', 'targetLocale'])
 
 function normalizeHost(rawHost: string): string {
   return rawHost.trim().toLowerCase().replace(/\.+$/, '')
@@ -402,6 +405,42 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
       publishedHostByTenant.set(ctx.tenantId, receipt.domainHostname)
       publishedSiteContextByTenant.set(ctx.tenantId, { ctx, domainHostname: receipt.domainHostname, industry })
       return receipt
+    },
+  })
+
+  const crmHub = createNotificationsAndCrmProHub({
+    crm: runtime.crmInquiries,
+    mail: runtime.adapters.mail,
+    audit: runtime.growthOps.auditLedger,
+    walletForTenant: (tid) => runtime.wallet.gateForTenant(tid),
+    factsForTenant: (tid) => runtime.catalogFacts.readerForTenant(tid),
+    now,
+  })
+
+  apiServer.registerAdminProcedure({
+    name: 'inquiries.previewBilingualReply',
+    permission: 'inquiry.reply',
+    mode: 'write',
+    handler: (ctx, input) => {
+      for (const key of Object.keys(input)) {
+        if (!ALLOWED_BILINGUAL_PREVIEW_KEYS.has(key)) {
+          throw new AppError('invalid_input', `unexpected field: ${key}`)
+        }
+      }
+      const inquiryId = readRequiredString(input.inquiryId, 'inquiryId')
+      const targetLocaleRaw = typeof input.targetLocale === 'string' ? input.targetLocale.trim() : ''
+      if (!VALID_BILINGUAL_PREVIEW_LOCALES.has(targetLocaleRaw as 'en' | 'zh-CN')) {
+        throw new AppError('validation_failed', `unsupported targetLocale: ${targetLocaleRaw || '(missing)'}`)
+      }
+      if (!Array.isArray(input.referencedFactIds)) {
+        throw new AppError('invalid_input', 'referencedFactIds must be an array of fact IDs')
+      }
+      const referencedFactIds = input.referencedFactIds.map((item, idx) => readRequiredString(item, `referencedFactIds[${idx}]`))
+      return crmHub.draftBilingualReplyWithAttachments(ctx, {
+        inquiryId,
+        targetLocale: targetLocaleRaw as 'en' | 'zh-CN',
+        referencedFactIds,
+      })
     },
   })
 
