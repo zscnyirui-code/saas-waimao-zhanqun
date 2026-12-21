@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-DUAL-REVIEW-GATE",
+      "title": "独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "verify-review 与 OPS-DUAL-REVIEW-GATE 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-DUAL-REVIEW-GATE",
+      "text": "完成 P0 任务 OPS-DUAL-REVIEW-GATE（PR #1294）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，i18n 71/71 完全对称，静态扫描 0 命中；双人复核、自审拦截、延时生效与事后复查通用闸门 ReviewGate 符合规格，报告见 docs/engineering/reviews/OPS-DUAL-REVIEW-GATE-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-OPS-DUAL-REVIEW-GATE",
+      "title": "完成 P0 任务 OPS-DUAL-REVIEW-GATE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（PR #1294），复核 7/7 锁定测试与 71/71 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
