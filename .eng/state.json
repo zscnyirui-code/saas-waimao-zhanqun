@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "104425911ced64cf34f7512e687257f2aff4797ccc422efbd86a7e22ebbf9a2f",
+  "head": "f033bb7fb88a985d74690f109c03324edb6e5e78d8d7ef48de2151a6106d1820",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7065,
+  "seq": 7072,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61847,6 +61847,28 @@
       "title": "独立交叉评审 ADM-WALLET-BILLING-INVOICES-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T15:56:22.363Z"
     },
+    "XR-ADM-WALLET-LIVE": {
+      "accept": "verify-review 与 ADM-WALLET-LIVE 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T00:25:19.987Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-LIVE",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-WALLET-LIVE（PR #1418）独立交叉评审：verify-tests 1/1 零篡改，vitest 12/12 通过，tsc --noEmit 0 错误，i18n 147/147 完全对称，静态扫描 0 命中；BigInt 无损金额、未连接/零余额区分与开票争议回执符合规格，报告见 docs/engineering/reviews/ADM-WALLET-LIVE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T00:25:20.234Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-LIVE（PR #1418）",
+      "updated_at": "2026-12-21T00:25:20.234Z"
+    },
     "XR-ADM-WALLET-REFUND-DISPUTE": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍规范独立交叉评审，verify-tests / vitest / tsc / verify-review / secret-scan 全部通过，并产出 docs/engineering/reviews/ADM-WALLET-REFUND-DISPUTE-cross-review.md。",
       "attempts": 0,
@@ -63244,11 +63266,17 @@
       "id": "XR-DEPLOY-AUTOMERGE-HANDOFF-TEST",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅自动合并后受控触发测试服 deploy.yml 移交机制与同 SHA 幂等去重守卫，锁测与哈希校验全绿，结论 APPROVED。（原任务 PR #710 @ b45c8d30f，评审报告 docs/engineering/reviews/DEPLOY-AUTOMERGE-HANDOFF-TEST-cross-review.md）。",
+          "ts": "2026-12-21T00:25:22.340Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）",
-      "updated_at": "2026-12-13T13:15:02.689Z"
+      "updated_at": "2026-12-21T00:25:22.340Z"
     },
     "XR-DEPLOY-B024-STOREFRONT-MOUNT": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DEPLOY-B024-STOREFRONT-MOUNT-cross-review.md，核验 J2-04 六维与 3/3 锁测，collab.mjs verify-review 通过。",
@@ -63616,11 +63644,17 @@
       "fps": [],
       "id": "XR-ENG-23",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅 ENG-23 PR 防停工自愈工作流与 healer 规划器，验证不检出不可信 PR 代码、急停联动与评论去重幂等性，锁测全绿，结论 APPROVED。（原任务 PR #351 @ 189a716ae，评审报告 docs/engineering/reviews/ENG-23-cross-review.md）。",
+          "ts": "2026-12-21T00:25:24.494Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
-      "updated_at": "2026-12-13T02:05:34.937Z"
+      "updated_at": "2026-12-21T00:25:24.494Z"
     },
     "XR-ENG-CLAIMS-GIT-CONNECTOR": {
       "accept": "verify-review 与 eng-claims-git-connector 锁测 3/3 全绿，结论 APPROVED",
@@ -63734,6 +63768,28 @@
       "title": "独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）",
       "updated_at": "2026-12-15T12:41:53.581Z"
     },
+    "XR-ENG-WAVE4-6X-CARBON-DIRECTIVE": {
+      "accept": "完成 ENG-WAVE4-6X-CARBON-DIRECTIVE J2-04 六维独立交叉评审并通过 verify-review 校验，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T00:25:26.607Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-WAVE4-6X-CARBON-DIRECTIVE",
+      "kind": "review",
+      "module": "ENG",
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅 6 路 carbon 终局作战令与 deploy.sh 自适应多应用默认探活逻辑，核验 JSON/Shell 语法与线上实机部署回执全绿，结论 APPROVED。（原任务 PR #1580 @ 7d5beb54b，评审报告 docs/engineering/reviews/ENG-WAVE4-6X-CARBON-DIRECTIVE-cross-review.md）。",
+          "ts": "2026-12-21T00:25:26.843Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ENG-WAVE4-6X-CARBON-DIRECTIVE（实现 gemini-swarm → 评审 gemini-agy6）",
+      "updated_at": "2026-12-21T00:25:26.843Z"
+    },
     "XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY": {
       "accept": "完成 J2-04 六维与 Client/Server 构建边界安全独立交叉评审，落盘评审报告并通过 verify-tests、vitest、tsc、verify-review、secret-scan 门禁。",
       "attempts": 0,
@@ -63767,11 +63823,17 @@
       "fps": [],
       "id": "XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini-agy6",
+          "text": "独立审阅 agents-automerge GraphQL 并发补合筛选与 REST 双重门禁复核逻辑，锁测与哈希校验全绿，结论 APPROVED。（原任务 PR #494 @ be2e9264d，评审报告 docs/engineering/reviews/FIX-AUTOMERGE-CONCURRENCY-CATCHUP-cross-review.md）。",
+          "ts": "2026-12-21T00:25:29.071Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup）",
-      "updated_at": "2026-12-13T06:30:57.793Z"
+      "updated_at": "2026-12-21T00:25:29.071Z"
     },
     "XR-FIX-C3-PUCK": {
       "attempts": 0,
