@@ -7,6 +7,7 @@
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
 import { AppError, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
+import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
@@ -87,6 +88,7 @@ export interface MerchantInquiryDetailView {
     readonly receivedAtIso: string
     readonly updatedAtIso: string
     readonly piiRedacted: boolean
+    readonly formQuantity?: OwnInquiryFormQuantity
   }
   readonly draft: MerchantReplyDraftView | null
   readonly outboundMessages: ReadonlyArray<{
@@ -210,6 +212,9 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       message: string
       received_at: Date
       updated_at: Date
+      intake_entry_kind: string | null
+      intake_requested_quantity_text: string | null
+      is_unbound: boolean
     }>(
       `SELECT id,
               buyer_name,
@@ -222,7 +227,23 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               assignee_id,
               message,
               received_at,
-              updated_at
+              updated_at,
+              intake_signals->>'entryKind' AS intake_entry_kind,
+              CASE
+                WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
+                THEN intake_signals->>'requestedQuantity'
+                ELSE NULL
+              END AS intake_requested_quantity_text,
+              (
+                COALESCE(cardinality(viewed_product_ids), 0) = 0
+                AND COALESCE(cardinality(product_ids), 0) = 0
+                AND NOT EXISTS (
+                  SELECT 1
+                    FROM inquiry_item it
+                   WHERE it.tenant_id = inquiry.tenant_id
+                     AND it.inquiry_id = inquiry.id
+                )
+              ) AS is_unbound
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
@@ -232,6 +253,15 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     )
     const inq = inqRes.rows[0]
     if (!inq) throw new AppError('not_found', 'inquiry not found')
+
+    const formQuantity = extractUnboundContactFormQuantity({
+      channel: inq.channel,
+      status: inq.status,
+      isTest: false,
+      intakeEntryKind: inq.intake_entry_kind,
+      intakeRequestedQuantityText: inq.intake_requested_quantity_text,
+      isUnbound: inq.is_unbound,
+    })
 
     const notes = await readInquiryNotesInTx(tx, inquiryId, ctx.piiRedacted)
 
@@ -290,6 +320,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         receivedAtIso: inq.received_at.toISOString(),
         updatedAtIso: inq.updated_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        ...(formQuantity ? { formQuantity } : {}),
       },
       draft: d
         ? {
