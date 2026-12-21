@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "a6c3df48db0aee7f2dfd9a6aa8a79a14a171574e79458ebceb7c04b0a7681c2a",
+  "head": "045ab69225eeb6852f94a024268661de74befedae775d3f98017b089b4b94119",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11708,
+  "seq": 11709,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -65443,12 +65443,18 @@
       "id": "G1-BUYER-PAGEVIEW-BEACON",
       "kind": "feature",
       "module": "G1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在独占目录 apps/storefront-worker/** 内交付合规的本地第一方买家页匿名汇总接线（默认关闭，不授权真实采集或上线）：1）新增 apps/storefront-worker/src/buyer-pageview-beacon.ts，导出纯函数门禁 evaluateBuyerPageviewBeacon、规范化函数 normalizeBeaconPathname、默认关闭路由 POST /_api/beacon/pageview 及 handleFirstPartyPageviewBeacon；2）严格门禁：仅在显式配置 firstPartyPageviewBeacon.enabled=true 且同源、同版（releaseId 与边缘指针一致）、合成普通买家明确授权（analyticsConsent='granted'）时向同域第一方 growthOps 匿名汇总计入 1 次；未许可、拒绝、禁用（含默认未配置）、自测/预览、商户/后台会话、爬虫 UA 及跨源请求一律不计（增量 0）；3）隐私硬红线：零 Set-Cookie、零访客/设备/会话标识、不保留客户端 IP 与原始 UA（仅向 growthOps 传常量匿名 UA）、零第三方请求；4）零修改既有锁测，兼容 c10-analytics-removal-qa-dot5 与既有 /_api/pageview 回归。独立锁测 .eng/test-locks/locks-g1-buyer-pageview-beacon-tests.json（SHA-256: 948e3b96d9f0b6535e7c8d3aaaf8d61bcdba24431b9168942563826a22dd0faf）。",
+          "ts": "2026-12-21T22:44:03.875Z"
+        }
+      ],
       "parent": "M-G1",
       "priority": "P1",
       "status": "ready",
       "title": "规划合规的买家页匿名汇总接线",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-21T22:44:03.875Z"
     },
     "G1-COUNTRY-CODE-SHAPE": {
       "attempts": 0,
