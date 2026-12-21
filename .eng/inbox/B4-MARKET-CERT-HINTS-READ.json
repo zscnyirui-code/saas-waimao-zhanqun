@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B4-MARKET-CERT-HINTS-READ",
+      "text": "已完成 B4-11 产品目标市场认证提示只读查询：在 packages/industry-packs/src/market-cert-hints.ts 新增 queryMarketCertHintsFromRegistry，并在 index.ts 导出 queryMarketCertHints 与类型契约。严格只读行业包 certMatrix 已有提示，返回深冻结只读对象并始终标记 claimStatus=unverified_reference_only、isProductCertified=false 及中英文免责声明；未知行业包/非法输入返回明确错误码，无匹配目标市场返回空数组。新增独立锁定验收测试 packages/industry-packs/tests/b4-market-cert-hints-read.test.ts 与锁单 .eng/test-locks/locks-b4-market-cert-hints-read-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "B4-MARKET-CERT-HINTS-READ",
+      "title": "B4-11 产品目标市场认证提示只读查询接口与锁测落盘",
+      "summary": "新增深冻结只读查询 queryMarketCertHints（仅返回行业包常见认证参考提示，不声称已取得认证），覆盖全部预置行业包与异常边界测试。"
+    }
+  ]
+}
