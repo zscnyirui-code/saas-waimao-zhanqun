@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "eb9e17583e42111d5a06abf0f1e45e8147fa722e88be56c575e225b5327ee60d",
+  "head": "6c2dcbd1a985871d121477f75b65f6b65fbffca887c13c78ebe54f3cef73946d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7074,
+  "seq": 7076,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63032,6 +63032,28 @@
       "status": "ready",
       "title": "独立交叉评审 D1-SOURCE-FIELDS-CRM",
       "updated_at": "2026-12-21T00:07:32.965Z"
+    },
+    "XR-D2-ASSIGNED-INBOX-STATUS-PG": {
+      "accept": "verify-review 与 D2-ASSIGNED-INBOX-STATUS-PG 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T01:54:39.944Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-ASSIGNED-INBOX-STATUS-PG",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D2-ASSIGNED-INBOX-STATUS-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d2-assigned-inbox-status-pg.test.ts 8/8 通过；六态状态筛选、v1 游标兼容、筛选游标强绑定及权限实时复核均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T01:54:40.208Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D2-ASSIGNED-INBOX-STATUS-PG",
+      "updated_at": "2026-12-21T01:54:40.208Z"
     },
     "XR-D2-PLATFORM-FIRST-REPLY": {
       "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
