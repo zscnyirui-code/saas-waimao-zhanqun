@@ -3,6 +3,7 @@
 import type { EdgeRoutePointer } from '@platform/adapters'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import type { Db } from '../../../packages/db/src/client.ts'
+import type { FirstPartyPageviewBeaconConfig } from './buyer-pageview-beacon.ts'
 
 export interface ResolvedPublishedSiteTarget {
   readonly tenantId: string
@@ -39,6 +40,11 @@ export interface StorefrontWorkerConfig {
    * acceptPublicInquiryInDb / acceptFooterReportInDb，不再写入内存 Store。
    */
   readonly pgEdge?: StorefrontPgEdgeConfig
+  /**
+   * 可选：合规的本地第一方买家页匿名汇总通路（/_api/beacon/pageview）。
+   * 严格默认关闭，不授权真实采集或上线；仅在产品明确允许的本地第一方沙盒验证时显式开启。
+   */
+  readonly firstPartyPageviewBeacon?: FirstPartyPageviewBeaconConfig
 }
 
 export interface StorefrontWorkerApp {
