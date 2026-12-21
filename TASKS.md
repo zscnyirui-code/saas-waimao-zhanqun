@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1648 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1649 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1347 |
+| 就绪（ready） | 1348 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1347
+## 就绪（ready）· 1348
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1077,6 +1077,7 @@
 | XR-H1-POLICY-ROUTE-KEY | 独立交叉评审 H1-POLICY-ROUTE-KEY | review | P1 |  | H1 |  |  |  |
 | XR-INQ-NOTIFICATION-RECOVERY-MOUNT | 独立交叉评审 INQ-NOTIFICATION-RECOVERY-MOUNT（PR #1421） | review | P1 |  | D2 |  |  |  |
 | XR-J4-ADMIN-STAGED-ARTIFACT-BUILD | 独立交叉评审 J4-ADMIN-STAGED-ARTIFACT-BUILD | review | P1 |  | J4 |  |  |  |
+| XR-OPS-AUTOMATION-PAUSE-RESUME | 独立交叉评审 OPS-AUTOMATION-PAUSE-RESUME（PR #1396） | review | P1 |  | I1 |  |  |  |
 | XR-OPS-CHARGEBACK-CASE | 独立交叉评审 OPS-CHARGEBACK-CASE（PR #1411） | review | P1 |  | E4 |  |  |  |
 | XR-OPS-COMPLIANCE-REGISTRY | 独立交叉评审 OPS-COMPLIANCE-REGISTRY（PR #1410） | review | P1 |  | I5 |  |  |  |
 | XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
