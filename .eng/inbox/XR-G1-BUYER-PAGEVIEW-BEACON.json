@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-G1-BUYER-PAGEVIEW-BEACON",
+      "title": "独立交叉评审 G1-BUYER-PAGEVIEW-BEACON（PR #1710）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G1",
+      "deps": ["G1-BUYER-PAGEVIEW-BEACON"],
+      "accept": "verify-tests 1/1 与 G1-BUYER-PAGEVIEW-BEACON 锁测 11/11 全绿，完成六维独立交叉评审，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-G1-BUYER-PAGEVIEW-BEACON",
+      "text": "完成 G1-BUYER-PAGEVIEW-BEACON（PR #1710 / d4715f40d）独立交叉评审：verify-tests 1/1 零篡改，vitest g1-buyer-pageview-beacon.test.ts 11/11 通过（49ms）；默认关闭、同源校验、6 类失败关闭过滤、零 Cookie/标识/第三方请求及匿名常量 UA 下传均符合规格。报告见 docs/engineering/reviews/G1-BUYER-PAGEVIEW-BEACON-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-G1-BUYER-PAGEVIEW-BEACON",
+      "title": "完成 G1-BUYER-PAGEVIEW-BEACON 独立交叉评审（APPROVED）",
+      "summary": "独立审阅合规第一方买家页匿名汇总信标接线（PR #1710），复核 11/11 锁测全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
