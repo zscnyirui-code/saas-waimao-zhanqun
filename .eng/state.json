@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "432abe05ebe7467c77aaf3f656daf09a850785c0eeb6a89f3d67054642289961",
+  "head": "3512dd9d89393ccbf510366e779a13759191774b23f91ac7a6f48efee6ab7d5e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7186,
+  "seq": 7188,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64089,6 +64089,28 @@
       "status": "ready",
       "title": "独立交叉评审 D4-CONTACT-INQUIRY-HISTORY-CURSOR-PG",
       "updated_at": "2026-12-21T16:49:19.111Z"
+    },
+    "XR-D4-CONTACT-INQUIRY-HISTORY-PG": {
+      "accept": "verify-review 与 D4-CONTACT-INQUIRY-HISTORY-PG 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T18:04:41.054Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D4-CONTACT-INQUIRY-HISTORY-PG",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D4-CONTACT-INQUIRY-HISTORY-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d4-contact-inquiry-history-pg.test.ts 9/9 通过；单条只读SQL、外键严格关联、锚点与候选双侧可见性实时复核与4字段脱敏投影均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T18:04:41.321Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D4-CONTACT-INQUIRY-HISTORY-PG",
+      "updated_at": "2026-12-21T18:04:41.321Z"
     },
     "XR-D4-HISTORY-SPAM-REFILL-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-HISTORY-SPAM-REFILL-QA-cross-review.md，核验 J2-04 六维与真实 PGlite 锁测，collab.mjs verify-review 通过。",
