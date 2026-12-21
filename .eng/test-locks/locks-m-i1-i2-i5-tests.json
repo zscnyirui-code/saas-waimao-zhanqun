@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-21T22:30:00.000Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts",
+      "sha256": "e5cbfd5ad3d32a3bd092514e547726a539217c68a2b25cc5aa17c54fad2084fe"
+    }
+  ]
+}
