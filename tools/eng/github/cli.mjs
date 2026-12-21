@@ -64,6 +64,7 @@ import {
   writebackGate,
   writebackSteps,
 } from './plan.mjs'
+import { applyReconcileManifests, reconcilePolicyProblems } from './reconcile.mjs'
 
 // publish 从基线提交里取出的可信脚本运行，仓库在别处：用 AGENTS_ROOT 指过去
 const ROOT = process.env.AGENTS_ROOT ? path.resolve(process.env.AGENTS_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -563,8 +564,9 @@ async function policy() {
       }),
     )
     // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
-    if (typeof manualBy === 'string' && owners.includes(manualBy))
-      problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
+    const manualAuthorized = typeof manualBy === 'string' && owners.includes(manualBy)
+    problems.push(...reconcilePolicyProblems({ files, manualAuthorized }))
+    if (manualAuthorized) problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
     // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR（纯 UI PR 豁免）
     let directive = null
     try {
@@ -602,6 +604,7 @@ async function policy() {
   }
   const diff = gitRaw(['diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', '-U0', 'HEAD', mergedTree])
   const issue = marker ? await getIssue(marker.issue) : null
+  problems.push(...reconcilePolicyProblems({ files, manualAuthorized: false }))
   problems.push(...policyProblems({ pr: { body, headRef }, issue, files, lockedPaths: locks.lockedPaths }))
   let human = []
   if (marker) {
@@ -919,14 +922,18 @@ async function inboxRollup() {
     root: ROOT,
     runEng: (actor, args) => eng(actor, args, { untrusted: true }),
   })
+  const recRes = applyReconcileManifests({ root: ROOT })
   const lines = [
     '### 分片台账归并（.eng/inbox/）',
     '',
     `已处理：${res.processed.length ? res.processed.join('、') : '无'}`,
     `已隔离：${res.rejected.length ? res.rejected.map((r) => `${r.file}（${clean(r.reason, 120)}）`).join('；') : '无'}`,
   ]
+  if (recRes.processed.length > 0) {
+    lines.push(`已执行总控核销清单：${recRes.processed.join('、')}（核销任务 ${recRes.reconciledTasksCount} 项，audit 异常=${recRes.auditProblemsAfter}）`)
+  }
   summary(lines.join('\n'))
-  return res
+  return { ...res, reconciled: recRes.processed, reconciledTasksCount: recRes.reconciledTasksCount }
 }
 
 async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
@@ -1213,9 +1220,7 @@ async function heal() {
       const failedPolicyRaw = failedAny.filter((c) => c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name)
       const failedOtherRaw = failedAny.filter((c) => c?.name !== REQUIRED_CHECK_WORKFLOWS.policy.name)
       if (failedPolicyRaw.length > 0) {
-        const policyCandidates = rawRuns.filter(
-          (c) => c?.head_sha === headSha && c?.status === 'completed' && c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name,
-        )
+        const policyCandidates = rawRuns.filter((c) => c?.head_sha === headSha && c?.status === 'completed' && c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name)
         policyRuns = await authenticRunsForSpec(policyCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
       }
       if (failedOtherRaw.length > 0) {

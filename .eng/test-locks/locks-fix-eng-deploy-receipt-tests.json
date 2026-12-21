@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-21T18:14:00.000Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/fix-eng-deploy-receipt.test.mjs",
+      "sha256": "37c7ed736787ee571115923d1c178f73d41dc3d2b1dd28844033240653a2bbca"
+    }
+  ]
+}

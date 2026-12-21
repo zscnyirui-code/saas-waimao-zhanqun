@@ -83,9 +83,10 @@ jobs:
             exit 1
           fi
           if ! verified="$(node --input-type=module -e '
-            import { readFileSync } from "node:fs"
-            import { verifyServerReceipt } from "./infra/deploy/check-deploy-run.mjs"
-            console.log(verifyServerReceipt(readFileSync(0, "utf8"), process.env.GITHUB_SHA))
+            import { existsSync, readFileSync } from "node:fs"
+            import { readExpectedMigrationsFromDir, verifyServerReceipt } from "./infra/deploy/check-deploy-run.mjs"
+            const expected = existsSync("./packages/db/migrations") ? readExpectedMigrationsFromDir("./packages/db/migrations") : undefined
+            console.log(verifyServerReceipt(readFileSync(0, "utf8"), process.env.GITHUB_SHA, expected))
           ' <<<"$receipt" 2>/dev/null)"; then
             echo "::error::部署回执不完整或与目标提交不符，无法确认部署。"
             exit 1
