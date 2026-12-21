@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "5d0ecb2d2d33958e204daa375a6c85ba5306e1a28bd09b02160d387e51de124f",
+  "head": "c6acfe808a96277bd9283df130eb2884ccb72e95a0a947fd7c36d82f44eb1a38",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7057,
+  "seq": 7059,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62922,6 +62922,28 @@
       "status": "ready",
       "title": "独立交叉评审 D1-QUOTE-SCOPE-MERGE-QA（实现 codex-dot1 → 评审 gemini-agy4）：补充询价合并成多款后移除单款数量标量",
       "updated_at": "2026-12-20T00:07:19.635Z"
+    },
+    "XR-D1-SOURCE-FIELDS-CRM": {
+      "accept": "verify-review 与 D1-SOURCE-FIELDS-CRM 锁测 4/4 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T00:07:32.746Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-SOURCE-FIELDS-CRM",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D1-SOURCE-FIELDS-CRM 独立交叉评审：verify-tests 1/1 零篡改，vitest d1-source-fields-crm.test.ts 4/4 通过；询盘来源与着陆路径留存、查询/锚点剥离、变更重放防覆盖及缺失字段零推断均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T00:07:32.965Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D1-SOURCE-FIELDS-CRM",
+      "updated_at": "2026-12-21T00:07:32.965Z"
     },
     "XR-D2-PLATFORM-FIRST-REPLY": {
       "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
