@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "32332fcc76aeaaca572548b1428ac6b4780d287d29238fd54f3d258cf74fd0cc",
+  "head": "65f253910b3325893bde031989b77d10201670d32ebcf863b367e04e9add74cc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7110,
+  "seq": 7112,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63385,6 +63385,28 @@
       "status": "ready",
       "title": "独立交叉评审 D3-BILINGUAL-TRADITIONAL-ZH",
       "updated_at": "2026-12-21T09:22:46.761Z"
+    },
+    "XR-D3-DRAFT-COMMERCIAL-PENDING": {
+      "accept": "verify-review 与 D3-DRAFT-COMMERCIAL-PENDING 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T09:49:58.668Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D3-DRAFT-COMMERCIAL-PENDING",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D3-DRAFT-COMMERCIAL-PENDING 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-draft-commercial-pending.test.ts 11/11 通过；商务条款逐项占位、跨属性/跨币种/单位防误匹配、未确认/过期422拒收与VIEWER 403鉴权均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T09:49:58.925Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D3-DRAFT-COMMERCIAL-PENDING",
+      "updated_at": "2026-12-21T09:49:58.925Z"
     },
     "XR-D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-BASELINE-CURSOR-HANDOFF-QA-cross-review.md，核验 J2-04 六维与 3/3 真实 PGlite 锁测，collab.mjs verify-review 通过。",
