@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-G1",
+      "text": "完成 G1 站点统计（G1-01..G1-08）锁定验收套件 m-g1-f1-f4-g2-g3-g4-module-acceptance.test.ts，覆盖无 Cookie 统计、每日盐 UV 哈希轮换、两位 ASCII 国家码分桶、爬虫与预览过滤、UTC 滚动汇总及跨租户隔离；@platform/growth-ops 全量测试与 tsc/biome 均通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-G1",
+      "title": "模块 G1 站点统计验收闭环",
+      "summary": "新增并锁定 G1-01..G1-08 验收测试，核验无 Cookie 统计、国家码分桶、爬虫过滤与跨租户隔离。"
+    }
+  ]
+}
