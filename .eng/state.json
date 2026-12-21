@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e6414c5f0e5e37ce75d9496ec4e311184ca35c5d377445045b15d0c260782f1b",
+  "head": "79d3dcc40f6320035bd97f89cc10f2240e697ac9c1740629abcd57ff2aef157a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7078,
+  "seq": 7080,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63076,6 +63076,28 @@
       "status": "ready",
       "title": "独立交叉评审 D2-ASSIGNED-INBOX-STATUS-PG",
       "updated_at": "2026-12-21T01:54:40.208Z"
+    },
+    "XR-D2-MEMBER-INBOX-PG": {
+      "accept": "verify-review 与 D2-MEMBER-INBOX-PG 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T02:56:28.096Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-MEMBER-INBOX-PG",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D2-MEMBER-INBOX-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d2-member-inbox-pg.test.ts 8/8 通过；4 字段最小摘要投影、单只读成员事务、销售仅看本人开关实时生效及停用恢复均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T02:56:28.409Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D2-MEMBER-INBOX-PG",
+      "updated_at": "2026-12-21T02:56:28.409Z"
     },
     "XR-D2-PLATFORM-FIRST-REPLY": {
       "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
