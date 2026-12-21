@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-AUTOMATION-KILL-SWITCH",
+      "title": "独立交叉评审 ADM-AUTOMATION-KILL-SWITCH（PR #1409）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "H6",
+      "deps": [],
+      "accept": "verify-review 与 ADM-AUTOMATION-KILL-SWITCH 锁测 11/11 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-AUTOMATION-KILL-SWITCH",
+      "text": "完成 ADM-AUTOMATION-KILL-SWITCH（PR #1409）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 105/105 完全对称，静态扫描 0 命中；双范围一键暂停、失败防误报已暂停与原生 dialog 二次确认恢复符合规格，报告见 docs/engineering/reviews/ADM-AUTOMATION-KILL-SWITCH-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-AUTOMATION-KILL-SWITCH",
+      "title": "完成 ADM-AUTOMATION-KILL-SWITCH 独立交叉评审（APPROVED）",
+      "summary": "独立审阅一键暂停全部或社媒自动化、失败防误报与二次确认恢复专页（PR #1409），复核 11/11 锁定测试与 105/105 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
