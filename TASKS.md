@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1631 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1635 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1330 |
+| 就绪（ready） | 1334 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1330
+## 就绪（ready）· 1334
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -146,6 +146,7 @@
 | XR-LAUNCH-P0-TESTSERVER-STOREFRONT | 独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审） | review | P0 |  | J4 |  |  |  |
 | XR-LAUNCH-REAL-PG-E2E | 独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审） | review | P0 |  | J4 |  |  |  |
 | XR-LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 独立交叉评审 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT（实现 gemini-swarm → 评审 gemini-agy4） | review | P0 |  | J4 |  |  |  |
+| XR-OPS-STAFF-ACTION-AUDIT-PG | 独立交叉评审 OPS-STAFF-ACTION-AUDIT-PG（PR #1408） | review | P0 |  | I1 |  |  |  |
 | A1-HOME-FACT-REENTRY-DOT5 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-PROVISION-OWNER-RETRY-DOT5 | 验收开户合成事务中断后重试与店主状态回读 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | 锁定工作区协议版本更新后的历史回执与重读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A1 |  |  |  |
@@ -927,6 +928,7 @@
 | XR-ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY | 独立交叉评审 ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY（实现 gemini-swarm → 评审 gemini-agy4） | review | P1 |  | I5 |  |  |  |
 | XR-ADM-AUDIT-LOG-UI | 独立交叉评审 ADM-AUDIT-LOG-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-AUTOMATION-APPROVALS-UI | 独立交叉评审 ADM-AUTOMATION-APPROVALS-UI（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | G1 |  |  |  |
+| XR-ADM-AUTOMATION-KILL-SWITCH | 独立交叉评审 ADM-AUTOMATION-KILL-SWITCH（PR #1409） | review | P1 |  | H6 |  |  |  |
 | XR-ADM-AUTOMATION-PAUSE-API | 独立交叉评审 ADM-AUTOMATION-PAUSE-API（实现 gemini-agy2 → 评审 gemini-agy4）：自动化一键暂停读写接口 GET/PUT /api/automation/pause | review | P1 |  | H6 |  |  |  |
 | XR-ADM-BUTTON-SM-TOUCH-TARGET | 独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标 | review | P1 |  | I3 |  |  |  |
 | XR-ADM-COMMAND-PALETTE-WORKBENCH | 独立交叉评审 ADM-COMMAND-PALETTE-WORKBENCH（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | I3 |  |  |  |
@@ -980,6 +982,7 @@
 | XR-ADM-WALLET-LIVE | 独立交叉评审 ADM-WALLET-LIVE（PR #1418） | review | P1 |  | A5 |  |  |  |
 | XR-ADM-WALLET-REFUND-DISPUTE | 独立交叉评审 ADM-WALLET-REFUND-DISPUTE（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-WALLET-REFUND-INVOICE-API | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-API | review | P1 |  | A5 |  |  |  |
+| XR-ADM-WALLET-REFUND-INVOICE-UI | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-UI（PR #1407） | review | P1 |  | A5 |  |  |  |
 | XR-ADM-WALLET-TOPUP | 独立交叉评审 ADM-WALLET-TOPUP（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-WALLET-TRANSFER-SLIP-UI | 独立交叉评审 ADM-WALLET-TRANSFER-SLIP-UI（PR #1416） | review | P1 |  | A5 |  |  |  |
 | XR-B2-FACT-RISK-READ | 独立交叉评审 B2-FACT-RISK-READ | review | P1 |  | B2 |  |  |  |
@@ -1062,6 +1065,7 @@
 | XR-INQ-NOTIFICATION-RECOVERY-MOUNT | 独立交叉评审 INQ-NOTIFICATION-RECOVERY-MOUNT（PR #1421） | review | P1 |  | D2 |  |  |  |
 | XR-J4-ADMIN-STAGED-ARTIFACT-BUILD | 独立交叉评审 J4-ADMIN-STAGED-ARTIFACT-BUILD | review | P1 |  | J4 |  |  |  |
 | XR-OPS-CHARGEBACK-CASE | 独立交叉评审 OPS-CHARGEBACK-CASE（PR #1411） | review | P1 |  | E4 |  |  |  |
+| XR-OPS-COMPLIANCE-REGISTRY | 独立交叉评审 OPS-COMPLIANCE-REGISTRY（PR #1410） | review | P1 |  | I5 |  |  |  |
 | XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | XR-OPS-DSAR-CASE-WORKFLOW | 独立交叉评审 OPS-DSAR-CASE-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | I5 |  |  |  |
 | XR-OPS-KYB-PROCESSING-API-WIRE | 独立交叉评审 OPS-KYB-PROCESSING-API-WIRE（实现 gemini-swarm → 评审 gemini-agy6） | review | P1 |  | I1 |  |  |  |

@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "65f253910b3325893bde031989b77d10201670d32ebcf863b367e04e9add74cc",
+  "head": "a4b2ff9f0f7ad19e9015409d69ff1bed9968daa2ec8a3ce8f433e07513af4446",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7112,
+  "seq": 7120,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -60725,6 +60725,28 @@
       "title": "独立交叉评审 ADM-AUTOMATION-APPROVALS-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T18:37:47.714Z"
     },
+    "XR-ADM-AUTOMATION-KILL-SWITCH": {
+      "accept": "verify-review 与 ADM-AUTOMATION-KILL-SWITCH 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T11:06:27.410Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-AUTOMATION-KILL-SWITCH",
+      "kind": "review",
+      "module": "H6",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-AUTOMATION-KILL-SWITCH（PR #1409）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 105/105 完全对称，静态扫描 0 命中；双范围一键暂停、失败防误报已暂停与原生 dialog 二次确认恢复符合规格，报告见 docs/engineering/reviews/ADM-AUTOMATION-KILL-SWITCH-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T11:06:27.690Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-AUTOMATION-KILL-SWITCH（PR #1409）",
+      "updated_at": "2026-12-21T11:06:27.690Z"
+    },
     "XR-ADM-AUTOMATION-PAUSE-API": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-AUTOMATION-PAUSE-API-cross-review.md，核验 J2-04 六维与 7/7 真实 PGlite 锁测，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -61912,6 +61934,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-WALLET-REFUND-INVOICE-API",
       "updated_at": "2026-12-19T22:09:38.685Z"
+    },
+    "XR-ADM-WALLET-REFUND-INVOICE-UI": {
+      "accept": "verify-review 与 ADM-WALLET-REFUND-INVOICE-UI 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T11:06:29.685Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-UI",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 ADM-WALLET-REFUND-INVOICE-UI（PR #1407）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 129/129 完全对称，静态扫描 0 命中；服务端权威退款净额展示、单笔争议回执、无税率开票登记与样票域名/SHA-256 校验符合规格，报告见 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T11:06:29.931Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-WALLET-REFUND-INVOICE-UI（PR #1407）",
+      "updated_at": "2026-12-21T11:06:29.931Z"
     },
     "XR-ADM-WALLET-TOPUP": {
       "accept": "按 docs/engineering/reviews/ADM-PRIVACY-DSAR-UI-cross-review.md 格式出具 docs/engineering/reviews/ADM-WALLET-TOPUP-cross-review.md，核验 J2-04 六维与 7/7 锁测，collab.mjs verify-review 与 secret-scan 通过。",
@@ -65845,6 +65889,28 @@
       "title": "独立交叉评审 OPS-CHARGEBACK-CASE（PR #1411）",
       "updated_at": "2026-12-21T06:19:42.546Z"
     },
+    "XR-OPS-COMPLIANCE-REGISTRY": {
+      "accept": "verify-review 与 OPS-COMPLIANCE-REGISTRY 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T11:06:31.904Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-COMPLIANCE-REGISTRY",
+      "kind": "review",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 OPS-COMPLIANCE-REGISTRY（PR #1410）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 11/11 通过，tsc --noEmit 0 错误，i18n 202/202 完全对称，静态扫描 0 命中；五维合规数据地图、子处理方 30 天公告门禁、FINANCE_OPS 税务核定门禁与统一审计留痕符合规格，报告见 docs/engineering/reviews/OPS-COMPLIANCE-REGISTRY-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T11:06:32.162Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-COMPLIANCE-REGISTRY（PR #1410）",
+      "updated_at": "2026-12-21T11:06:32.162Z"
+    },
     "XR-OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M3 约束，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -65976,6 +66042,28 @@
       "status": "ready",
       "title": "独立交叉评审 OPS-NOTICE-AUTHORITY-FLOW（PR #1412）",
       "updated_at": "2026-12-21T06:10:55.091Z"
+    },
+    "XR-OPS-STAFF-ACTION-AUDIT-PG": {
+      "accept": "verify-review 与 OPS-STAFF-ACTION-AUDIT-PG 锁测 10/10 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T11:06:34.130Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-STAFF-ACTION-AUDIT-PG",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 OPS-STAFF-ACTION-AUDIT-PG（PR #1408）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 10/10 通过，tsc --noEmit 0 错误，i18n 78/78 完全对称，静态扫描 0 命中；服务端统一写门禁、高危强制分级、幂等防重与防公式注入脱敏 CSV 导出符合规格，报告见 docs/engineering/reviews/OPS-STAFF-ACTION-AUDIT-PG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T11:06:34.367Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-STAFF-ACTION-AUDIT-PG（PR #1408）",
+      "updated_at": "2026-12-21T11:06:34.367Z"
     },
     "XR-OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "完成运营台停用租户五子系统删除联动、法律保全硬拦截与部分失败单独重试的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
