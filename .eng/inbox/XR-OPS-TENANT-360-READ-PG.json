@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-TENANT-360-READ-PG",
+      "title": "独立交叉评审 OPS-TENANT-360-READ-PG（PR #1394）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "verify-review 与 OPS-TENANT-360-READ-PG 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-TENANT-360-READ-PG",
+      "text": "完成 P0 任务 OPS-TENANT-360-READ-PG（PR #1394）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，i18n 143/143 完全对称，静态扫描 0 命中；KPI 诚实展示、目录零 PII 外泄与原生 dialog 理由审计留痕符合规格，报告见 docs/engineering/reviews/OPS-TENANT-360-READ-PG-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-OPS-TENANT-360-READ-PG",
+      "title": "完成 P0 任务 OPS-TENANT-360-READ-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅平台运营台租户目录检索与租户 360 五维只读巡检工作台（PR #1394），复核 7/7 锁定测试与 143/143 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
