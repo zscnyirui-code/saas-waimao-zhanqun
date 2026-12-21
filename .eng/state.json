@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "f4e1edcdcdaf4c600837acf03eb3d0002832daa90df5253e4c44a01290f02d8d",
+  "head": "ab7d0faa27620195ebd2c3d8c58482c32d0719a30130c9a1d08398979850472b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7170,
+  "seq": 7172,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61977,6 +61977,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-SHARE-PREVIEW-WEEKLY（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T19:08:29.603Z"
+    },
+    "XR-ADM-SIGNUP-VERIFY-TENANT": {
+      "accept": "verify-review 与 ADM-SIGNUP-VERIFY-TENANT 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T15:59:57.320Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SIGNUP-VERIFY-TENANT",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-SIGNUP-VERIFY-TENANT（PR #1384）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 122/122 完全对称，静态扫描 0 命中；公开开户邮箱核验、协议逐份勾选、域名正则校验与建租户工作台符合规格，报告见 docs/engineering/reviews/ADM-SIGNUP-VERIFY-TENANT-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T15:59:57.604Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SIGNUP-VERIFY-TENANT（PR #1384）",
+      "updated_at": "2026-12-21T15:59:57.604Z"
     },
     "XR-ADM-SITE-PAGES-LIVE": {
       "accept": "verify-review 与 ADM-SITE-PAGES-LIVE 锁测 12/12 全绿，结论 APPROVED",
