@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "G1-BUYER-PAGEVIEW-BEACON",
+      "text": "在独占目录 apps/storefront-worker/** 内交付合规的本地第一方买家页匿名汇总接线（默认关闭，不授权真实采集或上线）：1）新增 apps/storefront-worker/src/buyer-pageview-beacon.ts，导出纯函数门禁 evaluateBuyerPageviewBeacon、规范化函数 normalizeBeaconPathname、默认关闭路由 POST /_api/beacon/pageview 及 handleFirstPartyPageviewBeacon；2）严格门禁：仅在显式配置 firstPartyPageviewBeacon.enabled=true 且同源、同版（releaseId 与边缘指针一致）、合成普通买家明确授权（analyticsConsent='granted'）时向同域第一方 growthOps 匿名汇总计入 1 次；未许可、拒绝、禁用（含默认未配置）、自测/预览、商户/后台会话、爬虫 UA 及跨源请求一律不计（增量 0）；3）隐私硬红线：零 Set-Cookie、零访客/设备/会话标识、不保留客户端 IP 与原始 UA（仅向 growthOps 传常量匿名 UA）、零第三方请求；4）零修改既有锁测，兼容 c10-analytics-removal-qa-dot5 与既有 /_api/pageview 回归。独立锁测 .eng/test-locks/locks-g1-buyer-pageview-beacon-tests.json（SHA-256: 948e3b96d9f0b6535e7c8d3aaaf8d61bcdba24431b9168942563826a22dd0faf）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "G1-BUYER-PAGEVIEW-BEACON",
+      "title": "默认关闭的本地第一方买家页零 PII 匿名浏览信标",
+      "summary": "新增 POST /_api/beacon/pageview 及纯判定门禁，完整锁测 6 类不计场景与零 Cookie、零标识符、零第三方隐私红线。"
+    }
+  ]
+}

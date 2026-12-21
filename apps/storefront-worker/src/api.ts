@@ -8,6 +8,7 @@ import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
+import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
@@ -1473,8 +1474,9 @@ export async function handleApiRequest(ctx: {
   readonly maxJsonBodyBytes: number
   readonly nowMs?: number
   readonly pgEdge?: StorefrontPgEdgeConfig
+  readonly firstPartyPageviewBeacon?: FirstPartyPageviewBeaconConfig
 }): Promise<Response> {
-  const { request, url, hostname, runtime, maxJsonBodyBytes, pgEdge } = ctx
+  const { request, url, hostname, runtime, maxJsonBodyBytes, pgEdge, firstPartyPageviewBeacon } = ctx
   const currentNowMs = ctx.nowMs ?? Date.now()
   const method = request.method.toUpperCase()
   const pathname = url.pathname
@@ -1522,6 +1524,17 @@ export async function handleApiRequest(ctx: {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
     return handleWireSlipSubmission(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === FIRST_PARTY_PAGEVIEW_BEACON_PATH) {
+    return handleFirstPartyPageviewBeacon({
+      request,
+      url,
+      hostname,
+      runtime,
+      maxJsonBodyBytes,
+      beaconConfig: firstPartyPageviewBeacon,
+    })
   }
 
   if (pathname === '/_api/pageview') {

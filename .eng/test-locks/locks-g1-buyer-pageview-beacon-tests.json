@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-21T20:25:00.000Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/g1-buyer-pageview-beacon.test.ts",
+      "sha256": "948e3b96d9f0b6535e7c8d3aaaf8d61bcdba24431b9168942563826a22dd0faf"
+    }
+  ]
+}

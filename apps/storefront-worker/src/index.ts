@@ -6,6 +6,7 @@ import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, e
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 
+export * from './buyer-pageview-beacon.ts'
 export * from './types.ts'
 
 export function createStorefrontWorker(config: StorefrontWorkerConfig): StorefrontWorkerApp {
@@ -62,6 +63,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             maxJsonBodyBytes,
             nowMs: nowMs(),
             pgEdge: config.pgEdge,
+            firstPartyPageviewBeacon: config.firstPartyPageviewBeacon,
           })
         }
 
