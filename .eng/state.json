@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "a886af14a02725b34a7f2d9b265a0d48e48a03666df9123b1f0773658d1b781c",
+  "head": "a6a523b2e46faeed66901ee8d626369aca51dd17a381935ab749b74bcd191321",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7154,
+  "seq": 7156,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -66438,6 +66438,28 @@
       "status": "ready",
       "title": "独立交叉评审 OPS-STAFF-ACTION-AUDIT-PG（PR #1408）",
       "updated_at": "2026-12-21T11:06:34.367Z"
+    },
+    "XR-OPS-TENANT-360-READ-PG": {
+      "accept": "verify-review 与 OPS-TENANT-360-READ-PG 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T13:54:53.516Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-TENANT-360-READ-PG",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 OPS-TENANT-360-READ-PG（PR #1394）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，i18n 143/143 完全对称，静态扫描 0 命中；KPI 诚实展示、目录零 PII 外泄与原生 dialog 理由审计留痕符合规格，报告见 docs/engineering/reviews/OPS-TENANT-360-READ-PG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T13:54:53.761Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-TENANT-360-READ-PG（PR #1394）",
+      "updated_at": "2026-12-21T13:54:53.761Z"
     },
     "XR-OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "完成运营台停用租户五子系统删除联动、法律保全硬拦截与部分失败单独重试的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
