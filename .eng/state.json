@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "f0b1b11e44ca07a4ab14bf8b26c6508f4430b515bd9a029fdc4b09b855b2ded9",
+  "head": "e297db168ff9feaf491b49439619308161494467967a59711d06ab15d42ecee4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11710,
+  "seq": 11712,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -86811,6 +86811,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/FIX-C3-PUCK-cross-review.md）",
       "title": "交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-FIX-C6-PUBLISH-SPEC-PAGES": {
+      "accept": "verify-review 与 FIX-C6-PUBLISH-SPEC-PAGES 锁测 1/1 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T23:00:23.712Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-C6-PUBLISH-SPEC-PAGES",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 1/1 通过，tsc --noEmit 0 错误，静态与密钥扫描 0 命中；site_spec_version.spec.pages 仅存真实草稿页不混入 auto-404-body 且保留事实质检与买家静态编译符合规格，报告见 docs/engineering/reviews/FIX-C6-PUBLISH-SPEC-PAGES-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T23:00:24.062Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137）",
+      "updated_at": "2026-12-21T23:00:24.062Z"
     },
     "XR-FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-CLAIMS-GIT-V2-TIMEOUT-cross-review.md，经 collab.mjs verify-review 通过",

@@ -120,6 +120,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| XR-FIX-C6-PUBLISH-SPEC-PAGES | P0 | 独立交叉评审 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137） | verify-review 与 FIX-C6-PUBLISH-SPEC-PAGES 锁测 1/1 全绿，结论 APPROVED |
 | XR-OPS-DUAL-REVIEW-GATE | P0 | 独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294） | verify-review 与 OPS-DUAL-REVIEW-GATE 锁测 7/7 全绿，结论 APPROVED |
 | XR-OPS-JIT-TENANT-ACCESS | P0 | 独立交叉评审 OPS-JIT-TENANT-ACCESS（PR #1298） | verify-review 与 OPS-JIT-TENANT-ACCESS 锁测 6/6 全绿，结论 APPROVED |
 | XR-OPS-QUEUES-TICKETS-PG | P0 | 独立交叉评审 OPS-QUEUES-TICKETS-PG（PR #1304） | verify-review 与 OPS-QUEUES-TICKETS-PG 锁测 7/7 全绿，结论 APPROVED |
@@ -129,7 +130,6 @@
 | D1-DURABLE-RECEIPT-CONTRACT | P1 | 联验三步询盘经同源 Worker 落库后的隐私保护回执 | Dot3，D1-06。依赖 #1022 可信站点归属实现、#991 仅写仓储与 #1049 三步反馈。先锁定同版授权沙箱联验：三步页经同源 Worker，落库后才显示授权商户可对应的非识别性凭据，正常重试只记一笔；未确认保留预览，不造编号。保持仅写及既有验证，不披露内部编号、联系人或重复身份，不外发。 |
 | D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG | P1 | 商户询盘详情读回未选品联系表单的采购数量 | 只补已接通 PostgreSQL 的既有商户询盘详情读回。由数据库现有记录精确绑定本租户、当前询盘和正常未选品提交：仅对 WEB_FORM、CONTACT_FORM、未绑定商品且既有规则允许查看的真实非测试非垃圾询盘，白名单输出独立采购数量及表单来源；数量必须是显式保存的有限正数。缺失或不符时省略，不读正文猜测，不推断单位、价格或报价，不追挂商品，不透出整段 intake_signals，不扩大既有角色、分配范围或联系人脱敏权限。写入仓储、Worker、公开回执、三步询盘、数据库权限和既有测试锁均不改。独立事前锁测在隔离 PostgreSQL 用合成的正常未选品两笔不同合法数量与首笔正常同键重放，重开授权商户详情后各自原值可读、首笔不覆盖也不加一笔；未填写时省略，正常已选商品维持原详情契约。只验隔离环境，不外发、不部署。 |
 | D3-BILINGUAL-PREVIEW-RPC | P1 | Dot2 商户 RPC 接入 Dot3 现有双语询盘草稿预览 | 独立新增商户预览过程，沿用可信会话、inquiry.reply 写权限与同店 CRM Hub。仅传询盘、已确认事实编号及 en/zh-CN，不接自由模板、附件或发信。先锁本地合成商户真实 RPC：同一询盘依次选英、简，核对买家稿、中文对照、数值和单位一致，原稿不变；每次一条审计，L1 未发、首响不变。保留旧英文 RPC 和商业待填项；不改旧锁、界面、持久化或调用模型，不依赖 #1167。 |
-| FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 
 ### 恢复指令
 

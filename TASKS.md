@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1692 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1693 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 17 |
-| 就绪（ready） | 45 |
+| 就绪（ready） | 46 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,10 +17,11 @@
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 就绪（ready）· 45
+## 就绪（ready）· 46
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| XR-FIX-C6-PUBLISH-SPEC-PAGES | 独立交叉评审 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137） | review | P0 |  | C6 |  |  |  |
 | XR-OPS-DUAL-REVIEW-GATE | 独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294） | review | P0 |  | I1 |  |  |  |
 | XR-OPS-JIT-TENANT-ACCESS | 独立交叉评审 OPS-JIT-TENANT-ACCESS（PR #1298） | review | P0 |  | I1 |  |  |  |
 | XR-OPS-QUEUES-TICKETS-PG | 独立交叉评审 OPS-QUEUES-TICKETS-PG（PR #1304） | review | P0 |  | I1 |  |  |  |
