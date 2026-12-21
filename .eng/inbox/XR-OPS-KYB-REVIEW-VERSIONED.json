@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-KYB-REVIEW-VERSIONED",
+      "title": "独立交叉评审 OPS-KYB-REVIEW-VERSIONED（PR #1380）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "verify-review 与 OPS-KYB-REVIEW-VERSIONED 锁测 8/8 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-KYB-REVIEW-VERSIONED",
+      "text": "完成 P1 任务 OPS-KYB-REVIEW-VERSIONED（PR #1380）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 8/8 通过，tsc --noEmit 0 错误，i18n 147/147 完全对称，静态扫描 0 命中；fail-closed 2FA 会话门禁、UUID 路由参数脱敏、409 并发版本比对与高风险未筛查拦截符合规格，报告见 docs/engineering/reviews/OPS-KYB-REVIEW-VERSIONED-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-OPS-KYB-REVIEW-VERSIONED",
+      "title": "完成 P1 任务 OPS-KYB-REVIEW-VERSIONED 独立交叉评审（APPROVED）",
+      "summary": "独立审阅平台运营台企业验证例外复核与并发版本复核工作台（PR #1380），复核 8/8 锁定测试与 147/147 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
