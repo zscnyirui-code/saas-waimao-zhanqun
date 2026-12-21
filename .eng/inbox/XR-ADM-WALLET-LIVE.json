@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-WALLET-LIVE",
+      "title": "独立交叉评审 ADM-WALLET-LIVE（PR #1418）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "verify-review 与 ADM-WALLET-LIVE 锁测 12/12 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-WALLET-LIVE",
+      "text": "完成 ADM-WALLET-LIVE（PR #1418）独立交叉评审：verify-tests 1/1 零篡改，vitest 12/12 通过，tsc --noEmit 0 错误，i18n 147/147 完全对称，静态扫描 0 命中；BigInt 无损金额、未连接/零余额区分与开票争议回执符合规格，报告见 docs/engineering/reviews/ADM-WALLET-LIVE-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-ADM-WALLET-LIVE",
+      "title": "完成 ADM-WALLET-LIVE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户钱包用量流水分页单笔详情、零余额引导与开票争议回执专页（PR #1418），复核 12/12 锁定测试与 147/147 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
