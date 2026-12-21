@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "e297db168ff9feaf491b49439619308161494467967a59711d06ab15d42ecee4",
+  "head": "ddc447f63ca882341d6c91416e3a9c8d448da7da694f2f20d5ebff25cb19567d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11712,
+  "seq": 11714,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -86120,6 +86120,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
       "updated_at": "2026-12-21T22:00:00.847Z"
+    },
+    "XR-E1-QUOTE-DRAFT-CALENDAR-DATE": {
+      "accept": "verify-review 与 E1-QUOTE-DRAFT-CALENDAR-DATE 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T23:04:56.635Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-DRAFT-CALENDAR-DATE",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-QUOTE-DRAFT-CALENDAR-DATE 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-quote-draft-calendar-date.test.ts 6/6 通过；不存在公历日拦截且不耗编号/审计、本地闰日原文保留及精确毫秒未来时刻比较均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T23:04:56.974Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE",
+      "updated_at": "2026-12-21T23:04:56.974Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
