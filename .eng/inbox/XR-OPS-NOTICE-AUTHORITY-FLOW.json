@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-NOTICE-AUTHORITY-FLOW",
+      "title": "独立交叉评审 OPS-NOTICE-AUTHORITY-FLOW（PR #1412）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I2",
+      "deps": [],
+      "accept": "verify-review 与 OPS-NOTICE-AUTHORITY-FLOW 锁测 12/12 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-NOTICE-AUTHORITY-FLOW",
+      "text": "完成 OPS-NOTICE-AUTHORITY-FLOW（PR #1412）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 12/12 通过，tsc --noEmit 0 错误，i18n 159/159 完全对称，静态扫描 0 命中；四步侵权闭环、反通知原单关联、监管来函双人复核与保密披露商户屏蔽符合规格，报告见 docs/engineering/reviews/OPS-NOTICE-AUTHORITY-FLOW-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "XR-OPS-NOTICE-AUTHORITY-FLOW",
+      "title": "完成 OPS-NOTICE-AUTHORITY-FLOW 独立交叉评审（APPROVED）",
+      "summary": "独立审阅侵权通知反通知原单关联、监管来函核验与受限披露商户审计屏蔽工作台（PR #1412），复核 12/12 锁定测试与 159/159 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
