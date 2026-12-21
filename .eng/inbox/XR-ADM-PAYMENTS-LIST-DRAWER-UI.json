@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-PAYMENTS-LIST-DRAWER-UI",
+      "title": "独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288）",
+      "kind": "review",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "verify-review 与 ADM-PAYMENTS-LIST-DRAWER-UI 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-PAYMENTS-LIST-DRAWER-UI",
+      "text": "完成 P0 任务 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，9 文件静态扫描 0 命中；租户会话隔离、收款列表/状态筛选/详情抽屉与防重提交均符合规格，报告见 docs/engineering/reviews/ADM-PAYMENTS-LIST-DRAWER-UI-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-PAYMENTS-LIST-DRAWER-UI",
+      "title": "完成 P0 任务 ADM-PAYMENTS-LIST-DRAWER-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户后台收款请求列表、状态筛选与详情抽屉闭环（PR #1288），复核 7/7 锁定测试与类型检查全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
