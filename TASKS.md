@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1684 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1685 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 52 |
-| 就绪（ready） | 1287 |
+| 就绪（ready） | 1288 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 19 |
 | 已完成（completed） | 316 |
 
-## 就绪（ready）· 1287
+## 就绪（ready）· 1288
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -970,6 +970,7 @@
 | XR-E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | 独立交叉评审 E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | review | P1 |  | E1 |  |  |  |
 | XR-E1-PROFORMA-EMPTY-LINES | 独立交叉评审 E1-PROFORMA-EMPTY-LINES | review | P1 |  | E1 |  |  |  |
 | XR-E1-PROFORMA-EXPIRY-BOUNDARY | 独立交叉评审 E1-PROFORMA-EXPIRY-BOUNDARY | review | P1 |  | E1 |  |  |  |
+| XR-E1-PROFORMA-TAX-LOCALE | 独立交叉评审 E1-PROFORMA-TAX-LOCALE | review | P1 |  | E1 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-ENG-CLAIMS-GIT-CONNECTOR | 独立交叉评审 ENG-CLAIMS-GIT-CONNECTOR | review | P1 |  | J2 |  |  |  |
 | XR-ENG-CLAIMS-GIT-V2 | 独立交叉评审 ENG-CLAIMS-GIT-V2 | review | P1 |  | J2 |  |  |  |

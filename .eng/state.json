@@ -7823,7 +7823,7 @@
       }
     }
   },
-  "head": "d44db82dabcd894b6803a3150abe3e16e7d3bb3a9f2b154da1a22f0d75ed4a66",
+  "head": "fbefd01189f74752437d7409223b422236e090d48bfa1ee1925020300dd5179f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22641,7 +22641,7 @@
     }
   },
   "schema": 1,
-  "seq": 7772,
+  "seq": 7774,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -67108,6 +67108,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-PROFORMA-EXPIRY-BOUNDARY",
       "updated_at": "2026-12-21T20:50:15.088Z"
+    },
+    "XR-E1-PROFORMA-TAX-LOCALE": {
+      "accept": "verify-review 与 E1-PROFORMA-TAX-LOCALE 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T20:52:59.015Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-PROFORMA-TAX-LOCALE",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-PROFORMA-TAX-LOCALE 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-proforma-tax-locale.test.ts 7/7 通过；EXW/FOB/CIF/DAP/DDP 默认税费责任提示英文精准映射、中文原样保留、自定义文本不误覆盖及 HTML 转义均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T20:52:59.290Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-PROFORMA-TAX-LOCALE",
+      "updated_at": "2026-12-21T20:52:59.290Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
