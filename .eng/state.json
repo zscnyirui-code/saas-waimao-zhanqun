@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "e970d3d22ee52ccf6c8d3522f46c9ec6fe8c7f7efd17ff42bb58895372354925",
+  "head": "05bddcb799b3e635edc2b4f70be9a2bef533658374edbc109ec4f0736cdd08d6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7090,
+  "seq": 7092,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -65624,6 +65624,28 @@
       "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-03T00:53:22.025Z"
+    },
+    "XR-OPS-CHARGEBACK-CASE": {
+      "accept": "verify-review 与 OPS-CHARGEBACK-CASE 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T06:19:42.303Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-CHARGEBACK-CASE",
+      "kind": "review",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 OPS-CHARGEBACK-CASE（PR #1411）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 12/12 通过，tsc --noEmit 0 错误，i18n 130/130 完全对称，静态扫描 0 命中；三项举证诊断、逾期硬阻断、回调幂等归并与双人收款限制复核符合规格，报告见 docs/engineering/reviews/OPS-CHARGEBACK-CASE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T06:19:42.546Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-CHARGEBACK-CASE（PR #1411）",
+      "updated_at": "2026-12-21T06:19:42.546Z"
     },
     "XR-OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md，覆盖 J2-04 六维与 DISPATCH-2026-12-15 §2-M3 约束，collab.mjs verify-review 通过。",
