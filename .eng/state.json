@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c6acfe808a96277bd9283df130eb2884ccb72e95a0a947fd7c36d82f44eb1a38",
+  "head": "30d09c53186085d92e4fc15016594bb61183e2772208ba08c82be8d1763e5551",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7059,
+  "seq": 7061,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62922,6 +62922,28 @@
       "status": "ready",
       "title": "独立交叉评审 D1-QUOTE-SCOPE-MERGE-QA（实现 codex-dot1 → 评审 gemini-agy4）：补充询价合并成多款后移除单款数量标量",
       "updated_at": "2026-12-20T00:07:19.635Z"
+    },
+    "XR-D1-SKU-QUANTITY-CRM": {
+      "accept": "verify-review 与 D1-SKU-QUANTITY-CRM 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T00:13:36.819Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-SKU-QUANTITY-CRM",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D1-SKU-QUANTITY-CRM 独立交叉评审：verify-tests 1/1 零篡改，vitest d1-sku-quantity-crm.test.ts 3/3 通过；结构化采购数量落库、交错重放防覆盖及未填字段零误推断均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T00:13:37.101Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D1-SKU-QUANTITY-CRM",
+      "updated_at": "2026-12-21T00:13:37.101Z"
     },
     "XR-D1-SOURCE-FIELDS-CRM": {
       "accept": "verify-review 与 D1-SOURCE-FIELDS-CRM 锁测 4/4 全绿，结论 APPROVED",
