@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "1180a4f89e24be8658d91897db2c81663a354bd14effb1319653d92a743dfcbf",
+  "head": "a56567cdb5300b2611c7fc6b7778878ea008631d4b75980017f6dd4d44df949e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7124,
+  "seq": 7126,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63495,6 +63495,28 @@
       "status": "ready",
       "title": "独立交叉评审 D3-DRAFT-COMMERCIAL-PENDING",
       "updated_at": "2026-12-21T09:49:58.925Z"
+    },
+    "XR-D3-OWN-MANUAL-DRAFT-DISCARD-PG": {
+      "accept": "verify-review 与 D3-OWN-MANUAL-DRAFT-DISCARD-PG 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T11:51:57.728Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D3-OWN-MANUAL-DRAFT-DISCARD-PG",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 D3-OWN-MANUAL-DRAFT-DISCARD-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest d3-own-manual-draft-discard-pg.test.ts 11/11 通过；字面乐观锁、保键防复活、无文本审计原子回滚及作者+指派双绑定均符合规格，结论 APPROVED。",
+          "ts": "2026-12-21T11:51:58.051Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 D3-OWN-MANUAL-DRAFT-DISCARD-PG",
+      "updated_at": "2026-12-21T11:51:58.051Z"
     },
     "XR-D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D4-BASELINE-CURSOR-HANDOFF-QA-cross-review.md，核验 J2-04 六维与 3/3 真实 PGlite 锁测，collab.mjs verify-review 通过。",
