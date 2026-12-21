@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "fb0b2e2bd4a87987e6377f4091a60f168686d612badbec3aa89449112bb1ede9",
+  "head": "28a14b077724747713975d9afdd546e49fba57b041ad61780d1b123aadae7973",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7160,
+  "seq": 7162,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62552,6 +62552,28 @@
       "status": "ready",
       "title": "独立交叉评审 BUYER-COOKIE-CONSENT-PANEL（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T20:08:31.020Z"
+    },
+    "XR-BUYER-DSAR-IMPRINT": {
+      "accept": "verify-review 与 BUYER-DSAR-IMPRINT 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T15:09:36.468Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-DSAR-IMPRINT",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 BUYER-DSAR-IMPRINT（PR #1395）独立交叉评审：verify-tests 1/1 零篡改，apps/renderer vitest 7/7 通过，tsc --noEmit 0 错误，静态扫描 0 命中；Worker 路由契约守卫、DSAR 三类表单与 noindex 脱敏回执、Imprint 法定三要素非空守卫及四语 RTL 规范符合规格，报告见 docs/engineering/reviews/BUYER-DSAR-IMPRINT-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T15:09:36.773Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-DSAR-IMPRINT（PR #1395）",
+      "updated_at": "2026-12-21T15:09:36.773Z"
     },
     "XR-BUYER-FOOTER-I18N": {
       "accept": "完成 J2-04 六维与静态编译安全（HTML 转义/多语零串语/RTL/无障碍）独立交叉评审，verify-tests/vitest/tsc/verify-review/secret-scan 全绿，提交评审报告与分片台账。",
