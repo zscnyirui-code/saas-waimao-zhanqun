@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-E1-PROFORMA-TAX-LOCALE",
+      "title": "独立交叉评审 E1-PROFORMA-TAX-LOCALE",
+      "kind": "review",
+      "priority": "P1",
+      "module": "E1",
+      "deps": [],
+      "accept": "verify-review 与 E1-PROFORMA-TAX-LOCALE 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-E1-PROFORMA-TAX-LOCALE",
+      "text": "完成 E1-PROFORMA-TAX-LOCALE 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-proforma-tax-locale.test.ts 7/7 通过；EXW/FOB/CIF/DAP/DDP 默认税费责任提示英文精准映射、中文原样保留、自定义文本不误覆盖及 HTML 转义均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-E1-PROFORMA-TAX-LOCALE",
+      "title": "完成 E1-PROFORMA-TAX-LOCALE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅形式发票贸易术语税费责任提示本地化精确匹配与 HTML 转义实现，复核 7 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
