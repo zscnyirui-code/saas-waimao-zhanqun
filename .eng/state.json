@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "405e534de581f5d135b13b0a9891ee548f4173a03e0e78ce806b4bf1a72b153c",
+  "head": "da2df07457200ea86d2e7ac277f1a4f3c562aff40ce3f56d3ccf2751e69ca30c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7182,
+  "seq": 7184,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62065,6 +62065,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-SITE-TEMPLATE-CENTER（PR #1426）",
       "updated_at": "2026-12-20T22:03:13.101Z"
+    },
+    "XR-ADM-TEAM-ROLES-INVITE": {
+      "accept": "verify-review 与 ADM-TEAM-ROLES-INVITE 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T17:50:51.089Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-TEAM-ROLES-INVITE",
+      "kind": "review",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-TEAM-ROLES-INVITE（PR #1390）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 136/136 完全对称，静态扫描 0 命中；租户只读隔离、最后一位所有者防锁定双重保护、expectedVersion 409 并发冲突与原生 dialog 二次确认均符合规格，报告见 docs/engineering/reviews/ADM-TEAM-ROLES-INVITE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T17:50:51.415Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-TEAM-ROLES-INVITE（PR #1390）",
+      "updated_at": "2026-12-21T17:50:51.415Z"
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
