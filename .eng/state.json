@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "5c9ba744f907243c1d8c1ccc4838fbe4f8c0e80c81138fc996cd28c3bc27a97b",
+  "head": "8088d683bf0389da396e7e9dec7297f2f98eb5e3a23b1b8d3a65faf770889d61",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11725,
+  "seq": 11730,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -74720,12 +74720,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:44.274Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成模块 I1 平台运营台（I1-01..I1-09）独立锁定验收测试 apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts 及锁单 .eng/test-locks/locks-m-i1-i2-i5-tests.json；覆盖租户总览与脱敏、五队列马来西亚时区 SLA、三层自动化暂停/恢复、钱包人工调整理由校验、运营导航与三态边界、推荐返利配置、强制 2FA 与双人复核闸门、KYB 版本化乐观锁 409、JIT 临时只读访问、跨租户隔离、不可篡改审计日志与全部 21 对中英文文案对称校验。",
+          "ts": "2026-12-21T23:28:16.905Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "模块 I1 平台运营台（R1，9 个功能点）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-21T23:28:16.905Z"
     },
     "M-I2": {
       "accept": "docs/spec/modules/ 里 I2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74757,12 +74762,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:44.346Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成模块 I2 信任与安全（I2-01..I2-08）独立锁定验收测试 apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts 及锁单 .eng/test-locks/locks-m-i1-i2-i5-tests.json；覆盖可接受使用政策、发布前扫描来源、页脚举报入库与四级合规处置、侵权下架/反通知/最终裁决、制裁与高风险筛查阻断、申诉复核原处置人回避与证据 JIT 门禁、拒付证据清单诊断与截止锁、官方监管来函核验与受限披露屏蔽商户审计。",
+          "ts": "2026-12-21T23:28:21.372Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I2 信任与安全（R1，8 个功能点）",
-      "updated_at": "2026-11-27T22:44:44.346Z"
+      "updated_at": "2026-12-21T23:28:21.372Z"
     },
     "M-I3": {
       "accept": "docs/spec/modules/ 里 I3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74908,12 +74918,17 @@
           "actor": "gemini",
           "text": "全渠道回调验签、R-057 脱敏不再发送名单（suppression_list）、D3 投诉率超标熔断、社媒回执幂等与入站消息防注入包裹已在 packages/webhooks-and-channels 实现并通过 19 项独立 TDD 测试。",
           "ts": "2026-11-28T05:46:07.738Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成模块 I5 合规运营（I5-01..I5-10, I5-12..I5-15）独立锁定验收测试 apps/ops/tests/m-i1-i2-i5-module-acceptance.test.ts 及锁单 .eng/test-locks/locks-m-i1-i2-i5-tests.json；覆盖数据地图与条款版本登记簿、跨境司法辖区排除中国大陆、子处理方 30 天提前公告门禁、DSAR 四类处置与 30 天计时及身份核验硬门禁、DPO 联系人校验与马来西亚税务配置 FINANCE_OPS 职责分离审批、停用租户五子系统清理与法律保留互斥硬拦截。",
+          "ts": "2026-12-21T23:28:25.868Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I5 合规运营（R1，14 个功能点）",
-      "updated_at": "2026-11-28T05:46:07.738Z"
+      "updated_at": "2026-12-21T23:28:25.868Z"
     },
     "M-I6": {
       "accept": "docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -79968,6 +79983,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-EDITOR-FORM-DESIGNER-cross-review.md）",
       "title": "独立交叉评审 ADM-EDITOR-FORM-DESIGNER（PR #1423）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD": {
+      "accept": "verify-review 与 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T23:28:30.260Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD（PR #1211）独立交叉评审：verify-tests 2/2 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，危险 DOM 与密钥扫描 0 命中；编辑器发布准备匹配当前页面与已保存草稿版本守卫符合规格，报告见 docs/engineering/reviews/ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T23:28:30.599Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD（PR #1211）",
+      "updated_at": "2026-12-21T23:28:30.599Z"
     },
     "XR-ADM-EDITOR-TOKENS-V2": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-EDITOR-TOKENS-V2-cross-review.md，核验 J2-04 六维与现代 Web 指南（css），collab.mjs verify-review 通过。",
