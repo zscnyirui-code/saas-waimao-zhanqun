@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-D1",
+      "text": "Added module acceptance coverage for D1-01..D1-12 (idempotent intake, anti-spam quarantine, synthetic probe hiding, no raw IP storage, intent tiering, domain/country inference, buyer auto-receipt, cross-tenant isolation, audit logging) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-D1",
+      "title": "D1 询盘入口模块验收锁测",
+      "summary": "新增独立模块验收套件覆盖 D1 幂等投递、反垃圾隔离、每日合成探针隐身、IP 最小化与国家推导、意向分级、买家自动回执、跨租户隔离与审计日志。"
+    }
+  ]
+}

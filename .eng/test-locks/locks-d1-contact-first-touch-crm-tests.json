@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-21T22:26:10.115Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d1-contact-first-touch-crm.test.ts",
+      "sha256": "3fd89be93e06082a2994ada7be73a36db3fe8a93a6a25401ed9614896c3b36a4"
+    }
+  ]
+}
