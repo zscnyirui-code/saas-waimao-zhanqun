@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "1f6315ff89bbf4715d10683124e8a068e0ff9e88b62876d5c12c2dc33cebc7f2",
+  "head": "26644209719357853c6ce4943e459458d0760241d4f0068f3a7a16e94eba6738",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7094,
+  "seq": 7096,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -62337,6 +62337,28 @@
       "status": "ready",
       "title": "独立交叉评审 BUYER-FOOTER-I18N（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-20T13:38:24.139Z"
+    },
+    "XR-BUYER-PAGES-REAL-DATA": {
+      "accept": "verify-review 与 BUYER-PAGES-REAL-DATA 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T06:23:25.788Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-BUYER-PAGES-REAL-DATA",
+      "kind": "review",
+      "module": "C2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 BUYER-PAGES-REAL-DATA（PR #1414）独立交叉评审：verify-tests 1/1 零篡改，apps/renderer vitest 12/12 通过，tsc --noEmit 0 错误，危险调用扫描 0 命中；零空壳路由裁剪、confirmed:true 事实过滤与三语 OEM 三步回执符合规格，报告见 docs/engineering/reviews/BUYER-PAGES-REAL-DATA-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T06:23:26.087Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 BUYER-PAGES-REAL-DATA（PR #1414）",
+      "updated_at": "2026-12-21T06:23:26.087Z"
     },
     "XR-BUYER-QUOTE-CHECKOUT-PG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/BUYER-QUOTE-CHECKOUT-PG-cross-review.md，核验 J2-04 六维与三包 PGlite 锁测，collab.mjs verify-review 通过。",
