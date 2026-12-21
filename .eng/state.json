@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "d059f2b4f48ae87fdd256b17fc3181ba036512e248cd279877f9856b14e0e294",
+  "head": "5c9ba744f907243c1d8c1ccc4838fbe4f8c0e80c81138fc996cd28c3bc27a97b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11720,
+  "seq": 11725,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52200,11 +52200,17 @@
       "id": "D1-CONTACT-FIRST-TOUCH-CRM",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Updated packages/crm-inquiries/src/spam-and-intake.ts to include CONTACT_FORM in firstAttribution() guard on initial creation so productless CONTACT_FORM retains explicit utmSource and sanitized site-local landingPath without query/hash. Added locked test packages/crm-inquiries/tests/d1-contact-first-touch-crm.test.ts and lockfile .eng/test-locks/locks-d1-contact-first-touch-crm-tests.json. Note: pnpm install/test/tsc/biome blocked in wave6-lane2 due to /working_dir ENOSPC (no preinstalled node_modules in this worktree).",
+          "ts": "2026-12-21T23:16:38.315Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "保留无商品联系询盘的首次来源",
-      "updated_at": "2026-12-14T08:26:32.531Z"
+      "updated_at": "2026-12-21T23:16:38.315Z"
     },
     "D1-CONTACT-FIRST-TOUCH-INTAKE-DOT5": {
       "accept": "用本地 Worker JSON 与店主收件箱对照无商品联系、带商品、未传来源三组，核对原键重试及同会话补品后的首次来源与站内落地路径。只登记 Dot3 修复，不改业务或接入外部服务。",
@@ -72567,12 +72573,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.111Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance coverage for A6-01..A6-11, A6-13, A6-14 (14 standard events, zh-CN/en copy, timezone DND + security bypass, fallback chain, PII redaction, one-time quick action links, cross-tenant inbox isolation, audit logging) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC.",
+          "ts": "2026-12-21T23:16:41.822Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "模块 A6 通知中心（R1，13 个功能点）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-21T23:16:41.822Z"
     },
     "M-A7": {
       "accept": "docs/spec/modules/ 里 A7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -73622,12 +73633,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.178Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance coverage for D1-01..D1-12 (idempotent intake, anti-spam quarantine, synthetic probe hiding, no raw IP storage, intent tiering, domain/country inference, buyer auto-receipt, cross-tenant isolation, audit logging) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC.",
+          "ts": "2026-12-21T23:16:45.371Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "模块 D1 询盘入口（R1，12 个功能点）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-21T23:16:45.371Z"
     },
     "M-D2": {
       "accept": "docs/spec/modules/ 里 D2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -73668,12 +73684,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.245Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance coverage for D2-01..D2-12 and R-032 (SALES own-only, VIEWER PII redaction, inquiryMachine R-032 system NEW->SPAM only vs human QUOTED->SPAM, SLA overdue detection, internal notes/@mentions, step-up CSV export with audit log, 30-day spam retention purge, cross-tenant isolation) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC.",
+          "ts": "2026-12-21T23:16:48.909Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D2 询盘收件箱（R1，12 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.245Z"
+      "updated_at": "2026-12-21T23:16:48.909Z"
     },
     "M-D3": {
       "accept": "docs/spec/modules/ 里 D3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -73714,12 +73735,17 @@
           "actor": "gemini",
           "text": "全渠道回调验签、R-057 脱敏不再发送名单（suppression_list）、D3 投诉率超标熔断、社媒回执幂等与入站消息防注入包裹已在 packages/webhooks-and-channels 实现并通过 19 项独立 TDD 测试。",
           "ts": "2026-11-28T05:46:07.601Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance coverage for D3-01..D3-11 (fact-bound reply drafts rejecting expired/unconfirmed facts, pending term markers, L1 human confirmation never auto-sent, bilingual zh-CN reference, verified-only attachments, Day 3/7/14 follow-up drafts, cross-tenant isolation, audit logging) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC.",
+          "ts": "2026-12-21T23:16:52.353Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D3 回复助手与邮件通道（R1，11 个功能点）",
-      "updated_at": "2026-11-28T05:46:07.601Z"
+      "updated_at": "2026-12-21T23:16:52.353Z"
     },
     "M-D4": {
       "accept": "docs/spec/modules/ 里 D4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
