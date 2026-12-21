@@ -120,6 +120,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| XR-OPS-DUAL-REVIEW-GATE | P0 | 独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294） | verify-review 与 OPS-DUAL-REVIEW-GATE 锁测 7/7 全绿，结论 APPROVED |
 | XR-OPS-JIT-TENANT-ACCESS | P0 | 独立交叉评审 OPS-JIT-TENANT-ACCESS（PR #1298） | verify-review 与 OPS-JIT-TENANT-ACCESS 锁测 6/6 全绿，结论 APPROVED |
 | XR-WWW-W08-TOKEN-CONSUME | P0 | 独立交叉评审 WWW-W08-TOKEN-CONSUME（PR #1296） | verify-review 与 WWW-W08-TOKEN-CONSUME 锁测 10/10 全绿，结论 APPROVED |
 | A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | P1 | A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准 | 依据 #410 商户工作线交接，平台子域仅分配或路由已清退时，默认和点名两种本地诊断均不得判为已就绪，提供平台子域挂接提示；已挂接本租户路由时正常。不改路由、其他检查或自定义域名策略，不请求外部 DNS。 |
@@ -129,7 +130,6 @@
 | D3-BILINGUAL-PREVIEW-RPC | P1 | Dot2 商户 RPC 接入 Dot3 现有双语询盘草稿预览 | 独立新增商户预览过程，沿用可信会话、inquiry.reply 写权限与同店 CRM Hub。仅传询盘、已确认事实编号及 en/zh-CN，不接自由模板、附件或发信。先锁本地合成商户真实 RPC：同一询盘依次选英、简，核对买家稿、中文对照、数值和单位一致，原稿不变；每次一条审计，L1 未发、首响不变。保留旧英文 RPC 和商业待填项；不改旧锁、界面、持久化或调用模型，不依赖 #1167。 |
 | FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 | FIX-M-J5-E | P1 | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | selfhosted-stack.json 每个系统记录上游发布页 URL 与发布时间（可核对来源，不手填天数）；registerComponentDecision 采用时要求发布时间与来源 URL，锁定时间取数据库 now()、忽略调用方传入；闸门按数据库时间判定；独立测试先写并锁定 |
-| G1-BUYER-PAGEVIEW-BEACON | P1 | 规划合规的买家页匿名汇总接线 | Dot3 仅在产品明确允许的本地第一方通路验证：同版合成普通买家许可后看板应计一次；未许可、拒绝、禁用、自测、商户及爬虫不计。不设标识或 Cookie，不请求第三方；不授权真实采集或上线。 |
 
 ### 恢复指令
 
