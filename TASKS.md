@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1664 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1665 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1363 |
+| 就绪（ready） | 1364 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1363
+## 就绪（ready）· 1364
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1098,6 +1098,7 @@
 | XR-OPS-DSAR-CASE-WORKFLOW | 独立交叉评审 OPS-DSAR-CASE-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4） | review | P1 |  | I5 |  |  |  |
 | XR-OPS-ENFORCEMENT-ACTIONS | 独立交叉评审 OPS-ENFORCEMENT-ACTIONS（PR #1382） | review | P1 |  | I2 |  |  |  |
 | XR-OPS-KYB-PROCESSING-API-WIRE | 独立交叉评审 OPS-KYB-PROCESSING-API-WIRE（实现 gemini-swarm → 评审 gemini-agy6） | review | P1 |  | I1 |  |  |  |
+| XR-OPS-KYB-REVIEW-VERSIONED | 独立交叉评审 OPS-KYB-REVIEW-VERSIONED（PR #1380） | review | P1 |  | I1 |  |  |  |
 | XR-OPS-MIG-KYB-CASE-VERSION | 独立交叉评审 OPS-MIG-KYB-CASE-VERSION（实现 gemini-agy4 → 评审 gemini-agy6）：1016 kyb_case.version 乐观锁迁移与 PG 仓储 | review | P1 |  | I1 |  |  |  |
 | XR-OPS-MIG-PROCESSING-ACTIVITY | 独立交叉评审 OPS-MIG-PROCESSING-ACTIVITY（实现 gemini-agy4 → 评审 gemini-agy6）：1017 O30 数据地图只追加表迁移与 O46.MAP 仓储 | review | P1 |  | I5 |  |  |  |
 | XR-OPS-NOTICE-AUTHORITY-FLOW | 独立交叉评审 OPS-NOTICE-AUTHORITY-FLOW（PR #1412） | review | P1 |  | I2 |  |  |  |
