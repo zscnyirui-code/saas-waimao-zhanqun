@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9b4deb7bd33c994cf2a656f45b4784999331bbe58eed2f8dd17af7885ad400c4",
+  "head": "b8a260b1943f3be1993a22a73b11680208a158f1ef6dc31b97134a29ede2c7bd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7202,
+  "seq": 7204,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64487,6 +64487,28 @@
       "status": "ready",
       "title": "独立交叉评审 DEPLOY-B024-STOREFRONT-MOUNT（实现 gemini → 评审 gemini-agy4）：测试服买家站边缘服务挂载与三段式 Nginx 分流",
       "updated_at": "2026-12-20T02:56:34.609Z"
+    },
+    "XR-DOMAIN-C8-UI-WIRE": {
+      "accept": "verify-review 与 DOMAIN-C8-UI-WIRE 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T19:09:50.369Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DOMAIN-C8-UI-WIRE",
+      "kind": "review",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 DOMAIN-C8-UI-WIRE（PR #1292）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 111/111 完全对称，静态扫描 0 命中；C8 真库接线、KYB T0/T1 门禁、OX14 解绑回执与 DNS 指引均符合规格，报告见 docs/engineering/reviews/DOMAIN-C8-UI-WIRE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T19:09:50.619Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292）",
+      "updated_at": "2026-12-21T19:09:50.619Z"
     },
     "XR-DS-DESIGN-TOKENS-PKG": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/DS-DESIGN-TOKENS-PKG-cross-review.md，核验 J2-04 六维、DISPATCH-2026-12-15 §4 与现代 Web 指南（css, dark-mode），collab.mjs verify-review 通过。",
