@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-UI",
+      "title": "独立交叉评审 ADM-WALLET-REFUND-INVOICE-UI（PR #1407）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "verify-review 与 ADM-WALLET-REFUND-INVOICE-UI 锁测 11/11 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-WALLET-REFUND-INVOICE-UI",
+      "text": "完成 ADM-WALLET-REFUND-INVOICE-UI（PR #1407）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 129/129 完全对称，静态扫描 0 命中；服务端权威退款净额展示、单笔争议回执、无税率开票登记与样票域名/SHA-256 校验符合规格，报告见 docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-UI-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-ADM-WALLET-REFUND-INVOICE-UI",
+      "title": "完成 ADM-WALLET-REFUND-INVOICE-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅未用余额退款、单笔消耗争议工单回执、开票登记与样票安全预览专页（PR #1407），复核 11/11 锁定测试与 129/129 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
