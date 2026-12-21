@@ -552,7 +552,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
           }
         : {}),
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
-      ...(!spam.quarantinedAsSpam && !syntheticProbe && (normalizedProducts.length > 0 || input.entryKind === 'AI_CHAT_HANDOFF')
+      ...(!spam.quarantinedAsSpam &&
+      !syntheticProbe &&
+      (normalizedProducts.length > 0 || input.entryKind === 'AI_CHAT_HANDOFF' || input.entryKind === 'CONTACT_FORM')
         ? firstAttribution(input)
         : {}),
       createdAtIso: nowIso,

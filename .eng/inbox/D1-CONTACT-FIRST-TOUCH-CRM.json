@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-CONTACT-FIRST-TOUCH-CRM",
+      "text": "Updated packages/crm-inquiries/src/spam-and-intake.ts to include CONTACT_FORM in firstAttribution() guard on initial creation so productless CONTACT_FORM retains explicit utmSource and sanitized site-local landingPath without query/hash. Added locked test packages/crm-inquiries/tests/d1-contact-first-touch-crm.test.ts and lockfile .eng/test-locks/locks-d1-contact-first-touch-crm-tests.json. Note: pnpm install/test/tsc/biome blocked in wave6-lane2 due to /working_dir ENOSPC (no preinstalled node_modules in this worktree)."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "D1-CONTACT-FIRST-TOUCH-CRM",
+      "title": "保留无商品联系询盘的首次来源",
+      "summary": "CONTACT_FORM 首单沿 #854 保留首次明传 utmSource 与去查询串及片段的站内 landingPath；同键重试与短时补品不覆盖首次值，公开买家回执不增字段。已补独立锁测与锁单。"
+    }
+  ]
+}

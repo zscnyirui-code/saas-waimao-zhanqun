@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-D2",
+      "text": "Added module acceptance coverage for D2-01..D2-12 and R-032 (SALES own-only, VIEWER PII redaction, inquiryMachine R-032 system NEW->SPAM only vs human QUOTED->SPAM, SLA overdue detection, internal notes/@mentions, step-up CSV export with audit log, 30-day spam retention purge, cross-tenant isolation) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-D2",
+      "title": "D2 询盘收件箱模块验收锁测",
+      "summary": "新增独立模块验收套件覆盖 D2 角色隔离与脱敏、R-032 状态机垃圾标记约束、SLA 超时升级、内部备注与 @提及、二次验证 CSV 导出与审计日志、30 天垃圾清理与跨租户隔离。"
+    }
+  ]
+}

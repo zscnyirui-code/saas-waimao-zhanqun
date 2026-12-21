@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-A6",
+      "text": "Added module acceptance coverage for A6-01..A6-11, A6-13, A6-14 (14 standard events, zh-CN/en copy, timezone DND + security bypass, fallback chain, PII redaction, one-time quick action links, cross-tenant inbox isolation, audit logging) in packages/crm-inquiries/tests/m-a6-d1-d2-d3-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-a6-d1-d2-d3-tests.json. Note: pnpm test/tsc/biome execution blocked in wave6-lane2 by /working_dir ENOSPC."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-A6",
+      "title": "A6 通知中心模块验收锁测",
+      "summary": "新增独立模块验收套件覆盖 A6 14 类事件目录、中英双语模板文案、时区免打扰与安全事件穿透、故障回退链、一次性签名短链、跨租户隔离与审计日志。"
+    }
+  ]
+}
