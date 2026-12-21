@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1675 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1676 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 112 |
-| 就绪（ready） | 1374 |
+| 就绪（ready） | 1375 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -42,7 +42,7 @@
 | ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1374
+## 就绪（ready）· 1375
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1075,6 +1075,7 @@
 | XR-D4-DEAL-BASELINE-CALENDAR-DAY | 独立交叉评审 D4-DEAL-BASELINE-CALENDAR-DAY | review | P1 |  | D4 |  |  |  |
 | XR-D4-HISTORY-SPAM-REFILL-QA | 独立交叉评审 D4-HISTORY-SPAM-REFILL-QA（实现 codex-dot1 → 评审 gemini-agy4）：联系人历史标垃圾后补位与锚点退役验收 | review | P1 |  | D4 |  |  |  |
 | XR-D4-OWN-DEAL-EDIT-BASELINES-PG | 独立交叉评审 D4-OWN-DEAL-EDIT-BASELINES-PG | review | P1 |  | D4 |  |  |  |
+| XR-D4-OWN-DEAL-FOLLOWUP-DUE-PG | 独立交叉评审 D4-OWN-DEAL-FOLLOWUP-DUE-PG | review | P1 |  | D4 |  |  |  |
 | XR-D4-OWN-DEAL-STAGE-PG | 独立交叉评审 D4-OWN-DEAL-STAGE-PG | review | P1 |  | D4 |  |  |  |
 | XR-D5-CHAT-EN-HOW-MUCH | 独立交叉评审 D5-CHAT-EN-HOW-MUCH | review | P1 |  | D5 |  |  |  |
 | XR-D5-CHAT-EN-LEAD-VARIANTS | 独立交叉评审 D5-CHAT-EN-LEAD-VARIANTS | review | P1 |  | D5 |  |  |  |
