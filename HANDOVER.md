@@ -85,28 +85,12 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000386（2026-12-13T01:21:01.160Z）ENG-22 同步 #348 后重放台账，119/119 验收测试通过（TR-000290），待 XR-ENG-22 独立交叉评审
+- 最近检查点：CP-000387（2026-12-21T19:42:16.456Z）CP: ENG-GITV2-AUDIT-RECONCILE & FIX-ENG-DEPLOY-RECEIPT 全仓 243 项 P0 清零与 22 项审计异常总平账
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
-| ID | 标题 | 状态 | Agent | 分支 | worktree |
-|---|---|---|---|---|---|
-| A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | 测试中 | dot-native-a6-mail-subject |  |  |
-| ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1） | 测试中 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1） | 测试中 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14） | 测试中 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a） | 测试中 | gemini:agy2 |  |  |
-| B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | 测试中 | codex-b2 |  |  |
-| B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | 进行中 | codex-b3 |  |  |
-| B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | 进行中 | dot-native-b3-story-read |  |  |
-| B3-COMPANY-WARRANTY-AFTER-SALES-PG | 原子保存质保与售后条款（PR #242 补登） | 进行中 | dot-native-b3-warranty-after-sales |  |  |
-| D2-AUTO-ASSIGN-SQL | PostgreSQL 收件箱自动分配（PR #126 补登） | 进行中 | codex-d2 |  |  |
-| D2-RETENTION-PREVIEW | 查看待清理询盘（只读）（PR #131 补登） | 进行中 | codex-d2-retention |  |  |
-| FIX-A6-CHANNEL-FALLBACK | 渠道传输异常时继续通知降级（PR #123 补登） | 进行中 | codex-a6 |  |  |
-| FIX-G4-03-EVIDENCE | 周报数据不足时不编造建议（PR #127 补登） | 进行中 | codex-g4 |  |  |
-| FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
-| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
+没有。
 
 ### 中断或失败、等待接续的任务
 
@@ -130,23 +114,22 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
-| B-024 | owner_approval | 测试服挂载 waimao-storefront.service 触发锁定测试与 deploy-init 门禁待所有者裁定 | 请所有者确认并处理：1）是否授权调整并重锁 fix-eng16-deploy-hardening.test.mjs（及按需调整 eng-deploy-workflow-receipt.test.mjs）以放行 waimao-storefront.service；2）确认测试服买家站点 nginx 暴露方式（独立端口或按 Host 路由，且不加后台 auth_basic）；3）待挂载 PR 合入后在 GitHub Actions 运行一次 deploy-init（输入 init）升级服务器至 INIT_VERSION=5。 |
 | B-025 | owner_approval | 远端 eng-claim-v2 有一条已合并任务引用树异常导致 eng next 报 claims_corrupt | 请所有者核实后在 GitHub 远端清理或重置已合并任务 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG 的异常引用 refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4，并检查 eng-claim-v2-active 锚点（60b978a8）避免连接器后续再产生带整仓目录的租约提交。 |
 
 ### 推荐的下一批任务
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | P0 | 编辑器发布准备必须匹配当前页面与已保存草稿版本 | 独立的后台发布输入边界：准备候选之前，在现有可信成员会话与权限内，核对当前授权的站点、页面、语言和预期已保存草稿版本；不可确认、页面不受支持、草稿已更新或跨站时明确拒绝，不改为发布首页或当前最新版本，也不创建候选或改变既有指针。独立先锁合成验收，再覆盖有效当前页、缺失、异站、并发保存、过期版本；对可验证失败不产生数据库发布状态。只修准备边界，不替代 #1052 多语快照、#1046 到期规则、#1050 署名验收或 #980 买家同版发布，不改旧锁、权限、部署或生产。 |
-| ADM-EDITOR-PUBLISH-RELEASE | P0 | 修复后台编辑器发布按钮未真实落库 | 保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。 |
-| ADM-INQ-PATCH-EVENTS-API | P0 | 商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口 | PATCH /api/merchant/inquiries/[id]（状态、备注）与 GET …/deliveries、…/events 接 PG，租户隔离，有接口测试；供 UI-DK-02 / UI-MB-02 使用。 |
-| ADM-INQ-STUDIO-STATES | P0 | 商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0） | 在独占路径 apps/admin/src/app/inquiries/studio/** 与独立锁测 apps/admin/tests/adm-inq-studio-states.test.ts 内交付 UI-DK-02 询盘双语回复工作台与分渠道送达恢复专页（零改动既有路由与全局 messages/*.json）：1) 三大真实业务动作闭环（未选中询盘时全部 disabled 且 0 请求，选中可写询盘后真实发请求）：「编辑草稿」进入可编辑双语草稿区并提交 PUT /api/merchant/inquiries/:id/reply-draft、「批准发送」提交 POST /api/merchant/inquiries/:id/reply-send（发信通道未配置时诚实展示“已入发送队列（发信通道尚未配置）”，绝不伪造“已送达”）、「生成报价」提交 POST /api/merchant/inquiries/:id/quote-drafts 并在成功后跳转 /quotes?quote=<id>；2) 完整覆盖并由 data-inq-state 驱动可断言 10 个询盘子状态：spam（垃圾标记原生 <dialog> 二次确认）、quarantine（安全隔离原生 <dialog> 二次确认）、converted_quote（已转报价）、internal_note（内部备注 PATCH /api/merchant/inquiries/:id 保存）、attachment_preview（附件沙盒安全预览）、needs_approval（待人工核实商业承诺）、blocked（内容被拦截：展示原因与建议，提供「改写后再发」与「转人工处理」，并将焦点自动移至拦截卡片标题）、send_failed_retry（失败完整保留草稿重试）、sent_receipt（已发送/入队回执）、readonly_non_assignee（非负责人只读态且严格 0 写操作入口）；3) 分渠道送达恢复与升级事件时间线：读取 GET /api/merchant/inquiries/:id/deliveries 展示分渠道状态与失败重试（空数据诚实展示空态），读取 GET /api/merchant/inquiries/:id/events 展示生命周期与「超时提醒已升级」事件时间线；4) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 三栏与 390 列表/详情分屏零横向溢出、原生 <dialog> 无冗余 ARIA、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框编号泄露）。 |
-| ADM-INQUIRY-CATALOG-ACTIONS-WIRE | P0 | 询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0） | 【赛道 Track-2 · 独占路径边界：apps/admin/src/components/sales/sales-inquiries.tsx、apps/admin/src/components/catalog/catalog-products.tsx、apps/admin/src/components/sales/sales-quotes.tsx】消除禁用无响应按钮，接通询盘状态流转/转报价、产品规格复制分享与跳转站点同步、报价单结构化打印/PDF 预览视图，含 J2-03 锁测。 |
-| ADM-LOGIN-FACTOR-RECOVERY | P0 | 商户后台：登录第二因素动态码、一次性恢复码核验与 72 小时安全冷静期恢复申诉工作台（UI-AU-03 / P0） | 在独占路径 apps/admin/src/app/login/recover/** 与独立锁定测试 apps/admin/tests/adm-login-factor-recovery.test.ts 内交付 UI-AU-03 登录第二因素核验与恢复申诉公开工作台（零修改既有 login/{actions.ts,state.ts,login-form.tsx,page.tsx}）：1) /login/recover 公开路由（未完成完整会话可访问，使用 <main id="main" className="... bg-canvas ...">，对 URL next 查询参数与服务端 redirectTo 执行严格站内白名单净化拦截 //evil 开放重定向）及统一 loading.tsx / 'use client' error.tsx 边界；2) 6 位动态码（TOTP）核验模式：仅过邮箱码未过第二因素前严格保持会话未完成，输入框具备 inputMode="numeric" 与 autocomplete="one-time-code"，核验通过后安全跳回净化后的站内路径；3) 一次性恢复码（xxxx-xxxx）核验模式：同页一键切换、严格校验 xxxx-xxxx 格式、单次消耗并在核验成功后清晰展示当前剩余可用恢复码数量（<=3 时提示及时前往安全设置重新生成），重复使用已消耗恢复码明确报错拦截；4) 无恢复码 72 小时冷静期人工申诉：四字段（工作区标识、注册邮箱、企业验证文件编号、备用联系方式）完整必填与格式校验，提交 POST /api/account/recovery/appeals 后展示 72 小时倒计时、“已通知工作区全部管理员”（邮件通道未接通时诚实注明已通过站内安全通知送达管理员）与脱敏工单号，且存在/不存在邮箱保持 100% 统一中性防枚举回执；5) 覆盖连错 5 次后第 6 次进入 limited 限次锁定态、404/501 未接入诚实态与 500 保留输入可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、390 单栏零溢出与 zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。 |
-| ADM-MOBILE-APPROVAL-AUTH-LOOP | P0 | 商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0） | 【赛道 Track-3 · 独占路径边界：apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**（避开已合入的 mobile-home-worklist.tsx 主体）】打通移动端待审批发布/报价快捷确认、未登录重定向与会话过期诚实提示、390x844 零横向溢出且触控目标 >=44px，含 J2-03 锁测。 |
-| ADM-MOBILE-HOME-WIRE | P0 | 商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果） | 补登 PR #1244（1c0e15137）已合入 main 的商户首页实时待办计数与单卡 500 故障隔离实现（修正原分片误填不存在依赖 ADM-UI-SHELL 导致的隔离问题）。 |
-| ADM-MOBILE-INQUIRY-DETAIL | P0 | 手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02） | M02 复用真实 GET /api/merchant/inquiries（支持分类筛选 Tab、分页、加载/空/出错三态与手动刷新、失败或 403 不伪造 0 条、卡片跳转 /inquiries/[id] 且 100% 兼容既有 /inquiries 锁测）；新增 M03 /inquiries/[inquiryId] 详情页复用 GET 详情、POST .../assign（原生 <dialog> 底部操作弹层分给自己）、PUT .../reply-draft（生成/保存双语草稿与 RM24 待确认商业条款拦截）、POST .../reply-send（诚实 SANDBOX_QUEUE 回执、403 隐藏发送保稿、失败保留草稿并 role=alert）；中英双语零泄漏、Tokens v2、>=44px 触控目标、390px/1440px Playwright 实测零报错零溢出。 |
-| ADM-OVERLAY-TOAST-STEPUP | P0 | 商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216） | 【独占路径边界：apps/admin/src/components/ui/{toast,step-up-dialog}*】提供无障碍 aria-live Toast 与高危操作 StepUpDialog 原语及双语字典、J2-03 锁定测试。 |
+| XR-ADM-INQUIRY-CATALOG-ACTIONS-WIRE | P0 | 独立交叉评审 ADM-INQUIRY-CATALOG-ACTIONS-WIRE（PR #1272） | verify-review 与 ADM-INQUIRY-CATALOG-ACTIONS-WIRE 锁测 9/9 全绿，结论 APPROVED |
+| XR-ADM-MOBILE-APPROVAL-AUTH-LOOP | P0 | 独立交叉评审 ADM-MOBILE-APPROVAL-AUTH-LOOP（PR #1274） | verify-review 与 ADM-MOBILE-APPROVAL-AUTH-LOOP 锁测 8/8 全绿，结论 APPROVED |
+| XR-ADM-PAYMENTS-LIST-DRAWER-UI | P0 | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | verify-review 与 ADM-PAYMENTS-LIST-DRAWER-UI 锁测 7/7 全绿，结论 APPROVED |
+| XR-DOMAIN-C8-UI-WIRE | P0 | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | verify-review 与 DOMAIN-C8-UI-WIRE 锁测 7/7 全绿，结论 APPROVED |
+| A1-HOME-FACT-REENTRY-DOT5 | P1 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | 全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。 |
+| A1-PROVISION-OWNER-RETRY-DOT5 | P1 | 验收开户合成事务中断后重试与店主状态回读 | 全迁移本地库，暂时取消事务末尾审计结果时不留开户残片；恢复后显式重试只生成一名店主和一份有效回执，正常后台读回未完成状态。不涉及真实开户、外联或认证。 |
+| A1-TERMS-VERSION-RECEIPT-PG-DOT5 | P1 | 锁定工作区协议版本更新后的历史回执与重读 | 全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。 |
+| A2-COMPANY-FIGURES-INTAKE-DOT5 | P1 | 核验已确认员工人数在设置页仍显示空白 | 合成店主及只读成员中英真实设置与 numeric-facts GET，核对无记录、确认零、待确认和确认新值；如证实读回差异仅登记 Dot4 修复，不改权限、原锁、样式或在线数据。 |
+| A2-DELEGATED-FACT-RPC-DOT5 | P1 | 锁定管理员代邀编辑后的商品事实协作与操作归属 | 合成团队由业主邀请管理员，管理员邀请编辑和只读成员。编辑通过真实本地 RPC 提议更正，同团队只读成员在业主确认前读取旧值、确认后读取新值，核对邀请、加入、提议及确认的审计操作人和目标。无外部邀请、登录或邮件发送。 |
+| A2-DUAL-INVITE-ROLE-DOT5 | P1 | 锁定同一协作者在两店独立受邀时的岗位与原邀请归属 | 合成成员在入驻店与营业店分别正常邀请同一邮箱担任编辑和业务，另两名管理者同岗重发；两份待确认回执分别保留七天期限与原邀请人，成员清单和岗位不变，每店一笔签发审计。仅本地仓储，不含入组、页面或发送。 |
 
 ### 恢复指令
 

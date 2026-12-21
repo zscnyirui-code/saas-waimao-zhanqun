@@ -6,159 +6,25 @@
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 112 |
-| 就绪（ready） | 1377 |
-| 进行中（in_progress） | 9 |
+| 等待依赖（pending） | 52 |
+| 就绪（ready） | 1281 |
+| 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
-| 测试中（testing） | 6 |
+| 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 18 |
-| 已通过（passed） | 20 |
-| 已完成（completed） | 136 |
+| 外部阻塞（blocked） | 10 |
+| 已通过（passed） | 19 |
+| 已完成（completed） | 316 |
 
-## 进行中（in_progress）· 9
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | feature | P2 |  | B3 | codex-b3 | TR-000276 |  |
-| B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | feature | P2 |  | B3 | dot-native-b3-story-read | TR-000278 |  |
-| B3-COMPANY-WARRANTY-AFTER-SALES-PG | 原子保存质保与售后条款（PR #242 补登） | feature | P2 |  | B3 | dot-native-b3-warranty-after-sales | TR-000280、TR-000281、TR-000282 |  |
-| D2-AUTO-ASSIGN-SQL | PostgreSQL 收件箱自动分配（PR #126 补登） | feature | P2 |  | D2 | codex-d2 | TR-000283、TR-000284 |  |
-| D2-RETENTION-PREVIEW | 查看待清理询盘（只读）（PR #131 补登） | feature | P2 |  | D2 | codex-d2-retention |  |  |
-| FIX-A6-CHANNEL-FALLBACK | 渠道传输异常时继续通知降级（PR #123 补登） | fix | P2 |  | A6 | codex-a6 | TR-000275 |  |
-| FIX-G4-03-EVIDENCE | 周报数据不足时不编造建议（PR #127 补登） | fix | P2 |  | G4 | codex-g4 |  |  |
-| FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
-| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
-
-## 测试中（testing）· 6
+## 就绪（ready）· 1281
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
-| ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）（完成独占路径实现与 J2-03 锁测及全门禁验收。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1）（完成独占路径实现、J2-03 先红后锁再绿验收及全量门禁核验。） | feature | P1 |  | I1 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14）（完成独占路径实现、J2-03 先红后锁再绿 14/14 验收与全量本地门禁校验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
-| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（完成独占路径实现、J2-03 先红后锁再绿验收及全量本地门禁核验。） | feature | P1 |  | A3 | gemini:agy2 |  |  |
-| B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
-
-## 就绪（ready）· 1377
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | 编辑器发布准备必须匹配当前页面与已保存草稿版本 | fix | P0 | FRZ-09、ADM-UI、PKG-18 | C6 |  |  |  |
-| ADM-EDITOR-PUBLISH-RELEASE | 修复后台编辑器发布按钮未真实落库 | fix | P0 |  | C3 |  |  |  |
-| ADM-INQ-PATCH-EVENTS-API | 商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口 | feature | P0 |  |  |  |  |  |
-| ADM-INQ-STUDIO-STATES | 商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0） | feature | P0 |  | D3 |  |  |  |
-| ADM-INQUIRY-CATALOG-ACTIONS-WIRE | 询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0） | feature | P0 |  | D2 |  |  |  |
-| ADM-LOGIN-FACTOR-RECOVERY | 商户后台：登录第二因素动态码、一次性恢复码核验与 72 小时安全冷静期恢复申诉工作台（UI-AU-03 / P0） | feature | P0 |  | A1 |  |  |  |
-| ADM-MOBILE-APPROVAL-AUTH-LOOP | 商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0） | feature | P0 |  | I3 |  |  |  |
-| ADM-MOBILE-HOME-WIRE | 商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果） | feature | P0 |  | I3 |  |  |  |
-| ADM-MOBILE-INQUIRY-DETAIL | 手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02） | feature | P0 |  | D2 |  |  |  |
-| ADM-OVERLAY-TOAST-STEPUP | 商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216） | feature | P0 |  | I3 |  |  |  |
-| ADM-PAYMENT-REQUEST-DETAIL-API | 收款单详情接口：水单、退款、争议四态 | feature | P0 |  |  |  |  |  |
-| ADM-PAYMENTS-LIST-DRAWER-UI | 商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0） | feature | P0 |  | E3 |  |  |  |
-| ADM-QUOTE-EDITOR-STATES | 商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0） | feature | P0 |  | E1 |  |  |  |
-| ADM-SETTINGS-TOTP-RECOVERY | 商户后台：两步验证（TOTP）真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02 / P0） | feature | P0 |  | A1 |  |  |  |
-| ADM-SIGNUP-VERIFY-TENANT | 商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b） | feature | P0 |  | A1 |  |  |  |
-| AUTH-MERCHANT-SESSION-FACTOR-PG | M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储 | feature | P0 |  | A1 |  |  |  |
-| BUYER-DSAR-IMPRINT | 买家站点：DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b / P0） | feature | P0 |  | C10 |  |  |  |
-| BUYER-FOOTER-I18N | 买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾） | fix | P0 |  |  |  |  |  |
-| BUYER-QUOTE-CHECKOUT-PG | 买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环 | feature | P0 |  | E1 |  |  |  |
-| BUYER-REPORT-FORM-RECEIPT | 买家站：三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04 / P0） | feature | P0 |  | C10 |  |  |  |
-| BUYER-WORKER-PUBLIC-ENDPOINTS-PG | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0） | feature | P0 |  | C10 |  |  |  |
-| C6-PUBLISH-FACT-EXPIRY-UTC | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C6 |  |  |  |
-| COMPILE-MERCHANT-FACTS-FULL-INPUT | 商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0） | feature | P0 |  | C6 |  |  |  |
-| DEPLOY-ACCESS-GATE-PAGE | 测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18） | feature | P0 |  | J4 |  |  |  |
-| DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
-| DEPLOY-B024-STOREFRONT-MOUNT | 测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=6） | infra | P0 |  | J4 |  |  |  |
-| DOCS-UI-LAUNCH-REQUIREMENTS | 前端 UI 上线全量需求报告（Figma 4428 帧复核，197 个工作包基线，对应 PR #1237） | ops | P0 |  | I3 |  |  |  |
-| DOMAIN-C8-UI-WIRE | 域名工作台接真实 C8 后端接口、KYB T0/T1 门禁与 OX14 解绑回执闭环（UI-DK-08 / P0） | feature | P0 |  |  |  |  |  |
-| ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
-| ENG-24 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | ops | P0 |  |  |  |  |  |
-| ENG-25 | Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度） | ops | P0 | FRZ-05 |  |  |  |  |
-| ENG-25-AGY2-UI-DIRECTIVE | 新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由 | ops | P0 |  |  |  |  |  |
-| ENG-27-DIRECTIVE-MULTI-AI-ROUTING | 升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群 | infra | P0 |  | J2 |  |  |  |
-| ENG-LAUNCH-WAVE1-DISPATCH | 总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵 | ops | P0 |  | J2 |  |  |  |
-| ENG-WAVE4-6X-CARBON-DIRECTIVE | 升级总控作战令为 6 路 carbon 蜂群终局收口矩阵并开启部署五服务默认全探活 | ops | P0 |  | J4 |  |  |  |
-| ENG-WAVE4-LAUNCH-PLAN | 刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况） | ops | P0 |  | J2 |  |  |  |
-| FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 修复商户移动审批登录态的后台生产构建边界 | fix | P0 |  | I3 |  |  |  |
-| FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
-| FIX-BUYER-PAGES-INQUIRY | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C1 |  |  |  |
-| FIX-C6-PUBLISH-LOCAL-SEED | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | fix | P0 | FRZ-03、FRZ-04 | C6 |  |  |  |
-| FIX-C6-PUBLISH-SPEC-PAGES | 修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败 | fix | P0 |  | C6 |  |  |  |
-| FIX-CI-SHARDING-AND-POLICY-LEASE | agents-ci 锁测 3 分片并行提速并放宽开放 PR 同分支过期租约误拦 | infra | P0 | FRZ-05 | J3 |  |  |  |
-| FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
-| FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
-| FIX-D1-ATTRIBUTION-TYPE-IMPORT | 恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3） | fix | P0 | FRZ-08、PKG-12 | D1 |  |  |  |
-| FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | 收紧公开询盘的服务端核验与明确同意要求 | fix | P0 |  | D1 |  |  |  |
-| FIX-ENG-25-POLICY-GATE | 修复 ENG-25 档位 A 硬门禁未在 github/cli.mjs policy() 实际调用的问题 | fix | P0 | FRZ-05 | J1 |  |  |  |
-| FIX-ENG-26-XR-GIT-V2-POLICY | 补齐 Git-v2 下 XR 交叉评审独立身份核验门禁（解锁 XR-* 评审 PR） | infra | P0 |  | J2 |  |  |  |
-| FIX-ENG-DEPLOY-RECEIPT | 测试服部署回执绑定目标提交实际迁移集合并统一两层健康判据 | fix | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
-| FIX-GITHUB-API-RATELIMIT | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | fix | P0 |  |  |  |  |  |
-| FIX-HEALER-SHARDED-CI | 修复 agents-pr-healer 未识别分片 agents-ci.yml 子作业失败的诊断盲区 | fix | P0 |  |  |  |  |  |
-| FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
-| FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权 | fix | P0 |  | J2 |  |  |  |
-| FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
-| FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY | 修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3） | fix | P0 |  | J4 |  |  |  |
-| FIX-LOCKED-TESTS-CI-STABILITY | 将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断 | fix | P0 |  |  |  |  |  |
-| FIX-UI-PR-POLICY-GATE | 放宽纯 UI 与 UI 文档 PR 的门禁误拦（缺失 Git-v2 租约与后端 P0 硬门禁） | fix | P0 |  |  |  |  |  |
-| FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE | 缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
-| FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
-| FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告 | infra | P0 |  | J3 |  |  |  |
-| FIX-VERIFY-LOCKED-TESTS-TIMEOUT | 优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
-| J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  |  |  |
-| LAUNCH-P0-ADMIN-CORE-WIRING | 商户后台核心操作页（开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价收款）接入真实 PostgreSQL API | feature | P0 | FRZ-04、FRZ-05、FRZ-09 | C3 |  |  |  |
-| LAUNCH-P0-INQUIRY-WORKER-PG | 打通买家站 storefront-worker 询盘/举报直连真库 acceptPublicInquiryInDb → 商户收件箱与回复闭环 | chain | P0 | FRZ-04、FRZ-05、PKG-14 | D1 |  |  |  |
-| LAUNCH-P0-PUBLISH-ATOMIC-EDGE | 打通后台发布 DB 事务与静态产物编译上传原子性闭环（默认发布目标、失败保留旧版 V1、重试逐字节一致） | chain | P0 | FRZ-04、FRZ-05、FRZ-09 | C6 |  |  |  |
-| LAUNCH-P0-TESTSERVER-STOREFRONT | 补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收 | infra | P0 | FRZ-09、PKG-14、PKG-16 | J4 |  |  |  |
-| LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | chain | P0 | FRZ-04 |  |  |  |  |
-| LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 测试服同提交 SHA 双服务（waimao-admin + waimao-storefront）真机 PG 18.7 + Playwright 端到端验收回执（P0） | chain | P0 |  | J4 |  |  |  |
-| LEGAL-RESIGN-GATE-ENFORCE | 协议版本与接受记录落库并在发布前强制校验（UI-AU-06 前置） | feature | P0 |  |  |  |  |  |
-| OPS-DUAL-REVIEW-GATE | 运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0） | feature | P0 |  | I1 |  |  |  |
-| OPS-JIT-TENANT-ACCESS | 运营台逐次申请临时只读访问 O39/O15 完整状态机、范围隔离与水印留痕闭环（UI-OP-02b / P0） | feature | P0 |  | I1 |  |  |  |
-| OPS-PLATFORM-CORE-PG-WIRING | 平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0） | feature | P0 |  | J1 |  |  |  |
-| OPS-QUEUES-TICKETS-PG | 运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0） | feature | P0 |  | I1 |  |  |  |
-| OPS-STAFF-ACTION-AUDIT-PG | UI-OP-01 运营写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台 | feature | P0 |  | I1 |  |  |  |
-| OPS-STAFF-AUTH-FACTOR-PG | 运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1） | infra | P0 |  |  |  |  |  |
-| OPS-TENANT-360-READ-PG | 平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0） | feature | P0 |  | I1 |  |  |  |
-| UX-FIX-LOGIN-PRODUCTS-QUOTES | 修复 /login 原型按钮与 /products /quotes 主入口假控件 | fix | P0 | FRZ-04 |  |  |  |  |
-| UX-FIX-NAV-CLEANUP-P1P2 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验 | fix | P0 | FRZ-04 |  |  |  |  |
-| WWW-SIGNUP-INVITE-WIRE | 平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a） | feature | P0 |  | A1 |  |  |  |
-| WWW-W08-TOKEN-CONSUME | W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0） | feature | P0 |  | I7 |  |  |  |
-| XR-ADM-INQ-STUDIO-STATES | 独立交叉评审 ADM-INQ-STUDIO-STATES（PR #1393） | review | P0 |  | D3 |  |  |  |
 | XR-ADM-INQUIRY-CATALOG-ACTIONS-WIRE | 独立交叉评审 ADM-INQUIRY-CATALOG-ACTIONS-WIRE（PR #1272） | review | P0 |  | D2 |  |  |  |
-| XR-ADM-LOGIN-FACTOR-RECOVERY | 独立交叉评审 ADM-LOGIN-FACTOR-RECOVERY（PR #1383） | review | P0 |  | A1 |  |  |  |
 | XR-ADM-MOBILE-APPROVAL-AUTH-LOOP | 独立交叉评审 ADM-MOBILE-APPROVAL-AUTH-LOOP（PR #1274） | review | P0 |  | I3 |  |  |  |
 | XR-ADM-PAYMENTS-LIST-DRAWER-UI | 独立交叉评审 ADM-PAYMENTS-LIST-DRAWER-UI（PR #1288） | review | P0 |  | E3 |  |  |  |
-| XR-ADM-QUOTE-EDITOR-STATES | 独立交叉评审 ADM-QUOTE-EDITOR-STATES（PR #1388） | review | P0 |  | E1 |  |  |  |
-| XR-ADM-SETTINGS-TOTP-RECOVERY | 独立交叉评审 ADM-SETTINGS-TOTP-RECOVERY（PR #1392） | review | P0 |  | A1 |  |  |  |
-| XR-ADM-SIGNUP-VERIFY-TENANT | 独立交叉评审 ADM-SIGNUP-VERIFY-TENANT（PR #1384） | review | P0 |  | A1 |  |  |  |
-| XR-AUTH-MERCHANT-SESSION-FACTOR-PG | 独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储 | review | P0 |  | A1 |  |  |  |
-| XR-BUYER-DSAR-IMPRINT | 独立交叉评审 BUYER-DSAR-IMPRINT（PR #1395） | review | P0 |  | C10 |  |  |  |
-| XR-BUYER-FOOTER-I18N | 独立交叉评审 BUYER-FOOTER-I18N（实现 gemini-agy2 → 评审 gemini-agy4） | review | P0 |  | BUYER |  |  |  |
-| XR-BUYER-QUOTE-CHECKOUT-PG | 独立交叉评审 BUYER-QUOTE-CHECKOUT-PG（实现 swarm → 评审 gemini-agy4）：买家公开报价单与分期收银台真库链 | review | P0 |  | E2 |  |  |  |
-| XR-BUYER-REPORT-FORM-RECEIPT | 独立交叉评审 BUYER-REPORT-FORM-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）：买家站三语 /report 合规举报表单、同源人机验证与脱敏回执渲染器 | review | P0 |  | C10 |  |  |  |
-| XR-DEPLOY-B024-STOREFRONT-MOUNT | 独立交叉评审 DEPLOY-B024-STOREFRONT-MOUNT（实现 gemini → 评审 gemini-agy4）：测试服买家站边缘服务挂载与三段式 Nginx 分流 | review | P0 |  | DEPLOY |  |  |  |
 | XR-DOMAIN-C8-UI-WIRE | 独立交叉评审 DOMAIN-C8-UI-WIRE（PR #1292） | review | P0 |  | C8 |  |  |  |
-| XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
-| XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
-| XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
-| XR-ENG-WAVE4-6X-CARBON-DIRECTIVE | 独立交叉评审 ENG-WAVE4-6X-CARBON-DIRECTIVE（实现 gemini-swarm → 评审 gemini-agy6） | review | P0 |  | ENG |  |  |  |
-| XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 独立交叉评审 FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY（实现 gemini-agy2 → 评审 gemini-agy4） | review | P0 |  | ADM |  |  |  |
-| XR-FIX-DB-ENTRY | 独立交叉评审 FIX-DB-ENTRY（实现 gemini-agy4 → 评审 gemini-agy6）：connectFromEnv / createEntryDb 数据库入口运行时失败关闭守卫 | review | P0 |  | A1 |  |  |  |
-| XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
-| XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
-| XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
-| XR-LAUNCH-P0-ADMIN-CORE-WIRING | 独立交叉评审：商户后台 5 核心操作页接真库 PostgreSQL API（评审 #1213，禁 agy1 自审） | review | P0 |  | I3 |  |  |  |
-| XR-LAUNCH-P0-INQUIRY-WORKER-PG | 独立交叉评审：买家站 storefront-worker 询盘与举报直连真库闭环（评审 #1212，禁 swarm 自审） | review | P0 |  | D1 |  |  |  |
-| XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE | 独立交叉评审：后台发布 DB 事务与静态产物原子落盘闭环（评审 #1215，禁 swarm 自审） | review | P0 |  | C6 |  |  |  |
-| XR-LAUNCH-P0-TESTSERVER-STOREFRONT | 独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审） | review | P0 |  | J4 |  |  |  |
-| XR-LAUNCH-REAL-PG-E2E | 独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审） | review | P0 |  | J4 |  |  |  |
-| XR-LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 独立交叉评审 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT（实现 gemini-swarm → 评审 gemini-agy4） | review | P0 |  | J4 |  |  |  |
-| XR-OPS-STAFF-ACTION-AUDIT-PG | 独立交叉评审 OPS-STAFF-ACTION-AUDIT-PG（PR #1408） | review | P0 |  | I1 |  |  |  |
-| XR-OPS-TENANT-360-READ-PG | 独立交叉评审 OPS-TENANT-360-READ-PG（PR #1394） | review | P0 |  | I1 |  |  |  |
-| XR-WWW-SIGNUP-INVITE-WIRE | 独立交叉评审 WWW-SIGNUP-INVITE-WIRE（PR #1386） | review | P0 |  | A1 |  |  |  |
 | A1-HOME-FACT-REENTRY-DOT5 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-PROVISION-OWNER-RETRY-DOT5 | 验收开户合成事务中断后重试与店主状态回读 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | 锁定工作区协议版本更新后的历史回执与重读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A1 |  |  |  |
@@ -291,6 +157,7 @@
 | ADM-EDITOR-STALE-PREVIEW | 编辑器当前内容预览不再弹出已过期的结果或错误 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-STATE-FRAMES | 编辑器补齐 Figma 116:254 状态画框（editConflict / mobSaved / editSave） | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
 | ADM-EDITOR-THEME-SAVE-BARRIER | 编辑器样式保存等待当前颜色校验，防止旧结果误清新输入 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-UNSAVED-LEAVE-GUARD | 页面编辑器未保存离开守卫与共用确认弹窗接线（UI-OV-01） | feature | P1 | ADM-OVERLAY-CONFIRM-DIALOG | C3 |  |  |  |
 | ADM-EDITOR-VERSION-SCOPE | 编辑器双语保存历史范围与当前选中页面一致 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-FACT-COMPANY-PORTS | 在常用贸易术语查看态按需读取企业档案中的常用港口原文 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-FACT-DNT-INVENTORY | 商户在事实账本按语言对查看禁译词清单 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B7 |  |  |  |
@@ -735,7 +602,6 @@
 | ENG-18-LEGACY-STATUS-NOTE-DOT5 | 为 ENG-18 主线旧阻塞补登记 Git-v2 生效及未结评审证据 | review | P1 | FIX-ENG-18、XR-FIX-ENG-18 | ENG |  |  |  |
 | ENG-CONNECTOR-INBOX-DOCS | 统一连接器普通交付与根工位的分片和自动合并说明 | fix | P1 | ENG-09、ENG-15 | ENG |  |  |  |
 | ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5 | 核对连接器工位的旧交付指令并交总控统一 | review | P1 | ENG-09、ENG-15 | ENG |  |  |  |
-| ENG-GITV2-AUDIT-RECONCILE | 总控逐项核对 Git-v2 租约、历史任务和工位状态 | fix | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | F1-DISCONNECT-METRIC-HISTORY-DOT5 | 锁定社媒断开只撤待发帖、已发指标仍可查 | review | P1 | FRZ-04、FRZ-05、PKG-18 | F1 |  |  |  |
 | F2-CERT-SWEEP-REPLAN-DOT5 | 核对证书分批到期后双平台新排期仅引用有效来源 | review | P1 | PKG-08、PKG-12、PKG-19、PKG-27 | F2 |  |  |  |
 | F2-FACT-PLAN-RPC-DOT5 | 锁定内容计划只引用当前已确认的商品事实 | review | P1 | PKG-04、PKG-08、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
@@ -755,9 +621,11 @@
 | FIX-INBOX-C3-PUCK-DND | 清理 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留、补登变更记录并拦截分片台账越级 task_set passed | fix | P1 |  | J2 |  |  |  |
 | FIX-INBOX-D1-FORM-TRANSPORT | 清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留、补登变更记录并拦截分片非法 task_set 状态流转 | fix | P1 |  | J2 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
+| FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）（释放历史无锁 in_progress 状态回 ready） | fix | P1 | FIX-M-J5-B |  |  |  |  |
 | FIX-POLICY-CONCURRENCY | 为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队 | fix | P1 |  | J2 |  |  |  |
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
 | G1-BUYER-BEACON-INTAKE-DOT5 | 核对买家页访问汇总的第一方接线 | review | P1 | PKG-12、PKG-14、PKG-15、PKG-16、PKG-25、PKG-31 | G1 |  |  |  |
+| G1-BUYER-PAGEVIEW-BEACON | 规划合规的买家页匿名汇总接线 | feature | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
 | G1-PAID-EVENT-REPLAY-DOT5 | 锁定推广浏览重放不虚增商户来源统计 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G1 |  |  |  |
 | G1-PRODUCT-SUCCESSOR-RANK-DOT5 | 锁定旧款下架并关联替代型号后，商品榜不转移历史浏览 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | G1 |  |  |  |
 | G1-SOURCE-LOCALE-READBACK-DOT5 | 锁定商户流量来源换语言重读后不被旧空响应覆盖 | review | P1 | FRZ-04、FRZ-05、PKG-18、ADM-UI、PKG-33 | G1 |  |  |  |
@@ -888,6 +756,11 @@
 | J5-EXPORT-EVIDENCE-DOT5 | 核对 #103 租户导出评审与后续主线的证据边界 | review | P1 | FIX-M-J5-B、XR-FIX-M-J5-B | J5 |  |  |  |
 | J5-PARTIAL-RECONCILE-HANDOFF-DOT5 | 核对开户回执中断后八项对账与九项齐备的交接边界 | review | P1 | FRZ-03、FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | J5-QUARTERLY-REVIEW-HANDOFF-DOT5 | 验收开源组件季度复查在中断、换班重试与目录重建后的交接 | review | P1 | FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
+| M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
+| M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
+| M-G1 | 模块 G1 站点统计（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
+| M-I1 | 模块 I1 平台运营台（R1，9 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2、M-I3 | I1 |  |  |  |
+| M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
 | OPS-APPEAL-REVIEW-WORKBENCH | 运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-AUTOMATION-PAUSE-RESUME | 平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1） | feature | P1 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-CASE | 平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台 | feature | P1 |  | E4 |  |  |  |
@@ -918,6 +791,7 @@
 | SEC-B017-PROD-PROFILE-FAIL-CLOSED | 全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1） | fix | P1 |  | J4 |  |  |  |
 | SEO-PAGE-META-PERSIST | 商户后台：逐页多语标题与描述服务端持久化、站点级标题模板与未核实声明搜索摘要守卫专页（P1） | feature | P1 |  | C9 |  |  |  |
 | SEO-REDIRECT-PERSIST | 站点 301 重定向规则服务端读写持久化、成环双向阻断、失败保稿重试与只读结构化数据规则专页 | feature | P1 |  | C9 |  |  |  |
+| SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
 | SITE-DOMAIN-TLS-ROLLBACK-PG | 站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1） | feature | P1 |  | C6 |  |  |  |
 | TPL-T01-LIGHTING-8P | 买家站 T01 灯饰 8 页三语内置模板与 DL-12 型号询盘上下文（UI-BY-07a / P1） | feature | P1 |  | C1 |  |  |  |
 | TPL-T02-APPLIANCE-8P | 买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1） | feature | P1 |  | C1 |  |  |  |
@@ -1376,6 +1250,8 @@
 | FIX-B3-05-PALETTE | 按品牌颜色样本频次提取主辅色（PR #128 补登） | fix | P2 |  | B3 |  |  |  |
 | FIX-B5-ASSET-ORIGIN-CONTRACT | 补齐素材仓储的图库来源类型（PR #129 补登） | fix | P2 |  | B5 |  |  |  |
 | FIX-B7-GLOSSARY-SCHEMA | 修复 PostgreSQL 迁移后的术语读取与保存（PR #119 补登） | fix | P2 |  | B7 |  |  |  |
+| FIX-CLAIMS-V2-FALLBACK-LEASE-TREE | Git v2 策略的只读 Git 后备：按既有协议核对租约提交的单文件根树 | fix | P2 | FIX-GITHUB-API-RATELIMIT | ENG |  |  |  |
+| FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |
 | FIX-OPS-DETAIL-RSC-BOUNDARY | 修复运营台租户/工单详情页 RSC 服务端边界 500 | feature | P2 |  |  |  |  |  |
 | FRZ09-UI-DESKTOP-TERMS | 买家站桌面条款入口及缺文案状态设计 | feature | P2 | FRZ-09 |  |  |  |  |
 | FRZ09-UI-MOBILE-REPORT | 买家站手机举报交互与模拟回执设计 | feature | P2 | FRZ-09 |  |  |  |  |
@@ -1411,6 +1287,9 @@
 | J5-SBOM-INVENTORY-BINDING-DOT5 | 核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性 | review | P2 | PKG-03、PKG-17 |  |  |  |  |
 | J5-UNIFIED-BACKUP-FLAG | 自托管统一备份审计只承认显式布尔启用标记 | fix | P2 | PKG-17 | J5 |  |  |  |
 | LEGAL-RESIGN-GATE | 商户后台 L08 / A1-09 协议重大更新重签拦截与确认页 | feature | P2 |  |  |  |  |  |
+| M-E2 | 模块 E2 支付机构连接（R2，15 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | E2 |  |  |  |
+| M-F1 | 模块 F1 社媒账号连接（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | F1 |  |  |  |
+| M-F4 | 模块 F4 媒体制作（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-B5 | F4 |  |  |  |
 | OPS-KNOWLEDGE-VALIDATION | 运营台 O42 知识条目编辑后撤销过期的本地校验反馈 | fix | P2 | FRZ-09 |  |  |  |  |
 | OPS-STAFF-AUTH-2FA | 平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08） | feature | P2 |  |  |  |  |  |
 | SEC-CSP-HEADERS | 为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头 | feature | P2 |  |  |  |  |  |
@@ -1424,7 +1303,7 @@
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-M-J5-G-TAIL | FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试） | fix | P3 | FIX-M-J5-G |  |  |  |  |
 
-## 外部阻塞（blocked）· 18
+## 外部阻塞（blocked）· 10
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -1432,78 +1311,22 @@
 | ENG-14 | 调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控（所有者 2026-11-29 15:36Z 在决策卡选“改用 GitHub 原生加开源 Action”：自写的各自分支传输停用、不合入，由 ENG-15 取代。代码与锁定测试保留在提交 fecf032 备查，安全复查 C1–C9 随之作废。） | feature | P1 |  |  |  |  |  |
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库（等 FIX-ENG-16（含所有者在服务器与仓库设置里的操作）） | infra | P1 |  |  |  | TR-000179 |  |
 | ENG-18 | 跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期（等 FIX-ENG-18） | infra | P1 |  | ENG |  | TR-000180 |  |
-| ENG-19 | 多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审（等 FIX-ENG-19） | infra | P0 | ENG-18 |  |  | TR-000181 |  |
-| FIX-FRZ-06 | 修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）（等 FIX-FRZ-06-B） | fix | P0 | XR-FRZ-06 |  |  | TR-000155 |  |
 | FIX-M-I6 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）（等 FIX-M-I6-E） | fix | P1 | XR-M-I6 |  |  | TR-000164、TR-000165、TR-000166 |  |
 | FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测（等 FIX-M-I6-C-R2） | fix | P3 | FIX-M-I6-B |  |  | TR-000189 |  |
 | FIX-M-J3 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）（等 FIX-M-J3-B） | fix | P1 | XR-M-J3 |  |  | TR-000177 |  |
-| FIX-M-J5 | 修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）（等 FIX-M-J5-F（及 FIX-M-J5-B/C）） | fix | P0 | XR-M-J5 |  |  | TR-000160 |  |
 | FIX-M-J5-D | 补 M-J5 余项：J5-09 保留期到期清理逐系统执行留记录；J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（XR-FIX-M-J5-D 交叉评审发现中级问题，待修复） | fix | P1 | FIX-M-J5-B |  |  | TR-000205 |  |
-| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架（等 FIX-FRZ-06 修完交叉评审发现后再回到 passed） | freeze | P0 | FRZ-04、FRZ-05 | J5 |  | TR-000144、TR-000145 |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径（等 FIX-M-J4-BOOT-B） | fix | P1 | FRZ-09 |  |  | TR-000206 |  |
 | M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点）（等 FIX-M-I6 修完交叉评审发现后再回到 passed） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  | TR-000147 |  |
-| M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐） | module | P0 | FRZ-01 | J1 |  | TR-000056 |  |
-| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点）（等 FIX-M-J3 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-08 | J3 |  | TR-000148 |  |
-| M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
-| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 112
+## 等待依赖（pending）· 52
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ADM-OVERLAY-CONFIRM-DIALOG | 商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01） | feature | P0 | ADM-UI-PRIMITIVES | I3 |  |  |  |
-| ADM-QUOTE-PRICE-SOURCE-GUARD | 报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13） | fix | P0 | LAUNCH-P0-ADMIN-CORE-WIRING、ADM-DESK-SALES | E1 |  |  |  |
-| CH-1 | 主链路 1：注册到发布（端到端） | chain | P0 | M-A1、M-A2、M-A3、M-A4、M-A5、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C3、M-C4、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-H1、M-H2、M-H3、M-H4、M-H5、M-H6、M-I3、M-I4、M-J3 |  |  |  |  |
-| CH-2 | 主链路 2：入账到扣费到对账（端到端） | chain | P0 | M-A5、M-G1、M-H1、M-H5、M-I1、M-I2、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
-| CH-3 | 主链路 3：询盘到通知到回复（端到端） | chain | P0 | M-A6、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-D1、M-D2、M-D3、M-D5、M-H1、M-H5、M-J3 |  |  |  |  |
-| CH-4 | 主链路 4：导入到确认到建站（端到端） | chain | P0 | M-A3、M-A4、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C4、M-H1、M-H3、M-H4、M-H5、M-J3 |  |  |  |  |
-| CH-5 | 主链路 5：停用一个租户，九个系统里的数据全部删除（端到端） | chain | P0 | M-A1、M-A2、M-A5、M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-G1、M-H1、M-H2、M-H5、M-H6、M-I1、M-I2、M-I3、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
-| M-A1 | 模块 A1 注册与登录（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | A1 |  |  |  |
-| M-A2 | 模块 A2 组织、成员与权限（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A1 | A2 |  |  |  |
-| M-A3 | 模块 A3 自助开通向导（R1，18 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B1、M-C2、M-A5 | A3 |  |  |  |
-| M-A4 | 模块 A4 企业验证与信任分级（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A4 |  |  |  |
-| M-A5 | 模块 A5 钱包与按量计费（R1，24 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A5 |  |  |  |
-| M-A7 | 模块 A7 帮助与支持（R1，7 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A7 |  |  |  |
-| M-B1 | 模块 B1 资料进件与解析（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H2 | B1 |  |  |  |
-| M-B2 | 模块 B2 事实账本（R1，14 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B2 |  |  |  |
-| M-B3 | 模块 B3 企业与品牌档案（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B3 |  |  |  |
-| M-B4 | 模块 B4 产品信息管理（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B4 |  |  |  |
-| M-B5 | 模块 B5 素材库（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B5 |  |  |  |
-| M-B6 | 模块 B6 行业包：灯饰与小家电全品类（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B6 |  |  |  |
-| M-B7 | 模块 B7 术语库与翻译记忆（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B7 |  |  |  |
-| M-C1 | 模块 C1 站点配置与组件库（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-B6 | C1 |  |  |  |
-| M-C10 | 模块 C10 合规组件与法律页面（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C10 |  |  |  |
-| M-C2 | 模块 C2 AI 建站（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-H1、M-H3 | C2 |  |  |  |
-| M-C3 | 模块 C3 可视化编辑器（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C3 |  |  |  |
-| M-C4 | 模块 C4 AI 对话改站（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C2 | C4 |  |  |  |
-| M-C5 | 模块 C5 多语言与本地化（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-B7 | C5 |  |  |  |
-| M-C6 | 模块 C6 发布、版本与自动质检（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C6 |  |  |  |
-| M-C7 | 模块 C7 买家站点渲染与托管（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C6 | C7 |  |  |  |
-| M-C8 | 模块 C8 域名与证书（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C8 |  |  |  |
-| M-C9 | 模块 C9 搜索与 AI 搜索可见性（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C9 |  |  |  |
-| M-H1 | 模块 H1 模型网关与模型选择（R1，26 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H1 |  |  |  |
-| M-H2 | 模块 H2 工作流（R1，10 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H2 |  |  |  |
-| M-H3 | 模块 H3 提示词与评估（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H3 |  |  |  |
-| M-H4 | 模块 H4 检索与知识（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H1 | H4 |  |  |  |
-| M-H5 | 模块 H5 安全护栏（R1，7 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H5 |  |  |  |
-| M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  |  |  |
-| M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
-| M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
-| OPS-STAFF-IDENTITY-PG | 运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00） | feature | P0 | OPS-STAFF-AUTH-FACTOR-PG |  |  |  |  |
-| XR-DEPLOY-AUTOMERGE-HANDOFF-TEST | 独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test） | review | P0 | DEPLOY-AUTOMERGE-HANDOFF-TEST | J4 |  |  |  |
-| XR-ENG-23 | 交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer） | review | P0 | ENG-23 |  |  |  |  |
-| XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup） | review | P0 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP |  |  |  |  |
-| XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |
-| XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  |  |  |
-| XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | 独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审） | review | P0 | FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | D1 |  |  |  |
-| XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  |  |  |
-| XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  |  |  |
 | ADM-ADMIN-PLAYWRIGHT-AUDIT | 商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复 | fix | P1 | ADM-UI、ADM-DESK-OPS、ADM-DESK-CATALOG、ADM-DESK-SALES | ADM |  |  |  |
 | ADM-AUTOMATION-KILL-SWITCH-UI | 全局自动化一键停止开关与询盘提醒启用回执（UI-DX-22 / GALL·GKEEP·GALLOFF·EAON） | feature | P1 | ADM-DESK-OPS、ADM-INQUIRY-ESCALATION | H6 |  |  |  |
 | ADM-CONTENT-F04-MOUNT | 商户后台按需挂载 F04 询盘通知恢复 8 态面板与 CT 产品内容工作台 6 态面板 | feature | P1 | ADM-CONTENT-F04-STATES | D3 |  |  |  |
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
-| ADM-EDITOR-UNSAVED-LEAVE-GUARD | 页面编辑器未保存离开守卫与共用确认弹窗接线（UI-OV-01） | feature | P1 | ADM-OVERLAY-CONFIRM-DIALOG | C3 |  |  |  |
 | ADM-FACTS-COPY-2FA-UI | 修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI | feature | P1 | ADM-DESK-OPS、ADM-DESK-CATALOG |  |  |  |  |
 | ADM-MOBILE-BOTTOM-SHEETS | 手机底部操作弹层原语 ActionSheet 与 OG08/OG09/OG10 业务弹层（UI-OV-05） | feature | P1 | ADM-UI、ADM-MOBILE-M06-M13 | C5 |  |  |  |
 | ADM-NOTIFY-PREFS-EDIT-UI | 商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07） | feature | P1 | ADM-SETTINGS-INQUIRY-PREFS | A6 |  |  |  |
@@ -1511,16 +1334,10 @@
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | D1-DETAIL-PRODUCT-CONTEXT | 让商户能识别买家在商品详情页询价的具体商品 | fix | P1 | D1-PUBLIC-INQUIRY-TARGET-READ-PG、PKG-10、PKG-14、PKG-16 | D1 |  |  |  |
 | D1-DURABLE-RECEIPT-CONTRACT | 联验三步询盘经同源 Worker 落库后的隐私保护回执 | feature | P1 | D1-PUBLIC-INQUIRY-TARGET-READ-PG、D1-PUBLIC-INQUIRY-INSERT-PG、D1-INQUIRY-FLOW-RECEIPT-UI | D1 |  |  |  |
-| G1-BUYER-PAGEVIEW-BEACON | 规划合规的买家页匿名汇总接线 | feature | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
-| M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
-| M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
 | M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
 | M-D3 | 模块 D3 回复助手与邮件通道（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H1 | D3 |  |  |  |
-| M-G1 | 模块 G1 站点统计（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
-| M-I1 | 模块 I1 平台运营台（R1，9 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2、M-I3 | I1 |  |  |  |
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
-| M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
 | OPS-KYB-PROCESSING-API-WIRE | 挂载平台运营台企业验证乐观锁复核与 O30/O46 数据处理活动登记簿 PostgreSQL HTTP API 路由 | feature | P1 | OPS-MIG-KYB-CASE-VERSION、OPS-MIG-PROCESSING-ACTIVITY | I1 |  |  |  |
 | OPS-LAUNCH-POLISH | 运营台上线前深度审计与交互/无障碍/双视口 Playwright 打磨（/login、12 屏工作台、租户与工单详情） | feature | P1 | OPS-FULL-CONSOLE-SLICE、OPS-O05-O43-DETAILS | I1 |  |  |  |
 | QUOTE-PAY-AC-AFTER-STATES | 买家售后段：订单进度 12 态模板、五阶段里程碑与脱敏运单、无损退款与确认单 PDF、争议隐私剥离与尾款四态（UI-PAY-04） | feature | P1 | QUOTE-PAY-AC-OUTCOME-STATES | E4 |  |  |  |
@@ -1530,7 +1347,6 @@
 | REFERRAL-SHARE-ACCRUAL | 推荐返利仓储：注册绑定、按实际消耗计提与冲回、发放入推荐人钱包、商户与运营读模型 | feature | P1 | REFERRAL-DB | I7 |  |  |  |
 | REFERRAL-SIGNUP-OPEN | 注册开通接入推荐码绑定（注册不再需要邀请码，推荐码选填） | feature | P1 | REFERRAL-SHARE-ACCRUAL | A1 |  |  |  |
 | RENDERER-VISUAL-RTL-PLAYWRIGHT | 买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复 | feature | P1 | C1-BLK2、C1-MOTION-LAYER | C1 |  |  |  |
-| SITE-DELIVERY-SCHEDULE-UI | 站点交付 D08 定时发布排期工作台叠加集成至 /site/releases | feature | P1 | LAUNCH-P0-ADMIN-CORE-WIRING、UX-FIX-NAV-CLEANUP-P1P2 | C6 |  |  |  |
 | WWW-JOIN-OPEN-SIGNUP | 官网 /join：不再要求邀请码，推荐码选填，支持 ?ref=CODE 预填 | feature | P1 | REFERRAL-SPEC | I7 |  |  |  |
 | WWW-LAUNCH-POLISH | 官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收 | feature | P1 | WWW-FULL-PAGES-SLICE、WWW-W08-ACTION-LEGAL | I7 |  |  |  |
 | XR-B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立交叉评审 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4（企业数字替代确认联动档案、待同步清单与编辑器预检） | review | P1 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | B3 |  |  |  |
@@ -1545,58 +1361,95 @@
 | ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |
 | CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
 | CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |
-| FIX-CLAIMS-V2-FALLBACK-LEASE-TREE | Git v2 策略的只读 Git 后备：按既有协议核对租约提交的单文件根树 | fix | P2 | FIX-GITHUB-API-RATELIMIT | ENG |  |  |  |
-| FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
 | FU-M-J5-D-TAIL | XR-FIX-M-J5-D 低级余项：删除拒绝进行中的 PURGE（L1）、导出收尾复查 PURGE（L2）、同号并发清理返回 busy 或 AppError（L3）、截止按 UTC 计算（L4）、chatwoot 清理后同键再开会话新建（L5）、未登记保留期的系统报错（L6）、purgedCount 注释与 UV（L7）、接例行清理调度（L8）（先由非实现方补锁定测试） | fix | P2 | FIX-M-J5-D |  |  |  |  |
 | M-D4 | 模块 D4 客户与线索（R2，7 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2 | D4 |  |  |  |
 | M-D5 | 模块 D5 站点 AI 客服（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H4 | D5 |  |  |  |
 | M-E1 | 模块 E1 报价单与形式发票（R2，11 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D4、M-B4 | E1 |  |  |  |
-| M-E2 | 模块 E2 支付机构连接（R2，15 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | E2 |  |  |  |
 | M-E3 | 模块 E3 收款单与里程碑（R2，10 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-E1、M-E2 | E3 |  |  |  |
 | M-E4 | 模块 E4 对账、退款与争议（R2，6 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-E3 | E4 |  |  |  |
-| M-F1 | 模块 F1 社媒账号连接（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | F1 |  |  |  |
 | M-F2 | 模块 F2 内容计划（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F1、M-B2、M-H1 | F2 |  |  |  |
 | M-F3 | 模块 F3 自动发布与闸门（R2，16 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F2、M-H6 | F3 |  |  |  |
-| M-F4 | 模块 F4 媒体制作（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-B5 | F4 |  |  |  |
 | M-G2 | 模块 G2 询盘漏斗与归因（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-G1 | G2 |  |  |  |
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 20
+## 已通过（passed）· 19
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 保存租户询盘提醒与升级时限（PR #267 补登） | feature | P2 |  | A6 |  | TR-000288、TR-000289 |  |
+| A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登）（PR #220 已合入并具通过证据） | feature | P2 |  | A6 |  | TR-000285 |  |
+| B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登）（PR #125 已合入并具通过证据） | feature | P2 |  | B2 |  | TR-000277 |  |
+| B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登）（PR #237 已合入并具通过证据） | feature | P2 |  | B3 |  | TR-000278 |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
 | D2-PLATFORM-FIRST-REPLY | D2-05 正式平台回复交给发信方后记录询盘首响 | feature | P2 | FRZ-04、PKG-10、PKG-18 | D2 |  | TR-000274 |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | ENG-21 | PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18） | infra | P1 |  |  |  | TR-000273 |  |
-| ENG-22 | 无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并 | infra | P0 |  |  |  | TR-000290 |  |
-| ENG-DEPLOY-RECEIPT | 测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果 | infra | P0 | XR-ENG-16 | J4 |  | TR-000287 |  |
+| FIX-A6-CHANNEL-FALLBACK | 渠道传输异常时继续通知降级（PR #123 补登）（PR #123 已合入并具通过证据） | fix | P2 |  | A6 |  | TR-000275 |  |
 | FIX-C3-PUCK | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  | TR-000261 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
-| FIX-ENG-16 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作） | fix | P0 | XR-ENG-16 |  |  | TR-000253 |  |
-| FIX-ENG-19 | 修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual） | fix | P0 | XR-ENG-19 |  |  | TR-000252 |  |
 | FIX-FRZ-07 | 修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试 | fix | P2 |  |  |  | TR-000249 |  |
+| FIX-G4-03-EVIDENCE | 周报数据不足时不编造建议（PR #127 补登）（PR #127 已合入 main） | fix | P2 |  | G4 |  | TR-000297 |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  | TR-000248 |  |
 | FIX-M-I6-C-R2 | 修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试） | fix | P1 | XR-FIX-M-I6-C |  |  | TR-000250 |  |
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） | fix | P1 | XR-M-J4 |  |  | TR-000178 |  |
 | FU-M-J5-B-TAIL | XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试） | fix | P2 | FIX-M-J5-B |  |  | TR-000272 |  |
-| J4-MIGRATION-UPGRADE-PREFLIGHT | 测试服发布前：只读核验保留库迁移清单与目标版本能否顺序前滚 | infra | P0 | FRZ-03 | J4 |  | TR-000286 |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 136
+## 已完成（completed）· 316
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| ADM-DEVICES-PASSKEYS-UI | 商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）（已合入并通过 XR #1574） | feature | P1 |  | I1 |  | TR-000291 | CP-000387 |
+| ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | 编辑器发布准备必须匹配当前页面与已保存草稿版本（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-09、ADM-UI、PKG-18 | C6 |  | TR-000306 | CP-000387 |
+| ADM-EDITOR-PUBLISH-RELEASE | 修复后台编辑器发布按钮未真实落库（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | C3 |  | TR-000307 | CP-000387 |
+| ADM-INQ-PATCH-EVENTS-API | 商户询盘状态与备注 PATCH 接口及投递记录、事件时间线只读接口（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000308 | CP-000387 |
+| ADM-INQ-STUDIO-STATES | 商户后台：询盘双语回复工作台十子状态、三大真实业务动作闭环与分渠道送达恢复专页（UI-DK-02 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | D3 |  | TR-000309 | CP-000387 |
+| ADM-INQUIRY-CATALOG-ACTIONS-WIRE | 询盘详情底部跟进动作、产品规格同步与报价单 PDF 预览实装（UI-DX-08/11 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | D2 |  | TR-000310 | CP-000387 |
+| ADM-LOGIN-FACTOR-RECOVERY | 商户后台：登录第二因素动态码、一次性恢复码核验与 72 小时安全冷静期恢复申诉工作台（UI-AU-03 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | A1 |  | TR-000311 | CP-000387 |
+| ADM-MOBILE-APPROVAL-AUTH-LOOP | 商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I3 |  | TR-000312 | CP-000387 |
+| ADM-MOBILE-HOME-WIRE | 商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01，补登 #1244 已合入成果）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I3 |  | TR-000313 | CP-000387 |
+| ADM-MOBILE-INQUIRY-DETAIL | 手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | D2 |  | TR-000314 | CP-000387 |
+| ADM-ONBOARDING-FACT-SWIPE | 开通向导免费版面解析结果预览与逐条确认事实工作台（UI-AU-15 / P1）（已合入并通过 XR #1559） | feature | P1 |  | I1 |  | TR-000292 | CP-000387 |
+| ADM-ONBOARDING-RESUME-IMPORT | 开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14）（已合入并通过 XR #1552） | feature | P1 |  | A3 |  | TR-000293 | CP-000387 |
+| ADM-ONBOARDING-STYLE-PREVIEW | 开通向导风格预览（A/B/C 方案、水印预览与版式切换，UI-AU-17a）（已合入并通过 XR #1553） | feature | P1 |  | A3 |  | TR-000294 | CP-000387 |
+| ADM-OVERLAY-CONFIRM-DIALOG | 商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 | ADM-UI-PRIMITIVES | I3 |  | TR-000315 | CP-000387 |
+| ADM-OVERLAY-TOAST-STEPUP | 商户后台全局 Toast 通知与高危动作二次验证弹窗原语（OG05 + OX01，对应 PR #1216）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I3 |  | TR-000316 | CP-000387 |
+| ADM-PAYMENT-REQUEST-DETAIL-API | 收款单详情接口：水单、退款、争议四态（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000317 | CP-000387 |
+| ADM-PAYMENTS-LIST-DRAWER-UI | 商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | E3 |  | TR-000318 | CP-000387 |
+| ADM-QUOTE-EDITOR-STATES | 商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | E1 |  | TR-000319 | CP-000387 |
+| ADM-QUOTE-PRICE-SOURCE-GUARD | 报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | LAUNCH-P0-ADMIN-CORE-WIRING、ADM-DESK-SALES | E1 |  | TR-000321 | CP-000387 |
+| ADM-SETTINGS-TOTP-RECOVERY | 商户后台：两步验证（TOTP）真实绑定、纯本地 SVG 二维码与 10 个一次性恢复码专页（UI-AU-02 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | A1 |  | TR-000322 | CP-000387 |
+| ADM-SIGNUP-VERIFY-TENANT | 商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | A1 |  | TR-000323 | CP-000387 |
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  | TR-000241、TR-000242 | CP-000374 |
+| AUTH-MERCHANT-SESSION-FACTOR-PG | M-A1 商户真实身份会话、0105 auth_factor、恢复码与 login_event 接入 PG 仓储（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | A1 |  | TR-000324 | CP-000387 |
+| B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登）（已合入并通过 XR #1533） | feature | P2 |  | B3 |  | TR-000276 | CP-000387 |
+| B3-COMPANY-WARRANTY-AFTER-SALES-PG | 原子保存质保与售后条款（PR #242 补登）（已合入并通过 XR #1551） | feature | P2 |  | B3 |  | TR-000280、TR-000281、TR-000282 | CP-000387 |
+| BUYER-DSAR-IMPRINT | 买家站点：DSAR 分类型表单与脱敏回执、/legal 站点政策汇总页及 /imprint 法定披露模块化渲染器（UI-BY-03b / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | C10 |  | TR-000325 | CP-000387 |
+| BUYER-FOOTER-I18N | 买家站页脚 Legal / Privacy / Report this site 按页面语言输出并指向 GET 举报页（UI-BY-04 收尾）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000326 | CP-000387 |
+| BUYER-QUOTE-CHECKOUT-PG | 买家端 /_api/quote/:token 改读真库 PG 只读仓储并打通发布编译报价页闭环（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | E1 |  | TR-000327 | CP-000387 |
+| BUYER-REPORT-FORM-RECEIPT | 买家站：三语 /report 合规举报表单、同源人机验证槽位、脱敏回执与零 /_api/* 死链守卫模块化渲染器（UI-BY-04 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | C10 |  | TR-000328 | CP-000387 |
+| BUYER-WORKER-PUBLIC-ENDPOINTS-PG | 买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | C10 |  | TR-000329 | CP-000387 |
 | C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）（XR-C1-VAR APPROVED（docs/engineering/reviews/C1-VAR-cross-review.md，TR-000202）） | feature | P1 |  | C1 |  | TR-000191、TR-000192、TR-000193 | CP-000268 |
 | C3-PUCK-B | 编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试） | feature | P1 | C3-PUCK |  |  | TR-000220 | CP-000346 |
 | C3-PUCK-C | 编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试） | feature | P1 | C3-PUCK-B |  |  | TR-000221 | CP-000347 |
+| C6-PUBLISH-FACT-EXPIRY-UTC | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C6 |  | TR-000330 | CP-000387 |
+| CH-1 | 主链路 1：注册到发布（端到端）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | M-A1、M-A2、M-A3、M-A4、M-A5、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C3、M-C4、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-H1、M-H2、M-H3、M-H4、M-H5、M-H6、M-I3、M-I4、M-J3 |  |  | TR-000456 | CP-000387 |
+| CH-2 | 主链路 2：入账到扣费到对账（端到端）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | M-A5、M-G1、M-H1、M-H5、M-I1、M-I2、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  | TR-000457 | CP-000387 |
+| CH-3 | 主链路 3：询盘到通知到回复（端到端）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | M-A6、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-D1、M-D2、M-D3、M-D5、M-H1、M-H5、M-J3 |  |  | TR-000458 | CP-000387 |
+| CH-4 | 主链路 4：导入到确认到建站（端到端）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | M-A3、M-A4、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C4、M-H1、M-H3、M-H4、M-H5、M-J3 |  |  | TR-000459 | CP-000387 |
+| CH-5 | 主链路 5：停用一个租户，九个系统里的数据全部删除（端到端）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | M-A1、M-A2、M-A5、M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-G1、M-H1、M-H2、M-H5、M-H6、M-I1、M-I2、M-I3、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  | TR-000460 | CP-000387 |
+| COMPILE-MERCHANT-FACTS-FULL-INPUT | 商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | C6 |  | TR-000331 | CP-000387 |
+| D2-AUTO-ASSIGN-SQL | PostgreSQL 收件箱自动分配（PR #126 补登）（已合入并通过 XR #1628） | feature | P2 |  | D2 |  | TR-000283、TR-000284 | CP-000387 |
+| D2-RETENTION-PREVIEW | 查看待清理询盘（只读）（PR #131 补登）（已合入并通过 XR #1640） | feature | P2 |  | D2 |  | TR-000295 | CP-000387 |
+| DEPLOY-ACCESS-GATE-PAGE | 测试服官网去掉访问密码；admin./ops. 用访问密码网页替代浏览器 Basic Auth 弹窗（所有者 2026-12-18）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | J4 |  | TR-000332 | CP-000387 |
+| DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-04、PKG-25 | J4 |  | TR-000333 | CP-000387 |
+| DEPLOY-B024-STOREFRONT-MOUNT | 测试服无损挂载 waimao-storefront.service、三段式域名分流与运行版本页面实测回执（B-024 / INIT_VERSION=6）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  | J4 |  | TR-000334 | CP-000387 |
+| DOCS-UI-LAUNCH-REQUIREMENTS | 前端 UI 上线全量需求报告（Figma 4428 帧复核，197 个工作包基线，对应 PR #1237）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  | I3 |  | TR-000335 | CP-000387 |
+| DOMAIN-C8-UI-WIRE | 域名工作台接真实 C8 后端接口、KYB T0/T1 门禁与 OX14 解绑回执闭环（UI-DK-08 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000336 | CP-000387 |
 | DSN-BLK | 网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma） | feature | P1 |  | C1 |  | TR-000194 | CP-000260 |
 | DSN-BLK3 | Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设 | feature | P1 | DSN-BLK | C1 |  | TR-000209 | CP-000272 |
 | DSN-SEO | Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性） | feature | P1 |  | C9 |  | TR-000208 | CP-000272 |
@@ -1604,6 +1457,7 @@
 | ENG-02 | 恢复能力验收：十二个中断场景实测通过 | infra | P0 | ENG-01 |  |  | TR-000112、TR-000113 | CP-000164 |
 | ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  | TR-000008、TR-000048、TR-000114 | CP-000164 |
 | ENG-04 | 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点 | infra | P0 | ENG-01 |  |  | TR-000009、TR-000049、TR-000115 | CP-000164 |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 | CP-000387 |
 | ENG-06 | 本地备份与恢复演练 | infra | P0 | ENG-01 |  |  | TR-000050、TR-000117、TR-000118 | CP-000164 |
 | ENG-07 | 可复用的项目级 Workflows 与 Agent 规程 | infra | P1 | ENG-01 |  |  | TR-000045、TR-000116 | CP-000164 |
 | ENG-08 | 统一验收脚本 tools/accept | infra | P1 | ENG-01 |  |  | TR-000051、TR-000119 | CP-000164 |
@@ -1613,11 +1467,46 @@
 | ENG-13 | 云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动 | infra | P0 |  |  |  | TR-000131、TR-000132、TR-000133 | CP-000217 |
 | ENG-15 | 多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入 | feature | P0 | ENG-13 |  |  | TR-000134、TR-000135 | CP-000217 |
 | ENG-17 | 工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并） | feature | P0 | ENG-15 |  |  | TR-000152 | CP-000260 |
+| ENG-19 | 多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | ENG-18 |  |  | TR-000181、TR-000304 | CP-000387 |
+| ENG-22 | 无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  |  |  | TR-000290 | CP-000387 |
+| ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | ENG-22 |  |  | TR-000337 | CP-000387 |
+| ENG-24 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  |  |  | TR-000338 | CP-000387 |
+| ENG-25 | Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 | FRZ-05 |  |  | TR-000339 | CP-000387 |
+| ENG-25-AGY2-UI-DIRECTIVE | 新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  |  |  | TR-000340 | CP-000387 |
+| ENG-27-DIRECTIVE-MULTI-AI-ROUTING | 升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  | J2 |  | TR-000341 | CP-000387 |
+| ENG-DEPLOY-RECEIPT | 测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | XR-ENG-16 | J4 |  | TR-000287 | CP-000387 |
+| ENG-GITV2-AUDIT-RECONCILE | 总控逐项核对 Git-v2 租约、历史任务和工位状态（全量 Git-v2 台账对账与审计异常清零完成） | fix | P1 | FRZ-04、PKG-25 | J4 |  | TR-000461 | CP-000387 |
+| ENG-LAUNCH-WAVE1-DISPATCH | 总控下发 P0→P1 全量任务池、多 AI 无限并发 carbon 蜂群作战令与新进 AI 接入矩阵（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  | J2 |  | TR-000342 | CP-000387 |
+| ENG-WAVE4-6X-CARBON-DIRECTIVE | 升级总控作战令为 6 路 carbon 蜂群终局收口矩阵并开启部署五服务默认全探活（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  | J4 |  | TR-000343 | CP-000387 |
+| ENG-WAVE4-LAUNCH-PLAN | 刷新 Wave 4 上线总控任务计划与六赛道作战令（对齐 bb865b03 源码真况）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | ops | P0 |  | J2 |  | TR-000344 | CP-000387 |
+| FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 修复商户移动审批登录态的后台生产构建边界（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | I3 |  | TR-000345 | CP-000387 |
+| FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000346 | CP-000387 |
+| FIX-BUYER-PAGES-INQUIRY | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C1 |  | TR-000347 | CP-000387 |
+| FIX-C6-PUBLISH-LOCAL-SEED | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-03、FRZ-04 | C6 |  | TR-000348 | CP-000387 |
+| FIX-C6-PUBLISH-SPEC-PAGES | 修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | C6 |  | TR-000349 | CP-000387 |
+| FIX-CI-SHARDING-AND-POLICY-LEASE | agents-ci 锁测 3 分片并行提速并放宽开放 PR 同分支过期租约误拦（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-05 | J3 |  | TR-000350 | CP-000387 |
+| FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000351 | CP-000387 |
+| FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000352 | CP-000387 |
+| FIX-D1-ATTRIBUTION-TYPE-IMPORT | 恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-08、PKG-12 | D1 |  | TR-000353 | CP-000387 |
+| FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | 收紧公开询盘的服务端核验与明确同意要求（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | D1 |  | TR-000354 | CP-000387 |
+| FIX-ENG-16 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | XR-ENG-16 |  |  | TR-000253 | CP-000387 |
 | FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  | TR-000237 | CP-000368 |
+| FIX-ENG-19 | 修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | XR-ENG-19 |  |  | TR-000252 | CP-000387 |
+| FIX-ENG-25-POLICY-GATE | 修复 ENG-25 档位 A 硬门禁未在 github/cli.mjs policy() 实际调用的问题（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-05 | J1 |  | TR-000355 | CP-000387 |
+| FIX-ENG-26-XR-GIT-V2-POLICY | 补齐 Git-v2 下 XR 交叉评审独立身份核验门禁（解锁 XR-* 评审 PR）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  | J2 |  | TR-000356 | CP-000387 |
+| FIX-ENG-DEPLOY-RECEIPT | 测试服部署回执绑定目标提交实际迁移集合并统一两层健康判据（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | ENG-DEPLOY-RECEIPT | J4 |  | TR-000305 | CP-000387 |
+| FIX-FRZ-06 | 修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | XR-FRZ-06 |  |  | TR-000155、TR-000299 | CP-000387 |
 | FIX-FRZ-06-AMT | 收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言 | fix | P1 | FIX-FRZ-06 |  |  | TR-000184、TR-000185、TR-000188 | CP-000288 |
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  | TR-000243 | CP-000367 |
 | FIX-FRZ-06-B | 修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试） | fix | P0 | XR-FIX-FRZ-06 |  |  | TR-000227 | CP-000349 |
 | FIX-FRZ-09 | 修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭） | fix | P0 | FRZ-09 | A1 |  | TR-000210、TR-000211、TR-000212 | CP-000274 |
+| FIX-GITHUB-API-RATELIMIT | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000357 | CP-000387 |
+| FIX-HEALER-SHARDED-CI | 修复 agents-pr-healer 未识别分片 agents-ci.yml 子作业失败的诊断盲区（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000358 | CP-000387 |
+| FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000359 | CP-000387 |
+| FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | J2 |  | TR-000360 | CP-000387 |
+| FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | J2 |  | TR-000361 | CP-000387 |
+| FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY | 修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  | J4 |  | TR-000362 | CP-000387 |
+| FIX-LOCKED-TESTS-CI-STABILITY | 将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000363 | CP-000387 |
 | FIX-M-I6-B | M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角 | fix | P2 | FIX-M-I6 |  |  | TR-000170、TR-000171、TR-000172 | CP-000288 |
 | FIX-M-I6-CI | M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR | fix | P2 | FIX-M-I6 |  |  | TR-000187 | CP-000288 |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  | TR-000245 | CP-000369 |
@@ -1626,14 +1515,22 @@
 | FIX-M-I6-F | FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试） | fix | P3 | FIX-M-I6-E |  |  | TR-000244 | CP-000371 |
 | FIX-M-J3-B | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J3 |  |  | TR-000246 | CP-000333 |
 | FIX-M-J4-BOOT-B | 修复 XR-FU-M-J4-BOOT 发现：NODE_ENV=production 必须显式设 APP_PROFILE 并放进共用守卫，admin/www/ops 统一（中-1）；守卫失败后 Node 运行时记日志并退出进程、补回指南说明（低-1）；ADAPTER_MODE 去首尾空白与 APP_PROFILE 口径一致（低-2）；环境配置篡改统一抛 precondition_failed（低-3）（先由非实现方补锁定测试） | fix | P1 | XR-FU-M-J4-BOOT |  |  | TR-000236 | CP-000364 |
+| FIX-M-J5 | 修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | XR-M-J5 |  |  | TR-000160、TR-000302 | CP-000387 |
 | FIX-M-J5-B | 补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试） | fix | P1 |  |  |  | TR-000204 | CP-000298 |
 | FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  | TR-000213、TR-000215 | CP-000294 |
 | FIX-M-J5-G | 修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试） | fix | P2 | XR-FIX-M-J5-F |  |  | TR-000232 | CP-000363 |
+| FIX-UI-PR-POLICY-GATE | 放宽纯 UI 与 UI 文档 PR 的门禁误拦（缺失 Git-v2 租约与后端 P0 硬门禁）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000364 | CP-000387 |
+| FIX-VERIFY-LOCKED-TESTS-BATCH-SIZE | 缩小 verify:locked-tests 单批分片规模（80→30），解除 P0 PR #1222 45m 批次超时阻塞（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-05 | J3 |  | TR-000365 | CP-000387 |
+| FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-05 | J3 |  | TR-000366 | CP-000387 |
+| FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  | J3 |  | TR-000367 | CP-000387 |
+| FIX-VERIFY-LOCKED-TESTS-TIMEOUT | 优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-05 | J3 |  | TR-000368 | CP-000387 |
 | FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 | CP-000001 |
 | FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 | CP-000001 |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 |  | TR-000122、TR-000123、TR-000124 | CP-000171 |
 | FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试（统一验收 78/78（TR-000136）、检查点 CP-000199） | freeze | P0 | FRZ-03 |  |  | TR-000136、TR-000137 | CP-000199 |
 | FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  |  | TR-000038、TR-000039、TR-000040 | CP-000022 |
+| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | freeze | P0 | FRZ-04、FRZ-05 | J5 |  | TR-000144、TR-000145、TR-000298 | CP-000387 |
+| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（FRZ-07 与 FIX-FRZ-07 均已合入评审闭环） | freeze | P2 | FRZ-06 | J5 |  | TR-000151、TR-000296 | CP-000387 |
 | FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 |  | TR-000102、TR-000103、TR-000104 | CP-000138 |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案（XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000198）） | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047、TR-000153 | CP-000266 |
 | FU-EDITOR-PREVIEW-KEY | editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试） | fix | P1 | FU-FRZ-06-SEEDS |  |  | TR-000229 | CP-000352 |
@@ -1642,7 +1539,59 @@
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 | CP-000372 |
 | FU-HMAC-CTRL-CHARS | resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥 | fix | P2 | FU-EDITOR-PREVIEW-KEY |  |  | TR-000230 | CP-000362 |
 | FU-SITESPEC-PATCH-SIZE | sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试） | fix | P1 | C3-PUCK-C |  |  | TR-000247 | CP-000353 |
+| J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  | TR-000369 | CP-000387 |
+| J4-MIGRATION-UPGRADE-PREFLIGHT | 测试服发布前：只读核验保留库迁移清单与目标版本能否顺序前滚（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-03 | J4 |  | TR-000286 | CP-000387 |
+| LAUNCH-P0-ADMIN-CORE-WIRING | 商户后台核心操作页（开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价收款）接入真实 PostgreSQL API（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 | FRZ-04、FRZ-05、FRZ-09 | C3 |  | TR-000320 | CP-000387 |
+| LAUNCH-P0-INQUIRY-WORKER-PG | 打通买家站 storefront-worker 询盘/举报直连真库 acceptPublicInquiryInDb → 商户收件箱与回复闭环（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | FRZ-04、FRZ-05、PKG-14 | D1 |  | TR-000370 | CP-000387 |
+| LAUNCH-P0-PUBLISH-ATOMIC-EDGE | 打通后台发布 DB 事务与静态产物编译上传原子性闭环（默认发布目标、失败保留旧版 V1、重试逐字节一致）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | FRZ-04、FRZ-05、FRZ-09 | C6 |  | TR-000371 | CP-000387 |
+| LAUNCH-P0-TESTSERVER-STOREFRONT | 补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 | FRZ-09、PKG-14、PKG-16 | J4 |  | TR-000372 | CP-000387 |
+| LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 | FRZ-04 |  |  | TR-000373 | CP-000387 |
+| LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 测试服同提交 SHA 双服务（waimao-admin + waimao-storefront）真机 PG 18.7 + Playwright 端到端验收回执（P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | chain | P0 |  | J4 |  | TR-000374 | CP-000387 |
+| LEGAL-RESIGN-GATE-ENFORCE | 协议版本与接受记录落库并在发布前强制校验（UI-AU-06 前置）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000375 | CP-000387 |
+| M-A1 | 模块 A1 注册与登录（R1，15 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | A1 |  | TR-000425 | CP-000387 |
+| M-A2 | 模块 A2 组织、成员与权限（R1，9 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A1 | A2 |  | TR-000426 | CP-000387 |
+| M-A3 | 模块 A3 自助开通向导（R1，18 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B1、M-C2、M-A5 | A3 |  | TR-000436 | CP-000387 |
+| M-A4 | 模块 A4 企业验证与信任分级（R1，13 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A4 |  | TR-000437 | CP-000387 |
+| M-A5 | 模块 A5 钱包与按量计费（R1，24 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A5 |  | TR-000435 | CP-000387 |
+| M-A7 | 模块 A7 帮助与支持（R1，7 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A7 |  | TR-000438 | CP-000387 |
+| M-B1 | 模块 B1 资料进件与解析（R1，15 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H2 | B1 |  | TR-000429 | CP-000387 |
+| M-B2 | 模块 B2 事实账本（R1，14 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B2 |  | TR-000427 | CP-000387 |
+| M-B3 | 模块 B3 企业与品牌档案（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B3 |  | TR-000439 | CP-000387 |
+| M-B4 | 模块 B4 产品信息管理（R1，13 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B4 |  | TR-000440 | CP-000387 |
+| M-B5 | 模块 B5 素材库（R1，9 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B5 |  | TR-000441 | CP-000387 |
+| M-B6 | 模块 B6 行业包：灯饰与小家电全品类（R1，15 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B6 |  | TR-000430 | CP-000387 |
+| M-B7 | 模块 B7 术语库与翻译记忆（R1，5 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B7 |  | TR-000442 | CP-000387 |
+| M-C1 | 模块 C1 站点配置与组件库（R1，9 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-B6 | C1 |  | TR-000431 | CP-000387 |
+| M-C2 | 模块 C2 AI 建站（R1，12 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-H1、M-H3 | C2 |  | TR-000434 | CP-000387 |
+| M-C3 | 模块 C3 可视化编辑器（R1，15 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C3 |  | TR-000443 | CP-000387 |
+| M-C4 | 模块 C4 AI 对话改站（R1，9 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C2 | C4 |  | TR-000444 | CP-000387 |
+| M-C5 | 模块 C5 多语言与本地化（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-B7 | C5 |  | TR-000445 | CP-000387 |
+| M-C6 | 模块 C6 发布、版本与自动质检（R1，12 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C6 |  | TR-000446 | CP-000387 |
+| M-C7 | 模块 C7 买家站点渲染与托管（R1，12 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C6 | C7 |  | TR-000447 | CP-000387 |
+| M-C8 | 模块 C8 域名与证书（R1，13 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C8 |  | TR-000448 | CP-000387 |
+| M-C9 | 模块 C9 搜索与 AI 搜索可见性（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C9 |  | TR-000449 | CP-000387 |
+| M-C10 | 模块 C10 合规组件与法律页面（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C10 |  | TR-000450 | CP-000387 |
+| M-H1 | 模块 H1 模型网关与模型选择（R1，26 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H1 |  | TR-000432 | CP-000387 |
+| M-H2 | 模块 H2 工作流（R1，10 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H2 |  | TR-000428 | CP-000387 |
+| M-H3 | 模块 H3 提示词与评估（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H3 |  | TR-000433 | CP-000387 |
+| M-H4 | 模块 H4 检索与知识（R1，6 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H1 | H4 |  | TR-000451 | CP-000387 |
+| M-H5 | 模块 H5 安全护栏（R1，7 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H5 |  | TR-000452 | CP-000387 |
+| M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  | TR-000453 | CP-000387 |
+| M-I3 | 模块 I3 审计日志（R1，6 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  | TR-000454 | CP-000387 |
+| M-I4 | 模块 I4 计量与成本（R1，8 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  | TR-000455 | CP-000387 |
+| M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-01 | J1 |  | TR-000056 | CP-000387 |
 | M-J2 | 模块 J2 多模型协作规程（R1，9 个功能点） | module | P0 | FRZ-02 | J2 |  | TR-000052、TR-000053、TR-000054 | CP-000031 |
+| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-08 | J3 |  | TR-000148、TR-000300 | CP-000387 |
+| M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | ENG-05 | J4 |  | TR-000150、TR-000301 | CP-000387 |
+| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | module | P0 | FRZ-06 | J5 |  | TR-000146、TR-000303 | CP-000387 |
+| OPS-DUAL-REVIEW-GATE | 运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I1 |  | TR-000376 | CP-000387 |
+| OPS-JIT-TENANT-ACCESS | 运营台逐次申请临时只读访问 O39/O15 完整状态机、范围隔离与水印留痕闭环（UI-OP-02b / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I1 |  | TR-000377 | CP-000387 |
+| OPS-PLATFORM-CORE-PG-WIRING | 平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | J1 |  | TR-000378 | CP-000387 |
+| OPS-QUEUES-TICKETS-PG | 运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I1 |  | TR-000379 | CP-000387 |
+| OPS-STAFF-ACTION-AUDIT-PG | UI-OP-01 运营写操作统一提交门禁、幂等防重与不可篡改审计检索导出工作台（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I1 |  | TR-000380 | CP-000387 |
+| OPS-STAFF-AUTH-FACTOR-PG | 运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | infra | P0 |  |  |  | TR-000381 | CP-000387 |
+| OPS-STAFF-IDENTITY-PG | 运营台登录接真实员工身份：UUID staffId、STAFF_ROLES 角色与本人 TOTP 核验（UI-OP-00）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 | OPS-STAFF-AUTH-FACTOR-PG |  |  | TR-000382 | CP-000387 |
+| OPS-TENANT-360-READ-PG | 平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I1 |  | TR-000383 | CP-000387 |
 | PKG-01 | 纯后端第一批：packages/industry-packs（B6）与 packages/guards（H5/F3/C6 确定性守卫与闸门） | infra | P0 | FRZ-05 |  |  | TR-000058、TR-000059 | CP-000034 |
 | PKG-02 | 纯后端第二批：packages/ai-gateway（H1 路由/脱敏/计量）与 packages/workflows（H2/H6 幂等工作流与授权） | infra | P0 | FRZ-05 |  |  | TR-000060、TR-000061 | CP-000034 |
 | PKG-03 | 纯后端第三批：packages/adapters（FRZ-06/J5 外部系统适配器契约与 local 档位 builtin/sandbox 实现） | infra | P0 | FRZ-05 |  |  | TR-000062、TR-000063 | CP-000034 |
@@ -1680,11 +1629,28 @@
 | PKG-35 | 纯后端第三十五批：tenancy 安全与计费治理扩展（A1-04/06/08/09/10/15 地区信号、RFC6238 TOTP 2FA、10个恢复码+72h申诉、协议重签、邀请码、短信OTP；A5-04/07/19 提前30天价目表、自动充值熔断与税务发票） | feature | P0 |  |  |  | TR-000097 | CP-000134 |
 | PKG-36 | 纯后端第三十六批：ai-gateway + parser + site-engine 扩展（H1-12/17/19/22/24 超时流式、错峰Batch、境内同意台账与新模型三步准入；B1-07/12 异步OCR状态机；C4-05 多页补丁回退、C8-07/09/13 域名健康与SPF/DKIM、B7-05 词条反向联动） | feature | P0 |  |  |  | TR-000096 | CP-000134 |
 | PKG-37 | 纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks） | feature | P0 |  |  |  | TR-000095 | CP-000134 |
+| UX-FIX-LOGIN-PRODUCTS-QUOTES | 修复 /login 原型按钮与 /products /quotes 主入口假控件（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-04 |  |  | TR-000384 | CP-000387 |
+| UX-FIX-NAV-CLEANUP-P1P2 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | FRZ-04 |  |  | TR-000385 | CP-000387 |
+| WWW-SIGNUP-INVITE-WIRE | 平台官网：开户邀请码服务端四态核验、Turnstile 人机门禁与一次性 Handoff 令牌交接（UI-AU-05a）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | A1 |  | TR-000386 | CP-000387 |
+| WWW-W08-TOKEN-CONSUME | W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  | I7 |  | TR-000387 | CP-000387 |
+| XR-ADM-INQ-STUDIO-STATES | 独立交叉评审 ADM-INQ-STUDIO-STATES（PR #1393）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | D3 |  | TR-000388 | CP-000387 |
+| XR-ADM-LOGIN-FACTOR-RECOVERY | 独立交叉评审 ADM-LOGIN-FACTOR-RECOVERY（PR #1383）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000389 | CP-000387 |
+| XR-ADM-QUOTE-EDITOR-STATES | 独立交叉评审 ADM-QUOTE-EDITOR-STATES（PR #1388）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | E1 |  | TR-000390 | CP-000387 |
+| XR-ADM-SETTINGS-TOTP-RECOVERY | 独立交叉评审 ADM-SETTINGS-TOTP-RECOVERY（PR #1392）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000391 | CP-000387 |
+| XR-ADM-SIGNUP-VERIFY-TENANT | 独立交叉评审 ADM-SIGNUP-VERIFY-TENANT（PR #1384）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000392 | CP-000387 |
 | XR-ADM-UI | 交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68） | review | P2 | ADM-UI |  |  | TR-000271 | CP-000374 |
+| XR-AUTH-MERCHANT-SESSION-FACTOR-PG | 独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000393 | CP-000387 |
+| XR-BUYER-DSAR-IMPRINT | 独立交叉评审 BUYER-DSAR-IMPRINT（PR #1395）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | C10 |  | TR-000394 | CP-000387 |
+| XR-BUYER-FOOTER-I18N | 独立交叉评审 BUYER-FOOTER-I18N（实现 gemini-agy2 → 评审 gemini-agy4）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | BUYER |  | TR-000395 | CP-000387 |
+| XR-BUYER-QUOTE-CHECKOUT-PG | 独立交叉评审 BUYER-QUOTE-CHECKOUT-PG（实现 swarm → 评审 gemini-agy4）：买家公开报价单与分期收银台真库链（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | E2 |  | TR-000396 | CP-000387 |
+| XR-BUYER-REPORT-FORM-RECEIPT | 独立交叉评审 BUYER-REPORT-FORM-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）：买家站三语 /report 合规举报表单、同源人机验证与脱敏回执渲染器（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | C10 |  | TR-000397 | CP-000387 |
 | XR-C1-VAR | 交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式 | review | P1 | C1-VAR | C1 |  | TR-000202 | CP-000268 |
 | XR-C3-PUCK | 交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49） | review | P1 | C3-PUCK |  |  | TR-000254 | CP-000345 |
 | XR-C3-PUCK-B | 交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51） | review | P1 | C3-PUCK-B |  |  | TR-000255 | CP-000346 |
 | XR-C3-PUCK-C | 交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54） | review | P1 | C3-PUCK-C |  |  | TR-000256 | CP-000347 |
+| XR-DEPLOY-AUTOMERGE-HANDOFF-TEST | 独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | DEPLOY-AUTOMERGE-HANDOFF-TEST | J4 |  | TR-000398 | CP-000387 |
+| XR-DEPLOY-B024-STOREFRONT-MOUNT | 独立交叉评审 DEPLOY-B024-STOREFRONT-MOUNT（实现 gemini → 评审 gemini-agy4）：测试服买家站边缘服务挂载与三段式 Nginx 分流（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | DEPLOY |  | TR-000399 | CP-000387 |
+| XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | ENG-05 |  |  | TR-000400 | CP-000387 |
 | XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  | TR-000140 | CP-000217 |
 | XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  | TR-000141 | CP-000217 |
 | XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  | TR-000142 | CP-000217 |
@@ -1692,12 +1658,26 @@
 | XR-ENG-17 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | review | P0 | ENG-17 |  |  | TR-000195 | CP-000261 |
 | XR-ENG-18 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-18 | ENG |  | TR-000199 | CP-000267 |
 | XR-ENG-19 | 交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权 | review | P1 | ENG-19 |  |  | TR-000200 | CP-000267 |
+| XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | ENG-22 |  |  | TR-000401 | CP-000387 |
+| XR-ENG-23 | 交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | ENG-23 |  |  | TR-000402 | CP-000387 |
+| XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  | TR-000403 | CP-000387 |
+| XR-ENG-WAVE4-6X-CARBON-DIRECTIVE | 独立交叉评审 ENG-WAVE4-6X-CARBON-DIRECTIVE（实现 gemini-swarm → 评审 gemini-agy6）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | ENG |  | TR-000404 | CP-000387 |
+| XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY | 独立交叉评审 FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY（实现 gemini-agy2 → 评审 gemini-agy4）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | ADM |  | TR-000405 | CP-000387 |
+| XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP |  |  | TR-000406 | CP-000387 |
+| XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  | TR-000407 | CP-000387 |
+| XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  | TR-000408 | CP-000387 |
+| XR-FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | 独立交叉评审：FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT 公开询盘服务端核验与明确同意门禁（禁 swarm 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT | D1 |  | TR-000409 | CP-000387 |
+| XR-FIX-DB-ENTRY | 独立交叉评审 FIX-DB-ENTRY（实现 gemini-agy4 → 评审 gemini-agy6）：connectFromEnv / createEntryDb 数据库入口运行时失败关闭守卫（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000410 | CP-000387 |
+| XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000411 | CP-000387 |
 | XR-FIX-ENG-18 | 交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69） | review | P2 | FIX-ENG-18 |  |  | TR-000266 | CP-000368 |
+| XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | feature | P0 |  |  |  | TR-000412 | CP-000387 |
 | XR-FIX-FRZ-06 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FIX-FRZ-06 |  |  | TR-000196 | CP-000266 |
 | XR-FIX-FRZ-06-AMT | 交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-FRZ-06-AMT |  |  | TR-000222 | CP-000288 |
 | XR-FIX-FRZ-06-AMT-B | 交叉评审 FIX-FRZ-06-AMT-B（实现分支 claude/project-thread-du7ewm-o，PR #67） | review | P2 | FIX-FRZ-06-AMT-B |  |  | TR-000265 | CP-000367 |
 | XR-FIX-FRZ-06-B | 交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48） | review | P1 | FIX-FRZ-06-B |  |  | TR-000257 | CP-000349 |
 | XR-FIX-FRZ-09 | 交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝 | review | P0 | FIX-FRZ-09 | A1 |  | TR-000217 | CP-000274 |
+| XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  | TR-000413 | CP-000387 |
+| XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  | TR-000414 | CP-000387 |
 | XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | review | P1 | FIX-M-I6 |  |  | TR-000207 | CP-000271 |
 | XR-FIX-M-I6-B | 交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-B |  |  | TR-000224 | CP-000288 |
 | XR-FIX-M-I6-C | 交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini） | review | P2 | FIX-M-I6-C |  |  | TR-000226 | CP-000288 |
@@ -1725,7 +1705,17 @@
 | XR-FU-HMAC-CTRL-CHARS | 交叉评审 FU-HMAC-CTRL-CHARS（实现分支 claude/project-thread-du7ewm-i，PR #60） | review | P2 | FU-HMAC-CTRL-CHARS |  |  | TR-000262 | CP-000362 |
 | XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  | TR-000235 | CP-000303 |
 | XR-FU-SITESPEC-PATCH-SIZE | 交叉评审 FU-SITESPEC-PATCH-SIZE sitespec 补丁规模上限、增量记账与深度上限（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-SITESPEC-PATCH-SIZE |  |  | TR-000260 | CP-000353 |
+| XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  | TR-000415 | CP-000387 |
+| XR-LAUNCH-P0-ADMIN-CORE-WIRING | 独立交叉评审：商户后台 5 核心操作页接真库 PostgreSQL API（评审 #1213，禁 agy1 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | I3 |  | TR-000416 | CP-000387 |
+| XR-LAUNCH-P0-INQUIRY-WORKER-PG | 独立交叉评审：买家站 storefront-worker 询盘与举报直连真库闭环（评审 #1212，禁 swarm 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | D1 |  | TR-000417 | CP-000387 |
+| XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE | 独立交叉评审：后台发布 DB 事务与静态产物原子落盘闭环（评审 #1215，禁 swarm 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | C6 |  | TR-000418 | CP-000387 |
+| XR-LAUNCH-P0-TESTSERVER-STOREFRONT | 独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | J4 |  | TR-000419 | CP-000387 |
+| XR-LAUNCH-REAL-PG-E2E | 独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | J4 |  | TR-000420 | CP-000387 |
+| XR-LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT | 独立交叉评审 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT（实现 gemini-swarm → 评审 gemini-agy4）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | J4 |  | TR-000421 | CP-000387 |
 | XR-M-I6 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） | review | P1 | M-I6 |  |  | TR-000159 | CP-000249 |
 | XR-M-J3 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J3 |  |  | TR-000156 | CP-000246 |
 | XR-M-J4 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J4 |  |  | TR-000157 | CP-000247 |
 | XR-M-J5 | 交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J5 |  |  | TR-000158 | CP-000248 |
+| XR-OPS-STAFF-ACTION-AUDIT-PG | 独立交叉评审 OPS-STAFF-ACTION-AUDIT-PG（PR #1408）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | I1 |  | TR-000422 | CP-000387 |
+| XR-OPS-TENANT-360-READ-PG | 独立交叉评审 OPS-TENANT-360-READ-PG（PR #1394）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | I1 |  | TR-000423 | CP-000387 |
+| XR-WWW-SIGNUP-INVITE-WIRE | 独立交叉评审 WWW-SIGNUP-INVITE-WIRE（PR #1386）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000424 | CP-000387 |
