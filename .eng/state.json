@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2cc5fef06d1e870edbc02a90d8dcafdc281ad47323a490b7ff2e288926a28dfb",
+  "head": "64b00cb2720f69e78e3ad58db9927f3322094556df4937acd66f1a6cc5a15662",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 7164,
+  "seq": 7166,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -61911,6 +61911,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-SETTINGS-SECURITY（PR #1424）",
       "updated_at": "2026-12-20T22:06:57.609Z"
+    },
+    "XR-ADM-SETTINGS-TOTP-RECOVERY": {
+      "accept": "verify-review 与 ADM-SETTINGS-TOTP-RECOVERY 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-21T15:16:16.550Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SETTINGS-TOTP-RECOVERY",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P0 任务 ADM-SETTINGS-TOTP-RECOVERY（PR #1392）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 9/9 通过，tsc --noEmit 0 错误，i18n 95/95 完全对称，静态扫描 0 命中；本地纯 SVG 二维码、一次性恢复码与零原始 UUID 透传符合规格，报告见 docs/engineering/reviews/ADM-SETTINGS-TOTP-RECOVERY-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-21T15:16:16.864Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SETTINGS-TOTP-RECOVERY（PR #1392）",
+      "updated_at": "2026-12-21T15:16:16.864Z"
     },
     "XR-ADM-SHARE-PREVIEW-WEEKLY": {
       "accept": "完成 J2-04 六维与限时预览链接安全属性/周报收件人校验/诚实降级核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
