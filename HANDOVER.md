@@ -118,7 +118,9 @@
 
 ### 推荐的下一批任务
 
-没有就绪的任务。
+| ID | 优先级 | 标题 | 验收条件 |
+|---|---|---|---|
+| XR-I7-WWW-SIGNUP-HANDOFF | P1 | 独立交叉评审 I7-WWW-SIGNUP-HANDOFF（PR #1245） | verify-review 与 I7-WWW-SIGNUP-HANDOFF 锁测 6/6 全绿，结论 APPROVED |
 
 ### 恢复指令
 
