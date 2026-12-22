@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D1-DURABLE-RECEIPT-CONTRACT",
+      "title": "独立交叉评审 D1-DURABLE-RECEIPT-CONTRACT（APPROVED）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D1",
+      "deps": [
+        "D1-DURABLE-RECEIPT-CONTRACT"
+      ],
+      "accept": "verify-review 与 D1-DURABLE-RECEIPT-CONTRACT 锁定测试全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D1-DURABLE-RECEIPT-CONTRACT",
+      "text": "完成 D1-DURABLE-RECEIPT-CONTRACT（主线提交 54b68d11f）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/D1-DURABLE-RECEIPT-CONTRACT-cross-review.md。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-D1-DURABLE-RECEIPT-CONTRACT",
+      "title": "完成 D1-DURABLE-RECEIPT-CONTRACT 独立交叉评审（APPROVED）",
+      "summary": "异体审阅主线提交 54b68d11f 及关联锁定测试，六维清单全通过，结论 APPROVED。"
+    }
+  ]
+}
