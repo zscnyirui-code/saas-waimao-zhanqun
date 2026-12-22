@@ -3,7 +3,16 @@
 import { createHash } from 'node:crypto'
 import type { AuditEntry, TenantContext } from '@platform/core'
 import { AppError } from '@platform/core'
-import type { AssignmentPolicy, ContactRecord, CrmInquiriesDeps, InquiryFormQuantityContext, InquiryIntentTier, InquiryRecord, InquiryStatus } from './types.ts'
+import type {
+  AssignmentPolicy,
+  ContactRecord,
+  CrmInquiriesDeps,
+  InquiryFormQuantityContext,
+  InquiryIntentTier,
+  InquiryRecord,
+  InquiryStatus,
+  MerchantNotificationReceipt,
+} from './types.ts'
 
 export interface MutableInquiry {
   id: string
@@ -55,6 +64,7 @@ export interface SubmissionSnapshot {
   readonly fallbackInquiry: InquiryRecord
   readonly merchantNotified: boolean
   readonly notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH'
+  readonly notificationReceipt?: MerchantNotificationReceipt
 }
 
 export interface CrmInquiriesStore {

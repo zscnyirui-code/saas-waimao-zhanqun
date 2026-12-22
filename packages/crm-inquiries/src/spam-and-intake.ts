@@ -19,6 +19,7 @@ import type {
   InquiryRecord,
   InquirySubmissionInput,
   InquirySubmissionResult,
+  MerchantNotificationReceipt,
 } from './types.ts'
 
 /** D1-04 常见免费/公共邮箱域名：不用于推导企业官网域名 */
@@ -360,28 +361,91 @@ async function notifyMerchantWithDegradation(
   store: CrmInquiriesStore,
   tenantId: string,
   idempotencyKey: string,
-): Promise<{ merchantNotified: boolean; notificationChannel: 'EMAIL_FREE' | 'PAID_PUSH' }> {
-  // A6 / A5-14：钱包余额 > 0 走付费实时推送；余额为 0 或预算耗尽自动降级为免费邮件通知
+): Promise<{
+  merchantNotified: boolean
+  notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH'
+  notificationReceipt: MerchantNotificationReceipt
+}> {
+  const notifier = store.deps.merchantNotifier
+  const deliver = async (channel: 'PAID_PUSH' | 'EMAIL_FREE'): Promise<boolean> => {
+    if (!notifier) return true
+    try {
+      return (await notifier({ tenantId, idempotencyKey, channel })).ok
+    } catch (err) {
+      if (err instanceof AppError && err.code !== 'external_unavailable') {
+        throw err
+      }
+      return false
+    }
+  }
+
+  let attemptFailed = false
+  let degraded = false
+
+  // A6 / A5-14：钱包余额 > 0 走付费实时推送；仅在真实投递确认成功后才扣费，失败/余额不足/预算耗尽自动降级为免费邮件通知
   try {
     const wallet = store.deps.walletForTenant(tenantId)
     const avail = await wallet.available()
     if (avail && avail.availableMicros > 0) {
-      const chargeMicros = Math.min(1_000, avail.availableMicros)
-      await wallet.charge({
-        taskKey: 'notify.inquiry_paid_push',
-        costMicrosUsd: chargeMicros,
-        idempotencyKey: `notify:${tenantId}:${idempotencyKey}`,
-      })
-      return { merchantNotified: true, notificationChannel: 'PAID_PUSH' }
+      const paidDelivered = await deliver('PAID_PUSH')
+      if (paidDelivered) {
+        const chargeMicros = Math.min(1_000, avail.availableMicros)
+        await wallet.charge({
+          taskKey: 'notify.inquiry_paid_push',
+          costMicrosUsd: chargeMicros,
+          idempotencyKey: `notify:${tenantId}:${idempotencyKey}`,
+        })
+        return {
+          merchantNotified: true,
+          notificationChannel: 'PAID_PUSH',
+          notificationReceipt: {
+            deliveryStatus: 'DELIVERED',
+            channel: 'PAID_PUSH',
+            billingMode: 'METERED_PAID',
+            chargedMicros: chargeMicros,
+            attemptFailed: false,
+          },
+        }
+      }
+      attemptFailed = true
+      degraded = true
+    } else {
+      degraded = true
     }
   } catch (err) {
     if (err instanceof AppError && (err.code === 'insufficient_balance' || err.code === 'budget_exceeded')) {
-      return { merchantNotified: true, notificationChannel: 'EMAIL_FREE' }
+      degraded = true
+    } else {
+      throw err
     }
-    throw err
   }
 
-  return { merchantNotified: true, notificationChannel: 'EMAIL_FREE' }
+  const emailDelivered = await deliver('EMAIL_FREE')
+  if (emailDelivered) {
+    return {
+      merchantNotified: true,
+      notificationChannel: 'EMAIL_FREE',
+      notificationReceipt: {
+        deliveryStatus: degraded ? 'DEGRADED_FALLBACK' : 'DELIVERED',
+        channel: 'EMAIL_FREE',
+        billingMode: 'FREE_INCLUDED',
+        chargedMicros: 0,
+        attemptFailed,
+      },
+    }
+  }
+
+  return {
+    merchantNotified: false,
+    notificationChannel: 'NONE',
+    notificationReceipt: {
+      deliveryStatus: 'FAILED',
+      channel: 'NONE',
+      billingMode: 'NONE',
+      chargedMicros: 0,
+      attemptFailed: true,
+    },
+  }
 }
 
 export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
@@ -424,6 +488,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         deduplicated: true,
         merchantNotified: existingIdem.merchantNotified,
         notificationChannel: existingIdem.notificationChannel,
+        ...(existingIdem.notificationReceipt ? { notificationReceipt: { ...existingIdem.notificationReceipt } } : {}),
       }
     }
 
@@ -495,6 +560,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
           fallbackInquiry: snapshot,
           merchantNotified: notify.merchantNotified,
           notificationChannel: notify.notificationChannel,
+          notificationReceipt: notify.notificationReceipt,
         })
 
         return {
@@ -502,6 +568,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
           deduplicated: false,
           merchantNotified: notify.merchantNotified,
           notificationChannel: notify.notificationChannel,
+          notificationReceipt: { ...notify.notificationReceipt },
         }
       }
     }
@@ -565,12 +632,20 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
 
     let merchantNotified = false
     let notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' = 'NONE'
+    let notificationReceipt: MerchantNotificationReceipt = {
+      deliveryStatus: 'SKIPPED',
+      channel: 'NONE',
+      billingMode: 'NONE',
+      chargedMicros: 0,
+      attemptFailed: false,
+    }
 
     if (!spam.quarantinedAsSpam && !syntheticProbe) {
       await sendBuyerAutoReceipt(store, { ...input, tenantId, idempotencyKey, buyerName }, buyerEmail)
       const notify = await notifyMerchantWithDegradation(store, tenantId, idempotencyKey)
       merchantNotified = notify.merchantNotified
       notificationChannel = notify.notificationChannel
+      notificationReceipt = notify.notificationReceipt
     }
 
     await recordAudit(store, {
@@ -595,6 +670,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       fallbackInquiry: snapshot,
       merchantNotified,
       notificationChannel,
+      notificationReceipt,
     })
 
     return {
@@ -603,6 +679,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       deduplicated: false,
       merchantNotified,
       notificationChannel,
+      notificationReceipt: { ...notificationReceipt },
     }
   }
 

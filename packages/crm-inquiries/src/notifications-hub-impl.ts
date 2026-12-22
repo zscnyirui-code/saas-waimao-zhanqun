@@ -1,6 +1,6 @@
 // A6 14类事件六渠道通知中心实现：免打扰个人时区计算+安全事件穿透、短时合并窗口、多渠道回退链、WhatsApp计费保护、出站隐私脱敏与15分钟一次性快捷操作短链。
 
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
 import { AppError } from '@platform/core'
 import { renderNotificationCopy } from './notification-event-copy.ts'
@@ -12,6 +12,7 @@ import {
   type NotificationsAndCrmProDeps,
   type QuickActionTokenGrant,
   STANDARD_NOTIFICATION_EVENTS,
+  type TelegramBindingRecord,
 } from './notifications-and-crm-pro.ts'
 import { requireNonEmptyString } from './store.ts'
 
@@ -133,10 +134,27 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   const catalogByCode = new Map<NotificationEventCode, CatalogItem>(catalog.map((item) => [item.code, item]))
 
   const prefsByMember = new Map<string, StoredPreference>()
+  const telegramBindingsByMember = new Map<string, TelegramBindingRecord & { readonly verificationCodeHash: Buffer | null }>()
   const coalescedBatches = new Set<CoalescedBatch>()
   const latestBatchByGroup = new Map<string, CoalescedBatch>()
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
+
+  function hashVerificationCode(code: string): Buffer {
+    return createHash('sha256').update(code, 'utf8').digest()
+  }
+
+  function cloneTelegramBinding(record: TelegramBindingRecord): TelegramBindingRecord {
+    return {
+      tenantId: record.tenantId,
+      userId: record.userId,
+      chatId: record.chatId,
+      handle: record.handle,
+      status: record.status,
+      verifiedAtIso: record.verifiedAtIso,
+      updatedAtIso: record.updatedAtIso,
+    }
+  }
 
   function inMemberQuietHours(pref: StoredPreference, at: Date): boolean {
     if (!pref.quietWindow) return false
@@ -257,7 +275,18 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       return { ok, walletChargedMicros: 0 }
     }
 
-    // WEB_PUSH / TELEGRAM / WECHAT_TEMPLATE
+    if (channel === 'TELEGRAM') {
+      const binding = telegramBindingsByMember.get(`${tenantId}\0${recipientUserId}`)
+      if (binding) {
+        if (binding.status !== 'VERIFIED') {
+          return { ok: false, walletChargedMicros: 0 }
+        }
+        return { ok: await sendTo(binding.chatId), walletChargedMicros: 0 }
+      }
+      return { ok: await sendTo(recipientUserId), walletChargedMicros: 0 }
+    }
+
+    // WEB_PUSH / WECHAT_TEMPLATE
     return { ok: await sendTo(recipientUserId), walletChargedMicros: 0 }
   }
 
@@ -562,6 +591,83 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
   }
 
+  function bindTelegramChannel(input: {
+    readonly tenantId: string
+    readonly userId: string
+    readonly chatId: string
+    readonly handle?: string | null
+    readonly verificationCode: string
+  }): TelegramBindingRecord {
+    const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
+    const userId = requireNonEmptyString(input.userId, 'userId')
+    const chatId = requireNonEmptyString(input.chatId, 'chatId')
+    const verificationCode = requireNonEmptyString(input.verificationCode, 'verificationCode')
+    const handle = input.handle?.trim() ? input.handle.trim() : null
+    const key = `${tenantId}\0${userId}`
+    const existing = telegramBindingsByMember.get(key)
+    const nowIso = getNow().toISOString()
+
+    // A6-13：换绑 chatId 或 handle 时强制重置验证状态，防止旧验证状态越权沿用
+    const sameTarget = existing && existing.chatId === chatId && existing.handle === handle
+    if (sameTarget && existing.status === 'VERIFIED') {
+      return cloneTelegramBinding(existing)
+    }
+
+    const stored: TelegramBindingRecord & { readonly verificationCodeHash: Buffer | null } = {
+      tenantId,
+      userId,
+      chatId,
+      handle,
+      status: 'PENDING_VERIFICATION',
+      verifiedAtIso: null,
+      updatedAtIso: nowIso,
+      verificationCodeHash: hashVerificationCode(verificationCode),
+    }
+    telegramBindingsByMember.set(key, stored)
+    return cloneTelegramBinding(stored)
+  }
+
+  function verifyTelegramBinding(input: { readonly tenantId: string; readonly userId: string; readonly verificationCode: string }): TelegramBindingRecord {
+    const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
+    const userId = requireNonEmptyString(input.userId, 'userId')
+    const verificationCode = requireNonEmptyString(input.verificationCode, 'verificationCode')
+    const key = `${tenantId}\0${userId}`
+    const existing = telegramBindingsByMember.get(key)
+    if (!existing?.verificationCodeHash) {
+      throw new AppError('not_found', '未找到待验证的 Telegram 绑定')
+    }
+    const candidateHash = hashVerificationCode(verificationCode)
+    if (candidateHash.length !== existing.verificationCodeHash.length || !timingSafeEqual(candidateHash, existing.verificationCodeHash)) {
+      throw new AppError('unauthenticated', 'Telegram 绑定验证码不匹配')
+    }
+    const nowIso = getNow().toISOString()
+    const verified: TelegramBindingRecord & { readonly verificationCodeHash: Buffer | null } = {
+      tenantId: existing.tenantId,
+      userId: existing.userId,
+      chatId: existing.chatId,
+      handle: existing.handle,
+      status: 'VERIFIED',
+      verifiedAtIso: nowIso,
+      updatedAtIso: nowIso,
+      verificationCodeHash: null,
+    }
+    telegramBindingsByMember.set(key, verified)
+    return cloneTelegramBinding(verified)
+  }
+
+  function getTelegramBinding(tenantId: string, userId: string): TelegramBindingRecord | null {
+    const tid = requireNonEmptyString(tenantId, 'tenantId')
+    const uid = requireNonEmptyString(userId, 'userId')
+    const existing = telegramBindingsByMember.get(`${tid}\0${uid}`)
+    return existing ? cloneTelegramBinding(existing) : null
+  }
+
+  function unbindTelegramChannel(tenantId: string, userId: string): void {
+    const tid = requireNonEmptyString(tenantId, 'tenantId')
+    const uid = requireNonEmptyString(userId, 'userId')
+    telegramBindingsByMember.delete(`${tid}\0${uid}`)
+  }
+
   return {
     listRegisteredEventCatalog,
     setMemberNotificationPreference,
@@ -570,5 +676,9 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     listInAppInbox,
     createOneTimeQuickActionLink,
     consumeOneTimeQuickActionLink,
+    bindTelegramChannel,
+    verifyTelegramBinding,
+    getTelegramBinding,
+    unbindTelegramChannel,
   }
 }

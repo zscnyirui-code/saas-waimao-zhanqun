@@ -176,9 +176,9 @@ export interface ExtendedPgRepositories {
   upsertNotificationBindingInDb(input: {
     readonly tenantId: string
     readonly userId: string
-    readonly channel: 'WECHAT' | 'WHATSAPP' | 'ZALO' | 'EMAIL'
+    readonly channel: 'WECHAT' | 'WHATSAPP' | 'ZALO' | 'EMAIL' | 'TELEGRAM'
     readonly address: string
-  }): Promise<{ readonly id: string; readonly channel: string; readonly address: string }>
+  }): Promise<{ readonly id: string; readonly channel: string; readonly address: string; readonly verifiedAt: string | null }>
   enqueueNotificationInDb(input: {
     readonly tenantId: string
     readonly userId: string

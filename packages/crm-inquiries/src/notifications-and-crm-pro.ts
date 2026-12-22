@@ -60,6 +60,16 @@ export interface QuickActionTokenGrant {
   readonly actionKind: 'VIEW_INQUIRY' | 'APPROVE_SOCIAL_DRAFT' | 'ACKNOWLEDGE_ALERT'
 }
 
+export interface TelegramBindingRecord {
+  readonly tenantId: string
+  readonly userId: string
+  readonly chatId: string
+  readonly handle: string | null
+  readonly status: 'PENDING_VERIFICATION' | 'VERIFIED'
+  readonly verifiedAtIso: string | null
+  readonly updatedAtIso: string
+}
+
 // ---------------- D2-06 / D3 / D4 ----------------
 
 export interface InquiryInternalNote {
@@ -176,6 +186,16 @@ export interface NotificationsAndCrmProHub {
     readonly actionKind: QuickActionTokenGrant['actionKind']
     readonly targetId: string
   }
+  bindTelegramChannel(input: {
+    readonly tenantId: string
+    readonly userId: string
+    readonly chatId: string
+    readonly handle?: string | null
+    readonly verificationCode: string
+  }): TelegramBindingRecord
+  verifyTelegramBinding(input: { readonly tenantId: string; readonly userId: string; readonly verificationCode: string }): TelegramBindingRecord
+  getTelegramBinding(tenantId: string, userId: string): TelegramBindingRecord | null
+  unbindTelegramChannel(tenantId: string, userId: string): void
 
   // D2-06 询盘内部协作备注、@提及与跟进提醒
   addInquiryInternalNote(

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A6-D1-MERCHANT-NOTIFICATION-RECEIPT",
+      "text": "完成 A6-D1-MERCHANT-NOTIFICATION-RECEIPT（PR #236 补登）：(1) packages/crm-inquiries/src/types.ts 与 store.ts 新增 MerchantNotificationReceipt 结构、可选 merchantNotifier 依赖及幂等快照回执保存；(2) packages/crm-inquiries/src/spam-and-intake.ts 将 notifyMerchantWithDegradation 改为先投递确认再扣费（PAID_PUSH 失败不扣费并自动降级 EMAIL_FREE，双渠道失败报 FAILED 且零扣费，余额为零/垃圾隔离/合成探针精确标注 DEGRADED_FALLBACK 与 SKIPPED），幂等重放复用回执不重复发信不重复扣费；兼容既有全部锁测；(3) 新增锁测 packages/crm-inquiries/tests/a6-d1-merchant-notification-receipt.test.ts（5/5 通过）及 .eng/test-locks/A6-D1-MERCHANT-NOTIFICATION-RECEIPT.json（verify-tests ok: true），biome 0 告警，secret-scan 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "A6-D1-MERCHANT-NOTIFICATION-RECEIPT",
+      "title": "补齐询盘商户通知投递回执与确认后计费语义（PR #236 补登）",
+      "summary": "询盘商户通知回执区分 DELIVERED/DEGRADED_FALLBACK/FAILED/SKIPPED 与计费模式，仅在真实投递确认后扣费，幂等重放不重复扣费。"
+    }
+  ]
+}
