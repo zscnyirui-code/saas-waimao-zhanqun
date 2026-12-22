@@ -108,6 +108,7 @@ export function registerBuiltinProcedures(
         inquiryId: readRequiredString(input.inquiryId, 'inquiryId'),
         currency: readOptionalString(input.currency) ?? 'USD',
         incoterm: readRequiredString(input.incoterm, 'incoterm') as IncotermCode,
+        ...(input.incotermPlace !== undefined ? { incotermPlace: input.incotermPlace as string } : {}),
         lines: Array.isArray(input.lines) ? (input.lines as readonly QuoteLineItem[]) : [],
         payoutAccountId: readRequiredString(input.payoutAccountId, 'payoutAccountId'),
         validUntilIso: readRequiredString(input.validUntilIso, 'validUntilIso'),

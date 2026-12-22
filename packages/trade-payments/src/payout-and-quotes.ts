@@ -58,6 +58,21 @@ function normalizeLineUnit(raw: QuoteLineItem['unit']): QuoteLineItem['unit'] {
   return unit
 }
 
+// 0610_e1_quote.sql incoterm_place 约束：显式传入时去两端空格后 1..200 字符，不含控制字符；未填不推断。
+const MAX_INCOTERM_PLACE = 200
+
+function normalizeIncotermPlace(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined
+  if (typeof raw !== 'string') {
+    throw new AppError('validation_failed', '贸易术语指定地点 incotermPlace 必须为字符串')
+  }
+  const place = raw.trim()
+  if (place.length === 0 || [...place].length > MAX_INCOTERM_PLACE || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(place)) {
+    throw new AppError('validation_failed', `贸易术语指定地点 incotermPlace 去两端空格后须为 1..${MAX_INCOTERM_PLACE} 个字符且不含控制字符`)
+  }
+  return place
+}
+
 function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: QuoteLineItem[]; totalAmountMinor: number } {
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
     throw new AppError('validation_failed', '报价单至少需要包含一条行项目')
@@ -275,6 +290,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
       if (!Object.hasOwn(INCOTERM_TAX_HINTS, input.incoterm)) {
         throw new AppError('validation_failed', `不支持的贸易术语: ${String(input.incoterm)}`)
       }
+      const incotermPlace = normalizeIncotermPlace(input.incotermPlace)
 
       const now = store.now()
       const validUntilMs = requireValidIsoTimeMs(input.validUntilIso, 'validUntilIso')
@@ -308,6 +324,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
         inquiryId,
         currency,
         incoterm: input.incoterm,
+        ...(incotermPlace !== undefined ? { incotermPlace } : {}),
         taxResponsibilityHint: INCOTERM_TAX_HINTS[input.incoterm],
         lines,
         totalAmountMinor,
@@ -332,6 +349,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
           version: quote.version,
           currency: quote.currency,
           totalAmountMinor: quote.totalAmountMinor,
+          ...(incotermPlace !== undefined ? { incotermPlace } : {}),
         },
       })
 
@@ -370,6 +388,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
         inquiryId: oldQuote.inquiryId,
         currency: oldQuote.currency,
         incoterm: oldQuote.incoterm,
+        ...(oldQuote.incotermPlace !== undefined ? { incotermPlace: oldQuote.incotermPlace } : {}),
         taxResponsibilityHint: oldQuote.taxResponsibilityHint,
         lines,
         totalAmountMinor,

@@ -191,7 +191,21 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
 
   const safeDocNumber = escapeHtml(documentNumber)
   const safeCurrency = escapeHtml(quote.currency)
+  let normalizedIncotermPlace: string | undefined
+  if (quote.incotermPlace !== undefined) {
+    if (typeof quote.incotermPlace !== 'string' || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(quote.incotermPlace)) {
+      throw new AppError('invalid_input', 'quote incotermPlace must be single-line text')
+    }
+    const trimmedPlace = quote.incotermPlace.trim()
+    const cpLen = [...trimmedPlace].length
+    if (cpLen < 1 || cpLen > 200) {
+      throw new AppError('invalid_input', 'quote incotermPlace must be 1..200 characters')
+    }
+    normalizedIncotermPlace = trimmedPlace
+  }
+  const incotermWithPlace = normalizedIncotermPlace ? `${quote.incoterm} ${normalizedIncotermPlace}` : quote.incoterm
   const safeIncoterm = escapeHtml(quote.incoterm)
+  const safeIncotermWithPlace = escapeHtml(incotermWithPlace)
   const safeValidUntil = escapeHtml(quote.validUntilIso)
   const safeSellerName = escapeHtml(input.sellerLegalName)
   const safeSellerAddress = escapeHtml(input.sellerAddress)
@@ -287,7 +301,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     `    <div class="status-banner ${bannerModifier}">${escapeHtml(bannerText)}</div>`,
     '    <header>',
     `      <h1>${escapeHtml(labels.docTitle)}</h1>`,
-    `      <p><strong>${escapeHtml(labels.docNumberLabel)}:</strong> ${safeDocNumber} | <strong>${escapeHtml(labels.versionLabel)}:</strong> v${quote.version} | <strong>${escapeHtml(labels.currencyLabel)}:</strong> ${safeCurrency} | <strong>${escapeHtml(labels.incotermLabel)}:</strong> ${safeIncoterm} | <strong>${escapeHtml(labels.validUntilLabel)}:</strong> ${safeValidUntil}</p>`,
+    `      <p><strong>${escapeHtml(labels.docNumberLabel)}:</strong> ${safeDocNumber} | <strong>${escapeHtml(labels.versionLabel)}:</strong> v${quote.version} | <strong>${escapeHtml(labels.currencyLabel)}:</strong> ${safeCurrency} | <strong>${escapeHtml(labels.incotermLabel)}:</strong> ${safeIncotermWithPlace} | <strong>${escapeHtml(labels.validUntilLabel)}:</strong> ${safeValidUntil}</p>`,
     '    </header>',
     '    <div class="parties-grid">',
     '      <section class="party-card">',
@@ -349,7 +363,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
   const plainText = [
     `[${bannerText}]`,
     `${labels.docTitle} — ${documentNumber} (v${quote.version})`,
-    `${labels.currencyLabel}: ${quote.currency} | ${labels.incotermLabel}: ${quote.incoterm} | ${labels.validUntilLabel}: ${quote.validUntilIso}`,
+    `${labels.currencyLabel}: ${quote.currency} | ${labels.incotermLabel}: ${incotermWithPlace} | ${labels.validUntilLabel}: ${quote.validUntilIso}`,
     '',
     `${labels.sellerSectionTitle}: ${input.sellerLegalName}`,
     `${input.sellerAddress}`,

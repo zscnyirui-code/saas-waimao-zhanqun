@@ -46,6 +46,7 @@ export interface MutableQuote {
   inquiryId: string
   currency: string
   incoterm: QuoteVersionRecord['incoterm']
+  incotermPlace?: string
   taxResponsibilityHint: string
   lines: QuoteLineItem[]
   totalAmountMinor: number
@@ -154,6 +155,7 @@ export function cloneQuote(quote: MutableQuote): QuoteVersionRecord {
     inquiryId: quote.inquiryId,
     currency: quote.currency,
     incoterm: quote.incoterm,
+    ...(quote.incotermPlace !== undefined ? { incotermPlace: quote.incotermPlace } : {}),
     taxResponsibilityHint: quote.taxResponsibilityHint,
     lines: quote.lines.map(cloneQuoteLine),
     totalAmountMinor: quote.totalAmountMinor,

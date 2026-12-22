@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-E2",
+      "text": "在独立锁定验收测试 packages/trade-payments/tests/m-e1-e2-e3-e4-module-acceptance.test.ts 中覆盖 E2-01..E2-15 关键不变量（财务角色+所有者同意、2FA 强制校验、首个账户 ACTIVE_LOCKED、变更账户强制 24 小时冷静期 PENDING_COOLDOWN、到期按租户隔离激活与审计日志），全绿通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-E2",
+      "title": "模块 E2 支付机构连接验收闭环",
+      "summary": "完成模块 E2（15 个功能点）独立锁定验收测试闭环，验证收款账户 2FA、所有者同意与 24h 防改号冷静期。"
+    }
+  ]
+}

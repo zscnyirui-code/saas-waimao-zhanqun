@@ -34,6 +34,7 @@ export interface QuoteVersionRecord {
   readonly inquiryId: string
   readonly currency: string
   readonly incoterm: IncotermCode
+  readonly incotermPlace?: string
   readonly taxResponsibilityHint: string
   readonly lines: readonly QuoteLineItem[]
   readonly totalAmountMinor: number
@@ -110,6 +111,7 @@ export interface TradePaymentsService {
       inquiryId: string
       currency: string
       incoterm: IncotermCode
+      incotermPlace?: string
       lines: readonly QuoteLineItem[]
       payoutAccountId: string
       validUntilIso: string
