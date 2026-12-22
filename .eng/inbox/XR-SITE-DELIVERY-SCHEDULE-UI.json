@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-SITE-DELIVERY-SCHEDULE-UI",
+      "title": "独立交叉评审 SITE-DELIVERY-SCHEDULE-UI（PR #1246）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C6",
+      "deps": [],
+      "accept": "verify-review 与 SITE-DELIVERY-SCHEDULE-UI 锁测 4/4 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-SITE-DELIVERY-SCHEDULE-UI",
+      "text": "完成 P1 任务 SITE-DELIVERY-SCHEDULE-UI（PR #1246）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 4/4 通过，tsc --noEmit 0 错误，2 个源码文件危险 DOM 与增量 #hex 均为 0；IANA 时区、DST 调整与 5 分钟至 30 天排期窗口校验符合规格，报告见 docs/engineering/reviews/SITE-DELIVERY-SCHEDULE-UI-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-SITE-DELIVERY-SCHEDULE-UI",
+      "title": "完成 P1 任务 SITE-DELIVERY-SCHEDULE-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅站点定时发布排期时区校验与控制台 UI 闭环（PR #1246），复核 4/4 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
