@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "checkpointNote": "ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+6 项 completed，全仓 0 未结项）",
+  "autoCleanAuditMismatches": true,
+  "completeTasks": [
+    {
+      "id": "XR-ADM-AUTOMATION-KILL-SWITCH-UI",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    },
+    {
+      "id": "XR-ADM-MOBILE-BOTTOM-SHEETS",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    },
+    {
+      "id": "XR-ADM-NOTIFY-PREFS-EDIT-UI",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    },
+    {
+      "id": "XR-CT-WORKBENCH-SHELL",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    },
+    {
+      "id": "XR-J4-CHANGE-RESTORE-PROOF",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    },
+    {
+      "id": "XR-J4-DUAL-WRITE-PHASE-GUARD",
+      "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销"
+    }
+  ]
+}
