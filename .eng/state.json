@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "825a8e12d3866e3de2af95d48514eae677f2d259ee42b0c4876bfc870eb279f9",
+  "head": "655543c9e92b3cefd3ce30b8c27e94e2287ec29a701d0e1495ac53d89551d5ce",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12107,
+  "seq": 12109,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -81134,6 +81134,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-FINANCE-RECON-EXPORTS-cross-review.md）",
       "title": "独立交叉评审 ADM-FINANCE-RECON-EXPORTS（PR #1425）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-GLOSSARY-PARSEJOBS-UI": {
+      "accept": "verify-review 与 ADM-GLOSSARY-PARSEJOBS-UI 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T06:07:22.890Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-GLOSSARY-PARSEJOBS-UI",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 8/8 通过，tsc --noEmit 0 错误，i18n 121/121 完全对称，静态与密钥扫描 0 命中；禁译词表与文档解析任务工作台 RLS+RBAC 查询及四态边界符合规格，报告见 docs/engineering/reviews/ADM-GLOSSARY-PARSEJOBS-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T06:07:23.324Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313）",
+      "updated_at": "2026-12-22T06:07:23.324Z"
     },
     "XR-ADM-HELP-CHANGELOG-SUPPORT-UI": {
       "accept": "verify-review 与 ADM-HELP-CHANGELOG-SUPPORT-UI 锁测 7/7 全绿，结论 APPROVED",
