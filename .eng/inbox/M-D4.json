@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "M-D4",
+      "text": "Added module acceptance lock suite covering D4-01..D4-06 and D4-08 (auto-created contacts & email dedup, corporate domain aggregation excluding free email domains, deal stage transitions & audit logs, inbound email thread aggregation, internal timeline notes with @mentions & followUpDueAtIso, SLA overdue & Day 3/7/14 quote follow-ups, tier tagging & blacklist quarantine, step-up 2FA CSV export with formula-injection guard, SSRF-safe HMAC outbound webhooks, GDPR buyer PII cascade erasure with tombstone SHA-256, cross-tenant isolation, and symmetric zh-CN/en copy) in packages/crm-inquiries/tests/m-d4-d5-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-d4-d5-module-acceptance-tests.json. Full packages/crm-inquiries vitest suite green (41 files, 305 tests), tsc --noEmit passed, biome check passed."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "M-D4",
+      "title": "D4 客户与线索模块验收锁测",
+      "summary": "新增独立模块验收套件覆盖 D4-01..D4-06 与 D4-08（联系人建档去重、企业域名聚合、商机阶段流转、时间线线程归并、跟进提醒、分级黑名单与二次验证防公式注入导出、SSRF 防护 HMAC Webhook、买家 PII 级联擦除、跨租户隔离、审计日志与中英文案），并写入测试锁。"
+    }
+  ]
+}
