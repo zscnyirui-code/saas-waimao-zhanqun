@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "08b21ae7503f24b57c8fc4cbf76e07181105b324677a78b89ae834bc05237f74",
+  "head": "fc8f53a1688ef01b2d14deaa0241d27684a8215a34e6ee9374104b0b982230fe",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11799,
+  "seq": 11800,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32400,11 +32400,17 @@
       "fps": [],
       "id": "ADM-MKT",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 ADM-MKT（PR #73 补登）商户后台九大核心业务域（询盘 Inquiries、客户 Customers/CRM、报价 Quotes、产品 Products、事实 Facts、素材 Assets、营销 Marketing、钱包 Wallet、设置 Settings）接真实库全面审计与验收收口：新增锁定验收测试 apps/admin/tests/adm-mkt-nine-domains-live-wiring.test.ts 及锁单 .eng/test-locks/ADM-MKT.json（sha256: a8ea120b5e77c0fa42a4d75dd7b54ced03af81197ed6eedad4ed0cb6b6b08df1）。覆盖九大入口页强制动态渲染与 requireSession 鉴权、九大 API 路由未登录 401 / 缺库 503 失败关闭 / 非 ACTIVE 成员 403 隔离 / 透传服务端会话与 private, no-store、钱包未开户全 null 不伪造 0、询盘隔离箱 501 诚实未接入，以及 db.ts connectFromEnv 与 boot-guard/demo-workspace-guard 失败关闭契约。",
+          "ts": "2026-12-22T01:38:42.285Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
-      "updated_at": "2026-12-12T14:50:50.705Z"
+      "updated_at": "2026-12-22T01:38:42.285Z"
     },
     "ADM-MOBILE-ANALYTICS-WIRE": {
       "accept": "在独占路径 apps/admin/src/app/mobile/analytics/funnel/** 与独立锁定测试 apps/admin/tests/adm-mobile-analytics-wire.test.ts 内交付 /mobile/analytics/funnel 专页工作台（UI-MB-05a）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 mobile-funnel-model.ts、交互组件 mobile-funnel-workbench.tsx 及递归对称双语字典 messages.{zh-CN,en}.json；2）并发读取 GET /api/analytics/pageviews、GET /api/analytics/traffic-sources、GET /api/analytics/top-products（no-store、零查询参数、卸载自动 abort），支持 7d/30d/90d 时间窗口与来源渠道筛选并展示移动转化漏斗卡（浏览 -> 产品查看 -> 询盘转化）、热门产品与流量来源排行、首次响应时长与表单流失卡；3）严格区分真实零值 0（显示 \"0\"）、null/undefined/未接入观测（显示 \"未知\" / \"Unknown\"，绝不伪造 \"0\" 或 \"0%\"）、500/503 取数失败（A08 单模块故障隔离 + 一键重试，仅重发失败接口）；4）筛选条件下无匹配记录时渲染专属 A09「筛选无记录 + 一键重置筛选」空态；5）遵循 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、390x844 零横向溢出、36 位 UUID 全量脱敏与 J2-03 测试先行一次锁定。",
