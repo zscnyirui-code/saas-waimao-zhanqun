@@ -3,19 +3,19 @@
   "trackId": "track-3",
   "label": "运营台全量 KPI/队列真库接入 + 买家站 storefront.residential-agent.com 挂载",
   "migrationRange": "1035-1039",
-  "updatedAt": "2026-12-22T22:39:54.618Z",
+  "updatedAt": "2026-12-22T23:12:58.977Z",
   "lastPr": 1837,
   "items": {
     "OPS-ALL-PAGES-LIVE-PG": {
       "id": "OPS-ALL-PAGES-LIVE-PG",
       "kind": "feature",
       "title": "运营后台首页 4 大 KPI 卡、全部 5 大审核队列及全部模块页接入真实 PostgreSQL 统计与列表，清零待接入占位",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "STOREFRONT-PUBLIC-DOMAIN-MOUNT": {
       "id": "STOREFRONT-PUBLIC-DOMAIN-MOUNT",
@@ -33,117 +33,117 @@
       "kind": "page",
       "app": "ops",
       "route": "/[section]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/automation-control": {
       "id": "OPS:/automation-control",
       "kind": "page",
       "app": "ops",
       "route": "/automation-control",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/chargeback-cases": {
       "id": "OPS:/chargeback-cases",
       "kind": "page",
       "app": "ops",
       "route": "/chargeback-cases",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/compliance-map": {
       "id": "OPS:/compliance-map",
       "kind": "page",
       "app": "ops",
       "route": "/compliance-map",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/compliance-registry": {
       "id": "OPS:/compliance-registry",
       "kind": "page",
       "app": "ops",
       "route": "/compliance-registry",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/dev-status": {
       "id": "OPS:/dev-status",
       "kind": "page",
       "app": "ops",
       "route": "/dev-status",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/dsar-workflow": {
       "id": "OPS:/dsar-workflow",
       "kind": "page",
       "app": "ops",
       "route": "/dsar-workflow",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/enforcement": {
       "id": "OPS:/enforcement",
       "kind": "page",
       "app": "ops",
       "route": "/enforcement",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/kyb/[caseId]": {
       "id": "OPS:/kyb/[caseId]",
       "kind": "page",
       "app": "ops",
       "route": "/kyb/[caseId]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/login": {
       "id": "OPS:/login",
@@ -163,13 +163,13 @@
       "kind": "page",
       "app": "ops",
       "route": "/notice-authority",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/": {
       "id": "OPS:/",
@@ -228,13 +228,13 @@
       "kind": "page",
       "app": "ops",
       "route": "/tenant-offboard",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/tenants/[tenantId]": {
       "id": "OPS:/tenants/[tenantId]",
@@ -254,26 +254,26 @@
       "kind": "page",
       "app": "ops",
       "route": "/tickets/[ticketId]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "OPS:/wallet-metering": {
       "id": "OPS:/wallet-metering",
       "kind": "page",
       "app": "ops",
       "route": "/wallet-metering",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1837,
-      "mergedSha": null
+      "mergedSha": "34c8d6aa27923dcddc4cc1949bc6aaff2888c12b"
     },
     "STOREFRONT:/": {
       "id": "STOREFRONT:/",
