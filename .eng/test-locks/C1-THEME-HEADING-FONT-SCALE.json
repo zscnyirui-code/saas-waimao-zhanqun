@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-22T00:44:46.148Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-theme-heading-font-scale.test.ts",
+      "sha256": "01ac1a7c9e4b6f5574a13a7069f43da56e711eb1c7e962ab4539f2c2d585c66a"
+    }
+  ]
+}

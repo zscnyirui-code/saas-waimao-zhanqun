@@ -26,6 +26,51 @@ export interface BuyerThemeColors {
   readonly badgeText: string
 }
 
+export const DEFAULT_HEADING_FONT_SCALE = 1.25
+export const MIN_HEADING_FONT_SCALE = 1.1
+export const MAX_HEADING_FONT_SCALE = 1.5
+export const DEFAULT_BASE_FONT_SIZE_PX = 16
+
+export interface HeadingFontSizes {
+  readonly baseSizePx: number
+  readonly scale: number
+  readonly h1Px: number
+  readonly h2Px: number
+  readonly h3Px: number
+  readonly h4Px: number
+}
+
+function roundPx(value: number): number {
+  return Math.round(value * 10000) / 10000
+}
+
+/**
+ * 解析并校验主题标题字号比例（对齐 packages/sitespec/src/theme.ts 区间 [1.1, 1.5]）。
+ * 非法、缺失、非有限数或越界值均安全回退到 DEFAULT_HEADING_FONT_SCALE (1.25)。
+ */
+export function resolveHeadingFontScale(rawScale: unknown): number {
+  if (typeof rawScale === 'number' && Number.isFinite(rawScale) && rawScale >= MIN_HEADING_FONT_SCALE && rawScale <= MAX_HEADING_FONT_SCALE) {
+    return rawScale
+  }
+  return DEFAULT_HEADING_FONT_SCALE
+}
+
+/**
+ * 按主题基准字号与字号比例计算 H1..H4 严格单调递减的像素字号阶梯。
+ */
+export function computeHeadingFontSizes(baseSizePx: number, rawScale: unknown): HeadingFontSizes {
+  const safeBase = typeof baseSizePx === 'number' && Number.isFinite(baseSizePx) && baseSizePx > 0 ? baseSizePx : DEFAULT_BASE_FONT_SIZE_PX
+  const scale = resolveHeadingFontScale(rawScale)
+  return Object.freeze({
+    baseSizePx: safeBase,
+    scale,
+    h1Px: roundPx(safeBase * scale ** 3),
+    h2Px: roundPx(safeBase * scale ** 2),
+    h3Px: roundPx(safeBase * scale),
+    h4Px: roundPx(safeBase),
+  })
+}
+
 export interface BuyerThemePreset {
   readonly id: BuyerThemePresetId
   readonly figmaNodeId: string
@@ -38,6 +83,7 @@ export interface BuyerThemePreset {
     body: string
     mono: string
     baseSizePx: number
+    scale: number
     headingWeight: number
   }>
   readonly radii: Readonly<{ sm: number; md: number; lg: number; pill: number }>
@@ -81,6 +127,7 @@ const WARM_ARCHITECTURAL: BuyerThemePreset = Object.freeze({
     body: '"Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
+    scale: 1.3,
     headingWeight: 600,
   }),
   radii: Object.freeze({ sm: 2, md: 8, lg: 12, pill: 999 }),
@@ -124,6 +171,7 @@ const MIDNIGHT_TECHNICAL: BuyerThemePreset = Object.freeze({
     body: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
+    scale: 1.2,
     headingWeight: 600,
   }),
   radii: Object.freeze({ sm: 8, md: 12, lg: 16, pill: 999 }),
@@ -167,6 +215,7 @@ const INDUSTRIAL_CATALOG: BuyerThemePreset = Object.freeze({
     body: '"Inter", "Noto Sans SC", "Noto Sans TC", system-ui, -apple-system, sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     baseSizePx: 16,
+    scale: 1.25,
     headingWeight: 700,
   }),
   radii: Object.freeze({ sm: 8, md: 12, lg: 16, pill: 999 }),
@@ -194,11 +243,13 @@ export function listBuyerThemePresets(): readonly BuyerThemePreset[] {
  * - 遵循 MWG css-layout / responsive-design / form-factor-adaptation：@container、clamp() 流体字阶、>=44px 触控目标、safe-area-inset
  * - 完整 prefers-reduced-motion: reduce 降级
  */
-export function buildBuyerThemeCss(presetId: BuyerThemePresetId, options?: { readonly includeStickyMobileBar?: boolean }): string {
+export function buildBuyerThemeCss(presetId: BuyerThemePresetId, options?: { readonly includeStickyMobileBar?: boolean; readonly fontScale?: number }): string {
   const preset = getBuyerThemePreset(presetId)
   const c = preset.colors
   const r = preset.radii
   const includeSticky = options?.includeStickyMobileBar ?? true
+  const rawScale = options !== undefined && 'fontScale' in options ? options.fontScale : preset.font.scale
+  const headingSizes = computeHeadingFontSizes(preset.font.baseSizePx, rawScale)
 
   const lines: string[] = [
     `:root {`,
@@ -225,7 +276,11 @@ export function buildBuyerThemeCss(presetId: BuyerThemePresetId, options?: { rea
     `  --bt-font-heading: ${preset.font.heading};`,
     `  --bt-font-body: ${preset.font.body};`,
     `  --bt-font-mono: ${preset.font.mono};`,
-    `  --bt-font-size: ${preset.font.baseSizePx}px;`,
+    `  --bt-font-size: ${headingSizes.baseSizePx}px;`,
+    `  --bt-font-scale: ${headingSizes.scale};`,
+    `  --font-size-h1: ${headingSizes.h1Px}px;`,
+    `  --font-size-h2: ${headingSizes.h2Px}px;`,
+    `  --font-size-h3: ${headingSizes.h3Px}px;`,
     `  --bt-heading-weight: ${preset.font.headingWeight};`,
     `  --bt-radius-sm: ${r.sm}px;`,
     `  --bt-radius-md: ${r.md}px;`,
@@ -255,9 +310,9 @@ export function buildBuyerThemeCss(presetId: BuyerThemePresetId, options?: { rea
     `  margin-block: 0 0.75rem;`,
     `  text-wrap: balance;`,
     `}`,
-    `h1 { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem); }`,
-    `h2 { font-size: clamp(1.2rem, 1rem + 0.9vw, 1.75rem); }`,
-    `h3 { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem); }`,
+    `h1 { font-size: var(--font-size-h1); }`,
+    `h2 { font-size: var(--font-size-h2); }`,
+    `h3 { font-size: var(--font-size-h3); }`,
     `p, li { text-wrap: pretty; }`,
     `img, svg { max-inline-size: 100%; block-size: auto; display: block; }`,
     `a { color: var(--bt-primary); }`,
