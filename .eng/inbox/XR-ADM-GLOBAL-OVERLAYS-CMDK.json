@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-GLOBAL-OVERLAYS-CMDK",
+      "title": "独立交叉评审 ADM-GLOBAL-OVERLAYS-CMDK（PR #1250）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B1",
+      "deps": [],
+      "accept": "verify-review 与 ADM-GLOBAL-OVERLAYS-CMDK 锁测 8/8 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-GLOBAL-OVERLAYS-CMDK",
+      "text": "完成 P1 任务 ADM-GLOBAL-OVERLAYS-CMDK（PR #1250）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 8/8 通过，tsc --noEmit 0 错误，overlays-messages.{en,zh-CN}.json 23/23 完全对称，3 个源码文件危险 DOM 与 #hex 扫描均为 0；Cmd+K 全局命令面板与快速分享原生 dialog 符合规格，报告见 docs/engineering/reviews/ADM-GLOBAL-OVERLAYS-CMDK-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK",
+      "title": "完成 P1 任务 ADM-GLOBAL-OVERLAYS-CMDK 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户后台全局 Cmd+K 命令面板与快速分享弹层（PR #1250），复核 8/8 锁定测试与 23/23 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
