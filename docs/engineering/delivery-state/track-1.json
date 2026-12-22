@@ -3,236 +3,236 @@
   "trackId": "track-1",
   "label": "官网商业级 UI 重塑、ADMIN_URL 修复与 /join 真注册闭环",
   "migrationRange": "1020-1029",
-  "updatedAt": "2026-12-22T22:15:51.653Z",
+  "updatedAt": "2026-12-22T22:54:52.777Z",
   "lastPr": 1830,
   "items": {
     "WWW-ENV-ADMIN-URL": {
       "id": "WWW-ENV-ADMIN-URL",
       "kind": "feature",
       "title": "修复线上官网 ADMIN_URL 环境变量与跨端登录/开户跳转，彻底消灭 localhost:3100 断链",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW-JOIN-REAL-SIGNUP": {
       "id": "WWW-JOIN-REAL-SIGNUP",
       "kind": "feature",
       "title": "打通 /join 真实自助注册建号闭环（创建真实 PostgreSQL 租户、成员、初始站点草稿与登录会话直通后台）",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW-COMMERCIAL-UI-OVERHAUL": {
       "id": "WWW-COMMERCIAL-UI-OVERHAUL",
       "kind": "feature",
       "title": "重塑官网正式品牌 Logo、首屏与全部子页现代商业 SaaS 视觉，清理生硬免责标签与矛盾的邀请码旧文案",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/action/[token]": {
       "id": "WWW:/action/[token]",
       "kind": "page",
       "app": "www",
       "route": "/action/[token]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/cases": {
       "id": "WWW:/cases",
       "kind": "page",
       "app": "www",
       "route": "/cases",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/features": {
       "id": "WWW:/features",
       "kind": "page",
       "app": "www",
       "route": "/features",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/help/[slug]": {
       "id": "WWW:/help/[slug]",
       "kind": "page",
       "app": "www",
       "route": "/help/[slug]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/help": {
       "id": "WWW:/help",
       "kind": "page",
       "app": "www",
       "route": "/help",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/join/invite-wire": {
       "id": "WWW:/join/invite-wire",
       "kind": "page",
       "app": "www",
       "route": "/join/invite-wire",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/join": {
       "id": "WWW:/join",
       "kind": "page",
       "app": "www",
       "route": "/join",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/legal/[[...doc]]": {
       "id": "WWW:/legal/[[...doc]]",
       "kind": "page",
       "app": "www",
       "route": "/legal/[[...doc]]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/": {
       "id": "WWW:/",
       "kind": "page",
       "app": "www",
       "route": "/",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/pricing": {
       "id": "WWW:/pricing",
       "kind": "page",
       "app": "www",
       "route": "/pricing",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/rates": {
       "id": "WWW:/rates",
       "kind": "page",
       "app": "www",
       "route": "/rates",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/status/incidents/[id]": {
       "id": "WWW:/status/incidents/[id]",
       "kind": "page",
       "app": "www",
       "route": "/status/incidents/[id]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/status": {
       "id": "WWW:/status",
       "kind": "page",
       "app": "www",
       "route": "/status",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/templates/[slug]": {
       "id": "WWW:/templates/[slug]",
       "kind": "page",
       "app": "www",
       "route": "/templates/[slug]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     },
     "WWW:/templates": {
       "id": "WWW:/templates",
       "kind": "page",
       "app": "www",
       "route": "/templates",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
       "prNumber": 1830,
-      "mergedSha": null
+      "mergedSha": "42174b56436e7e0830bd6185dce106e22b737c8d"
     }
   }
 }
