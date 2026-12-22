@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-MOBILE-BOTTOM-SHEETS",
+      "title": "独立交叉评审 ADM-MOBILE-BOTTOM-SHEETS（PR #1256）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C5",
+      "deps": [],
+      "accept": "verify-review 与 ADM-MOBILE-BOTTOM-SHEETS 锁测 5/5 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-MOBILE-BOTTOM-SHEETS",
+      "text": "完成 P1 任务 ADM-MOBILE-BOTTOM-SHEETS（PR #1256）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 5/5 通过，tsc --noEmit 0 错误，action-sheets.{en,zh-CN}.json 29/29 完全对称，2 个源码文件危险 DOM 与 #hex 扫描均为 0；原生 dialog 焦点归位与 44px 触控基线符合规格，报告见 docs/engineering/reviews/ADM-MOBILE-BOTTOM-SHEETS-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-ADM-MOBILE-BOTTOM-SHEETS",
+      "title": "完成 P1 任务 ADM-MOBILE-BOTTOM-SHEETS 独立交叉评审（APPROVED）",
+      "summary": "独立审阅移动端通用 ActionSheet 与底部操作弹层（PR #1256），复核 5/5 锁定测试与 29/29 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
