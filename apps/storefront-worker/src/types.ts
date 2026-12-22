@@ -12,6 +12,11 @@ export interface ResolvedPublishedSiteTarget {
   readonly canonicalSiteUrl: string
 }
 
+export interface ResolvedPublishedProductContext {
+  readonly productId: string
+  readonly productName?: string
+}
+
 export interface StorefrontPgEdgeConfig {
   /** 边缘只写数据库连接（edge 入口，仅含 app_public 角色） */
   readonly edgeDb: Db
@@ -23,6 +28,16 @@ export interface StorefrontPgEdgeConfig {
     readonly hostname: string
     readonly pointer: EdgeRoutePointer
   }) => Promise<ResolvedPublishedSiteTarget | null> | ResolvedPublishedSiteTarget | null
+  /**
+   * 可选：将已核实的 (tenantId, siteId, releaseId, landingPath) 映射为该发布版本中对应的商品。
+   * 仅信任同租户、同站、同发布版本的服务端映射，绝不采信隐藏字段或从标题/网址猜测。
+   */
+  readonly resolveProductContext?: (input: {
+    readonly tenantId: string
+    readonly siteId: string | null
+    readonly releaseId: string
+    readonly landingPath: string
+  }) => Promise<ResolvedPublishedProductContext | null> | ResolvedPublishedProductContext | null
 }
 
 export interface StorefrontWorkerConfig {

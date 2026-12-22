@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-DURABLE-RECEIPT-CONTRACT",
+      "text": "已实现并锁定三步询盘经同源 Worker 落库后的隐私保护回执契约：apps/storefront-worker/src/api.ts 新增 computeDurableInquiryReceiptRef（INQ-<16 UPPERCASE HEX>），仅在请求携带 X-Inquiry-Receipt-Mode: durable-ref 且 pgEdge 落库成功后返回 { accepted: true, receiptRef }（不携带时严格保留 { accepted: true }）；apps/renderer/src/buyer-inquiry-flow.ts 发送该请求头、转发 Turnstile 字段并仅接受合法 receiptRef 后才进入已发送状态，未确认/异常/缺令牌时保留预览且不造编号。隔离 PGlite 联验 d1-durable-receipt-contract.test.ts 10/10 通过，既有回归 38/38 通过，锁清单 locks-d1-durable-receipt-contract-tests.json SHA-256 MATCH；当前状态保持 ready（待 coordinator 按状态机推进）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "D1-DURABLE-RECEIPT-CONTRACT",
+      "title": "联验三步询盘经同源 Worker 落库后的隐私保护回执",
+      "summary": "为三步询盘流接入 X-Inquiry-Receipt-Mode: durable-ref 与确定性非识别性凭据 receiptRef（INQ-<16 HEX>），确保落库后才展示、幂等重试仅记一笔、失败保留预览且不泄露内部 ID/联系人/重复身份，锁定 10 项隔离真库联验测试。"
+    }
+  ]
+}
