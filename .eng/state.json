@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "44a1def51fc9591cf76c644b910b1f92d3a5546b2c94aad4e57cbe7bfdd9ef80",
+  "head": "73cce528399ce40336a2a7e3c5ad54993bf88c11beb4f7516740fc0937ce9e46",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12101,
+  "seq": 12103,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -90966,6 +90966,28 @@
       "status": "ready",
       "title": "独立交叉评审 I6-SCHEDULER-LEASE-GENERATION",
       "updated_at": "2026-12-22T05:04:37.957Z"
+    },
+    "XR-I6-SCHEDULER-PROBE-ISOLATION": {
+      "accept": "verify-review 与 I6-SCHEDULER-PROBE-ISOLATION 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T05:59:50.388Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-PROBE-ISOLATION",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-PROBE-ISOLATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-probe-isolation.test.ts 6/6 通过；首页同步/异步异常单点降级、双失败去重计户、累计SLO判健康、上游诊断零泄露及采样器异常任务级隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T05:59:50.720Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-PROBE-ISOLATION",
+      "updated_at": "2026-12-22T05:59:50.720Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
