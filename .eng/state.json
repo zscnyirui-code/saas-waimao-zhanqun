@@ -7895,7 +7895,7 @@
       }
     }
   },
-  "head": "0947c58cc76e9c0c72e318d6c898f879937bfa27c92c64051471b1b8a5d39b9e",
+  "head": "5ed9a75a789287b942833e00b0ae72c36af3954e63c490c23f3f915bd499c361",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22713,7 +22713,7 @@
     }
   },
   "schema": 1,
-  "seq": 12271,
+  "seq": 12275,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -92090,6 +92090,50 @@
       "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 J4-CHANGE-EMPTY-STATEMENT",
       "updated_at": "2026-12-22T11:14:24.562Z"
+    },
+    "XR-J4-CHANGE-RESTORE-PROOF": {
+      "accept": "verify-review 与 J4-CHANGE-RESTORE-PROOF 锁测 42/42 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T12:10:27.072Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-J4-CHANGE-RESTORE-PROOF",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 J4-CHANGE-RESTORE-PROOF 独立交叉评审：verify-tests 1/1 零篡改，vitest j4-change-restore-proof.test.ts 42/42 通过；可信恢复历史三元组绑定、防自报伪造、异常脱敏零缓存、30类畸形请求与历史拦截、复测防回捞及开关查库强联动均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T12:10:27.430Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 J4-CHANGE-RESTORE-PROOF",
+      "updated_at": "2026-12-22T12:10:27.430Z"
+    },
+    "XR-J4-DUAL-WRITE-PHASE-GUARD": {
+      "accept": "verify-review 与 J4-DUAL-WRITE-PHASE-GUARD 锁测 22/22 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T12:10:32.060Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-J4-DUAL-WRITE-PHASE-GUARD",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 J4-DUAL-WRITE-PHASE-GUARD 独立交叉评审：verify-tests 1/1 零篡改，vitest j4-dual-write-phase-guard.test.ts 22/22 通过；10类双写期提前收缩与DO匿名块拦截、6类合法回填与引号/美元引用放行、缺开关与双写违规双报及原有门禁均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T12:10:32.409Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 J4-DUAL-WRITE-PHASE-GUARD",
+      "updated_at": "2026-12-22T12:10:32.409Z"
     },
     "XR-J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。",
