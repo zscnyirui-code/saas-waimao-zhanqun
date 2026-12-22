@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "b333454916a22849bc9e87f78757b0000fbb2a4674b47209f0effab4514b31a1",
+  "head": "10f5f9923ad5a789fff0fdbaf50698507f5a57fa279de79ee37cf697e736ce23",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11776,
+  "seq": 11778,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -86637,6 +86637,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-REVISION-LIMIT",
       "updated_at": "2026-12-21T23:57:11.130Z"
+    },
+    "XR-E4-DISPUTE-STATUS-READ-PG": {
+      "accept": "verify-review 与 E4-DISPUTE-STATUS-READ-PG 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T01:01:13.669Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E4-DISPUTE-STATUS-READ-PG",
+      "kind": "review",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E4-DISPUTE-STATUS-READ-PG 独立交叉评审：verify-tests 1/1 零篡改，vitest e4-dispute-status-read-pg.test.ts 7/7 通过；单次只读 MEMBER 查询、5字段最小投影、四态时间戳保真及财务读权限隔离均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T01:01:14.071Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E4-DISPUTE-STATUS-READ-PG",
+      "updated_at": "2026-12-22T01:01:14.071Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
