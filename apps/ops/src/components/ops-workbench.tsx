@@ -30,14 +30,14 @@ export function OpsConsoleWorkbench({ section, locale, liveData }: { section: Op
       {section === 'overview' ? <OverviewWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'tenants' ? <TenantsWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'trust-safety' ? <TrustSafetyWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
-      {section === 'kyb' ? <KybWorkbench wb={wb} /> : null}
+      {section === 'kyb' ? <KybWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'audit' ? <AuditWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
-      {section === 'model-gateway' ? <ModelGatewayWorkbench wb={wb} /> : null}
-      {section === 'metering' ? <MeteringWorkbench wb={wb} /> : null}
-      {section === 'compliance' ? <ComplianceWorkbench wb={wb} /> : null}
+      {section === 'model-gateway' ? <ModelGatewayWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
+      {section === 'metering' ? <MeteringWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
+      {section === 'compliance' ? <ComplianceWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'knowledge' ? <KnowledgeWorkbench wb={wb} /> : null}
-      {section === 'observability' ? <ObservabilityWorkbench wb={wb} /> : null}
-      {section === 'feature-flags' ? <FeatureFlagsWorkbench wb={wb} /> : null}
+      {section === 'observability' ? <ObservabilityWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
+      {section === 'feature-flags' ? <FeatureFlagsWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'staff' ? <StaffWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
     </div>
   )

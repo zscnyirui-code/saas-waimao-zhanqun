@@ -467,9 +467,24 @@ export function KybWorkbench({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label={kyb.kpis.pendingKyb.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={kyb.kpis.pendingKyb.hint} />
-        <KpiCard label={kyb.kpis.highRiskPayout.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={kyb.kpis.highRiskPayout.hint} />
-        <KpiCard label={kyb.kpis.supplementHeld.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={kyb.kpis.supplementHeld.hint} />
+        <KpiCard
+          label={kyb.kpis.pendingKyb.label}
+          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts.kyb ?? 0) : wb.common.emptyDash}
+          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          hint={kyb.kpis.pendingKyb.hint}
+        />
+        <KpiCard
+          label={kyb.kpis.highRiskPayout.label}
+          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts['high-risk-payout'] ?? 0) : wb.common.emptyDash}
+          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          hint={kyb.kpis.highRiskPayout.hint}
+        />
+        <KpiCard
+          label={kyb.kpis.supplementHeld.label}
+          value={liveData?.connected ? '0' : wb.common.emptyDash}
+          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          hint={kyb.kpis.supplementHeld.hint}
+        />
       </div>
 
       <section className="rounded-[var(--radius-card)] border border-warn/25 bg-warn-soft p-4">

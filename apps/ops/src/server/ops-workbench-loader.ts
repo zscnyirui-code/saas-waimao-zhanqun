@@ -1,6 +1,7 @@
 const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 type OpsTx = { query: <R = Record<string, unknown>>(sql: string, params?: readonly unknown[]) => Promise<{ rows: readonly R[] }> }
+
 import type { OpsSectionSlug } from '@/components/ops-nav'
 import type { OpsLiveSectionData, OpsLiveTenantDetailData, OpsOverviewLiveMetrics, OpsOverviewQueueRow } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
@@ -244,7 +245,8 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
       return { connected: true, staff, staffDirectory }
     }
 
-    return { connected: true, staff }
+    const overviewMetrics = await queryOpsOverviewMetricsFromDb(db, staff.staffId)
+    return { connected: true, staff, overviewMetrics }
   } catch {
     return { connected: false }
   }
