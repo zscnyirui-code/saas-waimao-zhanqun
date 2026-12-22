@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "FIX-M-J5-E",
+      "text": "Wave 7 Lane 4 completed FIX-M-J5-E: removed hand-filled releaseAgeDays from infra/selfhosted/selfhosted-stack.json and recorded verifiable https upstreamReleaseUrl + ISO upstreamPublishedAt for all 9 R1 services; loadDefaultSelfHostedSpecs() dynamically computes releaseAgeDays from upstreamPublishedAt; auditSelfHostedSpecs() validates https upstreamReleaseUrl and fails closed when either releaseAgeDays or derived upstreamPublishedAt age is < 14 days; registerComponentDecision() requires versionReleasedAt and https upstreamReleaseUrl on ADOPTED, evaluates the 14-day soak gate against DB now(), and records pinned_at = now() in SQL (ignoring caller-supplied pinnedAt). Locked tests: packages/oss-governance/tests/fix-m-j5-e-release-gate.test.ts (8/8 passed), lock manifest .eng/test-locks/locks-fix-m-j5-e-tests.json. Full packages/oss-governance suite: 30/30 files, 246/246 tests passed (PGlite; 未在真实 PostgreSQL 验证)."
+    }
+  ]
+}

@@ -709,10 +709,10 @@ const IPV4_LIKE_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/
 export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock }): SiteAnalyticsAdapter {
   const orgs = createTenantOrgTracker('umami')
   const now = opts?.now ?? (() => new Date())
-  // 每次访问带一条时间戳与访客日哈希，供保留期清理按明细删除
+  // 每次访问带一条时间戳与访客日哈希，供保留期清理按明细删除；seenVisitorHashes 独立保存以免清理明细后重复计 UV
   const eventsByTenantSite = new Map<
     string,
-    { tenantId: string; siteId: string; views: { atMs: number; hash: string }[]; pageViews: number; uniqueVisitors: number }
+    { tenantId: string; siteId: string; views: { atMs: number; hash: string }[]; seenVisitorHashes: Set<string>; pageViews: number; uniqueVisitors: number }
   >()
   const visitorsOf = (b: { views: readonly { hash: string }[] }): Set<string> => new Set(b.views.map((v) => v.hash))
 
@@ -737,6 +737,7 @@ export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock })
       for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
         if (bucket.tenantId === tenantId) {
           deletedCount += bucket.views.length
+          bucket.seenVisitorHashes.clear()
           eventsByTenantSite.delete(key)
         }
       }
@@ -754,7 +755,7 @@ export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock })
         if (bucket.tenantId !== tenantId) continue
         const keep = bucket.views.filter((v) => v.atMs >= cutoffMs)
         purgedCount += bucket.views.length - keep.length
-        // 累计汇总（pageViews / uniqueVisitors）不随明细清理递减
+        // 累计汇总（pageViews / uniqueVisitors）与 seenVisitorHashes 不随明细清理递减
         bucket.views = keep
       }
       return { purgedCount, proofId: retentionProofId('umami', tenantId, cutoffMs) }
@@ -803,10 +804,13 @@ export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock })
       const key = `${tid}\0${input.siteId}`
       let bucket = eventsByTenantSite.get(key)
       if (!bucket) {
-        bucket = { tenantId: tid, siteId: input.siteId, views: [], pageViews: 0, uniqueVisitors: 0 }
+        bucket = { tenantId: tid, siteId: input.siteId, views: [], seenVisitorHashes: new Set<string>(), pageViews: 0, uniqueVisitors: 0 }
         eventsByTenantSite.set(key, bucket)
       }
-      if (!bucket.views.some((v) => v.hash === vhash)) bucket.uniqueVisitors += 1
+      if (!bucket.seenVisitorHashes.has(vhash)) {
+        bucket.seenVisitorHashes.add(vhash)
+        bucket.uniqueVisitors += 1
+      }
       bucket.pageViews += 1
       bucket.views.push({ atMs: now().getTime(), hash: vhash })
       return { eventId: `um-ev-${randomUUID()}` }

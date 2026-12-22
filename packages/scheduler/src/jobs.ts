@@ -218,6 +218,7 @@ export async function executeScheduledJob(
       let overdueCount = 0
       let deletedSpam = 0
       let deletedExpiredNormal = 0
+      let externalRetentionPurgeRuns = 0
 
       for (const tenantId of tenantIds) {
         const purged = runtime.crmInquiries.purgeExpiredInquiries(tenantId)
@@ -226,6 +227,11 @@ export async function executeScheduledJob(
 
         const overdue = runtime.crmInquiries.findOverdueUnrespondedInquiries(tenantId)
         overdueCount += overdue.length
+
+        if (deps.purgeExternalTenantSystems) {
+          await deps.purgeExternalTenantSystems(tenantId, randomUUID())
+          externalRetentionPurgeRuns += 1
+        }
       }
 
       return {
@@ -234,6 +240,7 @@ export async function executeScheduledJob(
         deletedSpam,
         deletedExpiredNormal,
         totalPurged: deletedSpam + deletedExpiredNormal,
+        externalRetentionPurgeRuns,
       }
     }
 

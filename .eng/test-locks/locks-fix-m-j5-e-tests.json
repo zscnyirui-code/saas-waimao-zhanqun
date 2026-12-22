@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-21T23:34:57.000Z",
+  "files": [
+    {
+      "path": "packages/oss-governance/tests/fix-m-j5-e-release-gate.test.ts",
+      "sha256": "86bc802d0c147c24c6aedc205a54f7129cfcdbdabb191f773fdec1e9555d7297"
+    }
+  ]
+}
