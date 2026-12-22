@@ -3,8 +3,10 @@ export { computeTextSimilarity, evaluateSocialPublishGates } from './f3-social-g
 export {
   buildBuyerSafeContext,
   checkInputLimits,
+  createInjectionClassifierDetector,
   DEFAULT_INPUT_LIMITS,
   detectPromptInjection,
+  type InjectionClassifierDetectorOptions,
   scanClaimsAndOutput,
   wrapUntrustedData,
 } from './h5-guardrails.ts'

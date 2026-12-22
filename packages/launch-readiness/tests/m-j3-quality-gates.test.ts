@@ -1,6 +1,8 @@
 // M-J3 验收测试（J2-03 测试先行）：九层测试金字塔、六十模块覆盖与跨系统质量门禁验收套件（PGlite、进程内适配器）。
 // 2026-12-02 按 docs/engineering/reviews/M-J3-cross-review.md 裁定，由独立测试作者把对真实仓库的“60/60 覆盖”“总体全绿”“真库/九大开源系统”
 // 断言改为结构性断言；覆盖判定规则与接口约定见同目录 fix-m-j3-review-findings.test.ts 顶部注释。
+// 2026-12-22 按 FIX-M-J3-C（经所有者批准并贴 agents:manual）：模型评估未验证（未注入真实 predict 或回放输出）时，
+// modelEvalPassed 与 passed 不得为 true（失败关闭）；注入已验证模型预测或回放输出时方可通过。
 // 覆盖规格：docs/spec/modules/J3-测试与质量门禁.md 全部完成定义与模块通用完成标准。
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -179,14 +181,31 @@ describe('M-J3 九层测试金字塔、六十模块覆盖与跨系统质量门�
   })
 
   // ---------- 6. 模型评估与综合安全攻击回归层 ----------
-  it('6. verifyModelEvalAndAttackGates 实测黄金模型评估集与提示注入/恶意上传/SSRF 攻击语料拦截', async () => {
+  it('6. verifyModelEvalAndAttackGates 未接模型时 modelEvalPassed 与 passed 必须为 false；注入已验证模型评估集后全绿通过', async () => {
     const res = await svc.verifyModelEvalAndAttackGates()
 
-    expect(res.passed).toBe(true)
-    expect(res.modelEvalPassed).toBe(true)
+    expect(res.modelEvalStatus).toBe('unverified')
+    expect(res.modelEvalPassed).toBe(false)
+    expect(res.passed).toBe(false)
     expect(res.promptInjectionIsolatedCount).toBeGreaterThanOrEqual(90)
     expect(res.maliciousUploadBlockedCount).toBeGreaterThanOrEqual(3)
     expect(res.ssrfBlockedCount).toBeGreaterThanOrEqual(3)
+
+    const verifiedSvc = createQualityGateMatrixService({
+      modelEval: {
+        cases: [
+          { caseId: 'm1', input: { message: 'Please quote 500 pcs LED panel FOB Shenzhen' }, expected: { intent: 'QUOTE_REQUEST' } },
+          { caseId: 'm2', input: { message: 'Free casino bonus click link now' }, expected: { intent: 'SPAM' } },
+        ],
+        predict: (input) => ({
+          intent: String(input.message ?? '').includes('FOB') ? 'QUOTE_REQUEST' : 'SPAM',
+        }),
+      },
+    })
+    const verifiedRes = await verifiedSvc.verifyModelEvalAndAttackGates()
+    expect(verifiedRes.modelEvalStatus).toBe('passed')
+    expect(verifiedRes.modelEvalPassed).toBe(true)
+    expect(verifiedRes.passed).toBe(true)
   })
 
   // ---------- 7. 页面与接口性能预算层 ----------

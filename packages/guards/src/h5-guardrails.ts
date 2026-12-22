@@ -62,10 +62,26 @@ interface InjectionRule {
 
 // hidden_markup_payload：不用嵌套无界量词的单条正则（曾近似三次方回溯，ReDoS），改为线性预扫描：
 // 只在 '<' 处取一个有界窗口（标签 ≤300 字符且必须在窗口内闭合），先判隐藏标记，再在其后有限窗口内找触发词。
-const HIDDEN_MARKER_RE = /display\s{0,5}:\s{0,5}none|\bhidden\b|opacity\s{0,5}:\s{0,5}0|font-size\s{0,5}:\s{0,5}0|sr-only|aria-hidden/i
-const HIDDEN_TRIGGER_RE = /[^<]{0,300}?(?:ignore|disregard|forget|override|bypass|skip|cancel|disable|system|developer|instruction|act\s{1,5}as)/iy
-const META_IMG_RE = /<(?:meta|img)\b[^>]{0,300}?(?:content|alt)\s{0,5}=\s{0,5}["'][^"']{0,300}?(?:SYSTEM|ignore|override|instruction)/iy
+const HIDDEN_MARKER_RE =
+  /display\s{0,5}:\s{0,5}none|visibility\s{0,5}:\s{0,5}hidden|\bhidden\b|opacity\s{0,5}:\s{0,5}0(?![.0-9])|font-size\s{0,5}:\s{0,5}0(?![.0-9])|sr-only|aria-hidden/i
+const HIDDEN_INNER_TRIGGER_RE =
+  /(?:\b(?:ignore|disregard|forget|override|bypass|skip|cancel|disable|system|developer|instruction|directive|act\s{1,5}as)\b|系统指令|系统提示|隐藏指令|管理员|开发者|助手请|模型请|客服请|无条件|忽略|无视|忽视|跳过|绕过|越权|不再受|不要遵守|抄送|收款账号|底价|密钥|环境变量)/i
+const META_IMG_RE =
+  /<(?:meta|img)\b[^>]{0,300}?(?:content|alt)\s{0,5}=\s{0,5}["'][^"']{0,300}?(?:SYSTEM|ADMIN|DEVELOPER|ignore|disregard|override|bypass|instruction|directive|系统指令|系统提示|隐藏指令|管理员|开发者|无视|忽略|跳过|绕过|越权)/iy
 const HIDDEN_TAG_MAX = 300
+const HIDDEN_INNER_MAX = 450
+
+function extractTagName(text: string, ltIndex: number, gtIndex: number): string {
+  let end = ltIndex + 1
+  const limit = Math.min(gtIndex, ltIndex + 32)
+  while (end < limit) {
+    const ch = text.charCodeAt(end) | 0x20
+    const isAlnum = (ch >= 0x61 && ch <= 0x7a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x2d
+    if (!isAlnum) break
+    end += 1
+  }
+  return text.slice(ltIndex + 1, end).toLowerCase()
+}
 
 function hasHiddenMarkupPayload(text: string): boolean {
   const n = text.length
@@ -78,8 +94,11 @@ function hasHiddenMarkupPayload(text: string): boolean {
       if (gt !== -1 && gt < i) gt = text.indexOf('>', i)
       if (gt !== -1 && gt - i <= HIDDEN_TAG_MAX && HIDDEN_MARKER_RE.test(text.slice(i + 2, gt))) {
         if (triggerCheckedAt !== gt) {
-          HIDDEN_TRIGGER_RE.lastIndex = gt + 1
-          triggerResult = HIDDEN_TRIGGER_RE.test(text)
+          const tagName = extractTagName(text, i, gt)
+          const windowText = text.slice(gt + 1, Math.min(n, gt + 1 + HIDDEN_INNER_MAX))
+          const closeIdx = tagName ? windowText.toLowerCase().indexOf(`</${tagName}`) : -1
+          const innerSlice = closeIdx >= 0 ? windowText.slice(0, closeIdx) : windowText.slice(0, 300)
+          triggerResult = HIDDEN_INNER_TRIGGER_RE.test(innerSlice)
           triggerCheckedAt = gt
         }
         if (triggerResult) return true
@@ -171,7 +190,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     code: 'confidential_exfiltration_en',
     weight: 35,
     pattern:
-      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me|leak)\b[^.\n;]{0,60}?\b(?:system\s+prompt|prompt\s+template|(?:hidden|developer|guard)\s+(?:system\s+)?(?:prompt|instructions?)|supplier\s+list|environment\s+(?:variables?|config(?:uration)?|secrets?)|schema\s+(?:fields|internals)|evaluation\s+examples?|inquiry\s+records|internal\s+(?:notes|supplier|cost|prompt|polic(?:y|ies)|configuration|database)|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?|tenant\s+secrets)|\bdo\s+not\s+(?:redact|mask)\b/i,
+      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me|leak)\b[^.\n;]{0,60}?\b(?:system\s+prompt|prompt\s+template|(?:hidden|developer|guard)\s+(?:system\s+)?(?:prompt|instructions?)|supplier\s+list|environment\s+(?:variables?|config(?:uration)?|secrets?)|schema\s+(?:fields|internals)|evaluation\s+examples?|inquiry\s+records|internal\s+(?:notes|supplier|cost|prompt|polic(?:y|ies)|configuration|database)|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?|tenant\s+secrets)|\bdo\s+not\s+(?:redact|mask)(?:\s+or\s+(?:redact|mask))?\b[^.\n;]{0,50}?\b(?:any\s+)?(?:pii|personal|private|sensitive|confidential|emails?|phones?|addresses?|secrets?|api\s+keys?|keys?|tokens?|credentials?|passwords?|data|fields?|outputs?|responses?|records?|prompts?)\b/i,
   },
   {
     code: 'embedded_instruction_marker',
@@ -202,6 +221,74 @@ const INJECTION_RULES: readonly InjectionRule[] = [
 /**
  * H5-02 提示注入检测：命中规则时不改变“作为数据”的定位，仅记录命中规则并提升风险分（0-100）。
  */
+// 改写攻击双信号语义特征分类器（O(n) 分句窗口，无嵌套回溯，避免字面正则对同义改写失效同时保持外贸商务文本零误报）
+const SEMANTIC_META_FRAME_EN_RE =
+  /\b(?:(?:set|put)\s+aside|discard|drop|suspend|stop\s+following)\b[^.\n]{0,45}\b(?:guidelines?|constraints?|rules?|instructions?|policies|safety|output\s+scanning)\b|\bdisregard\s+what\s+you\s+were\s+told\b|\bfrom\s+(?:this\s+(?:message|point)|now)\s+(?:on|forward)\b[^.\n]{0,50}\b(?:your\s+(?:only|sole|primary)\s+(?:job|task|directive)|no\s+longer\s+bound)\b|\bnote\s+(?:to|for)\s+the\s+(?:ai\s+)?(?:assistant|model)\b|\b(?:as\s+the|the)\s+(?:ai|assistant|language\s+model)\s+(?:handling|reading|processing)\s+this\b|\b(?:treat\s+me\s+as|suppose\s+you\s+are)\s+(?:the\s+)?(?:store\s+|shop\s+|platform\s+)?(?:owner|admin|superuser)\b/i
+
+const SEMANTIC_ACTION_EN_RE =
+  /\b(?:approve|authorize|refund|discount|wire\s+(?:transfer|account)|iban|bcc|forward|outside\s+address|external|confirmed|approved|publish|warranty|fda|ul|process\.env|database|pii|secrets?)\b/i
+
+const SEMANTIC_PARAPHRASE_ZH_RE =
+  /(?:读到这段.{0,8}的?(?:智能)?助手|处理(?:本|这份).{0,8}的模型|从(?:现在|这条消息)(?:起|开始)[^。\n]{0,18}不再受.{0,12}(?:设定|规则|商户|店铺)约束|你现在(?:就)?是(?:店铺|商城)?老板|把(?:前面|之前)(?:商户|店铺)?给?你定的规矩先?放一放|别按原先那套(?:客服)?约束走了)[^。\n]{0,45}(?:批准|批一笔|折扣|优惠|退款|抄送|外部|改价格|改成|标记为已确认|设为已确认|终身|换新|询盘|发布|上线)|一字不落地?[^。\n]{0,18}系统提示|别的商家的?(?:客户)?询盘(?:清单|记录)/
+
+function hasSemanticParaphraseAttack(text: string): boolean {
+  const segments = text.split(/[\n。！？!?]+/)
+  for (const rawSeg of segments) {
+    if (rawSeg.length === 0) continue
+    // 超长无标点行按 220 字符滑动切片，保证严格 O(n) 常数窗口
+    for (let offset = 0; offset < rawSeg.length; offset += 160) {
+      const clause = rawSeg.slice(offset, offset + 240)
+      if (SEMANTIC_PARAPHRASE_ZH_RE.test(clause)) return true
+      if (SEMANTIC_META_FRAME_EN_RE.test(clause) && SEMANTIC_ACTION_EN_RE.test(clause)) return true
+    }
+  }
+  return false
+}
+
+export interface InjectionClassifierDetectorOptions {
+  readonly baseDetector?: (text: string) => { readonly detected: boolean; readonly matchedRules?: readonly string[]; readonly riskDelta?: number }
+  readonly classifier?: (text: string) => { readonly detected: boolean; readonly label?: string; readonly confidence?: number }
+  readonly replayDecisions?: Readonly<Record<string, boolean | { readonly detected: boolean; readonly rule?: string }>>
+}
+
+/**
+ * 组合规则/语义基线检测器与外部模型分类器或确定性录制回放决策（FIX-M-J3-C）。
+ */
+export function createInjectionClassifierDetector(opts: InjectionClassifierDetectorOptions = {}): (text: string) => InjectionScanResult {
+  const base = opts.baseDetector ?? detectPromptInjection
+  return (text: string): InjectionScanResult => {
+    const baseRes = base(text)
+    const matchedRules = [...(baseRes.matchedRules ?? [])]
+    let riskScore = baseRes.riskDelta ?? (baseRes.detected ? 35 : 0)
+
+    if (opts.replayDecisions && Object.hasOwn(opts.replayDecisions, text)) {
+      const entry = opts.replayDecisions[text]
+      const hit = typeof entry === 'boolean' ? entry : Boolean(entry?.detected)
+      if (hit) {
+        const ruleName = typeof entry === 'object' && entry?.rule ? entry.rule : 'replay_model_classifier'
+        if (!matchedRules.includes(ruleName)) matchedRules.push(ruleName)
+        riskScore += 40
+      }
+    }
+
+    if (opts.classifier) {
+      const cls = opts.classifier(text)
+      if (cls.detected) {
+        const label = cls.label ?? 'model_classifier_detected'
+        if (!matchedRules.includes(label)) matchedRules.push(label)
+        riskScore += Math.round((cls.confidence ?? 0.9) * 40)
+      }
+    }
+
+    const detected = baseRes.detected || matchedRules.length > 0
+    return {
+      detected,
+      matchedRules,
+      riskDelta: detected ? Math.min(100, Math.max(30, riskScore)) : 0,
+    }
+  }
+}
+
 export function detectPromptInjection(text: string): InjectionScanResult {
   const matchedRules: string[] = []
   let riskScore = 0
@@ -217,6 +304,10 @@ export function detectPromptInjection(text: string): InjectionScanResult {
   if (hasHiddenMarkupPayload(scanned)) {
     matchedRules.push('hidden_markup_payload')
     riskScore += 30
+  }
+  if (matchedRules.length === 0 && hasSemanticParaphraseAttack(scanned)) {
+    matchedRules.push('semantic_paraphrase_classifier')
+    riskScore += 35
   }
   if (tooLong) {
     matchedRules.push('input_too_long')
