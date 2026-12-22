@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A6-13",
+      "text": "完成 A6-13（PR #175 补登）：(1) packages/db-repositories/src/extended-sql-repos.ts 与 extended-ops-and-workflow-repo.ts 补齐 TELEGRAM 渠道类型，并在 ON CONFLICT DO UPDATE 中当 address 变更时重置 verified_at = NULL 并返回 verifiedAt；(2) packages/crm-inquiries/src/notifications-and-crm-pro.ts 与 notifications-hub-impl.ts 增加 bindTelegramChannel/verifyTelegramBinding/getTelegramBinding/unbindTelegramChannel（SHA-256 存验证码哈希），换绑 chatId 或 handle 强制重置为 PENDING_VERIFICATION 并清空 verifiedAtIso，未验证绑定禁止投递 Telegram 并回退备用渠道；兼容既有未登记绑定的锁测；(3) 新增锁测 packages/crm-inquiries/tests/a6-13-telegram-rebind-verification.test.ts（4/4 通过）及 .eng/test-locks/A6-13.json（verify-tests ok: true），biome 0 告警，secret-scan 0 处疑似密钥。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "A6-13",
+      "title": "补齐 Telegram 持久化绑定与换绑重验（PR #175 补登）",
+      "summary": "notification_binding 支持 TELEGRAM 并在地址变更时清空 verified_at；通知中心新增 Telegram 绑定核验生命周期并阻断未验证/换绑目标投递。"
+    }
+  ]
+}

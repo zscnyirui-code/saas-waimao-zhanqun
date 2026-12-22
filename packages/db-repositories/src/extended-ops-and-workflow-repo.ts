@@ -140,22 +140,33 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const address = assertNonEmptyText(input.address, 'address')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
-      const res = await tx.query<{ id: string; channel: string; address: string }>(
+      const res = await tx.query<{ id: string; channel: string; address: string; verified_at: Date | string | null }>(
         `INSERT INTO notification_binding (tenant_id, user_id, channel, address)
          VALUES ($1::uuid, $2::uuid, $3, $4)
          ON CONFLICT (tenant_id, user_id, channel) DO UPDATE
-           SET address = EXCLUDED.address
-         RETURNING id, channel, address`,
+           SET address = EXCLUDED.address,
+               verified_at = CASE
+                 WHEN notification_binding.address IS DISTINCT FROM EXCLUDED.address THEN NULL
+                 ELSE notification_binding.verified_at
+               END
+         RETURNING id, channel, address, verified_at`,
         [tenantId, userId, input.channel, address],
       )
       const row = res.rows[0]
       if (!row) {
         throw new AppError('internal', 'failed to upsert notification_binding')
       }
+      const verifiedAt =
+        row.verified_at === null || row.verified_at === undefined
+          ? null
+          : row.verified_at instanceof Date
+            ? row.verified_at.toISOString()
+            : String(row.verified_at)
       return {
         id: row.id,
         channel: row.channel,
         address: row.address,
+        verifiedAt,
       }
     })
   }

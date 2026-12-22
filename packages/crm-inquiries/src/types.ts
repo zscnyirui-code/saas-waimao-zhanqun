@@ -81,6 +81,14 @@ export interface InquiryRecord {
   readonly firstRespondedAtIso: string | null
 }
 
+export interface MerchantNotificationReceipt {
+  readonly deliveryStatus: 'DELIVERED' | 'DEGRADED_FALLBACK' | 'FAILED' | 'SKIPPED'
+  readonly channel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH'
+  readonly billingMode: 'NONE' | 'FREE_INCLUDED' | 'METERED_PAID'
+  readonly chargedMicros: number
+  readonly attemptFailed: boolean
+}
+
 export interface InquirySubmissionResult {
   inquiry: InquiryRecord
   /** 仅创建此询盘编号的调用携带；重放、换键补充不携带，不属于询盘记录或公开回执。 */
@@ -88,6 +96,7 @@ export interface InquirySubmissionResult {
   deduplicated: boolean
   merchantNotified: boolean
   notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH'
+  notificationReceipt?: MerchantNotificationReceipt
 }
 
 export interface ContactRecord {
@@ -118,6 +127,11 @@ export interface CrmInquiriesDeps {
   readonly audit: AuditSink
   readonly walletForTenant: (tenantId: string) => WalletGate
   readonly factsForTenant: (tenantId: string) => FactReader
+  readonly merchantNotifier?: (input: {
+    readonly tenantId: string
+    readonly idempotencyKey: string
+    readonly channel: 'PAID_PUSH' | 'EMAIL_FREE'
+  }) => Promise<{ readonly ok: boolean }>
   readonly now?: () => Date
 }
 
