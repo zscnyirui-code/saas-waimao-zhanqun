@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_set",
+      "id": "B6-PINNED-CONTENT-PILLARS-READ",
+      "status": "in_progress",
+      "note": "PR #287 补登收口：补齐独立只读仓储 packages/db-repositories/src/merchant-pinned-content-pillars.ts 与全迁移 PGlite 验收测试。"
+    },
+    {
+      "op": "task_set",
+      "id": "B6-PINNED-CONTENT-PILLARS-READ",
+      "status": "testing",
+      "note": "已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "B6-PINNED-CONTENT-PILLARS-READ",
+      "title": "B6 商户锁定版本内容支柱只读仓储与 PGlite 验收（PR #287 补登）",
+      "summary": "新增 packages/db-repositories/src/merchant-pinned-content-pillars.ts 与 tests/b6-pinned-content-pillars-read.test.ts，核验租户在只读 MEMBER 事务中精确读取本租户锁定行业包版本（含 PUBLISHED 与已 RETIRED 旧版本）的 content_pillars、忽略新发布及草稿版本、支持 NULL content_pillars、ONBOARDING 未绑定返回 not_found、跨租户/非成员/SUSPENDED/CLOSED/非 MEMBER 事务拒绝访问且无写入副作用。"
+    }
+  ]
+}
