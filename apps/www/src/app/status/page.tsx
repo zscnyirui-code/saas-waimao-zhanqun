@@ -4,7 +4,9 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy } from '@/components/www-shell'
 import { WwwStatusPage } from '@/components/www-status-page'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
+
+const ADMIN_URL = resolveWwwAdminUrl()
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()

@@ -5,7 +5,9 @@ import { parseJoinReferralParam, parseMarketingJoinHandoff, pickAttributionParam
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
+
+const ADMIN_URL = resolveWwwAdminUrl()
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()
@@ -32,6 +34,7 @@ export default async function JoinPage({ searchParams }: { searchParams?: Promis
           attributionParams={attributionParams}
           marketingHandoff={marketingHandoff}
           initialReferralCode={initialReferralCode}
+          enableLiveSignup
         />
       </div>
     </WwwShell>

@@ -15,7 +15,8 @@ if (profile !== 'local') {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3200
-const def = { name: 'www', port: PORT, env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
+const adminUrl = (process.env.ADMIN_URL || 'https://admin.residential-agent.com').trim()
+const def = { name: 'www', port: PORT, env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', ADMIN_URL: adminUrl } }
 
 let secrets
 try {

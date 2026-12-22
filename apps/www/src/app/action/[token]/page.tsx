@@ -3,10 +3,11 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 import type { QuickActionTokenKind } from '@/lib/quick-action-token'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
 import { inspectActionLinkState } from './action-link-state'
 import { ActionConfirmClient, type ActionKind } from './confirm-client'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+const ADMIN_URL = resolveWwwAdminUrl()
 
 function resolveUiActionKind(signedKind?: QuickActionTokenKind, queryAction?: string, isProduction = false): ActionKind | undefined {
   if (signedKind === 'POST_CONFIRM' || signedKind === 'APPROVE_SOCIAL_DRAFT') {

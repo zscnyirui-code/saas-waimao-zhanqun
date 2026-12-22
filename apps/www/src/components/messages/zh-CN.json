@@ -191,7 +191,7 @@
       "trackOperateBody": "统一收件箱承接询盘、核价与正式报价单、授权社媒排期；货款直达商户收款账户。",
       "ctaCases": "查看行业示例",
       "ctaPricing": "查看按量价格",
-      "ctaJoin": "凭邀请码开户",
+      "ctaJoin": "免费注册",
       "ctaHome": "返回首页"
     },
     "pricing": {
@@ -227,8 +227,8 @@
       "cardThirdItem3": "社媒发布聚合接口费用",
       "cardThirdItem4": "无捆绑年费与隐性加成",
       "cardThirdCta": "查看规则",
-      "walletHeading": "钱包与内测入账规则",
-      "walletBody": "首次充值锁定结算币种；内测阶段采用人工核对入账，不赠送免费额度，不设虚标折扣或限时促销。",
+      "walletHeading": "钱包与预充值入账规则",
+      "walletBody": "首次充值锁定结算币种；对公转账支持人工核对入账，不赠送免费额度，不设虚标折扣或限时促销。",
       "unitsHeading": "计量单位 · 非报价",
       "unitsNote": "以下仅说明计费维度，具体单价以生效价目版本及对应供应商当日费率为准。",
       "unitColCategory": "服务类别",
@@ -250,7 +250,7 @@
       "unitRow5Unit": "按条",
       "unitRow5Rule": "按通道实际单价 × 1.30",
       "ctaRates": "查看计量明细与规则",
-      "ctaJoin": "凭邀请码开户",
+      "ctaJoin": "免费注册",
       "plansHeading": "三档开通方案预设与功能透明对比",
       "plansSubheading": "三档预设均不收平台订阅月费或年费，不设人为功能墙；仅用于按经营阶段初始化工作台模块，AI 与第三方通道均按实际消耗扣减预充值钱包。",
       "billingGroupLabel": "切换预算核算周期视图",
@@ -386,7 +386,7 @@
       "pspRow3Collector": "商户自有 Airwallex / PayPal / 收单行",
       "pspRow3Rule": "平台 0% 抽佣；由持牌支付机构按商户签约协议直结",
       "pspRow3Flow": "货款直达商户自有账户，平台不碰钱、不虚报第三方手续费",
-      "ctaJoinFromRates": "确认透明费率，凭邀请码开户"
+      "ctaJoinFromRates": "确认透明费率，免费注册"
     },
     "cases": {
       "eyebrow": "行业经营示例",
@@ -465,7 +465,7 @@
       "baseline2": "仅渲染事实账本中人工确认的字段，未确认或已过期证书自动隐藏有效徽章。",
       "baseline3": "内置隐私、Cookie 与数据主体权利页面入口，符合公开外贸合规要求。",
       "ctaCases": "查看行业经营示例",
-      "ctaJoin": "凭邀请码开户"
+      "ctaJoin": "免费注册"
     },
     "help": {
       "eyebrow": "公开帮助文档",
@@ -489,7 +489,7 @@
       "legalHeading": "法律、隐私与透明文档入口",
       "legalBody": "平台服务条款、隐私政策、数据主体权利说明、子处理方清单及系统状态说明面向所有访问者公开可查。",
       "ctaStatus": "查看系统状态与子处理方",
-      "ctaJoin": "凭邀请码开户"
+      "ctaJoin": "免费注册"
     },
     "status": {
       "eyebrow": "系统状态与合规透明",

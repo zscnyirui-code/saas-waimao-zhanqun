@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import { getLocale } from 'next-intl/server'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
 import {
   getInviteWireMessages,
   type InviteWireLocale,
@@ -14,7 +15,7 @@ import { InviteWireWorkbench } from './invite-wire-workbench'
 
 export const dynamic = 'force-dynamic'
 
-const DEFAULT_ADMIN_URL = 'http://localhost:3100'
+const DEFAULT_ADMIN_URL = resolveWwwAdminUrl()
 
 type SearchQueryRecord = Record<string, string | string[] | undefined>
 

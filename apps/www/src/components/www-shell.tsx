@@ -69,7 +69,17 @@ export function WwwHeader({
           aria-current={activePath === '/' ? 'page' : undefined}
           className="ui-interactive flex min-h-11 min-w-0 items-center gap-2.5 text-sm font-medium leading-tight text-white sm:text-base"
         >
-          <span aria-hidden="true" className="size-8 shrink-0 rounded-[var(--radius-control)] bg-brand" />
+          <span
+            aria-hidden="true"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand text-on-brand shadow-xs"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
+              <circle cx="11.5" cy="12" r="7.2" stroke="currentColor" strokeWidth="1.7" />
+              <ellipse cx="11.5" cy="12" rx="3.2" ry="7.2" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M4.6 12h13.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M16.2 16.8l1.6 1.6 3.2-3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
           {/* 品牌名暂定（决策 19 未定）：允许在窄屏换行，不再用省略号截断 */}
           <span className="max-w-[11rem] text-balance break-keep sm:max-w-none">{copy.brandName}</span>
         </a>
