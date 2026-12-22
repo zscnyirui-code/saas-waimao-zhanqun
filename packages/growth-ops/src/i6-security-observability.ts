@@ -7,8 +7,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { constants as zlibConstants, inflateSync } from 'node:zlib'
-import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
+import { inflateSync, constants as zlibConstants } from 'node:zlib'
+import {
+  AppError,
+  assertResolvedIpsPublic,
+  assertStaticallyPublicUrl,
+  createStructuralPdfNormalizerAdapter,
+  inspectUploadContent,
+  inspectUploadContentAsync,
+  type PdfSandboxNormalizerAdapter,
+} from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
 import { parseDocument } from 'yaml'
 
@@ -155,6 +163,12 @@ export interface SecurityAndObservabilityService {
     remaining: number
   }
   inspectUntrustedUploadInSandbox(input: { fileName: string; declaredMime: string; bytes: Uint8Array; maxBytes?: number }): { safe: boolean; reason?: string }
+  inspectUntrustedUploadInSandboxAsync(input: {
+    fileName: string
+    declaredMime: string
+    bytes: Uint8Array
+    maxBytes?: number
+  }): Promise<{ safe: boolean; reason?: string }>
   renderSecurityTxt(input: { contactEmail: string; policyUrl: string; expiresIso: string }): string
   auditIncidentRunbooksAndSupplyChain(opts?: { repoRoot?: string }): {
     compliant: boolean
@@ -165,7 +179,6 @@ export interface SecurityAndObservabilityService {
     advisories: readonly string[]
   }
 }
-
 
 /** 读文本文件，不存在或读不了返回 null */
 function readTextOrNull(path: string): string | null {
@@ -584,7 +597,28 @@ const SENSITIVE_KEY_FRAGMENTS = [
   'birthdate',
   'documentnumber',
 ] as const
-const SENSITIVE_KEY_EXACT = new Set(['pwd', 'pass', 'sig', 'auth', 'jwt', 'sessionid', 'sid', 'name', 'addr', 'cvv', 'cvc', 'otp', 'ssn', 'taxid', 'buyer', 'street', 'city', 'zip', 'dob', 'idno'])
+const SENSITIVE_KEY_EXACT = new Set([
+  'pwd',
+  'pass',
+  'sig',
+  'auth',
+  'jwt',
+  'sessionid',
+  'sid',
+  'name',
+  'addr',
+  'cvv',
+  'cvc',
+  'otp',
+  'ssn',
+  'taxid',
+  'buyer',
+  'street',
+  'city',
+  'zip',
+  'dob',
+  'idno',
+])
 
 const CRITICAL_24X7_ALERTS = new Set(['BUYER_SITE_MASS_OUTAGE', 'INQUIRY_LOSS', 'PAYMENT_WEBHOOK_BACKLOG', 'SUSPECTED_DATA_BREACH'])
 
@@ -1049,7 +1083,8 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
   }
 }
 
-const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array => inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
+const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array =>
+  inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
 
 /** 创建 M-I6 可观测性、真库演练账本与安全防护基线服务 */
 /** emitStructuredLog 的上下文白名单：键名区分大小写，值须是枚举型短标记、有限数值或布尔值 */
@@ -1177,8 +1212,15 @@ function sanitizeLogId(value: unknown): string {
   return redactTextValue(value) !== value ? '[INVALID_ID]' : value
 }
 
-export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
+export function createSecurityAndObservabilityService(opts: { db: Db; pdfNormalizer?: PdfSandboxNormalizerAdapter }): SecurityAndObservabilityService {
   const { db } = opts
+  const yieldToLoop = () => new Promise<void>((resolve) => setImmediate(resolve))
+  const pdfNormalizer =
+    opts.pdfNormalizer ??
+    createStructuralPdfNormalizerAdapter({
+      inflate: nodeInflate,
+      yieldToEventLoop: yieldToLoop,
+    })
   const logs: StructuredLogEntry[] = []
   const rateWindows = new Map<string, number[]>()
   let errorLogs = 0
@@ -1198,10 +1240,8 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         throw new AppError('invalid_input', 'tenantId must be a UUID or null')
       }
       const tenantId = input.tenantId === null ? null : input.tenantId.toLowerCase()
-      const sanitized = (sanitizeLogValue(input.context ?? {}, null, new Set<object>(), { nodes: LOG_MAX_NODES, chars: LOG_MAX_STRING_CHARS }, 0) ?? {}) as Record<
-        string,
-        unknown
-      >
+      const sanitized = (sanitizeLogValue(input.context ?? {}, null, new Set<object>(), { nodes: LOG_MAX_NODES, chars: LOG_MAX_STRING_CHARS }, 0) ??
+        {}) as Record<string, unknown>
       const entry: StructuredLogEntry = {
         id: randomUUID(),
         timestampIso: new Date().toISOString(),
@@ -1667,7 +1707,34 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       if (input.bytes.byteLength > maxBytes) {
         return { safe: false, reason: `文件体积超出上限 ${maxBytes} 字节` }
       }
-      return inspectUploadContent({ fileName: input.fileName, declaredMime: input.declaredMime, bytes: input.bytes, inflate: nodeInflate })
+      return inspectUploadContent({
+        fileName: input.fileName,
+        declaredMime: input.declaredMime,
+        bytes: input.bytes,
+        inflate: nodeInflate,
+        pdfNormalizer,
+      })
+    },
+
+    async inspectUntrustedUploadInSandboxAsync(input) {
+      const maxBytes = input.maxBytes ?? 10 * 1024 * 1024
+      if (typeof maxBytes !== 'number' || !Number.isFinite(maxBytes) || maxBytes <= 0) {
+        throw new AppError('invalid_input', '上传大小上限 maxBytes 必须是有限正数')
+      }
+      if (input.bytes.byteLength === 0) {
+        return { safe: false, reason: '上传文件内容为空' }
+      }
+      if (input.bytes.byteLength > maxBytes) {
+        return { safe: false, reason: `文件体积超出上限 ${maxBytes} 字节` }
+      }
+      return inspectUploadContentAsync({
+        fileName: input.fileName,
+        declaredMime: input.declaredMime,
+        bytes: input.bytes,
+        inflate: nodeInflate,
+        pdfNormalizer,
+        yieldToEventLoop: yieldToLoop,
+      })
     },
 
     renderSecurityTxt(input) {
@@ -1738,7 +1805,9 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
           const direct = agentsCi.some((r) => commandSegments(r).some((seg) => /dep-audit\.mjs/.test(seg)))
           const viaAccept = acceptInvocations.some((inv) => inv.withAudit && acceptRunsGate(inv, id))
           if (!direct && !viaAccept) {
-            return problems.push(`${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有调用 pnpm accept --with-audit（且未被 --skip/--only 排除）或 dep-audit.mjs`)
+            return problems.push(
+              `${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有调用 pnpm accept --with-audit（且未被 --skip/--only 排除）或 dep-audit.mjs`,
+            )
           }
         } else if (!acceptInvocations.some((inv) => acceptRunsGate(inv, id))) {
           return problems.push(`${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有运行 pnpm accept，或被 --skip/--only 排除`)
