@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "5476aceffff47f37d75b04904c8a85c9914196736f180b77dc1cfc518d53be32",
+  "head": "c08b1756ad1416ec18383115ea15cbddf11afdd8982fd09cf8acf626593081d6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11863,
+  "seq": 11869,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79371,6 +79371,54 @@
       "title": "W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "XR-A6-13": {
+      "accept": "verify-review 与 A6-13 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T03:26:59.719Z",
+      "deps": [
+        "A6-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A6-13",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 A6-13（主线提交 67347f77c）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格对照六维全部核验通过，结论 APPROVED。报告见 docs/engineering/reviews/A6-13-cross-review.md。",
+          "ts": "2026-12-22T03:27:00.189Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 A6-13（APPROVED）",
+      "updated_at": "2026-12-22T03:27:00.189Z"
+    },
+    "XR-A6-D1-MERCHANT-NOTIFICATION-RECEIPT": {
+      "accept": "verify-review 与 A6-D1-MERCHANT-NOTIFICATION-RECEIPT 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T03:27:04.498Z",
+      "deps": [
+        "A6-D1-MERCHANT-NOTIFICATION-RECEIPT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A6-D1-MERCHANT-NOTIFICATION-RECEIPT",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 A6-D1-MERCHANT-NOTIFICATION-RECEIPT（主线提交 67347f77c）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格对照六维全部核验通过，结论 APPROVED。报告见 docs/engineering/reviews/A6-D1-MERCHANT-NOTIFICATION-RECEIPT-cross-review.md。",
+          "ts": "2026-12-22T03:27:04.889Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 A6-D1-MERCHANT-NOTIFICATION-RECEIPT（APPROVED）",
+      "updated_at": "2026-12-22T03:27:04.889Z"
+    },
     "XR-A6-DIGEST-ROUTING-ISOLATION-QA": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/A6-DIGEST-ROUTING-ISOLATION-QA-cross-review.md，核验 J2-04 六维与锁测回归，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -87146,6 +87194,30 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE",
       "updated_at": "2026-12-21T23:04:56.974Z"
+    },
+    "XR-E1-QUOTE-INCOTERM-PLACE": {
+      "accept": "verify-review 与 E1-QUOTE-INCOTERM-PLACE 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T03:27:09.545Z",
+      "deps": [
+        "E1-QUOTE-INCOTERM-PLACE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-INCOTERM-PLACE",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 E1-QUOTE-INCOTERM-PLACE（主线提交 45db61579）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格对照六维全部核验通过，结论 APPROVED。报告见 docs/engineering/reviews/E1-QUOTE-INCOTERM-PLACE-cross-review.md。",
+          "ts": "2026-12-22T03:27:09.911Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 E1-QUOTE-INCOTERM-PLACE（APPROVED）",
+      "updated_at": "2026-12-22T03:27:09.911Z"
     },
     "XR-E1-QUOTE-LINE-BOUNDS": {
       "accept": "verify-review 与 E1-QUOTE-LINE-BOUNDS 锁测 6/6 全绿，结论 APPROVED",
