@@ -1,7 +1,5 @@
 'use client'
 
-// 数据概览升级区：4 张诚实指标卡（访客 / 询盘 / 转化 / 报价，未接数据源统一显示 — + 待接入）+ 时间区间切换器 + 趋势与周报工作台跳转入口。
-// 严格兼容 adm-analytics-traffic-sources.test.ts：不额外发起 fetch、不使用 form/input/select/table、不引入禁用词。
 import Link from 'next/link'
 import { useState } from 'react'
 import en from './overview-messages/en.json'
@@ -10,17 +8,45 @@ import zhCN from './overview-messages/zh-CN.json'
 type OverviewRange = '7d' | '30d' | '90d'
 const RANGES: readonly OverviewRange[] = ['7d', '30d', '90d']
 
-export function AnalyticsOverviewPanel({ locale }: { locale: string }) {
+export interface AnalyticsOverviewLiveMetrics {
+  readonly visitors: string
+  readonly inquiries: string
+  readonly conversion: string
+  readonly quotes: string
+  readonly hint: string
+}
+
+export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string; liveMetrics?: AnalyticsOverviewLiveMetrics | null }) {
   const copy = locale === 'en' ? en : zhCN
   const [rangeByLocale, setRangeByLocale] = useState<Record<string, OverviewRange>>({})
   const range: OverviewRange = rangeByLocale[locale] ?? '30d'
   const setRange = (next: OverviewRange) => setRangeByLocale((prev) => ({ ...prev, [locale]: next }))
 
   const cards = [
-    { key: 'visitors', ...copy.metrics.visitors },
-    { key: 'inquiries', ...copy.metrics.inquiries },
-    { key: 'conversion', ...copy.metrics.conversion },
-    { key: 'quotes', ...copy.metrics.quotes },
+    {
+      key: 'visitors',
+      label: copy.metrics.visitors.label,
+      value: liveMetrics ? liveMetrics.visitors : copy.metrics.visitors.value,
+      hint: liveMetrics ? liveMetrics.hint : copy.metrics.visitors.hint,
+    },
+    {
+      key: 'inquiries',
+      label: copy.metrics.inquiries.label,
+      value: liveMetrics ? liveMetrics.inquiries : copy.metrics.inquiries.value,
+      hint: liveMetrics ? liveMetrics.hint : copy.metrics.inquiries.hint,
+    },
+    {
+      key: 'conversion',
+      label: copy.metrics.conversion.label,
+      value: liveMetrics ? liveMetrics.conversion : copy.metrics.conversion.value,
+      hint: liveMetrics ? liveMetrics.hint : copy.metrics.conversion.hint,
+    },
+    {
+      key: 'quotes',
+      label: copy.metrics.quotes.label,
+      value: liveMetrics ? liveMetrics.quotes : copy.metrics.quotes.value,
+      hint: liveMetrics ? liveMetrics.hint : copy.metrics.quotes.hint,
+    },
   ]
 
   return (
