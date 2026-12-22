@@ -7871,7 +7871,7 @@
       }
     }
   },
-  "head": "7710f25b738d90ba52bbc3e1f17aaa3e8141df8c0e759ef2ad6130242a9dec4d",
+  "head": "5b33731d222fd904d6e933a9a368af6154fe2d9e47092671fb9357e8d1d2b301",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22689,7 +22689,7 @@
     }
   },
   "schema": 1,
-  "seq": 12227,
+  "seq": 12229,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -81023,6 +81023,28 @@
       "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 ADM-CUSTOMERS-CRM-LIVE（PR #1300）",
       "updated_at": "2026-12-22T08:57:00.305Z"
+    },
+    "XR-ADM-DELIVERY-RECEIPTS": {
+      "accept": "verify-review 与 ADM-DELIVERY-RECEIPTS 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T10:14:03.952Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-DELIVERY-RECEIPTS",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-DELIVERY-RECEIPTS（PR #1279）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 8/8 通过，tsc --noEmit 0 错误，i18n 87/87 完全对称，静态与密钥扫描 0 命中；移动端 QA 归档与发布交付回执抽屉符合规格，报告见 docs/engineering/reviews/ADM-DELIVERY-RECEIPTS-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T10:14:04.304Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-DELIVERY-RECEIPTS（PR #1279）",
+      "updated_at": "2026-12-22T10:14:04.304Z"
     },
     "XR-ADM-DEVICES-PASSKEYS-UI": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 会话与通行密钥安全边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
