@@ -121,6 +121,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | XR-ADM-MOBILE-BOTTOM-SHEETS | P1 | 独立交叉评审 ADM-MOBILE-BOTTOM-SHEETS（PR #1256） | verify-review 与 ADM-MOBILE-BOTTOM-SHEETS 锁测 5/5 全绿，结论 APPROVED |
+| XR-CT-WORKBENCH-SHELL | P1 | 独立交叉评审 CT-WORKBENCH-SHELL（PR #1257） | verify-review 与 CT-WORKBENCH-SHELL 锁测 4/4 全绿，结论 APPROVED |
 
 ### 恢复指令
 
