@@ -5,7 +5,9 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 import { getStatusIncidentById, getStatusIncidentsSectionCopy, STATIC_STATUS_INCIDENT_IDS } from '@/lib/status-incidents'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
+
+const ADMIN_URL = resolveWwwAdminUrl()
 
 export const dynamicParams = false
 

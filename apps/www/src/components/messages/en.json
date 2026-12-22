@@ -191,7 +191,7 @@
       "trackOperateBody": "Manage buyer inquiries in one inbox, draft verified quotes, run authorized social schedules, and settle trade funds directly to your merchant account.",
       "ctaCases": "View industry examples",
       "ctaPricing": "View usage pricing",
-      "ctaJoin": "Register with invite",
+      "ctaJoin": "Sign up free",
       "ctaHome": "Back to home"
     },
     "pricing": {
@@ -227,8 +227,8 @@
       "cardThirdItem3": "Social publishing aggregator calls",
       "cardThirdItem4": "No bundled annual fees or hidden tiers",
       "cardThirdCta": "View rules",
-      "walletHeading": "Prepaid wallet & beta top-up policy",
-      "walletBody": "Your first top-up locks the wallet currency. Closed beta top-ups are reconciled manually with no complimentary credit grants and no promotional markups.",
+      "walletHeading": "Prepaid wallet & top-up policy",
+      "walletBody": "Your first top-up locks the wallet currency. Bank wire top-ups are reconciled transparently with no complimentary credit grants and no promotional markups.",
       "unitsHeading": "Metering units · Not live quotes",
       "unitsNote": "These units describe how consumption is measured; effective billing follows the active rate version and provider rate table.",
       "unitColCategory": "Category",
@@ -250,7 +250,7 @@
       "unitRow5Unit": "Per message",
       "unitRow5Rule": "Channel provider cost x 1.30",
       "ctaRates": "View metering rules",
-      "ctaJoin": "Register with invite",
+      "ctaJoin": "Sign up free",
       "plansHeading": "Three onboarding plan presets & transparent comparison",
       "plansSubheading": "All three presets carry zero monthly or annual platform fees and zero feature walls. Presets initialize workspace modules by operating stage while AI and third-party calls meter strictly from your prepaid wallet.",
       "billingGroupLabel": "Switch budget cycle view",
@@ -386,7 +386,7 @@
       "pspRow3Collector": "Merchant's Own Airwallex / PayPal / Bank",
       "pspRow3Rule": "0% platform cut; settled directly under your PSP contract",
       "pspRow3Flow": "Funds settle directly to merchant account; non-custodial, zero fabricated PSP fee quotes",
-      "ctaJoinFromRates": "Confirm fee rules & register with invite"
+      "ctaJoinFromRates": "Confirm fee rules & sign up free"
     },
     "cases": {
       "eyebrow": "Industry Operating Examples",
@@ -465,7 +465,7 @@
       "baseline2": "Renders only human-confirmed facts from the Fact Ledger; unverified or expired certificates automatically suppress active badges.",
       "baseline3": "Includes built-in privacy, cookie notice, and data-subject request routes for export storefront compliance.",
       "ctaCases": "View industry examples",
-      "ctaJoin": "Register with invite"
+      "ctaJoin": "Sign up free"
     },
     "help": {
       "eyebrow": "Public Documentation",
@@ -489,7 +489,7 @@
       "legalHeading": "Legal, privacy & transparency index",
       "legalBody": "Platform terms of service, privacy policy, data-subject rights procedures, subprocessor disclosures, and system status notices are publicly accessible.",
       "ctaStatus": "View system status & subprocessors",
-      "ctaJoin": "Register with invite"
+      "ctaJoin": "Sign up free"
     },
     "status": {
       "eyebrow": "System Status & Transparency",

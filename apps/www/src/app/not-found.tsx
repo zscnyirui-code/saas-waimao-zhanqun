@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
 
 /**
  * 官网 404 友好空态页（Tokens v2 + 统一导航壳 + 中英双语）。
@@ -12,7 +12,7 @@ export default async function NotFound() {
   const copy = getWwwCopy(locale).states
 
   return (
-    <WwwShell locale={locale} adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>
+    <WwwShell locale={locale} adminUrl={resolveWwwAdminUrl()} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>
       <section className="px-4 py-16 md:px-8 md:py-24">
         <div className="mx-auto max-w-2xl rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)] md:p-8">
           <p className="text-xs font-medium text-brand-strong">{copy.notFoundEyebrow}</p>

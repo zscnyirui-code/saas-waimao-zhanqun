@@ -6,7 +6,9 @@ import { HelpArticleDetailView } from '@/components/detail-pages/help-article-de
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy } from '@/components/www-shell'
 
-const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
+import { resolveWwwAdminUrl } from '@/server/admin-url'
+
+const ADMIN_URL = resolveWwwAdminUrl()
 
 export function generateStaticParams(): Array<{ slug: string }> {
   return STATIC_HELP_ARTICLE_SLUGS.map((slug) => ({ slug }))

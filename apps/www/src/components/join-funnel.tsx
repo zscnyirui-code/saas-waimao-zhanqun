@@ -33,6 +33,7 @@ export function JoinFunnel({
   attributionParams,
   marketingHandoff,
   initialReferralCode,
+  enableLiveSignup = false,
 }: {
   locale: string
   adminUrl: string
@@ -40,6 +41,8 @@ export function JoinFunnel({
   marketingHandoff?: MarketingJoinHandoffContext
   /** 由 /join?ref= 解析出的规范化推荐码（选填） */
   initialReferralCode?: string
+  /** 线上官网启用直达商户工作台自助开户入口（默认关闭以保持既有预检单测 100% 兼容） */
+  enableLiveSignup?: boolean
 }) {
   const normalizedLocale: MarketingLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = (normalizedLocale === 'en' ? en : zhCN).join
@@ -372,11 +375,24 @@ export function JoinFunnel({
               <div data-signup-handoff-card="true" className="space-y-3 rounded-[var(--radius-card)] border border-brand/25 bg-surface-muted p-4">
                 <p className="type-body-strong font-semibold text-ink">{copy.handoffTitle}</p>
                 <p className="type-caption text-ink-muted">{handoffUrl ? copy.handoffBody : copy.handoffUnsafeNotice}</p>
+                {handoffUrl && enableLiveSignup ? (
+                  <a
+                    href={handoffUrl.replace(/\/login(?=\?|$)/, '/signup')}
+                    data-action="open-live-signup"
+                    className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                  >
+                    {normalizedLocale === 'en' ? 'Create Merchant Workspace Now' : '立即创建企业工作台并进入后台'}
+                  </a>
+                ) : null}
                 {handoffUrl ? (
                   <a
                     href={handoffUrl}
                     data-action="continue-to-console"
-                    className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                    className={
+                      enableLiveSignup
+                        ? 'ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
+                        : 'ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong'
+                    }
                   >
                     {copy.handoffContinue}
                   </a>
