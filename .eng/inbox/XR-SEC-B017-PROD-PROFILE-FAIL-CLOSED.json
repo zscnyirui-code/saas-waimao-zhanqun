@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "title": "独立交叉评审 SEC-B017-PROD-PROFILE-FAIL-CLOSED（PR #1276）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [],
+      "accept": "verify-review 与 SEC-B017-PROD-PROFILE-FAIL-CLOSED 锁测 36/36 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "text": "完成 P1 任务 SEC-B017-PROD-PROFILE-FAIL-CLOSED（PR #1276）独立交叉评审：verify-tests 1/1 零篡改，packages/adapters vitest 36/36 通过，adapters/api-server/ops 三包 tsc --noEmit 0 错误，密钥扫描 0 命中；B-017 生产档位 fail-closed 守卫与环境真源校验符合规格，报告见 docs/engineering/reviews/SEC-B017-PROD-PROFILE-FAIL-CLOSED-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "title": "完成 P1 任务 SEC-B017-PROD-PROFILE-FAIL-CLOSED 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 adapters/api-server/ops 三端 B-017 生产环境档位 fail-closed 启动守卫（PR #1276），复核 36/36 锁定测试与三包类型检查全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
