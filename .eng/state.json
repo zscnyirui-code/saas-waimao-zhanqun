@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "ec3841b38df3f0b5518054a4fcbf1c1d47aac6e755b683d35d683efae35e9e8c",
+  "head": "6e88dacad1243f67efb2841e7425d9084f2a2daacde371d03c1657fd32b4e395",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11748,
+  "seq": 11754,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39635,12 +39635,18 @@
       "id": "B3-COMPANY-NUMERIC-PROFILE-READ",
       "kind": "feature",
       "module": "B3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 5 verified existing implementation on origin/main (394c9d449 / #255): apps/admin/src/app/api/company/numeric-facts/route.ts implements strict read-only tenant GET (db.asTenant readOnly:true + app_member_can('fact.manage','read') + Cache-Control: private, no-store) for the exact 5 confirmed & valid numeric COMPANY facts (founded_year, employee_count, factory_area_sqm, production_lines, annual_capacity), omitting missing/unconfirmed/expired/wrong-subject/text fields without fabricating defaults and with 0 writes. Independent locked test apps/admin/tests/b3-company-numeric-profile-read.test.ts verified against .eng/test-locks/b3-company-numeric-profile-read-tests.json (ok:true, checked:1, mismatches:[]). No edits made to forbidden packages/catalog-facts/**. Note: apps/admin/node_modules is not linked in this worktree so live vitest execution of apps/admin/tests/b3-company-numeric-profile-read.test.ts is deferred to CI/linked env.",
+          "ts": "2026-12-22T00:42:17.913Z"
+        }
+      ],
       "parent": "M-B3",
       "priority": "P2",
       "status": "ready",
       "title": "商户读取已确认有效的企业档案数字",
-      "updated_at": "2026-12-11T07:42:14.752Z"
+      "updated_at": "2026-12-22T00:42:17.913Z"
     },
     "B3-COMPANY-PORTS-PG": {
       "attempts": 0,
@@ -63607,12 +63613,17 @@
           "actor": "gemini",
           "text": "XR-FIX-M-I6-DNS 补充低级建议：outboundWebhookSender 契约补充禁止自动跟随 3xx 重定向与 TLS SNI 剥离 FQDN 结尾点。",
           "ts": "2026-12-07T11:07:15.565Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 5 implemented & locked missing core clauses in packages/core/src/net-safety.ts: (1) configurable custom NAT64 IPv6 CIDR prefix rejection via IpSafetyOptions.nat64Prefixes in isDisallowedIpAddress/assertStaticallyPublicUrl/assertResolvedIpsPublic (fail-closed on malformed CIDR); (2) normalizeTlsServername stripping trailing FQDN dots; (3) OutboundWebhookSender contract + assertValidOutboundWebhookTarget enforcing non-empty public pinnedIps, original-hostname TLS SNI with trailing dot stripped, and redirect:'error' (no automatic 3xx following). Locked independent test: packages/core/tests/fix-m-i6-dns-b-net-safety.test.ts (.eng/test-locks/locks-fix-m-i6-dns-b-net-safety-tests.json, ok:true). Gates: packages/core vitest 19 files / 1491 passed, tsc --noEmit 0 errors, biome check 0 errors. Already present & locked on origin/main in packages/crm-inquiries (read-only verified): setServers failure does not cache instance + Resolver timeout/tries (locks-fix-m-i6-dns-b-resolver-lifecycle-tests.json, ok:true) and overall dispatch deadline (dispatch-time-budget.ts, default 15000ms). Deferred due to strict forbidden-path isolation on packages/crm-inquiries/**: per-tenant webhook count cap in crm-contacts-impl.ts and updating JSDoc comment in notifications-and-crm-pro.ts.",
+          "ts": "2026-12-22T00:42:22.172Z"
         }
       ],
       "priority": "P3",
       "status": "ready",
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-07T11:07:15.565Z"
+      "updated_at": "2026-12-22T00:42:22.172Z"
     },
     "FIX-M-I6-E": {
       "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
@@ -73793,12 +73804,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.380Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance lock suite covering D4-01..D4-06 and D4-08 (auto-created contacts & email dedup, corporate domain aggregation excluding free email domains, deal stage transitions & audit logs, inbound email thread aggregation, internal timeline notes with @mentions & followUpDueAtIso, SLA overdue & Day 3/7/14 quote follow-ups, tier tagging & blacklist quarantine, step-up 2FA CSV export with formula-injection guard, SSRF-safe HMAC outbound webhooks, GDPR buyer PII cascade erasure with tombstone SHA-256, cross-tenant isolation, and symmetric zh-CN/en copy) in packages/crm-inquiries/tests/m-d4-d5-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-d4-d5-module-acceptance-tests.json. Full packages/crm-inquiries vitest suite green (41 files, 305 tests), tsc --noEmit passed, biome check passed.",
+          "ts": "2026-12-22T00:42:25.933Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 D4 客户与线索（R2，7 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.380Z"
+      "updated_at": "2026-12-22T00:42:25.933Z"
     },
     "M-D5": {
       "accept": "docs/spec/modules/ 里 D5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -73832,12 +73848,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.447Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Added module acceptance lock suite covering D5-01..D5-09 (EU AI Act disclosure on all reply modes, grounded published facts with exact token/model boundary matching, EN/zh-CN/zh-TW lead-capture prompts for pricing/lead time/MOQ/customization, strict boundary refusal for unverified certs/warranties & prompt injection blocking, PII-redacted log-safe previews, 4,000-char anti-abuse limit & daily budget leave-message degradation, AI_CHAT_HANDOFF inquiry bridge, WhatsApp 24h free-text/template window enforcement, cross-tenant chat session isolation, audit logging, and symmetric zh-CN/en copy) in packages/crm-inquiries/tests/m-d4-d5-module-acceptance.test.ts and locked in .eng/test-locks/locks-m-d4-d5-module-acceptance-tests.json. Full packages/crm-inquiries vitest suite green (41 files, 305 tests), tsc --noEmit passed, biome check passed.",
+          "ts": "2026-12-22T00:42:29.440Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 D5 站点 AI 客服（R2，9 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.447Z"
+      "updated_at": "2026-12-22T00:42:29.440Z"
     },
     "M-E1": {
       "accept": "docs/spec/modules/ 里 E1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -86355,6 +86376,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE",
       "updated_at": "2026-12-21T23:04:56.974Z"
+    },
+    "XR-E1-QUOTE-LINE-BOUNDS": {
+      "accept": "verify-review 与 E1-QUOTE-LINE-BOUNDS 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:42:33.028Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-LINE-BOUNDS",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-QUOTE-LINE-BOUNDS 独立交叉评审：verify-tests 1/1 零篡改，vitest e1-quote-line-bounds.test.ts 6/6 通过；2000 Unicode码点描述、11位整数数量上限、安全总额校验及新建/修订原子零副作用拒绝均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T00:42:33.525Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-QUOTE-LINE-BOUNDS",
+      "updated_at": "2026-12-22T00:42:33.525Z"
     },
     "XR-E1-QUOTE-LINE-UNIT": {
       "accept": "verify-review 与 E1-QUOTE-LINE-UNIT 3 份锁测 14/14 全绿，结论 APPROVED",
