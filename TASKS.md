@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1700 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1701 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 17 |
-| 就绪（ready） | 53 |
+| 就绪（ready） | 54 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 就绪（ready）· 53
+## 就绪（ready）· 54
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -44,6 +44,7 @@
 | XR-ADM-ADMIN-PLAYWRIGHT-AUDIT | 独立交叉评审 ADM-ADMIN-PLAYWRIGHT-AUDIT（PR #1239） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-ANALYTICS-OVERVIEW-LIVE | 独立交叉评审 ADM-ANALYTICS-OVERVIEW-LIVE（PR #1322） | review | P1 |  | G1 |  |  |  |
 | XR-ADM-ANALYTICS-WEEKLY-UI | 独立交叉评审 ADM-ANALYTICS-WEEKLY-UI（PR #1302） | review | P1 |  | G4 |  |  |  |
+| XR-ADM-ASSETS-STORAGE-LIVE | 独立交叉评审 ADM-ASSETS-STORAGE-LIVE（PR #1299） | review | P1 |  | B5 |  |  |  |
 | XR-E1-PROFORMA-TOTAL-CONSISTENCY | 独立交叉评审 E1-PROFORMA-TOTAL-CONSISTENCY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | 独立交叉评审 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-DRAFT-CALENDAR-DATE | 独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE | review | P1 |  | E1 |  |  |  |
