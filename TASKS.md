@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1762 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1763 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 4 |
-| 就绪（ready） | 17 |
+| 就绪（ready） | 18 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 1739 |
 
-## 就绪（ready）· 17
+## 就绪（ready）· 18
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -25,6 +25,7 @@
 | XR-ADM-AI-CONSENT | 独立交叉评审 ADM-AI-CONSENT（PR #1324） | review | P1 |  | H1 |  |  |  |
 | XR-ADM-COMPANY-STORY-TRADETERMS-UI | 独立交叉评审 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307） | review | P1 |  | B3 |  |  |  |
 | XR-ADM-GLOSSARY-PARSEJOBS-UI | 独立交叉评审 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313） | review | P1 |  | B7 |  |  |  |
+| XR-ADM-KYB-SUBMIT-PAGE | 独立交叉评审 ADM-KYB-SUBMIT-PAGE（PR #1295） | review | P1 |  | A4 |  |  |  |
 | XR-ADM-PUSH-DEVICES-ESCALATION-UI | 独立交叉评审 ADM-PUSH-DEVICES-ESCALATION-UI（PR #1308） | review | P1 |  | A6 |  |  |  |
 | XR-ADM-WALLET-TRANSFER-BUDGET-UI | 独立交叉评审 ADM-WALLET-TRANSFER-BUDGET-UI（PR #1305） | review | P1 |  | A5 |  |  |  |
 | XR-I6-SCHEDULER-FAILURE-ISOLATION | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION | review | P1 |  | I6 |  |  |  |
