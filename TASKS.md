@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1724 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1725 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 70 |
+| 就绪（ready） | 71 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|---|---|---|
 | B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登）（已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。） | feature | P2 |  | B6 | gemini |  |  |
 
-## 就绪（ready）· 70
+## 就绪（ready）· 71
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -70,6 +70,7 @@
 | XR-F2-PLAN-FACT-VALIDITY | 独立交叉评审 F2-PLAN-FACT-VALIDITY | review | P1 |  | F2 |  |  |  |
 | XR-FIX-M-I6-DNS-B | 独立交叉评审 FIX-M-I6-DNS-B（APPROVED） | review | P1 |  | I6 |  |  |  |
 | XR-G3-INQUIRY-DIGEST-BRIDGE | 独立交叉评审 G3-INQUIRY-DIGEST-BRIDGE | review | P1 |  | G3 |  |  |  |
+| XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION | 独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION | review | P1 |  | I6 |  |  |  |
 | A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-D1-MERCHANT-NOTIFICATION-RECEIPT | 确认询盘通知成功与计费语义（PR #236 补登） | feature | P2 |  | A6 |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |

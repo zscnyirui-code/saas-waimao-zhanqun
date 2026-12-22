@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "9d43fcba0f964a9a5bc19882d561aab82039526bca837f5b867e61f816cfbd01",
+  "head": "a094363ea4206c5cee292df8dbf92a01457da5a8c7d162c96eae9f78927664f5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11807,
+  "seq": 11809,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -89314,6 +89314,28 @@
       "status": "pending",
       "title": "独立交叉评审 H2-APPROVAL-STEP-LINK（PR #1709）",
       "updated_at": "2026-12-22T00:51:30.945Z"
+    },
+    "XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION": {
+      "accept": "verify-review 与 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 锁测 19/19 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T01:58:09.919Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-diagnostic-minimization.test.ts 19/19 通过；结果/死信/审计三处统一脱敏、256 UTF-16码元上限、PII/凭据拦截及不可读异常零getter触发均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T01:58:10.411Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "updated_at": "2026-12-22T01:58:10.411Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
