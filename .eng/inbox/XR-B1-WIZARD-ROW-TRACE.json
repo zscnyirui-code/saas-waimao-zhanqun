@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B1-WIZARD-ROW-TRACE",
+      "title": "独立交叉评审 B1-WIZARD-ROW-TRACE（PR #1147）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B1",
+      "deps": [],
+      "accept": "verify-review 与 B1-WIZARD-ROW-TRACE 锁测 2/2 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B1-WIZARD-ROW-TRACE",
+      "text": "完成 P1 任务 B1-WIZARD-ROW-TRACE（PR #1147）独立交叉评审：verify-tests 1/1 零篡改，packages/rpc-client vitest 2/2 通过，tsc --noEmit 0 错误，6 个源码文件危险调用 0 命中；入驻向导行级出处追溯贯通 catalog-facts/orchestration/rpc-client 符合规格，报告见 docs/engineering/reviews/B1-WIZARD-ROW-TRACE-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-B1-WIZARD-ROW-TRACE",
+      "title": "完成 P1 任务 B1-WIZARD-ROW-TRACE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅入驻向导候选事实行级出处追溯全链路透传（PR #1147），复核 2/2 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
