@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "trackId": "track-6",
+  "label": "R4 代理商生态、E5 平台佣金默认关闭开关与各模块卡 R3/R4 延后功能点",
+  "migrationRange": "1060-1069",
+  "updatedAt": "2026-12-22T21:10:00Z",
+  "lastPr": null,
+  "items": {
+    "E5-01": {
+      "id": "E5-01",
+      "kind": "feature",
+      "title": "默认关闭",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "E5-02": {
+      "id": "E5-02",
+      "kind": "feature",
+      "title": "只用原生分账",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "E5-03": {
+      "id": "E5-03",
+      "kind": "feature",
+      "title": "可用性矩阵",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "E5-04": {
+      "id": "E5-04",
+      "kind": "feature",
+      "title": "费率与展示",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "E5-05": {
+      "id": "E5-05",
+      "kind": "feature",
+      "title": "退款与争议",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "I8-01": {
+      "id": "I8-01",
+      "kind": "feature",
+      "title": "代理商工作台",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "I8-02": {
+      "id": "I8-02",
+      "kind": "feature",
+      "title": "白标",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "I8-03": {
+      "id": "I8-03",
+      "kind": "feature",
+      "title": "连接器",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "I8-04": {
+      "id": "I8-04",
+      "kind": "feature",
+      "title": "权限",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "A6-12": {
+      "id": "A6-12",
+      "kind": "feature",
+      "title": "Zalo 通知",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "B3-09": {
+      "id": "B3-09",
+      "kind": "feature",
+      "title": "多品牌",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "C4-10": {
+      "id": "C4-10",
+      "kind": "feature",
+      "title": "语音输入",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "C5-07": {
+      "id": "C5-07",
+      "kind": "feature",
+      "title": "从右到左",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "C9-08": {
+      "id": "C9-08",
+      "kind": "feature",
+      "title": "收录与查询数据",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "D3-12": {
+      "id": "D3-12",
+      "kind": "feature",
+      "title": "连接商户邮箱",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "D4-07": {
+      "id": "D4-07",
+      "kind": "feature",
+      "title": "名片识别",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "E2-15": {
+      "id": "E2-15",
+      "kind": "feature",
+      "title": "越南",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F1-09": {
+      "id": "F1-09",
+      "kind": "feature",
+      "title": "自建直连的路线",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F4-08": {
+      "id": "F4-08",
+      "kind": "feature",
+      "title": "配音",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "I5-11": {
+      "id": "I5-11",
+      "kind": "feature",
+      "title": "安全认证",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    }
+  }
+}

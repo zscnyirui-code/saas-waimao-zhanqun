@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "2026-12-20-wave4-final-6x-carbon-closeout",
-  "effective_at": "2026-12-20T15:10:00Z",
-  "concurrency_policy": "6x_carbon_subagents_and_6x_carbon_swarm",
+  "version": "2026-12-22-v7-6track-commercial-full-delivery",
+  "effective_at": "2026-12-22T21:10:00Z",
+  "concurrency_policy": "6x_carbon_physical_shard_tracks_no_xr",
   "swarm_config": {
     "subagents_count": 6,
     "subagents_model": "carbon",
@@ -10,7 +10,7 @@
     "swarm_model": "carbon",
     "unattended_goal": "全栈无人工介入自动运行闭环（Git 执行总线 + Google Drive 活看板 + NotebookLM 规格宪章三端联动）"
   },
-  "priority_rule": "【2026-12-20 所有者终局作战令 · main @ 76b456e5a】配置子代理 6 个（carbon 模型）+ /swarm 蜂群 6 个（carbon 模型），严格按 P0 > P1 > P2 全自动无人工介入收口；Wave 4 P0-1..P0-4 及数十项 Track 1-6 P1 任务已合入 main 并部署上线（切勿重复编码，领单前必跑 git log --grep=<TASK_ID> 核实为空）；物理路径互不重叠 + 本地验证全绿 + 单文件 lease.json 原子租约 + 当轮必推远端分支（零容器本地滞留）。",
+  "priority_rule": "【2026-12-22 所有者最高指令 · Git 单一真源 v7 全量商业化交付】1) 立即停止一切新增 XR-* 交叉评审、碎任务拆单与旧台账平账 PR；2) 以 docs/engineering/delivery-state/{00-manifest,track-1..6}.json 为唯一进度真源，6 条物理隔离赛道各自只改自己的 track-N.json 分片与专属迁移号段（102x/104x/105x/106x）；3) 第一优先级清零四端首页与全站所有“— / 待接入”占位符、localhost:3100 断链与 /join 假预检空壳，第二优先级全量交付 R3/R4 九大模块（D6/E5默认关闭/F5/F6/F7/F8/G5/G6/I8）与 12 个模块延后点。",
   "launch_p0_whitelist": [
     {
       "id": "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
@@ -66,38 +66,96 @@
   "active_wave_tracks": [
     {
       "track": "Track-1-Admin-Consent-Authority",
-      "recommended_roles": ["agy1", "swarm"],
-      "exclusive_paths": ["apps/admin/src/app/settings/ai/consent/**", "apps/admin/tests/adm-ai-consent-member-progress-authority.test.ts"],
-      "priority_tasks": ["ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY"]
+      "recommended_roles": [
+        "agy1",
+        "swarm"
+      ],
+      "exclusive_paths": [
+        "apps/admin/src/app/settings/ai/consent/**",
+        "apps/admin/tests/adm-ai-consent-member-progress-authority.test.ts"
+      ],
+      "priority_tasks": [
+        "ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY"
+      ]
     },
     {
       "track": "Track-2-Open-Signup-And-XR",
-      "recommended_roles": ["agy2", "agy3"],
-      "exclusive_paths": ["apps/www/**", "docs/engineering/reviews/WWW-*"],
-      "priority_tasks": ["XR-WWW-JOIN-OPEN-SIGNUP", "XR-BUYER-ZH-DEMO-WORDING"]
+      "recommended_roles": [
+        "agy2",
+        "agy3"
+      ],
+      "exclusive_paths": [
+        "apps/www/**",
+        "docs/engineering/reviews/WWW-*"
+      ],
+      "priority_tasks": [
+        "XR-WWW-JOIN-OPEN-SIGNUP",
+        "XR-BUYER-ZH-DEMO-WORDING"
+      ]
     },
     {
       "track": "Track-3-Buyer-Chat-And-Download-Closeout",
-      "recommended_roles": ["agy3", "agy5", "swarm"],
-      "exclusive_paths": ["apps/storefront-worker/**", "docs/engineering/reviews/D5-*", "docs/engineering/reviews/C7-*"],
-      "priority_tasks": ["D5-CHAT-WIDGET-LEAD-BRIDGE", "C7-DOWNLOAD-FILE", "XR-D5-CHAT-WIDGET-LEAD-BRIDGE", "XR-C7-DOWNLOAD-FILE"]
+      "recommended_roles": [
+        "agy3",
+        "agy5",
+        "swarm"
+      ],
+      "exclusive_paths": [
+        "apps/storefront-worker/**",
+        "docs/engineering/reviews/D5-*",
+        "docs/engineering/reviews/C7-*"
+      ],
+      "priority_tasks": [
+        "D5-CHAT-WIDGET-LEAD-BRIDGE",
+        "C7-DOWNLOAD-FILE",
+        "XR-D5-CHAT-WIDGET-LEAD-BRIDGE",
+        "XR-C7-DOWNLOAD-FILE"
+      ]
     },
     {
       "track": "Track-4-Ops-KYB-Compliance-API-Wire",
-      "recommended_roles": ["agy4", "swarm"],
-      "exclusive_paths": ["apps/ops/src/app/api/ops/**", "apps/ops/src/server/**", "apps/ops/tests/ops-kyb-processing-api-wire.test.ts"],
-      "priority_tasks": ["OPS-KYB-PROCESSING-API-WIRE", "XR-OPS-KYB-PROCESSING-API-WIRE"]
+      "recommended_roles": [
+        "agy4",
+        "swarm"
+      ],
+      "exclusive_paths": [
+        "apps/ops/src/app/api/ops/**",
+        "apps/ops/src/server/**",
+        "apps/ops/tests/ops-kyb-processing-api-wire.test.ts"
+      ],
+      "priority_tasks": [
+        "OPS-KYB-PROCESSING-API-WIRE",
+        "XR-OPS-KYB-PROCESSING-API-WIRE"
+      ]
     },
     {
       "track": "Track-5-Storefront-Product-Main-Photo",
-      "recommended_roles": ["agy5", "swarm"],
-      "exclusive_paths": ["apps/admin/src/server/merchant-site-compile.ts", "apps/renderer/**", "apps/admin/tests/c6-product-main-photo.test.ts"],
-      "priority_tasks": ["C6-PRODUCT-MAIN-PHOTO", "XR-C6-PRODUCT-MAIN-PHOTO"]
+      "recommended_roles": [
+        "agy5",
+        "swarm"
+      ],
+      "exclusive_paths": [
+        "apps/admin/src/server/merchant-site-compile.ts",
+        "apps/renderer/**",
+        "apps/admin/tests/c6-product-main-photo.test.ts"
+      ],
+      "priority_tasks": [
+        "C6-PRODUCT-MAIN-PHOTO",
+        "XR-C6-PRODUCT-MAIN-PHOTO"
+      ]
     },
     {
       "track": "Track-6-Dual-Receipt-Reviews-And-Reconcile",
-      "recommended_roles": ["agy6", "swarm", "claude", "general"],
-      "exclusive_paths": ["docs/engineering/**", ".eng/inbox/**"],
+      "recommended_roles": [
+        "agy6",
+        "swarm",
+        "claude",
+        "general"
+      ],
+      "exclusive_paths": [
+        "docs/engineering/**",
+        ".eng/inbox/**"
+      ],
       "priority_tasks": [
         "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
         "XR-LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT",
@@ -172,7 +230,9 @@
       "label": "claude（Claude Code 协同主力工位）",
       "model_mode": "遵循 P0 > P1 > P2 6 路蜂群协同",
       "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
-      "instructions": ["按 active_wave_tracks 认领未占用收口任务或异体 XR-* 交叉评审，走单文件 lease.json 原子租约与 .eng/inbox/<ID>.json 分片台账。"]
+      "instructions": [
+        "按 active_wave_tracks 认领未占用收口任务或异体 XR-* 交叉评审，走单文件 lease.json 原子租约与 .eng/inbox/<ID>.json 分片台账。"
+      ]
     },
     "dot": {
       "label": "dot1–dot5（低难度收口与辅助编队）",
