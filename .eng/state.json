@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "c89c8e7167c5253ab8f41a0bdfe0877bff6f7447151df2464ddfa06a4d256673",
+  "head": "b333454916a22849bc9e87f78757b0000fbb2a4674b47209f0effab4514b31a1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11772,
+  "seq": 11776,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64051,13 +64051,18 @@
           "actor": "gemini",
           "text": "历史拆出项尚无活跃工位锁，释放回 ready 队列消除 in_progress_without_lock",
           "ts": "2026-12-21T19:42:16.554Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 4 completed FIX-M-J5-E: removed hand-filled releaseAgeDays from infra/selfhosted/selfhosted-stack.json and recorded verifiable https upstreamReleaseUrl + ISO upstreamPublishedAt for all 9 R1 services; loadDefaultSelfHostedSpecs() dynamically computes releaseAgeDays from upstreamPublishedAt; auditSelfHostedSpecs() validates https upstreamReleaseUrl and fails closed when either releaseAgeDays or derived upstreamPublishedAt age is < 14 days; registerComponentDecision() requires versionReleasedAt and https upstreamReleaseUrl on ADOPTED, evaluates the 14-day soak gate against DB now(), and records pinned_at = now() in SQL (ignoring caller-supplied pinnedAt). Locked tests: packages/oss-governance/tests/fix-m-j5-e-release-gate.test.ts (8/8 passed), lock manifest .eng/test-locks/locks-fix-m-j5-e-tests.json. Full packages/oss-governance suite: 30/30 files, 246/246 tests passed (PGlite; 未在真实 PostgreSQL 验证).",
+          "ts": "2026-12-22T01:00:21.750Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "status_reason": "释放历史无锁 in_progress 状态回 ready",
       "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-22T01:00:21.750Z"
     },
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
@@ -65371,11 +65376,17 @@
       "fps": [],
       "id": "FU-M-J5-D-TAIL",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 4 completed FU-M-J5-D-TAIL (L1-L4, L6-L8 implemented; L5 conflict with existing locked C3 test documented): L1 deleteTenantSystems rejects active PURGE (invalid_state); L2 exportTenantSystems rechecks hasActivePurge in step-start and finalize (completed=false, no audit, records=null); L3 purgeExpiredTenantSystems throws AppError(conflict, { busy: true }) on active same-requestId PURGE; L4 UTC cutoff via (now() AT TIME ZONE 'UTC') - make_interval(...); L5 CONFLICT with existing locked test packages/adapters/tests/fix-m-j5-d-retention-review.test.ts (C3 requires openConversation replay after purge to return deduplicated:true and NOT recreate), so C3 tombstone semantics are preserved pending owner decision; L6 exported resolveRetentionPolicy throws precondition_failed on unregistered system keys; L7 clarified purgedCount doc comment and added per-bucket seenVisitorHashes in Umami adapter so returning visitors are not double-counted after retention purge (cleared on full purgeTenantData); L8 added optional purgeExternalTenantSystems hook on PlatformSchedulerDeps called per tenant with fresh randomUUID() inside INQUIRY_SLA_AND_RETENTION (SCHEDULED_JOB_KEYS stays at 8). Locked tests: packages/oss-governance/tests/fu-m-j5-d-tail.test.ts (7/7 passed) and packages/scheduler/tests/fu-m-j5-d-tail-scheduler.test.ts (1/1 passed), lock manifest .eng/test-locks/locks-fu-m-j5-d-tail-tests.json. Full oss-governance: 30/30 files (246/246 passed); adapters: 14/14 runnable files (933/933 passed). Boundary: DB tests ran on in-process PGlite only (未在真库验证).",
+          "ts": "2026-12-22T01:00:24.473Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "XR-FIX-M-J5-D 低级余项：删除拒绝进行中的 PURGE（L1）、导出收尾复查 PURGE（L2）、同号并发清理返回 busy 或 AppError（L3）、截止按 UTC 计算（L4）、chatwoot 清理后同键再开会话新建（L5）、未登记保留期的系统报错（L6）、purgedCount 注释与 UV（L7）、接例行清理调度（L8）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-21T22:12:43.075Z"
+      "updated_at": "2026-12-22T01:00:24.473Z"
     },
     "FU-M-J5-G-TAIL": {
       "accept": "各情形有锁定测试复现并留痕；PGlite 外须如实写未在真库验证",
@@ -82172,6 +82183,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "独立交叉评审 ADM-SIGNUP-VERIFY-TENANT（PR #1384）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "XR-ADM-SITE-MAINTENANCE-CONSOLE-UI": {
+      "accept": "verify-review 与 ADM-SITE-MAINTENANCE-CONSOLE-UI 锁测 11/11 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T01:00:27.128Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SITE-MAINTENANCE-CONSOLE-UI",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 11/11 通过，tsc --noEmit 0 错误，i18n 141/141 完全对称，静态与密钥扫描 0 命中；站点维护台分区故障隔离、UUID 脱敏与游标差异对比符合规格，报告见 docs/engineering/reviews/ADM-SITE-MAINTENANCE-CONSOLE-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T01:00:27.483Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325）",
+      "updated_at": "2026-12-22T01:00:27.483Z"
     },
     "XR-ADM-SITE-PAGES-LIVE": {
       "accept": "verify-review 与 ADM-SITE-PAGES-LIVE 锁测 12/12 全绿，结论 APPROVED",

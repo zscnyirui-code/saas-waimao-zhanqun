@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1711 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1712 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 58 |
+| 就绪（ready） | 59 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 就绪（ready）· 58
+## 就绪（ready）· 59
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -48,6 +48,7 @@
 | XR-ADM-FACT-SOURCE-ADJUDICATE | 独立交叉评审 ADM-FACT-SOURCE-ADJUDICATE（PR #1326） | review | P1 |  | B2 |  |  |  |
 | XR-ADM-MODEL-ROUTING-OVERVIEW-UI | 独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323） | review | P1 |  | H1 |  |  |  |
 | XR-ADM-ONBOARDING-PLAN-ESTIMATE | 独立交叉评审 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327） | review | P1 |  | A3 |  |  |  |
+| XR-ADM-SITE-MAINTENANCE-CONSOLE-UI | 独立交叉评审 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325） | review | P1 |  | C3 |  |  |  |
 | XR-E1-PROFORMA-TOTAL-CONSISTENCY | 独立交叉评审 E1-PROFORMA-TOTAL-CONSISTENCY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | 独立交叉评审 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-DRAFT-CALENDAR-DATE | 独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE | review | P1 |  | E1 |  |  |  |
