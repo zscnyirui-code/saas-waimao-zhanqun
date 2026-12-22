@@ -23,6 +23,36 @@ export type {
   OpsVerifiedStaff,
 }
 
+export interface OpsOverviewQueueRow {
+  readonly id: string
+  readonly ticketLabel: string
+  readonly subjectLabel: string
+  readonly oldestIso: string
+  readonly ownerLabel: string | null
+}
+
+export interface OpsOverviewLiveMetrics {
+  readonly activeTenantsCount: number
+  readonly inquiriesTodayCount: number
+  readonly modelCostTodayUsd: string
+  readonly siteAvailabilityText: string
+  readonly sreHealthy: boolean
+  readonly queueCounts: {
+    readonly kyb: number
+    readonly 'trust-safety': number
+    readonly 'billing-dispute': number
+    readonly 'high-risk-payout': number
+    readonly 'compliance-dsar': number
+  }
+  readonly queueRows: {
+    readonly kyb: readonly OpsOverviewQueueRow[]
+    readonly 'trust-safety': readonly OpsOverviewQueueRow[]
+    readonly 'billing-dispute': readonly OpsOverviewQueueRow[]
+    readonly 'high-risk-payout': readonly OpsOverviewQueueRow[]
+    readonly 'compliance-dsar': readonly OpsOverviewQueueRow[]
+  }
+}
+
 export interface OpsLiveSectionData {
   readonly connected: boolean
   readonly staff?: OpsVerifiedStaff
@@ -30,6 +60,7 @@ export interface OpsLiveSectionData {
   readonly reports?: readonly OpsAbuseReportRecord[]
   readonly auditLogs?: readonly OpsAuditLogRecord[]
   readonly staffDirectory?: readonly OpsStaffDirectoryEntry[]
+  readonly overviewMetrics?: OpsOverviewLiveMetrics
 }
 
 export interface OpsLiveTenantDetailData {

@@ -15,7 +15,12 @@ if (profile !== 'local') {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3300
-const def = { name: 'ops', port: PORT, db: 'ops', env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
+const def = {
+  name: 'ops',
+  port: PORT,
+  db: 'ops',
+  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', OPS_OVERVIEW_PUBLIC_AGGREGATES: '1' },
+}
 
 let secrets
 try {
