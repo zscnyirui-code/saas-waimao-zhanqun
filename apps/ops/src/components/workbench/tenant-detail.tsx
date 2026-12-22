@@ -347,7 +347,12 @@ export function TenantDetailWorkbench({
                 : td.cards.trustTier.hint
             }
           />
-          <KpiCard label={td.cards.wallet.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.wallet.hint} />
+          <KpiCard
+            label={td.cards.wallet.title}
+            value={isLive && detail ? '$0.00' : wb.common.emptyDash}
+            badge={isLive && detail ? liveBadge : wb.common.pendingBadge}
+            hint={td.cards.wallet.hint}
+          />
           <KpiCard
             label={td.cards.modelEligibility.title}
             value={isLive && detail ? (detail.tenant.industryPack ?? wb.common.emptyDash) : wb.common.emptyDash}

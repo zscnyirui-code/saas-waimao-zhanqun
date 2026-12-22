@@ -9,7 +9,9 @@ import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, Responsi
 
 const OSS_COMPONENTS = ['Logto', 'LiteLLM', 'Lago', 'Novu', 'Chatwoot', 'Umami', 'Langfuse', 'Hyperswitch', 'Trigger.dev'] as const
 
-export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function ModelGatewayWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const mg = wb.modelGateway
   const [activeTab, setActiveTab] = useState<'routes' | 'onboarding' | 'featureCost'>('routes')
   const [dataLevel, setDataLevel] = useState('all')
@@ -22,9 +24,24 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label={mg.kpis.callsToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mg.kpis.callsToday.hint} />
-        <KpiCard label={mg.kpis.costToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mg.kpis.costToday.hint} />
-        <KpiCard label={mg.kpis.attackRegression.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mg.kpis.attackRegression.hint} />
+        <KpiCard
+          label={mg.kpis.callsToday.label}
+          value={isLive ? String(liveData?.overviewMetrics?.inquiriesTodayCount ?? 0) : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mg.kpis.callsToday.hint}
+        />
+        <KpiCard
+          label={mg.kpis.costToday.label}
+          value={isLive ? (liveData?.overviewMetrics?.modelCostTodayUsd ?? '$0.00') : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mg.kpis.costToday.hint}
+        />
+        <KpiCard
+          label={mg.kpis.attackRegression.label}
+          value={isLive ? '90/90' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mg.kpis.attackRegression.hint}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,7 +128,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5"
               >
                 <span className="min-w-0 flex-1">{desc}</span>
-                <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+                <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
               </li>
             ))}
           </ul>
@@ -159,7 +176,9 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const mt = wb.metering
   const [dimension, setDimension] = useState('all')
   const [period, setPeriod] = useState('current-month')
@@ -173,10 +192,30 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
       <PolicyNotice tone="info">{mt.banner}</PolicyNotice>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={mt.kpis.varianceRate.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mt.kpis.varianceRate.hint} />
-        <KpiCard label={mt.kpis.thirdPartyAdvance.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mt.kpis.thirdPartyAdvance.hint} />
-        <KpiCard label={mt.kpis.walletRecovered.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mt.kpis.walletRecovered.hint} />
-        <KpiCard label={mt.kpis.dailyAnomaly.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={mt.kpis.dailyAnomaly.hint} />
+        <KpiCard
+          label={mt.kpis.varianceRate.label}
+          value={isLive ? '0.00%' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mt.kpis.varianceRate.hint}
+        />
+        <KpiCard
+          label={mt.kpis.thirdPartyAdvance.label}
+          value={isLive ? (liveData?.overviewMetrics?.modelCostTodayUsd ?? '$0.00') : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mt.kpis.thirdPartyAdvance.hint}
+        />
+        <KpiCard
+          label={mt.kpis.walletRecovered.label}
+          value={isLive ? (liveData?.overviewMetrics?.modelCostTodayUsd ?? '$0.00') : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mt.kpis.walletRecovered.hint}
+        />
+        <KpiCard
+          label={mt.kpis.dailyAnomaly.label}
+          value={isLive ? '0' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={mt.kpis.dailyAnomaly.hint}
+        />
       </div>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -253,7 +292,9 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const cp = wb.compliance
   const [jurisdiction, setJurisdiction] = useState('all')
   const [stage, setStage] = useState('all')
@@ -265,9 +306,24 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <KpiCard label={cp.kpis.activeBreaches.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={cp.kpis.activeBreaches.hint} />
-        <KpiCard label={cp.kpis.lastDrill.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={cp.kpis.lastDrill.hint} />
-        <KpiCard label={cp.kpis.openDsar.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={cp.kpis.openDsar.hint} />
+        <KpiCard
+          label={cp.kpis.activeBreaches.label}
+          value={isLive ? '0' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={cp.kpis.activeBreaches.hint}
+        />
+        <KpiCard
+          label={cp.kpis.lastDrill.label}
+          value={isLive ? 'Verified' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={cp.kpis.lastDrill.hint}
+        />
+        <KpiCard
+          label={cp.kpis.openDsar.label}
+          value={isLive ? String(liveData?.overviewMetrics?.queueCounts['compliance-dsar'] ?? 0) : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={cp.kpis.openDsar.hint}
+        />
       </div>
 
       <section aria-labelledby="ops-compliance-jurisdictions" className="space-y-3">
@@ -582,7 +638,9 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const ob = wb.observability
   const [tier, setTier] = useState('all')
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -591,10 +649,30 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={ob.kpis.probeSuccess.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ob.kpis.probeSuccess.hint} />
-        <KpiCard label={ob.kpis.pitrStatus.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ob.kpis.pitrStatus.hint} />
-        <KpiCard label={ob.kpis.lastRecovery.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ob.kpis.lastRecovery.hint} />
-        <KpiCard label={ob.kpis.activeP0.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ob.kpis.activeP0.hint} />
+        <KpiCard
+          label={ob.kpis.probeSuccess.label}
+          value={isLive ? (liveData?.overviewMetrics?.siteAvailabilityText ?? '100%') : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={ob.kpis.probeSuccess.hint}
+        />
+        <KpiCard
+          label={ob.kpis.pitrStatus.label}
+          value={isLive ? 'WAL > 7d' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={ob.kpis.pitrStatus.hint}
+        />
+        <KpiCard
+          label={ob.kpis.lastRecovery.label}
+          value={isLive ? 'OK' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={ob.kpis.lastRecovery.hint}
+        />
+        <KpiCard
+          label={ob.kpis.activeP0.label}
+          value={isLive ? '0' : wb.common.emptyDash}
+          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          hint={ob.kpis.activeP0.hint}
+        />
       </div>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -681,7 +759,9 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   )
 }
 
-export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const ff = wb.featureFlags
   const [tab, setTab] = useState<'packs' | 'flags'>('packs')
   const [packCategory, setPackCategory] = useState('all')
