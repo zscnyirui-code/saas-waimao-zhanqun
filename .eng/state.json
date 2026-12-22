@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "3b5342f0944ee20e33bc7a0e72538f322f396620d90e71f3861f7e3974478d34",
+  "head": "8e384f3df5b10415ce94f6ffd2a80a203cfb38b8e03f0d534925dd9ad6bb55fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11768,
+  "seq": 11770,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80945,6 +80945,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-MODEL-CONSENT-UI-cross-review.md）",
       "title": "独立交叉评审 ADM-MODEL-CONSENT-UI（PR #1400）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-MODEL-ROUTING-OVERVIEW-UI": {
+      "accept": "verify-review 与 ADM-MODEL-ROUTING-OVERVIEW-UI 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:55:20.032Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MODEL-ROUTING-OVERVIEW-UI",
+      "kind": "review",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 6/6 通过，tsc --noEmit 0 错误，i18n 141/141 完全对称，静态与密钥扫描 0 命中；/settings/model 会话隔离、版本化价目表与境内处理同意书门禁符合规格，报告见 docs/engineering/reviews/ADM-MODEL-ROUTING-OVERVIEW-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:55:20.373Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323）",
+      "updated_at": "2026-12-22T00:55:20.373Z"
     },
     "XR-ADM-MODEL-ROUTING-TASK-EDIT-UI": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 34 组合契约核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
