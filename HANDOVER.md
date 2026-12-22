@@ -118,7 +118,9 @@
 
 ### 推荐的下一批任务
 
-没有就绪的任务。
+| ID | 优先级 | 标题 | 验收条件 |
+|---|---|---|---|
+| XR-J4-CHANGE-EMPTY-STATEMENT | P1 | 独立交叉评审 J4-CHANGE-EMPTY-STATEMENT | verify-review 与 J4-CHANGE-EMPTY-STATEMENT 锁测 41/41 全绿，结论 APPROVED |
 
 ### 恢复指令
 
