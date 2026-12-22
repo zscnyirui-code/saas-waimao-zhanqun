@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-D3-BILINGUAL-PREVIEW-RPC",
+      "title": "独立交叉评审 D3-BILINGUAL-PREVIEW-RPC（PR #1708）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D3",
+      "deps": ["D3-BILINGUAL-PREVIEW-RPC"],
+      "accept": "verify-tests 1/1 与 D3-BILINGUAL-PREVIEW-RPC 锁测 1/1 全绿，完成六维独立交叉评审，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-D3-BILINGUAL-PREVIEW-RPC",
+      "text": "完成 D3-BILINGUAL-PREVIEW-RPC（PR #1708 / fb473c4ea）独立交叉评审：verify-tests 1/1 零篡改，vitest d3-bilingual-preview-rpc.test.ts 1/1 通过（84ms）；inquiries.previewBilingualReply 严格白名单校验 inquiryId/referencedFactIds/targetLocale（仅 en/zh-CN）、沿用 inquiry.reply 权限与 write 模式并复用同店 CRM Hub。报告见 docs/engineering/reviews/D3-BILINGUAL-PREVIEW-RPC-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-D3-BILINGUAL-PREVIEW-RPC",
+      "title": "完成 D3-BILINGUAL-PREVIEW-RPC 独立交叉评审（APPROVED）",
+      "summary": "独立审阅双语询盘草稿预览商户 RPC 接线（PR #1708），复核 1/1 锁测全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
