@@ -83,8 +83,52 @@ function embeddedV4Disallowed(bytes: Uint8Array, offset: number): boolean {
   return isDisallowedIpv4(`${bytes[offset]}.${bytes[offset + 1]}.${bytes[offset + 2]}.${bytes[offset + 3]}`)
 }
 
-/** 判断 IP 文本是否属于不许访问的地址（私网、回环、链路本地、元数据、保留、嵌入私网的 IPv6 写法）；不是合法 IP 一律视为不许 */
-export function isDisallowedIpAddress(rawIp: string): boolean {
+/** 可选的 IP 安全判定配置（如运营商/VPC 自定义 NAT64 前缀） */
+export interface IpSafetyOptions {
+  /** 自定义 NAT64 IPv6 CIDR 前缀列表（例如 `['2001:67c:2b0::/96']`）；命中任意前缀的地址一律按 fail-closed 拒绝 */
+  readonly nat64Prefixes?: readonly string[]
+}
+
+/** 解析 IPv6 CIDR 前缀；格式非法返回 null */
+function parseIpv6Prefix(rawCidr: string): { readonly bytes: Uint8Array; readonly prefixLen: number } | null {
+  const parts = String(rawCidr ?? '')
+    .trim()
+    .toLowerCase()
+    .split('/')
+  if (parts.length !== 2) return null
+  const [addr, lenText] = parts
+  if (!addr || !lenText || !/^\d{1,3}$/.test(lenText)) return null
+  const prefixLen = Number(lenText)
+  if (!Number.isInteger(prefixLen) || prefixLen < 0 || prefixLen > 128) return null
+  const bytes = parseIpv6Bytes(addr)
+  if (!bytes) return null
+  return { bytes, prefixLen }
+}
+
+function matchesIpv6Prefix(ipBytes: Uint8Array, prefix: { readonly bytes: Uint8Array; readonly prefixLen: number }): boolean {
+  const fullBytes = Math.floor(prefix.prefixLen / 8)
+  for (let i = 0; i < fullBytes; i += 1) {
+    if (ipBytes[i] !== prefix.bytes[i]) return false
+  }
+  const remBits = prefix.prefixLen % 8
+  if (remBits === 0) return true
+  const mask = (0xff << (8 - remBits)) & 0xff
+  return ((ipBytes[fullBytes] ?? 0) & mask) === ((prefix.bytes[fullBytes] ?? 0) & mask)
+}
+
+/** 检查自定义 NAT64 前缀；若存在非法 CIDR 配置则按 fail-closed 返回 true */
+function matchesConfiguredNat64Prefix(ipBytes: Uint8Array, nat64Prefixes?: readonly string[]): boolean {
+  if (!nat64Prefixes || nat64Prefixes.length === 0) return false
+  for (const rawCidr of nat64Prefixes) {
+    const parsed = parseIpv6Prefix(rawCidr)
+    if (!parsed) return true
+    if (matchesIpv6Prefix(ipBytes, parsed)) return true
+  }
+  return false
+}
+
+/** 判断 IP 文本是否属于不许访问的地址（私网、回环、链路本地、元数据、保留、嵌入私网的 IPv6 写法、自定义 NAT64 前缀）；不是合法 IP 一律视为不许 */
+export function isDisallowedIpAddress(rawIp: string, opts?: IpSafetyOptions): boolean {
   const ip = String(rawIp ?? '')
     .trim()
     .toLowerCase()
@@ -103,6 +147,7 @@ export function isDisallowedIpAddress(rawIp: string): boolean {
     if (b.slice(4, 12).every((x) => x === 0)) return embeddedV4Disallowed(b, 12)
     return true
   }
+  if (matchesConfiguredNat64Prefix(b, opts?.nat64Prefixes)) return true
   if (b[0] === 0x20 && b[1] === 0x02) return embeddedV4Disallowed(b, 2) // 6to4
   if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return true // Teredo
   if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x0d && b[3] === 0xb8) return true // 文档段
@@ -131,6 +176,11 @@ export function normalizeHostname(raw: string): string {
     .replace(/\.+$/, '')
 }
 
+/** TLS SNI 与证书校验用的主机名：去除方括号、转小写并剥离 FQDN 结尾点 */
+export function normalizeTlsServername(hostname: string): string {
+  return normalizeHostname(hostname)
+}
+
 const INTERNAL_SUFFIXES = ['.localhost', '.local', '.internal', '.localdomain', '.home.arpa', '.lan', '.intranet', '.corp'] as const
 
 export function isReservedHostname(rawHost: string): boolean {
@@ -147,10 +197,10 @@ export interface StaticUrlCheck {
 }
 
 /**
- * 同步静态检查：协议白名单、内嵌凭据、保留主机名、IP 字面量。不做 DNS。
+ * 同步静态检查：协议白名单、内嵌凭据、保留主机名、IP 字面量（含可选自定义 NAT64 前缀）。不做 DNS。
  * 不合格抛 AppError('forbidden')。
  */
-export function assertStaticallyPublicUrl(rawUrl: string, opts: { readonly protocols: readonly string[] }): StaticUrlCheck {
+export function assertStaticallyPublicUrl(rawUrl: string, opts: { readonly protocols: readonly string[] } & IpSafetyOptions): StaticUrlCheck {
   const deny = (reason: string): never => {
     throw new AppError('forbidden', `SSRF 安全拦截：${reason}`)
   }
@@ -165,15 +215,70 @@ export function assertStaticallyPublicUrl(rawUrl: string, opts: { readonly proto
   const host = normalizeHostname(url.hostname)
   if (isReservedHostname(host)) return deny(`禁止访问内部主机名: ${host}`)
   const literalIp = isIP(host) !== 0 ? host : null
-  if (literalIp && isDisallowedIpAddress(literalIp)) return deny(`目标是内网、环回或云元数据地址: ${literalIp}`)
+  if (literalIp && isDisallowedIpAddress(literalIp, opts)) return deny(`目标是内网、环回或云元数据地址: ${literalIp}`)
   return { url, host, literalIp }
 }
 
-/** 逐个核对解析结果；空数组或含任何不许地址、非 IP 文本都抛 forbidden（fail-closed） */
-export function assertResolvedIpsPublic(host: string, ips: readonly string[]): void {
+/** 逐个核对解析结果；空数组或含任何不许地址、非 IP 文本或自定义 NAT64 前缀都抛 forbidden（fail-closed） */
+export function assertResolvedIpsPublic(host: string, ips: readonly string[], opts?: IpSafetyOptions): void {
   if (ips.length === 0) throw new AppError('forbidden', `SSRF 安全拦截：主机名未解析出有效公网 IP: ${host}`)
   for (const ip of ips) {
-    if (isDisallowedIpAddress(ip)) throw new AppError('forbidden', `SSRF 安全拦截：目标解析结果包含内网、环回或云元数据地址: ${ip}`)
+    if (isDisallowedIpAddress(ip, opts)) throw new AppError('forbidden', `SSRF 安全拦截：目标解析结果包含内网、环回或云元数据地址: ${ip}`)
+  }
+}
+
+// ---------------------------------------------------------------- 出站 Webhook 发送契约
+
+export interface OutboundWebhookTarget {
+  readonly href: string
+  /** 投递前已解析并复核通过的公网 IP 列表（恒非空） */
+  readonly pinnedIps: readonly string[]
+}
+
+export interface OutboundWebhookRequestOptions {
+  readonly signal?: AbortSignal
+  /** 禁止自动跟随 3xx 重定向：仅允许 'error' 或 'manual' */
+  readonly redirect?: 'error' | 'manual'
+}
+
+/**
+ * 出站 Webhook 发送器安全契约（I6-06 / FIX-M-I6-DNS-B）：
+ * 1. 只能连接 `target.pinnedIps` 中的公网 IP，禁止再次触发 DNS 解析（防 DNS 重绑定）。
+ * 2. 建立 TLS 时必须按原主机名做 SNI 与证书校验，并在构造 servername 时剥离 FQDN 结尾点（使用 `normalizeTlsServername`）。
+ * 3. 禁止自动跟随 3xx 重定向（`redirect: 'error'` 或 `'manual'`）。
+ */
+export type OutboundWebhookSender = (
+  url: string,
+  bodyJson: string,
+  signatureHeader: string,
+  target: OutboundWebhookTarget,
+  options?: OutboundWebhookRequestOptions,
+) => Promise<{ readonly status: number }>
+
+export interface VerifiedOutboundWebhookTarget {
+  readonly href: string
+  /** 已剥离 FQDN 结尾点的小写主机名，用于 TLS SNI 与证书校验 */
+  readonly servername: string
+  readonly pinnedIps: readonly string[]
+  readonly redirect: 'error'
+}
+
+/** 校验出站 Webhook 目标并生成固定 IP 连接参数（默认仅允许 https，禁止 3xx 重定向，剥离 FQDN 结尾点） */
+export function assertValidOutboundWebhookTarget(
+  rawUrl: string,
+  target: OutboundWebhookTarget,
+  opts?: { readonly protocols?: readonly string[] } & IpSafetyOptions,
+): VerifiedOutboundWebhookTarget {
+  const checked = assertStaticallyPublicUrl(rawUrl, {
+    protocols: opts?.protocols ?? ['https:'],
+    nat64Prefixes: opts?.nat64Prefixes,
+  })
+  assertResolvedIpsPublic(checked.host, target.pinnedIps, { nat64Prefixes: opts?.nat64Prefixes })
+  return {
+    href: checked.url.href,
+    servername: normalizeTlsServername(checked.url.hostname),
+    pinnedIps: [...target.pinnedIps],
+    redirect: 'error',
   }
 }
 
@@ -567,7 +672,23 @@ interface PdfParamState {
 
 /** PDF 词法意义上的 stream 关键字：前一字节是空白或 > ] ) }（不是字母数字，也不是 end），后一字节是空白或分隔符 */
 function isPdfStreamKeyword(bytes: Uint8Array, kw: number): boolean {
-  const isWsOrDelim = (c: number) => c === 0 || c === 0x09 || c === 0x0a || c === 0x0c || c === 0x0d || c === 0x20 || c === 0x28 || c === 0x29 || c === 0x3c || c === 0x3e || c === 0x5b || c === 0x5d || c === 0x7b || c === 0x7d || c === 0x2f || c === 0x25
+  const isWsOrDelim = (c: number) =>
+    c === 0 ||
+    c === 0x09 ||
+    c === 0x0a ||
+    c === 0x0c ||
+    c === 0x0d ||
+    c === 0x20 ||
+    c === 0x28 ||
+    c === 0x29 ||
+    c === 0x3c ||
+    c === 0x3e ||
+    c === 0x5b ||
+    c === 0x5d ||
+    c === 0x7b ||
+    c === 0x7d ||
+    c === 0x2f ||
+    c === 0x25
   if (kw > 0) {
     const p = bytes[kw - 1] as number
     const ok = p === 0 || p === 0x09 || p === 0x0a || p === 0x0c || p === 0x0d || p === 0x20 || p === 0x3e || p === 0x5d || p === 0x29 || p === 0x7d
@@ -767,7 +888,13 @@ function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDe
  */
 function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): string | null {
   const text = latin1Lower(bytes)
-  const state: PdfParamState = { hasPredictor: false, badColorsOrBpc: false, widths: new Set<number>([1]), explicitWidths: new Set<number>(), pixelFormats: new Map([['1x8', { colors: 1, bpc: 8 }]]) }
+  const state: PdfParamState = {
+    hasPredictor: false,
+    badColorsOrBpc: false,
+    widths: new Set<number>([1]),
+    explicitWidths: new Set<number>(),
+    pixelFormats: new Map([['1x8', { colors: 1, bpc: 8 }]]),
+  }
   const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
   const rawReason = pdfParamReason(text, state, false)
   if (rawReason) return rawReason
@@ -801,9 +928,7 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
     const flateHeader = isFlateHeader(bytes[at], bytes[at + 1])
     // 头部不合法时，若 stream 后紧跟换行且前 512 字节里标了 /FlateDecode 或缩写 /Fl，也要求能解压（数据损坏或 raw deflate 则失败关闭）
     const declared =
-      !flateHeader &&
-      sawEol &&
-      /(?:\/flatedecode|\/fl)(?=[\s/<>\[\]()%]|$)/.test(unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)))
+      !flateHeader && sawEol && /(?:\/flatedecode|\/fl)(?=[\s/<>\[\]()%]|$)/.test(unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)))
     if (!flateHeader && !declared) continue
     let view = bytes.subarray(at)
     for (let level = 0; ; level++) {
