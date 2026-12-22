@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-C3-PREVIEW-SITE-LOCALES",
+      "title": "独立交叉评审 C3-PREVIEW-SITE-LOCALES（PR #1232）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C3",
+      "deps": [],
+      "accept": "verify-review 与 C3-PREVIEW-SITE-LOCALES 锁测 3/3 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-C3-PREVIEW-SITE-LOCALES",
+      "text": "完成 P1 任务 C3-PREVIEW-SITE-LOCALES（PR #1232）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 3/3 通过，tsc --noEmit 0 错误，危险 DOM 与增量 #hex 均为 0；编辑器多语种服务端预览复用统一编译器且会话隔离严格，报告见 docs/engineering/reviews/C3-PREVIEW-SITE-LOCALES-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-C3-PREVIEW-SITE-LOCALES",
+      "title": "完成 P1 任务 C3-PREVIEW-SITE-LOCALES 独立交叉评审（APPROVED）",
+      "summary": "独立审阅编辑器多语种站点预览服务端编译接入（PR #1232），复核 3/3 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
