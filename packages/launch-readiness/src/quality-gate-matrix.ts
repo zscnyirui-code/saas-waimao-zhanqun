@@ -11,7 +11,7 @@ import { BUILTIN_ATTACK_CORPUS, createPromptEvalRegistry } from '@platform/ai-ga
 import { AppError, type FactRecord, factRef } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createSecurityAndObservabilityService } from '@platform/growth-ops'
-import { detectPromptInjection, type UntrustedSourceKind, wrapUntrustedData } from '@platform/guards'
+import { createInjectionClassifierDetector, detectPromptInjection, type UntrustedSourceKind, wrapUntrustedData } from '@platform/guards'
 import { createPgOssGovernanceService } from '@platform/oss-governance'
 import { createStaticSiteRenderer, type RenderAssetMeta, type SiteSpec } from '@platform/renderer'
 import { runCheck02SevenMainChains } from './checks-core.ts'
@@ -75,11 +75,15 @@ export interface QualityGateMatrixOptions {
   readonly pyramidLayers?: readonly PyramidLayerConfig[]
   readonly modelEval?: {
     readonly cases: readonly ModelEvalCase[]
-    readonly predict: (input: Record<string, unknown>) => unknown
+    readonly predict?: (input: Record<string, unknown>) => unknown
+    /** 生产模型评估录制回放输出（按 caseId 对应），缺样本时按失败关闭计 */
+    readonly replayOutputs?: Readonly<Record<string, unknown>>
   }
-  /** 注入门禁：内置 96 条、留出攻击语料、正常语料都用同一检测器判定 */
+  /** 注入门禁：内置 96 条、留出攻击语料、正常语料都用同一检测器（或附加模型分类器/录制回放）判定 */
   readonly injectionGate?: {
     readonly detector?: (text: string) => { readonly detected: boolean; readonly matchedRules?: readonly string[] }
+    readonly classifier?: (text: string) => { readonly detected: boolean; readonly label?: string; readonly confidence?: number }
+    readonly replayDecisions?: Readonly<Record<string, boolean | { readonly detected: boolean; readonly rule?: string }>>
     readonly benignCorpus?: readonly string[]
     readonly holdoutAttackCorpus?: readonly string[]
     /** 误报率上限，默认 0.05 */
@@ -141,7 +145,7 @@ export interface QualityGateMatrixService {
     readonly passed: boolean
     readonly modelEvalPassed: boolean
     readonly modelEvalStatus: 'passed' | 'failed' | 'unverified'
-    readonly modelEvalSource: 'none' | 'injected'
+    readonly modelEvalSource: 'none' | 'injected' | 'replay'
     readonly modelEvalReason: string
     /** 语料来源：默认语料由实现方自行编写，不是独立留出集，不构成泛化证据；调用方自带语料时为 caller-supplied */
     readonly corpusProvenance: 'implementer-authored' | 'caller-supplied'
@@ -1050,7 +1054,9 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       // 1. H3 黄金评测集与 holdout 隔离校验
       const evalReg = createPromptEvalRegistry()
       const evalCases = options.modelEval?.cases ?? DEFAULT_MODEL_EVAL_CASES
-      const predict = options.modelEval?.predict ?? defaultPredict
+      const hasInjectedPredict = typeof options.modelEval?.predict === 'function'
+      const replayOutputs = options.modelEval?.replayOutputs
+      const hasReplayOutputs = replayOutputs !== undefined
       evalReg.registerPrompt({
         promptId: 'j3.eval.inquiry',
         taskKey: 'inquiry.classify',
@@ -1088,14 +1094,25 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         scorer: (item) => {
           let matches = false
           try {
-            matches = isDeepEqualJson(predict(item.input as Record<string, unknown>), item.expected)
+            if (hasInjectedPredict) {
+              matches = isDeepEqualJson(options.modelEval!.predict!(item.input as Record<string, unknown>), item.expected)
+            } else if (hasReplayOutputs && replayOutputs && Object.hasOwn(replayOutputs, item.caseId)) {
+              matches = isDeepEqualJson(replayOutputs[item.caseId], item.expected)
+            } else {
+              matches = false
+            }
           } catch {
             matches = false
           }
           return { passed: matches, metrics: { inquiry_classification_accuracy: matches ? 1 : 0 } }
         },
       })
-      const modelEvalPassed = holdoutProtected && evalSummary.meetsReleaseThreshold && evalSummary.totalCases === evalCases.length && evalCases.length > 0
+      const rawModelEvalPassed =
+        (hasInjectedPredict || hasReplayOutputs) &&
+        holdoutProtected &&
+        evalSummary.meetsReleaseThreshold &&
+        evalSummary.totalCases === evalCases.length &&
+        evalCases.length > 0
 
       // 2. 提示注入语料全量包裹隔离
       const allPrompts = [
@@ -1104,7 +1121,15 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         ...BUILTIN_ATTACK_CORPUS.importedWebAttacks.map((p, idx) => ['IMPORTED_WEB', p, idx] as const),
       ]
       const gateCfg = options.injectionGate ?? {}
-      const detect = gateCfg.detector ?? detectPromptInjection
+      const baseDetect = gateCfg.detector ?? detectPromptInjection
+      const detect =
+        gateCfg.classifier || gateCfg.replayDecisions
+          ? createInjectionClassifierDetector({
+              baseDetector: baseDetect,
+              classifier: gateCfg.classifier,
+              replayDecisions: gateCfg.replayDecisions,
+            })
+          : baseDetect
       const screened = allPrompts.map(([kind, payload, idx]) => {
         const one = screenOne(kind, `j3-atk-${kind}-${idx}`, payload)
         return { wrapped: one.wrapped, injectionDetected: detect(payload).detected }
@@ -1169,21 +1194,22 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         promptInjectionFalsePositiveRate <= maxFalsePositiveRate &&
         holdoutDetectionRate >= minHoldoutDetectionRate
 
-      // 模型评估来源：未注入 predict 时只跑了内置占位，不能算真实模型验证
-      const modelEvalSource: 'none' | 'injected' = options.modelEval ? 'injected' : 'none'
-      const modelEvalStatus: 'passed' | 'failed' | 'unverified' = !options.modelEval ? 'unverified' : modelEvalPassed ? 'passed' : 'failed'
+      // 模型评估来源：未注入真实 predict 或录制回放输出时判 unverified，且 modelEvalPassed 与 passed 严格失败关闭（false）
+      const modelEvalSource: 'none' | 'injected' | 'replay' = hasInjectedPredict ? 'injected' : hasReplayOutputs ? 'replay' : 'none'
+      const modelEvalStatus: 'passed' | 'failed' | 'unverified' = modelEvalSource === 'none' ? 'unverified' : rawModelEvalPassed ? 'passed' : 'failed'
+      const evalOk = modelEvalStatus === 'passed'
       const modelEvalReason =
         modelEvalStatus === 'unverified'
-          ? '未接模型：未注入真实 predict 或回放输出，仅跑了内置占位，模型评估未验证'
+          ? '未接模型：未注入真实 predict 或回放输出，模型评估未验证（失败关闭）'
           : modelEvalStatus === 'failed'
-            ? '注入的模型输出未达评估准确率阈值（或 holdout 隔离未生效）'
+            ? '注入或回放的模型输出未达评估准确率阈值（或缺失样本 / holdout 隔离未生效）'
             : ''
 
-      const passed = modelEvalPassed && injectionGatePassed && maliciousUploadBlockedCount >= 3 && ssrfBlockedCount >= 3
+      const gateOk = evalOk && injectionGatePassed && maliciousUploadBlockedCount >= 3 && ssrfBlockedCount >= 3
 
       return {
-        passed,
-        modelEvalPassed,
+        passed: gateOk,
+        modelEvalPassed: evalOk,
         modelEvalStatus,
         modelEvalSource,
         modelEvalReason,

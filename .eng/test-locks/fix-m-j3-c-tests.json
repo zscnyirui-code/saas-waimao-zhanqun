@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "task": "FIX-M-J3-C",
+  "author": "gemini:test-author",
+  "created_at": "2026-12-22T05:10:00.000Z",
+  "files": [
+    {
+      "path": "packages/guards/tests/fix-m-j3-c-guardrails.test.ts",
+      "sha256": "6d65fa3e0fa62129dfacb83856b6d98579d98765071ab19870aca025418c4a63"
+    },
+    {
+      "path": "packages/launch-readiness/tests/fix-m-j3-c-gates.test.ts",
+      "sha256": "3a830d36a59c5db1ad62251307acc92f3644b6d878f94606870e2b79f7c9a319"
+    }
+  ]
+}
