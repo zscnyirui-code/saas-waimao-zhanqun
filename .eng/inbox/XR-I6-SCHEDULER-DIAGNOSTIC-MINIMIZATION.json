@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "title": "独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [],
+      "accept": "verify-review 与 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 锁测 19/19 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "text": "完成 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-diagnostic-minimization.test.ts 19/19 通过；结果/死信/审计三处统一脱敏、256 UTF-16码元上限、PII/凭据拦截及不可读异常零getter触发均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
+      "title": "完成 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 独立交叉评审（APPROVED）",
+      "summary": "独立审阅调度器失败诊断最小化脱敏与安全异常读取实现，复核 19 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
