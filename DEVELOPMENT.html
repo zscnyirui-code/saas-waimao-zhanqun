@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：C7-SEARCH-CLIENT: Client-side static index search with zero stale results（C7-SEARCH-CLIENT）</h3>
+      <p>Added browser-side search script in compiler.ts querying same-origin /search-index.&lt;locale&gt;.json with AND term matching, live status updates, DOM-safe rendering, and full clearing on empty or changed queries. Locked with c7-search-client.test.ts.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：C7-MARQUEE-STATIC-CONTROL: Trilingual static marquee note &amp; accessible toggle（C7-MARQUEE-STATIC-CONTROL）</h3>
+      <p>Replaced English-only marquee toggle with trilingual (en/zh-CN/zh-TW) handler that hides/disables toggle and renders an aria-live static note under prefers-reduced-motion: reduce while keeping normal-mode pause/resume and manual carousel switching. Locked with c7-marquee-static-control.test.ts.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：C7-BASKET-ADD: B06-&gt;B05 inquiry basket persistence &amp; per-row quantity sync（C7-BASKET-ADD）</h3>
+      <p>Added per-site localStorage persistence in buyer-pages-templates.ts so adding two models from B06 via ?add= populates B05 rows without duplicates and preserves edited quantities across reloads. Locked with c7-basket-add.test.ts.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-22">2026-12-22</time> · gemini:agy4：完成 P1 任务 ADM-HELP-CHANGELOG-SUPPORT-UI 独立交叉评审（APPROVED）（XR-ADM-HELP-CHANGELOG-SUPPORT-UI）</h3>
       <p>独立审阅商户后台帮助指南、更新日志与支持工单工作台（PR #1314），复核 7/7 锁定测试与 119/119 双语文案全绿并出具 APPROVED 评审报告。</p>
     </article>

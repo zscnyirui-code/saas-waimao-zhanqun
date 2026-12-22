@@ -93,6 +93,9 @@
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
 | B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登） | 测试中 | gemini |  |  |
+| C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量 | 测试中 | gemini |  |  |
+| C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关 | 测试中 | gemini |  |  |
+| C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品 | 测试中 | gemini |  |  |
 
 ### 中断或失败、等待接续的任务
 

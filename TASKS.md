@@ -7,23 +7,26 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 72 |
+| 就绪（ready） | 69 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
-| 测试中（testing） | 1 |
+| 测试中（testing） | 4 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 2 |
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 测试中（testing）· 1
+## 测试中（testing）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登）（已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。） | feature | P2 |  | B6 | gemini |  |  |
+| C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量（Locked acceptance test c7-basket-add.test.ts (3/3) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
+| C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关（Locked acceptance test c7-marquee-static-control.test.ts (7/7) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
+| C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品（Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
 
-## 就绪（ready）· 72
+## 就绪（ready）· 69
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -83,9 +86,6 @@
 | C1-THEME-HEADING-FONT-SCALE | 买家站标题使用主题指定的字号比例（PR #312 补登） | feature | P2 |  | C1 |  |  |  |
 | C10-FORM-PRIVACY-POLICY-LINKS | 买家表单链接到本站本语言的隐私政策（PR #324 补登） | feature | P2 |  | C10 |  |  |  |
 | C10-PRIVACY-PANEL | 让买家从页脚直达已生成的 Cookie 设置和数据权利区块 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C10 |  |  |  |
-| C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
-| C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
-| C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品 | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | D1-CONTACT-FIRST-TOUCH-CRM | 保留无商品联系询盘的首次来源 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | E1-PREFILL-CURRENCY | 为目录报价预填提供可核对来源币种的兼容契约 | feature | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |
 | E1-QUOTE-INCOTERM-PLACE | 报价草稿修订和双语预览保留贸易术语指定地点 | feature | P2 | FRZ-04、FRZ-05、PKG-03、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |

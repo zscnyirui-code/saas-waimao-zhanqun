@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "40b24a52510b58d35a9c6bc5415c80e8e332ad95f668aa768c7eb248ec6c701c",
+  "head": "1146b4be8430039d5e39a959aa92fae18e0776c0b3058c4dcf7bc2e8736f63dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11813,
+  "seq": 11828,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -49114,7 +49114,8 @@
     },
     "C7-BASKET-ADD": {
       "accept": "Dot3，D1-02 R2。先锁测本地编译的 B06→B05 实际链接：同站从空车加入两个不同型号，两行均能正确读回；分别编辑数量再返回，条目、数量与计数一致，不重复累加。清单按站点在浏览器本地保存，不把买家选择写进公共制品。复用既有组件样式；本项不改提交、收件或附件。",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini",
       "created_at": "2026-12-14T08:27:49.834Z",
       "deps": [
         "FRZ-03",
@@ -49129,13 +49130,31 @@
       "evidence": [],
       "fps": [],
       "id": "C7-BASKET-ADD",
+      "in_progress_since": "2026-12-22T02:18:35.156Z",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 3 implementing B06->B05 ?add=<model> basket persistence and quantity editing.",
+          "ts": "2026-12-22T02:18:35.590Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Modified apps/renderer/src/buyer-pages-templates.ts (B05 per-site localStorage basket persistence, ?add= dedupe + history.replaceState, MOQ-clamped quantity edits, header/sticky/submit count sync; B06 catalog meta cache). Added locked test apps/renderer/tests/c7-basket-add.test.ts (3/3 passed) and .eng/test-locks/C7-BASKET-ADD-tests.json. Full apps/renderer/tests passed (54/54 files, 551/551 tests). Did not modify buyer-site-pages.ts, buyer-inquiry-flow.ts, or apps/storefront-worker.",
+          "ts": "2026-12-22T02:18:35.887Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Locked acceptance test c7-basket-add.test.ts (3/3) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
+          "ts": "2026-12-22T02:18:36.493Z"
+        }
+      ],
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
+      "status_reason": "Locked acceptance test c7-basket-add.test.ts (3/3) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
       "title": "从目录加入询盘车后保留买家所选型号和每行数量",
-      "updated_at": "2026-12-14T08:27:49.834Z"
+      "updated_at": "2026-12-22T02:18:36.493Z"
     },
     "C7-BASKET-ADD-INTAKE-DOT5": {
       "accept": "沿同站合成目录的两个实际加入链接执行同版脚本，对照空车和明确预置条目；若选中型号未进入清单，仅登记浏览器端选品和数量保留，不提交询盘。",
@@ -49747,7 +49766,8 @@
     },
     "C7-MARQUEE-STATIC-CONTROL": {
       "accept": "Dot3 先锁测真实首屏入口。C7-08 减少动效时保持静止、零动效包，隐藏无效开关或提供准确三语静态说明。核验纯键盘与读屏状态，保留轮播手动切图、普通模式三语暂停恢复及 70/120 KB 预算。",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini",
       "created_at": "2026-12-14T08:44:40.359Z",
       "deps": [
         "FRZ-03",
@@ -49762,13 +49782,31 @@
       "evidence": [],
       "fps": [],
       "id": "C7-MARQUEE-STATIC-CONTROL",
+      "in_progress_since": "2026-12-22T02:18:40.166Z",
       "kind": "fix",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 3 fixing static marquee control under prefers-reduced-motion: reduce.",
+          "ts": "2026-12-22T02:18:40.483Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Modified apps/renderer/src/round2-blocks-render.ts (SSR aria-pressed=\"false\") and apps/renderer/src/compiler.ts (trilingual en/zh-CN/zh-TW marquee handler: under prefers-reduced-motion: reduce, hides/disables button and injects role=\"status\" aria-live=\"polite\" static note; normal mode keeps trilingual pause/resume with aria-pressed and live status). Added locked test apps/renderer/tests/c7-marquee-static-control.test.ts (7/7 passed) and .eng/test-locks/C7-MARQUEE-STATIC-CONTROL-tests.json. Full apps/renderer/tests passed (54/54 files, 551/551 tests).",
+          "ts": "2026-12-22T02:18:40.780Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Locked acceptance test c7-marquee-static-control.test.ts (7/7) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
+          "ts": "2026-12-22T02:18:41.540Z"
+        }
+      ],
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
+      "status_reason": "Locked acceptance test c7-marquee-static-control.test.ts (7/7) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
       "title": "消除静止跑马灯误导性的英文播放开关",
-      "updated_at": "2026-12-14T08:44:40.359Z"
+      "updated_at": "2026-12-22T02:18:41.540Z"
     },
     "C7-MARQUEE-STATIC-CONTROL-INTAKE-DOT5": {
       "accept": "对照同版 Worker 返回的首屏脚本和两种动效偏好，核对三语控件、状态与手动切图。保留 C7-08 零动效包要求；只登记静态提示问题。",
@@ -50274,7 +50312,8 @@
     },
     "C7-SEARCH-CLIENT": {
       "accept": "Dot3，C7-10 R2。先锁测已配置的搜索页：Worker 读编译页，脚本按当前语言查同版静态索引。输入已确认型号可看到并打开正确详情；另一个型号、无匹配及清空查询不残留旧结果，未索引页不出现。搜索在浏览器完成，不增服务端查询或第三方请求。保留目录筛选；不代替 C6 发布接线。",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini",
       "created_at": "2026-12-14T08:13:06.102Z",
       "deps": [
         "FRZ-03",
@@ -50289,13 +50328,31 @@
       "evidence": [],
       "fps": [],
       "id": "C7-SEARCH-CLIENT",
+      "in_progress_since": "2026-12-22T02:18:45.310Z",
       "kind": "feature",
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 7 Lane 3 implementing client-side search against same-version static locale index.",
+          "ts": "2026-12-22T02:18:45.637Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Modified apps/renderer/src/compiler.ts (UtilityMessage kind=\"search-results\" emits data-search-form, data-search-index=\"/search-index.<locale>.json\", status live region, and results container; added hasSearch flag and self-hosted client search script fetching same-origin static index once and clearing stale results on query switch/no-match/empty). Added locked test apps/renderer/tests/c7-search-client.test.ts (2/2 passed) and .eng/test-locks/C7-SEARCH-CLIENT-tests.json. Full apps/renderer/tests passed (54/54 files, 551/551 tests).",
+          "ts": "2026-12-22T02:18:45.955Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
+          "ts": "2026-12-22T02:18:46.569Z"
+        }
+      ],
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
+      "status_reason": "Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.",
       "title": "买家在浏览器内按关键词查找本站已索引商品",
-      "updated_at": "2026-12-14T08:13:06.102Z"
+      "updated_at": "2026-12-22T02:18:46.569Z"
     },
     "C7-SEARCH-EXCERPT-UNICODE": {
       "accept": "仅修改 apps/renderer/src/compiler.ts 的 compileSinglePageForLocale 静态索引 searchDoc.excerpt。合法 Unicode 文本沿用原 220 个 UTF-16 单元上限；未超限原样保留，超限保留前 217 单元及三个 ASCII 句点，仅在边界切开有效代理对时回退一个单元。独立合成锁测经编译入口验证 search-index.<locale>.json 的补充平面字符、ASCII 对照、恰好上限及变更页增量重编一致性；不改 HTML、CSS、浏览器脚本、搜索 API、冻结接口、现有锁测或部署。既存索引及未重编页面不会自动刷新，旧产物需重编受影响页面或全量重建。",
