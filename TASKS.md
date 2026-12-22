@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1788 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1790 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 0 |
-| 就绪（ready） | 6 |
+| 就绪（ready） | 8 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,16 +17,18 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 1782 |
 
-## 就绪（ready）· 6
+## 就绪（ready）· 8
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | XR-ADM-AUTOMATION-KILL-SWITCH-UI | 独立交叉评审 ADM-AUTOMATION-KILL-SWITCH-UI（PR #1258） | review | P1 |  | H6 |  |  |  |
+| XR-ADM-CONTENT-F04-MOUNT | 独立交叉评审 ADM-CONTENT-F04-MOUNT（PR #1249） | review | P1 |  | D3 |  |  |  |
 | XR-ADM-MOBILE-BOTTOM-SHEETS | 独立交叉评审 ADM-MOBILE-BOTTOM-SHEETS（PR #1256） | review | P1 |  | C5 |  |  |  |
 | XR-ADM-NOTIFY-PREFS-EDIT-UI | 独立交叉评审 ADM-NOTIFY-PREFS-EDIT-UI（PR #1253） | review | P1 |  | A6 |  |  |  |
 | XR-CT-WORKBENCH-SHELL | 独立交叉评审 CT-WORKBENCH-SHELL（PR #1257） | review | P1 |  | B4 |  |  |  |
 | XR-J4-CHANGE-RESTORE-PROOF | 独立交叉评审 J4-CHANGE-RESTORE-PROOF | review | P1 |  | J4 |  |  |  |
 | XR-J4-DUAL-WRITE-PHASE-GUARD | 独立交叉评审 J4-DUAL-WRITE-PHASE-GUARD | review | P1 |  | J4 |  |  |  |
+| XR-OPS-NAV-FIGMA-ALIGN | 独立交叉评审 OPS-NAV-FIGMA-ALIGN（PR #1252） | review | P1 |  | I1 |  |  |  |
 
 ## 已完成（completed）· 1782
 
