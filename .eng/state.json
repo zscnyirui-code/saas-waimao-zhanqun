@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "5cb7b82cdfacd063773a6b2e8ff37dca9705af2ce43ed655be3b470f51afe281",
+  "head": "2f6ad68ea3b909cddfd499bd072eb0faab0ebe09fabba2c59d636b6f5fe5ef10",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12113,
+  "seq": 12115,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80207,6 +80207,28 @@
       "status_reason": "主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销",
       "title": "独立交叉评审 ADM-ADMIN-PLAYWRIGHT-AUDIT（PR #1239）",
       "updated_at": "2026-12-22T04:03:07.938Z"
+    },
+    "XR-ADM-AI-CONSENT": {
+      "accept": "verify-review 与 ADM-AI-CONSENT 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T06:15:45.814Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-AI-CONSENT",
+      "kind": "review",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-AI-CONSENT（PR #1324）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 108/108 完全对称，静态与密钥扫描 0 命中；/settings/ai/consent 阅读门禁、B-010 草案水印拦截与撤回影响矩阵符合规格，报告见 docs/engineering/reviews/ADM-AI-CONSENT-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T06:15:46.142Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-AI-CONSENT（PR #1324）",
+      "updated_at": "2026-12-22T06:15:46.142Z"
     },
     "XR-ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 权威回执合规核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
