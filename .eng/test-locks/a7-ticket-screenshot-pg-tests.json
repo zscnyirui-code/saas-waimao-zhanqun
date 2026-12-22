@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "task": "A7-TICKET-SCREENSHOT-PG",
+  "author": "gemini:test-author",
+  "created_at": "2026-12-22T05:10:00.000Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/a7-ticket-screenshot-pg.test.ts",
+      "sha256": "06c0b783b55d8453cee05c502f1a8a77a0bd079a34e5cc05f5d9f2e12418edb1"
+    },
+    {
+      "path": "apps/admin/tests/a7-ticket-screenshot-pg.test.ts",
+      "sha256": "464185347f0fd367ec47ef2336154a4fb1d5123600209063ff719ccc5c839bab"
+    }
+  ]
+}

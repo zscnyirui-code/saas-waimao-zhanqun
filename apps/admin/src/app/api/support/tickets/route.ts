@@ -1,6 +1,11 @@
-// A7-02: persist a merchant's general or site support ticket with its opening message in one transaction.
-import { createHash } from 'node:crypto'
-import { ERROR_CODES } from '@platform/core'
+// A7-02: persist a merchant's general or site support ticket with its opening message (and optional verified staged screenshots) in one transaction.
+import { createHash, randomUUID } from 'node:crypto'
+import { AppError, ERROR_CODES } from '@platform/core'
+import {
+  consumeStagedTicketScreenshotsInTx,
+  MAX_TICKET_SCREENSHOTS_PER_MESSAGE,
+  validateAndResolveStagedTicketScreenshotsInTx,
+} from '@platform/db-repositories'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -9,6 +14,7 @@ export const dynamic = 'force-dynamic'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const maxBytes = 16384
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const schema = z.strictObject({
   category: z.enum(['GENERAL', 'SITE']),
@@ -25,6 +31,16 @@ const schema = z.strictObject({
     .string()
     .transform((value) => value.trim())
     .refine((value) => value.length > 0 && value.length <= 128),
+  screenshotIds: z
+    .array(
+      z
+        .string()
+        .transform((value) => value.trim().toLowerCase())
+        .refine((value) => UUID_RE.test(value)),
+    )
+    .max(MAX_TICKET_SCREENSHOTS_PER_MESSAGE)
+    .refine((items) => new Set(items).size === items.length)
+    .optional(),
 })
 
 function failure(
@@ -73,6 +89,24 @@ function toNullableIso(value: Date | string | null | undefined): string | null {
   if (value instanceof Date) return value.toISOString()
   const parsed = new Date(value)
   return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
+}
+
+function extractAttachmentStagingIds(attachments: unknown): readonly string[] {
+  if (!Array.isArray(attachments)) return []
+  const ids: string[] = []
+  for (const item of attachments) {
+    if (item && typeof item === 'object' && typeof (item as { stagingId?: unknown }).stagingId === 'string') {
+      ids.push((item as { stagingId: string }).stagingId.toLowerCase())
+    } else {
+      ids.push('')
+    }
+  }
+  return ids
+}
+
+function sameOrderedIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) return false
+  return left.every((id, idx) => id === right[idx])
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -148,6 +182,7 @@ export async function POST(request: Request): Promise<Response> {
     const payload = await readPayload(request)
     if (payload instanceof Response) return payload
 
+    const requestedScreenshotIds = payload.screenshotIds ?? []
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const { tenantId, userId } = session
@@ -158,30 +193,12 @@ export async function POST(request: Request): Promise<Response> {
         [tenantId, userId],
       )
       const role = actor.rows[0]?.role
-      if (!role || role === 'VIEWER') return failure('forbidden')
+      if (!role || role === 'VIEWER') {
+        throw new AppError('forbidden', 'Active writable membership required')
+      }
 
       const ticketId = deriveTicketId(tenantId, userId, payload.idempotencyKey)
-      const inserted = await tx.query<{ id: string; status: string }>(
-        `INSERT INTO ticket (id, tenant_id, category, priority, subject, source, opened_by, context)
-         VALUES ($1, $2, $3, $4, $5, 'ADMIN', $6, '{}'::jsonb)
-         ON CONFLICT (id) DO NOTHING
-         RETURNING id, status`,
-        [ticketId, tenantId, payload.category, payload.priority, payload.subject, userId],
-      )
-      const created = inserted.rows[0]
-      if (created) {
-        await tx.query(
-          `INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body, attachments)
-           VALUES ($1, $2, 'USER', $3, $4, '[]'::jsonb)`,
-          [tenantId, created.id, userId, payload.body],
-        )
-        await tx.query(
-          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-           VALUES ($1, 'USER', $2, 'support.ticket.create', 'ticket', $3, $4::jsonb)`,
-          [tenantId, userId, created.id, JSON.stringify({ category: payload.category, priority: payload.priority, source: 'ADMIN' })],
-        )
-        return Response.json({ id: created.id, status: created.status }, { status: 201, headers })
-      }
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [tenantId, `a7_route_ticket:${ticketId}`])
 
       const existing = await tx.query<{
         id: string
@@ -192,8 +209,9 @@ export async function POST(request: Request): Promise<Response> {
         source: string
         opened_by: string | null
         body: string | null
+        attachments: unknown
       }>(
-        `SELECT t.id, t.status, t.category, t.priority, t.subject, t.source, t.opened_by, m.body
+        `SELECT t.id, t.status, t.category, t.priority, t.subject, t.source, t.opened_by, m.body, m.attachments
          FROM ticket t
          LEFT JOIN ticket_message m ON m.tenant_id = t.tenant_id AND m.ticket_id = t.id
          WHERE t.tenant_id = $1 AND t.id = $2
@@ -202,20 +220,57 @@ export async function POST(request: Request): Promise<Response> {
         [tenantId, ticketId],
       )
       const row = existing.rows[0]
-      if (
-        !row ||
-        row.category !== payload.category ||
-        row.priority !== payload.priority ||
-        row.subject !== payload.subject ||
-        row.body !== payload.body ||
-        row.opened_by !== userId ||
-        row.source !== 'ADMIN'
-      ) {
-        return failure('idempotency_conflict')
+      if (row) {
+        const existingScreenshotIds = extractAttachmentStagingIds(row.attachments)
+        if (
+          row.category !== payload.category ||
+          row.priority !== payload.priority ||
+          row.subject !== payload.subject ||
+          row.body !== payload.body ||
+          row.opened_by !== userId ||
+          row.source !== 'ADMIN' ||
+          !sameOrderedIds(existingScreenshotIds, requestedScreenshotIds)
+        ) {
+          throw new AppError('idempotency_conflict', 'Conflicting ticket payload on idempotency key')
+        }
+        return Response.json({ id: row.id, status: row.status }, { status: 200, headers })
       }
-      return Response.json({ id: row.id, status: row.status }, { status: 200, headers })
+
+      const attachments = await validateAndResolveStagedTicketScreenshotsInTx(tx, tenantId, userId, requestedScreenshotIds)
+
+      const inserted = await tx.query<{ id: string; status: string }>(
+        `INSERT INTO ticket (id, tenant_id, category, priority, subject, source, opened_by, context)
+         VALUES ($1, $2, $3, $4, $5, 'ADMIN', $6, '{}'::jsonb)
+         RETURNING id, status`,
+        [ticketId, tenantId, payload.category, payload.priority, payload.subject, userId],
+      )
+      const created = inserted.rows[0]
+      if (!created) {
+        throw new AppError('external_unavailable', 'Failed to persist support ticket')
+      }
+
+      const messageId = randomUUID()
+      await tx.query(
+        `INSERT INTO ticket_message (id, tenant_id, ticket_id, author_type, author_id, body, attachments)
+         VALUES ($1::uuid, $2, $3, 'USER', $4, $5, $6::jsonb)`,
+        [messageId, tenantId, created.id, userId, payload.body, JSON.stringify(attachments)],
+      )
+
+      await consumeStagedTicketScreenshotsInTx(tx, tenantId, userId, created.id, messageId, requestedScreenshotIds)
+
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES ($1, 'USER', $2, 'support.ticket.create', 'ticket', $3, $4::jsonb)`,
+        [tenantId, userId, created.id, JSON.stringify({ category: payload.category, priority: payload.priority, source: 'ADMIN' })],
+      )
+      return Response.json({ id: created.id, status: created.status }, { status: 201, headers })
     })
   } catch (error) {
+    if (error instanceof AppError) {
+      if (error.code === 'invalid_input') return failure('invalid_input')
+      if (error.code === 'forbidden') return failure('forbidden')
+      if (error.code === 'conflict' || error.code === 'idempotency_conflict') return failure('idempotency_conflict')
+    }
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }
