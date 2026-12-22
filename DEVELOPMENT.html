@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：补齐询盘商户通知投递回执与确认后计费语义（PR #236 补登）（A6-D1-MERCHANT-NOTIFICATION-RECEIPT）</h3>
+      <p>询盘商户通知回执区分 DELIVERED/DEGRADED_FALLBACK/FAILED/SKIPPED 与计费模式，仅在真实投递确认后扣费，幂等重放不重复扣费。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：补齐 Telegram 持久化绑定与换绑重验（PR #175 补登）（A6-13）</h3>
+      <p>notification_binding 支持 TELEGRAM 并在地址变更时清空 verified_at；通知中心新增 Telegram 绑定核验生命周期并阻断未验证/换绑目标投递。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-22">2026-12-22</time> · gemini:agy4：完成 P1 任务 WWW-TEMPLATES-HELP-DETAIL-UI 独立交叉评审（APPROVED）（XR-WWW-TEMPLATES-HELP-DETAIL-UI）</h3>
       <p>独立审阅官网模板详情与帮助文章详情动态路由（PR #1318），复核 19/19 锁定测试与 95/95 双语文案全绿并出具 APPROVED 评审报告。</p>
     </article>

@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "a609eca0e446e7645d328c31fe4d88c869f74bb23e1c68789e59e3036b4f153a",
+  "head": "f8ac319a0574a9163feaf7a1c1332df01071eaad4d21e435501370a3651dafa7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11846,
+  "seq": 11848,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24923,12 +24923,18 @@
       "id": "A6-13",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 A6-13（PR #175 补登）：(1) packages/db-repositories/src/extended-sql-repos.ts 与 extended-ops-and-workflow-repo.ts 补齐 TELEGRAM 渠道类型，并在 ON CONFLICT DO UPDATE 中当 address 变更时重置 verified_at = NULL 并返回 verifiedAt；(2) packages/crm-inquiries/src/notifications-and-crm-pro.ts 与 notifications-hub-impl.ts 增加 bindTelegramChannel/verifyTelegramBinding/getTelegramBinding/unbindTelegramChannel（SHA-256 存验证码哈希），换绑 chatId 或 handle 强制重置为 PENDING_VERIFICATION 并清空 verifiedAtIso，未验证绑定禁止投递 Telegram 并回退备用渠道；兼容既有未登记绑定的锁测；(3) 新增锁测 packages/crm-inquiries/tests/a6-13-telegram-rebind-verification.test.ts（4/4 通过）及 .eng/test-locks/A6-13.json（verify-tests ok: true），biome 0 告警，secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-22T02:47:01.766Z"
+        }
+      ],
       "parent": "M-A6",
       "priority": "P2",
       "status": "ready",
       "title": "持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登）",
-      "updated_at": "2026-12-12T14:51:06.369Z"
+      "updated_at": "2026-12-22T02:47:01.766Z"
     },
     "A6-ALL-CHANNELS-FAILED-OPS-ALERT": {
       "accept": "Dot2 接入现有 worker 单租户计数并留审计；Dot1 协调调度、Dot4 展示。合成双租户隔离，0→2→2→1 去重更新同一告警；读失败不可视为零或自动清除，成功归零只恢复一次，再次非零另起。只提供规范化计数，不回传收件人、载荷或原始错误；不外发、不计费。",
@@ -25082,12 +25088,18 @@
       "id": "A6-D1-MERCHANT-NOTIFICATION-RECEIPT",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 A6-D1-MERCHANT-NOTIFICATION-RECEIPT（PR #236 补登）：(1) packages/crm-inquiries/src/types.ts 与 store.ts 新增 MerchantNotificationReceipt 结构、可选 merchantNotifier 依赖及幂等快照回执保存；(2) packages/crm-inquiries/src/spam-and-intake.ts 将 notifyMerchantWithDegradation 改为先投递确认再扣费（PAID_PUSH 失败不扣费并自动降级 EMAIL_FREE，双渠道失败报 FAILED 且零扣费，余额为零/垃圾隔离/合成探针精确标注 DEGRADED_FALLBACK 与 SKIPPED），幂等重放复用回执不重复发信不重复扣费；兼容既有全部锁测；(3) 新增锁测 packages/crm-inquiries/tests/a6-d1-merchant-notification-receipt.test.ts（5/5 通过）及 .eng/test-locks/A6-D1-MERCHANT-NOTIFICATION-RECEIPT.json（verify-tests ok: true），biome 0 告警，secret-scan 0 处疑似密钥。",
+          "ts": "2026-12-22T02:47:04.630Z"
+        }
+      ],
       "parent": "M-A6",
       "priority": "P2",
       "status": "ready",
       "title": "确认询盘通知成功与计费语义（PR #236 补登）",
-      "updated_at": "2026-12-12T14:51:18.888Z"
+      "updated_at": "2026-12-22T02:47:04.630Z"
     },
     "A6-DELIVERY-STATUS-PG": {
       "attempts": 0,
