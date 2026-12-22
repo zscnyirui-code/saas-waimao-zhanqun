@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-A3-MARKETS-CHECKPOINT-PG",
+      "title": "独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A3",
+      "deps": [],
+      "accept": "verify-review 与 A3-MARKETS-CHECKPOINT-PG 锁测 6/6 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-A3-MARKETS-CHECKPOINT-PG",
+      "text": "完成 P1 任务 A3-MARKETS-CHECKPOINT-PG（PR #1152）独立交叉评审：verify-tests 1/1 零篡改，packages/db-repositories vitest 6/6 通过，tsc --noEmit 0 错误，危险调用 0 命中；249 个 ISO 3166-1 alpha-2 白名单校验与事务租户隔离符合规格，报告见 docs/engineering/reviews/A3-MARKETS-CHECKPOINT-PG-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-A3-MARKETS-CHECKPOINT-PG",
+      "title": "完成 P1 任务 A3-MARKETS-CHECKPOINT-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅入驻目标市场与站点语种检查点 PG 仓储闭环（PR #1152），复核 6/6 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
