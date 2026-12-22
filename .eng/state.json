@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "7df19c8857a401b45f3781420759067e1f84459387cd1d446625d58f8f6cecce",
+  "head": "36de305e76dd8f0a34c07be195134528d09a7628a10e63aebef21e72831a3340",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12121,
+  "seq": 12123,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -91581,6 +91581,28 @@
       "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-03T00:53:22.025Z"
+    },
+    "XR-OPS-APPEAL-REVIEW-WORKBENCH": {
+      "accept": "verify-review 与 OPS-APPEAL-REVIEW-WORKBENCH 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T07:00:46.944Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-APPEAL-REVIEW-WORKBENCH",
+      "kind": "review",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 OPS-APPEAL-REVIEW-WORKBENCH（PR #1303）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 6/6 通过，tsc --noEmit 0 错误，i18n 111/111 完全对称，静态与密钥扫描 0 命中；申诉复核工作台 O31、原处置人回避拦截、JIT 证据门禁与分步恢复重试符合规格，报告见 docs/engineering/reviews/OPS-APPEAL-REVIEW-WORKBENCH-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T07:00:47.317Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-APPEAL-REVIEW-WORKBENCH（PR #1303）",
+      "updated_at": "2026-12-22T07:00:47.317Z"
     },
     "XR-OPS-AUTOMATION-PAUSE-RESUME": {
       "accept": "verify-review 与 OPS-AUTOMATION-PAUSE-RESUME 锁测 7/7 全绿，结论 APPROVED",
