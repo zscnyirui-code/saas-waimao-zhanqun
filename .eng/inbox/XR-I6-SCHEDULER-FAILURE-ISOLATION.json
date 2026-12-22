@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-I6-SCHEDULER-FAILURE-ISOLATION",
+      "title": "独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [],
+      "accept": "verify-review 与 I6-SCHEDULER-FAILURE-ISOLATION 锁测 17/17 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-I6-SCHEDULER-FAILURE-ISOLATION",
+      "text": "完成 I6-SCHEDULER-FAILURE-ISOLATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-failure-isolation.test.ts 17/17 通过；同步抛出与异步拒绝五类不透明异常均严格隔离、零二次抛错、零内部内容泄露并支持跨工位重试恢复，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-I6-SCHEDULER-FAILURE-ISOLATION",
+      "title": "完成 I6-SCHEDULER-FAILURE-ISOLATION 独立交叉评审（APPROVED）",
+      "summary": "独立审阅调度器单任务整轮故障隔离与不透明异常安全格式化实现，复核 17 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
