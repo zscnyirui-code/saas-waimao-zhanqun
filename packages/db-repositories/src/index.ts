@@ -17,6 +17,7 @@ export {
 } from './invoice-refs.ts'
 export * from './local-demo-seed.ts'
 export * from './member-invite.ts'
+export * from './merchant-ticket-create.ts'
 export * from './notification-preference.ts'
 export { confirmOnboardingMarkets, type OnboardingMarketsSelection } from './onboarding-markets.ts'
 export * from './ops-dispute-evidence-repo.ts'
