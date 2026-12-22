@@ -118,7 +118,9 @@
 
 ### 推荐的下一批任务
 
-没有就绪的任务。
+| ID | 优先级 | 标题 | 验收条件 |
+|---|---|---|---|
+| XR-ADM-SUPPORT-TICKET-PROGRESS | P1 | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | verify-review 与 ADM-SUPPORT-TICKET-PROGRESS 锁测 3/3 全绿，结论 APPROVED |
 
 ### 恢复指令
 
