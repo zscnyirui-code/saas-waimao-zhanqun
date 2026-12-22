@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "f699e7b2fe6fe145b4b05d385348f7ee9e0fcd50376860fd087ab945d049e91a",
+  "head": "f811931d32be0b8aec88ce7fca7487e8b02ef99ed2219d91cf561c2f088b5aa6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12125,
+  "seq": 12127,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -91152,6 +91152,28 @@
       "status": "ready",
       "title": "独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap",
       "updated_at": "2026-12-22T07:03:28.734Z"
+    },
+    "XR-I6-SCHEDULER-PUBLISHED-HOST": {
+      "accept": "verify-review 与 I6-SCHEDULER-PUBLISHED-HOST 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T07:05:04.644Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-PUBLISHED-HOST",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-PUBLISHED-HOST 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-published-host.test.ts 7/7 通过；规范化实际发布主机定位、多域名切换防重、上传中断保持旧回执、路由缺失/改派禁回退默认别名及旧默认子域兼容均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T07:05:04.999Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-PUBLISHED-HOST",
+      "updated_at": "2026-12-22T07:05:04.999Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
