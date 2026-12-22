@@ -8,32 +8,26 @@ import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
+import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-/**
- * 数据库连通自检：经认证角色（app_auth）开一个空事务，不依赖在册成员。
- * 本机登录进的是演示租户，库里没有对应成员；按成员会话（asTenant + MEMBER）探测在真实库上必然失败。
- */
-async function databaseStatus(): Promise<{ ok: boolean; roles: readonly string[] }> {
+async function databaseStatus(): Promise<{ ok: boolean; roles: readonly string[]; db: Awaited<ReturnType<typeof getDb>> | null }> {
   try {
     const db = await getDb()
     await db.asAuth({}, (tx) => tx.query('SELECT 1'))
-    return { ok: true, roles: db.roles }
+    return { ok: true, roles: db.roles, db }
   } catch (e) {
     console.error('[home] database check failed:', e instanceof Error ? e.message : e)
-    return { ok: false, roles: [] }
+    return { ok: false, roles: [], db: null }
   }
 }
 
-/** 首页先显示需要人处理的五类事（共用规范 5.4），顺序与 Figma D01、M01 一致。数字来自各模块，接入前显示“待接入”，不放假数字。 */
 const TODOS: readonly {
   key: 'unrepliedInquiries' | 'factsToConfirm' | 'postsToConfirm' | 'qaFailures' | 'expiring'
   href: string
   icon: NavIconKey | IconName
-  /** 模块接入后在这里给出真实数量；未接入（undefined）显示“待接入” */
-  count?: number
 }[] = [
   { key: 'unrepliedInquiries', href: '/inquiries', icon: 'inquiries' },
   { key: 'factsToConfirm', href: '/facts', icon: 'facts' },
@@ -49,6 +43,71 @@ const STATS: readonly { key: 'statInquiries' | 'statConversion' | 'statQuoted' |
   { key: 'statVisitors', icon: 'site' },
 ]
 
+const EXPANSION_MODULES: readonly {
+  readonly href: string
+  readonly zhTitle: string
+  readonly enTitle: string
+  readonly zhDesc: string
+  readonly enDesc: string
+}[] = [
+  {
+    href: '/marketing/interactions',
+    zhTitle: '社媒互动收件箱',
+    enTitle: 'Social Engagement Inbox',
+    zhDesc: '评论私信聚合、高意向一键转询盘与自动规则',
+    enDesc: 'Unified comments/DMs, lead conversion & rules',
+  },
+  {
+    href: '/marketing/content-hub',
+    zhTitle: 'B2B 内容中心与白皮书',
+    enTitle: 'Content Hub & Whitepapers',
+    zhDesc: '技术文章、案例页、选型白皮书留资门禁与多渠道分发',
+    enDesc: 'Technical articles, case studies & gated downloads',
+  },
+  {
+    href: '/marketing/campaigns',
+    zhTitle: '营销活动与投放落地页',
+    enTitle: 'Campaigns & Landing Pages',
+    zhDesc: 'UTM 归因看板、投放专属落地页与转化成本核算',
+    enDesc: 'UTM attribution, ad landing pages & ROI tracking',
+  },
+  {
+    href: '/customers/trade-shows',
+    zhTitle: '展会获客与名片跟进',
+    enTitle: 'Trade Shows & Booth Leads',
+    zhDesc: '展会签到页、名片批量入库与参展成本商机复盘',
+    enDesc: 'Booth QR check-in, badge scan & show ROI',
+  },
+  {
+    href: '/marketing/outreach',
+    zhTitle: '合规主动开发序列',
+    enTitle: 'Compliant Outbound Sequences',
+    zhDesc: '老客激活与展会后续多步触达、退订与频控守卫',
+    enDesc: 'Opt-in follow-up sequences with unsubscribe guard',
+  },
+  {
+    href: '/analytics/search-performance',
+    zhTitle: '搜索表现与自然词诊断',
+    enTitle: 'Search Performance & SEO',
+    zhDesc: 'GSC/Bing 搜索词曝光点击与低点击率页面优化建议',
+    enDesc: 'Search queries, impressions, CTR & meta tuning',
+  },
+  {
+    href: '/settings/data-api',
+    zhTitle: '批量导出与开放接口',
+    enTitle: 'Bulk Export & Open API',
+    zhDesc: 'CSV 全量导出、API 密钥与 Webhook 事件订阅连接',
+    enDesc: 'CSV exports, scoped API keys & HMAC webhooks',
+  },
+  {
+    href: '/partners',
+    zhTitle: '代理商与多品牌协同',
+    enTitle: 'Agency & Multi-Brand Hub',
+    zhDesc: '代运营授权工作台、白标品牌与开放连接器配置',
+    enDesc: 'Partner workspaces, white-label & ERP connectors',
+  },
+]
+
 function TodoIcon({ name }: { name: NavIconKey | IconName }) {
   return name === 'alertTriangle' || name === 'clock' ? <Icon name={name} size={16} /> : <NavIcon name={name as NavIconKey} />
 }
@@ -62,38 +121,101 @@ function Card({ labelledBy, className = '', children }: { labelledBy: string; cl
 }
 
 export default async function HomePage() {
-  await requireSession()
+  const session = await requireSession()
   const [locale, t, status] = await Promise.all([getLocale(), getTranslations(), databaseStatus()])
+  const isEn = locale === 'en'
+
+  const liveSnapshot =
+    status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
+
+  const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
+    if (!liveSnapshot) return null
+    switch (key) {
+      case 'statInquiries':
+        return { value: String(liveSnapshot.stats.inquiries7d), sub: isEn ? 'Last 7 days (live DB)' : '近 7 天实时入库' }
+      case 'statConversion':
+        return { value: liveSnapshot.stats.conversionPct, sub: isEn ? '7-day inquiry conversion' : '近 7 天询盘转化率' }
+      case 'statQuoted':
+        return { value: String(liveSnapshot.stats.quotesSentCount), sub: isEn ? 'Quotes created in workspace' : '工作台累计报价单' }
+      case 'statVisitors':
+        return { value: String(liveSnapshot.stats.uniqueVisitors7d), sub: isEn ? 'Recorded storefront visits (7d)' : '近 7 天买家站访问事件' }
+    }
+  }
 
   return (
     <AppShell current="/" title={t('home.title')}>
-      {/* 手机端顶栏已显示“首页”，问候语只给桌面端看；读屏仍能读到一级标题 */}
       <div className="sr-only md:not-sr-only">
         <h1 className="text-2xl font-semibold">{t('home.greeting')}</h1>
         <p className="mt-1 text-sm text-ink-muted">{t('home.subtitle')}</p>
       </div>
 
-      {/* 数据卡片：手机两列，桌面四列 */}
-      <ul aria-label={t('nav.analytics')} className="grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4">
-        {STATS.map((s, i) => (
-          // 手机端只放前两张（与 Figma M01 一致），桌面端四张
-          <li
-            key={s.key}
-            className={`rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:block md:p-5 ${i >= 2 ? 'hidden' : ''}`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-sm text-ink-muted">{t(`home.${s.key}`)}</span>
-              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand">
-                <NavIcon name={s.icon} />
-              </span>
+      {liveSnapshot?.isZeroDataTenant ? (
+        <section
+          aria-labelledby="starter-guide-heading"
+          className="mt-4 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-5 shadow-[var(--shadow-card)] md:mt-6"
+        >
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <h2 id="starter-guide-heading" className="text-base font-semibold text-ink">
+                {isEn ? 'Welcome! Initialize your workspace in one step' : '新工作台已就绪：可上传自有画册，或一键载入外贸样板数据体验全链路'}
+              </h2>
+              <p className="text-sm text-ink-muted">
+                {isEn
+                  ? 'Upload your catalog PDF to extract specs, or load a sample LED downlight SKU, draft fact, and overseas RFQ inquiry.'
+                  : '支持直接上传产品画册提取事实，也可一键导入 1 条工程筒灯示例产品、1 条待确认光效事实与 1 封德国采购询盘。'}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-semibold text-ink-subtle md:text-3xl">
-              <span aria-hidden="true">—</span>
-              <span className="sr-only">{t('common.notConnected')}</span>
-            </p>
-            <p className="mt-1 text-xs text-ink-subtle">{t('home.statPending')}</p>
-          </li>
-        ))}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/onboarding"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {isEn ? 'Upload My Catalog' : '上传自有资料建站'}
+              </Link>
+              <form method="POST" action="/api/home/seed-starter">
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                >
+                  {isEn ? 'Load Sample SKU & RFQ' : '一键导入示例产品与询盘'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <ul aria-label={t('nav.analytics')} className="grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4">
+        {STATS.map((s, i) => {
+          const liveMetric = statDisplay(s.key)
+          return (
+            <li
+              key={s.key}
+              className={`rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:block md:p-5 ${i >= 2 ? 'hidden' : ''}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm text-ink-muted">{t(`home.${s.key}`)}</span>
+                <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand">
+                  <NavIcon name={s.icon} />
+                </span>
+              </div>
+              {liveMetric ? (
+                <>
+                  <p className="mt-2 text-2xl font-semibold text-ink md:text-3xl">{liveMetric.value}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{liveMetric.sub}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl font-semibold text-ink-subtle md:text-3xl">
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">{t('common.notConnected')}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-ink-subtle">{t('home.statPending')}</p>
+                </>
+              )}
+            </li>
+          )
+        })}
       </ul>
 
       <MobileHomeWorklist locale={locale} />
@@ -106,42 +228,86 @@ export default async function HomePage() {
             </h2>
           </div>
           <ul className="mt-2 divide-y divide-line">
-            {TODOS.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand"
+            {TODOS.map((item) => {
+              const count = liveSnapshot ? liveSnapshot.todos[item.key] : undefined
+              return (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
                   >
-                    <TodoIcon name={item.icon} />
-                  </span>
-                  <span className="min-w-0 flex-1 text-sm font-medium text-ink">{t(`home.${item.key}`)}</span>
-                  <span className="shrink-0 text-xs text-ink-subtle">
-                    {item.count === undefined ? t('home.countPending') : <NumberTicker value={item.count} />}
-                  </span>
-                  <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
-                </Link>
-              </li>
-            ))}
+                    <span
+                      aria-hidden="true"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand"
+                    >
+                      <TodoIcon name={item.icon} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm font-medium text-ink">{t(`home.${item.key}`)}</span>
+                    <span
+                      className={`shrink-0 text-xs ${count !== undefined && count > 0 ? 'rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-strong' : 'text-ink-subtle'}`}
+                    >
+                      {count === undefined ? t('home.countPending') : count === 0 ? '0' : <NumberTicker value={count} />}
+                    </span>
+                    <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
           <p className="mt-3 text-sm text-ink-muted">{t('home.todoEmptyHint')}</p>
         </Card>
 
         <div className="grid content-start gap-4">
           <Card labelledBy="automation-title">
-            <h2 id="automation-title" className="text-base font-semibold">
-              {t('home.automationTitle')}
-            </h2>
-            <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="automation-title" className="text-base font-semibold">
+                {t('home.automationTitle')}
+              </h2>
+              <Link href="/automation" className="text-xs font-medium text-brand hover:text-brand-strong">
+                {isEn ? 'Configure →' : '管理授权 →'}
+              </Link>
+            </div>
+            {liveSnapshot ? (
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
+                  <span className="text-ink-muted">{isEn ? 'Active autopilot grants' : '生效自动化授权'}</span>
+                  <span className="font-medium text-ink">{liveSnapshot.automation.activeGrantsCount}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
+                  <span className="text-ink-muted">{isEn ? 'Connected social channels' : '已绑定社媒账号'}</span>
+                  <span className="font-medium text-ink">{liveSnapshot.automation.socialAccountsCount}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+            )}
           </Card>
+
           <Card labelledBy="site-title">
-            <h2 id="site-title" className="text-base font-semibold">
-              {t('home.siteTitle')}
-            </h2>
-            <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="site-title" className="text-base font-semibold">
+                {t('home.siteTitle')}
+              </h2>
+              <Link href="/site" className="text-xs font-medium text-brand hover:text-brand-strong">
+                {isEn ? 'Site Studio →' : '进入站点工作区 →'}
+              </Link>
+            </div>
+            {liveSnapshot ? (
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
+                  <span className="text-ink-muted">{isEn ? 'Release status' : '当前站点状态'}</span>
+                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+                    {liveSnapshot.site.liveReleaseCount > 0 ? (isEn ? 'LIVE' : '已发布上线') : isEn ? 'Draft Ready' : '草稿就绪（待发布）'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
+                  <span className="text-ink-muted">{isEn ? 'Catalog SKUs' : '目录在册产品数'}</span>
+                  <span className="font-medium text-ink">{liveSnapshot.site.productCount}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+            )}
           </Card>
         </div>
       </div>
@@ -153,16 +319,81 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/inquiries"
-            className="ui-interactive inline-flex items-center gap-1 rounded-[var(--radius-control)] text-sm text-brand hover:text-brand-strong"
+            className="ui-interactive inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 text-sm text-brand hover:text-brand-strong"
           >
             {t('home.openInbox')}
             <Icon name="arrowRight" size={14} />
           </Link>
         </div>
-        <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+        {liveSnapshot ? (
+          liveSnapshot.recentInquiries.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {liveSnapshot.recentInquiries.map((inq) => (
+                <li key={inq.id}>
+                  <Link
+                    href={`/inquiries/${inq.id}`}
+                    className="ui-interactive -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">{inq.subject}</p>
+                      <p className="mt-0.5 truncate text-xs text-ink-muted">
+                        {inq.buyerName}
+                        {inq.buyerCompany ? ` · ${inq.buyerCompany}` : ''}
+                        {inq.buyerCountry ? ` (${inq.buyerCountry})` : ''}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">{inq.channel}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ink-muted">
+              {isEn
+                ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
+                : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'}
+            </p>
+          )
+        ) : (
+          <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+        )}
       </Card>
 
-      {/* 技术自检信息：默认收起，摘要行只显示数据库状态 */}
+      {liveSnapshot ? (
+        <Card labelledBy="growth-hub-title" className="mt-4 md:mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="growth-hub-title" className="text-base font-semibold text-ink">
+                {isEn ? 'Full-Channel Growth & Open Integration Modules' : '全渠道增长、展会开发与开放连接工作区'}
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {isEn
+                  ? 'Direct access to social engagement, content hub, campaigns, trade shows, SEO & Open API.'
+                  : '直达社媒互动、内容中心、投放落地页、展会获客、搜索表现、开放接口与代理商工作台。'}
+              </p>
+            </div>
+            <Link
+              href="/settings/extensions"
+              className="ui-interactive inline-flex min-h-11 items-center px-2 text-xs font-medium text-brand hover:text-brand-strong"
+            >
+              {isEn ? 'Extension Settings →' : '高级扩展开关 →'}
+            </Link>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {EXPANSION_MODULES.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                className="ui-interactive flex min-h-11 flex-col justify-between rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 hover:border-brand hover:bg-surface-hover"
+              >
+                <span className="text-sm font-medium text-ink">{isEn ? m.enTitle : m.zhTitle}</span>
+                <span className="mt-1 text-xs leading-5 text-ink-muted">{isEn ? m.enDesc : m.zhDesc}</span>
+              </Link>
+            ))}
+          </div>
+        </Card>
+      ) : null}
+
       <details className="group mt-4 rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-card)] px-5 py-4 [&::-webkit-details-marker]:hidden">
           <span className="text-sm font-medium text-ink-muted">{t('status.systemTitle')}</span>
@@ -176,7 +407,6 @@ export default async function HomePage() {
             <Icon name="chevronRight" className="rotate-90 text-ink-subtle group-open:-rotate-90" />
           </span>
         </summary>
-        {/* 窄屏上标签与值上下排列；够宽时左右两列 */}
         <dl className="grid border-t border-line px-5 py-4 grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-y-2">
           <dt className="text-ink-muted">{t('status.roles')}</dt>
           <dd data-testid="db-roles" className="mb-2 sm:mb-0">

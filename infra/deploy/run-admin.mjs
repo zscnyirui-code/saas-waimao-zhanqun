@@ -23,7 +23,15 @@ const def = {
   name: 'admin',
   port: PORT,
   db: 'admin',
-  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', STOREFRONT_STATIC_ROOT: staticRoot },
+  env: {
+    APP_PROFILE: profile,
+    NODE_ENV: 'production',
+    HOSTNAME: '127.0.0.1',
+    STOREFRONT_STATIC_ROOT: staticRoot,
+    ADMIN_AUTH_BACKEND: process.env.ADMIN_AUTH_BACKEND || 'pg',
+    ADMIN_AUTO_PROVISION_ON_LOGIN: process.env.ADMIN_AUTO_PROVISION_ON_LOGIN || '1',
+    SITE_DOMAIN: process.env.SITE_DOMAIN || 'storefront.residential-agent.com',
+  },
 }
 
 let secrets
