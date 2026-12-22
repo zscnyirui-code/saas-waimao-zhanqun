@@ -7919,7 +7919,7 @@
       }
     }
   },
-  "head": "45c751ab1d472f2265cc1fc7733625dbbd17bce7eb0f06882ffc55a8f7f986c6",
+  "head": "75d59127facd7baf3cfcb0bcafbcf6f4badee7ea823bd6023fa1aa967f237396",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22737,7 +22737,7 @@
     }
   },
   "schema": 1,
-  "seq": 12317,
+  "seq": 12319,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -94325,6 +94325,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/WWW-JOIN-OPEN-SIGNUP-cross-review.md）",
       "title": "独立交叉评审 WWW-JOIN-OPEN-SIGNUP（实现 gemini-referral → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-WWW-LAUNCH-POLISH": {
+      "accept": "verify-review 与 WWW-LAUNCH-POLISH 锁测 15/15 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T15:52:55.558Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-LAUNCH-POLISH",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 WWW-LAUNCH-POLISH（PR #1235）独立交叉评审：verify-tests 1/1 零篡改，apps/www vitest 15/15 通过，tsc --noEmit 0 错误，messages/{en,zh-CN}.json 594/594 完全对称，10 个源码文件危险 DOM 命中 0；RFC 9116 security.txt 与根级 loading/error/not-found 边界符合规格，报告见 docs/engineering/reviews/WWW-LAUNCH-POLISH-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T15:52:55.919Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-LAUNCH-POLISH（PR #1235）",
+      "updated_at": "2026-12-22T15:52:55.919Z"
     },
     "XR-WWW-MARKETING-SIGNUP-PLANS-UI": {
       "accept": "verify-review 与 WWW-MARKETING-SIGNUP-PLANS-UI 锁测 12/12 全绿，结论 APPROVED",
