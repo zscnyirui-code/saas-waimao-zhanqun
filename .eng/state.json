@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "dbdf19a409913e1325c87bd03cdfe6a0021ce5eafaa722de6747c7706c5daa7d",
+  "head": "a9c42a6de099db8aa42437279a24da2bd0994f35cd93fa5692b1c6c31ee31e34",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12340,
+  "seq": 12342,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -85790,6 +85790,28 @@
       "status_reason": "主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销",
       "title": "独立交叉评审 C10-PRIVACY-PANEL（APPROVED）",
       "updated_at": "2026-12-22T04:03:07.938Z"
+    },
+    "XR-C3-PREVIEW-SITE-LOCALES": {
+      "accept": "verify-review 与 C3-PREVIEW-SITE-LOCALES 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T20:00:03.765Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PREVIEW-SITE-LOCALES",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 C3-PREVIEW-SITE-LOCALES（PR #1232）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 3/3 通过，tsc --noEmit 0 错误，危险 DOM 与增量 #hex 均为 0；编辑器多语种服务端预览复用统一编译器且会话隔离严格，报告见 docs/engineering/reviews/C3-PREVIEW-SITE-LOCALES-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T20:00:04.119Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 C3-PREVIEW-SITE-LOCALES（PR #1232）",
+      "updated_at": "2026-12-22T20:00:04.119Z"
     },
     "XR-C3-PUCK": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review",
