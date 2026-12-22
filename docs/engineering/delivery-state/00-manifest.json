@@ -1,0 +1,1528 @@
+{
+  "schema": 1,
+  "version": "2026-12-22-v7-ssot-1.0",
+  "createdAt": "2026-12-22T21:10:00Z",
+  "baseMainSha": "c4e852397588eb0e15379ac271fa70df14bce758",
+  "policy": {
+    "ssot": "docs/engineering/delivery-state/*.json",
+    "disableXrReviews": true,
+    "disableExternalDocsDualWrite": true,
+    "migrationRanges": {
+      "track-1": "1020-1029",
+      "track-2": "none-or-1030-1034",
+      "track-3": "none-or-1035-1039",
+      "track-4": "1040-1049",
+      "track-5": "1050-1059",
+      "track-6": "1060-1069"
+    },
+    "acceptanceCriteria": [
+      "TypeScript 与 next build 零报错",
+      "PostgreSQL 迁移前滚兼容与真实租户数据隔离",
+      "全页面零 \"— / 待接入\" 占位符、零 localhost:3100 断链、零假预检空壳",
+      "桌面 1440px 与手机 390px 渲染无错位、交互真库闭环"
+    ]
+  },
+  "pages": [
+    {
+      "id": "WWW:/action/[token]",
+      "app": "www",
+      "route": "/action/[token]",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/cases",
+      "app": "www",
+      "route": "/cases",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/features",
+      "app": "www",
+      "route": "/features",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/help/[slug]",
+      "app": "www",
+      "route": "/help/[slug]",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/help",
+      "app": "www",
+      "route": "/help",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/join/invite-wire",
+      "app": "www",
+      "route": "/join/invite-wire",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/join",
+      "app": "www",
+      "route": "/join",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/legal/[[...doc]]",
+      "app": "www",
+      "route": "/legal/[[...doc]]",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/",
+      "app": "www",
+      "route": "/",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/pricing",
+      "app": "www",
+      "route": "/pricing",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/rates",
+      "app": "www",
+      "route": "/rates",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/status/incidents/[id]",
+      "app": "www",
+      "route": "/status/incidents/[id]",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/status",
+      "app": "www",
+      "route": "/status",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/templates/[slug]",
+      "app": "www",
+      "route": "/templates/[slug]",
+      "track": "track-1"
+    },
+    {
+      "id": "WWW:/templates",
+      "app": "www",
+      "route": "/templates",
+      "track": "track-1"
+    },
+    {
+      "id": "ADMIN:/[...section]",
+      "app": "admin",
+      "route": "/[...section]",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/analytics",
+      "app": "admin",
+      "route": "/analytics",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/analytics/performance",
+      "app": "admin",
+      "route": "/analytics/performance",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/analytics/weekly",
+      "app": "admin",
+      "route": "/analytics/weekly",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/assets/direct-upload",
+      "app": "admin",
+      "route": "/assets/direct-upload",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/assets",
+      "app": "admin",
+      "route": "/assets",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/assets/upload",
+      "app": "admin",
+      "route": "/assets/upload",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/assets/usage",
+      "app": "admin",
+      "route": "/assets/usage",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/automation/approvals",
+      "app": "admin",
+      "route": "/automation/approvals",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/automation",
+      "app": "admin",
+      "route": "/automation",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/content/brand",
+      "app": "admin",
+      "route": "/content/brand",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/content/company",
+      "app": "admin",
+      "route": "/content/company",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/content/glossary",
+      "app": "admin",
+      "route": "/content/glossary",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/content",
+      "app": "admin",
+      "route": "/content",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/directory",
+      "app": "admin",
+      "route": "/customers/directory",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/follow-ups",
+      "app": "admin",
+      "route": "/customers/follow-ups",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/import",
+      "app": "admin",
+      "route": "/customers/import",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/import/preview",
+      "app": "admin",
+      "route": "/customers/import/preview",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/open-deals",
+      "app": "admin",
+      "route": "/customers/open-deals",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers",
+      "app": "admin",
+      "route": "/customers",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/customers/reschedule",
+      "app": "admin",
+      "route": "/customers/reschedule",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/dashboard-summary",
+      "app": "admin",
+      "route": "/dashboard-summary",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/dialogs/export-spam-product",
+      "app": "admin",
+      "route": "/dialogs/export-spam-product",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/editor/form-designer",
+      "app": "admin",
+      "route": "/editor/form-designer",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/editor",
+      "app": "admin",
+      "route": "/editor",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/facts/adjudicate",
+      "app": "admin",
+      "route": "/facts/adjudicate",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/facts/incoterms",
+      "app": "admin",
+      "route": "/facts/incoterms",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/facts/intake-parse",
+      "app": "admin",
+      "route": "/facts/intake-parse",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/facts",
+      "app": "admin",
+      "route": "/facts",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/finance/disputes",
+      "app": "admin",
+      "route": "/finance/disputes",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/finance/reconciliation-exports",
+      "app": "admin",
+      "route": "/finance/reconciliation-exports",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/help/diagnostics",
+      "app": "admin",
+      "route": "/help/diagnostics",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/help",
+      "app": "admin",
+      "route": "/help",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries/[inquiryId]",
+      "app": "admin",
+      "route": "/inquiries/[inquiryId]",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries/escalation",
+      "app": "admin",
+      "route": "/inquiries/escalation",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries/notification-recovery",
+      "app": "admin",
+      "route": "/inquiries/notification-recovery",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries",
+      "app": "admin",
+      "route": "/inquiries",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries/rules",
+      "app": "admin",
+      "route": "/inquiries/rules",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/inquiries/studio",
+      "app": "admin",
+      "route": "/inquiries/studio",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/invite/[token]",
+      "app": "admin",
+      "route": "/invite/[token]",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/legal-hold",
+      "app": "admin",
+      "route": "/legal-hold",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/live-chat",
+      "app": "admin",
+      "route": "/live-chat",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/login",
+      "app": "admin",
+      "route": "/login",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/login/recover",
+      "app": "admin",
+      "route": "/login/recover",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/accounts",
+      "app": "admin",
+      "route": "/marketing/accounts",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/grants",
+      "app": "admin",
+      "route": "/marketing/grants",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/grants/workbench",
+      "app": "admin",
+      "route": "/marketing/grants/workbench",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/kill-switch",
+      "app": "admin",
+      "route": "/marketing/kill-switch",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing",
+      "app": "admin",
+      "route": "/marketing",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/plans",
+      "app": "admin",
+      "route": "/marketing/plans",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/marketing/posts",
+      "app": "admin",
+      "route": "/marketing/posts",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/analytics/funnel",
+      "app": "admin",
+      "route": "/mobile/analytics/funnel",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/analytics",
+      "app": "admin",
+      "route": "/mobile/analytics",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/approvals",
+      "app": "admin",
+      "route": "/mobile/approvals",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/chat",
+      "app": "admin",
+      "route": "/mobile/chat",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/lists",
+      "app": "admin",
+      "route": "/mobile/lists",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile",
+      "app": "admin",
+      "route": "/mobile",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/products",
+      "app": "admin",
+      "route": "/mobile/products",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/qa-archive",
+      "app": "admin",
+      "route": "/mobile/qa-archive",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/mobile/quotes",
+      "app": "admin",
+      "route": "/mobile/quotes",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/more",
+      "app": "admin",
+      "route": "/more",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/fact-review",
+      "app": "admin",
+      "route": "/onboarding/fact-review",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/first-fund",
+      "app": "admin",
+      "route": "/onboarding/first-fund",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding",
+      "app": "admin",
+      "route": "/onboarding",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/plan-estimate",
+      "app": "admin",
+      "route": "/onboarding/plan-estimate",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/preflight",
+      "app": "admin",
+      "route": "/onboarding/preflight",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/resume-import",
+      "app": "admin",
+      "route": "/onboarding/resume-import",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/onboarding/style-preview",
+      "app": "admin",
+      "route": "/onboarding/style-preview",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/",
+      "app": "admin",
+      "route": "/",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/payments",
+      "app": "admin",
+      "route": "/payments",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/payments/refund-payout",
+      "app": "admin",
+      "route": "/payments/refund-payout",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products/catalog",
+      "app": "admin",
+      "route": "/products/catalog",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products/content-states",
+      "app": "admin",
+      "route": "/products/content-states",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products/custom-attributes/new",
+      "app": "admin",
+      "route": "/products/custom-attributes/new",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products/new-sku",
+      "app": "admin",
+      "route": "/products/new-sku",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products",
+      "app": "admin",
+      "route": "/products",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/products/variants",
+      "app": "admin",
+      "route": "/products/variants",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes/editor/[quoteId]",
+      "app": "admin",
+      "route": "/quotes/editor/[quoteId]",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes/editor",
+      "app": "admin",
+      "route": "/quotes/editor",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes",
+      "app": "admin",
+      "route": "/quotes",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes/payments/[requestId]",
+      "app": "admin",
+      "route": "/quotes/payments/[requestId]",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes/reconcile-dispute",
+      "app": "admin",
+      "route": "/quotes/reconcile-dispute",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/quotes/reconciliation",
+      "app": "admin",
+      "route": "/quotes/reconciliation",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/search/command-palette",
+      "app": "admin",
+      "route": "/search/command-palette",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/seo/meta-persist",
+      "app": "admin",
+      "route": "/seo/meta-persist",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/seo/page-meta",
+      "app": "admin",
+      "route": "/seo/page-meta",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/seo",
+      "app": "admin",
+      "route": "/seo",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/seo/redirect-persist",
+      "app": "admin",
+      "route": "/seo/redirect-persist",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/seo/redirects",
+      "app": "admin",
+      "route": "/seo/redirects",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/ai/consent",
+      "app": "admin",
+      "route": "/settings/ai/consent",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/ai/routing-prefs",
+      "app": "admin",
+      "route": "/settings/ai/routing-prefs",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/audit",
+      "app": "admin",
+      "route": "/settings/audit",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/devices",
+      "app": "admin",
+      "route": "/settings/devices",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/kyb",
+      "app": "admin",
+      "route": "/settings/kyb",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/members-audit",
+      "app": "admin",
+      "route": "/settings/members-audit",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/members",
+      "app": "admin",
+      "route": "/settings/members",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/model/consent",
+      "app": "admin",
+      "route": "/settings/model/consent",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/model",
+      "app": "admin",
+      "route": "/settings/model",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/model/routing",
+      "app": "admin",
+      "route": "/settings/model/routing",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/notifications",
+      "app": "admin",
+      "route": "/settings/notifications",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/notify-preferences",
+      "app": "admin",
+      "route": "/settings/notify-preferences",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/ownership",
+      "app": "admin",
+      "route": "/settings/ownership",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings",
+      "app": "admin",
+      "route": "/settings",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/payments",
+      "app": "admin",
+      "route": "/settings/payments",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/privacy-dsar",
+      "app": "admin",
+      "route": "/settings/privacy-dsar",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/profile-brand",
+      "app": "admin",
+      "route": "/settings/profile-brand",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/referral",
+      "app": "admin",
+      "route": "/settings/referral",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/security-diagnostics",
+      "app": "admin",
+      "route": "/settings/security-diagnostics",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/security",
+      "app": "admin",
+      "route": "/settings/security",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/switch-org",
+      "app": "admin",
+      "route": "/settings/switch-org",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/tickets",
+      "app": "admin",
+      "route": "/settings/tickets",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/two-factor",
+      "app": "admin",
+      "route": "/settings/two-factor",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/settings/verification",
+      "app": "admin",
+      "route": "/settings/verification",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/signup",
+      "app": "admin",
+      "route": "/signup",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/domains",
+      "app": "admin",
+      "route": "/site/domains",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/maintenance",
+      "app": "admin",
+      "route": "/site/maintenance",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site",
+      "app": "admin",
+      "route": "/site",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/pages/live",
+      "app": "admin",
+      "route": "/site/pages/live",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/pages",
+      "app": "admin",
+      "route": "/site/pages",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/releases",
+      "app": "admin",
+      "route": "/site/releases",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/releases/qa",
+      "app": "admin",
+      "route": "/site/releases/qa",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/share-preview",
+      "app": "admin",
+      "route": "/site/share-preview",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/templates",
+      "app": "admin",
+      "route": "/site/templates",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/site/theme",
+      "app": "admin",
+      "route": "/site/theme",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/team/member-offboard",
+      "app": "admin",
+      "route": "/team/member-offboard",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/team/roles-invite",
+      "app": "admin",
+      "route": "/team/roles-invite",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/billing",
+      "app": "admin",
+      "route": "/wallet/billing",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/budget-invoice",
+      "app": "admin",
+      "route": "/wallet/budget-invoice",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/budget-overrun",
+      "app": "admin",
+      "route": "/wallet/budget-overrun",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/cost-cap",
+      "app": "admin",
+      "route": "/wallet/cost-cap",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet",
+      "app": "admin",
+      "route": "/wallet",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/refund-dispute",
+      "app": "admin",
+      "route": "/wallet/refund-dispute",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/refund-invoice-sample",
+      "app": "admin",
+      "route": "/wallet/refund-invoice-sample",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/topup",
+      "app": "admin",
+      "route": "/wallet/topup",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/transfer-slip",
+      "app": "admin",
+      "route": "/wallet/transfer-slip",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/transfer",
+      "app": "admin",
+      "route": "/wallet/transfer",
+      "track": "track-2"
+    },
+    {
+      "id": "ADMIN:/wallet/usage-ledger",
+      "app": "admin",
+      "route": "/wallet/usage-ledger",
+      "track": "track-2"
+    },
+    {
+      "id": "OPS:/[section]",
+      "app": "ops",
+      "route": "/[section]",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/automation-control",
+      "app": "ops",
+      "route": "/automation-control",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/chargeback-cases",
+      "app": "ops",
+      "route": "/chargeback-cases",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/compliance-map",
+      "app": "ops",
+      "route": "/compliance-map",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/compliance-registry",
+      "app": "ops",
+      "route": "/compliance-registry",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/dev-status",
+      "app": "ops",
+      "route": "/dev-status",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/dsar-workflow",
+      "app": "ops",
+      "route": "/dsar-workflow",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/enforcement",
+      "app": "ops",
+      "route": "/enforcement",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/kyb/[caseId]",
+      "app": "ops",
+      "route": "/kyb/[caseId]",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/login",
+      "app": "ops",
+      "route": "/login",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/notice-authority",
+      "app": "ops",
+      "route": "/notice-authority",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/",
+      "app": "ops",
+      "route": "/",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/referrals",
+      "app": "ops",
+      "route": "/referrals",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/staff-audit",
+      "app": "ops",
+      "route": "/staff-audit",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/tenant-directory",
+      "app": "ops",
+      "route": "/tenant-directory",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/tenant-offboard",
+      "app": "ops",
+      "route": "/tenant-offboard",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/tenants/[tenantId]",
+      "app": "ops",
+      "route": "/tenants/[tenantId]",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/tickets/[ticketId]",
+      "app": "ops",
+      "route": "/tickets/[ticketId]",
+      "track": "track-3"
+    },
+    {
+      "id": "OPS:/wallet-metering",
+      "app": "ops",
+      "route": "/wallet-metering",
+      "track": "track-3"
+    },
+    {
+      "id": "STOREFRONT:/",
+      "app": "storefront",
+      "route": "https://storefront.residential-agent.com/",
+      "track": "track-3"
+    }
+  ],
+  "features": [
+    {
+      "id": "WWW-ENV-ADMIN-URL",
+      "track": "track-1",
+      "title": "修复线上官网 ADMIN_URL 环境变量与跨端登录/开户跳转，彻底消灭 localhost:3100 断链"
+    },
+    {
+      "id": "WWW-JOIN-REAL-SIGNUP",
+      "track": "track-1",
+      "title": "打通 /join 真实自助注册建号闭环（创建真实 PostgreSQL 租户、成员、初始站点草稿与登录会话直通后台）"
+    },
+    {
+      "id": "WWW-COMMERCIAL-UI-OVERHAUL",
+      "track": "track-1",
+      "title": "重塑官网正式品牌 Logo、首屏与全部子页现代商业 SaaS 视觉，清理生硬免责标签与矛盾的邀请码旧文案"
+    },
+    {
+      "id": "ADM-HOME-LIVE-PG",
+      "track": "track-2",
+      "title": "商户后台首页 4 大指标卡、5 项待办计数、自动化、站点、最近询盘共 9 个区块 100% 接入真实 PostgreSQL 聚合查询与新租户引导"
+    },
+    {
+      "id": "ADM-ALL-PAGES-ZERO-PENDING",
+      "track": "track-2",
+      "title": "商户后台全部既有路由页面巡检与真库连通，清零所有待接入占位符并预埋 R3/R4 功能工作区入口"
+    },
+    {
+      "id": "OPS-ALL-PAGES-LIVE-PG",
+      "track": "track-3",
+      "title": "运营后台首页 4 大 KPI 卡、全部 5 大审核队列及全部模块页接入真实 PostgreSQL 统计与列表，清零待接入占位"
+    },
+    {
+      "id": "STOREFRONT-PUBLIC-DOMAIN-MOUNT",
+      "track": "track-3",
+      "title": "买家站正式编译挂载 storefront.residential-agent.com 商业级多语种展示站首页并移除页脚工程 commit 哈希字样"
+    },
+    {
+      "id": "D6-01",
+      "module": "D6",
+      "title": "展会记录",
+      "spec": "名称、时间、展位，同步到站点的展会区块",
+      "phase": "R4",
+      "source": "docs/spec/later/D6-展会与线下.md",
+      "track": "track-5"
+    },
+    {
+      "id": "D6-02",
+      "module": "D6",
+      "title": "展位落地页",
+      "spec": "展位二维码指向专属页面，来访与询盘单独统计",
+      "phase": "R4",
+      "source": "docs/spec/later/D6-展会与线下.md",
+      "track": "track-5"
+    },
+    {
+      "id": "D6-03",
+      "module": "D6",
+      "title": "名片批量识别",
+      "spec": "拍照进线索，标注来自哪场展会",
+      "phase": "R4",
+      "source": "docs/spec/later/D6-展会与线下.md",
+      "track": "track-5"
+    },
+    {
+      "id": "D6-04",
+      "module": "D6",
+      "title": "会后跟进",
+      "spec": "按展会生成跟进清单与提醒",
+      "phase": "R4",
+      "source": "docs/spec/later/D6-展会与线下.md",
+      "track": "track-5"
+    },
+    {
+      "id": "E5-01",
+      "module": "E5",
+      "title": "默认关闭",
+      "spec": "平台级功能开关；开启前先定费率与条款",
+      "phase": "R4",
+      "source": "docs/spec/later/E5-平台佣金.md",
+      "track": "track-6"
+    },
+    {
+      "id": "E5-02",
+      "module": "E5",
+      "title": "只用原生分账",
+      "spec": "HitPay 可按比例或按笔设置佣金，结算时自动扣除；Stripe 的平台费是否可用取决于平台账户和商户账户各在哪国",
+      "phase": "R4",
+      "source": "docs/spec/later/E5-平台佣金.md",
+      "track": "track-6"
+    },
+    {
+      "id": "E5-03",
+      "module": "E5",
+      "title": "可用性矩阵",
+      "spec": "按“平台主体 × 商户注册国 × 支付机构”维护能否分账；不支持的组合不收佣金",
+      "phase": "R4",
+      "source": "docs/spec/later/E5-平台佣金.md",
+      "track": "track-6"
+    },
+    {
+      "id": "E5-04",
+      "module": "E5",
+      "title": "费率与展示",
+      "spec": "费率全平台统一配置；每笔交易在流水里单列佣金；月度账单汇总",
+      "phase": "R4",
+      "source": "docs/spec/later/E5-平台佣金.md",
+      "track": "track-6"
+    },
+    {
+      "id": "E5-05",
+      "module": "E5",
+      "title": "退款与争议",
+      "spec": "退款时佣金是否退回，按支付机构的规则写进条款",
+      "phase": "R4",
+      "source": "docs/spec/later/E5-平台佣金.md",
+      "track": "track-6"
+    },
+    {
+      "id": "F5-01",
+      "module": "F5",
+      "title": "统一收件箱",
+      "spec": "各平台的评论与私信汇总，以聚合商支持的平台为限",
+      "phase": "R3",
+      "source": "docs/spec/later/F5-互动管理.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F5-02",
+      "module": "F5",
+      "title": "回复建议",
+      "spec": "AI 起草，人确认后发",
+      "phase": "R3",
+      "source": "docs/spec/later/F5-互动管理.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F5-03",
+      "module": "F5",
+      "title": "线索识别",
+      "spec": "有询价意图的转成询盘",
+      "phase": "R3",
+      "source": "docs/spec/later/F5-互动管理.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F5-04",
+      "module": "F5",
+      "title": "过滤",
+      "spec": "垃圾与恶意评论隐藏或标记",
+      "phase": "R3",
+      "source": "docs/spec/later/F5-互动管理.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F5-05",
+      "module": "F5",
+      "title": "自动回复",
+      "spec": "只限常见问题，需要单独的常设授权；遵守各平台对私信自动化的限制",
+      "phase": "R3",
+      "source": "docs/spec/later/F5-互动管理.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-01",
+      "module": "F6",
+      "title": "文章类型",
+      "spec": "应用指南、选型知识、认证解读、工厂动态、展会预告",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-02",
+      "module": "F6",
+      "title": "依据",
+      "spec": "商户的事实加平台维护的行业知识库；知识库条目有出处",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-03",
+      "module": "F6",
+      "title": "发布方式",
+      "spec": "两种都提供（决策 53）：一键确认，文章生成后是草稿，商户看过点发布；或全自动。向导里预先选中一键确认。每月上限默认 4 篇",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-04",
+      "module": "F6",
+      "title": "独特性",
+      "spec": "与平台内其他站点的文章比对；不生成只换关键词的批量页面",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-05",
+      "module": "F6",
+      "title": "全自动的条件",
+      "spec": "选全自动的商户，前 4 篇仍要确认；之后按授权自动发，独特性检查不过的不发",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F6-06",
+      "module": "F6",
+      "title": "复用",
+      "spec": "文章拆成社媒帖子",
+      "phase": "R3",
+      "source": "docs/spec/later/F6-内容中心.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F7-01",
+      "module": "F7",
+      "title": "名单来源",
+      "spec": "只支持商户自己的名单，导入时声明来源。平台不提供邮箱抓取，也不出售买家数据",
+      "phase": "R4",
+      "source": "docs/spec/later/F7-合规的主动开发.md",
+      "track": "track-5"
+    },
+    {
+      "id": "F7-02",
+      "module": "F7",
+      "title": "逐国规则",
+      "spec": "按收件人所在国的规则决定能否发送、要带什么声明",
+      "phase": "R4",
+      "source": "docs/spec/later/F7-合规的主动开发.md",
+      "track": "track-5"
+    },
+    {
+      "id": "F7-03",
+      "module": "F7",
+      "title": "发信保护",
+      "spec": "发信域预热、限速、退订、退信与投诉监控",
+      "phase": "R4",
+      "source": "docs/spec/later/F7-合规的主动开发.md",
+      "track": "track-5"
+    },
+    {
+      "id": "F7-04",
+      "module": "F7",
+      "title": "人工确认",
+      "spec": "每个活动的首封邮件由人确认",
+      "phase": "R4",
+      "source": "docs/spec/later/F7-合规的主动开发.md",
+      "track": "track-5"
+    },
+    {
+      "id": "F8-01",
+      "module": "F8",
+      "title": "活动",
+      "spec": "新品、展会、促销；设定起止时间与目标",
+      "phase": "R3",
+      "source": "docs/spec/later/F8-营销活动与落地页.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F8-02",
+      "module": "F8",
+      "title": "素材包",
+      "spec": "一个落地页模板、一组社媒帖子、统一的追踪参数",
+      "phase": "R3",
+      "source": "docs/spec/later/F8-营销活动与落地页.md",
+      "track": "track-4"
+    },
+    {
+      "id": "F8-03",
+      "module": "F8",
+      "title": "效果汇总",
+      "spec": "活动维度的访问、询盘、成交",
+      "phase": "R3",
+      "source": "docs/spec/later/F8-营销活动与落地页.md",
+      "track": "track-4"
+    },
+    {
+      "id": "G5-01",
+      "module": "G5",
+      "title": "数据接入",
+      "spec": "站长工具的展示、点击、查询词、收录问题",
+      "phase": "R3",
+      "source": "docs/spec/later/G5-搜索表现.md",
+      "track": "track-5"
+    },
+    {
+      "id": "G5-02",
+      "module": "G5",
+      "title": "关联页面",
+      "spec": "每个查询词对应到具体页面",
+      "phase": "R3",
+      "source": "docs/spec/later/G5-搜索表现.md",
+      "track": "track-5"
+    },
+    {
+      "id": "G5-03",
+      "module": "G5",
+      "title": "提示",
+      "spec": "收录异常或点击率偏低的页面，给出修改建议",
+      "phase": "R3",
+      "source": "docs/spec/later/G5-搜索表现.md",
+      "track": "track-5"
+    },
+    {
+      "id": "G6-01",
+      "module": "G6",
+      "title": "批量导出",
+      "spec": "事实、产品、询盘、客户、流水",
+      "phase": "R4",
+      "source": "docs/spec/later/G6-数据导出与接口.md",
+      "track": "track-5"
+    },
+    {
+      "id": "G6-02",
+      "module": "G6",
+      "title": "对外接口",
+      "spec": "只读接口，按租户发放密钥",
+      "phase": "R4",
+      "source": "docs/spec/later/G6-数据导出与接口.md",
+      "track": "track-5"
+    },
+    {
+      "id": "G6-03",
+      "module": "G6",
+      "title": "事件订阅",
+      "spec": "新询盘、收款、发布等事件推送到商户自己的系统",
+      "phase": "R4",
+      "source": "docs/spec/later/G6-数据导出与接口.md",
+      "track": "track-5"
+    },
+    {
+      "id": "I8-01",
+      "module": "I8",
+      "title": "代理商工作台",
+      "spec": "管理多个商户、批量开通、分润",
+      "phase": "R4",
+      "source": "docs/spec/later/I8-代理商与开放连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "I8-02",
+      "module": "I8",
+      "title": "白标",
+      "spec": "自定义后台域名与品牌",
+      "phase": "R4",
+      "source": "docs/spec/later/I8-代理商与开放连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "I8-03",
+      "module": "I8",
+      "title": "连接器",
+      "spec": "ERP、物流、阿里国际站官方开放平台",
+      "phase": "R4",
+      "source": "docs/spec/later/I8-代理商与开放连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "I8-04",
+      "module": "I8",
+      "title": "权限",
+      "spec": "代理商访问商户数据须经商户授权，可随时撤销",
+      "phase": "R4",
+      "source": "docs/spec/later/I8-代理商与开放连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "A6-12",
+      "module": "A6",
+      "title": "Zalo 通知",
+      "spec": "Zalo 的商业服务只对越南公司开放，官方账号还要越南手机号。平台主体在美国和马来西亚，要么设越南实体，要么找当地合作方。随越南上线一起解决",
+      "phase": "R3",
+      "source": "docs/spec/modules/A6-通知中心.md",
+      "track": "track-6"
+    },
+    {
+      "id": "B3-09",
+      "module": "B3",
+      "title": "多品牌",
+      "spec": "一个租户多个品牌，各自的标志、语气和站点",
+      "phase": "R3",
+      "source": "docs/spec/modules/B3-企业与品牌档案.md",
+      "track": "track-6"
+    },
+    {
+      "id": "C4-10",
+      "module": "C4",
+      "title": "语音输入",
+      "spec": "手机上按住说话",
+      "phase": "R3",
+      "source": "docs/spec/modules/C4-AI-对话改站.md",
+      "track": "track-6"
+    },
+    {
+      "id": "C5-07",
+      "module": "C5",
+      "title": "从右到左",
+      "spec": "阿拉伯语的镜像布局",
+      "phase": "R3",
+      "source": "docs/spec/modules/C5-多语言与本地化.md",
+      "track": "track-6"
+    },
+    {
+      "id": "C9-08",
+      "module": "C9",
+      "title": "收录与查询数据",
+      "spec": "拉取展示、点击、查询词、收录问题",
+      "phase": "R3",
+      "source": "docs/spec/modules/C9-搜索与-AI-搜索可见性.md",
+      "track": "track-6"
+    },
+    {
+      "id": "D3-12",
+      "module": "D3",
+      "title": "连接商户邮箱",
+      "spec": "授权接入 Gmail、Outlook 收发。邮箱读写权限的审核周期长，放到后面",
+      "phase": "R4",
+      "source": "docs/spec/modules/D3-回复助手与邮件通道.md",
+      "track": "track-6"
+    },
+    {
+      "id": "D4-07",
+      "module": "D4",
+      "title": "名片识别",
+      "spec": "拍名片生成联系人",
+      "phase": "R3",
+      "source": "docs/spec/modules/D4-客户与线索.md",
+      "track": "track-6"
+    },
+    {
+      "id": "E2-15",
+      "module": "E2",
+      "title": "越南",
+      "spec": "必须有在线卡支付才开放越南（决策 47）。候选是越南本地能收国际卡的网关（VNPAY、OnePay、9Pay 等；2C2P 在越南由持牌的当地公司提供服务）和 Airwallex 越南。每家都要商户自己签约，平台做适配器。确认有一条走得通，再开放越南",
+      "phase": "R3",
+      "source": "docs/spec/modules/E2-支付机构连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "F1-09",
+      "module": "F1",
+      "title": "自建直连的路线",
+      "spec": "公开发布后，按平台逐个从聚合商迁到自建，顺序是 Facebook 与 Instagram、LinkedIn、YouTube、TikTok、X（决策 80）；Pinterest 和 Threads 留在聚合商。用开源的 Postiz：AGPL-3.0，由用户直接向各平台授权；可以改，改动按许可公开（决策 81）。自建不省审核：每个平台都要用我们自己的开发者应用重新过审；令牌改由我们保管，按 RESTRICTED 对待",
+      "phase": "R3",
+      "source": "docs/spec/modules/F1-社媒账号连接.md",
+      "track": "track-6"
+    },
+    {
+      "id": "F4-08",
+      "module": "F4",
+      "title": "配音",
+      "spec": "合成语音旁白，标注为 AI 语音",
+      "phase": "R3",
+      "source": "docs/spec/modules/F4-媒体制作.md",
+      "track": "track-6"
+    },
+    {
+      "id": "I5-11",
+      "module": "I5",
+      "title": "安全认证",
+      "spec": "SOC 2 或 ISO 27001",
+      "phase": "R4",
+      "source": "docs/spec/modules/I5-合规运营.md",
+      "track": "track-6"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "trackId": "track-4",
+  "label": "R3 营销与内容包（F5 互动管理 + F6 内容中心 + F8 营销活动与落地页）",
+  "migrationRange": "1040-1049",
+  "updatedAt": "2026-12-22T21:10:00Z",
+  "lastPr": null,
+  "items": {
+    "F5-01": {
+      "id": "F5-01",
+      "kind": "feature",
+      "title": "统一收件箱",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F5-02": {
+      "id": "F5-02",
+      "kind": "feature",
+      "title": "回复建议",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F5-03": {
+      "id": "F5-03",
+      "kind": "feature",
+      "title": "线索识别",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F5-04": {
+      "id": "F5-04",
+      "kind": "feature",
+      "title": "过滤",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F5-05": {
+      "id": "F5-05",
+      "kind": "feature",
+      "title": "自动回复",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-01": {
+      "id": "F6-01",
+      "kind": "feature",
+      "title": "文章类型",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-02": {
+      "id": "F6-02",
+      "kind": "feature",
+      "title": "依据",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-03": {
+      "id": "F6-03",
+      "kind": "feature",
+      "title": "发布方式",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-04": {
+      "id": "F6-04",
+      "kind": "feature",
+      "title": "独特性",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-05": {
+      "id": "F6-05",
+      "kind": "feature",
+      "title": "全自动的条件",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F6-06": {
+      "id": "F6-06",
+      "kind": "feature",
+      "title": "复用",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F8-01": {
+      "id": "F8-01",
+      "kind": "feature",
+      "title": "活动",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F8-02": {
+      "id": "F8-02",
+      "kind": "feature",
+      "title": "素材包",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    },
+    "F8-03": {
+      "id": "F8-03",
+      "kind": "feature",
+      "title": "效果汇总",
+      "status": "pending",
+      "dbWired": false,
+      "zeroPendingPlaceholder": false,
+      "uiVerified1440And390": false,
+      "prNumber": null,
+      "mergedSha": null
+    }
+  }
+}
