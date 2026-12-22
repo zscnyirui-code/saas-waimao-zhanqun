@@ -43,6 +43,8 @@ export interface PlatformSchedulerDeps {
     readonly expiredFactIds: readonly string[]
     readonly affectedPageIds: readonly string[]
   }) => Promise<boolean>
+  /** J5-09/L8 保留期清理钩子：由 INQUIRY_SLA_AND_RETENTION 按租户与每次新生成的 requestId 触发外部系统到期清理 */
+  readonly purgeExternalTenantSystems?: (tenantId: string, requestId: string) => Promise<unknown>
   readonly now?: () => Date
   readonly leaseTtlMs?: number
 }

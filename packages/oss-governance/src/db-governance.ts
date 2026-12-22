@@ -38,6 +38,8 @@ export interface RegisterComponentDecisionInput {
   readonly decisionReason?: string | null
   readonly version?: string | null
   readonly versionReleasedAt?: Date | null
+  /** J5-05 上游发布页 HTTPS URL（ADOPTED 时必填，供 14 天冷静期核验来源） */
+  readonly upstreamReleaseUrl?: string | null
   readonly imageDigest?: string | null
   readonly pinnedAt?: Date | null
   readonly isPatched?: boolean
@@ -122,6 +124,16 @@ export const J5_RETENTION_POLICY: Readonly<
   'trigger-dev': null,
   umami: { months: 13, dataClass: '统计明细（13 个月）' },
 })
+
+export type J5RetentionPolicyEntry = { readonly months: number; readonly dataClass: string } | { readonly days: number; readonly dataClass: string } | null
+
+/** L6：读取系统保留期策略；未在策略表中显式登记的系统必须报错，禁止静默跳过 */
+export function resolveRetentionPolicy(policyMap: Readonly<Record<string, J5RetentionPolicyEntry>>, systemKey: string): J5RetentionPolicyEntry {
+  if (!Object.hasOwn(policyMap, systemKey)) {
+    throw new AppError('precondition_failed', `系统 ${systemKey} 未登记 J5 保留期策略，拒绝静默跳过`)
+  }
+  return policyMap[systemKey] ?? null
+}
 
 export interface ProvisionStepSummary {
   readonly system: string
@@ -969,8 +981,30 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
   if (isPatched && !patchRepoUrl) {
     throw new AppError('validation_failed', `组件 ${key} 标记了源码修改（isPatched），必须提供 patchRepoUrl`)
   }
-  // J5-05：版本发布未满 14 天冷静期不得锁定采用
-  if (input.versionReleasedAt && input.pinnedAt) {
+  // J5-05：ADOPTED 必须提供有来源的上游发布页 HTTPS URL 与发布时间；锁定时间取数据库 now()（忽略调用方传入），闸门按数据库时间判定
+  if (input.status === 'ADOPTED') {
+    if (!input.versionReleasedAt || !Number.isFinite(input.versionReleasedAt.getTime())) {
+      throw new AppError('validation_failed', `采用组件 ${key} 必须提供有效的上游发布时间 versionReleasedAt`)
+    }
+    const releaseUrl = input.upstreamReleaseUrl?.trim() ?? ''
+    let validReleaseUrl = false
+    try {
+      const parsed = new URL(releaseUrl)
+      validReleaseUrl = parsed.protocol === 'https:'
+    } catch {
+      validReleaseUrl = false
+    }
+    if (!validReleaseUrl) {
+      throw new AppError('validation_failed', `采用组件 ${key} 必须提供可核对的 https:// 上游发布页 upstreamReleaseUrl`)
+    }
+    const gateRes = await tx.query<{ elapsed_ok: boolean }>(
+      `SELECT (now() - $1::timestamptz) >= interval '14 days' AS elapsed_ok`,
+      [input.versionReleasedAt.toISOString()],
+    )
+    if (!gateRes.rows[0]?.elapsed_ok) {
+      throw new AppError('validation_failed', `组件 ${key} 版本发布未满 14 天冷静期（按数据库时间判定），禁止锁定采用`)
+    }
+  } else if (input.versionReleasedAt && input.pinnedAt) {
     if (input.pinnedAt.getTime() - input.versionReleasedAt.getTime() < FOURTEEN_DAYS_MS) {
       throw new AppError('validation_failed', `组件 ${key} 版本发布未满 14 天冷静期，禁止锁定采用`)
     }
@@ -979,6 +1013,7 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
     throw new AppError('validation_failed', `采用的自托管系统 ${key} 必须提供 sha256 镜像摘要`)
   }
 
+  const useDbNowForPinnedAt = input.status === 'ADOPTED'
   const res = await tx.query<{ id: string; license_class: DbLicenseClass }>(
     `INSERT INTO oss_component (
        key, name, capability, kind, status, phase, purpose, repo_url,
@@ -990,7 +1025,7 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
        $1, $2, $3, $4, $5, $6, $7, $8,
        $9, $10, $11::text[], $12, $13::date,
        $14::timestamptz, $15, $16, $17, $18::timestamptz,
-       $19, $20::timestamptz, $21, $22, $23, $24,
+       $19, CASE WHEN $27::boolean THEN now() ELSE $20::timestamptz END, $21, $22, $23, $24,
        $25, $26
      )
      ON CONFLICT (key) DO UPDATE SET
@@ -1012,7 +1047,7 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
        version = EXCLUDED.version,
        version_released_at = EXCLUDED.version_released_at,
        image_digest = EXCLUDED.image_digest,
-       pinned_at = EXCLUDED.pinned_at,
+       pinned_at = CASE WHEN $27::boolean THEN now() ELSE EXCLUDED.pinned_at END,
        is_patched = EXCLUDED.is_patched,
        patch_repo_url = EXCLUDED.patch_repo_url,
        stateful = EXCLUDED.stateful,
@@ -1040,13 +1075,14 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
       input.version ?? null,
       input.versionReleasedAt ? input.versionReleasedAt.toISOString() : null,
       input.imageDigest ?? null,
-      input.pinnedAt ? input.pinnedAt.toISOString() : null,
+      useDbNowForPinnedAt ? null : input.pinnedAt ? input.pinnedAt.toISOString() : null,
       isPatched,
       patchRepoUrl,
       input.stateful ?? null,
       input.maxDataLevel ?? null,
       input.owner ?? null,
       input.exitPlan ?? null,
+      useDbNowForPinnedAt,
     ],
   )
 
@@ -1171,7 +1207,8 @@ export function createPgOssGovernanceService(opts: {
             tenantModel: desc.tenantModel,
             decisionReason: '满足 J5-15 成熟开源优先、租户隔离映射清晰且具备完整进程内/自建表退出预案',
             version: spec.upstreamVersion,
-            versionReleasedAt: releasedAt,
+            versionReleasedAt: spec.upstreamPublishedAt ? new Date(spec.upstreamPublishedAt) : releasedAt,
+            upstreamReleaseUrl: spec.upstreamReleaseUrl ?? null,
             imageDigest: extractDigestPart(spec.imageWithDigest),
             pinnedAt,
             isPatched: false,
@@ -1194,6 +1231,7 @@ export function createPgOssGovernanceService(opts: {
           phase: 'R1',
           purpose: '商户后台 SiteSpec 页面区块可视化编辑与属性装配',
           repoUrl: 'https://github.com/measuredco/puck',
+          upstreamReleaseUrl: 'https://github.com/measuredco/puck/releases/tag/v0.18.2',
           licenseSpdx: 'MIT',
           stars: 6200,
           starsCheckedOn: '2026-10-15',
@@ -1909,7 +1947,7 @@ export function createPgOssGovernanceService(opts: {
             const del = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' LIMIT 1`, [
               input.tenantId,
             ])
-            if (del.rows.length > 0) return { aborted: true as const, runId: '' }
+            if (del.rows.length > 0 || (await hasActivePurge(tx, input.tenantId))) return { aborted: true as const, runId: '' }
             const begin = await beginStep(tx, {
               tenantId: input.tenantId,
               requestId: input.requestId,
@@ -1986,11 +2024,11 @@ export function createPgOssGovernanceService(opts: {
 
       let completed = !abortedByDelete && failedSystems.length === 0
       if (completed) {
-        // 收尾事务（持租户锁）：导出期间若有删除插进来（导出步骤超租约后删除不再等它），这次导出不是一致快照，不报告完成、不写审计
+        // 收尾事务（持租户锁）：导出期间若有删除或保留期清理插进来（L2），这次导出不是一致快照，不报告完成、不写审计
         completed = await db.asSystem(scopedSysCtx, async (tx) => {
           await lockTenantLifecycle(tx, input.tenantId)
           const del = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' LIMIT 1`, [input.tenantId])
-          if (del.rows.length > 0) return false
+          if (del.rows.length > 0 || (await hasActivePurge(tx, input.tenantId))) return false
           await auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,
             actorType: 'SYSTEM',
@@ -2096,6 +2134,9 @@ export function createPgOssGovernanceService(opts: {
         }
         if (await hasActiveExport(tx, input.tenantId)) {
           throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的导出，暂不允许删除`)
+        }
+        if (await hasActivePurge(tx, input.tenantId)) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的保留期清理，暂不允许删除`)
         }
         const out: { descriptor: ManagedSystemDescriptor; begin: BeginStepResult }[] = []
         // J5-09：遍历全部受管系统，不只看已有映射；外部可能已建出对象却没留映射
@@ -2232,6 +2273,22 @@ export function createPgOssGovernanceService(opts: {
         if (await hasActiveExport(tx, input.tenantId)) {
           throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的导出，暂不允许保留期清理`)
         }
+        // L3：同租户同 requestId 仍有进行中的 PURGE 步骤（PENDING 或租约内 RUNNING）时拒绝并发重入
+        const activeSameReq = await tx.query<{ one: number }>(
+          `SELECT 1 AS one FROM provision_run
+            WHERE tenant_id = $1 AND request_id = $2 AND action = 'PURGE'
+              AND (status = 'PENDING'
+                   OR (status = 'RUNNING' AND (started_at IS NULL OR started_at > now() - make_interval(mins => $3::int))))
+            LIMIT 1`,
+          [input.tenantId, input.requestId, PROVISION_LEASE_MINUTES],
+        )
+        if (activeSameReq.rows.length > 0) {
+          throw new AppError('conflict', `租户 ${input.tenantId} 的保留期清理请求 ${input.requestId} 正在执行中`, {
+            busy: true,
+            requestId: input.requestId,
+            tenantId: input.tenantId,
+          })
+        }
         const skipped: string[] = []
         const steps: {
           descriptor: ManagedSystemDescriptor
@@ -2241,7 +2298,7 @@ export function createPgOssGovernanceService(opts: {
           recorded: Record<string, unknown> | null
         }[] = []
         for (const descriptor of MANAGED_R1_SYSTEMS) {
-          const policy = J5_RETENTION_POLICY[descriptor.dbKey] ?? null
+          const policy = resolveRetentionPolicy(J5_RETENTION_POLICY, descriptor.dbKey)
           if (!policy) {
             skipped.push(descriptor.dbKey)
             continue
@@ -2261,8 +2318,9 @@ export function createPgOssGovernanceService(opts: {
             const raw = r.rows[0]?.result ?? null
             recorded = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : raw
           }
+          // L4：先转 UTC 再扣减 interval，避免会话 TimeZone / DST 偏移
           const c = await tx.query<{ cutoff: string }>(
-            `SELECT to_char((now() - make_interval(${'months' in policy ? 'months' : 'days'} => $1::int)) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS cutoff`,
+            `SELECT to_char(((now() AT TIME ZONE 'UTC') - make_interval(${'months' in policy ? 'months' : 'days'} => $1::int)), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS cutoff`,
             ['months' in policy ? policy.months : policy.days],
           )
           steps.push({ descriptor, days: 'months' in policy ? policy.months : policy.days, begin, cutoff: String(c.rows[0]?.cutoff ?? ''), recorded })

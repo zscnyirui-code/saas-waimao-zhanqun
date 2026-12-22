@@ -9,7 +9,11 @@ export interface SelfHostedContainerSpec {
   /** J5-05 必须带 @sha256:64位十六进制摘要，禁止裸 tag 或 :latest */
   readonly imageWithDigest: string
   readonly upstreamVersion: string
-  /** J5-05 发布距今天数（首次部署与升级均须 >= 14 天且无未修高危通告） */
+  /** J5-05 上游发布页 HTTPS URL（可核对来源） */
+  readonly upstreamReleaseUrl?: string
+  /** J5-05 上游发布时间 ISO 字符串（不手填天数，由加载器动态计算 releaseAgeDays） */
+  readonly upstreamPublishedAt?: string
+  /** J5-05 发布距今天数（由 upstreamPublishedAt 动态计算；首次部署与升级均须 >= 14 天且无未修高危通告） */
   readonly releaseAgeDays: number
   readonly hasUnpatchedHighCve: boolean
   readonly licenseSpdx: string

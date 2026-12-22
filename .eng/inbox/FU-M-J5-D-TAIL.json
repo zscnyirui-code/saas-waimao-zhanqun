@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "FU-M-J5-D-TAIL",
+      "text": "Wave 7 Lane 4 completed FU-M-J5-D-TAIL (L1-L4, L6-L8 implemented; L5 conflict with existing locked C3 test documented): L1 deleteTenantSystems rejects active PURGE (invalid_state); L2 exportTenantSystems rechecks hasActivePurge in step-start and finalize (completed=false, no audit, records=null); L3 purgeExpiredTenantSystems throws AppError(conflict, { busy: true }) on active same-requestId PURGE; L4 UTC cutoff via (now() AT TIME ZONE 'UTC') - make_interval(...); L5 CONFLICT with existing locked test packages/adapters/tests/fix-m-j5-d-retention-review.test.ts (C3 requires openConversation replay after purge to return deduplicated:true and NOT recreate), so C3 tombstone semantics are preserved pending owner decision; L6 exported resolveRetentionPolicy throws precondition_failed on unregistered system keys; L7 clarified purgedCount doc comment and added per-bucket seenVisitorHashes in Umami adapter so returning visitors are not double-counted after retention purge (cleared on full purgeTenantData); L8 added optional purgeExternalTenantSystems hook on PlatformSchedulerDeps called per tenant with fresh randomUUID() inside INQUIRY_SLA_AND_RETENTION (SCHEDULED_JOB_KEYS stays at 8). Locked tests: packages/oss-governance/tests/fu-m-j5-d-tail.test.ts (7/7 passed) and packages/scheduler/tests/fu-m-j5-d-tail-scheduler.test.ts (1/1 passed), lock manifest .eng/test-locks/locks-fu-m-j5-d-tail-tests.json. Full oss-governance: 30/30 files (246/246 passed); adapters: 14/14 runnable files (933/933 passed). Boundary: DB tests ran on in-process PGlite only (未在真库验证)."
+    }
+  ]
+}

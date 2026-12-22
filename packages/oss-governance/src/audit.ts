@@ -61,11 +61,44 @@ export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]):
       })
     }
 
-    if (!Number.isFinite(spec.releaseAgeDays) || spec.releaseAgeDays < 14) {
+    if (spec.upstreamReleaseUrl !== undefined) {
+      let validUrl = false
+      try {
+        const parsed = new URL(spec.upstreamReleaseUrl.trim())
+        validUrl = parsed.protocol === 'https:'
+      } catch {
+        validUrl = false
+      }
+      if (!validUrl) {
+        violations.push({
+          serviceKey: spec.key,
+          ruleId: 'J5-05',
+          detail: `Upstream release URL must be a valid https:// URL (${spec.upstreamReleaseUrl})`,
+        })
+      }
+    }
+
+    let computedAgeDays = spec.releaseAgeDays
+    if (spec.upstreamPublishedAt !== undefined) {
+      const publishedMs = Date.parse(spec.upstreamPublishedAt)
+      if (!Number.isFinite(publishedMs)) {
+        violations.push({
+          serviceKey: spec.key,
+          ruleId: 'J5-05',
+          detail: `Invalid upstreamPublishedAt ISO timestamp (${spec.upstreamPublishedAt})`,
+        })
+        computedAgeDays = Number.NaN
+      } else {
+        const derivedAgeDays = Math.floor((Date.now() - publishedMs) / 86_400_000)
+        computedAgeDays = Number.isFinite(spec.releaseAgeDays) ? Math.min(spec.releaseAgeDays, derivedAgeDays) : derivedAgeDays
+      }
+    }
+
+    if (!Number.isFinite(computedAgeDays) || computedAgeDays < 14) {
       violations.push({
         serviceKey: spec.key,
         ruleId: 'J5-05',
-        detail: `Release age ${spec.releaseAgeDays} days is below the 14-day cooldown threshold`,
+        detail: `Release age ${computedAgeDays} days is below the 14-day cooldown threshold`,
       })
     }
 

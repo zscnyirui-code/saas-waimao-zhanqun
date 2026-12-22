@@ -52,7 +52,7 @@ export interface TenantDataLifecycleOps {
   exportTenantData(tenantId: string): Promise<{ exportedCount: number; exportId: string; sha256: string; records: readonly unknown[] }>
   /**
    * J5-09 保留期到期清理：只删该租户、创建时间严格早于 olderThan 的带时间业务记录；
-   * 绝不删组织/账户映射对象；幂等。purgedCount 为 0 当且仅当导出内容不变。
+   * 绝不删组织/账户映射对象；幂等。purgedCount 为删除的明细记录数（如 Umami 的 pageViews/uniqueVisitors 等累计汇总指标会保留）。
    */
   purgeExpiredTenantData(tenantId: string, olderThan: Date): Promise<{ purgedCount: number; proofId: string }>
 }
