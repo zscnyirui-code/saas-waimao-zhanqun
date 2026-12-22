@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "a094363ea4206c5cee292df8dbf92a01457da5a8c7d162c96eae9f78927664f5",
+  "head": "942fdc55fee7449ce1456031b0ab157e292825654dcea6551c76efd0aecb7389",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11809,
+  "seq": 11811,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52548,11 +52548,17 @@
       "id": "D1-DETAIL-PRODUCT-CONTEXT",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已实现并锁定服务端核实的商品详情上下文映射与授权商户读回：apps/storefront-worker/src/types.ts 新增 ResolvedPublishedProductContext 与 StorefrontPgEdgeConfig.resolveProductContext；apps/storefront-worker/src/api.ts 在 handleFormInquiry 的 pgEdge 分支仅基于同源规范化 landingPath 调用 resolveProductContext({ tenantId, siteId, releaseId, landingPath }) 绑定 viewedProductIds，忽略伪造隐藏字段且不从标题/正文/网址猜测；packages/db-repositories/src/own-inquiry-product-context.ts 新增 getOwnInquiryProductContextInDb。隔离 PGlite 验收测试 d1-detail-product-context.test.ts 4/4 通过，既有回归 38/38 通过，锁清单 locks-d1-detail-product-context-tests.json SHA-256 MATCH；当前状态保持 ready（待 coordinator 按状态机推进）。",
+          "ts": "2026-12-22T02:08:54.847Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让商户能识别买家在商品详情页询价的具体商品",
-      "updated_at": "2026-12-21T22:12:43.075Z"
+      "updated_at": "2026-12-22T02:08:54.847Z"
     },
     "D1-DETAIL-PRODUCT-INTAKE-DOT5": {
       "accept": "按 D1-01、D2-02 静态核对上架商品详情的普通询价表单、Worker 与商户读回。仅登记所询商品归属，不改实现或原锁，不提交真实询盘。",
@@ -52614,11 +52620,17 @@
       "id": "D1-DURABLE-RECEIPT-CONTRACT",
       "kind": "feature",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已实现并锁定三步询盘经同源 Worker 落库后的隐私保护回执契约：apps/storefront-worker/src/api.ts 新增 computeDurableInquiryReceiptRef（INQ-<16 UPPERCASE HEX>），仅在请求携带 X-Inquiry-Receipt-Mode: durable-ref 且 pgEdge 落库成功后返回 { accepted: true, receiptRef }（不携带时严格保留 { accepted: true }）；apps/renderer/src/buyer-inquiry-flow.ts 发送该请求头、转发 Turnstile 字段并仅接受合法 receiptRef 后才进入已发送状态，未确认/异常/缺令牌时保留预览且不造编号。隔离 PGlite 联验 d1-durable-receipt-contract.test.ts 10/10 通过，既有回归 38/38 通过，锁清单 locks-d1-durable-receipt-contract-tests.json SHA-256 MATCH；当前状态保持 ready（待 coordinator 按状态机推进）。",
+          "ts": "2026-12-22T02:08:57.550Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "联验三步询盘经同源 Worker 落库后的隐私保护回执",
-      "updated_at": "2026-12-21T22:12:43.075Z"
+      "updated_at": "2026-12-22T02:08:57.550Z"
     },
     "D1-DURABLE-RECEIPT-CONTRACT-INTAKE-DOT5": {
       "accept": "核对同源 Worker、三步页与仅写仓储的回执边界，明确哪些证据不能证明已落库。只登记独立契约验收，不代接归属校验或修改权限。",

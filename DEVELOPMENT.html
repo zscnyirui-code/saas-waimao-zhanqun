@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：联验三步询盘经同源 Worker 落库后的隐私保护回执（D1-DURABLE-RECEIPT-CONTRACT）</h3>
+      <p>为三步询盘流接入 X-Inquiry-Receipt-Mode: durable-ref 与确定性非识别性凭据 receiptRef（INQ-&lt;16 HEX&gt;），确保落库后才展示、幂等重试仅记一笔、失败保留预览且不泄露内部 ID/联系人/重复身份，锁定 10 项隔离真库联验测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：让商户能识别买家在商品详情页询价的具体商品（D1-DETAIL-PRODUCT-CONTEXT）</h3>
+      <p>在 storefront-worker 表单 pgEdge 分支接入服务端按 (tenantId, siteId, releaseId, landingPath) 核实的商品映射绑定，新增授权商户只读查询 getOwnInquiryProductContextInDb，保持公开回执 { accepted: true } 不变并锁定 4 项隔离真库验收测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy2：完成 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION 独立交叉评审（APPROVED）（XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION）</h3>
       <p>独立审阅调度器失败诊断最小化脱敏与安全异常读取实现，复核 19 项锁定验收测试全绿并出具 APPROVED 评审报告。</p>
     </article>
