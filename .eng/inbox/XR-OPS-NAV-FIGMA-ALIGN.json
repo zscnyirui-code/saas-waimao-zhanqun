@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-OPS-NAV-FIGMA-ALIGN",
+      "title": "独立交叉评审 OPS-NAV-FIGMA-ALIGN（PR #1252）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [],
+      "accept": "verify-review 与 OPS-NAV-FIGMA-ALIGN 锁测 7/7 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-OPS-NAV-FIGMA-ALIGN",
+      "text": "完成 P1 任务 OPS-NAV-FIGMA-ALIGN（PR #1252）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 7/7 通过，tsc --noEmit 0 错误，ops-extended.{en,zh-CN}.json 34/34 完全对称，5 个源码文件危险 DOM 与 #hex 扫描均为 0；/dev-status 仅限 local 档位且未知路由返回 404 符合规格，报告见 docs/engineering/reviews/OPS-NAV-FIGMA-ALIGN-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-OPS-NAV-FIGMA-ALIGN",
+      "title": "完成 P1 任务 OPS-NAV-FIGMA-ALIGN 独立交叉评审（APPROVED）",
+      "summary": "独立审阅运维台导航对齐、扩展占位路由与仅限 local 开放的 /dev-status 验收页（PR #1252），复核 7/7 锁定测试与 34/34 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
