@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "2f6ad68ea3b909cddfd499bd072eb0faab0ebe09fabba2c59d636b6f5fe5ef10",
+  "head": "d0d3ae7b586b97eb5e52053d7b0d1732d6a584b35f50b933d147e7094525d7e4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12115,
+  "seq": 12117,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80732,6 +80732,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-COMMAND-PALETTE-WORKBENCH-cross-review.md）",
       "title": "独立交叉评审 ADM-COMMAND-PALETTE-WORKBENCH（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-COMPANY-STORY-TRADETERMS-UI": {
+      "accept": "verify-review 与 ADM-COMPANY-STORY-TRADETERMS-UI 锁测 7/7 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T06:49:00.729Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-COMPANY-STORY-TRADETERMS-UI",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 7/7 通过，tsc --noEmit 0 错误，i18n 141/141 完全对称，静态与密钥扫描 0 命中；企业故事乐观基线、贸易条款与数字事实同步工作台符合规格，报告见 docs/engineering/reviews/ADM-COMPANY-STORY-TRADETERMS-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T06:49:01.086Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307）",
+      "updated_at": "2026-12-22T06:49:01.086Z"
     },
     "XR-ADM-COST-CAP-DIALOG": {
       "accept": "完成 PR #1344（d21af0c9）在 apps/admin/src/app/wallet/cost-cap/ 的 J2-04 六维独立交叉评审、verify-tests、vitest、tsc、verify-review 与 secret-scan 实测核验，并提交评审报告。",
