@@ -1,0 +1,154 @@
+import Link from 'next/link'
+import { getLocale } from 'next-intl/server'
+import { AppShell } from '@/components/app-shell'
+import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
+import { requireSession } from '@/server/session'
+
+export const dynamic = 'force-dynamic'
+
+export default async function MarketingCampaignsPage() {
+  const session = await requireSession()
+  const [locale, campaigns] = await Promise.all([getLocale(), loadF8CampaignsWorkspace(session)])
+  const isEn = locale === 'en'
+
+  return (
+    <AppShell current="/marketing" title={isEn ? 'Campaigns & Ad Landing Pages' : '营销活动与投放落地页'}>
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-brand">{isEn ? 'Campaign Attribution & Dedicated Landing Pages' : '投放专属落地页与 UTM 全链路转化归因'}</p>
+            <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Marketing Campaigns & Landing Pages' : '营销活动、投放落地页与 ROI 归因'}</h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              {isEn
+                ? 'Launch focused ad landing pages without distracting header links, generate standardized UTM URLs, and track spend-to-quote ROI.'
+                : '为 Google Ads、LinkedIn 投放与展会推广生成去干扰专属询盘落地页，统一签发 UTM 归因链接并追踪访问、询盘与报价转化。'}
+            </p>
+          </div>
+          <Link
+            href="/marketing/content-hub"
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+          >
+            {isEn ? 'Content Hub →' : 'B2B 内容中心 →'}
+          </Link>
+        </header>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Active Campaigns & Attribution Funnel' : '投放活动与转化漏斗台账'}</h2>
+            {campaigns.length > 0 ? (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[540px] text-left text-sm">
+                  <thead className="border-b border-line text-xs text-ink-muted">
+                    <tr>
+                      <th className="pb-2 font-medium">{isEn ? 'Campaign / Landing Slug' : '活动与落地页路径'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Channel & UTM' : '渠道与 UTM'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Budget' : '预算'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Visits → RFQs' : '访问 → 询盘'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {campaigns.map((c) => (
+                      <tr key={c.id}>
+                        <td className="py-3 pr-3">
+                          <p className="font-medium text-ink">{c.campaignName}</p>
+                          <p className="text-xs text-ink-muted">/lp/{c.landingSlug}</p>
+                        </td>
+                        <td className="py-3 pr-3 text-xs text-ink-muted">
+                          {c.channel} · utm_source={c.utmSource}&amp;utm_campaign={c.utmCampaign}
+                        </td>
+                        <td className="py-3 pr-3 text-xs font-medium text-ink">
+                          {c.currency} {(c.budgetMinor / 100).toFixed(0)}
+                        </td>
+                        <td className="py-3 text-xs text-ink">
+                          {c.visitsCount} → {c.inquiriesCount}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-ink-muted">
+                {isEn
+                  ? 'No campaigns launched yet. Create your first UTM-tracked campaign landing page on the right.'
+                  : '当前暂无营销投放活动。可在右侧创建首个带标准 UTM 归因参数的专属投放落地页。'}
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Create Campaign & Dedicated Landing Page' : '新建营销活动与专属落地页'}</h2>
+            <form method="POST" action="/api/r3/marketing" className="mt-4 space-y-3">
+              <input type="hidden" name="action" value="create_campaign" />
+              <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+              <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Campaign Name' : '活动名称'}
+                <input
+                  name="campaignName"
+                  required
+                  placeholder="DACH Commercial LED Project Q1"
+                  className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Acquisition Channel' : '投放渠道'}
+                <select
+                  name="channel"
+                  className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="GOOGLE_ADS">Google Search Ads</option>
+                  <option value="LINKEDIN_ADS">LinkedIn B2B Sponsored</option>
+                  <option value="META_ADS">Meta Ads</option>
+                  <option value="TRADE_MEDIA">Industry Directory / Trade Media</option>
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Landing Page Hero Headline' : '落地页首屏主标题'}
+                <input
+                  name="headline"
+                  required
+                  placeholder="ENEC & DALI-2 Architectural Downlights Direct from ISO 9001 Factory"
+                  className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-medium text-ink">
+                  utm_source
+                  <input
+                    name="utmSource"
+                    defaultValue="google"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-ink">
+                  utm_campaign
+                  <input
+                    name="utmCampaign"
+                    defaultValue="dach-led-q1"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
+              </div>
+              <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Planned Budget (USD)' : '计划投放预算（USD）'}
+                <input
+                  name="budgetUsd"
+                  type="number"
+                  min="0"
+                  defaultValue="1500"
+                  className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <button
+                type="submit"
+                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              >
+                {isEn ? 'Generate Landing Page & UTM Link' : '生成专属落地页与 UTM 追踪链接'}
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </AppShell>
+  )
+}
