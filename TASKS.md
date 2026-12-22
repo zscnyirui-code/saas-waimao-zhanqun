@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1727 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1728 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 70 |
+| 就绪（ready） | 71 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -26,7 +26,7 @@
 | C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关（Locked acceptance test c7-marquee-static-control.test.ts (7/7) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
 | C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品（Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
 
-## 就绪（ready）· 70
+## 就绪（ready）· 71
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -59,6 +59,7 @@
 | XR-ADM-HELP-CHANGELOG-SUPPORT-UI | 独立交叉评审 ADM-HELP-CHANGELOG-SUPPORT-UI（PR #1314） | review | P1 |  | A7 |  |  |  |
 | XR-ADM-MODEL-ROUTING-OVERVIEW-UI | 独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323） | review | P1 |  | H1 |  |  |  |
 | XR-ADM-ONBOARDING-PLAN-ESTIMATE | 独立交叉评审 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327） | review | P1 |  | A3 |  |  |  |
+| XR-ADM-RELEASE-QA-ROLLBACK-UI | 独立交叉评审 ADM-RELEASE-QA-ROLLBACK-UI（PR #1315） | review | P1 |  | C6 |  |  |  |
 | XR-ADM-SITE-MAINTENANCE-CONSOLE-UI | 独立交叉评审 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325） | review | P1 |  | C3 |  |  |  |
 | XR-B3-COMPANY-NUMERIC-PROFILE-READ | 独立交叉评审 B3-COMPANY-NUMERIC-PROFILE-READ（APPROVED） | review | P1 |  | B3 |  |  |  |
 | XR-C10-PRIVACY-PANEL | 独立交叉评审 C10-PRIVACY-PANEL（APPROVED） | review | P1 |  | C10 |  |  |  |
