@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "655543c9e92b3cefd3ce30b8c27e94e2287ec29a701d0e1495ac53d89551d5ce",
+  "head": "b82ed4836d9d4c9973e495df6568f3fa590f25978f2a80b3bfcf03233e85f2f7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12109,
+  "seq": 12110,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -64148,12 +64148,17 @@
           "actor": "gemini",
           "text": "XR-FIX-M-J3-B 补充低级建议 L1：packages/guards/src/h5-guardrails.ts:174 中 confidential_exfiltration_en 末尾 do not redact|mask 在物理包装语境下会误报，建议顺手收紧宾语约束",
           "ts": "2026-12-09T13:25:04.306Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "经所有者批准替换 m-j3 第 6 条锁测，模型评估未验证时 modelEvalPassed 与 passed 严格为 false（失败关闭）；补齐非实现方独立锁定的 32 条留出改写攻击与 42 条正常外贸语料；接入语义改写特征分类器、可插拔模型分类器与录制回放评估（replayOutputs / replayDecisions）；支持隐藏标签及属性内中文载荷检出并收紧 L1 do not redact|mask 宾语约束。",
+          "ts": "2026-12-22T06:11:36.082Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-09T13:25:04.306Z"
+      "updated_at": "2026-12-22T06:11:36.082Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
