@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "f85a0d66ff390e65f4afb5080ef4049cf2163163c31f87cde37506ddaaea739d",
+  "head": "d148b5004da74ffd0e72ae27baf8c29733808470b8a480b34895901e44651f78",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12093,
+  "seq": 12095,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -90878,6 +90878,28 @@
       "status_reason": "主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销",
       "title": "独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION",
       "updated_at": "2026-12-22T04:03:07.938Z"
+    },
+    "XR-I6-SCHEDULER-FAILURE-ISOLATION": {
+      "accept": "verify-review 与 I6-SCHEDULER-FAILURE-ISOLATION 锁测 17/17 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T04:17:08.445Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-FAILURE-ISOLATION",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-FAILURE-ISOLATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-failure-isolation.test.ts 17/17 通过；同步抛出与异步拒绝五类不透明异常均严格隔离、零二次抛错、零内部内容泄露并支持跨工位重试恢复，结论 APPROVED。",
+          "ts": "2026-12-22T04:17:08.763Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION",
+      "updated_at": "2026-12-22T04:17:08.763Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
