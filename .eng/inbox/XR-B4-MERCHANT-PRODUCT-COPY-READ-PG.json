@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B4-MERCHANT-PRODUCT-COPY-READ-PG",
+      "title": "独立交叉评审 B4-MERCHANT-PRODUCT-COPY-READ-PG（APPROVED）",
+      "kind": "review",
+      "priority": "P2",
+      "module": "B4",
+      "deps": [],
+      "accept": "verify-review 与 B4-MERCHANT-PRODUCT-COPY-READ-PG 锁测 5/5 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B4-MERCHANT-PRODUCT-COPY-READ-PG",
+      "text": "完成 B4-MERCHANT-PRODUCT-COPY-READ-PG（提交 8e8b53af0 / PR #418）独立交叉评审：verify-tests 1/1 零篡改，PGlite vitest 5/5 通过；单 SQL 核权取数、OPEN_SITE_LOCALES 精确匹配无回退、text[] 格式校验与跨租户一致性均符合规格。报告见 docs/engineering/reviews/B4-MERCHANT-PRODUCT-COPY-READ-PG-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-B4-MERCHANT-PRODUCT-COPY-READ-PG",
+      "title": "完成 B4-MERCHANT-PRODUCT-COPY-READ-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户精确读取单件商品已存英简繁文案（提交 8e8b53af0），核验 PGlite 5/5 锁定单测全绿，结论 APPROVED。"
+    }
+  ]
+}

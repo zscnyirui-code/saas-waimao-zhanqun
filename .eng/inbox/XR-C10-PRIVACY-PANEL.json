@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-C10-PRIVACY-PANEL",
+      "title": "独立交叉评审 C10-PRIVACY-PANEL（APPROVED）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C10",
+      "deps": [],
+      "accept": "verify-review 与 C10-PRIVACY-PANEL 锁测 2/2 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-C10-PRIVACY-PANEL",
+      "text": "完成 C10-PRIVACY-PANEL（提交 98eb80bf6）独立交叉评审：verify-tests 1/1 零篡改，vitest 2/2 通过；已生成 B11 时指向唯一 /privacy-center#cookies|#dsar 并经 escapeHtml 转义，未生成时省略无效锚点。报告见 docs/engineering/reviews/C10-PRIVACY-PANEL-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-C10-PRIVACY-PANEL",
+      "title": "完成 C10-PRIVACY-PANEL 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 rewriteBuyerPageLinks 页脚 B11 隐私锚点对齐（提交 98eb80bf6），核验 2/2 锁定单测全绿、转义安全与多语前缀正确，结论 APPROVED。"
+    }
+  ]
+}
