@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B6-PUBLISHED-INDUSTRY-DIRECTORY",
+      "title": "独立交叉评审 B6-PUBLISHED-INDUSTRY-DIRECTORY（APPROVED）",
+      "kind": "review",
+      "priority": "P2",
+      "module": "B6",
+      "deps": [],
+      "accept": "verify-review 与 B6-PUBLISHED-INDUSTRY-DIRECTORY 锁测 15/15 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B6-PUBLISHED-INDUSTRY-DIRECTORY",
+      "text": "完成 B6-PUBLISHED-INDUSTRY-DIRECTORY（提交 164bead66 / b4294d50c PR #315）独立交叉评审：verify-tests 1/1 零篡改，PGlite vitest 15/15 通过；readMemberTenantState 拦截暂停/关闭租户、游标分页严格校验与 private no-store 均符合规格。报告见 docs/engineering/reviews/B6-PUBLISHED-INDUSTRY-DIRECTORY-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-B6-PUBLISHED-INDUSTRY-DIRECTORY",
+      "title": "完成 B6-PUBLISHED-INDUSTRY-DIRECTORY 独立交叉评审（APPROVED）",
+      "summary": "独立审阅商户只读已发布行业目录接口及租户状态核验（提交 164bead66 / b4294d50c），核验 PGlite 15/15 锁定单测全绿，结论 APPROVED。"
+    }
+  ]
+}

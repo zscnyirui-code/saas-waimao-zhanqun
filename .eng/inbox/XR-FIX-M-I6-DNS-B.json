@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-FIX-M-I6-DNS-B",
+      "title": "独立交叉评审 FIX-M-I6-DNS-B（APPROVED）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [],
+      "accept": "verify-review 与 FIX-M-I6-DNS-B 锁测 8/8 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-FIX-M-I6-DNS-B",
+      "text": "完成 FIX-M-I6-DNS-B（wave7-lane5 packages/core/src/net-safety.ts）独立交叉评审：verify-tests 2/2 零篡改（含既有 resolver 生命周期锁），vitest 8/8 通过；自定义 NAT64 CIDR fail-closed、normalizeTlsServername 与 redirect:error 固定 IP 契约均符合规格。报告见 docs/engineering/reviews/FIX-M-I6-DNS-B-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-FIX-M-I6-DNS-B",
+      "title": "完成 FIX-M-I6-DNS-B 独立交叉评审（APPROVED）",
+      "summary": "独立审阅 wave7-lane5 中 net-safety.ts 自定义 NAT64 前缀、TLS SNI 规范化与固定 IP Webhook 契约，核验 8/8 锁定单测全绿，结论 APPROVED。"
+    }
+  ]
+}

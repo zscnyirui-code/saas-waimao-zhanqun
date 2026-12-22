@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-CH-6",
+      "title": "独立交叉评审 CH-6（APPROVED）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "CH",
+      "deps": [],
+      "accept": "verify-review 与 CH-6 锁测 2/2 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-CH-6",
+      "text": "完成 CH-6（提交 98eb80bf6）独立交叉评审：verify-tests 1/1 零篡改，vitest 2/2 通过；覆盖签署常设授权、F1 连接社媒、F2 事实绑定周计划、F3 七道闸门、沙箱发帖回执与一键暂停/撤销拦截及跨租户隔离。报告见 docs/engineering/reviews/CH-6-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-CH-6",
+      "title": "完成 CH-6 独立交叉评审（APPROVED）",
+      "summary": "独立审阅主链路 6 沙箱端到端验收套件（提交 98eb80bf6），核验 2/2 锁定单测全绿、授权/七道闸门/暂停拦截闭环完整，结论 APPROVED。"
+    }
+  ]
+}
