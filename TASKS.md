@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1714 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1723 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 61 |
+| 就绪（ready） | 70 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 就绪（ready）· 61
+## 就绪（ready）· 70
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -41,6 +41,7 @@
 | M-G1 | 模块 G1 站点统计（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
 | M-I1 | 模块 I1 平台运营台（R1，9 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2、M-I3 | I1 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| XR-A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | 独立交叉评审 A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX（APPROVED） | review | P1 |  | A7 |  |  |  |
 | XR-ADM-ADMIN-PLAYWRIGHT-AUDIT | 独立交叉评审 ADM-ADMIN-PLAYWRIGHT-AUDIT（PR #1239） | review | P1 |  | ADM |  |  |  |
 | XR-ADM-ANALYTICS-OVERVIEW-LIVE | 独立交叉评审 ADM-ANALYTICS-OVERVIEW-LIVE（PR #1322） | review | P1 |  | G1 |  |  |  |
 | XR-ADM-ANALYTICS-WEEKLY-UI | 独立交叉评审 ADM-ANALYTICS-WEEKLY-UI（PR #1302） | review | P1 |  | G4 |  |  |  |
@@ -49,6 +50,10 @@
 | XR-ADM-MODEL-ROUTING-OVERVIEW-UI | 独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323） | review | P1 |  | H1 |  |  |  |
 | XR-ADM-ONBOARDING-PLAN-ESTIMATE | 独立交叉评审 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327） | review | P1 |  | A3 |  |  |  |
 | XR-ADM-SITE-MAINTENANCE-CONSOLE-UI | 独立交叉评审 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325） | review | P1 |  | C3 |  |  |  |
+| XR-B3-COMPANY-NUMERIC-PROFILE-READ | 独立交叉评审 B3-COMPANY-NUMERIC-PROFILE-READ（APPROVED） | review | P1 |  | B3 |  |  |  |
+| XR-C10-PRIVACY-PANEL | 独立交叉评审 C10-PRIVACY-PANEL（APPROVED） | review | P1 |  | C10 |  |  |  |
+| XR-CH-6 | 独立交叉评审 CH-6（APPROVED） | review | P1 |  | CH |  |  |  |
+| XR-E1-PREFILL-CURRENCY | 独立交叉评审 E1-PREFILL-CURRENCY（APPROVED） | review | P1 |  | E1 |  |  |  |
 | XR-E1-PROFORMA-TOTAL-CONSISTENCY | 独立交叉评审 E1-PROFORMA-TOTAL-CONSISTENCY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | 独立交叉评审 E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | review | P1 |  | E1 |  |  |  |
 | XR-E1-QUOTE-DRAFT-CALENDAR-DATE | 独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE | review | P1 |  | E1 |  |  |  |
@@ -57,6 +62,7 @@
 | XR-E1-QUOTE-REVISION-LIMIT | 独立交叉评审 E1-QUOTE-REVISION-LIMIT | review | P1 |  | E1 |  |  |  |
 | XR-E4-DISPUTE-STATUS-READ-PG | 独立交叉评审 E4-DISPUTE-STATUS-READ-PG | review | P1 |  | E4 |  |  |  |
 | XR-F2-PLAN-FACT-VALIDITY | 独立交叉评审 F2-PLAN-FACT-VALIDITY | review | P1 |  | F2 |  |  |  |
+| XR-FIX-M-I6-DNS-B | 独立交叉评审 FIX-M-I6-DNS-B（APPROVED） | review | P1 |  | I6 |  |  |  |
 | A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-D1-MERCHANT-NOTIFICATION-RECEIPT | 确认询盘通知成功与计费语义（PR #236 补登） | feature | P2 |  | A6 |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
@@ -80,6 +86,9 @@
 | M-E2 | 模块 E2 支付机构连接（R2，15 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | E2 |  |  |  |
 | M-F1 | 模块 F1 社媒账号连接（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | F1 |  |  |  |
 | M-F4 | 模块 F4 媒体制作（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-B5 | F4 |  |  |  |
+| XR-B4-MERCHANT-PRODUCT-COPY-READ-PG | 独立交叉评审 B4-MERCHANT-PRODUCT-COPY-READ-PG（APPROVED） | review | P2 |  | B4 |  |  |  |
+| XR-B4-MERCHANT-PRODUCT-DETAIL-PG | 独立交叉评审 B4-MERCHANT-PRODUCT-DETAIL-PG（APPROVED） | review | P2 |  | B4 |  |  |  |
+| XR-B6-PUBLISHED-INDUSTRY-DIRECTORY | 独立交叉评审 B6-PUBLISHED-INDUSTRY-DIRECTORY（APPROVED） | review | P2 |  | B6 |  |  |  |
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-M-J5-G-TAIL | FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试） | fix | P3 | FIX-M-J5-G |  |  |  |  |
 

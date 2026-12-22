@@ -10,6 +10,46 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 FIX-M-I6-DNS-B 独立交叉评审（APPROVED）（XR-FIX-M-I6-DNS-B）</h3>
+      <p>独立审阅 wave7-lane5 中 net-safety.ts 自定义 NAT64 前缀、TLS SNI 规范化与固定 IP Webhook 契约，核验 8/8 锁定单测全绿，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 E1-PREFILL-CURRENCY 独立交叉评审（APPROVED）（XR-E1-PREFILL-CURRENCY）</h3>
+      <p>独立审阅 prefillQuoteWithSourceCurrency 兼容入口（提交 43fb96652），核验 4/4 锁定单测全绿、深度冻结快照与跨租户拒绝符合规格，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 CH-6 独立交叉评审（APPROVED）（XR-CH-6）</h3>
+      <p>独立审阅主链路 6 沙箱端到端验收套件（提交 98eb80bf6），核验 2/2 锁定单测全绿、授权/七道闸门/暂停拦截闭环完整，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 C10-PRIVACY-PANEL 独立交叉评审（APPROVED）（XR-C10-PRIVACY-PANEL）</h3>
+      <p>独立审阅 rewriteBuyerPageLinks 页脚 B11 隐私锚点对齐（提交 98eb80bf6），核验 2/2 锁定单测全绿、转义安全与多语前缀正确，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 B6-PUBLISHED-INDUSTRY-DIRECTORY 独立交叉评审（APPROVED）（XR-B6-PUBLISHED-INDUSTRY-DIRECTORY）</h3>
+      <p>独立审阅商户只读已发布行业目录接口及租户状态核验（提交 164bead66 / b4294d50c），核验 PGlite 15/15 锁定单测全绿，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 B4-MERCHANT-PRODUCT-DETAIL-PG 独立交叉评审（APPROVED）（XR-B4-MERCHANT-PRODUCT-DETAIL-PG）</h3>
+      <p>独立审阅商户按编号读取单件商品主数据（提交 5de4fc60f），核验 PGlite 5/5 锁定单测全绿，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 B4-MERCHANT-PRODUCT-COPY-READ-PG 独立交叉评审（APPROVED）（XR-B4-MERCHANT-PRODUCT-COPY-READ-PG）</h3>
+      <p>独立审阅商户精确读取单件商品已存英简繁文案（提交 8e8b53af0），核验 PGlite 5/5 锁定单测全绿，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 B3-COMPANY-NUMERIC-PROFILE-READ 独立交叉评审（APPROVED）（XR-B3-COMPANY-NUMERIC-PROFILE-READ）</h3>
+      <p>独立审阅企业五项数值只读事实接口 /api/company/numeric-facts，核验 PGlite 6/6 锁定单测全绿与 RLS 权限边界，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy6：完成 A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX 独立交叉评审（APPROVED）（XR-A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX）</h3>
+      <p>独立审阅平台子域默认与点名诊断统一按本租户路由挂接判断（提交 d75400704），核验 5/5 锁定单测全绿，结论 APPROVED。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-21">2026-12-21</time> · gemini：补登 C10-FORM-PRIVACY-POLICY-LINKS 隐私政策链接多语言端到端锁测（C10-FORM-PRIVACY-POLICY-LINKS）</h3>
+      <p>新增 apps/renderer/tests/c10-form-privacy-policy-links.test.ts（6/6 通过）及 SHA-256 锁单 .eng/test-locks/C10-FORM-PRIVACY-POLICY-LINKS.json，覆盖 en / zh-CN / zh-TW 与非英文默认语下的页脚隐私政策路径、B11 #cookies/#dsar 锚点、询盘车页安全净化及聊天留资表单同源与必填同意校验；严守路径隔离未碰禁改文件。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-21">2026-12-21</time> · gemini:agy2：完成 F2-PLAN-FACT-VALIDITY 独立交叉评审（APPROVED）（XR-F2-PLAN-FACT-VALIDITY）</h3>
       <p>独立审阅社媒周计划生成排除失效事实与无副作用拒绝实现，复核 8 项锁定验收测试全绿并出具 APPROVED 评审报告。</p>
     </article>
