@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "859e256ed9aa2970058f7497f7b56ba140841efb3c3e9a4b742d5b1e3fd7acef",
+  "head": "b31152f4246b290ec9cc215bae16fc72712fa2bb4da2e8ac421e84b9bf2e2b13",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11742,
+  "seq": 11744,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -86311,6 +86311,28 @@
       "status": "ready",
       "title": "独立交叉评审 E1-QUOTE-DRAFT-CALENDAR-DATE",
       "updated_at": "2026-12-21T23:04:56.974Z"
+    },
+    "XR-E1-QUOTE-LINE-UNIT": {
+      "accept": "verify-review 与 E1-QUOTE-LINE-UNIT 3 份锁测 14/14 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:05:42.016Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-E1-QUOTE-LINE-UNIT",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 E1-QUOTE-LINE-UNIT 独立交叉评审：verify-tests 3/3 零篡改，vitest 三包回归 5+5+4=14/14 全部通过；1..30 Unicode码点单行单位校验、RPC幂等冲突、修订隔离及中英形式发票安全转义均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T00:05:42.360Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 E1-QUOTE-LINE-UNIT",
+      "updated_at": "2026-12-22T00:05:42.360Z"
     },
     "XR-E1-QUOTE-REVISION-LIMIT": {
       "accept": "verify-review 与 E1-QUOTE-REVISION-LIMIT 锁测 3/3 全绿，结论 APPROVED",
