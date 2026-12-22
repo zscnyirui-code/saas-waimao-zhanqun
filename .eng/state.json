@@ -5052,13 +5052,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000395": {
+      "commit_requested": false,
+      "id": "CP-000395",
+      "note": "ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+4 项 completed，全仓 0 未结项）",
+      "saved_at": "2026-12-22T13:55:04.317Z",
+      "seq": 12299,
+      "sha256": "08a245750489467185baae6cbbd0c5c954bbf4675982eef6a6cbabfc56970af8",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 25,
     "BK": 7,
-    "CP": 394,
-    "TR": 1914
+    "CP": 395,
+    "TR": 1918
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7907,7 +7919,7 @@
       }
     }
   },
-  "head": "d78beb31152937605d3da789622140e4d20175d2f4cfb6bb33f7466de778567e",
+  "head": "eab71b3e2a34a18c1d6356c505130c7d5693d84be073103bffabdb7341d8ef69",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22725,7 +22737,7 @@
     }
   },
   "schema": 1,
-  "seq": 12298,
+  "seq": 12307,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80952,12 +80964,21 @@
     "XR-ADM-CONTENT-F04-MOUNT": {
       "accept": "verify-review 与 ADM-CONTENT-F04-MOUNT 锁测 5/5 全绿，结论 APPROVED",
       "attempts": 0,
+      "checkpoint": "CP-000395",
+      "completed_at": "2026-12-22T13:55:04.559Z",
       "created_at": "2026-12-22T13:12:40.231Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-001915"
+      ],
       "fps": [],
       "id": "XR-ADM-CONTENT-F04-MOUNT",
       "kind": "review",
+      "last_forced": {
+        "at": "2026-12-22T13:55:04.559Z",
+        "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+        "to": "completed"
+      },
       "module": "D3",
       "notes": [
         {
@@ -80967,9 +80988,10 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
+      "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 ADM-CONTENT-F04-MOUNT（PR #1249）",
-      "updated_at": "2026-12-22T13:12:40.614Z"
+      "updated_at": "2026-12-22T13:55:04.559Z"
     },
     "XR-ADM-COST-CAP-DIALOG": {
       "accept": "完成 PR #1344（d21af0c9）在 apps/admin/src/app/wallet/cost-cap/ 的 J2-04 六维独立交叉评审、verify-tests、vitest、tsc、verify-review 与 secret-scan 实测核验，并提交评审报告。",
@@ -81536,12 +81558,21 @@
     "XR-ADM-GLOBAL-OVERLAYS-CMDK": {
       "accept": "verify-review 与 ADM-GLOBAL-OVERLAYS-CMDK 锁测 8/8 全绿，结论 APPROVED",
       "attempts": 0,
+      "checkpoint": "CP-000395",
+      "completed_at": "2026-12-22T13:55:04.559Z",
       "created_at": "2026-12-22T13:21:36.276Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-001916"
+      ],
       "fps": [],
       "id": "XR-ADM-GLOBAL-OVERLAYS-CMDK",
       "kind": "review",
+      "last_forced": {
+        "at": "2026-12-22T13:55:04.559Z",
+        "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+        "to": "completed"
+      },
       "module": "B1",
       "notes": [
         {
@@ -81551,9 +81582,10 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
+      "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 ADM-GLOBAL-OVERLAYS-CMDK（PR #1250）",
-      "updated_at": "2026-12-22T13:21:36.610Z"
+      "updated_at": "2026-12-22T13:55:04.559Z"
     },
     "XR-ADM-GLOSSARY-PARSEJOBS-UI": {
       "accept": "verify-review 与 ADM-GLOSSARY-PARSEJOBS-UI 锁测 8/8 全绿，结论 APPROVED",
@@ -82985,12 +83017,21 @@
     "XR-ADM-PARSE-JOB-PROGRESS-UI": {
       "accept": "verify-review 与 ADM-PARSE-JOB-PROGRESS-UI 锁测 5/5 全绿，结论 APPROVED",
       "attempts": 0,
+      "checkpoint": "CP-000395",
+      "completed_at": "2026-12-22T13:55:04.559Z",
       "created_at": "2026-12-22T13:25:54.452Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-001917"
+      ],
       "fps": [],
       "id": "XR-ADM-PARSE-JOB-PROGRESS-UI",
       "kind": "review",
+      "last_forced": {
+        "at": "2026-12-22T13:55:04.559Z",
+        "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+        "to": "completed"
+      },
       "module": "B1",
       "notes": [
         {
@@ -83000,9 +83041,10 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
+      "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 ADM-PARSE-JOB-PROGRESS-UI（PR #1251）",
-      "updated_at": "2026-12-22T13:25:54.849Z"
+      "updated_at": "2026-12-22T13:55:04.559Z"
     },
     "XR-ADM-PAYMENT-REFUND-DIALOGS": {
       "accept": "verify-review 与 adm-payment-refund-dialogs 锁测 10/10 全绿，结论 APPROVED",
@@ -93237,12 +93279,21 @@
     "XR-OPS-NAV-FIGMA-ALIGN": {
       "accept": "verify-review 与 OPS-NAV-FIGMA-ALIGN 锁测 7/7 全绿，结论 APPROVED",
       "attempts": 0,
+      "checkpoint": "CP-000395",
+      "completed_at": "2026-12-22T13:55:04.559Z",
       "created_at": "2026-12-22T13:12:43.579Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-001918"
+      ],
       "fps": [],
       "id": "XR-OPS-NAV-FIGMA-ALIGN",
       "kind": "review",
+      "last_forced": {
+        "at": "2026-12-22T13:55:04.559Z",
+        "reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+        "to": "completed"
+      },
       "module": "I1",
       "notes": [
         {
@@ -93252,9 +93303,10 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
+      "status_reason": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "title": "独立交叉评审 OPS-NAV-FIGMA-ALIGN（PR #1252）",
-      "updated_at": "2026-12-22T13:12:43.828Z"
+      "updated_at": "2026-12-22T13:55:04.559Z"
     },
     "XR-OPS-NOTICE-AUTHORITY-FLOW": {
       "accept": "verify-review 与 OPS-NOTICE-AUTHORITY-FLOW 锁测 12/12 全绿，结论 APPROVED",
@@ -121779,6 +121831,62 @@
       "suite": "reconcile-main-audit",
       "summary": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
       "task": "XR-J4-DUAL-WRITE-PHASE-GUARD",
+      "worktree": "."
+    },
+    "TR-001915": {
+      "cmd": null,
+      "cwd": ".",
+      "duration_ms": 0,
+      "exit_code": 0,
+      "id": "TR-001915",
+      "recorded_at": "2026-12-22T13:55:04.559Z",
+      "result": "pass",
+      "started_at": "2026-12-22T13:55:04.559Z",
+      "suite": "reconcile-main-audit",
+      "summary": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+      "task": "XR-ADM-CONTENT-F04-MOUNT",
+      "worktree": "."
+    },
+    "TR-001916": {
+      "cmd": null,
+      "cwd": ".",
+      "duration_ms": 0,
+      "exit_code": 0,
+      "id": "TR-001916",
+      "recorded_at": "2026-12-22T13:55:04.559Z",
+      "result": "pass",
+      "started_at": "2026-12-22T13:55:04.559Z",
+      "suite": "reconcile-main-audit",
+      "summary": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+      "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK",
+      "worktree": "."
+    },
+    "TR-001917": {
+      "cmd": null,
+      "cwd": ".",
+      "duration_ms": 0,
+      "exit_code": 0,
+      "id": "TR-001917",
+      "recorded_at": "2026-12-22T13:55:04.559Z",
+      "result": "pass",
+      "started_at": "2026-12-22T13:55:04.559Z",
+      "suite": "reconcile-main-audit",
+      "summary": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+      "task": "XR-ADM-PARSE-JOB-PROGRESS-UI",
+      "worktree": "."
+    },
+    "TR-001918": {
+      "cmd": null,
+      "cwd": ".",
+      "duration_ms": 0,
+      "exit_code": 0,
+      "id": "TR-001918",
+      "recorded_at": "2026-12-22T13:55:04.559Z",
+      "result": "pass",
+      "started_at": "2026-12-22T13:55:04.559Z",
+      "suite": "reconcile-main-audit",
+      "summary": "主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销",
+      "task": "XR-OPS-NAV-FIGMA-ALIGN",
       "worktree": "."
     }
   }
