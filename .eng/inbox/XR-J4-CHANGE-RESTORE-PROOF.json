@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-J4-CHANGE-RESTORE-PROOF",
+      "title": "独立交叉评审 J4-CHANGE-RESTORE-PROOF",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [],
+      "accept": "verify-review 与 J4-CHANGE-RESTORE-PROOF 锁测 42/42 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-J4-CHANGE-RESTORE-PROOF",
+      "text": "完成 J4-CHANGE-RESTORE-PROOF 独立交叉评审：verify-tests 1/1 零篡改，vitest j4-change-restore-proof.test.ts 42/42 通过；可信恢复历史三元组绑定、防自报伪造、异常脱敏零缓存、30类畸形请求与历史拦截、复测防回捞及开关查库强联动均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-J4-CHANGE-RESTORE-PROOF",
+      "title": "完成 J4-CHANGE-RESTORE-PROOF 独立交叉评审（APPROVED）",
+      "summary": "独立审阅三步变更可信恢复证明与回退就绪判定实现，复核 42 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
