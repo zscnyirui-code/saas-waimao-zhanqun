@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "a9c42a6de099db8aa42437279a24da2bd0994f35cd93fa5692b1c6c31ee31e34",
+  "head": "22f6fcc712a11ca877d3362846f8c49eedadfc8a444902adb66dd2c666f788f9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12342,
+  "seq": 12344,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80057,6 +80057,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "W08 签名短链接真实 HMAC 令牌校验、GET 只验不消费与 POST 一次性执行回执（UI-WW-01 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "XR-A3-MARKETS-CHECKPOINT-PG": {
+      "accept": "verify-review 与 A3-MARKETS-CHECKPOINT-PG 锁测 6/6 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T21:08:28.929Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A3-MARKETS-CHECKPOINT-PG",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 A3-MARKETS-CHECKPOINT-PG（PR #1152）独立交叉评审：verify-tests 1/1 零篡改，packages/db-repositories vitest 6/6 通过，tsc --noEmit 0 错误，危险调用 0 命中；249 个 ISO 3166-1 alpha-2 白名单校验与事务租户隔离符合规格，报告见 docs/engineering/reviews/A3-MARKETS-CHECKPOINT-PG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T21:08:29.281Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152）",
+      "updated_at": "2026-12-22T21:08:29.281Z"
     },
     "XR-A6-13": {
       "accept": "verify-review 与 A6-13 锁定测试全绿，结论 APPROVED",
