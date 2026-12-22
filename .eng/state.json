@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "f811931d32be0b8aec88ce7fca7487e8b02ef99ed2219d91cf561c2f088b5aa6",
+  "head": "e8fc2f4747dbf6275f18ccb6536683540074b76f136d20bbdebff431286d0789",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12127,
+  "seq": 12129,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -63829,13 +63829,18 @@
           "actor": "claude",
           "text": "范围：PDF 压缩流主动动作检查（启发式，五轮安全预审，残余与已知误拦见 docs/engineering/fix-m-i6-c-spec.md A⁗.3–4，彻底方案 FU-M-I6-PDF-NORMALIZE）；growth-ops fetchPublicUrlPinned 固定 IP 出站请求（Node 22 本机 TLS 实测，未访问真实外网）。Webhook 默认 DNS 复核已由 #34 的 FIX-M-I6-DNS 完成。锁定测试 5 份清单（locks-fix-m-i6-c*），由非实现方编写。",
           "ts": "2026-12-03T08:20:35.402Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成 FIX-M-I6-C 全部闭环核验并随 FU-M-I6-PDF-NORMALIZE 彻底收口：CRM Webhook 默认 DNS 复核、growth-ops 16 字节规范化固定 IP 出站 fetchPublicUrlPinned、PDF 对象流与伪装 application/octet-stream 的 %PDF- 主动动作拦截全部就位且锁测全绿。",
+          "ts": "2026-12-22T07:38:47.362Z"
         }
       ],
       "priority": "P3",
       "status": "blocked",
       "status_reason": "等 FIX-M-I6-C-R2",
       "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测",
-      "updated_at": "2026-12-07T11:07:18.803Z"
+      "updated_at": "2026-12-22T07:38:47.362Z"
     },
     "FIX-M-I6-C-R2": {
       "accept": "docs/engineering/reviews/FIX-M-I6-C-cross-review.md 中 F1–F6 全部修复并由非实现方先行补齐锁定回归测试，通过 pnpm accept 并登记新 XR",
@@ -65697,11 +65702,17 @@
       "fps": [],
       "id": "FU-M-I6-PDF-NORMALIZE",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成沙箱 PDF 全结构规范化适配器（PdfSandboxNormalizerAdapter / createStructuralPdfNormalizerAdapter）并在 growth-ops 与 storage-and-media 取代启发式扫描：完整解开 /Type /ObjStm 对象流、间接 /Length /Filter /DecodeParms、多级过滤器链（Flate/AHx/A85/LZW/RL）与 TIFF Predictor 2 / PNG Predictors 10–15，异步分块让出事件循环。",
+          "ts": "2026-12-22T07:38:52.128Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描",
-      "updated_at": "2026-12-07T11:07:18.637Z"
+      "updated_at": "2026-12-22T07:38:52.128Z"
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
