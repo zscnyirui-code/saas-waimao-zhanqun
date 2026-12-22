@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7e4980e87bc9e9810277595d8896c4c68c387d92f9e036a8ae559ef512781066",
+  "head": "dbdf19a409913e1325c87bd03cdfe6a0021ce5eafaa722de6747c7706c5daa7d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12338,
+  "seq": 12340,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -83739,6 +83739,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-SEO-REDIRECTS-cross-review.md）",
       "title": "独立交叉评审 ADM-SEO-REDIRECTS（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-SETTINGS-COMPANY-NUMBERS": {
+      "accept": "verify-review 与 ADM-SETTINGS-COMPANY-NUMBERS 锁测 10/10 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T19:58:47.478Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SETTINGS-COMPANY-NUMBERS",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 10/10 通过，tsc --noEmit 0 错误，危险 DOM 与增量 #hex 均为 0；设置页已确认员工人数按需读取与 401/403/空态分流符合规格，报告见 docs/engineering/reviews/ADM-SETTINGS-COMPANY-NUMBERS-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T19:58:47.829Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233）",
+      "updated_at": "2026-12-22T19:58:47.829Z"
     },
     "XR-ADM-SETTINGS-MEMBERS-AUDIT": {
       "accept": "verify-review 与 ADM-SETTINGS-MEMBERS-AUDIT 锁测 12/12 全绿，结论 APPROVED",
