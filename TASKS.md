@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1734 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1735 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 29 |
-| 就绪（ready） | 71 |
+| 就绪（ready） | 72 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -26,7 +26,7 @@
 | C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关（Locked acceptance test c7-marquee-static-control.test.ts (7/7) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
 | C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品（Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge.） | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 | gemini |  |  |
 
-## 就绪（ready）· 71
+## 就绪（ready）· 72
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -77,6 +77,7 @@
 | XR-G3-INQUIRY-DIGEST-BRIDGE | 独立交叉评审 G3-INQUIRY-DIGEST-BRIDGE | review | P1 |  | G3 |  |  |  |
 | XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION | 独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION | review | P1 |  | I6 |  |  |  |
 | XR-OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI | 独立交叉评审 OPS-LEGAL-TAKEDOWN-COMPLIANCE-MAP-UI（PR #1321） | review | P1 |  | I5 |  |  |  |
+| XR-WWW-TEMPLATES-HELP-DETAIL-UI | 独立交叉评审 WWW-TEMPLATES-HELP-DETAIL-UI（PR #1318） | review | P1 |  | I7 |  |  |  |
 | A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-D1-MERCHANT-NOTIFICATION-RECEIPT | 确认询盘通知成功与计费语义（PR #236 补登） | feature | P2 |  | A6 |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |

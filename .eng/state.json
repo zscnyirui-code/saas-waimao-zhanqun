@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "3cd4cdb33491773c2f23492e9ab30de7c2a799ab859e2dd52406ce2fdc0fa970",
+  "head": "a609eca0e446e7645d328c31fe4d88c869f74bb23e1c68789e59e3036b4f153a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11844,
+  "seq": 11846,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -91319,6 +91319,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "独立交叉评审 WWW-SIGNUP-INVITE-WIRE（PR #1386）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "XR-WWW-TEMPLATES-HELP-DETAIL-UI": {
+      "accept": "verify-review 与 WWW-TEMPLATES-HELP-DETAIL-UI 锁测 19/19 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:41:06.444Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-TEMPLATES-HELP-DETAIL-UI",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 WWW-TEMPLATES-HELP-DETAIL-UI（PR #1318）独立交叉评审：verify-tests 1/1 零篡改，apps/www vitest 19/19 通过，tsc --noEmit 0 错误，i18n 95/95 完全对称，静态与密钥扫描 0 命中；官网模板与帮助详情动态路由、canonical SEO 元信息与 not-found 边界符合规格，报告见 docs/engineering/reviews/WWW-TEMPLATES-HELP-DETAIL-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T02:41:06.797Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-TEMPLATES-HELP-DETAIL-UI（PR #1318）",
+      "updated_at": "2026-12-22T02:41:06.797Z"
     },
     "XR-WWW-W08-TOKEN-CONSUME": {
       "accept": "verify-review 与 WWW-W08-TOKEN-CONSUME 锁测 10/10 全绿，结论 APPROVED",
