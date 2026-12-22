@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-ADM-RELEASE-QA-ROLLBACK-UI",
+      "title": "独立交叉评审 ADM-RELEASE-QA-ROLLBACK-UI（PR #1315）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C6",
+      "deps": [],
+      "accept": "verify-review 与 ADM-RELEASE-QA-ROLLBACK-UI 锁测 9/9 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-ADM-RELEASE-QA-ROLLBACK-UI",
+      "text": "完成 P1 任务 ADM-RELEASE-QA-ROLLBACK-UI（PR #1315）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 9/9 通过，tsc --noEmit 0 错误，i18n 144/144 完全对称，静态与密钥扫描 0 命中；发布 QA 缺口检视与版本回滚二次确认门禁符合规格，报告见 docs/engineering/reviews/ADM-RELEASE-QA-ROLLBACK-UI-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-ADM-RELEASE-QA-ROLLBACK-UI",
+      "title": "完成 P1 任务 ADM-RELEASE-QA-ROLLBACK-UI 独立交叉评审（APPROVED）",
+      "summary": "独立审阅站点发布 QA 检视与版本回滚确认工作台（PR #1315），复核 9/9 锁定测试与 144/144 双语文案全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
