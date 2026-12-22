@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "6e88dacad1243f67efb2841e7425d9084f2a2daacde371d03c1657fd32b4e395",
+  "head": "3b5342f0944ee20e33bc7a0e72538f322f396620d90e71f3861f7e3974478d34",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11754,
+  "seq": 11768,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80184,6 +80184,28 @@
       "title": "独立交叉评审 ADM-EDITOR-TOKENS-V2（实现 gemini-agy2 → 评审 gemini-agy6）：Puck 编辑器覆盖层与画布样式接入 Tokens v2",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-ADM-FACT-SOURCE-ADJUDICATE": {
+      "accept": "verify-review 与 ADM-FACT-SOURCE-ADJUDICATE 锁测 9/9 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:06.123Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-FACT-SOURCE-ADJUDICATE",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-FACT-SOURCE-ADJUDICATE（PR #1326）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 9/9 通过，tsc --noEmit 0 错误，i18n 113/113 完全对称，静态与密钥扫描 0 命中；事实来源 A/B 对照与原产地高风险强制证据门禁符合规格，报告见 docs/engineering/reviews/ADM-FACT-SOURCE-ADJUDICATE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:06.495Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-FACT-SOURCE-ADJUDICATE（PR #1326）",
+      "updated_at": "2026-12-22T00:51:06.495Z"
+    },
     "XR-ADM-FACTS-INTAKE-PARSE": {
       "accept": "完成资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响的 J2-04 六维核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
       "attempts": 0,
@@ -82946,6 +82968,30 @@
       "title": "独立交叉评审 B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4（企业数字替代确认联动档案、待同步清单与编辑器预检）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-B4-MARKET-CERT-HINTS-READ": {
+      "accept": "verify-tests 1/1 与 B4-MARKET-CERT-HINTS-READ 锁测 5/5 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:10.042Z",
+      "deps": [
+        "B4-MARKET-CERT-HINTS-READ"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B4-MARKET-CERT-HINTS-READ",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 B4-MARKET-CERT-HINTS-READ（PR #1711 / 19e47074d）独立交叉评审：verify-tests 1/1 零篡改，vitest b4-market-cert-hints-read.test.ts 5/5 通过（32ms）；深冻结只读返回、固定 unverified_reference_only/isProductCertified:false 及中英免责声明均符合规格。报告见 docs/engineering/reviews/B4-MARKET-CERT-HINTS-READ-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:10.338Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 B4-MARKET-CERT-HINTS-READ（PR #1711）",
+      "updated_at": "2026-12-22T00:51:10.338Z"
+    },
     "XR-B7-DNT-LOOKUP": {
       "accept": "verify-review 与 B7-DNT-LOOKUP 锁测 3/3 全绿，结论 APPROVED",
       "attempts": 0,
@@ -84199,6 +84245,30 @@
       "title": "独立交叉评审 CT-VARIANT-PRICE-VALIDITY（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-D1-CONTACT-FIRST-TOUCH-CRM": {
+      "accept": "verify-tests 1/1 与 D1-CONTACT-FIRST-TOUCH-CRM 锁测 7/7 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:13.921Z",
+      "deps": [
+        "D1-CONTACT-FIRST-TOUCH-CRM"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-CONTACT-FIRST-TOUCH-CRM",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 D1-CONTACT-FIRST-TOUCH-CRM（PR #1717 / f219edaff）独立交叉评审：verify-tests 1/1 零篡改，vitest d1-contact-first-touch-crm.test.ts 7/7 通过（16ms）；spam-and-intake.ts 仅在非垃圾非探针门禁内为 CONTACT_FORM 复用 firstAttribution，保留首次 utmSource 与净化后 landingPath，公开回执零变更。报告见 docs/engineering/reviews/D1-CONTACT-FIRST-TOUCH-CRM-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:14.226Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 D1-CONTACT-FIRST-TOUCH-CRM（PR #1717）",
+      "updated_at": "2026-12-22T00:51:14.226Z"
+    },
     "XR-D1-PLAIN-FORM-RECEIPT-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md，覆盖 J2-04 六维与普通询盘表单回执强校验、三语文案、失败保留输入与锁测核验，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -84643,6 +84713,30 @@
       "title": "独立交叉评审 D2-MEMBER-INQUIRY-TIMELINE-PG",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG": {
+      "accept": "verify-tests 1/1 与 D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG 锁测 4/4 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:18.446Z",
+      "deps": [
+        "D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG（PR #1707 / d6bc719e0）独立交叉评审：verify-tests 1/1 零篡改，vitest d2-own-inquiry-form-quantity-read-pg.test.ts 4/4 通过（8.88s）；白名单提取、零正文猜测、租户与指派隔离均符合规格。低风险非阻断观察项：建议后续加固在两处 SQL 中显式投影 status/is_test 列而非依赖上游过滤。报告见 docs/engineering/reviews/D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:18.996Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG（PR #1707）",
+      "updated_at": "2026-12-22T00:51:18.996Z"
+    },
     "XR-D2-OWN-INQUIRY-ITEMS-PG": {
       "accept": "verify-review 与 D2-OWN-INQUIRY-ITEMS-PG 锁测 8/8 全绿，结论 APPROVED",
       "attempts": 0,
@@ -84939,6 +85033,30 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/D3-BILINGUAL-FACT-LOCALE-cross-review.md）",
       "title": "独立交叉评审 D3-BILINGUAL-FACT-LOCALE",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-D3-BILINGUAL-PREVIEW-RPC": {
+      "accept": "verify-tests 1/1 与 D3-BILINGUAL-PREVIEW-RPC 锁测 1/1 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:22.499Z",
+      "deps": [
+        "D3-BILINGUAL-PREVIEW-RPC"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D3-BILINGUAL-PREVIEW-RPC",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 D3-BILINGUAL-PREVIEW-RPC（PR #1708 / fb473c4ea）独立交叉评审：verify-tests 1/1 零篡改，vitest d3-bilingual-preview-rpc.test.ts 1/1 通过（84ms）；inquiries.previewBilingualReply 严格白名单校验 inquiryId/referencedFactIds/targetLocale（仅 en/zh-CN）、沿用 inquiry.reply 权限与 write 模式并复用同店 CRM Hub。报告见 docs/engineering/reviews/D3-BILINGUAL-PREVIEW-RPC-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:22.852Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 D3-BILINGUAL-PREVIEW-RPC（PR #1708）",
+      "updated_at": "2026-12-22T00:51:22.852Z"
     },
     "XR-D3-BILINGUAL-TRADITIONAL-ZH": {
       "accept": "verify-review 与 D3-BILINGUAL-TRADITIONAL-ZH 锁测 6/6 全绿，结论 APPROVED",
@@ -88740,6 +88858,30 @@
       "title": "交叉评审 FU-SITESPEC-PATCH-SIZE sitespec 补丁规模上限、增量记账与深度上限（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-09T17:33:48.619Z"
     },
+    "XR-G1-BUYER-PAGEVIEW-BEACON": {
+      "accept": "verify-tests 1/1 与 G1-BUYER-PAGEVIEW-BEACON 锁测 11/11 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:26.578Z",
+      "deps": [
+        "G1-BUYER-PAGEVIEW-BEACON"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-G1-BUYER-PAGEVIEW-BEACON",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 G1-BUYER-PAGEVIEW-BEACON（PR #1710 / d4715f40d）独立交叉评审：verify-tests 1/1 零篡改，vitest g1-buyer-pageview-beacon.test.ts 11/11 通过（49ms）；默认关闭、同源校验、6 类失败关闭过滤、零 Cookie/标识/第三方请求及匿名常量 UA 下传均符合规格。报告见 docs/engineering/reviews/G1-BUYER-PAGEVIEW-BEACON-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:26.864Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 G1-BUYER-PAGEVIEW-BEACON（PR #1710）",
+      "updated_at": "2026-12-22T00:51:26.864Z"
+    },
     "XR-H1-POLICY-ROUTE-KEY": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -88775,6 +88917,30 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/H1-POLICY-ROUTE-KEY-cross-review.md）",
       "title": "独立交叉评审 H1-POLICY-ROUTE-KEY",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-H2-APPROVAL-STEP-LINK": {
+      "accept": "verify-tests 1/1 与 H2-APPROVAL-STEP-LINK 锁测 3/3 全绿，完成六维独立交叉评审，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:51:30.506Z",
+      "deps": [
+        "H2-APPROVAL-STEP-LINK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-H2-APPROVAL-STEP-LINK",
+      "kind": "review",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 H2-APPROVAL-STEP-LINK（PR #1709 / cbda07a91）独立交叉评审：verify-tests 1/1 零篡改，vitest h2-approval-step-link.test.ts 3/3 通过（12.93s）；同事务 pg_catalog.pg_attribute 探测 step_id、0201+ 原子关联、失败整笔回滚与 0001–0006 兼容均符合规格。报告见 docs/engineering/reviews/H2-APPROVAL-STEP-LINK-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:51:30.945Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 H2-APPROVAL-STEP-LINK（PR #1709）",
+      "updated_at": "2026-12-22T00:51:30.945Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
