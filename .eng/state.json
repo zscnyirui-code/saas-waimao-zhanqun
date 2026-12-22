@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "6a4ba0e336bef56308a3bfd26bc80584e409175e8fa96080596c045ac6e403ed",
+  "head": "5cb7b82cdfacd063773a6b2e8ff37dca9705af2ce43ed655be3b470f51afe281",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12111,
+  "seq": 12113,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -91700,6 +91700,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/OPS-DSAR-CASE-WORKFLOW-cross-review.md）",
       "title": "独立交叉评审 OPS-DSAR-CASE-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-OPS-DSAR-OFFBOARDING-NOTICES-UI": {
+      "accept": "verify-review 与 OPS-DSAR-OFFBOARDING-NOTICES-UI 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T06:13:50.413Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-OPS-DSAR-OFFBOARDING-NOTICES-UI",
+      "kind": "review",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 OPS-DSAR-OFFBOARDING-NOTICES-UI（PR #1312）独立交叉评审：verify-tests 1/1 零篡改，apps/ops vitest 8/8 通过，tsc --noEmit 0 错误，i18n 177/177 完全对称，静态与密钥扫描 0 命中；DSAR、租户退租与平台公告三大工作台双人复核、法律保全阻断及防 UUID 泄漏符合规格，报告见 docs/engineering/reviews/OPS-DSAR-OFFBOARDING-NOTICES-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T06:13:50.802Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 OPS-DSAR-OFFBOARDING-NOTICES-UI（PR #1312）",
+      "updated_at": "2026-12-22T06:13:50.802Z"
     },
     "XR-OPS-DUAL-REVIEW-GATE": {
       "accept": "verify-review 与 OPS-DUAL-REVIEW-GATE 锁测 7/7 全绿，结论 APPROVED",
