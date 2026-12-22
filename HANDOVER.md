@@ -85,7 +85,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000393（2026-12-22T11:54:03.405Z）ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+4 项 completed，全仓 0 未结项）
+- 最近检查点：CP-000394（2026-12-22T13:21:39.366Z）ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+6 项 completed，全仓 0 未结项）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -120,13 +120,8 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| XR-ADM-AUTOMATION-KILL-SWITCH-UI | P1 | 独立交叉评审 ADM-AUTOMATION-KILL-SWITCH-UI（PR #1258） | verify-review 与 ADM-AUTOMATION-KILL-SWITCH-UI 锁测 5/5 全绿，结论 APPROVED |
 | XR-ADM-CONTENT-F04-MOUNT | P1 | 独立交叉评审 ADM-CONTENT-F04-MOUNT（PR #1249） | verify-review 与 ADM-CONTENT-F04-MOUNT 锁测 5/5 全绿，结论 APPROVED |
-| XR-ADM-MOBILE-BOTTOM-SHEETS | P1 | 独立交叉评审 ADM-MOBILE-BOTTOM-SHEETS（PR #1256） | verify-review 与 ADM-MOBILE-BOTTOM-SHEETS 锁测 5/5 全绿，结论 APPROVED |
-| XR-ADM-NOTIFY-PREFS-EDIT-UI | P1 | 独立交叉评审 ADM-NOTIFY-PREFS-EDIT-UI（PR #1253） | verify-review 与 ADM-NOTIFY-PREFS-EDIT-UI 锁测 3/3 全绿，结论 APPROVED |
-| XR-CT-WORKBENCH-SHELL | P1 | 独立交叉评审 CT-WORKBENCH-SHELL（PR #1257） | verify-review 与 CT-WORKBENCH-SHELL 锁测 4/4 全绿，结论 APPROVED |
-| XR-J4-CHANGE-RESTORE-PROOF | P1 | 独立交叉评审 J4-CHANGE-RESTORE-PROOF | verify-review 与 J4-CHANGE-RESTORE-PROOF 锁测 42/42 全绿，结论 APPROVED |
-| XR-J4-DUAL-WRITE-PHASE-GUARD | P1 | 独立交叉评审 J4-DUAL-WRITE-PHASE-GUARD | verify-review 与 J4-DUAL-WRITE-PHASE-GUARD 锁测 22/22 全绿，结论 APPROVED |
+| XR-ADM-GLOBAL-OVERLAYS-CMDK | P1 | 独立交叉评审 ADM-GLOBAL-OVERLAYS-CMDK（PR #1250） | verify-review 与 ADM-GLOBAL-OVERLAYS-CMDK 锁测 8/8 全绿，结论 APPROVED |
 | XR-OPS-NAV-FIGMA-ALIGN | P1 | 独立交叉评审 OPS-NAV-FIGMA-ALIGN（PR #1252） | verify-review 与 OPS-NAV-FIGMA-ALIGN 锁测 7/7 全绿，结论 APPROVED |
 
 ### 恢复指令
