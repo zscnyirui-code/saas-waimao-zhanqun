@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "f479cca2f5532c03a2b3a6bbba0b933ef50c8b8db7ef19b6b717bcf0a3b5e23e",
+  "head": "3cd4cdb33491773c2f23492e9ab30de7c2a799ab859e2dd52406ce2fdc0fa970",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11832,
+  "seq": 11844,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80843,6 +80843,30 @@
       "title": "独立交叉评审 ADM-MEMBERS-INVITE-UI（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-ADM-MKT": {
+      "accept": "verify-review 与 ADM-MKT 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:00.100Z",
+      "deps": [
+        "ADM-MKT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MKT",
+      "kind": "review",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 ADM-MKT（主线提交 be6d96ea5）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/ADM-MKT-cross-review.md。",
+          "ts": "2026-12-22T02:39:00.469Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 ADM-MKT（APPROVED）",
+      "updated_at": "2026-12-22T02:39:00.469Z"
+    },
     "XR-ADM-MOBILE-ANALYTICS-WIRE": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/ADM-MOBILE-ANALYTICS-WIRE-cross-review.md，核验 J2-04 六维与 10/10 锁测，collab.mjs verify-review 通过。",
       "attempts": 0,
@@ -83302,6 +83326,30 @@
       "title": "独立交叉评审 B4-MERCHANT-PRODUCT-DETAIL-PG（APPROVED）",
       "updated_at": "2026-12-22T01:34:34.806Z"
     },
+    "XR-B6-PINNED-CONTENT-PILLARS-READ": {
+      "accept": "verify-review 与 B6-PINNED-CONTENT-PILLARS-READ 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:04.932Z",
+      "deps": [
+        "B6-PINNED-CONTENT-PILLARS-READ"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-B6-PINNED-CONTENT-PILLARS-READ",
+      "kind": "review",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 B6-PINNED-CONTENT-PILLARS-READ（主线提交 05c97556b）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/B6-PINNED-CONTENT-PILLARS-READ-cross-review.md。",
+          "ts": "2026-12-22T02:39:05.274Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 B6-PINNED-CONTENT-PILLARS-READ（APPROVED）",
+      "updated_at": "2026-12-22T02:39:05.274Z"
+    },
     "XR-B6-PUBLISHED-INDUSTRY-DIRECTORY": {
       "accept": "verify-review 与 B6-PUBLISHED-INDUSTRY-DIRECTORY 锁测 15/15 全绿，结论 APPROVED",
       "attempts": 0,
@@ -83847,6 +83895,30 @@
       "title": "独立复核买家站首批区块（PR #113 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-C1-THEME-HEADING-FONT-SCALE": {
+      "accept": "verify-review 与 C1-THEME-HEADING-FONT-SCALE 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:09.702Z",
+      "deps": [
+        "C1-THEME-HEADING-FONT-SCALE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C1-THEME-HEADING-FONT-SCALE",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 C1-THEME-HEADING-FONT-SCALE（主线提交 48acc5cd3）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/C1-THEME-HEADING-FONT-SCALE-cross-review.md。",
+          "ts": "2026-12-22T02:39:10.038Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 C1-THEME-HEADING-FONT-SCALE（APPROVED）",
+      "updated_at": "2026-12-22T02:39:10.038Z"
+    },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
@@ -83877,6 +83949,30 @@
       "status": "completed",
       "title": "交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式",
       "updated_at": "2026-12-03T09:15:51.706Z"
+    },
+    "XR-C10-FORM-PRIVACY-POLICY-LINKS": {
+      "accept": "verify-review 与 C10-FORM-PRIVACY-POLICY-LINKS 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:14.439Z",
+      "deps": [
+        "C10-FORM-PRIVACY-POLICY-LINKS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C10-FORM-PRIVACY-POLICY-LINKS",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 C10-FORM-PRIVACY-POLICY-LINKS（主线提交 866008876）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/C10-FORM-PRIVACY-POLICY-LINKS-cross-review.md。",
+          "ts": "2026-12-22T02:39:14.776Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 C10-FORM-PRIVACY-POLICY-LINKS（APPROVED）",
+      "updated_at": "2026-12-22T02:39:14.776Z"
     },
     "XR-C10-PRIVACY-PANEL": {
       "accept": "verify-review 与 C10-PRIVACY-PANEL 锁测 2/2 全绿，结论 APPROVED",
@@ -88851,6 +88947,30 @@
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-08T22:42:55.866Z"
     },
+    "XR-FIX-M-J5-E": {
+      "accept": "verify-review 与 FIX-M-J5-E 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:19.158Z",
+      "deps": [
+        "FIX-M-J5-E"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-E",
+      "kind": "review",
+      "module": "J5",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 FIX-M-J5-E（主线提交 4957095b9）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/FIX-M-J5-E-cross-review.md。",
+          "ts": "2026-12-22T02:39:19.496Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 FIX-M-J5-E（APPROVED）",
+      "updated_at": "2026-12-22T02:39:19.496Z"
+    },
     "XR-FIX-M-J5-F": {
       "attempts": 1,
       "checkpoint": "CP-000295",
@@ -89262,6 +89382,30 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/FU-M-J5-B-TAIL-cross-review.md）",
       "title": "交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-FU-M-J5-D-TAIL": {
+      "accept": "verify-review 与 FU-M-J5-D-TAIL 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:39:23.928Z",
+      "deps": [
+        "FU-M-J5-D-TAIL"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-M-J5-D-TAIL",
+      "kind": "review",
+      "module": "J5",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 FU-M-J5-D-TAIL（主线提交 4957095b9）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/FU-M-J5-D-TAIL-cross-review.md。",
+          "ts": "2026-12-22T02:39:24.267Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 FU-M-J5-D-TAIL（APPROVED）",
+      "updated_at": "2026-12-22T02:39:24.267Z"
     },
     "XR-FU-M-J5-G-TAIL": {
       "attempts": 0,
