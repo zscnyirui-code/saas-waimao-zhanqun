@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy6",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-B6-PINNED-CONTENT-PILLARS-READ",
+      "title": "独立交叉评审 B6-PINNED-CONTENT-PILLARS-READ（APPROVED）",
+      "kind": "review",
+      "priority": "P2",
+      "module": "B6",
+      "deps": [
+        "B6-PINNED-CONTENT-PILLARS-READ"
+      ],
+      "accept": "verify-review 与 B6-PINNED-CONTENT-PILLARS-READ 锁定测试全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-B6-PINNED-CONTENT-PILLARS-READ",
+      "text": "完成 B6-PINNED-CONTENT-PILLARS-READ（主线提交 05c97556b）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/B6-PINNED-CONTENT-PILLARS-READ-cross-review.md。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-B6-PINNED-CONTENT-PILLARS-READ",
+      "title": "完成 B6-PINNED-CONTENT-PILLARS-READ 独立交叉评审（APPROVED）",
+      "summary": "异体审阅主线提交 05c97556b 及关联锁定测试，六维清单全通过，结论 APPROVED。"
+    }
+  ]
+}
