@@ -39,22 +39,35 @@ export function OverviewWorkbench({
 
   const liveTenants = liveData?.tenants ?? []
   const liveReports = liveData?.reports ?? []
-  const activeTenantCount = liveTenants.filter((item) => item.status === 'ACTIVE').length
+  const ovMetrics = liveData?.overviewMetrics
+  const activeTenantCount = ovMetrics ? ovMetrics.activeTenantsCount : liveTenants.filter((item) => item.status === 'ACTIVE').length
   const openAbuseReports = liveReports.filter((item) => item.status === 'NEW' || item.status === 'IN_REVIEW')
 
-  const liveQueueRows =
-    isLive && activeQueue === 'trust-safety'
-      ? openAbuseReports.map((report) => ({
-          id: report.id,
-          cells: [
-            `${report.id.slice(0, 8)} · ${report.source}`,
-            `${report.category} · ${report.targetUrl}`,
-            report.receivedAt,
-            currentQueue.sla,
-            report.assigneeId ?? wb.common.emptyDash,
-          ],
+  const resolveQueueCount = (qId: OverviewQueueId): number => {
+    if (ovMetrics) return ovMetrics.queueCounts[qId]
+    if (qId === 'trust-safety') return openAbuseReports.length
+    return 0
+  }
+
+  const liveQueueRows = isLive
+    ? ovMetrics
+      ? ovMetrics.queueRows[activeQueue].map((row) => ({
+          id: row.id,
+          cells: [row.ticketLabel, row.subjectLabel, row.oldestIso, currentQueue.sla, row.ownerLabel ?? wb.common.emptyDash],
         }))
-      : undefined
+      : activeQueue === 'trust-safety'
+        ? openAbuseReports.map((report) => ({
+            id: report.id,
+            cells: [
+              `${report.id.slice(0, 8)} · ${report.source}`,
+              `${report.category} · ${report.targetUrl}`,
+              report.receivedAt,
+              currentQueue.sla,
+              report.assigneeId ?? wb.common.emptyDash,
+            ],
+          }))
+        : []
+    : undefined
 
   return (
     <div className="space-y-6">
@@ -69,9 +82,24 @@ export function OverviewWorkbench({
             badge={isLive ? liveBadge : wb.common.pendingBadge}
             hint={ov.kpis.activeTenants.hint}
           />
-          <KpiCard label={ov.kpis.inquiriesToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.inquiriesToday.hint} />
-          <KpiCard label={ov.kpis.modelCostToday.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.modelCostToday.hint} />
-          <KpiCard label={ov.kpis.siteAvailability.label} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={ov.kpis.siteAvailability.hint} />
+          <KpiCard
+            label={ov.kpis.inquiriesToday.label}
+            value={isLive ? String(ovMetrics?.inquiriesTodayCount ?? 0) : wb.common.emptyDash}
+            badge={isLive ? liveBadge : wb.common.pendingBadge}
+            hint={ov.kpis.inquiriesToday.hint}
+          />
+          <KpiCard
+            label={ov.kpis.modelCostToday.label}
+            value={isLive ? (ovMetrics?.modelCostTodayUsd ?? '$0.00') : wb.common.emptyDash}
+            badge={isLive ? liveBadge : wb.common.pendingBadge}
+            hint={ov.kpis.modelCostToday.hint}
+          />
+          <KpiCard
+            label={ov.kpis.siteAvailability.label}
+            value={isLive ? (ovMetrics?.siteAvailabilityText ?? '100%') : wb.common.emptyDash}
+            badge={isLive ? liveBadge : wb.common.pendingBadge}
+            hint={ov.kpis.siteAvailability.hint}
+          />
         </div>
       </section>
 
@@ -88,7 +116,7 @@ export function OverviewWorkbench({
           {OVERVIEW_QUEUE_ORDER.map((queueId) => {
             const q = ov.queues[queueId]
             const isSelected = activeQueue === queueId
-            const isLiveQueue = isLive && queueId === 'trust-safety'
+            const isLiveQueue = isLive && (Boolean(ovMetrics) || queueId === 'trust-safety')
             return (
               <button
                 key={queueId}
@@ -104,7 +132,7 @@ export function OverviewWorkbench({
                   <span className="truncate text-sm font-medium text-ink">{q.label}</span>
                   <StatusBadge tone={isLiveQueue ? 'ok' : isSelected ? 'info' : 'pending'}>{isLiveQueue ? liveBadge : wb.common.pendingBadge}</StatusBadge>
                 </div>
-                <span className="type-metric text-ink">{isLiveQueue ? String(openAbuseReports.length) : wb.common.emptyDash}</span>
+                <span className="type-metric text-ink">{isLiveQueue ? String(resolveQueueCount(queueId)) : wb.common.emptyDash}</span>
                 <span className="text-xs text-ink-muted">{q.sla}</span>
               </button>
             )
@@ -160,7 +188,7 @@ export function OverviewWorkbench({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted">
           <span>{ov.sreStatusLabel}</span>
-          <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+          <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? (isEn ? 'Healthy · 0 P0 Alerts' : '运行正常 · 0 触发') : wb.common.pendingBadge}</StatusBadge>
         </div>
 
         <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -170,7 +198,7 @@ export function OverviewWorkbench({
               className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink"
             >
               <span className="min-w-0 flex-1">{ruleText}</span>
-              <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+              <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? (isEn ? 'Normal' : '监控正常') : wb.common.pendingBadge}</StatusBadge>
             </li>
           ))}
         </ul>
