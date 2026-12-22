@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-F2-PLAN-FACT-VALIDITY",
+      "title": "独立交叉评审 F2-PLAN-FACT-VALIDITY",
+      "kind": "review",
+      "priority": "P1",
+      "module": "F2",
+      "deps": [],
+      "accept": "verify-review 与 F2-PLAN-FACT-VALIDITY 锁测 8/8 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-F2-PLAN-FACT-VALIDITY",
+      "text": "完成 F2-PLAN-FACT-VALIDITY 独立交叉评审：verify-tests 1/1 零篡改，vitest f2-plan-fact-validity.test.ts 8/8 通过；生成当日事实有效期边界、先过滤后轮转、角色权限与重复拒绝零副作用均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-F2-PLAN-FACT-VALIDITY",
+      "title": "完成 F2-PLAN-FACT-VALIDITY 独立交叉评审（APPROVED）",
+      "summary": "独立审阅社媒周计划生成排除失效事实与无副作用拒绝实现，复核 8 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
