@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-I6-SCHEDULER-LEASE-GENERATION",
+      "title": "独立交叉评审 I6-SCHEDULER-LEASE-GENERATION",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [],
+      "accept": "verify-review 与 I6-SCHEDULER-LEASE-GENERATION 锁测 14/14 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-I6-SCHEDULER-LEASE-GENERATION",
+      "text": "完成 I6-SCHEDULER-LEASE-GENERATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-lease-generation.test.ts 14/14 通过；租约对象引用代际比对、同名/异名接任防误删、同毫秒释放重取与手工续租防越权释放均符合规格，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "XR-I6-SCHEDULER-LEASE-GENERATION",
+      "title": "完成 I6-SCHEDULER-LEASE-GENERATION 独立交叉评审（APPROVED）",
+      "summary": "独立审阅调度器租约代际对象标识与防误删释放实现，复核 14 项锁定验收测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
