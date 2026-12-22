@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1744 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1745 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 2 |
+| 就绪（ready） | 3 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,12 +17,13 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 1739 |
 
-## 就绪（ready）· 2
+## 就绪（ready）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
 | XR-I6-SCHEDULER-FAILURE-ISOLATION | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION | review | P1 |  | I6 |  |  |  |
+| XR-I6-SCHEDULER-HOST-LOOKUP-ISOLATION | 独立交叉评审 I6-SCHEDULER-HOST-LOOKUP-ISOLATION | review | P1 |  | I6 |  |  |  |
 
 ## 外部阻塞（blocked）· 2
 
