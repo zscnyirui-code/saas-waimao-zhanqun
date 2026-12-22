@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "1ecd3725d3881abe8fae72479430dd1834a835708524d5b80e28d3723e1cc833",
+  "head": "d8e8fe5ffb6d842eafbccea00a05c45f92f49e9b59954d11efb17945cd74a0ac",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12139,
+  "seq": 12141,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -93133,6 +93133,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "独立交叉评审 WWW-SIGNUP-INVITE-WIRE（PR #1386）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "XR-WWW-STATUS-404-CODE": {
+      "accept": "verify-review 与 WWW-STATUS-404-CODE 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T08:27:38.619Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-WWW-STATUS-404-CODE",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 WWW-STATUS-404-CODE（PR #1293）独立交叉评审：verify-tests 1/1 零篡改，apps/www vitest 12/12（含真实 Next.js 16 HTTP 404 端到端测试）全部通过，tsc --noEmit 0 错误，密钥扫描 0 命中；/status/incidents/[id] proxy 边界白名单校验、防路径穿越与真实 HTTP 404 + noindex 符合规格，报告见 docs/engineering/reviews/WWW-STATUS-404-CODE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T08:27:38.967Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 WWW-STATUS-404-CODE（PR #1293）",
+      "updated_at": "2026-12-22T08:27:38.967Z"
     },
     "XR-WWW-TEMPLATES-HELP-DETAIL-UI": {
       "accept": "verify-review 与 WWW-TEMPLATES-HELP-DETAIL-UI 锁测 19/19 全绿，结论 APPROVED",

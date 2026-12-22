@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1764 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1765 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 4 |
-| 就绪（ready） | 19 |
+| 就绪（ready） | 20 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -17,7 +17,7 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 1739 |
 
-## 就绪（ready）· 19
+## 就绪（ready）· 20
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -40,6 +40,7 @@
 | XR-OPS-APPEAL-REVIEW-WORKBENCH | 独立交叉评审 OPS-APPEAL-REVIEW-WORKBENCH（PR #1303） | review | P1 |  | I2 |  |  |  |
 | XR-OPS-DSAR-OFFBOARDING-NOTICES-UI | 独立交叉评审 OPS-DSAR-OFFBOARDING-NOTICES-UI（PR #1312） | review | P1 |  | I5 |  |  |  |
 | XR-OPS-ENFORCEMENT-KYB-CONFLICT-UI | 独立交叉评审 OPS-ENFORCEMENT-KYB-CONFLICT-UI（PR #1306） | review | P1 |  | I2 |  |  |  |
+| XR-WWW-STATUS-404-CODE | 独立交叉评审 WWW-STATUS-404-CODE（PR #1293） | review | P1 |  | I7 |  |  |  |
 
 ## 外部阻塞（blocked）· 2
 
