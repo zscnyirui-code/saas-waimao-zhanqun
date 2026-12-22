@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "8e384f3df5b10415ce94f6ffd2a80a203cfb38b8e03f0d534925dd9ad6bb55fb",
+  "head": "c89c8e7167c5253ab8f41a0bdfe0877bff6f7447151df2464ddfa06a4d256673",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11770,
+  "seq": 11772,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -81152,6 +81152,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-ONBOARDING-FIRST-FUND-cross-review.md）",
       "title": "独立交叉评审 ADM-ONBOARDING-FIRST-FUND（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-ONBOARDING-PLAN-ESTIMATE": {
+      "accept": "verify-review 与 ADM-ONBOARDING-PLAN-ESTIMATE 锁测 12/12 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:59:28.990Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ONBOARDING-PLAN-ESTIMATE",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 12/12 通过，tsc --noEmit 0 错误，i18n 127/127 完全对称，静态与密钥扫描 0 命中；/onboarding/plan-estimate 会话守卫、费用预估与 RD42 风险分级门禁符合规格，报告见 docs/engineering/reviews/ADM-ONBOARDING-PLAN-ESTIMATE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:59:29.344Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327）",
+      "updated_at": "2026-12-22T00:59:29.344Z"
     },
     "XR-ADM-ONBOARDING-PREFLIGHT-DONE": {
       "accept": "完成 J2-04 六维独立交叉评审、本地门禁实测与报告校验，输出 APPROVED/CHANGES_REQUESTED 结论并提交 PR。",
