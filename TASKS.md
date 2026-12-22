@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1735 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1740 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 29 |
+| 等待依赖（pending） | 34 |
 | 就绪（ready） | 72 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
@@ -110,7 +110,7 @@
 | A7-TICKET-SCREENSHOT-PG | Dot2：普通工单首条消息关联已验证截图（待私有暂存服务提供可核验归属和验证结果的截图引用后再解阻；不得用外链或自报元数据代替。） | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
 | FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测（等 FIX-M-I6-C-R2） | fix | P3 | FIX-M-I6-B |  |  | TR-000189 |  |
 
-## 等待依赖（pending）· 29
+## 等待依赖（pending）· 34
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -118,6 +118,8 @@
 | M-D3 | 模块 D3 回复助手与邮件通道（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H1 | D3 |  |  |  |
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
+| XR-D1-DETAIL-PRODUCT-CONTEXT | 独立交叉评审 D1-DETAIL-PRODUCT-CONTEXT（APPROVED） | review | P1 | D1-DETAIL-PRODUCT-CONTEXT | D1 |  |  |  |
+| XR-D1-DURABLE-RECEIPT-CONTRACT | 独立交叉评审 D1-DURABLE-RECEIPT-CONTRACT（APPROVED） | review | P1 | D1-DURABLE-RECEIPT-CONTRACT | D1 |  |  |  |
 | XR-D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG | 独立交叉评审 D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG（PR #1707） | review | P1 | D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG | D2 |  |  |  |
 | XR-D3-BILINGUAL-PREVIEW-RPC | 独立交叉评审 D3-BILINGUAL-PREVIEW-RPC（PR #1708） | review | P1 | D3-BILINGUAL-PREVIEW-RPC | D3 |  |  |  |
 | XR-FIX-M-J5-E | 独立交叉评审 FIX-M-J5-E（APPROVED） | review | P1 | FIX-M-J5-E | J5 |  |  |  |
@@ -141,6 +143,9 @@
 | XR-B6-PINNED-CONTENT-PILLARS-READ | 独立交叉评审 B6-PINNED-CONTENT-PILLARS-READ（APPROVED） | review | P2 | B6-PINNED-CONTENT-PILLARS-READ | B6 |  |  |  |
 | XR-C1-THEME-HEADING-FONT-SCALE | 独立交叉评审 C1-THEME-HEADING-FONT-SCALE（APPROVED） | review | P2 | C1-THEME-HEADING-FONT-SCALE | C1 |  |  |  |
 | XR-C10-FORM-PRIVACY-POLICY-LINKS | 独立交叉评审 C10-FORM-PRIVACY-POLICY-LINKS（APPROVED） | review | P2 | C10-FORM-PRIVACY-POLICY-LINKS | C10 |  |  |  |
+| XR-C7-BASKET-ADD | 独立交叉评审 C7-BASKET-ADD（APPROVED） | review | P2 | C7-BASKET-ADD | C7 |  |  |  |
+| XR-C7-MARQUEE-STATIC-CONTROL | 独立交叉评审 C7-MARQUEE-STATIC-CONTROL（APPROVED） | review | P2 | C7-MARQUEE-STATIC-CONTROL | C7 |  |  |  |
+| XR-C7-SEARCH-CLIENT | 独立交叉评审 C7-SEARCH-CLIENT（APPROVED） | review | P2 | C7-SEARCH-CLIENT | C7 |  |  |  |
 | XR-D1-CONTACT-FIRST-TOUCH-CRM | 独立交叉评审 D1-CONTACT-FIRST-TOUCH-CRM（PR #1717） | review | P2 | D1-CONTACT-FIRST-TOUCH-CRM | D1 |  |  |  |
 | XR-FU-M-J5-D-TAIL | 独立交叉评审 FU-M-J5-D-TAIL（APPROVED） | review | P2 | FU-M-J5-D-TAIL | J5 |  |  |  |
 

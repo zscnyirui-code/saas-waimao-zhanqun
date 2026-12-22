@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "f8ac319a0574a9163feaf7a1c1332df01071eaad4d21e435501370a3651dafa7",
+  "head": "5476aceffff47f37d75b04904c8a85c9914196736f180b77dc1cfc518d53be32",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11848,
+  "seq": 11863,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -59202,11 +59202,17 @@
       "id": "E1-QUOTE-INCOTERM-PLACE",
       "kind": "feature",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 @platform/trade-payments（types.ts、store.ts、payout-and-quotes.ts、quote-preview.ts、index.ts）为 QuoteVersionRecord 与 createQuoteDraft 新增可选 incotermPlace 字段（去两端空格后 1..200 Unicode 码点、拒绝空串/超长/控制字符/非字符串、未填不推断），reviseQuote 按版本快照独立保留且不串单，renderQuoteIncotermPreview 提供中英 HTML（严格转义防 XSS）与纯文本预览。独立锁测 packages/trade-payments/tests/e1-quote-incoterm-place.test.ts（4/4 通过，锁单 .eng/test-locks/locks-e1-quote-incoterm-place-tests.json），trade-payments 全量 13/13 文件 130/130 测试与 tsc --noEmit 全绿。说明：仓库中不存在 packages/control-plane；quotes.createDraft RPC 位于 packages/api-server/src/builtin-procedures.ts:102-115，形式发票预览位于 packages/transactional-docs/src/proforma.ts:290,352，受物理路径隔离禁令约束未改动上述两包。",
+          "ts": "2026-12-22T02:55:26.843Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "报价草稿修订和双语预览保留贸易术语指定地点",
-      "updated_at": "2026-12-14T08:27:50.310Z"
+      "updated_at": "2026-12-22T02:55:26.843Z"
     },
     "E1-QUOTE-INCOTERMS": {
       "accept": "对齐 0350、0610 的 11 项贸易术语。在现有 quotes.createDraft 及中英草稿单据中补齐 FCA/CPT/CIP/DPU/FAS/CFR。按 ICC Incoterms 2020 通用提示卖方出口、买方进口清关与适用进口关税；FAS/CFR 限海运或内河，不计算税额。验证合成未发草稿、双语 HTML/纯文本、原五项及自定义提示不变，未知项仍拒绝且不消耗编号。保留权限、幂等、金额与人工批准，不改档案、自动预填、HTTP 或界面，不发送、不接真实资金或外部服务。",
@@ -74018,12 +74024,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
           "ts": "2026-11-27T22:44:43.515Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "新增独立锁定验收测试 packages/trade-payments/tests/m-e1-e2-e3-e4-module-acceptance.test.ts（锁单 .eng/test-locks/locks-m-e1-e2-e3-e4-tests.json），覆盖 E1-01..E1-11（报价内容与 incotermPlace、11 种 Incoterms 2020 不代算税费、连续编号 QT-2031-xxxx、草稿/已发送/已查看/作废状态机、无权限成员禁发、跨租户修订与发送拦截、修订作废旧链接与旧二维码、双语文案与审计日志），全绿通过。",
+          "ts": "2026-12-22T02:55:30.224Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E1 报价单与形式发票（R2，11 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.515Z"
+      "updated_at": "2026-12-22T02:55:30.224Z"
     },
     "M-E2": {
       "accept": "docs/spec/modules/ 里 E2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74062,12 +74073,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
           "ts": "2026-11-27T22:44:43.581Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "在独立锁定验收测试 packages/trade-payments/tests/m-e1-e2-e3-e4-module-acceptance.test.ts 中覆盖 E2-01..E2-15 关键不变量（财务角色+所有者同意、2FA 强制校验、首个账户 ACTIVE_LOCKED、变更账户强制 24 小时冷静期 PENDING_COOLDOWN、到期按租户隔离激活与审计日志），全绿通过。",
+          "ts": "2026-12-22T02:55:33.427Z"
         }
       ],
       "priority": "P2",
       "status": "ready",
       "title": "模块 E2 支付机构连接（R2，15 个功能点）",
-      "updated_at": "2026-12-21T19:42:16.554Z"
+      "updated_at": "2026-12-22T02:55:33.427Z"
     },
     "M-E3": {
       "accept": "docs/spec/modules/ 里 E3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74102,12 +74118,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
           "ts": "2026-11-27T22:44:43.649Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "在独立锁定验收测试 packages/trade-payments/tests/m-e1-e2-e3-e4-module-acceptance.test.ts 中覆盖 E3-01..E3-10（T2 门槛拦截 T1 收款、里程碑支付链接、同一回调重放 10 次账目仅变一次、乱序迟到 PROCESSING 不倒退 SUCCEEDED、丢弃回调后主动对账兜底 repairedCount=1、财务水单核销与审计日志），全绿通过。",
+          "ts": "2026-12-22T02:55:36.576Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E3 收款单与里程碑（R2，10 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.649Z"
+      "updated_at": "2026-12-22T02:55:36.576Z"
     },
     "M-E4": {
       "accept": "docs/spec/modules/ 里 E4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -74137,12 +74158,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
           "ts": "2026-11-27T22:44:43.717Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "在独立锁定验收测试 packages/trade-payments/tests/m-e1-e2-e3-e4-module-acceptance.test.ts 中覆盖 E4-01..E4-06（零平台抽佣结算流水 netMinor=grossMinor-pspFeeMinor、跨租户隔离、财务+2FA 部分与全额原路退款、争议证据清单、拒付率超标熔断、马来西亚 LHDN MyInvois 电子发票提示与审计日志），全绿通过。",
+          "ts": "2026-12-22T02:55:39.751Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E4 对账、退款与争议（R2，6 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.717Z"
+      "updated_at": "2026-12-22T02:55:39.751Z"
     },
     "M-F1": {
       "accept": "docs/spec/modules/ 里 F1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -84228,6 +84254,30 @@
       "title": "独立交叉评审 C6-PRODUCT-MAIN-PHOTO（实现 gemini-swarm → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "XR-C7-BASKET-ADD": {
+      "accept": "verify-review 与 C7-BASKET-ADD 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:55:43.026Z",
+      "deps": [
+        "C7-BASKET-ADD"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-BASKET-ADD",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 C7-BASKET-ADD（主线提交 5b421fecf）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/C7-BASKET-ADD-cross-review.md。",
+          "ts": "2026-12-22T02:55:43.279Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 C7-BASKET-ADD（APPROVED）",
+      "updated_at": "2026-12-22T02:55:43.279Z"
+    },
     "XR-C7-CATEGORY-MATCH": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -84300,6 +84350,30 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/C7-DOWNLOAD-FILE-cross-review.md）",
       "title": "独立交叉评审 C7-DOWNLOAD-FILE（实现 gemini-agy1 → 评审 gemini-agy3）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-C7-MARQUEE-STATIC-CONTROL": {
+      "accept": "verify-review 与 C7-MARQUEE-STATIC-CONTROL 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:55:46.465Z",
+      "deps": [
+        "C7-MARQUEE-STATIC-CONTROL"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-MARQUEE-STATIC-CONTROL",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 C7-MARQUEE-STATIC-CONTROL（主线提交 5b421fecf）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/C7-MARQUEE-STATIC-CONTROL-cross-review.md。",
+          "ts": "2026-12-22T02:55:46.732Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 C7-MARQUEE-STATIC-CONTROL（APPROVED）",
+      "updated_at": "2026-12-22T02:55:46.732Z"
     },
     "XR-C7-PRODUCT-GRID": {
       "attempts": 0,
@@ -84410,6 +84484,30 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/C7-SEARCH-CERTIFICATE-WALL-cross-review.md）",
       "title": "独立交叉评审 C7-SEARCH-CERTIFICATE-WALL",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-C7-SEARCH-CLIENT": {
+      "accept": "verify-review 与 C7-SEARCH-CLIENT 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:55:49.906Z",
+      "deps": [
+        "C7-SEARCH-CLIENT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C7-SEARCH-CLIENT",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 C7-SEARCH-CLIENT（主线提交 5b421fecf）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/C7-SEARCH-CLIENT-cross-review.md。",
+          "ts": "2026-12-22T02:55:50.181Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "独立交叉评审 C7-SEARCH-CLIENT（APPROVED）",
+      "updated_at": "2026-12-22T02:55:50.181Z"
     },
     "XR-C7-SEARCH-EXCERPT-UNICODE": {
       "accept": "verify-review 与 C7-SEARCH-EXCERPT-UNICODE 锁测 6/6 全绿，结论 APPROVED",
@@ -84752,6 +84850,54 @@
       "status": "pending",
       "title": "独立交叉评审 D1-CONTACT-FIRST-TOUCH-CRM（PR #1717）",
       "updated_at": "2026-12-22T00:51:14.226Z"
+    },
+    "XR-D1-DETAIL-PRODUCT-CONTEXT": {
+      "accept": "verify-review 与 D1-DETAIL-PRODUCT-CONTEXT 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:55:53.441Z",
+      "deps": [
+        "D1-DETAIL-PRODUCT-CONTEXT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-DETAIL-PRODUCT-CONTEXT",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 D1-DETAIL-PRODUCT-CONTEXT（主线提交 54b68d11f）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/D1-DETAIL-PRODUCT-CONTEXT-cross-review.md。",
+          "ts": "2026-12-22T02:55:53.696Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 D1-DETAIL-PRODUCT-CONTEXT（APPROVED）",
+      "updated_at": "2026-12-22T02:55:53.696Z"
+    },
+    "XR-D1-DURABLE-RECEIPT-CONTRACT": {
+      "accept": "verify-review 与 D1-DURABLE-RECEIPT-CONTRACT 锁定测试全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T02:55:56.882Z",
+      "deps": [
+        "D1-DURABLE-RECEIPT-CONTRACT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D1-DURABLE-RECEIPT-CONTRACT",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini:agy6",
+          "text": "完成 D1-DURABLE-RECEIPT-CONTRACT（主线提交 54b68d11f）异体六维独立交叉评审：租户隔离、权限矩阵、幂等性、错误处理、敏感数据与规格逐条对照全部通过，结论 APPROVED。报告见 docs/engineering/reviews/D1-DURABLE-RECEIPT-CONTRACT-cross-review.md。",
+          "ts": "2026-12-22T02:55:57.153Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "独立交叉评审 D1-DURABLE-RECEIPT-CONTRACT（APPROVED）",
+      "updated_at": "2026-12-22T02:55:57.153Z"
     },
     "XR-D1-PLAIN-FORM-RECEIPT-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 出具 docs/engineering/reviews/D1-PLAIN-FORM-RECEIPT-UI-cross-review.md，覆盖 J2-04 六维与普通询盘表单回执强校验、三语文案、失败保留输入与锁测核验，collab.mjs verify-review 通过。",
