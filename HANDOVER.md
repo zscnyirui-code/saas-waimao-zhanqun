@@ -85,17 +85,12 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000388（2026-12-21T22:12:42.955Z）CP: ENG-WAVE5-LEDGER-RECONCILE 核销全量 8 项 P0-XR、213 项 P1/P2 XR 与 1087 项已合入非 XR P1/P2 任务（总计 1308 项）
+- 最近检查点：CP-000389（2026-12-22T04:03:07.671Z）ENG-GITV2-AUDIT-RECONCILE 全仓终局静默窗口台账总核销（+112 项 completed）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
-| ID | 标题 | 状态 | Agent | 分支 | worktree |
-|---|---|---|---|---|---|
-| B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登） | 测试中 | gemini |  |  |
-| C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量 | 测试中 | gemini |  |  |
-| C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关 | 测试中 | gemini |  |  |
-| C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品 | 测试中 | gemini |  |  |
+没有。
 
 ### 中断或失败、等待接续的任务
 
@@ -125,16 +120,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| XR-ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | P0 | 独立交叉评审 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD（PR #1211） | verify-review 与 ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD 锁测 7/7 全绿，结论 APPROVED |
-| XR-FIX-C6-PUBLISH-SPEC-PAGES | P0 | 独立交叉评审 FIX-C6-PUBLISH-SPEC-PAGES（PR #1137） | verify-review 与 FIX-C6-PUBLISH-SPEC-PAGES 锁测 1/1 全绿，结论 APPROVED |
-| XR-OPS-DUAL-REVIEW-GATE | P0 | 独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294） | verify-review 与 OPS-DUAL-REVIEW-GATE 锁测 7/7 全绿，结论 APPROVED |
-| XR-OPS-JIT-TENANT-ACCESS | P0 | 独立交叉评审 OPS-JIT-TENANT-ACCESS（PR #1298） | verify-review 与 OPS-JIT-TENANT-ACCESS 锁测 6/6 全绿，结论 APPROVED |
-| XR-OPS-QUEUES-TICKETS-PG | P0 | 独立交叉评审 OPS-QUEUES-TICKETS-PG（PR #1304） | verify-review 与 OPS-QUEUES-TICKETS-PG 锁测 7/7 全绿，结论 APPROVED |
-| XR-WWW-W08-TOKEN-CONSUME | P0 | 独立交叉评审 WWW-W08-TOKEN-CONSUME（PR #1296） | verify-review 与 WWW-W08-TOKEN-CONSUME 锁测 10/10 全绿，结论 APPROVED |
-| A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | P1 | A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准 | 依据 #410 商户工作线交接，平台子域仅分配或路由已清退时，默认和点名两种本地诊断均不得判为已就绪，提供平台子域挂接提示；已挂接本租户路由时正常。不改路由、其他检查或自定义域名策略，不请求外部 DNS。 |
-| D1-DETAIL-PRODUCT-CONTEXT | P1 | 让商户能识别买家在商品详情页询价的具体商品 | Dot3，D1-01/D2-02。先锁两款相近型号的独立合成询价：从双语商品详情普通表单经同源 Worker，到授权商户按询盘读回对应商品。以服务端核实的同租户、同站、同发布版本映射为准，不信隐藏字段，不从标题或网址猜测；换版复用地址不串款。无商品联系表单不绑商品，保留原同意与验证流程，不改变公开回执，不外发。 |
-| D1-DURABLE-RECEIPT-CONTRACT | P1 | 联验三步询盘经同源 Worker 落库后的隐私保护回执 | Dot3，D1-06。依赖 #1022 可信站点归属实现、#991 仅写仓储与 #1049 三步反馈。先锁定同版授权沙箱联验：三步页经同源 Worker，落库后才显示授权商户可对应的非识别性凭据，正常重试只记一笔；未确认保留预览，不造编号。保持仅写及既有验证，不披露内部编号、联系人或重复身份，不外发。 |
-| D2-OWN-INQUIRY-FORM-QUANTITY-READ-PG | P1 | 商户询盘详情读回未选品联系表单的采购数量 | 只补已接通 PostgreSQL 的既有商户询盘详情读回。由数据库现有记录精确绑定本租户、当前询盘和正常未选品提交：仅对 WEB_FORM、CONTACT_FORM、未绑定商品且既有规则允许查看的真实非测试非垃圾询盘，白名单输出独立采购数量及表单来源；数量必须是显式保存的有限正数。缺失或不符时省略，不读正文猜测，不推断单位、价格或报价，不追挂商品，不透出整段 intake_signals，不扩大既有角色、分配范围或联系人脱敏权限。写入仓储、Worker、公开回执、三步询盘、数据库权限和既有测试锁均不改。独立事前锁测在隔离 PostgreSQL 用合成的正常未选品两笔不同合法数量与首笔正常同键重放，重开授权商户详情后各自原值可读、首笔不覆盖也不加一笔；未填写时省略，正常已选商品维持原详情契约。只验隔离环境，不外发、不部署。 |
+| FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 
 ### 恢复指令
 
