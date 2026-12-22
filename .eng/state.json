@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "ce3f93af455fea5b38e6adea50e0ffa923ead730e60b319554c8fb010b625c44",
+  "head": "a6c99fef43d60038fee3d29a14b5c6f2ed475c24d255b8fc58eff139f49b8268",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12097,
+  "seq": 12099,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -90922,6 +90922,28 @@
       "status": "ready",
       "title": "独立交叉评审 I6-SCHEDULER-HOST-LOOKUP-ISOLATION",
       "updated_at": "2026-12-22T04:24:59.012Z"
+    },
+    "XR-I6-SCHEDULER-LEASE-GENERATION": {
+      "accept": "verify-review 与 I6-SCHEDULER-LEASE-GENERATION 锁测 14/14 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T05:04:37.305Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-LEASE-GENERATION",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-LEASE-GENERATION 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-lease-generation.test.ts 14/14 通过；租约对象引用代际比对、同名/异名接任防误删、同毫秒释放重取与手工续租防越权释放均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T05:04:37.957Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-LEASE-GENERATION",
+      "updated_at": "2026-12-22T05:04:37.957Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
