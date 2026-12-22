@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "c5ea6552710d38e82989c6a7aa5244a8809516ccc3a7c6b74971d9b92b0a4435",
+  "head": "859e256ed9aa2970058f7497f7b56ba140841efb3c3e9a4b742d5b1e3fd7acef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11739,
+  "seq": 11742,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -58656,11 +58656,17 @@
       "id": "E1-PREFILL-CURRENCY",
       "kind": "feature",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 packages/catalog-facts 新增兼容预填入口 prefillQuoteWithSourceCurrency 与类型 QuotePrefillWithCurrencyLine / QuotePrefillWithCurrencyResult（导出于 index.ts），返回结构化 currency、currencyExponent（来自 @platform/core）、sourcePolicyMode、sourcePolicyVersion（规范化策略 SHA-256 指纹）及 requiresHumanApproval: true；结果深度 Object.freeze 不可变。保持既有 prefillQuoteFromCatalogAndTradeTerms 返回形状与锁测 100% 不变。新增并锁定 packages/catalog-facts/tests/e1-prefill-currency.test.ts（VND/USD/KWD 同最小单位整数 12345、区间价、过期/无价/INQUIRY_ONLY/低于 MOQ 留空、跨租户拒绝）。",
+          "ts": "2026-12-22T00:03:44.673Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "为目录报价预填提供可核对来源币种的兼容契约",
-      "updated_at": "2026-12-14T13:34:15.596Z"
+      "updated_at": "2026-12-22T00:03:44.673Z"
     },
     "E1-PREFILL-CURRENCY-INTAKE-DOT5": {
       "accept": "在本地合成商户目录中，用同一型号、数量、不同币种但相同最小单位整数，核对快照、目录起价及逐版预填。区分未接线的目录契约与真实报价，不制单或签发。",
@@ -79476,6 +79482,28 @@
       "status": "ready",
       "title": "独立交叉评审 ADM-ANALYTICS-OVERVIEW-LIVE（PR #1322）",
       "updated_at": "2026-12-21T23:59:53.191Z"
+    },
+    "XR-ADM-ANALYTICS-WEEKLY-UI": {
+      "accept": "verify-review 与 ADM-ANALYTICS-WEEKLY-UI 锁测 10/10 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T00:03:49.147Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ANALYTICS-WEEKLY-UI",
+      "kind": "review",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-ANALYTICS-WEEKLY-UI（PR #1302）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 10/10 通过，tsc --noEmit 0 错误，i18n 64/64 完全对称，静态与密钥扫描 0 命中；周报分析工作台会话隔离、周期归一化与四态边界符合规格，报告见 docs/engineering/reviews/ADM-ANALYTICS-WEEKLY-UI-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T00:03:49.497Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-ANALYTICS-WEEKLY-UI（PR #1302）",
+      "updated_at": "2026-12-22T00:03:49.497Z"
     },
     "XR-ADM-ASSET-UPLOAD-LIVE": {
       "accept": "verify-review 与 ADM-ASSET-UPLOAD-LIVE 锁测 14/14 全绿，结论 APPROVED",
