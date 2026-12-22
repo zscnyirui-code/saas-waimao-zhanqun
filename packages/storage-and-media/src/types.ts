@@ -1,7 +1,7 @@
 // ARCHITECTURE.md §5.7 租户隔离对象存储、短期签名上传/下载链接、R-061 10GB 配额门禁、图像 EXIF/GPS 隐私剥离、C2PA 溯源清单与缓存/队列租户键命名空间契约。
 
 import type { ObjectStorageAdapter } from '@platform/adapters'
-import type { AuditSink } from '@platform/core'
+import type { AuditSink, PdfSandboxNormalizerAdapter } from '@platform/core'
 
 /** R-061 默认免费存储配额：10 GB */
 export const DEFAULT_TENANT_STORAGE_QUOTA_BYTES = 10 * 1024 * 1024 * 1024
@@ -60,6 +60,7 @@ export interface TenantStorageGatewayDeps {
   readonly signingKeyMaterial?: string
   readonly defaultQuotaBytes?: number
   readonly now?: () => Date
+  readonly pdfNormalizer?: PdfSandboxNormalizerAdapter
 }
 
 export interface TenantStorageAndMediaGateway {

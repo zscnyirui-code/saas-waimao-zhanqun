@@ -3,6 +3,7 @@
 
 import { createPdfCandidateBudget } from '../internal/pdf-candidate-budget.ts'
 import { AppError } from './errors.ts'
+import type { PdfSandboxNormalizerAdapter } from './pdf-normalizer.ts'
 
 // ---------------------------------------------------------------- IP 判定
 
@@ -928,7 +929,7 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
     const flateHeader = isFlateHeader(bytes[at], bytes[at + 1])
     // 头部不合法时，若 stream 后紧跟换行且前 512 字节里标了 /FlateDecode 或缩写 /Fl，也要求能解压（数据损坏或 raw deflate 则失败关闭）
     const declared =
-      !flateHeader && sawEol && /(?:\/flatedecode|\/fl)(?=[\s/<>\[\]()%]|$)/.test(unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)))
+      !flateHeader && sawEol && /(?:\/flatedecode|\/fl)(?=[\s/<>[\]()%]|$)/.test(unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)))
     if (!flateHeader && !declared) continue
     let view = bytes.subarray(at)
     for (let level = 0; ; level++) {
@@ -1062,12 +1063,57 @@ const WHATWG_HTML_SNIFF_RE = /^(?:(?:<!doctype html|<html|<head|<script|<iframe|
  * 按魔数核对声明 MIME，并拦可执行、HTML、含主动内容的 SVG。纯字节检查，不做解码以外的解析。
  * 未知 MIME（如 octet-stream、JSON、CSV）只做可执行、HTML、SVG 主动内容检查，魔数不强求。
  */
+function inspectNormalizedPdfBytesReason(rawBytes: Uint8Array, normalizedBytes: Uint8Array, encrypted: boolean): string | null {
+  const rawReason = binaryPolyglotReason('application/pdf', rawBytes)
+  if (rawReason) return rawReason
+  if (encrypted) return 'PDF 含加密字典 /Encrypt，已拦截（失败关闭）'
+  const normReason = binaryPolyglotReason('application/pdf', normalizedBytes)
+  return normReason ? `PDF 压缩流或规范化对象流里发现：${normReason}` : null
+}
+
+function inspectPdfViaNormalizerSync(bytes: Uint8Array, normalizer: PdfSandboxNormalizerAdapter): string | null {
+  if (!normalizer.normalizeSync) {
+    return 'PDF 规范化适配器未提供同步入口，已拦截（失败关闭）'
+  }
+  try {
+    const doc = normalizer.normalizeSync(bytes)
+    return inspectNormalizedPdfBytesReason(bytes, doc.normalizedBytes, doc.encrypted)
+  } catch (err) {
+    return `PDF 压缩流或结构规范化无法解压/解码，已拦截（失败关闭）：${err instanceof Error ? err.message : 'invalid pdf'}`
+  }
+}
+
+async function inspectPdfViaNormalizerAsync(
+  bytes: Uint8Array,
+  normalizer: PdfSandboxNormalizerAdapter,
+  yieldToEventLoop?: () => Promise<void>,
+): Promise<string | null> {
+  const rawReason = binaryPolyglotReason('application/pdf', bytes)
+  if (rawReason) return rawReason
+  try {
+    const doc = await normalizer.normalize(bytes)
+    if (doc.encrypted) return 'PDF 含加密字典 /Encrypt，已拦截（失败关闭）'
+    const out = doc.normalizedBytes
+    for (let start = 0; start < out.byteLength; start += BINARY_SCAN_CHUNK) {
+      if (start > 0 && yieldToEventLoop) await yieldToEventLoop()
+      const slice = out.subarray(Math.max(0, start - BINARY_SCAN_OVERLAP), Math.min(out.byteLength, start + BINARY_SCAN_CHUNK))
+      const chunkReason = binaryPolyglotReason('application/pdf', slice)
+      if (chunkReason) return `PDF 压缩流或规范化对象流里发现：${chunkReason}`
+    }
+    return null
+  } catch (err) {
+    return `PDF 压缩流或结构规范化无法解压/解码，已拦截（失败关闭）：${err instanceof Error ? err.message : 'invalid pdf'}`
+  }
+}
+
 export function inspectUploadContent(input: {
   fileName: string
   declaredMime: string
   bytes: Uint8Array
   /** 可选：解压 FlateDecode 数据；超过 maxOutputBytes 时应抛错。core 不依赖 Node 内置模块，由调用方注入 */
   inflate?: PdfInflate
+  /** 可选：沙箱 PDF 结构规范化适配器（FU-M-I6-PDF-NORMALIZE），传入后取代启发式扫描 */
+  pdfNormalizer?: PdfSandboxNormalizerAdapter
 }): UploadContentVerdict {
   const { bytes } = input
   const mime = normalizeMime(input.declaredMime)
@@ -1094,10 +1140,20 @@ export function inspectUploadContent(input: {
     return { safe: false, reason: `文件头魔数与声明 MIME ${mime} 不一致` }
   }
 
-  // 已通过魔数的二进制格式：只查夹带的 HTML、脚本标记与 PDF 动作
+  // 已通过魔数的二进制格式：优先经沙箱 PDF 规范化适配器检查，否则走既有启发式检查
   if (magicCheck) {
+    if (mime === 'application/pdf' && input.pdfNormalizer) {
+      const reason = inspectPdfViaNormalizerSync(bytes, input.pdfNormalizer)
+      return reason ? { safe: false, reason } : { safe: true }
+    }
     const reason = binaryPolyglotReason(mime, bytes) ?? (mime === 'application/pdf' && input.inflate ? pdfCompressedStreamReason(bytes, input.inflate) : null)
     return reason ? { safe: false, reason } : { safe: true }
+  }
+
+  // 未声明为 application/pdf 但以 %PDF- 魔数开头的文件：在接入 PDF 规范化适配器时同样按 PDF 规范化扫描主动动作
+  if (input.pdfNormalizer && startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
+    const pdfReason = inspectPdfViaNormalizerSync(bytes, input.pdfNormalizer)
+    if (pdfReason) return { safe: false, reason: pdfReason }
   }
   const declaredSvg = mime === 'image/svg+xml' || ext === '.svg'
   const declaredXml = XML_MIMES.has(mime) || ext === '.xml'
@@ -1112,4 +1168,34 @@ export function inspectUploadContent(input: {
     if (hasActiveMarkup(text)) return { safe: false, reason: 'SVG 含有内嵌脚本、事件处理器或主动内容，已拦截' }
   }
   return { safe: true }
+}
+
+/**
+ * 异步版上传安全检查（FU-M-I6-PDF-NORMALIZE）：对 PDF 走异步沙箱规范化适配器并分块让出事件循环，大文件不阻塞主线程。
+ */
+export async function inspectUploadContentAsync(input: {
+  fileName: string
+  declaredMime: string
+  bytes: Uint8Array
+  inflate?: PdfInflate
+  pdfNormalizer?: PdfSandboxNormalizerAdapter
+  yieldToEventLoop?: () => Promise<void>
+}): Promise<UploadContentVerdict> {
+  const { bytes } = input
+  const mime = normalizeMime(input.declaredMime)
+  const isDeclaredPdf = mime === 'application/pdf'
+  const hasPdfMagic = startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])
+
+  if (input.pdfNormalizer && (isDeclaredPdf || (!MAGIC_BY_MIME[mime] && hasPdfMagic))) {
+    const ext = fileExtension(input.fileName)
+    if (ACTIVE_EXT.has(ext)) return { safe: false, reason: `禁止上传可执行或主动脚本扩展名: ${ext}` }
+    if (ACTIVE_MIME.has(mime)) return { safe: false, reason: `禁止上传主动内容类型: ${mime}` }
+    if (isDeclaredPdf && !hasPdfMagic) {
+      return { safe: false, reason: `文件头魔数与声明 MIME ${mime} 不一致` }
+    }
+    const reason = await inspectPdfViaNormalizerAsync(bytes, input.pdfNormalizer, input.yieldToEventLoop)
+    return reason ? { safe: false, reason } : { safe: true }
+  }
+
+  return inspectUploadContent(input)
 }

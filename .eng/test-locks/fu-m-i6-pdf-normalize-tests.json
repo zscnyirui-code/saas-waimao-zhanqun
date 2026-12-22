@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task": "FU-M-I6-PDF-NORMALIZE",
+  "author": "gemini:test-author",
+  "created_at": "2026-12-22T05:10:00.000Z",
+  "files": [
+    {
+      "path": "packages/core/tests/fu-m-i6-pdf-normalize.test.ts",
+      "sha256": "b284c537ffba2d0b1e7961b70231c5c87c59603d1733c8612abf68fe90172bb2"
+    },
+    {
+      "path": "packages/growth-ops/tests/fu-m-i6-pdf-normalize-sandbox.test.ts",
+      "sha256": "59c8ff1c6f174867da16651eb45dc820b26a9665ee39069e98bb48d2f2044375"
+    },
+    {
+      "path": "packages/storage-and-media/tests/fu-m-i6-pdf-normalize-gateway.test.ts",
+      "sha256": "da80e4c520fcf8ee11fc45ad3c5e0c603560a338818fceae6d4644f0be69c156"
+    }
+  ]
+}
