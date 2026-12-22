@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-WWW-STATUS-404-CODE",
+      "title": "独立交叉评审 WWW-STATUS-404-CODE（PR #1293）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I7",
+      "deps": [],
+      "accept": "verify-review 与 WWW-STATUS-404-CODE 锁测 12/12 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-WWW-STATUS-404-CODE",
+      "text": "完成 P1 任务 WWW-STATUS-404-CODE（PR #1293）独立交叉评审：verify-tests 1/1 零篡改，apps/www vitest 12/12（含真实 Next.js 16 HTTP 404 端到端测试）全部通过，tsc --noEmit 0 错误，密钥扫描 0 命中；/status/incidents/[id] proxy 边界白名单校验、防路径穿越与真实 HTTP 404 + noindex 符合规格，报告见 docs/engineering/reviews/WWW-STATUS-404-CODE-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-WWW-STATUS-404-CODE",
+      "title": "完成 P1 任务 WWW-STATUS-404-CODE 独立交叉评审（APPROVED）",
+      "summary": "独立审阅官网状态事件详情路由 Next.js 16 proxy 真实 HTTP 404 边界守卫（PR #1293），复核 12/12 锁定与端到端测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
