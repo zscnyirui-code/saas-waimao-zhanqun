@@ -267,7 +267,19 @@ export async function completeEmailLogin(
     // 先扣减尝试额度再异步核验，防止并发撞码绕过次数上限
     rec.failedAttempts += 1
     const matched = safeEqualHex(rec.codeHash, sha256Hex(trimmedCode))
-    const merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+    let merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+
+    if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
+      await pgBackend.db.asAuth({}, (tx) =>
+        tx.query('SELECT * FROM a1_self_service_provision_workspace($1, $2, NULL, $3, $4, NULL)', [
+          rec.email,
+          rec.email.split('@')[0] ?? 'Merchant Workspace',
+          'lighting',
+          'zh-CN',
+        ]),
+      )
+      merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+    }
 
     if (!matched) {
       if (rec.failedAttempts >= MAX_CODE_ATTEMPTS) {

@@ -62,7 +62,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
         <div className="mx-auto flex w-full max-w-[36rem] min-w-0 flex-1 flex-col py-8 md:justify-center md:py-10">
           <h1 className="text-3xl font-semibold">{t('auth.title')}</h1>
           <LoginForm available={isLoginAvailable()} reason={reason} nextPath={nextPath} smsChannelMode={smsChannelMode} />
-          <p className="mt-6 text-xs text-ink-muted break-words">{t('auth.legalNotice')}</p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
+            <span className="text-ink-muted">还没有企业工作台？</span>
+            <a
+              href="/signup"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3 font-medium text-brand hover:bg-brand-soft hover:text-brand-strong"
+            >
+              免费注册并立即开通 →
+            </a>
+          </div>
+          <p className="mt-4 text-xs text-ink-muted break-words">{t('auth.legalNotice')}</p>
         </div>
       </main>
     </div>
