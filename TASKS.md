@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1725 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1726 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 71 |
+| 就绪（ready） | 72 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|---|---|---|
 | B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登）（已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。） | feature | P2 |  | B6 | gemini |  |  |
 
-## 就绪（ready）· 71
+## 就绪（ready）· 72
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | XR-ADM-ANALYTICS-WEEKLY-UI | 独立交叉评审 ADM-ANALYTICS-WEEKLY-UI（PR #1302） | review | P1 |  | G4 |  |  |  |
 | XR-ADM-ASSETS-STORAGE-LIVE | 独立交叉评审 ADM-ASSETS-STORAGE-LIVE（PR #1299） | review | P1 |  | B5 |  |  |  |
 | XR-ADM-FACT-SOURCE-ADJUDICATE | 独立交叉评审 ADM-FACT-SOURCE-ADJUDICATE（PR #1326） | review | P1 |  | B2 |  |  |  |
+| XR-ADM-HELP-CHANGELOG-SUPPORT-UI | 独立交叉评审 ADM-HELP-CHANGELOG-SUPPORT-UI（PR #1314） | review | P1 |  | A7 |  |  |  |
 | XR-ADM-MODEL-ROUTING-OVERVIEW-UI | 独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323） | review | P1 |  | H1 |  |  |  |
 | XR-ADM-ONBOARDING-PLAN-ESTIMATE | 独立交叉评审 ADM-ONBOARDING-PLAN-ESTIMATE（PR #1327） | review | P1 |  | A3 |  |  |  |
 | XR-ADM-SITE-MAINTENANCE-CONSOLE-UI | 独立交叉评审 ADM-SITE-MAINTENANCE-CONSOLE-UI（PR #1325） | review | P1 |  | C3 |  |  |  |
