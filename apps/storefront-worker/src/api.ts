@@ -409,6 +409,52 @@ function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string
   return undefined
 }
 
+function normalizeSafeLandingPathname(rawPath: string): string | undefined {
+  const trimmed = rawPath.trim()
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return undefined
+  const qIdx = trimmed.indexOf('?')
+  const hIdx = trimmed.indexOf('#')
+  let end = trimmed.length
+  if (qIdx >= 0 && qIdx < end) end = qIdx
+  if (hIdx >= 0 && hIdx < end) end = hIdx
+  const clean = trimmed.slice(0, end)
+  return clean.startsWith('/') && !clean.startsWith('//') ? clean : undefined
+}
+
+function extractSafeSameOriginLandingPath(landingPath: string | undefined, request: Request, expectedHostname: string): string | undefined {
+  if (landingPath !== undefined) {
+    return normalizeSafeLandingPathname(landingPath)
+  }
+  const refererRaw = request.headers.get('referer')?.trim()
+  if (!refererRaw) return undefined
+  try {
+    const parsed = new URL(refererRaw)
+    if (normalizeHostname(parsed.hostname) !== normalizeHostname(expectedHostname)) {
+      return undefined
+    }
+    return normalizeSafeLandingPathname(parsed.pathname)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 基于 (tenantId, siteId, idempotencyKey) 计算非识别性、跨重试确定、授权商户可对应的耐久回执凭据。
+ * 绝不暴露内部询盘 ID、租户 ID、联系人信息或重复提交身份。
+ */
+export function computeDurableInquiryReceiptRef(input: {
+  readonly tenantId: string
+  readonly siteId?: string | null
+  readonly idempotencyKey: string
+}): string {
+  const digest = createHash('sha256')
+    .update(`waimao:inquiry-receipt:v1:${input.tenantId.toLowerCase()}:${(input.siteId ?? '').toLowerCase()}:${input.idempotencyKey}`, 'utf8')
+    .digest('hex')
+    .slice(0, 16)
+    .toUpperCase()
+  return `INQ-${digest}`
+}
+
 function parseExplicitJsonInquiryConsent(rawConsent: unknown): Record<string, unknown> {
   if (rawConsent === true) {
     return { explicit: true, source: 'storefront_json', value: true }
@@ -554,6 +600,7 @@ async function submitAndRespondInquiry(runtime: PlatformBackendRuntime, tenantId
 async function handleFormInquiry(
   request: Request,
   tenantId: string,
+  expectedHostname: string,
   runtime: PlatformBackendRuntime,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
@@ -629,6 +676,19 @@ async function handleFormInquiry(
     }
     const rawCountry = extractCountryCode(request)
     const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const safeLandingPath = extractSafeSameOriginLandingPath(landingPath, request, expectedHostname)
+    let resolvedViewedProductIds: readonly string[] | undefined
+    if (pgTarget.pgEdge.resolveProductContext && safeLandingPath) {
+      const resolvedProduct = await pgTarget.pgEdge.resolveProductContext({
+        tenantId: pgTarget.site.tenantId,
+        siteId: pgTarget.site.siteId ?? null,
+        releaseId: pgTarget.site.releaseId,
+        landingPath: safeLandingPath,
+      })
+      if (resolvedProduct && typeof resolvedProduct.productId === 'string' && UUID_RE.test(resolvedProduct.productId)) {
+        resolvedViewedProductIds = [resolvedProduct.productId.toLowerCase()]
+      }
+    }
     const submission: PublicInquirySubmission = {
       idempotencyKey,
       message: baseMessage,
@@ -641,6 +701,7 @@ async function handleFormInquiry(
       subject: subject ?? null,
       landingUrl: buildLandingUrl(pgTarget.site.canonicalSiteUrl, landingPath) ?? null,
       utm: utmSource ? { source: utmSource } : undefined,
+      ...(resolvedViewedProductIds ? { viewedProductIds: resolvedViewedProductIds } : {}),
       intakeSignals:
         requestedQuantity !== undefined
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
@@ -695,7 +756,15 @@ async function handleInquiry(
   const mediaType = extractMediaType(request.headers.get('content-type'))
 
   if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
-    return handleFormInquiry(request, tenantId, runtime, mediaType, maxJsonBodyBytes, pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined)
+    return handleFormInquiry(
+      request,
+      tenantId,
+      hostname,
+      runtime,
+      mediaType,
+      maxJsonBodyBytes,
+      pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined,
+    )
   }
 
   if (mediaType !== 'application/json') {
@@ -856,6 +925,14 @@ async function handleInquiry(
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
+    if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
+      const receiptRef = computeDurableInquiryReceiptRef({
+        tenantId: resolvedSite.tenantId,
+        siteId: resolvedSite.siteId,
+        idempotencyKey,
+      })
+      return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
+    }
     return jsonResponse(202, receipt, { noindex: true })
   }
 

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-DETAIL-PRODUCT-CONTEXT",
+      "text": "已实现并锁定服务端核实的商品详情上下文映射与授权商户读回：apps/storefront-worker/src/types.ts 新增 ResolvedPublishedProductContext 与 StorefrontPgEdgeConfig.resolveProductContext；apps/storefront-worker/src/api.ts 在 handleFormInquiry 的 pgEdge 分支仅基于同源规范化 landingPath 调用 resolveProductContext({ tenantId, siteId, releaseId, landingPath }) 绑定 viewedProductIds，忽略伪造隐藏字段且不从标题/正文/网址猜测；packages/db-repositories/src/own-inquiry-product-context.ts 新增 getOwnInquiryProductContextInDb。隔离 PGlite 验收测试 d1-detail-product-context.test.ts 4/4 通过，既有回归 38/38 通过，锁清单 locks-d1-detail-product-context-tests.json SHA-256 MATCH；当前状态保持 ready（待 coordinator 按状态机推进）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "D1-DETAIL-PRODUCT-CONTEXT",
+      "title": "让商户能识别买家在商品详情页询价的具体商品",
+      "summary": "在 storefront-worker 表单 pgEdge 分支接入服务端按 (tenantId, siteId, releaseId, landingPath) 核实的商品映射绑定，新增授权商户只读查询 getOwnInquiryProductContextInDb，保持公开回执 { accepted: true } 不变并锁定 4 项隔离真库验收测试。"
+    }
+  ]
+}

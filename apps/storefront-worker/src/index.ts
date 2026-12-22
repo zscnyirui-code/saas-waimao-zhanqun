@@ -6,6 +6,7 @@ import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, e
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 
+export { computeDurableInquiryReceiptRef } from './api.ts'
 export * from './buyer-pageview-beacon.ts'
 export * from './types.ts'
 
