@@ -121,6 +121,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | XR-ADM-HELP-DRAWER-TICKETS | P1 | 独立交叉评审 ADM-HELP-DRAWER-TICKETS（PR #1289） | verify-review 与 ADM-HELP-DRAWER-TICKETS 锁测 7/7 全绿，结论 APPROVED |
+| XR-ADM-TOKENS-A11Y-FIX | P1 | 独立交叉评审 ADM-TOKENS-A11Y-FIX（PR #1283） | verify-review 与 ADM-TOKENS-A11Y-FIX 锁测 3/3 全绿，结论 APPROVED |
 
 ### 恢复指令
 

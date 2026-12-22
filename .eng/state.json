@@ -7859,7 +7859,7 @@
       }
     }
   },
-  "head": "0e8f5e30012a5d9201191cd93ddca554dca75bee7cb116299054a2bc29434b7d",
+  "head": "35a14930e62046fb8acb5acbd97ae678f01a6642f6cc92a750477d82be77f8c1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22677,7 +22677,7 @@
     }
   },
   "schema": 1,
-  "seq": 12200,
+  "seq": 12202,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -83638,6 +83638,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-TEAM-ROLES-INVITE-cross-review.md）",
       "title": "独立交叉评审 ADM-TEAM-ROLES-INVITE（PR #1390）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-TOKENS-A11Y-FIX": {
+      "accept": "verify-review 与 ADM-TOKENS-A11Y-FIX 锁测 3/3 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T08:57:50.004Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-TOKENS-A11Y-FIX",
+      "kind": "review",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-TOKENS-A11Y-FIX（PR #1283）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 3/3 通过，tsc --noEmit 0 错误，静态与密钥扫描 0 违规；编辑器 Tokens v2 变量收敛（含 variant-picker 既有锁测兼容回退）与 Button >=44px 触控目标符合规格，报告见 docs/engineering/reviews/ADM-TOKENS-A11Y-FIX-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T08:57:50.370Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-TOKENS-A11Y-FIX（PR #1283）",
+      "updated_at": "2026-12-22T08:57:50.370Z"
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
