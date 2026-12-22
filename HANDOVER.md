@@ -123,6 +123,7 @@
 | FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 | XR-I6-SCHEDULER-FAILURE-ISOLATION | P1 | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION | verify-review 与 I6-SCHEDULER-FAILURE-ISOLATION 锁测 17/17 全绿，结论 APPROVED |
 | XR-I6-SCHEDULER-HOST-LOOKUP-ISOLATION | P1 | 独立交叉评审 I6-SCHEDULER-HOST-LOOKUP-ISOLATION | verify-review 与 I6-SCHEDULER-HOST-LOOKUP-ISOLATION 锁测 7/7 全绿，结论 APPROVED |
+| XR-I6-SCHEDULER-INQUIRY-RECEIPT | P1 | 独立交叉评审 I6-SCHEDULER-INQUIRY-RECEIPT | verify-review 与 I6-SCHEDULER-INQUIRY-RECEIPT 锁测 16/16 全绿，结论 APPROVED |
 | XR-I6-SCHEDULER-LEASE-GENERATION | P1 | 独立交叉评审 I6-SCHEDULER-LEASE-GENERATION | verify-review 与 I6-SCHEDULER-LEASE-GENERATION 锁测 14/14 全绿，结论 APPROVED |
 
 ### 恢复指令
