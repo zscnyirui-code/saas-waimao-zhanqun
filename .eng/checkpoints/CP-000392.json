@@ -1,0 +1,274 @@
+{
+  "actor": "gemini",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017",
+    "B-025"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "XR-ADM-HELP-DRAWER-TICKETS",
+    "XR-ADM-NOTIFICATION-DRAWER",
+    "XR-ADM-TOKENS-A11Y-FIX",
+    "XR-J4-CANARY-ERROR-RATE-BOUND",
+    "XR-J4-CANARY-INVALID-TELEMETRY-AUDIT",
+    "XR-SITE-DOMAIN-TLS-ROLLBACK-PG"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "50cdf58bbe35b55e32db68f38d05d76152cc96fe",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/inbox/XR-ADM-EDITOR-UNSAVED-LEAVE-GUARD.json",
+        "status": "D"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/runner/work/saas-waimao-zhanqun/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "50cdf58bbe35b55e32db68f38d05d76152cc96fe",
+        "path": "/home/runner/work/saas-waimao-zhanqun/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000392",
+  "note": "ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+6 项 completed，全仓 0 未结项）",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ADM-DELIVERY-RECEIPTS",
+      "XR-ADM-EDITOR-BLOCK-PROPS-I18N-UI",
+      "XR-ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "XR-CT-BRAND-PROFILE-VISIBILITY",
+      "XR-J4-CANARY-STAGE-ORDER",
+      "XR-J4-CHANGE-EMPTY-STATEMENT",
+      "XR-SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "XR-WWW-MARKETING-SIGNUP-PLANS-UI"
+    ]
+  },
+  "saved_at": "2026-12-22T11:14:24.267Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "3977632e56e18d1d929ded6b97caa4c296acfa5273506f7e785d904bcda09f68",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 1772,
+      "ready": 8
+    },
+    "in_progress": [],
+    "interrupted": [],
+    "next": [
+      "XR-ADM-DELIVERY-RECEIPTS",
+      "XR-ADM-EDITOR-BLOCK-PROPS-I18N-UI",
+      "XR-ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "XR-CT-BRAND-PROFILE-VISIBILITY",
+      "XR-J4-CANARY-STAGE-ORDER",
+      "XR-J4-CHANGE-EMPTY-STATEMENT",
+      "XR-SEC-B017-PROD-PROFILE-FAIL-CLOSED",
+      "XR-WWW-MARKETING-SIGNUP-PLANS-UI"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000279",
+        "result": "fail",
+        "suite": "warranty-after-sales-baseline",
+        "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG"
+      },
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-001898",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-SITE-DOMAIN-TLS-ROLLBACK-PG"
+      },
+      {
+        "id": "TR-001897",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-CANARY-INVALID-TELEMETRY-AUDIT"
+      },
+      {
+        "id": "TR-001896",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-CANARY-ERROR-RATE-BOUND"
+      },
+      {
+        "id": "TR-001895",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-TOKENS-A11Y-FIX"
+      },
+      {
+        "id": "TR-001894",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-NOTIFICATION-DRAWER"
+      },
+      {
+        "id": "TR-001893",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-HELP-DRAWER-TICKETS"
+      },
+      {
+        "id": "TR-001892",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-WWW-STATUS-404-CODE"
+      },
+      {
+        "id": "TR-001891",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-ENFORCEMENT-KYB-CONFLICT-UI"
+      },
+      {
+        "id": "TR-001890",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-DSAR-OFFBOARDING-NOTICES-UI"
+      },
+      {
+        "id": "TR-001889",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-APPEAL-REVIEW-WORKBENCH"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
