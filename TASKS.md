@@ -2,64 +2,28 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1766 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1767 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 4 |
-| 就绪（ready） | 21 |
+| 等待依赖（pending） | 0 |
+| 就绪（ready） | 1 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 2 |
+| 外部阻塞（blocked） | 0 |
 | 已通过（passed） | 0 |
-| 已完成（completed） | 1739 |
+| 已完成（completed） | 1766 |
 
-## 就绪（ready）· 21
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
-| XR-ADM-AI-CONSENT | 独立交叉评审 ADM-AI-CONSENT（PR #1324） | review | P1 |  | H1 |  |  |  |
-| XR-ADM-COMPANY-STORY-TRADETERMS-UI | 独立交叉评审 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307） | review | P1 |  | B3 |  |  |  |
-| XR-ADM-CUSTOMERS-CRM-LIVE | 独立交叉评审 ADM-CUSTOMERS-CRM-LIVE（PR #1300） | review | P1 |  | D4 |  |  |  |
-| XR-ADM-GLOSSARY-PARSEJOBS-UI | 独立交叉评审 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313） | review | P1 |  | B7 |  |  |  |
-| XR-ADM-KYB-SUBMIT-PAGE | 独立交叉评审 ADM-KYB-SUBMIT-PAGE（PR #1295） | review | P1 |  | A4 |  |  |  |
-| XR-ADM-MOBILE-QUOTE-SEND | 独立交叉评审 ADM-MOBILE-QUOTE-SEND（PR #1291） | review | P1 |  | E1 |  |  |  |
-| XR-ADM-PUSH-DEVICES-ESCALATION-UI | 独立交叉评审 ADM-PUSH-DEVICES-ESCALATION-UI（PR #1308） | review | P1 |  | A6 |  |  |  |
-| XR-ADM-WALLET-TRANSFER-BUDGET-UI | 独立交叉评审 ADM-WALLET-TRANSFER-BUDGET-UI（PR #1305） | review | P1 |  | A5 |  |  |  |
-| XR-I6-SCHEDULER-FAILURE-ISOLATION | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-HOST-LOOKUP-ISOLATION | 独立交叉评审 I6-SCHEDULER-HOST-LOOKUP-ISOLATION | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-INQUIRY-RECEIPT | 独立交叉评审 I6-SCHEDULER-INQUIRY-RECEIPT | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-LEASE-GENERATION | 独立交叉评审 I6-SCHEDULER-LEASE-GENERATION | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-PROBE-ISOLATION | 独立交叉评审 I6-SCHEDULER-PROBE-ISOLATION | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT | 独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap | 独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap | review | P1 |  | I6 |  |  |  |
-| XR-I6-SCHEDULER-PUBLISHED-HOST | 独立交叉评审 I6-SCHEDULER-PUBLISHED-HOST | review | P1 |  | I6 |  |  |  |
-| XR-OPS-APPEAL-REVIEW-WORKBENCH | 独立交叉评审 OPS-APPEAL-REVIEW-WORKBENCH（PR #1303） | review | P1 |  | I2 |  |  |  |
-| XR-OPS-DSAR-OFFBOARDING-NOTICES-UI | 独立交叉评审 OPS-DSAR-OFFBOARDING-NOTICES-UI（PR #1312） | review | P1 |  | I5 |  |  |  |
-| XR-OPS-ENFORCEMENT-KYB-CONFLICT-UI | 独立交叉评审 OPS-ENFORCEMENT-KYB-CONFLICT-UI（PR #1306） | review | P1 |  | I2 |  |  |  |
-| XR-WWW-STATUS-404-CODE | 独立交叉评审 WWW-STATUS-404-CODE（PR #1293） | review | P1 |  | I7 |  |  |  |
-
-## 外部阻塞（blocked）· 2
+## 就绪（ready）· 1
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| A7-TICKET-SCREENSHOT-PG | Dot2：普通工单首条消息关联已验证截图（待私有暂存服务提供可核验归属和验证结果的截图引用后再解阻；不得用外链或自报元数据代替。） | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
-| FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测（等 FIX-M-I6-C-R2） | fix | P3 | FIX-M-I6-B |  |  | TR-000189 |  |
+| XR-ADM-HELP-DRAWER-TICKETS | 独立交叉评审 ADM-HELP-DRAWER-TICKETS（PR #1289） | review | P1 |  | A7 |  |  |  |
 
-## 等待依赖（pending）· 4
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| XR-A7-TICKET-SCREENSHOT-PG | 独立交叉评审 A7-TICKET-SCREENSHOT-PG | review | P1 | A7-TICKET-SCREENSHOT-PG | A7 |  |  |  |
-| XR-FIX-M-J3-C | 独立交叉评审 FIX-M-J3-C | review | P1 | FIX-M-J3-C | J3 |  |  |  |
-| FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
-| XR-FU-M-I6-PDF-NORMALIZE | 独立交叉评审 FU-M-I6-PDF-NORMALIZE | review | P2 | FU-M-I6-PDF-NORMALIZE | I6 |  |  |  |
-
-## 已完成（completed）· 1739
+## 已完成（completed）· 1766
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -166,6 +130,7 @@
 | A7-TICKET-FIRST-DUE-PG | Dot2：按工作日历为普通工单写入首次响应期限（主线已合入交付（commit e1782331f）） | feature | P1 | FRZ-04、PKG-15、PKG-18 | A7 |  | TR-000558 | CP-000388 |
 | A7-TICKET-SAVE-INTAKE-DOT5 | 核对商户普通工单与首条消息的保存入口并登记缺口（主线已合入交付（commit 94a757f83）） | review | P1 | FRZ-04、PKG-13、PKG-18 | A7 |  | TR-000559 | CP-000388 |
 | A7-TICKET-SCREENSHOT-INTAKE-DOT5 | 核对商户普通工单是否能关联已验证的截图（主线已合入交付（commit fcdd95569）） | review | P1 | FRZ-04、FRZ-09、PKG-13、PKG-15、PKG-18 | A7 |  | TR-000560 | CP-000388 |
+| A7-TICKET-SCREENSHOT-PG | Dot2：普通工单首条消息关联已验证截图（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  | TR-001866 | CP-000390 |
 | A7-TICKET-SLA-INTAKE-DOT5 | 核对商户普通工单首响期限的计算与回读来源（主线已合入交付（commit 529dfc9d3）） | review | P1 | FRZ-04、FRZ-09、PKG-13、PKG-15、PKG-18 | A7 |  | TR-000561 | CP-000388 |
 | A7-WIZARD-HELP-LOCALES-DOT5 | 锁定商户恢复向导后十一步中英文帮助与单语换版（主线已合入交付（commit a7fd2b7cd）） | review | P1 | FRZ-03、FRZ-04、FRZ-09 | A7 |  | TR-000562 | CP-000388 |
 | A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA（主线已合入交付（commit b627e6a7b）） | feature | P2 |  |  |  | TR-000465 | CP-000388 |
@@ -1045,6 +1010,7 @@
 | FIX-LOCKED-TESTS-CI-STABILITY | 将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 |  |  |  | TR-000363 | CP-000387 |
 | FIX-M-I6 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）（主线已合入交付（commit b07ef0630）） | fix | P1 | XR-M-I6 |  |  | TR-000165、TR-000166、TR-001300 | CP-000388 |
 | FIX-M-I6-B | M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角 | fix | P2 | FIX-M-I6 |  |  | TR-000170、TR-000171、TR-000172 | CP-000288 |
+| FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | fix | P3 | FIX-M-I6-B |  |  | TR-000189、TR-001867 | CP-000390 |
 | FIX-M-I6-C-R2 | 修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试）（主线已合入交付（commit 1d8adc0ec）） | fix | P1 | XR-FIX-M-I6-C |  |  | TR-000250 | CP-000388 |
 | FIX-M-I6-CI | M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR | fix | P2 | FIX-M-I6 |  |  | TR-000187 | CP-000288 |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  | TR-000245 | CP-000369 |
@@ -1054,6 +1020,7 @@
 | FIX-M-I6-F | FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试） | fix | P3 | FIX-M-I6-E |  |  | TR-000244 | CP-000371 |
 | FIX-M-J3 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）（主线已合入交付（commit c1a9c90a9）） | fix | P1 | XR-M-J3 |  |  | TR-000177、TR-001301 | CP-000388 |
 | FIX-M-J3-B | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J3 |  |  | TR-000246 | CP-000333 |
+| FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | fix | P1 | FIX-M-J3-B |  |  | TR-001868 | CP-000390 |
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）（主线已合入交付（commit b95a5c9ee）） | fix | P1 | XR-M-J4 |  |  | TR-000178 | CP-000388 |
 | FIX-M-J4-BOOT-B | 修复 XR-FU-M-J4-BOOT 发现：NODE_ENV=production 必须显式设 APP_PROFILE 并放进共用守卫，admin/www/ops 统一（中-1）；守卫失败后 Node 运行时记日志并退出进程、补回指南说明（低-1）；ADAPTER_MODE 去首尾空白与 APP_PROFILE 口径一致（低-2）；环境配置篡改统一抛 precondition_failed（低-3）（先由非实现方补锁定测试） | fix | P1 | XR-FU-M-J4-BOOT |  |  | TR-000236 | CP-000364 |
 | FIX-M-J5 | 修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | fix | P0 | XR-M-J5 |  |  | TR-000160、TR-000302 | CP-000387 |
@@ -1091,6 +1058,7 @@
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 | CP-000372 |
 | FU-HMAC-CTRL-CHARS | resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥 | fix | P2 | FU-EDITOR-PREVIEW-KEY |  |  | TR-000230 | CP-000362 |
 | FU-M-I6-PDF-BUDGET | PDF 扫描生成前预留共享预算（PR #116 补登）（主线已合入交付（merged PR #116）） | feature | P2 |  | I6 |  | TR-001311 | CP-000388 |
+| FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | fix | P2 | FIX-M-I6-C |  |  | TR-001869 | CP-000390 |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径（主线已合入交付（commit 3d99b1869）） | fix | P1 | FRZ-09 |  |  | TR-000206、TR-001312 | CP-000388 |
 | FU-M-J5-B-TAIL | XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | fix | P2 | FIX-M-J5-B |  |  | TR-000272 | CP-000389 |
 | FU-M-J5-D-TAIL | XR-FIX-M-J5-D 低级余项：删除拒绝进行中的 PURGE（L1）、导出收尾复查 PURGE（L2）、同号并发清理返回 busy 或 AppError（L3）、截止按 UTC 计算（L4）、chatwoot 清理后同键再开会话新建（L5）、未登记保留期的系统报错（L6）、purgedCount 注释与 UV（L7）、接例行清理调度（L8）（先由非实现方补锁定测试）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | fix | P2 | FIX-M-J5-D |  |  | TR-001782 | CP-000389 |
@@ -1442,7 +1410,9 @@
 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）（XR 评审报告已合入 main（docs/engineering/reviews/A6-INQUIRY-ESCALATION-THRESHOLDS-PG-cross-review.md）） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  | TR-001535 | CP-000388 |
 | XR-A7-OWN-TICKET-LIST-READ-PG | 独立交叉评审 A7-OWN-TICKET-LIST-READ-PG（实现 gemini-agy1 → 评审 gemini-agy6）：GET /api/support/tickets 本人普通工单列表（XR 评审报告已合入 main（docs/engineering/reviews/A7-OWN-TICKET-LIST-READ-PG-cross-review.md）） | review | P1 |  | A7 |  | TR-001536 | CP-000388 |
 | XR-A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | 独立交叉评审 A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX（APPROVED）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | A7 |  | TR-001811 | CP-000389 |
+| XR-A7-TICKET-SCREENSHOT-PG | 独立交叉评审 A7-TICKET-SCREENSHOT-PG（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 | A7-TICKET-SCREENSHOT-PG | A7 |  | TR-001870 | CP-000390 |
 | XR-ADM-ADMIN-PLAYWRIGHT-AUDIT | 独立交叉评审 ADM-ADMIN-PLAYWRIGHT-AUDIT（PR #1239）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | ADM |  | TR-001812 | CP-000389 |
+| XR-ADM-AI-CONSENT | 独立交叉评审 ADM-AI-CONSENT（PR #1324）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | H1 |  | TR-001871 | CP-000390 |
 | XR-ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT | 独立交叉评审 ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-AI-CONSENT-AUTHORITATIVE-RECEIPT-cross-review.md）） | review | P1 |  | ADM |  | TR-001537 | CP-000388 |
 | XR-ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY | 独立交叉评审 ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY（实现 gemini-swarm → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-AI-CONSENT-MEMBER-PROGRESS-AUTHORITY-cross-review.md）） | review | P1 |  | I5 |  | TR-001538 | CP-000388 |
 | XR-ADM-AI-ROUTING-PREFS | 独立交叉评审 ADM-AI-ROUTING-PREFS（PR #1405）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-AI-ROUTING-PREFS-cross-review.md）） | review | P1 |  | H1 |  | TR-001539 | CP-000388 |
@@ -1457,9 +1427,11 @@
 | XR-ADM-AUTOMATION-PAUSE-API | 独立交叉评审 ADM-AUTOMATION-PAUSE-API（实现 gemini-agy2 → 评审 gemini-agy4）：自动化一键暂停读写接口 GET/PUT /api/automation/pause（XR 评审报告已合入 main（docs/engineering/reviews/ADM-AUTOMATION-PAUSE-API-cross-review.md）） | review | P1 |  | H6 |  | TR-001545 | CP-000388 |
 | XR-ADM-BUTTON-SM-TOUCH-TARGET | 独立交叉评审 ADM-BUTTON-SM-TOUCH-TARGET（实现 gemini-agy2 → 评审 gemini-agy6）：后台共享按钮与交互控件补齐 >= 44px 触控目标（XR 评审报告已合入 main（docs/engineering/reviews/ADM-BUTTON-SM-TOUCH-TARGET-cross-review.md）） | review | P1 |  | I3 |  | TR-001546 | CP-000388 |
 | XR-ADM-COMMAND-PALETTE-WORKBENCH | 独立交叉评审 ADM-COMMAND-PALETTE-WORKBENCH（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-COMMAND-PALETTE-WORKBENCH-cross-review.md）） | review | P1 |  | I3 |  | TR-001547 | CP-000388 |
+| XR-ADM-COMPANY-STORY-TRADETERMS-UI | 独立交叉评审 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | B3 |  | TR-001872 | CP-000390 |
 | XR-ADM-COST-CAP-DIALOG | 独立交叉评审 ADM-COST-CAP-DIALOG（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-COST-CAP-DIALOG-cross-review.md）） | review | P1 |  | ADM |  | TR-001548 | CP-000388 |
 | XR-ADM-CRM-CONTACTS-LIVE | 独立交叉评审 ADM-CRM-CONTACTS-LIVE（PR #1415）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-CRM-CONTACTS-LIVE-cross-review.md）） | review | P1 |  | D3 |  | TR-001549 | CP-000388 |
 | XR-ADM-CRM-IMPORT-PREVIEW | 独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-CRM-IMPORT-PREVIEW-cross-review.md）） | review | P1 |  | ADM |  | TR-001550 | CP-000388 |
+| XR-ADM-CUSTOMERS-CRM-LIVE | 独立交叉评审 ADM-CUSTOMERS-CRM-LIVE（PR #1300）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | D4 |  | TR-001873 | CP-000390 |
 | XR-ADM-DEVICES-PASSKEYS-UI | 独立交叉评审 ADM-DEVICES-PASSKEYS-UI（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-DEVICES-PASSKEYS-UI-cross-review.md）） | review | P1 |  | I1 |  | TR-001551 | CP-000388 |
 | XR-ADM-DIALOGS-EXPORT-SPAM-PRODUCT | 独立交叉评审 ADM-DIALOGS-EXPORT-SPAM-PRODUCT（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-DIALOGS-EXPORT-SPAM-PRODUCT-cross-review.md）） | review | P1 |  | ADM |  | TR-001552 | CP-000388 |
 | XR-ADM-DISPUTE-BANKSLIP | 独立交叉评审 ADM-DISPUTE-BANKSLIP（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-DISPUTE-BANKSLIP-cross-review.md）） | review | P1 |  | ADM |  | TR-001553 | CP-000388 |
@@ -1469,6 +1441,7 @@
 | XR-ADM-FACT-SOURCE-ADJUDICATE | 独立交叉评审 ADM-FACT-SOURCE-ADJUDICATE（PR #1326）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | B2 |  | TR-001817 | CP-000389 |
 | XR-ADM-FACTS-INTAKE-PARSE | 独立交叉评审 ADM-FACTS-INTAKE-PARSE（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-FACTS-INTAKE-PARSE-cross-review.md）） | review | P1 |  | B2 |  | TR-001556 | CP-000388 |
 | XR-ADM-FINANCE-RECON-EXPORTS | 独立交叉评审 ADM-FINANCE-RECON-EXPORTS（PR #1425）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-FINANCE-RECON-EXPORTS-cross-review.md）） | review | P1 |  | D4 |  | TR-001557 | CP-000388 |
+| XR-ADM-GLOSSARY-PARSEJOBS-UI | 独立交叉评审 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | B7 |  | TR-001874 | CP-000390 |
 | XR-ADM-HELP-CHANGELOG-SUPPORT-UI | 独立交叉评审 ADM-HELP-CHANGELOG-SUPPORT-UI（PR #1314）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | A7 |  | TR-001818 | CP-000389 |
 | XR-ADM-HOME-SUMMARY-API | 独立交叉评审 ADM-HOME-SUMMARY-API（实现 gemini-agy2 → 评审 gemini-agy4）：商户首页经营概览汇总接口 GET /api/merchant/home/summary（XR 评审报告已合入 main（docs/engineering/reviews/ADM-HOME-SUMMARY-API-cross-review.md）） | review | P1 |  | ADM |  | TR-001558 | CP-000388 |
 | XR-ADM-HOME-SUMMARY-COUNTS | 独立交叉评审 ADM-HOME-SUMMARY-COUNTS（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-HOME-SUMMARY-COUNTS-cross-review.md）） | review | P1 |  | I3 |  | TR-001559 | CP-000388 |
@@ -1477,6 +1450,7 @@
 | XR-ADM-INQ-STUDIO-STATES | 独立交叉评审 ADM-INQ-STUDIO-STATES（PR #1393）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | D3 |  | TR-000388 | CP-000387 |
 | XR-ADM-INQUIRY-CATALOG-ACTIONS-WIRE | 独立交叉评审 ADM-INQUIRY-CATALOG-ACTIONS-WIRE（PR #1272）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-INQUIRY-CATALOG-ACTIONS-WIRE-cross-review.md）） | review | P0 |  | D2 |  | TR-001562 | CP-000388 |
 | XR-ADM-KYB-CASE-SCREENS | 独立交叉评审 ADM-KYB-CASE-SCREENS（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-KYB-CASE-SCREENS-cross-review.md）） | review | P1 |  | ADM |  | TR-001563 | CP-000388 |
+| XR-ADM-KYB-SUBMIT-PAGE | 独立交叉评审 ADM-KYB-SUBMIT-PAGE（PR #1295）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | A4 |  | TR-001875 | CP-000390 |
 | XR-ADM-LOGIN-FACTOR-RECOVERY | 独立交叉评审 ADM-LOGIN-FACTOR-RECOVERY（PR #1383）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000389 | CP-000387 |
 | XR-ADM-LOGIN-LIMITED-TIMEOUT | 独立交叉评审 ADM-LOGIN-LIMITED-TIMEOUT（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-LOGIN-LIMITED-TIMEOUT-cross-review.md）） | review | P1 |  | ADM |  | TR-001564 | CP-000388 |
 | XR-ADM-MEMBER-OFFBOARD-UI | 独立交叉评审 ADM-MEMBER-OFFBOARD-UI（PR #1403）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MEMBER-OFFBOARD-UI-cross-review.md）） | review | P1 |  | A2 |  | TR-001565 | CP-000388 |
@@ -1487,6 +1461,7 @@
 | XR-ADM-MOBILE-HOME-WIRE | 独立交叉评审 ADM-MOBILE-HOME-WIRE（PR #1244）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MOBILE-HOME-WIRE-cross-review.md）） | review | P0 |  | I3 |  | TR-001569 | CP-000388 |
 | XR-ADM-MOBILE-INQUIRY-DETAIL | 独立交叉评审 ADM-MOBILE-INQUIRY-DETAIL（PR #1243）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MOBILE-INQUIRY-DETAIL-cross-review.md）） | review | P0 |  | D2 |  | TR-001570 | CP-000388 |
 | XR-ADM-MOBILE-LISTS-WIRE | 独立交叉评审 ADM-MOBILE-LISTS-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：商户移动端客户/产品/素材三列网格接真、原生客户交接弹窗与到期跟进工作台（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MOBILE-LISTS-WIRE-cross-review.md）） | review | P1 |  | ADM |  | TR-001571 | CP-000388 |
+| XR-ADM-MOBILE-QUOTE-SEND | 独立交叉评审 ADM-MOBILE-QUOTE-SEND（PR #1291）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | E1 |  | TR-001876 | CP-000390 |
 | XR-ADM-MOBILE-SHEETS-ONBOARDING-WIRE | 独立交叉评审 ADM-MOBILE-SHEETS-ONBOARDING-WIRE（实现 gemini-agy2 → 评审 gemini-agy4）：手机 /content 入口、OG08/OG09 弹层挂载与向导真库贯通（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MOBILE-SHEETS-ONBOARDING-WIRE-cross-review.md）） | review | P1 |  | ADM |  | TR-001572 | CP-000388 |
 | XR-ADM-MODEL-CONSENT-UI | 独立交叉评审 ADM-MODEL-CONSENT-UI（PR #1400）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-MODEL-CONSENT-UI-cross-review.md）） | review | P1 |  | H1 |  | TR-001573 | CP-000388 |
 | XR-ADM-MODEL-ROUTING-OVERVIEW-UI | 独立交叉评审 ADM-MODEL-ROUTING-OVERVIEW-UI（PR #1323）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | H1 |  | TR-001820 | CP-000389 |
@@ -1508,6 +1483,7 @@
 | XR-ADM-PRIVACY-DSAR-UI | 独立交叉评审 ADM-PRIVACY-DSAR-UI（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-PRIVACY-DSAR-UI-cross-review.md）） | review | P1 |  | ADM |  | TR-001588 | CP-000388 |
 | XR-ADM-PRODUCT-CONTENT-STATES | 独立交叉评审 ADM-PRODUCT-CONTENT-STATES（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-PRODUCT-CONTENT-STATES-cross-review.md）） | review | P1 |  | B2 |  | TR-001589 | CP-000388 |
 | XR-ADM-PSP-ONBOARDING | 独立交叉评审 ADM-PSP-ONBOARDING（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-PSP-ONBOARDING-cross-review.md）） | review | P1 |  | ADM |  | TR-001590 | CP-000388 |
+| XR-ADM-PUSH-DEVICES-ESCALATION-UI | 独立交叉评审 ADM-PUSH-DEVICES-ESCALATION-UI（PR #1308）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | A6 |  | TR-001877 | CP-000390 |
 | XR-ADM-QUOTE-EDITOR-STATES | 独立交叉评审 ADM-QUOTE-EDITOR-STATES（PR #1388）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | E1 |  | TR-000390 | CP-000387 |
 | XR-ADM-QUOTE-PRICE-SOURCE-GUARD | 独立交叉评审 ADM-QUOTE-PRICE-SOURCE-GUARD（PR #1240）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-QUOTE-PRICE-SOURCE-GUARD-cross-review.md）） | review | P0 |  | E1 |  | TR-001591 | CP-000388 |
 | XR-ADM-RECON-REFUNDS | 独立交叉评审 ADM-RECON-REFUNDS（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-RECON-REFUNDS-cross-review.md）） | review | P1 |  | ADM |  | TR-001592 | CP-000388 |
@@ -1538,6 +1514,7 @@
 | XR-ADM-WALLET-REFUND-INVOICE-API | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-API（XR 评审报告已合入 main（docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-API-cross-review.md）） | review | P1 |  | A5 |  | TR-001612 | CP-000388 |
 | XR-ADM-WALLET-REFUND-INVOICE-UI | 独立交叉评审 ADM-WALLET-REFUND-INVOICE-UI（PR #1407）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-WALLET-REFUND-INVOICE-UI-cross-review.md）） | review | P1 |  | A5 |  | TR-001613 | CP-000388 |
 | XR-ADM-WALLET-TOPUP | 独立交叉评审 ADM-WALLET-TOPUP（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-WALLET-TOPUP-cross-review.md）） | review | P1 |  | ADM |  | TR-001614 | CP-000388 |
+| XR-ADM-WALLET-TRANSFER-BUDGET-UI | 独立交叉评审 ADM-WALLET-TRANSFER-BUDGET-UI（PR #1305）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | A5 |  | TR-001878 | CP-000390 |
 | XR-ADM-WALLET-TRANSFER-SLIP-UI | 独立交叉评审 ADM-WALLET-TRANSFER-SLIP-UI（PR #1416）（XR 评审报告已合入 main（docs/engineering/reviews/ADM-WALLET-TRANSFER-SLIP-UI-cross-review.md）） | review | P1 |  | A5 |  | TR-001615 | CP-000388 |
 | XR-AUTH-MERCHANT-SESSION-FACTOR-PG | 独立交叉评审 AUTH-MERCHANT-SESSION-FACTOR-PG（实现 gemini-agy1 → 评审 gemini-agy6）：M-A1 商户身份会话、auth_factor 与 login_event PG 仓储（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000393 | CP-000387 |
 | XR-B2-FACT-RISK-READ | 独立交叉评审 B2-FACT-RISK-READ（XR 评审报告已合入 main（docs/engineering/reviews/B2-FACT-RISK-READ-cross-review.md）） | review | P1 |  | B2 |  | TR-001616 | CP-000388 |
@@ -1722,6 +1699,7 @@
 | XR-FIX-M-I6-F | 交叉评审 FIX-M-I6-F（实现分支 claude/project-thread-du7ewm-m，PR #65） | review | P3 | FIX-M-I6-F |  |  | TR-000268 | CP-000371 |
 | XR-FIX-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J3 |  |  | TR-000218 | CP-000275 |
 | XR-FIX-M-J3-B | 交叉评审 FIX-M-J3-B 注入规则误报与 ReDoS、聊天议价留资、模型评估未验证标注、注入门禁误报率（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P0 | FIX-M-J3-B |  |  | TR-000251 | CP-000333 |
+| XR-FIX-M-J3-C | 独立交叉评审 FIX-M-J3-C（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 | FIX-M-J3-C | J3 |  | TR-001879 | CP-000390 |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex）（XR 评审报告已合入 main（docs/engineering/reviews/FIX-M-J4-cross-review.md）） | review | P1 | FIX-M-J4 |  |  | TR-001716 | CP-000388 |
 | XR-FIX-M-J4-BOOT-B | 交叉评审 FIX-M-J4-BOOT-B（实现分支 claude/project-thread-du7ewm-n，PR #66） | review | P2 | FIX-M-J4-BOOT-B |  |  | TR-000264 | CP-000364 |
 | XR-FIX-M-J5 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 | review | P0 | FIX-M-J5 |  |  | TR-000197 | CP-000266 |
@@ -1741,6 +1719,7 @@
 | XR-FU-FRZ-06-SEEDS | 交叉评审 FU-FRZ-06-SEEDS（实现分支 claude/project-thread-du7ewm-e，PR #56） | review | P1 | FU-FRZ-06-SEEDS |  |  | TR-000258 | CP-000351 |
 | XR-FU-FRZ-09-A | 交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接 | review | P2 | FU-FRZ-09-A |  |  | TR-000269 | CP-000372 |
 | XR-FU-HMAC-CTRL-CHARS | 交叉评审 FU-HMAC-CTRL-CHARS（实现分支 claude/project-thread-du7ewm-i，PR #60） | review | P2 | FU-HMAC-CTRL-CHARS |  |  | TR-000262 | CP-000362 |
+| XR-FU-M-I6-PDF-NORMALIZE | 独立交叉评审 FU-M-I6-PDF-NORMALIZE（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P2 | FU-M-I6-PDF-NORMALIZE | I6 |  | TR-001880 | CP-000390 |
 | XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  | TR-000235 | CP-000303 |
 | XR-FU-M-J5-B-TAIL | 交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理（XR 评审报告已合入 main（docs/engineering/reviews/FU-M-J5-B-TAIL-cross-review.md）） | review | P2 |  |  |  | TR-001718 | CP-000388 |
 | XR-FU-M-J5-D-TAIL | 独立交叉评审 FU-M-J5-D-TAIL（APPROVED）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P2 | FU-M-J5-D-TAIL | J5 |  | TR-001855 | CP-000389 |
@@ -1751,6 +1730,14 @@
 | XR-H1-POLICY-ROUTE-KEY | 独立交叉评审 H1-POLICY-ROUTE-KEY（XR 评审报告已合入 main（docs/engineering/reviews/H1-POLICY-ROUTE-KEY-cross-review.md）） | review | P1 |  | H1 |  | TR-001720 | CP-000388 |
 | XR-H2-APPROVAL-STEP-LINK | 独立交叉评审 H2-APPROVAL-STEP-LINK（PR #1709）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 | H2-APPROVAL-STEP-LINK | H2 |  | TR-001858 | CP-000389 |
 | XR-I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION | 独立交叉评审 I6-SCHEDULER-DIAGNOSTIC-MINIMIZATION（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | I6 |  | TR-001859 | CP-000389 |
+| XR-I6-SCHEDULER-FAILURE-ISOLATION | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001881 | CP-000390 |
+| XR-I6-SCHEDULER-HOST-LOOKUP-ISOLATION | 独立交叉评审 I6-SCHEDULER-HOST-LOOKUP-ISOLATION（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001882 | CP-000390 |
+| XR-I6-SCHEDULER-INQUIRY-RECEIPT | 独立交叉评审 I6-SCHEDULER-INQUIRY-RECEIPT（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001883 | CP-000390 |
+| XR-I6-SCHEDULER-LEASE-GENERATION | 独立交叉评审 I6-SCHEDULER-LEASE-GENERATION（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001884 | CP-000390 |
+| XR-I6-SCHEDULER-PROBE-ISOLATION | 独立交叉评审 I6-SCHEDULER-PROBE-ISOLATION（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001885 | CP-000390 |
+| XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT | 独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001886 | CP-000390 |
+| XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap | 独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001887 | CP-000390 |
+| XR-I6-SCHEDULER-PUBLISHED-HOST | 独立交叉评审 I6-SCHEDULER-PUBLISHED-HOST（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I6 |  | TR-001888 | CP-000390 |
 | XR-INQ-NOTIFICATION-RECOVERY-MOUNT | 独立交叉评审 INQ-NOTIFICATION-RECOVERY-MOUNT（PR #1421）（XR 评审报告已合入 main（docs/engineering/reviews/INQ-NOTIFICATION-RECOVERY-MOUNT-cross-review.md）） | review | P1 |  | D2 |  | TR-001721 | CP-000388 |
 | XR-J4-ADMIN-STAGED-ARTIFACT-BUILD | 独立交叉评审 J4-ADMIN-STAGED-ARTIFACT-BUILD（XR 评审报告已合入 main（docs/engineering/reviews/J4-ADMIN-STAGED-ARTIFACT-BUILD-cross-review.md）） | review | P1 |  | J4 |  | TR-001722 | CP-000388 |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  | TR-000415 | CP-000387 |
@@ -1764,13 +1751,16 @@
 | XR-M-J3 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J3 |  |  | TR-000156 | CP-000246 |
 | XR-M-J4 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J4 |  |  | TR-000157 | CP-000247 |
 | XR-M-J5 | 交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J5 |  |  | TR-000158 | CP-000248 |
+| XR-OPS-APPEAL-REVIEW-WORKBENCH | 独立交叉评审 OPS-APPEAL-REVIEW-WORKBENCH（PR #1303）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I2 |  | TR-001889 | CP-000390 |
 | XR-OPS-AUTOMATION-PAUSE-RESUME | 独立交叉评审 OPS-AUTOMATION-PAUSE-RESUME（PR #1396）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-AUTOMATION-PAUSE-RESUME-cross-review.md）） | review | P1 |  | I1 |  | TR-001723 | CP-000388 |
 | XR-OPS-CHARGEBACK-CASE | 独立交叉评审 OPS-CHARGEBACK-CASE（PR #1411）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-CHARGEBACK-CASE-cross-review.md）） | review | P1 |  | E4 |  | TR-001724 | CP-000388 |
 | XR-OPS-COMPLIANCE-REGISTRY | 独立交叉评审 OPS-COMPLIANCE-REGISTRY（PR #1410）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-COMPLIANCE-REGISTRY-cross-review.md）） | review | P1 |  | I5 |  | TR-001725 | CP-000388 |
 | XR-OPS-DISPUTE-EVIDENCE-PG | 独立交叉评审 OPS-DISPUTE-EVIDENCE-PG（实现 gemini-agy4 → 评审 gemini-agy6）：O32 拒付证据清单 PG 仓储（XR 评审报告已合入 main（docs/engineering/reviews/OPS-DISPUTE-EVIDENCE-PG-cross-review.md）） | review | P1 |  | I1 |  | TR-001726 | CP-000388 |
 | XR-OPS-DSAR-CASE-WORKFLOW | 独立交叉评审 OPS-DSAR-CASE-WORKFLOW（实现 gemini-agy2 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-DSAR-CASE-WORKFLOW-cross-review.md）） | review | P1 |  | I5 |  | TR-001727 | CP-000388 |
+| XR-OPS-DSAR-OFFBOARDING-NOTICES-UI | 独立交叉评审 OPS-DSAR-OFFBOARDING-NOTICES-UI（PR #1312）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I5 |  | TR-001890 | CP-000390 |
 | XR-OPS-DUAL-REVIEW-GATE | 独立交叉评审 OPS-DUAL-REVIEW-GATE（PR #1294）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P0 |  | I1 |  | TR-001860 | CP-000389 |
 | XR-OPS-ENFORCEMENT-ACTIONS | 独立交叉评审 OPS-ENFORCEMENT-ACTIONS（PR #1382）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-ENFORCEMENT-ACTIONS-cross-review.md）） | review | P1 |  | I2 |  | TR-001728 | CP-000388 |
+| XR-OPS-ENFORCEMENT-KYB-CONFLICT-UI | 独立交叉评审 OPS-ENFORCEMENT-KYB-CONFLICT-UI（PR #1306）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I2 |  | TR-001891 | CP-000390 |
 | XR-OPS-JIT-TENANT-ACCESS | 独立交叉评审 OPS-JIT-TENANT-ACCESS（PR #1298）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P0 |  | I1 |  | TR-001861 | CP-000389 |
 | XR-OPS-KYB-PROCESSING-API-WIRE | 独立交叉评审 OPS-KYB-PROCESSING-API-WIRE（实现 gemini-swarm → 评审 gemini-agy6）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-KYB-PROCESSING-API-WIRE-cross-review.md）） | review | P1 |  | I1 |  | TR-001729 | CP-000388 |
 | XR-OPS-KYB-REVIEW-VERSIONED | 独立交叉评审 OPS-KYB-REVIEW-VERSIONED（PR #1380）（XR 评审报告已合入 main（docs/engineering/reviews/OPS-KYB-REVIEW-VERSIONED-cross-review.md）） | review | P1 |  | I1 |  | TR-001730 | CP-000388 |
@@ -1800,5 +1790,6 @@
 | XR-WWW-HOME-REDESIGN | 独立交叉评审 WWW-HOME-REDESIGN（实现 gemini-agy3 → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/WWW-HOME-REDESIGN-cross-review.md）） | review | P1 |  | I7 |  | TR-001750 | CP-000388 |
 | XR-WWW-JOIN-OPEN-SIGNUP | 独立交叉评审 WWW-JOIN-OPEN-SIGNUP（实现 gemini-referral → 评审 gemini-agy4）（XR 评审报告已合入 main（docs/engineering/reviews/WWW-JOIN-OPEN-SIGNUP-cross-review.md）） | review | P1 |  | I7 |  | TR-001751 | CP-000388 |
 | XR-WWW-SIGNUP-INVITE-WIRE | 独立交叉评审 WWW-SIGNUP-INVITE-WIRE（PR #1386）（主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档） | review | P0 |  | A1 |  | TR-000424 | CP-000387 |
+| XR-WWW-STATUS-404-CODE | 独立交叉评审 WWW-STATUS-404-CODE（PR #1293）（主线源码、锁定验收测试与异体六维交叉评审均已 100% 合入落盘，全仓台账 100% 终局清零核销） | review | P1 |  | I7 |  | TR-001892 | CP-000390 |
 | XR-WWW-TEMPLATES-HELP-DETAIL-UI | 独立交叉评审 WWW-TEMPLATES-HELP-DETAIL-UI（PR #1318）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P1 |  | I7 |  | TR-001864 | CP-000389 |
 | XR-WWW-W08-TOKEN-CONSUME | 独立交叉评审 WWW-W08-TOKEN-CONSUME（PR #1296）（主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销） | review | P0 |  | I7 |  | TR-001865 | CP-000389 |

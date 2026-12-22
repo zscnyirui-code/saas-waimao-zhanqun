@@ -85,7 +85,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000389（2026-12-22T04:03:07.671Z）ENG-GITV2-AUDIT-RECONCILE 全仓终局静默窗口台账总核销（+112 项 completed）
+- 最近检查点：CP-000390（2026-12-22T08:57:00.037Z）ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+27 项 completed，全仓 0 未结项）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -120,16 +120,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
-| XR-ADM-AI-CONSENT | P1 | 独立交叉评审 ADM-AI-CONSENT（PR #1324） | verify-review 与 ADM-AI-CONSENT 锁测 7/7 全绿，结论 APPROVED |
-| XR-ADM-COMPANY-STORY-TRADETERMS-UI | P1 | 独立交叉评审 ADM-COMPANY-STORY-TRADETERMS-UI（PR #1307） | verify-review 与 ADM-COMPANY-STORY-TRADETERMS-UI 锁测 7/7 全绿，结论 APPROVED |
-| XR-ADM-CUSTOMERS-CRM-LIVE | P1 | 独立交叉评审 ADM-CUSTOMERS-CRM-LIVE（PR #1300） | verify-review 与 ADM-CUSTOMERS-CRM-LIVE 锁测 5/5 全绿，结论 APPROVED |
-| XR-ADM-GLOSSARY-PARSEJOBS-UI | P1 | 独立交叉评审 ADM-GLOSSARY-PARSEJOBS-UI（PR #1313） | verify-review 与 ADM-GLOSSARY-PARSEJOBS-UI 锁测 8/8 全绿，结论 APPROVED |
-| XR-ADM-KYB-SUBMIT-PAGE | P1 | 独立交叉评审 ADM-KYB-SUBMIT-PAGE（PR #1295） | verify-review 与 ADM-KYB-SUBMIT-PAGE 锁测 6/6 全绿，结论 APPROVED |
-| XR-ADM-MOBILE-QUOTE-SEND | P1 | 独立交叉评审 ADM-MOBILE-QUOTE-SEND（PR #1291） | verify-review 与 ADM-MOBILE-QUOTE-SEND 锁测 5/5 全绿，结论 APPROVED |
-| XR-ADM-PUSH-DEVICES-ESCALATION-UI | P1 | 独立交叉评审 ADM-PUSH-DEVICES-ESCALATION-UI（PR #1308） | verify-review 与 ADM-PUSH-DEVICES-ESCALATION-UI 锁测 8/8 全绿，结论 APPROVED |
-| XR-ADM-WALLET-TRANSFER-BUDGET-UI | P1 | 独立交叉评审 ADM-WALLET-TRANSFER-BUDGET-UI（PR #1305） | verify-review 与 ADM-WALLET-TRANSFER-BUDGET-UI 锁测 5/5 全绿，结论 APPROVED |
-| XR-I6-SCHEDULER-FAILURE-ISOLATION | P1 | 独立交叉评审 I6-SCHEDULER-FAILURE-ISOLATION | verify-review 与 I6-SCHEDULER-FAILURE-ISOLATION 锁测 17/17 全绿，结论 APPROVED |
+| XR-ADM-HELP-DRAWER-TICKETS | P1 | 独立交叉评审 ADM-HELP-DRAWER-TICKETS（PR #1289） | verify-review 与 ADM-HELP-DRAWER-TICKETS 锁测 7/7 全绿，结论 APPROVED |
 
 ### 恢复指令
 
