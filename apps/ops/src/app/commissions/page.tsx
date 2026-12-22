@@ -1,0 +1,85 @@
+const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { OpsShell } from '@/components/ops-shell'
+import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
+
+export const dynamic = 'force-dynamic'
+
+async function loadCommissionPolicy() {
+  if (!hasConfiguredOpsDatabase()) {
+    return { connected: false, enabled: false, rateBps: 0, mode: 'DISABLED', advanceNoticeDays: 30 }
+  }
+  try {
+    const db = await getOpsDb()
+    return await db.asPlatform({ staffId: SYSTEM_STAFF_ID, reason: '运营台读取 E5 平台佣金默认关闭策略状态' }, async (tx) => {
+      const res = await tx.query<{
+        commission_enabled: boolean
+        default_rate_bps: number
+        collection_mode: string
+        advance_notice_days: number
+      }>('SELECT commission_enabled, default_rate_bps, collection_mode, advance_notice_days FROM platform_commission_config LIMIT 1')
+      const row = res.rows[0]
+      return {
+        connected: true,
+        enabled: Boolean(row?.commission_enabled ?? false),
+        rateBps: Number(row?.default_rate_bps ?? 0),
+        mode: String(row?.collection_mode ?? 'DISABLED'),
+        advanceNoticeDays: Number(row?.advance_notice_days ?? 30),
+      }
+    })
+  } catch {
+    return { connected: false, enabled: false, rateBps: 0, mode: 'DISABLED', advanceNoticeDays: 30 }
+  }
+}
+
+export default async function OpsCommissionsPage() {
+  const [locale, t, policy] = await Promise.all([getLocale(), getTranslations(), loadCommissionPolicy()])
+  const isEn = locale === 'en'
+
+  return (
+    <OpsShell
+      current="/wallet-metering"
+      locale={locale}
+      title={isEn ? 'Platform Commission PolicySwitch (Default OFF)' : '平台佣金治理总开关（默认关闭）'}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+    >
+      <div className="space-y-6">
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold text-ink">
+                {isEn ? 'Trade Commission Governance (Decision 94: Default OFF)' : '贸易货款抽佣总开关与阶梯规则（总控决定 94：默认严格关闭）'}
+              </h1>
+              <p className="mt-1 text-sm text-ink-muted">
+                {isEn
+                  ? 'Platform trade commission remains strictly disabled (0 bps). Any future change requires owner authorization and a mandatory 30-day advance public notice.'
+                  : '平台当前严格恪守“零月费、零抽佣、不碰货款”承诺，佣金计提处于关闭状态（0 bps）。未来任何费率变更须经所有者双人审批并提前至少 30 天公开公告。'}
+              </p>
+            </div>
+            <span className="rounded-full bg-ok-soft px-3.5 py-1.5 text-xs font-semibold text-ok">
+              {policy.enabled ? `ACTIVE (${policy.rateBps} bps)` : isEn ? 'DISABLED · 0% Commission' : '已关闭 · 0% 零抽佣'}
+            </span>
+          </div>
+          <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+              <dt className="text-xs text-ink-muted">{isEn ? 'Global Switch' : '全局计提状态'}</dt>
+              <dd className="mt-1 text-lg font-semibold text-ink">{policy.enabled ? 'ON' : 'OFF (Default)'}</dd>
+            </div>
+            <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+              <dt className="text-xs text-ink-muted">{isEn ? 'Effective Rate' : '当前生效佣金率'}</dt>
+              <dd className="mt-1 text-lg font-semibold text-ink">{(policy.rateBps / 100).toFixed(2)}%</dd>
+            </div>
+            <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+              <dt className="text-xs text-ink-muted">{isEn ? 'Mandatory Notice Window' : '法定提前公告期'}</dt>
+              <dd className="mt-1 text-lg font-semibold text-ink">
+                {policy.advanceNoticeDays} {isEn ? 'days' : '天'}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </OpsShell>
+  )
+}
