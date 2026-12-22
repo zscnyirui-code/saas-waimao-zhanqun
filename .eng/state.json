@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "d78fc986c885dce37cd272fa9e28e8d78696aff0d6536d874d976cd6f22ac328",
+  "head": "1ecd3725d3881abe8fae72479430dd1834a835708524d5b80e28d3723e1cc833",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12137,
+  "seq": 12139,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80900,6 +80900,28 @@
       "status_reason": "XR 评审报告已合入 main（docs/engineering/reviews/ADM-CRM-IMPORT-PREVIEW-cross-review.md）",
       "title": "独立交叉评审 ADM-CRM-IMPORT-PREVIEW（实现 gemini-agy2 → 评审 gemini-agy4）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "XR-ADM-CUSTOMERS-CRM-LIVE": {
+      "accept": "verify-review 与 ADM-CUSTOMERS-CRM-LIVE 锁测 5/5 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T08:26:48.931Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-CUSTOMERS-CRM-LIVE",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "完成 P1 任务 ADM-CUSTOMERS-CRM-LIVE（PR #1300）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 5/5 通过，tsc --noEmit 0 错误，静态与密钥扫描 0 命中；客户工作台实时 CRM 随访、商机基线与隐私导出删除确认闭环符合规格，报告见 docs/engineering/reviews/ADM-CUSTOMERS-CRM-LIVE-cross-review.md，结论 APPROVED。",
+          "ts": "2026-12-22T08:26:49.210Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 ADM-CUSTOMERS-CRM-LIVE（PR #1300）",
+      "updated_at": "2026-12-22T08:26:49.210Z"
     },
     "XR-ADM-DEVICES-PASSKEYS-UI": {
       "accept": "完成 J2-04 六维与 Tokens v2 / 无障碍 / 会话与通行密钥安全边界核查，通过 verify-tests、vitest、tsc、verify-review 与 secret-scan 门禁并产出 APPROVED 评审报告。",
