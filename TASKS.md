@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1761 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1762 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 3 |
+| 等待依赖（pending） | 4 |
 | 就绪（ready） | 17 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
@@ -46,13 +46,14 @@
 | A7-TICKET-SCREENSHOT-PG | Dot2：普通工单首条消息关联已验证截图（待私有暂存服务提供可核验归属和验证结果的截图引用后再解阻；不得用外链或自报元数据代替。） | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
 | FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测（等 FIX-M-I6-C-R2） | fix | P3 | FIX-M-I6-B |  |  | TR-000189 |  |
 
-## 等待依赖（pending）· 3
+## 等待依赖（pending）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | XR-A7-TICKET-SCREENSHOT-PG | 独立交叉评审 A7-TICKET-SCREENSHOT-PG | review | P1 | A7-TICKET-SCREENSHOT-PG | A7 |  |  |  |
 | XR-FIX-M-J3-C | 独立交叉评审 FIX-M-J3-C | review | P1 | FIX-M-J3-C | J3 |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
+| XR-FU-M-I6-PDF-NORMALIZE | 独立交叉评审 FU-M-I6-PDF-NORMALIZE | review | P2 | FU-M-I6-PDF-NORMALIZE | I6 |  |  |  |
 
 ## 已完成（completed）· 1739
 
