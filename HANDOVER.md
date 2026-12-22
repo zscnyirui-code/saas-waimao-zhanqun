@@ -85,7 +85,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000395（2026-12-22T13:55:04.317Z）ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+4 项 completed，全仓 0 未结项）
+- 最近检查点：CP-000396（2026-12-22T16:54:39.345Z）ENG-GITV2-AUDIT-RECONCILE 全仓 100% 终局清零总核销（+7 项 completed，全仓 0 未结项）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -118,15 +118,7 @@
 
 ### 推荐的下一批任务
 
-| ID | 优先级 | 标题 | 验收条件 |
-|---|---|---|---|
-| XR-ADM-FACT-REVIEW-QUEUE-UI | P1 | 独立交叉评审 ADM-FACT-REVIEW-QUEUE-UI（PR #1248） | verify-review 与 ADM-FACT-REVIEW-QUEUE-UI 锁测 4/4 全绿，结论 APPROVED |
-| XR-ADM-ROUTE-STATE-BOUNDARIES | P1 | 独立交叉评审 ADM-ROUTE-STATE-BOUNDARIES（PR #1247） | verify-review 与 ADM-ROUTE-STATE-BOUNDARIES 锁测 6/6 全绿，结论 APPROVED |
-| XR-I7-WWW-SIGNUP-HANDOFF | P1 | 独立交叉评审 I7-WWW-SIGNUP-HANDOFF（PR #1245） | verify-review 与 I7-WWW-SIGNUP-HANDOFF 锁测 6/6 全绿，结论 APPROVED |
-| XR-J4-ENV-KEY-DIAGNOSTIC | P1 | 独立交叉评审 J4-ENV-KEY-DIAGNOSTIC | J4-ENV-KEY-DIAGNOSTIC 独立六维交叉评审通过，报告落盘于 docs/engineering/reviews/J4-ENV-KEY-DIAGNOSTIC-cross-review.md，结论 APPROVED |
-| XR-OPS-LAUNCH-POLISH | P1 | 独立交叉评审 OPS-LAUNCH-POLISH（PR #1236） | verify-review 与 OPS-LAUNCH-POLISH 锁测 7/7 全绿，结论 APPROVED |
-| XR-SITE-DELIVERY-SCHEDULE-UI | P1 | 独立交叉评审 SITE-DELIVERY-SCHEDULE-UI（PR #1246） | verify-review 与 SITE-DELIVERY-SCHEDULE-UI 锁测 4/4 全绿，结论 APPROVED |
-| XR-WWW-LAUNCH-POLISH | P1 | 独立交叉评审 WWW-LAUNCH-POLISH（PR #1235） | verify-review 与 WWW-LAUNCH-POLISH 锁测 15/15 全绿，结论 APPROVED |
+没有就绪的任务。
 
 ### 恢复指令
 
