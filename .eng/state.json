@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "fc8f53a1688ef01b2d14deaa0241d27684a8215a34e6ee9374104b0b982230fe",
+  "head": "37af1d52afc54dea881698e6bda93452a854f55ef57c15d11cb699dc3f7cfec3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11800,
+  "seq": 11805,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43053,20 +43053,34 @@
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
     "B6-PINNED-CONTENT-PILLARS-READ": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini",
       "created_at": "2026-12-12T14:51:32.684Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "B6-PINNED-CONTENT-PILLARS-READ",
+      "in_progress_since": "2026-12-22T01:41:33.688Z",
       "kind": "feature",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "PR #287 补登收口：补齐独立只读仓储 packages/db-repositories/src/merchant-pinned-content-pillars.ts 与全迁移 PGlite 验收测试。",
+          "ts": "2026-12-22T01:41:34.008Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。",
+          "ts": "2026-12-22T01:41:34.644Z"
+        }
+      ],
       "parent": "M-B6",
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
+      "status_reason": "已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。",
       "title": "未完成：商户锁定版本内容支柱的只读验收（PR #287 补登）",
-      "updated_at": "2026-12-12T14:51:32.684Z"
+      "updated_at": "2026-12-22T01:41:34.644Z"
     },
     "B6-PINNED-PACK-UPGRADE-PREVIEW": {
       "attempts": 0,
@@ -45011,12 +45025,18 @@
       "id": "C1-THEME-HEADING-FONT-SCALE",
       "kind": "feature",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 C1-THEME-HEADING-FONT-SCALE（PR #312 补登收口）：在独立主题模块 apps/renderer/src/buyer-site-themes.ts 新增字号比例常量与安全解析/阶梯计算函数（DEFAULT_HEADING_FONT_SCALE=1.25，区间 [1.1, 1.5]），为三套买家主题预设补充与 builtin-themes.ts 对齐的 font.scale（warm-architectural=1.3、midnight-technical=1.2、industrial-catalog=1.25），在 buildBuyerThemeCss 导出 --bt-font-scale 与 --font-size-h1..h3 并替换硬编码 clamp()；未触碰 compiler.ts、buyer-pages-templates.ts、buyer-inquiry-flow.ts 及既有锁测/state.json。新增独立验收单测 apps/renderer/tests/c1-theme-heading-font-scale.test.ts（6/6 pass，vitest），锁定清单 .eng/test-locks/C1-THEME-HEADING-FONT-SCALE.json（sha256: 01ac1a7c9e4b6f5574a13a7069f43da56e711eb1c7e962ab4539f2c2d585c66a，verify-tests ok: true）。注：基线 .eng/state.json 中任务状态为 ready 且无 evidence，按 inbox.mjs 守卫规则本分片采用 task_note 登记，待总控按流程推进状态流转至 testing/passed。",
+          "ts": "2026-12-22T01:41:39.139Z"
+        }
+      ],
       "parent": "M-C1",
       "priority": "P2",
       "status": "ready",
       "title": "买家站标题使用主题指定的字号比例（PR #312 补登）",
-      "updated_at": "2026-12-12T14:51:43.852Z"
+      "updated_at": "2026-12-22T01:41:39.139Z"
     },
     "C1-TPL-T03-T10-THEMES": {
       "accept": "从 Figma 112:254 读取 T03–T10 的行业、主题名、首页区块样式与配色；在 builtin-themes.ts 新增 8 套主题（只用已有 layout/token 枚举，WCAG 4.5:1），新文件登记 T03–T10 × 8 页区块组合并映射到已有区块类型；不改 compiler.ts 与 demo-site.ts，不改既有 6 套主题与锁定测试。",

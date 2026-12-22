@@ -7,17 +7,23 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 23 |
-| 就绪（ready） | 70 |
+| 就绪（ready） | 69 |
 | 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
-| 测试中（testing） | 0 |
+| 测试中（testing） | 1 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 2 |
 | 已通过（passed） | 1 |
 | 已完成（completed） | 1627 |
 
-## 就绪（ready）· 70
+## 测试中（testing）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登）（已通过 5/5 PGlite 验收测试并生成锁单 .eng/test-locks/B6-PINNED-CONTENT-PILLARS-READ.json（sha256: ee05f1e9db1af2326b6379ca935a0a39a88c3fe7ce75bac5d024542234e136f7）。） | feature | P2 |  | B6 | gemini |  |  |
+
+## 就绪（ready）· 69
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -70,7 +76,6 @@
 | B4-MARKET-CERT-HINTS-READ | B4-11 产品目标市场认证提示只读查询 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30、PKG-34 | B4 |  |  |  |
 | B4-MERCHANT-PRODUCT-COPY-READ-PG | B4-07 商户精确读取本租户单个商品已存的指定语言文案 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-MERCHANT-PRODUCT-DETAIL-PG | B4-02 商户按商品 ID 只读本租户商品主数据 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
-| B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登） | feature | P2 |  | B6 |  |  |  |
 | B6-PUBLISHED-INDUSTRY-DIRECTORY | 未完成：已发布行业目录（等待 A 域租户状态读取）（PR #315 补登） | feature | P2 |  | B6 |  |  |  |
 | C1-THEME-HEADING-FONT-SCALE | 买家站标题使用主题指定的字号比例（PR #312 补登） | feature | P2 |  | C1 |  |  |  |
 | C10-FORM-PRIVACY-POLICY-LINKS | 买家表单链接到本站本语言的隐私政策（PR #324 补登） | feature | P2 |  | C10 |  |  |  |
