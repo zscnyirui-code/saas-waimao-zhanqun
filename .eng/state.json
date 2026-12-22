@@ -7835,7 +7835,7 @@
       }
     }
   },
-  "head": "10f5f9923ad5a789fff0fdbaf50698507f5a57fa279de79ee37cf697e736ce23",
+  "head": "fd5b8161d4089226f3a0370140a421b11a389b2427a99976008c5f44b55382a0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22653,7 +22653,7 @@
     }
   },
   "schema": 1,
-  "seq": 11778,
+  "seq": 11780,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -87244,6 +87244,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "独立交叉评审 ENG-WAVE4-6X-CARBON-DIRECTIVE（实现 gemini-swarm → 评审 gemini-agy6）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "XR-F2-PLAN-FACT-VALIDITY": {
+      "accept": "verify-review 与 F2-PLAN-FACT-VALIDITY 锁测 8/8 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T01:02:44.083Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-F2-PLAN-FACT-VALIDITY",
+      "kind": "review",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 F2-PLAN-FACT-VALIDITY 独立交叉评审：verify-tests 1/1 零篡改，vitest f2-plan-fact-validity.test.ts 8/8 通过；生成当日事实有效期边界、先过滤后轮转、角色权限与重复拒绝零副作用均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T01:02:44.376Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 F2-PLAN-FACT-VALIDITY",
+      "updated_at": "2026-12-22T01:02:44.376Z"
     },
     "XR-FIX-ADM-MOBILE-AUTH-BUILD-BOUNDARY": {
       "accept": "完成 J2-04 六维与 Client/Server 构建边界安全独立交叉评审，落盘评审报告并通过 verify-tests、vitest、tsc、verify-review、secret-scan 门禁。",
