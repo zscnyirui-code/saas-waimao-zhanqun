@@ -460,9 +460,10 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
     .map((a) => renderButton(a, ctx, 'btn btn-primary'))
     .join('')
   const qId = formControlId(asString(props.id, 'utility'), 'q')
+  const indexPath = `/search-index.${ctx.locale}.json`
   const search =
     kind === 'search-results'
-      ? `<form role="search" method="get" action="${escapeHtml(localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale))}" class="utility-search"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form>`
+      ? `<form role="search" method="get" action="${escapeHtml(localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale))}" class="utility-search" data-search-form="true" data-search-index="${escapeHtml(indexPath)}"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form><p class="utility-search-status" role="status" aria-live="polite" data-search-status="true"></p><div class="utility-search-results" data-search-results="true"></div>`
       : ''
   return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
@@ -1316,6 +1317,7 @@ interface InteractiveNeeds {
   readonly hasVideoTrigger: boolean
   readonly hasDialogFallback: boolean
   readonly hasShowcaseControls: boolean
+  readonly hasSearch: boolean
   readonly hasTurnstile: boolean
   readonly ga4MeasurementId: string | null
   readonly metaPixelId: string | null
@@ -1331,6 +1333,7 @@ function hasAnyInteractiveNeed(needs: InteractiveNeeds): boolean {
     needs.hasVideoTrigger ||
     needs.hasDialogFallback ||
     needs.hasShowcaseControls ||
+    needs.hasSearch ||
     needs.ga4MeasurementId !== null ||
     needs.metaPixelId !== null
   )
@@ -1784,16 +1787,62 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasShowcaseControls) {
     parts.push(
-      '  document.querySelectorAll("[data-marquee-toggle]").forEach(function (btn) {',
-      '    btn.addEventListener("click", function () {',
-      '      var sec = btn.closest(".showcase-logo-marquee");',
-      '      var vp = sec && sec.querySelector("[data-marquee-root]");',
-      '      if (!vp) return;',
+      '  (function () {',
+      '    var mqReduced = Boolean(typeof window === "object" && window && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);',
+      '    var mqLang = (document.documentElement && document.documentElement.lang) || "en";',
+      '    var mqCopy = /^zh-(tw|hk|mo|hant)/i.test(mqLang)',
+      '      ? { pause: "暫停", play: "播放", pauseLabel: "暫停自動捲動", playLabel: "恢復自動捲動", pausedMsg: "已暫停自動捲動", playingMsg: "已恢復自動捲動", staticNote: "已啟用減少動態效果，目前為靜態展示" }',
+      '      : /^zh/i.test(mqLang)',
+      '        ? { pause: "暂停", play: "播放", pauseLabel: "暂停自动滚动", playLabel: "恢复自动滚动", pausedMsg: "已暂停自动滚动", playingMsg: "已恢复自动滚动", staticNote: "已启用减少动效，当前为静态展示" }',
+      '        : { pause: "Pause", play: "Play", pauseLabel: "Pause auto-scrolling", playLabel: "Play auto-scrolling", pausedMsg: "Auto-scrolling paused", playingMsg: "Auto-scrolling playing", staticNote: "Static display (reduced motion enabled)" };',
+      '    document.querySelectorAll(".showcase-logo-marquee").forEach(function (sec) {',
+      '      if (sec.getAttribute("data-marquee-motion-bound") === "true") return;',
+      '      var vp = sec.querySelector("[data-marquee-root]");',
+      '      var btn = sec.querySelector("[data-marquee-toggle]");',
+      '      var controls = sec.querySelector(".marquee-controls") || (btn && btn.parentElement);',
+      '      if (!vp || !btn) return;',
+      '      if (mqReduced) {',
+      '        vp.setAttribute("data-marquee-paused", "true");',
+      '        btn.hidden = true;',
+      '        btn.disabled = true;',
+      '        btn.setAttribute("aria-hidden", "true");',
+      '        btn.setAttribute("aria-pressed", "true");',
+      '        if (controls && !controls.querySelector("[data-marquee-static-note]")) {',
+      '          var note = document.createElement("p");',
+      '          note.className = "marquee-static-note";',
+      '          note.setAttribute("data-marquee-static-note", "true");',
+      '          note.setAttribute("role", "status");',
+      '          note.setAttribute("aria-live", "polite");',
+      '          note.textContent = mqCopy.staticNote;',
+      '          controls.appendChild(note);',
+      '        }',
+      '        return;',
+      '      }',
+      '      var statusNode = controls && controls.querySelector("[data-motion-status]");',
+      '      if (!statusNode && controls) {',
+      '        statusNode = document.createElement("span");',
+      '        statusNode.className = "motion-live-status";',
+      '        statusNode.setAttribute("data-motion-status", "true");',
+      '        statusNode.setAttribute("aria-live", "polite");',
+      '        statusNode.setAttribute("aria-atomic", "true");',
+      '        controls.appendChild(statusNode);',
+      '      }',
       '      var paused = vp.getAttribute("data-marquee-paused") === "true";',
-      '      vp.setAttribute("data-marquee-paused", paused ? "false" : "true");',
-      '      btn.textContent = paused ? "Pause" : "Play";',
+      '      var sync = function (announce) {',
+      '        vp.setAttribute("data-marquee-paused", paused ? "true" : "false");',
+      '        btn.setAttribute("aria-pressed", paused ? "true" : "false");',
+      '        btn.setAttribute("aria-label", paused ? mqCopy.playLabel : mqCopy.pauseLabel);',
+      '        btn.textContent = paused ? mqCopy.play : mqCopy.pause;',
+      '        if (announce && statusNode) statusNode.textContent = paused ? mqCopy.pausedMsg : mqCopy.playingMsg;',
+      '      };',
+      '      sync(false);',
+      '      btn.addEventListener("click", function () {',
+      '        if (sec.getAttribute("data-marquee-motion-bound") === "true") return;',
+      '        paused = !paused;',
+      '        sync(true);',
+      '      });',
       '    });',
-      '  });',
+      '  })();',
       '  document.querySelectorAll("[data-before-after-range]").forEach(function (input) {',
       '    input.addEventListener("input", function () {',
       '      var stage = input.closest(".before-after-stage");',
@@ -1816,6 +1865,78 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      });',
       '    });',
       '  });',
+    )
+  }
+  if (flags.hasSearch) {
+    parts.push(
+      '  (function () {',
+      '    var sLang = (document.documentElement && document.documentElement.lang) || "en";',
+      '    var sCopy = /^zh-(tw|hk|mo|hant)/i.test(sLang)',
+      '      ? { empty: "", none: "找不到符合的結果", count: "找到 {n} 筆結果" }',
+      '      : /^zh/i.test(sLang)',
+      '        ? { empty: "", none: "未找到匹配结果", count: "找到 {n} 条结果" }',
+      '        : { empty: "", none: "No matching results found", count: "{n} result(s) found" };',
+      '    var indexCache = {};',
+      '    var loadIndex = function (url) {',
+      '      if (!url || !/^\\/[^/]/.test(url)) return Promise.resolve([]);',
+      '      if (indexCache[url]) return indexCache[url];',
+      '      indexCache[url] = fetch(url)',
+      '        .then(function (r) { return r.ok ? r.json() : []; })',
+      '        .then(function (data) { return Array.isArray(data) ? data : []; })',
+      '        .catch(function () { return []; });',
+      '      return indexCache[url];',
+      '    };',
+      '    document.querySelectorAll("form[data-search-form]").forEach(function (form) {',
+      '      var input = form.querySelector("input[name=\\"q\\"]");',
+      '      var root = form.parentElement || document;',
+      '      var status = root.querySelector("[data-search-status]");',
+      '      var results = root.querySelector("[data-search-results]");',
+      '      var indexUrl = form.getAttribute("data-search-index") || "";',
+      '      if (!input || !results) return;',
+      '      var renderMatches = function (docs, rawQuery) {',
+      '        results.textContent = "";',
+      '        var kw = String(rawQuery || "").trim().toLowerCase();',
+      '        if (!kw) { if (status) status.textContent = sCopy.empty; return; }',
+      '        var terms = kw.split(/\\s+/).filter(Boolean);',
+      '        var hits = docs.filter(function (d) {',
+      '          if (!d || typeof d !== "object") return false;',
+      '          var route = String(d.route || "");',
+      '          if (!route || !/^\\/[^/]?/.test(route)) return false;',
+      '          var hay = [d.title || "", d.excerpt || "", route, Array.isArray(d.keywords) ? d.keywords.join(" ") : ""].join(" ").toLowerCase();',
+      '          return terms.every(function (t) { return hay.indexOf(t) !== -1; });',
+      '        });',
+      '        if (hits.length === 0) { if (status) status.textContent = sCopy.none; return; }',
+      '        if (status) status.textContent = sCopy.count.replace("{n}", String(hits.length));',
+      '        hits.forEach(function (doc) {',
+      '          var art = document.createElement("article");',
+      '          art.className = "utility-search-item";',
+      '          var a = document.createElement("a");',
+      '          a.href = String(doc.route || "/");',
+      '          a.textContent = String(doc.title || doc.route || "");',
+      '          var h3 = document.createElement("h3");',
+      '          h3.appendChild(a);',
+      '          art.appendChild(h3);',
+      '          if (doc.excerpt) {',
+      '            var p = document.createElement("p");',
+      '            p.textContent = String(doc.excerpt);',
+      '            art.appendChild(p);',
+      '          }',
+      '          results.appendChild(art);',
+      '        });',
+      '      };',
+      '      var run = function () {',
+      '        var currentVal = input.value || "";',
+      '        if (!currentVal.trim()) { results.textContent = ""; if (status) status.textContent = sCopy.empty; return; }',
+      '        loadIndex(indexUrl).then(function (docs) { renderMatches(docs, input.value || ""); });',
+      '      };',
+      '      form.addEventListener("submit", function (ev) { ev.preventDefault(); run(); });',
+      '      input.addEventListener("input", run);',
+      '      var qs = new URLSearchParams((typeof window === "object" && window && window.location && window.location.search) || (typeof location === "object" && location && location.search) || "");',
+      '      var initQ = qs.get("q");',
+      '      if (initQ && !input.value) { input.value = initQ; }',
+      '      if (input.value && input.value.trim()) { run(); }',
+      '    });',
+      '  })();',
     )
   }
   if (flags.hasLangSwitcher) {
@@ -1888,6 +2009,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
   let hasVideoTrigger = false
   let hasDialogFallback = false
   let hasShowcaseControls = false
+  let hasSearch = false
   const hasLangSwitcher = settings.header.languageSwitcher && settings.locales.length > 1
   const ga4Raw = settings.analytics.ga4MeasurementId?.trim() ?? ''
   const pixelRaw = settings.analytics.metaPixelId?.trim() ?? ''
@@ -1917,6 +2039,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
         hasVideoTrigger = true
       }
       if (blk.type === 'Showcase' || blk.type === 'Tabs') hasShowcaseControls = true
+      if (blk.type === 'UtilityMessage' && props.kind === 'search-results') hasSearch = true
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
       if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
@@ -1947,6 +2070,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
     hasVideoTrigger,
     hasDialogFallback,
     hasShowcaseControls,
+    hasSearch,
     hasTurnstile,
     ga4MeasurementId,
     metaPixelId,

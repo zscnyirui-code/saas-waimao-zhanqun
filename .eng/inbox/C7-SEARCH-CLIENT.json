@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_set",
+      "id": "C7-SEARCH-CLIENT",
+      "status": "in_progress",
+      "note": "Wave 7 Lane 3 implementing client-side search against same-version static locale index."
+    },
+    {
+      "op": "task_note",
+      "id": "C7-SEARCH-CLIENT",
+      "text": "Modified apps/renderer/src/compiler.ts (UtilityMessage kind=\"search-results\" emits data-search-form, data-search-index=\"/search-index.<locale>.json\", status live region, and results container; added hasSearch flag and self-hosted client search script fetching same-origin static index once and clearing stale results on query switch/no-match/empty). Added locked test apps/renderer/tests/c7-search-client.test.ts (2/2 passed) and .eng/test-locks/C7-SEARCH-CLIENT-tests.json. Full apps/renderer/tests passed (54/54 files, 551/551 tests)."
+    },
+    {
+      "op": "task_set",
+      "id": "C7-SEARCH-CLIENT",
+      "status": "testing",
+      "note": "Locked acceptance test c7-search-client.test.ts (2/2) and full apps/renderer suite (54/54, 551/551) passed; awaiting independent XR / merge."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "C7-SEARCH-CLIENT",
+      "title": "C7-SEARCH-CLIENT: Client-side static index search with zero stale results",
+      "summary": "Added browser-side search script in compiler.ts querying same-origin /search-index.<locale>.json with AND term matching, live status updates, DOM-safe rendering, and full clearing on empty or changed queries. Locked with c7-search-client.test.ts."
+    }
+  ]
+}

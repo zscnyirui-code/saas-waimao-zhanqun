@@ -418,7 +418,7 @@ function renderShowcase(props: Record<string, unknown>, idAttr: string, h: Round
         return `<li class="marquee-item">${img}<span>${h.escapeHtml(asString(logo.name))}</span></li>`
       })
       .join('')
-    body = `<div class="marquee-viewport" data-marquee-root="true"><ul class="marquee-track">${items}</ul></div><div class="marquee-controls"><button type="button" class="btn btn-secondary marquee-toggle" data-marquee-toggle="true">Pause</button></div>`
+    body = `<div class="marquee-viewport" data-marquee-root="true"><ul class="marquee-track">${items}</ul></div><div class="marquee-controls"><button type="button" class="btn btn-secondary marquee-toggle" data-marquee-toggle="true" aria-pressed="false">Pause</button></div>`
   } else if (variant === 'before-after') {
     const rangeId = h.escapeHtml(`${blockId}:compare`)
     const beforeImg = props.beforeImage ? h.renderResolvedImage(props.beforeImage, { className: 'ba-img ba-before' }) : ''
