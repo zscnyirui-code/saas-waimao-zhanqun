@@ -3,8 +3,8 @@
   "trackId": "track-2",
   "label": "商户后台首页与全路由真库接入、零待接入与新租户开箱引导",
   "migrationRange": "1030-1034",
-  "updatedAt": "2026-12-22T22:09:06.306Z",
-  "lastPr": 1831,
+  "updatedAt": "2026-12-22T22:36:32.553Z",
+  "lastPr": 1835,
   "items": {
     "ADM-HOME-LIVE-PG": {
       "id": "ADM-HOME-LIVE-PG",
@@ -21,51 +21,51 @@
       "id": "ADM-ALL-PAGES-ZERO-PENDING",
       "kind": "feature",
       "title": "商户后台全部既有路由页面巡检与真库连通，清零所有待接入占位符并预埋 R3/R4 功能工作区入口",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/[...section]": {
       "id": "ADMIN:/[...section]",
       "kind": "page",
       "app": "admin",
       "route": "/[...section]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/analytics": {
       "id": "ADMIN:/analytics",
       "kind": "page",
       "app": "admin",
       "route": "/analytics",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/analytics/performance": {
       "id": "ADMIN:/analytics/performance",
       "kind": "page",
       "app": "admin",
       "route": "/analytics/performance",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/analytics/weekly": {
       "id": "ADMIN:/analytics/weekly",
@@ -85,13 +85,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/assets/direct-upload",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/assets": {
       "id": "ADMIN:/assets",
@@ -137,39 +137,39 @@
       "kind": "page",
       "app": "admin",
       "route": "/automation/approvals",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/automation": {
       "id": "ADMIN:/automation",
       "kind": "page",
       "app": "admin",
       "route": "/automation",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/content/brand": {
       "id": "ADMIN:/content/brand",
       "kind": "page",
       "app": "admin",
       "route": "/content/brand",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/content/company": {
       "id": "ADMIN:/content/company",
@@ -306,13 +306,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/dashboard-summary",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/dialogs/export-spam-product": {
       "id": "ADMIN:/dialogs/export-spam-product",
@@ -527,26 +527,26 @@
       "kind": "page",
       "app": "admin",
       "route": "/inquiries/studio",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/invite/[token]": {
       "id": "ADMIN:/invite/[token]",
       "kind": "page",
       "app": "admin",
       "route": "/invite/[token]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/legal-hold": {
       "id": "ADMIN:/legal-hold",
@@ -592,13 +592,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/login/recover",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/marketing/accounts": {
       "id": "ADMIN:/marketing/accounts",
@@ -644,13 +644,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/marketing/kill-switch",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/marketing": {
       "id": "ADMIN:/marketing",
@@ -709,13 +709,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/mobile/analytics",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/mobile/approvals": {
       "id": "ADMIN:/mobile/approvals",
@@ -735,13 +735,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/mobile/chat",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/mobile/lists": {
       "id": "ADMIN:/mobile/lists",
@@ -852,13 +852,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/onboarding",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/onboarding/plan-estimate": {
       "id": "ADMIN:/onboarding/plan-estimate",
@@ -878,13 +878,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/onboarding/preflight",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/onboarding/resume-import": {
       "id": "ADMIN:/onboarding/resume-import",
@@ -1034,13 +1034,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/quotes/editor/[quoteId]",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/quotes/editor": {
       "id": "ADMIN:/quotes/editor",
@@ -1151,13 +1151,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/seo",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/seo/redirect-persist": {
       "id": "ADMIN:/seo/redirect-persist",
@@ -1229,26 +1229,26 @@
       "kind": "page",
       "app": "admin",
       "route": "/settings/devices",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/kyb": {
       "id": "ADMIN:/settings/kyb",
       "kind": "page",
       "app": "admin",
       "route": "/settings/kyb",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/members-audit": {
       "id": "ADMIN:/settings/members-audit",
@@ -1268,39 +1268,39 @@
       "kind": "page",
       "app": "admin",
       "route": "/settings/members",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/model/consent": {
       "id": "ADMIN:/settings/model/consent",
       "kind": "page",
       "app": "admin",
       "route": "/settings/model/consent",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/model": {
       "id": "ADMIN:/settings/model",
       "kind": "page",
       "app": "admin",
       "route": "/settings/model",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/model/routing": {
       "id": "ADMIN:/settings/model/routing",
@@ -1346,26 +1346,26 @@
       "kind": "page",
       "app": "admin",
       "route": "/settings/ownership",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings": {
       "id": "ADMIN:/settings",
       "kind": "page",
       "app": "admin",
       "route": "/settings",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/payments": {
       "id": "ADMIN:/settings/payments",
@@ -1437,39 +1437,39 @@
       "kind": "page",
       "app": "admin",
       "route": "/settings/security",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/switch-org": {
       "id": "ADMIN:/settings/switch-org",
       "kind": "page",
       "app": "admin",
       "route": "/settings/switch-org",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/tickets": {
       "id": "ADMIN:/settings/tickets",
       "kind": "page",
       "app": "admin",
       "route": "/settings/tickets",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/settings/two-factor": {
       "id": "ADMIN:/settings/two-factor",
@@ -1554,13 +1554,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/site/pages/live",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/site/pages": {
       "id": "ADMIN:/site/pages",
@@ -1580,13 +1580,13 @@
       "kind": "page",
       "app": "admin",
       "route": "/site/releases",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/site/releases/qa": {
       "id": "ADMIN:/site/releases/qa",
@@ -1645,26 +1645,26 @@
       "kind": "page",
       "app": "admin",
       "route": "/team/member-offboard",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/team/roles-invite": {
       "id": "ADMIN:/team/roles-invite",
       "kind": "page",
       "app": "admin",
       "route": "/team/roles-invite",
-      "status": "completed",
+      "status": "merged_and_verified",
       "dbWired": true,
       "zeroPendingPlaceholder": true,
       "noLocalhostDeadLink": true,
       "uiVerified1440And390": true,
-      "prNumber": 1831,
-      "mergedSha": null
+      "prNumber": 1835,
+      "mergedSha": "0d2d174a71bc1f2cf4ab03ab677462d4205cc9a5"
     },
     "ADMIN:/wallet/billing": {
       "id": "ADMIN:/wallet/billing",
