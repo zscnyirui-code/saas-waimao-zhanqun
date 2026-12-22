@@ -7847,7 +7847,7 @@
       }
     }
   },
-  "head": "36de305e76dd8f0a34c07be195134528d09a7628a10e63aebef21e72831a3340",
+  "head": "f699e7b2fe6fe145b4b05d385348f7ee9e0fcd50376860fd087ab945d049e91a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22665,7 +22665,7 @@
     }
   },
   "schema": 1,
-  "seq": 12123,
+  "seq": 12125,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -91130,6 +91130,28 @@
       "status": "ready",
       "title": "独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT",
       "updated_at": "2026-12-22T06:01:40.438Z"
+    },
+    "XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap": {
+      "accept": "verify-review 与 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap 锁测 2/2 全绿，结论 APPROVED",
+      "attempts": 0,
+      "created_at": "2026-12-22T07:03:28.390Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap 独立交叉评审：verify-tests 1/1 零篡改，vitest i6-scheduler-published-enrollment-overlap.test.ts 2/2 通过；显式追踪与本地发布回执交叠时按租户实时状态清退 missing/SUSPENDED 路由、保留旧无回执联调兼容且恢复后须重新发布均符合规格，结论 APPROVED。",
+          "ts": "2026-12-22T07:03:28.734Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立交叉评审 I6-SCHEDULER-PUBLISHED-ENROLLMENT-overlap",
+      "updated_at": "2026-12-22T07:03:28.734Z"
     },
     "XR-INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "verify-review 与 INQ-NOTIFICATION-RECOVERY-MOUNT 锁测 12/12 全绿，结论 APPROVED",
