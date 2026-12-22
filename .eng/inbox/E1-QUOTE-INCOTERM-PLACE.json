@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-INCOTERM-PLACE",
+      "text": "在 @platform/trade-payments（types.ts、store.ts、payout-and-quotes.ts、quote-preview.ts、index.ts）为 QuoteVersionRecord 与 createQuoteDraft 新增可选 incotermPlace 字段（去两端空格后 1..200 Unicode 码点、拒绝空串/超长/控制字符/非字符串、未填不推断），reviseQuote 按版本快照独立保留且不串单，renderQuoteIncotermPreview 提供中英 HTML（严格转义防 XSS）与纯文本预览。独立锁测 packages/trade-payments/tests/e1-quote-incoterm-place.test.ts（4/4 通过，锁单 .eng/test-locks/locks-e1-quote-incoterm-place-tests.json），trade-payments 全量 13/13 文件 130/130 测试与 tsc --noEmit 全绿。说明：仓库中不存在 packages/control-plane；quotes.createDraft RPC 位于 packages/api-server/src/builtin-procedures.ts:102-115，形式发票预览位于 packages/transactional-docs/src/proforma.ts:290,352，受物理路径隔离禁令约束未改动上述两包。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-21",
+      "task": "E1-QUOTE-INCOTERM-PLACE",
+      "title": "报价草稿修订和双语预览保留贸易术语指定地点",
+      "summary": "在 packages/trade-payments 实现可选 incotermPlace 校验、版本快照保留与双语 XSS 安全预览并锁定验收测试（packages/api-server 与 packages/transactional-docs 因路径隔离未触碰）。"
+    }
+  ]
+}
