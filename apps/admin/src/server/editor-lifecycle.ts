@@ -1,7 +1,7 @@
 // 编辑器生命周期服务端仓储（C3-07 编辑锁 / C3-08 版本差异与回滚 / C3-10 多页管理与 301 重定向）。
 // 所有 SQL 全部在会话租户事务（db.asTenant）内参数化执行，严格遵守 RLS、page.edit 权限与 0410_c3_page.sql 触发器。
 import { AppError, type SiteLocale } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { coreRegistry, isValidRoute, type PageData, type PageType } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
@@ -356,10 +356,13 @@ export async function listSitePages(db: Db, session: PageSession): Promise<SiteP
   })
 }
 
-export async function createSitePage(
-  db: Db,
+type CreateSitePageInput = { route: string; pageType: PageType; locale: SiteLocale; title: string; templatePage?: PageData }
+
+/** 在调用方的成员事务里新建页面：给需要把页面与自己的记录一起提交的模块用 */
+export async function createSitePageInTx(
+  tx: Tx,
   session: PageSession,
-  input: { route: string; pageType: PageType; locale: SiteLocale; title: string; templatePage?: PageData },
+  input: CreateSitePageInput,
 ): Promise<{ pageId: string; route: string; draftVersion: 1 }> {
   if (!isValidRoute(input.route, input.pageType)) {
     throw new AppError('validation_failed', `invalid route ${input.route} for page type ${input.pageType}`)
@@ -369,37 +372,57 @@ export async function createSitePage(
   if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
   const doc: PageDoc = { schemaVersion: 1, locales: { [input.locale]: parsed.page } }
 
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有新建页面权限')
+
+  const site = await tx.query<{ id: string; locales: string[] }>(`SELECT id, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [
+    session.tenantId,
+  ])
+  const siteRow = site.rows[0]
+  if (!siteRow) throw new AppError('not_found', 'site not found')
+  if (!siteRow.locales.includes(input.locale)) throw new AppError('validation_failed', `locale ${input.locale} is not enabled`)
+
+  const inserted = await tx.query<{ id: string }>(
+    `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version)
+     VALUES ($1, $2, $3, $4, $5::jsonb, 1)
+     RETURNING id`,
+    [session.tenantId, siteRow.id, input.route, input.pageType, JSON.stringify(doc)],
+  )
+  const pageId = (inserted.rows[0] as { id: string }).id
+  await tx.query(
+    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
+     VALUES ($1, $2, 1, $3::jsonb, 'USER', $4)`,
+    [session.tenantId, pageId, JSON.stringify(doc), session.userId],
+  )
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1, 'USER', $2, 'page.created', 'page', $3, $4::jsonb)`,
+    [session.tenantId, session.userId, pageId, JSON.stringify({ route: input.route, pageType: input.pageType })],
+  )
+  return { pageId, route: input.route, draftVersion: 1 as const }
+}
+
+/** 在调用方的成员事务里用新内容覆盖某语种草稿，另存一个页面版本 */
+export async function replaceSitePageDraftInTx(tx: Tx, session: PageSession, input: { pageId: string; locale: SiteLocale; page: PageData }): Promise<void> {
+  const parsed = fromPuckData(input.page, coreRegistry)
+  if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有编辑权限')
+  await tx.query(
+    `WITH saved AS (
+       UPDATE page SET draft_data = jsonb_set(draft_data, ARRAY['locales', $3::text], $4::jsonb), draft_version = draft_version + 1, updated_at = now()
+        WHERE tenant_id = $1 AND id = $2
+       RETURNING id, draft_version, draft_data
+     )
+     INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
+     SELECT $1, id, draft_version, draft_data, 'USER', $5 FROM saved`,
+    [session.tenantId, input.pageId, input.locale, JSON.stringify(parsed.page), session.userId],
+  )
+}
+
+export async function createSitePage(db: Db, session: PageSession, input: CreateSitePageInput): Promise<{ pageId: string; route: string; draftVersion: 1 }> {
   try {
-    return await db.asTenant(ctxOf(session), async (tx) => {
-      const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
-      if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有新建页面权限')
-
-      const site = await tx.query<{ id: string; locales: string[] }>(`SELECT id, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [
-        session.tenantId,
-      ])
-      const siteRow = site.rows[0]
-      if (!siteRow) throw new AppError('not_found', 'site not found')
-      if (!siteRow.locales.includes(input.locale)) throw new AppError('validation_failed', `locale ${input.locale} is not enabled`)
-
-      const inserted = await tx.query<{ id: string }>(
-        `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version)
-         VALUES ($1, $2, $3, $4, $5::jsonb, 1)
-         RETURNING id`,
-        [session.tenantId, siteRow.id, input.route, input.pageType, JSON.stringify(doc)],
-      )
-      const pageId = (inserted.rows[0] as { id: string }).id
-      await tx.query(
-        `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
-         VALUES ($1, $2, 1, $3::jsonb, 'USER', $4)`,
-        [session.tenantId, pageId, JSON.stringify(doc), session.userId],
-      )
-      await tx.query(
-        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-         VALUES ($1, 'USER', $2, 'page.created', 'page', $3, $4::jsonb)`,
-        [session.tenantId, session.userId, pageId, JSON.stringify({ route: input.route, pageType: input.pageType })],
-      )
-      return { pageId, route: input.route, draftVersion: 1 as const }
-    })
+    return await db.asTenant(ctxOf(session), (tx) => createSitePageInTx(tx, session, input))
   } catch (e) {
     if (!(e instanceof AppError) && (e as { code?: string } | null)?.code === '23505') {
       throw new AppError('conflict', `route or page type already exists: ${input.route}`)

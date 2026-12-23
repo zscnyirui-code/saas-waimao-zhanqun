@@ -1,4 +1,5 @@
 import { getDb } from './db'
+import { factLabel, factText, loadUsableFacts } from './marketing-evidence'
 import type { AdminSession } from './session'
 
 export interface SocialInteractionItem {
@@ -35,18 +36,27 @@ export interface ContentHubArticleItem {
   readonly summary: string
   readonly gatedDownload: boolean
   readonly factVerified: boolean
+  readonly sitePageId: string | null
+  /** 页面已在当前线上版本里，可以标为已发布 */
+  readonly inLiveRelease: boolean
   readonly leadCaptureCount: number
   readonly status: string
   readonly publishedAt: string | null
   readonly updatedAt: string
 }
 
+export interface CitableFact {
+  readonly id: string
+  readonly label: string
+  readonly text: string
+}
+
 export interface MarketingCampaignItem {
   readonly id: string
   readonly campaignName: string
   readonly channel: string
-  readonly campaignType: string
-  readonly objective: string
+  readonly campaignType: string | null
+  readonly objective: string | null
   readonly landingSlug: string
   readonly headline: string
   readonly offerCta: string
@@ -54,15 +64,53 @@ export interface MarketingCampaignItem {
   readonly utmMedium: string
   readonly utmCampaign: string
   readonly budgetMinor: number
-  readonly spendMinor: number
   readonly currency: string
-  readonly visitsCount: number
+  /** null：本站还没有任何访问统计，访问数未知 */
+  readonly visitsCount: number | null
   readonly inquiriesCount: number
-  readonly quotedValueMinor: number
+  readonly wonDealsCount: number
   readonly status: string
+  readonly landingPageId: string | null
+  readonly landingLocale: string | null
+  readonly landingInLiveRelease: boolean
   readonly startDate: string | null
   readonly endDate: string | null
 }
+
+const LIVE_PAGE_IDS = `SELECT p.entry ->> 'id'
+              FROM site s
+              JOIN site_release r ON r.tenant_id = s.tenant_id AND r.site_id = s.id AND r.id = s.current_release_id AND r.status = 'LIVE'
+              JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+             CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS p(entry)
+             WHERE s.tenant_id = $1::uuid`
+
+// F8-03 效果汇总直接从访问事件、询盘和商机按落地页路径归因（路径可带一段语言前缀），不维护会漂移的计数列。
+export const CAMPAIGN_ROWS_SQL = `
+  WITH live_pages(id) AS (${LIVE_PAGE_IDS}),
+  leads AS (
+    SELECT i.id, split_part(split_part(regexp_replace(i.landing_url, '^https?://[^/]+', ''), '?', 1), '#', 1) AS path
+      FROM inquiry i
+     WHERE i.tenant_id = $1::uuid AND i.landing_url LIKE '%/lp/%' AND NOT i.is_test AND i.status <> 'SPAM'
+  ),
+  views AS (
+    SELECT e.page_path AS path FROM analytics_event e
+     WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.page_path LIKE '%/lp/%'
+  ),
+  measured(ok) AS (SELECT EXISTS (SELECT 1 FROM analytics_event e WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW'))
+  SELECT c.id, c.campaign_name, c.channel, c.campaign_type, c.objective, c.landing_slug, c.headline, c.offer_cta,
+         c.utm_source, c.utm_medium, c.utm_campaign, c.budget_minor::text AS budget_minor, c.currency, c.status,
+         c.start_date::text AS start_date, c.end_date::text AS end_date, c.landing_page_id, c.activated_release_id,
+         (SELECT l FROM page p, jsonb_object_keys(p.draft_data->'locales') l WHERE p.tenant_id = c.tenant_id AND p.id = c.landing_page_id LIMIT 1) AS landing_locale,
+         c.landing_page_id::text IN (SELECT id FROM live_pages) AS landing_in_live_release,
+         CASE WHEN (SELECT ok FROM measured) THEN (SELECT count(*)::int FROM views v WHERE v.path ~ lp.pattern) END AS visits_count,
+         (SELECT count(*)::int FROM leads l WHERE l.path ~ lp.pattern) AS inquiries_count,
+         (SELECT count(*)::int FROM deal d JOIN leads l ON l.id = d.inquiry_id
+           WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND l.path ~ lp.pattern) AS won_deals_count
+    FROM marketing_campaign c
+   CROSS JOIN LATERAL (SELECT '^(/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?)?/lp/' || c.landing_slug || '/?$' AS pattern) lp
+   WHERE c.tenant_id = $1::uuid
+   ORDER BY c.created_at DESC
+   LIMIT 50`
 
 export async function loadF5InteractionsWorkspace(session: AdminSession): Promise<{
   readonly items: readonly SocialInteractionItem[]
@@ -119,19 +167,24 @@ export async function loadF5InteractionsWorkspace(session: AdminSession): Promis
   }
 }
 
-export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<readonly ContentHubArticleItem[]> {
+export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<{
+  readonly articles: readonly ContentHubArticleItem[]
+  readonly facts: readonly CitableFact[]
+}> {
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
-        `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at
+        `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
+                site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release
          FROM content_hub_article
          WHERE tenant_id = $1::uuid
          ORDER BY updated_at DESC
          LIMIT 50`,
         [session.tenantId],
       )
-      return res.rows.map((r) => ({
+      const facts = await loadUsableFacts(tx, session.tenantId, null)
+      const articles = res.rows.map((r) => ({
         id: String(r.id),
         contentKind: String(r.content_kind),
         slug: String(r.slug),
@@ -140,14 +193,17 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
         summary: String(r.summary),
         gatedDownload: Boolean(r.gated_download),
         factVerified: Boolean(r.fact_verified),
+        sitePageId: typeof r.site_page_id === 'string' ? r.site_page_id : null,
+        inLiveRelease: r.in_live_release === true,
         leadCaptureCount: Number(r.lead_capture_count ?? 0),
         status: String(r.status),
         publishedAt: r.published_at instanceof Date ? r.published_at.toISOString() : typeof r.published_at === 'string' ? r.published_at : null,
         updatedAt: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
       }))
+      return { articles, facts: facts.map((f) => ({ id: f.id, label: factLabel(f.attributeKey), text: factText(f) })) }
     })
   } catch {
-    return []
+    return { articles: [], facts: [] }
   }
 }
 
@@ -155,22 +211,13 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<Record<string, unknown>>(
-        `SELECT id, campaign_name, channel, campaign_type, objective, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign,
-                budget_minor, spend_minor, currency, visits_count, inquiries_count, quoted_value_minor, status,
-                start_date::text AS start_date, end_date::text AS end_date
-         FROM marketing_campaign
-         WHERE tenant_id = $1::uuid
-         ORDER BY created_at DESC
-         LIMIT 50`,
-        [session.tenantId],
-      )
+      const res = await tx.query<Record<string, unknown>>(CAMPAIGN_ROWS_SQL, [session.tenantId])
       return res.rows.map((r) => ({
         id: String(r.id),
         campaignName: String(r.campaign_name),
         channel: String(r.channel),
-        campaignType: String(r.campaign_type ?? 'PAID_SEARCH'),
-        objective: String(r.objective ?? 'RFQ_LEAD_GEN'),
+        campaignType: typeof r.campaign_type === 'string' ? r.campaign_type : null,
+        objective: typeof r.objective === 'string' ? r.objective : null,
         landingSlug: String(r.landing_slug),
         headline: String(r.headline),
         offerCta: String(r.offer_cta),
@@ -178,11 +225,13 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
         utmMedium: String(r.utm_medium),
         utmCampaign: String(r.utm_campaign),
         budgetMinor: Number(r.budget_minor ?? 0),
-        spendMinor: Number(r.spend_minor ?? 0),
         currency: String(r.currency ?? 'USD'),
-        visitsCount: Number(r.visits_count ?? 0),
-        inquiriesCount: Number(r.inquiries_count ?? 0),
-        quotedValueMinor: Number(r.quoted_value_minor ?? 0),
+        visitsCount: typeof r.visits_count === 'number' ? r.visits_count : null,
+        inquiriesCount: Number(r.inquiries_count),
+        wonDealsCount: Number(r.won_deals_count),
+        landingPageId: typeof r.landing_page_id === 'string' ? r.landing_page_id : null,
+        landingLocale: typeof r.landing_locale === 'string' ? r.landing_locale : null,
+        landingInLiveRelease: r.landing_in_live_release === true,
         status: String(r.status),
         startDate: r.start_date ? String(r.start_date).slice(0, 10) : null,
         endDate: r.end_date ? String(r.end_date).slice(0, 10) : null,

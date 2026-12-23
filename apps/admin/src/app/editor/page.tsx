@@ -24,7 +24,7 @@ const USABLE_FACT = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_unti
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 type EditorPageProps = {
-  searchParams?: Promise<{ pageId?: string | string[] }>
+  searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[] }>
 }
 
 function formatFactValue(value: unknown): string {
@@ -92,8 +92,10 @@ async function loadPageDraftById(
 export default async function EditorPage(props?: EditorPageProps) {
   const session = await requireSession()
   const t = await getTranslations('editor')
-  const locale: EditorLocale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
+  // 链接可以指明内容语言（例如中文界面打开英文文章页）；没指明时跟随界面语言
+  const requestedLocale = resolvedParams?.locale
+  const locale: EditorLocale = requestedLocale === 'en' || requestedLocale === 'zh-CN' ? requestedLocale : (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const rawPageId = typeof resolvedParams?.pageId === 'string' ? resolvedParams.pageId.trim() : undefined
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 

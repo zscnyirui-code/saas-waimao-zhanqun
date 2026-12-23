@@ -20,8 +20,8 @@ export default async function SocialInteractionsPage() {
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Social Engagement & Lead Conversion' : '社媒互动收件箱与高意向转询盘'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Aggregate LinkedIn, Facebook, Instagram, YouTube & TikTok comments/DMs, approve fact-grounded replies (outbound channel auto-delivery disabled), and convert RFQs into inquiries.'
-                : '统一承接 LinkedIn、Facebook、Instagram、YouTube 与 TikTok 评论私信，人工审批事实回复草稿（外部社媒自动投递未开启，无回执不标已发送），高意向买家一键转入询盘收件箱。'}
+                ? 'Aggregate LinkedIn, Facebook, Instagram, YouTube & TikTok comments/DMs, approve reply drafts (outbound channel auto-delivery disabled), and convert RFQs into inquiries.'
+                : '统一承接 LinkedIn、Facebook、Instagram、YouTube 与 TikTok 评论私信，人工审批回复草稿（外部社媒自动投递未开启，无回执不标已发送），高意向买家一键转入询盘收件箱。'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -70,8 +70,8 @@ export default async function SocialInteractionsPage() {
                               ? 'Approved Reply Draft (Outbound provider disabled — not yet delivered):'
                               : '已人工批准回复草稿（外部社媒投递未开启，尚未发出回执）：'
                             : isEn
-                              ? 'Fact-Checked Reply Draft (Requires Human Approval):'
-                              : 'AI 事实核验回复草稿（需人工确认批准）：'}
+                              ? 'Reply Draft (Requires Human Approval):'
+                              : '回复草稿（需人工批准）：'}
                         </p>
                         <p className="mt-1">{item.aiReplyDraft}</p>
                       </div>
@@ -177,7 +177,7 @@ export default async function SocialInteractionsPage() {
                   type="submit"
                   className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
                 >
-                  {isEn ? 'Ingest & Run AI Intent Triage' : '入库并生成事实核验草稿'}
+                  {isEn ? 'Save & Triage' : '入库并生成回复草稿'}
                 </button>
               </form>
             </section>
@@ -207,6 +207,17 @@ export default async function SocialInteractionsPage() {
                   <option value="DRAFT_REPLY">{isEn ? 'Prepare Reply Draft Only' : '自动生成待审回复草稿'}</option>
                   <option value="HIDE_SPAM">{isEn ? 'Hide Spam / Crypto Links' : '自动折叠垃圾广告评论'}</option>
                 </select>
+                <label className="block text-xs font-medium text-ink">
+                  {isEn ? 'Daily limit' : '每日上限'}
+                  <input
+                    name="dailyCap"
+                    type="number"
+                    min={1}
+                    max={500}
+                    defaultValue={30}
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
                 <button
                   type="submit"
                   className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
@@ -217,11 +228,25 @@ export default async function SocialInteractionsPage() {
               {data.rules.length > 0 ? (
                 <ul className="mt-4 space-y-2 text-xs">
                   {data.rules.map((r) => (
-                    <li key={r.id} className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-canvas px-3 py-2">
                       <span className="font-medium text-ink">
                         {r.ruleName} ({r.keywordPattern})
                       </span>
-                      <span className="text-ink-muted">{r.actionKind}</span>
+                      <span className="text-ink-muted">
+                        {r.actionKind} · {isEn ? `up to ${r.dailyCap}/day` : `每日上限 ${r.dailyCap} 条`}
+                      </span>
+                      <form method="POST" action="/api/r3/marketing">
+                        <input type="hidden" name="action" value="toggle_rule" />
+                        <input type="hidden" name="ruleId" value={r.id} />
+                        <input type="hidden" name="enabled" value={r.enabled ? 'false' : 'true'} />
+                        <input type="hidden" name="returnTo" value="/marketing/interactions" />
+                        <button
+                          type="submit"
+                          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                        >
+                          {r.enabled ? (isEn ? 'Disable' : '停用') : isEn ? 'Enable' : '启用'}
+                        </button>
+                      </form>
                     </li>
                   ))}
                 </ul>
