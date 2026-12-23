@@ -78,6 +78,10 @@ ALTER FUNCTION a1_record_signup_legal_acceptance(uuid, uuid, text, text, inet) O
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 
 -- 3) 前向覆盖 a1_self_service_provision_workspace，移除硬编码 v2.0/v1.1 legal_acceptance 写入
+-- 该函数在 1030 中已将属主转为 app_platform；必须先切至 app_platform 再 CREATE OR REPLACE
+GRANT CREATE ON SCHEMA public TO app_platform;
+SET LOCAL ROLE app_platform;
+
 CREATE OR REPLACE FUNCTION a1_self_service_provision_workspace(
   p_email            text,
   p_workspace_name   text,
@@ -226,6 +230,6 @@ COMMENT ON FUNCTION a1_self_service_provision_workspace(text, text, text, text, 
 
 REVOKE ALL ON FUNCTION a1_self_service_provision_workspace(text, text, text, text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION a1_self_service_provision_workspace(text, text, text, text, text, text) TO app_auth;
-GRANT CREATE ON SCHEMA public TO app_platform;
-ALTER FUNCTION a1_self_service_provision_workspace(text, text, text, text, text, text) OWNER TO app_platform;
+
+RESET ROLE;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
