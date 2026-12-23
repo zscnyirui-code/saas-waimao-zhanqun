@@ -11,7 +11,11 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
   }
   const url = new URL(request.url)
-  const dataset = url.searchParams.get('export') ?? 'inquiries'
+  const dataset = (url.searchParams.get('export') ?? 'inquiries').trim().toLowerCase()
+  const allowedDatasets = ['inquiries', 'products'] as const
+  if (!(allowedDatasets as readonly string[]).includes(dataset)) {
+    return NextResponse.json({ code: 'invalid_export_dataset', allowed: allowedDatasets }, { status: 400 })
+  }
   const db = await getDb()
 
   const csvContent = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
