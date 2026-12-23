@@ -240,18 +240,24 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
   }
 }
 
-function validateAcceptedLegalKinds(raw: readonly AcceptedLegalVersionInput[] | undefined): boolean {
+function extractAcceptedLegalVersions(raw: readonly AcceptedLegalVersionInput[] | undefined): Map<string, string> | null {
   if (!Array.isArray(raw) || raw.length === 0) {
-    return false
+    return null
   }
-  const acceptedKinds = new Set<SignupLegalDocKind>()
+  const byDbDocType = new Map<string, string>()
   for (const item of raw) {
     if (!item || typeof item.kind !== 'string' || typeof item.version !== 'string') continue
     const kind = item.kind.trim().toUpperCase() as SignupLegalDocKind
-    if (!(kind in DB_DOC_TYPE_BY_SIGNUP_KIND)) continue
-    acceptedKinds.add(kind)
+    const dbDocType = DB_DOC_TYPE_BY_SIGNUP_KIND[kind]
+    const version = item.version.trim()
+    if (!dbDocType || !version) continue
+    byDbDocType.set(dbDocType, version)
   }
-  return REQUIRED_SIGNUP_LEGAL_KINDS.every((reqKind) => acceptedKinds.has(reqKind))
+  const requiredDbDocTypes = REQUIRED_SIGNUP_LEGAL_KINDS.map((k) => DB_DOC_TYPE_BY_SIGNUP_KIND[k])
+  if (!requiredDbDocTypes.every((t) => byDbDocType.has(t))) {
+    return null
+  }
+  return byDbDocType
 }
 
 export type CompleteSignupResult =
@@ -282,6 +288,12 @@ class ReferralValidationAbort extends Error {
 
 class LegalVersionsUnavailableAbort extends Error {}
 
+class LegalVersionChangedAbort extends Error {
+  constructor(public readonly effectiveVersions: readonly { readonly docType: string; readonly version: string }[]) {
+    super('Submitted legal document version does not match current effective version')
+  }
+}
+
 export async function completeSelfServiceSignupInPg(input: {
   readonly email: string
   readonly challengeId: string
@@ -299,7 +311,8 @@ export async function completeSelfServiceSignupInPg(input: {
     return { ok: false, status: 400, payload: { code: 'invalid_input', reason: slugRes.reason } }
   }
 
-  if (!validateAcceptedLegalKinds(input.acceptedLegalVersions)) {
+  const acceptedByDbDocType = extractAcceptedLegalVersions(input.acceptedLegalVersions)
+  if (!acceptedByDbDocType) {
     return { ok: false, status: 400, payload: { code: 'legal_acceptance_required' } }
   }
 
@@ -345,6 +358,11 @@ export async function completeSelfServiceSignupInPg(input: {
       if (!requiredDbDocTypes.every((t) => effectiveByDocType.has(t))) {
         throw new LegalVersionsUnavailableAbort('Missing effective legal_document_version rows')
       }
+      // 严禁静默绑定用户未曾确认的新版本：客户端展示并提交的版本号必须与库中当前生效版本完全一致
+      const mismatched = requiredDbDocTypes.some((t) => acceptedByDbDocType.get(t) !== effectiveByDocType.get(t))
+      if (mismatched) {
+        throw new LegalVersionChangedAbort(requiredDbDocTypes.map((docType) => ({ docType, version: effectiveByDocType.get(docType) as string })))
+      }
 
       const res = await tx.query<{
         out_tenant_id: string
@@ -369,12 +387,12 @@ export async function completeSelfServiceSignupInPg(input: {
       }
 
       for (const dbDocType of requiredDbDocTypes) {
-        const effectiveVersion = effectiveByDocType.get(dbDocType) as string
+        const acceptedVersion = acceptedByDbDocType.get(dbDocType) as string
         await tx.query(
           `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by, ip)
            VALUES ($1::uuid, $2, $3, $4::uuid, $5::inet)
            ON CONFLICT (tenant_id, doc_type, doc_version) DO NOTHING`,
-          [row.out_tenant_id, dbDocType, effectiveVersion, row.out_user_id, input.acceptedIp ?? null],
+          [row.out_tenant_id, dbDocType, acceptedVersion, row.out_user_id, input.acceptedIp ?? null],
         )
       }
 
@@ -411,6 +429,13 @@ export async function completeSelfServiceSignupInPg(input: {
   } catch (err) {
     if (err instanceof LegalVersionsUnavailableAbort) {
       return { ok: false, status: 503, payload: { code: 'legal_versions_unavailable' } }
+    }
+    if (err instanceof LegalVersionChangedAbort) {
+      return {
+        ok: false,
+        status: 409,
+        payload: { code: 'legal_version_changed', effectiveVersions: err.effectiveVersions },
+      }
     }
     if (err instanceof ReferralValidationAbort) {
       return {

@@ -27,10 +27,10 @@ import { POST as postComplete } from '@/app/api/signup/complete/route'
 import { POST as postEmailCode } from '@/app/api/signup/email-code/route'
 
 const FULL_LEGAL_ACCEPTANCE = [
-  { kind: 'TERMS', version: 'v2.0' },
-  { kind: 'PRIVACY', version: 'v2.0' },
-  { kind: 'ACCEPTABLE_USE', version: 'v1.1' },
-  { kind: 'DPA', version: 'v2.0' },
+  { kind: 'TERMS', version: '2026-10-01' },
+  { kind: 'PRIVACY', version: '2026-10-01' },
+  { kind: 'ACCEPTABLE_USE', version: '2026-10-01' },
+  { kind: 'DPA', version: '2026-10-01' },
 ]
 
 describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance', () => {
@@ -244,5 +244,58 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
     expect(legalInserts.every((q) => q.params?.[2] === '2026-10-01')).toBe(true)
     expect(legalInserts[0]?.params?.[4]).toBe('203.0.113.10')
     expect(mockCookieSet).toHaveBeenCalledOnce()
+  })
+
+  it('returns 409 legal_version_changed when client submits stale versions instead of silently binding newer ones', async () => {
+    const queries: string[] = []
+    mockGetDb.mockResolvedValue({
+      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string) => {
+            queries.push(sql)
+            if (sql.includes('FROM legal_document_version')) {
+              return {
+                rows: [
+                  { doc_type: 'TERMS', version: '2026-12-01' },
+                  { doc_type: 'PRIVACY', version: '2026-12-01' },
+                  { doc_type: 'AUP', version: '2026-12-01' },
+                  { doc_type: 'DPA', version: '2026-12-01' },
+                ],
+              }
+            }
+            return { rows: [] }
+          },
+        }),
+    })
+
+    const codeRes = await postEmailCode(
+      new Request('http://localhost:3100/api/signup/email-code', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
+        body: JSON.stringify({ email: 'stale-legal@example.com' }),
+      }),
+    )
+    const challenge = await codeRes.json()
+
+    const res = await postComplete(
+      new Request('http://localhost:3100/api/signup/complete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
+        body: JSON.stringify({
+          email: 'stale-legal@example.com',
+          challengeId: challenge.challengeId,
+          code: challenge.devCode,
+          workspaceName: 'Stale Legal Co',
+          workspaceSlug: 'stale-legal-co',
+          acceptedLegalVersions: FULL_LEGAL_ACCEPTANCE,
+        }),
+      }),
+    )
+    expect(res.status).toBe(409)
+    const body = await res.json()
+    expect(body.code).toBe('legal_version_changed')
+    expect(body.effectiveVersions).toHaveLength(4)
+    expect(queries.some((sql) => sql.includes('a1_self_service_provision_workspace'))).toBe(false)
+    expect(mockCookieSet).not.toHaveBeenCalled()
   })
 })
