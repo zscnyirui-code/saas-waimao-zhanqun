@@ -28,7 +28,7 @@ export default async function SearchPerformancePage() {
                 {queries.map((q) => {
                   const ctr = q.impressions > 0 ? ((q.clicks / q.impressions) * 100).toFixed(1) : '0.0'
                   const posText = q.avgPositionTenths === null ? 'Unknown' : `#${(q.avgPositionTenths / 10).toFixed(1)}`
-                  const isUnverified = q.telemetryProvenance === 'LEGACY_UNSOURCED' || q.telemetryProvenance === 'MANUAL_UNVERIFIED'
+                  const isUnverified = q.telemetryProvenance !== 'GSC_VERIFIED' && q.telemetryProvenance !== 'BING_VERIFIED'
                   return (
                     <li key={q.id} className="space-y-1.5 py-3.5 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,8 +86,6 @@ export default async function SearchPerformancePage() {
                   >
                     <option value="MANUAL_UNVERIFIED">{isEn ? 'Manual Entry (Unverified)' : '手工录入（未核验）'}</option>
                     <option value="MANUAL_IMPORT_CSV">{isEn ? 'CSV Export Import' : '控制台导出 CSV'}</option>
-                    <option value="GSC_VERIFIED">{isEn ? 'GSC Verified Snapshot' : 'GSC 核验快照'}</option>
-                    <option value="BING_VERIFIED">{isEn ? 'Bing Webmaster Snapshot' : 'Bing 核验快照'}</option>
                   </select>
                 </label>
               </div>
@@ -101,7 +99,7 @@ export default async function SearchPerformancePage() {
                 />
               </label>
               <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Existing Site Page Route' : '已存在的站点页面路径'}
+                {isEn ? 'Live Page Path' : '已上线的页面路径'}
                 <input
                   name="pagePath"
                   required

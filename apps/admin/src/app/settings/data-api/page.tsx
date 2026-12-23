@@ -62,9 +62,27 @@ export default async function DataExportAndOpenApiPage() {
             <h2 className="text-base font-semibold text-ink">
               {isEn ? 'Scoped Open API Keys (One-Time Receipt)' : '开放接口密钥（签发返回一次性明文，库内仅存 SHA-256）'}
             </h2>
-            <form method="POST" action="/api/r3r4/growth" className="mt-4 flex gap-2">
+            <form method="POST" action="/api/r3r4/growth" className="mt-4 flex flex-wrap gap-2">
               <input type="hidden" name="action" value="create_api_key" />
               <input type="hidden" name="returnTo" value="/settings/data-api" />
+              <fieldset className="flex w-full flex-wrap gap-x-4">
+                <legend className="text-xs text-ink-muted">
+                  {isEn ? 'Data this key can read (select at least one)' : '这把密钥可读取的数据（至少选一项）'}
+                </legend>
+                {(
+                  [
+                    ['inquiries:read', 'Inquiries', '询盘'],
+                    ['products:read', 'Products', '产品'],
+                    ['quotes:read', 'Quotes', '报价'],
+                    ['trade_show_leads:read', 'Trade show leads', '展会线索'],
+                  ] as const
+                ).map(([scope, en, zh]) => (
+                  <label key={scope} className="flex min-h-11 items-center gap-2 text-xs text-ink">
+                    <input type="checkbox" name="scopes" value={scope} className="size-4" />
+                    {isEn ? en : zh}
+                  </label>
+                ))}
+              </fieldset>
               <input
                 name="keyLabel"
                 required

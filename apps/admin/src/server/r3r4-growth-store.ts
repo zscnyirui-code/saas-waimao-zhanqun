@@ -1,3 +1,4 @@
+import type { Tx } from '@platform/db'
 import { getDb } from './db'
 import type { AdminSession } from './session'
 
@@ -72,6 +73,32 @@ export interface OpenApiWorkspaceData {
     readonly lastDryRunAt: string | null
     readonly lastDryRunSignature: string | null
   }[]
+}
+
+const AUDIENCE_MEMBER_SQL: Readonly<Record<string, string>> = {
+  TRADE_SHOW_OPTIN: 'true',
+  GATED_WHITEPAPER_LEADS: `EXISTS (SELECT 1 FROM content_gated_lead_capture c WHERE c.tenant_id = $1::uuid AND c.buyer_email_norm = o.email)`,
+  EXISTING_BUYERS: `EXISTS (SELECT 1 FROM inquiry i JOIN quote q ON q.tenant_id = i.tenant_id AND q.inquiry_id = i.id
+                             WHERE i.tenant_id = $1::uuid AND lower(btrim(i.buyer_email)) = o.email AND q.status IN ('SENT', 'VIEWED', 'ACCEPTED'))`,
+}
+
+/**
+ * F7: people in the audience who recorded an outreach opt-in with a confirmed country and are not on the do-not-send list.
+ * The trade-show capture is the only place an opt-in is recorded today; a download or a quote is not consent.
+ */
+export async function countEligibleAudienceContacts(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
+  const inAudience = AUDIENCE_MEMBER_SQL[audienceSource]
+  if (!inAudience) return 0
+  const res = await tx.query<{ n: number }>(
+    `SELECT count(*)::int AS n
+       FROM (SELECT DISTINCT lower(btrim(buyer_email)) AS email
+               FROM trade_show_lead
+              WHERE tenant_id = $1::uuid AND outreach_consent AND country_verified AND buyer_country IS NOT NULL) o
+      WHERE ${inAudience}
+        AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = $1::uuid AND s.email = o.email)`,
+    [tenantId],
+  )
+  return Number(res.rows[0]?.n ?? 0)
 }
 
 export async function loadD6TradeShowsWorkspace(session: AdminSession): Promise<{
