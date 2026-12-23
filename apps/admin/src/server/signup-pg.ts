@@ -122,7 +122,7 @@ export type IssueSignupChallengeResult =
       readonly payload: { readonly code: 'mail_unavailable' | 'legal_versions_unavailable' }
     }
 
-export async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVersion[] | null> {
+async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVersion[] | null> {
   try {
     const db = await getDb()
     const rows = await db.asAuth({}, async (tx) => {

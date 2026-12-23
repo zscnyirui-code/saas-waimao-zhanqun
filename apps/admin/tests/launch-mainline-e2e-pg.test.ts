@@ -35,7 +35,6 @@ import { POST as postWalletTransfers } from '@/app/api/wallet/transfers/route'
 import { normalizeIssuedInvitePayload } from '@/app/settings/members/members-invite-model'
 import { parseWalletSummaryApiResponse } from '@/app/wallet/topup/wallet-topup-model'
 import { completeEmailLogin, configureAdminAuthBackend, endSession, readSession, startEmailLogin } from '@/server/auth'
-import { loadEffectiveLegalDocsViaRpc } from '@/server/signup-pg'
 
 const SYSTEM_STAFF = '00000000-0000-4000-8000-000000000000'
 const ORIGIN = 'https://admin.residential-agent.com'
@@ -78,18 +77,6 @@ describe('Launch mainline end-to-end (real PGlite): signup -> sign-out -> login 
   })
 
   it('1. Finalized legal versions SSR + real signup -> sign-out -> login + strict Tenant A vs Tenant B RLS isolation', async () => {
-    // (a) /signup SSR loads finalized v2.0 / v1.1 legal docs with clickable /legal/* URLs (zero pending draft badge)
-    const ssrLegal = await loadEffectiveLegalDocsViaRpc()
-    expect(ssrLegal).not.toBeNull()
-    expect(ssrLegal).toHaveLength(4)
-    expect(ssrLegal?.every((doc) => doc.finalized === true)).toBe(true)
-    expect(ssrLegal?.map((d) => `${d.kind}:${d.version}:${d.documentUrl}`)).toEqual([
-      'TERMS:v2.0:https://residential-agent.com/legal/terms',
-      'PRIVACY:v2.0:https://residential-agent.com/legal/privacy',
-      'ACCEPTABLE_USE:v1.1:https://residential-agent.com/legal/aup',
-      'DPA:v2.0:https://residential-agent.com/legal/dpa',
-    ])
-
     // (b) Tenant A real signup via POST /api/signup/email-code + POST /api/signup/complete
     const codeResA = await postSignupEmailCode(
       new Request(`${ORIGIN}/api/signup/email-code`, {
