@@ -144,11 +144,16 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_extension_toggle' } }
         return
       }
+      // None of the listed extensions has a provider or feature behind it yet
+      if (rawEnabled === 'true') {
+        errorResp = { status: 409, body: { code: 'extension_not_connected' } }
+        return
+      }
       await tx.query(
         `INSERT INTO tenant_extension_capability (tenant_id, capability_code, enabled, updated_at)
-         VALUES ($1::uuid, $2, $3, now())
-         ON CONFLICT (tenant_id, capability_code) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()`,
-        [session.tenantId, code, rawEnabled === 'true'],
+         VALUES ($1::uuid, $2, false, now())
+         ON CONFLICT (tenant_id, capability_code) DO UPDATE SET enabled = false, updated_at = now()`,
+        [session.tenantId, code],
       )
     } else {
       errorResp = { status: 400, body: { code: 'unknown_partner_action' } }

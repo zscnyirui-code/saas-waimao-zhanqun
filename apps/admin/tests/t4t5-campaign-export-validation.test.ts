@@ -201,7 +201,7 @@ describe('Dot5 #1867 Track 5 growth provenance, F7 eligibility, G5 nullable rank
         buyerName: 'Unverified Visitor',
         buyerCompany: 'Booth Walk-In Co',
         buyerEmail: 'walkin@visitor.example',
-        sourceMethod: 'CARD_OCR',
+        sourceMethod: 'MANUAL_IMPORT',
       }),
     )
     expect(leadRes.status).toBe(303)
@@ -218,7 +218,7 @@ describe('Dot5 #1867 Track 5 growth provenance, F7 eligibility, G5 nullable rank
     const csvRes = await getGrowthExport(new Request('https://admin.residential-agent.com/api/r3r4/growth?export=trade-show-leads'))
     expect(csvRes.status).toBe(200)
     const csvText = await csvRes.text()
-    expect(csvText).toContain('"walkin@visitor.example","Unknown","CARD_OCR"')
+    expect(csvText).toContain('"walkin@visitor.example","Unknown","MANUAL_IMPORT"')
     expect(csvText).not.toContain('"walkin@visitor.example","DE"')
 
     // Create F7 sequence -> MUST start DRAFT with 0 enrolled, 0 eligible, 0 queued/dispatched

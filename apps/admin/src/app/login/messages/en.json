@@ -34,5 +34,6 @@
   "smsDegradedDetail": "No SMS verification codes are dispatched until the external SMS gateway is connected. Please use your work email to receive a one-time code.",
   "smsResendCountdown": "Resend SMS code in {seconds}s",
   "smsResendReady": "Did not receive the code? You can resend it now.",
-  "smsResendAction": "Resend verification code"
+  "smsResendAction": "Resend verification code",
+  "mailFailed": "We could not send the code. Please try again in a few minutes, or contact support if this keeps happening."
 }

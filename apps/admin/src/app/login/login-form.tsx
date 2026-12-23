@@ -422,7 +422,7 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
             />
             {error ? (
               <p id="email-error" role="alert" className="mt-2 text-sm text-danger">
-                {t(error)}
+                {error === 'mailFailed' ? loginCopy.mailFailed : t(error)}
               </p>
             ) : null}
             <button type="submit" disabled={sending} className={primaryButton}>
