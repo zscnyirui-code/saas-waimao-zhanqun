@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "b39c93fadb9c088f40a32db4043c4d9ad7fc4c1f63797ccb9a5fb01d48cadbd2",
+  "head": "1ab57e82ce964ab7c9f9225c14b3b52f22439f3bbb8103ee5942d6622dddddfb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12352,
+  "seq": 12353,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79287,6 +79287,22 @@
       "status_reason": "主线已合入交付（commit eb575c515）",
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS": {
+      "accept": "ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation",
+      "attempts": 0,
+      "created_at": "2026-12-23T21:17:11.110Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS",
+      "kind": "fix",
+      "module": "A2",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128)",
+      "updated_at": "2026-12-23T21:17:11.110Z"
     },
     "TRACK2-TEAM-USER-ACCOUNT-TABLE": {
       "accept": "roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification",
