@@ -24,6 +24,8 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 3. 在服务器上执行 Certbot 自动签发 HTTPS 证书：
    `sudo apt-get install -y certbot python3-certbot-nginx && sudo certbot --nginx -d residential-agent.com -d www.residential-agent.com -d admin.residential-agent.com -d ops.residential-agent.com`
 
+4. 商户站点的公开地址是 `<商户标识>.residential-agent.com`（一级子域，由 `run-admin.mjs` 的 `PLATFORM_SITE_ROOT_DOMAIN` 决定）。Cloudflare 的边缘证书覆盖 `*.residential-agent.com`，只管一级，所以 `*.sites.` 和 `*.storefront.` 这类两级子域没有证书、打不开；不需要另买证书或加 DNS 记录。改过 nginx 域名后要重新运行一次 `deploy-init`。
+
 `parser` 目前没有独立常驻入口，等有了再加。代码在 `/srv/waimao/app`，静态发布产物在 `/srv/waimao/storefront-static`，数据库与密钥在 `/srv/waimao/app/.data`（同步代码时不动它）。
 
 ## 流程

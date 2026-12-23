@@ -47,7 +47,7 @@ export async function GET(): Promise<Response> {
         workflowId: r.del_id ?? r.tenant_id,
         tenantId: r.tenant_id,
         merchantName: r.merchant_name,
-        primaryDomain: `${r.slug}.storefront.residential-agent.com`,
+        primaryDomain: `${r.slug}.residential-agent.com`,
         deactivatedAt: toIso(r.updated_at),
         coolingOffCompleted: r.del_outcome === 'SUCCEEDED',
         legalHoldActive: false,

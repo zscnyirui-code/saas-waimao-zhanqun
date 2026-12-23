@@ -185,7 +185,7 @@ for ip_cand in $(hostname -I 2>/dev/null || true); do
     case " $admin_hosts " in *" $ip_cand "*) ;; *) admin_hosts="$admin_hosts $ip_cand" ;; esac
   fi
 done
-storefront_hosts="*.sites.neutral-host.test *.site.local *.preview.local storefront.local storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com"
+storefront_hosts="*.sites.neutral-host.test *.site.local *.preview.local storefront.local storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com *.residential-agent.com"
 
 NGINX_TMP="$(mktemp)"
 cat >"$NGINX_TMP" <<'NGINX'
@@ -337,7 +337,8 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com;
+    # Tenant sites are <slug>.residential-agent.com; the exact names above (www, admin, ops) win over the wildcard
+    server_name storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com *.residential-agent.com;
     server_tokens off;
     client_max_body_size 10m;
 
