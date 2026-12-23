@@ -20,8 +20,8 @@ export default async function MarketingCampaignsPage() {
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Marketing Campaigns & Landing Pages' : '营销活动、投放落地页与 ROI 归因'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Launch focused ad landing pages without distracting header links, generate standardized UTM URLs, and track spend-to-quote ROI.'
-                : '为 Google Ads、LinkedIn 投放与展会推广生成去干扰专属询盘落地页，统一签发 UTM 归因链接并追踪访问、询盘与报价转化。'}
+                ? 'Configure campaign type, objective, and mandatory schedule dates, generate standardized UTM URLs, and track spend-to-quote ROI.'
+                : '完整持久化活动类型、转化目标与必填起止周期，统一签发 UTM 归因链接并追踪访问、询盘与报价转化。'}
             </p>
           </div>
           <Link
@@ -34,14 +34,14 @@ export default async function MarketingCampaignsPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Active Campaigns & Attribution Funnel' : '投放活动与转化漏斗台账'}</h2>
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Campaigns & Attribution Funnel' : '投放活动与转化漏斗台账'}</h2>
             {campaigns.length > 0 ? (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[540px] text-left text-sm">
+                <table className="w-full min-w-[600px] text-left text-sm">
                   <thead className="border-b border-line text-xs text-ink-muted">
                     <tr>
                       <th className="pb-2 font-medium">{isEn ? 'Campaign / Landing Slug' : '活动与落地页路径'}</th>
-                      <th className="pb-2 font-medium">{isEn ? 'Channel & UTM' : '渠道与 UTM'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Type & Objective' : '类型与目标'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Budget' : '预算'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Schedule' : '投放周期'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Visits → RFQs' : '访问 → 询盘'}</th>
@@ -52,15 +52,17 @@ export default async function MarketingCampaignsPage() {
                       <tr key={c.id}>
                         <td className="py-3 pr-3">
                           <p className="font-medium text-ink">{c.campaignName}</p>
-                          <p className="text-xs text-ink-muted">/lp/{c.landingSlug}</p>
+                          <p className="text-xs text-ink-muted">
+                            /lp/{c.landingSlug} · {c.status}
+                          </p>
                         </td>
                         <td className="py-3 pr-3 text-xs text-ink-muted">
-                          {c.channel} · utm_source={c.utmSource}&amp;utm_campaign={c.utmCampaign}
+                          {c.channel} ({c.campaignType}) · {c.objective}
                         </td>
                         <td className="py-3 pr-3 text-xs font-medium text-ink">
                           {c.currency} {(c.budgetMinor / 100).toFixed(0)}
                         </td>
-                        <td className="py-3 pr-3 text-xs text-ink-muted">{c.startDate || c.endDate ? `${c.startDate ?? '—'} → ${c.endDate ?? '—'}` : '—'}</td>
+                        <td className="py-3 pr-3 text-xs text-ink-muted">{c.startDate && c.endDate ? `${c.startDate} → ${c.endDate}` : '—'}</td>
                         <td className="py-3 text-xs text-ink">
                           {c.visitsCount} → {c.inquiriesCount}
                         </td>
@@ -92,16 +94,42 @@ export default async function MarketingCampaignsPage() {
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
               </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-medium text-ink">
+                  {isEn ? 'Acquisition Channel' : '投放渠道'}
+                  <select
+                    name="channel"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="GOOGLE_ADS">Google Search Ads</option>
+                    <option value="LINKEDIN_ADS">LinkedIn B2B Sponsored</option>
+                    <option value="META_ADS">Meta Ads</option>
+                    <option value="TRADE_MEDIA">Industry Directory / Trade Media</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-medium text-ink">
+                  {isEn ? 'Campaign Type' : '活动类型'}
+                  <select
+                    name="campaignType"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="PAID_SEARCH">{isEn ? 'Paid Search' : '搜索竞价投放'}</option>
+                    <option value="PAID_SOCIAL">{isEn ? 'Paid Social' : '社媒定向推广'}</option>
+                    <option value="TRADE_DIRECTORY">{isEn ? 'Trade Directory' : '行业名录投放'}</option>
+                    <option value="EVENT_PROMO">{isEn ? 'Trade Show Promo' : '展会预热推广'}</option>
+                  </select>
+                </label>
+              </div>
               <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Acquisition Channel' : '投放渠道'}
+                {isEn ? 'Conversion Objective' : '转化目标'}
                 <select
-                  name="channel"
+                  name="objective"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  <option value="GOOGLE_ADS">Google Search Ads</option>
-                  <option value="LINKEDIN_ADS">LinkedIn B2B Sponsored</option>
-                  <option value="META_ADS">Meta Ads</option>
-                  <option value="TRADE_MEDIA">Industry Directory / Trade Media</option>
+                  <option value="RFQ_LEAD_GEN">{isEn ? 'RFQ Engineering Quote' : '工程询价（RFQ）'}</option>
+                  <option value="SAMPLE_REQUEST">{isEn ? 'Sample Request' : '样品申请'}</option>
+                  <option value="WHITEPAPER_DOWNLOAD">{isEn ? 'Spec / Whitepaper Lead' : '技术手册留资'}</option>
+                  <option value="CATALOG_INQUIRY">{isEn ? 'Full Catalog Inquiry' : '全系目录索取'}</option>
                 </select>
               </label>
               <label className="block text-xs font-medium text-ink">
@@ -109,7 +137,7 @@ export default async function MarketingCampaignsPage() {
                 <input
                   name="headline"
                   required
-                  placeholder="ENEC & DALI-2 Architectural Downlights Direct from ISO 9001 Factory"
+                  placeholder="Architectural Downlights Direct from Manufacturer"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
               </label>
@@ -143,18 +171,20 @@ export default async function MarketingCampaignsPage() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs font-medium text-ink">
-                  {isEn ? 'Start Date' : '开始日期'}
+                  {isEn ? 'Start Date (Required)' : '开始日期（必填）'}
                   <input
                     name="startDate"
                     type="date"
+                    required
                     className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   />
                 </label>
                 <label className="block text-xs font-medium text-ink">
-                  {isEn ? 'End Date' : '结束日期'}
+                  {isEn ? 'End Date (Required)' : '结束日期（必填）'}
                   <input
                     name="endDate"
                     type="date"
+                    required
                     className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   />
                 </label>
@@ -163,7 +193,7 @@ export default async function MarketingCampaignsPage() {
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
-                {isEn ? 'Generate Landing Page & UTM Link' : '生成专属落地页与 UTM 追踪链接'}
+                {isEn ? 'Save Campaign Draft & Landing Page' : '保存活动草稿与专属落地页'}
               </button>
             </form>
           </section>

@@ -10,6 +10,8 @@ const ALLOWED_INTERACTION_KINDS = ['COMMENT', 'DIRECT_MESSAGE', 'MENTION'] as co
 const ALLOWED_RULE_ACTIONS = ['DRAFT_REPLY', 'FLAG_HIGH_INTENT', 'HIDE_SPAM'] as const
 const ALLOWED_CONTENT_KINDS = ['TECHNICAL_ARTICLE', 'APPLICATION_NOTE', 'CASE_STUDY', 'WHITEPAPER', 'FAQ_CLUSTER'] as const
 const ALLOWED_CAMPAIGN_CHANNELS = ['GOOGLE_ADS', 'LINKEDIN_ADS', 'META_ADS', 'EMAIL_CAMPAIGN', 'TRADE_MEDIA'] as const
+const ALLOWED_CAMPAIGN_TYPES = ['PAID_SEARCH', 'PAID_SOCIAL', 'TRADE_DIRECTORY', 'EMAIL_NURTURE', 'EVENT_PROMO'] as const
+const ALLOWED_CAMPAIGN_OBJECTIVES = ['RFQ_LEAD_GEN', 'SAMPLE_REQUEST', 'WHITEPAPER_DOWNLOAD', 'CATALOG_INQUIRY'] as const
 const ALLOWED_CAMPAIGN_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED'] as const
 
 function parseStrictIsoDate(raw: string): string | null {
@@ -26,6 +28,13 @@ function parseStrictIsoDate(raw: string): string | null {
   return raw
 }
 
+function defaultCampaignTypeForChannel(channel: string): string {
+  if (channel === 'LINKEDIN_ADS' || channel === 'META_ADS') return 'PAID_SOCIAL'
+  if (channel === 'TRADE_MEDIA') return 'TRADE_DIRECTORY'
+  if (channel === 'EMAIL_CAMPAIGN') return 'EMAIL_NURTURE'
+  return 'PAID_SEARCH'
+}
+
 export async function GET(): Promise<Response> {
   const session = await currentSession()
   if (!session) {
@@ -37,7 +46,7 @@ export async function GET(): Promise<Response> {
     const [interactions, rules, articles, campaigns] = await Promise.all([
       tx.query<Record<string, unknown>>(
         `SELECT id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
-                intent_tier, status, ai_reply_draft, converted_inquiry_id, received_at, updated_at
+                intent_tier, status, ai_reply_draft, converted_inquiry_id, approved_at, delivery_receipt_ref, delivered_at, received_at, updated_at
            FROM social_interaction
           WHERE tenant_id = $1::uuid
           ORDER BY received_at DESC
@@ -53,7 +62,8 @@ export async function GET(): Promise<Response> {
         [session.tenantId],
       ),
       tx.query<Record<string, unknown>>(
-        `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, updated_at
+        `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, fact_verified_at,
+                lead_capture_count, status, published_at, updated_at
            FROM content_hub_article
           WHERE tenant_id = $1::uuid
           ORDER BY updated_at DESC
@@ -61,7 +71,8 @@ export async function GET(): Promise<Response> {
         [session.tenantId],
       ),
       tx.query<Record<string, unknown>>(
-        `SELECT id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign,
+        `SELECT id, campaign_name, channel, campaign_type, objective, landing_slug, headline, offer_cta,
+                utm_source, utm_medium, utm_campaign,
                 budget_minor::text AS budget_minor, spend_minor::text AS spend_minor, currency,
                 visits_count, inquiries_count, quoted_value_minor::text AS quoted_value_minor, status,
                 start_date::text AS start_date, end_date::text AS end_date
@@ -74,6 +85,7 @@ export async function GET(): Promise<Response> {
     ])
 
     return {
+      outboundDeliveryEnabled: false,
       interactions: interactions.rows,
       rules: rules.rows,
       articles: articles.rows,
@@ -101,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/marketing'
 
   const db = await getDb()
-  let errorResp: { readonly status: number; readonly body: { readonly code: string } } | null = null
+  let errorResp: { readonly status: number; readonly body: Record<string, unknown> } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (action === 'create_interaction') {
@@ -196,7 +208,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       if (item.converted_inquiry_id || item.status === 'CONVERTED_INQUIRY') {
-        errorResp = { status: 409, body: { code: 'already_converted' } }
+        errorResp = { status: 409, body: { code: 'already_converted', inquiryId: item.converted_inquiry_id } }
         return
       }
 
@@ -215,6 +227,7 @@ export async function POST(request: Request): Promise<Response> {
         [session.tenantId, interactionId, inq.rows[0]?.id ?? null],
       )
     } else if (action === 'approve_reply') {
+      // Dot5 #1866: approval without external provider delivery receipt MUST store APPROVED (never REPLIED/sent).
       const interactionId = String(form.get('interactionId') ?? '').trim()
       const replyBody = String(form.get('replyDraft') ?? '').trim()
       if (!UUID_RE.test(interactionId)) {
@@ -223,12 +236,14 @@ export async function POST(request: Request): Promise<Response> {
       }
       const updated = await tx.query<{ id: string }>(
         `UPDATE social_interaction
-            SET status = 'REPLIED',
+            SET status = CASE WHEN status = 'CONVERTED_INQUIRY' THEN status ELSE 'APPROVED' END,
                 ai_reply_draft = COALESCE(NULLIF($3, ''), ai_reply_draft),
+                approved_at = now(),
+                approved_by = $4::uuid,
                 updated_at = now()
           WHERE tenant_id = $1::uuid AND id = $2::uuid
           RETURNING id`,
-        [session.tenantId, interactionId, replyBody.slice(0, 5000)],
+        [session.tenantId, interactionId, replyBody.slice(0, 5000), session.userId],
       )
       if (updated.rows.length === 0) {
         errorResp = { status: 404, body: { code: 'interaction_not_found' } }
@@ -280,6 +295,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
     } else if (action === 'create_article') {
+      // Dot5 #1866: initial save MUST preserve DRAFT and fact_verified=false with published_at=NULL until explicit review.
       const title = String(form.get('title') ?? '').trim()
       const contentKind = String(form.get('contentKind') ?? 'TECHNICAL_ARTICLE')
         .trim()
@@ -308,17 +324,51 @@ export async function POST(request: Request): Promise<Response> {
           .slice(0, 32) || 'b2b-guide'
       const slug = `${slugBase}-${Date.now().toString(36).slice(-4)}`
       await tx.query(
-        `INSERT INTO content_hub_article (tenant_id, content_kind, slug, locale, title, summary, body_markdown, gated_download, status, published_at)
-         VALUES ($1::uuid, $2, $3, 'en', $4, $5, $6, $7, 'PUBLISHED', now())`,
+        `INSERT INTO content_hub_article (
+           tenant_id, content_kind, slug, locale, title, summary, body_markdown,
+           gated_download, fact_verified, status, published_at
+         )
+         VALUES ($1::uuid, $2, $3, 'en', $4, $5, $6, $7, false, 'DRAFT', NULL)`,
         [session.tenantId, contentKind, slug, title, summary, bodyMarkdown, gatedDownload],
       )
+    } else if (action === 'review_publish_article') {
+      const articleId = String(form.get('articleId') ?? '').trim()
+      const confirmed = String(form.get('confirmFactVerified') ?? '')
+        .trim()
+        .toLowerCase()
+      if (!UUID_RE.test(articleId)) {
+        errorResp = { status: 400, body: { code: 'invalid_article_id' } }
+        return
+      }
+      if (confirmed !== 'true' && confirmed !== '1' && confirmed !== 'on') {
+        errorResp = { status: 400, body: { code: 'fact_verification_required' } }
+        return
+      }
+      const updated = await tx.query<{ id: string }>(
+        `UPDATE content_hub_article
+            SET fact_verified = true,
+                fact_verified_at = now(),
+                fact_verified_by = $3::uuid,
+                status = 'PUBLISHED',
+                published_at = COALESCE(published_at, now()),
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          RETURNING id`,
+        [session.tenantId, articleId, session.userId],
+      )
+      if (updated.rows.length === 0) {
+        errorResp = { status: 404, body: { code: 'article_not_found' } }
+        return
+      }
     } else if (action === 'capture_article_lead') {
+      // Dot5 #1866: enforce gated_download=true + PUBLISHED/fact_verified, link live site release if present, and deduplicate idempotently per (article, buyerEmail).
       const articleId = String(form.get('articleId') ?? '').trim()
       const buyerEmail = String(form.get('buyerEmail') ?? '')
         .trim()
         .toLowerCase()
       const buyerName = String(form.get('buyerName') ?? '').trim() || 'Whitepaper Subscriber'
       const buyerCompany = String(form.get('buyerCompany') ?? '').trim() || null
+      const rawReleaseId = String(form.get('releaseId') ?? '').trim()
 
       if (!UUID_RE.test(articleId)) {
         errorResp = { status: 400, body: { code: 'invalid_article_id' } }
@@ -328,13 +378,21 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_buyer_email' } }
         return
       }
+      if (rawReleaseId && !UUID_RE.test(rawReleaseId)) {
+        errorResp = { status: 400, body: { code: 'invalid_release_id' } }
+        return
+      }
 
-      const artRes = await tx.query<{ title: string; gated_download: boolean }>(
-        `UPDATE content_hub_article
-            SET lead_capture_count = lead_capture_count + 1,
-                updated_at = now()
+      const artRes = await tx.query<{
+        title: string
+        gated_download: boolean
+        fact_verified: boolean
+        status: string
+      }>(
+        `SELECT title, gated_download, fact_verified, status
+           FROM content_hub_article
           WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING title, gated_download`,
+          FOR UPDATE`,
         [session.tenantId, articleId],
       )
       const art = artRes.rows[0]
@@ -342,17 +400,74 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'article_not_found' } }
         return
       }
-      await tx.query(
+      if (!art.gated_download) {
+        errorResp = { status: 400, body: { code: 'article_not_gated' } }
+        return
+      }
+      if (art.status !== 'PUBLISHED' || !art.fact_verified) {
+        errorResp = { status: 409, body: { code: 'article_not_published' } }
+        return
+      }
+
+      let linkedReleaseId: string | null = null
+      if (rawReleaseId) {
+        const relRes = await tx.query<{ id: string }>('SELECT id::text AS id FROM site_release WHERE tenant_id = $1::uuid AND id = $2::uuid LIMIT 1', [
+          session.tenantId,
+          rawReleaseId,
+        ])
+        if (relRes.rows.length === 0) {
+          errorResp = { status: 404, body: { code: 'release_not_found' } }
+          return
+        }
+        linkedReleaseId = relRes.rows[0]?.id ?? null
+      } else {
+        const activeRelRes = await tx.query<{ release_id: string | null }>(
+          'SELECT current_release_id::text AS release_id FROM site WHERE tenant_id = $1::uuid AND current_release_id IS NOT NULL ORDER BY created_at ASC LIMIT 1',
+          [session.tenantId],
+        )
+        linkedReleaseId = activeRelRes.rows[0]?.release_id ?? null
+      }
+
+      const existing = await tx.query<{ id: string; inquiry_id: string }>(
+        `SELECT id::text AS id, inquiry_id::text AS inquiry_id
+           FROM content_gated_lead_capture
+          WHERE tenant_id = $1::uuid AND article_id = $2::uuid AND buyer_email_norm = $3
+          LIMIT 1`,
+        [session.tenantId, articleId, buyerEmail],
+      )
+      if (existing.rows.length > 0) {
+        return
+      }
+
+      const inqRes = await tx.query<{ id: string }>(
         `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, subject, message)
-         VALUES ($1::uuid, 'WEB_FORM', $2, $3, $4, $5, $6)`,
+         VALUES ($1::uuid, 'WEB_FORM', $2, $3, $4, $5, $6)
+         RETURNING id::text AS id`,
         [
           session.tenantId,
           buyerName.slice(0, 200),
           buyerEmail,
           buyerCompany ? buyerCompany.slice(0, 300) : null,
           `[Gated Content] ${art.title}`.slice(0, 500),
-          `Downloaded gated technical resource: ${art.title}`,
+          `Downloaded gated technical resource: ${art.title}${linkedReleaseId ? ` (release=${linkedReleaseId})` : ''}`,
         ],
+      )
+      const inquiryId = inqRes.rows[0]?.id
+      if (!inquiryId) {
+        throw new Error('inquiry insert returned no id')
+      }
+
+      await tx.query(
+        `INSERT INTO content_gated_lead_capture (tenant_id, article_id, release_id, buyer_email_norm, inquiry_id)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid)`,
+        [session.tenantId, articleId, linkedReleaseId, buyerEmail, inquiryId],
+      )
+      await tx.query(
+        `UPDATE content_hub_article
+            SET lead_capture_count = lead_capture_count + 1,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, articleId],
       )
     } else if (action === 'create_campaign') {
       const campaignName = String(form.get('campaignName') ?? '').trim()
@@ -373,18 +488,35 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_budget' } }
         return
       }
+
+      // Dot5 #1866: require valid startDate and endDate (reject missing, malformed, non-existent, or inverted dates).
       const rawStart = String(form.get('startDate') ?? '').trim()
       const rawEnd = String(form.get('endDate') ?? '').trim()
       const startDate = rawStart ? parseStrictIsoDate(rawStart) : null
       const endDate = rawEnd ? parseStrictIsoDate(rawEnd) : null
-      if ((rawStart && !startDate) || (rawEnd && !endDate)) {
+      if (!startDate || !endDate || endDate < startDate) {
         errorResp = { status: 400, body: { code: 'invalid_date_range' } }
         return
       }
-      if (startDate && endDate && endDate < startDate) {
-        errorResp = { status: 400, body: { code: 'invalid_date_range' } }
+
+      const rawCampaignType = String(form.get('campaignType') ?? '')
+        .trim()
+        .toUpperCase()
+      const campaignType = rawCampaignType || defaultCampaignTypeForChannel(channel)
+      if (!(ALLOWED_CAMPAIGN_TYPES as readonly string[]).includes(campaignType)) {
+        errorResp = { status: 400, body: { code: 'invalid_campaign_type' } }
         return
       }
+
+      const rawObjective = String(form.get('objective') ?? '')
+        .trim()
+        .toUpperCase()
+      const objective = rawObjective || 'RFQ_LEAD_GEN'
+      if (!(ALLOWED_CAMPAIGN_OBJECTIVES as readonly string[]).includes(objective)) {
+        errorResp = { status: 400, body: { code: 'invalid_campaign_objective' } }
+        return
+      }
+
       const headline = String(form.get('headline') ?? '').trim() || campaignName
       const utmSource = String(form.get('utmSource') ?? 'google')
         .trim()
@@ -394,8 +526,15 @@ export async function POST(request: Request): Promise<Response> {
         .toLowerCase()
       const landingSlug = `lp-${utmCampaign.replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36).slice(-4)}`.replace(/--+/g, '-').toLowerCase()
       await tx.query(
-        `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign, budget_minor, start_date, end_date)
-         VALUES ($1::uuid, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files', $6, 'cpc', $7, $8, $9::date, $10::date)`,
+        `INSERT INTO marketing_campaign (
+           tenant_id, campaign_name, channel, landing_slug, headline, offer_cta,
+           utm_source, utm_medium, utm_campaign, budget_minor, start_date, end_date,
+           campaign_type, objective, status
+         )
+         VALUES (
+           $1::uuid, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files',
+           $6, 'cpc', $7, $8, $9::date, $10::date, $11, $12, 'DRAFT'
+         )`,
         [
           session.tenantId,
           campaignName,
@@ -407,6 +546,8 @@ export async function POST(request: Request): Promise<Response> {
           Math.round(budgetUsd * 100),
           startDate,
           endDate,
+          campaignType,
+          objective,
         ],
       )
     } else if (action === 'update_campaign_status') {
@@ -435,7 +576,7 @@ export async function POST(request: Request): Promise<Response> {
   })
 
   if (errorResp) {
-    const err: { readonly status: number; readonly body: { readonly code: string } } = errorResp
+    const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp
     return NextResponse.json(err.body, { status: err.status })
   }
   return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
