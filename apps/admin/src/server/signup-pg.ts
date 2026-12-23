@@ -178,7 +178,7 @@ async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVe
         version,
         required: true,
         finalized: true,
-        documentUrl: `/legal/${kind === 'ACCEPTABLE_USE' ? 'aup' : kind.toLowerCase()}`,
+        documentUrl: `${(process.env.WWW_PUBLIC_URL?.trim() || 'https://residential-agent.com').replace(/\/+$/, '')}/legal/${kind === 'ACCEPTABLE_USE' ? 'aup' : kind.toLowerCase()}`,
       })
     }
     return ledger

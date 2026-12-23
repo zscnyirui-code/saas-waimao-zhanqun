@@ -354,6 +354,14 @@ function sanitizeDocUrl(raw: unknown): string | null {
   if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
     return trimmed
   }
+  if (trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed)
+      if (parsed.protocol === 'https:') return parsed.toString()
+    } catch {
+      return null
+    }
+  }
   return null
 }
 
