@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@platform/access-gate": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/design-tokens": "workspace:*",
     "@platform/i18n": "workspace:*",

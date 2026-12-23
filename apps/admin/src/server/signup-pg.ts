@@ -9,6 +9,7 @@ import {
 } from '@/app/signup/signup-model'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
+import { mayShowCodeOnPage } from './on-page-code'
 import { isLocalProfile } from './profile'
 import { isVerificationMailConfigured, sendVerificationEmail } from './verification-mail'
 
@@ -156,7 +157,7 @@ async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVe
 
 export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): Promise<IssueSignupChallengeResult> {
   const email = rawEmail.trim().toLowerCase()
-  const local = isLocalProfile()
+  const local = await mayShowCodeOnPage()
   if (!local && !isVerificationMailConfigured()) {
     return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }
   }

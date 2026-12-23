@@ -1,5 +1,7 @@
 // A7-02: persist a merchant's general or site support ticket with its opening message (and optional verified staged screenshots) in one transaction.
+
 import { createHash, randomUUID } from 'node:crypto'
+import { publicUrl } from '@platform/access-gate'
 import { AppError, ERROR_CODES } from '@platform/core'
 import {
   consumeStagedTicketScreenshotsInTx,
@@ -172,7 +174,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') {

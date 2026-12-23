@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 import { dismissShotItem } from '@/server/shot-list'
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pla
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { planId, itemId } = await params
     if (!uuid.test(planId) || !uuid.test(itemId) || url.search || (await hasPayload(request))) return failure('invalid_input')

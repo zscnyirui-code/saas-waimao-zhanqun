@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { AppError, ERROR_CODES, isAppError } from '@platform/core'
 import { getDb } from '@/server/db'
 import { labelTarget, parseLabelEdit, readCategoryLabel, setCategoryLabel } from '@/server/product-category-label'
@@ -65,7 +66,7 @@ export async function PATCH(request: Request, ctx: Context) {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

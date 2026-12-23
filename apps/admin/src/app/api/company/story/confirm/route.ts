@@ -1,4 +1,5 @@
 // B3-07: the merchant confirms the entire reviewed story, not an AI draft or a single translation.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isSiteLocale } from '@platform/core'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -74,7 +75,7 @@ export async function HEAD(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return empty('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     const origin = request.headers.get('origin')
     if (origin !== null && origin !== url.origin) return empty('forbidden')
     if (url.search) return empty('invalid_input')
@@ -103,7 +104,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

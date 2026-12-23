@@ -19,6 +19,7 @@ import {
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
 import { getDb } from './db'
+import { mayShowCodeOnPage } from './on-page-code'
 import { isLocalProfile } from './profile'
 import { sendVerificationEmail } from './verification-mail'
 
@@ -153,8 +154,8 @@ async function resolveActivePgBackend(): Promise<AdminAuthBackendConfig | null> 
   const rt = pgRuntime()
   if (rt.config !== null) return rt.config
   const db = await getDb()
-  // Local profile shows the code on the page; everywhere else it has to be emailed
-  return isLocalProfile() ? { db, env: process.env } : { db, env: process.env, otpDeliverer: emailSignInCode }
+  // A code that may not be shown on the page has to be emailed
+  return (await mayShowCodeOnPage()) ? { db, env: process.env } : { db, env: process.env, otpDeliverer: emailSignInCode }
 }
 
 export function configureAdminAuthBackend(config: AdminAuthBackendConfig | null): void {
@@ -243,7 +244,7 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
       event: 'CODE_SENT',
       method: 'EMAIL_CODE',
     })
-    return isLocalProfile() ? { challengeId, devCode: code } : { challengeId }
+    return (await mayShowCodeOnPage()) ? { challengeId, devCode: code } : { challengeId }
   }
 
   const res = await state().adapter.issueEmailOtp(normalized)

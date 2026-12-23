@@ -1,5 +1,6 @@
 // A3-01/02/14 + B6-15：已登录商户确认向导行业与业务类型的同源 POST 入口。
 // 租户与成员身份严格由服务端会话提供，复用 @platform/db-repositories/onboarding-industry 既有持久化事务，不重写 SQL。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, type ErrorCode, isAppError } from '@platform/core'
 import { confirmOnboardingIndustry } from '@platform/db-repositories/onboarding-industry'
 import { getDb } from '@/server/db'
@@ -102,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
 
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (!hasJsonContentType(request)) return failure('invalid_input', 415)
     if (url.search) return failure('invalid_input')

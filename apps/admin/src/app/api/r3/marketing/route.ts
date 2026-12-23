@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { AppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
@@ -138,7 +139,7 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const url = new URL(request.url)
+  const url = publicUrl(request)
   const origin = request.headers.get('origin')
   if (origin && origin !== url.origin) {
     return NextResponse.json({ code: 'forbidden' }, { status: 403 })

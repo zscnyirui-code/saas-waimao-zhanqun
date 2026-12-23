@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { readCompanyStoryEditBaseline } from '@platform/db-repositories/company-story-edit-baseline'
 import { getDb } from '@/server/db'
@@ -15,7 +16,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     const origin = request.headers.get('origin')
     if (origin !== null && origin !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')

@@ -1,6 +1,7 @@
 // 商户后台同源 HTTP JSON 路由公共守卫：
 // 统一执行 Cache-Control: private, no-store、会话认证、同源 Origin 校验、application/json 检查、
 // 有界 UTF-8 请求体读取、原型污染防护与 AppError 错误码映射，杜绝客户端传入 tenantId/userId。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, type ErrorCode, isAppError } from '@platform/core'
 import { type AdminSession, currentSession } from '@/server/session'
 
@@ -71,7 +72,7 @@ export async function requireJsonMutationSession(
   const session = await currentSession()
   if (!session) return jsonFailure('unauthenticated')
 
-  const url = new URL(request.url)
+  const url = publicUrl(request)
   if (request.headers.get('origin') !== url.origin) return jsonFailure('forbidden')
   if (!options?.allowQuery && url.search) return jsonFailure('invalid_input')
 

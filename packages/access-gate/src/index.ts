@@ -79,6 +79,15 @@ function publicOrigin(request: Request): string {
   return `${proto === 'https' || proto === 'http' ? proto : url.protocol.replace(':', '')}://${host}`
 }
 
+/**
+ * The request URL as the browser sees it. Behind nginx, Next.js reports its own address (https://localhost:<port>) in
+ * request.url, so same-origin checks and redirects have to use this instead.
+ */
+export function publicUrl(request: Request): URL {
+  const { pathname, search } = new URL(request.url)
+  return new URL(`${publicOrigin(request)}${pathname}${search}`)
+}
+
 /** Next.js proxy 要求 Location 是绝对地址（相对地址会在 NextURL 解析时报 Invalid URL） */
 function redirect(request: Request, path: string, extraHeaders: Record<string, string> = {}): Response {
   const location = new URL(path, publicOrigin(request)).toString()

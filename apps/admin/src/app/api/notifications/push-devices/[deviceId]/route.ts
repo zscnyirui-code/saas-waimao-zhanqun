@@ -1,4 +1,5 @@
 // A6-02：停用本人已登记的浏览器。保留订阅行及送达历史；不读取推送地址、密钥或设备标签。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -14,7 +15,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ devi
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    if (request.headers.get('origin') !== new URL(request.url).origin) return failure('forbidden')
+    if (request.headers.get('origin') !== publicUrl(request).origin) return failure('forbidden')
     const { deviceId } = await context.params
     if (!uuid.test(deviceId)) return failure('invalid_input')
 

@@ -1,4 +1,5 @@
 // D4-06：仅导入买家联系人；不改写已有联系人，也不触发邮件、通知或外部工作流。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { parseBuyerContactImport } from '@/server/buyer-contact-csv'
 import { getDb } from '@/server/db'
@@ -39,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

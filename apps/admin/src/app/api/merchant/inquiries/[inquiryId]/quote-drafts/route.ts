@@ -1,4 +1,5 @@
 // E1-01: start a private, unnumbered draft from an inquiry assigned to the current member.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError, isCurrencyCode } from '@platform/core'
 import { createOwnInquiryQuoteDraftInDb } from '@platform/db-repositories/own-inquiry-quote-draft'
 import { z } from 'zod'
@@ -45,7 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ inquir
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { inquiryId } = await context.params
     if (url.search || !inquiry.safeParse(inquiryId).success) return failure('invalid_input')

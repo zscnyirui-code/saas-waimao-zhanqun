@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { consumeQuickActionToken } from '@/lib/quick-action-token'
 
 export const dynamic = 'force-dynamic'
@@ -192,7 +193,7 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   let targetUrl: URL
   try {
-    targetUrl = new URL(request.url)
+    targetUrl = publicUrl(request)
   } catch {
     return jsonError('invalid_input', 400)
   }

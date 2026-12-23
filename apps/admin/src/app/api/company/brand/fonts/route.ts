@@ -1,4 +1,5 @@
 // B3-05: save the two merchant brand font choices, without publishing a site or replacing unrelated tokens.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
@@ -48,7 +49,7 @@ export async function PUT(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

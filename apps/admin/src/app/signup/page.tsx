@@ -1,6 +1,6 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { getLocale } from 'next-intl/server'
-import { isLocalProfile } from '@/server/profile'
+import { mayShowCodeOnPage } from '@/server/on-page-code'
 import { currentSession } from '@/server/session'
 import { isVerificationMailConfigured } from '@/server/verification-mail'
 import { parseSignupHandoffParams } from './signup-model'
@@ -12,7 +12,7 @@ export default async function SignupPage({ searchParams }: { searchParams?: Prom
   const [session, rawLocale, resolvedSearchParams] = await Promise.all([currentSession(), getLocale(), searchParams ?? Promise.resolve(undefined)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const handoff = parseSignupHandoffParams(resolvedSearchParams)
-  const mailTransportMode = isLocalProfile() ? 'local_dev' : isVerificationMailConfigured() ? 'connected' : 'production_unconfigured'
+  const mailTransportMode = (await mayShowCodeOnPage()) ? 'local_dev' : isVerificationMailConfigured() ? 'connected' : 'production_unconfigured'
   const rawSiteDomain = process.env.SITE_DOMAIN?.trim()
   const siteDomain = rawSiteDomain && /^[a-z0-9.-]+$/i.test(rawSiteDomain) ? rawSiteDomain.toLowerCase() : 'sites.localhost'
 

@@ -3,7 +3,9 @@
 // 1. 仅经 db.asAuth({ lookup: { tokenHash: sha256Hex(normalizedCode) } }) 精确查询 invite_code 表（R-0955 app.lookup_hash 行级安全）；
 // 2. 完整区分 valid / invalid / used / expired 四态，数据库未配置时诚实返回 501 not_connected；
 // 3. 签发 HMAC-SHA256 绑定的一次性安全 handoff 凭证（不含 36 位原始 UUID 或邀请码明文），供跳转至 ADMIN_URL/signup。
+
 import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { publicUrl } from '@platform/access-gate'
 import { isSafeHandoffToken, makeShortRef, resolveInviteTurnstileConfig, validateInviteCodeEnvelope } from '@/app/join/invite-wire/invite-wire-model'
 import { getWwwDb, hasConfiguredWwwDatabase } from '@/server/db'
 
@@ -122,7 +124,7 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   let targetUrl: URL
   try {
-    targetUrl = new URL(request.url)
+    targetUrl = publicUrl(request)
   } catch {
     return Response.json({ status: 'invalid', refCode: 'INV-BADURL' }, { status: 400, headers: RESPONSE_HEADERS })
   }
