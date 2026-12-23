@@ -43,6 +43,7 @@ export default async function MarketingCampaignsPage() {
                       <th className="pb-2 font-medium">{isEn ? 'Campaign / Landing Slug' : '活动与落地页路径'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Channel & UTM' : '渠道与 UTM'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Budget' : '预算'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Schedule' : '投放周期'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Visits → RFQs' : '访问 → 询盘'}</th>
                     </tr>
                   </thead>
@@ -59,6 +60,7 @@ export default async function MarketingCampaignsPage() {
                         <td className="py-3 pr-3 text-xs font-medium text-ink">
                           {c.currency} {(c.budgetMinor / 100).toFixed(0)}
                         </td>
+                        <td className="py-3 pr-3 text-xs text-ink-muted">{c.startDate || c.endDate ? `${c.startDate ?? '—'} → ${c.endDate ?? '—'}` : '—'}</td>
                         <td className="py-3 text-xs text-ink">
                           {c.visitsCount} → {c.inquiriesCount}
                         </td>
@@ -139,6 +141,24 @@ export default async function MarketingCampaignsPage() {
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
               </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-medium text-ink">
+                  {isEn ? 'Start Date' : '开始日期'}
+                  <input
+                    name="startDate"
+                    type="date"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-ink">
+                  {isEn ? 'End Date' : '结束日期'}
+                  <input
+                    name="endDate"
+                    type="date"
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
+              </div>
               <button
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"

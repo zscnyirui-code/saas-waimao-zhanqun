@@ -29,12 +29,14 @@ export function resolveLegalDoc(docSegments?: readonly string[]): WwwLegalDocRes
 export function WwwLegalPage({
   locale,
   docSegments,
+  requestedVersion,
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
 }: {
   locale: string
   docSegments?: readonly string[]
+  requestedVersion?: string | null
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
@@ -88,7 +90,9 @@ export function WwwLegalPage({
               <dl className="grid gap-3 border-b border-line pb-5 sm:grid-cols-2">
                 <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <dt className="text-xs font-medium text-ink-muted">{copy.metaVersionLabel}</dt>
-                  <dd className="mt-1 text-sm font-medium text-ink">{copy.metaVersionValue}</dd>
+                  <dd data-legal-version={requestedVersion ?? undefined} className="mt-1 text-sm font-medium text-ink">
+                    {requestedVersion ? (locale === 'en' ? `Version ${requestedVersion}` : `版本 ${requestedVersion}`) : copy.metaVersionValue}
+                  </dd>
                 </div>
                 <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <dt className="text-xs font-medium text-ink-muted">{copy.metaContactLabel}</dt>
