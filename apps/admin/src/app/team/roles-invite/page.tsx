@@ -36,7 +36,7 @@ export default async function TeamRolesInvitePage() {
         }>(
           `SELECT m.user_id, u.display_name, u.email, m.role, m.status
            FROM membership m
-           JOIN app_user u ON u.id = m.user_id
+           JOIN user_account u ON u.id = m.user_id
            WHERE m.tenant_id = $1 AND m.status = 'ACTIVE'
            ORDER BY m.created_at ASC`,
           [session.tenantId],
