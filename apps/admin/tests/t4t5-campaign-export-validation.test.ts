@@ -77,14 +77,36 @@ describe('T4/T5 validation: campaign creation & growth CSV export allowlist', ()
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.code).toBe('invalid_export_dataset')
-    expect(body.allowed).toEqual(['inquiries', 'products'])
+    expect(body.allowed).toEqual(['inquiries', 'products', 'quotes', 'trade-show-leads'])
   })
 
-  it('allows valid products CSV export with safe filename', async () => {
+  it('allows valid products CSV export with safe filename and neutralizes formula cells', async () => {
+    mockGetDb.mockResolvedValueOnce({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: () => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async () => ({
+            rows: [{ sku: '=CMD()', model_no: 'M-1', name_zh: '工业灯', slug: 'ind-led', status: 'PUBLISHED' }],
+          }),
+        }),
+    })
     const res = await getGrowthExport(new Request('https://admin.residential-agent.com/api/r3r4/growth?export=products'))
     expect(res.status).toBe(200)
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="products-export.csv"')
-    expect(await res.text()).toContain('sku,model_no,name_zh,slug,status')
+    const text = await res.text()
+    expect(text).toContain('sku,model_no,name_zh,slug,status')
+    expect(text).toContain('"\'=CMD()"')
+  })
+
+  it('allows quotes and trade-show-leads CSV exports with safe filenames', async () => {
+    const quotesRes = await getGrowthExport(new Request('https://admin.residential-agent.com/api/r3r4/growth?export=quotes'))
+    expect(quotesRes.status).toBe(200)
+    expect(quotesRes.headers.get('content-disposition')).toBe('attachment; filename="quotes-export.csv"')
+    expect(await quotesRes.text()).toContain('quote_number,kind,status,currency,total_minor,incoterm,created_at')
+
+    const leadsRes = await getGrowthExport(new Request('https://admin.residential-agent.com/api/r3r4/growth?export=trade-show-leads'))
+    expect(leadsRes.status).toBe(200)
+    expect(leadsRes.headers.get('content-disposition')).toBe('attachment; filename="trade-show-leads-export.csv"')
+    expect(await leadsRes.text()).toContain('buyer_name,buyer_company,buyer_email,buyer_country,source_method,created_at')
   })
 
   it('rejects non-existent calendar date 2027-02-29 with 400 invalid_date_range and zero DB inserts', async () => {
