@@ -187,3 +187,12 @@ export async function readWalletFinancialSnapshotInTx(tx: Tx, tenantId: string):
     invoiceCountThisMonth,
   }
 }
+
+// VND is a 0-decimal currency (1 VND = 1,000,000 micros); USD/MYR/SGD/CNY are 2-decimal (1 cent = 10,000 micros).
+export function microsPerMinorUnit(currency: string | null | undefined): bigint {
+  return String(currency ?? '')
+    .trim()
+    .toUpperCase() === 'VND'
+    ? 1_000_000n
+    : 10_000n
+}

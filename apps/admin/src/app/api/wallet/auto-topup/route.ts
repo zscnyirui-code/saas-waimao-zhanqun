@@ -1,21 +1,63 @@
-// A5-07：自动充值设置读写接口 GET/PUT /api/wallet/auto-topup（直连 wallet 与 topup 表，严格租户 RLS）。
+// A5-07：自动充值设置读写接口 GET/PUT /api/wallet/auto-topup（兼容 budget-overrun 与 budget-invoice 两种载荷，严格校验 VND 0 位小数换算与扣款授权引用）。
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '../_shared'
+import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
-const MICROS_PER_CENT = 10_000n
+const NonNegIntOrString = z.union([
+  z.number().int().min(0).max(1_000_000_000_000),
+  z
+    .string()
+    .regex(/^\d{1,13}$/)
+    .transform((v) => Number(v)),
+])
 
-const AutoTopupUpdateSchema = z.strictObject({
+const AutoTopupOverrunSchema = z.strictObject({
   enabled: z.boolean(),
-  triggerThresholdCents: z.number().int().min(100).max(1_000_000_000),
-  singleTopupCents: z.number().int().min(100).max(1_000_000_000),
-  monthlyCapCents: z.number().int().min(100).max(1_000_000_000),
+  triggerThresholdCents: z.number().int().min(0).max(1_000_000_000_000),
+  singleTopupCents: z.number().int().min(0).max(1_000_000_000_000),
+  monthlyCapCents: z.number().int().min(0).max(1_000_000_000_000),
 })
 
+const AutoTopupInvoiceSchema = z.strictObject({
+  currency: z.string().min(3).max(3).optional(),
+  enabled: z.boolean(),
+  triggerBelowMinor: NonNegIntOrString,
+  rechargeAmountMinor: NonNegIntOrString,
+  monthlyAutoCapMinor: NonNegIntOrString,
+})
+
+function parseAutoTopupBody(body: unknown): {
+  readonly enabled: boolean
+  readonly triggerThresholdMinor: number
+  readonly singleTopupMinor: number
+  readonly monthlyCapMinor: number
+} | null {
+  const r1 = AutoTopupOverrunSchema.safeParse(body)
+  if (r1.success) {
+    return {
+      enabled: r1.data.enabled,
+      triggerThresholdMinor: r1.data.triggerThresholdCents,
+      singleTopupMinor: r1.data.singleTopupCents,
+      monthlyCapMinor: r1.data.monthlyCapCents,
+    }
+  }
+  const r2 = AutoTopupInvoiceSchema.safeParse(body)
+  if (r2.success) {
+    return {
+      enabled: r2.data.enabled,
+      triggerThresholdMinor: r2.data.triggerBelowMinor,
+      singleTopupMinor: r2.data.rechargeAmountMinor,
+      monthlyCapMinor: r2.data.monthlyAutoCapMinor,
+    }
+  }
+  return null
+}
+
 interface WalletAutoTopupRow {
+  currency: string
   auto_topup_enabled: boolean
   auto_topup_threshold_micros: string | null
   auto_topup_amount_minor: string | null
@@ -27,6 +69,7 @@ interface WalletAutoTopupRow {
 async function readAutoTopupState(tx: Parameters<Parameters<Awaited<ReturnType<typeof getDb>>['asTenant']>[1]>[0], tenantId: string) {
   const walletRes = await tx.query<WalletAutoTopupRow>(
     `SELECT
+       currency,
        auto_topup_enabled,
        auto_topup_threshold_micros::text AS auto_topup_threshold_micros,
        auto_topup_amount_minor::text AS auto_topup_amount_minor,
@@ -42,10 +85,14 @@ async function readAutoTopupState(tx: Parameters<Parameters<Awaited<ReturnType<t
   if (!wRow) {
     return {
       walletOpened: false,
+      currency: null as string | null,
       enabled: false,
       triggerThresholdCents: 0,
       singleTopupCents: 0,
       monthlyCapCents: 0,
+      triggerBelowMinor: '0',
+      rechargeAmountMinor: '0',
+      monthlyAutoCapMinor: '0',
       monthlyUsedCents: 0,
       monthlyCapReached: false,
       debitChannelConnected: false,
@@ -53,6 +100,7 @@ async function readAutoTopupState(tx: Parameters<Parameters<Awaited<ReturnType<t
     }
   }
 
+  const factor = microsPerMinorUnit(wRow.currency)
   const usedRes = await tx.query<{ used_minor: string }>(
     `SELECT COALESCE(SUM(amount_minor), 0)::text AS used_minor
        FROM topup
@@ -63,16 +111,20 @@ async function readAutoTopupState(tx: Parameters<Parameters<Awaited<ReturnType<t
     [tenantId],
   )
   const monthlyUsedCents = Number(toBigIntSafe(usedRes.rows[0]?.used_minor))
-  const triggerThresholdCents = Number(toBigIntSafe(wRow.auto_topup_threshold_micros) / MICROS_PER_CENT)
+  const triggerThresholdCents = Number(toBigIntSafe(wRow.auto_topup_threshold_micros) / factor)
   const singleTopupCents = Number(toBigIntSafe(wRow.auto_topup_amount_minor))
   const monthlyCapCents = Number(toBigIntSafe(wRow.auto_topup_monthly_cap_minor))
 
   return {
     walletOpened: true,
+    currency: wRow.currency,
     enabled: wRow.auto_topup_enabled,
     triggerThresholdCents,
     singleTopupCents,
     monthlyCapCents,
+    triggerBelowMinor: String(triggerThresholdCents),
+    rechargeAmountMinor: String(singleTopupCents),
+    monthlyAutoCapMinor: String(monthlyCapCents),
     monthlyUsedCents,
     monthlyCapReached: monthlyCapCents > 0 && monthlyUsedCents >= monthlyCapCents,
     debitChannelConnected: wRow.has_payment_ref,
@@ -103,38 +155,61 @@ export async function PUT(request: Request): Promise<Response> {
     const gated = await requireJsonMutationSession(request)
     if (gated instanceof Response) return gated
 
-    const parsed = AutoTopupUpdateSchema.safeParse(gated.body)
-    if (!parsed.success) return jsonFailure('invalid_input')
+    const body = parseAutoTopupBody(gated.body)
+    if (!body) return jsonFailure('invalid_input')
 
-    const body = parsed.data
-    if (body.monthlyCapCents < body.singleTopupCents) {
+    if (body.monthlyCapMinor > 0 && body.monthlyCapMinor < body.singleTopupMinor) {
+      return jsonFailure('invalid_input')
+    }
+    if (body.enabled && (body.triggerThresholdMinor <= 0 || body.singleTopupMinor <= 0 || body.monthlyCapMinor <= 0)) {
       return jsonFailure('invalid_input')
     }
 
     const { session } = gated
     const db = await getDb()
-    const updated = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
-      const thresholdMicros = String(BigInt(body.triggerThresholdCents) * MICROS_PER_CENT)
-      const res = await tx.query<{ tenant_id: string }>(
+      const walletRes = await tx.query<{ currency: string; has_payment_ref: boolean }>(
+        `SELECT currency, (auto_topup_payment_ref_enc IS NOT NULL) AS has_payment_ref
+           FROM wallet
+          WHERE tenant_id = $1::uuid
+          LIMIT 1`,
+        [session.tenantId],
+      )
+      const wRow = walletRes.rows[0]
+      if (!wRow) return { kind: 'not_found' as const }
+
+      // 严禁在未绑定扣款授权引用时启用自动充值（返回明确 409，绝不写入库或返回笼统 503）
+      if (body.enabled && !wRow.has_payment_ref) {
+        return { kind: 'mandate_required' as const }
+      }
+
+      const factor = microsPerMinorUnit(wRow.currency)
+      const thresholdMicros = body.triggerThresholdMinor > 0 ? String(BigInt(body.triggerThresholdMinor) * factor) : null
+      const singleMinor = body.singleTopupMinor > 0 ? String(body.singleTopupMinor) : null
+      const capMinor = body.monthlyCapMinor > 0 ? String(body.monthlyCapMinor) : null
+
+      await tx.query(
         `UPDATE wallet
             SET auto_topup_enabled = $2,
                 auto_topup_threshold_micros = $3::bigint,
                 auto_topup_amount_minor = $4::bigint,
                 auto_topup_monthly_cap_minor = $5::bigint,
                 updated_at = now()
-          WHERE tenant_id = $1::uuid
-          RETURNING tenant_id`,
-        [session.tenantId, body.enabled, thresholdMicros, String(body.singleTopupCents), String(body.monthlyCapCents)],
+          WHERE tenant_id = $1::uuid`,
+        [session.tenantId, body.enabled, thresholdMicros, singleMinor, capMinor],
       )
-      if (!res.rows[0]) return null
-      return readAutoTopupState(tx, session.tenantId)
+      const state = await readAutoTopupState(tx, session.tenantId)
+      return { kind: 'ok' as const, state }
     })
 
-    if (!updated) {
+    if (outcome.kind === 'not_found') {
       return jsonFailure('not_found')
     }
-    return jsonOk(updated)
+    if (outcome.kind === 'mandate_required') {
+      return jsonFailure('conflict', 409, { code: 'debit_mandate_required' })
+    }
+    return jsonOk(outcome.state)
   } catch (error) {
     return mapRouteError(error)
   }

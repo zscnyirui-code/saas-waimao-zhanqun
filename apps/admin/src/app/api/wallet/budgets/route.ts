@@ -1,12 +1,10 @@
-// A5-13 / A5-22：商户预算读写接口 GET/PUT /api/wallet/budgets（直连 budget 表，严格按租户 RLS 与财务写权限校验）。
+// A5-13 / A5-22：商户预算读写接口 GET/PUT /api/wallet/budgets（直连 budget 表，按钱包币种精确换算 VND 0 位 / 其余 2 位小数）。
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '../_shared'
+import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '../_shared'
 
 export const dynamic = 'force-dynamic'
-
-const MICROS_PER_CENT = 10_000n
 
 const BudgetUpdateSchema = z.strictObject({
   monthlyTotalCents: z.number().int().min(0).max(1_000_000_000),
@@ -26,7 +24,8 @@ interface BudgetRow {
   updated_at: Date | string
 }
 
-function serializeBudgetRows(rows: readonly BudgetRow[], walletOpened: boolean) {
+function serializeBudgetRows(rows: readonly BudgetRow[], walletOpened: boolean, currency: string | null) {
+  const factor = microsPerMinorUnit(currency)
   const byScope = new Map<BudgetScope, bigint>()
   let latestUpdatedAt: string | null = null
   for (const row of rows) {
@@ -36,16 +35,17 @@ function serializeBudgetRows(rows: readonly BudgetRow[], walletOpened: boolean) 
       latestUpdatedAt = iso
     }
   }
-  const toCentsNumber = (scope: BudgetScope): number => Number((byScope.get(scope) ?? 0n) / MICROS_PER_CENT)
+  const toMinorNumber = (scope: BudgetScope): number => Number((byScope.get(scope) ?? 0n) / factor)
 
   return {
     walletOpened,
-    monthlyTotalCents: toCentsNumber('TOTAL'),
+    currency,
+    monthlyTotalCents: toMinorNumber('TOTAL'),
     categories: {
-      socialMarketingCents: toCentsNumber('SOCIAL'),
-      inquiryHandlingCents: toCentsNumber('INQUIRY'),
-      siteSupportCents: toCentsNumber('SITE_CHAT'),
-      weeklyReportCents: toCentsNumber('WEEKLY_REPORT'),
+      socialMarketingCents: toMinorNumber('SOCIAL'),
+      inquiryHandlingCents: toMinorNumber('INQUIRY'),
+      siteSupportCents: toMinorNumber('SITE_CHAT'),
+      weeklyReportCents: toMinorNumber('WEEKLY_REPORT'),
     },
     updatedAt: latestUpdatedAt,
   }
@@ -61,8 +61,9 @@ export async function GET(request: Request): Promise<Response> {
     const payload = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session)
       const walletRes = await tx.query<{ currency: string }>(`SELECT currency FROM wallet WHERE tenant_id = $1::uuid LIMIT 1`, [session.tenantId])
-      if (!walletRes.rows[0]) {
-        return serializeBudgetRows([], false)
+      const currency = walletRes.rows[0]?.currency
+      if (!currency) {
+        return serializeBudgetRows([], false, null)
       }
       const res = await tx.query<BudgetRow>(
         `SELECT scope, limit_micros::text AS limit_micros, updated_at
@@ -71,7 +72,7 @@ export async function GET(request: Request): Promise<Response> {
             AND period = 'MONTHLY'`,
         [session.tenantId],
       )
-      return serializeBudgetRows(res.rows, true)
+      return serializeBudgetRows(res.rows, true, currency)
     })
 
     return jsonOk(payload)
@@ -99,6 +100,7 @@ export async function PUT(request: Request): Promise<Response> {
         return null
       }
 
+      const factor = microsPerMinorUnit(currency)
       const entries: ReadonlyArray<[BudgetScope, number]> = [
         ['TOTAL', body.monthlyTotalCents],
         ['SOCIAL', body.categories.socialMarketingCents],
@@ -107,8 +109,8 @@ export async function PUT(request: Request): Promise<Response> {
         ['WEEKLY_REPORT', body.categories.weeklyReportCents],
       ]
 
-      for (const [scope, cents] of entries) {
-        const micros = String(BigInt(cents) * MICROS_PER_CENT)
+      for (const [scope, minor] of entries) {
+        const micros = String(BigInt(minor) * factor)
         await tx.query(
           `INSERT INTO budget (tenant_id, currency, scope, period, limit_micros, updated_by)
            VALUES ($1::uuid, $2, $3, 'MONTHLY', $4::bigint, $5::uuid)
@@ -127,7 +129,7 @@ export async function PUT(request: Request): Promise<Response> {
             AND period = 'MONTHLY'`,
         [session.tenantId],
       )
-      return serializeBudgetRows(res.rows, true)
+      return serializeBudgetRows(res.rows, true, currency)
     })
 
     if (!result) {

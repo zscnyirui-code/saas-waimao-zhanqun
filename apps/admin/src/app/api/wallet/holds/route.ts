@@ -1,14 +1,13 @@
-// A5 / 预算超支冻结列表只读接口 GET /api/wallet/holds（直连 hold 表，严格租户 RLS 与短编码脱敏）。
+// A5 / 预算超支冻结列表只读接口 GET /api/wallet/holds（直连 hold 表，按钱包币种精确换算 VND 0 位 / 其余 2 位小数）。
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireActiveWalletMemberRole, toBigIntSafe, toIsoString, toShortWalletCode } from '../_shared'
+import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toIsoString, toShortWalletCode } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
-const MICROS_PER_CENT = 10_000n
-
 interface HoldRow {
   id: string
+  currency: string
   status: 'ACTIVE' | 'SETTLED' | 'RELEASED'
   amount_micros: string
   ceiling_micros: string
@@ -46,6 +45,7 @@ export async function GET(request: Request): Promise<Response> {
       const res = await tx.query<HoldRow>(
         `SELECT
            id,
+           currency,
            status,
            amount_micros::text AS amount_micros,
            ceiling_micros::text AS ceiling_micros,
@@ -62,6 +62,7 @@ export async function GET(request: Request): Promise<Response> {
       )
 
       return res.rows.map((row) => {
+        const factor = microsPerMinorUnit(row.currency)
         const estimatedMicros = toBigIntSafe(row.amount_micros)
         const ceilingMicros = toBigIntSafe(row.ceiling_micros)
         const usedMicros = row.settled_micros !== null ? toBigIntSafe(row.settled_micros) : estimatedMicros
@@ -70,12 +71,13 @@ export async function GET(request: Request): Promise<Response> {
         return {
           id: shortRef,
           holdId: shortRef,
+          currency: row.currency,
           taskName: row.task_key,
           taskRef: shortRef,
           categoryKey: mapBudgetScopeToCategoryKey(row.budget_scope),
-          originalEstimateCents: Number(estimatedMicros / MICROS_PER_CENT),
-          actualSpentCents: Number(usedMicros / MICROS_PER_CENT),
-          requestedNewCapCents: Number(ceilingMicros / MICROS_PER_CENT),
+          originalEstimateCents: Number(estimatedMicros / factor),
+          actualSpentCents: Number(usedMicros / factor),
+          requestedNewCapCents: Number(ceilingMicros / factor),
           status,
           createdAt: toIsoString(row.created_at),
           closedAt: row.closed_at ? toIsoString(row.closed_at) : null,
