@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-23">2026-12-23</time> · claude：Tenant sites open over HTTPS（TENANT-SITE-HTTPS）</h3>
+      <p>Published merchant sites now live at &lt;slug&gt;.residential-agent.com, covered by the existing certificate. New companies using the Chinese interface can create and publish their first page, which previously failed because new sites start in English only.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-23">2026-12-23</time> · claude：Public access to buyer site, merchant sign-in and signup（LAUNCH-PUBLIC-ACCESS-401）</h3>
       <p>Merchant sign-in and signup no longer sit behind the shared test password, and one-time codes are emailed instead of shown on the page. Buyer domains get their own HTTPS server block. Same-origin checks use the public address, so saves work behind nginx. The operations console stays behind the password.</p>
     </article>
