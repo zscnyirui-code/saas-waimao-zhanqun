@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 测试服务器上以生产构建方式运行平台官网（apps/www，next start），由 systemd 的 waimao-www 服务启动。
-// 只监听 127.0.0.1:3200（对外经 nginx），不连数据库；与 run-admin.mjs 一致遵循 B-017 显式档位守卫。
+// 只监听 127.0.0.1:3200（对外经 nginx），使用 admin 登录角色仅向邀请核验开放 app_auth 查询，遵循 B-017 显式档位守卫。
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,7 +16,12 @@ if (profile !== 'local') {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3200
 const adminUrl = (process.env.ADMIN_URL || 'https://admin.residential-agent.com').trim()
-const def = { name: 'www', port: PORT, env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', ADMIN_URL: adminUrl } }
+const def = {
+  name: 'www',
+  port: PORT,
+  db: 'admin',
+  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', ADMIN_URL: adminUrl },
+}
 
 let secrets
 try {
