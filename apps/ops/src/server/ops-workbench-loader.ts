@@ -148,10 +148,10 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
 
     const dsarRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
       tx,
-      `SELECT id, request_type, status, requested_at
-       FROM dsar_request
-       WHERE status NOT IN ('COMPLETED', 'REJECTED', 'CLOSED')
-       ORDER BY requested_at ASC
+      `SELECT id, request_type, status, received_at
+       FROM data_subject_request
+       WHERE status NOT IN ('COMPLETED', 'REJECTED')
+       ORDER BY received_at ASC
        LIMIT 20`,
       [],
       [],
@@ -159,8 +159,8 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         rows.map((r) => ({
           id: String(r.id),
           ticketLabel: `DSAR-${String(r.id).slice(0, 8)}`,
-          subjectLabel: `${String(r.request_type ?? 'PRIVACY')} · ${String(r.status ?? 'OPEN')}`,
-          oldestIso: toIso(r.requested_at),
+          subjectLabel: `${String(r.request_type ?? 'PRIVACY')} · ${String(r.status ?? 'RECEIVED')}`,
+          oldestIso: toIso(r.received_at),
           ownerLabel: null,
         })),
     )
