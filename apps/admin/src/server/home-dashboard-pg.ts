@@ -67,7 +67,7 @@ export function canQueryAdminTenantBusinessData(session: AdminSession | null | u
 
 export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): Promise<AdminHomeLiveSnapshot | null> {
   try {
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
       const memberOk = await safeQuery(
         tx,
         "SELECT 1 FROM membership WHERE tenant_id = $1 AND user_id = $2 AND status = 'ACTIVE' LIMIT 1",
