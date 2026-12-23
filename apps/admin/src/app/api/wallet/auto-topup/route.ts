@@ -107,7 +107,7 @@ async function readAutoTopupState(tx: Parameters<Parameters<Awaited<ReturnType<t
       WHERE tenant_id = $1::uuid
         AND is_auto = true
         AND status = 'CREDITED'
-        AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`,
+        AND credited_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`,
     [tenantId],
   )
   const monthlyUsedCents = Number(toBigIntSafe(usedRes.rows[0]?.used_minor))

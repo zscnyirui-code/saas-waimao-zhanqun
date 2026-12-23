@@ -618,7 +618,13 @@ export function WalletBudgetOverrunWorkbench({
             {holds.map((hold) => {
               const receipt = holdReceipts[hold.holdId]
               const isSubmittingThis = decidingHoldIds.has(hold.holdId)
-              const isLocked = isSubmittingThis || Boolean(receipt) || hold.status === 'approved' || hold.status === 'stopped'
+              const isLocked =
+                isSubmittingThis ||
+                Boolean(receipt) ||
+                hold.status === 'approved' ||
+                hold.status === 'stopped' ||
+                hold.status === 'settled' ||
+                hold.status === 'unknown'
 
               const badgeText =
                 receipt?.decision === 'approved' || hold.status === 'approved'

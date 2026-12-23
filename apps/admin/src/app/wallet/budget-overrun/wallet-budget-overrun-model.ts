@@ -528,7 +528,9 @@ export function normalizeOverrunHoldsResponse(payload: unknown): readonly Overru
             ? 'settled'
             : rawStatus === 'RELEASED'
               ? 'stopped'
-              : 'unknown'
+              : rawStatus === '' && actualSpentCents !== null && isOverrunAtLeast150x(actualSpentCents, originalEstimateCents)
+                ? 'paused_overrun'
+                : 'unknown'
 
     out.push({
       holdId: rawHoldId,
@@ -565,10 +567,12 @@ export function resolveOverrunDecisionReceipt(hold: OverrunHoldItem, action: 'ap
       ? toMinorCentsBigInt(rec.effectiveCapCents ?? hold.requestedNewCapCents) || hold.requestedNewCapCents
       : (hold.actualSpentCents ?? 0n)
 
-  const releasedHoldCents =
-    decision === 'stopped' && hold.originalEstimateCents > (hold.actualSpentCents ?? 0n)
+  const hasServerReleased = rec.releasedHoldCents !== undefined && rec.releasedHoldCents !== null
+  const releasedHoldCents = hasServerReleased
+    ? toMinorCentsBigInt(rec.releasedHoldCents)
+    : decision === 'stopped' && hold.originalEstimateCents > (hold.actualSpentCents ?? 0n)
       ? hold.originalEstimateCents - (hold.actualSpentCents ?? 0n)
-      : toMinorCentsBigInt(rec.releasedHoldCents)
+      : 0n
 
   const decidedAt = typeof rec.decidedAt === 'string' && rec.decidedAt.trim().length > 0 ? redactRawUuids(rec.decidedAt.trim()) : '2026-12-17 10:30 UTC'
 
