@@ -5076,72 +5076,12 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
-    },
-    "CP-000397": {
-      "commit_requested": false,
-      "id": "CP-000397",
-      "note": "上下文压缩前自动保存",
-      "saved_at": "2026-12-23T17:55:47.792Z",
-      "seq": 12347,
-      "sha256": "3e23799e213963b24485932ab9de453cfa4f75c93edca640735c8e65aab8dc1b",
-      "task": null,
-      "trigger": "pre_compact",
-      "wip_requested": false,
-      "write_error": null
-    },
-    "CP-000398": {
-      "commit_requested": false,
-      "id": "CP-000398",
-      "note": "回合结束自动保存",
-      "saved_at": "2026-12-23T18:12:39.444Z",
-      "seq": 12349,
-      "sha256": "d75da3d3c2971b162d362f0769b34248ddf83136b3a79350a5e42f79b7680e93",
-      "task": null,
-      "trigger": "turn_end",
-      "wip_requested": false,
-      "write_error": null
-    },
-    "CP-000399": {
-      "commit_requested": false,
-      "id": "CP-000399",
-      "note": "回合结束自动保存",
-      "saved_at": "2026-12-23T18:13:03.056Z",
-      "seq": 12350,
-      "sha256": "c702b947d1276fa85ea493ed22a26fdbba9f2b648e23defefca344bbf6ddceb8",
-      "task": null,
-      "trigger": "turn_end",
-      "wip_requested": false,
-      "write_error": null
-    },
-    "CP-000400": {
-      "commit_requested": false,
-      "id": "CP-000400",
-      "note": "回合结束自动保存",
-      "saved_at": "2026-12-23T18:39:41.952Z",
-      "seq": 12351,
-      "sha256": "a30f6fc35a23c36ac1bf2e0a4836bd72ba5643e9aad3e701f332e981c2fb6502",
-      "task": null,
-      "trigger": "turn_end",
-      "wip_requested": false,
-      "write_error": null
-    },
-    "CP-000401": {
-      "commit_requested": false,
-      "id": "CP-000401",
-      "note": "回合结束自动保存",
-      "saved_at": "2026-12-23T18:40:20.914Z",
-      "seq": 12352,
-      "sha256": "83b9b252d0ed5dc0de080ea0d25b3419c9403cf2fee0ba6fcd8870d6159db8fd",
-      "task": null,
-      "trigger": "turn_end",
-      "wip_requested": false,
-      "write_error": null
     }
   },
   "counters": {
     "B": 25,
     "BK": 7,
-    "CP": 401,
+    "CP": 396,
     "TR": 1925
   },
   "db": {
@@ -7991,7 +7931,7 @@
       }
     }
   },
-  "head": "c4da306dd0e63d7c1684bcece67cc27cb685ced9665c73c6f49d57ba85a67c52",
+  "head": "69fb9b84daa3523cd5a447e43b87190a79bbb955a410c1c36ce4058eacaed439",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22809,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12352,
+  "seq": 12349,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79351,25 +79291,42 @@
     "TRACK4-MARKETING-EVIDENCE-GATES": {
       "attempts": 1,
       "claimed_by": "claude.zvjfn2",
-      "created_at": "2026-12-23T17:49:20.512Z",
+      "created_at": "2026-12-23T19:10:19.114Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "TRACK4-MARKETING-EVIDENCE-GATES",
-      "in_progress_since": "2026-12-23T17:49:56.475Z",
+      "in_progress_since": "2026-12-23T19:10:21.236Z",
       "kind": "fix",
       "module": "F6",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release",
+      "updated_at": "2026-12-23T19:10:21.236Z"
+    },
+    "TRACK5-GROWTH-BLOCKED-FIXES": {
+      "attempts": 1,
+      "claimed_by": "claude.track5",
+      "created_at": "2026-12-23T18:38:05.728Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK5-GROWTH-BLOCKED-FIXES",
+      "in_progress_since": "2026-12-23T18:38:10.589Z",
+      "kind": "fix",
+      "module": "D6",
       "notes": [
         {
           "actor": "claude",
-          "text": "PR #1872：生产构建+PostgreSQL 16 浏览器走通 F5/F6/F8；admin 相关 506 条、db 545 条通过；PG18 真库未验证；mwg 指南：forms",
-          "ts": "2026-12-23T18:11:35.295Z"
+          "text": "Reproduced on 387706d, fixed; production build + PostgreSQL 16 browser run covers D6 retry and G6 scope/export; not verified on PostgreSQL 18",
+          "ts": "2026-12-23T18:38:11.696Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
-      "title": "Track 4：营销内容发布、留资与活动激活以已确认事实和线上版本为依据",
-      "updated_at": "2026-12-23T18:11:35.295Z"
+      "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes",
+      "updated_at": "2026-12-23T18:38:11.696Z"
     },
     "TXDOC-RECEIPT-REFUND-ZHTW": {
       "accept": "在独占路径 packages/transactional-docs/src/receipt-refund-zhtw.ts 与独立锁测 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 内交付三语四类交易单据渲染扩展（零修改既有文件）：1) 导出 renderPaymentReceiptDocument（强制校验 RC- 连续编号前缀，输出商户法定名称、收据号、关联合同或形式发票号、已收金额与币种、付款方式与流水号、平台核验二维码链接及贸易术语税费提示）与 renderRefundConfirmationDocument（强制校验 RF- 连续编号前缀与 RC- 原收款单号，输出退款金额与币种、原路退回说明、退款原因、平台核验二维码链接及贸易术语税费提示）；2) 导出 renderTransactionalDocLocalized 与 renderProformaInvoiceDocumentLocalized，完整支持 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类单据共 12 组合打印 HTML 与纯文本渲染，其中 zh-TW 采用地道繁体中文（報價單、形式發票、付款收據、退款確認單、總計、稅費說明、核驗連結）且零简体字混入；3) 全量金额基于无损 BigInt 最小货币单位格式化千分位（零浮点运算，兼容 0/2/3 位小数币种及超大整数精度），全部 11 项 Incoterms 仅作清关与进口税费责任提示（不虚构税率或法定税票编号）；4) 复用 sanitize.ts 严格转义全部动态字段并拦截非 http/https 核验链接协议，使用语义化 <main>、<table>（含 <caption> 与 <th scope=\"col\">）、Tokens v2 CSS 变量与 @media print 样式且零内部规格代号泄露。",

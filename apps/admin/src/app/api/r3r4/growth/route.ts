@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
+import { countEligibleAudienceContacts } from '@/server/r3r4-growth-store'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,8 @@ const ALLOWED_LEAD_SOURCES = ['BOOTH_QR', 'CARD_OCR', 'MANUAL_IMPORT'] as const
 const ALLOWED_AUDIENCE_SOURCES = ['EXISTING_BUYERS', 'TRADE_SHOW_OPTIN', 'GATED_WHITEPAPER_LEADS'] as const
 const ALLOWED_SEQUENCE_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED'] as const
 const ALLOWED_SEARCH_ENGINES = ['GOOGLE', 'BING'] as const
-const ALLOWED_TELEMETRY_PROVENANCES = ['MANUAL_UNVERIFIED', 'MANUAL_IMPORT_CSV', 'GSC_VERIFIED', 'BING_VERIFIED'] as const
+// Provider-verified provenance needs a provider import; a form can only record manual data
+const ALLOWED_TELEMETRY_PROVENANCES = ['MANUAL_UNVERIFIED', 'MANUAL_IMPORT_CSV'] as const
 const ALLOWED_KEY_SCOPES = ['inquiries:read', 'products:read', 'quotes:read', 'trade_show_leads:read'] as const
 
 function csvCell(raw: string): string {
@@ -85,165 +87,60 @@ function isSafePublicHttpsWebhookUrl(rawUrl: string): boolean {
   return host.includes('.')
 }
 
-async function countEligibleAudienceContacts(
-  tx: { query: <R = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: R[] }> },
-  tenantId: string,
-  audienceSource: string,
-): Promise<number> {
-  if (audienceSource === 'TRADE_SHOW_OPTIN') {
-    const res = await tx.query<{ cnt: number }>(
-      `SELECT count(DISTINCT lower(btrim(buyer_email)))::int AS cnt
-         FROM trade_show_lead
-        WHERE tenant_id = $1::uuid
-          AND outreach_consent = true
-          AND country_verified = true
-          AND buyer_country IS NOT NULL
-          AND btrim(buyer_country) ~ '^[A-Z]{2}$'
-          AND btrim(buyer_email) ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'`,
-      [tenantId],
-    )
-    return Number(res.rows[0]?.cnt ?? 0)
-  }
-  if (audienceSource === 'GATED_WHITEPAPER_LEADS') {
-    const res = await tx.query<{ cnt: number }>(
-      `SELECT count(DISTINCT lower(btrim(i.buyer_email)))::int AS cnt
-         FROM inquiry i
-        WHERE i.tenant_id = $1::uuid
-          AND i.channel = 'WEB_FORM'
-          AND i.subject LIKE '[Gated Content]%'
-          AND i.buyer_email IS NOT NULL
-          AND btrim(i.buyer_email) ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'
-          AND i.buyer_country IS NOT NULL
-          AND btrim(i.buyer_country) ~ '^[A-Z]{2}$'`,
-      [tenantId],
-    )
-    return Number(res.rows[0]?.cnt ?? 0)
-  }
-  if (audienceSource === 'EXISTING_BUYERS') {
-    const res = await tx.query<{ cnt: number }>(
-      `SELECT count(DISTINCT lower(btrim(i.buyer_email)))::int AS cnt
-         FROM inquiry i
-        WHERE i.tenant_id = $1::uuid
-          AND i.buyer_email IS NOT NULL
-          AND btrim(i.buyer_email) ~ '^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$'
-          AND i.buyer_country IS NOT NULL
-          AND btrim(i.buyer_country) ~ '^[A-Z]{2}$'
-          AND EXISTS (
-            SELECT 1
-              FROM quote q
-             WHERE q.tenant_id = i.tenant_id
-               AND q.inquiry_id = i.id
-               AND q.status IN ('SENT', 'ACCEPTED')
-          )`,
-      [tenantId],
-    )
-    return Number(res.rows[0]?.cnt ?? 0)
-  }
-  return 0
+const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
+  products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+  quotes:
+    'SELECT number, kind, status, currency, total_minor::text AS total_minor, incoterm, created_at FROM quote WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+  'trade-show-leads':
+    'SELECT buyer_name, buyer_company, buyer_email, buyer_country, country_verified, source_method, created_at FROM trade_show_lead WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+  inquiries:
+    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
 }
 
-async function buildDatasetCsv(
-  tx: { query: <R = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: R[] }> },
-  tenantId: string,
-  dataset: ExportDataset,
-): Promise<string> {
-  if (dataset === 'products') {
-    const res = await tx.query<{ sku: string | null; model_no: string | null; name_zh: string; slug: string; status: string }>(
-      'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-      [tenantId],
-    )
-    const header = 'sku,model_no,name_zh,slug,status'
-    const lines = res.rows.map((r) => [r.sku ?? '', r.model_no ?? '', r.name_zh, r.slug, r.status].map(csvCell).join(','))
-    return [header, ...lines].join('\n')
-  }
+const isoCountry = (raw: unknown): string => (typeof raw === 'string' && /^[A-Z]{2}$/.test(raw.trim()) ? raw.trim() : 'Unknown')
+const isoTime = (raw: unknown): string => new Date(raw as string | Date).toISOString()
+
+function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<string, unknown>[]): string {
+  const csv = (header: string, cells: (r: Record<string, unknown>) => readonly unknown[]): string =>
+    [
+      header,
+      ...rows.map((r) =>
+        cells(r)
+          .map((v) => csvCell(String(v ?? '')))
+          .join(','),
+      ),
+    ].join('\n')
+  if (dataset === 'products') return csv('sku,model_no,name_zh,slug,status', (r) => [r.sku, r.model_no, r.name_zh, r.slug, r.status])
   if (dataset === 'quotes') {
-    const res = await tx.query<{
-      number: string | null
-      kind: string
-      status: string
-      currency: string
-      total_minor: string
-      incoterm: string | null
-      created_at: Date | string
-    }>(
-      'SELECT number, kind, status, currency, total_minor::text AS total_minor, incoterm, created_at FROM quote WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-      [tenantId],
-    )
-    const header = 'quote_number,kind,status,currency,total_minor,incoterm,created_at'
-    const lines = res.rows.map((r) =>
-      [
-        r.number ?? '',
-        r.kind,
-        r.status,
-        r.currency,
-        r.total_minor,
-        r.incoterm ?? '',
-        r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
-      ]
-        .map(csvCell)
-        .join(','),
-    )
-    return [header, ...lines].join('\n')
+    return csv('quote_number,kind,status,currency,total_minor,incoterm,created_at', (r) => [
+      r.number,
+      r.kind,
+      r.status,
+      r.currency,
+      r.total_minor,
+      r.incoterm,
+      isoTime(r.created_at),
+    ])
   }
   if (dataset === 'trade-show-leads') {
-    const res = await tx.query<{
-      buyer_name: string
-      buyer_company: string
-      buyer_email: string
-      buyer_country: string | null
-      country_verified: boolean
-      source_method: string
-      created_at: Date | string
-    }>(
-      'SELECT buyer_name, buyer_company, buyer_email, buyer_country, country_verified, source_method, created_at FROM trade_show_lead WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-      [tenantId],
-    )
-    const header = 'buyer_name,buyer_company,buyer_email,buyer_country,source_method,created_at'
-    const lines = res.rows.map((r) => {
-      const trimmedCountry = typeof r.buyer_country === 'string' ? r.buyer_country.trim() : ''
-      const countryExport = r.country_verified && /^[A-Z]{2}$/.test(trimmedCountry) ? trimmedCountry : 'Unknown'
-      return [
-        r.buyer_name,
-        r.buyer_company,
-        r.buyer_email,
-        countryExport,
-        r.source_method,
-        r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
-      ]
-        .map(csvCell)
-        .join(',')
-    })
-    return [header, ...lines].join('\n')
+    return csv('buyer_name,buyer_company,buyer_email,buyer_country,source_method,created_at', (r) => [
+      r.buyer_name,
+      r.buyer_company,
+      r.buyer_email,
+      r.country_verified ? isoCountry(r.buyer_country) : 'Unknown',
+      r.source_method,
+      isoTime(r.created_at),
+    ])
   }
-
-  const res = await tx.query<{
-    id: string
-    channel: string
-    buyer_name: string | null
-    buyer_company: string | null
-    buyer_country: string | null
-    subject: string | null
-    created_at: Date | string
-  }>(
-    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-    [tenantId],
-  )
-  const header = 'inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at'
-  const lines = res.rows.map((r) => {
-    const trimmedCountry = typeof r.buyer_country === 'string' ? r.buyer_country.trim() : ''
-    return [
-      r.id,
-      r.channel,
-      r.buyer_name ?? '',
-      r.buyer_company ?? '',
-      /^[A-Z]{2}$/.test(trimmedCountry) ? trimmedCountry : 'Unknown',
-      r.subject ?? '',
-      r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
-    ]
-      .map(csvCell)
-      .join(',')
-  })
-  return [header, ...lines].join('\n')
+  return csv('inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at', (r) => [
+    r.id,
+    r.channel,
+    r.buyer_name,
+    r.buyer_company,
+    isoCountry(r.buyer_country),
+    r.subject,
+    isoTime(r.created_at),
+  ])
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -281,13 +178,18 @@ export async function GET(request: Request): Promise<Response> {
     }
     const scopes = Array.isArray(keyRow.scopes) ? keyRow.scopes : []
     const requiredScope = DATASET_REQUIRED_SCOPE[dataset]
-    const hasScope = scopes.includes(requiredScope) || (dataset === 'trade-show-leads' && scopes.includes('inquiries:read'))
+    const hasScope = scopes.includes(requiredScope)
     if (!hasScope) {
       return NextResponse.json({ code: 'insufficient_api_key_scope', requiredScope }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } })
     }
 
-    const csvContent = await db.asTenant({ tenantId: keyRow.tenant_id, actor: 'SYSTEM', readOnly: true }, async (tx) =>
-      buildDatasetCsv(tx, keyRow.tenant_id, dataset),
+    // The admin process has no tenant program session; the key itself authorises this read inside the database
+    const exported = await db.asAuth({}, async (tx) =>
+      tx.query<{ row: Record<string, unknown> }>('SELECT r AS row FROM g6_export_open_api_dataset($1, $2) AS r', [keyHash, dataset]),
+    )
+    const csvContent = buildDatasetCsv(
+      dataset,
+      exported.rows.map((r) => r.row),
     )
     return new Response(csvContent, {
       status: 200,
@@ -317,8 +219,8 @@ export async function GET(request: Request): Promise<Response> {
     if (!allowedRoles.includes(member.role)) {
       return { ok: false as const, status: 403, code: 'forbidden_dataset_role', role: member.role, dataset }
     }
-    const csv = await buildDatasetCsv(tx, session.tenantId, dataset)
-    return { ok: true as const, csv }
+    const res = await tx.query(MEMBER_DATASET_SQL[dataset], [session.tenantId])
+    return { ok: true as const, csv: buildDatasetCsv(dataset, res.rows) }
   })
 
   if (!result.ok) {
@@ -359,6 +261,7 @@ export async function POST(request: Request): Promise<Response> {
     readonly htmlTitle?: string
     readonly htmlSecretLabel?: string
     readonly htmlSecretValue?: string
+    readonly htmlNote?: string
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -443,25 +346,33 @@ export async function POST(request: Request): Promise<Response> {
       const verifiedCountry = rawBuyerCountry !== '' && countryVerifiedFlag ? rawBuyerCountry : null
       const isCountryVerified = verifiedCountry !== null
 
-      const showCheck = await tx.query<{ id: string }>(
-        'UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id',
-        [session.tenantId, showId],
-      )
+      const showCheck = await tx.query<{ id: string }>('SELECT id FROM trade_show_event WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+        session.tenantId,
+        showId,
+      ])
       if (showCheck.rows.length === 0) {
         errorResp = { status: 404, body: { code: 'show_not_found' } }
         return
       }
 
       const companyVal = (buyerCompany || 'Booth Visitor').slice(0, 300)
-      await tx.query(
+      const captureKey = createHash('sha256')
+        .update(JSON.stringify([showId, buyerEmail, buyerName, companyVal, sourceMethod, verifiedCountry, outreachConsentFlag]))
+        .digest('hex')
+      const lead = await tx.query<{ id: string }>(
         `INSERT INTO trade_show_lead (
            tenant_id, show_id, buyer_name, buyer_company, buyer_email,
            buyer_country, country_verified, outreach_consent, consent_recorded_at,
-           source_method, followup_sent
+           source_method, followup_sent, capture_key
          )
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, CASE WHEN $8 THEN now() ELSE NULL END, $9, false)`,
-        [session.tenantId, showId, buyerName, companyVal, buyerEmail, verifiedCountry, isCountryVerified, outreachConsentFlag, sourceMethod],
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, CASE WHEN $8 THEN now() ELSE NULL END, $9, false, $10)
+         ON CONFLICT (tenant_id, capture_key) WHERE capture_key IS NOT NULL DO NOTHING
+         RETURNING id`,
+        [session.tenantId, showId, buyerName, companyVal, buyerEmail, verifiedCountry, isCountryVerified, outreachConsentFlag, sourceMethod, captureKey],
       )
+      // The same capture submitted again (double click, retry): already stored with its inquiry
+      if (lead.rows.length === 0) return
+      await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
       await tx.query(
         `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message)
          VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.')`,
@@ -678,31 +589,20 @@ export async function POST(request: Request): Promise<Response> {
         avgPositionTenths = Math.round(parsedPos * 10)
       }
 
-      // Dot5 #1867: verify pagePath belongs to an actual tenant site page (reject arbitrary nonexistent paths / zero sites).
-      const pagesRes = await tx.query<{
-        id: string
-        route: string
-        page_type: string
-        status: string
-        locales: string[] | null
-      }>(
-        `SELECT p.id::text AS id, p.route, p.page_type, p.status, s.locales
-           FROM page p
-           JOIN site s ON s.tenant_id = p.tenant_id AND s.id = p.site_id
-          WHERE p.tenant_id = $1::uuid`,
+      // Search engines only see the live release, so bind to a page frozen in it, not to a draft
+      const pagesRes = await tx.query<{ id: string; route: string; locale: string; page_type: string }>(
+        `SELECT p.id::text AS id, live.entry ->> 'route' AS route, live.entry ->> 'locale' AS locale, p.page_type
+           FROM site s
+           JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+           JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+          CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS live(entry)
+           JOIN page p ON p.tenant_id = s.tenant_id AND p.id::text = live.entry ->> 'id'
+          WHERE s.tenant_id = $1::uuid`,
         [session.tenantId],
       )
 
       const normalizedInput = pagePath.length > 1 && pagePath.endsWith('/') ? pagePath.slice(0, -1) : pagePath
-      const matchedPage = pagesRes.rows.find((p) => {
-        if (p.route === normalizedInput) return true
-        const locales = Array.isArray(p.locales) ? p.locales : []
-        for (const loc of locales) {
-          const localized = p.route === '/' ? `/${loc}` : `/${loc}${p.route}`
-          if (localized === normalizedInput) return true
-        }
-        return false
-      })
+      const matchedPage = pagesRes.rows.find((p) => normalizedInput === p.route || normalizedInput === `/${p.locale}${p.route === '/' ? '' : p.route}`)
 
       if (!matchedPage) {
         errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath } }
@@ -713,8 +613,8 @@ export async function POST(request: Request): Promise<Response> {
       const rankLabel = avgPositionTenths === null ? 'Unknown' : `#${(avgPositionTenths / 10).toFixed(1)}`
       const hint =
         impressions > 0 && ctr < 4
-          ? `Verified page ${matchedPage.route} (${matchedPage.page_type}, ${matchedPage.status}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: align page title and summary strictly with confirmed tenant facts (no unverified certifications).`
-          : `Verified page ${matchedPage.route} (${matchedPage.page_type}, ${matchedPage.status}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: maintain factual meta summary aligned with published specifications.`
+          ? `Live page ${matchedPage.route} (${matchedPage.page_type}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: align page title and summary strictly with confirmed tenant facts (no unverified certifications).`
+          : `Live page ${matchedPage.route} (${matchedPage.page_type}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: maintain factual meta summary aligned with published specifications.`
 
       await tx.query(
         `INSERT INTO search_query_metric (
@@ -734,11 +634,11 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_key_label' } }
         return
       }
-      const rawScopes = form
-        .getAll('scopes')
-        .map((s) => String(s).trim())
-        .filter((s) => (ALLOWED_KEY_SCOPES as readonly string[]).includes(s))
-      const scopes = rawScopes.length > 0 ? [...new Set(rawScopes)] : ['inquiries:read', 'products:read', 'quotes:read', 'trade_show_leads:read']
+      const scopes = [...new Set(form.getAll('scopes').map((s) => String(s).trim()))]
+      if (scopes.length === 0 || !scopes.every((s) => (ALLOWED_KEY_SCOPES as readonly string[]).includes(s))) {
+        errorResp = { status: 400, body: { code: 'invalid_key_scopes', allowed: ALLOWED_KEY_SCOPES } }
+        return
+      }
 
       const issuedValue = ['tp', 'live', randomBytes(18).toString('hex')].join('_')
       const keyPrefix = issuedValue.slice(0, 14)
@@ -883,9 +783,10 @@ export async function POST(request: Request): Promise<Response> {
           event: eventType,
           signatureHeader: sigHeader,
         },
-        htmlTitle: 'Controlled Webhook Dry-Run Receipt (Outbound Disabled)',
+        htmlTitle: 'Local signature check (nothing was sent)',
         htmlSecretLabel: `${hook.target_url} (${eventType})`,
         htmlSecretValue: sigHeader,
+        htmlNote: '这是在本机计算的签名示例，没有向该地址发送任何请求，也不代表投递成功。',
       }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
@@ -904,10 +805,11 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlTitle?: string
       readonly htmlSecretLabel?: string
       readonly htmlSecretValue?: string
+      readonly htmlNote?: string
     } = directReceipt
     const accept = request.headers.get('accept') ?? ''
     if (accept.includes('text/html') && !accept.includes('application/json')) {
-      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要，外发公网投递已禁用）。请立即复制保存。</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
+      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
         headers: {

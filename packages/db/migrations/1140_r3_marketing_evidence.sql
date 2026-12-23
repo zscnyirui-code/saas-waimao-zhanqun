@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1120_r3_marketing_evidence.sql · Track 4 (F5 / F6 / F8) 发布、留资、激活都以已确认事实和线上版本为依据
+-- 1140_r3_marketing_evidence.sql · Track 4 (F5 / F6 / F8) 发布、留资、激活都以已确认事实和线上版本为依据
 -- 1. social_interaction: 记下命中的分流规则（每日上限按它计数）；修正询盘删除时的外键动作；
 -- 2. content_hub_article / content_article_fact: 审核时引用的事实快照、内容哈希、站点页面与发布版本；
 -- 3. marketing_campaign: 类型与目标不再有默认值；落地页与激活时的线上版本；
