@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "cedc78a9528874ce60ba2dae41788c4cde7305dd8a5a153d089556c761554000",
+  "head": "d117d7926487d53cc948b420f7a7b9e8c9bed2f09e2e8cfa58165cbd271fa498",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12362,
+  "seq": 12364,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79497,6 +79497,28 @@
       "status": "in_progress",
       "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes",
       "updated_at": "2026-12-23T18:38:11.696Z"
+    },
+    "TURNSTILE-LIVE-INQUIRIES": {
+      "accept": "packages/adapters/tests/turnstile-live.test.ts passes; live retest with the owner's keys",
+      "attempts": 0,
+      "created_at": "2026-12-23T23:28:28.290Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TURNSTILE-LIVE-INQUIRIES",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Published sites refused every inquiry because no Turnstile keys could be configured and only a sandbox checker existed. Driven in a sandbox against Cloudflare's real verification service: with its always-pass test keys a browser inquiry was accepted and stored for that tenant only; with its always-fail test secret the inquiry got 403 and nothing was stored. Real keys not tested. Needs the owner's site key and secret key.",
+          "ts": "2026-12-23T23:28:28.781Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Accept buyer inquiries with a live Turnstile check",
+      "updated_at": "2026-12-23T23:28:28.781Z"
     },
     "TXDOC-RECEIPT-REFUND-ZHTW": {
       "accept": "在独占路径 packages/transactional-docs/src/receipt-refund-zhtw.ts 与独立锁测 packages/transactional-docs/tests/txdoc-receipt-refund-zhtw.test.ts 内交付三语四类交易单据渲染扩展（零修改既有文件）：1) 导出 renderPaymentReceiptDocument（强制校验 RC- 连续编号前缀，输出商户法定名称、收据号、关联合同或形式发票号、已收金额与币种、付款方式与流水号、平台核验二维码链接及贸易术语税费提示）与 renderRefundConfirmationDocument（强制校验 RF- 连续编号前缀与 RC- 原收款单号，输出退款金额与币种、原路退回说明、退款原因、平台核验二维码链接及贸易术语税费提示）；2) 导出 renderTransactionalDocLocalized 与 renderProformaInvoiceDocumentLocalized，完整支持 en / zh-CN / zh-TW 三语 × quote / invoice / receipt / refund 四类单据共 12 组合打印 HTML 与纯文本渲染，其中 zh-TW 采用地道繁体中文（報價單、形式發票、付款收據、退款確認單、總計、稅費說明、核驗連結）且零简体字混入；3) 全量金额基于无损 BigInt 最小货币单位格式化千分位（零浮点运算，兼容 0/2/3 位小数币种及超大整数精度），全部 11 项 Incoterms 仅作清关与进口税费责任提示（不虚构税率或法定税票编号）；4) 复用 sanitize.ts 严格转义全部动态字段并拦截非 http/https 核验链接协议，使用语义化 <main>、<table>（含 <caption> 与 <th scope=\"col\">）、Tokens v2 CSS 变量与 @media print 样式且零内部规格代号泄露。",
