@@ -55,6 +55,8 @@ export interface MarketingCampaignItem {
   readonly inquiriesCount: number
   readonly quotedValueMinor: number
   readonly status: string
+  readonly startDate: string | null
+  readonly endDate: string | null
 }
 
 export async function loadF5InteractionsWorkspace(session: AdminSession): Promise<{
@@ -147,7 +149,8 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign,
-                budget_minor, spend_minor, currency, visits_count, inquiries_count, quoted_value_minor, status
+                budget_minor, spend_minor, currency, visits_count, inquiries_count, quoted_value_minor, status,
+                start_date::text AS start_date, end_date::text AS end_date
          FROM marketing_campaign
          WHERE tenant_id = $1
          ORDER BY created_at DESC
@@ -171,6 +174,8 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
         inquiriesCount: Number(r.inquiries_count ?? 0),
         quotedValueMinor: Number(r.quoted_value_minor ?? 0),
         status: String(r.status),
+        startDate: r.start_date ? String(r.start_date).slice(0, 10) : null,
+        endDate: r.end_date ? String(r.end_date).slice(0, 10) : null,
       }))
     })
   } catch {
