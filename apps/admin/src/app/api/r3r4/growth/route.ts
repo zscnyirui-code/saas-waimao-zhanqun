@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   const dataset = url.searchParams.get('export') ?? 'inquiries'
   const db = await getDb()
 
-  const csvContent = await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  const csvContent = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (dataset === 'products') {
       const res = await tx.query<{ sku: string | null; model_no: string | null; name_zh: string; slug: string; status: string }>(
         'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1000',
@@ -80,7 +80,7 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/'
 
   const db = await getDb()
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (action === 'create_show') {
       const showName = String(form.get('showName') ?? '').trim()
       const cityCountry = String(form.get('cityCountry') ?? '').trim() || 'Frankfurt, DE'
@@ -117,7 +117,7 @@ export async function POST(request: Request): Promise<Response> {
         )
         await tx.query(
           `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, subject, message)
-           VALUES ($1, 'OFFLINE_SHOW', $2, $3, $4, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.')`,
+           VALUES ($1, 'TRADE_SHOW', $2, $3, $4, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.')`,
           [session.tenantId, buyerName, buyerEmail, buyerCompany || 'Booth Visitor'],
         )
       }

@@ -10,7 +10,7 @@ export async function GET(): Promise<Response> {
   if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'CATALOG_UNCONNECTED' }, { status: 503 })
 
   const db = await getDb()
-  const items = await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  const items = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     await tx.query('SAVEPOINT sp_assets_list')
     try {
       const res = await tx.query<{

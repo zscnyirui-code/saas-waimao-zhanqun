@@ -63,7 +63,7 @@ export async function loadF5InteractionsWorkspace(session: AdminSession): Promis
 }> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const rows = await tx.query<Record<string, unknown>>(
         `SELECT id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
                 intent_tier, status, ai_reply_draft, converted_inquiry_id, received_at
@@ -113,7 +113,7 @@ export async function loadF5InteractionsWorkspace(session: AdminSession): Promis
 export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<readonly ContentHubArticleItem[]> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, updated_at
          FROM content_hub_article
@@ -144,7 +144,7 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
 export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<readonly MarketingCampaignItem[]> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign,
                 budget_minor, spend_minor, currency, visits_count, inquiries_count, quoted_value_minor, status

@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/marketing'
 
   const db = await getDb()
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (action === 'create_interaction') {
       const platform = String(form.get('platform') ?? 'LINKEDIN').toUpperCase()
       const kind = String(form.get('interactionKind') ?? 'COMMENT').toUpperCase()
@@ -56,7 +56,7 @@ export async function POST(request: Request): Promise<Response> {
         if (item) {
           const inq = await tx.query<{ id: string }>(
             `INSERT INTO inquiry (tenant_id, channel, buyer_name, subject, message)
-             VALUES ($1, 'SOCIAL_DM', $2, $3, $4)
+             VALUES ($1, 'MANUAL', $2, $3, $4)
              RETURNING id`,
             [session.tenantId, item.sender_display_name, `[${item.platform}] Social Lead Conversion`, item.body_text],
           )
