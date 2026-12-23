@@ -154,13 +154,17 @@ export async function probeLiveServices(): Promise<LiveStatusSnapshot> {
   ])
   const probes: Record<LiveComponentKey, LiveServiceProbe> = { comp1, comp2, comp3, comp4 }
   const statuses = [comp1, comp2, comp3, comp4].map((r) => r.status)
+  const hasFailure = statuses.some((s) => s === 'degraded' || s === 'unreachable')
+  const hasUnknown = statuses.some((s) => s === 'unknown')
   const overall: LiveStatusSnapshot['overall'] = statuses.every((s) => s === 'ok')
     ? 'operational'
     : statuses.every((s) => s === 'unreachable')
       ? 'outage'
-      : statuses.every((s) => s === 'unknown')
-        ? 'unknown'
-        : 'degraded'
+      : hasFailure
+        ? 'degraded'
+        : hasUnknown
+          ? 'unknown'
+          : 'degraded'
 
   return {
     source: 'live-health-probe',
