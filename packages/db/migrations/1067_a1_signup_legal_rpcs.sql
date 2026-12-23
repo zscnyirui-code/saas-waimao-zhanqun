@@ -1,4 +1,4 @@
--- 1065_a1_signup_legal_rpcs.sql
+-- 1067_a1_signup_legal_rpcs.sql
 -- Track 6 P0: 为 app_auth 提供最小权限 SECURITY DEFINER 法务版本读取与签署登记 RPC（不扩大表级权限）。
 -- 1) a1_list_effective_public_legal_versions(): 只读返回 TERMS/PRIVACY/AUP/DPA 当前已生效版本
 -- 2) a1_record_signup_legal_acceptance(...): 校验有效版本与成员归属后登记 legal_acceptance
