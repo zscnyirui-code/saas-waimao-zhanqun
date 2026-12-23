@@ -20,8 +20,8 @@ export default async function SocialInteractionsPage() {
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Social Engagement & Lead Conversion' : '社媒互动收件箱与高意向转询盘'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Aggregate LinkedIn, Facebook, Instagram, YouTube & TikTok comments/DMs, draft fact-grounded replies, and convert RFQs into inquiries in one click.'
-                : '统一承接 LinkedIn、Facebook、Instagram、YouTube 与 TikTok 评论私信，AI 起草事实回复草稿（人工确认才发出），高意向买家一键转入询盘收件箱。'}
+                ? 'Aggregate LinkedIn, Facebook, Instagram, YouTube & TikTok comments/DMs, approve fact-grounded replies (outbound channel auto-delivery disabled), and convert RFQs into inquiries.'
+                : '统一承接 LinkedIn、Facebook、Instagram、YouTube 与 TikTok 评论私信，人工审批事实回复草稿（外部社媒自动投递未开启，无回执不标已发送），高意向买家一键转入询盘收件箱。'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -65,12 +65,31 @@ export default async function SocialInteractionsPage() {
                     {item.aiReplyDraft ? (
                       <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink-muted">
                         <p className="font-medium text-ink">
-                          {isEn ? 'Fact-Checked Reply Draft (Requires Human Approval):' : 'AI 事实核验回复草稿（需人工确认后发送）：'}
+                          {item.status === 'APPROVED'
+                            ? isEn
+                              ? 'Approved Reply Draft (Outbound provider disabled — not yet delivered):'
+                              : '已人工批准回复草稿（外部社媒投递未开启，尚未发出回执）：'
+                            : isEn
+                              ? 'Fact-Checked Reply Draft (Requires Human Approval):'
+                              : 'AI 事实核验回复草稿（需人工确认批准）：'}
                         </p>
                         <p className="mt-1">{item.aiReplyDraft}</p>
                       </div>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2">
+                      {item.status !== 'APPROVED' && item.status !== 'REPLIED' && item.status !== 'HIDDEN' ? (
+                        <form method="POST" action="/api/r3/marketing">
+                          <input type="hidden" name="action" value="approve_reply" />
+                          <input type="hidden" name="interactionId" value={item.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/interactions" />
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Approve Reply (Queue Only)' : '人工批准回复（仅存档待投递）'}
+                          </button>
+                        </form>
+                      ) : null}
                       {item.convertedInquiryId ? (
                         <Link
                           href={`/inquiries/${item.convertedInquiryId}`}
