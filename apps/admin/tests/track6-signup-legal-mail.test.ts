@@ -33,7 +33,7 @@ const FULL_LEGAL_ACCEPTANCE = [
   { kind: 'DPA', version: 'v2.0' },
 ]
 
-describe('Track 6 P0: signup email delivery & atomic legal_acceptance', () => {
+describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance', () => {
   const originalResendKey = process.env.RESEND_API_KEY
   const originalFetch = globalThis.fetch
 
@@ -42,6 +42,24 @@ describe('Track 6 P0: signup email delivery & atomic legal_acceptance', () => {
     delete process.env.RESEND_API_KEY
     mockIsLocalProfile.mockReturnValue(true)
     mockCreateMerchantSessionInDb.mockResolvedValue({ token: 'sess_tok_test' })
+    mockGetDb.mockResolvedValue({
+      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string) => {
+            if (sql.includes('FROM legal_document_version')) {
+              return {
+                rows: [
+                  { doc_type: 'TERMS', version: '2026-10-01' },
+                  { doc_type: 'PRIVACY', version: '2026-10-01' },
+                  { doc_type: 'AUP', version: '2026-10-01' },
+                  { doc_type: 'DPA', version: '2026-10-01' },
+                ],
+              }
+            }
+            return { rows: [] }
+          },
+        }),
+    })
   })
 
   afterEach(() => {
@@ -117,13 +135,59 @@ describe('Track 6 P0: signup email delivery & atomic legal_acceptance', () => {
     expect(body.code).toBe('legal_acceptance_required')
   })
 
-  it('binds all 4 legal_acceptance rows atomically inside the provisioning transaction', async () => {
-    const queries: Array<{ sql: string; params: unknown[] }> = []
+  it('returns 503 legal_versions_unavailable when DB lacks effective legal_document_version rows', async () => {
     mockGetDb.mockResolvedValue({
-      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
         fn({
-          query: async (sql: string, params: unknown[]) => {
+          query: async () => ({ rows: [] }),
+        }),
+    })
+
+    const codeRes = await postEmailCode(
+      new Request('http://localhost:3100/api/signup/email-code', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
+        body: JSON.stringify({ email: 'no-legal@example.com' }),
+      }),
+    )
+    const challenge = await codeRes.json()
+
+    const res = await postComplete(
+      new Request('http://localhost:3100/api/signup/complete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
+        body: JSON.stringify({
+          email: 'no-legal@example.com',
+          challengeId: challenge.challengeId,
+          code: challenge.devCode,
+          workspaceName: 'No Legal Co',
+          workspaceSlug: 'no-legal-co',
+          acceptedLegalVersions: FULL_LEGAL_ACCEPTANCE,
+        }),
+      }),
+    )
+    expect(res.status).toBe(503)
+    const body = await res.json()
+    expect(body.code).toBe('legal_versions_unavailable')
+  })
+
+  it('binds DB-effective legal_document_version rows atomically inside the provisioning transaction', async () => {
+    const queries: Array<{ sql: string; params?: unknown[] }> = []
+    mockGetDb.mockResolvedValue({
+      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string, params?: unknown[]) => {
             queries.push({ sql, params })
+            if (sql.includes('FROM legal_document_version')) {
+              return {
+                rows: [
+                  { doc_type: 'TERMS', version: '2026-10-01' },
+                  { doc_type: 'PRIVACY', version: '2026-10-01' },
+                  { doc_type: 'AUP', version: '2026-10-01' },
+                  { doc_type: 'DPA', version: '2026-10-01' },
+                ],
+              }
+            }
             if (sql.includes('a1_self_service_provision_workspace')) {
               return {
                 rows: [
@@ -176,7 +240,9 @@ describe('Track 6 P0: signup email delivery & atomic legal_acceptance', () => {
 
     const legalInserts = queries.filter((q) => q.sql.includes('INSERT INTO legal_acceptance'))
     expect(legalInserts).toHaveLength(4)
-    expect(legalInserts.map((q) => q.params[1]).sort()).toEqual(['AUP', 'DPA', 'PRIVACY', 'TERMS'])
-    expect(legalInserts[0]?.params[4]).toBe('203.0.113.10')
+    expect(legalInserts.map((q) => q.params?.[1]).sort()).toEqual(['AUP', 'DPA', 'PRIVACY', 'TERMS'])
+    expect(legalInserts.every((q) => q.params?.[2] === '2026-10-01')).toBe(true)
+    expect(legalInserts[0]?.params?.[4]).toBe('203.0.113.10')
+    expect(mockCookieSet).toHaveBeenCalledOnce()
   })
 })

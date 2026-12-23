@@ -1,6 +1,12 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
-import { DEFAULT_SIGNUP_LEGAL_LEDGER, normalizeReferralCodeInput, type SignupLegalDocKind, validateWorkspaceSlug } from '@/app/signup/signup-model'
+import {
+  DEFAULT_SIGNUP_LEGAL_LEDGER,
+  normalizeReferralCodeInput,
+  type SignupLegalDocKind,
+  type SignupLegalDocVersion,
+  validateWorkspaceSlug,
+} from '@/app/signup/signup-model'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { isLocalProfile } from './profile'
@@ -26,6 +32,13 @@ const DB_DOC_TYPE_BY_SIGNUP_KIND: Readonly<Record<SignupLegalDocKind, string>> =
   TERMS: 'TERMS',
   PRIVACY: 'PRIVACY',
   ACCEPTABLE_USE: 'AUP',
+  DPA: 'DPA',
+}
+
+const SIGNUP_KIND_BY_DB_DOC_TYPE: Readonly<Record<string, SignupLegalDocKind>> = {
+  TERMS: 'TERMS',
+  PRIVACY: 'PRIVACY',
+  AUP: 'ACCEPTABLE_USE',
   DPA: 'DPA',
 }
 
@@ -90,7 +103,7 @@ export function issueSignupEmailChallenge(rawEmail: string): {
   readonly devCode: string | null
   readonly expiresInSec: number
   readonly cooldownSec: number
-  readonly legalDocs: typeof DEFAULT_SIGNUP_LEGAL_LEDGER
+  readonly legalDocs: readonly SignupLegalDocVersion[]
 } {
   const email = rawEmail.trim().toLowerCase()
   const store = challengeStore()
@@ -130,7 +143,7 @@ export type IssueSignupChallengeResult =
         readonly devCode: string | null
         readonly expiresInSec: number
         readonly cooldownSec: number
-        readonly legalDocs: typeof DEFAULT_SIGNUP_LEGAL_LEDGER
+        readonly legalDocs: readonly SignupLegalDocVersion[]
         readonly deliveryChannel: 'local_dev' | 'email'
       }
     }
@@ -139,6 +152,42 @@ export type IssueSignupChallengeResult =
       readonly status: 503
       readonly payload: { readonly code: 'mail_unavailable' }
     }
+
+async function loadEffectiveLegalDocsFromDb(): Promise<readonly SignupLegalDocVersion[] | null> {
+  try {
+    const db = await getDb()
+    const rows = await db.asAuth({}, async (tx) => {
+      const res = await tx.query<{ doc_type: string; version: string }>(
+        `SELECT DISTINCT ON (doc_type) doc_type, version
+           FROM legal_document_version
+          WHERE doc_type IN ('TERMS', 'PRIVACY', 'AUP', 'DPA')
+            AND effective_at <= now()
+          ORDER BY doc_type, effective_at DESC, created_at DESC`,
+      )
+      return res.rows
+    })
+    const byDbType = new Map<string, string>()
+    for (const row of rows) {
+      byDbType.set(row.doc_type, row.version)
+    }
+    if (byDbType.size === 0) return null
+    const ledger: SignupLegalDocVersion[] = []
+    for (const [dbType, version] of byDbType.entries()) {
+      const kind = SIGNUP_KIND_BY_DB_DOC_TYPE[dbType]
+      if (!kind) continue
+      ledger.push({
+        kind,
+        version,
+        required: true,
+        finalized: true,
+        documentUrl: `/legal/${kind === 'ACCEPTABLE_USE' ? 'aup' : kind.toLowerCase()}`,
+      })
+    }
+    return ledger.length > 0 ? ledger : null
+  } catch {
+    return null
+  }
+}
 
 export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): Promise<IssueSignupChallengeResult> {
   const email = rawEmail.trim().toLowerCase()
@@ -176,6 +225,7 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
     }
   }
 
+  const dbLegalDocs = await loadEffectiveLegalDocsFromDb()
   return {
     ok: true,
     status: 200,
@@ -184,37 +234,24 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
       devCode: local ? code : null,
       expiresInSec: CHALLENGE_TTL_SEC,
       cooldownSec: COOLDOWN_SEC,
-      legalDocs: DEFAULT_SIGNUP_LEGAL_LEDGER,
+      legalDocs: dbLegalDocs ?? DEFAULT_SIGNUP_LEGAL_LEDGER,
       deliveryChannel: local ? 'local_dev' : 'email',
     },
   }
 }
 
-function normalizeAcceptedLegalVersions(
-  raw: readonly AcceptedLegalVersionInput[] | undefined,
-): { readonly ok: true; readonly docs: readonly { readonly dbDocType: string; readonly version: string }[] } | { readonly ok: false } {
+function validateAcceptedLegalKinds(raw: readonly AcceptedLegalVersionInput[] | undefined): boolean {
   if (!Array.isArray(raw) || raw.length === 0) {
-    return { ok: false }
+    return false
   }
-  const byKind = new Map<SignupLegalDocKind, string>()
+  const acceptedKinds = new Set<SignupLegalDocKind>()
   for (const item of raw) {
     if (!item || typeof item.kind !== 'string' || typeof item.version !== 'string') continue
     const kind = item.kind.trim().toUpperCase() as SignupLegalDocKind
-    const version = item.version.trim()
     if (!(kind in DB_DOC_TYPE_BY_SIGNUP_KIND)) continue
-    if (!/^[A-Za-z0-9._-]{1,32}$/.test(version)) continue
-    byKind.set(kind, version)
+    acceptedKinds.add(kind)
   }
-  for (const reqKind of REQUIRED_SIGNUP_LEGAL_KINDS) {
-    if (!byKind.has(reqKind)) {
-      return { ok: false }
-    }
-  }
-  const docs = Array.from(byKind.entries()).map(([kind, version]) => ({
-    dbDocType: DB_DOC_TYPE_BY_SIGNUP_KIND[kind],
-    version,
-  }))
-  return { ok: true, docs }
+  return REQUIRED_SIGNUP_LEGAL_KINDS.every((reqKind) => acceptedKinds.has(reqKind))
 }
 
 export type CompleteSignupResult =
@@ -243,6 +280,8 @@ class ReferralValidationAbort extends Error {
   }
 }
 
+class LegalVersionsUnavailableAbort extends Error {}
+
 export async function completeSelfServiceSignupInPg(input: {
   readonly email: string
   readonly challengeId: string
@@ -260,8 +299,7 @@ export async function completeSelfServiceSignupInPg(input: {
     return { ok: false, status: 400, payload: { code: 'invalid_input', reason: slugRes.reason } }
   }
 
-  const legalCheck = normalizeAcceptedLegalVersions(input.acceptedLegalVersions)
-  if (!legalCheck.ok) {
+  if (!validateAcceptedLegalKinds(input.acceptedLegalVersions)) {
     return { ok: false, status: 400, payload: { code: 'legal_acceptance_required' } }
   }
 
@@ -291,6 +329,23 @@ export async function completeSelfServiceSignupInPg(input: {
   const db = await getDb()
   try {
     const provisioned = await db.asAuth({}, async (tx) => {
+      // 始终从 legal_document_version 读取已生效的真实版本，杜绝硬编码版本号触发 FK 违规
+      const legalRes = await tx.query<{ doc_type: string; version: string }>(
+        `SELECT DISTINCT ON (doc_type) doc_type, version
+           FROM legal_document_version
+          WHERE doc_type IN ('TERMS', 'PRIVACY', 'AUP', 'DPA')
+            AND effective_at <= now()
+          ORDER BY doc_type, effective_at DESC, created_at DESC`,
+      )
+      const effectiveByDocType = new Map<string, string>()
+      for (const lr of legalRes.rows) {
+        effectiveByDocType.set(lr.doc_type, lr.version)
+      }
+      const requiredDbDocTypes = REQUIRED_SIGNUP_LEGAL_KINDS.map((k) => DB_DOC_TYPE_BY_SIGNUP_KIND[k])
+      if (!requiredDbDocTypes.every((t) => effectiveByDocType.has(t))) {
+        throw new LegalVersionsUnavailableAbort('Missing effective legal_document_version rows')
+      }
+
       const res = await tx.query<{
         out_tenant_id: string
         out_user_id: string
@@ -313,16 +368,17 @@ export async function completeSelfServiceSignupInPg(input: {
         throw new ReferralValidationAbort(row.out_referral_reason)
       }
 
-      for (const doc of legalCheck.docs) {
+      for (const dbDocType of requiredDbDocTypes) {
+        const effectiveVersion = effectiveByDocType.get(dbDocType) as string
         await tx.query(
           `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by, ip)
            VALUES ($1::uuid, $2, $3, $4::uuid, $5::inet)
            ON CONFLICT (tenant_id, doc_type, doc_version) DO NOTHING`,
-          [row.out_tenant_id, doc.dbDocType, doc.version, row.out_user_id, input.acceptedIp ?? null],
+          [row.out_tenant_id, dbDocType, effectiveVersion, row.out_user_id, input.acceptedIp ?? null],
         )
       }
 
-      return row
+      return { row, legalAcceptedCount: requiredDbDocTypes.length }
     })
 
     if (!provisioned) {
@@ -333,7 +389,7 @@ export async function completeSelfServiceSignupInPg(input: {
     store.delete(input.challengeId)
 
     const session = await createMerchantSessionInDb(db, {
-      userId: provisioned.out_user_id,
+      userId: provisioned.row.out_user_id,
       email,
       loginMethod: 'EMAIL_CODE',
       idleTtlSec: SESSION_TTL_SEC,
@@ -344,15 +400,18 @@ export async function completeSelfServiceSignupInPg(input: {
       status: 200,
       sessionToken: session.token,
       payload: {
-        tenantId: provisioned.out_tenant_id,
-        workspaceName: provisioned.out_workspace_name,
-        workspaceSlug: provisioned.out_workspace_slug,
+        tenantId: provisioned.row.out_tenant_id,
+        workspaceName: provisioned.row.out_workspace_name,
+        workspaceSlug: provisioned.row.out_workspace_slug,
         onboardingPath: '/onboarding',
-        legalAcceptedCount: legalCheck.docs.length,
-        ...(normalizedReferral ? { referralOutcome: { bound: provisioned.out_referral_bound, code: normalizedReferral } } : {}),
+        legalAcceptedCount: provisioned.legalAcceptedCount,
+        ...(normalizedReferral ? { referralOutcome: { bound: provisioned.row.out_referral_bound, code: normalizedReferral } } : {}),
       },
     }
   } catch (err) {
+    if (err instanceof LegalVersionsUnavailableAbort) {
+      return { ok: false, status: 503, payload: { code: 'legal_versions_unavailable' } }
+    }
     if (err instanceof ReferralValidationAbort) {
       return {
         ok: false,

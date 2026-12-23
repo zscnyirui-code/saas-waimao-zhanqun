@@ -185,7 +185,7 @@ for ip_cand in $(hostname -I 2>/dev/null || true); do
     case " $admin_hosts " in *" $ip_cand "*) ;; *) admin_hosts="$admin_hosts $ip_cand" ;; esac
   fi
 done
-storefront_hosts="*.sites.neutral-host.test *.site.local *.preview.local storefront.local storefront.residential-agent.com *.sites.residential-agent.com"
+storefront_hosts="*.sites.neutral-host.test *.site.local *.preview.local storefront.local storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com"
 
 NGINX_TMP="$(mktemp)"
 cat >"$NGINX_TMP" <<'NGINX'
