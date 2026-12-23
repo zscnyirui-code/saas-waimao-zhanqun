@@ -121,11 +121,12 @@ export async function loadR4PartnersAndExtensions(session: AdminSession) {
           isPrimary: Boolean(r.is_primary),
         })),
         enabledMap: Object.fromEntries(enabledMap),
+        commissionPolicyReadable: Boolean(comm.rows[0]),
         commissionEnabled: Boolean(comm.rows[0]?.commission_enabled ?? false),
         commissionRateBps: Number(comm.rows[0]?.default_rate_bps ?? 0),
       }
     })
   } catch {
-    return { partners: [], brands: [], enabledMap: {}, commissionEnabled: false, commissionRateBps: 0 }
+    return { partners: [], brands: [], enabledMap: {}, commissionPolicyReadable: false, commissionEnabled: false, commissionRateBps: 0 }
   }
 }

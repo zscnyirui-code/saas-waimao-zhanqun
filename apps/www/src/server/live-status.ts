@@ -2,7 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 
 export type LiveComponentKey = 'comp1' | 'comp2' | 'comp3' | 'comp4'
-export type LiveComponentStatus = 'ok' | 'degraded' | 'unreachable'
+export type LiveComponentStatus = 'ok' | 'degraded' | 'unreachable' | 'unknown'
 
 export interface LiveServiceProbe {
   key: LiveComponentKey
@@ -17,7 +17,7 @@ export interface LiveServiceProbe {
 export interface LiveStatusSnapshot {
   source: 'live-health-probe'
   checkedAt: string
-  overall: 'operational' | 'degraded' | 'outage'
+  overall: 'operational' | 'degraded' | 'outage' | 'unknown'
   probes: Record<LiveComponentKey, LiveServiceProbe>
 }
 
@@ -84,12 +84,13 @@ function probeHttpJson(
 
 async function runSingleProbe(config: ProbeConfig, checkedAt: string): Promise<LiveServiceProbe> {
   if (config.service === 'www' && !process.env.WWW_HEALTH_URL?.trim()) {
+    // 严禁在未配置 WWW_HEALTH_URL 时伪造 HTTP 200 / ok，必须诚实返回 unknown 并触发告警
     return {
       key: config.key,
       service: 'www',
-      status: 'ok',
-      httpStatus: 200,
-      latencyMs: 0,
+      status: 'unknown',
+      httpStatus: null,
+      latencyMs: null,
       checkedAt,
       dbOk: null,
     }
@@ -157,7 +158,9 @@ export async function probeLiveServices(): Promise<LiveStatusSnapshot> {
     ? 'operational'
     : statuses.every((s) => s === 'unreachable')
       ? 'outage'
-      : 'degraded'
+      : statuses.every((s) => s === 'unknown')
+        ? 'unknown'
+        : 'degraded'
 
   return {
     source: 'live-health-probe',

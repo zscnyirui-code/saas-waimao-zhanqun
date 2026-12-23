@@ -26,7 +26,15 @@ export default async function ExtensionsSettingsPage() {
               </p>
             </div>
             <span className="rounded-full bg-ok-soft px-3 py-1 text-xs font-semibold text-ok">
-              {data.commissionEnabled ? `${data.commissionRateBps} bps` : isEn ? '0% Commission (OFF)' : '默认关闭 · 0% 抽佣'}
+              {!data.commissionPolicyReadable
+                ? isEn
+                  ? 'Policy Unreadable · Status Unknown'
+                  : '佣金策略不可读 · 状态未知'
+                : data.commissionEnabled
+                  ? `${data.commissionRateBps} bps`
+                  : isEn
+                    ? '0% Commission (OFF)'
+                    : '默认关闭 · 0% 抽佣'}
             </span>
           </div>
         </section>
