@@ -8,9 +8,10 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { loadTeamRolesInviteSnapshotFromDb } from '@/server/team-members-pg'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { buildTeamScopeKey, normalizeTeamRole, type TeamWorkspaceSnapshotInput } from './team-roles-invite-model'
+import { buildTeamScopeKey, type TeamWorkspaceSnapshotInput } from './team-roles-invite-model'
 import { TeamRolesInviteWorkbench } from './team-roles-invite-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -26,41 +27,7 @@ export default async function TeamRolesInvitePage() {
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
-      initialSnapshot = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-        const memberRows = await tx.query<{
-          user_id: string
-          display_name: string | null
-          email: string
-          role: string
-          status: string
-        }>(
-          `SELECT m.user_id, u.display_name, u.email, m.role, m.status
-           FROM membership m
-           JOIN user_account u ON u.id = m.user_id
-           WHERE m.tenant_id = $1 AND m.status = 'ACTIVE'
-           ORDER BY m.created_at ASC`,
-          [session.tenantId],
-        )
-
-        const currentRow = memberRows.rows.find((row) => row.user_id === session.userId)
-        const actorRole = normalizeTeamRole(currentRow?.role ?? 'VIEWER')
-
-        return {
-          actorRole,
-          actorMemberId: session.userId,
-          emailConfigured: Boolean(process.env.SMTP_HOST || process.env.RESEND_API_KEY),
-          members: memberRows.rows.map((row) => ({
-            id: row.user_id,
-            displayName: row.display_name ?? row.email,
-            email: row.email,
-            role: normalizeTeamRole(row.role),
-            status: 'active' as const,
-            version: 1,
-            isCurrentUser: row.user_id === session.userId,
-          })),
-          invitations: [],
-        } satisfies TeamWorkspaceSnapshotInput
-      })
+      initialSnapshot = (await loadTeamRolesInviteSnapshotFromDb(db, session)) ?? undefined
     } catch {
       initialSnapshot = undefined
     }
