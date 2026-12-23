@@ -1,5 +1,5 @@
 import { isValidSignupEmail } from '@/app/signup/signup-model'
-import { issueSignupEmailChallenge } from '@/server/signup-pg'
+import { issueSignupEmailChallengeWithDelivery } from '@/server/signup-pg'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +24,6 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ code: 'invalid_email' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
-  const challenge = issueSignupEmailChallenge(email)
-  return Response.json(challenge, { status: 200, headers: { 'Cache-Control': 'private, no-store' } })
+  const result = await issueSignupEmailChallengeWithDelivery(email)
+  return Response.json(result.payload, { status: result.status, headers: { 'Cache-Control': 'private, no-store' } })
 }
