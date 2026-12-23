@@ -86,4 +86,45 @@ describe('T4/T5 validation: campaign creation & growth CSV export allowlist', ()
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="products-export.csv"')
     expect(await res.text()).toContain('sku,model_no,name_zh,slug,status')
   })
+
+  it('rejects non-existent calendar date 2027-02-29 with 400 invalid_date_range and zero DB inserts', async () => {
+    const querySpy = vi.fn(async () => ({ rows: [] }))
+    mockGetDb.mockResolvedValueOnce({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: typeof querySpy }) => Promise<unknown>) => fn({ query: querySpy }),
+    })
+    const res = await postMarketing(
+      makeCampaignRequest({
+        campaignName: 'Leap Year Invalid Campaign',
+        channel: 'GOOGLE_ADS',
+        budgetUsd: '200',
+        startDate: '2027-02-29',
+        endDate: '2027-03-05',
+      }),
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).code).toBe('invalid_date_range')
+    expect(querySpy).not.toHaveBeenCalled()
+  })
+
+  it('persists valid startDate and endDate into marketing_campaign INSERT', async () => {
+    const querySpy = vi.fn(async () => ({ rows: [] }))
+    mockGetDb.mockResolvedValueOnce({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: typeof querySpy }) => Promise<unknown>) => fn({ query: querySpy }),
+    })
+    const res = await postMarketing(
+      makeCampaignRequest({
+        campaignName: 'Q2 Verified Schedule',
+        channel: 'GOOGLE_ADS',
+        budgetUsd: '350',
+        startDate: '2027-04-01',
+        endDate: '2027-04-30',
+      }),
+    )
+    expect(res.status).toBe(303)
+    expect(querySpy).toHaveBeenCalledTimes(1)
+    const [sql, params] = querySpy.mock.calls[0] as unknown as [string, unknown[]]
+    expect(sql).toContain('start_date, end_date')
+    expect(params[8]).toBe('2027-04-01')
+    expect(params[9]).toBe('2027-04-30')
+  })
 })

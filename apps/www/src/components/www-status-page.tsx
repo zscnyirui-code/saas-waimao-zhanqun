@@ -68,9 +68,13 @@ export function WwwStatusPage({
         ? isZh
           ? `实时健康探测 · 检测到服务不可达（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
           : `Live health probe · Service outage detected (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
-        : isZh
-          ? `实时健康探测 · 部分服务异常（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
-          : `Live health probe · Partial degradation (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
+        : liveStatus.overall === 'unknown'
+          ? isZh
+            ? `实时健康探测 · 探针未配置（状态未知 · ${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
+            : `Live health probe · Probe unconfigured / status unknown (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
+          : isZh
+            ? `实时健康探测 · 部分服务异常（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
+            : `Live health probe · Partial degradation (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
     : copy.statusBanner
 
   const bannerClass = liveStatus

@@ -126,17 +126,28 @@ export async function POST(request: Request): Promise<Response> {
         validationError = { code: 'invalid_budget' }
         return
       }
+      const parseStrictIsoDate = (raw: string): string | null => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+        if (!match) return null
+        const year = Number(match[1])
+        const month = Number(match[2])
+        const day = Number(match[3])
+        if (month < 1 || month > 12 || day < 1 || day > 31) return null
+        const dt = new Date(Date.UTC(year, month - 1, day))
+        if (dt.getUTCFullYear() !== year || dt.getUTCMonth() + 1 !== month || dt.getUTCDate() !== day) {
+          return null
+        }
+        return raw
+      }
       const rawStart = String(form.get('startDate') ?? '').trim()
       const rawEnd = String(form.get('endDate') ?? '').trim()
-      if (rawStart && Number.isNaN(Date.parse(rawStart))) {
+      const startDate = rawStart ? parseStrictIsoDate(rawStart) : null
+      const endDate = rawEnd ? parseStrictIsoDate(rawEnd) : null
+      if ((rawStart && !startDate) || (rawEnd && !endDate)) {
         validationError = { code: 'invalid_date_range' }
         return
       }
-      if (rawEnd && Number.isNaN(Date.parse(rawEnd))) {
-        validationError = { code: 'invalid_date_range' }
-        return
-      }
-      if (rawStart && rawEnd && Date.parse(rawEnd) < Date.parse(rawStart)) {
+      if (startDate && endDate && endDate < startDate) {
         validationError = { code: 'invalid_date_range' }
         return
       }
@@ -149,9 +160,20 @@ export async function POST(request: Request): Promise<Response> {
         .toLowerCase()
       const landingSlug = `lp-${utmCampaign.replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36).slice(-4)}`.replace(/--+/g, '-').toLowerCase()
       await tx.query(
-        `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign, budget_minor)
-         VALUES ($1, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files', $6, 'cpc', $7, $8)`,
-        [session.tenantId, campaignName, channel, landingSlug, headline, utmSource || 'google', utmCampaign || 'export-launch', Math.round(budgetUsd * 100)],
+        `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign, budget_minor, start_date, end_date)
+         VALUES ($1, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files', $6, 'cpc', $7, $8, $9::date, $10::date)`,
+        [
+          session.tenantId,
+          campaignName,
+          channel,
+          landingSlug,
+          headline,
+          utmSource || 'google',
+          utmCampaign || 'export-launch',
+          Math.round(budgetUsd * 100),
+          startDate,
+          endDate,
+        ],
       )
     }
   })
