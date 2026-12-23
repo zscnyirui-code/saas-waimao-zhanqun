@@ -4,6 +4,7 @@
 // 库所有者连接串与超级用户口令不交给应用），只多两处：NODE_ENV=production，只监听 127.0.0.1（对外只经 nginx）。
 // 只读 .data/secrets.json，不生成也不改写；数据库由 waimao-stack 服务（tools/dev/stack.mjs）拉起。
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,8 +48,11 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
-// DEPLOY-ACCESS-GATE-PAGE：测试服共用访问密码（server-init.sh 首次生成，存于 site-password.txt）交给应用，
-// 由应用内的访问密码网页把关（admin./ops. 域名不再弹 nginx Basic Auth 框）。文件不存在时网关关闭；不打印密码。
+// Merchant sign-in and signup are public. The shared team password (site-password.txt, created by server-init.sh) only lets the
+// team see one-time codes on the page at /__access; everyone else gets them by email. Start from a password nobody knows, so a
+// missing file never shows codes to the public. The password is never printed.
+built.env.ACCESS_GATE_PASSWORD = randomUUID()
+if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
 const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
 try {
   const accessPassword = fs
@@ -56,9 +60,9 @@ try {
     .match(/^密码：(.+)$/m)?.[1]
     ?.trim()
   if (accessPassword) built.env.ACCESS_GATE_PASSWORD = accessPassword
-  else console.error(`${SITE_PASSWORD_FILE} 中没有找到访问密码，访问密码网页未启用。`)
+  else console.error(`${SITE_PASSWORD_FILE} 中没有找到访问密码，团队访问密码不可用。`)
 } catch {
-  console.error(`未读到 ${SITE_PASSWORD_FILE}，访问密码网页未启用。`)
+  console.error(`未读到 ${SITE_PASSWORD_FILE}，团队访问密码不可用。`)
 }
 const cwd = path.join(ROOT, 'apps/admin')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {

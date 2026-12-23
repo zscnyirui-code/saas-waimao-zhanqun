@@ -1,4 +1,5 @@
 // This inventory lists stored locks; unlike candidate lookup, the caller need not already know the terms.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError, isSiteLocale } from '@platform/core'
 import { setMerchantGlossaryLock } from '@platform/db-repositories/merchant-glossary-lock'
 import { z } from 'zod'
@@ -96,7 +97,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

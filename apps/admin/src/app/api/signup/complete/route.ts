@@ -1,4 +1,5 @@
 import { isIP } from 'node:net'
+import { publicUrl } from '@platform/access-gate'
 import { cookies } from 'next/headers'
 import { SESSION_COOKIE, SESSION_TTL_SEC } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
@@ -28,7 +29,7 @@ function parseAcceptedLegalVersions(raw: unknown): readonly AcceptedLegalVersion
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const url = new URL(request.url)
+  const url = publicUrl(request)
   const origin = request.headers.get('origin')
   if (origin && origin !== url.origin) {
     return Response.json({ code: 'forbidden' }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } })

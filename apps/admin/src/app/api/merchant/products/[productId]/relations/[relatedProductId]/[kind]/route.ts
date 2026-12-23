@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { getDb } from '@/server/db'
 import { isRelationKind, putProductRelation } from '@/server/product-relations'
 import { currentSession } from '@/server/session'
@@ -24,7 +25,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { productId, relatedProductId, kind } = await params
     if (!uuid.test(productId) || !uuid.test(relatedProductId) || productId.toLowerCase() === relatedProductId.toLowerCase() || !isRelationKind(kind))

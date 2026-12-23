@@ -1,4 +1,5 @@
 // B1-12：只接收路径中的任务编号；租户和成员以服务端会话为准。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { getDb } from '@/server/db'
 import { enqueueParseRetry } from '@/server/parse-job-retry'
@@ -32,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { jobId } = await params
     if (!uuid.test(jobId)) return failure('not_found')

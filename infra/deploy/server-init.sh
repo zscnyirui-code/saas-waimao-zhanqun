@@ -333,6 +333,31 @@ server {
         proxy_read_timeout 120s;
     }
 }
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name storefront.residential-agent.com www.storefront.residential-agent.com *.sites.residential-agent.com;
+    server_tokens off;
+    client_max_body_size 10m;
+
+    ssl_certificate /etc/letsencrypt/live/residential-agent.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/residential-agent.com/privkey.pem;
+
+    # Public buyer sites. Without this block nginx answers their HTTPS requests with the first 443 server (the marketing site)
+    auth_basic off;
+
+    location / {
+        proxy_pass http://127.0.0.1:3400;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Authorization "";
+        proxy_read_timeout 60s;
+    }
+}
 NGINX_DOMAIN_TLS
 elif [ ! -f /etc/nginx/sites-available/residential-agent.com ]; then
   cat >/etc/nginx/sites-available/residential-agent.com <<'NGINX_DOMAIN'

@@ -1,4 +1,5 @@
 // B3-02: edit profile labels only; this route never creates a payment instruction or changes a quote.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
@@ -63,7 +64,7 @@ export async function PUT(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

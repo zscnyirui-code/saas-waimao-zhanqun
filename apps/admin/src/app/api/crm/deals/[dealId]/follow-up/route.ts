@@ -1,4 +1,5 @@
 // D4-02: change only the calendar date on an open deal assigned to this member.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isoDateSchema } from '@platform/core'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
@@ -44,7 +45,7 @@ export async function PUT(request: Request, context: { params: Promise<{ dealId:
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { dealId } = await context.params
     if (url.search || dealId.length !== 36 || !uuid.test(dealId)) return failure('invalid_input')

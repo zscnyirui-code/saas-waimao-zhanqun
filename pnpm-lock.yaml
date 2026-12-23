@@ -256,6 +256,9 @@ importers:
 
   apps/www:
     dependencies:
+      '@platform/access-gate':
+        specifier: workspace:*
+        version: link:../../packages/access-gate
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core

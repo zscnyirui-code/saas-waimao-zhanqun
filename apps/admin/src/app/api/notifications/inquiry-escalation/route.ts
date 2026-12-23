@@ -1,4 +1,5 @@
 // A6-05: setting the tenant's two timers does not dispatch or reschedule a notification.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { readTenantInquiryEscalation } from '@platform/db-repositories/notification-inquiry-escalation'
 import { z } from 'zod'
@@ -59,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

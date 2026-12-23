@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
 import { EXTENSION_CATALOG, loadR4PartnersAndExtensions } from '@/server/r4-partner-extensions-store'
@@ -22,7 +23,7 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const url = new URL(request.url)
+  const url = publicUrl(request)
   const origin = request.headers.get('origin')
   if (origin && origin !== url.origin) {
     return NextResponse.json({ code: 'forbidden' }, { status: 403 })

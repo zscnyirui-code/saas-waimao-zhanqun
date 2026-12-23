@@ -1,4 +1,5 @@
 // G4-04: remove one explicit recipient. The owner subscription is implicit and cannot be removed.
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -13,7 +14,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ user
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { userId } = await context.params
     if (userId.length !== 36 || !uuid.test(userId) || url.searchParams.size || request.body !== null) return failure('invalid_input')

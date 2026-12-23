@@ -1,4 +1,5 @@
 // A3-02：面向已登录商户的无参数入口。租户、成员只能由服务端会话提供。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { getDb } from '@/server/db'
 import { startOrResumeOnboarding } from '@/server/onboarding-session'
@@ -31,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search || (await hasPayload(request))) return failure('invalid_input')
 

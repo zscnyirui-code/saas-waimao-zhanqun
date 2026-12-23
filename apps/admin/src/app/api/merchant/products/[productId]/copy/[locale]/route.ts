@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, isAppError, OPEN_SITE_LOCALES } from '@platform/core'
 import { readMerchantProductCopy } from '@platform/db-repositories/merchant-product-copy'
 import { saveMerchantDraftProductCopy } from '@platform/db-repositories/merchant-product-copy-write'
@@ -88,7 +89,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     const path = target.safeParse(await params)

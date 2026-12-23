@@ -1,4 +1,5 @@
 // B6-07：创建租户自定义属性的定义，不创建事实，也不代表平台已审核、收录该属性。
+import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, FACT_SUBJECT_TYPES, SITE_LOCALES } from '@platform/core'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
@@ -75,7 +76,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)

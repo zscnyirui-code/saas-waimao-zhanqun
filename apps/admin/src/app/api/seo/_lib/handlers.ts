@@ -1,5 +1,6 @@
 // ADM-SEO-META-REDIRECT-API：可复用的 SEO HTTP Route Handler 处理器。
 // 统一复用 @/server/api-http 的会话认证、同源 Origin 校验、有界 UTF-8 请求体与错误码映射。
+import { publicUrl } from '@platform/access-gate'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -206,7 +207,7 @@ export async function handleDeleteRedirect(request: Request, explicitSiteId?: st
     const session = await requireApiSession()
     if (session instanceof Response) return session
 
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     const originHeader = request.headers.get('origin')
     if (originHeader !== null && originHeader !== url.origin) {
       return jsonFailure('forbidden')

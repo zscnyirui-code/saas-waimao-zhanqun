@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { AppError, ERROR_CODES, isAppError } from '@platform/core'
 import { parseIncotermsEdit, readIncoterms, setIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
@@ -63,7 +64,7 @@ export async function PUT(request: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
-    const url = new URL(request.url)
+    const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
