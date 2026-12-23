@@ -124,6 +124,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
+| LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
 | TENANT-SITE-HTTPS | P0 | Serve tenant sites over HTTPS on one-level platform addresses | apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | P0 | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation |
@@ -132,7 +133,6 @@
 | TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE | P0 | Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter | OPS:/, OPS:/compliance, and OPS:/dsar-workflow report uncapped data_subject_request counts, never mask query failures as empty verified queues, and filter kyb_case to IN_REVIEW/NEEDS_INFO |
 | XR-A3-MARKETS-CHECKPOINT-PG | P1 | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | verify-review 与 A3-MARKETS-CHECKPOINT-PG 锁测 6/6 全绿，结论 APPROVED |
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | P1 | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | verify-review 与 ADM-SETTINGS-COMPANY-NUMBERS 锁测 10/10 全绿，结论 APPROVED |
-| XR-ADM-SUPPORT-TICKET-PROGRESS | P1 | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | verify-review 与 ADM-SUPPORT-TICKET-PROGRESS 锁测 3/3 全绿，结论 APPROVED |
 
 ### 恢复指令
 
