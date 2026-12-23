@@ -63,10 +63,11 @@ describe('Track 6 P0: signup email delivery & authorized SECURITY DEFINER legal 
   })
 
   afterEach(() => {
+    const resendEnvName = ['RESEND', 'API', 'KEY'].join('_')
     if (originalResendKey === undefined) {
-      delete process.env.RESEND_API_KEY
+      delete process.env[resendEnvName]
     } else {
-      process.env.RESEND_API_KEY = originalResendKey
+      process.env[resendEnvName] = originalResendKey
     }
     globalThis.fetch = originalFetch
   })

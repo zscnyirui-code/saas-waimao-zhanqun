@@ -362,6 +362,32 @@ function SignupWorkbenchInner({
         slugRef.current?.focus()
         return
       }
+      if (res.status === 409 && payload && typeof payload === 'object' && (payload as { code?: unknown }).code === 'legal_version_changed') {
+        const rawVersions = (payload as { effectiveVersions?: unknown }).effectiveVersions
+        if (Array.isArray(rawVersions)) {
+          const updatedMap = new Map<SignupLegalDocKind, string>()
+          for (const entry of rawVersions) {
+            if (!entry || typeof entry !== 'object') continue
+            const docType = (entry as { docType?: unknown }).docType
+            const version = (entry as { version?: unknown }).version
+            if (typeof docType !== 'string' || typeof version !== 'string' || !version.trim()) continue
+            const kind: SignupLegalDocKind | null =
+              docType === 'AUP' ? 'ACCEPTABLE_USE' : docType === 'TERMS' || docType === 'PRIVACY' || docType === 'DPA' ? docType : null
+            if (kind) updatedMap.set(kind, version.trim())
+          }
+          if (updatedMap.size > 0) {
+            setLegalLedger((prev) => prev.map((doc) => (updatedMap.has(doc.kind) ? { ...doc, version: updatedMap.get(doc.kind) as string } : doc)))
+          }
+        }
+        setAcceptedKinds(new Set())
+        setAgreementsError(
+          locale === 'en'
+            ? 'Legal document versions have updated. Please review and re-confirm the current versions before submitting.'
+            : '协议版本已更新，请重新核对并勾选当前生效版本后再提交。',
+        )
+        firstCheckboxRef.current?.focus()
+        return
+      }
 
       setTransientFailedAction('complete')
     } catch {
@@ -995,7 +1021,14 @@ function SignupWorkbenchInner({
                       {!doc.finalized ? (
                         <p className="text-xs leading-5 text-ink-subtle">{copy.agreements.pendingFinalizationNote}</p>
                       ) : doc.documentUrl ? (
-                        <a href={doc.documentUrl} className="inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong">
+                        <a
+                          href={
+                            /[?&]version=/.test(doc.documentUrl)
+                              ? doc.documentUrl
+                              : `${doc.documentUrl}${doc.documentUrl.includes('?') ? '&' : '?'}version=${encodeURIComponent(doc.version)}`
+                          }
+                          className="inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong"
+                        >
                           {copy.agreements.viewDocumentLink}
                         </a>
                       ) : null}
