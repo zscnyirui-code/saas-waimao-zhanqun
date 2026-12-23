@@ -79,7 +79,7 @@ export async function GET(): Promise<Response> {
         tenants: tenantsRes.rows.map((t) => ({
           tenantId: t.tenant_id,
           tenantName: t.tenant_name,
-          primaryDomain: `${t.slug}.storefront.residential-agent.com`,
+          primaryDomain: `${t.slug}.residential-agent.com`,
           siteStatus: t.site_status,
         })),
         queueItems: reportsRes.rows.map((r) => ({

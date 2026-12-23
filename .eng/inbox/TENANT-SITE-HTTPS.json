@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TENANT-SITE-HTTPS",
+      "title": "Serve tenant sites over HTTPS on one-level platform addresses",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site"
+    },
+    {
+      "op": "task_note",
+      "id": "TENANT-SITE-HTTPS",
+      "text": "Tenant sites were published to a reserved test domain because the deployed admin never set PLATFORM_SITE_ROOT_DOMAIN, and two-level names have no Cloudflare certificate. One-level names already have a certificate and reach the server. Driven in a browser: register, create home page, publish, open as an anonymous buyer. Stacked on LAUNCH-PUBLIC-ACCESS-401; needs deploy-init by the owner."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-23",
+      "task": "TENANT-SITE-HTTPS",
+      "title": "Tenant sites open over HTTPS",
+      "summary": "Published merchant sites now live at <slug>.residential-agent.com, covered by the existing certificate. New companies using the Chinese interface can create and publish their first page, which previously failed because new sites start in English only."
+    }
+  ]
+}

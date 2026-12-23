@@ -188,7 +188,21 @@ function createDiskMirroredEdgeKv(base: EdgeKvAdapter, staticRootDir: string): E
   }
 }
 
-const LOCAL_RESERVED_SUBDOMAINS = new Set(['admin', 'api', 'www', 'ops', 'mail', 'billing', 'support', 'cdn', 'static', 'edge', 'worker'])
+const LOCAL_RESERVED_SUBDOMAINS = new Set([
+  'admin',
+  'api',
+  'www',
+  'ops',
+  'mail',
+  'billing',
+  'support',
+  'cdn',
+  'static',
+  'edge',
+  'worker',
+  'storefront',
+  'sites',
+])
 const LOCAL_SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$/
 
 function createLocalPublishTargetSiteEngine(params: {

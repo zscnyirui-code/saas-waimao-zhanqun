@@ -56,7 +56,7 @@ export async function GET(): Promise<Response> {
         tenants: tenantsRes.rows.map((t) => ({
           tenantId: t.tenant_id,
           tenantName: t.tenant_name,
-          primaryDomain: `${t.slug}.storefront.residential-agent.com`,
+          primaryDomain: `${t.slug}.residential-agent.com`,
           industryCode: t.industry_pack === 'appliances' ? 'appliances' : 'lighting',
           accountStatus: t.status,
           siteStatus: t.site_status,

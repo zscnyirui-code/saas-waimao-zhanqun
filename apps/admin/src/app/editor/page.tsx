@@ -95,7 +95,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
   // 链接可以指明内容语言（例如中文界面打开英文文章页）；没指明时跟随界面语言
   const requestedLocale = resolvedParams?.locale
-  const locale: EditorLocale = requestedLocale === 'en' || requestedLocale === 'zh-CN' ? requestedLocale : (await getLocale()) === 'en' ? 'en' : 'zh-CN'
+  let locale: EditorLocale = requestedLocale === 'en' || requestedLocale === 'zh-CN' ? requestedLocale : (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const rawPageId = typeof resolvedParams?.pageId === 'string' ? resolvedParams.pageId.trim() : undefined
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 
@@ -110,6 +110,12 @@ export default async function EditorPage(props?: EditorPageProps) {
       loaded = (await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' }
     } else {
       loaded = await loadHomeDraft(db, session, locale)
+      // New sites start with English only: a merchant using the Chinese interface edits the site's own language
+      const fallback = 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
+      if (!requestedLocale && (fallback === 'en' || fallback === 'zh-CN')) {
+        locale = fallback
+        loaded = await loadHomeDraft(db, session, locale)
+      }
     }
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)

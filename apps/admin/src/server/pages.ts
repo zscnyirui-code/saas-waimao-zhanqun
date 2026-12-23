@@ -11,7 +11,8 @@ export type PageSession = { tenantId: string; userId: string }
 
 export type LoadHomeResult =
   | { status: 'no_site' }
-  | { status: 'no_page'; siteId: string }
+  /** fallbackLocale: the site's default language, set only when the requested language is not enabled on the site */
+  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale }
   | {
       status: 'ok'
       pageId: string
@@ -21,6 +22,7 @@ export type LoadHomeResult =
       page: PageData | null
       factBindings: FactBinding[]
       factValues: Record<string, string>
+      fallbackLocale?: SiteLocale
     }
 
 export type SaveDraftInput = {
@@ -96,18 +98,20 @@ export function displayFactValue(value: unknown): string {
 
 export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const site = await tx.query<{ id: string; settings?: unknown }>(`SELECT id, settings FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [
-      session.tenantId,
-    ])
+    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale }>(
+      `SELECT id, settings, locales, default_locale FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+      [session.tenantId],
+    )
     const siteRow = site.rows[0]
     const siteId = siteRow?.id
     if (!siteId) return { status: 'no_site' as const }
+    const fallback = siteRow.default_locale && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: siteRow.default_locale } : {}
     const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
       `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
-    if (!row) return { status: 'no_page' as const, siteId }
+    if (!row) return { status: 'no_page' as const, siteId, ...fallback }
     const page = row.draft_data?.locales?.[locale] ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}
@@ -119,7 +123,17 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       )
       for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
     }
-    const out = { status: 'ok' as const, pageId: row.id, siteId, route: row.route, draftVersion: row.draft_version, page, factBindings, factValues }
+    const out = {
+      status: 'ok' as const,
+      pageId: row.id,
+      siteId,
+      route: row.route,
+      draftVersion: row.draft_version,
+      page,
+      factBindings,
+      factValues,
+      ...fallback,
+    }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out
   })
