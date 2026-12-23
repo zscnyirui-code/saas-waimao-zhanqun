@@ -1,6 +1,6 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
-import { DEFAULT_SIGNUP_LEGAL_LEDGER, normalizeReferralCodeInput, validateWorkspaceSlug } from '@/app/signup/signup-model'
+import { DEFAULT_SIGNUP_LEGAL_LEDGER, normalizeReferralCodeInput, type SignupLegalDocKind, validateWorkspaceSlug } from '@/app/signup/signup-model'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { isLocalProfile } from './profile'
@@ -13,9 +13,23 @@ interface SignupChallengeRecord {
   consumed: boolean
 }
 
+export interface AcceptedLegalVersionInput {
+  readonly kind: string
+  readonly version: string
+}
+
 const CHALLENGE_TTL_SEC = 600
 const COOLDOWN_SEC = 5
 const MAX_CHALLENGES = 5000
+
+const DB_DOC_TYPE_BY_SIGNUP_KIND: Readonly<Record<SignupLegalDocKind, string>> = {
+  TERMS: 'TERMS',
+  PRIVACY: 'PRIVACY',
+  ACCEPTABLE_USE: 'AUP',
+  DPA: 'DPA',
+}
+
+const REQUIRED_SIGNUP_LEGAL_KINDS: readonly SignupLegalDocKind[] = DEFAULT_SIGNUP_LEGAL_LEDGER.filter((doc) => doc.required).map((doc) => doc.kind)
 
 const globalForSignup = globalThis as unknown as {
   __adminSignupChallenges?: Map<string, SignupChallengeRecord>
@@ -35,6 +49,40 @@ function safeEqualHex(a: string, b: string): boolean {
   const bufB = Buffer.from(b, 'hex')
   if (bufA.byteLength !== bufB.byteLength) return false
   return timingSafeEqual(bufA, bufB)
+}
+
+function getConfiguredMailProvider(): { readonly kind: 'resend'; readonly apiKey: string; readonly from: string } | null {
+  const resendKey = process.env.RESEND_API_KEY?.trim()
+  if (resendKey) {
+    const from = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
+    return { kind: 'resend', apiKey: resendKey, from }
+  }
+  return null
+}
+
+async function sendSignupVerificationEmail(email: string, code: string, expiresInSec: number): Promise<boolean> {
+  const provider = getConfiguredMailProvider()
+  if (!provider) return false
+  const ttlMinutes = Math.max(1, Math.round(expiresInSec / 60))
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${provider.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: provider.from,
+        to: [email],
+        subject: `Your verification code: ${code}`,
+        text: `Your workspace signup verification code is ${code}. It expires in ${ttlMinutes} minutes.`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 export function issueSignupEmailChallenge(rawEmail: string): {
@@ -73,6 +121,102 @@ export function issueSignupEmailChallenge(rawEmail: string): {
   }
 }
 
+export type IssueSignupChallengeResult =
+  | {
+      readonly ok: true
+      readonly status: 200
+      readonly payload: {
+        readonly challengeId: string
+        readonly devCode: string | null
+        readonly expiresInSec: number
+        readonly cooldownSec: number
+        readonly legalDocs: typeof DEFAULT_SIGNUP_LEGAL_LEDGER
+        readonly deliveryChannel: 'local_dev' | 'email'
+      }
+    }
+  | {
+      readonly ok: false
+      readonly status: 503
+      readonly payload: { readonly code: 'mail_unavailable' }
+    }
+
+export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): Promise<IssueSignupChallengeResult> {
+  const email = rawEmail.trim().toLowerCase()
+  const local = isLocalProfile()
+  if (!local && !getConfiguredMailProvider()) {
+    return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }
+  }
+
+  const store = challengeStore()
+  const now = Date.now()
+  for (const [key, item] of store) {
+    if (item.consumed || now > item.expiresAtMs) store.delete(key)
+  }
+  while (store.size >= MAX_CHALLENGES) {
+    const oldest = store.keys().next().value
+    if (!oldest) break
+    store.delete(oldest)
+  }
+
+  const challengeId = `sgn_${randomUUID().replace(/-/g, '')}`
+  const code = String(randomInt(100000, 1000000))
+  store.set(challengeId, {
+    email,
+    codeHash: sha256Hex(code),
+    expiresAtMs: now + CHALLENGE_TTL_SEC * 1000,
+    attempts: 0,
+    consumed: false,
+  })
+
+  if (!local) {
+    const sent = await sendSignupVerificationEmail(email, code, CHALLENGE_TTL_SEC)
+    if (!sent) {
+      store.delete(challengeId)
+      return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }
+    }
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    payload: {
+      challengeId,
+      devCode: local ? code : null,
+      expiresInSec: CHALLENGE_TTL_SEC,
+      cooldownSec: COOLDOWN_SEC,
+      legalDocs: DEFAULT_SIGNUP_LEGAL_LEDGER,
+      deliveryChannel: local ? 'local_dev' : 'email',
+    },
+  }
+}
+
+function normalizeAcceptedLegalVersions(
+  raw: readonly AcceptedLegalVersionInput[] | undefined,
+): { readonly ok: true; readonly docs: readonly { readonly dbDocType: string; readonly version: string }[] } | { readonly ok: false } {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { ok: false }
+  }
+  const byKind = new Map<SignupLegalDocKind, string>()
+  for (const item of raw) {
+    if (!item || typeof item.kind !== 'string' || typeof item.version !== 'string') continue
+    const kind = item.kind.trim().toUpperCase() as SignupLegalDocKind
+    const version = item.version.trim()
+    if (!(kind in DB_DOC_TYPE_BY_SIGNUP_KIND)) continue
+    if (!/^[A-Za-z0-9._-]{1,32}$/.test(version)) continue
+    byKind.set(kind, version)
+  }
+  for (const reqKind of REQUIRED_SIGNUP_LEGAL_KINDS) {
+    if (!byKind.has(reqKind)) {
+      return { ok: false }
+    }
+  }
+  const docs = Array.from(byKind.entries()).map(([kind, version]) => ({
+    dbDocType: DB_DOC_TYPE_BY_SIGNUP_KIND[kind],
+    version,
+  }))
+  return { ok: true, docs }
+}
+
 export type CompleteSignupResult =
   | {
       readonly ok: true
@@ -83,6 +227,7 @@ export type CompleteSignupResult =
         readonly workspaceName: string
         readonly workspaceSlug: string
         readonly onboardingPath: string
+        readonly legalAcceptedCount: number
         readonly referralOutcome?: { readonly bound: boolean; readonly code?: string; readonly reason?: string }
       }
     }
@@ -92,12 +237,20 @@ export type CompleteSignupResult =
       readonly payload: Readonly<Record<string, unknown>>
     }
 
+class ReferralValidationAbort extends Error {
+  constructor(public readonly reason: string) {
+    super(reason)
+  }
+}
+
 export async function completeSelfServiceSignupInPg(input: {
   readonly email: string
   readonly challengeId: string
   readonly code: string
   readonly workspaceName: string
   readonly workspaceSlug: string
+  readonly acceptedLegalVersions?: readonly AcceptedLegalVersionInput[]
+  readonly acceptedIp?: string | null
   readonly referralCode?: string | null
   readonly preferredLocale?: string
 }): Promise<CompleteSignupResult> {
@@ -105,6 +258,11 @@ export async function completeSelfServiceSignupInPg(input: {
   const slugRes = validateWorkspaceSlug(input.workspaceSlug)
   if (!slugRes.ok) {
     return { ok: false, status: 400, payload: { code: 'invalid_input', reason: slugRes.reason } }
+  }
+
+  const legalCheck = normalizeAcceptedLegalVersions(input.acceptedLegalVersions)
+  if (!legalCheck.ok) {
+    return { ok: false, status: 400, payload: { code: 'legal_acceptance_required' } }
   }
 
   let normalizedReferral: string | null = null
@@ -148,19 +306,27 @@ export async function completeSelfServiceSignupInPg(input: {
         input.preferredLocale === 'en' ? 'en' : 'zh-CN',
         normalizedReferral,
       ])
-      return res.rows[0]
+      const row = res.rows[0]
+      if (!row) return null
+
+      if (normalizedReferral && !row.out_referral_bound && row.out_referral_reason) {
+        throw new ReferralValidationAbort(row.out_referral_reason)
+      }
+
+      for (const doc of legalCheck.docs) {
+        await tx.query(
+          `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by, ip)
+           VALUES ($1::uuid, $2, $3, $4::uuid, $5::inet)
+           ON CONFLICT (tenant_id, doc_type, doc_version) DO NOTHING`,
+          [row.out_tenant_id, doc.dbDocType, doc.version, row.out_user_id, input.acceptedIp ?? null],
+        )
+      }
+
+      return row
     })
 
     if (!provisioned) {
       return { ok: false, status: 500, payload: { code: 'provision_failed' } }
-    }
-
-    if (normalizedReferral && !provisioned.out_referral_bound && provisioned.out_referral_reason) {
-      return {
-        ok: false,
-        status: 400,
-        payload: { code: 'referral_invalid', reason: provisioned.out_referral_reason },
-      }
     }
 
     rec.consumed = true
@@ -182,10 +348,18 @@ export async function completeSelfServiceSignupInPg(input: {
         workspaceName: provisioned.out_workspace_name,
         workspaceSlug: provisioned.out_workspace_slug,
         onboardingPath: '/onboarding',
+        legalAcceptedCount: legalCheck.docs.length,
         ...(normalizedReferral ? { referralOutcome: { bound: provisioned.out_referral_bound, code: normalizedReferral } } : {}),
       },
     }
   } catch (err) {
+    if (err instanceof ReferralValidationAbort) {
+      return {
+        ok: false,
+        status: 400,
+        payload: { code: 'referral_invalid', reason: err.reason },
+      }
+    }
     const pgCode = (err as { code?: string } | null)?.code
     if (pgCode === '23505') {
       return { ok: false, status: 409, payload: { code: 'slug_conflict' } }

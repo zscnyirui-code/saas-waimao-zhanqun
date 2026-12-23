@@ -172,7 +172,7 @@ else
 fi
 
 say "nginx：80 端口三段式域名分流（后台保留 Basic Auth 401，买家域免后台登录直达 3400，未知域边缘拦截 421）及 residential-agent.com 多端反代"
-reserved_domain_hosts="residential-agent.com www.residential-agent.com admin.residential-agent.com ops.residential-agent.com storefront.residential-agent.com"
+reserved_domain_hosts="residential-agent.com www.residential-agent.com admin.residential-agent.com ops.residential-agent.com storefront.residential-agent.com www.storefront.residential-agent.com"
 admin_hosts="127.0.0.1 localhost admin.neutral-host.test admin.local"
 if [[ "${DEPLOY_HOST:-}" =~ ^[A-Za-z0-9.-]+$ ]]; then
   case " $admin_hosts $reserved_domain_hosts " in
