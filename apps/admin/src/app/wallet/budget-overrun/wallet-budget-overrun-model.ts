@@ -71,6 +71,7 @@ export interface OverrunHoldItem {
   readonly taskName: string
   readonly taskRef: string
   readonly categoryKey: BudgetCategoryKey
+  readonly currency: string
   readonly originalEstimateCents: bigint
   readonly cap150Cents: bigint
   readonly actualSpentCents: bigint | null
@@ -87,6 +88,7 @@ export interface OverrunHoldDecisionReceipt {
   readonly decision: 'approved' | 'stopped'
   readonly taskName: string
   readonly taskRef: string
+  readonly currency: string
   readonly originalEstimateCents: bigint
   readonly actualSpentCents: bigint | null
   readonly effectiveCapCents: bigint
@@ -249,6 +251,18 @@ export function formatCentsViaCny(cents: bigint | number): string {
   const safe = toMinorCentsBigInt(cents)
   const yuan = Number(safe / 100n) + Number(safe % 100n) / 100
   return formatCnyAmount(yuan)
+}
+
+export function formatHoldMinorAmount(minor: bigint | number, currency?: string | null): string {
+  const cur = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency.trim().toUpperCase()) ? currency.trim().toUpperCase() : 'CNY'
+  if (cur === 'CNY') return formatCentsViaCny(minor)
+  const safe = toMinorCentsBigInt(minor)
+  if (cur === 'VND') {
+    return `VND ${safe.toLocaleString('en-US')}`
+  }
+  const whole = safe / 100n
+  const rem = safe % 100n
+  return `${cur} ${whole.toLocaleString('en-US')}.${String(rem).padStart(2, '0')}`
 }
 
 export function computeOverrun150ThresholdCents(originalEstimateCents: bigint | number): bigint {
@@ -522,6 +536,7 @@ export function normalizeOverrunHoldsResponse(payload: unknown): readonly Overru
       taskName,
       taskRef,
       categoryKey: normalizeCategoryKey(entry.categoryKey),
+      currency: typeof entry.currency === 'string' && /^[A-Z]{3}$/.test(entry.currency.trim().toUpperCase()) ? entry.currency.trim().toUpperCase() : 'CNY',
       originalEstimateCents,
       cap150Cents,
       actualSpentCents,

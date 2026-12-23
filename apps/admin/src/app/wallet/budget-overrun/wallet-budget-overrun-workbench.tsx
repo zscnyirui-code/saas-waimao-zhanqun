@@ -24,6 +24,7 @@ import {
   createDefaultAutoTopupSnapshot,
   createDefaultBudgetsSnapshot,
   formatCentsViaCny,
+  formatHoldMinorAmount,
   normalizeAutoTopupResponse,
   normalizeBudgetsResponse,
   normalizeOverrunHoldsResponse,
@@ -667,16 +668,19 @@ export function WalletBudgetOverrunWorkbench({
                   <div className="grid grid-cols-1 gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:grid-cols-2 lg:grid-cols-4">
                     <DataRow
                       label={copy.holds.fields.originalEstimate}
-                      value={<span data-hold-field="original-estimate">{formatCentsViaCny(hold.originalEstimateCents)}</span>}
+                      value={<span data-hold-field="original-estimate">{formatHoldMinorAmount(hold.originalEstimateCents, hold.currency)}</span>}
                     />
-                    <DataRow label={copy.holds.fields.cap150} value={<span data-hold-field="cap-150">{formatCentsViaCny(hold.cap150Cents)}</span>} />
+                    <DataRow
+                      label={copy.holds.fields.cap150}
+                      value={<span data-hold-field="cap-150">{formatHoldMinorAmount(hold.cap150Cents, hold.currency)}</span>}
+                    />
                     <DataRow
                       label={copy.holds.fields.actualSpent}
                       value={
                         <span data-hold-field="actual-spent" className="font-semibold text-warn">
                           {hold.actualSpentCents === null
                             ? copy.holds.unsettledSpendLabel
-                            : `${formatCentsViaCny(hold.actualSpentCents)} (${hold.multiplierLabel})`}
+                            : `${formatHoldMinorAmount(hold.actualSpentCents, hold.currency)} (${hold.multiplierLabel})`}
                         </span>
                       }
                     />
@@ -684,7 +688,7 @@ export function WalletBudgetOverrunWorkbench({
                       label={copy.holds.fields.requestedNewCap}
                       value={
                         <span data-hold-field="requested-new-cap" className="font-semibold text-brand">
-                          {formatCentsViaCny(hold.requestedNewCapCents)}
+                          {formatHoldMinorAmount(hold.requestedNewCapCents, hold.currency)}
                         </span>
                       }
                     />
@@ -741,14 +745,16 @@ export function WalletBudgetOverrunWorkbench({
                         {receipt.decision === 'approved' ? (
                           <DataRow
                             label={copy.holds.receipts.effectiveCapLabel}
-                            value={<span data-receipt-field="effective-cap">{formatCentsViaCny(receipt.effectiveCapCents)}</span>}
+                            value={<span data-receipt-field="effective-cap">{formatHoldMinorAmount(receipt.effectiveCapCents, receipt.currency)}</span>}
                           />
                         ) : (
                           <DataRow
                             label={copy.holds.receipts.settledAmountLabel}
                             value={
                               <span data-receipt-field="settled-amount">
-                                {receipt.actualSpentCents === null ? copy.holds.unsettledSpendLabel : formatCentsViaCny(receipt.actualSpentCents)}
+                                {receipt.actualSpentCents === null
+                                  ? copy.holds.unsettledSpendLabel
+                                  : formatHoldMinorAmount(receipt.actualSpentCents, receipt.currency)}
                               </span>
                             }
                           />
