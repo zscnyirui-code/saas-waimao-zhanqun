@@ -55,6 +55,10 @@
     "description": "Long-running jobs automatically pause when actual spend reaches or exceeds 1.5x of the original estimate. Confirm a new cap to continue the exact same task or stop remaining processing and release unused holds.",
     "emptyState": "No paused tasks are currently awaiting a 1.5x overrun continuation decision.",
     "badgePaused": "Paused at 1.5x Overrun",
+    "badgeActive": "Active Reservation (Unsettled)",
+    "badgeSettled": "Settled",
+    "badgeUnknown": "Unknown Hold Status",
+    "unsettledSpendLabel": "Unsettled (no charge yet)",
     "badgeApproved": "Approved Same-Task Continuation",
     "badgeStopped": "Stopped Remaining Processing",
     "fields": {

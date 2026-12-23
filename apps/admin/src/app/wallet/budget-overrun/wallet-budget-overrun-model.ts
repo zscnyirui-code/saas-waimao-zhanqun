@@ -73,11 +73,12 @@ export interface OverrunHoldItem {
   readonly categoryKey: BudgetCategoryKey
   readonly originalEstimateCents: bigint
   readonly cap150Cents: bigint
-  readonly actualSpentCents: bigint
+  readonly actualSpentCents: bigint | null
+  readonly reservedMinor: bigint | null
   readonly requestedNewCapCents: bigint
   readonly multiplierLabel: string
   readonly exceeds150x: boolean
-  readonly status: 'paused_overrun' | 'approved' | 'stopped'
+  readonly status: 'paused_overrun' | 'approved' | 'stopped' | 'active' | 'settled' | 'unknown'
 }
 
 export interface OverrunHoldDecisionReceipt {
@@ -87,7 +88,7 @@ export interface OverrunHoldDecisionReceipt {
   readonly taskName: string
   readonly taskRef: string
   readonly originalEstimateCents: bigint
-  readonly actualSpentCents: bigint
+  readonly actualSpentCents: bigint | null
   readonly effectiveCapCents: bigint
   readonly releasedHoldCents: bigint
   readonly decidedAt: string
@@ -497,11 +498,23 @@ export function normalizeOverrunHoldsResponse(payload: unknown): readonly Overru
     const taskRef = sanitizeTaskBusinessRef(rawTaskRef, rawHoldId)
     const originalEstimateCents = toMinorCentsBigInt(entry.originalEstimateCents ?? entry.estimatedCents)
     const cap150Cents = computeOverrun150ThresholdCents(originalEstimateCents)
-    const actualSpentCents = toMinorCentsBigInt(entry.actualSpentCents ?? entry.usedCents)
+    const hasExplicitNullSpend = entry.actualSpentCents === null || entry.settledMinor === null
+    const rawActualSpend = hasExplicitNullSpend ? null : (entry.settledMinor ?? entry.actualSpentCents ?? entry.usedCents)
+    const actualSpentCents = rawActualSpend === null || rawActualSpend === undefined ? null : toMinorCentsBigInt(rawActualSpend)
+    const reservedMinor = entry.reservedMinor === null || entry.reservedMinor === undefined ? null : toMinorCentsBigInt(entry.reservedMinor)
     const rawRequested = toMinorCentsBigInt(entry.requestedNewCapCents ?? entry.newCapCents)
-    const requestedNewCapCents = maxBigInt(rawRequested, actualSpentCents)
-    const rawStatus = entry.status
-    const status: OverrunHoldItem['status'] = rawStatus === 'approved' || rawStatus === 'stopped' ? rawStatus : 'paused_overrun'
+    const requestedNewCapCents = actualSpentCents === null ? rawRequested : maxBigInt(rawRequested, actualSpentCents)
+    const rawStatus = typeof entry.status === 'string' ? entry.status : typeof entry.rawStatus === 'string' ? entry.rawStatus : ''
+    const status: OverrunHoldItem['status'] =
+      rawStatus === 'approved' || rawStatus === 'stopped' || rawStatus === 'paused_overrun' || rawStatus === 'active' || rawStatus === 'settled'
+        ? rawStatus
+        : rawStatus === 'ACTIVE'
+          ? 'active'
+          : rawStatus === 'SETTLED'
+            ? 'settled'
+            : rawStatus === 'RELEASED'
+              ? 'stopped'
+              : 'unknown'
 
     out.push({
       holdId: rawHoldId,
@@ -512,9 +525,10 @@ export function normalizeOverrunHoldsResponse(payload: unknown): readonly Overru
       originalEstimateCents,
       cap150Cents,
       actualSpentCents,
+      reservedMinor,
       requestedNewCapCents,
-      multiplierLabel: formatOverrunMultiplier(actualSpentCents, originalEstimateCents),
-      exceeds150x: isOverrunAtLeast150x(actualSpentCents, originalEstimateCents),
+      multiplierLabel: actualSpentCents === null ? '—' : formatOverrunMultiplier(actualSpentCents, originalEstimateCents),
+      exceeds150x: actualSpentCents === null ? false : isOverrunAtLeast150x(actualSpentCents, originalEstimateCents),
       status,
     })
   }
@@ -532,11 +546,13 @@ export function resolveOverrunDecisionReceipt(hold: OverrunHoldItem, action: 'ap
   const taskRef = hold.taskRef
 
   const effectiveCapCents =
-    decision === 'approved' ? toMinorCentsBigInt(rec.effectiveCapCents ?? hold.requestedNewCapCents) || hold.requestedNewCapCents : hold.actualSpentCents
+    decision === 'approved'
+      ? toMinorCentsBigInt(rec.effectiveCapCents ?? hold.requestedNewCapCents) || hold.requestedNewCapCents
+      : (hold.actualSpentCents ?? 0n)
 
   const releasedHoldCents =
-    decision === 'stopped' && hold.originalEstimateCents > hold.actualSpentCents
-      ? hold.originalEstimateCents - hold.actualSpentCents
+    decision === 'stopped' && hold.originalEstimateCents > (hold.actualSpentCents ?? 0n)
+      ? hold.originalEstimateCents - (hold.actualSpentCents ?? 0n)
       : toMinorCentsBigInt(rec.releasedHoldCents)
 
   const decidedAt = typeof rec.decidedAt === 'string' && rec.decidedAt.trim().length > 0 ? redactRawUuids(rec.decidedAt.trim()) : '2026-12-17 10:30 UTC'

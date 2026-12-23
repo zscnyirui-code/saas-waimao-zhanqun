@@ -624,14 +624,22 @@ export function WalletBudgetOverrunWorkbench({
                   ? copy.holds.badgeApproved
                   : receipt?.decision === 'stopped' || hold.status === 'stopped'
                     ? copy.holds.badgeStopped
-                    : copy.holds.badgePaused
+                    : hold.status === 'active'
+                      ? copy.holds.badgeActive
+                      : hold.status === 'settled'
+                        ? copy.holds.badgeSettled
+                        : hold.status === 'unknown'
+                          ? copy.holds.badgeUnknown
+                          : copy.holds.badgePaused
 
               const badgeStyle =
-                receipt?.decision === 'approved' || hold.status === 'approved'
+                receipt?.decision === 'approved' || hold.status === 'approved' || hold.status === 'settled'
                   ? 'border-ok/30 bg-ok-soft text-ok'
-                  : receipt?.decision === 'stopped' || hold.status === 'stopped'
+                  : receipt?.decision === 'stopped' || hold.status === 'stopped' || hold.status === 'unknown'
                     ? 'border-line bg-surface-muted text-ink-muted'
-                    : 'border-warn/30 bg-warn-soft text-warn'
+                    : hold.status === 'active'
+                      ? 'border-info/30 bg-info-soft text-info'
+                      : 'border-warn/30 bg-warn-soft text-warn'
 
               return (
                 <article
@@ -666,7 +674,9 @@ export function WalletBudgetOverrunWorkbench({
                       label={copy.holds.fields.actualSpent}
                       value={
                         <span data-hold-field="actual-spent" className="font-semibold text-warn">
-                          {formatCentsViaCny(hold.actualSpentCents)} ({hold.multiplierLabel})
+                          {hold.actualSpentCents === null
+                            ? copy.holds.unsettledSpendLabel
+                            : `${formatCentsViaCny(hold.actualSpentCents)} (${hold.multiplierLabel})`}
                         </span>
                       }
                     />
@@ -736,7 +746,11 @@ export function WalletBudgetOverrunWorkbench({
                         ) : (
                           <DataRow
                             label={copy.holds.receipts.settledAmountLabel}
-                            value={<span data-receipt-field="settled-amount">{formatCentsViaCny(receipt.actualSpentCents)}</span>}
+                            value={
+                              <span data-receipt-field="settled-amount">
+                                {receipt.actualSpentCents === null ? copy.holds.unsettledSpendLabel : formatCentsViaCny(receipt.actualSpentCents)}
+                              </span>
+                            }
                           />
                         )}
                       </div>

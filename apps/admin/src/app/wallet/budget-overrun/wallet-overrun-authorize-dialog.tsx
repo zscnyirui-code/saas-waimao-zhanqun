@@ -67,7 +67,14 @@ export function WalletOverrunAuthorizeDialog({ copy, targetHold, submitting, sub
             />
             <DataRow label={copy.holds.fields.originalEstimate} value={formatCentsViaCny(targetHold.originalEstimateCents)} />
             <DataRow label={copy.holds.fields.cap150} value={formatCentsViaCny(targetHold.cap150Cents)} />
-            <DataRow label={copy.holds.fields.actualSpent} value={`${formatCentsViaCny(targetHold.actualSpentCents)} (${targetHold.multiplierLabel})`} />
+            <DataRow
+              label={copy.holds.fields.actualSpent}
+              value={
+                targetHold.actualSpentCents === null
+                  ? copy.holds.unsettledSpendLabel
+                  : `${formatCentsViaCny(targetHold.actualSpentCents)} (${targetHold.multiplierLabel})`
+              }
+            />
             <DataRow
               label={copy.holds.fields.requestedNewCap}
               value={<span className="font-semibold text-brand">{formatCentsViaCny(targetHold.requestedNewCapCents)}</span>}
