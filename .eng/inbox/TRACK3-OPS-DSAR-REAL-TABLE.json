@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "gemini:carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK3-OPS-DSAR-REAL-TABLE",
+      "title": "Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test"
+    }
+  ]
+}
