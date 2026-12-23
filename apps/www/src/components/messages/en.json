@@ -512,14 +512,14 @@
       "sub1Name": "Cloudflare",
       "sub1Role": "Global edge CDN delivery and WAF protection",
       "sub1Notice": "30-day advance change notice",
-      "sub2Name": "AWS SES",
+      "sub2Name": "Resend",
       "sub2Role": "Transactional notifications and system email delivery",
-      "sub2Notice": "30-day advance change notice",
+      "sub2Notice": "Replaced AWS SES on 2026-12-23",
       "securityHeading": "Data protection & responsible security disclosure",
-      "dpoLabel": "Data Protection Officer (DPO) & data-subject rights",
-      "dpoValue": "dpo@platform-example.com (updated upon production domain launch)",
+      "dpoLabel": "Privacy contact & data-subject rights",
+      "dpoValue": "privacy@residential-agent.com",
       "secLabel": "Responsible vulnerability disclosure",
-      "secValue": "security@platform-example.com",
+      "secValue": "privacy@residential-agent.com",
       "secTxtLink": "View /.well-known/security.txt",
       "ctaHelp": "Back to help docs",
       "ctaHome": "Back to home"
@@ -565,8 +565,8 @@
       "navLabel": "Legal documents navigation",
       "metaVersionLabel": "Document status",
       "metaVersionValue": "Public edition · aligned with production launch policy",
-      "metaContactLabel": "Compliance & DPO contact",
-      "metaContactValue": "dpo@platform-example.com",
+      "metaContactLabel": "Privacy contact",
+      "metaContactValue": "privacy@residential-agent.com",
       "ctaStatus": "View system status & subprocessors",
       "ctaHelp": "View public help docs",
       "ctaHome": "Back to home",
@@ -579,59 +579,269 @@
         "terms": {
           "navTitle": "Terms of Service",
           "title": "Terms of Service",
-          "summary": "Defines zero-subscription platform access, pay-as-you-go +30% metering, zero payment commission, and merchant content responsibilities.",
-          "sec1Title": "1. Service Scope & Transparent Metering",
-          "sec1Body": "Core site building and operational tools carry no monthly subscription fee. Model inference and third-party per-call services are billed at published vendor rates plus 30%, with at least 30 days advance notice before any rate increase.",
-          "sec2Title": "2. Direct Settlement & Zero Commission",
-          "sec2Body": "Merchants collect buyer payments directly through their own Airwallex or PayPal accounts. The platform does not hold merchant funds or charge transaction commissions.",
-          "sec3Title": "3. Merchant Accuracy & Publishing Duty",
-          "sec3Body": "Merchants are responsible for the accuracy of uploaded product specifications, certificates, and business credentials, and must confirm entries in the Fact Ledger before public release."
+          "summary": "How the service works: usage-based fees, refunds, buyer payments, your responsibilities and liability limits.",
+          "version": "v2.0",
+          "updated": "2026-12-23",
+          "sections": [
+            {
+              "title": "1. Agreement and who we are",
+              "body": [
+                "These terms form an agreement between the company operating residential-agent.com (\"we\") and the business that opens a workspace (\"you\"). The person accepting confirms they are at least 18 and may bind that business.",
+                "The service is for businesses, not consumers. You can request the operating company's registered name and address at privacy@residential-agent.com."
+              ]
+            },
+            {
+              "title": "2. The service",
+              "body": [
+                "We provide tools to build a trade website, receive inquiries, prepare quotes, request payment and schedule social posts. Features may change. We give at least 30 days notice before removing a core feature, unless law or security requires faster action.",
+                "The service is not directed at the public in mainland China and is not available to sanctioned persons or where the law prohibits it."
+              ]
+            },
+            {
+              "title": "3. Accounts",
+              "body": [
+                "Keep your sign-in details secure and your information accurate. You are responsible for what your members do in your workspace. Tell us promptly if you suspect unauthorized access. We may ask you to verify your business before enabling some features."
+              ]
+            },
+            {
+              "title": "4. Fees, prepaid balance and refunds",
+              "body": [
+                "Core tools have no subscription fee. Model use and third-party per-call services are charged at the supplier's published price plus 30%, deducted from your prepaid balance. We give at least 30 days notice before raising our rates.",
+                "Prepaid balance does not expire. You may request a refund of the unused part to the original payment method, less the payment processing fee charged on the top-up. Promotional credit is not refundable. Taxes are your responsibility unless the law says otherwise."
+              ]
+            },
+            {
+              "title": "5. Buyer payments",
+              "body": [
+                "Buyers pay you through your own payment provider account. We do not hold buyer funds, take a sales commission or store card numbers. Your sales contracts, refunds and disputes are between you, the buyer and your payment provider."
+              ]
+            },
+            {
+              "title": "6. Your content and responsibilities",
+              "body": [
+                "You keep ownership of your content. You allow us to host, process, translate and display it only to provide the service. You must have the rights to use it, and you confirm product facts, certificates and prices before publishing them.",
+                "You are responsible for following the laws that apply to your products, exports, marketing and buyers, and for following the Acceptable Use Policy."
+              ]
+            },
+            {
+              "title": "7. AI output",
+              "body": [
+                "AI output can be wrong. Review it before you publish or send it, and do not treat it as legal, tax or regulatory advice. As between us, you may use the output made for you, subject to law and the model supplier's terms."
+              ]
+            },
+            {
+              "title": "8. Suspension and ending",
+              "body": [
+                "You may stop using the service at any time. We may suspend or end access for a serious or repeated breach, unpaid fees, legal requirements or a security risk. Where practical, we give notice and a chance to fix the problem.",
+                "After your workspace closes you have 90 days to request an export. We then delete your workspace data, except records the law requires us to keep."
+              ]
+            },
+            {
+              "title": "9. Warranties and liability",
+              "body": [
+                "The service is provided \"as is\" and \"as available\", to the extent the law allows. We do not promise uninterrupted service, search rankings, inquiries or sales.",
+                "Neither side is liable for indirect loss or lost profit. Each side's total liability in any 12-month period is limited to the fees you paid us in that period or US$100, whichever is greater. These limits do not apply to fraud, willful misconduct, payment obligations or anything the law does not allow us to limit."
+              ]
+            },
+            {
+              "title": "10. Changes, law and contact",
+              "body": [
+                "We may update these terms. We give at least 30 days notice of material changes and ask you to accept the new version. The law of the place where our operating company is registered applies, and its courts handle disputes, unless mandatory law says otherwise. Please contact us first so we can try to resolve the matter.",
+                "Contact: privacy@residential-agent.com."
+              ]
+            }
+          ]
         },
         "privacy": {
           "navTitle": "Privacy Policy",
           "title": "Privacy Policy",
-          "summary": "Explains data minimization for merchants and buyers, zero third-party tracking on buyer storefronts, and data-subject rights.",
-          "sec1Title": "1. Data Minimization & Purpose Limitation",
-          "sec1Body": "We collect only the minimum personal data required for account authentication, business verification, inquiry routing, and security auditing, and never sell personal data.",
-          "sec2Title": "2. Zero Third-Party Tracking on Buyer Storefronts",
-          "sec2Body": "Generated static buyer storefronts ship without third-party advertising trackers. Optional cookies are enabled only after explicit buyer consent.",
-          "sec3Title": "3. Data-Subject Rights (DSAR) & Contact",
-          "sec3Body": "You may request access, correction, export, or deletion of personal data at any time by contacting dpo@platform-example.com within applicable statutory timelines."
+          "summary": "What personal data we handle, why, who receives it, how long we keep it and how to use your rights.",
+          "version": "v2.0",
+          "updated": "2026-12-23",
+          "sections": [
+            {
+              "title": "1. Who this covers",
+              "body": [
+                "This policy explains how the company operating residential-agent.com handles personal data of website visitors, merchants and their team members. For that data we are the controller. Contact: privacy@residential-agent.com.",
+                "For buyer inquiries and contacts on a merchant's website, the merchant is the controller and we act on its behalf under the Data Processing Addendum. Buyers should contact the merchant first."
+              ]
+            },
+            {
+              "title": "2. Data we collect",
+              "body": [
+                "Account data: name, work email, company, role, language and sign-in records. Business data: verification documents, billing details and support messages. Technical data: IP address, browser type, security logs and usage records.",
+                "We collect this from you, from your workspace owner and from your use of the service. We do not collect full card numbers."
+              ]
+            },
+            {
+              "title": "3. Why we use it and legal bases",
+              "body": [
+                "To provide the service, sign you in, bill you and answer support requests: performance of a contract. To keep the service secure, prevent abuse and improve it: our legitimate interests. To meet tax, sanctions and record-keeping duties: legal obligation. For optional marketing messages: your consent, which you can withdraw at any time."
+              ]
+            },
+            {
+              "title": "4. Who receives it",
+              "body": [
+                "We do not sell personal data or share it for cross-context advertising. We share it with suppliers that work for us: Cloudflare for delivery and protection, Resend for service email, our server hosting provider, and any payment, verification or AI supplier used for a feature you turn on. We may also disclose data when the law requires it or as part of a business transfer."
+              ]
+            },
+            {
+              "title": "5. International transfers",
+              "body": [
+                "Data may be processed outside your country, including in the United States, where Resend stores email records. Where the law requires it, we use approved transfer safeguards such as standard contractual clauses. Non-public material is sent to AI suppliers hosted in mainland China only after the merchant gives written consent."
+              ]
+            },
+            {
+              "title": "6. How long we keep it",
+              "body": [
+                "Account data: while the workspace is open and up to 90 days after it closes. Payment and wallet records: at least 7 years. Audit logs: at least 24 months. Detailed usage statistics: 13 months. Buyer inquiries: 12 months by default, set by the merchant. We keep data longer only where the law or a legal claim requires it."
+              ]
+            },
+            {
+              "title": "7. Your rights",
+              "body": [
+                "Depending on where you live, you may ask to access, correct, delete, export or restrict your data, object to its use, or withdraw consent. Write to privacy@residential-agent.com. We may need to confirm your identity and will answer within the period the law sets, normally one month. You may also complain to your data protection authority. We will not treat you worse for using your rights."
+              ]
+            },
+            {
+              "title": "8. Cookies, security and children",
+              "body": [
+                "We use cookies needed for sign-in, language and security. Optional cookies are used only with your consent. Generated buyer sites carry no third-party advertising trackers by default.",
+                "We use encrypted connections, tenant isolation in the database, limited staff access and audit logs. No system is completely secure. The service is not meant for anyone under 18."
+              ]
+            },
+            {
+              "title": "9. Changes",
+              "body": ["We post changes on this page with a new version number, and we ask merchants to accept material changes."]
+            }
+          ]
         },
         "dpa": {
           "navTitle": "Data Processing Addendum (DPA)",
           "title": "Data Processing Addendum (DPA)",
-          "summary": "Sets out controller-processor responsibilities, 30-day subprocessor change notices, tenant isolation, and incident reporting.",
-          "sec1Title": "1. Roles & Documented Instructions",
-          "sec1Body": "For buyer inquiries and business materials uploaded by merchants, the merchant acts as Data Controller and the platform processes data solely on documented instructions.",
-          "sec2Title": "2. Subprocessors & 30-Day Advance Notice",
-          "sec2Body": "Core subprocessors include Cloudflare (edge CDN and WAF) and AWS SES (transactional email). At least 30 days advance notice is published on the status page before adding or replacing core subprocessors.",
-          "sec3Title": "3. Isolation, Encryption & Breach Notification",
-          "sec3Body": "The platform enforces row-level tenant isolation, encryption in transit and at rest, and least-privilege key controls, with prompt notification if a personal-data security incident occurs."
+          "summary": "How we process buyer and contact data on your behalf: instructions, security, subprocessors, transfers and deletion.",
+          "version": "v2.0",
+          "updated": "2026-12-23",
+          "sections": [
+            {
+              "title": "1. Scope and roles",
+              "body": [
+                "This addendum is part of the Terms of Service. It applies when we process personal data for you, mainly buyer inquiries, contacts, messages and quotes. You are the controller, or a processor for someone else. We are the processor."
+              ]
+            },
+            {
+              "title": "2. Details of processing",
+              "body": [
+                "Purpose: to provide the service you use. Duration: while your workspace is open and until deletion. People: your buyers, business contacts and team members. Data: names, contact details, company, message content, attachments and technical records. Do not upload special-category data unless we agree in writing."
+              ]
+            },
+            {
+              "title": "3. Our duties",
+              "body": [
+                "We process the data only on your documented instructions, which are these terms, your settings and your actions in the service, unless the law requires otherwise. We tell you if we think an instruction breaks the law. People with access are bound to confidentiality. We do not sell the data or use it for our own purposes."
+              ]
+            },
+            {
+              "title": "4. Security",
+              "body": [
+                "We maintain encrypted connections, database-level tenant isolation, role-based access, encryption of stored credentials, audit logs and tested changes. We may update these measures as long as overall protection does not decrease."
+              ]
+            },
+            {
+              "title": "5. Subprocessors",
+              "body": [
+                "You authorize these subprocessors: Cloudflare, Inc. (delivery, DNS and protection); Plus Five Five, Inc., trading as Resend, United States (service email); our server hosting provider (application and database hosting); and the AI, payment or messaging suppliers used only when you turn on the related feature.",
+                "We bind subprocessors to equivalent data protection duties and remain responsible for their work. We publish additions or replacements on the status page at least 30 days ahead. If you object on reasonable data protection grounds and we cannot resolve it, you may close your workspace and receive a refund of your unused prepaid balance."
+              ]
+            },
+            {
+              "title": "6. International transfers",
+              "body": [
+                "When a transfer from the EEA, the United Kingdom or Switzerland needs safeguards, the European Commission's standard contractual clauses (Decision 2021/914) are incorporated: Module Two where you are a controller and Module Three where you are a processor, together with the UK Addendum and Swiss changes where they apply. This addendum supplies the details for their annexes. Irish law and courts apply to the clauses."
+              ]
+            },
+            {
+              "title": "7. Help, incidents and audits",
+              "body": [
+                "We help you answer requests from individuals and carry out required impact assessments. We notify you without undue delay, and where feasible within 72 hours, after confirming a breach affecting your data, and share what we know.",
+                "On reasonable written request, no more than once a year unless a breach or regulator requires it, we provide the information needed to show compliance and allow an audit that protects other customers' data."
+              ]
+            },
+            {
+              "title": "8. Return and deletion",
+              "body": [
+                "You can export or delete data while your workspace is open. After it closes, we delete the data within 90 days unless the law requires us to keep it. Contact: privacy@residential-agent.com."
+              ]
+            }
+          ]
         },
         "ai": {
           "navTitle": "AI Usage & Data Compliance",
           "title": "AI Usage & Data Compliance Disclosure",
           "summary": "Discloses Fact Ledger human confirmation, restricted-data isolation, written consent for CN-hosted models, and AI media provenance.",
-          "sec1Title": "1. Fact Ledger Grounding & Anti-Fabrication",
-          "sec1Body": "AI drafts pages and inquiry replies strictly from merchant-uploaded, human-confirmed facts. Pricing, certification claims, and lead times may never be invented by models.",
-          "sec2Title": "2. Data Classification & Written Model Consent",
-          "sec2Body": "Restricted documents are processed exclusively via self-hosted parsing and OCR. Non-public materials are sent to CN-hosted model endpoints only after explicit written merchant consent.",
-          "sec3Title": "3. Provenance Disclosure & Human Final Approval",
-          "sec3Body": "AI-generated or AI-edited media retains provenance and disclosure metadata. Site publishing, formal quotes, and TikTok public posting always require human approval."
+          "version": "v1.1",
+          "sections": [
+            {
+              "title": "1. Fact Ledger Grounding & Anti-Fabrication",
+              "body": [
+                "AI drafts pages and inquiry replies strictly from merchant-uploaded, human-confirmed facts. Pricing, certification claims, and lead times may never be invented by models."
+              ]
+            },
+            {
+              "title": "2. Data Classification & Written Model Consent",
+              "body": [
+                "Restricted documents are processed exclusively via self-hosted parsing and OCR. Non-public materials are sent to CN-hosted model endpoints only after explicit written merchant consent."
+              ]
+            },
+            {
+              "title": "3. Provenance Disclosure & Human Final Approval",
+              "body": [
+                "AI-generated or AI-edited media retains provenance and disclosure metadata. Site publishing, formal quotes, and TikTok public posting always require human approval."
+              ]
+            }
+          ]
         },
         "aup": {
           "navTitle": "Acceptable Use Policy (AUP)",
           "title": "Acceptable Use Policy (AUP)",
-          "summary": "Prohibits fabricated compliance claims, unsolicited spam, deceptive payment details, and attempts to bypass security guardrails.",
-          "sec1Title": "1. No Fabricated Claims or Counterfeit Credentials",
-          "sec1Body": "Users must not forge test reports, misappropriate third-party certificates, or publish non-compliant regulatory wording (such as unauthorized 'FDA Approved' claims).",
-          "sec2Title": "2. No Spam or Channel Abuse",
-          "sec2Body": "Notification email, SMS, and social scheduling connectors must not be used for unsolicited bulk messaging, phishing links, or fraudulent payment account substitution.",
-          "sec3Title": "3. No Bypassing Security Guardrails",
-          "sec3Body": "Attempting to bypass tenant isolation, prompt-injection defenses, the seven-gate social publishing checks, or single-use signed link verification may result in account suspension."
+          "summary": "What you may not do with the service, and how we respond to abuse.",
+          "version": "v1.1",
+          "updated": "2026-12-23",
+          "sections": [
+            {
+              "title": "1. Honest business claims",
+              "body": [
+                "Do not publish false or misleading claims, forged test reports, certificates you do not hold, counterfeit goods, or regulatory wording you are not entitled to use, such as an unauthorized \"FDA Approved\" claim. Do not impersonate another person or business."
+              ]
+            },
+            {
+              "title": "2. Illegal and restricted goods",
+              "body": [
+                "Do not use the service for illegal goods or services, weapons, illegal drugs, stolen goods, exploitation of people, sexual content, or trade that breaks sanctions or export controls. Do not infringe intellectual property or privacy rights."
+              ]
+            },
+            {
+              "title": "3. No spam or fraud",
+              "body": [
+                "Send messages only to people who may lawfully receive them, and honor opt-outs. Do not send bulk unsolicited messages, phishing links or false payment details, and do not use bought or scraped contact lists."
+              ]
+            },
+            {
+              "title": "4. Protect the service",
+              "body": [
+                "Do not access another tenant's data, probe or overload the service, spread malware, bypass approval or safety checks, manipulate AI features to ignore their limits, or resell access without our written consent. Report security problems in good faith through the status page."
+              ]
+            },
+            {
+              "title": "5. Enforcement and reports",
+              "body": [
+                "We may remove content, limit features, or suspend or close a workspace that breaks this policy, depending on how serious the breach is. Where practical, we explain why and you may appeal. Report abuse or appeal at privacy@residential-agent.com."
+              ]
+            }
+          ]
         }
-      }
+      },
+      "updatedLabel": "Last updated"
     }
   },
   "states": {
