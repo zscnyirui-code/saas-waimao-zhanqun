@@ -37,7 +37,7 @@ export default async function MemberOffboardPage() {
         }>(
           `SELECT m.user_id, u.display_name, u.email, m.role, m.status, m.suspended_at::text AS suspended_at
            FROM membership m
-           JOIN app_user u ON u.id = m.user_id
+           JOIN user_account u ON u.id = m.user_id
            WHERE m.tenant_id = $1
            ORDER BY m.created_at ASC`,
           [session.tenantId],
