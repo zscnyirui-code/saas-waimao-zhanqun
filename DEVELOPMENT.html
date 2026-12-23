@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-23">2026-12-23</time> · claude：Public access to buyer site, merchant sign-in and signup（LAUNCH-PUBLIC-ACCESS-401）</h3>
+      <p>Merchant sign-in and signup no longer sit behind the shared test password, and one-time codes are emailed instead of shown on the page. Buyer domains get their own HTTPS server block. Same-origin checks use the public address, so saves work behind nginx. The operations console stays behind the password.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-23">2026-12-23</time> · claude：Track 1 + Track 6 real-flow fixes（TRACK1-TRACK6-REAL-FLOW-FIXES）</h3>
       <p>Sign-in codes are emailed outside the local profile and a failed send is reported. The signup page follows the sender it really uses (Resend). Hand-typed trade show contacts are stored as manual entry and card OCR is refused. Extensions with nothing behind them cannot be switched on. Owners can revoke an agency. No migration. The external providers are still missing.</p>
     </article>

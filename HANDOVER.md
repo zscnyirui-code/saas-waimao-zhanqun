@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | P0 | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation |
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | P0 | Fix team SSR queries to join real user_account table instead of nonexistent app_user | roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification |

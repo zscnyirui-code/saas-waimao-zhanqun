@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "18fac4e21d7194ec4194a844cae1c4e6da3555ff81ba74d71bf1bde3dcc9e73c",
+  "head": "15c87c3bfb3750bf3fcd640df2f5ee859963a8737336035193b56961cd863dce",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12356,
+  "seq": 12358,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -72695,6 +72695,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "LAUNCH-PUBLIC-ACCESS-401": {
+      "accept": "apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy",
+      "attempts": 0,
+      "created_at": "2026-12-23T22:24:32.702Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-PUBLIC-ACCESS-401",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "The live 401 comes from nginx files written by deploy-init on 2026-12-18 10:45 UTC (4efd9b6a7), before Basic auth was removed; deploy never updates nginx. Reproduced with that script, fixed and driven in a browser through nginx, the real launchers and PostgreSQL 16. Needs deploy-init by the owner.",
+          "ts": "2026-12-23T22:24:33.151Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes",
+      "updated_at": "2026-12-23T22:24:33.151Z"
     },
     "LAUNCH-REAL-PG-E2E": {
       "accept": "1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信）",
