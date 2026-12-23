@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DEPLOY-MIGRATION-ORDER",
+      "title": "Renumber the member-offboard migration so deploys work again",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "The deploy workflow succeeds on main after merge"
+    },
+    {
+      "op": "task_note",
+      "id": "DEPLOY-MIGRATION-ORDER",
+      "text": "Migration 1080 was merged after 1140 had been applied on the server, so the migrator refused it and two deploys failed. Reproduced on a database at 1140: 1080 is refused, 1150 is applied."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-23",
+      "task": "DEPLOY-MIGRATION-ORDER",
+      "title": "Deploys work again",
+      "summary": "The member-offboard migration is renumbered from 1080 to 1150, after the last migration already on the server. Its content is unchanged."
+    }
+  ]
+}
