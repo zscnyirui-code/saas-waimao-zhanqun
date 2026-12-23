@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import {
   createAdapterSuite,
+  createCloudLiveTurnstileAdapter,
   deriveSigningKey,
   type EdgeKvAdapter,
   type EdgeRoutePointer,
@@ -208,6 +209,7 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
     adminControlPlaneDomain,
   })
 
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim()
   const hydratedReleases = new Map<string, string>()
 
   const siteEngine: typeof rawSiteEngine = {
@@ -247,6 +249,7 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
       ...baseRuntime.adapters,
       storage: diskStorage,
       edgeKv: diskEdgeKv,
+      ...(turnstileSecret ? { turnstile: createCloudLiveTurnstileAdapter(turnstileSecret) } : {}),
     },
     siteEngine,
   }

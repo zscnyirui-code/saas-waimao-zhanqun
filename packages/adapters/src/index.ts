@@ -49,6 +49,7 @@ export {
   createBuiltinSiteAnalyticsAdapter,
   createBuiltinWorkflowRuntimeAdapter,
 } from './oss-builtin-adapters.ts'
+export { createCloudLiveTurnstileAdapter } from './turnstile-live.ts'
 export * from './types.ts'
 export * from './wallet-ledger.ts'
 

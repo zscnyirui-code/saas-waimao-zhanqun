@@ -1625,7 +1625,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        }',
       '      }',
       '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
-      '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || fm.submitted) : statusForError(r.status); })',
+      '        .then(function (r) { if (!r.ok && tsBox && window.turnstile) window.turnstile.reset(); if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || fm.submitted) : statusForError(r.status); })',
       '        .catch(function () { if (status) status.textContent = fm.network; });',
       '    });',
       '  });',
