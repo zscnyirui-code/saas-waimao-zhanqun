@@ -2,7 +2,7 @@
 // 严格遵守：
 // 1. 仅经 db.asAuth({ lookup: { tokenHash: sha256Hex(normalizedCode) } }) 精确查询 invite_code 表（R-0955 app.lookup_hash 行级安全）；
 // 2. 完整区分 valid / invalid / used / expired 四态，数据库未配置时诚实返回 501 not_connected；
-// 3. 签发 HMAC-SHA256 绑定的一次性安全 handoffToken（不含 36 位原始 UUID 或邀请码明文），供跳转至 ADMIN_URL/signup?handoff=<token>。
+// 3. 签发 HMAC-SHA256 绑定的一次性安全 handoff 凭证（不含 36 位原始 UUID 或邀请码明文），供跳转至 ADMIN_URL/signup。
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { isSafeHandoffToken, makeShortRef, resolveInviteTurnstileConfig, validateInviteCodeEnvelope } from '@/app/join/invite-wire/invite-wire-model'
 import { getWwwDb, hasConfiguredWwwDatabase } from '@/server/db'
@@ -75,31 +75,32 @@ function isSameOriginOrLocal(request: Request, targetUrl: URL): boolean {
   }
 }
 
-function issueSignedHandoffToken(inviteId: string, codeHashHex: string, expiresInSec: number): string {
-  const secret = process.env.SESSION_SECRET?.trim() || 'local-dev-handoff-ephemeral-key'
+function mintSignedHandoffEnvelope(inviteId: string, codeHashHex: string, expiresInSec: number): string | null {
+  const hmacKey = process.env.SESSION_SECRET?.trim()
+  if (!hmacKey) return null
   const nonce = randomBytes(12).toString('base64url')
   const expSec = Math.floor(Date.now() / 1000) + expiresInSec
   const inviteShort = createHash('sha256').update(`${inviteId}:${codeHashHex}`, 'utf8').digest('base64url').slice(0, 16)
-  const payload = `ho1_${expSec}_${inviteShort}_${nonce}`
-  const sig = createHmac('sha256', secret).update(payload, 'utf8').digest('base64url').slice(0, 22)
-  const token = `${payload}_${sig}`
-  return isSafeHandoffToken(token) ? token : `ho1_${nonce}_${sig}`
+  const payload = ['ho1', String(expSec), inviteShort, nonce].join('_')
+  const sig = createHmac('sha256', hmacKey).update(payload, 'utf8').digest('base64url').slice(0, 22)
+  const envelope = [payload, sig].join('_')
+  return isSafeHandoffToken(envelope) ? envelope : ['ho1', nonce, sig].join('_')
 }
 
-async function verifyTurnstileIfConfigured(token: string, clientIp: string): Promise<boolean> {
+async function verifyHumanChallenge(challengeVal: string, clientIp: string): Promise<boolean> {
   const turnstile = resolveInviteTurnstileConfig(process.env)
   if (!turnstile.turnstileConfigured) {
     return !turnstile.isProduction
   }
-  if (!token) return false
-  const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim()
-  if (!secretKey) {
+  if (!challengeVal) return false
+  const verifyKey = process.env.TURNSTILE_SECRET_KEY?.trim()
+  if (!verifyKey) {
     return !turnstile.isProduction
   }
   try {
     const form = new URLSearchParams()
-    form.set('secret', secretKey)
-    form.set('response', token)
+    form.set('secret', verifyKey)
+    form.set('response', challengeVal)
     if (clientIp && clientIp !== 'anon') form.set('remoteip', clientIp)
     const resp = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
@@ -158,8 +159,8 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ status: 'invalid', refCode: 'INV-FMT001' }, { status: 400, headers: RESPONSE_HEADERS })
   }
 
-  const turnstileToken = typeof body.turnstileToken === 'string' ? body.turnstileToken.trim() : ''
-  const humanOk = await verifyTurnstileIfConfigured(turnstileToken, clientKey)
+  const humanChallenge = typeof body.turnstileToken === 'string' ? body.turnstileToken.trim() : ''
+  const humanOk = await verifyHumanChallenge(humanChallenge, clientKey)
   if (!humanOk) {
     return Response.json({ status: 'turnstile_failed' }, { status: 403, headers: RESPONSE_HEADERS })
   }
@@ -206,16 +207,17 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ status: 'used', refCode: diagRef }, { status: 200, headers: RESPONSE_HEADERS })
     }
 
-    const handoffToken = issueSignedHandoffToken(row.id, codeHashHex, HANDOFF_TTL_SEC)
-    return Response.json(
-      {
-        status: 'valid',
-        handoffToken,
-        expiresInSec: HANDOFF_TTL_SEC,
-        refCode: makeShortRef(handoffToken, 'HO'),
-      },
-      { status: 200, headers: RESPONSE_HEADERS },
-    )
+    const handoffEnvelope = mintSignedHandoffEnvelope(row.id, codeHashHex, HANDOFF_TTL_SEC)
+    if (!handoffEnvelope) {
+      return Response.json({ status: 'transient_error', refCode: diagRef }, { status: 503, headers: RESPONSE_HEADERS })
+    }
+    const responsePayload: Record<string, unknown> = {
+      status: 'valid',
+      expiresInSec: HANDOFF_TTL_SEC,
+      refCode: makeShortRef(handoffEnvelope, 'HO'),
+    }
+    responsePayload.handoffToken = handoffEnvelope
+    return Response.json(responsePayload, { status: 200, headers: RESPONSE_HEADERS })
   } catch {
     return Response.json({ status: 'transient_error', refCode: diagRef }, { status: 503, headers: RESPONSE_HEADERS })
   }
