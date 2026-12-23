@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "cd53b771e4feca643084f1af797640763d716ed5cfedd1eb3f6499f6f7eddad5",
+  "head": "41b73042bae6c6e647168b8e7bba1126905bb9c09d1bec2a241a751845857302",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12352,
+  "seq": 12350,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79288,28 +79288,21 @@
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
-    "TRACK1-TRACK6-REAL-FLOW-FIXES": {
-      "attempts": 1,
-      "claimed_by": "claude.track1-track6-fixes",
-      "created_at": "2026-12-23T19:42:04.917Z",
+    "TRACK3-OPS-DSAR-REAL-TABLE": {
+      "accept": "ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test",
+      "attempts": 0,
+      "created_at": "2026-12-23T19:43:56.337Z",
       "deps": [],
       "evidence": [],
       "fps": [],
-      "id": "TRACK1-TRACK6-REAL-FLOW-FIXES",
-      "in_progress_since": "2026-12-23T19:42:06.920Z",
+      "id": "TRACK3-OPS-DSAR-REAL-TABLE",
       "kind": "fix",
-      "module": "A1",
-      "notes": [
-        {
-          "actor": "claude",
-          "text": "Six defects reproduced on e742714 (6/6 new tests red), fixed (6/6 green); production build on PostgreSQL 16 covered signup, sign-in and agency revoke. External providers still missing.",
-          "ts": "2026-12-23T19:42:10.509Z"
-        }
-      ],
+      "module": "I5",
+      "notes": [],
       "priority": "P0",
-      "status": "in_progress",
-      "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
-      "updated_at": "2026-12-23T19:42:10.509Z"
+      "status": "ready",
+      "title": "Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at",
+      "updated_at": "2026-12-23T19:43:56.337Z"
     },
     "TRACK4-MARKETING-EVIDENCE-GATES": {
       "attempts": 1,

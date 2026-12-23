@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK1-TRACK6-REAL-FLOW-FIXES",
+      "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "apps/admin/tests/track1-track6-real-flows.test.ts passes"
+    },
+    {
+      "op": "task_note",
+      "id": "TRACK1-TRACK6-REAL-FLOW-FIXES",
+      "text": "Six defects reproduced on e742714 (6/6 new tests red), fixed (6/6 green); production build on PostgreSQL 16 covered signup, sign-in and agency revoke. External providers still missing."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-23",
+      "task": "TRACK1-TRACK6-REAL-FLOW-FIXES",
+      "title": "Track 1 + Track 6 real-flow fixes",
+      "summary": "Sign-in codes are emailed outside the local profile and a failed send is reported. The signup page follows the sender it really uses (Resend). Hand-typed trade show contacts are stored as manual entry and card OCR is refused. Extensions with nothing behind them cannot be switched on. Owners can revoke an agency. No migration. The external providers are still missing."
+    }
+  ]
+}
