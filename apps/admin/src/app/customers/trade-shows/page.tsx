@@ -14,12 +14,14 @@ export default async function TradeShowsPage() {
     <AppShell current="/customers" title={isEn ? 'Trade Shows & Booth Lead Capture' : '展会线下获客与名片归因'}>
       <div className="space-y-6">
         <header>
-          <p className="text-xs font-medium text-brand">{isEn ? 'Offline Exhibitions & Business Card Intake' : '展会签到二维码、名片批量入库与展位成本复盘'}</p>
+          <p className="text-xs font-medium text-brand">
+            {isEn ? 'Offline Exhibitions & Provenance-Verified Intake' : '展会签到二维码、名片入库与国家/外联许可独立溯源'}
+          </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Trade Shows & Booth Lead Attribution' : '展会与线下获客工作台'}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {isEn
-              ? 'Generate booth QR check-in landing pages, scan buyer business cards directly into CRM + RFQ Inbox, and measure show ROI.'
-              : '为每场海外展会生成专属扫码签到页，现场录入或批量扫描买家名片直通询盘收件箱，并核算展位投入与商机产出。'}
+              ? 'Register exhibition booths, record business cards into RFQ Inbox (venue never implies buyer country or outreach consent; outbound auto-send is disabled).'
+              : '创建参展活动并将现场名片同步至询盘收件箱（展会举办地不推定为买家国别或外联许可；外部邮件自动外发未开启，不虚标已跟进）。'}
           </p>
         </header>
 
@@ -32,18 +34,20 @@ export default async function TradeShowsPage() {
               <input
                 name="showName"
                 required
-                placeholder="Light + Building Frankfurt 2027"
+                placeholder={isEn ? 'Exhibition name' : '展会名称'}
                 className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
                   name="cityCountry"
-                  defaultValue="Frankfurt, DE"
+                  required
+                  placeholder={isEn ? 'Venue city / country' : '举办城市与国家'}
                   className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
                 <input
                   name="boothNo"
-                  defaultValue="Hall 6.1 · B28"
+                  required
+                  placeholder={isEn ? 'Booth number' : '展位号'}
                   className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
               </div>
@@ -51,8 +55,8 @@ export default async function TradeShowsPage() {
                 name="costUsd"
                 type="number"
                 min="0"
-                defaultValue="12000"
-                placeholder="Booth budget (USD)"
+                required
+                placeholder={isEn ? 'Booth budget (USD)' : '展位预算（USD）'}
                 className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
               />
               <button
@@ -85,7 +89,7 @@ export default async function TradeShowsPage() {
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Scan Business Card / Booth Check-In' : '展位名片扫描入库与自动跟进'}</h2>
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Scan Business Card / Booth Check-In' : '展位名片录入（国家与外联授权需显式核实）'}</h2>
             {data.shows.length > 0 ? (
               <form method="POST" action="/api/r3r4/growth" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="create_show_lead" />
@@ -103,7 +107,7 @@ export default async function TradeShowsPage() {
                 <input
                   name="buyerName"
                   required
-                  placeholder={isEn ? 'Buyer full name' : '买家姓名（如 Lukas Meyer）'}
+                  placeholder={isEn ? 'Buyer full name' : '买家姓名'}
                   className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
                 <input
@@ -119,13 +123,32 @@ export default async function TradeShowsPage() {
                   placeholder="buyer@company.example"
                   className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
-                <select
-                  name="sourceMethod"
-                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                >
-                  <option value="CARD_OCR">{isEn ? 'Business Card OCR' : '纸质名片拍照 OCR'}</option>
-                  <option value="BOOTH_QR">{isEn ? 'Booth QR Check-In' : '展位二维码买家自助签到'}</option>
-                </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <select
+                    name="sourceMethod"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="CARD_OCR">{isEn ? 'Business Card OCR' : '纸质名片拍照 OCR'}</option>
+                    <option value="BOOTH_QR">{isEn ? 'Booth QR Check-In' : '展位二维码买家自助签到'}</option>
+                    <option value="MANUAL_IMPORT">{isEn ? 'Manual Intake' : '人工补录'}</option>
+                  </select>
+                  <input
+                    name="buyerCountry"
+                    maxLength={2}
+                    placeholder={isEn ? 'Buyer ISO-2 (optional)' : '买家国别 ISO-2（未核实留空）'}
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm uppercase text-ink"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" name="countryVerified" value="true" className="h-4 w-4" />
+                  <span>
+                    {isEn ? 'Buyer country explicitly verified from card/company record' : '已根据名片或工商信息核实买家所属国别（未勾选记为 Unknown）'}
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" name="outreachConsent" value="true" className="h-4 w-4" />
+                  <span>{isEn ? 'Explicit buyer opt-in recorded for follow-up sequence' : '买家已明确同意接收展后邮件跟进（未勾选不可进入主动开发序列）'}</span>
+                </label>
                 <button
                   type="submit"
                   className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
@@ -142,16 +165,18 @@ export default async function TradeShowsPage() {
             {data.leads.length > 0 ? (
               <ul className="mt-5 divide-y divide-line text-sm">
                 {data.leads.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between py-2.5">
+                  <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <div>
                       <p className="font-medium text-ink">
                         {l.buyerName} · {l.buyerCompany}
                       </p>
                       <p className="text-xs text-ink-muted">
-                        {l.buyerEmail} · {l.sourceMethod}
+                        {l.buyerEmail} · {l.sourceMethod} · Country: {l.buyerCountry} · {l.outreachConsent ? 'Opt-In' : 'No Outreach Consent'}
                       </p>
                     </div>
-                    <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs text-ok">{isEn ? 'Synced to Inbox' : '已入收件箱'}</span>
+                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
+                      {l.followupSent ? (isEn ? 'Follow-up Delivered' : '已投递跟进') : isEn ? 'Inbox Synced · Follow-up Not Sent' : '已入收件箱 · 未自动外发'}
+                    </span>
                   </li>
                 ))}
               </ul>
