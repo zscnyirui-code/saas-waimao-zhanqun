@@ -6,6 +6,8 @@ import { currentSession } from '@/server/session'
 export const dynamic = 'force-dynamic'
 
 const VALID_CODES = new Set([...EXTENSION_CATALOG.map((c) => c.code), 'C9_08_GSC_SYNC', 'D4_07_CARD_OCR'])
+const ADMIN_ROLES = new Set(['OWNER', 'ADMIN'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function POST(request: Request): Promise<Response> {
   const url = new URL(request.url)
@@ -24,7 +26,22 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/partners'
 
   const db = await getDb()
+  let forbidden = false
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    if (action === 'authorize_partner' || action === 'revoke_partner') {
+      const roleRes = await tx.query<{ role: string }>(
+        `SELECT role FROM membership
+          WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE'
+          LIMIT 1`,
+        [session.tenantId, session.userId],
+      )
+      const role = roleRes.rows[0]?.role ?? ''
+      if (!ADMIN_ROLES.has(role)) {
+        forbidden = true
+        return
+      }
+    }
+
     if (action === 'authorize_partner') {
       const agencyName = String(form.get('agencyName') ?? '').trim()
       const agencyEmail = String(form.get('agencyContactEmail') ?? '')
@@ -46,6 +63,17 @@ export async function POST(request: Request): Promise<Response> {
             ['CONTENT_ONLY', 'OPERATE_NO_PAYOUT', 'FULL_DELEGATED'].includes(scope) ? scope : 'OPERATE_NO_PAYOUT',
             whiteLabel,
           ],
+        )
+      }
+    } else if (action === 'revoke_partner') {
+      const linkId = String(form.get('linkId') ?? '').trim()
+      if (UUID_RE.test(linkId)) {
+        await tx.query(
+          `UPDATE partner_agency_link
+              SET status = 'REVOKED'
+            WHERE tenant_id = $1::uuid
+              AND id = $2::uuid`,
+          [session.tenantId, linkId],
         )
       }
     } else if (action === 'add_brand') {
@@ -78,6 +106,10 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
   })
+
+  if (forbidden) {
+    return NextResponse.json({ code: 'forbidden' }, { status: 403 })
+  }
 
   return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
 }
