@@ -90,7 +90,10 @@
 
 ### 进行中的任务
 
-没有。
+| ID | 标题 | 状态 | Agent | 分支 | worktree |
+|---|---|---|---|---|---|
+| TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | 进行中 | claude.zvjfn2 |  |  |
+| TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | 进行中 | claude.track5 |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -120,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| TRACK3-OPS-DSAR-REAL-TABLE | P0 | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test |
 | XR-A3-MARKETS-CHECKPOINT-PG | P1 | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | verify-review 与 A3-MARKETS-CHECKPOINT-PG 锁测 6/6 全绿，结论 APPROVED |
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | P1 | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | verify-review 与 ADM-SETTINGS-COMPANY-NUMBERS 锁测 10/10 全绿，结论 APPROVED |
 | XR-ADM-SUPPORT-TICKET-PROGRESS | P1 | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | verify-review 与 ADM-SUPPORT-TICKET-PROGRESS 锁测 3/3 全绿，结论 APPROVED |

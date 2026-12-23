@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "69fb9b84daa3523cd5a447e43b87190a79bbb955a410c1c36ce4058eacaed439",
+  "head": "41b73042bae6c6e647168b8e7bba1126905bb9c09d1bec2a241a751845857302",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12349,
+  "seq": 12350,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79287,6 +79287,22 @@
       "status_reason": "主线已合入交付（commit eb575c515）",
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "TRACK3-OPS-DSAR-REAL-TABLE": {
+      "accept": "ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test",
+      "attempts": 0,
+      "created_at": "2026-12-23T19:43:56.337Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-OPS-DSAR-REAL-TABLE",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at",
+      "updated_at": "2026-12-23T19:43:56.337Z"
     },
     "TRACK4-MARKETING-EVIDENCE-GATES": {
       "attempts": 1,
