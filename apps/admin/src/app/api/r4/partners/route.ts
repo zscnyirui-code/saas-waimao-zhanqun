@@ -1,13 +1,25 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
-import { EXTENSION_CATALOG } from '@/server/r4-partner-extensions-store'
+import { EXTENSION_CATALOG, loadR4PartnersAndExtensions } from '@/server/r4-partner-extensions-store'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-const VALID_CODES = new Set([...EXTENSION_CATALOG.map((c) => c.code), 'C9_08_GSC_SYNC', 'D4_07_CARD_OCR'])
+const VALID_CODES = new Set(EXTENSION_CATALOG.map((c) => c.code))
 const ADMIN_ROLES = new Set(['OWNER', 'ADMIN'])
+const ALLOWED_SCOPES_NON_PAYOUT = ['CONTENT_ONLY', 'OPERATE_NO_PAYOUT'] as const
+const ALLOWED_BRAND_TONES = ['INDUSTRIAL', 'PREMIUM', 'FRIENDLY', 'TECHNICAL'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const HOSTNAME_RE = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+
+export async function GET(): Promise<Response> {
+  const session = await currentSession()
+  if (!session) {
+    return NextResponse.json({ code: 'unauthenticated' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  const snapshot = await loadR4PartnersAndExtensions(session)
+  return NextResponse.json(snapshot, { headers: { 'Cache-Control': 'private, no-store' } })
+}
 
 export async function POST(request: Request): Promise<Response> {
   const url = new URL(request.url)
@@ -21,25 +33,24 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const form = await request.formData()
-  const action = String(form.get('action') ?? '')
+  const action = String(form.get('action') ?? '').trim()
   const returnTo = String(form.get('returnTo') ?? '/partners')
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/partners'
 
   const db = await getDb()
-  let forbidden = false
+  let errorResp: { readonly status: number; readonly body: { readonly code: string } } | null = null
+
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-    if (action === 'authorize_partner' || action === 'revoke_partner') {
-      const roleRes = await tx.query<{ role: string }>(
-        `SELECT role FROM membership
-          WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE'
-          LIMIT 1`,
-        [session.tenantId, session.userId],
-      )
-      const role = roleRes.rows[0]?.role ?? ''
-      if (!ADMIN_ROLES.has(role)) {
-        forbidden = true
-        return
-      }
+    const roleRes = await tx.query<{ role: string }>(
+      `SELECT role FROM membership
+        WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE'
+        LIMIT 1`,
+      [session.tenantId, session.userId],
+    )
+    const role = roleRes.rows[0]?.role ?? ''
+    if (!ADMIN_ROLES.has(role)) {
+      errorResp = { status: 403, body: { code: 'forbidden' } }
+      return
     }
 
     if (action === 'authorize_partner') {
@@ -48,67 +59,105 @@ export async function POST(request: Request): Promise<Response> {
         .trim()
         .toLowerCase()
       const scope = String(form.get('accessScope') ?? 'OPERATE_NO_PAYOUT')
-      const whiteLabel =
-        String(form.get('whiteLabelDomain') ?? '')
-          .trim()
-          .toLowerCase() || null
-      if (agencyName && agencyEmail.includes('@')) {
-        await tx.query(
-          `INSERT INTO partner_agency_link (tenant_id, agency_name, agency_contact_email, access_scope, white_label_domain)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [
-            session.tenantId,
-            agencyName,
-            agencyEmail,
-            ['CONTENT_ONLY', 'OPERATE_NO_PAYOUT', 'FULL_DELEGATED'].includes(scope) ? scope : 'OPERATE_NO_PAYOUT',
-            whiteLabel,
-          ],
-        )
+        .trim()
+        .toUpperCase()
+      const rawWhiteLabel = String(form.get('whiteLabelDomain') ?? '')
+        .trim()
+        .toLowerCase()
+      const rawShare = String(form.get('revenueShareBps') ?? '1500').trim()
+      const revenueShareBps = rawShare === '' ? 1500 : Number(rawShare)
+
+      if (agencyName.length < 2 || agencyName.length > 160) {
+        errorResp = { status: 400, body: { code: 'invalid_agency_name' } }
+        return
       }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(agencyEmail) || agencyEmail.length > 320) {
+        errorResp = { status: 400, body: { code: 'invalid_agency_email' } }
+        return
+      }
+      // I8 non-payout tampering guard: never permit payout/ownership takeover scope via partner grant
+      if (!(ALLOWED_SCOPES_NON_PAYOUT as readonly string[]).includes(scope)) {
+        errorResp = { status: 400, body: { code: 'payout_access_scope_forbidden' } }
+        return
+      }
+      if (rawWhiteLabel && (!HOSTNAME_RE.test(rawWhiteLabel) || rawWhiteLabel === 'localhost' || rawWhiteLabel.endsWith('.localhost'))) {
+        errorResp = { status: 400, body: { code: 'invalid_white_label_domain' } }
+        return
+      }
+      if (!Number.isInteger(revenueShareBps) || revenueShareBps < 0 || revenueShareBps > 5000) {
+        errorResp = { status: 400, body: { code: 'invalid_revenue_share_bps' } }
+        return
+      }
+
+      await tx.query(
+        `INSERT INTO partner_agency_link (tenant_id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6)`,
+        [session.tenantId, agencyName, agencyEmail, scope, rawWhiteLabel || null, revenueShareBps],
+      )
     } else if (action === 'revoke_partner') {
       const linkId = String(form.get('linkId') ?? '').trim()
-      if (UUID_RE.test(linkId)) {
-        await tx.query(
-          `UPDATE partner_agency_link
-              SET status = 'REVOKED'
-            WHERE tenant_id = $1::uuid
-              AND id = $2::uuid`,
-          [session.tenantId, linkId],
-        )
+      if (!UUID_RE.test(linkId)) {
+        errorResp = { status: 400, body: { code: 'invalid_partner_link_id' } }
+        return
+      }
+      const updated = await tx.query<{ id: string }>(
+        `UPDATE partner_agency_link
+            SET status = 'REVOKED'
+          WHERE tenant_id = $1::uuid
+            AND id = $2::uuid
+          RETURNING id`,
+        [session.tenantId, linkId],
+      )
+      if (updated.rows.length === 0) {
+        errorResp = { status: 404, body: { code: 'partner_link_not_found' } }
+        return
       }
     } else if (action === 'add_brand') {
       const brandName = String(form.get('brandName') ?? '').trim()
       const tone = String(form.get('tone') ?? 'TECHNICAL')
-      if (brandName) {
-        const code =
-          brandName
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 24) || `brand-${Date.now().toString(36)}`
-        await tx.query(
-          `INSERT INTO tenant_brand_profile (tenant_id, brand_code, brand_name, tone)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (tenant_id, brand_code) DO UPDATE SET brand_name = EXCLUDED.brand_name, tone = EXCLUDED.tone`,
-          [session.tenantId, code, brandName, ['INDUSTRIAL', 'PREMIUM', 'FRIENDLY', 'TECHNICAL'].includes(tone) ? tone : 'TECHNICAL'],
-        )
+        .trim()
+        .toUpperCase()
+      if (brandName.length < 2 || brandName.length > 120) {
+        errorResp = { status: 400, body: { code: 'invalid_brand_name' } }
+        return
       }
+      if (!(ALLOWED_BRAND_TONES as readonly string[]).includes(tone)) {
+        errorResp = { status: 400, body: { code: 'invalid_brand_tone' } }
+        return
+      }
+      const code =
+        brandName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 24) || `brand-${Date.now().toString(36)}`
+      await tx.query(
+        `INSERT INTO tenant_brand_profile (tenant_id, brand_code, brand_name, tone)
+         VALUES ($1::uuid, $2, $3, $4)
+         ON CONFLICT (tenant_id, brand_code) DO UPDATE SET brand_name = EXCLUDED.brand_name, tone = EXCLUDED.tone`,
+        [session.tenantId, code, brandName, tone],
+      )
     } else if (action === 'toggle_extension') {
-      const code = String(form.get('capabilityCode') ?? '')
-      const nextEnabled = form.get('nextEnabled') === 'true'
-      if (VALID_CODES.has(code)) {
-        await tx.query(
-          `INSERT INTO tenant_extension_capability (tenant_id, capability_code, enabled, updated_at)
-           VALUES ($1, $2, $3, now())
-           ON CONFLICT (tenant_id, capability_code) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()`,
-          [session.tenantId, code, nextEnabled],
-        )
+      const code = String(form.get('capabilityCode') ?? '').trim()
+      const rawEnabled = String(form.get('nextEnabled') ?? '').trim()
+      if (!VALID_CODES.has(code) || (rawEnabled !== 'true' && rawEnabled !== 'false')) {
+        errorResp = { status: 400, body: { code: 'invalid_extension_toggle' } }
+        return
       }
+      await tx.query(
+        `INSERT INTO tenant_extension_capability (tenant_id, capability_code, enabled, updated_at)
+         VALUES ($1::uuid, $2, $3, now())
+         ON CONFLICT (tenant_id, capability_code) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()`,
+        [session.tenantId, code, rawEnabled === 'true'],
+      )
+    } else {
+      errorResp = { status: 400, body: { code: 'unknown_partner_action' } }
     }
   })
 
-  if (forbidden) {
-    return NextResponse.json({ code: 'forbidden' }, { status: 403 })
+  if (errorResp) {
+    const err: { readonly status: number; readonly body: { readonly code: string } } = errorResp
+    return NextResponse.json(err.body, { status: err.status })
   }
 
   return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
