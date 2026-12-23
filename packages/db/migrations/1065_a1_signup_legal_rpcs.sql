@@ -77,40 +77,33 @@ GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION a1_record_signup_legal_acceptance(uuid, uuid, text, text, inet) OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 
--- 2b) 最小权限 USER 审计写入辅助函数（属主 app_user，仅授 app_platform 调用）
--- 避免 a1_self_service_provision_workspace 以 app_platform 角色直接写 USER 审计时触发 0900 trg_audit_log_context 的 42501 拦截
-GRANT CREATE ON SCHEMA public TO app_user;
-SET LOCAL ROLE app_user;
-
-CREATE OR REPLACE FUNCTION a1_write_signup_audit_log(
-  p_tenant_id uuid,
-  p_user_id   uuid,
-  p_metadata  jsonb
-)
-RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+-- 2b) 严格窄范围豁免：仅允许自助开户 RPC 写入 actor_type='USER'、action='tenant.self_signup.provisioned' 时 staff_id/access_reason 为空
+-- 其余所有 app_platform 写入仍必须携带 app.staff_id 与 app.access_reason（且不新增 app_user 属主的 SECURITY DEFINER 函数，严守 R-037 白名单）
+CREATE OR REPLACE FUNCTION trg_audit_log_context() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  PERFORM set_config('app.tenant_id', p_tenant_id::text, true);
-  INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-  VALUES (
-    p_tenant_id,
-    'USER',
-    p_user_id,
-    'tenant.self_signup.provisioned',
-    'tenant',
-    p_tenant_id,
-    p_metadata
-  );
+  IF NEW.staff_id IS DISTINCT FROM app_staff_id() THEN
+    IF NEW.staff_id IS NOT NULL THEN
+      RAISE EXCEPTION '审计日志里的员工必须是当前会话的员工，不能冒用' USING ERRCODE = '42501';
+    END IF;
+    NEW.staff_id := app_staff_id();
+  END IF;
+  NEW.access_reason := coalesce(NEW.access_reason, app_access_reason());
+  IF NEW.actor_type = 'STAFF' THEN
+    NEW.actor_id := coalesce(NEW.actor_id, NEW.staff_id);
+  END IF;
+  IF current_user = 'app_platform'
+     AND (NEW.staff_id IS NULL OR NEW.access_reason IS NULL)
+     AND NOT (
+       NEW.actor_type = 'USER'
+       AND NEW.action = 'tenant.self_signup.provisioned'
+       AND NEW.tenant_id IS NOT NULL
+       AND NEW.actor_id IS NOT NULL
+     ) THEN
+    RAISE EXCEPTION '平台角色写审计日志必须带上员工与理由（app.staff_id、app.access_reason）' USING ERRCODE = '42501';
+  END IF;
+  NEW.created_at := now();
+  RETURN NEW;
 END $$;
-
-COMMENT ON FUNCTION a1_write_signup_audit_log(uuid, uuid, jsonb) IS
-  'Track 6 P0: 仅限 app_platform 内部调用的自助开户 USER 审计写入辅助函数（属主 app_user，满足 0900 审计上下文触发器与租户 RLS）';
-
-REVOKE ALL ON FUNCTION a1_write_signup_audit_log(uuid, uuid, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION a1_write_signup_audit_log(uuid, uuid, jsonb) TO app_platform;
-
-RESET ROLE;
-REVOKE CREATE ON SCHEMA public FROM app_user;
 
 -- 3) 前向覆盖 a1_self_service_provision_workspace，移除硬编码 v2.0/v1.1 legal_acceptance 写入
 -- 该函数在 1030 中已将属主转为 app_platform；必须先切至 app_platform 再 CREATE OR REPLACE
@@ -248,9 +241,14 @@ BEGIN
     END;
   END IF;
 
-  PERFORM a1_write_signup_audit_log(
+  INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+  VALUES (
     out_tenant_id,
+    'USER',
     out_user_id,
+    'tenant.self_signup.provisioned',
+    'tenant',
+    out_tenant_id,
     jsonb_build_object('slug', out_workspace_slug, 'industry_pack', v_pack, 'referral_bound', out_referral_bound)
   );
 END $$;
