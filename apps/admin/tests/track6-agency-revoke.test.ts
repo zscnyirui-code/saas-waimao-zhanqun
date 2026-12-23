@@ -52,14 +52,41 @@ describe('Track 6 P0: agency grant & revocation role boundaries', () => {
         action: 'authorize_partner',
         agencyName: 'Rogue Agency',
         agencyContactEmail: 'rogue@agency.test',
-        accessScope: 'FULL_DELEGATED',
+        accessScope: 'OPERATE_NO_PAYOUT',
       }),
     )
     expect(res.status).toBe(403)
     expect(queries.some((s) => s.includes('INSERT INTO partner_agency_link'))).toBe(false)
   })
 
+  it('rejects payout-capable FULL_DELEGATED accessScope even from OWNER with 400 payout_access_scope_forbidden', async () => {
+    const queries: string[] = []
+    mockGetDb.mockResolvedValue({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string) => {
+            queries.push(sql)
+            if (sql.includes('FROM membership')) return { rows: [{ role: 'OWNER' }] }
+            return { rows: [] }
+          },
+        }),
+    })
+
+    const res = await POST(
+      makeFormRequest({
+        action: 'authorize_partner',
+        agencyName: 'Payout Takeover Agency',
+        agencyContactEmail: 'owner@agency.test',
+        accessScope: 'FULL_DELEGATED',
+      }),
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).code).toBe('payout_access_scope_forbidden')
+    expect(queries.some((s) => s.includes('INSERT INTO partner_agency_link'))).toBe(false)
+  })
+
   it('allows OWNER to revoke_partner and scopes UPDATE to tenant_id', async () => {
+    const linkId = '33333333-3333-4333-8333-333333333333'
     const calls: Array<{ sql: string; params?: unknown[] }> = []
     mockGetDb.mockResolvedValue({
       asTenant: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
@@ -67,12 +94,12 @@ describe('Track 6 P0: agency grant & revocation role boundaries', () => {
           query: async (sql: string, params?: unknown[]) => {
             calls.push({ sql, params })
             if (sql.includes('FROM membership')) return { rows: [{ role: 'OWNER' }] }
+            if (sql.includes('UPDATE partner_agency_link')) return { rows: [{ id: linkId }] }
             return { rows: [] }
           },
         }),
     })
 
-    const linkId = '33333333-3333-4333-8333-333333333333'
     const res = await POST(
       makeFormRequest({
         action: 'revoke_partner',
@@ -83,5 +110,26 @@ describe('Track 6 P0: agency grant & revocation role boundaries', () => {
     const rev = calls.find((c) => c.sql.includes('UPDATE partner_agency_link'))
     expect(rev).toBeTruthy()
     expect(rev?.params).toEqual([SESSION.tenantId, linkId])
+  })
+
+  it('returns 404 partner_link_not_found when revoking unknown or cross-tenant linkId', async () => {
+    mockGetDb.mockResolvedValue({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string) => {
+            if (sql.includes('FROM membership')) return { rows: [{ role: 'OWNER' }] }
+            return { rows: [] }
+          },
+        }),
+    })
+
+    const res = await POST(
+      makeFormRequest({
+        action: 'revoke_partner',
+        linkId: '44444444-4444-4444-8444-444444444444',
+      }),
+    )
+    expect(res.status).toBe(404)
+    expect((await res.json()).code).toBe('partner_link_not_found')
   })
 })
