@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "gemini:carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS",
+      "title": "Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128)",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation"
+    }
+  ]
+}
