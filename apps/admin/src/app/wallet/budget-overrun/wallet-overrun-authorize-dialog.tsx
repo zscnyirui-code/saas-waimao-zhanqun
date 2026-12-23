@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
 import type zhMessages from './messages.zh-CN.json'
-import { formatCentsViaCny, type OverrunHoldItem } from './wallet-budget-overrun-model'
+import { formatHoldMinorAmount, type OverrunHoldItem } from './wallet-budget-overrun-model'
 
 export interface WalletOverrunAuthorizeDialogProps {
   readonly copy: typeof zhMessages
@@ -65,12 +65,19 @@ export function WalletOverrunAuthorizeDialog({ copy, targetHold, submitting, sub
                 </span>
               }
             />
-            <DataRow label={copy.holds.fields.originalEstimate} value={formatCentsViaCny(targetHold.originalEstimateCents)} />
-            <DataRow label={copy.holds.fields.cap150} value={formatCentsViaCny(targetHold.cap150Cents)} />
-            <DataRow label={copy.holds.fields.actualSpent} value={`${formatCentsViaCny(targetHold.actualSpentCents)} (${targetHold.multiplierLabel})`} />
+            <DataRow label={copy.holds.fields.originalEstimate} value={formatHoldMinorAmount(targetHold.originalEstimateCents, targetHold.currency)} />
+            <DataRow label={copy.holds.fields.cap150} value={formatHoldMinorAmount(targetHold.cap150Cents, targetHold.currency)} />
+            <DataRow
+              label={copy.holds.fields.actualSpent}
+              value={
+                targetHold.actualSpentCents === null
+                  ? copy.holds.unsettledSpendLabel
+                  : `${formatHoldMinorAmount(targetHold.actualSpentCents, targetHold.currency)} (${targetHold.multiplierLabel})`
+              }
+            />
             <DataRow
               label={copy.holds.fields.requestedNewCap}
-              value={<span className="font-semibold text-brand">{formatCentsViaCny(targetHold.requestedNewCapCents)}</span>}
+              value={<span className="font-semibold text-brand">{formatHoldMinorAmount(targetHold.requestedNewCapCents, targetHold.currency)}</span>}
               className="sm:col-span-2"
             />
           </div>

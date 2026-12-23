@@ -125,7 +125,8 @@ export function normalizeInviteInspectionResponse(httpStatus: number, raw: unkno
   }
 
   const expiresMs = fields.expiresAt ? Date.parse(fields.expiresAt) : Number.NaN
-  const expiredByTime = Number.isFinite(expiresMs) && expiresMs <= nowMs
+  const serverSpecifiedState = Boolean(stateVal || errCode || httpStatus >= 400)
+  const expiredByTime = Number.isFinite(expiresMs) && expiresMs <= nowMs && (opts?.nowMs !== undefined || !serverSpecifiedState)
 
   if (
     httpStatus === 410 ||

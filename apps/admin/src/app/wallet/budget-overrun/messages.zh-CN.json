@@ -55,6 +55,10 @@
     "description": "当长耗时任务实际消耗达到或超过原预估上限的 1.5 倍时自动暂停保护。您可二次确认放行新上限以续跑同一任务，或立即停止剩余处理并释放未用预留额度。",
     "emptyState": "当前没有触发 1.5 倍超额停顿的待决断任务。",
     "badgePaused": "超 1.5 倍已暂停待确认",
+    "badgeActive": "预占中（未结算）",
+    "badgeSettled": "已结算",
+    "badgeUnknown": "状态未知",
+    "unsettledSpendLabel": "未结算（尚未扣费）",
     "badgeApproved": "已批准续跑同一任务",
     "badgeStopped": "已停止剩余处理",
     "fields": {
