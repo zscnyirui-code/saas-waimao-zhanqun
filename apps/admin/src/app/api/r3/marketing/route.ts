@@ -21,6 +21,7 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/marketing'
 
   const db = await getDb()
+  let validationError: { code: string } | null = null
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (action === 'create_interaction') {
       const platform = String(form.get('platform') ?? 'LINKEDIN').toUpperCase()
@@ -108,6 +109,37 @@ export async function POST(request: Request): Promise<Response> {
     } else if (action === 'create_campaign') {
       const campaignName = String(form.get('campaignName') ?? '').trim()
       const channel = String(form.get('channel') ?? 'GOOGLE_ADS')
+        .trim()
+        .toUpperCase()
+      const allowedChannels = ['GOOGLE_ADS', 'LINKEDIN_ADS', 'META_ADS', 'EMAIL_CAMPAIGN', 'TRADE_MEDIA']
+      if (campaignName.length < 2 || campaignName.length > 120) {
+        validationError = { code: 'invalid_campaign_name' }
+        return
+      }
+      if (!allowedChannels.includes(channel)) {
+        validationError = { code: 'invalid_campaign_channel' }
+        return
+      }
+      const rawBudget = String(form.get('budgetUsd') ?? '0').trim()
+      const budgetUsd = rawBudget === '' ? 0 : Number(rawBudget)
+      if (!Number.isFinite(budgetUsd) || budgetUsd < 0) {
+        validationError = { code: 'invalid_budget' }
+        return
+      }
+      const rawStart = String(form.get('startDate') ?? '').trim()
+      const rawEnd = String(form.get('endDate') ?? '').trim()
+      if (rawStart && Number.isNaN(Date.parse(rawStart))) {
+        validationError = { code: 'invalid_date_range' }
+        return
+      }
+      if (rawEnd && Number.isNaN(Date.parse(rawEnd))) {
+        validationError = { code: 'invalid_date_range' }
+        return
+      }
+      if (rawStart && rawEnd && Date.parse(rawEnd) < Date.parse(rawStart)) {
+        validationError = { code: 'invalid_date_range' }
+        return
+      }
       const headline = String(form.get('headline') ?? '').trim() || campaignName
       const utmSource = String(form.get('utmSource') ?? 'google')
         .trim()
@@ -115,26 +147,17 @@ export async function POST(request: Request): Promise<Response> {
       const utmCampaign = String(form.get('utmCampaign') ?? 'q1-export')
         .trim()
         .toLowerCase()
-      const budgetUsd = Math.max(0, Number(form.get('budgetUsd') ?? 0))
-      if (campaignName) {
-        const landingSlug = `lp-${utmCampaign.replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36).slice(-4)}`.replace(/--+/g, '-').toLowerCase()
-        await tx.query(
-          `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign, budget_minor)
-           VALUES ($1, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files', $6, 'cpc', $7, $8)`,
-          [
-            session.tenantId,
-            campaignName,
-            ['GOOGLE_ADS', 'LINKEDIN_ADS', 'META_ADS', 'EMAIL_CAMPAIGN', 'TRADE_MEDIA'].includes(channel) ? channel : 'GOOGLE_ADS',
-            landingSlug,
-            headline,
-            utmSource || 'google',
-            utmCampaign || 'export-launch',
-            Math.round(budgetUsd * 100),
-          ],
-        )
-      }
+      const landingSlug = `lp-${utmCampaign.replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36).slice(-4)}`.replace(/--+/g, '-').toLowerCase()
+      await tx.query(
+        `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_medium, utm_campaign, budget_minor)
+         VALUES ($1, $2, $3, $4, $5, 'Request Engineering Quote & Photometric Files', $6, 'cpc', $7, $8)`,
+        [session.tenantId, campaignName, channel, landingSlug, headline, utmSource || 'google', utmCampaign || 'export-launch', Math.round(budgetUsd * 100)],
+      )
     }
   })
 
+  if (validationError) {
+    return NextResponse.json(validationError, { status: 400 })
+  }
   return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
 }
