@@ -1,5 +1,5 @@
 // 登录表单两步（填邮箱 → 填验证码）的状态。放在单独文件里：'use server' 的文件只能导出异步函数。
-export type LoginError = 'invalidEmail' | 'invalidCode' | 'limited' | 'unavailable'
+export type LoginError = 'invalidEmail' | 'invalidCode' | 'limited' | 'unavailable' | 'mailFailed'
 
 export type LoginState = {
   step: 'email' | 'code'

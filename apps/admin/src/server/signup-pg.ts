@@ -10,6 +10,7 @@ import {
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { isLocalProfile } from './profile'
+import { isVerificationMailConfigured, sendVerificationEmail } from './verification-mail'
 
 interface SignupChallengeRecord {
   readonly email: string
@@ -63,40 +64,6 @@ function safeEqualHex(a: string, b: string): boolean {
   const bufB = Buffer.from(b, 'hex')
   if (bufA.byteLength !== bufB.byteLength) return false
   return timingSafeEqual(bufA, bufB)
-}
-
-function getConfiguredMailProvider(): { readonly kind: 'resend'; readonly apiKey: string; readonly from: string } | null {
-  const resendKey = process.env.RESEND_API_KEY?.trim()
-  if (resendKey) {
-    const from = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
-    return { kind: 'resend', apiKey: resendKey, from }
-  }
-  return null
-}
-
-async function sendSignupVerificationEmail(email: string, code: string, expiresInSec: number): Promise<boolean> {
-  const provider = getConfiguredMailProvider()
-  if (!provider) return false
-  const ttlMinutes = Math.max(1, Math.round(expiresInSec / 60))
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${provider.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: provider.from,
-        to: [email],
-        subject: `Your verification code: ${code}`,
-        text: `Your workspace signup verification code is ${code}. It expires in ${ttlMinutes} minutes.`,
-      }),
-      signal: AbortSignal.timeout(8000),
-    })
-    return res.ok
-  } catch {
-    return false
-  }
 }
 
 export function issueSignupEmailChallenge(rawEmail: string): {
@@ -190,7 +157,7 @@ async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVe
 export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): Promise<IssueSignupChallengeResult> {
   const email = rawEmail.trim().toLowerCase()
   const local = isLocalProfile()
-  if (!local && !getConfiguredMailProvider()) {
+  if (!local && !isVerificationMailConfigured()) {
     return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }
   }
 
@@ -222,7 +189,7 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
   })
 
   if (!local) {
-    const sent = await sendSignupVerificationEmail(email, code, CHALLENGE_TTL_SEC)
+    const sent = await sendVerificationEmail({ email, code, purpose: 'workspace signup', expiresInSec: CHALLENGE_TTL_SEC })
     if (!sent) {
       store.delete(challengeId)
       return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }

@@ -89,7 +89,7 @@ export default async function TradeShowsPage() {
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Scan Business Card / Booth Check-In' : '展位名片录入（国家与外联授权需显式核实）'}</h2>
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Add Booth Contact' : '展位名片录入（国家与外联授权需显式核实）'}</h2>
             {data.shows.length > 0 ? (
               <form method="POST" action="/api/r3r4/growth" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="create_show_lead" />
@@ -128,9 +128,8 @@ export default async function TradeShowsPage() {
                     name="sourceMethod"
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
-                    <option value="CARD_OCR">{isEn ? 'Business Card OCR' : '纸质名片拍照 OCR'}</option>
-                    <option value="BOOTH_QR">{isEn ? 'Booth QR Check-In' : '展位二维码买家自助签到'}</option>
                     <option value="MANUAL_IMPORT">{isEn ? 'Manual Intake' : '人工补录'}</option>
+                    <option value="BOOTH_QR">{isEn ? 'Booth QR Check-In' : '展位二维码买家自助签到'}</option>
                   </select>
                   <input
                     name="buyerCountry"

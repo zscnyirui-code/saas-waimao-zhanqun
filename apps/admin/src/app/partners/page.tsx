@@ -71,17 +71,40 @@ export default async function PartnersAndMultiBrandPage() {
                 {isEn ? 'Grant Scoped Partner Access' : '签发受限代运营授权'}
               </button>
             </form>
+            <p className="mt-3 text-xs text-ink-muted">
+              {isEn
+                ? 'This records your authorization only. Agency sign-in and white-label domains are not available yet, and the agency is not notified.'
+                : '这里只登记授权关系。代理商登录和白标域名尚未开放，系统也不会通知对方。'}
+            </p>
             {data.partners.length > 0 ? (
               <ul className="mt-4 divide-y divide-line text-sm">
                 {data.partners.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between py-2.5">
+                  <li key={p.id} className="flex items-center justify-between gap-2 py-2.5">
                     <div>
                       <p className="font-medium text-ink">{p.agencyName}</p>
                       <p className="text-xs text-ink-muted">
                         {p.agencyContactEmail} · {p.accessScope}
                       </p>
                     </div>
-                    <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs text-ok">{p.status}</span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs ${p.status === 'REVOKED' ? 'bg-canvas text-ink-muted' : 'bg-ok-soft text-ok'}`}>
+                        {p.status}
+                      </span>
+                      {p.status !== 'REVOKED' ? (
+                        <form method="POST" action="/api/r4/partners">
+                          <input type="hidden" name="action" value="revoke_partner" />
+                          <input type="hidden" name="linkId" value={p.id} />
+                          <input type="hidden" name="returnTo" value="/partners" />
+                          <button
+                            type="submit"
+                            aria-label={isEn ? `Revoke ${p.agencyName}` : `撤销 ${p.agencyName} 的授权`}
+                            className="ui-interactive inline-flex min-h-11 whitespace-nowrap items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Revoke' : '撤销授权'}
+                          </button>
+                        </form>
+                      ) : null}
+                    </div>
                   </li>
                 ))}
               </ul>

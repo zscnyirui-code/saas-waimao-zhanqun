@@ -20,6 +20,7 @@ import {
 } from '@platform/db-repositories/merchant-auth-pg'
 import { getDb } from './db'
 import { isLocalProfile } from './profile'
+import { sendVerificationEmail } from './verification-mail'
 
 export const SESSION_COOKIE = 'admin_session'
 export const CHALLENGE_COOKIE = 'admin_login_challenge'
@@ -142,12 +143,18 @@ function isPgBackendEnabled(): boolean {
   return isAllowedDeploymentProfile()
 }
 
+async function emailSignInCode({ email, code }: AdminOtpDeliveryPayload): Promise<void> {
+  const sent = await sendVerificationEmail({ email, code, purpose: 'sign-in', expiresInSec: CHALLENGE_TTL_MS / 1000 })
+  if (!sent) throw new AppError('external_unavailable', 'Sign-in code email was not accepted by the mail provider')
+}
+
 async function resolveActivePgBackend(): Promise<AdminAuthBackendConfig | null> {
   if (!isPgBackendEnabled()) return null
   const rt = pgRuntime()
   if (rt.config !== null) return rt.config
   const db = await getDb()
-  return { db, env: process.env }
+  // Local profile shows the code on the page; everywhere else it has to be emailed
+  return isLocalProfile() ? { db, env: process.env } : { db, env: process.env, otpDeliverer: emailSignInCode }
 }
 
 export function configureAdminAuthBackend(config: AdminAuthBackendConfig | null): void {
@@ -227,15 +234,15 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
     const rt = pgRuntime()
     const { challengeId, code } = issuePgOtpChallenge(rt, normalized)
     const merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: normalized })
+    if (pgBackend.otpDeliverer) {
+      await pgBackend.otpDeliverer({ email: normalized, code, challengeId })
+    }
     await recordMerchantLoginEventInDb(pgBackend.db, {
       userId: merchant?.userId ?? null,
       email: normalized,
       event: 'CODE_SENT',
       method: 'EMAIL_CODE',
     })
-    if (pgBackend.otpDeliverer) {
-      await pgBackend.otpDeliverer({ email: normalized, code, challengeId })
-    }
     return isLocalProfile() ? { challengeId, devCode: code } : { challengeId }
   }
 
