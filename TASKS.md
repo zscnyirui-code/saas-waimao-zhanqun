@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1809 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1812 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 0 |
-| 就绪（ready） | 8 |
+| 等待依赖（pending） | 1 |
+| 就绪（ready） | 10 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,10 +24,12 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 8
+## 就绪（ready）· 10
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| LAUNCH-PUBLIC-ACCESS-401 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | fix | P0 |  | J4 |  |  |  |
+| TRACK1-TRACK6-REAL-FLOW-FIXES | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | fix | P0 |  | A1 |  |  |  |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | fix | P0 |  | A2 |  |  |  |
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | Fix team SSR queries to join real user_account table instead of nonexistent app_user | fix | P0 |  | A2 |  |  |  |
 | TRACK3-OPS-DSAR-REAL-TABLE | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | fix | P0 |  | I5 |  |  |  |
@@ -36,6 +38,12 @@
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | review | P1 |  | B3 |  |  |  |
 | XR-ADM-SUPPORT-TICKET-PROGRESS | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | review | P1 |  | A7 |  |  |  |
 | XR-C3-PREVIEW-SITE-LOCALES | 独立交叉评审 C3-PREVIEW-SITE-LOCALES（PR #1232） | review | P1 |  | C3 |  |  |  |
+
+## 等待依赖（pending）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| TRACK2-MIGRATION-1150-RENUMBER | Renumber unapplied A2 offboard migration from 1080 to 1150 (> 1140) to unblock live deploy.yml | fix | P0 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | A2 |  |  |  |
 
 ## 已完成（completed）· 1799
 

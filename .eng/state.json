@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "1ab57e82ce964ab7c9f9225c14b3b52f22439f3bbb8103ee5942d6622dddddfb",
+  "head": "15c87c3bfb3750bf3fcd640df2f5ee859963a8737336035193b56961cd863dce",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12353,
+  "seq": 12358,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -72696,6 +72696,28 @@
       "title": "补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "LAUNCH-PUBLIC-ACCESS-401": {
+      "accept": "apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy",
+      "attempts": 0,
+      "created_at": "2026-12-23T22:24:32.702Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-PUBLIC-ACCESS-401",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "The live 401 comes from nginx files written by deploy-init on 2026-12-18 10:45 UTC (4efd9b6a7), before Basic auth was removed; deploy never updates nginx. Reproduced with that script, fixed and driven in a browser through nginx, the real launchers and PostgreSQL 16. Needs deploy-init by the owner.",
+          "ts": "2026-12-23T22:24:33.151Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes",
+      "updated_at": "2026-12-23T22:24:33.151Z"
+    },
     "LAUNCH-REAL-PG-E2E": {
       "accept": "1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信）",
       "attempts": 0,
@@ -79287,6 +79309,46 @@
       "status_reason": "主线已合入交付（commit eb575c515）",
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "TRACK1-TRACK6-REAL-FLOW-FIXES": {
+      "accept": "apps/admin/tests/track1-track6-real-flows.test.ts passes",
+      "attempts": 0,
+      "created_at": "2026-12-23T21:33:59.922Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK1-TRACK6-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Six defects reproduced on e742714 (6/6 new tests red), fixed (6/6 green); production build on PostgreSQL 16 covered signup, sign-in and agency revoke. External providers still missing.",
+          "ts": "2026-12-23T21:34:00.319Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
+      "updated_at": "2026-12-23T21:34:00.319Z"
+    },
+    "TRACK2-MIGRATION-1150-RENUMBER": {
+      "accept": "packages/db/migrations/1150_a2_member_version_and_offboard.sql strictly follows 1140_r3_marketing_evidence.sql so migrateUp passes monotonic ordering check and deploy.yml succeeds",
+      "attempts": 0,
+      "created_at": "2026-12-23T22:17:49.405Z",
+      "deps": [
+        "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-MIGRATION-1150-RENUMBER",
+      "kind": "fix",
+      "module": "A2",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "Renumber unapplied A2 offboard migration from 1080 to 1150 (> 1140) to unblock live deploy.yml",
+      "updated_at": "2026-12-23T22:17:49.405Z"
     },
     "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS": {
       "accept": "ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation",
