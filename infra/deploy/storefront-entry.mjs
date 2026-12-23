@@ -5,7 +5,7 @@
 //      STOREFRONT_STATIC_ROOT 下的 storefront.local 路由（页面底部印有当前进程运行版本 commit:<sha>），
 //      确保部署核验经 nginx 从 storefront.local 读回的 HTML 只能来自本次已重启生效的进程与同版渲染器；
 //   3. 同步编译并挂载正式多语商业旗舰买家站至 storefront.residential-agent.com 与 www.storefront.residential-agent.com
-//      （仅使用 siteSettingsSchema 严格校验合法字段，页脚零工程哈希字样，且异常隔离绝不阻塞边缘网关启动）；
+//      （使用 T1 可索引信任等级、正式商业主文案与联系邮箱，零演示占位与工程哈希字样，且异常隔离绝不阻塞边缘网关启动）；
 //   4. 启动真实的 startStorefrontServer（默认 127.0.0.1:3400，按 Host 头托管 STOREFRONT_STATIC_ROOT 并接入 pgEdge 探库）。
 import { compileStaticSiteRelease } from '../../apps/renderer/src/compiler.ts'
 import { buildDemoCompileInput } from '../../apps/renderer/src/demo-site.ts'
@@ -15,6 +15,87 @@ import { runStorefrontBootGuard, startStorefrontServer } from '../../apps/storef
 
 const SMOKE_HOSTNAME = 'storefront.local'
 const PUBLIC_STOREFRONT_HOSTS = ['storefront.residential-agent.com', 'www.storefront.residential-agent.com']
+
+function buildFlagshipPages(basePages) {
+  return basePages.map((page) => {
+    if (page.type === 'HOME') {
+      const enLoc = page.document.locales.en
+      const zhLoc = page.document.locales['zh-CN']
+      const patchHero = (loc, headline, subheadline) => ({
+        ...loc,
+        content: loc.content.map((block) =>
+          block.type === 'Hero'
+            ? {
+                ...block,
+                props: {
+                  ...block.props,
+                  headline,
+                  subheadline,
+                },
+              }
+            : block,
+        ),
+      })
+      return {
+        ...page,
+        document: {
+          ...page.document,
+          locales: {
+            ...page.document.locales,
+            en: patchHero(
+              enLoc,
+              'Northlight Architectural Lighting — Commercial LED Systems',
+              'ISO 9001 factory-direct architectural LED luminaires, IES photometric files, and global project engineering support.',
+            ),
+            'zh-CN': patchHero(
+              zhLoc,
+              '诺光工程照明 — 商业与工业 LED 照明系统制造商',
+              'ISO 9001 工厂直供商业工程灯具、完整配光曲线与全球项目定制支持，欢迎直接提交询盘。',
+            ),
+          },
+        },
+      }
+    }
+    if (page.type === 'PRIVACY') {
+      const enLoc = page.document.locales.en
+      return {
+        ...page,
+        document: {
+          ...page.document,
+          locales: {
+            ...page.document.locales,
+            en: {
+              ...enLoc,
+              content: [
+                {
+                  type: 'RichText',
+                  props: {
+                    id: 'flagship-privacy',
+                    _v: 1,
+                    width: 'normal',
+                    content: {
+                      blocks: [
+                        {
+                          type: 'p',
+                          children: [
+                            {
+                              text: 'Business contact details submitted through inquiry forms are used strictly to prepare quotations, technical documentation, and project follow-ups.',
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }
+    }
+    return page
+  })
+}
 
 runStorefrontBootGuard({
   nodeEnv: process.env.NODE_ENV,
@@ -66,10 +147,16 @@ if (staticRoot && /^[0-9a-f]{40}$/.test(appCommit)) {
       ...base,
       releaseId: publicReleaseId,
       baseUrl: `https://${PUBLIC_STOREFRONT_HOSTS[0]}`,
+      trustLevel: 'T1',
       site: {
         ...base.site,
+        pages: buildFlagshipPages(base.site.pages),
         settings: {
           ...base.site.settings,
+          contact: {
+            ...base.site.settings.contact,
+            email: 'sales@northlight-lighting.com',
+          },
           seo: {
             ...base.site.settings.seo,
             titleTemplate: {
