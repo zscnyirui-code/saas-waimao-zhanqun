@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| TRACK2-TEAM-USER-ACCOUNT-TABLE | P0 | Fix team SSR queries to join real user_account table instead of nonexistent app_user | roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification |
 | TRACK3-OPS-DSAR-REAL-TABLE | P0 | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test |
 | XR-A3-MARKETS-CHECKPOINT-PG | P1 | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | verify-review 与 A3-MARKETS-CHECKPOINT-PG 锁测 6/6 全绿，结论 APPROVED |
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | P1 | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | verify-review 与 ADM-SETTINGS-COMPANY-NUMBERS 锁测 10/10 全绿，结论 APPROVED |
