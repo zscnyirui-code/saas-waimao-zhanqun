@@ -1,4 +1,4 @@
-// A5-13 / A5-19：预算、自动充值与开票工作台聚合只读接口 GET /api/wallet/budget-invoice（直连 wallet/budget/auto_topup_setting）。
+// A5-13 / A5-19：预算、自动充值与开票工作台聚合只读接口 GET /api/wallet/budget-invoice（直连 wallet/budget/auto_topup_setting/invoice_profile）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -49,6 +49,23 @@ export async function GET(): Promise<Response> {
       )
       const autoRow = autoRes.rows[0] ?? null
 
+      const invoiceRes = await tx.query<{
+        id: string
+        legal_name: string
+        tax_id: string
+        registered_address: string
+        billing_email: string
+        version: number
+        updated_at: Date | string
+      }>(
+        `SELECT id, legal_name, tax_id, registered_address, billing_email, version, updated_at
+           FROM invoice_profile
+          WHERE tenant_id = $1::uuid
+          LIMIT 1`,
+        [session.tenantId],
+      )
+      const invoiceRow = invoiceRes.rows[0] ?? null
+
       return {
         apiConnected: true,
         pspConnected: false,
@@ -71,7 +88,18 @@ export async function GET(): Promise<Response> {
               updatedAt: toIsoString(autoRow.updated_at),
             }
           : undefined,
-        invoiceProfile: undefined,
+        invoiceProfile: invoiceRow
+          ? {
+              id: invoiceRow.id,
+              invoiceProfileId: invoiceRow.id,
+              version: `v${invoiceRow.version}`,
+              legalName: invoiceRow.legal_name,
+              taxId: invoiceRow.tax_id,
+              registeredAddress: invoiceRow.registered_address,
+              billingEmail: invoiceRow.billing_email,
+              updatedAt: toIsoString(invoiceRow.updated_at),
+            }
+          : undefined,
         rateVersions: [],
         inAppMessages: [],
       }
