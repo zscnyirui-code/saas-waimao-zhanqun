@@ -17,6 +17,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const PORT = 3200
 const adminUrl = (process.env.ADMIN_URL || 'https://admin.residential-agent.com').trim()
 const wwwHealthUrl = (process.env.WWW_HEALTH_URL || `http://127.0.0.1:${PORT}/api/health`).trim()
+// Signup links to /legal/<doc>?version=<v>; the site answers 404 for a version that is not listed here
+const legalDocs = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/www/src/components/messages/en.json'), 'utf8')).pages.legal.docs
+const legalVersions = Object.fromEntries(Object.entries(legalDocs).flatMap(([slug, doc]) => (doc.version ? [[slug, [doc.version]]] : [])))
 const def = {
   name: 'www',
   port: PORT,
@@ -27,6 +30,7 @@ const def = {
     HOSTNAME: '127.0.0.1',
     ADMIN_URL: adminUrl,
     WWW_HEALTH_URL: wwwHealthUrl,
+    WWW_APPROVED_LEGAL_VERSIONS: process.env.WWW_APPROVED_LEGAL_VERSIONS || JSON.stringify(legalVersions),
   },
 }
 

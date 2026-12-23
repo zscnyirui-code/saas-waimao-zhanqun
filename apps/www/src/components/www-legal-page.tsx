@@ -45,6 +45,7 @@ export function WwwLegalPage({
   const resolution = resolveLegalDoc(docSegments)
   const activeSlug = resolution.status === 'ok' ? resolution.slug : null
   const activeDoc = activeSlug ? copy.docs[activeSlug] : null
+  const shownVersion = requestedVersion || activeDoc?.version
 
   return (
     <WwwShell locale={locale} activePath="/legal" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
@@ -91,7 +92,8 @@ export function WwwLegalPage({
                 <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <dt className="text-xs font-medium text-ink-muted">{copy.metaVersionLabel}</dt>
                   <dd data-legal-version={requestedVersion ?? undefined} className="mt-1 text-sm font-medium text-ink">
-                    {requestedVersion ? (locale === 'en' ? `Version ${requestedVersion}` : `版本 ${requestedVersion}`) : copy.metaVersionValue}
+                    {shownVersion ? (locale === 'en' ? `Version ${shownVersion}` : `版本 ${shownVersion}`) : copy.metaVersionValue}
+                    {'updated' in activeDoc ? ` · ${copy.updatedLabel} ${activeDoc.updated}` : null}
                   </dd>
                 </div>
                 <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
@@ -101,18 +103,16 @@ export function WwwLegalPage({
               </dl>
 
               <div className="mt-6 space-y-6">
-                <section>
-                  <h2 className="text-base font-bold text-ink">{activeDoc.sec1Title}</h2>
-                  <p className="mt-2 text-sm leading-6 text-ink-muted">{activeDoc.sec1Body}</p>
-                </section>
-                <section>
-                  <h2 className="text-base font-bold text-ink">{activeDoc.sec2Title}</h2>
-                  <p className="mt-2 text-sm leading-6 text-ink-muted">{activeDoc.sec2Body}</p>
-                </section>
-                <section>
-                  <h2 className="text-base font-bold text-ink">{activeDoc.sec3Title}</h2>
-                  <p className="mt-2 text-sm leading-6 text-ink-muted">{activeDoc.sec3Body}</p>
-                </section>
+                {activeDoc.sections.map((section) => (
+                  <section key={section.title}>
+                    <h2 className="text-base font-bold text-ink">{section.title}</h2>
+                    {section.body.map((paragraph) => (
+                      <p key={paragraph} className="mt-2 text-sm leading-6 text-ink-muted [overflow-wrap:anywhere]">
+                        {paragraph}
+                      </p>
+                    ))}
+                  </section>
+                ))}
               </div>
             </article>
           ) : (

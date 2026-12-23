@@ -24,6 +24,10 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 3. 在服务器上执行 Certbot 自动签发 HTTPS 证书：
    `sudo apt-get install -y certbot python3-certbot-nginx && sudo certbot --nginx -d residential-agent.com -d www.residential-agent.com -d admin.residential-agent.com -d ops.residential-agent.com`
 
+### 发布法律文本版本
+
+法律文本和版本号都在 `apps/www/src/components/messages/{en,zh-CN}.json` 的 `pages.legal.docs`。部署完成后在服务器上以 `deploy` 用户运行一次 `cd /srv/waimao/app && node infra/deploy/publish-legal-versions.mjs`，把四份文档（条款、隐私、DPA、AUP）的版本登记进数据库；没登记前注册返回 `legal_versions_unavailable`。可重复运行；改了文本要同时改版本号再运行。
+
 `parser` 目前没有独立常驻入口，等有了再加。代码在 `/srv/waimao/app`，静态发布产物在 `/srv/waimao/storefront-static`，数据库与密钥在 `/srv/waimao/app/.data`（同步代码时不动它）。
 
 ## 流程
