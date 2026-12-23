@@ -10,9 +10,7 @@ export async function GET(): Promise<Response> {
 
     const overview = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '运营台租户目录 KPI 统计' }, async (tx) => {
       const tenantCountRes = await tx.query<{ c: number }>('SELECT count(*)::int AS c FROM tenant')
-      const kybPendingRes = await tx.query<{ c: number }>(
-        "SELECT count(*)::int AS c FROM kyb_case WHERE status IN ('SUBMITTED', 'IN_REVIEW', 'APPEAL_SUBMITTED')",
-      )
+      const kybPendingRes = await tx.query<{ c: number }>("SELECT count(*)::int AS c FROM kyb_case WHERE status IN ('IN_REVIEW', 'NEEDS_INFO')")
       const reportPendingRes = await tx.query<{ c: number }>("SELECT count(*)::int AS c FROM abuse_report WHERE status IN ('NEW', 'IN_REVIEW')")
       const workflowFailedRes = await tx.query<{ c: number }>(
         "SELECT count(*)::int AS c FROM workflow_run WHERE status = 'FAILED' AND started_at >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date",
