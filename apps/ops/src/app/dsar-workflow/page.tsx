@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
+import { loadOpsLiveDsarWorkflowSnapshot } from '@/server/ops-workbench-loader'
 import { parseExplicitDsarViewState } from './dsar-workflow-model'
 import { DsarWorkflowWorkbench } from './dsar-workflow-workbench'
 import enCopy from './messages.en.json'
@@ -24,6 +25,17 @@ export default async function OpsDsarWorkflowPage({ searchParams }: { readonly s
   const explicitState = parseExplicitDsarViewState(params.state)
   const staffStatusLabel = `${session.email} · ${session.role}`
 
+  const liveSnapshot = explicitState
+    ? { mode: 'unconfigured' as const }
+    : await loadOpsLiveDsarWorkflowSnapshot({
+        staffId: session.staffId,
+        email: session.email,
+        role: session.role,
+      })
+
+  const resolvedViewState = explicitState ?? (liveSnapshot.mode === 'error' ? 'error' : null)
+  const initialSnapshot = liveSnapshot.mode === 'ready' ? liveSnapshot.snapshot : undefined
+
   return (
     <OpsShell
       current="/compliance"
@@ -33,7 +45,13 @@ export default async function OpsDsarWorkflowPage({ searchParams }: { readonly s
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <DsarWorkflowWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      <DsarWorkflowWorkbench
+        locale={locale}
+        viewState={resolvedViewState}
+        initialSnapshot={initialSnapshot}
+        currentStaffId={session.staffId}
+        currentStaffRole={session.role}
+      />
     </OpsShell>
   )
 }
