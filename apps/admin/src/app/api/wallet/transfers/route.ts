@@ -1,4 +1,4 @@
-// A5-05 / A5-06：首笔充值线下转账提报接口 POST /api/wallet/transfers（锁定币种并落盘 PENDING MANUAL topup）。
+// A5-05 / A5-06：首笔充值线下转账提报接口 POST /api/wallet/transfers（锁定币种并幂等落盘 PENDING MANUAL topup，不伪造未上传水单键）。
 import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
@@ -47,12 +47,11 @@ export async function POST(request: Request): Promise<Response> {
     if (amountMinorBig <= 0n) return jsonFailure('invalid_input')
 
     const rawNote = `${parsed.data.remittanceRef} | ${parsed.data.payerAccountName}`.slice(0, 500)
-    const slipFileName = (parsed.data.slipFileName ?? '').trim()
-    const slipStorageKey =
-      slipFileName.length > 0 && !slipFileName.includes('..') && !slipFileName.startsWith('/') ? `pending-slip/${slipFileName}`.slice(0, 512) : null
+    // Dot5 #1858: JSON metadata-only submission carries zero uploaded bytes; never persist a synthetic pending-slip/ storage key without verified object bytes.
+    const slipStorageKey: string | null = null
 
     const db = await getDb()
-    const payload = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
@@ -90,17 +89,39 @@ export async function POST(request: Request): Promise<Response> {
         throw new AppError('conflict', `Wallet currency is locked to ${walletRow.currency}`)
       }
 
-      const ins = await tx.query<{ id: string; created_at: Date | string }>(
-        `INSERT INTO topup (
-           tenant_id, currency, method, status, amount_minor, slip_storage_key, note, created_by
-         ) VALUES (
-           $1::uuid, $2, 'MANUAL', 'PENDING', $3::bigint, $4, $5, $6::uuid
-         )
-         RETURNING id, created_at`,
-        [session.tenantId, requestedCurrency, amountMinorBig.toString(), slipStorageKey, rawNote, session.userId],
+      // Dot5 #1858: transactional idempotent replay under wallet FOR UPDATE lock without touching bank_reference before credit.
+      const existingRes = await tx.query<{ id: string; created_at: Date | string }>(
+        `SELECT id::text AS id, created_at
+           FROM topup
+          WHERE tenant_id = $1::uuid
+            AND method = 'MANUAL'
+            AND status = 'PENDING'
+            AND currency = $2
+            AND amount_minor = $3::bigint
+            AND note = $4
+          ORDER BY created_at ASC
+          LIMIT 1`,
+        [session.tenantId, requestedCurrency, amountMinorBig.toString(), rawNote],
       )
-      const created = ins.rows[0]
-      if (!created) {
+
+      let record = existingRes.rows[0]
+      let deduplicated = Boolean(record)
+
+      if (!record) {
+        const ins = await tx.query<{ id: string; created_at: Date | string }>(
+          `INSERT INTO topup (
+             tenant_id, currency, method, status, amount_minor, slip_storage_key, note, created_by
+           ) VALUES (
+             $1::uuid, $2, 'MANUAL', 'PENDING', $3::bigint, $4, $5, $6::uuid
+           )
+           RETURNING id::text AS id, created_at`,
+          [session.tenantId, requestedCurrency, amountMinorBig.toString(), slipStorageKey, rawNote, session.userId],
+        )
+        record = ins.rows[0]
+        deduplicated = false
+      }
+
+      if (!record) {
         throw new AppError('external_unavailable', 'Failed to record manual bank transfer')
       }
 
@@ -109,7 +130,7 @@ export async function POST(request: Request): Promise<Response> {
         `SELECT COALESCE(SUM(amount_minor), 0)::text AS pending_minor
            FROM topup
           WHERE tenant_id = $1::uuid
-            AND status IN ('PENDING', 'REVIEWING')`,
+            AND status = 'PENDING'`,
         [session.tenantId],
       )
       const divisor = microsPerMinorUnit(requestedCurrency)
@@ -117,24 +138,28 @@ export async function POST(request: Request): Promise<Response> {
       const pendingMinor = toBigIntSafe(pendingRes.rows[0]?.pending_minor)
 
       return {
-        transfer: {
-          transferId: toShortWalletCode(created.id, 'TRF'),
-          currency: requestedCurrency,
-          amountMinor: amountMinorBig.toString(),
-          status: 'PENDING_REVIEW' as const,
-          remittanceRef: parsed.data.remittanceRef,
-          submittedAt: toIsoString(created.created_at),
-        },
-        wallet: {
-          currency: requestedCurrency,
-          currencyLocked: true,
-          availableBalanceMinor: availableMinor.toString(),
-          pendingReviewMinor: pendingMinor.toString(),
+        statusCode: deduplicated ? 200 : 201,
+        payload: {
+          deduplicated,
+          transfer: {
+            transferId: toShortWalletCode(record.id, 'TRF'),
+            currency: requestedCurrency,
+            amountMinor: amountMinorBig.toString(),
+            status: 'PENDING_REVIEW' as const,
+            remittanceRef: parsed.data.remittanceRef,
+            submittedAt: toIsoString(record.created_at),
+          },
+          wallet: {
+            currency: requestedCurrency,
+            currencyLocked: true,
+            availableBalanceMinor: availableMinor.toString(),
+            pendingReviewMinor: pendingMinor.toString(),
+          },
         },
       }
     })
 
-    return jsonOk(payload, 201)
+    return jsonOk(outcome.payload, outcome.statusCode)
   } catch (error) {
     return mapRouteError(error)
   }
