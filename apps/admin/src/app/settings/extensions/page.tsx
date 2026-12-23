@@ -10,7 +10,6 @@ export default async function ExtensionsSettingsPage() {
   const [locale, data] = await Promise.all([getLocale(), loadR4PartnersAndExtensions(session)])
   const isEn = locale === 'en'
   const policyVerified = data.commissionPolicyState === 'verified'
-  const extVerified = data.extensionsReadState === 'verified'
 
   return (
     <AppShell current="/settings" title={isEn ? 'Regional & AI Extension Capabilities' : '高级扩展能力与平台佣金策略核验'}>
@@ -64,58 +63,20 @@ export default async function ExtensionsSettingsPage() {
         </section>
 
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 className="text-lg font-semibold text-ink">{isEn ? 'Workspace Extension Modules' : '多区域通知、AI 多模态与合规扩展开关'}</h2>
-          {!extVerified ? (
-            <p role="alert" className="mt-2 rounded-[var(--radius-control)] bg-warning-soft px-3 py-2 text-xs font-medium text-warning">
-              {isEn
-                ? 'Extension capability states could not be verified from the database. Controls are locked to prevent overwriting unknown states.'
-                : '未能从数据库核实当前租户的扩展启用状态；已锁定开关按钮以防凭默认假状态误改。'}
-            </p>
-          ) : null}
+          <h2 className="text-lg font-semibold text-ink">{isEn ? 'Workspace Extension Modules' : '多区域通知、AI 多模态与合规扩展'}</h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            {isEn ? 'These extensions are planned. None is connected yet, so none can be switched on.' : '以下扩展均在规划中，目前都没有接入，暂时不能启用。'}
+          </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {EXTENSION_CATALOG.map((item) => {
-              const isEnabled = extVerified ? Boolean(data.enabledMap[item.code]) : false
-              return (
-                <div key={item.code} className="flex flex-col justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink">{isEn ? item.enName : item.zhName}</span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          !extVerified ? 'bg-warning-soft text-warning' : isEnabled ? 'bg-ok-soft text-ok' : 'bg-surface text-ink-muted'
-                        }`}
-                      >
-                        {!extVerified ? (isEn ? 'Unknown' : '未核实') : isEnabled ? (isEn ? 'Enabled' : '已启用') : isEn ? 'Off' : '未启用'}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">{isEn ? item.enDesc : item.zhDesc}</p>
-                  </div>
-                  {extVerified ? (
-                    <form method="POST" action="/api/r4/partners">
-                      <input type="hidden" name="action" value="toggle_extension" />
-                      <input type="hidden" name="capabilityCode" value={item.code} />
-                      <input type="hidden" name="nextEnabled" value={isEnabled ? 'false' : 'true'} />
-                      <input type="hidden" name="returnTo" value="/settings/extensions" />
-                      <button
-                        type="submit"
-                        className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                      >
-                        {isEnabled ? (isEn ? 'Disable Capability' : '停用该扩展') : isEn ? 'Enable Capability' : '启用该扩展'}
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled
-                      aria-disabled="true"
-                      className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted opacity-60"
-                    >
-                      {isEn ? 'State Unverified (Locked)' : '状态未核实（禁止修改）'}
-                    </button>
-                  )}
+            {EXTENSION_CATALOG.map((item) => (
+              <div key={item.code} className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-ink">{isEn ? item.enName : item.zhName}</span>
+                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">{isEn ? 'Not connected' : '未接入'}</span>
                 </div>
-              )
-            })}
+                <p className="mt-1 text-xs leading-5 text-ink-muted">{isEn ? item.enDesc : item.zhDesc}</p>
+              </div>
+            ))}
           </div>
         </section>
       </div>

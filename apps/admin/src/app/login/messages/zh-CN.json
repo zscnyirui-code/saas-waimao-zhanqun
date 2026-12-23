@@ -34,5 +34,6 @@
   "smsDegradedDetail": "外部短信网关连接就绪前不会下发短信验证码。请改用工作邮箱接收一次性验证码完成登录。",
   "smsResendCountdown": "{seconds} 秒后可重新发送短信验证码",
   "smsResendReady": "未收到短信？现在可以重新发送验证码。",
-  "smsResendAction": "重新发送验证码"
+  "smsResendAction": "重新发送验证码",
+  "mailFailed": "验证码没有发送成功。请过几分钟再试；如果一直收不到，请联系客服。"
 }

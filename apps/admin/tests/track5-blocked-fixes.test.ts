@@ -203,7 +203,7 @@ describe('Track 5 blocked fixes (admin entry)', () => {
         Number((await sql('SELECT leads_count FROM trade_show_event WHERE id = $1', [ws.showId]))[0]?.leads_count),
       ]
       expect(await state()).toEqual([1, 1, 1])
-      expect((await post(ws, { ...form, sourceMethod: 'CARD_OCR' })).status).toBe(303)
+      expect((await post(ws, { ...form, sourceMethod: 'MANUAL_IMPORT' })).status).toBe(303)
       expect(await state()).toEqual([2, 2, 2])
     })
   })

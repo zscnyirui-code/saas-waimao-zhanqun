@@ -25,7 +25,8 @@ const DATASET_REQUIRED_SCOPE: Record<ExportDataset, string> = {
   quotes: 'quotes:read',
 }
 
-const ALLOWED_LEAD_SOURCES = ['BOOTH_QR', 'CARD_OCR', 'MANUAL_IMPORT'] as const
+// CARD_OCR stays out until a card photo can be uploaded and read; everything here is typed in
+const ALLOWED_LEAD_SOURCES = ['BOOTH_QR', 'MANUAL_IMPORT'] as const
 const ALLOWED_AUDIENCE_SOURCES = ['EXISTING_BUYERS', 'TRADE_SHOW_OPTIN', 'GATED_WHITEPAPER_LEADS'] as const
 const ALLOWED_SEQUENCE_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED'] as const
 const ALLOWED_SEARCH_ENGINES = ['GOOGLE', 'BING'] as const
@@ -312,7 +313,7 @@ export async function POST(request: Request): Promise<Response> {
       const buyerEmail = String(form.get('buyerEmail') ?? '')
         .trim()
         .toLowerCase()
-      const sourceMethod = String(form.get('sourceMethod') ?? 'CARD_OCR')
+      const sourceMethod = String(form.get('sourceMethod') ?? 'MANUAL_IMPORT')
         .trim()
         .toUpperCase()
       const rawBuyerCountry = String(form.get('buyerCountry') ?? '')
