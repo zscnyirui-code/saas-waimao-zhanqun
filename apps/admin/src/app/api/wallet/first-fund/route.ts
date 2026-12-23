@@ -1,4 +1,4 @@
-// A5 / 首笔充值工作台只读快照接口 GET /api/wallet/first-fund（直连 wallet 与 topup 表，零伪造在线支付网关）。
+// A5 / 首笔充值工作台只读快照接口 GET /api/wallet/first-fund（直连 wallet 与 topup 表，保留原汇款附言并如实映射全部终态）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -13,6 +13,32 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+function mapTopupStatus(status: string): 'PENDING_REVIEW' | 'CREDITED' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REVERSED' | 'REJECTED' {
+  switch (status) {
+    case 'CREDITED':
+      return 'CREDITED'
+    case 'FAILED':
+      return 'FAILED'
+    case 'CANCELLED':
+      return 'CANCELLED'
+    case 'EXPIRED':
+      return 'EXPIRED'
+    case 'REVERSED':
+      return 'REVERSED'
+    case 'REJECTED':
+      return 'REJECTED'
+    default:
+      return 'PENDING_REVIEW'
+  }
+}
+
+function extractRemittanceRef(note: string | null, fallbackId: string): string {
+  if (!note) return toShortWalletCode(fallbackId, 'TRF')
+  const sepIdx = note.indexOf(' | ')
+  const raw = sepIdx >= 0 ? note.slice(0, sepIdx).trim() : note.trim()
+  return raw.length > 0 ? raw : toShortWalletCode(fallbackId, 'TRF')
+}
+
 export async function GET(): Promise<Response> {
   try {
     const session = await requireApiSession()
@@ -26,7 +52,7 @@ export async function GET(): Promise<Response> {
         `SELECT COALESCE(SUM(amount_minor), 0)::text AS pending_minor
            FROM topup
           WHERE tenant_id = $1::uuid
-            AND status IN ('PENDING', 'REVIEWING')`,
+            AND status = 'PENDING'`,
         [session.tenantId],
       )
       const pendingMinor = toBigIntSafe(pendingRes.rows[0]?.pending_minor)
@@ -39,7 +65,7 @@ export async function GET(): Promise<Response> {
         note: string | null
         created_at: Date | string
       }>(
-        `SELECT id, currency, amount_minor::text AS amount_minor, status, note, created_at
+        `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, status, note, created_at
            FROM topup
           WHERE tenant_id = $1::uuid
             AND method = 'MANUAL'
@@ -64,8 +90,8 @@ export async function GET(): Promise<Response> {
               transferId: toShortWalletCode(latest.id, 'TRF'),
               currency: latest.currency,
               amountMinor: toBigIntSafe(latest.amount_minor).toString(),
-              status: latest.status === 'CREDITED' ? 'CREDITED' : latest.status === 'REJECTED' ? 'REJECTED' : 'PENDING_REVIEW',
-              remittanceRef: latest.note ?? toShortWalletCode(latest.id, 'TRF'),
+              status: mapTopupStatus(latest.status),
+              remittanceRef: extractRemittanceRef(latest.note, latest.id),
               submittedAt: toIsoString(latest.created_at),
             }
           : null,
