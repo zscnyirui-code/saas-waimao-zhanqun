@@ -18,6 +18,20 @@ function formatProbeLabel(probe: LiveServiceProbe, isZh: boolean): string {
   return isZh ? '暂不可达' : 'Unreachable'
 }
 
+function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
+  const endpointLabel = probe.service === 'storefront' ? '/_api/health' : '/api/health'
+  const dbPart =
+    probe.dbOk === true ? (isZh ? ' · 数据库连接正常' : ' · DB connected') : probe.dbOk === false ? (isZh ? ' · 数据库状态异常' : ' · DB degraded') : ''
+  if (probe.status === 'unknown') {
+    return isZh
+      ? `当前运行环境未配置该服务的 ${endpointLabel} 实时探测地址，状态如实标为未知（零估算可用率）。`
+      : `Live ${endpointLabel} probe URL is not configured in this environment; status is reported honestly as unknown.`
+  }
+  return isZh
+    ? `服务端实时请求 ${probe.service} 核心服务 ${endpointLabel} 探针结果${dbPart}（不含历史可用率百分比估算）。`
+    : `Server-side live ${endpointLabel} health check for ${probe.service}${dbPart} (no estimated historical uptime).`
+}
+
 function getProbeBadgeClass(status: LiveServiceProbe['status']): string {
   if (status === 'ok') return 'bg-ok-soft text-ok'
   if (status === 'degraded' || status === 'unknown') return 'bg-warning-soft text-warning'
@@ -118,7 +132,7 @@ export function WwwStatusPage({
                   <li key={item.name} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">{item.name}</p>
-                      <p className="mt-0.5 text-xs text-ink-muted">{item.note}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">{probe ? formatProbeNote(probe, isZh) : item.note}</p>
                     </div>
                     <span
                       className={`inline-flex w-fit shrink-0 rounded-[var(--radius-pill)] px-3 py-1 text-xs font-medium tabular-nums ${

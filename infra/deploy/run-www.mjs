@@ -16,11 +16,18 @@ if (profile !== 'local') {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3200
 const adminUrl = (process.env.ADMIN_URL || 'https://admin.residential-agent.com').trim()
+const wwwHealthUrl = (process.env.WWW_HEALTH_URL || `http://127.0.0.1:${PORT}/api/health`).trim()
 const def = {
   name: 'www',
   port: PORT,
   db: 'admin',
-  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', ADMIN_URL: adminUrl },
+  env: {
+    APP_PROFILE: profile,
+    NODE_ENV: 'production',
+    HOSTNAME: '127.0.0.1',
+    ADMIN_URL: adminUrl,
+    WWW_HEALTH_URL: wwwHealthUrl,
+  },
 }
 
 let secrets
