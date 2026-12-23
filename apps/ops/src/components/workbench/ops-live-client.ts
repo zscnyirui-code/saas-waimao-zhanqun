@@ -23,12 +23,17 @@ export type {
   OpsVerifiedStaff,
 }
 
+export type OpsLiveReadState = 'verified' | 'query_failed'
+
 export interface OpsOverviewQueueRow {
   readonly id: string
   readonly ticketLabel: string
   readonly subjectLabel: string
   readonly oldestIso: string
   readonly ownerLabel: string | null
+  readonly jurisdiction?: string | null
+  readonly statusCode?: string | null
+  readonly dueIso?: string | null
 }
 
 export interface OpsOverviewLiveMetrics {
@@ -37,6 +42,19 @@ export interface OpsOverviewLiveMetrics {
   readonly modelCostTodayUsd: string
   readonly siteAvailabilityText: string
   readonly sreHealthy: boolean
+  readonly kpiReadStates?: {
+    readonly activeTenants: OpsLiveReadState
+    readonly inquiriesToday: OpsLiveReadState
+    readonly modelCostToday: OpsLiveReadState
+    readonly siteAvailability: OpsLiveReadState
+  }
+  readonly queueReadStates?: {
+    readonly kyb: OpsLiveReadState
+    readonly 'trust-safety': OpsLiveReadState
+    readonly 'billing-dispute': OpsLiveReadState
+    readonly 'high-risk-payout': OpsLiveReadState
+    readonly 'compliance-dsar': OpsLiveReadState
+  }
   readonly queueCounts: {
     readonly kyb: number
     readonly 'trust-safety': number

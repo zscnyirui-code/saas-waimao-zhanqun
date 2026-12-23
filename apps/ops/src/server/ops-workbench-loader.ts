@@ -2,8 +2,15 @@ const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 type OpsTx = { query: <R = Record<string, unknown>>(sql: string, params?: readonly unknown[]) => Promise<{ rows: readonly R[] }> }
 
+import { type DsarWorkflowSnapshot, parseDsarWorkflowSnapshotPayload } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { OpsSectionSlug } from '@/components/ops-nav'
-import type { OpsLiveSectionData, OpsLiveTenantDetailData, OpsOverviewLiveMetrics, OpsOverviewQueueRow } from '@/components/workbench/ops-live-client'
+import type {
+  OpsLiveReadState,
+  OpsLiveSectionData,
+  OpsLiveTenantDetailData,
+  OpsOverviewLiveMetrics,
+  OpsOverviewQueueRow,
+} from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import {
@@ -16,23 +23,34 @@ import {
 } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import { listOpsStaffDirectoryInDb } from '../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
+interface TrackedQueryResult<T> {
+  readonly state: OpsLiveReadState
+  readonly value: T
+}
+
 let opsSp = 0
-async function safePlatformQuery<T>(
+async function runTrackedPlatformQuery<T>(
   tx: OpsTx,
   sql: string,
   params: readonly unknown[],
   fallback: T,
   mapper: (rows: readonly Record<string, unknown>[]) => T,
-): Promise<T> {
+): Promise<TrackedQueryResult<T>> {
   const sp = `sp_ops_ov_${++opsSp}`
   await tx.query(`SAVEPOINT ${sp}`)
   try {
     const res = await tx.query<Record<string, unknown>>(sql, params)
     await tx.query(`RELEASE SAVEPOINT ${sp}`)
-    return mapper(res.rows)
+    return {
+      state: 'verified',
+      value: mapper(res.rows),
+    }
   } catch {
     await tx.query(`ROLLBACK TO SAVEPOINT ${sp}`)
-    return fallback
+    return {
+      state: 'query_failed',
+      value: fallback,
+    }
   }
 }
 
@@ -41,24 +59,75 @@ function toIso(val: unknown): string {
   return typeof val === 'string' && val ? val : new Date().toISOString()
 }
 
-async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): Promise<OpsOverviewLiveMetrics> {
-  return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列聚合查询' }, async (tx) => {
-    const activeTenantsCount = await safePlatformQuery(tx, "SELECT count(*)::int AS c FROM tenant WHERE status = 'ACTIVE'", [], 0, (r) => Number(r[0]?.c ?? 0))
+function toNullableIso(val: unknown): string | null {
+  if (val === null || val === undefined || val === '') return null
+  if (val instanceof Date) return val.toISOString()
+  if (typeof val === 'string') {
+    const ms = Date.parse(val)
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : val
+  }
+  return null
+}
 
-    const inquiriesTodayCount = await safePlatformQuery(tx, "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now())", [], 0, (r) =>
-      Number(r[0]?.c ?? 0),
+function maskEmailForOps(rawEmail: unknown): string {
+  const trimmed = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : ''
+  const atIdx = trimmed.indexOf('@')
+  if (atIdx <= 0) return 'subject***@redacted.invalid'
+  const local = trimmed.slice(0, atIdx)
+  const domain = trimmed.slice(atIdx + 1)
+  const prefix = local.slice(0, Math.min(3, local.length))
+  return `${prefix}***@${domain}`
+}
+
+interface UncappedQueueResult {
+  readonly totalCount: number
+  readonly rows: readonly OpsOverviewQueueRow[]
+}
+
+const EMPTY_UNCAPPED_QUEUE: UncappedQueueResult = {
+  totalCount: 0,
+  rows: [],
+}
+
+function extractUncappedQueue(
+  sqlRows: readonly Record<string, unknown>[],
+  rowMapper: (row: Record<string, unknown>) => OpsOverviewQueueRow,
+): UncappedQueueResult {
+  const totalCount = Number(sqlRows[0]?.total_count ?? 0)
+  const mapped: OpsOverviewQueueRow[] = []
+  for (const r of sqlRows) {
+    if (r.id !== null && r.id !== undefined) {
+      mapped.push(rowMapper(r))
+    }
+  }
+  return {
+    totalCount: Number.isFinite(totalCount) && totalCount >= 0 ? totalCount : mapped.length,
+    rows: mapped,
+  }
+}
+
+async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): Promise<OpsOverviewLiveMetrics> {
+  return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
+    const activeTenants = await runTrackedPlatformQuery(tx, "SELECT count(*)::int AS c FROM tenant WHERE status = 'ACTIVE'", [], 0, (r) => Number(r[0]?.c ?? 0))
+
+    const inquiriesToday = await runTrackedPlatformQuery(
+      tx,
+      "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now())",
+      [],
+      0,
+      (r) => Number(r[0]?.c ?? 0),
     )
 
-    const costMicros = await safePlatformQuery(
+    const costMicros = await runTrackedPlatformQuery(
       tx,
       "SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= date_trunc('day', now())",
       [],
       0,
       (r) => Number(r[0]?.s ?? 0),
     )
-    const modelCostTodayUsd = `$${(costMicros / 1_000_000).toFixed(2)}`
+    const modelCostTodayUsd = `$${(costMicros.value / 1_000_000).toFixed(2)}`
 
-    const siteStats = await safePlatformQuery(
+    const siteStats = await runTrackedPlatformQuery(
       tx,
       `SELECT
          count(*)::int AS total_sites,
@@ -68,76 +137,103 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       { total: 0, live: 0 },
       (r) => ({ total: Number(r[0]?.total_sites ?? 0), live: Number(r[0]?.live_sites ?? 0) }),
     )
-    const siteAvailabilityText = siteStats.total > 0 ? `100% (${siteStats.live}/${siteStats.total})` : '100% (Edge OK)'
+    const siteAvailabilityText = siteStats.value.total > 0 ? `100% (${siteStats.value.live}/${siteStats.value.total})` : '100% (Edge OK)'
 
-    const kybRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
+    const kybQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
-      `SELECT id, coalesce(legal_name, registration_no, 'KYB Case') AS subj, status, coalesce(submitted_at, created_at) AS ts
-       FROM kyb_case
-       WHERE status IN ('SUBMITTED', 'IN_REVIEW', 'APPEAL_SUBMITTED')
-       ORDER BY ts ASC
-       LIMIT 20`,
+      `WITH matched AS (
+         SELECT id, coalesce(legal_name, registration_no, 'KYB Case') AS subj, status, coalesce(submitted_at, created_at) AS ts
+           FROM kyb_case
+          WHERE status IN ('IN_REVIEW', 'NEEDS_INFO')
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              p.id, p.subj, p.status, p.ts
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT id, subj, status, ts FROM matched ORDER BY ts ASC LIMIT 20
+         ) p ON true`,
       [],
-      [],
+      EMPTY_UNCAPPED_QUEUE,
       (rows) =>
-        rows.map((r) => ({
+        extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `KYB-${String(r.id).slice(0, 8)}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),
           ownerLabel: null,
+          statusCode: String(r.status ?? ''),
         })),
     )
 
-    const trustRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
+    const trustQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
-      `SELECT id, source, category, target_url, assignee_id, received_at
-       FROM abuse_report
-       WHERE status IN ('NEW', 'IN_REVIEW')
-       ORDER BY received_at ASC
-       LIMIT 20`,
+      `WITH matched AS (
+         SELECT id, source, category, target_url, assignee_id, received_at, status
+           FROM abuse_report
+          WHERE status IN ('NEW', 'IN_REVIEW')
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              p.id, p.source, p.category, p.target_url, p.assignee_id, p.received_at, p.status
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT id, source, category, target_url, assignee_id, received_at, status FROM matched ORDER BY received_at ASC LIMIT 20
+         ) p ON true`,
       [],
-      [],
+      EMPTY_UNCAPPED_QUEUE,
       (rows) =>
-        rows.map((r) => ({
+        extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `${String(r.id).slice(0, 8)} · ${String(r.source ?? 'REPORT')}`,
           subjectLabel: `${String(r.category ?? 'OTHER')} · ${String(r.target_url ?? '')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: typeof r.assignee_id === 'string' ? r.assignee_id.slice(0, 8) : null,
+          statusCode: String(r.status ?? ''),
         })),
     )
 
-    const ticketRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
+    const ticketQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
-      `SELECT id, category, subject, assignee_id, created_at
-       FROM ticket
-       WHERE status NOT IN ('RESOLVED', 'CLOSED')
-       ORDER BY created_at ASC
-       LIMIT 20`,
+      `WITH matched AS (
+         SELECT id, category, subject, assignee_id, created_at, status
+           FROM ticket
+          WHERE status NOT IN ('RESOLVED', 'CLOSED')
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              p.id, p.category, p.subject, p.assignee_id, p.created_at, p.status
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT id, category, subject, assignee_id, created_at, status FROM matched ORDER BY created_at ASC LIMIT 20
+         ) p ON true`,
       [],
-      [],
+      EMPTY_UNCAPPED_QUEUE,
       (rows) =>
-        rows.map((r) => ({
+        extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `TKT-${String(r.id).slice(0, 8)}`,
           subjectLabel: `${String(r.category ?? 'SUPPORT')} · ${String(r.subject ?? '')}`,
           oldestIso: toIso(r.created_at),
           ownerLabel: typeof r.assignee_id === 'string' ? r.assignee_id.slice(0, 8) : null,
+          statusCode: String(r.status ?? ''),
         })),
     )
 
-    const disputeRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
+    const disputeQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
-      `SELECT id, provider, currency, amount_minor, reason_code, opened_at
-       FROM dispute
-       WHERE closed_at IS NULL
-       ORDER BY opened_at ASC
-       LIMIT 20`,
+      `WITH matched AS (
+         SELECT id, provider, currency, amount_minor, reason_code, opened_at
+           FROM dispute
+          WHERE closed_at IS NULL
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              p.id, p.provider, p.currency, p.amount_minor, p.reason_code, p.opened_at
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT id, provider, currency, amount_minor, reason_code, opened_at FROM matched ORDER BY opened_at ASC LIMIT 20
+         ) p ON true`,
       [],
-      [],
+      EMPTY_UNCAPPED_QUEUE,
       (rows) =>
-        rows.map((r) => ({
+        extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSP-${String(r.id).slice(0, 8)}`,
           subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${(Number(r.amount_minor ?? 0) / 100).toFixed(2)} (${String(r.reason_code ?? 'DISPUTE')})`,
@@ -146,47 +242,317 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         })),
     )
 
-    const dsarRows = await safePlatformQuery<readonly OpsOverviewQueueRow[]>(
+    const dsarQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
-      `SELECT id, request_type, status, received_at
-       FROM data_subject_request
-       WHERE status NOT IN ('COMPLETED', 'REJECTED')
-       ORDER BY received_at ASC
-       LIMIT 20`,
+      `WITH matched AS (
+         SELECT id, request_type, jurisdiction, status, received_at, due_at
+           FROM data_subject_request
+          WHERE status NOT IN ('COMPLETED', 'REJECTED')
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              p.id, p.request_type, p.jurisdiction, p.status, p.received_at, p.due_at
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT id, request_type, jurisdiction, status, received_at, due_at FROM matched ORDER BY received_at ASC LIMIT 20
+         ) p ON true`,
       [],
-      [],
+      EMPTY_UNCAPPED_QUEUE,
       (rows) =>
-        rows.map((r) => ({
+        extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSAR-${String(r.id).slice(0, 8)}`,
           subjectLabel: `${String(r.request_type ?? 'PRIVACY')} · ${String(r.status ?? 'RECEIVED')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: null,
+          jurisdiction: typeof r.jurisdiction === 'string' && r.jurisdiction.trim() ? r.jurisdiction.trim().toUpperCase() : null,
+          statusCode: String(r.status ?? 'RECEIVED'),
+          dueIso: toNullableIso(r.due_at),
         })),
     )
 
     return {
-      activeTenantsCount,
-      inquiriesTodayCount,
+      activeTenantsCount: activeTenants.value,
+      inquiriesTodayCount: inquiriesToday.value,
       modelCostTodayUsd,
       siteAvailabilityText,
-      sreHealthy: true,
+      sreHealthy:
+        activeTenants.state === 'verified' && inquiriesToday.state === 'verified' && costMicros.state === 'verified' && siteStats.state === 'verified',
+      kpiReadStates: {
+        activeTenants: activeTenants.state,
+        inquiriesToday: inquiriesToday.state,
+        modelCostToday: costMicros.state,
+        siteAvailability: siteStats.state,
+      },
+      queueReadStates: {
+        kyb: kybQueue.state,
+        'trust-safety': trustQueue.state,
+        'billing-dispute': ticketQueue.state,
+        'high-risk-payout': disputeQueue.state,
+        'compliance-dsar': dsarQueue.state,
+      },
       queueCounts: {
-        kyb: kybRows.length,
-        'trust-safety': trustRows.length,
-        'billing-dispute': ticketRows.length,
-        'high-risk-payout': disputeRows.length,
-        'compliance-dsar': dsarRows.length,
+        kyb: kybQueue.value.totalCount,
+        'trust-safety': trustQueue.value.totalCount,
+        'billing-dispute': ticketQueue.value.totalCount,
+        'high-risk-payout': disputeQueue.value.totalCount,
+        'compliance-dsar': dsarQueue.value.totalCount,
       },
       queueRows: {
-        kyb: kybRows,
-        'trust-safety': trustRows,
-        'billing-dispute': ticketRows,
-        'high-risk-payout': disputeRows,
-        'compliance-dsar': dsarRows,
+        kyb: kybQueue.value.rows,
+        'trust-safety': trustQueue.value.rows,
+        'billing-dispute': ticketQueue.value.rows,
+        'high-risk-payout': disputeQueue.value.rows,
+        'compliance-dsar': dsarQueue.value.rows,
       },
     }
   })
+}
+
+export interface OpsDsarApiCasePayload {
+  readonly caseId: string
+  readonly tenantId: string
+  readonly tenantName: string
+  readonly primaryDomain: string
+  readonly responsibilityRole: 'CONTROLLER' | 'PROCESSOR'
+  readonly requestKind: 'access' | 'portability' | 'rectification' | 'erasure'
+  readonly regulation: 'GDPR' | 'CCPA' | 'PDPA'
+  readonly subjectMaskedIdentifier: string
+  readonly status: 'pending_verification' | 'verified_ready' | 'completed'
+  readonly dbStatus: string
+  readonly submittedAt: string
+  readonly receivedAt: string
+  readonly statutoryDeadlineAt: string | null
+  readonly dueAt: string | null
+  readonly completedAt: string | null
+  readonly legalHoldActive: boolean
+  readonly verification: {
+    readonly identityVerified: boolean
+    readonly identityProofRef: string | null
+    readonly tenantScopeVerified: boolean
+    readonly lockedTenantId: string
+    readonly verified: boolean
+    readonly verifiedAt: string | null
+  }
+  readonly subsystems: readonly never[]
+}
+
+export interface OpsDsarCasesQueryResult {
+  readonly canWrite: boolean
+  readonly totalCount: number
+  readonly openCount: number
+  readonly cases: readonly OpsDsarApiCasePayload[]
+}
+
+function mapDbDsarRequestKind(raw: string): 'access' | 'portability' | 'rectification' | 'erasure' {
+  const lower = raw.trim().toLowerCase()
+  if (lower === 'portability' || lower === 'rectification' || lower === 'erasure') return lower
+  return 'access'
+}
+
+function mapDbDsarRegulation(jurisdiction: string | null): 'GDPR' | 'CCPA' | 'PDPA' {
+  const upper = (jurisdiction ?? '').trim().toUpperCase()
+  if (upper === 'MY' || upper === 'SG') return 'PDPA'
+  if (upper === 'US') return 'CCPA'
+  return 'GDPR'
+}
+
+function mapDbDsarWorkflowStatus(dbStatus: string, identityVerified: boolean): 'pending_verification' | 'verified_ready' | 'completed' {
+  const upper = dbStatus.trim().toUpperCase()
+  if (upper === 'COMPLETED' || upper === 'REJECTED') return 'completed'
+  return identityVerified ? 'verified_ready' : 'pending_verification'
+}
+
+export async function queryOpsDsarWorkflowCasesFromDb(
+  db: OpsDb,
+  params: {
+    readonly staffId: string
+    readonly canWrite: boolean
+    readonly roleFilter?: string | null
+    readonly kindFilter?: string | null
+    readonly keyword?: string | null
+  },
+): Promise<OpsDsarCasesQueryResult> {
+  return db.asPlatform({ staffId: params.staffId, reason: '运营台读取 DSAR 请求台账与无截断总数' }, async (tx) => {
+    const clauses: string[] = []
+    const values: unknown[] = []
+
+    const roleUpper = (params.roleFilter ?? '').trim().toUpperCase()
+    if (roleUpper === 'CONTROLLER') {
+      clauses.push(`d.controller = 'PLATFORM'`)
+    } else if (roleUpper === 'PROCESSOR') {
+      clauses.push(`d.controller = 'MERCHANT'`)
+    }
+
+    const kindUpper = (params.kindFilter ?? '').trim().toUpperCase()
+    if (kindUpper === 'ACCESS' || kindUpper === 'PORTABILITY' || kindUpper === 'RECTIFICATION' || kindUpper === 'ERASURE') {
+      values.push(kindUpper)
+      clauses.push(`d.request_type = $${values.length}`)
+    }
+
+    const needle = (params.keyword ?? '').trim()
+    if (needle) {
+      values.push(`%${needle}%`)
+      clauses.push(`(t.legal_name ILIKE $${values.length} OR t.slug ILIKE $${values.length} OR d.requester_email ILIKE $${values.length})`)
+    }
+
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+
+    const res = await tx.query<{
+      total_count: number
+      open_count: number
+      id: string | null
+      tenant_id: string | null
+      tenant_name: string | null
+      tenant_slug: string | null
+      primary_domain: string | null
+      request_type: string | null
+      controller: string | null
+      jurisdiction: string | null
+      requester_email: string | null
+      status: string | null
+      received_at: Date | string | null
+      identity_verified_at: Date | string | null
+      due_at: Date | string | null
+      completed_at: Date | string | null
+    }>(
+      `WITH matched AS (
+         SELECT d.id::text AS id,
+                d.tenant_id::text AS tenant_id,
+                t.legal_name AS tenant_name,
+                t.slug AS tenant_slug,
+                (
+                  SELECT sd.hostname
+                    FROM site_domain sd
+                   WHERE sd.tenant_id = d.tenant_id AND sd.is_primary = true AND sd.status <> 'REMOVED'
+                   LIMIT 1
+                ) AS primary_domain,
+                d.request_type,
+                d.controller,
+                d.jurisdiction,
+                d.requester_email,
+                d.status,
+                d.received_at,
+                d.identity_verified_at,
+                d.due_at,
+                d.completed_at
+           FROM data_subject_request d
+           LEFT JOIN tenant t ON t.id = d.tenant_id
+           ${whereSql}
+       )
+       SELECT (SELECT count(*)::int FROM matched) AS total_count,
+              (SELECT count(*) FILTER (WHERE status NOT IN ('COMPLETED', 'REJECTED'))::int FROM matched) AS open_count,
+              p.id,
+              p.tenant_id,
+              p.tenant_name,
+              p.tenant_slug,
+              p.primary_domain,
+              p.request_type,
+              p.controller,
+              p.jurisdiction,
+              p.requester_email,
+              p.status,
+              p.received_at,
+              p.identity_verified_at,
+              p.due_at,
+              p.completed_at
+         FROM (SELECT 1) AS anchor
+         LEFT JOIN LATERAL (
+           SELECT * FROM matched ORDER BY received_at DESC LIMIT 100
+         ) p ON true`,
+      values,
+    )
+
+    const totalCount = Number(res.rows[0]?.total_count ?? 0)
+    const openCount = Number(res.rows[0]?.open_count ?? 0)
+    const cases: OpsDsarApiCasePayload[] = []
+
+    for (const r of res.rows) {
+      if (!r.id || !r.tenant_id) continue
+      const identityVerified = r.identity_verified_at !== null
+      const verifiedAtIso = toNullableIso(r.identity_verified_at)
+      const submittedIso = toIso(r.received_at)
+      const dueIso = toNullableIso(r.due_at)
+      const completedIso = toNullableIso(r.completed_at)
+      const slugFallback = r.tenant_slug ? `${r.tenant_slug}.zhanqun.site` : 'workspace.zhanqun.site'
+
+      cases.push({
+        caseId: r.id,
+        tenantId: r.tenant_id,
+        tenantName: r.tenant_name ?? r.tenant_slug ?? 'Workspace',
+        primaryDomain: r.primary_domain ?? slugFallback,
+        responsibilityRole: r.controller === 'MERCHANT' ? 'PROCESSOR' : 'CONTROLLER',
+        requestKind: mapDbDsarRequestKind(r.request_type ?? 'ACCESS'),
+        regulation: mapDbDsarRegulation(r.jurisdiction),
+        subjectMaskedIdentifier: maskEmailForOps(r.requester_email),
+        status: mapDbDsarWorkflowStatus(r.status ?? 'RECEIVED', identityVerified),
+        dbStatus: r.status ?? 'RECEIVED',
+        submittedAt: submittedIso,
+        receivedAt: submittedIso,
+        statutoryDeadlineAt: dueIso,
+        dueAt: dueIso,
+        completedAt: completedIso,
+        legalHoldActive: false,
+        verification: {
+          identityVerified,
+          identityProofRef: identityVerified ? 'PRF-DB-VERIFIED' : null,
+          tenantScopeVerified: identityVerified,
+          lockedTenantId: r.tenant_id,
+          verified: identityVerified,
+          verifiedAt: verifiedAtIso,
+        },
+        subsystems: [],
+      })
+    }
+
+    return {
+      canWrite: params.canWrite,
+      totalCount,
+      openCount,
+      cases,
+    }
+  })
+}
+
+export async function loadOpsLiveDsarWorkflowSnapshot(params: {
+  readonly staffId: string
+  readonly email: string
+  readonly role: string
+}): Promise<
+  | { readonly mode: 'unconfigured' }
+  | { readonly mode: 'ready'; readonly snapshot: DsarWorkflowSnapshot; readonly totalCount: number; readonly openCount: number }
+  | { readonly mode: 'error' }
+> {
+  if (!hasConfiguredOpsDatabase()) {
+    return { mode: 'unconfigured' }
+  }
+  if (!isValidOpsUuid(params.staffId)) {
+    return { mode: 'error' }
+  }
+  try {
+    const db = await getOpsDb()
+    const staff = await verifyOpsPlatformStaffInDb(db, {
+      staffId: params.staffId,
+      email: params.email,
+      reason: '运营台 /dsar-workflow 专页加载真实 DSAR 台账',
+    })
+    const canWrite = staff.opsRole === 'OPS_RISK' || staff.opsRole === 'OPS_SUPER_ADMIN'
+    const rawResult = await queryOpsDsarWorkflowCasesFromDb(db, {
+      staffId: staff.staffId,
+      canWrite,
+    })
+    const parsed = parseDsarWorkflowSnapshotPayload({ canWrite: rawResult.canWrite, cases: rawResult.cases }, { currentRole: params.role })
+    if (!parsed.ok) {
+      return { mode: 'error' }
+    }
+    return {
+      mode: 'ready',
+      snapshot: parsed.snapshot,
+      totalCount: rawResult.totalCount,
+      openCount: rawResult.openCount,
+    }
+  } catch {
+    return { mode: 'error' }
+  }
 }
 
 export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<OpsLiveSectionData> {
