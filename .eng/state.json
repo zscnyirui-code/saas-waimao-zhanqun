@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7ae1a2a430e3fc988250fb7a1256b0ef1cd6bce05682e9cc8f6f9b739616b6fb",
+  "head": "71e32e4751cac39fda7ed4e19048384a5354b4db122ea8513bfc80dbb6cef1ce",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12351,
+  "seq": 12355,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79288,6 +79288,44 @@
       "title": "买家站 T02 小家电 8 页三语内置模板与条款预览（UI-BY-07b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "TRACK1-TRACK6-REAL-FLOW-FIXES": {
+      "accept": "apps/admin/tests/track1-track6-real-flows.test.ts passes",
+      "attempts": 0,
+      "created_at": "2026-12-23T21:33:59.922Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK1-TRACK6-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Six defects reproduced on e742714 (6/6 new tests red), fixed (6/6 green); production build on PostgreSQL 16 covered signup, sign-in and agency revoke. External providers still missing.",
+          "ts": "2026-12-23T21:34:00.319Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
+      "updated_at": "2026-12-23T21:34:00.319Z"
+    },
+    "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS": {
+      "accept": "ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation",
+      "attempts": 0,
+      "created_at": "2026-12-23T21:17:11.110Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS",
+      "kind": "fix",
+      "module": "A2",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128)",
+      "updated_at": "2026-12-23T21:17:11.110Z"
+    },
     "TRACK2-TEAM-USER-ACCOUNT-TABLE": {
       "accept": "roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification",
       "attempts": 0,
@@ -79319,6 +79357,22 @@
       "status": "ready",
       "title": "Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at",
       "updated_at": "2026-12-23T19:43:56.337Z"
+    },
+    "TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE": {
+      "accept": "OPS:/, OPS:/compliance, and OPS:/dsar-workflow report uncapped data_subject_request counts, never mask query failures as empty verified queues, and filter kyb_case to IN_REVIEW/NEEDS_INFO",
+      "attempts": 0,
+      "created_at": "2026-12-23T21:09:12.689Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter",
+      "updated_at": "2026-12-23T21:09:12.689Z"
     },
     "TRACK4-MARKETING-EVIDENCE-GATES": {
       "attempts": 1,

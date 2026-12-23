@@ -6,6 +6,7 @@ import type { OpsTicketRecord } from '../queues/queues-tickets-model'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
+  type OpsLiveReadState,
   type OpsLiveSectionData,
   type OpsTenantRecord,
   submitOpsGovernanceClientRequest,
@@ -36,6 +37,7 @@ export function OverviewWorkbench({
   const isLive = Boolean(liveData?.connected)
   const isEn = locale === 'en'
   const liveBadge = isEn ? 'Live DB' : '真库已连接'
+  const queryFailedBadge = isEn ? 'Query failed' : '查询失败'
 
   const liveTenants = liveData?.tenants ?? []
   const liveReports = liveData?.reports ?? []
@@ -43,31 +45,68 @@ export function OverviewWorkbench({
   const activeTenantCount = ovMetrics ? ovMetrics.activeTenantsCount : liveTenants.filter((item) => item.status === 'ACTIVE').length
   const openAbuseReports = liveReports.filter((item) => item.status === 'NEW' || item.status === 'IN_REVIEW')
 
+  const resolveQueueReadState = (qId: OverviewQueueId): OpsLiveReadState | 'pending' => {
+    if (!isLive) return 'pending'
+    if (ovMetrics) return ovMetrics.queueReadStates?.[qId] ?? 'verified'
+    if (qId === 'trust-safety' && liveData?.reports !== undefined) return 'verified'
+    return 'pending'
+  }
+
+  const resolveKpiReadState = (key: 'activeTenants' | 'inquiriesToday' | 'modelCostToday' | 'siteAvailability'): OpsLiveReadState | 'pending' => {
+    if (!isLive) return 'pending'
+    if (ovMetrics) return ovMetrics.kpiReadStates?.[key] ?? 'verified'
+    if (key === 'activeTenants' && liveData?.tenants !== undefined) return 'verified'
+    return 'pending'
+  }
+
   const resolveQueueCount = (qId: OverviewQueueId): number => {
     if (ovMetrics) return ovMetrics.queueCounts[qId]
     if (qId === 'trust-safety') return openAbuseReports.length
     return 0
   }
 
-  const liveQueueRows = isLive
-    ? ovMetrics
-      ? ovMetrics.queueRows[activeQueue].map((row) => ({
-          id: row.id,
-          cells: [row.ticketLabel, row.subjectLabel, row.oldestIso, currentQueue.sla, row.ownerLabel ?? wb.common.emptyDash],
-        }))
-      : activeQueue === 'trust-safety'
-        ? openAbuseReports.map((report) => ({
-            id: report.id,
-            cells: [
-              `${report.id.slice(0, 8)} · ${report.source}`,
-              `${report.category} · ${report.targetUrl}`,
-              report.receivedAt,
-              currentQueue.sla,
-              report.assigneeId ?? wb.common.emptyDash,
-            ],
+  const activeQueueReadState = resolveQueueReadState(activeQueue)
+
+  const liveQueueRows =
+    activeQueueReadState === 'verified'
+      ? ovMetrics
+        ? ovMetrics.queueRows[activeQueue].map((row) => ({
+            id: row.id,
+            cells: [row.ticketLabel, row.subjectLabel, row.oldestIso, currentQueue.sla, row.ownerLabel ?? wb.common.emptyDash],
           }))
-        : []
-    : undefined
+        : activeQueue === 'trust-safety'
+          ? openAbuseReports.map((report) => ({
+              id: report.id,
+              cells: [
+                `${report.id.slice(0, 8)} · ${report.source}`,
+                `${report.category} · ${report.targetUrl}`,
+                report.receivedAt,
+                currentQueue.sla,
+                report.assigneeId ?? wb.common.emptyDash,
+              ],
+            }))
+          : []
+      : undefined
+
+  const activeQueueEmptyMessage =
+    activeQueueReadState === 'verified'
+      ? isEn
+        ? '0 open items in the live database.'
+        : '当前数据库实时查询结果：0 条待处理工单。'
+      : activeQueueReadState === 'query_failed'
+        ? isEn
+          ? 'Live database query failed; unable to verify queue items.'
+          : '实时数据库查询失败，暂无法核验当前队列工单。'
+        : ov.queueEmptyRow
+
+  const renderKpiValue = (state: OpsLiveReadState | 'pending', value: string): string => (state === 'verified' ? value : wb.common.emptyDash)
+  const renderKpiBadge = (state: OpsLiveReadState | 'pending'): string =>
+    state === 'verified' ? liveBadge : state === 'query_failed' ? queryFailedBadge : wb.common.pendingBadge
+
+  const activeTenantsKpiState = resolveKpiReadState('activeTenants')
+  const inquiriesTodayKpiState = resolveKpiReadState('inquiriesToday')
+  const modelCostKpiState = resolveKpiReadState('modelCostToday')
+  const siteAvailKpiState = resolveKpiReadState('siteAvailability')
 
   return (
     <div className="space-y-6">
@@ -78,27 +117,29 @@ export function OverviewWorkbench({
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             label={ov.kpis.activeTenants.label}
-            value={isLive ? String(activeTenantCount) : wb.common.emptyDash}
-            badge={isLive ? liveBadge : wb.common.pendingBadge}
-            hint={ov.kpis.activeTenants.hint}
+            value={renderKpiValue(activeTenantsKpiState, String(activeTenantCount))}
+            badge={renderKpiBadge(activeTenantsKpiState)}
+            hint={isLive ? (isEn ? 'Live count from tenant table (ACTIVE)' : '实时汇总自 tenant 表在任活跃租户') : ov.kpis.activeTenants.hint}
           />
           <KpiCard
             label={ov.kpis.inquiriesToday.label}
-            value={isLive ? String(ovMetrics?.inquiriesTodayCount ?? 0) : wb.common.emptyDash}
-            badge={isLive ? liveBadge : wb.common.pendingBadge}
-            hint={ov.kpis.inquiriesToday.hint}
+            value={renderKpiValue(inquiriesTodayKpiState, String(ovMetrics?.inquiriesTodayCount ?? 0))}
+            badge={renderKpiBadge(inquiriesTodayKpiState)}
+            hint={isLive ? (isEn ? 'Live count from inquiry table today' : '实时汇总自 inquiry 表今日入库询盘') : ov.kpis.inquiriesToday.hint}
           />
           <KpiCard
             label={ov.kpis.modelCostToday.label}
-            value={isLive ? (ovMetrics?.modelCostTodayUsd ?? '$0.00') : wb.common.emptyDash}
-            badge={isLive ? liveBadge : wb.common.pendingBadge}
-            hint={ov.kpis.modelCostToday.hint}
+            value={renderKpiValue(modelCostKpiState, ovMetrics?.modelCostTodayUsd ?? '$0.00')}
+            badge={renderKpiBadge(modelCostKpiState)}
+            hint={isLive ? (isEn ? 'Live sum from usage_charge table today' : '实时汇总自 usage_charge 表今日计量费用') : ov.kpis.modelCostToday.hint}
           />
           <KpiCard
             label={ov.kpis.siteAvailability.label}
-            value={isLive ? (ovMetrics?.siteAvailabilityText ?? '100%') : wb.common.emptyDash}
-            badge={isLive ? liveBadge : wb.common.pendingBadge}
-            hint={ov.kpis.siteAvailability.hint}
+            value={renderKpiValue(siteAvailKpiState, ovMetrics?.siteAvailabilityText ?? '100%')}
+            badge={renderKpiBadge(siteAvailKpiState)}
+            hint={
+              isLive ? (isEn ? 'Target SLA ≥ 99.9% · live site release ratio' : '目标 SLA ≥ 99.9% · 实时读取 site 发布在线比') : ov.kpis.siteAvailability.hint
+            }
           />
         </div>
       </section>
@@ -116,12 +157,15 @@ export function OverviewWorkbench({
           {OVERVIEW_QUEUE_ORDER.map((queueId) => {
             const q = ov.queues[queueId]
             const isSelected = activeQueue === queueId
-            const isLiveQueue = isLive && (Boolean(ovMetrics) || queueId === 'trust-safety')
+            const qState = resolveQueueReadState(queueId)
+            const badgeTone = qState === 'verified' ? 'ok' : qState === 'query_failed' ? 'danger' : isSelected ? 'info' : 'pending'
+            const badgeLabel = qState === 'verified' ? liveBadge : qState === 'query_failed' ? queryFailedBadge : wb.common.pendingBadge
             return (
               <button
                 key={queueId}
                 type="button"
                 data-ops-queue-tab={queueId}
+                data-ops-queue-state={qState}
                 aria-pressed={isSelected}
                 onClick={() => setActiveQueue(queueId)}
                 className={`ui-interactive flex min-h-11 min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card)] border p-3.5 text-left shadow-[var(--shadow-card)] ${
@@ -130,9 +174,9 @@ export function OverviewWorkbench({
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium text-ink">{q.label}</span>
-                  <StatusBadge tone={isLiveQueue ? 'ok' : isSelected ? 'info' : 'pending'}>{isLiveQueue ? liveBadge : wb.common.pendingBadge}</StatusBadge>
+                  <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
                 </div>
-                <span className="type-metric text-ink">{isLiveQueue ? String(resolveQueueCount(queueId)) : wb.common.emptyDash}</span>
+                <span className="type-metric text-ink">{qState === 'verified' ? String(resolveQueueCount(queueId)) : wb.common.emptyDash}</span>
                 <span className="text-xs text-ink-muted">{q.sla}</span>
               </button>
             )
@@ -141,6 +185,7 @@ export function OverviewWorkbench({
 
         <div
           data-ops-active-queue={activeQueue}
+          data-ops-active-queue-state={activeQueueReadState}
           className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -162,12 +207,19 @@ export function OverviewWorkbench({
           <ResponsiveTable
             caption={`${ov.queueTableCaption} · ${currentQueue.label}`}
             columns={[ov.queueCols.ticket, ov.queueCols.subject, ov.queueCols.oldest, ov.queueCols.sla, ov.queueCols.owner]}
-            emptyMessage={ov.queueEmptyRow}
+            emptyMessage={activeQueueEmptyMessage}
             rows={liveQueueRows}
           />
         </div>
 
-        <FiveQueuesPanel locale={locale} isLiveConnected={isLive} items={queueItems} liveReports={liveData?.reports} nowMs={nowMs} />
+        <FiveQueuesPanel
+          locale={locale}
+          isLiveConnected={isLive}
+          items={queueItems}
+          liveReports={liveData?.reports}
+          liveOverviewMetrics={ovMetrics}
+          nowMs={nowMs}
+        />
       </section>
 
       <section aria-labelledby="ops-overview-alerts" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

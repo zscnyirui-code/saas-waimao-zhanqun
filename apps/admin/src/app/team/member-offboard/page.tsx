@@ -8,7 +8,8 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { buildOffboardScopeKey, normalizeMemberStatus, normalizeOffboardRole, type OffboardWorkspaceSnapshotInput } from './member-offboard-model'
+import { loadMemberOffboardSnapshotFromDb } from '@/server/team-members-pg'
+import { buildOffboardScopeKey, type OffboardWorkspaceSnapshotInput } from './member-offboard-model'
 import { MemberOffboardWorkbench } from './member-offboard-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -26,43 +27,7 @@ export default async function MemberOffboardPage() {
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
-      initialSnapshot = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-        const memberRows = await tx.query<{
-          user_id: string
-          display_name: string | null
-          email: string
-          role: string
-          status: string
-          suspended_at: string | null
-        }>(
-          `SELECT m.user_id, u.display_name, u.email, m.role, m.status, m.suspended_at::text AS suspended_at
-           FROM membership m
-           JOIN user_account u ON u.id = m.user_id
-           WHERE m.tenant_id = $1
-           ORDER BY m.created_at ASC`,
-          [session.tenantId],
-        )
-
-        const currentRow = memberRows.rows.find((row) => row.user_id === session.userId && row.status === 'ACTIVE')
-        const actorRole = normalizeOffboardRole(currentRow?.role ?? 'VIEWER')
-
-        return {
-          actorRole,
-          actorMemberId: session.userId,
-          workspaceId: session.tenantId,
-          members: memberRows.rows.map((row) => ({
-            id: row.user_id,
-            displayName: row.display_name ?? row.email,
-            email: row.email,
-            role: normalizeOffboardRole(row.role),
-            status: normalizeMemberStatus(row.status),
-            version: 1,
-            workspaceId: session.tenantId,
-            isCurrentUser: row.user_id === session.userId,
-            offboardedAtIso: row.suspended_at,
-          })),
-        } satisfies OffboardWorkspaceSnapshotInput
-      })
+      initialSnapshot = (await loadMemberOffboardSnapshotFromDb(db, session)) ?? undefined
     } catch {
       initialSnapshot = undefined
     }
