@@ -15,7 +15,7 @@
     {
       "op": "task_note",
       "id": "TURNSTILE-LIVE-INQUIRIES",
-      "text": "Published sites refused every inquiry because no Turnstile keys could be configured and only a sandbox checker existed. Driven in a sandbox with Cloudflare's official test keys and its real verification service: inquiry accepted and stored for that tenant only, forged token refused. Needs the owner's site key and secret key."
+      "text": "Published sites refused every inquiry because no Turnstile keys could be configured and only a sandbox checker existed. Driven in a sandbox against Cloudflare's real verification service: with its always-pass test keys a browser inquiry was accepted and stored for that tenant only; with its always-fail test secret the inquiry got 403 and nothing was stored. Real keys not tested. Needs the owner's site key and secret key."
     },
     {
       "op": "changelog",
