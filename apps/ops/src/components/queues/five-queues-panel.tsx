@@ -1,7 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
-import type { OpsAbuseReportRecord } from '../workbench/ops-live-client'
+import type { OpsAbuseReportRecord, OpsLiveReadState, OpsOverviewLiveMetrics } from '../workbench/ops-live-client'
 import { type BadgeTone, ResponsiveTable, StatusBadge } from '../workbench/primitives'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
@@ -87,52 +87,115 @@ export interface FiveQueuesPanelProps {
   readonly isLiveConnected?: boolean
   readonly items?: readonly OpsTicketRecord[]
   readonly liveReports?: readonly OpsAbuseReportRecord[]
+  readonly liveOverviewMetrics?: OpsOverviewLiveMetrics
   readonly defaultQueue?: OpsFiveQueueKey
   readonly nowMs?: number
 }
 
-export function FiveQueuesPanel({ locale, isLiveConnected = false, items, liveReports, defaultQueue = 'kyb_verification', nowMs }: FiveQueuesPanelProps) {
+const FIVE_QUEUE_TO_OVERVIEW_ID = {
+  kyb_verification: 'kyb',
+  abuse_risk: 'trust-safety',
+  merchant_support: 'billing-dispute',
+  chargeback_dispute: 'high-risk-payout',
+  privacy_compliance: 'compliance-dsar',
+} as const
+
+export function FiveQueuesPanel({
+  locale,
+  isLiveConnected = false,
+  items,
+  liveReports,
+  liveOverviewMetrics,
+  defaultQueue = 'kyb_verification',
+  nowMs,
+}: FiveQueuesPanelProps) {
   const isEn = locale === 'en'
   const copy = isEn ? enCopy : zhCopy
   const fq = copy.fiveQueues
+  const queryFailedBadge = isEn ? 'Query failed' : '查询失败'
   const [activeQueue, setActiveQueue] = useState<OpsFiveQueueKey>(defaultQueue)
 
   const hasExplicitItems = items !== undefined
   const openReports = (liveReports ?? []).filter((report) => report.status === 'NEW' || report.status === 'IN_REVIEW')
 
-  const derivedReportTickets: readonly OpsTicketRecord[] =
+  const derivedLiveTickets: readonly OpsTicketRecord[] =
     !hasExplicitItems && isLiveConnected
-      ? openReports.map((report) =>
-          createOpsTicketRecord({
-            ticketId: report.id,
-            tenantId: report.tenantId ?? 'tenant-unlinked',
-            queue: 'abuse_risk',
-            subject: `${report.category} · ${report.targetUrl}`,
-            createdAt: report.receivedAt,
-            status: report.status === 'IN_REVIEW' ? 'in_progress' : 'unassigned',
-            assigneeStaffId: report.assigneeId,
-            assigneeDisplayName: report.assigneeId,
-          }),
-        )
+      ? liveOverviewMetrics
+        ? OPS_FIVE_QUEUE_KEYS.flatMap((qKey) => {
+            const ovId = FIVE_QUEUE_TO_OVERVIEW_ID[qKey]
+            const readState = liveOverviewMetrics.queueReadStates?.[ovId] ?? 'verified'
+            if (readState !== 'verified') return []
+            return liveOverviewMetrics.queueRows[ovId].map((row) =>
+              createOpsTicketRecord({
+                ticketId: row.ticketLabel,
+                tenantId: 'tenant-lookup',
+                queue: qKey,
+                subject: row.subjectLabel,
+                createdAt: row.oldestIso,
+                status: row.ownerLabel ? 'in_progress' : 'unassigned',
+                assigneeStaffId: row.ownerLabel,
+                assigneeDisplayName: row.ownerLabel,
+              }),
+            )
+          })
+        : openReports.map((report) =>
+            createOpsTicketRecord({
+              ticketId: report.id,
+              tenantId: report.tenantId ?? 'tenant-unlinked',
+              queue: 'abuse_risk',
+              subject: `${report.category} · ${report.targetUrl}`,
+              createdAt: report.receivedAt,
+              status: report.status === 'IN_REVIEW' ? 'in_progress' : 'unassigned',
+              assigneeStaffId: report.assigneeId,
+              assigneeDisplayName: report.assigneeId,
+            }),
+          )
       : []
 
-  const effectiveItems = hasExplicitItems ? items : derivedReportTickets
+  const effectiveItems = hasExplicitItems ? items : derivedLiveTickets
   const effectiveConnected = hasExplicitItems || isLiveConnected
   const connectedQueues = hasExplicitItems
     ? undefined
-    : isLiveConnected && liveReports !== undefined
-      ? new Set<OpsFiveQueueKey>(['abuse_risk'])
-      : new Set<OpsFiveQueueKey>()
+    : isLiveConnected && liveOverviewMetrics
+      ? new Set<OpsFiveQueueKey>(
+          OPS_FIVE_QUEUE_KEYS.filter((qKey) => (liveOverviewMetrics.queueReadStates?.[FIVE_QUEUE_TO_OVERVIEW_ID[qKey]] ?? 'verified') === 'verified'),
+        )
+      : isLiveConnected && liveReports !== undefined
+        ? new Set<OpsFiveQueueKey>(['abuse_risk'])
+        : new Set<OpsFiveQueueKey>()
 
-  const queueCounts = computeFiveQueueCounts({
+  const baseQueueCounts = computeFiveQueueCounts({
     connected: effectiveConnected,
     items: effectiveItems,
     connectedQueues,
   })
 
+  const resolveFiveQueueReadState = (qKey: OpsFiveQueueKey): OpsLiveReadState | 'pending' => {
+    if (hasExplicitItems) return 'verified'
+    if (!isLiveConnected) return 'pending'
+    if (liveOverviewMetrics) return liveOverviewMetrics.queueReadStates?.[FIVE_QUEUE_TO_OVERVIEW_ID[qKey]] ?? 'verified'
+    return connectedQueues?.has(qKey) ? 'verified' : 'pending'
+  }
+
+  const queueCounts =
+    !hasExplicitItems && isLiveConnected && liveOverviewMetrics
+      ? (Object.fromEntries(
+          OPS_FIVE_QUEUE_KEYS.map((qKey) => {
+            const ovId = FIVE_QUEUE_TO_OVERVIEW_ID[qKey]
+            const readState = resolveFiveQueueReadState(qKey)
+            if (readState === 'verified') {
+              const uncapped = liveOverviewMetrics.queueCounts[ovId]
+              return [qKey, { connected: true, count: uncapped, badgeText: String(uncapped) }]
+            }
+            return [qKey, { connected: false, count: null, badgeText: '—' }]
+          }),
+        ) as typeof baseQueueCounts)
+      : baseQueueCounts
+
   const effectiveNowMs = nowMs ?? Date.now()
   const activeTabCopy = fq.tabs[activeQueue]
   const activeQueueCountInfo = queueCounts[activeQueue]
+  const activeQueueReadState = resolveFiveQueueReadState(activeQueue)
   const activeItems = effectiveItems.filter((item) => item.queue === activeQueue && item.status !== 'resolved')
 
   const tableRows = activeQueueCountInfo.connected
@@ -206,7 +269,13 @@ export function FiveQueuesPanel({ locale, isLiveConnected = false, items, liveRe
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-sm font-semibold text-ink">{tabCopy.label}</span>
-                <StatusBadge tone={countEntry.connected ? 'ok' : 'pending'}>{countEntry.connected ? fq.liveSourceBadge : fq.pendingSourceBadge}</StatusBadge>
+                <StatusBadge tone={countEntry.connected ? 'ok' : resolveFiveQueueReadState(queueKey) === 'query_failed' ? 'danger' : 'pending'}>
+                  {countEntry.connected
+                    ? fq.liveSourceBadge
+                    : resolveFiveQueueReadState(queueKey) === 'query_failed'
+                      ? queryFailedBadge
+                      : fq.pendingSourceBadge}
+                </StatusBadge>
               </div>
               <span data-five-queue-count={queueKey} className="type-metric text-ink">
                 {countEntry.badgeText}
@@ -237,7 +306,15 @@ export function FiveQueuesPanel({ locale, isLiveConnected = false, items, liveRe
         <ResponsiveTable
           caption={`${fq.sectionTitle} · ${activeTabCopy.label}`}
           columns={[fq.cols.ticketId, fq.cols.subject, fq.cols.createdAt, fq.cols.sla, fq.cols.assignee]}
-          emptyMessage={activeQueueCountInfo.connected ? fq.emptyConnected : fq.emptyDisconnected}
+          emptyMessage={
+            activeQueueCountInfo.connected
+              ? fq.emptyConnected
+              : activeQueueReadState === 'query_failed'
+                ? isEn
+                  ? 'Live database query failed; queue count cannot be verified.'
+                  : '实时数据库查询失败，暂无法核验当前队列工单。'
+                : fq.emptyDisconnected
+          }
           rows={tableRows}
         />
       </div>

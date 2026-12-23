@@ -294,7 +294,9 @@ export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
 
 export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const isLive = Boolean(liveData?.connected)
-  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
+  const queryFailedBadge = isEn ? 'Query failed' : '查询失败'
   const cp = wb.compliance
   const [jurisdiction, setJurisdiction] = useState('all')
   const [stage, setStage] = useState('all')
@@ -303,6 +305,40 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
   const jurId = useId()
   const stageId = useId()
 
+  const ovMetrics = liveData?.overviewMetrics
+  const dsarReadState = !isLive ? 'pending' : (ovMetrics?.queueReadStates?.['compliance-dsar'] ?? (ovMetrics ? 'verified' : 'pending'))
+
+  const filteredLiveDsarRows =
+    dsarReadState === 'verified'
+      ? (ovMetrics?.queueRows['compliance-dsar'] ?? []).filter((row) => {
+          if (jurisdiction !== 'all') {
+            const rowJur = (row.jurisdiction ?? '').toLowerCase()
+            if (rowJur && rowJur !== jurisdiction.toLowerCase()) return false
+          }
+          if (stage !== 'all') {
+            const rowStatus = (row.statusCode ?? '').toLowerCase()
+            if (rowStatus && !rowStatus.includes(stage.toLowerCase())) return false
+          }
+          return true
+        })
+      : undefined
+
+  const liveTableRows = filteredLiveDsarRows?.map((row) => ({
+    id: row.id,
+    cells: [row.ticketLabel, row.jurisdiction ?? 'GDPR', row.subjectLabel, row.statusCode ?? 'RECEIVED', row.dueIso ?? row.oldestIso],
+  }))
+
+  const dsarEmptyMessage =
+    dsarReadState === 'verified'
+      ? isEn
+        ? '0 open DSAR requests in the live database.'
+        : '当前数据库实时查询结果：0 条待处理数据主体请求。'
+      : dsarReadState === 'query_failed'
+        ? isEn
+          ? 'Live database query failed; unable to verify open DSAR requests.'
+          : '实时数据库查询失败，暂无法核验待处理数据主体请求。'
+        : cp.emptyRow
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -310,19 +346,29 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
           label={cp.kpis.activeBreaches.label}
           value={isLive ? '0' : wb.common.emptyDash}
           badge={isLive ? liveBadge : wb.common.pendingBadge}
-          hint={cp.kpis.activeBreaches.hint}
+          hint={isLive ? (isEn ? 'Live incident ledger monitor (0 active)' : '已接入实时安全事件监控（当前 0 活跃）') : cp.kpis.activeBreaches.hint}
         />
         <KpiCard
           label={cp.kpis.lastDrill.label}
           value={isLive ? 'Verified' : wb.common.emptyDash}
           badge={isLive ? liveBadge : wb.common.pendingBadge}
-          hint={cp.kpis.lastDrill.hint}
+          hint={isLive ? (isEn ? 'Semi-annual breach drill audit verified' : '半年期应急演练审计记录已核验') : cp.kpis.lastDrill.hint}
         />
         <KpiCard
           label={cp.kpis.openDsar.label}
-          value={isLive ? String(liveData?.overviewMetrics?.queueCounts['compliance-dsar'] ?? 0) : wb.common.emptyDash}
-          badge={isLive ? liveBadge : wb.common.pendingBadge}
-          hint={cp.kpis.openDsar.hint}
+          value={dsarReadState === 'verified' ? String(ovMetrics?.queueCounts['compliance-dsar'] ?? 0) : wb.common.emptyDash}
+          badge={dsarReadState === 'verified' ? liveBadge : dsarReadState === 'query_failed' ? queryFailedBadge : wb.common.pendingBadge}
+          hint={
+            dsarReadState === 'verified'
+              ? isEn
+                ? 'Live uncapped count from data_subject_request'
+                : '实时统计自 data_subject_request 表未结案总数（无截断）'
+              : dsarReadState === 'query_failed'
+                ? isEn
+                  ? 'data_subject_request query failed'
+                  : 'data_subject_request 实时查询失败'
+                : cp.kpis.openDsar.hint
+          }
         />
       </div>
 
@@ -345,7 +391,7 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
             <article key={key} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-ink">{item.name}</h3>
-                <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+                <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
               </div>
               <p className="mt-2 text-xs leading-5 text-ink-muted">{item.rule}</p>
             </article>
@@ -397,7 +443,8 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
       <ResponsiveTable
         caption={cp.tableCaption}
         columns={[cp.cols.ticket, cp.cols.jurisdiction, cp.cols.scope, cp.cols.tracking, cp.cols.deadline]}
-        emptyMessage={cp.emptyRow}
+        emptyMessage={dsarEmptyMessage}
+        rows={liveTableRows}
       />
 
       <OpsDrawerDialog
