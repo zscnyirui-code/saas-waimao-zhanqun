@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | P0 | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation |
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | P0 | Fix team SSR queries to join real user_account table instead of nonexistent app_user | roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification |
 | TRACK3-OPS-DSAR-REAL-TABLE | P0 | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test |
