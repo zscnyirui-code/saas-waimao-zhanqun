@@ -578,6 +578,7 @@ export function resolveOverrunDecisionReceipt(hold: OverrunHoldItem, action: 'ap
     decision,
     taskName: hold.taskName,
     taskRef,
+    currency: hold.currency,
     originalEstimateCents: hold.originalEstimateCents,
     actualSpentCents: hold.actualSpentCents,
     effectiveCapCents,
