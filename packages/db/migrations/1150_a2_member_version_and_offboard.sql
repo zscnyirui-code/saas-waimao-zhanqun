@@ -1,4 +1,4 @@
--- 1080_a2_member_version_and_offboard.sql
+-- 1150_a2_member_version_and_offboard.sql
 -- Track 2 A2 (#127 ADMIN:/team/member-offboard & #128 ADMIN:/team/roles-invite):
 -- 1) membership.version 乐观锁版本号（从 1 起单调递增），防并发角色任免与离任交接互相覆盖；
 -- 2) a2_revoke_offboarded_member_sessions(uuid, text)：在成员已被停用或移出本租户后，若其在全平台已无任何在任 ACTIVE 成员身份，立即吊销其活跃 ADMIN 会话（严守 R-037 最小权限）。

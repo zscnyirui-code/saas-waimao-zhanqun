@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK2-MIGRATION-1150-RENUMBER",
+      "title": "Renumber unapplied A2 offboard migration from 1080 to 1150 (> 1140) to unblock live deploy.yml",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [
+        "TRACK2-TEAM-OFFBOARD-AND-INVITATIONS"
+      ],
+      "accept": "packages/db/migrations/1150_a2_member_version_and_offboard.sql strictly follows 1140_r3_marketing_evidence.sql so migrateUp passes monotonic ordering check and deploy.yml succeeds"
+    }
+  ]
+}
