@@ -6,6 +6,7 @@ import { resolveLegalDoc, WwwLegalPage } from '@/components/www-legal-page'
 import { getWwwCopy } from '@/components/www-shell'
 
 import { resolveWwwAdminUrl } from '@/server/admin-url'
+import { resolveApprovedLegalEdition } from '@/server/legal-edition'
 
 const ADMIN_URL = resolveWwwAdminUrl()
 
@@ -25,6 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ doc?: str
 /**
  * F01 平台官网法律文档路由（/legal/[[...doc]]）：
  * 覆盖 terms / privacy / dpa / ai / aup 与缺失/不可用兜底态。
+ * 任何伪造或格式非法的 `?version=` 一律返回 404，严禁回显未核验参数。
  */
 export default async function LegalDocRoute({
   params,
@@ -43,9 +45,9 @@ export default async function LegalDocRoute({
   if (resolution.status === 'unavailable') {
     notFound()
   }
-  const rawVersion = Array.isArray(resolvedSearch.version) ? resolvedSearch.version[0] : resolvedSearch.version
-  const trimmedVersion = typeof rawVersion === 'string' ? rawVersion.trim() : ''
-  if (trimmedVersion && !/^[A-Za-z0-9._-]{1,64}$/.test(trimmedVersion)) {
+
+  const edition = resolveApprovedLegalEdition(resolution.slug, resolvedSearch.version)
+  if (edition.status === 'not_found') {
     notFound()
   }
 
@@ -53,7 +55,7 @@ export default async function LegalDocRoute({
     <WwwLegalPage
       locale={locale}
       docSegments={resolvedParams.doc}
-      requestedVersion={trimmedVersion || null}
+      requestedVersion={edition.version}
       adminUrl={ADMIN_URL}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
