@@ -99,62 +99,163 @@ export const EXTENSION_CATALOG: readonly {
   },
 ]
 
-export async function loadR4PartnersAndExtensions(session: AdminSession) {
+export type CommissionPolicyReadState = 'verified' | 'missing_row' | 'query_failed'
+export type TenantDomainReadState = 'verified' | 'query_failed'
+
+export interface R4PartnerRecord {
+  readonly id: string
+  readonly agencyName: string
+  readonly agencyContactEmail: string
+  readonly accessScope: string
+  readonly whiteLabelDomain: string | null
+  readonly revenueShareBps: number
+  readonly status: string
+}
+
+export interface R4BrandRecord {
+  readonly id: string
+  readonly brandCode: string
+  readonly brandName: string
+  readonly tone: string
+  readonly isPrimary: boolean
+}
+
+export interface R4PartnersAndExtensionsSnapshot {
+  readonly partners: readonly R4PartnerRecord[]
+  readonly partnersReadState: TenantDomainReadState
+  readonly brands: readonly R4BrandRecord[]
+  readonly brandsReadState: TenantDomainReadState
+  readonly enabledMap: Readonly<Record<string, boolean>>
+  readonly extensionsReadState: TenantDomainReadState
+  readonly commissionPolicyState: CommissionPolicyReadState
+  readonly commissionPolicyReadable: boolean
+  readonly commissionEnabled: boolean | null
+  readonly commissionRateBps: number | null
+  readonly commissionCollectionMode: string
+  readonly commissionAdvanceNoticeDays: number | null
+}
+
+/**
+ * 故障隔离聚合读取（Dot5 #1834）：
+ * - 平台佣金策略（platform_commission_config）与租户代理商、多品牌、扩展能力分别在独立只读事务中读取；
+ * - 佣金策略缺行或查询异常绝不清空已存代理商、多品牌或已启用扩展，严格区分 verified / missing_row / query_failed 三态；
+ * - 扩展表自身读取异常时标记 extensionsReadState = 'query_failed'，页面禁止以默认假状态（未启用）开放修改按钮。
+ */
+export async function loadR4PartnersAndExtensions(session: AdminSession): Promise<R4PartnersAndExtensionsSnapshot> {
+  let db: Awaited<ReturnType<typeof getDb>>
   try {
-    const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const partners = await tx.query<Record<string, unknown>>(
-        'SELECT id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status FROM partner_agency_link WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
-        [session.tenantId],
-      )
-      const brands = await tx.query<Record<string, unknown>>(
-        'SELECT id, brand_code, brand_name, tone, is_primary FROM tenant_brand_profile WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
-        [session.tenantId],
-      )
-      const exts = await tx.query<{ capability_code: string; enabled: boolean }>(
-        'SELECT capability_code, enabled FROM tenant_extension_capability WHERE tenant_id = $1::uuid',
-        [session.tenantId],
-      )
-      const comm = await tx.query<{ commission_enabled: boolean; default_rate_bps: number; collection_mode: string; advance_notice_days: number }>(
-        'SELECT commission_enabled, default_rate_bps, collection_mode, advance_notice_days FROM platform_commission_config LIMIT 1',
-      )
-      const enabledMap = new Map(exts.rows.map((r) => [r.capability_code, Boolean(r.enabled)]))
-      const commRow = comm.rows[0]
-      return {
-        partners: partners.rows.map((r) => ({
-          id: String(r.id),
-          agencyName: String(r.agency_name),
-          agencyContactEmail: String(r.agency_contact_email),
-          accessScope: String(r.access_scope),
-          whiteLabelDomain: typeof r.white_label_domain === 'string' ? r.white_label_domain : null,
-          revenueShareBps: Number(r.revenue_share_bps ?? 1500),
-          status: String(r.status),
-        })),
-        brands: brands.rows.map((r) => ({
-          id: String(r.id),
-          brandCode: String(r.brand_code),
-          brandName: String(r.brand_name),
-          tone: String(r.tone),
-          isPrimary: Boolean(r.is_primary),
-        })),
-        enabledMap: Object.fromEntries(enabledMap),
-        commissionPolicyReadable: Boolean(commRow),
-        commissionEnabled: Boolean(commRow?.commission_enabled ?? false),
-        commissionRateBps: Number(commRow?.default_rate_bps ?? 0),
-        commissionCollectionMode: String(commRow?.collection_mode ?? 'DISABLED'),
-        commissionAdvanceNoticeDays: Number(commRow?.advance_notice_days ?? 30),
-      }
-    })
+    db = await getDb()
   } catch {
     return {
       partners: [],
+      partnersReadState: 'query_failed',
       brands: [],
+      brandsReadState: 'query_failed',
       enabledMap: {},
+      extensionsReadState: 'query_failed',
+      commissionPolicyState: 'query_failed',
       commissionPolicyReadable: false,
-      commissionEnabled: false,
-      commissionRateBps: 0,
+      commissionEnabled: null,
+      commissionRateBps: null,
       commissionCollectionMode: 'UNKNOWN',
-      commissionAdvanceNoticeDays: 30,
+      commissionAdvanceNoticeDays: null,
     }
+  }
+
+  const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const, readOnly: true }
+
+  let partners: R4PartnerRecord[] = []
+  let partnersReadState: TenantDomainReadState = 'verified'
+  try {
+    const res = await db.asTenant(ctx, (tx) =>
+      tx.query<Record<string, unknown>>(
+        'SELECT id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status FROM partner_agency_link WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
+        [session.tenantId],
+      ),
+    )
+    partners = res.rows.map((r) => ({
+      id: String(r.id),
+      agencyName: String(r.agency_name),
+      agencyContactEmail: String(r.agency_contact_email),
+      accessScope: String(r.access_scope),
+      whiteLabelDomain: typeof r.white_label_domain === 'string' ? r.white_label_domain : null,
+      revenueShareBps: Number(r.revenue_share_bps ?? 1500),
+      status: String(r.status),
+    }))
+  } catch {
+    partnersReadState = 'query_failed'
+  }
+
+  let brands: R4BrandRecord[] = []
+  let brandsReadState: TenantDomainReadState = 'verified'
+  try {
+    const res = await db.asTenant(ctx, (tx) =>
+      tx.query<Record<string, unknown>>(
+        'SELECT id, brand_code, brand_name, tone, is_primary FROM tenant_brand_profile WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
+        [session.tenantId],
+      ),
+    )
+    brands = res.rows.map((r) => ({
+      id: String(r.id),
+      brandCode: String(r.brand_code),
+      brandName: String(r.brand_name),
+      tone: String(r.tone),
+      isPrimary: Boolean(r.is_primary),
+    }))
+  } catch {
+    brandsReadState = 'query_failed'
+  }
+
+  let enabledMap: Record<string, boolean> = {}
+  let extensionsReadState: TenantDomainReadState = 'verified'
+  try {
+    const res = await db.asTenant(ctx, (tx) =>
+      tx.query<{ capability_code: string; enabled: boolean }>('SELECT capability_code, enabled FROM tenant_extension_capability WHERE tenant_id = $1::uuid', [
+        session.tenantId,
+      ]),
+    )
+    enabledMap = Object.fromEntries(res.rows.map((r) => [r.capability_code, Boolean(r.enabled)]))
+  } catch {
+    extensionsReadState = 'query_failed'
+  }
+
+  let commissionPolicyState: CommissionPolicyReadState = 'missing_row'
+  let commissionEnabled: boolean | null = null
+  let commissionRateBps: number | null = null
+  let commissionCollectionMode = 'UNKNOWN'
+  let commissionAdvanceNoticeDays: number | null = null
+  try {
+    const res = await db.asTenant(ctx, (tx) =>
+      tx.query<{ commission_enabled: boolean; default_rate_bps: number; collection_mode: string; advance_notice_days: number }>(
+        'SELECT commission_enabled, default_rate_bps, collection_mode, advance_notice_days FROM platform_commission_config LIMIT 1',
+      ),
+    )
+    const commRow = res.rows[0]
+    if (commRow) {
+      commissionPolicyState = 'verified'
+      commissionEnabled = Boolean(commRow.commission_enabled)
+      commissionRateBps = Number(commRow.default_rate_bps)
+      commissionCollectionMode = String(commRow.collection_mode)
+      commissionAdvanceNoticeDays = Number(commRow.advance_notice_days)
+    } else {
+      commissionPolicyState = 'missing_row'
+    }
+  } catch {
+    commissionPolicyState = 'query_failed'
+  }
+
+  return {
+    partners,
+    partnersReadState,
+    brands,
+    brandsReadState,
+    enabledMap,
+    extensionsReadState,
+    commissionPolicyState,
+    commissionPolicyReadable: commissionPolicyState === 'verified',
+    commissionEnabled,
+    commissionRateBps,
+    commissionCollectionMode,
+    commissionAdvanceNoticeDays,
   }
 }

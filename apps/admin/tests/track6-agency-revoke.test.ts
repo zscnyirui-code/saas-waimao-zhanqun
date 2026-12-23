@@ -5,6 +5,7 @@ const mockGetDb = vi.fn()
 
 vi.mock('@/server/session', () => ({
   currentSession: () => mockCurrentSession(),
+  requireSession: () => mockCurrentSession(),
 }))
 
 vi.mock('@/server/db', () => ({
@@ -12,6 +13,7 @@ vi.mock('@/server/db', () => ({
 }))
 
 import { POST } from '@/app/api/r4/partners/route'
+import { loadR4PartnersAndExtensions } from '@/server/r4-partner-extensions-store'
 
 const SESSION = {
   tenantId: '11111111-1111-4111-8111-111111111111',
@@ -28,7 +30,7 @@ function makeFormRequest(fields: Record<string, string>) {
   })
 }
 
-describe('Track 6 P0: agency grant & revocation role boundaries', () => {
+describe('Track 6 P0: agency grant, revocation & E5/extension fault isolation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockCurrentSession.mockResolvedValue(SESSION)
@@ -131,5 +133,71 @@ describe('Track 6 P0: agency grant & revocation role boundaries', () => {
     )
     expect(res.status).toBe(404)
     expect((await res.json()).code).toBe('partner_link_not_found')
+  })
+
+  it('isolates commission policy states (verified OFF, missing_row, query_failed) without wiping saved brands or enabled extensions', async () => {
+    let commMode: 'verified_off' | 'missing' | 'fail' = 'verified_off'
+    let extFail = false
+
+    mockGetDb.mockResolvedValue({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: (sql: string) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({
+          query: async (sql: string) => {
+            if (sql.includes('FROM tenant_brand_profile')) {
+              return {
+                rows: [{ id: 'b-1', brand_code: 'northlight', brand_name: 'Northlight', tone: 'TECHNICAL', is_primary: true }],
+              }
+            }
+            if (sql.includes('FROM tenant_extension_capability')) {
+              if (extFail) throw new Error('simulated extension query failure')
+              return {
+                rows: [{ capability_code: 'A6_12_ZALO_NOTIFY', enabled: true }],
+              }
+            }
+            if (sql.includes('FROM platform_commission_config')) {
+              if (commMode === 'fail') throw new Error('simulated policy table error')
+              if (commMode === 'missing') return { rows: [] }
+              return {
+                rows: [{ commission_enabled: false, default_rate_bps: 0, collection_mode: 'DISABLED', advance_notice_days: 30 }],
+              }
+            }
+            return { rows: [] }
+          },
+        }),
+    })
+
+    // 1) Verified OFF row
+    const s1 = await loadR4PartnersAndExtensions(SESSION)
+    expect(s1.commissionPolicyState).toBe('verified')
+    expect(s1.commissionEnabled).toBe(false)
+    expect(s1.commissionRateBps).toBe(0)
+    expect(s1.brands).toHaveLength(1)
+    expect(s1.enabledMap.A6_12_ZALO_NOTIFY).toBe(true)
+
+    // 2) Missing policy row -> unverified, saved brand & enabled extension preserved
+    commMode = 'missing'
+    const s2 = await loadR4PartnersAndExtensions(SESSION)
+    expect(s2.commissionPolicyState).toBe('missing_row')
+    expect(s2.commissionPolicyReadable).toBe(false)
+    expect(s2.commissionEnabled).toBeNull()
+    expect(s2.brands).toHaveLength(1)
+    expect(s2.enabledMap.A6_12_ZALO_NOTIFY).toBe(true)
+
+    // 3) Policy query failure -> query_failed, saved brand & enabled extension STILL preserved!
+    commMode = 'fail'
+    const s3 = await loadR4PartnersAndExtensions(SESSION)
+    expect(s3.commissionPolicyState).toBe('query_failed')
+    expect(s3.commissionPolicyReadable).toBe(false)
+    expect(s3.brands).toHaveLength(1)
+    expect(s3.extensionsReadState).toBe('verified')
+    expect(s3.enabledMap.A6_12_ZALO_NOTIFY).toBe(true)
+
+    // 4) Extension query failure itself -> extensionsReadState = query_failed (UI locks controls instead of assuming OFF)
+    commMode = 'verified_off'
+    extFail = true
+    const s4 = await loadR4PartnersAndExtensions(SESSION)
+    expect(s4.commissionPolicyState).toBe('verified')
+    expect(s4.extensionsReadState).toBe('query_failed')
+    expect(s4.brands).toHaveLength(1)
   })
 })
