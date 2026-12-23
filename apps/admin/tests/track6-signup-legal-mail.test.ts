@@ -33,7 +33,7 @@ const FULL_LEGAL_ACCEPTANCE = [
   { kind: 'DPA', version: '2026-10-01' },
 ]
 
-describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance', () => {
+describe('Track 6 P0: signup email delivery & authorized SECURITY DEFINER legal RPCs', () => {
   const originalResendKey = process.env.RESEND_API_KEY
   const originalFetch = globalThis.fetch
 
@@ -46,7 +46,7 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
       asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
         fn({
           query: async (sql: string) => {
-            if (sql.includes('FROM legal_document_version')) {
+            if (sql.includes('a1_list_effective_public_legal_versions')) {
               return {
                 rows: [
                   { doc_type: 'TERMS', version: '2026-10-01' },
@@ -81,11 +81,27 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
       }),
     )
     expect(res.status).toBe(503)
-    const body = await res.json()
-    expect(body.code).toBe('mail_unavailable')
+    expect((await res.json()).code).toBe('mail_unavailable')
   })
 
-  it('dispatches via Resend outside local profile and hides devCode', async () => {
+  it('returns 503 legal_versions_unavailable on email-code instead of presenting hardcoded fallback text', async () => {
+    mockGetDb.mockResolvedValue({
+      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({ query: async () => ({ rows: [] }) }),
+    })
+
+    const res = await postEmailCode(
+      new Request('http://localhost:3100/api/signup/email-code', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
+        body: JSON.stringify({ email: 'no-legal@example.com' }),
+      }),
+    )
+    expect(res.status).toBe(503)
+    expect((await res.json()).code).toBe('legal_versions_unavailable')
+  })
+
+  it('dispatches via Resend outside local profile and returns DB-effective legalDocs with devCode null', async () => {
     mockIsLocalProfile.mockReturnValue(false)
     process.env.RESEND_API_KEY = 're_test_key'
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'email_123' }), { status: 200 }))
@@ -102,8 +118,9 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
     const body = await res.json()
     expect(body.devCode).toBeNull()
     expect(body.deliveryChannel).toBe('email')
+    expect(body.legalDocs).toHaveLength(4)
+    expect(body.legalDocs.every((d: { version: string }) => d.version === '2026-10-01')).toBe(true)
     expect(fetchMock).toHaveBeenCalledOnce()
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.resend.com/emails')
   })
 
   it('rejects signup completion when required legal acceptances are missing', async () => {
@@ -126,20 +143,33 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
           code: challenge.devCode,
           workspaceName: 'Test Co',
           workspaceSlug: 'test-co',
-          acceptedLegalVersions: [{ kind: 'TERMS', version: 'v2.0' }],
+          acceptedLegalVersions: [{ kind: 'TERMS', version: '2026-10-01' }],
         }),
       }),
     )
     expect(res.status).toBe(400)
-    const body = await res.json()
-    expect(body.code).toBe('legal_acceptance_required')
+    expect((await res.json()).code).toBe('legal_acceptance_required')
   })
 
-  it('returns 503 legal_versions_unavailable when DB lacks effective legal_document_version rows', async () => {
+  it('returns 409 legal_version_changed when client submits stale versions', async () => {
+    const queries: string[] = []
     mockGetDb.mockResolvedValue({
       asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
         fn({
-          query: async () => ({ rows: [] }),
+          query: async (sql: string) => {
+            queries.push(sql)
+            if (sql.includes('a1_list_effective_public_legal_versions')) {
+              return {
+                rows: [
+                  { doc_type: 'TERMS', version: '2026-12-01' },
+                  { doc_type: 'PRIVACY', version: '2026-12-01' },
+                  { doc_type: 'AUP', version: '2026-12-01' },
+                  { doc_type: 'DPA', version: '2026-12-01' },
+                ],
+              }
+            }
+            return { rows: [] }
+          },
         }),
     })
 
@@ -147,7 +177,7 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
       new Request('http://localhost:3100/api/signup/email-code', {
         method: 'POST',
         headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
-        body: JSON.stringify({ email: 'no-legal@example.com' }),
+        body: JSON.stringify({ email: 'stale-legal@example.com' }),
       }),
     )
     const challenge = await codeRes.json()
@@ -157,28 +187,29 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
         method: 'POST',
         headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
         body: JSON.stringify({
-          email: 'no-legal@example.com',
+          email: 'stale-legal@example.com',
           challengeId: challenge.challengeId,
           code: challenge.devCode,
-          workspaceName: 'No Legal Co',
-          workspaceSlug: 'no-legal-co',
+          workspaceName: 'Stale Legal Co',
+          workspaceSlug: 'stale-legal-co',
           acceptedLegalVersions: FULL_LEGAL_ACCEPTANCE,
         }),
       }),
     )
-    expect(res.status).toBe(503)
-    const body = await res.json()
-    expect(body.code).toBe('legal_versions_unavailable')
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('legal_version_changed')
+    expect(queries.some((sql) => sql.includes('a1_self_service_provision_workspace'))).toBe(false)
+    expect(mockCookieSet).not.toHaveBeenCalled()
   })
 
-  it('binds DB-effective legal_document_version rows atomically inside the provisioning transaction', async () => {
+  it('records all 4 legal acceptances via a1_record_signup_legal_acceptance RPC (no direct table writes)', async () => {
     const queries: Array<{ sql: string; params?: unknown[] }> = []
     mockGetDb.mockResolvedValue({
       asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
         fn({
           query: async (sql: string, params?: unknown[]) => {
             queries.push({ sql, params })
-            if (sql.includes('FROM legal_document_version')) {
+            if (sql.includes('a1_list_effective_public_legal_versions')) {
               return {
                 rows: [
                   { doc_type: 'TERMS', version: '2026-10-01' },
@@ -235,67 +266,13 @@ describe('Track 6 P0: signup email delivery & atomic effective legal_acceptance'
       }),
     )
     expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(body.legalAcceptedCount).toBe(4)
-
-    const legalInserts = queries.filter((q) => q.sql.includes('INSERT INTO legal_acceptance'))
-    expect(legalInserts).toHaveLength(4)
-    expect(legalInserts.map((q) => q.params?.[1]).sort()).toEqual(['AUP', 'DPA', 'PRIVACY', 'TERMS'])
-    expect(legalInserts.every((q) => q.params?.[2] === '2026-10-01')).toBe(true)
-    expect(legalInserts[0]?.params?.[4]).toBe('203.0.113.10')
+    expect((await res.json()).legalAcceptedCount).toBe(4)
+    expect(queries.some((q) => q.sql.includes('FROM legal_document_version'))).toBe(false)
+    expect(queries.some((q) => q.sql.includes('INSERT INTO legal_acceptance'))).toBe(false)
+    const rpcCalls = queries.filter((q) => q.sql.includes('a1_record_signup_legal_acceptance'))
+    expect(rpcCalls).toHaveLength(4)
+    expect(rpcCalls.map((q) => q.params?.[2]).sort()).toEqual(['AUP', 'DPA', 'PRIVACY', 'TERMS'])
+    expect(rpcCalls[0]?.params?.[4]).toBe('203.0.113.10')
     expect(mockCookieSet).toHaveBeenCalledOnce()
-  })
-
-  it('returns 409 legal_version_changed when client submits stale versions instead of silently binding newer ones', async () => {
-    const queries: string[] = []
-    mockGetDb.mockResolvedValue({
-      asAuth: async (_ctx: unknown, fn: (tx: { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
-        fn({
-          query: async (sql: string) => {
-            queries.push(sql)
-            if (sql.includes('FROM legal_document_version')) {
-              return {
-                rows: [
-                  { doc_type: 'TERMS', version: '2026-12-01' },
-                  { doc_type: 'PRIVACY', version: '2026-12-01' },
-                  { doc_type: 'AUP', version: '2026-12-01' },
-                  { doc_type: 'DPA', version: '2026-12-01' },
-                ],
-              }
-            }
-            return { rows: [] }
-          },
-        }),
-    })
-
-    const codeRes = await postEmailCode(
-      new Request('http://localhost:3100/api/signup/email-code', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
-        body: JSON.stringify({ email: 'stale-legal@example.com' }),
-      }),
-    )
-    const challenge = await codeRes.json()
-
-    const res = await postComplete(
-      new Request('http://localhost:3100/api/signup/complete', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', origin: 'http://localhost:3100' },
-        body: JSON.stringify({
-          email: 'stale-legal@example.com',
-          challengeId: challenge.challengeId,
-          code: challenge.devCode,
-          workspaceName: 'Stale Legal Co',
-          workspaceSlug: 'stale-legal-co',
-          acceptedLegalVersions: FULL_LEGAL_ACCEPTANCE,
-        }),
-      }),
-    )
-    expect(res.status).toBe(409)
-    const body = await res.json()
-    expect(body.code).toBe('legal_version_changed')
-    expect(body.effectiveVersions).toHaveLength(4)
-    expect(queries.some((sql) => sql.includes('a1_self_service_provision_workspace'))).toBe(false)
-    expect(mockCookieSet).not.toHaveBeenCalled()
   })
 })

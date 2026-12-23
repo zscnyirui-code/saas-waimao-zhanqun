@@ -43,6 +43,7 @@ const SIGNUP_KIND_BY_DB_DOC_TYPE: Readonly<Record<string, SignupLegalDocKind>> =
 }
 
 const REQUIRED_SIGNUP_LEGAL_KINDS: readonly SignupLegalDocKind[] = DEFAULT_SIGNUP_LEGAL_LEDGER.filter((doc) => doc.required).map((doc) => doc.kind)
+const REQUIRED_DB_DOC_TYPES: readonly string[] = REQUIRED_SIGNUP_LEGAL_KINDS.map((k) => DB_DOC_TYPE_BY_SIGNUP_KIND[k])
 
 const globalForSignup = globalThis as unknown as {
   __adminSignupChallenges?: Map<string, SignupChallengeRecord>
@@ -150,31 +151,28 @@ export type IssueSignupChallengeResult =
   | {
       readonly ok: false
       readonly status: 503
-      readonly payload: { readonly code: 'mail_unavailable' }
+      readonly payload: { readonly code: 'mail_unavailable' | 'legal_versions_unavailable' }
     }
 
-async function loadEffectiveLegalDocsFromDb(): Promise<readonly SignupLegalDocVersion[] | null> {
+async function loadEffectiveLegalDocsViaRpc(): Promise<readonly SignupLegalDocVersion[] | null> {
   try {
     const db = await getDb()
     const rows = await db.asAuth({}, async (tx) => {
-      const res = await tx.query<{ doc_type: string; version: string }>(
-        `SELECT DISTINCT ON (doc_type) doc_type, version
-           FROM legal_document_version
-          WHERE doc_type IN ('TERMS', 'PRIVACY', 'AUP', 'DPA')
-            AND effective_at <= now()
-          ORDER BY doc_type, effective_at DESC, created_at DESC`,
-      )
+      const res = await tx.query<{ doc_type: string; version: string }>(`SELECT doc_type, version FROM a1_list_effective_public_legal_versions()`)
       return res.rows
     })
     const byDbType = new Map<string, string>()
     for (const row of rows) {
       byDbType.set(row.doc_type, row.version)
     }
-    if (byDbType.size === 0) return null
+    if (!REQUIRED_DB_DOC_TYPES.every((t) => byDbType.has(t))) {
+      return null
+    }
     const ledger: SignupLegalDocVersion[] = []
-    for (const [dbType, version] of byDbType.entries()) {
+    for (const dbType of REQUIRED_DB_DOC_TYPES) {
       const kind = SIGNUP_KIND_BY_DB_DOC_TYPE[dbType]
-      if (!kind) continue
+      const version = byDbType.get(dbType)
+      if (!kind || !version) return null
       ledger.push({
         kind,
         version,
@@ -183,7 +181,7 @@ async function loadEffectiveLegalDocsFromDb(): Promise<readonly SignupLegalDocVe
         documentUrl: `/legal/${kind === 'ACCEPTABLE_USE' ? 'aup' : kind.toLowerCase()}`,
       })
     }
-    return ledger.length > 0 ? ledger : null
+    return ledger
   } catch {
     return null
   }
@@ -194,6 +192,12 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
   const local = isLocalProfile()
   if (!local && !getConfiguredMailProvider()) {
     return { ok: false, status: 503, payload: { code: 'mail_unavailable' } }
+  }
+
+  // 严禁在无生效法务版本时降级返回硬编码版本作为“当前条款”
+  const dbLegalDocs = await loadEffectiveLegalDocsViaRpc()
+  if (!dbLegalDocs) {
+    return { ok: false, status: 503, payload: { code: 'legal_versions_unavailable' } }
   }
 
   const store = challengeStore()
@@ -225,7 +229,6 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
     }
   }
 
-  const dbLegalDocs = await loadEffectiveLegalDocsFromDb()
   return {
     ok: true,
     status: 200,
@@ -234,7 +237,7 @@ export async function issueSignupEmailChallengeWithDelivery(rawEmail: string): P
       devCode: local ? code : null,
       expiresInSec: CHALLENGE_TTL_SEC,
       cooldownSec: COOLDOWN_SEC,
-      legalDocs: dbLegalDocs ?? DEFAULT_SIGNUP_LEGAL_LEDGER,
+      legalDocs: dbLegalDocs,
       deliveryChannel: local ? 'local_dev' : 'email',
     },
   }
@@ -253,8 +256,7 @@ function extractAcceptedLegalVersions(raw: readonly AcceptedLegalVersionInput[] 
     if (!dbDocType || !version) continue
     byDbDocType.set(dbDocType, version)
   }
-  const requiredDbDocTypes = REQUIRED_SIGNUP_LEGAL_KINDS.map((k) => DB_DOC_TYPE_BY_SIGNUP_KIND[k])
-  if (!requiredDbDocTypes.every((t) => byDbDocType.has(t))) {
+  if (!REQUIRED_DB_DOC_TYPES.every((t) => byDbDocType.has(t))) {
     return null
   }
   return byDbDocType
@@ -342,26 +344,19 @@ export async function completeSelfServiceSignupInPg(input: {
   const db = await getDb()
   try {
     const provisioned = await db.asAuth({}, async (tx) => {
-      // 始终从 legal_document_version 读取已生效的真实版本，杜绝硬编码版本号触发 FK 违规
-      const legalRes = await tx.query<{ doc_type: string; version: string }>(
-        `SELECT DISTINCT ON (doc_type) doc_type, version
-           FROM legal_document_version
-          WHERE doc_type IN ('TERMS', 'PRIVACY', 'AUP', 'DPA')
-            AND effective_at <= now()
-          ORDER BY doc_type, effective_at DESC, created_at DESC`,
-      )
+      // 通过最小权限 SECURITY DEFINER RPC 读取当前生效版本（不直接访问 legal_document_version 表）
+      const legalRes = await tx.query<{ doc_type: string; version: string }>(`SELECT doc_type, version FROM a1_list_effective_public_legal_versions()`)
       const effectiveByDocType = new Map<string, string>()
       for (const lr of legalRes.rows) {
         effectiveByDocType.set(lr.doc_type, lr.version)
       }
-      const requiredDbDocTypes = REQUIRED_SIGNUP_LEGAL_KINDS.map((k) => DB_DOC_TYPE_BY_SIGNUP_KIND[k])
-      if (!requiredDbDocTypes.every((t) => effectiveByDocType.has(t))) {
+      if (!REQUIRED_DB_DOC_TYPES.every((t) => effectiveByDocType.has(t))) {
         throw new LegalVersionsUnavailableAbort('Missing effective legal_document_version rows')
       }
       // 严禁静默绑定用户未曾确认的新版本：客户端展示并提交的版本号必须与库中当前生效版本完全一致
-      const mismatched = requiredDbDocTypes.some((t) => acceptedByDbDocType.get(t) !== effectiveByDocType.get(t))
+      const mismatched = REQUIRED_DB_DOC_TYPES.some((t) => acceptedByDbDocType.get(t) !== effectiveByDocType.get(t))
       if (mismatched) {
-        throw new LegalVersionChangedAbort(requiredDbDocTypes.map((docType) => ({ docType, version: effectiveByDocType.get(docType) as string })))
+        throw new LegalVersionChangedAbort(REQUIRED_DB_DOC_TYPES.map((docType) => ({ docType, version: effectiveByDocType.get(docType) as string })))
       }
 
       const res = await tx.query<{
@@ -386,17 +381,18 @@ export async function completeSelfServiceSignupInPg(input: {
         throw new ReferralValidationAbort(row.out_referral_reason)
       }
 
-      for (const dbDocType of requiredDbDocTypes) {
+      for (const dbDocType of REQUIRED_DB_DOC_TYPES) {
         const acceptedVersion = acceptedByDbDocType.get(dbDocType) as string
-        await tx.query(
-          `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by, ip)
-           VALUES ($1::uuid, $2, $3, $4::uuid, $5::inet)
-           ON CONFLICT (tenant_id, doc_type, doc_version) DO NOTHING`,
-          [row.out_tenant_id, dbDocType, acceptedVersion, row.out_user_id, input.acceptedIp ?? null],
-        )
+        await tx.query(`SELECT a1_record_signup_legal_acceptance($1::uuid, $2::uuid, $3, $4, $5::inet)`, [
+          row.out_tenant_id,
+          row.out_user_id,
+          dbDocType,
+          acceptedVersion,
+          input.acceptedIp ?? null,
+        ])
       }
 
-      return { row, legalAcceptedCount: requiredDbDocTypes.length }
+      return { row, legalAcceptedCount: REQUIRED_DB_DOC_TYPES.length }
     })
 
     if (!provisioned) {
