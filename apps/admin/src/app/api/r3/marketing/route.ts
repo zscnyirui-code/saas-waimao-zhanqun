@@ -1,5 +1,19 @@
+import { AppError, type SiteLocale } from '@platform/core'
+import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
+import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
+import {
+  type ArticleContent,
+  articleContentSha256,
+  buildArticlePage,
+  findArticleLiveReleaseId,
+  findLiveReleasePage,
+  loadUsableFacts,
+  readTenantSite,
+  unsupportedClaims,
+} from '@/server/marketing-evidence'
+import { CAMPAIGN_ROWS_SQL } from '@/server/r3-marketing-store'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -13,6 +27,11 @@ const ALLOWED_CAMPAIGN_CHANNELS = ['GOOGLE_ADS', 'LINKEDIN_ADS', 'META_ADS', 'EM
 const ALLOWED_CAMPAIGN_TYPES = ['PAID_SEARCH', 'PAID_SOCIAL', 'TRADE_DIRECTORY', 'EMAIL_NURTURE', 'EVENT_PROMO'] as const
 const ALLOWED_CAMPAIGN_OBJECTIVES = ['RFQ_LEAD_GEN', 'SAMPLE_REQUEST', 'WHITEPAPER_DOWNLOAD', 'CATALOG_INQUIRY'] as const
 const ALLOWED_CAMPAIGN_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED'] as const
+const ALLOWED_CONTENT_LOCALES = ['en', 'zh-CN'] as const
+const HIGH_INTENT_RE = /\b(price|prices|pricing|moq|quote|quotes|quotation|sample|samples|ies|catalog|catalogs|catalogue)\b/i
+// 不带任何参数或认证说法：入库时没有可引用的已确认事实
+const NEUTRAL_REPLY_DRAFT =
+  'Thank you for reaching out! Could you share your target quantity, required specifications and destination port so our team can prepare a reply?'
 
 function parseStrictIsoDate(raw: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
@@ -28,11 +47,44 @@ function parseStrictIsoDate(raw: string): string | null {
   return raw
 }
 
-function defaultCampaignTypeForChannel(channel: string): string {
-  if (channel === 'LINKEDIN_ADS' || channel === 'META_ADS') return 'PAID_SOCIAL'
-  if (channel === 'TRADE_MEDIA') return 'TRADE_DIRECTORY'
-  if (channel === 'EMAIL_CAMPAIGN') return 'EMAIL_NURTURE'
-  return 'PAID_SEARCH'
+interface ArticleRow {
+  content_kind: string
+  slug: string
+  locale: SiteLocale
+  title: string
+  summary: string
+  body_markdown: string
+  gated_download: boolean
+  fact_verified: boolean
+  status: string
+  site_page_id: string | null
+  reviewed_content_sha256: string | null
+}
+
+const articleContentOf = (r: ArticleRow): ArticleContent => ({
+  contentKind: r.content_kind,
+  locale: r.locale,
+  title: r.title,
+  summary: r.summary,
+  bodyMarkdown: r.body_markdown,
+  gatedDownload: r.gated_download,
+})
+
+async function lockArticle(tx: Tx, tenantId: string, articleId: string): Promise<ArticleRow | null> {
+  const res = await tx.query<ArticleRow>(
+    `SELECT content_kind, slug, locale, title, summary, body_markdown, gated_download, fact_verified, status,
+            site_page_id::text AS site_page_id, reviewed_content_sha256
+       FROM content_hub_article
+      WHERE tenant_id = $1::uuid AND id = $2::uuid
+      FOR UPDATE`,
+    [tenantId, articleId],
+  )
+  return res.rows[0] ?? null
+}
+
+async function canPublishSite(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'site.publish', 'write') AS allowed`, [tenantId])
+  return res.rows[0]?.allowed === true
 }
 
 export async function GET(): Promise<Response> {
@@ -46,7 +98,7 @@ export async function GET(): Promise<Response> {
     const [interactions, rules, articles, campaigns] = await Promise.all([
       tx.query<Record<string, unknown>>(
         `SELECT id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
-                intent_tier, status, ai_reply_draft, converted_inquiry_id, approved_at, delivery_receipt_ref, delivered_at, received_at, updated_at
+                intent_tier, status, ai_reply_draft, matched_rule_id, converted_inquiry_id, approved_at, delivery_receipt_ref, delivered_at, received_at, updated_at
            FROM social_interaction
           WHERE tenant_id = $1::uuid
           ORDER BY received_at DESC
@@ -63,25 +115,14 @@ export async function GET(): Promise<Response> {
       ),
       tx.query<Record<string, unknown>>(
         `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, fact_verified_at,
-                lead_capture_count, status, published_at, updated_at
+                site_page_id, published_release_id, lead_capture_count, status, published_at, updated_at
            FROM content_hub_article
           WHERE tenant_id = $1::uuid
           ORDER BY updated_at DESC
           LIMIT 50`,
         [session.tenantId],
       ),
-      tx.query<Record<string, unknown>>(
-        `SELECT id, campaign_name, channel, campaign_type, objective, landing_slug, headline, offer_cta,
-                utm_source, utm_medium, utm_campaign,
-                budget_minor::text AS budget_minor, spend_minor::text AS spend_minor, currency,
-                visits_count, inquiries_count, quoted_value_minor::text AS quoted_value_minor, status,
-                start_date::text AS start_date, end_date::text AS end_date
-           FROM marketing_campaign
-          WHERE tenant_id = $1::uuid
-          ORDER BY created_at DESC
-          LIMIT 50`,
-        [session.tenantId],
-      ),
+      tx.query<Record<string, unknown>>(CAMPAIGN_ROWS_SQL, [session.tenantId]),
     ])
 
     return {
@@ -115,7 +156,7 @@ export async function POST(request: Request): Promise<Response> {
   const db = await getDb()
   let errorResp: { readonly status: number; readonly body: Record<string, unknown> } | null = null
 
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+  const run = async (tx: Tx): Promise<void> => {
     if (action === 'create_interaction') {
       const platform = String(form.get('platform') ?? 'LINKEDIN')
         .trim()
@@ -144,8 +185,8 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const rulesRes = await tx.query<{ keyword_pattern: string; action_kind: string }>(
-        `SELECT keyword_pattern, action_kind
+      const rulesRes = await tx.query<{ id: string; keyword_pattern: string; action_kind: string }>(
+        `SELECT id::text AS id, keyword_pattern, action_kind
            FROM social_interaction_rule
           WHERE tenant_id = $1::uuid AND enabled = true
           ORDER BY created_at DESC
@@ -153,35 +194,51 @@ export async function POST(request: Request): Promise<Response> {
         [session.tenantId],
       )
 
-      let matchedAction: string | null = null
+      let matched: { readonly id: string; readonly action: string } | null = null
       const lowerBody = bodyText.toLowerCase()
       for (const rule of rulesRes.rows) {
         const keywords = rule.keyword_pattern
           .split(',')
           .map((k) => k.trim().toLowerCase())
           .filter((k) => k.length > 0)
-        if (keywords.some((kw) => lowerBody.includes(kw))) {
-          matchedAction = rule.action_kind
+        if (!keywords.some((kw) => lowerBody.includes(kw))) continue
+        // 锁住规则行再数当天已生效的条数：并发入库也不会超过每日上限
+        const cap = await tx.query<{ daily_cap: number }>(
+          'SELECT daily_cap FROM social_interaction_rule WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE',
+          [session.tenantId, rule.id],
+        )
+        const used = await tx.query<{ n: number }>(
+          `SELECT count(*)::int AS n
+             FROM social_interaction
+            WHERE tenant_id = $1::uuid AND matched_rule_id = $2::uuid
+              AND received_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+          [session.tenantId, rule.id],
+        )
+        if ((used.rows[0]?.n ?? 0) < (cap.rows[0]?.daily_cap ?? 0)) {
+          matched = { id: rule.id, action: rule.action_kind }
           break
         }
       }
 
       const intentTier =
-        matchedAction === 'HIDE_SPAM'
-          ? 'SPAM'
-          : matchedAction === 'FLAG_HIGH_INTENT' || /price|moq|quote|sample|ies|catalog/i.test(bodyText)
-            ? 'HIGH_INTENT'
-            : 'QUESTION'
-      const status = matchedAction === 'HIDE_SPAM' ? 'HIDDEN' : 'DRAFTED'
-      const aiReplyDraft =
-        matchedAction === 'HIDE_SPAM'
-          ? null
-          : 'Thank you for reaching out! All photometric specs are verified in our Fact Ledger. Could you share your target quantity and destination port so our engineering sales team can send a formal quotation?'
+        matched?.action === 'HIDE_SPAM' ? 'SPAM' : matched?.action === 'FLAG_HIGH_INTENT' || HIGH_INTENT_RE.test(bodyText) ? 'HIGH_INTENT' : 'QUESTION'
+      const hidden = matched?.action === 'HIDE_SPAM'
 
       await tx.query(
-        `INSERT INTO social_interaction (tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, ai_reply_draft)
-         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [session.tenantId, platform, kind, handle.slice(0, 120), sender, bodyText, intentTier, status, aiReplyDraft],
+        `INSERT INTO social_interaction (tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, ai_reply_draft, matched_rule_id)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
+        [
+          session.tenantId,
+          platform,
+          kind,
+          handle.slice(0, 120),
+          sender,
+          bodyText,
+          intentTier,
+          hidden ? 'HIDDEN' : 'DRAFTED',
+          hidden ? null : NEUTRAL_REPLY_DRAFT,
+          matched?.id ?? null,
+        ],
       )
     } else if (action === 'convert_to_inquiry') {
       const interactionId = String(form.get('interactionId') ?? '').trim()
@@ -311,6 +368,11 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_content_kind' } }
         return
       }
+      const locale = String(form.get('locale') ?? 'en').trim()
+      if (!(ALLOWED_CONTENT_LOCALES as readonly string[]).includes(locale)) {
+        errorResp = { status: 400, body: { code: 'invalid_locale' } }
+        return
+      }
       if (title.length < 3 || title.length > 200 || summary.length < 5 || summary.length > 2000) {
         errorResp = { status: 400, body: { code: 'invalid_article_input' } }
         return
@@ -326,42 +388,134 @@ export async function POST(request: Request): Promise<Response> {
       await tx.query(
         `INSERT INTO content_hub_article (
            tenant_id, content_kind, slug, locale, title, summary, body_markdown,
-           gated_download, fact_verified, status, published_at
+           gated_download, fact_verified, status, published_at, content_sha256
          )
-         VALUES ($1::uuid, $2, $3, 'en', $4, $5, $6, $7, false, 'DRAFT', NULL)`,
-        [session.tenantId, contentKind, slug, title, summary, bodyMarkdown, gatedDownload],
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, false, 'DRAFT', NULL, $9)
+         ON CONFLICT (tenant_id, content_sha256) WHERE content_sha256 IS NOT NULL DO NOTHING`,
+        [
+          session.tenantId,
+          contentKind,
+          slug,
+          locale,
+          title,
+          summary,
+          bodyMarkdown,
+          gatedDownload,
+          articleContentSha256({ contentKind, locale, title, summary, bodyMarkdown, gatedDownload }),
+        ],
       )
-    } else if (action === 'review_publish_article') {
+    } else if (action === 'review_article_facts') {
       const articleId = String(form.get('articleId') ?? '').trim()
-      const confirmed = String(form.get('confirmFactVerified') ?? '')
-        .trim()
-        .toLowerCase()
+      const factIds = [...new Set(form.getAll('factIds').map((v) => String(v).trim().toLowerCase()))]
       if (!UUID_RE.test(articleId)) {
         errorResp = { status: 400, body: { code: 'invalid_article_id' } }
         return
       }
-      if (confirmed !== 'true' && confirmed !== '1' && confirmed !== 'on') {
-        errorResp = { status: 400, body: { code: 'fact_verification_required' } }
+      if (factIds.length === 0 || factIds.length > 60 || !factIds.every((id) => UUID_RE.test(id))) {
+        errorResp = { status: 400, body: { code: 'fact_evidence_required' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
-        `UPDATE content_hub_article
-            SET fact_verified = true,
-                fact_verified_at = now(),
-                fact_verified_by = $3::uuid,
-                status = 'PUBLISHED',
-                published_at = COALESCE(published_at, now()),
-                updated_at = now()
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id`,
-        [session.tenantId, articleId, session.userId],
-      )
-      if (updated.rows.length === 0) {
+      if (!(await canPublishSite(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_review_role' } }
+        return
+      }
+      const row = await lockArticle(tx, session.tenantId, articleId)
+      if (!row) {
         errorResp = { status: 404, body: { code: 'article_not_found' } }
         return
       }
+      const facts = await loadUsableFacts(tx, session.tenantId, factIds)
+      if (facts.length !== factIds.length) {
+        errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
+        return
+      }
+      const article = articleContentOf(row)
+      const claims = unsupportedClaims(article, facts)
+      if (claims.length > 0) {
+        errorResp = { status: 409, body: { code: 'unsupported_claims', claims } }
+        return
+      }
+      const site = await readTenantSite(tx, session.tenantId)
+      if (!site) {
+        errorResp = { status: 409, body: { code: 'site_required' } }
+        return
+      }
+      if (!site.locales.includes(row.locale)) {
+        errorResp = { status: 409, body: { code: 'locale_not_enabled' } }
+        return
+      }
+
+      // 页面到这一步才生成：整站发布会带上所有已保存页面，没审核过的文章不能先有页面
+      const page = buildArticlePage(article, facts)
+      let sitePageId = row.site_page_id
+      if (sitePageId) {
+        await replaceSitePageDraftInTx(tx, session, { pageId: sitePageId, locale: row.locale, page })
+      } else {
+        const created = await createSitePageInTx(tx, session, {
+          route: `/resources/${row.slug}`,
+          pageType: 'CUSTOM',
+          locale: row.locale,
+          title: row.title,
+          templatePage: page,
+        })
+        sitePageId = created.pageId
+      }
+      await tx.query('DELETE FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
+      await tx.query(
+        `INSERT INTO content_article_fact (tenant_id, article_id, fact_id, attribute_key, value_snapshot, unit, fact_confirmed_at)
+         SELECT tenant_id, $2::uuid, id, attribute_key, value, unit, confirmed_at
+           FROM fact WHERE tenant_id = $1::uuid AND id = ANY($3::uuid[])`,
+        [session.tenantId, articleId, factIds],
+      )
+      await tx.query(
+        `UPDATE content_hub_article
+            SET fact_verified = true, fact_verified_at = now(), fact_verified_by = $3::uuid,
+                reviewed_content_sha256 = $4, site_page_id = $5::uuid,
+                status = 'DRAFT', published_at = NULL, published_release_id = NULL, updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, articleId, session.userId, articleContentSha256(article), sitePageId],
+      )
+    } else if (action === 'review_publish_article') {
+      const articleId = String(form.get('articleId') ?? '').trim()
+      if (!UUID_RE.test(articleId)) {
+        errorResp = { status: 400, body: { code: 'invalid_article_id' } }
+        return
+      }
+      if (!(await canPublishSite(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_review_role' } }
+        return
+      }
+      const row = await lockArticle(tx, session.tenantId, articleId)
+      if (!row) {
+        errorResp = { status: 404, body: { code: 'article_not_found' } }
+        return
+      }
+      const article = articleContentOf(row)
+      if (!row.fact_verified || row.reviewed_content_sha256 !== articleContentSha256(article)) {
+        errorResp = { status: 409, body: { code: 'fact_review_required' } }
+        return
+      }
+      const cited = await tx.query<{ fact_id: string }>(
+        'SELECT fact_id::text AS fact_id FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid',
+        [session.tenantId, articleId],
+      )
+      const citedIds = cited.rows.map((r) => r.fact_id)
+      if (citedIds.length === 0 || (await loadUsableFacts(tx, session.tenantId, citedIds)).length !== citedIds.length) {
+        errorResp = { status: 409, body: { code: 'fact_evidence_stale' } }
+        return
+      }
+      const releaseId = await findArticleLiveReleaseId(tx, session.tenantId, articleId, row.site_page_id, article)
+      if (!releaseId) {
+        errorResp = { status: 409, body: { code: 'article_release_required' } }
+        return
+      }
+      await tx.query(
+        `UPDATE content_hub_article
+            SET status = 'PUBLISHED', published_at = COALESCE(published_at, now()), published_release_id = $3::uuid, updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, articleId, releaseId],
+      )
     } else if (action === 'capture_article_lead') {
-      // Dot5 #1866: enforce gated_download=true + PUBLISHED/fact_verified, link live site release if present, and deduplicate idempotently per (article, buyerEmail).
       const articleId = String(form.get('articleId') ?? '').trim()
       const buyerEmail = String(form.get('buyerEmail') ?? '')
         .trim()
@@ -378,24 +532,8 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_buyer_email' } }
         return
       }
-      if (rawReleaseId && !UUID_RE.test(rawReleaseId)) {
-        errorResp = { status: 400, body: { code: 'invalid_release_id' } }
-        return
-      }
 
-      const artRes = await tx.query<{
-        title: string
-        gated_download: boolean
-        fact_verified: boolean
-        status: string
-      }>(
-        `SELECT title, gated_download, fact_verified, status
-           FROM content_hub_article
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          FOR UPDATE`,
-        [session.tenantId, articleId],
-      )
-      const art = artRes.rows[0]
+      const art = await lockArticle(tx, session.tenantId, articleId)
       if (!art) {
         errorResp = { status: 404, body: { code: 'article_not_found' } }
         return
@@ -409,23 +547,14 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      let linkedReleaseId: string | null = null
-      if (rawReleaseId) {
-        const relRes = await tx.query<{ id: string }>('SELECT id::text AS id FROM site_release WHERE tenant_id = $1::uuid AND id = $2::uuid LIMIT 1', [
-          session.tenantId,
-          rawReleaseId,
-        ])
-        if (relRes.rows.length === 0) {
-          errorResp = { status: 404, body: { code: 'release_not_found' } }
-          return
-        }
-        linkedReleaseId = relRes.rows[0]?.id ?? null
-      } else {
-        const activeRelRes = await tx.query<{ release_id: string | null }>(
-          'SELECT current_release_id::text AS release_id FROM site WHERE tenant_id = $1::uuid AND current_release_id IS NOT NULL ORDER BY created_at ASC LIMIT 1',
-          [session.tenantId],
-        )
-        linkedReleaseId = activeRelRes.rows[0]?.release_id ?? null
+      if (!UUID_RE.test(rawReleaseId)) {
+        errorResp = { status: 400, body: { code: 'invalid_release_id' } }
+        return
+      }
+      const releaseId = await findArticleLiveReleaseId(tx, session.tenantId, articleId, art.site_page_id, articleContentOf(art))
+      if (releaseId !== rawReleaseId.toLowerCase()) {
+        errorResp = { status: 409, body: { code: 'article_not_in_release' } }
+        return
       }
 
       const existing = await tx.query<{ id: string; inquiry_id: string }>(
@@ -449,7 +578,7 @@ export async function POST(request: Request): Promise<Response> {
           buyerEmail,
           buyerCompany ? buyerCompany.slice(0, 300) : null,
           `[Gated Content] ${art.title}`.slice(0, 500),
-          `Downloaded gated technical resource: ${art.title}${linkedReleaseId ? ` (release=${linkedReleaseId})` : ''}`,
+          `Downloaded gated technical resource: ${art.title} (release=${releaseId})`,
         ],
       )
       const inquiryId = inqRes.rows[0]?.id
@@ -460,7 +589,7 @@ export async function POST(request: Request): Promise<Response> {
       await tx.query(
         `INSERT INTO content_gated_lead_capture (tenant_id, article_id, release_id, buyer_email_norm, inquiry_id)
          VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid)`,
-        [session.tenantId, articleId, linkedReleaseId, buyerEmail, inquiryId],
+        [session.tenantId, articleId, releaseId, buyerEmail, inquiryId],
       )
       await tx.query(
         `UPDATE content_hub_article
@@ -499,25 +628,27 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const rawCampaignType = String(form.get('campaignType') ?? '')
+      const campaignType = String(form.get('campaignType') ?? '')
         .trim()
         .toUpperCase()
-      const campaignType = rawCampaignType || defaultCampaignTypeForChannel(channel)
       if (!(ALLOWED_CAMPAIGN_TYPES as readonly string[]).includes(campaignType)) {
         errorResp = { status: 400, body: { code: 'invalid_campaign_type' } }
         return
       }
 
-      const rawObjective = String(form.get('objective') ?? '')
+      const objective = String(form.get('objective') ?? '')
         .trim()
         .toUpperCase()
-      const objective = rawObjective || 'RFQ_LEAD_GEN'
       if (!(ALLOWED_CAMPAIGN_OBJECTIVES as readonly string[]).includes(objective)) {
         errorResp = { status: 400, body: { code: 'invalid_campaign_objective' } }
         return
       }
 
-      const headline = String(form.get('headline') ?? '').trim() || campaignName
+      const headline = String(form.get('headline') ?? '').trim() || campaignName.slice(0, 90)
+      if (headline.length > 90) {
+        errorResp = { status: 400, body: { code: 'invalid_headline' } }
+        return
+      }
       const utmSource = String(form.get('utmSource') ?? 'google')
         .trim()
         .toLowerCase()
@@ -550,6 +681,42 @@ export async function POST(request: Request): Promise<Response> {
           objective,
         ],
       )
+    } else if (action === 'create_campaign_landing') {
+      const campaignId = String(form.get('campaignId') ?? '').trim()
+      if (!UUID_RE.test(campaignId)) {
+        errorResp = { status: 400, body: { code: 'invalid_campaign_id' } }
+        return
+      }
+      const found = await tx.query<{ landing_slug: string; headline: string; landing_page_id: string | null }>(
+        `SELECT landing_slug, headline, landing_page_id::text AS landing_page_id
+           FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
+        [session.tenantId, campaignId],
+      )
+      const campaign = found.rows[0]
+      if (!campaign) {
+        errorResp = { status: 404, body: { code: 'campaign_not_found' } }
+        return
+      }
+      if (campaign.landing_page_id) {
+        errorResp = { status: 409, body: { code: 'landing_exists', pageId: campaign.landing_page_id } }
+        return
+      }
+      const site = await readTenantSite(tx, session.tenantId)
+      if (!site) {
+        errorResp = { status: 409, body: { code: 'site_required' } }
+        return
+      }
+      const created = await createSitePageInTx(tx, session, {
+        route: `/lp/${campaign.landing_slug}`,
+        pageType: 'CUSTOM',
+        locale: site.defaultLocale,
+        title: campaign.headline,
+      })
+      await tx.query('UPDATE marketing_campaign SET landing_page_id = $3::uuid, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+        session.tenantId,
+        campaignId,
+        created.pageId,
+      ])
     } else if (action === 'update_campaign_status') {
       const campaignId = String(form.get('campaignId') ?? '').trim()
       const nextStatus = String(form.get('status') ?? '')
@@ -559,21 +726,52 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_campaign_status_update' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
-        `UPDATE marketing_campaign
-            SET status = $3, updated_at = now()
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id`,
-        [session.tenantId, campaignId, nextStatus],
+      const found = await tx.query<{ complete: boolean; landing_page_id: string | null }>(
+        `SELECT (campaign_type IS NOT NULL AND objective IS NOT NULL AND start_date IS NOT NULL AND end_date IS NOT NULL) AS complete,
+                landing_page_id::text AS landing_page_id
+           FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
+        [session.tenantId, campaignId],
       )
-      if (updated.rows.length === 0) {
+      const campaign = found.rows[0]
+      if (!campaign) {
         errorResp = { status: 404, body: { code: 'campaign_not_found' } }
         return
       }
+      let activatedReleaseId: string | null = null
+      if (nextStatus === 'ACTIVE') {
+        if (!(await canPublishSite(tx, session.tenantId))) {
+          errorResp = { status: 403, body: { code: 'forbidden_campaign_role' } }
+          return
+        }
+        if (!campaign.complete) {
+          errorResp = { status: 409, body: { code: 'campaign_incomplete' } }
+          return
+        }
+        const live = campaign.landing_page_id ? await findLiveReleasePage(tx, session.tenantId, campaign.landing_page_id) : null
+        if (!live) {
+          errorResp = { status: 409, body: { code: 'landing_release_required' } }
+          return
+        }
+        activatedReleaseId = live.releaseId
+      }
+      await tx.query(
+        `UPDATE marketing_campaign
+            SET status = $3, activated_release_id = COALESCE($4::uuid, activated_release_id), updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, campaignId, nextStatus, activatedReleaseId],
+      )
     } else {
       errorResp = { status: 400, body: { code: 'unknown_marketing_action' } }
     }
-  })
+  }
+  try {
+    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, run)
+  } catch (e) {
+    if (e instanceof AppError) return NextResponse.json({ code: e.code, message: e.message }, { status: e.status })
+    // 同事正开着这个页面的编辑锁
+    if ((e as { code?: string } | null)?.code === '55P03') return NextResponse.json({ code: 'page_locked' }, { status: 409 })
+    throw e
+  }
 
   if (errorResp) {
     const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp

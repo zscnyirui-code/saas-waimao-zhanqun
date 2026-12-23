@@ -20,8 +20,8 @@ export default async function MarketingCampaignsPage() {
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Marketing Campaigns & Landing Pages' : '营销活动、投放落地页与 ROI 归因'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Configure campaign type, objective, and mandatory schedule dates, generate standardized UTM URLs, and track spend-to-quote ROI.'
-                : '完整持久化活动类型、转化目标与必填起止周期，统一签发 UTM 归因链接并追踪访问、询盘与报价转化。'}
+                ? 'Set the campaign type, objective and schedule, publish its landing page, then track visits, inquiries and won deals from that page.'
+                : '设定活动类型、目标与起止日期，发布专属落地页后投放，并按落地页统计访问、询盘与成交。'}
             </p>
           </div>
           <Link
@@ -37,14 +37,15 @@ export default async function MarketingCampaignsPage() {
             <h2 className="text-base font-semibold text-ink">{isEn ? 'Campaigns & Attribution Funnel' : '投放活动与转化漏斗台账'}</h2>
             {campaigns.length > 0 ? (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-sm">
+                <table className="w-full min-w-[720px] text-left text-sm">
                   <thead className="border-b border-line text-xs text-ink-muted">
                     <tr>
                       <th className="pb-2 font-medium">{isEn ? 'Campaign / Landing Slug' : '活动与落地页路径'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Type & Objective' : '类型与目标'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Budget' : '预算'}</th>
                       <th className="pb-2 font-medium">{isEn ? 'Schedule' : '投放周期'}</th>
-                      <th className="pb-2 font-medium">{isEn ? 'Visits → RFQs' : '访问 → 询盘'}</th>
+                      <th className="pb-2 font-medium">{isEn ? 'Visits → Inquiries → Won' : '访问 → 询盘 → 成交'}</th>
+                      <th className="pb-2 pl-3 font-medium">{isEn ? 'Next Step' : '下一步'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -57,14 +58,47 @@ export default async function MarketingCampaignsPage() {
                           </p>
                         </td>
                         <td className="py-3 pr-3 text-xs text-ink-muted">
-                          {c.channel} ({c.campaignType}) · {c.objective}
+                          {c.channel} ({c.campaignType ?? (isEn ? 'type not set' : '类型未填')}) · {c.objective ?? (isEn ? 'objective not set' : '目标未填')}
                         </td>
                         <td className="py-3 pr-3 text-xs font-medium text-ink">
                           {c.currency} {(c.budgetMinor / 100).toFixed(0)}
                         </td>
                         <td className="py-3 pr-3 text-xs text-ink-muted">{c.startDate && c.endDate ? `${c.startDate} → ${c.endDate}` : '—'}</td>
                         <td className="py-3 text-xs text-ink">
-                          {c.visitsCount} → {c.inquiriesCount}
+                          {c.visitsCount ?? (isEn ? 'Not measured' : '未统计')} → {c.inquiriesCount} → {c.wonDealsCount}
+                        </td>
+                        <td className="py-3 pl-3 text-xs">
+                          {!c.landingPageId || c.status === 'ACTIVE' || c.landingInLiveRelease ? (
+                            <form method="POST" action="/api/r3/marketing">
+                              <input type="hidden" name="action" value={c.landingPageId ? 'update_campaign_status' : 'create_campaign_landing'} />
+                              <input type="hidden" name="campaignId" value={c.id} />
+                              {c.landingPageId ? <input type="hidden" name="status" value={c.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'} /> : null}
+                              <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+                              <button
+                                type="submit"
+                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover whitespace-nowrap"
+                              >
+                                {!c.landingPageId
+                                  ? isEn
+                                    ? 'Create Landing Page'
+                                    : '生成落地页'
+                                  : c.status === 'ACTIVE'
+                                    ? isEn
+                                      ? 'Pause'
+                                      : '暂停'
+                                    : isEn
+                                      ? 'Activate'
+                                      : '开始投放'}
+                              </button>
+                            </form>
+                          ) : (
+                            <Link
+                              href={`/editor?pageId=${c.landingPageId}${c.landingLocale ? `&locale=${c.landingLocale}` : ''}`}
+                              className="font-medium text-brand underline"
+                            >
+                              {isEn ? 'Publish landing page' : '去发布落地页'}
+                            </Link>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -111,8 +145,13 @@ export default async function MarketingCampaignsPage() {
                   {isEn ? 'Campaign Type' : '活动类型'}
                   <select
                     name="campaignType"
+                    required
+                    defaultValue=""
                     className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
+                    <option value="" disabled>
+                      {isEn ? 'Select' : '请选择'}
+                    </option>
                     <option value="PAID_SEARCH">{isEn ? 'Paid Search' : '搜索竞价投放'}</option>
                     <option value="PAID_SOCIAL">{isEn ? 'Paid Social' : '社媒定向推广'}</option>
                     <option value="TRADE_DIRECTORY">{isEn ? 'Trade Directory' : '行业名录投放'}</option>
@@ -124,8 +163,13 @@ export default async function MarketingCampaignsPage() {
                 {isEn ? 'Conversion Objective' : '转化目标'}
                 <select
                   name="objective"
+                  required
+                  defaultValue=""
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
+                  <option value="" disabled>
+                    {isEn ? 'Select' : '请选择'}
+                  </option>
                   <option value="RFQ_LEAD_GEN">{isEn ? 'RFQ Engineering Quote' : '工程询价（RFQ）'}</option>
                   <option value="SAMPLE_REQUEST">{isEn ? 'Sample Request' : '样品申请'}</option>
                   <option value="WHITEPAPER_DOWNLOAD">{isEn ? 'Spec / Whitepaper Lead' : '技术手册留资'}</option>
@@ -137,6 +181,7 @@ export default async function MarketingCampaignsPage() {
                 <input
                   name="headline"
                   required
+                  maxLength={90}
                   placeholder="Architectural Downlights Direct from Manufacturer"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />

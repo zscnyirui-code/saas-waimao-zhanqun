@@ -15,6 +15,7 @@ vi.mock('@/server/db', () => ({
 import { GET, POST } from '@/app/api/r3/marketing/route'
 
 const SYSTEM_STAFF = '00000000-0000-4000-8000-000000000000'
+const UNKNOWN_RELEASE = '00000000-0000-4000-8000-0000000000aa'
 
 function makeFormReq(fields: Record<string, string>) {
   const form = new FormData()
@@ -104,7 +105,7 @@ describe('Dot5 #1866 Track 4 R3 marketing launch gates (real PGlite)', () => {
     expect((await conv2.json()).code).toBe('already_converted')
   })
 
-  it('F6: initial save preserves DRAFT + fact_verified=false + published_at=NULL; gated capture enforces gated+published and is idempotent per buyer email', async () => {
+  it('F6: initial save preserves DRAFT + fact_verified=false + published_at=NULL; publishing needs a fact review (not a ticked box) and gated capture needs a published article', async () => {
     // 1. Create non-gated article & gated article -> both start DRAFT & fact_verified=false
     await POST(
       makeFormReq({
@@ -141,6 +142,7 @@ describe('Dot5 #1866 Track 4 R3 marketing launch gates (real PGlite)', () => {
         action: 'capture_article_lead',
         articleId: String(openArt.id),
         buyerEmail: 'buyer1@nordic.example',
+        releaseId: UNKNOWN_RELEASE,
       }),
     )
     expect(nonGatedRes.status).toBe(400)
@@ -152,12 +154,13 @@ describe('Dot5 #1866 Track 4 R3 marketing launch gates (real PGlite)', () => {
         action: 'capture_article_lead',
         articleId: String(gatedArt.id),
         buyerEmail: 'buyer1@nordic.example',
+        releaseId: UNKNOWN_RELEASE,
       }),
     )
     expect(draftCaptureRes.status).toBe(409)
     expect((await draftCaptureRes.json()).code).toBe('article_not_published')
 
-    // 4. Explicit fact review & publish
+    // 4. Ticking confirmFactVerified is not a fact review: publishing is refused and the article stays an unverified draft
     const pubRes = await POST(
       makeFormReq({
         action: 'review_publish_article',
@@ -165,34 +168,38 @@ describe('Dot5 #1866 Track 4 R3 marketing launch gates (real PGlite)', () => {
         confirmFactVerified: 'true',
       }),
     )
-    expect(pubRes.status).toBe(303)
+    expect(pubRes.status).toBe(409)
+    expect((await pubRes.json()).code).toBe('fact_review_required')
 
-    // 5. Capture lead twice with same buyer email -> idempotent (lead_capture_count = 1, 1 inquiry created)
-    const cap1 = await POST(
-      makeFormReq({
-        action: 'capture_article_lead',
-        articleId: String(gatedArt.id),
-        buyerEmail: 'Buyer1@Nordic.Example',
-        buyerName: 'Lars Buyer',
-      }),
-    )
-    expect(cap1.status).toBe(303)
-    const cap2 = await POST(
-      makeFormReq({
-        action: 'capture_article_lead',
-        articleId: String(gatedArt.id),
-        buyerEmail: 'buyer1@nordic.example',
-        buyerName: 'Lars Buyer',
-      }),
-    )
-    expect(cap2.status).toBe(303)
+    // 5. With no published article and no live site release, a replayed capture never creates leads
+    for (const buyerEmail of ['Buyer1@Nordic.Example', 'buyer1@nordic.example']) {
+      const capRes = await POST(
+        makeFormReq({
+          action: 'capture_article_lead',
+          articleId: String(gatedArt.id),
+          buyerEmail,
+          buyerName: 'Lars Buyer',
+          releaseId: UNKNOWN_RELEASE,
+        }),
+      )
+      expect(capRes.status).toBe(409)
+      expect((await capRes.json()).code).toBe('article_not_published')
+    }
 
     const snap2 = await (await GET()).json()
     const updatedGated = snap2.articles.find((a: { id: string }) => a.id === gatedArt.id)
-    expect(updatedGated.status).toBe('PUBLISHED')
-    expect(updatedGated.fact_verified).toBe(true)
-    expect(updatedGated.published_at).toBeTruthy()
-    expect(updatedGated.lead_capture_count).toBe(1)
+    expect(updatedGated.status).toBe('DRAFT')
+    expect(updatedGated.fact_verified).toBe(false)
+    expect(updatedGated.published_at).toBeNull()
+    expect(updatedGated.lead_capture_count).toBe(0)
+    const leads = await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'count track4 dot5 leads' }, async (tx) =>
+      tx.query<{ captures: number; inquiries: number }>(
+        `SELECT (SELECT count(*)::int FROM content_gated_lead_capture WHERE tenant_id = $1::uuid) AS captures,
+                (SELECT count(*)::int FROM inquiry WHERE tenant_id = $1::uuid AND channel = 'WEB_FORM') AS inquiries`,
+        [tenantId],
+      ),
+    )
+    expect(leads.rows).toEqual([{ captures: 0, inquiries: 0 }])
   })
 
   it('F8: create_campaign rejects missing dates with 400 and persists campaign_type, objective, start_date, and end_date in DRAFT', async () => {
@@ -201,6 +208,8 @@ describe('Dot5 #1866 Track 4 R3 marketing launch gates (real PGlite)', () => {
         action: 'create_campaign',
         campaignName: 'Missing Dates Campaign',
         channel: 'GOOGLE_ADS',
+        campaignType: 'PAID_SEARCH',
+        objective: 'RFQ_LEAD_GEN',
         budgetUsd: '400',
       }),
     )

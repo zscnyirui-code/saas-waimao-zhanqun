@@ -11,6 +11,10 @@
     <h2>变更记录</h2>
 <article><h3><time datetime="2026-12-23T18:45:00Z">2026-12-23 18:45 UTC</time> · claude: Track 5 growth provenance, retry and API key fixes</h3><p>Outreach sequences now count only people with a recorded opt-in, a confirmed country and no do-not-send entry. Search metrics bind only to pages in the live release, and a form can no longer claim provider verification. API keys need at least one valid scope, and key exports work through the admin database entry without a program session. Submitting the same trade show capture twice stores it once. Migration 1130 also fixes the page foreign key added in 1110, which blocked deleting a page that a metric referenced.</p></article>
     <article>
+      <h3><time datetime="2026-12-23">2026-12-23</time> · claude: fix the 7 failing Track 4 marketing assertions in F5, F6 and F8 (TRACK4-MARKETING-EVIDENCE-GATES)</h3>
+      <p>Reviewing an article requires selecting confirmed facts and creates a site page; it can be marked published only once that page is in the live release. Gated lead capture requires the current live release. Campaigns require a type and objective, and activate only once their landing page is live. Reply drafts no longer claim verified specs. Migration 1120 returns old verified, published and active states without evidence to draft. All three flows were run in a browser on the production build with PostgreSQL 16; not verified on PostgreSQL 18 or the deployed site.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-22">2026-12-22</time> · gemini:agy4：完成 P1 任务 A3-MARKETS-CHECKPOINT-PG 独立交叉评审（APPROVED）（XR-A3-MARKETS-CHECKPOINT-PG）</h3>
       <p>独立审阅入驻目标市场与站点语种检查点 PG 仓储闭环（PR #1152），复核 6/6 锁定测试全绿并出具 APPROVED 评审报告。</p>
     </article>

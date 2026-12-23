@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function ContentHubPage() {
   const session = await requireSession()
-  const [locale, articles] = await Promise.all([getLocale(), loadF6ContentHubWorkspace(session)])
+  const [locale, { articles, facts }] = await Promise.all([getLocale(), loadF6ContentHubWorkspace(session)])
   const isEn = locale === 'en'
 
   return (
@@ -20,8 +20,8 @@ export default async function ContentHubPage() {
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Content Hub & Gated Whitepapers' : 'B2B 内容中心与白皮书留资库'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Save drafts first with fact verification pending; publish only after explicit human fact review. Gated whitepapers deduplicate leads per buyer email.'
-                : '新建内容一律先存为待核验草稿（DRAFT），经人工核对事实账本后显式发布；白皮书留资按买家邮箱幂等去重入箱。'}
+                ? 'Save a draft, cite the confirmed facts it relies on, publish the site, then mark it published. Gated whitepapers deduplicate leads per buyer email.'
+                : '先存草稿，勾选内容所依据的已确认事实，发布站点上线后再标为已发布；白皮书留资按买家邮箱去重入箱。'}
             </p>
           </div>
           <Link
@@ -51,9 +51,13 @@ export default async function ContentHubPage() {
                             ? isEn
                               ? 'PUBLISHED · Facts Verified'
                               : '已发布 · 事实已核验'
-                            : isEn
-                              ? 'DRAFT · Pending Fact Review'
-                              : '草稿 · 待事实核验'}
+                            : a.factVerified
+                              ? isEn
+                                ? 'DRAFT · Facts Reviewed'
+                                : '草稿 · 事实已核验'
+                              : isEn
+                                ? 'DRAFT · Pending Fact Review'
+                                : '草稿 · 待事实核验'}
                         </span>
                       </div>
                       <span className="text-xs text-ink-muted">
@@ -69,20 +73,73 @@ export default async function ContentHubPage() {
                     </div>
                     <h3 className="text-base font-semibold text-ink">{a.title}</h3>
                     <p className="text-sm text-ink-muted">{a.summary}</p>
-                    {a.status !== 'PUBLISHED' || !a.factVerified ? (
-                      <form method="POST" action="/api/r3/marketing" className="pt-1">
-                        <input type="hidden" name="action" value="review_publish_article" />
-                        <input type="hidden" name="articleId" value={a.id} />
-                        <input type="hidden" name="confirmFactVerified" value="true" />
-                        <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-                        <button
-                          type="submit"
-                          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
-                        >
-                          {isEn ? 'Confirm Fact Review & Publish' : '确认事实核验无误并正式发布'}
-                        </button>
-                      </form>
+                    {a.factVerified && a.status !== 'PUBLISHED' ? (
+                      a.inLiveRelease ? (
+                        <form method="POST" action="/api/r3/marketing" className="pt-1">
+                          <input type="hidden" name="action" value="review_publish_article" />
+                          <input type="hidden" name="articleId" value={a.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Mark as Published' : '标为已发布'}
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="text-xs text-ink-muted">
+                          {isEn ? 'The page is ready but not live yet. ' : '页面已生成，尚未上线。'}
+                          <Link
+                            href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
+                            className="font-medium text-brand underline"
+                          >
+                            {isEn ? 'Publish the site in the editor' : '去编辑器发布站点'}
+                          </Link>
+                        </p>
+                      )
                     ) : null}
+                    <details className="pt-1">
+                      <summary className="ui-interactive flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand">
+                        {a.factVerified ? (isEn ? 'Review facts again' : '重新核验事实') : isEn ? 'Review facts' : '核验事实'}
+                      </summary>
+                      {facts.length > 0 ? (
+                        <form method="POST" action="/api/r3/marketing" className="space-y-3">
+                          <input type="hidden" name="action" value="review_article_facts" />
+                          <input type="hidden" name="articleId" value={a.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                          <fieldset>
+                            <legend className="text-xs text-ink-muted">
+                              {isEn
+                                ? 'Select the confirmed facts this content relies on. They are shown on the page.'
+                                : '勾选这篇内容依据的已确认事实，它们会显示在页面上。'}
+                            </legend>
+                            <div className="mt-2 max-h-64 overflow-y-auto rounded-[var(--radius-control)] border border-line">
+                              {facts.map((f) => (
+                                <label key={f.id} className="flex min-h-11 items-center gap-2.5 px-3 text-xs text-ink">
+                                  <input type="checkbox" name="factIds" value={f.id} className="size-4 shrink-0" />
+                                  <span className="min-w-0 break-words">
+                                    {f.label}: {f.text}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Confirm Facts & Create Page' : '确认事实并生成页面'}
+                          </button>
+                        </form>
+                      ) : (
+                        <p className="text-xs text-ink-muted">
+                          {isEn ? 'No confirmed facts yet. ' : '还没有已确认的事实。'}
+                          <Link href="/facts" className="font-medium text-brand underline">
+                            {isEn ? 'Confirm facts in the ledger' : '去事实账本确认'}
+                          </Link>
+                        </p>
+                      )}
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -114,10 +171,22 @@ export default async function ContentHubPage() {
                 </select>
               </label>
               <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Content Language' : '内容语言'}
+                <select
+                  name="locale"
+                  className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="en">English</option>
+                  <option value="zh-CN">简体中文</option>
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-ink">
                 {isEn ? 'Headline' : '标题'}
                 <input
                   name="title"
                   required
+                  minLength={3}
+                  maxLength={200}
                   placeholder="EN 12464-1 UGR<19 Commercial Office Downlight Specification Guide"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
@@ -129,6 +198,14 @@ export default async function ContentHubPage() {
                   required
                   rows={3}
                   placeholder="Covers DALI-2 dimming wiring, IES/LDT photometric verification, and certification checklist."
+                  className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
+                />
+              </label>
+              <label className="block text-xs font-medium text-ink">
+                {isEn ? 'Body (optional)' : '正文（选填）'}
+                <textarea
+                  name="bodyMarkdown"
+                  rows={8}
                   className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
                 />
               </label>
