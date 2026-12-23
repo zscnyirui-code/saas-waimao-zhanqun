@@ -12,12 +12,15 @@ function formatProbeLabel(probe: LiveServiceProbe, isZh: boolean): string {
     const code = probe.httpStatus !== null ? ` · HTTP ${probe.httpStatus}` : ''
     return isZh ? `异常${code}` : `Degraded${code}`
   }
+  if (probe.status === 'unknown') {
+    return isZh ? '探测未配置（状态未知）' : 'Probe Unconfigured (Unknown)'
+  }
   return isZh ? '暂不可达' : 'Unreachable'
 }
 
 function getProbeBadgeClass(status: LiveServiceProbe['status']): string {
   if (status === 'ok') return 'bg-ok-soft text-ok'
-  if (status === 'degraded') return 'bg-warning-soft text-warning'
+  if (status === 'degraded' || status === 'unknown') return 'bg-warning-soft text-warning'
   return 'bg-danger-soft text-danger'
 }
 
