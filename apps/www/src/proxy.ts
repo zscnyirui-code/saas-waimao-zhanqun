@@ -1,35 +1,43 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { STATIC_HELP_ARTICLE_SLUGS, STATIC_TEMPLATE_SLUGS } from '@/components/detail-pages/detail-pages-model'
 import { isKnownStatusIncidentId } from '@/lib/status-incidents'
 
 /**
- * WWW-STATUS-404-CODE（遗漏核查报告 PR 1277 §5-3）官网 /status/incidents/[id] 请求边界 404 守卫（Next.js 16 proxy）：
- * - 根级 `src/app/loading.tsx` 包裹 Suspense 边界（锁测要求保留），若未知事件 ID 直接落入动态 `[id]/page.tsx`，
+ * WWW-STATUS-404-CODE + 动态详情页请求边界真实 HTTP 404 守卫（Next.js 16 proxy）：
+ * - 根级 `src/app/loading.tsx` 包裹 Suspense 边界（锁测要求保留），若未知动态段直接落入 `[id]/page.tsx` 或 `[slug]/page.tsx`，
  *   非爬虫浏览器 UA 会在页面 `notFound()` 执行前先收到流式 HTTP 200 响应头（内嵌 `NEXT_HTTP_ERROR_FALLBACK;404`）；
- * - 在 Next.js 16 `proxy.ts` 层对 `/status/incidents/:path*` 先行核对静态 `STATIC_STATUS_INCIDENT_IDS` 白名单：
- *   未知 slug、空段、多段路径、特殊字符或路径穿越请求直接内部重写至顶层未匹配路由路径并附带 `X-Robots-Tag: noindex`，
- *   由 App Router 在刷出任何 200 流式分块前直接返回真实 HTTP 404 状态码与 `src/app/not-found.tsx` 双语友好引导页。
+ * - 在 Next.js 16 `proxy.ts` 层对 `/status/incidents/:path*`、`/templates/:slug+` 与 `/help/:slug+` 先行核对静态白名单：
+ *   未知 slug、多段路径、特殊字符或路径穿越请求直接内部重写至顶层未匹配路由路径并附带 `X-Robots-Tag: noindex`，
+ *   由 App Router 在刷出任何 200 流式分块前直接返回真实 HTTP 404 状态码与双语友好 404 引导页。
  */
 export const INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH = '/__www_status_incident_not_found__'
 
 const INCIDENTS_PREFIX = '/status/incidents'
+const TEMPLATES_PREFIX = '/templates'
+const HELP_PREFIX = '/help'
+
+const KNOWN_TEMPLATES = new Set<string>(STATIC_TEMPLATE_SLUGS)
+const KNOWN_HELP_SLUGS = new Set<string>(STATIC_HELP_ARTICLE_SLUGS)
 
 export type StatusIncidentRouteGuardDecision = { readonly action: 'pass'; readonly incidentId?: string } | { readonly action: 'not-found' }
 
+function extractRawPathname(rawUrl?: string): string | null {
+  if (!rawUrl) return null
+  const schemeIdx = rawUrl.indexOf('://')
+  const pathStart = schemeIdx >= 0 ? rawUrl.indexOf('/', schemeIdx + 3) : rawUrl.indexOf('/')
+  if (pathStart < 0) return null
+  const qIdx = rawUrl.indexOf('?', pathStart)
+  const hIdx = rawUrl.indexOf('#', pathStart)
+  const endIdx = qIdx >= 0 && hIdx >= 0 ? Math.min(qIdx, hIdx) : qIdx >= 0 ? qIdx : hIdx >= 0 ? hIdx : rawUrl.length
+  return rawUrl.slice(pathStart, endIdx)
+}
+
 export function resolveStatusIncidentRouteGuard(pathname: string, rawUrl?: string): StatusIncidentRouteGuardDecision {
-  if (rawUrl) {
-    const schemeIdx = rawUrl.indexOf('://')
-    const pathStart = schemeIdx >= 0 ? rawUrl.indexOf('/', schemeIdx + 3) : rawUrl.indexOf('/')
-    if (pathStart >= 0) {
-      const qIdx = rawUrl.indexOf('?', pathStart)
-      const hIdx = rawUrl.indexOf('#', pathStart)
-      const endIdx = qIdx >= 0 && hIdx >= 0 ? Math.min(qIdx, hIdx) : qIdx >= 0 ? qIdx : hIdx >= 0 ? hIdx : rawUrl.length
-      const rawPathname = rawUrl.slice(pathStart, endIdx)
-      if (rawPathname === INCIDENTS_PREFIX || rawPathname.startsWith(`${INCIDENTS_PREFIX}/`)) {
-        const rawRest = rawPathname.slice(INCIDENTS_PREFIX.length).replace(/^\/+/, '')
-        if (!rawRest || rawRest.includes('/') || rawRest.includes('\\') || /%/i.test(rawRest) || rawRest.includes('..')) {
-          return { action: 'not-found' }
-        }
-      }
+  const rawPathname = extractRawPathname(rawUrl)
+  if (rawPathname && (rawPathname === INCIDENTS_PREFIX || rawPathname.startsWith(`${INCIDENTS_PREFIX}/`))) {
+    const rawRest = rawPathname.slice(INCIDENTS_PREFIX.length).replace(/^\/+/, '')
+    if (!rawRest || rawRest.includes('/') || rawRest.includes('\\') || /%/i.test(rawRest) || rawRest.includes('..')) {
+      return { action: 'not-found' }
     }
   }
 
@@ -48,6 +56,25 @@ export function resolveStatusIncidentRouteGuard(pathname: string, rawUrl?: strin
   return { action: 'pass', incidentId: rest }
 }
 
+function resolveStaticDetailSlugGuard(pathname: string, rawUrl: string | undefined, prefix: string, knownSlugs: ReadonlySet<string>): 'pass' | 'not-found' {
+  const rawPathname = extractRawPathname(rawUrl)
+  if (rawPathname?.startsWith(`${prefix}/`)) {
+    const rawRest = rawPathname.slice(prefix.length).replace(/^\/+/, '')
+    if (!rawRest || rawRest.includes('/') || rawRest.includes('\\') || /%/i.test(rawRest) || rawRest.includes('..')) {
+      return 'not-found'
+    }
+  }
+
+  if (!pathname.startsWith(`${prefix}/`)) {
+    return 'pass'
+  }
+  const rest = pathname.slice(`${prefix}/`.length)
+  if (!rest || rest.includes('/') || rest.includes('\\') || rest.includes('..') || !knownSlugs.has(rest)) {
+    return 'not-found'
+  }
+  return 'pass'
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl
 
@@ -57,8 +84,11 @@ export function proxy(request: NextRequest): NextResponse {
     return res
   }
 
-  const decision = resolveStatusIncidentRouteGuard(pathname, request.url)
-  if (decision.action === 'not-found') {
+  const incidentDecision = resolveStatusIncidentRouteGuard(pathname, request.url)
+  const templateDecision = resolveStaticDetailSlugGuard(pathname, request.url, TEMPLATES_PREFIX, KNOWN_TEMPLATES)
+  const helpDecision = resolveStaticDetailSlugGuard(pathname, request.url, HELP_PREFIX, KNOWN_HELP_SLUGS)
+
+  if (incidentDecision.action === 'not-found' || templateDecision === 'not-found' || helpDecision === 'not-found') {
     const rewriteUrl = request.nextUrl.clone()
     rewriteUrl.pathname = INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH
     const res = NextResponse.rewrite(rewriteUrl)
@@ -70,5 +100,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/status/incidents', '/status/incidents/:path*', '/__www_status_incident_not_found__'],
+  matcher: ['/status/incidents', '/status/incidents/:path*', '/templates/:slug+', '/help/:slug+', '/__www_status_incident_not_found__'],
 }
