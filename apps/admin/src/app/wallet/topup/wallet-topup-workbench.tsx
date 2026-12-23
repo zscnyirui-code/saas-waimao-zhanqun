@@ -178,7 +178,57 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         return
       }
 
-      const parsed = parseWalletSummaryApiResponse(await res.json().catch(() => null))
+      const rawSummary = (await res.json().catch(() => null)) as Record<string, unknown> | null
+      if (rawSummary && typeof rawSummary === 'object' && !Array.isArray(rawSummary) && 'walletOpened' in rawSummary && !Array.isArray(rawSummary.records)) {
+        try {
+          const topupsRes = await fetch('/api/wallet/topups', {
+            method: 'GET',
+            mode: 'same-origin',
+            cache: 'no-store',
+            signal: controller.signal,
+          })
+          if (topupsRes.ok) {
+            const topupsJson = (await topupsRes.json().catch(() => null)) as { items?: unknown[] } | null
+            const items = Array.isArray(topupsJson?.items) ? topupsJson.items : []
+            let pendingSum = 0n
+            const mappedRecords: Record<string, unknown>[] = []
+            for (const item of items) {
+              if (!item || typeof item !== 'object') continue
+              const rec = item as Record<string, unknown>
+              const rawStatus = typeof rec.status === 'string' ? rec.status.toUpperCase() : 'PENDING'
+              const amtStr = typeof rec.amountMinor === 'string' && /^\d+$/.test(rec.amountMinor) ? rec.amountMinor : '0'
+              if (rawStatus === 'PENDING') {
+                pendingSum += BigInt(amtStr)
+              }
+              const mappedStatus =
+                rawStatus === 'CREDITED' || rawStatus === 'SUCCEEDED'
+                  ? 'succeeded'
+                  : rawStatus === 'FAILED' || rawStatus === 'REJECTED' || rawStatus === 'CANCELLED' || rawStatus === 'EXPIRED'
+                    ? 'failed'
+                    : rec.method === 'MANUAL'
+                      ? 'pending_settlement'
+                      : 'scanning'
+              const rawNote = typeof rec.note === 'string' ? rec.note : ''
+              const sepIdx = rawNote.indexOf(' | ')
+              const remRef = (sepIdx >= 0 ? rawNote.slice(0, sepIdx) : rawNote).trim()
+              mappedRecords.push({
+                id: typeof rec.id === 'string' ? rec.id : 'TOP-000000',
+                method: rec.method === 'MANUAL' ? 'bank_transfer' : 'online_qr',
+                amountMinor: amtStr,
+                currency: typeof rec.currency === 'string' ? rec.currency : undefined,
+                status: mappedStatus,
+                createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : '',
+                ...(remRef ? { remittanceRef: remRef } : {}),
+              })
+            }
+            rawSummary.records = mappedRecords
+            rawSummary.pendingAmountMinor = String(pendingSum)
+          }
+        } catch {
+          // keep summary snapshot if optional topups list fetch fails
+        }
+      }
+      const parsed = parseWalletSummaryApiResponse(rawSummary)
       if (controller.signal.aborted || seq !== fetchSeqRef.current) return
       if (!parsed) {
         setPhase('error')
@@ -537,8 +587,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
       }
 
       const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-      const rawId = typeof rawJson?.transferId === 'string' ? rawJson.transferId : `trf-${validation.cleanRemittanceRef}`
-      const submittedAt = redactRawUuids(typeof rawJson?.submittedAt === 'string' ? rawJson.submittedAt : '2026-12-16T12:20:00Z', 'TIM')
+      const transferObj =
+        rawJson && typeof rawJson.transfer === 'object' && rawJson.transfer !== null && !Array.isArray(rawJson.transfer)
+          ? (rawJson.transfer as Record<string, unknown>)
+          : rawJson
+      const rawId = typeof transferObj?.transferId === 'string' ? transferObj.transferId : `trf-${validation.cleanRemittanceRef}`
+      const submittedAt = redactRawUuids(typeof transferObj?.submittedAt === 'string' ? transferObj.submittedAt : '2026-12-16T12:20:00Z', 'TIM')
 
       const pendingRecord: NormalizedWalletTopupRecord = normalizeWalletTopupRecord(
         {

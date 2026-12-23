@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "gemini:carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS",
+      "title": "Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98)",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass"
+    }
+  ]
+}

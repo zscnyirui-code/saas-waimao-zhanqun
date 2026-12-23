@@ -105,6 +105,11 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
+if [ -f "$ROOT/infra/deploy/publish-legal-versions.mjs" ] && [ -f "$ROOT/.data/secrets.json" ]; then
+  say "发布官网生效法务条款版本（幂等）"
+  node "$ROOT/infra/deploy/publish-legal-versions.mjs"
+fi
+
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"

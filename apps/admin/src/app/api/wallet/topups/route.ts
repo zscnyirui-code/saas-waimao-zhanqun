@@ -1,5 +1,5 @@
 // A5-05 / A5-06：商户充值记录列表只读接口 GET /api/wallet/topups（直连 topup 表，严格租户 RLS 与短编码脱敏）。
-import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { requireActiveWalletMemberRole, toIsoString, toShortWalletCode } from '../_shared'
 
@@ -64,6 +64,16 @@ export async function GET(request: Request): Promise<Response> {
     })
 
     return jsonOk({ items })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    return Response.json({ code: 'service_unavailable', pspConnected: false }, { status: 503, headers: NO_STORE_HEADERS })
   } catch (error) {
     return mapRouteError(error)
   }

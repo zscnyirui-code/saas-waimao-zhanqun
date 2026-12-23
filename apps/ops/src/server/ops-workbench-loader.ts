@@ -473,7 +473,7 @@ export async function queryOpsDsarWorkflowCasesFromDb(
       const submittedIso = toIso(r.received_at)
       const dueIso = toNullableIso(r.due_at)
       const completedIso = toNullableIso(r.completed_at)
-      const slugFallback = r.tenant_slug ? `${r.tenant_slug}.zhanqun.site` : 'workspace.zhanqun.site'
+      const slugFallback = r.tenant_slug ? `${r.tenant_slug}.residential-agent.com` : 'storefront.residential-agent.com'
 
       cases.push({
         caseId: r.id,
