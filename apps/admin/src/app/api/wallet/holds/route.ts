@@ -65,9 +65,10 @@ export async function GET(request: Request): Promise<Response> {
         const factor = microsPerMinorUnit(row.currency)
         const estimatedMicros = toBigIntSafe(row.amount_micros)
         const ceilingMicros = toBigIntSafe(row.ceiling_micros)
-        const usedMicros = row.settled_micros !== null ? toBigIntSafe(row.settled_micros) : estimatedMicros
+        const settledMinor = row.settled_micros !== null ? Number(toBigIntSafe(row.settled_micros) / factor) : null
+        const reservedMinor = Number(estimatedMicros / factor)
         const shortRef = toShortWalletCode(row.id, 'HLD')
-        const status = row.status === 'SETTLED' ? 'approved' : row.status === 'RELEASED' ? 'stopped' : 'paused_overrun'
+        const status = row.status === 'SETTLED' ? 'settled' : row.status === 'RELEASED' ? 'stopped' : 'active'
         return {
           id: shortRef,
           holdId: shortRef,
@@ -75,9 +76,12 @@ export async function GET(request: Request): Promise<Response> {
           taskName: row.task_key,
           taskRef: shortRef,
           categoryKey: mapBudgetScopeToCategoryKey(row.budget_scope),
-          originalEstimateCents: Number(estimatedMicros / factor),
-          actualSpentCents: Number(usedMicros / factor),
+          originalEstimateCents: reservedMinor,
+          reservedMinor,
+          settledMinor,
+          actualSpentCents: settledMinor,
           requestedNewCapCents: Number(ceilingMicros / factor),
+          rawStatus: row.status,
           status,
           createdAt: toIsoString(row.created_at),
           closedAt: row.closed_at ? toIsoString(row.closed_at) : null,

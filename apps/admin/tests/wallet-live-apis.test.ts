@@ -288,6 +288,11 @@ describe('wallet live API handlers', () => {
     const body = await res.json()
     expect(body.items[0].holdId).toBe('HLD-AAAAFFFF')
     expect(body.items[0].originalEstimateCents).toBe(25000)
+    expect(body.items[0].reservedMinor).toBe(25000)
+    expect(body.items[0].settledMinor).toBeNull()
+    expect(body.items[0].actualSpentCents).toBeNull()
+    expect(body.items[0].rawStatus).toBe('ACTIVE')
+    expect(body.items[0].status).toBe('active')
     expect(body.items[0].requestedNewCapCents).toBe(37500)
   })
 

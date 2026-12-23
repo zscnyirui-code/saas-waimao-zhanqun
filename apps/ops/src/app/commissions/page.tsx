@@ -57,9 +57,13 @@ export default async function OpsCommissionsPage() {
                 {isEn ? 'Trade Commission Governance (Decision 94: Default OFF)' : '贸易货款抽佣总开关与阶梯规则（总控决定 94：默认严格关闭）'}
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
-                {isEn
-                  ? 'Platform trade commission remains strictly disabled (0 bps). Any future change requires owner authorization and a mandatory 30-day advance public notice.'
-                  : '平台当前严格恪守“零月费、零抽佣、不碰货款”承诺，佣金计提处于关闭状态（0 bps）。未来任何费率变更须经所有者双人审批并提前至少 30 天公开公告。'}
+                {!policy.connected
+                  ? isEn
+                    ? 'Commission policy could not be read from the database; live switch state, effective rate, and notice window are currently unknown.'
+                    : '未能从数据库读取当前佣金策略，全局开关状态、生效费率与提前公告期当前均为未知。'
+                  : isEn
+                    ? `Current policy: ${policy.enabled ? 'ENABLED' : 'DISABLED'} (${policy.rateBps} bps). Any future change requires owner authorization and a mandatory ${policy.advanceNoticeDays}-day advance public notice.`
+                    : `当前数据库策略：${policy.enabled ? '已开启' : '已关闭'}（${policy.rateBps} bps）。未来任何费率变更须经所有者双人审批并提前至少 ${policy.advanceNoticeDays} 天公开公告。`}
               </p>
             </div>
             <span className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${!policy.connected ? 'bg-warning-soft text-warning' : 'bg-ok-soft text-ok'}`}>
