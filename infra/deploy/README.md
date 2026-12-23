@@ -89,3 +89,7 @@ curl -s -H 'Host: storefront.local' http://127.0.0.1/_api/health        # 经 ng
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: unknown.invalid' http://127.0.0.1/ # 未知域应为 421
 cat /srv/waimao/app/.deployed-commit                                    # 最近通过服务端检查的提交
 ```
+
+## 询盘表单的人机验证（Turnstile）
+
+`.data/secrets.json` 里的 `turnstile_site_key` 写进买家页面，`turnstile_secret_key` 只给买家站进程、用于向 Cloudflare 核验。两个都填好后重启 `waimao-admin.service` 与 `waimao-storefront.service`；此前发布的商户站点要重新发布一次，表单才会带上验证组件。没填时询盘一律被拒（403）。

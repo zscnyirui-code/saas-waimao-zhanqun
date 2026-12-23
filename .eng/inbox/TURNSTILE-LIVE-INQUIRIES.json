@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TURNSTILE-LIVE-INQUIRIES",
+      "title": "Accept buyer inquiries with a live Turnstile check",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "packages/adapters/tests/turnstile-live.test.ts passes; live retest with the owner's keys"
+    },
+    {
+      "op": "task_note",
+      "id": "TURNSTILE-LIVE-INQUIRIES",
+      "text": "Published sites refused every inquiry because no Turnstile keys could be configured and only a sandbox checker existed. Driven in a sandbox with Cloudflare's official test keys and its real verification service: inquiry accepted and stored for that tenant only, forged token refused. Needs the owner's site key and secret key."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-23",
+      "task": "TURNSTILE-LIVE-INQUIRIES",
+      "title": "Buyer inquiries pass a live bot check",
+      "summary": "Inquiry forms show the Cloudflare Turnstile check once the owner's keys are set, and the server verifies each token with Cloudflare."
+    }
+  ]
+}

@@ -147,6 +147,7 @@ if (staticRoot && /^[0-9a-f]{40}$/.test(appCommit)) {
       ...base,
       releaseId: publicReleaseId,
       baseUrl: `https://${PUBLIC_STOREFRONT_HOSTS[0]}`,
+      ...(process.env.TURNSTILE_SITE_KEY ? { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY } : {}),
       trustLevel: 'T1',
       site: {
         ...base.site,

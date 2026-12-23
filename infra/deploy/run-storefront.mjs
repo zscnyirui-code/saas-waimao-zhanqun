@@ -62,6 +62,9 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
+// Bot check on inquiry forms: the site key goes into the pages, the secret key only into this process
+if (secrets.turnstile_site_key) built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
+if (secrets.turnstile_secret_key) built.env.TURNSTILE_SECRET_KEY = secrets.turnstile_secret_key
 if (!releaseCommit) {
   delete built.env.APP_COMMIT
 }
