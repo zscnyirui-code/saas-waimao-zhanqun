@@ -1,31 +1,54 @@
 import type { ReactNode } from 'react'
 import { getStatusIncidentsSectionCopy, listStatusIncidents } from '@/lib/status-incidents'
+import type { LiveComponentKey, LiveServiceProbe, LiveStatusSnapshot } from '@/server/live-status'
 import { getWwwCopy, WwwShell } from './www-shell'
+
+function formatProbeLabel(probe: LiveServiceProbe, isZh: boolean): string {
+  if (probe.status === 'ok') {
+    const latency = probe.latencyMs !== null ? ` · ${probe.latencyMs}ms` : ''
+    return isZh ? `正常 · HTTP ${probe.httpStatus ?? 200}${latency}` : `Operational · HTTP ${probe.httpStatus ?? 200}${latency}`
+  }
+  if (probe.status === 'degraded') {
+    const code = probe.httpStatus !== null ? ` · HTTP ${probe.httpStatus}` : ''
+    return isZh ? `异常${code}` : `Degraded${code}`
+  }
+  return isZh ? '暂不可达' : 'Unreachable'
+}
+
+function getProbeBadgeClass(status: LiveServiceProbe['status']): string {
+  if (status === 'ok') return 'bg-ok-soft text-ok'
+  if (status === 'degraded') return 'bg-warning-soft text-warning'
+  return 'bg-danger-soft text-danger'
+}
 
 /**
  * /status 公开状态、子处理方清单、历史演练/维护公告与安全披露页（Figma 2:5 · 54:128）：
- * 严禁伪造实时 99.99% 假监控数字；显式标注「状态源待接入 / 静态说明」。
+ * 严禁伪造实时 99.99% 假监控数字；接入 liveStatus 时展示真实 /api/health 探测结果，
+ * 未传入 liveStatus（如静态渲染/单测）时显式回退「状态源待接入 / 静态说明」。
  */
 export function WwwStatusPage({
   locale,
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
+  liveStatus,
 }: {
   locale: string
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  liveStatus?: LiveStatusSnapshot
 }) {
   const copy = getWwwCopy(locale).pages.status
   const incidentsCopy = getStatusIncidentsSectionCopy(locale)
   const incidents = listStatusIncidents(locale)
+  const isZh = locale.toLowerCase().startsWith('zh')
 
-  const components = [
-    { name: copy.comp1Name, note: copy.comp1Note },
-    { name: copy.comp2Name, note: copy.comp2Note },
-    { name: copy.comp3Name, note: copy.comp3Note },
-    { name: copy.comp4Name, note: copy.comp4Note },
+  const components: Array<{ key: LiveComponentKey; name: string; note: string }> = [
+    { key: 'comp1', name: copy.comp1Name, note: copy.comp1Note },
+    { key: 'comp2', name: copy.comp2Name, note: copy.comp2Note },
+    { key: 'comp3', name: copy.comp3Name, note: copy.comp3Note },
+    { key: 'comp4', name: copy.comp4Name, note: copy.comp4Note },
   ]
 
   const subprocessors = [
@@ -33,13 +56,35 @@ export function WwwStatusPage({
     { name: copy.sub2Name, role: copy.sub2Role, notice: copy.sub2Notice },
   ]
 
+  const bannerText = liveStatus
+    ? liveStatus.overall === 'operational'
+      ? isZh
+        ? `实时健康探测 · 全部服务正常（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
+        : `Live health probe · All systems operational (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
+      : liveStatus.overall === 'outage'
+        ? isZh
+          ? `实时健康探测 · 检测到服务不可达（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
+          : `Live health probe · Service outage detected (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
+        : isZh
+          ? `实时健康探测 · 部分服务异常（${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC）`
+          : `Live health probe · Partial degradation (${liveStatus.checkedAt.slice(0, 19).replace('T', ' ')} UTC)`
+    : copy.statusBanner
+
+  const bannerClass = liveStatus
+    ? liveStatus.overall === 'operational'
+      ? 'bg-ok-soft text-ok'
+      : liveStatus.overall === 'outage'
+        ? 'bg-danger-soft text-danger'
+        : 'bg-warning-soft text-warning'
+    : 'bg-info-soft text-info'
+
   return (
     <WwwShell locale={locale} activePath="/status" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
       <section className="border-b border-line bg-surface px-4 py-12 md:px-8 md:py-16">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs font-medium text-brand-strong">{copy.eyebrow}</p>
-            <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-3 py-0.5 text-xs font-medium text-info">{copy.statusBanner}</span>
+            <span className={`inline-flex rounded-[var(--radius-pill)] px-3 py-0.5 text-xs font-medium ${bannerClass}`}>{bannerText}</span>
           </div>
           <h1 className="mt-2 max-w-4xl text-balance text-3xl font-bold leading-[1.25] text-ink md:text-4xl">{copy.title}</h1>
           <p className="mt-4 max-w-3xl text-pretty text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
@@ -52,19 +97,32 @@ export function WwwStatusPage({
             <h2 id="status-components-heading" className="text-lg font-bold text-ink">
               {copy.componentsHeading}
             </h2>
-            <p className="mt-1.5 text-xs text-ink-muted">{copy.componentsNote}</p>
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {liveStatus
+                ? isZh
+                  ? `以下状态来自服务端实时请求各核心服务健康检查接口（/api/health、/_api/health），不包含历史可用率估算。`
+                  : `Statuses below come directly from server-side health checks (/api/health, /_api/health) with no estimated historical uptime.`
+                : copy.componentsNote}
+            </p>
             <ul className="mt-5 divide-y divide-line">
-              {components.map((item) => (
-                <li key={item.name} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-ink">{item.name}</p>
-                    <p className="mt-0.5 text-xs text-ink-muted">{item.note}</p>
-                  </div>
-                  <span className="inline-flex w-fit shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-                    {copy.badgePending}
-                  </span>
-                </li>
-              ))}
+              {components.map((item) => {
+                const probe = liveStatus?.probes[item.key]
+                return (
+                  <li key={item.name} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{item.name}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">{item.note}</p>
+                    </div>
+                    <span
+                      className={`inline-flex w-fit shrink-0 rounded-[var(--radius-pill)] px-3 py-1 text-xs font-medium tabular-nums ${
+                        probe ? getProbeBadgeClass(probe.status) : 'bg-surface-muted text-ink-muted'
+                      }`}
+                    >
+                      {probe ? formatProbeLabel(probe, isZh) : copy.badgePending}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
           </div>
 
