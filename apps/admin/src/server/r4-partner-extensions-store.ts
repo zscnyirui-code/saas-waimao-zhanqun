@@ -86,7 +86,7 @@ export const EXTENSION_CATALOG: readonly {
 export async function loadR4PartnersAndExtensions(session: AdminSession) {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const partners = await tx.query<Record<string, unknown>>(
         'SELECT id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status FROM partner_agency_link WHERE tenant_id = $1 ORDER BY created_at DESC',
         [session.tenantId],

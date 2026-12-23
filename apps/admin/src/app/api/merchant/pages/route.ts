@@ -10,7 +10,7 @@ export async function GET(): Promise<Response> {
   if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'unconnected' }, { status: 503 })
 
   const db = await getDb()
-  const payload = await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  const payload = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const siteRes = await tx.query<{ id: string; theme_id: string | null }>(
       'SELECT id, theme_id FROM site WHERE tenant_id = $1 ORDER BY created_at ASC LIMIT 1',
       [session.tenantId],

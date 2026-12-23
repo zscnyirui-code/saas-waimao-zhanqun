@@ -66,7 +66,7 @@ export async function loadD6TradeShowsWorkspace(session: AdminSession): Promise<
 }> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const shows = await tx.query<Record<string, unknown>>(
         `SELECT id, show_name, city_country, booth_no, checkin_slug, booth_cost_minor, currency,
                 (SELECT count(*)::int FROM trade_show_lead l WHERE l.tenant_id = trade_show_event.tenant_id AND l.show_id = trade_show_event.id) AS leads_cnt
@@ -114,7 +114,7 @@ export async function loadD6TradeShowsWorkspace(session: AdminSession): Promise<
 export async function loadF7OutreachWorkspace(session: AdminSession): Promise<readonly OutreachSequenceItem[]> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT id, sequence_name, audience_source, steps_count, daily_send_cap, enrolled_count, replied_count, status
          FROM outreach_sequence
@@ -142,7 +142,7 @@ export async function loadF7OutreachWorkspace(session: AdminSession): Promise<re
 export async function loadG5SearchWorkspace(session: AdminSession): Promise<readonly SearchQueryMetricItem[]> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT id, search_engine, query_text, page_path, impressions, clicks, avg_position_tenths, optimization_hint
          FROM search_query_metric
@@ -170,7 +170,7 @@ export async function loadG5SearchWorkspace(session: AdminSession): Promise<read
 export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<OpenApiWorkspaceData> {
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const keys = await tx.query<Record<string, unknown>>(
         `SELECT id, key_label, key_prefix, scopes, revoked_at
          FROM tenant_open_api_key

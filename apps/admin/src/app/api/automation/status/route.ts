@@ -10,7 +10,7 @@ export async function GET(): Promise<Response> {
   if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'unconnected' }, { status: 503 })
 
   const db = await getDb()
-  const counts = await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  const counts = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     let socialPendingCount = 0
     let followUpScheduledCount = 0
     await tx.query('SAVEPOINT sp_ks_1')

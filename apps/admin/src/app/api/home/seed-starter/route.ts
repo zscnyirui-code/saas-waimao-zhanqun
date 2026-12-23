@@ -17,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const db = await getDb()
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const existingProd = await tx.query<{ id: string }>('SELECT id FROM product WHERE tenant_id = $1 LIMIT 1', [session.tenantId])
     let productId = existingProd.rows[0]?.id ?? null
 

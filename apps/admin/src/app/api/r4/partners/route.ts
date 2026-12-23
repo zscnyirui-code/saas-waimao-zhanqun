@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/partners'
 
   const db = await getDb()
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     if (action === 'authorize_partner') {
       const agencyName = String(form.get('agencyName') ?? '').trim()
       const agencyEmail = String(form.get('agencyContactEmail') ?? '')

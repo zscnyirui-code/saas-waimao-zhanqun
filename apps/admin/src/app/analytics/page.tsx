@@ -15,7 +15,7 @@ async function loadAnalyticsOverviewFromPg(session: AdminSession, locale: string
   if (!Boolean(process.env.DATABASE_URL?.trim())) return null
   try {
     const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId }, async (tx) => {
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const inqRes = await tx.query<{ c: number }>("SELECT count(*)::int AS c FROM inquiry WHERE tenant_id = $1 AND created_at >= now() - interval '30 days'", [
         session.tenantId,
       ])
