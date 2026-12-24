@@ -213,3 +213,55 @@ export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarge
 
   return { accepted: true }
 }
+
+export interface InquiryReceiptMail {
+  readonly id: string
+  readonly from_name: string | null
+  readonly from_email: string
+  readonly to_email: string
+  readonly reply_to_email: string | null
+  readonly subject: string
+  readonly body_text: string
+}
+
+/**
+ * D1-08: queue the one confirmation mail of a website inquiry. Returns it only the first time and only when it may be sent
+ * (not test, not spam, not on the do-not-send list, sending not paused). `provider` null means no mail is configured.
+ */
+export async function queueInquiryReceiptInDb(
+  db: Db,
+  tenantId: string,
+  input: {
+    readonly idempotencyKey: string
+    readonly fromEmail: string
+    readonly subject: string
+    readonly body: string
+    readonly chinese: boolean
+    readonly provider: string | null
+  },
+): Promise<InquiryReceiptMail | null> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  return db.asPublic({ tenantId: tenant }, async (tx) => {
+    const { rows } = await tx.query<InquiryReceiptMail & { status: string }>('SELECT * FROM d1_queue_inquiry_receipt($1, $2, $3, $4, $5, $6)', [
+      input.idempotencyKey,
+      input.fromEmail,
+      input.subject,
+      input.body,
+      input.chinese,
+      input.provider,
+    ])
+    const row = rows[0]
+    return row && row.status === 'QUEUED' ? row : null
+  })
+}
+
+export async function recordInquiryReceiptInDb(db: Db, tenantId: string, id: string, result: { messageId: string } | { failure: string }): Promise<void> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  await db.asPublic({ tenantId: tenant }, (tx) =>
+    tx.query('SELECT d1_record_inquiry_receipt($1::uuid, $2, $3)', [
+      id,
+      'messageId' in result ? result.messageId : null,
+      'failure' in result ? result.failure : null,
+    ]),
+  )
+}

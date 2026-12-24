@@ -16,6 +16,7 @@ import {
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
@@ -783,6 +784,7 @@ async function handleFormInquiry(
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
     const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
+    void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     void dispatchTenantWebhooksForEvent({
       db: pgTarget.pgEdge.edgeDb,
       actorMode: 'public',
@@ -1054,6 +1056,7 @@ async function handleInquiry(
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
+    void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     void dispatchTenantWebhooksForEvent({
       db: pgEdge.edgeDb,
       actorMode: 'public',
