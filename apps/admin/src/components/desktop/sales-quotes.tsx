@@ -1109,6 +1109,11 @@ export function SalesQuotesDesktop({
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">{row.paymentStatus || copy.common.dash}</td>
                           <td className="px-3 py-3 text-right">
+                            {snapshot?.quotes.some((q) => q.id === row.id) ? (
+                              <Button asChild variant="ghost" size="sm">
+                                <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
+                              </Button>
+                            ) : null}
                             <Button
                               type="button"
                               variant="ghost"

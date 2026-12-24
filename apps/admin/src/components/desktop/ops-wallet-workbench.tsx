@@ -152,6 +152,15 @@ const COPY = {
     drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
     mobileTopupTrigger: '快捷选档充值',
     selectedTopupTransferCta: '前往提报所选档位对公水单',
+    autoTopupOn: '已开启',
+    autoTopupOnHint: '设置已保存；未接入支付机构，不会自动扣款',
+    invoiceUnit: ' 张',
+    invoicesIssuedHint: '见“账单与发票”页面',
+    sandboxBalanceHint: '含沙盒测试余额（无现金价值）：',
+    openBillingPage: '打开账单与发票页面',
+    billingOnOwnPage: '账单记录与开票申请在账单与发票页面查看。',
+    openUsageLedger: '查看逐笔用量账本',
+    meteredErrSandboxOnly: '当前余额是沙盒测试余额，不能支付真实按量任务。',
   },
   en: {
     heading: 'Wallet & Usage',
@@ -243,6 +252,15 @@ const COPY = {
     drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
     mobileTopupTrigger: 'Quick Tier Top-Up',
     selectedTopupTransferCta: 'Continue to Transfer Slip for Selected Tier',
+    autoTopupOn: 'On',
+    autoTopupOnHint: 'Setting saved; no payment provider is connected, so nothing is charged automatically',
+    invoiceUnit: '',
+    invoicesIssuedHint: 'See Statements & Invoices',
+    sandboxBalanceHint: 'Includes sandbox test credit (no cash value): ',
+    openBillingPage: 'Open Statements & Invoices',
+    billingOnOwnPage: 'Statements and invoice requests are on the Statements & Invoices page.',
+    openUsageLedger: 'Open the itemised usage ledger',
+    meteredErrSandboxOnly: 'Your balance is sandbox test credit and cannot pay for a real metered task.',
   },
 } as const
 
@@ -252,6 +270,11 @@ export interface WalletOverview {
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
+  readonly autoTopupEnabled?: boolean
+  readonly invoiceCountThisMonth?: number
+  readonly sandboxMicros?: string
+  /** Every usage charge of the current UTC month, for the export */
+  readonly monthUsage?: readonly { readonly at: string; readonly taskKey: string | null; readonly amountMicros: string; readonly sandbox: boolean }[]
   readonly categoryMicros?: Readonly<Record<WalletUsageCategoryId, string>>
   readonly entries: readonly {
     readonly id: string
@@ -276,6 +299,16 @@ const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
 function formatMicros(micros: string, currency: string, locale: EnabledAdminLocale): string {
   const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 4 }
   return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
+}
+
+function downloadUsageCsv(currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
+  const lines = rows.map((r) => [r.at, r.taskKey ?? '', (Number(r.amountMicros) / 1_000_000).toFixed(6), currency, r.sandbox ? 'SANDBOX' : ''].join(','))
+  const url = URL.createObjectURL(new Blob([['time_utc,task,amount,currency,note', ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `wallet-usage-${new Date().toISOString().slice(0, 7)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 export interface OpsWalletWorkbenchProps {
@@ -314,6 +347,11 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
     activeOverview?.monthlyCapMicros && Number(activeOverview.monthlyCapMicros) > 0
       ? `${t.kpiUsedCapPrefix}${formatMicros(activeOverview.monthlyCapMicros, activeOverview.currency, locale)}`
       : t.kpiUsedHint
+  const balanceHint =
+    activeOverview && Number(activeOverview.sandboxMicros ?? 0) > 0
+      ? `${t.sandboxBalanceHint}${formatMicros(activeOverview.sandboxMicros ?? '0', activeOverview.currency, locale)}`
+      : t.kpiBalanceHint
+  const invoiceCount = activeOverview?.invoiceCountThisMonth ?? 0
 
   const totalSpentNum = activeOverview ? Math.max(0, Number(activeOverview.spentMicros)) : 0
 
@@ -340,6 +378,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
       const payload = (await res.json().catch(() => null)) as {
         ok?: boolean
         code?: string
+        error?: string
         chargeRef?: string
         amountMicros?: string
         currency?: string
@@ -348,11 +387,13 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
 
       if (!res.ok || !payload?.ok) {
         const errText =
-          res.status === 402 || payload?.code === 'insufficient_balance'
-            ? t.meteredErrInsufficient
-            : payload?.code === 'budget_frozen'
-              ? t.meteredErrBudgetFrozen
-              : t.meteredErrGeneric
+          payload?.error === 'sandbox_credit_only'
+            ? t.meteredErrSandboxOnly
+            : res.status === 402 || payload?.code === 'insufficient_balance'
+              ? t.meteredErrInsufficient
+              : payload?.code === 'budget_frozen'
+                ? t.meteredErrBudgetFrozen
+                : t.meteredErrGeneric
         setChargeFeedback({ tone: 'error', text: errText })
         return
       }
@@ -477,10 +518,14 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
         <div className="space-y-5">
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { id: 'balance', label: t.kpiBalance, value: balanceText, hint: t.kpiBalanceHint },
+              { id: 'balance', label: t.kpiBalance, value: balanceText, hint: balanceHint },
               { id: 'used', label: t.kpiUsed, value: spentText, hint: usedHintText },
-              { id: 'auto', label: t.kpiAutoTopup, value: t.kpiAutoTopupValue, hint: t.kpiAutoTopupHint },
-              { id: 'invoices', label: t.kpiInvoices, value: t.kpiInvoicesValue, hint: t.kpiInvoicesHint },
+              activeOverview?.autoTopupEnabled
+                ? { id: 'auto', label: t.kpiAutoTopup, value: t.autoTopupOn, hint: t.autoTopupOnHint }
+                : { id: 'auto', label: t.kpiAutoTopup, value: t.kpiAutoTopupValue, hint: t.kpiAutoTopupHint },
+              invoiceCount > 0
+                ? { id: 'invoices', label: t.kpiInvoices, value: `${invoiceCount}${t.invoiceUnit}`, hint: t.invoicesIssuedHint }
+                : { id: 'invoices', label: t.kpiInvoices, value: t.kpiInvoicesValue, hint: t.kpiInvoicesHint },
             ].map((kpi) => (
               <li
                 key={kpi.id}
@@ -502,7 +547,14 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     <Button type="button" variant="outline" size="sm" onClick={() => setDrawer('usageDetail')}>
                       {t.usageDetailBtn}
                     </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setDrawer('usageDetail')}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        activeOverview?.monthUsage ? downloadUsageCsv(activeOverview.currency, activeOverview.monthUsage) : setDrawer('usageDetail')
+                      }
+                    >
                       {t.usageExportBtn}
                     </Button>
                   </div>
@@ -776,7 +828,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                 <tbody>
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
-                      {t.invoiceHistoryNotLoaded}
+                      {activeOverview ? (
+                        <>
+                          <span className="block">{t.billingOnOwnPage}</span>
+                          <Link href="/wallet/billing" className="mt-2 inline-flex min-h-11 items-center text-brand underline">
+                            {t.openBillingPage}
+                          </Link>
+                        </>
+                      ) : (
+                        t.invoiceHistoryNotLoaded
+                      )}
                     </td>
                   </tr>
                 </tbody>
@@ -818,6 +879,11 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <DataRow label={t.drawerCurrentBalanceLabel} value={balanceText} />
                   <DataRow label={t.drawerCurrentSpendLabel} value={spentText} />
                   <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
+                  {drawer === 'usageDetail' ? (
+                    <Button asChild variant="outline" className="min-h-11 w-full">
+                      <Link href="/wallet/usage-ledger">{t.openUsageLedger}</Link>
+                    </Button>
+                  ) : null}
                   {drawer === 'topup' || drawer === 'budget' ? (
                     <div className="space-y-2 pt-2">
                       {drawer === 'topup' && sandboxTopup ? (

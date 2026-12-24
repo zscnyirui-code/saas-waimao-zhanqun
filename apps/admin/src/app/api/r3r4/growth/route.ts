@@ -330,7 +330,8 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
       },
     )
   }
-  return new Response(buildDatasetCsv(dataset, rows), {
+  // The byte order mark makes Excel read the download as UTF-8 instead of garbling Chinese text.
+  return new Response(`\uFEFF${buildDatasetCsv(dataset, rows)}`, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -450,6 +451,8 @@ export async function POST(request: Request): Promise<Response> {
     readonly eventType: WebhookEventType
     readonly webhookId?: string
     readonly summary: string
+    /** Set on retry: the failed delivery's own data is sent again. */
+    readonly data?: Record<string, unknown>
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -1238,6 +1241,43 @@ export async function POST(request: Request): Promise<Response> {
           summary: eventSummary || `Signed ${rawEventType} HTTPS webhook dispatch`,
         }
       }
+    } else if (action === 'retry_webhook_delivery') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const deliveryId = String(form.get('deliveryId') ?? '').trim()
+      if (!UUID_RE.test(deliveryId)) {
+        errorResp = { status: 400, body: { code: 'invalid_delivery_id' } }
+        return
+      }
+      const found = await tx.query<{
+        webhook_id: string
+        event_type: WebhookEventType
+        data: Record<string, unknown> | null
+        active: boolean
+        subscribed_events: string[]
+      }>(
+        `SELECT d.webhook_id::text AS webhook_id, d.event_type, d.payload -> 'data' AS data, w.active, w.subscribed_events
+           FROM tenant_webhook_delivery d
+           JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
+          WHERE d.tenant_id = $1::uuid AND d.id = $2::uuid AND d.delivery_status = 'FAILED'`,
+        [session.tenantId, deliveryId],
+      )
+      const failed = found.rows[0]
+      if (!failed?.data) {
+        errorResp = { status: 404, body: { code: 'webhook_delivery_not_found' } }
+        return
+      }
+      if (!failed.active) {
+        errorResp = { status: 409, body: { code: 'webhook_inactive' } }
+        return
+      }
+      if (!failed.subscribed_events.includes(failed.event_type)) {
+        errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook' } }
+        return
+      }
+      pendingLiveWebhookDispatch = { eventType: failed.event_type, webhookId: failed.webhook_id, summary: '', data: failed.data }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
     }
@@ -1258,13 +1298,14 @@ export async function POST(request: Request): Promise<Response> {
       readonly eventType: WebhookEventType
       readonly webhookId?: string
       readonly summary: string
+      readonly data?: Record<string, unknown>
     } = pendingLiveWebhookDispatch
     const outcomes = await dispatchMemberWebhookEvent({
       db,
       session,
       eventType: dispatchSpec.eventType,
       webhookId: dispatchSpec.webhookId,
-      payload: {
+      payload: dispatchSpec.data ?? {
         summary: dispatchSpec.summary,
         triggeredBy: session.userId,
       },
@@ -1298,7 +1339,7 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
-      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
+      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
         headers: {

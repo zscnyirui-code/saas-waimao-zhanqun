@@ -5,7 +5,9 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { HelpDrawer } from '@/components/ui/help-drawer'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { listOwnTicketSummaries } from '@/server/support-ticket-thread'
 import enCopy from './messages/tickets.en.json'
 import zhCopy from './messages/tickets.zh-CN.json'
 import { TicketsTracker } from './tickets-tracker'
@@ -13,10 +15,14 @@ import { TicketsTracker } from './tickets-tracker'
 export const dynamic = 'force-dynamic'
 
 export default async function SupportTicketsPage() {
-  await requireSession()
+  const session = await requireSession()
   const rawLocale = await getLocale()
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enCopy : zhCopy
+  // 只用于补标题：读不到时列表照常按进度字段显示
+  const summaries = await getDb()
+    .then((db) => listOwnTicketSummaries(db, session))
+    .catch(() => ({}))
 
   return await AppShell({
     current: '/settings/tickets',
@@ -37,7 +43,7 @@ export default async function SupportTicketsPage() {
         </header>
 
         {/* 服务端每次渲染分配新 key，防止会话切换后残留上一位成员的客户端状态 */}
-        <TicketsTracker key={randomUUID()} locale={locale} />
+        <TicketsTracker key={randomUUID()} locale={locale} summaries={summaries} />
       </div>
     ),
   })
