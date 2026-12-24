@@ -8,6 +8,7 @@ import {
   type SignupLegalDocVersion,
   validateWorkspaceSlug,
 } from '@/app/signup/signup-model'
+import { openWorkspace } from './agency-pg'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { mayShowCodeOnPage } from './on-page-code'
@@ -382,8 +383,11 @@ export async function completeSelfServiceSignupInPg(input: {
       ip: input.acceptedIp ?? null,
     })
 
-    // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
     const owner = { tenantId: provisioned.row.out_tenant_id, userId: provisioned.row.out_user_id }
+    // Without this an email that already had a workspace would land in the old one instead of the one just created
+    await openWorkspace(db, owner.userId, session.token, owner.tenantId)
+
+    // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
     await loadHomeDraft(db, owner, 'en')
       .then((home) => (home.status === 'no_page' ? createHomeDraft(db, owner, home.siteId, 'en', demoHomePage('en')) : null))
       .catch((err) => console.error('signup: starter home page was not created', err))

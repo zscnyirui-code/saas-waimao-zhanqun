@@ -55,6 +55,8 @@
     "badge": "w3 · L04 · RM33-RM41 · Import Sources & Recovery",
     "heading": "Submit owned source materials and recover failed imports",
     "description": "Supports local documents, public legacy website URLs, owned Alibaba.com or Amazon store links, and official social export archives. All extracted items enter pending candidate facts first and never go live without confirmation.",
+    "readingNotice": "What you add here is saved to your workspace and by adding it you declare it is your company's own content. Automatic reading of materials is not available yet, so no facts are created from it.",
+    "readingNoticeLink": "Add facts by hand",
     "rm33Legend": "RM33 · Select copyright-owned content scope to import",
     "rm33Help": "Only import catalogs, certificates, legacy websites, and store pages owned or licensed by your company. Duplicate files and canonicalized URLs are automatically deduplicated.",
     "scopeItems": {
@@ -73,22 +75,22 @@
     "fileForm": {
       "label": "Select local product documents or standard spreadsheets",
       "dropTitle": "Select local file (PDF / Excel / CSV / Word / Real Photos)",
-      "dropHint": "Up to 200MB per file; submitting the same filename and byte size twice is skipped automatically.",
+      "dropHint": "Up to 7MB per file; submitting the same filename and byte size twice is skipped automatically.",
       "emptyFileError": "The selected file is empty (0 bytes). Choose a non-empty file.",
-      "oversizeError": "Each file must be 200MB or smaller. Split or compress the file and try again."
+      "oversizeError": "Each file must be 7MB or smaller. Split or compress the file and try again."
     },
     "websiteForm": {
       "label": "Public legacy website URL",
       "hint": "Enter a public URL starting with https:// or http://. Tracking parameters and trailing slashes are normalized for deduplication.",
       "placeholder": "https://legacy-factory.example.com/products",
-      "submit": "Queue website crawl",
+      "submit": "Save website link",
       "invalidUrlError": "Enter a valid public URL starting with https:// or http://."
     },
     "marketplaceForm": {
       "label": "Owned Alibaba.com or Amazon storefront / listing URL",
       "hint": "Only submit public links belonging to your own company store. Switch to spreadsheet upload anytime if marketplace access is restricted.",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
-      "submit": "Queue marketplace link",
+      "submit": "Save marketplace link",
       "invalidUrlError": "Enter a valid Alibaba.com or Amazon URL starting with https:// or http://.",
       "platformAlibaba": "Detected platform: Alibaba.com",
       "platformAmazon": "Detected platform: Amazon",
@@ -97,7 +99,7 @@
     "socialForm": {
       "label": "Upload official social media export package",
       "dropTitle": "Select official social media export archive (ZIP / JSON / CSV)",
-      "dropHint": "Parses owned posts and product highlights offline into candidate facts without requiring live OAuth."
+      "dropHint": "Saves your official export archive (up to 7MB); no live account connection is needed."
     },
     "endpointUnwiredNotice": "Note: The server material intake persistence endpoint (/api/onboarding/sources) is not yet connected. New submissions are queued locally in this session and have not been stored in the database.",
     "dedupeSkippedPrefix": "Skipped duplicate source (idempotent deduplication, no duplicate job created): matches existing item",

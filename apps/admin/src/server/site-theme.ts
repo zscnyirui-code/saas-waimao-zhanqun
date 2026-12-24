@@ -5,6 +5,7 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, siteSettingsSchema, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
+import { z } from 'zod'
 import type { PageSession } from './pages.ts'
 
 type SiteRow = { id: string; settings: unknown; revision: string; writable?: boolean }
@@ -25,11 +26,14 @@ const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, act
 const readOnlyCtxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const, readOnly: true as const })
 const isUuid = (s: unknown): s is string => typeof s === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s)
 
+// Theme reads need only settings.theme, as publishing does: a site may have a theme before it has the other settings.
+const themedSettings = z.object({ theme: siteSettingsSchema.shape.theme })
+
 const loadedPageSiteSettings = new WeakMap<object, { readonly siteId: string; readonly settings: unknown }>()
 
 /** 校验站点设置中的基础主题 ID，仅返回已注册的内置主题 ID；无配置、结构非法或未知主题一律返回 undefined */
 export function resolveValidatedBaseThemeId(settings: unknown): string | undefined {
-  const parsed = siteSettingsSchema.safeParse(settings)
+  const parsed = themedSettings.safeParse(settings)
   if (!parsed.success) return undefined
   const builtin = getBuiltinThemeById(parsed.data.theme.id)
   return builtin ? builtin.id : undefined
@@ -86,7 +90,7 @@ export async function loadSiteTheme(db: Db, session: PageSession, siteId?: unkno
             [session.tenantId],
           )
     const row = result.rows[0]
-    const parsed = siteSettingsSchema.safeParse(row?.settings)
+    const parsed = themedSettings.safeParse(row?.settings)
     if (!row || !parsed.success || !getBuiltinThemeById(parsed.data.theme.id)) {
       return { ok: false, issues: [m.themeUnavailable] }
     }
@@ -127,7 +131,7 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
     if (!row) return { ok: false, issues: [m.themeUnavailable] }
     if (row.revision !== input.baseUpdatedAt) return { ok: false, conflict: true, currentUpdatedAt: row.revision }
 
-    const currentSettings = siteSettingsSchema.safeParse(row.settings)
+    const currentSettings = themedSettings.safeParse(row.settings)
     if (!currentSettings.success) return { ok: false, issues: [m.themeUnavailable] }
     const baseTheme = getBuiltinThemeById(currentSettings.data.theme.id)
     if (!baseTheme) return { ok: false, issues: [m.themeUnavailable] }
