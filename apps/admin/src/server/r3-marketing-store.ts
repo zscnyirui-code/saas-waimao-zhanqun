@@ -1,5 +1,8 @@
+import type { SiteLocale } from '@platform/core'
 import { getDb } from './db'
 import {
+  buildArticleStorefrontPath,
+  buildArticleStorefrontUrl,
   buildCampaignTrackingUrl,
   type CampaignSocialPostItem,
   type CampaignTemplateKey,
@@ -10,6 +13,7 @@ import {
   listIndustryKnowledgeBase,
   loadUsableFacts,
   readTenantIndustryPack,
+  readTenantStorefrontInfo,
 } from './marketing-evidence'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
@@ -66,6 +70,8 @@ export interface ContentHubArticleItem {
   readonly contentKind: string
   readonly slug: string
   readonly locale: string
+  readonly publicPath: string
+  readonly publicUrl: string
   readonly title: string
   readonly summary: string
   readonly gatedDownload: boolean
@@ -249,16 +255,31 @@ const DEFAULT_POLICY: ContentHubPolicyItem = {
   fullAutoReady: false,
 }
 
+function normalizeRepurposedPostCopy(rawCopy: string, siteBaseUrl: string, defaultLocale: string): string {
+  const cleanBase = siteBaseUrl.replace(/\/+$/, '')
+  // 将历史相对链接（如 /en/resources/<slug>?... 或 /resources/<slug>?...）升级为对齐 localizedRoute 的完整买家站点 URL
+  return rawCopy.replace(
+    /(^|[\s：:])(\/(?:([A-Za-z]{2}(?:-[A-Za-z0-9]+)?)\/)?resources\/[a-z0-9-]+(?:\?[^\s]*)?)/g,
+    (_m, prefix: string, fullRel: string, locPrefix?: string) => {
+      const stripped = locPrefix && locPrefix === defaultLocale ? fullRel.replace(`/${locPrefix}/resources/`, '/resources/') : fullRel
+      return `${prefix}${cleanBase}${stripped}`
+    },
+  )
+}
+
 export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<{
   readonly articles: readonly ContentHubArticleItem[]
   readonly facts: readonly CitableFact[]
   readonly kbCatalog: readonly IndustryKbEntry[]
   readonly policy: ContentHubPolicyItem
+  readonly siteBaseUrl: string
+  readonly siteDefaultLocale: SiteLocale
+  readonly enabledContentLocales: readonly ('en' | 'zh-CN')[]
 }> {
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const [res, facts, industryPack, policyRes, countsRes, citedFactsRes, citedKbRes, socialPostsRes] = await Promise.all([
+      const [res, facts, industryPack, storefront, policyRes, countsRes, citedFactsRes, citedKbRes, socialPostsRes] = await Promise.all([
         tx.query<Record<string, unknown>>(
           `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
                   uniqueness_similarity, publish_trigger, auto_publish_blocked_reason,
@@ -271,6 +292,7 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
         ),
         loadUsableFacts(tx, session.tenantId, null),
         readTenantIndustryPack(tx, session.tenantId),
+        readTenantStorefrontInfo(tx, session.tenantId),
         tx.query<{ publish_mode: string; monthly_cap: number; standing_grant_active: boolean }>(
           'SELECT publish_mode, monthly_cap, standing_grant_active FROM content_hub_policy WHERE tenant_id = $1::uuid LIMIT 1',
           [session.tenantId],
@@ -345,7 +367,12 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
       const postsByArticle = new Map<string, RepurposedSocialPostItem[]>()
       for (const row of socialPostsRes.rows) {
         const list = postsByArticle.get(row.article_id) ?? []
-        list.push({ id: row.id, platform: row.platform, postCopy: row.post_copy, status: row.status })
+        list.push({
+          id: row.id,
+          platform: row.platform,
+          postCopy: normalizeRepurposedPostCopy(row.post_copy, storefront.siteBaseUrl, storefront.defaultLocale),
+          status: row.status,
+        })
         postsByArticle.set(row.article_id, list)
       }
 
@@ -366,11 +393,15 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
 
       const articles: ContentHubArticleItem[] = res.rows.map((r) => {
         const id = String(r.id)
+        const slug = String(r.slug)
+        const locale = String(r.locale)
         return {
           id,
           contentKind: String(r.content_kind),
-          slug: String(r.slug),
-          locale: String(r.locale),
+          slug,
+          locale,
+          publicPath: buildArticleStorefrontPath(slug, locale, storefront.defaultLocale),
+          publicUrl: buildArticleStorefrontUrl(storefront.siteBaseUrl, slug, locale, storefront.defaultLocale),
           title: String(r.title),
           summary: String(r.summary),
           gatedDownload: Boolean(r.gated_download),
@@ -395,15 +426,32 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
         facts: facts.map((f) => ({ id: f.id, label: factLabel(f.attributeKey), text: factText(f) })),
         kbCatalog: listIndustryKnowledgeBase(industryPack),
         policy,
+        siteBaseUrl: storefront.siteBaseUrl,
+        siteDefaultLocale: storefront.defaultLocale,
+        enabledContentLocales: storefront.enabledContentLocales,
       }
     })
   } catch {
-    return { articles: [], facts: [], kbCatalog: listIndustryKnowledgeBase(null), policy: DEFAULT_POLICY }
+    return {
+      articles: [],
+      facts: [],
+      kbCatalog: listIndustryKnowledgeBase(null),
+      policy: DEFAULT_POLICY,
+      siteBaseUrl: 'https://merchant-site.residential-agent.com',
+      siteDefaultLocale: 'en',
+      enabledContentLocales: ['en'],
+    }
   }
 }
 
-function parseSocialBundle(raw: unknown): readonly CampaignSocialPostItem[] {
+function upgradeRelativeLpUrls(text: string, siteBaseUrl: string): string {
+  const cleanBase = siteBaseUrl.replace(/\/+$/, '')
+  return text.replace(/(^|[\s：:])(\/lp\/[a-z0-9-]+(?:\?[^\s]*)?)/g, (_m, prefix: string, rel: string) => `${prefix}${cleanBase}${rel}`)
+}
+
+function parseSocialBundle(raw: unknown, siteBaseUrl: string): readonly CampaignSocialPostItem[] {
   if (!Array.isArray(raw)) return []
+  const cleanBase = siteBaseUrl.replace(/\/+$/, '')
   const out: CampaignSocialPostItem[] = []
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
@@ -413,7 +461,12 @@ function parseSocialBundle(raw: unknown): readonly CampaignSocialPostItem[] {
       typeof rec.copy === 'string' &&
       typeof rec.trackingUrl === 'string'
     ) {
-      out.push({ platform: rec.platform, copy: rec.copy, trackingUrl: rec.trackingUrl })
+      const trackingUrl = rec.trackingUrl.startsWith('/') ? `${cleanBase}${rec.trackingUrl}` : rec.trackingUrl
+      out.push({
+        platform: rec.platform,
+        copy: upgradeRelativeLpUrls(rec.copy, cleanBase),
+        trackingUrl,
+      })
     }
   }
   return out
@@ -423,7 +476,10 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<Record<string, unknown>>(CAMPAIGN_ROWS_SQL, [session.tenantId])
+      const [res, storefront] = await Promise.all([
+        tx.query<Record<string, unknown>>(CAMPAIGN_ROWS_SQL, [session.tenantId]),
+        readTenantStorefrontInfo(tx, session.tenantId),
+      ])
       return res.rows.map((r) => {
         const landingSlug = String(r.landing_slug)
         const utmSource = String(r.utm_source)
@@ -439,8 +495,14 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
           objective: typeof r.objective === 'string' ? r.objective : null,
           targetInquiries: Number(r.target_inquiries ?? 10),
           templateKey,
-          trackingUrl: buildCampaignTrackingUrl({ landingSlug, utmSource, utmMedium, utmCampaign }),
-          socialBundle: parseSocialBundle(r.social_bundle),
+          trackingUrl: buildCampaignTrackingUrl({
+            landingSlug,
+            utmSource,
+            utmMedium,
+            utmCampaign,
+            siteBaseUrl: storefront.siteBaseUrl,
+          }),
+          socialBundle: parseSocialBundle(r.social_bundle, storefront.siteBaseUrl),
           landingSlug,
           headline: String(r.headline),
           offerCta: String(r.offer_cta),

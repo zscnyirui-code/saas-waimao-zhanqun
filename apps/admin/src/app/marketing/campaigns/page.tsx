@@ -23,10 +23,63 @@ const TEMPLATE_LABELS: Readonly<Record<string, { readonly zh: string; readonly e
   SEASONAL_PROMO: { zh: '限时促销配额模板', en: 'Seasonal Promo Template' },
 }
 
-export default async function MarketingCampaignsPage() {
+const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; readonly en: string }>> = {
+  invalid_campaign_name: {
+    zh: '活动名称长度需在 2 到 120 个字符之间。',
+    en: 'Campaign name must be between 2 and 120 characters.',
+  },
+  invalid_date_range: {
+    zh: '请填写有效的开始与结束日期，且结束日期不能早于开始日期。',
+    en: 'Enter valid start and end dates, with the end date on or after the start date.',
+  },
+  invalid_campaign_type: {
+    zh: '请选择有效的活动类型（新品、展会或促销）。',
+    en: 'Select a valid campaign type (New Product, Trade Show, or Promotion).',
+  },
+  invalid_campaign_objective: {
+    zh: '请选择有效的转化目标。',
+    en: 'Select a valid conversion objective.',
+  },
+  legal_reconsent_required: {
+    zh: '发布落地页前需先接受最新生效的平台必签协议，请前往站点编辑器完成确认后再发布。',
+    en: 'Accept the latest required platform legal agreements in the Site Editor before publishing the landing page live.',
+  },
+  site_publish_failed: {
+    zh: '站点前置发布检查尚未完成，活动与落地页草稿已保存；完成站点设置后点「一键发布落地页并开始投放」即可上线。',
+    en: 'Storefront pre-publish setup is not complete yet. Your campaign and landing page draft are saved — complete site setup and click Publish Landing Page.',
+  },
+  site_required: {
+    zh: '当前工作区尚未初始化站点，请先在站点设置中初始化站点。',
+    en: 'Your workspace has not initialized a storefront site yet. Initialize your site first.',
+  },
+  forbidden_campaign_role: {
+    zh: '当前成员角色没有站点发布权限（site.publish），无法上线投放落地页。',
+    en: 'Your member role does not have site.publish permission to publish and activate campaign landing pages.',
+  },
+}
+
+type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
+
+export default async function MarketingCampaignsPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
-  const [locale, campaigns] = await Promise.all([getLocale(), loadF8CampaignsWorkspace(session)])
+  const [locale, campaigns, resolvedSearch] = await Promise.all([
+    getLocale(),
+    loadF8CampaignsWorkspace(session),
+    props?.searchParams ? props.searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
+  ])
   const isEn = locale === 'en'
+
+  const rawError = resolvedSearch?.error
+  const errorCode = typeof rawError === 'string' ? rawError.trim() : Array.isArray(rawError) ? (rawError[0] ?? '').trim() : ''
+  const errorBanner = errorCode
+    ? (CAMPAIGN_ERROR_MESSAGES[errorCode] ?? {
+        zh: `操作未完成（代码：${errorCode}），请检查输入或站点设置后重试。`,
+        en: `Action could not be completed (code: ${errorCode}). Check your inputs or site setup and try again.`,
+      })
+    : null
+
+  const rawNotice = resolvedSearch?.notice
+  const noticeCode = typeof rawNotice === 'string' ? rawNotice.trim() : Array.isArray(rawNotice) ? (rawNotice[0] ?? '').trim() : ''
 
   const totalVisits = campaigns.reduce((sum, c) => sum + (c.visitsCount ?? 0), 0)
   const totalInquiries = campaigns.reduce((sum, c) => sum + c.inquiriesCount, 0)
@@ -46,8 +99,8 @@ export default async function MarketingCampaignsPage() {
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Launch New Product, Trade Show, or Promotion campaigns with schedules & inquiry goals, generate a coordinated asset pack (landing page template + social posts + unified UTM parameters), and track visits, inquiries, and won deals.'
-                : '创建新品、展会、促销活动，设定起止时间与询盘目标，自动生成素材包（专属落地页模板、社媒帖子组、统一 UTM 追踪参数），并按活动维度汇总访问、询盘与成交。'}
+                ? 'Launch New Product, Trade Show, or Promotion campaigns with schedules & inquiry goals, generate a coordinated asset pack (landing page template + social posts + full storefront UTM parameters), and track visits, inquiries, and won deals.'
+                : '创建新品、展会、促销活动，设定起止时间与询盘目标，自动生成并上线素材包（专属落地页模板、社媒帖子组、完整买家站点统一 UTM 追踪链接），并按活动维度汇总访问、询盘与成交。'}
             </p>
           </div>
           <Link
@@ -57,6 +110,20 @@ export default async function MarketingCampaignsPage() {
             {isEn ? 'Content Hub →' : 'B2B 内容中心 →'}
           </Link>
         </header>
+
+        {errorBanner ? (
+          <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
+            {isEn ? errorBanner.en : errorBanner.zh}
+          </div>
+        ) : null}
+
+        {noticeCode === 'draft_saved_publish_pending' ? (
+          <div role="status" className="rounded-[var(--radius-card)] border border-warning bg-warning-soft px-4 py-3 text-sm text-warning">
+            {isEn
+              ? 'Draft — campaign and landing page template saved. Complete storefront pre-publish setup, then click Publish Landing Page & Activate.'
+              : '草稿已保存 — 活动与专属落地页模板已生成。请先完成站点发布前置设置（如必签协议或企业基础信息），再点「一键发布落地页并开始投放」上线。'}
+          </div>
+        ) : null}
 
         <section aria-label={isEn ? 'Campaign Performance Rollup' : '活动维度效果汇总'} className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -89,7 +156,7 @@ export default async function MarketingCampaignsPage() {
                   <table className="w-full min-w-[740px] text-left text-sm">
                     <thead className="border-b border-line text-xs text-ink-muted">
                       <tr>
-                        <th className="pb-2 font-medium">{isEn ? 'Campaign & Template' : '活动与落地页模板'}</th>
+                        <th className="pb-2 font-medium">{isEn ? 'Campaign & Storefront URL' : '活动与买家站点落地页'}</th>
                         <th className="pb-2 font-medium">{isEn ? 'Type & Goal' : '类型与目标'}</th>
                         <th className="pb-2 font-medium">{isEn ? 'Schedule' : '起止时间'}</th>
                         <th className="pb-2 font-medium">{isEn ? 'Visits → Inquiries → Won' : '访问 → 询盘 → 成交'}</th>
@@ -106,16 +173,36 @@ export default async function MarketingCampaignsPage() {
                             ? 'Type not set'
                             : '类型未填'
                         const tplLabel = isEn ? (TEMPLATE_LABELS[c.templateKey]?.en ?? c.templateKey) : (TEMPLATE_LABELS[c.templateKey]?.zh ?? c.templateKey)
+                        const isLive = c.status === 'ACTIVE' && c.landingInLiveRelease
                         return (
                           <tr key={c.id}>
                             <td className="py-3 pr-3">
                               <p className="font-medium text-ink">{c.campaignName}</p>
-                              <p className="text-xs text-ink-muted">
-                                /lp/{c.landingSlug} · <span className="font-medium text-brand-strong">{c.status}</span>
+                              <p className="mt-0.5 break-all text-xs text-ink-muted">
+                                {isLive ? (
+                                  <a href={c.trackingUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">
+                                    {c.trackingUrl}
+                                  </a>
+                                ) : (
+                                  <code>{c.trackingUrl}</code>
+                                )}
                               </p>
-                              <span className="mt-1 inline-block rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
-                                {tplLabel}
-                              </span>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span className="inline-block rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+                                  {tplLabel}
+                                </span>
+                                {isLive ? (
+                                  <span className="inline-block rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-medium text-ok">
+                                    {isEn ? 'ACTIVE · Live Landing Page' : '投放中 · 落地页已上线'}
+                                  </span>
+                                ) : c.status === 'DRAFT' ? (
+                                  <span className="inline-block rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
+                                    {isEn ? 'Draft — click Publish Landing Page after completing site setup' : '草稿 — 完成站点发布前置设置后点右侧发布落地页'}
+                                  </span>
+                                ) : (
+                                  <span className="inline-block rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-muted">{c.status}</span>
+                                )}
+                              </div>
                             </td>
                             <td className="py-3 pr-3 text-xs text-ink-muted">
                               <p className="font-medium text-ink">
@@ -182,15 +269,23 @@ export default async function MarketingCampaignsPage() {
 
                 <div className="space-y-3 border-t border-line pt-4">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                    {isEn ? 'Campaign Asset Packs (Landing Template + Unified UTM + Social Posts)' : '活动素材包明细（落地页模板 + 统一追踪链接 + 社媒帖子组）'}
+                    {isEn
+                      ? 'Campaign Asset Packs (Landing Template + Full Storefront UTM + Social Posts)'
+                      : '活动素材包明细（落地页模板 + 完整站点追踪链接 + 社媒帖子组）'}
                   </h3>
                   {campaigns.map((c) => (
                     <details key={`pack-${c.id}`} open className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
-                      <summary className="cursor-pointer font-medium text-ink">
+                      <summary className="cursor-pointer break-all font-medium text-ink">
                         {c.campaignName} ·{' '}
                         <span className="text-brand-strong">
                           {isEn ? 'Unified UTM Link: ' : '统一追踪参数链接：'}
-                          <code>{c.trackingUrl}</code>
+                          {c.status === 'ACTIVE' && c.landingInLiveRelease ? (
+                            <a href={c.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                              <code>{c.trackingUrl}</code>
+                            </a>
+                          ) : (
+                            <code>{c.trackingUrl}</code>
+                          )}
                         </span>
                       </summary>
                       {c.socialBundle.length > 0 ? (
@@ -211,7 +306,7 @@ export default async function MarketingCampaignsPage() {
               <p className="mt-4 text-sm text-ink-muted">
                 {isEn
                   ? 'No campaigns launched yet. Create a New Product, Trade Show, or Promotion campaign on the right.'
-                  : '当前暂无营销活动。可在右侧新建新品、展会或促销活动，自动生成落地页模板、社媒帖子组与统一追踪参数。'}
+                  : '当前暂无营销活动。可在右侧新建新品、展会或促销活动，自动生成并上线落地页模板、社媒帖子组与完整买家站点追踪链接。'}
               </p>
             )}
           </section>
@@ -441,7 +536,7 @@ export default async function MarketingCampaignsPage() {
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
-                {isEn ? 'Generate Campaign & Asset Pack' : '创建活动并生成配套素材包'}
+                {isEn ? 'Generate Campaign & Publish Landing Page' : '创建活动并自动发布配套素材包'}
               </button>
             </form>
           </section>

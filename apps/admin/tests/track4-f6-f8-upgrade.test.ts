@@ -1,4 +1,4 @@
-// Track 4 (F6-01..06 & F8-01..03) 全链路升级独立验收：真实 PGlite 全部迁移（含 1172）+ 真实 runPublishRelease 发布。
+// Track 4 (F6-01..06 & F8-01..03) 全链路升级独立验收：真实 PGlite 全部迁移（含 1172）+ 真实 runPublishRelease 发布与买家站点 URL 对齐。
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
@@ -6,6 +6,8 @@ import path from 'node:path'
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { createElement, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSession } from '@/server/session'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
@@ -24,9 +26,13 @@ vi.mock('@/server/session', () => ({
     return sessionRef.current
   },
 }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
 import { GET, POST } from '@/app/api/r3/marketing/route'
-import { configureStorefrontPublishTarget, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
+import MarketingCampaignsPage from '@/app/marketing/campaigns/page'
+import ContentHubPage from '@/app/marketing/content-hub/page'
+import { configureStorefrontPublishTarget, getDefaultStorefrontPublishBundle, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { loadF6ContentHubWorkspace, loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
 
 type Row = Record<string, unknown>
@@ -36,6 +42,7 @@ const ORIGIN = 'https://admin.neutral-host.test'
 
 interface TenantFixture {
   readonly tenantId: string
+  readonly slug: string
   readonly siteId: string
   readonly hostname: string
   readonly owner: AdminSession
@@ -69,12 +76,16 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     return (await repos.confirmFactInDb({ tenantId: owner.tenantId, actor: { type: 'USER', id: owner.userId }, factId: draft.id })).confirmed.id
   }
 
-  async function seedTenant(prefix: string, packCode: 'lighting' | 'small_appliance' = 'lighting'): Promise<TenantFixture> {
+  async function seedTenant(
+    prefix: string,
+    packCode: 'lighting' | 'small_appliance' = 'lighting',
+    siteLocales: readonly string[] = ['en', 'zh-CN'],
+  ): Promise<TenantFixture> {
     const tenantId = randomUUID()
     const ownerId = randomUUID()
     const siteId = randomUUID()
     const slug = `${prefix}-${tenantId.slice(0, 8)}`
-    const hostname = `${slug}.sites.neutral-host.test`
+    const hostname = `${slug}.residential-agent.com`
 
     await fixture.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
@@ -85,9 +96,10 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       )
       await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1::uuid, $2, $3)', [ownerId, `owner-${slug}@example.test`, 'Owner'])
       await tx.query(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')`, [tenantId, ownerId])
-      await tx.query(`INSERT INTO site (id, tenant_id, default_locale, locales) VALUES ($1::uuid, $2::uuid, 'en', ARRAY['en', 'zh-CN']::text[])`, [
+      await tx.query(`INSERT INTO site (id, tenant_id, default_locale, locales) VALUES ($1::uuid, $2::uuid, 'en', $3::text[])`, [
         siteId,
         tenantId,
+        [...siteLocales],
       ])
       await tx.query(
         `INSERT INTO edge_route (hostname, tenant_id, site_id, release_id, site_status)
@@ -99,19 +111,33 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     const owner: AdminSession = { tenantId, userId: ownerId }
     const staffFactId = await confirmedFact(owner, 'employee_count', { t: 'number', n: 220 })
     const warrantyFactId = await confirmedFact(owner, 'warranty_months', { t: 'number', n: 36, unit: 'months' })
-    return { tenantId, siteId, hostname, owner, staffFactId, warrantyFactId }
+    return { tenantId, slug, siteId, hostname, owner, staffFactId, warrantyFactId }
   }
 
-  async function post(session: AdminSession, fields: Fields): Promise<{ status: number; body: Record<string, unknown> | null }> {
+  async function post(
+    session: AdminSession,
+    fields: Fields,
+    extraHeaders?: Record<string, string>,
+  ): Promise<{ status: number; location: string | null; body: Record<string, unknown> | null }> {
     sessionRef.current = session
     const form = new FormData()
     for (const [k, v] of Object.entries(fields)) {
       if (typeof v === 'string') form.append(k, v)
       else for (const item of v) form.append(k, item)
     }
-    const res = await POST(new Request(`${ORIGIN}/api/r3/marketing`, { method: 'POST', headers: { origin: ORIGIN }, body: form }))
+    const res = await POST(
+      new Request(`${ORIGIN}/api/r3/marketing`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, ...extraHeaders },
+        body: form,
+      }),
+    )
     const isJson = (res.headers.get('content-type') ?? '').includes('application/json')
-    return { status: res.status, body: isJson ? ((await res.json()) as Record<string, unknown>) : null }
+    return {
+      status: res.status,
+      location: res.headers.get('location'),
+      body: isJson ? ((await res.json()) as Record<string, unknown>) : null,
+    }
   }
 
   async function getApi(session: AdminSession): Promise<Record<string, unknown>> {
@@ -120,6 +146,8 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(res.status).toBe(200)
     return (await res.json()) as Record<string, unknown>
   }
+
+  const renderHtml = async (node: Promise<ReactNode>): Promise<string> => renderToStaticMarkup(createElement('div', null, await node))
 
   beforeAll(async () => {
     fixture = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: true })
@@ -131,6 +159,7 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     getDbMock.mockReset().mockResolvedValue(db)
     sessionRef.current = null
     vi.stubEnv('APP_PROFILE', 'local')
+    vi.stubEnv('PLATFORM_SITE_ROOT_DOMAIN', 'residential-agent.com')
     vi.stubEnv('STOREFRONT_STATIC_ROOT', staticRoot)
     configureStorefrontPublishTarget(null)
     resetDefaultStorefrontPublishBundle()
@@ -166,6 +195,9 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       expect(art.status).toBe('DRAFT')
       expect(art.factVerified).toBe(false)
       expect(art.publishedAt).toBeNull()
+      // Default locale 'en' maps to /resources/<slug>, never /en/resources/<slug>
+      expect(art.publicPath).toBe(`/resources/${art.slug}`)
+      expect(art.publicUrl).toBe(`https://${ws.hostname}/resources/${art.slug}`)
     }
   })
 
@@ -178,7 +210,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(hubB.kbCatalog.map((k) => k.id)).toContain('kb-iec-60335-1')
     expect(hubB.kbCatalog.map((k) => k.id)).not.toContain('kb-en-12464-1')
 
-    // 1. Valid certification/application guide citing Industry KB + merchant warranty fact
     expect(
       (
         await post(ws.owner, {
@@ -194,7 +225,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     const artId = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]?.id ?? ''
     expect(artId).not.toBe('')
 
-    // Review with KB citation + confirmed merchant fact -> succeeds and builds page with exact source citation
     const revOk = await post(ws.owner, {
       action: 'review_article_facts',
       articleId: artId,
@@ -210,18 +240,15 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(verifiedArt?.citedKbEntries).toHaveLength(1)
     expect(verifiedArt?.citedKbEntries[0]?.citationLine).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
 
-    // Page draft_data contains exact KB source citation line
     const pageRows = await sql<{ draft_data: unknown }>('SELECT draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [
       ws.tenantId,
       verifiedArt?.sitePageId,
     ])
     expect(JSON.stringify(pageRows[0]?.draft_data)).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
 
-    // RLS: Tenant B sees zero KB citations from Tenant A
     const apiB = await getApi(other.owner)
     expect(apiB.articleKbCitations).toEqual([])
 
-    // 2. False merchant certification ownership ("Our factory is CE certified") cannot be smuggled via platform KB entry kb-ce-lvd-2014-35-eu
     await post(ws.owner, {
       action: 'create_article',
       contentKind: 'CERTIFICATION_GUIDE',
@@ -249,10 +276,8 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       standingGrantActive: false,
     })
 
-    // Set monthlyCap = 2 on Tenant A to verify cap enforcement
     expect((await post(tenantA.owner, { action: 'update_content_policy', publishMode: 'ONE_CLICK_CONFIRM', monthlyCap: '2' })).status).toBe(303)
 
-    // Tenant A creates and 1-click publishes Article #1 (with inline KB citation)
     await post(tenantA.owner, {
       action: 'create_article',
       contentKind: 'APPLICATION_GUIDE',
@@ -278,7 +303,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(rowA1?.status).toBe('PUBLISHED')
     expect(rowA1?.published_release_id).toBeTruthy()
 
-    // F6-04: Tenant B attempts to review/publish a keyword-swapped batch clone (swapping model numbers & minor words) -> 409 cross_site_uniqueness_failed
     await post(tenantB.owner, {
       action: 'create_article',
       contentKind: 'APPLICATION_GUIDE',
@@ -298,7 +322,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(cloneRev.body?.code).toBe('cross_site_uniqueness_failed')
     expect(Number(cloneRev.body?.similarity)).toBeGreaterThanOrEqual(70)
 
-    // Tenant B writes a genuinely distinct article -> passes uniqueness & publishes in 1 click!
     await post(tenantB.owner, {
       action: 'create_article',
       contentKind: 'TRADE_SHOW_PREVIEW',
@@ -318,7 +341,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ).status,
     ).toBe(303)
 
-    // Tenant A publishes Article #2 (reaches monthlyCap = 2), then Article #3 is refused with 409 monthly_article_cap_reached
     for (const idx of [2, 3]) {
       await post(tenantA.owner, {
         action: 'create_article',
@@ -349,10 +371,9 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(capBlocked.body?.code).toBe('monthly_article_cap_reached')
   })
 
-  it('F6-05 & F6-06: FULL_AUTO requires 4 manually confirmed articles first, auto-publishes the 5th, holds duplicate 6th as DRAFT, and splits articles into social posts', async () => {
+  it('F6-05 & F6-06: FULL_AUTO requires 4 manually confirmed articles first, auto-publishes the 5th, holds duplicate 6th as DRAFT, and splits articles into social posts with full working storefront URLs', async () => {
     const [ws, rival] = [await seedTenant('f605-main'), await seedTenant('f605-rival')]
 
-    // Rival publishes a template article first so we can test FULL_AUTO holding duplicates later
     await post(rival.owner, {
       action: 'create_article',
       contentKind: 'SELECTION_GUIDE',
@@ -373,7 +394,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ).status,
     ).toBe(303)
 
-    // Enable FULL_AUTO + standingGrantActive + monthlyCap = 8 on ws BEFORE any manual confirmations
     expect(
       (
         await post(ws.owner, {
@@ -392,7 +412,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ['Museum Track Spotlight Framing Optics Guide', 'Gallery conservation track spotlight beam-shaping shutter adjustment and UV filtration.'],
     ] as const
 
-    // Articles 1..4 created under FULL_AUTO MUST stay DRAFT because manuallyConfirmedCount < 4!
     for (const [title, summary] of topics) {
       expect(
         (
@@ -416,7 +435,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       expect(art.autoPublishBlockedReason).toBe('warmup_confirm_required')
     }
 
-    // Manually confirm & publish all 4 articles via 1-click confirm
     for (const art of beforeConfirm.articles) {
       expect(
         (
@@ -433,7 +451,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(afterWarmup.policy.manuallyConfirmedCount).toBe(4)
     expect(afterWarmup.policy.fullAutoReady).toBe(true)
 
-    // 5th article (unique + valid evidence) -> AUTOMATICALLY PUBLISHED under FULL_AUTO!
     expect(
       (
         await post(ws.owner, {
@@ -453,7 +470,6 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(fifthArt?.publishTrigger).toBe('FULL_AUTO')
     expect(fifthArt?.factVerified).toBe(true)
 
-    // 6th article (clone of rival's cold storage article) -> HELD AS DRAFT by uniqueness check!
     expect(
       (
         await post(ws.owner, {
@@ -473,7 +489,7 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(sixthArt?.status).toBe('DRAFT')
     expect(sixthArt?.autoPublishBlockedReason).toBe('cross_site_uniqueness_failed')
 
-    // F6-06: Split 5th article into 3 B2B social posts (LINKEDIN, FACEBOOK, X)
+    // F6-06: Split 5th article into 3 B2B social posts -> all 3 carry full working https://<hostname>/resources/<slug> URL (never /en/resources/)
     expect(
       (
         await post(ws.owner, {
@@ -485,11 +501,22 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
 
     const withPosts = (await loadF6ContentHubWorkspace(ws.owner)).articles.find((a) => a.id === fifthArt?.id)
     expect(withPosts?.socialPosts.map((p) => p.platform)).toEqual(['LINKEDIN', 'FACEBOOK', 'X'])
-    expect(withPosts?.socialPosts.find((p) => p.platform === 'LINKEDIN')?.postCopy).toContain('/en/resources/')
-    expect(withPosts?.socialPosts.find((p) => p.platform === 'X')?.postCopy).not.toContain('http')
+    const expectedBase = `https://${ws.hostname}/resources/${String(fifthArt?.slug)}`
+    expect(withPosts?.socialPosts.find((p) => p.platform === 'LINKEDIN')?.postCopy).toContain(
+      `${expectedBase}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`,
+    )
+    expect(withPosts?.socialPosts.find((p) => p.platform === 'FACEBOOK')?.postCopy).toContain(
+      `${expectedBase}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`,
+    )
+    expect(withPosts?.socialPosts.find((p) => p.platform === 'X')?.postCopy).toContain(
+      `${expectedBase}?utm_source=x&utm_medium=social&utm_campaign=content-hub`,
+    )
+    for (const sp of withPosts?.socialPosts ?? []) {
+      expect(sp.postCopy).not.toContain('/en/resources/')
+    }
   })
 
-  it('F8-01, F8-02 & F8-03: creates NEW_PRODUCT / TRADE_SHOW / PROMOTION campaigns with asset packs, 1-click publishes & activates landing page, and rolls up visits (default 0), UTM/path inquiries & won deals', async () => {
+  it('F8-01, F8-02 & F8-03: creates NEW_PRODUCT / TRADE_SHOW / PROMOTION campaigns with full storefront UTM URLs, auto-publishes landing page when site gates pass, holds cleanly as DRAFT when gates block, and rolls up visits/inquiries/won', async () => {
     const ws = await seedTenant('f8-all')
 
     for (const [campaignType, templateKey, name, utm] of [
@@ -525,43 +552,52 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(launch?.targetInquiries).toBe(25)
     expect(launch?.templateKey).toBe('PRODUCT_LAUNCH')
     expect(launch?.landingPageId).toBeTruthy()
-    expect(launch?.trackingUrl).toContain(`/lp/${String(launch?.landingSlug)}?utm_source=linkedin&utm_medium=cpc&utm_campaign=gen3-track-launch`)
+    // F8-02: full storefront URL + auto-published immediately to ACTIVE when publish gates pass!
+    expect(launch?.trackingUrl).toBe(
+      `https://${ws.hostname}/lp/${String(launch?.landingSlug)}?utm_source=linkedin&utm_medium=cpc&utm_campaign=gen3-track-launch`,
+    )
+    expect(launch?.status).toBe('ACTIVE')
+    expect(launch?.landingInLiveRelease).toBe(true)
     expect(launch?.socialBundle.map((p) => p.platform)).toEqual(['LINKEDIN', 'FACEBOOK', 'X'])
-    // F8-03: realistic 0 visits default (not null) when workspace has a site
+    for (const postItem of launch?.socialBundle ?? []) {
+      expect(postItem.trackingUrl.startsWith(`https://${ws.hostname}/lp/${String(launch?.landingSlug)}?`)).toBe(true)
+      expect(postItem.copy).toContain(`https://${ws.hostname}/lp/${String(launch?.landingSlug)}?`)
+    }
     expect(launch?.visitsCount).toBe(0)
     expect(launch?.inquiriesCount).toBe(0)
     expect(launch?.wonDealsCount).toBe(0)
 
-    // F8-02: 1-click Publish Landing Page & Activate
-    const actRes = await post(ws.owner, {
-      action: 'publish_and_activate_campaign',
-      campaignId: String(launch?.id),
+    // Verify compiled static HTML artifact exists on storefront storage at releases/<tenantId>/<releaseId>/lp/<landingSlug>/index.html
+    const campRow = (
+      await sql<{ activated_release_id: string }>('SELECT activated_release_id::text AS activated_release_id FROM marketing_campaign WHERE id = $1::uuid', [
+        launch?.id,
+      ])
+    )[0]
+    const compiledLp = await getDefaultStorefrontPublishBundle()?.storage.getObject({
+      tenantId: ws.tenantId,
+      path: `releases/${ws.tenantId}/${String(campRow?.activated_release_id)}/lp/${String(launch?.landingSlug)}/index.html`,
     })
-    expect(actRes.status).toBe(303)
-
-    const activated = (await loadF8CampaignsWorkspace(ws.owner)).find((c) => c.id === launch?.id)
-    expect(activated?.status).toBe('ACTIVE')
-    expect(activated?.landingInLiveRelease).toBe(true)
+    expect(compiledLp).toBeTruthy()
 
     // F8-03: Attribute visits + inquiries (both via /lp/<slug> path AND via ?utm_campaign=gen3-track-launch) + WON deal
     await sql(
       `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path)
        VALUES ($1::uuid, 'PAGE_VIEW', repeat('b', 64), $2),
               ($1::uuid, 'PAGE_VIEW', repeat('c', 64), $2)`,
-      [ws.tenantId, `/en/lp/${String(launch?.landingSlug)}`],
+      [ws.tenantId, `/lp/${String(launch?.landingSlug)}`],
     )
     const inqByPath = (
       await sql<{ id: string }>(
         `INSERT INTO inquiry (tenant_id, channel, buyer_name, message, landing_url, is_test, status)
          VALUES ($1::uuid, 'WEB_FORM', 'Path Buyer', 'RFQ from LP path', $2, false, 'NEW') RETURNING id`,
-        [ws.tenantId, `https://${ws.hostname}/en/lp/${String(launch?.landingSlug)}?utm_source=linkedin`],
+        [ws.tenantId, `https://${ws.hostname}/lp/${String(launch?.landingSlug)}?utm_source=linkedin`],
       )
     )[0]?.id
     const inqByUtm = (
       await sql<{ id: string }>(
         `INSERT INTO inquiry (tenant_id, channel, buyer_name, message, landing_url, is_test, status)
          VALUES ($1::uuid, 'WEB_FORM', 'UTM Buyer', 'RFQ from social UTM link', $2, false, 'QUOTED') RETURNING id`,
-        [ws.tenantId, `https://${ws.hostname}/en/contact?utm_source=facebook&utm_medium=cpc&utm_campaign=gen3-track-launch`],
+        [ws.tenantId, `https://${ws.hostname}/contact?utm_source=facebook&utm_medium=cpc&utm_campaign=gen3-track-launch`],
       )
     )[0]?.id
     await sql(`INSERT INTO deal (tenant_id, title, stage, inquiry_id) VALUES ($1::uuid, 'Gen3 Won Project', 'WON', $2::uuid)`, [ws.tenantId, inqByUtm])
@@ -574,5 +610,121 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(finalLaunch?.visitsCount).toBe(2)
     expect(finalLaunch?.inquiriesCount).toBe(2)
     expect(finalLaunch?.wonDealsCount).toBe(1)
+  })
+
+  it('Round-2 SSR & pre-publish gate honesty: English-only site #f6-locale options, compiled /resources/<slug> path, HTML form error redirect banners, and clean DRAFT fallback when pre-publish gate is blocked', async () => {
+    const ws = await seedTenant('r2-en-only', 'lighting', ['en'])
+    sessionRef.current = ws.owner
+
+    // 1. ContentHubPage on English-only site: #f6-locale only offers 'en' (never 'zh-CN'), and first fact is pre-checked by default
+    const initialHubHtml = await renderHtml(ContentHubPage())
+    expect(initialHubHtml).toContain('value="en"')
+    expect(initialHubHtml).not.toContain('value="zh-CN"')
+    expect(initialHubHtml).toContain('name="factIds"')
+    expect(initialHubHtml).toContain('checked=""')
+
+    // 2. Create & 1-click publish an article -> compiled at /resources/<slug>/index.html (NOT /en/resources/<slug>/index.html) and rendered as clickable live https:// link
+    await post(ws.owner, {
+      action: 'create_article',
+      contentKind: 'APPLICATION_GUIDE',
+      locale: 'en',
+      title: 'Recessed Linear Office Luminaire Wiring & Thermal Clearance Guide',
+      summary: 'Covers plenum thermal clearance, control pair segregation, and driver earth continuity for office luminaires.',
+      bodyMarkdown:
+        'Electrical contractors installing recessed linear office luminaires should maintain heatsink clearance and verify earth continuity before energizing circuits.',
+    })
+    const art = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
+    expect(
+      (
+        await post(ws.owner, {
+          action: 'one_click_publish_article',
+          articleId: String(art?.id),
+          factIds: [ws.staffFactId],
+        })
+      ).status,
+    ).toBe(303)
+
+    const artRow = (
+      await sql<{ published_release_id: string }>('SELECT published_release_id::text AS published_release_id FROM content_hub_article WHERE id = $1::uuid', [
+        art?.id,
+      ])
+    )[0]
+    const bundle = getDefaultStorefrontPublishBundle()
+    expect(bundle).not.toBeNull()
+    const rootResourceHtml = await bundle?.storage.getObject({
+      tenantId: ws.tenantId,
+      path: `releases/${ws.tenantId}/${String(artRow?.published_release_id)}/resources/${String(art?.slug)}/index.html`,
+    })
+    const wrongPrefixedHtml = await bundle?.storage.getObject({
+      tenantId: ws.tenantId,
+      path: `releases/${ws.tenantId}/${String(artRow?.published_release_id)}/en/resources/${String(art?.slug)}/index.html`,
+    })
+    expect(rootResourceHtml).toBeTruthy()
+    expect(wrongPrefixedHtml).toBeNull()
+
+    sessionRef.current = ws.owner
+    const publishedHubHtml = await renderHtml(ContentHubPage())
+    expect(publishedHubHtml).toContain(`href="https://${ws.hostname}/resources/${String(art?.slug)}"`)
+    expect(publishedHubHtml).not.toContain(`/en/resources/${String(art?.slug)}`)
+
+    // 3. Browser HTML form submission (Accept: text/html) redirects 303 with ?error=... instead of raw JSON dump, and renders role="alert" banner
+    const htmlErrRes = await post(
+      ws.owner,
+      {
+        action: 'create_article',
+        title: 'x',
+        summary: 'no',
+        returnTo: '/marketing/content-hub',
+      },
+      { accept: 'text/html,application/xhtml+xml' },
+    )
+    expect(htmlErrRes.status).toBe(303)
+    expect(htmlErrRes.location).toContain('/marketing/content-hub?error=invalid_article_input')
+
+    sessionRef.current = ws.owner
+    const errHubHtml = await renderHtml(ContentHubPage({ searchParams: Promise.resolve({ error: 'unsupported_claims' }) }))
+    expect(errHubHtml).toContain('role="alert"')
+    expect(errHubHtml).toContain('certification or numeric claims')
+
+    // 4. When storefront pre-publish gate blocks publishing (e.g. non-local profile without static target configured), create_campaign saves DRAFT cleanly (no 409) and renders clear Draft badge
+    vi.stubEnv('APP_PROFILE', 'production')
+    vi.stubEnv('STOREFRONT_STATIC_ROOT', '')
+    configureStorefrontPublishTarget(null)
+    resetDefaultStorefrontPublishBundle()
+
+    const heldCampRes = await post(
+      ws.owner,
+      {
+        action: 'create_campaign',
+        campaignName: 'Pre-Setup Draft Promo',
+        channel: 'GOOGLE_ADS',
+        campaignType: 'PROMOTION',
+        templateKey: 'SEASONAL_PROMO',
+        objective: 'RFQ_LEAD_GEN',
+        targetInquiries: '12',
+        budgetUsd: '600',
+        startDate: '2027-10-01',
+        endDate: '2027-10-31',
+        headline: 'Seasonal Production Window Allocation',
+        utmSource: 'google',
+        utmMedium: 'cpc',
+        utmCampaign: 'oct-promo',
+        autoCreateLanding: 'true',
+        returnTo: '/marketing/campaigns',
+      },
+      { accept: 'text/html,application/xhtml+xml' },
+    )
+    expect(heldCampRes.status).toBe(303)
+    expect(heldCampRes.location).toContain('/marketing/campaigns?notice=draft_saved_publish_pending')
+
+    const heldCamp = (await loadF8CampaignsWorkspace(ws.owner))[0]
+    expect(heldCamp?.status).toBe('DRAFT')
+    expect(heldCamp?.landingPageId).toBeTruthy()
+    expect(heldCamp?.trackingUrl).toBe(`https://${ws.hostname}/lp/${String(heldCamp?.landingSlug)}?utm_source=google&utm_medium=cpc&utm_campaign=oct-promo`)
+
+    sessionRef.current = ws.owner
+    const campPageHtml = await renderHtml(MarketingCampaignsPage({ searchParams: Promise.resolve({ notice: 'draft_saved_publish_pending' }) }))
+    expect(campPageHtml).toContain('Draft — click Publish Landing Page after completing site setup')
+    expect(campPageHtml).toContain(`https://${ws.hostname}/lp/${String(heldCamp?.landingSlug)}`)
   })
 })

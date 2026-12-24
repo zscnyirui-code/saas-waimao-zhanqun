@@ -20,11 +20,67 @@ const CONTENT_KIND_LABELS: Readonly<Record<string, { readonly zh: string; readon
   FAQ_CLUSTER: { zh: '采购常见问答', en: 'Procurement FAQ Cluster' },
 }
 
-export default async function ContentHubPage() {
+const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; readonly en: string }>> = {
+  fact_evidence_required: {
+    zh: '请至少勾选 1 条已确认的商户事实或平台行业知识库条目后再核验或发布。',
+    en: 'Select at least one confirmed merchant fact or Industry Knowledge Base entry before reviewing or publishing.',
+  },
+  unsupported_claims: {
+    zh: '文章包含尚未被所选商户事实或知识库支撑的认证或数值声明，请补充对应已确认事实或调整措辞。',
+    en: 'The article contains certification or numeric claims not backed by the selected merchant facts or Industry KB entries.',
+  },
+  cross_site_uniqueness_failed: {
+    zh: '跨站独特性检查未通过（与平台内其他站点文章相似度 ≥ 70%），请补充贵司独有工程细节后再发布。',
+    en: 'Cross-site uniqueness check blocked publishing (similarity >= 70% with another site). Add merchant-specific engineering details.',
+  },
+  monthly_article_cap_reached: {
+    zh: '已达到本月文章发布上限，可在上方策略卡片调整每月发布上限后继续。',
+    en: 'Monthly article publish cap reached. Increase your monthly publish cap in the policy card above if needed.',
+  },
+  locale_not_enabled: {
+    zh: '当前站点尚未启用所选内容语种，请选择已启用的站点语言。',
+    en: 'The selected content language is not enabled on your storefront site.',
+  },
+  site_required: {
+    zh: '请先初始化站点后再生成或发布内容页面。',
+    en: 'Initialize your storefront site first before generating or publishing content pages.',
+  },
+  legal_reconsent_required: {
+    zh: '发布站点前需先接受最新生效的平台必签协议，请前往编辑器或协议页完成确认。',
+    en: 'Accept the latest required platform legal agreements before publishing live to your storefront.',
+  },
+  site_publish_failed: {
+    zh: '站点前置发布检查尚未就绪，草稿已保存；请完成站点基础设置后再一键发布。',
+    en: 'Storefront pre-publish checks are not ready yet. Your draft is saved; complete site setup before publishing live.',
+  },
+  forbidden_review_role: {
+    zh: '当前成员角色没有站点发布权限（site.publish），无法执行事实核验或发布。',
+    en: 'Your member role does not have site.publish permission to verify or publish articles.',
+  },
+}
+
+type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
+
+export default async function ContentHubPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
-  const [locale, { articles, facts, kbCatalog, policy }] = await Promise.all([getLocale(), loadF6ContentHubWorkspace(session)])
+  const [locale, workspace, resolvedSearch] = await Promise.all([
+    getLocale(),
+    loadF6ContentHubWorkspace(session),
+    props?.searchParams ? props.searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
+  ])
+  const { articles, facts, kbCatalog, policy, siteDefaultLocale, enabledContentLocales } = workspace
   const isEn = locale === 'en'
   const warmupProgress = Math.min(policy.manuallyConfirmedCount, 4)
+  const rawError = resolvedSearch?.error
+  const errorCode = typeof rawError === 'string' ? rawError.trim() : Array.isArray(rawError) ? (rawError[0] ?? '').trim() : ''
+  const errorBanner = errorCode
+    ? (CONTENT_ERROR_MESSAGES[errorCode] ?? {
+        zh: `操作未完成（代码：${errorCode}），请检查输入或站点设置后重试。`,
+        en: `Action could not be completed (code: ${errorCode}). Check your inputs or site settings and try again.`,
+      })
+    : null
+  const defaultContentLocale: 'en' | 'zh-CN' =
+    siteDefaultLocale === 'zh-CN' && enabledContentLocales.includes('zh-CN') ? 'zh-CN' : (enabledContentLocales[0] ?? 'en')
 
   return (
     <AppShell current="/marketing" title={isEn ? 'B2B Content Hub & Whitepapers' : 'B2B 内容中心与行业知识库'}>
@@ -56,6 +112,12 @@ export default async function ContentHubPage() {
             </Link>
           </div>
         </header>
+
+        {errorBanner ? (
+          <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
+            {isEn ? errorBanner.en : errorBanner.zh}
+          </div>
+        ) : null}
 
         <section aria-labelledby="f6-policy-heading" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -165,6 +227,7 @@ export default async function ContentHubPage() {
                       : CONTENT_KIND_LABELS[a.contentKind]?.zh
                     : a.contentKind
                   const uniquenessFailed = typeof a.uniquenessSimilarity === 'number' && a.uniquenessSimilarity >= CROSS_SITE_SIMILARITY_LIMIT
+                  const hasExistingCitations = a.citedFacts.length > 0 || a.citedKbEntries.length > 0
                   return (
                     <li key={a.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -202,7 +265,14 @@ export default async function ContentHubPage() {
                           ) : null}
                         </div>
                         <span className="text-xs text-ink-muted">
-                          /{a.locale}/resources/{a.slug} ·{' '}
+                          {a.status === 'PUBLISHED' ? (
+                            <a href={a.publicUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">
+                              {a.publicUrl}
+                            </a>
+                          ) : (
+                            <code>{a.publicPath}</code>
+                          )}{' '}
+                          ·{' '}
                           {a.gatedDownload
                             ? isEn
                               ? `Email Gate (${a.leadCaptureCount} unique leads)`
@@ -309,7 +379,7 @@ export default async function ContentHubPage() {
                         </div>
                       ) : null}
 
-                      <details className="pt-1">
+                      <details open={!a.factVerified && a.status !== 'PUBLISHED'} className="pt-1">
                         <summary className="ui-interactive flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand">
                           {a.factVerified
                             ? isEn
@@ -330,13 +400,13 @@ export default async function ContentHubPage() {
                             </legend>
                             {facts.length > 0 ? (
                               <div className="mt-1.5 max-h-48 overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                                {facts.map((f) => (
+                                {facts.map((f, idx) => (
                                   <label key={f.id} className="flex min-h-11 items-center gap-2.5 px-3 text-xs text-ink">
                                     <input
                                       type="checkbox"
                                       name="factIds"
                                       value={f.id}
-                                      defaultChecked={a.citedFacts.some((cf) => cf.factId === f.id)}
+                                      defaultChecked={hasExistingCitations ? a.citedFacts.some((cf) => cf.factId === f.id) : idx === 0}
                                       className="size-4 shrink-0"
                                     />
                                     <span className="min-w-0 break-words">
@@ -362,13 +432,15 @@ export default async function ContentHubPage() {
                                 : '2. 平台维护行业知识库条目（带权威标准出处）'}
                             </legend>
                             <div className="mt-1.5 max-h-56 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                              {kbCatalog.map((kb) => (
+                              {kbCatalog.map((kb, idx) => (
                                 <label key={kb.id} className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-xs text-ink">
                                   <input
                                     type="checkbox"
                                     name="kbEntryIds"
                                     value={kb.id}
-                                    defaultChecked={a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id)}
+                                    defaultChecked={
+                                      hasExistingCitations ? a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id) : facts.length === 0 && idx === 0
+                                    }
                                     className="mt-0.5 size-4 shrink-0"
                                   />
                                   <span className="min-w-0 space-y-0.5 break-words">
@@ -443,15 +515,19 @@ export default async function ContentHubPage() {
 
               <div>
                 <label htmlFor="f6-locale" className="block text-xs font-medium text-ink">
-                  {isEn ? 'Content Language' : '内容语言'}
+                  {isEn ? 'Content Language (Enabled Site Locales)' : '内容语言（按当前站点已启用语种）'}
                 </label>
                 <select
                   id="f6-locale"
                   name="locale"
+                  defaultValue={defaultContentLocale}
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  <option value="en">English</option>
-                  <option value="zh-CN">简体中文</option>
+                  {enabledContentLocales.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc === 'zh-CN' ? '简体中文 (zh-CN)' : 'English (en)'}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -465,7 +541,7 @@ export default async function ContentHubPage() {
                   required
                   minLength={3}
                   maxLength={200}
-                  placeholder="EN 12464-1 Commercial Office Lighting Selection & Glare Control Guide"
+                  placeholder="Commercial Office Architectural Luminaire Installation & Wiring Guide"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
               </div>
@@ -479,7 +555,7 @@ export default async function ContentHubPage() {
                   name="summary"
                   required
                   rows={3}
-                  placeholder="Explains indoor illuminance planning, glare thresholds, and luminaire wiring checks for commercial projects."
+                  placeholder="Explains recessed ceiling thermal clearance, control bus wiring, and commissioning checks for commercial projects."
                   className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
                 />
               </div>
@@ -496,20 +572,20 @@ export default async function ContentHubPage() {
                 />
               </div>
 
-              <details className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+              <details open className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
                 <summary className="cursor-pointer text-xs font-medium text-ink">
                   {isEn
-                    ? 'Pre-bind Merchant Facts & Industry KB Citations (used automatically in Full-Auto mode)'
-                    : '预选依据：商户事实与平台行业知识库出处（全自动模式下直接据此核验发布）'}
+                    ? 'Pre-bind Merchant Facts & Industry KB Citations (first available evidence pre-selected)'
+                    : '绑定依据：商户事实与平台行业知识库出处（默认已预选首条可用依据）'}
                 </summary>
                 <div className="mt-2 space-y-2">
                   {facts.length > 0 ? (
                     <fieldset>
                       <legend className="text-[11px] font-semibold text-ink-muted">{isEn ? 'Merchant Facts' : '商户已确认事实'}</legend>
                       <div className="mt-1 max-h-32 overflow-y-auto">
-                        {facts.map((f) => (
+                        {facts.map((f, idx) => (
                           <label key={f.id} className="flex min-h-9 items-center gap-2 text-xs text-ink">
-                            <input type="checkbox" name="factIds" value={f.id} className="size-4 shrink-0" />
+                            <input type="checkbox" name="factIds" value={f.id} defaultChecked={idx === 0} className="size-4 shrink-0" />
                             <span>
                               {f.label}: {f.text}
                             </span>
@@ -523,9 +599,15 @@ export default async function ContentHubPage() {
                       {isEn ? 'Industry Knowledge Base (with Sources)' : '平台行业知识库（含标准出处）'}
                     </legend>
                     <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">
-                      {kbCatalog.map((kb) => (
+                      {kbCatalog.map((kb, idx) => (
                         <label key={kb.id} className="flex min-h-9 items-start gap-2 text-xs text-ink">
-                          <input type="checkbox" name="kbEntryIds" value={kb.id} className="mt-0.5 size-4 shrink-0" />
+                          <input
+                            type="checkbox"
+                            name="kbEntryIds"
+                            value={kb.id}
+                            defaultChecked={facts.length === 0 && idx === 0}
+                            className="mt-0.5 size-4 shrink-0"
+                          />
                           <span>
                             <strong>{kb.standardCode}</strong> — {kb.title} ({kb.sourceOrg})
                           </span>
