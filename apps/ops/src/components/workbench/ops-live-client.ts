@@ -28,6 +28,8 @@ export type OpsLiveReadState = 'verified' | 'query_failed'
 export interface OpsOverviewQueueRow {
   readonly id: string
   readonly ticketLabel: string
+  /** 能打开详情页的行才带链接（目前只有支持工单） */
+  readonly href?: string
   readonly subjectLabel: string
   readonly oldestIso: string
   readonly ownerLabel: string | null
