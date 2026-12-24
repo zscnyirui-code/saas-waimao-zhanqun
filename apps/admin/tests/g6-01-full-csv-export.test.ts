@@ -39,6 +39,7 @@ beforeAll(async () => {
       `g6-full-csv-${label}@example.test`,
       `QA ${label}`,
     ])
+    if (!tenant || !user) throw new Error('Synthetic QA fixture could not be created')
     const tenantId = String(tenant.id)
     const userId = String(user.id)
     await sql("INSERT INTO membership (tenant_id,user_id,role,status) VALUES ($1::uuid,$2::uuid,'OWNER','ACTIVE')", [tenantId, userId])
@@ -47,6 +48,7 @@ beforeAll(async () => {
   a = await seed('a')
   b = await seed('b')
   const [user] = await sql("INSERT INTO user_account (email,display_name) VALUES ('g6-full-csv-viewer@example.test','QA viewer') RETURNING id::text AS id")
+  if (!user) throw new Error('Synthetic QA viewer fixture could not be created')
   viewer = { tenantId: a.tenantId, userId: String(user.id) }
   await sql("INSERT INTO membership (tenant_id,user_id,role,status) VALUES ($1::uuid,$2::uuid,'VIEWER','ACTIVE')", [viewer.tenantId, viewer.userId])
   // Deliberately tie every timestamp: a unique tie-breaker is required for stable ordering.
