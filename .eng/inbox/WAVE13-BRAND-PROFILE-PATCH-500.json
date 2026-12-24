@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WAVE13-BRAND-PROFILE-PATCH-500",
+      "title": "Export PATCH directly on /api/company/profile to eliminate Next.js 16 standalone body-rewrite 500",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "PATCH /api/company/profile executes saveBrandProfile directly in App Router without Next.js 16 standalone body-carrying proxy rewrite 500, returning 200 brand_saved with tenant isolation and RBAC."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WAVE13-BRAND-PROFILE-PATCH-500",
+      "title": "Export PATCH directly on /api/company/profile to eliminate Next.js 16 standalone body-rewrite 500",
+      "summary": "Exported PATCH directly on /api/company/profile/route.ts and removed the body-carrying PATCH NextResponse.rewrite in apps/admin/src/proxy.ts that caused 500 Internal Server Error on deployed Next.js 16 standalone Node runtime."
+    }
+  ]
+}
