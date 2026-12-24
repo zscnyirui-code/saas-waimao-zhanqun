@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DEVICES-SESSIONS-REAL",
+      "title": "Device pages use real sessions and real passkeys",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "The same person's devices appear on /settings/devices and /settings/security-diagnostics; signing one or all others out ends them; a passkey can be registered, listed, used to sign in and removed; nobody else's session or passkey is listed, ended or usable"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DEVICES-SESSIONS-REAL",
+      "text": "Migration 1194 only adds PASSKEY to the allowed session login methods. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-DEVICES-SESSIONS-REAL",
+      "title": "Device pages use real sessions and real passkeys",
+      "summary": "The device pages list the person's real signed-in devices and can sign them out. Passkeys can be registered, used to sign in and removed."
+    }
+  ]
+}
