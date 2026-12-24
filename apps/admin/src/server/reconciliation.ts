@@ -7,7 +7,6 @@ import type { ReconciliationSnapshotInput, RefundRecordInput } from '@/app/quote
 import { hasExternalPspGatewayCredentials } from '@/server/payment-request-detail-api'
 import type { AdminSession } from '@/server/session'
 
-
 export async function assertReconcileRole(tx: Tx): Promise<{ role: string; canRefund: boolean }> {
   const res = await tx.query<{ role: string | null; allowed: boolean; can_refund: boolean }>(
     `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
