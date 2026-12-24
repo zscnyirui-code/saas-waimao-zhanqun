@@ -314,28 +314,29 @@ export async function updatePageSeoMeta(db: Db, session: AdminSession, pageId: s
 
     const existingDoc: Record<string, unknown> = isRecord(page.draft_data) ? page.draft_data : { schemaVersion: 1, locales: {} }
     const existingLocales: Record<string, unknown> = isRecord(existingDoc.locales) ? { ...existingDoc.locales } : {}
-    // A language without its own draft starts from the copy the site already shows for it (the fallback language).
-    const rawEntry = existingLocales[input.locale] ?? existingLocales.en ?? Object.values(existingLocales)[0]
-    const { seo: legacySeo, ...entry } = isRecord(rawEntry) ? rawEntry : ({} as Record<string, unknown>)
-    const root = isRecord(entry.root) ? entry.root : {}
-    const { description: _previous, ...props } = isRecord(root.props) ? root.props : ({} as Record<string, unknown>)
+    const rawLocaleEntry = existingLocales[input.locale]
+    const existingLocaleEntry: Record<string, unknown> = isRecord(rawLocaleEntry) ? { ...rawLocaleEntry } : {}
+    const rawSeo = existingLocaleEntry.seo
+    const existingSeo: Record<string, unknown> = isRecord(rawSeo) ? { ...rawSeo } : {}
 
-    const prevNoindex = isRecord(legacySeo) && typeof legacySeo.noindex === 'boolean' ? legacySeo.noindex : props.noindex === true
-    const nextNoindex = input.noindex ?? (input.robots ? input.robots.startsWith('noindex') : prevNoindex)
-    // The published page's canonical address is always its route; only what the publisher emits is stored and reported.
+    const prevNoindex = typeof existingSeo.noindex === 'boolean' ? existingSeo.noindex : false
+    const nextNoindex = input.noindex ?? prevNoindex
+    const nextRobots: RobotsDirective = input.robots ?? (nextNoindex ? 'noindex, follow' : 'index, follow')
+    const nextCanonicalPath =
+      input.canonicalPath ?? (typeof existingSeo.canonicalPath === 'string' && existingSeo.canonicalPath.trim() ? existingSeo.canonicalPath.trim() : page.route)
+
     const nextSeo = {
+      ...existingSeo,
       title: input.title,
       description: input.description,
-      canonicalPath: page.route,
-      robots: (input.robots ?? (nextNoindex ? 'noindex, follow' : 'index, follow')) as RobotsDirective,
+      canonicalPath: nextCanonicalPath,
+      robots: nextRobots,
       noindex: nextNoindex,
     }
 
-    // Publishing reads root.props; the page schema rejects any other key on a language entry.
     const nextLocaleEntry = {
-      content: [],
-      ...entry,
-      root: { ...root, props: { ...props, title: input.title, ...(input.description ? { description: input.description } : {}), noindex: nextNoindex } },
+      ...existingLocaleEntry,
+      seo: nextSeo,
     }
 
     const nextDraftData = {
