@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters（OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL）</h3>
+      <p>Map real PostgreSQL audit_log action names to canonical staff-audit types, remove 100-row CSV export truncation and resolve TNT-XXXXXX tenant scope on DATA_EXPORT, and enforce short-ref redaction for QA sessions on /staff-audit</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters（OPS-WALLET-METERING-FEES-FILTER-REAL）</h3>
       <p>Replaced hardcoded empty monthlyFeeLedger on GET /api/ops/wallet-metering with PostgreSQL THIRD_PARTY usage_charge aggregation and added qaTenantIds isolation plus periodMonth/keyword filtering</p>
     </article>
