@@ -1,6 +1,6 @@
 {
   "pageTitle": "数据导出隐私脱敏、垃圾询盘与商品生命周期确认中心",
-  "pageSubtitle": "统一管控客户与询盘数据的隐私脱敏导出、垃圾询盘归档或永久域屏蔽，以及新建商品与上架、下架、归档、删除等生命周期高危操作。",
+  "pageSubtitle": "统一管控客户与询盘数据的隐私脱敏导出、垃圾询盘归档与发件人“不再发送”名单，以及新建商品与上架、下架、归档、删除等生命周期高危操作。",
   "nav": {
     "openInquiries": "询盘收件箱",
     "openCustomers": "客户档案",
@@ -40,7 +40,7 @@
     },
     "recordCountLabel": "预计记录数",
     "piiFieldsLabel": "受保护隐私字段数",
-    "receiptTitle": "数据导出申请已通过验证并登记",
+    "receiptTitle": "导出文件已下载",
     "receiptRefLabel": "导出回执号",
     "receiptScopeLabel": "导出范围",
     "receiptFormatLabel": "文件格式",
@@ -85,16 +85,22 @@
     "rejectedBody": "输入的 6 位验证码格式有误或已失效，未发出任何导出请求，请核对后重新输入。",
     "cancelBtn": "返回修改",
     "verifySubmitBtn": "验证并提交导出",
-    "submittingBtn": "验证提交中..."
+    "submittingBtn": "验证提交中...",
+    "problems": {
+      "notEnrolled": "你的账号尚未开启两步验证。请先在“设置 > 安全”中开启，再重新导出。本次未导出任何数据。",
+      "locked": "验证码错误次数过多，验证已锁定 15 分钟。本次未导出任何数据。",
+      "tooLarge": "该数据集超过直接下载的上限。本次未导出任何数据。",
+      "failed": "导出未完成，没有导出任何数据，请重试。"
+    }
   },
   "spamSection": {
     "badge": "收件箱反垃圾防护",
-    "title": "待核验询盘垃圾标记与来源拉黑",
-    "subtitle": "支持将推广或欺诈询盘仅移入垃圾箱归档，或永久拉黑发件邮箱及整个来源域名。",
+    "title": "垃圾询盘标记与“不再发送”名单",
+    "subtitle": "将推广或欺诈询盘归档为垃圾，并可让平台不再向该发件人发信。对方发来的新消息仍会收到。",
     "emptyHonest": "当前收件箱暂无待处理的询盘记录。",
-    "unconnectedBadge": "反垃圾拉黑接口未接入",
+    "unconnectedBadge": "反垃圾处置接口未接入",
     "unconnectedTitle": "垃圾询盘标记与黑名单写入服务暂未接通",
-    "unconnectedDescription": "后端反垃圾处置接口返回未接入状态，当前询盘状态未发生变更，未伪造拉黑记录。",
+    "unconnectedDescription": "后端反垃圾处置接口返回未接入状态，当前询盘状态未发生变更，未写入任何名单记录。",
     "columns": {
       "inquiryRef": "询盘编号",
       "sender": "发件人与来源",
@@ -104,19 +110,19 @@
     },
     "statusNormal": "正常待跟进",
     "statusSpamArchived": "已归档垃圾箱",
-    "statusSpamBlocked": "已归档并拉黑来源",
-    "openSpamBtn": "标记垃圾 / 拉黑",
+    "statusSpamBlocked": "已归档并停止向其发信",
+    "openSpamBtn": "标记为垃圾",
     "receiptTitle": "垃圾询盘处置已生效",
     "receiptRefLabel": "处置回执号",
     "receiptModeLabel": "执行策略",
-    "receiptTargetLabel": "拦截目标",
+    "receiptTargetLabel": "不再发送的地址",
     "receiptTargetNone": "无黑名单变更（仅归档当前询盘）",
     "undoBtn": "撤销标记并恢复",
     "restoredNotice": "已撤销垃圾标记并将询盘恢复至正常收件箱。"
   },
   "spamDialog": {
-    "title": "标记垃圾询盘与来源拉黑确认",
-    "description": "请明确选择仅归档当前垃圾询盘，或同时永久拦截该发件邮箱与来源域名的后续投递。",
+    "title": "标记垃圾询盘确认",
+    "description": "请选择仅归档当前询盘，或同时把发件邮箱加入“不再发送”名单。两种方式都不会阻止对方发来新消息。",
     "closeLabel": "关闭垃圾询盘确认弹窗",
     "targetInquiryLabel": "目标询盘",
     "senderEmailLabel": "来源邮箱",
@@ -126,15 +132,15 @@
     "modes": {
       "ARCHIVE_ONLY": {
         "title": "仅归档至垃圾箱（推荐常规误投）",
-        "description": "仅将当前这一条询盘移出待跟进队列，不拦截该邮箱或同域名其他买家的后续正常询盘，支持随时撤销。"
+        "description": "仅将当前这一条询盘移出待跟进队列，仍可向该邮箱回信，支持随时撤销。"
       },
       "BLOCK_SENDER_EMAIL": {
-        "title": "归档并永久拉黑该来源邮箱",
-        "description": "将当前询盘归档至垃圾箱，并永久拒收来自该单一邮箱地址的一切后续表单与邮件投递。"
+        "title": "归档并停止向该邮箱发信",
+        "description": "将当前询盘归档至垃圾箱，并把该邮箱加入“不再发送”名单，平台不再向其发信。对方提交的表单和来信仍会收到。"
       },
       "BLOCK_SENDER_DOMAIN": {
-        "title": "归档并永久屏蔽整个来源域名（高危范围）",
-        "description": "永久拦截该域名下所有邮箱帐号的后续询盘投递，请确认该域名不属于公共邮箱服务商或真实客户集团域。"
+        "title": "归档并列入整个来源域名（暂不支持）",
+        "description": "“不再发送”名单只能保存单个邮箱地址，暂不能列入整个域名。选择此项不会做任何更改。"
       }
     },
     "reasonLabel": "垃圾判定原因",
@@ -146,17 +152,24 @@
     },
     "noteLabel": "备注说明（可选）",
     "notePlaceholder": "补充核查依据，便于团队审计复盘",
-    "permanentWarningTitle": "永久拉黑二次确认",
-    "permanentAckLabel": "我已核实来源地址并非真实买方或公共邮箱域，确认永久拦截该来源后续投递",
+    "permanentWarningTitle": "停止发信二次确认",
+    "permanentAckLabel": "我已核实该来源并非真实买方，确认平台不再向其发信",
     "errors": {
       "INQUIRY_REQUIRED": "未选中要处置的询盘。",
       "SENDER_MISSING_FOR_BLOCK": "该询盘缺少可识别的邮箱或域名，仅支持选择“仅归档至垃圾箱”。",
-      "PERMANENT_BLOCK_ACK_REQUIRED": "选择永久拉黑来源邮箱或域名时，必须勾选二次确认声明。"
+      "PERMANENT_BLOCK_ACK_REQUIRED": "将邮箱加入“不再发送”名单前，必须勾选二次确认声明。"
     },
     "cancelBtn": "取消",
     "confirmArchiveBtn": "确认归档垃圾箱",
-    "confirmBlockBtn": "确认归档并永久拉黑",
-    "submittingBtn": "正在提交..."
+    "confirmBlockBtn": "确认归档并停止发信",
+    "submittingBtn": "正在提交...",
+    "problems": {
+      "domainUnavailable": "暂不支持列入整个域名，未做任何更改。请改为停止向该邮箱发信，或仅归档。",
+      "noAddress": "该询盘没有可列入名单的发件邮箱，未做任何更改。",
+      "gone": "你没有修改询盘的权限，未做任何更改。",
+      "failed": "询盘未能更新，请重新加载后再试。",
+      "undoFailed": "无法撤销垃圾标记，请重新加载查看当前状态。"
+    }
   },
   "productSection": {
     "badge": "商品生命周期与新建",

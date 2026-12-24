@@ -84,6 +84,18 @@ interface ProductSubmittedReceipt {
   readonly actionLabel: string
 }
 
+/** Saves the returned file; the byte order mark keeps non-Latin text readable in spreadsheets. */
+function downloadExport(content: string, intent: PendingExportIntent): void {
+  if (typeof URL.createObjectURL !== 'function') return
+  const csv = intent.format === 'CSV'
+  const url = URL.createObjectURL(new Blob([csv ? `\uFEFF${content}` : content], { type: csv ? 'text/csv' : 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${intent.scope.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.${csv ? 'csv' : 'json'}`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = 'auto', initialSnapshot, verifyTotpCode }: ExportSpamProductWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const shouldAutoFetch = autoFetch ?? initialSnapshot === undefined
@@ -116,6 +128,8 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
   const [pendingExportIntent, setPendingExportIntent] = useState<PendingExportIntent | null>(null)
   const [stepUpState, setStepUpState] = useState<'PENDING' | 'REJECTED'>('PENDING')
   const [totpCode, setTotpCode] = useState('')
+  const [stepUpProblem, setStepUpProblem] = useState<'notEnrolled' | 'locked' | 'tooLarge' | 'failed' | null>(null)
+  const [spamProblem, setSpamProblem] = useState<'domainUnavailable' | 'noAddress' | 'gone' | 'failed' | 'undoFailed' | null>(null)
   const [stepUpSubmitting, setStepUpSubmitting] = useState(false)
 
   // OT08 垃圾询盘标记与来源拉黑确认弹窗状态
@@ -220,6 +234,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
     setExportDialogOpen(false)
     setTotpCode('')
     setStepUpState('PENDING')
+    setStepUpProblem(null)
     setPendingExportIntent({
       scope: check.scope,
       format: check.format,
@@ -243,6 +258,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
     }
 
     setStepUpSubmitting(true)
+    setStepUpProblem(null)
     try {
       const res = await fetch('/api/exports', {
         method: 'POST',
@@ -279,13 +295,15 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
       }
 
       if (!res.ok) {
-        setStepUpState('REJECTED')
+        setStepUpProblem(res.status === 412 ? 'notEnrolled' : res.status === 429 ? 'locked' : res.status === 409 ? 'tooLarge' : 'failed')
         return
       }
 
       const payload = (await res.json()) as {
         exportJob?: { id?: string; recordCount?: number }
+        content?: string
       }
+      if (typeof payload.content === 'string') downloadExport(payload.content, pendingExportIntent)
       const matchedDataset = snapshot.datasets.find((d) => d.scope === pendingExportIntent.scope)
       const receiptRef = toShortEntityRef(payload.exportJob?.id ?? `${pendingExportIntent.scope}-${Date.now()}`, 'EXP')
 
@@ -299,7 +317,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
       })
       setPendingExportIntent(null)
     } catch {
-      setStepUpState('REJECTED')
+      setStepUpProblem('failed')
     } finally {
       setStepUpSubmitting(false)
     }
@@ -312,6 +330,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
     setSpamNote('')
     setPermanentBlockConfirmed(false)
     setSpamErrors({})
+    setSpamProblem(null)
     setSpamRestoredNotice(false)
   }
 
@@ -329,6 +348,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
       return
     }
     setSpamErrors({})
+    setSpamProblem(null)
     setSpamSubmitting(true)
     try {
       const res = await fetch(`/api/merchant/inquiries/${spamTarget.rawId}/spam`, {
@@ -345,6 +365,14 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
         }),
       })
 
+      if (res.status === 501) {
+        const reason = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason
+        if (reason === 'domain_block_unavailable') {
+          setSpamProblem('domainUnavailable')
+          return
+        }
+      }
+
       if (res.status === 404 || res.status === 501 || res.status === 503) {
         setSpamTarget(null)
         setSpamReceipt(null)
@@ -354,7 +382,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
       }
 
       if (!res.ok) {
-        setSpamErrors({ inquiry: 'INQUIRY_REQUIRED' })
+        setSpamProblem(res.status === 409 ? 'noAddress' : res.status === 403 ? 'gone' : 'failed')
         return
       }
 
@@ -398,6 +426,8 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
         }))
         setSpamReceipt(null)
         setSpamRestoredNotice(true)
+      } else {
+        setSpamProblem('undoFailed')
       }
     } finally {
       setSpamSubmitting(false)
@@ -627,7 +657,9 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
     )
   }
 
-  const activeDataset = snapshot.datasets.find((d) => d.scope === exportScope) ?? snapshot.datasets[0]
+  // the server gives no export counts or samples, so only a caller-supplied dataset summary is shown
+  const hasDatasetFigures = Boolean(initialSnapshot?.datasets?.length)
+  const activeDataset = hasDatasetFigures ? (snapshot.datasets.find((d) => d.scope === exportScope) ?? snapshot.datasets[0]) : undefined
   const currentLifecycleEval = lifecycleTarget ? evaluateProductLifecycleTransition(lifecycleTarget.product, lifecycleTarget.action) : null
   const isLifecycleReadyToSubmit = lifecycleTarget
     ? validateProductLifecycleConfirmInput({
@@ -701,12 +733,16 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
           {snapshot.datasets.map((dataset) => (
             <div key={dataset.scope} className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.exportSection.scopes[dataset.scope]}</p>
-              <p className="type-caption text-ink-muted">
-                {copy.exportSection.recordCountLabel}: <span className="font-medium text-ink">{dataset.recordCount}</span>
-              </p>
-              <p className="type-caption text-ink-muted">
-                {copy.exportSection.piiFieldsLabel}: <span className="font-medium text-ink">{dataset.piiFieldCount}</span>
-              </p>
+              {hasDatasetFigures ? (
+                <>
+                  <p className="type-caption text-ink-muted">
+                    {copy.exportSection.recordCountLabel}: <span className="font-medium text-ink">{dataset.recordCount}</span>
+                  </p>
+                  <p className="type-caption text-ink-muted">
+                    {copy.exportSection.piiFieldsLabel}: <span className="font-medium text-ink">{dataset.piiFieldCount}</span>
+                  </p>
+                </>
+              ) : null}
             </div>
           ))}
         </div>
@@ -735,6 +771,12 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
           <div role="status" aria-live="polite" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3.5 text-sm text-ok">
             {copy.spamSection.restoredNotice}
           </div>
+        ) : null}
+
+        {spamProblem === 'undoFailed' ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
+            {copy.spamDialog.problems.undoFailed}
+          </p>
         ) : null}
 
         {spamReceipt ? (
@@ -1170,6 +1212,16 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
             />
           </div>
 
+          {stepUpProblem ? (
+            <p
+              role="alert"
+              data-stepup-problem={stepUpProblem}
+              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-warn"
+            >
+              {copy.stepUpDialog.problems[stepUpProblem]}
+            </p>
+          ) : null}
+
           {stepUpState === 'REJECTED' ? (
             <div role="alert" className="space-y-1 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
               <p className="font-semibold">{copy.stepUpDialog.rejectedTitle}</p>
@@ -1227,6 +1279,16 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
               <DataRow label={copy.spamDialog.senderEmailLabel} value={spamTarget.senderEmail ?? copy.spamDialog.senderUnavailable} />
               <DataRow label={copy.spamDialog.senderDomainLabel} value={spamTarget.senderDomain ?? copy.spamDialog.senderUnavailable} />
             </div>
+
+            {spamProblem && spamProblem !== 'undoFailed' ? (
+              <p
+                role="alert"
+                data-spam-problem={spamProblem}
+                className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-warn"
+              >
+                {copy.spamDialog.problems[spamProblem]}
+              </p>
+            ) : null}
 
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-ink">{copy.spamDialog.modeLegend}</legend>

@@ -32,7 +32,18 @@
     "queuedReceiptOriginal": "记录 {deliveryRef} 已按原收件邮箱 {email} 重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
     "queuedReceiptFallback": "记录 {deliveryRef} 已切换至备用收件邮箱 {email} 并重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
     "resendFailedTitle": "重新投递请求未能入队",
-    "resendFailedDescription": "发送队列服务暂时无响应，您填写的备用收件邮箱已保留在下方输入框中，请稍后重试。"
+    "resendFailedDescription": "发送队列服务暂时无响应，您填写的备用收件邮箱已保留在下方输入框中，请稍后重试。",
+    "refused": {
+      "not_failed": "该投递并未失败，无需重发。请刷新列表。",
+      "suppressed": "该地址在“不再发送”名单中，未排入任何邮件。",
+      "auto_mail": "自动回执和转发邮件不能手动重发，未排入任何邮件。",
+      "fallback_unsupported": "团队提醒不能改发到其他地址，请重发给原收件人。",
+      "channel_unsupported": "此处只能重新排队邮件提醒，未排入任何消息。",
+      "already_resent": "该投递已重发过，且那一次也失败了。请刷新后重发较新的记录。",
+      "sending_paused": "本工作区的平台代发已暂停，未排入任何邮件。",
+      "gone": "你已无法访问该投递记录。请刷新列表。"
+    },
+    "queuedReceiptAlert": "投递 {deliveryRef} 已重新排队发往你本人的提醒地址（队列编号 {queueRef}），等待发送。"
   },
   "recovery": {
     "panelTitle": "失败与退信恢复操作台",
@@ -70,7 +81,8 @@
     "delivered": "已送达",
     "queued": "队列等待中",
     "failed": "投递失败",
-    "bounced": "邮箱退信"
+    "bounced": "邮箱退信",
+    "resent": "已重发"
   },
   "channels": {
     "email": "邮件通知",
