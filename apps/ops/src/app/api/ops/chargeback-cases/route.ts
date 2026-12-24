@@ -1,6 +1,8 @@
 // 运营台拒付争议专案快照接口 GET /api/ops/chargeback-cases（直连 dispute 与 tenant）。
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff, requireOpsJsonMutation } from '@/server/ops-api-http'
 import {
+  DISPUTE_EVIDENCE_READ_ROLES,
+  DISPUTE_EVIDENCE_WRITE_ROLES,
   type DisputeEvidenceItemKind,
   type DisputeEvidenceItemStatus,
   submitDisputeEvidence,
@@ -19,7 +21,10 @@ export async function GET(): Promise<Response> {
     const auth = await requireOpsApiStaff('运营台读取支付争议与拒付专案队列')
     if (auth instanceof Response) return auth
 
-    const canWrite = auth.staff.opsRole === 'OPS_RISK' || auth.staff.opsRole === 'OPS_SUPER_ADMIN'
+    if (!(DISPUTE_EVIDENCE_READ_ROLES as readonly string[]).includes(auth.staff.staffRole)) {
+      return opsJsonFailure('forbidden')
+    }
+    const canWrite = !auth.qaTenantIds && (DISPUTE_EVIDENCE_WRITE_ROLES as readonly string[]).includes(auth.staff.staffRole)
     const cases = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '运营台读取 dispute 拒付专案快照' }, async (tx) => {
       const res = await tx.query<{
         id: string
@@ -49,8 +54,10 @@ export async function GET(): Promise<Response> {
                 d.opened_at
            FROM dispute d
            JOIN tenant t ON t.id = d.tenant_id
+          WHERE ($1::uuid[] IS NULL OR d.tenant_id = ANY($1::uuid[]))
           ORDER BY d.opened_at DESC
           LIMIT 100`,
+        [auth.qaTenantIds ?? null],
       )
 
       return res.rows.map((r) => ({

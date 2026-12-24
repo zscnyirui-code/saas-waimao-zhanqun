@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-CHARGEBACK-RBAC-ISOLATION-REAL",
+      "title": "Chargeback cases snapshot aligns canWrite with DISPUTE_EVIDENCE_WRITE_ROLES and scopes QA tenant sessions",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I2",
+      "deps": [],
+      "accept": "GET /api/ops/chargeback-cases grants canWrite to FINANCE_OPS/OPERATIONS/PLATFORM_ADMIN, denies canWrite to REVIEWER, and scopes rows to qaTenantIds when present"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-CHARGEBACK-RBAC-ISOLATION-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-CHARGEBACK-RBAC-ISOLATION-REAL",
+      "title": "Chargeback cases snapshot aligns canWrite with DISPUTE_EVIDENCE_WRITE_ROLES and scopes QA tenant sessions",
+      "summary": "Fix chargeback GET canWrite role mapping and qaTenantIds scoping"
+    }
+  ]
+}
