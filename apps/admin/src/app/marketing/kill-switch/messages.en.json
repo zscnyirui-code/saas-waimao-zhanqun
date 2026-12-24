@@ -54,14 +54,14 @@
       "social_dispatch": {
         "badge": "Scoped Freeze",
         "title": "Pause Social Auto-Dispatch Only",
-        "summary": "Immediately freeze queued and scheduled social posts across channels while keeping internal inquiry timeout alerts, follow-up drafts, and manual tasks active.",
-        "keptSummary": "Preserved: internal inquiry timeout reminders, manual to-do routing, storefront buyer inquiry intake"
+        "summary": "Immediately stop scheduled social posts from being published on every channel. Posts stay in the queue until you resume.",
+        "keptSummary": "Preserved: automatic comment replies, internal inquiry timeout reminders, manual to-do routing, storefront buyer inquiry intake"
       },
       "all_automation": {
         "badge": "Global Freeze",
         "title": "Pause All Automated Workflows",
-        "summary": "Freeze social auto-dispatch, automated follow-up drafts, and scheduled weekly reports together while storefront raw buyer inquiries continue to save without losing leads.",
-        "keptSummary": "Preserved: storefront raw buyer inquiry intake without lead loss, account security and baseline notifications"
+        "summary": "Stop scheduled social posts and automatic comment replies together.",
+        "keptSummary": "Preserved: storefront raw buyer inquiry intake without lead loss, account security and baseline notifications. Follow-ups and weekly reports are not stopped by this switch."
       }
     }
   },
