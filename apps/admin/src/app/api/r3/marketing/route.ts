@@ -17,6 +17,7 @@ import {
   buildCampaignSocialBundle,
   buildCampaignTrackingUrl,
   type CampaignTemplateKey,
+  type CitedKbSnapshot,
   CROSS_SITE_SIMILARITY_LIMIT,
   checkCrossSiteUniqueness,
   computeArticleShingles,
@@ -395,6 +396,28 @@ export async function POST(request: Request): Promise<Response> {
   let errorResp = null as { readonly status: number; readonly body: Record<string, unknown> } | null
   let pendingPublishJob = null as PendingPublishJob | null
 
+  /** 依据随文章落库：新建时记下商户所选，审核时按当前事实与知识库快照重写 */
+  const saveArticleEvidenceInTx = async (tx: Tx, articleId: string, factIds: readonly string[], kbCitations: readonly CitedKbSnapshot[]) => {
+    await tx.query('DELETE FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
+    if (factIds.length > 0) {
+      await tx.query(
+        `INSERT INTO content_article_fact (tenant_id, article_id, fact_id, attribute_key, value_snapshot, unit, fact_confirmed_at)
+         SELECT tenant_id, $2::uuid, id, attribute_key, value, unit, confirmed_at
+           FROM fact WHERE tenant_id = $1::uuid AND id = ANY($3::uuid[])`,
+        [session.tenantId, articleId, [...factIds]],
+      )
+    }
+
+    await tx.query('DELETE FROM content_article_kb_citation WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
+    for (const kb of kbCitations) {
+      await tx.query(
+        `INSERT INTO content_article_kb_citation (tenant_id, article_id, kb_entry_id, standard_code, source_org, source_title, claim_snapshot)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7)`,
+        [session.tenantId, articleId, kb.kbEntryId, kb.standardCode, kb.sourceOrg, kb.sourceTitle, kb.claimSnapshot],
+      )
+    }
+  }
+
   const saveCitationsAndArticlePageInTx = async (
     tx: Tx,
     params: {
@@ -456,24 +479,7 @@ export async function POST(request: Request): Promise<Response> {
       sitePageId = created.pageId
     }
 
-    await tx.query('DELETE FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
-    if (factIds.length > 0) {
-      await tx.query(
-        `INSERT INTO content_article_fact (tenant_id, article_id, fact_id, attribute_key, value_snapshot, unit, fact_confirmed_at)
-         SELECT tenant_id, $2::uuid, id, attribute_key, value, unit, confirmed_at
-           FROM fact WHERE tenant_id = $1::uuid AND id = ANY($3::uuid[])`,
-        [session.tenantId, articleId, factIds],
-      )
-    }
-
-    await tx.query('DELETE FROM content_article_kb_citation WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
-    for (const kb of kbCitations) {
-      await tx.query(
-        `INSERT INTO content_article_kb_citation (tenant_id, article_id, kb_entry_id, standard_code, source_org, source_title, claim_snapshot)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7)`,
-        [session.tenantId, articleId, kb.kbEntryId, kb.standardCode, kb.sourceOrg, kb.sourceTitle, kb.claimSnapshot],
-      )
-    }
+    await saveArticleEvidenceInTx(tx, articleId, factIds, kbCitations)
 
     await tx.query(
       `UPDATE content_hub_article
@@ -778,6 +784,16 @@ export async function POST(request: Request): Promise<Response> {
         ),
       ]
 
+      const pickedKb = resolveIndustryKbEntries(rawKbIds, await readTenantIndustryPack(tx, session.tenantId))
+      if (pickedKb === null) {
+        errorResp = { status: 400, body: { code: 'invalid_kb_entry' } }
+        return
+      }
+      if (!rawFactIds.every((id) => UUID_RE.test(id)) || (await loadUsableFacts(tx, session.tenantId, rawFactIds)).length !== rawFactIds.length) {
+        errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
+        return
+      }
+
       if (policy.publishMode === 'FULL_AUTO') {
         if (policy.manuallyConfirmedCount < 4) {
           blockedReason = 'warmup_confirm_required'
@@ -789,16 +805,12 @@ export async function POST(request: Request): Promise<Response> {
           blockedReason = 'cross_site_uniqueness_failed'
         } else if (policy.publishedThisMonthCount >= policy.monthlyCap) {
           blockedReason = 'monthly_article_cap_reached'
-        } else if ((rawFactIds.length === 0 && rawKbIds.length === 0) || !rawFactIds.every((id) => UUID_RE.test(id))) {
+        } else if (rawFactIds.length === 0 && rawKbIds.length === 0) {
           blockedReason = 'evidence_required'
         } else {
           const facts = await loadUsableFacts(tx, session.tenantId, rawFactIds)
-          const industryPack = await readTenantIndustryPack(tx, session.tenantId)
-          const kbEntries = resolveIndustryKbEntries(rawKbIds, industryPack)
           const site = await readTenantSite(tx, session.tenantId)
-          if (facts.length !== rawFactIds.length || kbEntries === null) {
-            blockedReason = 'evidence_required'
-          } else if (unsupportedClaims(article, facts, kbEntries.map(toCitedKbSnapshot)).length > 0) {
+          if (unsupportedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
             blockedReason = 'unsupported_claims'
           } else if (!site?.locales.includes(locale)) {
             blockedReason = 'site_required'
@@ -821,6 +833,9 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       const newArticleId = inserted.rows[0]?.id
+      if (newArticleId) {
+        await saveArticleEvidenceInTx(tx, newArticleId, rawFactIds, pickedKb.map(toCitedKbSnapshot))
+      }
       if (autoEligible && newArticleId) {
         const locked = await lockArticle(tx, session.tenantId, newArticleId)
         if (locked) {

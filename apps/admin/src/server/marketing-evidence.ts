@@ -166,8 +166,8 @@ export function toCitedKbSnapshot(entry: IndustryKbEntry): CitedKbSnapshot {
   }
 }
 
-export function kbCitationLine(citation: CitedKbSnapshot): string {
-  return `出处: ${citation.sourceOrg} · ${citation.standardCode} — ${citation.sourceTitle}`
+export function kbCitationLine(citation: CitedKbSnapshot, locale: string): string {
+  return `${locale === 'zh-CN' ? '出处' : 'Source'}: ${citation.sourceOrg} · ${citation.standardCode} — ${citation.sourceTitle}`
 }
 
 export function articleContentSha256(a: ArticleContent): string {
@@ -388,7 +388,7 @@ export function buildArticlePage(
       ...sortedKb.map(
         (kb): RichBlock => ({
           type: 'p',
-          children: [{ text: `${kb.claimSnapshot} (${kbCitationLine(kb)})` }],
+          children: [{ text: `${kb.claimSnapshot} (${kbCitationLine(kb, a.locale)})` }],
         }),
       ),
     ]
@@ -434,7 +434,11 @@ function showsReviewedArticle(document: PageData, reviewed: PageData): boolean {
       return (
         got !== undefined &&
         (got.props as { hidden?: unknown }).hidden !== true &&
-        deepEqual((got.props as Record<string, unknown>)[key], (want.props as Record<string, unknown>)[key])
+        // 早先发布的英文页面出处标签是中文「出处:」，仍视为同一份已审核内容
+        deepEqual(
+          JSON.parse(JSON.stringify((got.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
+          JSON.parse(JSON.stringify((want.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
+        )
       )
     })
 }
