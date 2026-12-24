@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "8c553d5b585dbdd184c18c4bd5544a2630b7eb16e9d55a95853ba19b684661f7",
+  "head": "b1f1a0044c3ab813ece97fdee3adec86b29c670838a7e3aee242a63cb4d26bc0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12482,
+  "seq": 12484,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31340,6 +31340,28 @@
       "status_reason": "主线已合入交付（commit 1da431712）",
       "title": "商户后台：资料进件解析预览、列映射修正重提、批量候选复核与唯一证据影响专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-FINANCE-DISPUTES-REAL": {
+      "accept": "Bank slips, refunds and dispute evidence persist on both finance pages, respect roles, balance and deadline, and stay inside the workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:11:55.947Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FINANCE-DISPUTES-REAL",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:11:56.345Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Disputes, refunds and bank slips work on stored records",
+      "updated_at": "2026-12-24T15:11:56.345Z"
     },
     "ADM-FINANCE-RECON-EXPORTS": {
       "accept": "实现 /finance/reconciliation-exports 财务对账报表预览与导出专页，支持日结/月结、币种与账期多维筛选，全部收款总额、退款抵扣、手续费与净结算金额采用 BigInt 整数最小货币单位无损汇总并按币种小数位（USD/EUR/CNY 2 位、JPY 0 位）格式化，提供前 20 行防公式注入转义 CSV 预览、五态导出生命周期（含 202 轮询与防连点锁、500 保留筛选重试、403 财务门禁）及外部网关未接通诚实账本说明，通过 J2-03 测试锁与双语 UX 卫生门禁。",
