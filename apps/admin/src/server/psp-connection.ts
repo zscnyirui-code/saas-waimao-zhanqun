@@ -33,11 +33,11 @@ const providerSchema = z.object({ provider: z.enum(['AIRWALLEX', 'STRIPE', 'PAYP
 const canManage = async (tx: Tx, { tenantId }: AdminSession) =>
   (await tx.query<{ ok: boolean }>(`SELECT app_member_can($1::uuid, 'psp.manage') AS ok`, [tenantId])).rows[0]?.ok === true
 
-const findConnections = async (tx: Tx) =>
+const findConnections = async (tx: Tx, lock = false) =>
   (
     await tx.query<ConnectionRow>(
       `SELECT id, provider, mode, external_account_id, credential_last4, live_at
-         FROM psp_connection WHERE provider = 'AIRWALLEX' AND status <> 'DISCONNECTED'`,
+         FROM psp_connection WHERE provider = 'AIRWALLEX' AND status <> 'DISCONNECTED'${lock ? ' FOR UPDATE' : ''}`,
     )
   ).rows
 
@@ -123,7 +123,9 @@ export async function savePspConnection(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
     const { publicClientId, apiSecret, webhookSecret, returnUrl } = parsed.data
     if (returnUrl && !validateWhitelistReturnUrl(returnUrl).ok) return jsonFailure('invalid_input')
-    if (!current.row && !(apiSecret && webhookSecret)) return jsonFailure('invalid_input')
+    // Secrets belong to one provider account: a first save or another client ID needs both of them
+    const lacksSecrets = (row: ConnectionRow | undefined) => row?.external_account_id !== publicClientId && !(apiSecret && webhookSecret)
+    if (lacksSecrets(current.row)) return jsonFailure('invalid_input')
     const key = fieldKey()
     if (!key) return jsonFailure('external_unavailable', 503)
 
@@ -136,10 +138,11 @@ export async function savePspConnection(request: Request): Promise<Response> {
 
     return await db.asTenant(member, async (tx) => {
       if (!(await canManage(tx, session))) return jsonFailure('forbidden')
-      let id = (await findConnections(tx))[0]?.id
+      const stored = (await findConnections(tx, true))[0]
+      if (lacksSecrets(stored)) return jsonFailure('invalid_input')
+      let id = stored?.id
       const created = !id
       if (!id) {
-        if (!credentials || !hook) return jsonFailure('conflict')
         const inserted = await tx.query<{ id: string }>(
           `INSERT INTO psp_connection (tenant_id, provider, adapter, external_account_id, credentials_enc, webhook_secret_enc, credential_last4, connected_by)
            VALUES ($1::uuid, 'AIRWALLEX', 'DIRECT', $2, $3, $4, $5, $6::uuid) RETURNING id`,

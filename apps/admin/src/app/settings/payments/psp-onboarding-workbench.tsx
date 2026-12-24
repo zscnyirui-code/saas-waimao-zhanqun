@@ -198,13 +198,17 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
     event.preventDefault()
     if (savingCredentials) return
 
+    // Stored keys can only be kept for the same channel and the same client ID
+    const keepsStoredKeys =
+      snapshot.provider === provider && snapshot.backendConnected && (snapshot.publicClientId === '' || snapshot.publicClientId === publicClientId.trim())
+
     const validation = validatePspCredentialDraft({
       provider,
       publicClientId,
       apiSecretInput,
-      existingApiSecretMask: snapshot.provider === provider ? snapshot.apiSecretMask : null,
+      existingApiSecretMask: keepsStoredKeys ? snapshot.apiSecretMask : null,
       webhookSecretInput,
-      existingWebhookSecretMask: snapshot.provider === provider ? snapshot.webhookSecretMask : null,
+      existingWebhookSecretMask: keepsStoredKeys ? snapshot.webhookSecretMask : null,
       returnUrlInput,
       beneficiaryBankName,
       accountHolder,
@@ -1067,7 +1071,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="min-w-0 flex-1 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.formSection.writeOnlySecurityNote}</p>
             <Button type="submit" data-action="save-credentials" disabled={savingCredentials} className="ui-press-primary min-h-11">
-              {savingCredentials ? copy.formSection.savingBtn : !snapshot.backendConnected ? copy.formSection.saveDraftBtn : copy.formSection.saveBtn}
+              {savingCredentials ? copy.formSection.savingBtn : copy.formSection.saveBtn}
             </Button>
           </div>
         </form>

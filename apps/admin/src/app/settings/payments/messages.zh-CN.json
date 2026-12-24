@@ -17,7 +17,7 @@
     "forbiddenTitle": "当前账号无权配置收款渠道凭据",
     "forbiddenDescription": "支付机构密钥配置、沙箱联通性测试与正式资金清算切换仅限工作区所有者或财务管理员操作。",
     "backendUnconnectedTitle": "收款渠道持久化接口尚未接通",
-    "backendUnconnectedBody": "暂时无法连接保存收款渠道的服务。表单只能检查格式，您填写的内容不会被保存。"
+    "backendUnconnectedBody": "暂时无法连接保存收款渠道的服务，尚未保存任何内容。您可以再次尝试保存。"
   },
   "environments": {
     "DRAFT": "草稿待激活",
@@ -54,7 +54,7 @@
     "providerLegend": "选择收款结算渠道",
     "clientIdLabel": "商户客户端或公钥标识",
     "clientIdPlaceholder": "例如：awx_client_global_01 或 acct_merchant_01",
-    "clientIdHint": "用于标识当前商户收款应用账户，不包含敏感签名私钥。",
+    "clientIdHint": "用于标识当前商户收款应用账户，不包含敏感签名私钥。更换客户端标识时，两个密钥都需要重新输入。",
     "apiSecretFieldLabel": "接口访问私钥（只写不读）",
     "apiSecretFieldPlaceholder": "输入支付机构签发的接口访问私钥",
     "apiSecretRotatePlaceholder": "已保存掩码凭据；如需轮换请重新输入新私钥，留空则保持原凭据",
@@ -83,15 +83,14 @@
     "returnUrlHint": "仅允许公共域名的 HTTPS 地址，不带跳转参数。该地址目前只做格式检查、尚不保存，刷新页面后此栏为空。",
     "saveBtn": "保存渠道凭据",
     "savingBtn": "正在保存凭据…",
-    "saveDraftBtn": "仅检查格式（不保存）",
     "savedNoticeTitle": "渠道凭据已更新并完成掩码归档",
     "savedNoticeBody": "原始密钥输入已从内存与表单清空，当前仅保留不可逆掩码摘要。",
     "draftSavedNoticeTitle": "已保存，尚未接通",
     "draftSavedNoticeBody": "密钥已加密保存，页面只显示掩码摘要。支付机构尚未确认这些凭据：没有测试、没有接通，也没有启用正式收款。",
     "errors": {
       "CLIENT_ID_REQUIRED": "请填写商户客户端或公钥标识。",
-      "API_SECRET_REQUIRED": "首次配置请填写接口访问私钥。",
-      "WEBHOOK_SECRET_REQUIRED": "首次配置请填写异步回调验签密钥。",
+      "API_SECRET_REQUIRED": "请填写接口访问私钥（首次配置或更换客户端标识时必填）。",
+      "WEBHOOK_SECRET_REQUIRED": "请填写异步回调验签密钥（首次配置或更换客户端标识时必填）。",
       "BANK_NAME_REQUIRED": "请填写收款开户银行名称。",
       "ACCOUNT_HOLDER_REQUIRED": "请填写对公受益人户名。",
       "SWIFT_BIC_INVALID": "请输入合法的 8 位或 11 位字母数字 SWIFT / BIC 代码。",

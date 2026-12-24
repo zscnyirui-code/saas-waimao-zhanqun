@@ -17,7 +17,7 @@
     "forbiddenTitle": "You do not have permission to manage payment channels",
     "forbiddenDescription": "Configuring payment provider keys, running sandbox diagnostics, and enabling live settlement are restricted to workspace owners and finance administrators.",
     "backendUnconnectedTitle": "Payment channel persistence service not yet connected",
-    "backendUnconnectedBody": "The service that stores connections cannot be reached. The form can check formats, but nothing you enter is saved."
+    "backendUnconnectedBody": "The service that stores connections could not be reached, so nothing has been saved. You can try saving again."
   },
   "environments": {
     "DRAFT": "Draft (Unactivated)",
@@ -54,7 +54,7 @@
     "providerLegend": "Select payment settlement channel",
     "clientIdLabel": "Merchant Client or Public Account ID",
     "clientIdPlaceholder": "e.g., awx_client_global_01 or acct_merchant_01",
-    "clientIdHint": "Public application or account identifier without private signing material.",
+    "clientIdHint": "Public application or account identifier without private signing material. A new client ID needs both keys entered again.",
     "apiSecretFieldLabel": "API Access Private Key (Write-Only)",
     "apiSecretFieldPlaceholder": "Enter the provider-issued API private key",
     "apiSecretRotatePlaceholder": "Masked key on file; enter a new key to rotate or leave blank to keep existing",
@@ -83,15 +83,14 @@
     "returnUrlHint": "HTTPS on a public domain only, without redirect parameters. The address is checked but not stored yet, so this field is blank after a reload.",
     "saveBtn": "Save Channel Configuration",
     "savingBtn": "Saving configuration...",
-    "saveDraftBtn": "Check format (not saved)",
     "savedNoticeTitle": "Channel configuration updated and archived as masked summary",
     "savedNoticeBody": "Plaintext inputs have been cleared from form state; only the irreversible masked summary is retained.",
     "draftSavedNoticeTitle": "Saved, not connected yet",
     "draftSavedNoticeBody": "The keys are stored encrypted and only a masked summary is shown. The provider has not confirmed them: nothing has been tested, connected or made live.",
     "errors": {
       "CLIENT_ID_REQUIRED": "Enter the merchant client or public account identifier.",
-      "API_SECRET_REQUIRED": "Enter the API access private key for initial setup.",
-      "WEBHOOK_SECRET_REQUIRED": "Enter the webhook signing key for initial setup.",
+      "API_SECRET_REQUIRED": "Enter the API private key (needed the first time and whenever the client ID changes).",
+      "WEBHOOK_SECRET_REQUIRED": "Enter the webhook signing key (needed the first time and whenever the client ID changes).",
       "BANK_NAME_REQUIRED": "Enter the beneficiary bank name.",
       "ACCOUNT_HOLDER_REQUIRED": "Enter the corporate beneficiary legal name.",
       "SWIFT_BIC_INVALID": "Enter a valid 8-character or 11-character alphanumeric SWIFT / BIC code.",
