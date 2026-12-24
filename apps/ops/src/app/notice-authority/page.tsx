@@ -33,7 +33,7 @@ export default async function OpsNoticeAuthorityPage({ searchParams }: { readonl
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <NoticeAuthorityWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      <NoticeAuthorityWorkbench liveData locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
     </OpsShell>
   )
 }
