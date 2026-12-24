@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1819 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1822 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 17 |
+| 就绪（ready） | 20 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 17
+## 就绪（ready）· 20
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -40,6 +40,9 @@
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | Fix team SSR queries to join real user_account table instead of nonexistent app_user | fix | P0 |  | A2 |  |  |  |
 | TRACK3-OPS-DSAR-REAL-TABLE | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | fix | P0 |  | I5 |  |  |  |
 | TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE | Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter | fix | P0 |  | I5 |  |  |  |
+| TRACK4-F5-INTERACTIONS-REAL-FLOWS | F5 unified social inbox, editable AI reply approval, spam filter & FAQ auto-reply grant | feature | P0 |  | F5 |  |  |  |
+| TRACK4-F6-F8-REAL-FLOWS | F6 KB citations, dual publish modes & uniqueness + F8 campaign types & asset packs | feature | P0 |  | F6 |  |  |  |
+| TRACK5-G5-G6-REAL-FLOWS | Track 5: G6 5-dataset exports, Nginx-safe read-only Open API v1, webhook events & G5 indexing diagnostics | feature | P0 |  | G6 |  |  |  |
 | TURNSTILE-LIVE-INQUIRIES | Accept buyer inquiries with a live Turnstile check | fix | P0 |  | D1 |  |  |  |
 | XR-A3-MARKETS-CHECKPOINT-PG | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | review | P1 |  | A3 |  |  |  |
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | review | P1 |  | B3 |  |  |  |

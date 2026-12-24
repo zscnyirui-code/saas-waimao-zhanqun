@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "5314634ff6b2cd98bdd74fc7c170f0b0264e43a77744c93fb9184c9f1e6454b7",
+  "head": "e5f06c60cd26d70a37467fcc12b36166206972168fa26a6018611715bd021a55",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12370,
+  "seq": 12376,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79534,6 +79534,56 @@
       "title": "Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter",
       "updated_at": "2026-12-23T21:09:12.689Z"
     },
+    "TRACK4-F5-INTERACTIONS-REAL-FLOWS": {
+      "accept": "apps/admin/tests/track4-f5-interactions-upgrade.test.ts passes on real PGlite; db invariants & migration-auditor pass; F5-01..F5-05 end-to-end verified",
+      "attempts": 0,
+      "created_at": "2026-12-24T02:12:27.692Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "F5-01",
+        "F5-02",
+        "F5-03",
+        "F5-04",
+        "F5-05"
+      ],
+      "id": "TRACK4-F5-INTERACTIONS-REAL-FLOWS",
+      "kind": "feature",
+      "module": "F5",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms, select-menu-interaction（使用 <search> 包裹 GET 筛选表单并配显式提交按钮，全部表单控件关联显式 <label htmlFor>，避免嵌套 <form> 并保留可编辑 <textarea name=\"replyDraft\"> 人工确认流）。",
+          "ts": "2026-12-24T02:12:28.112Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "F5 unified social inbox, editable AI reply approval, spam filter & FAQ auto-reply grant",
+      "updated_at": "2026-12-24T02:12:28.112Z"
+    },
+    "TRACK4-F6-F8-REAL-FLOWS": {
+      "accept": "packages/db invariants + migration-auditor + apps/admin track4-marketing-dot5, track4-marketing-evidence, t4t5-campaign-export-validation, track4-f6-f8-upgrade tests & build pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T02:12:32.088Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK4-F6-F8-REAL-FLOWS",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms, responsive-table（配置表单语义化 fieldset/legend 与显式 label 关联、二选一发布方式采用预选一键确认 radio、营销活动汇总区块显式 aria-labelledby 与横向可滚容器）。交付 1172 迁移与 F6-01..06、F8-01..03 全链路数据库与真实站点发布闭环。",
+          "ts": "2026-12-24T02:12:32.456Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "F6 KB citations, dual publish modes & uniqueness + F8 campaign types & asset packs",
+      "updated_at": "2026-12-24T02:12:32.456Z"
+    },
     "TRACK4-MARKETING-EVIDENCE-GATES": {
       "attempts": 1,
       "claimed_by": "claude.zvjfn2",
@@ -79550,6 +79600,35 @@
       "status": "in_progress",
       "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release",
       "updated_at": "2026-12-23T19:10:21.236Z"
+    },
+    "TRACK5-G5-G6-REAL-FLOWS": {
+      "accept": "apps/admin/tests/track5-g5-g6-upgrade.test.ts, track5-blocked-fixes.test.ts, and t4t5-campaign-export-validation.test.ts pass 100%; G6 5-dataset exports, X-API-Key read-only /api/open/v1/[resource], webhook signed event ledger, and G5 live-page indexing diagnostics verified",
+      "attempts": 0,
+      "created_at": "2026-12-24T02:12:36.246Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "G6-01",
+        "G6-02",
+        "G6-03",
+        "G5-01",
+        "G5-02",
+        "G5-03"
+      ],
+      "id": "TRACK5-G5-G6-REAL-FLOWS",
+      "kind": "feature",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "gemini:t5g5g6",
+          "text": "Modern Web Guidance: digital-signatures (queried via mwg search 'data export api keys'; tmp-webcrypto-modern-algos is disabled by .mwgrc so server-side SHA-256/HMAC-SHA256 verification is used) and select-menu-interaction (applied aria-invalid='false' and min-h-11 accessible form controls on /settings/data-api and /analytics/search-performance Live Page selector).",
+          "ts": "2026-12-24T02:12:36.565Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 5: G6 5-dataset exports, Nginx-safe read-only Open API v1, webhook events & G5 indexing diagnostics",
+      "updated_at": "2026-12-24T02:12:36.565Z"
     },
     "TRACK5-GROWTH-BLOCKED-FIXES": {
       "attempts": 1,
