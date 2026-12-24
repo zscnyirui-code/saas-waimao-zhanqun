@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "855df0d1ae7e2a544af67349597952535124559d1f9f1e801b02dfcb50f763fd",
+  "head": "3af4dc310804c271525615e6817a3e875e71daba9b33ad4197e91df8fa8b7653",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12462,
+  "seq": 12464,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28231,6 +28231,28 @@
       "status_reason": "主线已合入交付（commit c7bf0ebcb）",
       "title": "企业故事乐观基线、国际贸易条款与收款方式及数字事实待同步页面工作台（UI-DK-19 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-CONTENT-BRAND-PERSIST-REAL": {
+      "accept": "Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:26:06.769Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CONTENT-BRAND-PERSIST-REAL",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:26:07.160Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Brand profile and brand archive saves persist",
+      "updated_at": "2026-12-24T13:26:07.160Z"
     },
     "ADM-CONTENT-F04-MOUNT": {
       "accept": "SalesInquiriesDesktop（/inquiries）与 ProductsCatalogWorkbench（/products、/products/catalog）默认折叠原生 <details> 按需挂载 F04 8 态与 CT 6 态面板，零首屏额外 DOM/请求/锁测冲突，展开后支持全状态切换与动作流转、真实数据绑定、Tokens v2 与双语无混排；真实 Playwright 1440x900/390x844 零溢出零报错，J2-03 锁测与门禁全绿。",
