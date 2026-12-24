@@ -4,7 +4,7 @@ export interface MobileAnalyticsWindow {
   readonly firstReplyMinutes: number | null
   readonly quotesSent: number
   readonly quotesWon: number
-  readonly pageviews: number | null
+  readonly pageviews: number
 }
 
 export type MobileAnalyticsMetrics = Readonly<Record<'day' | 'week' | 'month', MobileAnalyticsWindow>>

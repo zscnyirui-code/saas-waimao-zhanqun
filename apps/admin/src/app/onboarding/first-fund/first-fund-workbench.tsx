@@ -55,6 +55,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
   const [payerNameInput, setPayerNameInput] = useState('')
   const [remittanceRefInput, setRemittanceRefInput] = useState('')
   const [selectedFile, setSelectedFile] = useState<TransferSlipFileCandidate | null>(null)
+  const [lockFailed, setLockFailed] = useState(false)
   const [lockAckChecked, setLockAckChecked] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<BankTransferFieldErrors>({})
   const [serverSubmitError, setServerSubmitError] = useState<'conflict' | 'failed' | null>(null)
@@ -245,7 +246,24 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
     setFieldErrors((prev) => (prev.amount ? { ...prev, amount: undefined } : prev))
   }
 
-  const handleConfirmLockCurrency = (locked: WalletCurrency) => {
+  const handleConfirmLockCurrency = async (locked: WalletCurrency) => {
+    setLockFailed(false)
+    const saved = await fetch('/api/wallet/first-fund', {
+      method: 'POST',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currency: locked }),
+    }).then(
+      (res) => res,
+      () => null,
+    )
+    if (!saved?.ok) {
+      setLockFailed(true)
+      // 已锁成别的币种时，读回服务端记录
+      if (saved?.status === 409) void loadWalletSnapshot(false)
+      return
+    }
     setClientLockedCurrency(locked)
     setLockAckChecked(true)
     setFieldErrors((prev) => (prev.lockAck ? { ...prev, lockAck: undefined } : prev))
@@ -463,7 +481,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         activeCurrency={effectiveCurrencyState.effectiveCurrency}
         isLocked={effectiveCurrencyState.isLocked}
         onSelectCurrency={handleSelectCurrency}
-        onConfirmLockCurrency={handleConfirmLockCurrency}
+        lockFailed={lockFailed}
+        onConfirmLockCurrency={(currency) => void handleConfirmLockCurrency(currency)}
       />
 
       <BankTransferCard

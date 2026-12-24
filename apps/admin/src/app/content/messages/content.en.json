@@ -1,31 +1,34 @@
 {
   "title": "Content Workbench",
   "subtitle": "Central entry to your product catalog, brand theme profile, media assets, and visual page editor with honest status reporting.",
-  "summaryNotice": "The content summary counts endpoint is not connected yet. Pending counts display \"— · Not connected\" instead of placeholder zeroes.",
+  "summaryNotice": "Counts that could not be read (no permission, or the data is unavailable) show \"—\" instead of a zero.",
   "notConnectedBadge": "Not connected",
-  "pendingCountLabel": "Pending items",
   "cards": {
     "products": {
       "title": "Product Catalog",
       "description": "Manage SKUs, technical specifications, packaging details, and multilingual product copy.",
-      "action": "Open product catalog"
+      "action": "Open product catalog",
+      "countLabel": "Draft products"
     },
     "brand": {
       "title": "Brand & Theme Profile",
       "description": "Review brand palette, typography presets, and public storefront visual identity alongside confirmed company facts.",
       "action": "Open brand & theme",
-      "secondaryAction": "View company facts"
+      "secondaryAction": "View company facts",
+      "countLabel": "Facts awaiting confirmation"
     },
     "assets": {
       "title": "Asset Library",
       "description": "Organize factory photography, product visuals, certification PDFs, and localized alt text.",
-      "action": "Open asset library"
+      "action": "Open asset library",
+      "countLabel": "Images without alt text"
     },
     "editor": {
       "title": "Page Drafts & Visual Editor",
       "description": "Compose home, product, and landing page drafts in the visual editor before release verification.",
       "action": "Open editor",
-      "secondaryAction": "View site pages"
+      "secondaryAction": "View site pages",
+      "countLabel": "Pages"
     }
   },
   "loadingLabel": "Loading Content Workbench",

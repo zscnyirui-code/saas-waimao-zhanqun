@@ -108,13 +108,12 @@
     "notMeasured": "Not measured",
     "noReplies": "No replies yet",
     "noQuotes": "No quotes sent",
-    "noViews": "No data yet",
     "minutes": "{n} min",
     "hours": "{n} h",
     "funnelViews": "Page views",
     "funnelInquiries": "Inquiries",
     "funnelQuotes": "Quotes sent",
-    "viewsNote": "Page views count finished days (UTC). Unique visitors are not measured.",
+    "viewsNote": "Page views include today. Unique visitors are not measured.",
     "ownerOnly": "Only the workspace owner can see these numbers."
   }
 }

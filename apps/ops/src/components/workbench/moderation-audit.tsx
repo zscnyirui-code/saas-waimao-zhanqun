@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
 import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
 import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
@@ -628,7 +629,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
     ? filteredLogs.map((row) => ({
         id: row.id,
         cells: [
-          row.createdAt,
+          formatOpsMalaysiaDateTime(row.createdAt),
           row.staffId ?? row.actorId ?? row.actorType,
           row.tenantId ?? wb.common.emptyDash,
           row.action,

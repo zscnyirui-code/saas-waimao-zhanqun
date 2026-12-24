@@ -13,6 +13,7 @@ import type {
 } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
+import { readOpsSectionFigures } from '@/server/ops-section-figures'
 import {
   getOpsTenantDetailFromDb,
   isValidOpsUuid,
@@ -604,7 +605,8 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
     }
 
     const overviewMetrics = await queryOpsOverviewMetricsFromDb(db, staff.staffId)
-    return { connected: true, staff, overviewMetrics }
+    const figures = await readOpsSectionFigures(db, staff.staffId, section)
+    return { connected: true, staff, overviewMetrics, figures }
   } catch {
     return { connected: false }
   }

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { parseCatalogViewState } from '@/components/desktop/catalog-data'
+import { CATALOG_COPY, parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,11 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
   return (
     <AppShell current="/assets" title={title}>
       <div className="md:hidden">
+        {stored.length > 0 ? (
+          <Button asChild className="mb-3 min-h-11 w-full">
+            <Link href="/assets/direct-upload">{CATALOG_COPY[locale === 'en' ? 'en' : 'zh-CN'].assets.uploadAsset}</Link>
+          </Button>
+        ) : null}
         {stored.length > 0 ? (
           <ul data-mobile-stored-assets="" className="grid grid-cols-2 gap-2.5">
             {stored.map((asset) => (

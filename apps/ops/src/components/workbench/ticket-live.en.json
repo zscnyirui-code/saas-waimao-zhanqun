@@ -13,8 +13,17 @@
   "messages": "Messages",
   "noMessages": "This ticket has no messages yet.",
   "attachments": "Attachments",
-  "authors": { "USER": "Merchant", "STAFF": "Platform staff", "SYSTEM": "System" },
-  "statuses": { "OPEN": "Open", "WAITING_CUSTOMER": "Waiting for merchant", "RESOLVED": "Resolved", "CLOSED": "Closed" },
+  "authors": {
+    "USER": "Merchant",
+    "STAFF": "Platform staff",
+    "SYSTEM": "System"
+  },
+  "statuses": {
+    "OPEN": "Open",
+    "WAITING_CUSTOMER": "Waiting for merchant",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
+  },
   "claim": "Claim ticket",
   "replyLabel": "Reply",
   "replySubmit": "Send reply",
@@ -25,5 +34,24 @@
   "failed": "The action did not complete. Refresh and try again.",
   "conflict": "The ticket has changed (already claimed or closed). Refresh to see it.",
   "readOnly": "Your account can view this ticket but cannot claim or reply.",
-  "closed": "This ticket is closed and cannot be replied to."
+  "closed": "This ticket is closed and cannot be replied to.",
+  "access": {
+    "title": "Support access to this workspace",
+    "hint": "Ask the merchant to approve read-only access. The workspace owner decides on their Ownership and support page; the time starts when they approve.",
+    "reason": "Why you need access (the merchant sees this)",
+    "length": "How long",
+    "minutes": "min",
+    "submit": "Request access",
+    "reasonShort": "Enter a reason of at least 4 characters.",
+    "requestedAt": "Requested",
+    "endsAt": "Ends",
+    "endedAt": "Ended",
+    "statuses": {
+      "REQUESTED": "Waiting for the owner",
+      "APPROVED": "Approved",
+      "DENIED": "Refused",
+      "REVOKED": "Ended by the merchant",
+      "EXPIRED": "Expired"
+    }
+  }
 }
