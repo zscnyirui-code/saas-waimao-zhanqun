@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-COMMISSIONS-DEV-STATUS",
+      "title": "Operations commissions and system status show real data",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I8",
+      "deps": [],
+      "accept": "Agency shares are listed from stored rows, a staff review is stored once and audited, and system status is measured"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-COMMISSIONS-DEV-STATUS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-COMMISSIONS-DEV-STATUS",
+      "title": "Operations commissions and system status show real data",
+      "summary": "Real agency share list with staff review, and measured system status"
+    }
+  ]
+}
