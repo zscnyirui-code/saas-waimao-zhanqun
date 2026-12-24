@@ -38,6 +38,8 @@
     "upgradePromptPrefix": "Version upgrade notice: upgraded from prior version ",
     "upgradePromptMiddle": " to current version ",
     "upgradePromptSuffix": ". Owner re-signing is required before domestic endpoint access can resume.",
+    "signerLabel": "Signed by",
+    "revokedByLabel": "Withdrawn by",
     "signedAtLabel": "Signed timestamp (tenant time zone)",
     "revokedAtLabel": "Withdrawn timestamp (tenant time zone)",
     "coveredProvidersLabel": "Authorized domestic providers",
