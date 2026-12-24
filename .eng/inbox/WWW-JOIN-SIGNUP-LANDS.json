@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-JOIN-SIGNUP-LANDS",
+      "title": "Signup from the join page keeps its language and opens the new workspace",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "Signing up from www /join in either language shows the signup page in that language and ends signed in to the workspace just created, also for someone who already owns one"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-JOIN-SIGNUP-LANDS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WWW-JOIN-SIGNUP-LANDS",
+      "title": "Signup from the join page keeps its language and opens the new workspace",
+      "summary": "Signing up from the public join page keeps the chosen language and opens the workspace just created."
+    }
+  ]
+}
