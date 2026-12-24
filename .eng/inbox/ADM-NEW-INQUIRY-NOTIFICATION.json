@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-NEW-INQUIRY-NOTIFICATION",
+      "title": "Notify the team when a new inquiry arrives",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6",
+      "deps": [],
+      "accept": "A6-07"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-NEW-INQUIRY-NOTIFICATION",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-NEW-INQUIRY-NOTIFICATION",
+      "title": "Notify the team when a new inquiry arrives",
+      "summary": "A real inquiry creates an in-app notification and queued e-mail for active members, tenant isolated"
+    }
+  ]
+}
