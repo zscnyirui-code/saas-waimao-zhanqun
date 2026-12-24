@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MEMBER-PRIVATE-FIELDS",
+      "title": "Only member managers see invitations and sign-in times",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Roles without member.manage receive no invited addresses and no sign-in times of others"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MEMBER-PRIVATE-FIELDS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MEMBER-PRIVATE-FIELDS",
+      "title": "Only member managers see invitations and sign-in times",
+      "summary": "Member APIs hide invitations and sign-in times from other roles"
+    }
+  ]
+}
