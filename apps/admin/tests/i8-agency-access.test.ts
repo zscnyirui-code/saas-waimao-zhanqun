@@ -18,6 +18,10 @@ import AgencyPage from '@/app/agency/page'
 import { POST as agencyPost } from '@/app/api/agency/route'
 import { GET as statementGet } from '@/app/api/agency/statement/route'
 import { POST as partnersPost } from '@/app/api/r4/partners/route'
+import { POST as sandboxCharge } from '@/app/api/wallet/sandbox-charges/route'
+import { POST as confirmTopup } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
+import { POST as createTopup } from '@/app/api/wallet/topups/route'
+import { POST as usageCharge } from '@/app/api/wallet/usage/charge/route'
 import PartnersPage from '@/app/partners/page'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -145,6 +149,45 @@ describe('I8 agency access', () => {
     expect(await html(AgencyPage({}))).toContain('USD 0.00052')
     as(stranger)
     expect(await (await statementGet(new Request(`${ORIGIN}/api/agency/statement`))).text()).not.toContain('Acme')
+  })
+
+  it('sandbox test charges earn the agency nothing; a real charge earns its share exactly once', async () => {
+    const lines = async (who: Who) => {
+      as(who)
+      return (await (await statementGet(new Request(`${ORIGIN}/api/agency/statement`))).text()).trim().split('\r\n').slice(1)
+    }
+    const send = (handler: (r: Request) => Promise<Response>, path: string, body: unknown) =>
+      handler(new Request(`${ORIGIN}${path}`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+    const month = new Date().toISOString().slice(0, 7)
+    const before = await lines(agency)
+
+    vi.stubEnv('PAYMENT_SANDBOX_ENABLED', '1')
+    vi.stubEnv('PAYMENT_SANDBOX_WORKSPACES', 'acme')
+    try {
+      as(merchant)
+      const order = (await (await send(createTopup, '/api/wallet/topups', { method: 'online_qr', currency: 'USD', amountMinor: '1000' })).json()) as {
+        confirmUrl: string
+      }
+      const paymentId = order.confirmUrl.split('/').at(-2) ?? ''
+      expect((await send((r) => confirmTopup(r, { params: Promise.resolve({ paymentId }) }), order.confirmUrl, {})).status).toBe(200)
+      expect((await send(sandboxCharge, '/api/wallet/sandbox-charges', { requestId: '00000000-0000-4000-8000-000000000018' })).status).toBe(201)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(await lines(agency)).toEqual(before)
+
+    vi.stubEnv('DATABASE_URL', 'postgres://unused')
+    try {
+      as(merchant)
+      const real = { taskKey: 'social.aggregator_publish', idempotencyKey: 'i8-real-spend', units: 1 }
+      expect((await send(usageCharge, '/api/wallet/usage/charge', real)).ok).toBe(true)
+      expect((await send(usageCharge, '/api/wallet/usage/charge', real)).ok).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(await lines(agency)).toEqual([`${month},"Acme Lighting",USD,0.0104,10,0.00104`])
+    expect(await lines(other)).toEqual([])
+    expect(await lines(stranger)).toEqual([])
   })
 
   it('revoking removes the membership and ends the session opened on that workspace; normal members are untouched', async () => {
