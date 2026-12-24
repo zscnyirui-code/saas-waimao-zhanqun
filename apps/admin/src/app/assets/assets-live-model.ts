@@ -32,6 +32,7 @@ export interface LiveWorkbenchAssetItem {
   fingerprint?: string
   folderName?: string | null
   persistedToCloud?: boolean
+  thumbnailUrl?: string | null
 }
 
 export interface AssetsUploadResult {
