@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe } from '../_shared'
+import { microsPerMinorUnit, requireActiveWalletMemberRole, type SupportedWalletCurrency, toBigIntSafe, WALLET_CURRENCIES } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,8 +79,25 @@ export async function PUT(request: Request): Promise<Response> {
     const db = await getDb()
     const result = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
-      const walletRes = await tx.query<{ currency: string }>(`SELECT currency FROM wallet WHERE tenant_id = $1::uuid LIMIT 1`, [session.tenantId])
-      const currency = walletRes.rows[0]?.currency
+      let walletRes = await tx.query<{ currency: string }>(`SELECT currency FROM wallet WHERE tenant_id = $1::uuid LIMIT 1`, [session.tenantId])
+      let currency = walletRes.rows[0]?.currency
+      if (!currency) {
+        const candidate = (body.currency ?? 'USD').trim().toUpperCase()
+        const targetCurrency: SupportedWalletCurrency = (WALLET_CURRENCIES as readonly string[]).includes(candidate)
+          ? (candidate as SupportedWalletCurrency)
+          : 'USD'
+        walletRes = await tx.query<{ currency: string }>(
+          `INSERT INTO wallet (tenant_id, currency, created_by)
+           VALUES ($1::uuid, $2, $3::uuid)
+           ON CONFLICT (tenant_id) DO NOTHING
+           RETURNING currency`,
+          [session.tenantId, targetCurrency, session.userId],
+        )
+        if (!walletRes.rows[0]) {
+          walletRes = await tx.query<{ currency: string }>(`SELECT currency FROM wallet WHERE tenant_id = $1::uuid LIMIT 1`, [session.tenantId])
+        }
+        currency = walletRes.rows[0]?.currency
+      }
       if (!currency) return null
 
       const factor = microsPerMinorUnit(currency)

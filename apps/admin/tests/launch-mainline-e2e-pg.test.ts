@@ -29,9 +29,12 @@ import { DELETE as deleteMemberInvite } from '@/app/api/members/invites/[inviteI
 import { GET as getMemberInvites, POST as postCreateMemberInvite } from '@/app/api/members/invites/route'
 import { POST as postSignupComplete } from '@/app/api/signup/complete/route'
 import { POST as postSignupEmailCode } from '@/app/api/signup/email-code/route'
+import { GET as getWalletBudget, PUT as putWalletBudget } from '@/app/api/wallet/budget/route'
+import { GET as getWalletFirstFund } from '@/app/api/wallet/first-fund/route'
 import { GET as getWalletSummary } from '@/app/api/wallet/summary/route'
 import { GET as getWalletTopups, POST as postWalletTopups } from '@/app/api/wallet/topups/route'
 import { POST as postWalletTransfers } from '@/app/api/wallet/transfers/route'
+import { parseFirstFundWalletSnapshot, parseTransferSubmitResponse } from '@/app/onboarding/first-fund/first-fund-model'
 import { normalizeIssuedInvitePayload } from '@/app/settings/members/members-invite-model'
 import { parseWalletSummaryApiResponse } from '@/app/wallet/topup/wallet-topup-model'
 import { completeEmailLogin, configureAdminAuthBackend, endSession, readSession, startEmailLogin } from '@/server/auth'
@@ -287,5 +290,89 @@ describe('Launch mainline end-to-end (real PGlite): signup -> sign-out -> login 
 
     const remainingInvites = (await (await getMemberInvites()).json()) as { invites: unknown[] }
     expect(remainingInvites.invites).toHaveLength(0)
+  })
+
+  it('2. Track 2 #065 (/onboarding/first-fund) & #138 (/wallet/transfer) end-to-end against shared /api/wallet/transfers, /api/wallet/first-fund & /api/wallet/budget', async () => {
+    const codeRes = await postSignupEmailCode(
+      new Request(`${ORIGIN}/api/signup/email-code`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'owner-c@cedar-hardware.example' }),
+      }),
+    )
+    const codeJson = (await codeRes.json()) as { challengeId: string; devCode: string }
+    mockCookieSet.mockReset()
+    const completeRes = await postSignupComplete(
+      new Request(`${ORIGIN}/api/signup/complete`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.33' },
+        body: JSON.stringify({
+          email: 'owner-c@cedar-hardware.example',
+          challengeId: codeJson.challengeId,
+          code: codeJson.devCode,
+          workspaceName: 'Cedar Hardware Co',
+          workspaceSlug: 'cedar-hardware',
+          acceptedLegalVersions: [
+            { kind: 'TERMS', version: 'v2.0' },
+            { kind: 'PRIVACY', version: 'v2.0' },
+            { kind: 'ACCEPTABLE_USE', version: 'v1.1' },
+            { kind: 'DPA', version: 'v2.0' },
+          ],
+        }),
+      }),
+    )
+    expect(completeRes.status).toBe(200)
+    configureAdminAuthBackend({ db: tdb.db })
+    const sessionC = await readSession(String(mockCookieSet.mock.calls[0]?.[1] ?? ''))
+    expect(sessionC).not.toBeNull()
+    mockCurrentSession.mockResolvedValue(sessionC)
+
+    // #138: PUT /api/wallet/budget auto-opens CNY wallet and persists monthly budget cap
+    const putBudgetRes = await putWalletBudget(
+      new Request(`${ORIGIN}/api/wallet/budget`, {
+        method: 'PUT',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ currency: 'CNY', monthlyCapMinor: 80000 }),
+      }),
+    )
+    expect(putBudgetRes.status).toBe(200)
+    const getBudgetJson = (await (await getWalletBudget(new Request(`${ORIGIN}/api/wallet/budget`))).json()) as {
+      walletOpened: boolean
+      currency: string
+      monthlyCapMinor: string
+    }
+    expect(getBudgetJson).toMatchObject({ walletOpened: true, currency: 'CNY', monthlyCapMinor: '80000' })
+
+    // #065 & #138 shared POST /api/wallet/transfers -> parsed cleanly by #065 parseTransferSubmitResponse & parseFirstFundWalletSnapshot
+    const trfRes = await postWalletTransfers(
+      new Request(`${ORIGIN}/api/wallet/transfers`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          currency: 'CNY',
+          amountMinor: '50000',
+          remittanceRef: 'BOC-CEDAR-9901',
+          payerAccountName: 'Cedar Hardware Co',
+          slipFileName: 'cedar-slip.pdf',
+          slipFileSize: 18400,
+          slipMimeType: 'application/pdf',
+        }),
+      }),
+    )
+    expect(trfRes.status).toBe(201)
+    const parsedSubmit = parseTransferSubmitResponse(await trfRes.json())
+    expect(parsedSubmit).not.toBeNull()
+    expect(parsedSubmit?.transfer.status).toBe('pending_review')
+    expect(parsedSubmit?.transfer.remittanceRef).toBe('BOC-CEDAR-9901')
+    expect(parsedSubmit?.wallet?.pendingReviewMinor).toBe(50000n)
+
+    const ffJson = await (await getWalletFirstFund()).json()
+    const parsedSnap = parseFirstFundWalletSnapshot(ffJson)
+    expect(parsedSnap).not.toBeNull()
+    expect(parsedSnap?.currency).toBe('CNY')
+    expect(parsedSnap?.currencyLocked).toBe(true)
+    expect(parsedSnap?.pendingReviewMinor).toBe(50000n)
+    expect(parsedSnap?.latestTransfer?.status).toBe('pending_review')
+    expect(parsedSnap?.latestTransfer?.remittanceRef).toBe('BOC-CEDAR-9901')
   })
 })
