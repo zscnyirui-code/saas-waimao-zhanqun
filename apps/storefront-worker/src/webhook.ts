@@ -2,10 +2,22 @@
 
 import { AppError } from '@platform/core'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
+import { dispatchTenantWebhooksForEvent } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { jsonResponse, readBoundedBody, sha256Hex } from './http.ts'
+import type { StorefrontPgEdgeConfig } from './types.ts'
 
 type IngestableStatus = 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'DISPUTED'
 const INGESTABLE_STATUSES = new Set<IngestableStatus>(['PROCESSING', 'SUCCEEDED', 'FAILED', 'DISPUTED'])
+
+const runtimePgEdgeRegistry = new WeakMap<PlatformBackendRuntime, StorefrontPgEdgeConfig>()
+
+export function registerRuntimePgEdge(runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig): void {
+  runtimePgEdgeRegistry.set(runtime, pgEdge)
+}
+
+export function lookupRuntimePgEdge(runtime: PlatformBackendRuntime): StorefrontPgEdgeConfig | undefined {
+  return runtimePgEdgeRegistry.get(runtime)
+}
 
 function resolveReportedStatus(parsed: Record<string, unknown>, fallbackStatus: string): IngestableStatus | null {
   if (typeof parsed.reportedStatus === 'string' && INGESTABLE_STATUSES.has(parsed.reportedStatus as IngestableStatus)) {
@@ -23,6 +35,7 @@ export async function handlePaymentWebhookRequest(ctx: {
   readonly webhookApiDomain: string
   readonly runtime: PlatformBackendRuntime
   readonly maxJsonBodyBytes: number
+  readonly pgEdge?: StorefrontPgEdgeConfig
 }): Promise<Response> {
   const { request, hostname, webhookApiDomain, runtime, maxJsonBodyBytes } = ctx
 
@@ -67,7 +80,12 @@ export async function handlePaymentWebhookRequest(ctx: {
     const rawReported = parsed.reportedStatus
     const anySucceeded = rawStatus === 'SUCCEEDED' || rawReported === 'SUCCEEDED'
     // status=SUCCEEDED 而 reportedStatus 明确为 PROCESSING/FAILED/DISPUTED 的矛盾组合：拒收且不推进会话
-    if (rawStatus === 'SUCCEEDED' && typeof rawReported === 'string' && INGESTABLE_STATUSES.has(rawReported as IngestableStatus) && rawReported !== 'SUCCEEDED') {
+    if (
+      rawStatus === 'SUCCEEDED' &&
+      typeof rawReported === 'string' &&
+      INGESTABLE_STATUSES.has(rawReported as IngestableStatus) &&
+      rawReported !== 'SUCCEEDED'
+    ) {
       throw new AppError('validation_failed', 'status 与 reportedStatus 互相矛盾')
     }
     if (parsed.pspFeeMinor !== undefined) {
@@ -94,11 +112,7 @@ export async function handlePaymentWebhookRequest(ctx: {
 
   // 适配器拒绝（金额/币种不符、非法状态迁移）的回调不得入账；对 PSP 返回 200，免其重试
   if (!adapterResult.accepted && !adapterResult.deduplicated) {
-    return jsonResponse(
-      200,
-      { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus },
-      { noindex: true },
-    )
+    return jsonResponse(200, { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus }, { noindex: true })
   }
 
   const reportedStatus = resolveReportedStatus(parsed, adapterResult.nextStatus)
@@ -117,11 +131,7 @@ export async function handlePaymentWebhookRequest(ctx: {
 
   // status 报 FAILED 而 reportedStatus 报 SUCCEEDED 的组合不得入账
   if (reportedStatus === 'SUCCEEDED' && adapterResult.nextStatus !== 'SUCCEEDED') {
-    return jsonResponse(
-      200,
-      { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus },
-      { noindex: true },
-    )
+    return jsonResponse(200, { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus }, { noindex: true })
   }
 
   const amountMinor = typeof parsed.amountMinor === 'number' ? parsed.amountMinor : undefined
@@ -138,12 +148,33 @@ export async function handlePaymentWebhookRequest(ctx: {
     ...(currency !== undefined ? { currency } : {}),
   })
 
+  const deduplicated = ingestResult.deduplicated || adapterResult.deduplicated
+  if (ingestResult.currentStatus === 'SUCCEEDED' && !deduplicated) {
+    const effectivePgEdge = ctx.pgEdge ?? lookupRuntimePgEdge(runtime)
+    if (effectivePgEdge) {
+      void dispatchTenantWebhooksForEvent({
+        db: effectivePgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: adapterResult.tenantId,
+        eventType: 'payment.received',
+        payload: {
+          source: 'STOREFRONT_PSP_WEBHOOK',
+          paymentRequestId,
+          eventId,
+          amountMinor: amountMinor ?? null,
+          currency: currency ?? null,
+          status: ingestResult.currentStatus,
+        },
+      }).catch(() => {})
+    }
+  }
+
   return jsonResponse(
     200,
     {
       ok: true,
       accepted: true,
-      deduplicated: ingestResult.deduplicated || adapterResult.deduplicated,
+      deduplicated,
       currentStatus: ingestResult.currentStatus,
     },
     { noindex: true },

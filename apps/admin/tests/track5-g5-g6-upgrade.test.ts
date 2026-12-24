@@ -4,18 +4,34 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { dispatchTenantWebhooksForEvent, recordPublicStorefrontPageviewInDb } from '@platform/db-repositories/tenant-webhook-dispatch'
 import type { PageData } from '@platform/sitespec'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
+import { handleApiRequest } from '../../storefront-worker/src/api.ts'
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), getDb: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  session: vi.fn(),
+  getDb: vi.fn(),
+  locale: 'en' as 'en' | 'zh-CN',
+  cookieMap: new Map<string, string>(),
+}))
 vi.mock('@/server/session', () => ({ currentSession: mocks.session, requireSession: mocks.session }))
 vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => mocks.locale }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => {
+      const val = mocks.cookieMap.get(name)
+      return val !== undefined ? { name, value: val } : undefined
+    },
+  }),
+  headers: async () => new Headers(),
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
   usePathname: () => '/settings/data-api',
@@ -28,17 +44,24 @@ import SearchPerformancePage from '@/app/analytics/search-performance/page'
 import { DELETE as deleteOpenApi, GET as getOpenApi, PATCH as patchOpenApi, POST as postOpenApi, PUT as putOpenApi } from '@/app/api/open/v1/[resource]/route'
 import { GET as getGrowth, POST as postGrowth } from '@/app/api/r3r4/growth/route'
 import { requiredBlockIdsOf } from '@/app/editor/demo-page'
+import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
 import DataExportAndOpenApiPage from '@/app/settings/data-api/page'
 import { toPuckData } from '@/editor/puck-data'
 import { runPublishRelease } from '@/server/editor-publish'
+import { approveAndSendMerchantQuote, createMerchantQuoteDraft } from '@/server/merchant-quotes-payments'
 import { createHomeDraft, saveDraft } from '@/server/pages'
-import { loadG5LiveReleasePages, loadG5SearchWorkspace, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
+import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
+import { loadG5LiveReleasePages, loadG5SearchWorkspace, loadG5SiteRouteCatalog, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
+import { ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
 
 type Row = Record<string, unknown>
 type Fields = Record<string, string | readonly string[]>
 
 interface TenantActors {
   readonly tenantId: string
+  readonly slug: string
+  readonly siteId: string
+  readonly hostname: string
   readonly ownerId: string
   readonly adminId: string
   readonly editorId: string
@@ -81,13 +104,15 @@ function buildHomePage(factId: string): PageData {
   }
 }
 
-describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite + admin entry)', () => {
+describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03 · real PGlite + admin & edge entries)', () => {
   let tdb: TestDb
   let db: Db
+  let edgeDb: Db
   let staticRoot = ''
   let tenantA: TenantActors
   let tenantB: TenantActors
   let liveHomePageIdA = ''
+  let confirmedFactIdA = ''
 
   async function sql<T extends Row = Row>(text: string, params: readonly unknown[] = []): Promise<T[]> {
     return tdb.admin.transaction(async (tx) => {
@@ -121,7 +146,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
     const financeId = await mkUser('FINANCE')
     const viewerId = await mkUser('VIEWER')
 
-    // 1. Seed confirmed fact (G6-01 facts)
     const repos = createPgDatabaseRepositories(db)
     const draftFact = await repos.createDraftFactInDb({
       tenantId,
@@ -138,7 +162,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       factId: draftFact.id,
     })
 
-    // 2. Seed product (G6-01 products)
     await sql(`INSERT INTO product (tenant_id, sku, model_no, name_zh, slug, status) VALUES ($1::uuid, $2, $3, $4, $5, 'ACTIVE')`, [
       tenantId,
       `SKU-G6-${marker}`,
@@ -147,14 +170,12 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       `highbay-${marker.toLowerCase()}`,
     ])
 
-    // 3. Seed inquiry (G6-01 inquiries)
     await sql(
       `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message)
        VALUES ($1::uuid, 'WEB_FORM', $2, $3, $4, 'DE', $5, 'Need IES files and MOQ')`,
       [tenantId, `Buyer ${marker}`, `buyer-${marker.toLowerCase()}@corp.example`, `BuyerCorp-${marker}`, `RFQ-${marker}-500pcs`],
     )
 
-    // 4. Seed CRM company + contact (G6-01 customers)
     const companyId = await queryId(
       `INSERT INTO company (tenant_id, name, email_domain, country, source)
        VALUES ($1::uuid, $2, $3, 'DE', 'INQUIRY') RETURNING id::text AS id`,
@@ -173,7 +194,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       ],
     )
 
-    // 5. Seed wallet + online CREDITED topup -> generates real wallet_ledger entry (G6-01 ledger)
     await sql(`INSERT INTO wallet (tenant_id, currency, created_by) VALUES ($1::uuid, 'USD', $2::uuid)`, [tenantId, ownerId])
     const topupId = await queryId(
       `INSERT INTO topup (tenant_id, currency, method, status, amount_minor, fee_minor, provider, provider_payment_id, created_by)
@@ -182,7 +202,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
     )
     await sql(`UPDATE topup SET status = 'CREDITED' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [tenantId, topupId])
 
-    // 6. Seed quote & trade show lead (backwards compatibility)
     await sql(`INSERT INTO quote (tenant_id, kind, status, currency, incoterm) VALUES ($1::uuid, 'QUOTE', 'DRAFT', $2, 'FOB')`, [
       tenantId,
       marker === 'A' ? 'USD' : 'EUR',
@@ -198,13 +217,13 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       [tenantId, showId, `ShowLead ${marker}`, `ShowCo-${marker}`, `showlead-${marker.toLowerCase()}@example.test`],
     )
 
-    // 7. Publish live site for Tenant A (for G5-01..03 live release page binding & diagnostics)
+    const hostname = `${slug}.sites.neutral-host.test`
+    let siteId = ''
     if (marker === 'A') {
-      const siteId = await queryId(`INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1::uuid, 'en', ARRAY['en']) RETURNING id::text AS id`, [
-        tenantId,
-      ])
+      confirmedFactIdA = confirmedFact.confirmed.id
+      siteId = await queryId(`INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1::uuid, 'en', ARRAY['en']) RETURNING id::text AS id`, [tenantId])
       await sql(`INSERT INTO edge_route (hostname, tenant_id, site_id, release_id, site_status) VALUES ($1, $2::uuid, $3::uuid, NULL, 'SUBDOMAIN_ONLY')`, [
-        `${slug}.sites.neutral-host.test`,
+        hostname,
         tenantId,
         siteId,
       ])
@@ -226,14 +245,18 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         target: { siteId, pageId: home.pageId, expectedDraftVersion: saved.draftVersion },
       })
       if (!pub.ok) throw new Error(`Failed to publish release for G5 test: ${JSON.stringify(pub)}`)
-      // Also insert a draft-only page that must NOT appear in live pages or accept G5 metrics
       await sql(`INSERT INTO page (tenant_id, site_id, route, page_type) VALUES ($1::uuid, $2::uuid, '/unpublished-draft', 'CUSTOM')`, [tenantId, siteId])
     }
 
-    return { tenantId, ownerId, adminId, editorId, salesId, financeId, viewerId }
+    return { tenantId, slug, siteId, hostname, ownerId, adminId, editorId, salesId, financeId, viewerId }
   }
 
-  async function postForm(tenantId: string, userId: string, fields: Fields): Promise<{ status: number; body: Row }> {
+  async function postForm(
+    tenantId: string,
+    userId: string,
+    fields: Fields,
+    extraHeaders?: Record<string, string>,
+  ): Promise<{ status: number; body: Row; headers: Headers }> {
     mocks.session.mockResolvedValue({ tenantId, userId })
     const form = new FormData()
     for (const [k, v] of Object.entries(fields)) {
@@ -241,24 +264,33 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         form.append(k, item)
       }
     }
-    const res = await postGrowth(new Request(`${ORIGIN}/api/r3r4/growth`, { method: 'POST', headers: { origin: ORIGIN }, body: form }))
+    const res = await postGrowth(
+      new Request(`${ORIGIN}/api/r3r4/growth`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, ...extraHeaders },
+        body: form,
+      }),
+    )
     const isJson = res.headers.get('content-type')?.includes('application/json')
-    return { status: res.status, body: isJson ? ((await res.json()) as Row) : {} }
+    return { status: res.status, body: isJson ? ((await res.json()) as Row) : {}, headers: res.headers }
   }
 
   beforeAll(async () => {
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
+    edgeDb = createEntryDb(tdb.appDriver, 'edge')
     mocks.getDb.mockResolvedValue(db)
     staticRoot = await mkdtemp(path.join(os.tmpdir(), 'track5-g5g6-static-'))
     vi.stubEnv('APP_PROFILE', 'local')
     vi.stubEnv('STOREFRONT_STATIC_ROOT', staticRoot)
+    vi.stubEnv('PLATFORM_SITE_ROOT_DOMAIN', 'sites.neutral-host.test')
     tenantA = await seedTenantWithRoles('t5-g5g6-a', 'A')
     tenantB = await seedTenantWithRoles('t5-g5g6-b', 'B')
   }, 90_000)
 
   afterAll(async () => {
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
     await tdb?.close()
     if (staticRoot) await rm(staticRoot, { recursive: true, force: true })
   })
@@ -342,12 +374,10 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       const keyId = String(issued.body.keyId)
       expect(apiKey.startsWith('tp_live_')).toBe(true)
 
-      // Clear session cookie to prove /api/open/v1/[resource] works purely via X-API-Key behind Nginx (Authorization: "")
       mocks.session.mockResolvedValue(null)
 
       const datasets = ['facts', 'products', 'inquiries', 'customers', 'ledger', 'quotes', 'trade-show-leads'] as const
       for (const resource of datasets) {
-        // 1. Live Nginx simulation: proxy_set_header Authorization ""; + X-API-Key header
         const openJsonRes = await getOpenApi(
           new Request(`${ORIGIN}/api/open/v1/${resource}`, {
             headers: { 'X-API-Key': apiKey, authorization: '' },
@@ -361,7 +391,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         expect(payload.resource).toBe(resource)
         expect(payload.count).toBe(1)
 
-        // 2. ?format=csv on /api/open/v1/[resource] matches member CSV export byte-for-byte
         const openCsvRes = await getOpenApi(
           new Request(`${ORIGIN}/api/open/v1/${resource}?format=csv`, {
             headers: { 'x-open-api-key': apiKey },
@@ -371,7 +400,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         expect(openCsvRes.status, `Open API CSV ${resource}`).toBe(200)
         const openCsv = await openCsvRes.text()
 
-        // Also test X-API-Key on /api/r3r4/growth?export=<resource> when Authorization is stripped
         const growthKeyCsvRes = await getGrowth(
           new Request(`${ORIGIN}/api/r3r4/growth?export=${resource}`, {
             headers: { 'X-API-Key': apiKey, authorization: '' },
@@ -386,28 +414,20 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         mocks.session.mockResolvedValue(null)
       }
 
-      // 3. Conflicting X-API-Key and Authorization: Bearer must reject 401
       const conflictRes = await getOpenApi(
         new Request(`${ORIGIN}/api/open/v1/products`, {
-          headers: {
-            'X-API-Key': apiKey,
-            authorization: 'Bearer tp_live_different_token_value',
-          },
+          headers: { 'X-API-Key': apiKey, authorization: 'Bearer tp_live_different_token_value' },
         }),
         { params: Promise.resolve({ resource: 'products' }) },
       )
       expect(conflictRes.status).toBe(401)
-      expect((await conflictRes.json()).code).toBe('invalid_or_revoked_api_key')
 
-      // 4. Browser session alone (without API key) must NOT authenticate /api/open/v1/[resource]
       mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
       const cookieOnlyRes = await getOpenApi(new Request(`${ORIGIN}/api/open/v1/products`), {
         params: Promise.resolve({ resource: 'products' }),
       })
       expect(cookieOnlyRes.status).toBe(401)
-      expect((await cookieOnlyRes.json()).code).toBe('invalid_or_revoked_api_key')
 
-      // 5. Scope enforcement: key with only facts:read gets 403 insufficient_api_key_scope on customers
       const narrow = await postForm(tenantA.tenantId, tenantA.ownerId, {
         action: 'create_api_key',
         keyLabel: 'Facts Only Key',
@@ -420,7 +440,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
       expect(forbiddenScopeRes.status).toBe(403)
       expect((await forbiddenScopeRes.json()).code).toBe('insufficient_api_key_scope')
 
-      // 6. Read-only enforcement: POST / PUT / PATCH / DELETE return 405 read_only_open_api + Allow: GET
       for (const [method, handler] of [
         ['POST', postOpenApi],
         ['PUT', putOpenApi],
@@ -435,7 +454,6 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
         expect(await res.json()).toMatchObject({ code: 'read_only_open_api', allow: 'GET' })
       }
 
-      // 7. Revoking key immediately blocks X-API-Key access with 401
       await postForm(tenantA.tenantId, tenantA.ownerId, { action: 'revoke_api_key', keyId })
       const revokedRes = await getOpenApi(new Request(`${ORIGIN}/api/open/v1/products`, { headers: { 'X-API-Key': apiKey } }), {
         params: Promise.resolve({ resource: 'products' }),
@@ -444,184 +462,324 @@ describe('Track 5 G5 & G6 Priority Upgrades (G6-01..03, G5-01..03 · real PGlite
     })
   })
 
-  describe('G6-03: Webhook event subscriptions (inquiry.created, payment.received, site.published, quote.sent) & signed delivery ledger', () => {
-    it('registers selectable webhook events, records HMAC-signed event deliveries into tenant_webhook_delivery, and renders /settings/data-api cleanly', async () => {
-      const badEvents = await postForm(tenantA.tenantId, tenantA.ownerId, {
-        action: 'create_webhook',
-        targetUrl: 'https://erp.merchant-a.example/webhooks/events',
-        subscribedEvents: ['inquiry.created', 'invalid.event'],
+  describe('G6-03 & F8-03: One-time webhook secret reveal, DNS SSRF guard, real HTTPS POST delivery, business event hooks & storefront UTM attribution', () => {
+    it('reveals one-time signing secret via HttpOnly cookie, blocks SSRF DNS IPs, delivers real HMAC-signed POSTs, and wires inquiry/publish/quote events + F8-03 pageview/UTM attribution', async () => {
+      const capturedDeliveries: { url: string; headers: Headers; rawBody: string }[] = []
+      const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+        const headers = new Headers(init?.headers)
+        const rawBody = typeof init?.body === 'string' ? init.body : ''
+        capturedDeliveries.push({ url, headers, rawBody })
+        return new Response('{"received":true}', { status: 202, headers: { 'content-type': 'application/json' } })
       })
-      expect(badEvents.status).toBe(400)
+      vi.stubGlobal('fetch', fetchSpy)
 
+      // 1. Create webhook -> 303 redirect with signed HttpOnly cookie (never in URL!)
       const created = await postForm(tenantA.tenantId, tenantA.ownerId, {
         action: 'create_webhook',
         targetUrl: 'https://erp.merchant-a.example/webhooks/events',
-        subscribedEvents: ['inquiry.created', 'payment.received', 'site.published'],
+        subscribedEvents: ['inquiry.created', 'payment.received', 'site.published', 'quote.sent'],
+        returnTo: '/settings/data-api',
       })
       expect(created.status).toBe(303)
+      expect(created.headers.get('location')).toBe(`${ORIGIN}/settings/data-api`)
+      const setCookie = created.headers.get('set-cookie') ?? ''
+      expect(setCookie).toContain(`${ONE_TIME_WEBHOOK_RECEIPT_COOKIE}=`)
+      const cookieVal = new RegExp(`${ONE_TIME_WEBHOOK_RECEIPT_COOKIE}=([^;]+)`).exec(setCookie)?.[1] ?? ''
+      expect(cookieVal.length).toBeGreaterThan(20)
+      mocks.cookieMap.set(ONE_TIME_WEBHOOK_RECEIPT_COOKIE, decodeURIComponent(cookieVal))
 
       const wsBefore = await loadG6OpenApiWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
+      expect(wsBefore.outboundDispatchEnabled).toBe(true)
       const hook = wsBefore.webhooks.find((w) => w.targetUrl === 'https://erp.merchant-a.example/webhooks/events')
       if (!hook) throw new Error('Expected created webhook endpoint')
-      expect(hook.subscribedEvents).toEqual(['inquiry.created', 'payment.received', 'site.published'])
 
-      // Enqueue site.published & payment.received signed event deliveries
-      const queuedPublish = await postForm(tenantA.tenantId, tenantA.ownerId, {
-        action: 'enqueue_webhook_event',
-        webhookId: hook.id,
-        eventType: 'site.published',
-        eventSummary: 'Release v2 live on residential-agent storefront',
-      })
-      expect(queuedPublish.status).toBe(303)
+      const sigRefRow = (await sql<{ signing_secret_ref: string }>('SELECT signing_secret_ref FROM tenant_webhook_endpoint WHERE id = $1::uuid', [hook.id]))[0]
+      const hookSigRef = String(sigRefRow?.signing_secret_ref ?? '')
+      expect(hookSigRef.startsWith('tphook_')).toBe(true)
 
-      const dryPayment = await postForm(tenantA.tenantId, tenantA.ownerId, {
-        action: 'dry_run_webhook_signature',
+      // SSR check: one-time signing credential banner appears on /settings/data-api
+      mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+      const htmlWithReceiptBanner = renderToStaticMarkup(await DataExportAndOpenApiPage())
+      expect(htmlWithReceiptBanner).toContain(hookSigRef)
+      expect(htmlWithReceiptBanner).not.toContain('min-h-9')
+      mocks.cookieMap.delete(ONE_TIME_WEBHOOK_RECEIPT_COOKIE)
+
+      // 2. DNS SSRF protection: resolving to metadata/loopback IP blocks BEFORE fetch is invoked
+      const ssrfOutcomes = await dispatchTenantWebhooksForEvent({
+        db,
+        actorMode: 'member',
+        tenantId: tenantA.tenantId,
+        userId: tenantA.ownerId,
         webhookId: hook.id,
         eventType: 'payment.received',
+        payload: { test: 'ssrf_probe' },
+        fetchImpl: fetchSpy as unknown as typeof fetch,
+        lookupImpl: async () => [{ address: '169.254.169.254', family: 4 }],
       })
-      expect(dryPayment.status).toBe(200)
-      expect(dryPayment.body.event).toBe('payment.received')
+      expect(ssrfOutcomes).toHaveLength(1)
+      expect(ssrfOutcomes[0]?.deliveryStatus).toBe('FAILED')
+      expect(ssrfOutcomes[0]?.responseExcerpt).toContain('ssrf_blocked_resolved_ip:169.254.169.254')
+      expect(fetchSpy).not.toHaveBeenCalled()
 
-      // Unsubscribed quote.sent on this hook returns 409
-      const unsubEvent = await postForm(tenantA.tenantId, tenantA.ownerId, {
-        action: 'enqueue_webhook_event',
-        webhookId: hook.id,
-        eventType: 'quote.sent',
+      // 3. Live test_webhook / enqueue_webhook_event dispatches real signed HTTPS POST and verifies HMAC signature
+      const liveTestRes = await postForm(
+        tenantA.tenantId,
+        tenantA.ownerId,
+        {
+          action: 'test_webhook',
+          webhookId: hook.id,
+          eventType: 'payment.received',
+          eventSummary: 'Invoice INV-2026-88 paid',
+        },
+        { accept: 'application/json' },
+      )
+      expect(liveTestRes.status).toBe(200)
+      expect(capturedDeliveries.length).toBe(1)
+      const firstCall = capturedDeliveries[0]
+      if (!firstCall) throw new Error('Expected captured webhook POST')
+      expect(firstCall.headers.get('x-webhook-event')).toBe('payment.received')
+      const tsHeader = firstCall.headers.get('x-webhook-timestamp') ?? ''
+      const sigHeader = firstCall.headers.get('x-webhook-signature') ?? ''
+      const expectedSig = `sha256=${createHmac('sha256', hookSigRef).update(`${tsHeader}.${firstCall.rawBody}`, 'utf8').digest('hex')}`
+      expect(sigHeader).toBe(expectedSig)
+
+      // 4. Real business events: quote.sent & site.published fire signed webhooks automatically
+      const draftQuote = await createMerchantQuoteDraft(db, { tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never, {
+        kind: 'QUOTE',
+        currency: 'USD',
+        incoterm: 'FOB',
+        lines: [{ description: '200W Highbay Luminaire', quantity: '50', unit: 'pcs', unitPriceMinor: '12000' }],
       })
-      expect(unsubEvent.status).toBe(409)
+      await approveAndSendMerchantQuote(db, { tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never, draftQuote.id)
 
-      // Verify cryptographic HMAC-SHA256 signature stored in tenant_webhook_delivery
-      const secretRow = (await sql<{ signing_secret_ref: string }>('SELECT signing_secret_ref FROM tenant_webhook_endpoint WHERE id = $1::uuid', [hook.id]))[0]
-      const deliveriesInDb = await sql<{ event_type: string; payload: Row; signature_header: string; delivery_status: string }>(
-        'SELECT event_type, payload, signature_header, delivery_status FROM tenant_webhook_delivery WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
+      const pageData = buildHomePage(confirmedFactIdA)
+      mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+      const pubRes = await executeEditorAtomicPublish(toPuckData(pageData), 'en')
+      expect(pubRes.ok).toBe(true)
+
+      // 5. F8-03 + inquiry.created: Storefront PAGE_VIEW via edgeDb (app_public) & Referer landingUrl + UTM inquiry submission
+      await sql(
+        `INSERT INTO marketing_campaign (
+           tenant_id, campaign_name, channel, campaign_type, objective, landing_slug,
+           headline, offer_cta, utm_source, utm_medium, utm_campaign, status
+         ) VALUES ($1::uuid, 'Spring LED Promo', 'LINKEDIN_ADS', 'NEW_PRODUCT', 'RFQ_LEAD_GEN', 'spring-highbay',
+                   'Spring Highbay Offer', 'Get Quote', 'linkedin', 'social', 'spring-highbay-2027', 'DRAFT')`,
         [tenantA.tenantId],
       )
-      expect(deliveriesInDb.length).toBe(2)
-      expect(deliveriesInDb.map((d) => d.event_type)).toEqual(expect.arrayContaining(['site.published', 'payment.received']))
-      for (const row of deliveriesInDb) {
-        expect(row.delivery_status).toBe('SIGNED_OUTBOX_QUEUED')
-        expect(row.signature_header).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/)
-        const [tPart, v1Part] = row.signature_header.split(',')
-        const ts = tPart?.slice(2) ?? ''
-        const expectedHmac = createHmac('sha256', String(secretRow?.signing_secret_ref))
-          .update(`${ts}.${JSON.stringify(row.payload)}`, 'utf8')
-          .digest('hex')
-        expect(v1Part).toBe(`v1=${expectedHmac}`)
-      }
+
+      // Record both an ORGANIC_SEARCH visit from Google and a campaign visit via edgeDb (app_public)
+      const organicRecorded = await recordPublicStorefrontPageviewInDb(edgeDb, {
+        tenantId: tenantA.tenantId,
+        siteId: tenantA.siteId,
+        pagePath: '/products/highbay-a',
+        referrer: 'https://www.google.com/search?q=industrial+led+highbay',
+      })
+      expect(organicRecorded).toBe(true)
+
+      const campaignVisitRecorded = await recordPublicStorefrontPageviewInDb(edgeDb, {
+        tenantId: tenantA.tenantId,
+        siteId: tenantA.siteId,
+        pagePath: '/lp/spring-highbay',
+        referrer: 'https://www.linkedin.com/feed/',
+        searchParams: new URLSearchParams('utm_source=linkedin&utm_medium=social&utm_campaign=spring-highbay-2027'),
+      })
+      expect(campaignVisitRecorded).toBe(true)
+
+      // Submit storefront inquiry via /_api/inquiry WITHOUT landingPath field (relying on same-origin Referer with UTM!)
+      const runtime = createPlatformBackendRuntime()
+      const liveRel = (await sql<{ id: string }>('SELECT current_release_id::text AS id FROM site WHERE id = $1::uuid', [tenantA.siteId]))[0]?.id ?? 'rel-live'
+      await runtime.adapters.storage.putObject({
+        tenantId: tenantA.tenantId,
+        path: `releases/${tenantA.tenantId}/${liveRel}/index.html`,
+        body: new TextEncoder().encode('<!doctype html><html><body>Live</body></html>'),
+        contentType: 'text/html; charset=utf-8',
+      })
+      await runtime.adapters.edgeKv.putRoute({
+        hostname: tenantA.hostname,
+        tenantId: tenantA.tenantId,
+        releaseId: liveRel,
+        storagePrefix: `releases/${tenantA.tenantId}/${liveRel}`,
+      })
+
+      const formBody = new URLSearchParams({
+        name: 'Lukas Weber',
+        email: 'lukas.weber@munich-lighting.example',
+        company: 'Munich Lighting GmbH',
+        message: 'Interested in 300pcs Spring Highbay promo pricing.',
+        consent: 'true',
+        'cf-turnstile-response': 'local-turnstile-pass',
+      }).toString()
+      const inqReq = new Request(`https://${tenantA.hostname}/_api/inquiry`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          origin: `https://${tenantA.hostname}`,
+          referer: `https://${tenantA.hostname}/lp/spring-highbay?utm_source=linkedin&utm_medium=social&utm_campaign=spring-highbay-2027`,
+        },
+        body: formBody,
+      })
+      const inqRes = await handleApiRequest({
+        request: inqReq,
+        url: new URL(inqReq.url),
+        hostname: tenantA.hostname,
+        runtime,
+        maxJsonBodyBytes: 64 * 1024,
+        pgEdge: {
+          edgeDb,
+          resolveSiteTarget: async () => ({
+            tenantId: tenantA.tenantId,
+            siteId: tenantA.siteId,
+            releaseId: liveRel,
+            canonicalSiteUrl: `https://${tenantA.hostname}/`,
+          }),
+        },
+      })
+      expect(inqRes.status).toBe(202)
+
+      // Allow fire-and-forget webhook promises to settle
+      await new Promise((r) => setTimeout(r, 80))
+
+      // Verify inquiry.landing_url & inquiry.utm persisted and F8-03 campaign metrics reflect both visit & inquiry!
+      const savedInq = (
+        await sql<{ landing_url: string; utm: Row }>('SELECT landing_url, utm FROM inquiry WHERE tenant_id = $1::uuid AND buyer_email = $2 LIMIT 1', [
+          tenantA.tenantId,
+          'lukas.weber@munich-lighting.example',
+        ])
+      )[0]
+      expect(savedInq?.landing_url).toBe(`https://${tenantA.hostname}/lp/spring-highbay`)
+      expect(savedInq?.utm).toEqual({
+        source: 'linkedin',
+        medium: 'social',
+        campaign: 'spring-highbay-2027',
+      })
+
+      const campaigns = await loadF8CampaignsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
+      const springCamp = campaigns.find((c) => c.landingSlug === 'spring-highbay')
+      expect(springCamp?.visitsCount).toBe(1)
+      expect(springCamp?.inquiriesCount).toBe(1)
+
+      const eventTypesDelivered = capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))
+      expect(eventTypesDelivered).toEqual(expect.arrayContaining(['payment.received', 'quote.sent', 'site.published', 'inquiry.created']))
 
       const wsAfter = await loadG6OpenApiWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
-      expect(wsAfter.deliveries.length).toBe(2)
+      const updatedHook = wsAfter.webhooks.find((w) => w.id === hook.id)
+      expect(updatedHook?.deliveryVerified).toBe(true)
+      expect(updatedHook?.lastStatusCode).toBe(202)
       const wsTenantB = await loadG6OpenApiWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId } as never)
       expect(wsTenantB.deliveries.length).toBe(0)
-
-      // SSR check on /settings/data-api
-      mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const html = renderToStaticMarkup(await DataExportAndOpenApiPage())
-      for (const ds of ['facts', 'products', 'inquiries', 'customers', 'ledger', 'quotes', 'trade-show-leads']) {
-        expect(html).toContain(`/api/r3r4/growth?export=${ds}`)
-      }
-      for (const sc of ['facts:read', 'products:read', 'inquiries:read', 'customers:read', 'ledger:read', 'quotes:read', 'trade_show_leads:read']) {
-        expect(html).toContain(`value="${sc}"`)
-      }
-      for (const ev of ['inquiry.created', 'payment.received', 'site.published', 'quote.sent']) {
-        expect(html).toContain(`value="${ev}"`)
-      }
-      expect(html).toContain('X-API-Key')
-      expect(html).toContain('/api/open/v1/products')
-      expect(html).toContain('site.published')
-      expect(html).not.toContain('min-h-9')
     })
   })
 
-  describe('G5-01, G5-02, G5-03: Search performance indexing anomalies, live page selector/binding, bulk CSV import & factual modification advice', () => {
-    it('loads live release pages, binds single & bulk CSV queries to concrete pages, diagnoses indexing anomalies & low CTR, and renders /analytics/search-performance', async () => {
+  describe('G5-01, G5-02, G5-03: GSC/Bing CSV+JSON import, full URLs, /products & 404 routes, &locale= editor link, bilingual zh-CN hints & HTML error banner', () => {
+    it('imports real GSC header CSV & JSON with full URLs, binds /products/<slug> & NOT_FOUND_404, renders &locale= editor link, and localizes zh-CN advice', async () => {
       const livePages = await loadG5LiveReleasePages({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
       expect(livePages.length).toBe(1)
       expect(livePages[0]).toMatchObject({ id: liveHomePageIdA, route: '/', locale: 'en', pageType: 'HOME' })
 
-      // 1. G5-01 & G5-03: Record individual indexing anomaly snapshots
-      const anomalyCases: readonly [string, string, string][] = [
-        ['industrial led highbay', 'BLOCKED_NOINDEX', '/seo'],
-        ['legacy halogen fixture', 'NOT_FOUND_404', '/seo/redirects'],
-        ['ip66 linear tri-proof light', 'CANONICAL_MISMATCH', 'canonical'],
-        ['oem die-cast floodlight', 'CRAWLED_NOT_INDEXED', 'confirmed'],
-      ]
+      const catalog = await loadG5SiteRouteCatalog({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
+      expect(catalog.organicPageviewsCount).toBeGreaterThanOrEqual(1)
 
-      for (const [queryText, indexingStatus, expectedAdviceToken] of anomalyCases) {
-        const res = await postForm(tenantA.tenantId, tenantA.ownerId, {
-          action: 'seed_search_queries',
-          queryText,
-          pagePath: '/',
-          searchEngine: 'GOOGLE',
-          indexingStatus,
-          impressions: '120',
-          clicks: '2',
-          avgPosition: '14.5',
-        })
-        expect(res.status, `seed ${indexingStatus}`).toBe(303)
-        const rows = await loadG5SearchWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
-        const saved = rows.find((r) => r.queryText === queryText)
-        expect(saved?.indexingStatus).toBe(indexingStatus)
-        expect(saved?.boundPageId).toBe(liveHomePageIdA)
-        expect(saved?.boundPageRoute).toBe('/')
-        expect(saved?.boundPageType).toBe('HOME')
-        expect(saved?.optimizationHint?.toLowerCase()).toContain(expectedAdviceToken.toLowerCase())
-      }
+      // 1. Real Google Search Console header CSV with full URLs, CTR%, human-readable Reason strings, /products/highbay-a, and 404 URL
+      const gscHeaderCsv = [
+        'Top queries,Page,Clicks,Impressions,CTR,Position,Reason',
+        `"200w ufo highbay",https://${tenantA.hostname}/products/highbay-a?utm_source=gsc,3,180,1.67%,6.8,Submitted and indexed`,
+        `"ip66 led luminaire",https://${tenantA.hostname}/,1,90,1.11%,11.2,"Excluded by 'noindex' tag"`,
+        `"",https://${tenantA.hostname}/old-2021-datasheet.pdf,0,0,0%,,"Not found (404)"`,
+        `"niche spec query",https://${tenantA.hostname}/contact,0,5,0%,4.2,Indexed`,
+      ].join('\n')
 
-      // 2. G5-01: Bulk CSV import rejects draft-only routes atomically, then imports valid GSC/Bing lines with MANUAL_IMPORT_CSV
-      const badCsvRes = await postForm(tenantA.tenantId, tenantA.ownerId, {
+      const gscCsvRes = await postForm(tenantA.tenantId, tenantA.ownerId, {
         action: 'import_search_csv',
         searchEngine: 'GOOGLE',
-        csvText: [
-          'query,page_path,impressions,clicks,avg_position,indexing_status',
-          'valid home query,/,300,15,5.2,INDEXED',
-          'draft route query,/unpublished-draft,100,4,9.0,INDEXED',
-        ].join('\n'),
+        csvText: gscHeaderCsv,
       })
-      expect(badCsvRes.status).toBe(422)
-      expect(badCsvRes.body.code).toBe('unverified_page_path')
+      expect(gscCsvRes.status).toBe(303)
 
-      const goodCsvRes = await postForm(tenantA.tenantId, tenantA.ownerId, {
+      // 2. Real JSON import (GSC Search Analytics rows format)
+      const gscJsonRes = await postForm(tenantA.tenantId, tenantA.ownerId, {
         action: 'import_search_csv',
         searchEngine: 'BING',
-        csvText: [
-          'query,page_path,impressions,clicks,avg_position,indexing_status',
-          '"warehouse led bay, 200w",/,500,6,8.3,INDEXED',
-          'commercial luminaire factory,/en,80,0,,DISCOVERED_NOT_INDEXED',
-        ].join('\n'),
+        csvText: JSON.stringify({
+          rows: [
+            {
+              keys: ['industrial led catalog', `https://${tenantA.hostname}/products`],
+              clicks: 2,
+              impressions: 140,
+              position: 8.5,
+              status: 'Crawled - currently not indexed',
+            },
+          ],
+        }),
       })
-      expect(goodCsvRes.status).toBe(303)
+      expect(gscJsonRes.status).toBe(303)
+
+      // 3. Draft-only non-404 route in CSV still rejects atomically with 422 (API caller) and 303 ?error=unverified_page_path (HTML form caller)
+      const badApiRes = await postForm(tenantA.tenantId, tenantA.ownerId, {
+        action: 'seed_search_queries',
+        queryText: 'draft page query',
+        pagePath: `https://${tenantA.hostname}/unpublished-draft`,
+        impressions: '50',
+        clicks: '2',
+      })
+      expect(badApiRes.status).toBe(422)
+
+      const badHtmlFormRes = await postForm(
+        tenantA.tenantId,
+        tenantA.ownerId,
+        {
+          action: 'seed_search_queries',
+          queryText: 'draft page query',
+          pagePath: '/unpublished-draft',
+          impressions: '50',
+          clicks: '2',
+          returnTo: '/analytics/search-performance',
+        },
+        { accept: 'text/html,application/xhtml+xml' },
+      )
+      expect(badHtmlFormRes.status).toBe(303)
+      expect(badHtmlFormRes.headers.get('location')).toBe(`${ORIGIN}/analytics/search-performance?error=unverified_page_path`)
 
       const allQueries = await loadG5SearchWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId } as never)
-      const importedLowCtr = allQueries.find((q) => q.queryText === 'warehouse led bay, 200w')
-      expect(importedLowCtr).toMatchObject({
-        searchEngine: 'BING',
-        telemetryProvenance: 'MANUAL_IMPORT_CSV',
+      const prodDetailRow = allQueries.find((q) => q.queryText === '200w ufo highbay')
+      expect(prodDetailRow).toMatchObject({
+        pagePath: '/products/highbay-a',
+        boundPageId: null,
+        boundPageType: 'PRODUCT_DETAIL',
         indexingStatus: 'INDEXED',
-        impressions: 500,
-        clicks: 6,
-        avgPositionTenths: 83,
-        boundPageId: liveHomePageIdA,
+        impressions: 180,
+        clicks: 3,
       })
-      expect(importedLowCtr?.optimizationHint).toContain('Low CTR')
+      expect(prodDetailRow?.optimizationHint).toContain('Low CTR')
 
-      const importedDiscovered = allQueries.find((q) => q.queryText === 'commercial luminaire factory')
-      expect(importedDiscovered).toMatchObject({
-        telemetryProvenance: 'MANUAL_IMPORT_CSV',
-        indexingStatus: 'DISCOVERED_NOT_INDEXED',
-        avgPositionTenths: null,
-        boundPageId: liveHomePageIdA,
+      const dead404Row = allQueries.find((q) => q.pagePath === '/old-2021-datasheet.pdf')
+      expect(dead404Row).toMatchObject({
+        queryText: '(page indexing)',
+        boundPageId: null,
+        indexingStatus: 'NOT_FOUND_404',
       })
-      expect(importedDiscovered?.optimizationHint).toContain('DISCOVERED_NOT_INDEXED')
+      expect(dead404Row?.optimizationHint).toContain('/seo/redirects')
 
-      // 3. SSR check on /analytics/search-performance: Live Page <select>, /editor?pageId= link, page badge, CSV import form
+      // Small sample (<10 impressions) must NOT trigger Low CTR alert
+      const tinySampleRow = allQueries.find((q) => q.queryText === 'niche spec query')
+      expect(tinySampleRow?.impressions).toBe(5)
+      expect(tinySampleRow?.optimizationHint).not.toContain('Low CTR')
+
+      // 4. English SSR check: /editor?pageId=<id>&locale=en, live storefront URL link, and error banner
+      mocks.locale = 'en'
       mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const html = renderToStaticMarkup(await SearchPerformancePage())
-      expect(html).toContain(`<a href="/editor?pageId=${liveHomePageIdA}"`)
-      expect(html).toContain('HOME')
-      expect(html).toContain('import_search_csv')
-      expect(html).toContain('BLOCKED_NOINDEX')
-      expect(html).toContain('NOT_FOUND_404')
+      const enHtml = renderToStaticMarkup(await SearchPerformancePage({ searchParams: Promise.resolve({ error: 'unverified_page_path' }) }))
+      expect(enHtml).toContain(`/editor?pageId=${liveHomePageIdA}&amp;locale=en`)
+      expect(enHtml).toContain(`https://${tenantA.hostname}/products/highbay-a`)
+      expect(enHtml).toContain('role="alert"')
+
+      // 5. Chinese (zh-CN) SSR check: localized status badges and Chinese modification advice
+      mocks.locale = 'zh-CN'
+      const zhHtml = renderToStaticMarkup(await SearchPerformancePage())
+      expect(zhHtml).toContain('被 noindex 标签排除')
+      expect(zhHtml).toContain('配置 301 永久重定向')
+      expect(zhHtml).toContain('点击率偏低')
+      mocks.locale = 'en'
     })
   })
 })

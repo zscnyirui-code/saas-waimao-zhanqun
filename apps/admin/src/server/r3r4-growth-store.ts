@@ -357,6 +357,26 @@ export interface G5LiveReleasePageItem {
   readonly pageType: string
 }
 
+export const G5_LOW_CTR_MIN_IMPRESSIONS = 10
+export const G5_LOW_CTR_THRESHOLD_PERCENT = 4
+
+export interface G5CatalogProductRouteItem {
+  readonly id: string
+  readonly slug: string
+  readonly route: string
+  readonly nameZh: string
+}
+
+export interface G5SiteRouteCatalog {
+  readonly hasLiveRelease: boolean
+  readonly defaultLocale: string
+  readonly enabledLocales: readonly string[]
+  readonly siteBaseUrl: string | null
+  readonly livePages: readonly G5LiveReleasePageItem[]
+  readonly catalogProducts: readonly G5CatalogProductRouteItem[]
+  readonly organicPageviewsCount: number
+}
+
 export interface SearchQueryMetricItem {
   readonly id: string
   readonly searchEngine: string
@@ -381,12 +401,15 @@ export interface WebhookDeliveryItem {
   readonly eventType: string
   readonly signatureHeader: string
   readonly deliveryStatus: string
+  readonly httpStatusCode: number | null
+  readonly responseExcerpt: string | null
+  readonly deliveredAt: string | null
   readonly payloadSummary: string
   readonly createdAt: string
 }
 
 export interface OpenApiWorkspaceData {
-  readonly outboundDispatchEnabled: false
+  readonly outboundDispatchEnabled: boolean
   readonly keys: readonly {
     readonly id: string
     readonly keyLabel: string
@@ -402,10 +425,261 @@ export interface OpenApiWorkspaceData {
     readonly subscribedEvents: readonly string[]
     readonly active: boolean
     readonly deliveryVerified: boolean
+    readonly lastStatusCode: number | null
     readonly lastDryRunAt: string | null
     readonly lastDryRunSignature: string | null
   }[]
   readonly deliveries: readonly WebhookDeliveryItem[]
+}
+
+/**
+ * Normalizes both canonical enum codes AND real Google Search Console / Bing Webmaster
+ * human-readable indexing/coverage strings (English & Chinese) into IndexingStatus.
+ */
+export function normalizeG5IndexingStatusInput(rawInput: string | null | undefined): IndexingStatus | null {
+  const trimmed = (rawInput ?? '').trim()
+  if (!trimmed) return 'INDEXED'
+
+  const upper = trimmed.toUpperCase()
+  if ((ALLOWED_INDEXING_STATUSES as readonly string[]).includes(upper)) {
+    return upper as IndexingStatus
+  }
+
+  const lower = trimmed.toLowerCase()
+  if (lower === 'indexed' || lower === 'submitted and indexed' || lower === 'valid' || lower.includes('已编入索引') || lower.includes('已收录')) {
+    return 'INDEXED'
+  }
+  if ((lower.includes('crawled') && lower.includes('not indexed')) || lower.includes('已抓取')) {
+    return 'CRAWLED_NOT_INDEXED'
+  }
+  if ((lower.includes('discovered') && lower.includes('not indexed')) || lower.includes('已发现')) {
+    return 'DISCOVERED_NOT_INDEXED'
+  }
+  if (lower.includes('noindex') || lower.includes('blocked by robots')) {
+    return 'BLOCKED_NOINDEX'
+  }
+  if (lower.includes('canonical') || lower.includes('duplicate') || lower.includes('规范') || lower.includes('重复网页')) {
+    return 'CANONICAL_MISMATCH'
+  }
+  if (lower.includes('404') || lower.includes('not found') || lower.includes('未找到')) {
+    return 'NOT_FOUND_404'
+  }
+
+  return null
+}
+
+/**
+ * Normalizes a full URL (`https://acme.residential-agent.com/products/led-panel?x=1#spec`) or relative path
+ * into a clean pathname (`/products/led-panel`) without query string, hash, or trailing slash.
+ */
+export function normalizeG5PagePathInput(rawUrlOrPath: string | null | undefined): string | null {
+  const trimmed = (rawUrlOrPath ?? '').trim()
+  if (!trimmed || trimmed.length > 1024) return null
+
+  let pathname = trimmed
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      pathname = parsed.pathname || '/'
+    } catch {
+      return null
+    }
+  } else {
+    if (!pathname.startsWith('/') || pathname.startsWith('//')) return null
+    pathname = (pathname.split('#', 1)[0] ?? '/').split('?', 1)[0] ?? '/'
+  }
+
+  if (!pathname.startsWith('/') || pathname.startsWith('//') || /\s/.test(pathname)) {
+    return null
+  }
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return normalized.length <= 500 ? normalized : null
+}
+
+export function matchG5TargetRoute(
+  catalog: Pick<G5SiteRouteCatalog, 'hasLiveRelease' | 'defaultLocale' | 'enabledLocales' | 'livePages' | 'catalogProducts'>,
+  normalizedPath: string,
+  indexingStatus: IndexingStatus,
+): {
+  readonly boundPageId: string | null
+  readonly route: string
+  readonly locale: string
+  readonly pageType: string
+} | null {
+  // 1. Authored page in the current LIVE release
+  const authored = catalog.livePages.find((p) => normalizedPath === p.route || normalizedPath === p.localizedPath)
+  if (authored) {
+    return {
+      boundPageId: authored.id,
+      route: authored.route,
+      locale: authored.locale,
+      pageType: authored.pageType,
+    }
+  }
+
+  // Strip optional enabled locale prefix (/en/products/foo -> locale='en', baseRoute='/products/foo')
+  let detectedLocale = catalog.defaultLocale || 'en'
+  let baseRoute = normalizedPath
+  for (const loc of catalog.enabledLocales) {
+    if (normalizedPath === `/${loc}`) {
+      detectedLocale = loc
+      baseRoute = '/'
+      break
+    }
+    if (normalizedPath.startsWith(`/${loc}/`)) {
+      detectedLocale = loc
+      baseRoute = normalizedPath.slice(loc.length + 1)
+      break
+    }
+  }
+
+  // 2. Live catalog & compliance system pages on a published site
+  if (catalog.hasLiveRelease) {
+    if (baseRoute === '/products') {
+      return {
+        boundPageId: null,
+        route: '/products',
+        locale: detectedLocale,
+        pageType: 'PRODUCT_LIST',
+      }
+    }
+    if (baseRoute.startsWith('/products/')) {
+      const slug = baseRoute.slice('/products/'.length)
+      const matchedProd = catalog.catalogProducts.find((p) => p.slug === slug)
+      if (matchedProd) {
+        return {
+          boundPageId: null,
+          route: matchedProd.route,
+          locale: detectedLocale,
+          pageType: 'PRODUCT_DETAIL',
+        }
+      }
+    }
+    if (baseRoute === '/contact' || baseRoute === '/privacy' || baseRoute === '/terms') {
+      return {
+        boundPageId: null,
+        route: baseRoute,
+        locale: detectedLocale,
+        pageType: baseRoute === '/contact' ? 'CONTACT' : 'LEGAL',
+      }
+    }
+  }
+
+  // 3. NOT_FOUND_404 URLs reported by GSC/Bing (dead/legacy paths needing a 301 redirect in /seo/redirects)
+  if (indexingStatus === 'NOT_FOUND_404') {
+    return {
+      boundPageId: null,
+      route: normalizedPath,
+      locale: detectedLocale,
+      pageType: 'NOT_FOUND_404',
+    }
+  }
+
+  return null
+}
+
+export function formatLocalizedIndexingStatus(status: string, isEn: boolean): string {
+  if (isEn) {
+    switch (status) {
+      case 'INDEXED':
+        return 'INDEXED'
+      case 'CRAWLED_NOT_INDEXED':
+        return 'CRAWLED_NOT_INDEXED (Crawled — Not Indexed)'
+      case 'DISCOVERED_NOT_INDEXED':
+        return 'DISCOVERED_NOT_INDEXED (Discovered — Not Indexed)'
+      case 'BLOCKED_NOINDEX':
+        return 'BLOCKED_NOINDEX (Excluded by noindex)'
+      case 'CANONICAL_MISMATCH':
+        return 'CANONICAL_MISMATCH (Canonical Conflict)'
+      case 'NOT_FOUND_404':
+        return 'NOT_FOUND_404 (404 Not Found)'
+      default:
+        return status
+    }
+  }
+  switch (status) {
+    case 'INDEXED':
+      return '已正常收录（INDEXED）'
+    case 'CRAWLED_NOT_INDEXED':
+      return '已抓取但未收录（CRAWLED_NOT_INDEXED）'
+    case 'DISCOVERED_NOT_INDEXED':
+      return '已发现但未收录（DISCOVERED_NOT_INDEXED）'
+    case 'BLOCKED_NOINDEX':
+      return '被 noindex 标签排除（BLOCKED_NOINDEX）'
+    case 'CANONICAL_MISMATCH':
+      return '规范链接冲突（CANONICAL_MISMATCH）'
+    case 'NOT_FOUND_404':
+      return '页面未找到 404（NOT_FOUND_404）'
+    default:
+      return status
+  }
+}
+
+export function formatLocalizedG5Advice(
+  item: {
+    readonly pagePath: string
+    readonly boundPageRoute: string | null
+    readonly boundPageType: string | null
+    readonly indexingStatus: string
+    readonly impressions: number
+    readonly clicks: number
+    readonly avgPositionTenths: number | null
+  },
+  isEn: boolean,
+): string {
+  const route = item.boundPageRoute ?? item.pagePath
+  const pageType = item.boundPageType ?? 'PAGE'
+  const ctr = item.impressions > 0 ? (item.clicks / item.impressions) * 100 : 0
+  const rankLabel = item.avgPositionTenths === null ? (isEn ? 'Unknown' : '未知') : `#${(item.avgPositionTenths / 10).toFixed(1)}`
+  const isLowCtr = item.impressions >= G5_LOW_CTR_MIN_IMPRESSIONS && ctr < G5_LOW_CTR_THRESHOLD_PERCENT
+
+  if (isEn) {
+    const prefix = `Live page ${route} (${pageType}) · Status ${item.indexingStatus} · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}`
+    const advice: string[] = []
+    if (item.indexingStatus === 'BLOCKED_NOINDEX') {
+      advice.push('Indexing anomaly (BLOCKED_NOINDEX): check page noindex/robots meta settings in /seo and republish if this page should be indexed.')
+    } else if (item.indexingStatus === 'NOT_FOUND_404') {
+      advice.push('Indexing anomaly (NOT_FOUND_404): configure a 301 redirect in /seo/redirects or restore the target route and republish.')
+    } else if (item.indexingStatus === 'CANONICAL_MISMATCH') {
+      advice.push(
+        `Indexing anomaly (CANONICAL_MISMATCH): align canonical URL path in /seo with live route ${route} so search engines index the authoritative page.`,
+      )
+    } else if (item.indexingStatus === 'CRAWLED_NOT_INDEXED' || item.indexingStatus === 'DISCOVERED_NOT_INDEXED') {
+      advice.push(
+        `Indexing anomaly (${item.indexingStatus}): enrich ${route} in /editor or /products with confirmed product specifications and factory facts from the fact ledger.`,
+      )
+    }
+    if (isLowCtr) {
+      advice.push(
+        'Low CTR (<4.0%): refine page meta title and summary strictly with confirmed tenant facts (MOQ, lead time, verified specs; no unverified certifications).',
+      )
+    }
+    if (advice.length === 0) {
+      advice.push('maintain factual meta summary aligned with published specifications.')
+    }
+    return `${prefix}: ${advice.join(' ')}`
+  }
+
+  const zhPrefix = `页面 ${route}（${pageType}）· 点击率 ${ctr.toFixed(1)}% · 平均排名 ${rankLabel}`
+  const zhAdvice: string[] = []
+  if (item.indexingStatus === 'BLOCKED_NOINDEX') {
+    zhAdvice.push('收录异常（被 noindex 排除）：请前往 /seo 检查页面 robots / noindex 元标签设置，解除拦截后重新发布站点。')
+  } else if (item.indexingStatus === 'NOT_FOUND_404') {
+    zhAdvice.push(`收录异常（404 未找到）：请前往 /seo/redirects 为失效路径 ${route} 配置 301 永久重定向至对应有效产品或栏目页。`)
+  } else if (item.indexingStatus === 'CANONICAL_MISMATCH') {
+    zhAdvice.push(`收录异常（规范链接不一致）：请前往 /seo 将 canonical 规范路径对齐为线上路由 ${route}，避免权重分散。`)
+  } else if (item.indexingStatus === 'CRAWLED_NOT_INDEXED' || item.indexingStatus === 'DISCOVERED_NOT_INDEXED') {
+    zhAdvice.push(
+      `收录异常（${item.indexingStatus === 'CRAWLED_NOT_INDEXED' ? '已抓取未收录' : '已发现未收录'}）：请在编辑器或产品库补充已确认的产品规格参数、工厂产能事实与站内内链。`,
+    )
+  }
+  if (isLowCtr) {
+    zhAdvice.push('点击率偏低（展示 ≥10 且 CTR <4.0%）：建议用事实账本中已确认的起订量（MOQ）、交期与核心规格优化页面标题和摘要（严禁写入未核验认证）。')
+  }
+  if (zhAdvice.length === 0) {
+    zhAdvice.push('收录与点击率表现正常：请继续保持页面标题及摘要与已发布的确认事实一致。')
+  }
+  return `${zhPrefix}：${zhAdvice.join(' ')}`
 }
 
 const AUDIENCE_MEMBER_SQL: Readonly<Record<string, string>> = {
@@ -415,10 +689,6 @@ const AUDIENCE_MEMBER_SQL: Readonly<Record<string, string>> = {
                              WHERE i.tenant_id = $1::uuid AND lower(btrim(i.buyer_email)) = o.email AND q.status IN ('SENT', 'VIEWED', 'ACCEPTED'))`,
 }
 
-/**
- * F7: people in the audience who recorded an outreach opt-in with a confirmed country and are not on the do-not-send list.
- * The trade-show capture is the only place an opt-in is recorded today; a download or a quote is not consent.
- */
 export async function countEligibleAudienceContacts(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
   const inAudience = AUDIENCE_MEMBER_SQL[audienceSource]
   if (!inAudience) return 0
@@ -458,6 +728,87 @@ export async function queryTenantLiveReleasePages(tx: Pick<Tx, 'query'>, tenantI
       pageType: String(r.page_type ?? 'CUSTOM'),
     }
   })
+}
+
+export async function queryTenantG5RouteCatalog(tx: Pick<Tx, 'query'>, tenantId: string): Promise<G5SiteRouteCatalog> {
+  const [siteMetaRes, livePages, prodsRes, organicRes] = await Promise.all([
+    tx.query<{
+      tenant_slug: string
+      default_locale: string | null
+      locales: string[] | null
+      has_live_release: boolean
+      active_domain: string | null
+    }>(
+      `SELECT t.slug AS tenant_slug,
+              s.default_locale,
+              s.locales,
+              EXISTS (
+                SELECT 1 FROM site_release r
+                 WHERE r.tenant_id = t.id AND s.id IS NOT NULL AND r.id = s.current_release_id AND r.status = 'LIVE'
+              ) AS has_live_release,
+              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = t.id AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_domain
+         FROM tenant t
+         LEFT JOIN site s ON s.tenant_id = t.id
+        WHERE t.id = $1::uuid
+        LIMIT 1`,
+      [tenantId],
+    ),
+    queryTenantLiveReleasePages(tx, tenantId),
+    tx.query<{ id: string; slug: string; name_zh: string }>(
+      `SELECT id::text AS id, slug, name_zh
+         FROM product
+        WHERE tenant_id = $1::uuid AND status = 'ACTIVE'
+        ORDER BY sort_order ASC, created_at DESC
+        LIMIT 200`,
+      [tenantId],
+    ),
+    tx.query<{ n: number }>(
+      `SELECT count(*)::int AS n
+         FROM analytics_event
+        WHERE tenant_id = $1::uuid
+          AND event_type = 'PAGE_VIEW'
+          AND channel = 'ORGANIC_SEARCH'`,
+      [tenantId],
+    ),
+  ])
+
+  const meta = siteMetaRes.rows[0]
+  const rootDomain = (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'residential-agent.com'
+  const host = meta?.active_domain?.trim() || (meta?.tenant_slug ? `${meta.tenant_slug}.${rootDomain}` : null)
+
+  return {
+    hasLiveRelease: Boolean(meta?.has_live_release),
+    defaultLocale: meta?.default_locale?.trim() || 'en',
+    enabledLocales: Array.isArray(meta?.locales) && meta.locales.length > 0 ? meta.locales.map(String) : ['en'],
+    siteBaseUrl: host ? `https://${host}` : null,
+    livePages,
+    catalogProducts: prodsRes.rows.map((p) => ({
+      id: String(p.id),
+      slug: String(p.slug),
+      route: `/products/${String(p.slug)}`,
+      nameZh: String(p.name_zh),
+    })),
+    organicPageviewsCount: Number(organicRes.rows[0]?.n ?? 0),
+  }
+}
+
+export async function loadG5SiteRouteCatalog(session: AdminSession): Promise<G5SiteRouteCatalog> {
+  try {
+    const db = await getDb()
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) =>
+      queryTenantG5RouteCatalog(tx, session.tenantId),
+    )
+  } catch {
+    return {
+      hasLiveRelease: false,
+      defaultLocale: 'en',
+      enabledLocales: ['en'],
+      siteBaseUrl: null,
+      livePages: [],
+      catalogProducts: [],
+      organicPageviewsCount: 0,
+    }
+  }
 }
 
 export async function loadD6TradeShowsWorkspace(session: AdminSession): Promise<{
@@ -567,6 +918,15 @@ export async function loadG5LiveReleasePages(session: AdminSession): Promise<rea
   }
 }
 
+function inferUnboundPageType(pagePath: string, indexingStatus: string): string | null {
+  if (indexingStatus === 'NOT_FOUND_404') return 'NOT_FOUND_404'
+  if (pagePath === '/products' || /^\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\/products$/.test(pagePath)) return 'PRODUCT_LIST'
+  if (pagePath.startsWith('/products/') || /^\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\/products\//.test(pagePath)) return 'PRODUCT_DETAIL'
+  if (pagePath === '/contact' || pagePath.endsWith('/contact')) return 'CONTACT'
+  if (pagePath === '/privacy' || pagePath.endsWith('/privacy') || pagePath === '/terms' || pagePath.endsWith('/terms')) return 'LEGAL'
+  return null
+}
+
 export async function loadG5SearchWorkspace(session: AdminSession): Promise<readonly SearchQueryMetricItem[]> {
   try {
     const db = await getDb()
@@ -592,17 +952,21 @@ export async function loadG5SearchWorkspace(session: AdminSession): Promise<read
       }
       return res.rows.map((r) => {
         const boundPageId = typeof r.bound_page_id === 'string' ? r.bound_page_id : null
-        const liveMatch = boundPageId ? liveById.get(boundPageId) : undefined
+        const pagePath = String(r.page_path)
+        const indexingStatus = String(r.indexing_status ?? 'INDEXED')
+        const liveMatch = boundPageId
+          ? (livePages.find((lp) => lp.id === boundPageId && (pagePath === lp.localizedPath || pagePath === lp.route)) ?? liveById.get(boundPageId))
+          : undefined
         return {
           id: String(r.id),
           searchEngine: String(r.search_engine),
           queryText: String(r.query_text),
-          pagePath: String(r.page_path),
+          pagePath,
           boundPageId,
-          boundPageRoute: liveMatch?.route ?? (typeof r.page_route === 'string' ? r.page_route : null),
+          boundPageRoute: liveMatch?.route ?? (typeof r.page_route === 'string' ? r.page_route : pagePath),
           boundPageLocale: liveMatch?.locale ?? null,
-          boundPageType: liveMatch?.pageType ?? (typeof r.page_type === 'string' ? r.page_type : null),
-          indexingStatus: String(r.indexing_status ?? 'INDEXED'),
+          boundPageType: liveMatch?.pageType ?? (typeof r.page_type === 'string' ? r.page_type : inferUnboundPageType(pagePath, indexingStatus)),
+          indexingStatus,
           telemetryProvenance: String(r.telemetry_provenance ?? 'LEGACY_UNSOURCED'),
           impressions: Number(r.impressions ?? 0),
           clicks: Number(r.clicks ?? 0),
@@ -617,6 +981,7 @@ export async function loadG5SearchWorkspace(session: AdminSession): Promise<read
 }
 
 export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<OpenApiWorkspaceData> {
+  const outboundEnabled = Boolean(process.env.APP_PROFILE?.trim() || process.env.WEBHOOK_OUTBOUND_ENABLED === 'true')
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -629,7 +994,7 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       const hooks = await tx.query<Record<string, unknown>>(
-        `SELECT id, target_url, subscribed_events, active, delivery_verified, last_dry_run_at, last_dry_run_signature
+        `SELECT id, target_url, subscribed_events, active, delivery_verified, last_status_code, last_dry_run_at, last_dry_run_signature
          FROM tenant_webhook_endpoint
          WHERE tenant_id = $1::uuid
          ORDER BY created_at DESC
@@ -637,7 +1002,8 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       const deliveries = await tx.query<Record<string, unknown>>(
-        `SELECT d.id, d.webhook_id, w.target_url, d.event_type, d.signature_header, d.delivery_status, d.payload, d.created_at
+        `SELECT d.id, d.webhook_id, w.target_url, d.event_type, d.signature_header, d.delivery_status,
+                d.http_status_code, d.response_excerpt, d.delivered_at, d.payload, d.created_at
            FROM tenant_webhook_delivery d
            JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
           WHERE d.tenant_id = $1::uuid
@@ -646,7 +1012,7 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       return {
-        outboundDispatchEnabled: false,
+        outboundDispatchEnabled: outboundEnabled,
         keys: keys.rows.map((r) => ({
           id: String(r.id),
           keyLabel: String(r.key_label),
@@ -662,17 +1028,23 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
           subscribedEvents: Array.isArray(r.subscribed_events) ? r.subscribed_events.map(String) : ['inquiry.created'],
           active: Boolean(r.active),
           deliveryVerified: Boolean(r.delivery_verified),
+          lastStatusCode: r.last_status_code === null || r.last_status_code === undefined ? null : Number(r.last_status_code),
           lastDryRunAt: r.last_dry_run_at instanceof Date ? r.last_dry_run_at.toISOString() : typeof r.last_dry_run_at === 'string' ? r.last_dry_run_at : null,
           lastDryRunSignature: typeof r.last_dry_run_signature === 'string' ? r.last_dry_run_signature : null,
         })),
         deliveries: deliveries.rows.map((r) => {
           const payloadObj = r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {}
+          const dataObj = payloadObj.data && typeof payloadObj.data === 'object' ? (payloadObj.data as Record<string, unknown>) : payloadObj
           const summary =
-            typeof payloadObj.summary === 'string' && payloadObj.summary.trim().length > 0
-              ? payloadObj.summary.trim()
-              : payloadObj.dryRun === true
-                ? 'Local HMAC dry-run envelope'
-                : 'Signed outbox event envelope'
+            typeof dataObj.summary === 'string' && dataObj.summary.trim().length > 0
+              ? dataObj.summary.trim()
+              : typeof payloadObj.summary === 'string' && payloadObj.summary.trim().length > 0
+                ? payloadObj.summary.trim()
+                : payloadObj.dryRun === true
+                  ? 'Local HMAC dry-run envelope'
+                  : typeof dataObj.source === 'string'
+                    ? `Live ${String(r.event_type)} (${dataObj.source})`
+                    : `Signed ${String(r.event_type)} delivery`
           return {
             id: String(r.id),
             webhookId: String(r.webhook_id),
@@ -680,6 +1052,9 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
             eventType: String(r.event_type),
             signatureHeader: String(r.signature_header),
             deliveryStatus: String(r.delivery_status),
+            httpStatusCode: r.http_status_code === null || r.http_status_code === undefined ? null : Number(r.http_status_code),
+            responseExcerpt: typeof r.response_excerpt === 'string' ? r.response_excerpt : null,
+            deliveredAt: r.delivered_at instanceof Date ? r.delivered_at.toISOString() : typeof r.delivered_at === 'string' ? r.delivered_at : null,
             payloadSummary: summary,
             createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at ?? ''),
           }
@@ -687,6 +1062,6 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
       }
     })
   } catch {
-    return { outboundDispatchEnabled: false, keys: [], webhooks: [], deliveries: [] }
+    return { outboundDispatchEnabled: outboundEnabled, keys: [], webhooks: [], deliveries: [] }
   }
 }

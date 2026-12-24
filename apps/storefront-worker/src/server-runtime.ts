@@ -22,11 +22,13 @@ import { createPlatformBackendRuntime, type PlatformBackendRuntime } from '@plat
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
+import { recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
+import { registerRuntimePgEdge } from './webhook.ts'
 
 const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
 const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
@@ -406,6 +408,9 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     ownedEdgeDb = await connectFromEnv({ entry: 'edge', env: env as NodeJS.ProcessEnv })
     pgEdge = { edgeDb: ownedEdgeDb }
   }
+  if (pgEdge) {
+    registerRuntimePgEdge(runtime, pgEdge)
+  }
 
   const nowFn = opts?.now
   const worker = createStorefrontWorker({
@@ -438,8 +443,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   }
 
   const server = createServer((req, res) => {
+    let liveReq: Request | null = null
     toLiveFetchRequest(req, maxBodyBytes)
       .then((request) => {
+        liveReq = request
         const pathname = new URL(request.url).pathname
         if (pathname === '/_api/health') {
           const reqHost = normalizeHostname(request.headers.get('host'))
@@ -463,7 +470,47 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
         }
         return worker.fetch(request)
       })
-      .then((response) => writeNodeResponse(res, response))
+      .then((response) => {
+        if (
+          pgEdge &&
+          liveReq &&
+          liveReq.method.toUpperCase() === 'GET' &&
+          response.status === 200 &&
+          (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html')
+        ) {
+          const capturedReq = liveReq
+          const edgeRef = pgEdge
+          const reqUrl = new URL(capturedReq.url)
+          const pathname = reqUrl.pathname
+          if (
+            pathname !== '/_api' &&
+            !pathname.startsWith('/_api/') &&
+            !pathname.startsWith('/_assets/') &&
+            !pathname.startsWith('/assets/') &&
+            pathname !== '/robots.txt' &&
+            pathname !== '/sitemap.xml' &&
+            pathname !== '/webhooks/payment'
+          ) {
+            const reqHost = normalizeHostname(capturedReq.headers.get('host'))
+            if (reqHost && reqHost !== normalizeHostname(adminControlPlaneDomain)) {
+              void runtime.adapters.edgeKv
+                .resolveHost(reqHost)
+                .then((pointer) => {
+                  if (!pointer?.tenantId) return false
+                  return recordPublicStorefrontPageviewInDb(edgeRef.edgeDb, {
+                    tenantId: pointer.tenantId,
+                    siteId: null,
+                    pagePath: pathname,
+                    referrer: capturedReq.headers.get('referer'),
+                    searchParams: reqUrl.searchParams,
+                  })
+                })
+                .catch(() => {})
+            }
+          }
+        }
+        return writeNodeResponse(res, response)
+      })
       .catch((err: unknown) => {
         const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500
         if (status === 500) {
