@@ -38,7 +38,16 @@ export function isOpsQaSessionAllowed(session: OpsStaffSession): boolean {
   )
 }
 
-const QA_READ_PATHS = new Set(['/', '/staff-audit', '/tenant-directory', '/api/ops/session', '/api/ops/audit', '/api/ops/tenants', '/api/health'])
+const QA_READ_PATHS = new Set([
+  '/',
+  '/staff-audit',
+  '/tenant-directory',
+  '/api/ops/session',
+  '/api/ops/audit',
+  '/api/ops/tenants',
+  '/api/ops/queues',
+  '/api/health',
+])
 
 export function isOpsQaRequestAllowed(pathname: string, method: string): boolean {
   if (pathname === '/login/qa-session' && method === 'DELETE') return true

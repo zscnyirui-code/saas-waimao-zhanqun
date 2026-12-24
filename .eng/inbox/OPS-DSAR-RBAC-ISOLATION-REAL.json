@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DSAR-RBAC-ISOLATION-REAL",
+      "title": "DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "GET /api/ops/dsar/cases sets canWrite:false for REVIEWER/SUPPORT, grants canWrite:true only to PLATFORM_ADMIN/OPERATIONS, and isolates QA-scoped sessions"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DSAR-RBAC-ISOLATION-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-DSAR-RBAC-ISOLATION-REAL",
+      "title": "DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads",
+      "summary": "Align DSAR snapshot canWrite with DSAR_WRITE_ROLES and isolate QA sessions"
+    }
+  ]
+}

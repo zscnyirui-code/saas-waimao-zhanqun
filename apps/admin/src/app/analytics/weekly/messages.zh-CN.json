@@ -87,5 +87,37 @@
       "domains": "尚未生效的域名",
       "balance": "钱包余额低于提醒线"
     }
+  },
+  "suggestions": {
+    "title": "本周建议",
+    "none": "本周没有建议：现有记录太少无法判断，或没有明显需要处理的地方。不凑数。",
+    "fewer": "现有记录只支持以上建议，因此不再补充。",
+    "items": {
+      "slowReplies": {
+        "advice": "新询盘尽量在 24 小时内回复。",
+        "basis": "依据：首次回复用时，近 30 天（收到已满 24 小时的询盘）。{total} 条里有 {value} 条超过 24 小时才回复或仍未回复。",
+        "action": "查看询盘"
+      },
+      "visitsNoInquiry": {
+        "advice": "检查买家能否在页面上方便地发出询盘。",
+        "basis": "依据：浏览量与询盘数，近 30 天。浏览 {total} 次，询盘 {value} 条。",
+        "action": "检查网站页面"
+      },
+      "quotesWaiting": {
+        "advice": "跟进还没有答复的报价。",
+        "basis": "依据：仍在有效期内且未被接受的报价，截至目前。{total} 份里有 {value} 份发出超过 7 天。",
+        "action": "查看报价"
+      },
+      "productsNoImage": {
+        "advice": "给在架产品补上主图。",
+        "basis": "依据：在架产品，截至目前。{total} 个里有 {value} 个没有已确认的主图。",
+        "action": "查看产品"
+      },
+      "productsNoPrice": {
+        "advice": "补充公开价格，或把产品设为询价。",
+        "basis": "依据：可显示价格的在架产品，截至目前。{total} 个里有 {value} 个没有未过期的公开价。",
+        "action": "设置价格"
+      }
+    }
   }
 }
