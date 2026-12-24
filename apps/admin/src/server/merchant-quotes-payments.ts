@@ -115,6 +115,9 @@ interface QuoteSqlRow {
   valid_until: Date | null
   line_count: number
   has_issued_version: boolean
+  has_pending_price: boolean
+  buyer_name: string | null
+  buyer_company: string | null
 }
 
 function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
@@ -132,6 +135,9 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
+    hasPendingPrice: Boolean(row.has_pending_price),
+    buyerName: row.buyer_name,
+    buyerCompany: row.buyer_company,
   }
 }
 
@@ -190,8 +196,12 @@ const QUOTE_SUMMARY_QUERY = `
          q.lead_time,
          q.valid_until,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
-         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version
+         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
+         EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.unit_price_minor IS NULL) AS has_pending_price,
+         i.buyer_name,
+         i.buyer_company
     FROM quote q
+    LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
 `
 
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
@@ -576,7 +586,12 @@ export async function approveAndSendMerchantQuote(
           SET status = 'SENT',
               approved_by = app_user_id(),
               valid_until = $2::timestamptz,
-              public_token_hash = decode($3, 'hex')
+              public_token_hash = decode($3, 'hex'),
+              -- a bank transfer can only use the account locked on the quote, and a sent quote is frozen
+              payout_account_id = coalesce(payout_account_id, (
+                SELECT p.id FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.currency = quote.currency AND p.status = 'ACTIVE'
+                 ORDER BY p.created_at DESC LIMIT 1))
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         RETURNING number, revision, total_minor::text AS total_minor`,
         [quoteId, effectiveValidUntil, tokenHashHex],
@@ -677,8 +692,8 @@ export async function createMerchantPaymentRequest(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create payment request')
 
-    const qRes = await tx.query<{ id: string; status: string; currency: string; total_minor: string; inquiry_id: string | null }>(
-      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id
+    const qRes = await tx.query<{ id: string; status: string; currency: string; total_minor: string; payout_account_id: string | null }>(
+      `SELECT id, status, currency, total_minor::text AS total_minor, payout_account_id::text AS payout_account_id
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -774,18 +789,18 @@ export async function createMerchantPaymentRequest(
       provider = conn.provider
       livemode = conn.mode === 'LIVE'
     } else if (input.method === 'BANK_TRANSFER') {
+      // only the account locked on the quote: any other one breaks payment_request_quote_payout_fkey
       const paRes = await tx.query<{ id: string }>(
         `SELECT id FROM payout_account
           WHERE tenant_id = app_tenant_id()
-            AND ($1::uuid IS NULL OR id = $1::uuid)
-            AND status = 'ACTIVE'
-          ORDER BY created_at DESC
-          LIMIT 1`,
-        [input.payoutAccountId ?? null],
+            AND id = $1::uuid
+            AND ($2::uuid IS NULL OR id = $2::uuid)
+            AND status = 'ACTIVE'`,
+        [quote.payout_account_id, input.payoutAccountId ?? null],
       )
       const pa = paRes.rows[0]
       if (!pa) {
-        throw new AppError('precondition_failed', 'no active locked payout account available')
+        throw new AppError('precondition_failed', 'the quote has no usable payout account for this request')
       }
       payoutAccountId = pa.id
       transferReference = input.transferReference ?? `BT-${randomBytes(5).toString('hex').toUpperCase()}`

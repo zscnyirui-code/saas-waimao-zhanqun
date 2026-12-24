@@ -353,7 +353,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       validationMissingLink: '请选择已有收款链接或输入合法的 HTTPS 白名单收款链接。',
       submitFailedGeneric: '创建收款请求失败，请检查所选报价单状态与收款渠道配置。',
       submitFailedConflict: '该报价单对应里程碑已存在有效收款请求，或报价单尚未签发。',
-      submitFailedPrecondition: '所选收款渠道尚未就绪（缺少有效支付机构连接或锁定收款账户）。',
+      submitFailedPrecondition: '所选收款渠道尚未就绪（缺少有效支付机构连接或锁定收款账户）。银行转账只能使用发送报价时锁定在该报价上的账户。',
       submitFailedForbidden: '当前成员角色没有创建收款请求的权限。',
     },
   },
@@ -534,7 +534,8 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       validationMissingLink: 'Select an existing payment link or enter a valid HTTPS allowlisted URL.',
       submitFailedGeneric: 'Unable to create payment request. Check quote status and channel settings.',
       submitFailedConflict: 'An active payment request already exists for this milestone, or the quote is not issued yet.',
-      submitFailedPrecondition: 'The selected payment channel does not have an active connection or payout account.',
+      submitFailedPrecondition:
+        'The selected payment channel does not have an active connection or payout account. A bank transfer can only use the account locked on the quote when it was sent.',
       submitFailedForbidden: 'Your member role does not have permission to create payment requests.',
     },
   },

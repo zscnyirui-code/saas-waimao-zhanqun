@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MobileViewState } from '@/components/mobile/view-state'
+import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import en from './messages/en.json'
@@ -62,6 +63,8 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [sentQuoteNumber, setSentQuoteNumber] = useState<string | null>(null)
+  // Each link is returned only once, so all of them stay until the page is left.
+  const [buyerLinks, setBuyerLinks] = useState<readonly { readonly number: string; readonly url: string }[]>([])
 
   const [revisionDialogOpen, setRevisionDialogOpen] = useState(false)
   const [savingRevision, setSavingRevision] = useState(false)
@@ -306,7 +309,7 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
         setSendDialogOpen(false)
         return
       }
-      const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
+      const payload = (await res.json().catch(() => null)) as { quote?: unknown; buyerViewUrl?: string } | null
       if (!res.ok) {
         setSendError(copy.guards.sendActionError)
         return
@@ -315,6 +318,8 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
       const assignedNumber = issued?.number ?? activeQuote.number ?? quoteId
       setSendDialogOpen(false)
       setSentQuoteNumber(assignedNumber)
+      const buyerViewUrl = payload?.buyerViewUrl
+      if (buyerViewUrl && /^https?:\/\//i.test(buyerViewUrl)) setBuyerLinks((prev) => [{ number: assignedNumber, url: buyerViewUrl }, ...prev])
       setRevisionSavedQuoteId((prev) => (prev === quoteId ? null : prev))
       setPendingQuotes((prev) => {
         const remaining = prev.filter((item) => item.id !== quoteId)
@@ -500,6 +505,10 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
                 {copy.receipts.sentSuffix}
               </p>
             ) : null}
+
+            {buyerLinks.map((link) => (
+              <BuyerLinkReceipt key={link.url} locale={locale} url={link.url} number={link.number} />
+            ))}
 
             {revisionSavedQuoteId ? (
               <p

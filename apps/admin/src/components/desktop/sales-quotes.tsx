@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -54,6 +55,9 @@ export interface MerchantQuoteSummaryView {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  readonly hasPendingPrice?: boolean
+  readonly buyerName?: string | null
+  readonly buyerCompany?: string | null
 }
 
 export interface MerchantPaymentRequestSummaryView {
@@ -389,6 +393,8 @@ export function SalesQuotesDesktop({
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
+  // Returned once by the send route; kept per quote while the page is open.
+  const [buyerLinks, setBuyerLinks] = useState<Readonly<Record<string, string>>>({})
   const [createdPaymentReq, setCreatedPaymentReq] = useState<MerchantPaymentRequestSummaryView | null>(null)
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveError, setLiveError] = useState<string | null>(null)
@@ -479,7 +485,7 @@ export function SalesQuotesDesktop({
         id: q.id,
         tab,
         code: q.number ?? `DRAFT-${q.id.slice(0, 6)}`,
-        buyer: q.incoterm ? `${q.incoterm}${q.incotermPlace ? ` ${q.incotermPlace}` : ''}` : 'Export Buyer',
+        buyer: q.buyerCompany || q.buyerName || '—',
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),
         validUntil: q.validUntilIso ? q.validUntilIso.slice(0, 10) : '—',
@@ -518,7 +524,9 @@ export function SalesQuotesDesktop({
     unitPriceMinor: lineUnitPriceMinor,
     priceSourceMode,
   })
-  const currentLinePricePending = resolvedCurrentPrice.ok && resolvedCurrentPrice.value === null
+  // The blank line form of a stored quote is not a line: the stored lines decide (savedHasPendingPrice).
+  const lineFormTouched = Boolean(lineDescription.trim() || lineQty.trim() || lineUnitPriceMinor.trim()) || priceSourceMode === 'blank_draft'
+  const currentLinePricePending = (activeQuote === null || lineFormTouched) && resolvedCurrentPrice.ok && resolvedCurrentPrice.value === null
   const permissionDenied = guardState === 'denied'
 
   const sendReadiness = evaluateQuoteSendReadiness({
@@ -575,7 +583,7 @@ export function SalesQuotesDesktop({
     setLineQty('')
     setLineUnitPriceMinor('')
     setPriceSourceMode('approved_catalog')
-    setSavedHasPendingPrice(false)
+    setSavedHasPendingPrice(found?.hasPendingPrice ?? false)
     setDraftDirty(false)
     setLiveError(null)
     setFieldError(null)
@@ -766,8 +774,10 @@ export function SalesQuotesDesktop({
         setLiveError(lt.errorGeneric)
         return
       }
-      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView }
+      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView; buyerViewUrl?: string }
       setActiveQuote(issued.quote)
+      const buyerViewUrl = issued.buyerViewUrl
+      if (buyerViewUrl && /^https?:\/\//i.test(buyerViewUrl)) setBuyerLinks((prev) => ({ ...prev, [issued.quote.id]: buyerViewUrl }))
       setGuardState('saved')
       setSnapshot((prev) =>
         prev
@@ -881,7 +891,11 @@ export function SalesQuotesDesktop({
   const previewNumberDisplay = activeQuote?.number ?? selectedTableRow?.code ?? lt.pdfDraftNumberUnassigned
   const previewBuyerParts = [handoffContext?.buyerName, handoffContext?.company].filter((x): x is string => Boolean(x && x.length > 0))
   const previewBuyerDisplay =
-    previewBuyerParts.length > 0 ? previewBuyerParts.join(' · ') : selectedTableRow?.buyer ? selectedTableRow.buyer : lt.pdfBuyerUnassigned
+    previewBuyerParts.length > 0
+      ? previewBuyerParts.join(' · ')
+      : selectedTableRow?.buyer && selectedTableRow.buyer !== '—'
+        ? selectedTableRow.buyer
+        : lt.pdfBuyerUnassigned
 
   const previewCurrencyScale = getCurrencyMinorScale(previewCurrency)
   const previewUnitMinorValue = resolvedCurrentPrice.ok ? resolvedCurrentPrice.value : null
@@ -1219,6 +1233,10 @@ export function SalesQuotesDesktop({
               </div>
             </div>
           </SheetHeader>
+
+          {activeQuote && buyerLinks[activeQuote.id] ? (
+            <BuyerLinkReceipt locale={locale} url={buyerLinks[activeQuote.id] ?? ''} number={activeQuote.number} />
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             {/* 左栏：基本信息 + 明细表 */}
