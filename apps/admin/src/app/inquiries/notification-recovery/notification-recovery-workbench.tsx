@@ -82,6 +82,7 @@ export function InquiryNotificationRecoveryWorkbench({
   const [fallbackDrafts, setFallbackDrafts] = useState<Readonly<Record<string, string>>>({})
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, FieldErrorCode | undefined>>>({})
   const [submittingKeys, setSubmittingKeys] = useState<Readonly<Record<string, boolean>>>({})
+  const [refusal, setRefusal] = useState<string | null>(null)
   const [queuedReceipt, setQueuedReceipt] = useState<QueuedResendReceipt | null>(null)
   const [resendFailed, setResendFailed] = useState(false)
 
@@ -248,6 +249,7 @@ export function InquiryNotificationRecoveryWorkbench({
     inFlightKeysRef.current.add(record.safeKey)
     setSubmittingKeys((prev) => ({ ...prev, [record.safeKey]: true }))
     setResendFailed(false)
+    setRefusal(null)
 
     try {
       const endpoint = buildDeliveryResendEndpoint(snapshot.inquiryId, record.rawId)
@@ -262,9 +264,16 @@ export function InquiryNotificationRecoveryWorkbench({
         body: JSON.stringify(payloadBody),
       })
 
-      if (response.status === 404 || response.status === 501 || response.status === 503) {
+      if (response.status === 501 || response.status === 503) {
         setChannelUnconfigured(true)
         setQueuedReceipt(null)
+        return
+      }
+
+      if (response.status === 404 || response.status === 409) {
+        const reason = ((await response.json().catch(() => null)) as { reason?: string } | null)?.reason ?? 'gone'
+        setQueuedReceipt(null)
+        setRefusal(reason in copy.banners.refused ? reason : 'gone')
         return
       }
 
@@ -399,6 +408,7 @@ export function InquiryNotificationRecoveryWorkbench({
                   setSelectedInquiryId(chosen.rawId)
                   setQueuedReceipt(null)
                   setResendFailed(false)
+                  setRefusal(null)
                   void loadDeliveriesForInquiry(chosen.rawId)
                 }
               }}
@@ -489,14 +499,31 @@ export function InquiryNotificationRecoveryWorkbench({
             <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
               <h2 className="type-h3 text-ink">{copy.banners.queuedReceiptTitle}</h2>
               <p className="type-body text-ink">
-                {formatTemplateMessage(queuedReceipt.mode === 'fallback' ? copy.banners.queuedReceiptFallback : copy.banners.queuedReceiptOriginal, {
-                  deliveryRef: queuedReceipt.deliveryShortRef,
-                  email: queuedReceipt.targetEmail,
-                  queueRef: queuedReceipt.queueRef,
-                })}
+                {formatTemplateMessage(
+                  queuedReceipt.mode === 'fallback'
+                    ? copy.banners.queuedReceiptFallback
+                    : queuedReceipt.targetEmail
+                      ? copy.banners.queuedReceiptOriginal
+                      : copy.banners.queuedReceiptAlert,
+                  {
+                    deliveryRef: queuedReceipt.deliveryShortRef,
+                    email: queuedReceipt.targetEmail,
+                    queueRef: queuedReceipt.queueRef,
+                  },
+                )}
               </p>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {refusal ? (
+        <section
+          data-recovery-error={refusal}
+          role="alert"
+          className="min-w-0 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-ink shadow-[var(--shadow-card)] sm:p-5"
+        >
+          <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.banners.refused[refusal as keyof typeof copy.banners.refused]}</p>
         </section>
       ) : null}
 
@@ -575,7 +602,7 @@ export function InquiryNotificationRecoveryWorkbench({
                         <span
                           className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                         >
-                          {copy.statuses[record.status]}
+                          {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
                         </span>
                       </div>
                       <p className="type-body-strong text-ink">
@@ -744,7 +771,7 @@ export function InquiryNotificationRecoveryWorkbench({
                         <span
                           className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                         >
-                          {copy.statuses[record.status]}
+                          {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-ink-muted [overflow-wrap:anywhere]">
@@ -772,7 +799,7 @@ export function InquiryNotificationRecoveryWorkbench({
                     <span
                       className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                     >
-                      {copy.statuses[record.status]}
+                      {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
                     </span>
                   </div>
                   <p className="type-body-strong text-ink">{record.targetEmail || copy.table.redactedRecipient}</p>
