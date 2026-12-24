@@ -8,6 +8,8 @@ export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
 const FINANCE_WRITE_ROLES = new Set(['OWNER', 'ADMIN', 'FINANCE'])
 
+export const canWriteWalletFinance = (role: string): boolean => FINANCE_WRITE_ROLES.has(role)
+
 export function toShortWalletCode(rawUuid: string, prefix: string): string {
   const cleanPrefix = prefix.trim().toUpperCase()
   const compact = String(rawUuid ?? '')

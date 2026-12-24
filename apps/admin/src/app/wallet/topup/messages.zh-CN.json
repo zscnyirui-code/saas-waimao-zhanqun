@@ -77,7 +77,7 @@
       "pending_settlement": "待到账人工核对"
     },
     "remittancePrefix": "汇款参考号：",
-    "slipPrefix": "水单附件：",
+    "slipPrefix": "水单（未上传）：",
     "onlineChannelNote": "在线支付网关订单"
   },
   "dialog": {
@@ -88,7 +88,7 @@
     "methodOnlineLabel": "在线扫码 / 快捷支付",
     "methodOnlineDesc": "实时生成支付二维码，支付机构确认成功后即时计入可用余额",
     "methodTransferLabel": "内测对公银行转账",
-    "methodTransferDesc": "线下汇款后上传水单凭证，进入待到账人工核对队列",
+    "methodTransferDesc": "线下汇款后登记汇款参考号，进入待到账人工核对队列；水单文件不会上传",
     "pspUnconnectedReason": "支付机构未接入，当前仅开放对公银行转账提交与人工核对。",
     "tiersLegend": "快捷充值档位",
     "amountLabel": "充值金额",
@@ -144,7 +144,7 @@
       "remittanceRefLabel": "汇款附言 / 银行流水参考号",
       "remittanceRefHint": "请填写 4–64 位银行回单流水号或汇款附言，便于财务精准核销。",
       "remittanceRefPlaceholder": "例如 BOC-20261216-8891",
-      "slipFileLabel": "上传银行水单凭证（PDF / JPG / PNG，最大 10MB）",
+      "slipFileLabel": "银行水单凭证（PDF / JPG / PNG，最大 10MB）。仅在本设备检查格式，不会上传，请自行保留原件备财务核对。",
       "slipFileHint": "仅支持 PDF、JPEG 或 PNG 格式水单截图或电子回单，单文件不超过 10MB。",
       "selectedFilePrefix": "已选文件：",
       "noteLabel": "财务对账备注（选填）",
@@ -160,7 +160,7 @@
       "receiptRefLabel": "水单核对单号",
       "pendingAmountRowLabel": "本次登记待到账金额",
       "remittanceRowLabel": "银行流水参考号",
-      "slipNameRowLabel": "上传水单文件",
+      "slipNameRowLabel": "水单文件（未上传）",
       "availableUnchangedRowLabel": "当前可用余额（核销前不变）",
       "submitAnotherBtn": "继续提交其他水单",
       "doneBtn": "完成并查看队列"
