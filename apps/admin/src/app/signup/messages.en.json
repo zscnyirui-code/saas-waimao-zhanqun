@@ -5,7 +5,7 @@
   "formHeading": "New Workspace Details and Agreement Acceptance",
   "handoff": {
     "verifiedBadge": "Invite Handoff Linked",
-    "verifiedBody": "This registration session is linked to handoff reference {ref} and will attach automatically once your workspace is created.",
+    "verifiedBody": "Your code was verified (reference {ref}). Complete the steps below to create your workspace.",
     "inviteLabel": "Invite Reference",
     "referralLabel": "Referral code",
     "referralInvalidHint": "The referral parameter in the URL was invalid and was not prefilled. You can still register directly.",

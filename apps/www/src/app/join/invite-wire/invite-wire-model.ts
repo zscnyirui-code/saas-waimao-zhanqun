@@ -29,7 +29,7 @@ export type InviteInputValidationResult =
 export type InviteServerVerdict = 'valid' | 'invalid' | 'used' | 'expired'
 
 export type InviteVerifyOutcome =
-  | { readonly kind: 'valid'; readonly handoffToken: string; readonly handoffRef: string; readonly expiresInSec: number }
+  | { readonly kind: 'valid'; readonly handoffToken: string; readonly handoffRef: string; readonly expiresInSec: number; readonly referralCode?: string }
   | { readonly kind: 'invalid'; readonly refCode: string | null }
   | { readonly kind: 'used'; readonly refCode: string | null }
   | { readonly kind: 'expired'; readonly refCode: string | null }
@@ -42,6 +42,7 @@ export type RawSearchParamsInput = URLSearchParams | Readonly<Record<string, str
 
 export interface BuildAdminSignupHandoffUrlOptions {
   readonly handoffToken: string
+  readonly referralCode?: string
   readonly searchParams?: RawSearchParamsInput
   readonly allowedAdminOrigins?: readonly string[]
 }
@@ -257,6 +258,7 @@ export function buildAdminSignupHandoffUrl(adminUrl: string, options: BuildAdmin
 
   const target = new URL('/signup', origin)
   target.searchParams.set('handoff', options.handoffToken.trim())
+  if (options.referralCode) target.searchParams.set('referral', options.referralCode)
 
   const attribution = pickInviteAttributionParams(options.searchParams)
   for (const key of SIGNUP_UTM_ALLOWED_PARAMS) {
@@ -342,6 +344,7 @@ export function normalizeInviteVerifyResponse(status: number, body: unknown, ret
       handoffToken: cleanToken,
       handoffRef: makeShortRef(cleanToken, 'HO'),
       expiresInSec,
+      ...(typeof record?.referralCode === 'string' && /^[0-9A-F]{8}$/.test(record.referralCode) ? { referralCode: record.referralCode } : {}),
     }
   }
 

@@ -242,6 +242,7 @@ function InviteWireWorkbenchInner({
     outcome?.kind === 'valid'
       ? buildAdminSignupHandoffUrl(adminUrl, {
           handoffToken: outcome.handoffToken,
+          referralCode: outcome.referralCode,
           allowedAdminOrigins: effectiveAllowedOrigins,
           searchParams: attributionParams ?? (typeof window !== 'undefined' ? window.location.search : undefined),
         })

@@ -176,7 +176,8 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const db = await getWwwDb()
-    const row = await db.asAuth({ lookup: { tokenHash: codeHashHex } }, async (tx) => {
+    const referralCode = /^[0-9a-f]{8}$/i.test(envelope.normalizedCode) ? envelope.normalizedCode.toUpperCase() : null
+    const { row, isReferral } = await db.asAuth({ lookup: { tokenHash: codeHashHex } }, async (tx) => {
       const res = await tx.query<{
         id: string
         max_uses: number
@@ -196,9 +197,21 @@ export async function POST(request: Request): Promise<Response> {
           LIMIT 1`,
         [codeHashHex],
       )
-      return res.rows[0] ?? null
+      const invite = res.rows[0] ?? null
+      if (invite || !referralCode) return { row: invite, isReferral: false }
+      const found = await tx.query<{ ok: boolean }>('SELECT i7_referral_code_exists($1) AS ok', [referralCode])
+      return { row: null, isReferral: found.rows[0]?.ok === true }
     })
 
+    // A merchant's referral code opens the same signup; admin binds it to the new workspace
+    if (isReferral) {
+      const handoffToken = mintSignedHandoffEnvelope('referral', codeHashHex, HANDOFF_TTL_SEC)
+      if (!handoffToken) return Response.json({ status: 'transient_error', refCode: diagRef }, { status: 503, headers: RESPONSE_HEADERS })
+      return Response.json(
+        { status: 'valid', expiresInSec: HANDOFF_TTL_SEC, refCode: makeShortRef(handoffToken, 'HO'), handoffToken, referralCode },
+        { status: 200, headers: RESPONSE_HEADERS },
+      )
+    }
     if (!row || row.disabled_at !== null) {
       return Response.json({ status: 'invalid', refCode: diagRef }, { status: 200, headers: RESPONSE_HEADERS })
     }

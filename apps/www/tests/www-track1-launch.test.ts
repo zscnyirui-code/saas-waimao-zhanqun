@@ -69,6 +69,23 @@ describe('invite code check without Turnstile keys (deployed profile)', () => {
     expect(parsed.hadUnsafeParam).toBe(false)
   })
 
+  it("accepts a merchant's referral code and carries it to signup", async () => {
+    const code = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(
+        "INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES ('referrer', 'Referrer', 'Referrer', 'CN', 'lighting', '1.0.0', 'ACTIVE')",
+      )
+      return (await tx.query<{ code: string }>('SELECT code FROM referral_code LIMIT 1')).rows[0]?.code as string
+    })
+    const verify = (inviteCode: string) =>
+      POST(new Request('http://127.0.0.1:3200/api/signup/invite/verify', { method: 'POST', body: JSON.stringify({ inviteCode }) })).then((r) => r.json())
+    const body = await verify(code.toLowerCase())
+    expect(body).toMatchObject({ status: 'valid', referralCode: code })
+    const url = buildAdminSignupHandoffUrl('https://admin.example.invalid', body)
+    expect(parseSignupHandoffParams(Object.fromEntries(new URL(url ?? '').searchParams)).referralCode).toBe(code)
+    expect((await verify(code === '00000001' ? '00000002' : '00000001')).status).toBe('invalid')
+  })
+
   it('shows no bot check and no development wording', () => {
     for (const locale of ['en', 'zh-CN']) {
       const html = renderToStaticMarkup(
