@@ -1,5 +1,17 @@
 import { getDb } from './db'
-import { factLabel, factText, loadUsableFacts } from './marketing-evidence'
+import {
+  buildCampaignTrackingUrl,
+  type CampaignSocialPostItem,
+  type CampaignTemplateKey,
+  factLabel,
+  factText,
+  type IndustryKbEntry,
+  kbCitationLine,
+  listIndustryKnowledgeBase,
+  loadUsableFacts,
+  readTenantIndustryPack,
+} from './marketing-evidence'
+import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 
 export interface SocialInteractionItem {
@@ -27,6 +39,28 @@ export interface SocialInteractionRuleItem {
   readonly enabled: boolean
 }
 
+export interface CitedArticleFactItem {
+  readonly factId: string
+  readonly label: string
+  readonly text: string
+}
+
+export interface CitedArticleKbItem {
+  readonly kbEntryId: string
+  readonly standardCode: string
+  readonly sourceOrg: string
+  readonly sourceTitle: string
+  readonly claimSnapshot: string
+  readonly citationLine: string
+}
+
+export interface RepurposedSocialPostItem {
+  readonly id: string
+  readonly platform: string
+  readonly postCopy: string
+  readonly status: string
+}
+
 export interface ContentHubArticleItem {
   readonly id: string
   readonly contentKind: string
@@ -43,6 +77,12 @@ export interface ContentHubArticleItem {
   readonly status: string
   readonly publishedAt: string | null
   readonly updatedAt: string
+  readonly uniquenessSimilarity: number | null
+  readonly publishTrigger: string
+  readonly autoPublishBlockedReason: string | null
+  readonly citedFacts: readonly CitedArticleFactItem[]
+  readonly citedKbEntries: readonly CitedArticleKbItem[]
+  readonly socialPosts: readonly RepurposedSocialPostItem[]
 }
 
 export interface CitableFact {
@@ -51,12 +91,25 @@ export interface CitableFact {
   readonly text: string
 }
 
+export interface ContentHubPolicyItem {
+  readonly publishMode: 'ONE_CLICK_CONFIRM' | 'FULL_AUTO'
+  readonly monthlyCap: number
+  readonly standingGrantActive: boolean
+  readonly publishedThisMonthCount: number
+  readonly manuallyConfirmedCount: number
+  readonly fullAutoReady: boolean
+}
+
 export interface MarketingCampaignItem {
   readonly id: string
   readonly campaignName: string
   readonly channel: string
   readonly campaignType: string | null
   readonly objective: string | null
+  readonly targetInquiries: number
+  readonly templateKey: CampaignTemplateKey
+  readonly trackingUrl: string
+  readonly socialBundle: readonly CampaignSocialPostItem[]
   readonly landingSlug: string
   readonly headline: string
   readonly offerCta: string
@@ -65,7 +118,7 @@ export interface MarketingCampaignItem {
   readonly utmCampaign: string
   readonly budgetMinor: number
   readonly currency: string
-  /** null：本站还没有任何访问统计，访问数未知 */
+  /** null：尚无站点与访问统计；已有站点或统计后默认从 0 计起 */
   readonly visitsCount: number | null
   readonly inquiriesCount: number
   readonly wonDealsCount: number
@@ -84,28 +137,48 @@ const LIVE_PAGE_IDS = `SELECT p.entry ->> 'id'
              CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS p(entry)
              WHERE s.tenant_id = $1::uuid`
 
-// F8-03 效果汇总直接从访问事件、询盘和商机按落地页路径归因（路径可带一段语言前缀），不维护会漂移的计数列。
+// F8-03 效果汇总直接从访问事件、询盘和商机按落地页路径（/lp/<landing_slug>）或 utm_campaign 参数归因，不维护会漂移的计数列。
 export const CAMPAIGN_ROWS_SQL = `
   WITH live_pages(id) AS (${LIVE_PAGE_IDS}),
   leads AS (
-    SELECT i.id, split_part(split_part(regexp_replace(i.landing_url, '^https?://[^/]+', ''), '?', 1), '#', 1) AS path
+    SELECT i.id,
+           split_part(split_part(regexp_replace(COALESCE(i.landing_url, ''), '^https?://[^/]+', ''), '?', 1), '#', 1) AS path,
+           COALESCE(
+             NULLIF(lower(replace((regexp_match(split_part(split_part(COALESCE(i.landing_url, ''), '#', 1), '?', 2), '(?:^|&)utm_campaign=([^&]+)'))[1], '%20', ' ')), ''),
+             NULLIF(lower(btrim(i.utm ->> 'campaign')), '')
+           ) AS utm_campaign
       FROM inquiry i
-     WHERE i.tenant_id = $1::uuid AND i.landing_url LIKE '%/lp/%' AND NOT i.is_test AND i.status <> 'SPAM'
+     WHERE i.tenant_id = $1::uuid
+       AND (i.landing_url LIKE '%/lp/%' OR i.landing_url LIKE '%utm_campaign=%' OR (i.utm ? 'campaign'))
+       AND NOT i.is_test
+       AND i.status <> 'SPAM'
   ),
   views AS (
-    SELECT e.page_path AS path FROM analytics_event e
-     WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.page_path LIKE '%/lp/%'
+    SELECT e.page_path AS path,
+           NULLIF(lower(btrim(e.utm ->> 'campaign')), '') AS utm_campaign
+      FROM analytics_event e
+     WHERE e.tenant_id = $1::uuid
+       AND e.event_type = 'PAGE_VIEW'
+       AND (e.page_path LIKE '%/lp/%' OR (e.utm ? 'campaign'))
   ),
-  measured(ok) AS (SELECT EXISTS (SELECT 1 FROM analytics_event e WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW'))
+  measured(ok) AS (
+    SELECT EXISTS (SELECT 1 FROM analytics_event e WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW')
+        OR EXISTS (SELECT 1 FROM site s WHERE s.tenant_id = $1::uuid)
+  )
   SELECT c.id, c.campaign_name, c.channel, c.campaign_type, c.objective, c.landing_slug, c.headline, c.offer_cta,
          c.utm_source, c.utm_medium, c.utm_campaign, c.budget_minor::text AS budget_minor, c.currency, c.status,
+         c.target_inquiries, c.template_key, c.social_bundle,
          c.start_date::text AS start_date, c.end_date::text AS end_date, c.landing_page_id, c.activated_release_id,
          (SELECT l FROM page p, jsonb_object_keys(p.draft_data->'locales') l WHERE p.tenant_id = c.tenant_id AND p.id = c.landing_page_id LIMIT 1) AS landing_locale,
          c.landing_page_id::text IN (SELECT id FROM live_pages) AS landing_in_live_release,
-         CASE WHEN (SELECT ok FROM measured) THEN (SELECT count(*)::int FROM views v WHERE v.path ~ lp.pattern) END AS visits_count,
-         (SELECT count(*)::int FROM leads l WHERE l.path ~ lp.pattern) AS inquiries_count,
+         CASE WHEN (SELECT ok FROM measured)
+              THEN (SELECT count(*)::int FROM views v WHERE v.path ~ lp.pattern OR (v.utm_campaign IS NOT NULL AND v.utm_campaign = lower(c.utm_campaign)))
+         END AS visits_count,
+         (SELECT count(*)::int FROM leads l
+           WHERE l.path ~ lp.pattern OR (l.utm_campaign IS NOT NULL AND l.utm_campaign = lower(c.utm_campaign))) AS inquiries_count,
          (SELECT count(*)::int FROM deal d JOIN leads l ON l.id = d.inquiry_id
-           WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND l.path ~ lp.pattern) AS won_deals_count
+           WHERE d.tenant_id = $1::uuid AND d.stage = 'WON'
+             AND (l.path ~ lp.pattern OR (l.utm_campaign IS NOT NULL AND l.utm_campaign = lower(c.utm_campaign)))) AS won_deals_count
     FROM marketing_campaign c
    CROSS JOIN LATERAL (SELECT '^(/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?)?/lp/' || c.landing_slug || '/?$' AS pattern) lp
    WHERE c.tenant_id = $1::uuid
@@ -167,44 +240,183 @@ export async function loadF5InteractionsWorkspace(session: AdminSession): Promis
   }
 }
 
+const DEFAULT_POLICY: ContentHubPolicyItem = {
+  publishMode: 'ONE_CLICK_CONFIRM',
+  monthlyCap: 4,
+  standingGrantActive: false,
+  publishedThisMonthCount: 0,
+  manuallyConfirmedCount: 0,
+  fullAutoReady: false,
+}
+
 export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<{
   readonly articles: readonly ContentHubArticleItem[]
   readonly facts: readonly CitableFact[]
+  readonly kbCatalog: readonly IndustryKbEntry[]
+  readonly policy: ContentHubPolicyItem
 }> {
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<Record<string, unknown>>(
-        `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
-                site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release
-         FROM content_hub_article
-         WHERE tenant_id = $1::uuid
-         ORDER BY updated_at DESC
-         LIMIT 50`,
-        [session.tenantId],
-      )
-      const facts = await loadUsableFacts(tx, session.tenantId, null)
-      const articles = res.rows.map((r) => ({
-        id: String(r.id),
-        contentKind: String(r.content_kind),
-        slug: String(r.slug),
-        locale: String(r.locale),
-        title: String(r.title),
-        summary: String(r.summary),
-        gatedDownload: Boolean(r.gated_download),
-        factVerified: Boolean(r.fact_verified),
-        sitePageId: typeof r.site_page_id === 'string' ? r.site_page_id : null,
-        inLiveRelease: r.in_live_release === true,
-        leadCaptureCount: Number(r.lead_capture_count ?? 0),
-        status: String(r.status),
-        publishedAt: r.published_at instanceof Date ? r.published_at.toISOString() : typeof r.published_at === 'string' ? r.published_at : null,
-        updatedAt: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
-      }))
-      return { articles, facts: facts.map((f) => ({ id: f.id, label: factLabel(f.attributeKey), text: factText(f) })) }
+      const [res, facts, industryPack, policyRes, countsRes, citedFactsRes, citedKbRes, socialPostsRes] = await Promise.all([
+        tx.query<Record<string, unknown>>(
+          `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
+                  uniqueness_similarity, publish_trigger, auto_publish_blocked_reason,
+                  site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release
+             FROM content_hub_article
+            WHERE tenant_id = $1::uuid
+            ORDER BY updated_at DESC
+            LIMIT 50`,
+          [session.tenantId],
+        ),
+        loadUsableFacts(tx, session.tenantId, null),
+        readTenantIndustryPack(tx, session.tenantId),
+        tx.query<{ publish_mode: string; monthly_cap: number; standing_grant_active: boolean }>(
+          'SELECT publish_mode, monthly_cap, standing_grant_active FROM content_hub_policy WHERE tenant_id = $1::uuid LIMIT 1',
+          [session.tenantId],
+        ),
+        tx.query<{ month_published: number; manually_confirmed: number }>(
+          `SELECT
+             count(*) FILTER (
+               WHERE status = 'PUBLISHED'
+                 AND published_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+             )::int AS month_published,
+             count(*) FILTER (
+               WHERE status = 'PUBLISHED'
+                 AND publish_trigger = 'MANUAL_CONFIRM'
+             )::int AS manually_confirmed
+           FROM content_hub_article
+           WHERE tenant_id = $1::uuid`,
+          [session.tenantId],
+        ),
+        tx.query<{ article_id: string; fact_id: string; attribute_key: string; value_snapshot: unknown; unit: string | null }>(
+          `SELECT article_id::text AS article_id, fact_id::text AS fact_id, attribute_key, value_snapshot, unit
+             FROM content_article_fact
+            WHERE tenant_id = $1::uuid
+            ORDER BY attribute_key, fact_id`,
+          [session.tenantId],
+        ),
+        tx.query<{
+          article_id: string
+          kb_entry_id: string
+          standard_code: string
+          source_org: string
+          source_title: string
+          claim_snapshot: string
+        }>(
+          `SELECT article_id::text AS article_id, kb_entry_id, standard_code, source_org, source_title, claim_snapshot
+             FROM content_article_kb_citation
+            WHERE tenant_id = $1::uuid
+            ORDER BY kb_entry_id`,
+          [session.tenantId],
+        ),
+        tx.query<{ id: string; article_id: string; platform: string; post_copy: string; status: string }>(
+          `SELECT id::text AS id, article_id::text AS article_id, platform, post_copy, status
+             FROM content_article_social_post
+            WHERE tenant_id = $1::uuid
+            ORDER BY CASE platform WHEN 'LINKEDIN' THEN 1 WHEN 'FACEBOOK' THEN 2 WHEN 'X' THEN 3 ELSE 4 END, created_at ASC`,
+          [session.tenantId],
+        ),
+      ])
+
+      const factsByArticle = new Map<string, CitedArticleFactItem[]>()
+      for (const row of citedFactsRes.rows) {
+        const list = factsByArticle.get(row.article_id) ?? []
+        const rawText = displayFactValue(row.value_snapshot)
+        const text = row.unit && !rawText.endsWith(row.unit) ? `${rawText} ${row.unit}` : rawText
+        list.push({ factId: row.fact_id, label: factLabel(row.attribute_key), text })
+        factsByArticle.set(row.article_id, list)
+      }
+
+      const kbByArticle = new Map<string, CitedArticleKbItem[]>()
+      for (const row of citedKbRes.rows) {
+        const list = kbByArticle.get(row.article_id) ?? []
+        const snap = {
+          kbEntryId: row.kb_entry_id,
+          standardCode: row.standard_code,
+          sourceOrg: row.source_org,
+          sourceTitle: row.source_title,
+          claimSnapshot: row.claim_snapshot,
+        }
+        list.push({ ...snap, citationLine: kbCitationLine(snap) })
+        kbByArticle.set(row.article_id, list)
+      }
+
+      const postsByArticle = new Map<string, RepurposedSocialPostItem[]>()
+      for (const row of socialPostsRes.rows) {
+        const list = postsByArticle.get(row.article_id) ?? []
+        list.push({ id: row.id, platform: row.platform, postCopy: row.post_copy, status: row.status })
+        postsByArticle.set(row.article_id, list)
+      }
+
+      const pRow = policyRes.rows[0]
+      const publishMode: 'ONE_CLICK_CONFIRM' | 'FULL_AUTO' = pRow?.publish_mode === 'FULL_AUTO' ? 'FULL_AUTO' : 'ONE_CLICK_CONFIRM'
+      const monthlyCap = Number(pRow?.monthly_cap ?? 4)
+      const standingGrantActive = Boolean(pRow?.standing_grant_active)
+      const publishedThisMonthCount = Number(countsRes.rows[0]?.month_published ?? 0)
+      const manuallyConfirmedCount = Number(countsRes.rows[0]?.manually_confirmed ?? 0)
+      const policy: ContentHubPolicyItem = {
+        publishMode,
+        monthlyCap,
+        standingGrantActive,
+        publishedThisMonthCount,
+        manuallyConfirmedCount,
+        fullAutoReady: publishMode === 'FULL_AUTO' && standingGrantActive && manuallyConfirmedCount >= 4,
+      }
+
+      const articles: ContentHubArticleItem[] = res.rows.map((r) => {
+        const id = String(r.id)
+        return {
+          id,
+          contentKind: String(r.content_kind),
+          slug: String(r.slug),
+          locale: String(r.locale),
+          title: String(r.title),
+          summary: String(r.summary),
+          gatedDownload: Boolean(r.gated_download),
+          factVerified: Boolean(r.fact_verified),
+          sitePageId: typeof r.site_page_id === 'string' ? r.site_page_id : null,
+          inLiveRelease: r.in_live_release === true,
+          leadCaptureCount: Number(r.lead_capture_count ?? 0),
+          status: String(r.status),
+          publishedAt: r.published_at instanceof Date ? r.published_at.toISOString() : typeof r.published_at === 'string' ? r.published_at : null,
+          updatedAt: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
+          uniquenessSimilarity: typeof r.uniqueness_similarity === 'number' ? r.uniqueness_similarity : null,
+          publishTrigger: typeof r.publish_trigger === 'string' ? r.publish_trigger : 'MANUAL_CONFIRM',
+          autoPublishBlockedReason: typeof r.auto_publish_blocked_reason === 'string' ? r.auto_publish_blocked_reason : null,
+          citedFacts: factsByArticle.get(id) ?? [],
+          citedKbEntries: kbByArticle.get(id) ?? [],
+          socialPosts: postsByArticle.get(id) ?? [],
+        }
+      })
+
+      return {
+        articles,
+        facts: facts.map((f) => ({ id: f.id, label: factLabel(f.attributeKey), text: factText(f) })),
+        kbCatalog: listIndustryKnowledgeBase(industryPack),
+        policy,
+      }
     })
   } catch {
-    return { articles: [], facts: [] }
+    return { articles: [], facts: [], kbCatalog: listIndustryKnowledgeBase(null), policy: DEFAULT_POLICY }
   }
+}
+
+function parseSocialBundle(raw: unknown): readonly CampaignSocialPostItem[] {
+  if (!Array.isArray(raw)) return []
+  const out: CampaignSocialPostItem[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const rec = item as { platform?: unknown; copy?: unknown; trackingUrl?: unknown }
+    if (
+      (rec.platform === 'LINKEDIN' || rec.platform === 'FACEBOOK' || rec.platform === 'X') &&
+      typeof rec.copy === 'string' &&
+      typeof rec.trackingUrl === 'string'
+    ) {
+      out.push({ platform: rec.platform, copy: rec.copy, trackingUrl: rec.trackingUrl })
+    }
+  }
+  return out
 }
 
 export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<readonly MarketingCampaignItem[]> {
@@ -212,30 +424,42 @@ export async function loadF8CampaignsWorkspace(session: AdminSession): Promise<r
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const res = await tx.query<Record<string, unknown>>(CAMPAIGN_ROWS_SQL, [session.tenantId])
-      return res.rows.map((r) => ({
-        id: String(r.id),
-        campaignName: String(r.campaign_name),
-        channel: String(r.channel),
-        campaignType: typeof r.campaign_type === 'string' ? r.campaign_type : null,
-        objective: typeof r.objective === 'string' ? r.objective : null,
-        landingSlug: String(r.landing_slug),
-        headline: String(r.headline),
-        offerCta: String(r.offer_cta),
-        utmSource: String(r.utm_source),
-        utmMedium: String(r.utm_medium),
-        utmCampaign: String(r.utm_campaign),
-        budgetMinor: Number(r.budget_minor ?? 0),
-        currency: String(r.currency ?? 'USD'),
-        visitsCount: typeof r.visits_count === 'number' ? r.visits_count : null,
-        inquiriesCount: Number(r.inquiries_count),
-        wonDealsCount: Number(r.won_deals_count),
-        landingPageId: typeof r.landing_page_id === 'string' ? r.landing_page_id : null,
-        landingLocale: typeof r.landing_locale === 'string' ? r.landing_locale : null,
-        landingInLiveRelease: r.landing_in_live_release === true,
-        status: String(r.status),
-        startDate: r.start_date ? String(r.start_date).slice(0, 10) : null,
-        endDate: r.end_date ? String(r.end_date).slice(0, 10) : null,
-      }))
+      return res.rows.map((r) => {
+        const landingSlug = String(r.landing_slug)
+        const utmSource = String(r.utm_source)
+        const utmMedium = String(r.utm_medium)
+        const utmCampaign = String(r.utm_campaign)
+        const rawTpl = String(r.template_key ?? 'PRODUCT_LAUNCH')
+        const templateKey: CampaignTemplateKey = rawTpl === 'TRADE_SHOW_BOOTH' || rawTpl === 'SEASONAL_PROMO' ? rawTpl : 'PRODUCT_LAUNCH'
+        return {
+          id: String(r.id),
+          campaignName: String(r.campaign_name),
+          channel: String(r.channel),
+          campaignType: typeof r.campaign_type === 'string' ? r.campaign_type : null,
+          objective: typeof r.objective === 'string' ? r.objective : null,
+          targetInquiries: Number(r.target_inquiries ?? 10),
+          templateKey,
+          trackingUrl: buildCampaignTrackingUrl({ landingSlug, utmSource, utmMedium, utmCampaign }),
+          socialBundle: parseSocialBundle(r.social_bundle),
+          landingSlug,
+          headline: String(r.headline),
+          offerCta: String(r.offer_cta),
+          utmSource,
+          utmMedium,
+          utmCampaign,
+          budgetMinor: Number(r.budget_minor ?? 0),
+          currency: String(r.currency ?? 'USD'),
+          visitsCount: typeof r.visits_count === 'number' ? r.visits_count : null,
+          inquiriesCount: Number(r.inquiries_count),
+          wonDealsCount: Number(r.won_deals_count),
+          landingPageId: typeof r.landing_page_id === 'string' ? r.landing_page_id : null,
+          landingLocale: typeof r.landing_locale === 'string' ? r.landing_locale : null,
+          landingInLiveRelease: r.landing_in_live_release === true,
+          status: String(r.status),
+          startDate: r.start_date ? String(r.start_date).slice(0, 10) : null,
+          endDate: r.end_date ? String(r.end_date).slice(0, 10) : null,
+        }
+      })
     })
   } catch {
     return []

@@ -1,4 +1,4 @@
-// F6 文章与 F8 落地页的发布依据：引用哪些已确认事实、生成什么站点页面、当前线上版本里有没有这份内容。
+// F6 文章与 F8 落地页的发布依据：引用哪些已确认事实与平台行业知识库、生成什么站点页面、跨站独特性比对与线上版本核对。
 // 线上版本以 site.current_release_id 指向的 LIVE 版本所冻结的 site_spec_version.spec.pages 为准，不看草稿。
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
@@ -26,6 +26,150 @@ export interface UsableFact {
   readonly confirmedAt: string
 }
 
+export interface IndustryKbEntry {
+  readonly id: string
+  readonly packCode: 'lighting' | 'small_appliance' | 'common'
+  readonly title: string
+  readonly claimText: string
+  readonly sourceOrg: string
+  readonly standardCode: string
+  readonly sourceUrlOrRef: string
+}
+
+export interface CitedKbSnapshot {
+  readonly kbEntryId: string
+  readonly standardCode: string
+  readonly sourceOrg: string
+  readonly sourceTitle: string
+  readonly claimSnapshot: string
+}
+
+export type CampaignTemplateKey = 'PRODUCT_LAUNCH' | 'TRADE_SHOW_BOOTH' | 'SEASONAL_PROMO'
+
+export interface CampaignSocialPostItem {
+  readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'
+  readonly copy: string
+  readonly trackingUrl: string
+}
+
+export const CROSS_SITE_SIMILARITY_LIMIT = 70
+
+/** F6-02 平台维护的行业知识库目录：仅描述客观国际工程标准与法规条款，零虚构商户证书 */
+export const INDUSTRY_KNOWLEDGE_BASE: readonly IndustryKbEntry[] = [
+  {
+    id: 'kb-iec-60598-1',
+    packCode: 'lighting',
+    title: 'General Safety & Thermal Endurance Requirements for Luminaires',
+    claimText:
+      'IEC 60598-1 specifies general construction, creepage and clearance distances, earthing continuity, and thermal endurance test criteria for luminaires.',
+    sourceOrg: 'IEC (International Electrotechnical Commission)',
+    standardCode: 'IEC 60598-1',
+    sourceUrlOrRef: 'IEC 60598-1:2024 Clause 4 & Clause 12',
+  },
+  {
+    id: 'kb-en-12464-1',
+    packCode: 'lighting',
+    title: 'Light and Lighting — Lighting of Work Places (Indoor)',
+    claimText: 'EN 12464-1 defines maintained illuminance and discomfort glare limits (such as UGR <= 19 for office and reading tasks) for indoor workplaces.',
+    sourceOrg: 'CEN (European Committee for Standardization)',
+    standardCode: 'EN 12464-1',
+    sourceUrlOrRef: 'EN 12464-1:2021 Section 5 & Table 6',
+  },
+  {
+    id: 'kb-iec-62386-dali2',
+    packCode: 'lighting',
+    title: 'Digital Addressable Lighting Interface (DALI-2) & Control Gear',
+    claimText:
+      'IEC 62386 and IEC 62384 establish digital bus timing, logarithmic dimming curves, and DC/AC electronic control gear performance for LED modules.',
+    sourceOrg: 'IEC / DiiA (DALI Alliance)',
+    standardCode: 'IEC 62386 / IEC 62384',
+    sourceUrlOrRef: 'IEC 62386-101 / IEC 62386-102 / IEC 62384:2020',
+  },
+  {
+    id: 'kb-iec-60529-ip',
+    packCode: 'lighting',
+    title: 'Degrees of Protection Provided by Enclosures (IP65 / IP66 Code)',
+    claimText:
+      'IEC 60529 defines dust-tight enclosure sealing (IP6X) and water-jet ingress testing methods (IP65 / IP66) for industrial and outdoor luminaires.',
+    sourceOrg: 'IEC (International Electrotechnical Commission)',
+    standardCode: 'IEC 60529',
+    sourceUrlOrRef: 'IEC 60529:1989+AMD1:1999+AMD2:2013 Clauses 13–14',
+  },
+  {
+    id: 'kb-iec-60335-1',
+    packCode: 'small_appliance',
+    title: 'Household and Similar Electrical Appliances — Safety General Requirements',
+    claimText:
+      'IEC 60335-1 defines protection against electric shock, abnormal operation, moisture resistance, and leakage current limits for household appliances.',
+    sourceOrg: 'IEC (International Electrotechnical Commission)',
+    standardCode: 'IEC 60335-1',
+    sourceUrlOrRef: 'IEC 60335-1:2020 Edition 6.0',
+  },
+  {
+    id: 'kb-iec-60730-1',
+    packCode: 'small_appliance',
+    title: 'Automatic Electrical Controls for Household and Similar Use',
+    claimText: 'IEC 60730-1 specifies thermal cut-out, thermostat endurance, and electronic control functional safety classes for small electrical appliances.',
+    sourceOrg: 'IEC (International Electrotechnical Commission)',
+    standardCode: 'IEC 60730-1',
+    sourceUrlOrRef: 'IEC 60730-1:2022 Edition 6.0',
+  },
+  {
+    id: 'kb-rohs-2011-65-eu',
+    packCode: 'common',
+    title: 'EU Restriction of Hazardous Substances in Electrical and Electronic Equipment',
+    claimText:
+      'Directive 2011/65/EU (RoHS) and (EU) 2015/863 restrict homogeneous concentration limits of Pb, Hg, Cd, Cr(VI), PBB, PBDE, and four phthalates in EEE.',
+    sourceOrg: 'European Parliament and Council of the European Union',
+    standardCode: 'RoHS 2011/65/EU',
+    sourceUrlOrRef: 'OJ L 174 Directive 2011/65/EU Annex II',
+  },
+  {
+    id: 'kb-ce-lvd-2014-35-eu',
+    packCode: 'common',
+    title: 'EU Low Voltage Directive Technical Documentation & Conformity Framework',
+    claimText:
+      'Directive 2014/35/EU (CE LVD) sets technical file, risk assessment, and harmonized standard conformity rules for equipment within 50–1000 V AC or 75–1500 V DC.',
+    sourceOrg: 'European Parliament and Council of the European Union',
+    standardCode: 'CE LVD 2014/35/EU',
+    sourceUrlOrRef: 'OJ L 96 Directive 2014/35/EU Annex III',
+  },
+]
+
+export function listIndustryKnowledgeBase(packCode?: string | null): readonly IndustryKbEntry[] {
+  const normalized = (packCode ?? '').trim().toLowerCase()
+  if (normalized === 'lighting' || normalized === 'small_appliance') {
+    return INDUSTRY_KNOWLEDGE_BASE.filter((entry) => entry.packCode === normalized || entry.packCode === 'common')
+  }
+  return INDUSTRY_KNOWLEDGE_BASE
+}
+
+export function resolveIndustryKbEntries(ids: readonly string[], packCode?: string | null): IndustryKbEntry[] | null {
+  if (ids.length === 0) return []
+  const allowed = new Map(listIndustryKnowledgeBase(packCode).map((entry) => [entry.id, entry]))
+  const out: IndustryKbEntry[] = []
+  for (const rawId of ids) {
+    const found = allowed.get(rawId.trim())
+    if (!found) return null
+    out.push(found)
+  }
+  return out
+}
+
+export function toCitedKbSnapshot(entry: IndustryKbEntry): CitedKbSnapshot {
+  return {
+    kbEntryId: entry.id,
+    standardCode: entry.standardCode,
+    sourceOrg: entry.sourceOrg,
+    sourceTitle: entry.title,
+    claimSnapshot: entry.claimText,
+  }
+}
+
+export function kbCitationLine(citation: CitedKbSnapshot): string {
+  return `出处: ${citation.sourceOrg} · ${citation.standardCode} — ${citation.sourceTitle}`
+}
+
 export function articleContentSha256(a: ArticleContent): string {
   return createHash('sha256')
     .update(JSON.stringify([a.contentKind, a.locale, a.title, a.summary, a.bodyMarkdown, a.gatedDownload]))
@@ -34,6 +178,7 @@ export function articleContentSha256(a: ArticleContent): string {
 
 /** 本租户已确认且按 UTC 日界未到期的事实；ids 为空时取最近确认的 100 条供挑选 */
 export async function loadUsableFacts(tx: Tx, tenantId: string, ids: readonly string[] | null): Promise<UsableFact[]> {
+  if (ids !== null && ids.length === 0) return []
   const res = await tx.query<{ id: string; attribute_key: string; value: unknown; unit: string | null; confirmed_at: string }>(
     `SELECT id::text AS id, attribute_key, value, unit, confirmed_at::text AS confirmed_at
        FROM fact
@@ -57,18 +202,147 @@ export function factText(fact: Pick<UsableFact, 'value' | 'unit'>): string {
   return fact.unit && !text.endsWith(fact.unit) ? `${text} ${fact.unit}` : text
 }
 
-/** 文章里写了、但所选事实支持不了的认证与数值 */
-export function unsupportedClaims(article: ArticleContent, facts: readonly UsableFact[]): string[] {
-  const confirmed = facts.flatMap((f) => {
+const FIRST_PERSON_CERT_OWNERSHIP_PATTERNS: readonly RegExp[] = [
+  /\b(?:our|we)\s+(?:(?:plant|factory|company|workshop|facility|products?)\s+)?(?:holds?|have|has|passed|obtained|earned|is|are)\s+(?:[a-z-]+\s+){0,2}(?:ISO\s*\d{4,5}|IATF\s*16949|CE|RoHS|UL|cUL|ETL|FCC|FDA|UKCA|TÜV|TUV|SGS|BSCI)\b/gi,
+  /(?:我司|本厂|本公司|我们)(?:已)?(?:通过|获得|具备|持有)\s*[A-Za-z0-9-\s]{2,20}\s*(?:认证|体系认证|证书)/g,
+]
+
+const MERCHANT_CERT_BADGE_CLAIM_RE = /\b(?:certified|approved|marked|listed)\b|(?:通过|获得|具备|持有).*(?:认证|体系认证|证书)/i
+
+/** 文章里写了、但所选商户事实与平台知识库条目支持不了的认证与数值（知识库只支撑客观标准解读，绝不替商户背书证书持有声明） */
+export function unsupportedClaims(article: ArticleContent, facts: readonly UsableFact[], kbEntries: readonly CitedKbSnapshot[] = []): string[] {
+  const confirmedFacts = facts.flatMap((f) => {
     const text = factText(f)
     const words = f.attributeKey.split('_')
     // warranty_months = 36 months：正文通常写 “36 months warranty” 或 “warranty 36 months”，键名里的单位不会重复一遍
     const topic = words.filter((w) => !text.toLowerCase().split(/\s+/).includes(w)).join(' ')
     return [text, `${words.join(' ')} ${text}`, `${topic} ${text}`, `${text} ${topic}`, `${text} of ${topic}`]
   })
-  return inspectTextForHardcodedClaims([article.title, article.summary, article.bodyMarkdown].join('\n'))
-    .map((c) => c.matched)
-    .filter((claim) => !isClaimConfirmedByFacts(claim, confirmed))
+  const confirmedKb = kbEntries.flatMap((kb) => [kb.standardCode, `${kb.standardCode} ${kb.sourceTitle}`, kb.claimSnapshot])
+  const fullText = [article.title, article.summary, article.bodyMarkdown].join('\n')
+
+  const rejected: string[] = []
+  const seen = new Set<string>()
+  const push = (hit: string) => {
+    const key = hit.trim().toLowerCase()
+    if (!key || seen.has(key)) return
+    seen.add(key)
+    rejected.push(hit.trim())
+  }
+
+  for (const pattern of FIRST_PERSON_CERT_OWNERSHIP_PATTERNS) {
+    for (const match of fullText.matchAll(pattern)) {
+      const phrase = (match[0] ?? '').trim()
+      if (!phrase) continue
+      const innerClaims = inspectTextForHardcodedClaims(phrase)
+      if (innerClaims.length === 0) {
+        push(phrase)
+      } else {
+        for (const c of innerClaims) {
+          if (!isClaimConfirmedByFacts(c.matched, confirmedFacts)) {
+            push(c.matched)
+          }
+        }
+      }
+    }
+  }
+
+  for (const detected of inspectTextForHardcodedClaims(fullText)) {
+    const claim = detected.matched
+    if (isClaimConfirmedByFacts(claim, confirmedFacts)) continue
+    // 知识库条目仅覆盖标准号与法规条款本身；凡声称“certified/通过某认证”或商户经营数值的，必须有本租户已确认事实
+    if (!MERCHANT_CERT_BADGE_CLAIM_RE.test(claim) && detected.kind === 'certificate_claim' && isClaimConfirmedByFacts(claim, confirmedKb)) {
+      continue
+    }
+    push(claim)
+  }
+
+  return rejected
+}
+
+const ENGLISH_STOPWORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'that',
+  'this',
+  'into',
+  'your',
+  'our',
+  'are',
+  'was',
+  'were',
+  'have',
+  'has',
+  'had',
+  'will',
+  'can',
+  'how',
+  'why',
+  'what',
+  'when',
+  'where',
+  'about',
+  'over',
+  'under',
+  'onto',
+  'per',
+  'via',
+  'all',
+  'any',
+  'not',
+  'but',
+  'use',
+  'using',
+])
+
+function stemToken(word: string): string {
+  if (word.length > 5 && word.endsWith('ing')) return word.slice(0, -3)
+  if (word.length > 4 && word.endsWith('ed')) return word.slice(0, -2)
+  if (word.length > 4 && word.endsWith('es')) return word.slice(0, -2)
+  if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1)
+  return word
+}
+
+/**
+ * F6-04 归一化特征（shingles）提取：剥离型号/纯数字/停用词，生成词干与 3-gram 特征，
+ * 使“只替换城市/产品词的批量模板页”跨站相似度 >= 70%。极短占位短句（< 10 个实词且 < 20 个汉字）不提取特征。
+ */
+export function computeArticleShingles(article: Pick<ArticleContent, 'title' | 'summary' | 'bodyMarkdown'>): string[] {
+  const combined = [article.title, article.summary, article.bodyMarkdown === article.summary ? '' : article.bodyMarkdown]
+    .filter((s) => s.trim().length > 0)
+    .join(' ')
+    .toLowerCase()
+    .replace(/\b[a-z]{1,5}[-_]?\d{2,6}[a-z0-9-]*\b/g, ' ')
+    .replace(/\b\d+(?:\.\d+)?\b/g, ' ')
+
+  const words = (combined.match(/[a-z]{3,}/g) ?? []).filter((w) => !ENGLISH_STOPWORDS.has(w)).map(stemToken)
+  const cjkRuns = combined.match(/[\u4e00-\u9fff]+/g) ?? []
+  const cjkJoined = cjkRuns.join('')
+
+  if (words.length < 10 && cjkJoined.length < 20) {
+    return []
+  }
+
+  const out = new Set<string>()
+  for (const w of words) {
+    out.add(`w:${w}`)
+  }
+  for (let i = 0; i + 2 < words.length; i++) {
+    out.add(`w3:${words[i]}_${words[i + 1]}_${words[i + 2]}`)
+  }
+  for (let i = 0; i + 2 < cjkJoined.length; i++) {
+    out.add(`c3:${cjkJoined.slice(i, i + 3)}`)
+  }
+  return [...out].slice(0, 400)
+}
+
+export async function checkCrossSiteUniqueness(tx: Tx, tenantId: string, shingles: readonly string[]): Promise<number> {
+  if (shingles.length === 0) return 0
+  const res = await tx.query<{ sim: number }>('SELECT f6_cross_site_max_similarity($1::uuid, $2::text[]) AS sim', [tenantId, [...shingles]])
+  return Number(res.rows[0]?.sim ?? 0)
 }
 
 type RichBlock = { type: 'p'; children: { text: string }[] } | { type: 'h'; level: 2 | 3; children: { text: string }[] }
@@ -88,17 +362,43 @@ function articleBlocks(a: ArticleContent): RichBlock[] {
     })
 }
 
-export function buildArticlePage(a: ArticleContent, facts: readonly Pick<UsableFact, 'id' | 'attributeKey'>[]): PageData {
+export function buildArticlePage(
+  a: ArticleContent,
+  facts: readonly Pick<UsableFact, 'id' | 'attributeKey'>[],
+  kbCitations: readonly CitedKbSnapshot[] = [],
+): PageData {
   const rows = [...facts].sort((x, y) => (x.id < y.id ? -1 : 1)).map((f) => ({ label: factLabel(f.attributeKey).slice(0, 80), value: { $fact: f.id } }))
+  const sortedKb = [...kbCitations].sort((x, y) => (x.kbEntryId < y.kbEntryId ? -1 : 1))
   const fitTitle = (max: number): string => (a.title.length > max ? `${a.title.slice(0, max - 1)}…` : a.title)
+
+  const content: Record<string, unknown>[] = [
+    { type: 'Hero', props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'article-hero', headline: fitTitle(90) } },
+    { type: 'RichText', props: { id: 'article-content', content: { blocks: articleBlocks(a) }, width: 'normal' } },
+  ]
+  if (rows.length > 0) {
+    content.push({ type: 'SpecTable', props: { id: 'article-facts', source: { kind: 'rows', rows }, striped: true } })
+  }
+  if (sortedKb.length > 0) {
+    const kbBlocks: RichBlock[] = [
+      {
+        type: 'h',
+        level: 2,
+        children: [{ text: a.locale === 'zh-CN' ? '行业知识库依据与标准出处' : 'Industry Knowledge Base References & Sources' }],
+      },
+      ...sortedKb.map(
+        (kb): RichBlock => ({
+          type: 'p',
+          children: [{ text: `${kb.claimSnapshot} (${kbCitationLine(kb)})` }],
+        }),
+      ),
+    ]
+    content.push({ type: 'RichText', props: { id: 'article-kb-references', content: { blocks: kbBlocks }, width: 'normal' } })
+  }
+  content.push({ type: 'InquiryForm', props: { ...structuredClone(coreRegistry.get('InquiryForm')?.defaults ?? {}), id: 'form-main' } })
+
   return {
     root: { props: { title: fitTitle(120) } },
-    content: [
-      { type: 'Hero', props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'article-hero', headline: fitTitle(90) } },
-      { type: 'RichText', props: { id: 'article-content', content: { blocks: articleBlocks(a) }, width: 'normal' } },
-      { type: 'SpecTable', props: { id: 'article-facts', source: { kind: 'rows', rows }, striped: true } },
-      { type: 'InquiryForm', props: { ...structuredClone(coreRegistry.get('InquiryForm')?.defaults ?? {}), id: 'form-main' } },
-    ],
+    content,
   } as unknown as PageData
 }
 
@@ -122,18 +422,21 @@ export async function findLiveReleasePage(tx: Tx, tenantId: string, pageId: stri
   return row ? { releaseId: row.release_id, document: row.document } : null
 }
 
-/** 线上页面仍是审核过的那份：标题、正文、事实表三处一致且没有被隐藏；版式和其他区块允许商户调整 */
+/** 线上页面仍是审核过的那份：标题、正文、事实表与知识库出处一致且没有被隐藏；版式和其他区块允许商户调整 */
 function showsReviewedArticle(document: PageData, reviewed: PageData): boolean {
   if (document.root?.props?.title !== reviewed.root?.props?.title) return false
-  return reviewed.content.slice(1, 3).every((want) => {
-    const got = document.content.find((b) => b.props.id === want.props.id)
-    const key = want.type === 'RichText' ? 'content' : 'source'
-    return (
-      got !== undefined &&
-      (got.props as { hidden?: unknown }).hidden !== true &&
-      deepEqual((got.props as Record<string, unknown>)[key], (want.props as Record<string, unknown>)[key])
-    )
-  })
+  const requiredIds = new Set(['article-content', 'article-facts', 'article-kb-references'])
+  return reviewed.content
+    .filter((b) => typeof b.props.id === 'string' && requiredIds.has(b.props.id))
+    .every((want) => {
+      const got = document.content.find((b) => b.props.id === want.props.id)
+      const key = want.type === 'RichText' ? 'content' : 'source'
+      return (
+        got !== undefined &&
+        (got.props as { hidden?: unknown }).hidden !== true &&
+        deepEqual((got.props as Record<string, unknown>)[key], (want.props as Record<string, unknown>)[key])
+      )
+    })
 }
 
 /** 含有这篇审核过的内容的当前线上版本；没有就是 null */
@@ -147,21 +450,359 @@ export async function findArticleLiveReleaseId(
   if (!sitePageId) return null
   const live = await findLiveReleasePage(tx, tenantId, sitePageId, article.locale)
   if (!live) return null
-  const facts = await tx.query<{ fact_id: string; attribute_key: string }>(
-    'SELECT fact_id::text AS fact_id, attribute_key FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid',
-    [tenantId, articleId],
-  )
+  const [facts, kbRows] = await Promise.all([
+    tx.query<{ fact_id: string; attribute_key: string }>(
+      'SELECT fact_id::text AS fact_id, attribute_key FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid',
+      [tenantId, articleId],
+    ),
+    tx.query<{ kb_entry_id: string; standard_code: string; source_org: string; source_title: string; claim_snapshot: string }>(
+      `SELECT kb_entry_id, standard_code, source_org, source_title, claim_snapshot
+         FROM content_article_kb_citation
+        WHERE tenant_id = $1::uuid AND article_id = $2::uuid`,
+      [tenantId, articleId],
+    ),
+  ])
   const reviewed = buildArticlePage(
     article,
     facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key })),
+    kbRows.rows.map((k) => ({
+      kbEntryId: k.kb_entry_id,
+      standardCode: k.standard_code,
+      sourceOrg: k.source_org,
+      sourceTitle: k.source_title,
+      claimSnapshot: k.claim_snapshot,
+    })),
   )
   return showsReviewedArticle(live.document, reviewed) ? live.releaseId : null
 }
 
-export async function readTenantSite(tx: Tx, tenantId: string): Promise<{ readonly defaultLocale: SiteLocale; readonly locales: readonly string[] } | null> {
-  const res = await tx.query<{ default_locale: SiteLocale; locales: string[] }>('SELECT default_locale, locales FROM site WHERE tenant_id = $1::uuid', [
-    tenantId,
-  ])
+export async function readTenantSite(
+  tx: Tx,
+  tenantId: string,
+): Promise<{ readonly siteId: string; readonly defaultLocale: SiteLocale; readonly locales: readonly string[] } | null> {
+  const res = await tx.query<{ id: string; default_locale: SiteLocale; locales: string[] }>(
+    'SELECT id::text AS id, default_locale, locales FROM site WHERE tenant_id = $1::uuid ORDER BY created_at LIMIT 1',
+    [tenantId],
+  )
   const row = res.rows[0]
-  return row ? { defaultLocale: row.default_locale, locales: row.locales } : null
+  return row ? { siteId: row.id, defaultLocale: row.default_locale, locales: row.locales } : null
+}
+
+export async function readTenantIndustryPack(tx: Tx, tenantId: string): Promise<string | null> {
+  const res = await tx.query<{ industry_pack: string | null }>('SELECT industry_pack FROM tenant WHERE id = $1::uuid', [tenantId])
+  return res.rows[0]?.industry_pack ?? null
+}
+
+/** F6-06 将一篇长文拆解成 LinkedIn / Facebook / X 三条平台定制化社媒草稿 */
+export function splitArticleIntoSocialPosts(article: {
+  readonly title: string
+  readonly summary: string
+  readonly bodyMarkdown: string
+  readonly slug: string
+  readonly locale: string
+  readonly contentKind: string
+}): readonly { readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'; readonly postCopy: string }[] {
+  const lines = article.bodyMarkdown
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^#{1,6}\s+|^[-*]\s+/, '').trim())
+    .filter((line) => line.length >= 12 && line !== article.summary.trim())
+  const keyPoint = lines[0] ?? article.summary.trim()
+  const secondPoint = lines[1] ?? ''
+  const path = `/${article.locale}/resources/${article.slug}`
+  const isZh = article.locale === 'zh-CN'
+
+  const linkedinCopy = isZh
+    ? `【工程选型洞察】${article.title}\n\n${article.summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${path}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
+    : `[B2B Engineering Guide] ${article.title}\n\n${article.summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${path}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
+
+  const facebookCopy = isZh
+    ? `${article.title}\n\n${article.summary}\n了解项目选型要点与标准依据：${path}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`
+    : `${article.title}\n\n${article.summary}\nExplore practical specification criteria and project guidance: ${path}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`
+
+  // F2-06（决策 51）：X 帖子不带外链，专注提炼高密度观点
+  const rawX = isZh ? `${article.title} — ${keyPoint} #外贸制造 #工程选型` : `${article.title} — ${keyPoint} #B2BManufacturing #EngineeringSpecs`
+  const xCopy = rawX.length > 275 ? `${rawX.slice(0, 272)}...` : rawX
+
+  return [
+    { platform: 'LINKEDIN', postCopy: linkedinCopy.slice(0, 3000) },
+    { platform: 'FACEBOOK', postCopy: facebookCopy.slice(0, 2000) },
+    { platform: 'X', postCopy: xCopy },
+  ]
+}
+
+export function defaultTemplateForCampaignType(campaignType: string): CampaignTemplateKey {
+  if (campaignType === 'TRADE_SHOW' || campaignType === 'EVENT_PROMO') return 'TRADE_SHOW_BOOTH'
+  if (campaignType === 'PROMOTION') return 'SEASONAL_PROMO'
+  return 'PRODUCT_LAUNCH'
+}
+
+export function buildCampaignTrackingUrl(params: {
+  readonly landingSlug: string
+  readonly utmSource: string
+  readonly utmMedium: string
+  readonly utmCampaign: string
+}): string {
+  const qs = new URLSearchParams({
+    utm_source: params.utmSource,
+    utm_medium: params.utmMedium,
+    utm_campaign: params.utmCampaign,
+  })
+  return `/lp/${params.landingSlug}?${qs.toString()}`
+}
+
+/** F8-02 按活动模板构建专属落地页（严格采用 coreRegistry 标准区块，无硬编码未证实数值/证书） */
+export function buildCampaignLandingPage(params: {
+  readonly templateKey: CampaignTemplateKey
+  readonly headline: string
+  readonly campaignName: string
+  readonly offerCta: string
+}): PageData {
+  const clampText = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
+  const headline = clampText(params.headline.trim() || params.campaignName.trim(), 90)
+  const title = clampText(`${headline} | ${params.campaignName}`, 120)
+
+  if (params.templateKey === 'TRADE_SHOW_BOOTH') {
+    return {
+      root: { props: { title } },
+      content: [
+        {
+          type: 'Hero',
+          props: {
+            id: 'lp-hero',
+            _v: 1,
+            eyebrow: 'Trade Show Exhibition & On-Site Engineering Desk',
+            headline,
+            subheadline: 'Reserve a booth walkthrough, inspect sample assemblies in person, and review your project BOM with our engineers.',
+            media: { kind: 'none' },
+            primaryAction: { label: 'Book Booth Meeting', link: { kind: 'inquiry' } },
+            align: 'start',
+          },
+        },
+        {
+          type: 'FeatureStrip',
+          props: {
+            id: 'lp-features',
+            _v: 1,
+            items: [
+              { icon: 'calendar', title: 'Scheduled Booth Walkthrough', text: 'Pre-booked meeting slot with export engineering leads.' },
+              { icon: 'package', title: 'Live Sample Kit Review', text: 'Hands-on mechanical, optical, and finish evaluation at the booth.' },
+              { icon: 'handshake', title: 'Tailored RFQ Follow-Up', text: 'Structured bill-of-materials quotation after your visit.' },
+            ],
+          },
+        },
+        {
+          type: 'CtaBanner',
+          props: {
+            id: 'lp-cta',
+            _v: 1,
+            headline: clampText(params.offerCta || 'Reserve Your Trade Show Meeting Slot', 90),
+            text: 'Leave your visiting schedule and product interests below so we prepare matching samples.',
+            action: { label: 'Reserve Slot', link: { kind: 'inquiry' } },
+          },
+        },
+        {
+          type: 'InquiryForm',
+          props: {
+            id: 'lp-inquiry-form',
+            _v: 1,
+            title: 'Book Trade Show Booth Appointment',
+            extraFields: ['company', 'country', 'phone'],
+            submitLabel: 'Confirm Booth Request',
+            successMessage: 'Thank you. Our exhibition team will confirm your meeting slot shortly.',
+            consentText: 'By submitting this form you agree that we process your contact details to coordinate your booth appointment.',
+          },
+        },
+      ],
+    } as unknown as PageData
+  }
+
+  if (params.templateKey === 'SEASONAL_PROMO') {
+    return {
+      root: { props: { title } },
+      content: [
+        {
+          type: 'Hero',
+          props: {
+            id: 'lp-hero',
+            _v: 1,
+            eyebrow: 'Scheduled Production Window & Volume Allocation',
+            headline,
+            subheadline: 'Lock priority production scheduling and consolidated container dispatch for upcoming procurement cycles.',
+            media: { kind: 'none' },
+            primaryAction: { label: 'Request Promo Quote', link: { kind: 'inquiry' } },
+            align: 'start',
+          },
+        },
+        {
+          type: 'FeatureStrip',
+          props: {
+            id: 'lp-features',
+            _v: 1,
+            items: [
+              { icon: 'clock', title: 'Priority Production Window', text: 'Reserved line scheduling during peak export season.' },
+              { icon: 'ship', title: 'Consolidated Export Dispatch', text: 'Flexible FOB and CIF container loading coordination.' },
+              { icon: 'shield-check', title: 'Pre-Shipment QC Protocol', text: 'Documented batch inspection prior to warehouse release.' },
+            ],
+          },
+        },
+        {
+          type: 'Faq',
+          props: {
+            id: 'lp-faq',
+            _v: 1,
+            title: 'Promotion & Order Allocation FAQ',
+            items: [
+              {
+                question: 'How do we lock pricing within the promotional window?',
+                answer: {
+                  blocks: [
+                    {
+                      type: 'p',
+                      children: [
+                        { text: 'Submit your target SKU list and estimated volume before the campaign end date to receive a formal validity-bound quotation.' },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+        {
+          type: 'InquiryForm',
+          props: {
+            id: 'lp-inquiry-form',
+            _v: 1,
+            title: 'Request Promotional Quotation',
+            extraFields: ['company', 'country', 'quantity'],
+            submitLabel: 'Request Promo Pricing',
+            successMessage: 'Thank you. Our sales team will send your promotional quotation shortly.',
+            consentText: 'By submitting this form you agree that we process your contact details to prepare your quotation.',
+          },
+        },
+      ],
+    } as unknown as PageData
+  }
+
+  return {
+    root: { props: { title } },
+    content: [
+      {
+        type: 'Hero',
+        props: {
+          id: 'lp-hero',
+          _v: 1,
+          eyebrow: 'New Product Series Launch',
+          headline,
+          subheadline: 'Explore architectural specifications, photometric and engineering documentation, and request evaluation samples.',
+          media: { kind: 'none' },
+          primaryAction: { label: 'Request Datasheet & Sample', link: { kind: 'inquiry' } },
+          align: 'start',
+        },
+      },
+      {
+        type: 'FeatureStrip',
+        props: {
+          id: 'lp-features',
+          _v: 1,
+          items: [
+            { icon: 'sparkles', title: 'Next-Gen Series Architecture', text: 'Engineered for commercial and industrial project specifications.' },
+            { icon: 'ruler', title: 'Complete Technical Package', text: 'Dimensional drawings, wiring diagrams, and test files ready.' },
+            { icon: 'cog', title: 'OEM & Project Customization', text: 'Configurable finishes, optics, and packaging options.' },
+          ],
+        },
+      },
+      {
+        type: 'RichText',
+        props: {
+          id: 'lp-overview',
+          _v: 1,
+          width: 'normal',
+          content: {
+            blocks: [
+              { type: 'h', level: 2, children: [{ text: 'Built for Commercial Project Procurement' }] },
+              {
+                type: 'p',
+                children: [
+                  {
+                    text: `${params.campaignName}: ${params.offerCta || 'Request engineering datasheets, sample kits, and formal FOB quotation.'}`,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      {
+        type: 'InquiryForm',
+        props: {
+          id: 'lp-inquiry-form',
+          _v: 1,
+          title: 'Request New Product Sample & Datasheet',
+          extraFields: ['company', 'country', 'quantity'],
+          submitLabel: 'Send Sample Inquiry',
+          successMessage: 'Thank you. Our engineering team will share the datasheet and sample quotation shortly.',
+          consentText: 'By submitting this form you agree that we process your contact details to respond to your inquiry.',
+        },
+      },
+    ],
+  } as unknown as PageData
+}
+
+/** F8-02 生成与活动落地页配套的一组社媒帖子（含统一 UTM 追踪参数；X 遵照决策 51 为纯文案） */
+export function buildCampaignSocialBundle(params: {
+  readonly campaignName: string
+  readonly campaignType: string
+  readonly templateKey: CampaignTemplateKey
+  readonly headline: string
+  readonly landingSlug: string
+  readonly utmSource: string
+  readonly utmMedium: string
+  readonly utmCampaign: string
+  readonly startDate: string
+  readonly endDate: string
+}): readonly CampaignSocialPostItem[] {
+  const canonicalUrl = buildCampaignTrackingUrl({
+    landingSlug: params.landingSlug,
+    utmSource: params.utmSource,
+    utmMedium: params.utmMedium,
+    utmCampaign: params.utmCampaign,
+  })
+  const linkedinUrl = buildCampaignTrackingUrl({
+    landingSlug: params.landingSlug,
+    utmSource: 'linkedin',
+    utmMedium: params.utmMedium,
+    utmCampaign: params.utmCampaign,
+  })
+  const facebookUrl = buildCampaignTrackingUrl({
+    landingSlug: params.landingSlug,
+    utmSource: 'facebook',
+    utmMedium: params.utmMedium,
+    utmCampaign: params.utmCampaign,
+  })
+
+  const tagLabel =
+    params.campaignType === 'TRADE_SHOW' || params.templateKey === 'TRADE_SHOW_BOOTH'
+      ? 'Trade Show Invitation'
+      : params.campaignType === 'PROMOTION' || params.templateKey === 'SEASONAL_PROMO'
+        ? 'Seasonal Procurement Window'
+        : 'New Product Launch'
+
+  return [
+    {
+      platform: 'LINKEDIN',
+      trackingUrl: linkedinUrl,
+      copy: `[${tagLabel}] ${params.headline}\nCampaign window: ${params.startDate} → ${params.endDate}\nExplore specifications & submit RFQ: ${linkedinUrl}`,
+    },
+    {
+      platform: 'FACEBOOK',
+      trackingUrl: facebookUrl,
+      copy: `${params.campaignName} — ${params.headline} (${params.startDate} to ${params.endDate}). View details & request quotation: ${facebookUrl}`,
+    },
+    {
+      platform: 'X',
+      trackingUrl: canonicalUrl,
+      copy: `${params.headline} | ${params.campaignName} (${params.startDate} → ${params.endDate}) #B2BSourcing #DirectManufacturer`.slice(0, 275),
+    },
+  ]
 }
