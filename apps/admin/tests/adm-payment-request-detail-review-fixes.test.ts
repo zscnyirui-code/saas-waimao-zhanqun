@@ -96,14 +96,11 @@ describe('#83 payment request detail page: review fixes', () => {
       const res = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM audit_log WHERE target_id = $1::uuid AND action LIKE '%share%'`, [requestId])
       return res.rows[0]?.n
     })
-  const recordWire = async (amountMinor: string, bankReference: string) => {
+  const recordWire = async (amountMinor: string, bankReference: string, requestId = WIRE_PARTIAL) => {
     ctx.session = A
     const res = await markOffline(
-      post(
-        `/api/payment-requests/${WIRE_PARTIAL}/mark-offline`,
-        JSON.stringify({ bankReference, receivedAmountMinor: amountMinor, note: 'Seen on statement' }),
-      ),
-      { params: Promise.resolve({ requestId: WIRE_PARTIAL }) },
+      post(`/api/payment-requests/${requestId}/mark-offline`, JSON.stringify({ bankReference, receivedAmountMinor: amountMinor, note: 'Seen on statement' })),
+      { params: Promise.resolve({ requestId }) },
     )
     expect(res.status).toBe(200)
   }
@@ -263,6 +260,40 @@ describe('#83 payment request detail page: review fixes', () => {
     expect(amountFor('Reconciled Amount')).toBe('USD 1,000.00')
     expect(get('[data-timeline-step="PAID"]').getAttribute('data-timeline-status')).toBe('completed')
     expect(host.textContent).not.toContain('Partially Paid')
+  })
+
+  const refreshNow = async () => {
+    const refresh = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Refresh status now')
+    if (!refresh) throw new Error('missing refresh button')
+    await click(refresh)
+  }
+
+  it('"Refresh status now" shows a partial payment recorded elsewhere', async () => {
+    await open(A, WIRE)
+    expect(amountFor('Outstanding Balance')).toBe('USD 1,000.00')
+
+    await recordWire('40000', 'SWIFT-REVIEW-003', WIRE)
+    await refreshNow()
+    await waitFor(() => expect(amountFor('Outstanding Balance')).toBe('USD 600.00'))
+    expect(amountFor('Reconciled Amount')).toBe('USD 400.00')
+  })
+
+  it('"Refresh status now" on a request disputed since it was opened shows what a reload shows', async () => {
+    await open(C, PSP)
+    expect(amountFor('Reconciled Amount')).toBe('USD 0.00')
+
+    await tdb.admin.exec(`
+      SET ROLE app_platform;
+      UPDATE payment_request SET status = 'PROCESSING' WHERE id = '${PSP}';
+      UPDATE payment_request SET status = 'SUCCEEDED' WHERE id = '${PSP}';
+      INSERT INTO dispute (tenant_id, payment_request_id, provider, provider_dispute_id, currency, amount_minor, opened_at)
+        VALUES ('${C.tenantId}', '${PSP}', 'AIRWALLEX', 'dp_review_1', 'USD', 60000, now());
+      UPDATE payment_request SET status = 'DISPUTED' WHERE id = '${PSP}';
+      RESET ROLE;
+    `)
+    await refreshNow()
+    await waitFor(() => expect(amountFor('Reconciled Amount')).toBe('USD 600.00'))
+    expect(amountFor('Outstanding Balance')).toBe('USD 0.00')
   })
 
   it('Copy Link puts the stored URL on the clipboard byte for byte, including a UUID in it', async () => {

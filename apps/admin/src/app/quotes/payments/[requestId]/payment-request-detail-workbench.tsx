@@ -281,12 +281,24 @@ export function PaymentRequestDetailWorkbench({
       if (!livePr || typeof livePr.status !== 'string') return
       const liveStatus: string = livePr.status
 
+      // 状态接口不返回已收金额：未结清时读详情接口，与页面加载同源。
+      let livePaid = livePr.paidMinor
+      if (livePaid === undefined && liveStatus !== 'SUCCEEDED') {
+        const detail = await fetch(`/api/payment-requests/${encodeURIComponent(requestId)}`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        })
+        // 详情读取失败时保留页面上的旧数据，不拼出金额对不上的状态。
+        if (!detail.ok && detail.status !== 404 && detail.status !== 501) return
+        if (detail.ok) livePaid = ((await detail.json()) as StatusRoutePayload).paymentRequest?.paidMinor
+      }
+
       setSnapshot((prev) => {
         if (!prev.paymentRequest) return prev
         const current = prev.paymentRequest
         const nextAmount = livePr.amountMinor !== undefined ? toMinorBigInt(livePr.amountMinor) : current.amountMinor
-        // 状态接口不返回已收金额：已结清时按单据全额，否则沿用页面上的已收金额。
-        const rawNextPaid = livePr.paidMinor !== undefined ? toMinorBigInt(livePr.paidMinor) : liveStatus === 'SUCCEEDED' ? nextAmount : current.paidMinor
+        // 已结清时按单据全额；详情接口未接入时沿用页面上的已收金额。
+        const rawNextPaid = livePaid !== undefined ? toMinorBigInt(livePaid) : liveStatus === 'SUCCEEDED' ? nextAmount : current.paidMinor
         const nextStatus = normalizeLifecycleStatus(liveStatus, nextAmount, rawNextPaid)
         const nextPaid = nextStatus === 'SUCCEEDED' && rawNextPaid === 0n ? nextAmount : rawNextPaid
         const nextRemaining = nextAmount > nextPaid ? nextAmount - nextPaid : 0n
