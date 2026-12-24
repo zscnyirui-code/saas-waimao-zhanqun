@@ -66,6 +66,8 @@ beforeAll(async () => {
     }
   })
   const runtime = createPlatformBackendRuntime()
+  // 人机验证走外部服务，这里固定放行。
+  Object.assign(runtime.adapters.turnstile, { verifyToken: async () => ({ verified: true }) })
   const html = (lang: string, head = '') => ({
     content: `<!doctype html><html lang="${lang}"><head>${head}</head><body><p>ok</p></body></html>`,
     contentType: 'text/html; charset=utf-8',
@@ -93,6 +95,28 @@ afterAll(async () => {
 })
 
 describe('buyer site events', () => {
+  it('records one form submit for an accepted inquiry and none for a honeypot hit', async () => {
+    const send = (extra: Record<string, string>) =>
+      call(
+        1,
+        '/_api/inquiry',
+        { 'content-type': 'application/x-www-form-urlencoded', referer: `https://${hosts[0]}/products/lamp`, origin: `https://${hosts[0]}` },
+        new URLSearchParams({
+          name: 'Buyer',
+          email: 'buyer@example.test',
+          message: 'Please quote 100 pieces.',
+          consent: 'on',
+          'cf-turnstile-response': 'token-0001',
+          ...extra,
+        }).toString(),
+      )
+    expect((await send({})).status).toBe(202)
+    expect((await send({ honeypot: 'https://spam.example', email: 'bot@example.test' })).status).toBe(202)
+    expect((await stored(1)).filter((e) => e.event_type === 'FORM_SUBMIT')).toEqual([
+      { event_type: 'FORM_SUBMIT', page_path: '/products/lamp', locale: null, product_id: null },
+    ])
+  })
+
   it('records a product view and a language switch, and adds the click script to pages', async () => {
     const page = await call(1, '/products/lamp')
     expect(page.status).toBe(200)
@@ -100,7 +124,7 @@ describe('buyer site events', () => {
     expect((await call(1, '/_api/events.js')).body).toContain('sendBeacon')
     await call(1, '/zh-CN', { referer: `https://${hosts[0]}/` })
     await call(1, '/', { referer: 'https://elsewhere.example/zh-CN' })
-    expect(await stored(1)).toEqual([
+    expect((await stored(1)).filter((e) => e.event_type !== 'FORM_SUBMIT')).toEqual([
       { event_type: 'LOCALE_SWITCH', page_path: '/zh-CN', locale: 'zh-CN', product_id: null },
       { event_type: 'PRODUCT_VIEW', page_path: '/products/lamp', locale: 'en', product_id: PRODUCT },
     ])

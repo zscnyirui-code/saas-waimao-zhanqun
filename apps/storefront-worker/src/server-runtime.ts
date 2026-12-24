@@ -31,6 +31,7 @@ import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_
 import { createStorefrontWorker } from './index.ts'
 import {
   analyticsRejected,
+  hitHoneypot,
   pageEvents,
   parseClientEvent,
   SITE_EVENTS_PATH,
@@ -503,6 +504,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
 
   const server = createServer((req, res) => {
     let liveReq: Request | null = null
+    let inquiryCopy: Request | null = null
     toLiveFetchRequest(req, maxBodyBytes)
       .then((request) => {
         liveReq = request
@@ -530,19 +532,14 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             { noindex: true },
           )
         }
+        if (pgEdge && request.method === 'POST' && pathname === '/_api/inquiry') inquiryCopy = request.clone()
         return worker.fetch(request)
       })
       .then(async (response) => {
-        // 询盘收下并给了回执才算一次表单提交（蜜罐与垃圾拦截的应答没有回执）。
-        if (pgEdge && liveReq && response.status === 202 && new URL(liveReq.url).pathname === '/_api/inquiry') {
-          const receipt = (await response
-            .clone()
-            .json()
-            .catch(() => null)) as { receiptRef?: unknown } | null
+        // 询盘被收下（202）且没有命中蜜罐才算一次表单提交。
+        if (liveReq && inquiryCopy && response.status === 202 && !(await hitHoneypot(inquiryCopy))) {
           const from = URL.parse(liveReq.headers.get('referer') ?? '')
-          if (receipt?.receiptRef) {
-            void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
-          }
+          void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
         }
         if (
           pgEdge &&

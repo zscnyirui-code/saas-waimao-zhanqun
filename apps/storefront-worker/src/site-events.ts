@@ -74,3 +74,17 @@ export function pageEvents(input: { html: string; pathname: string; host: string
   }
   return { locale, productId: pageId && UUID_RE.test(pageId) ? pageId : null, localeSwitched }
 }
+
+/** 蜜罐命中的提交对外应答与收下的一样，所以要看请求本身：填了蜜罐字段的不算一次表单提交。读不出时按命中处理。 */
+export async function hitHoneypot(request: Request): Promise<boolean> {
+  try {
+    if (request.headers.get('content-type')?.includes('application/json')) {
+      const body = (await request.json()) as { honeypot?: unknown; honeypotValue?: unknown }
+      return Boolean(body.honeypot || body.honeypotValue)
+    }
+    const form = await request.formData()
+    return Boolean(form.get('honeypot') || form.get('honeypotValue'))
+  } catch {
+    return true
+  }
+}
