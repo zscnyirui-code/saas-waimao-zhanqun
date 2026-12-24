@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MODEL-ROUTING-REAL",
+      "title": "Model routing saves real choices; one AI consent page",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "An owner chooses a registered model per task and it survives reload, refusals say why, sales are read-only; /settings/ai/consent opens the one signed consent record"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MODEL-ROUTING-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MODEL-ROUTING-REAL",
+      "title": "Model routing saves real choices; one AI consent page",
+      "summary": "Model choices per task are now saved, and the older AI consent page opens the one real consent page."
+    }
+  ]
+}
