@@ -284,7 +284,7 @@ export type BrandReviewState =
   | { readonly status: 'brand_saved'; readonly receiptId?: string }
   | { readonly status: 'brand_denied'; readonly reason: string }
   | { readonly status: 'write_unconnected'; readonly httpStatus: number }
-  | { readonly status: 'submit_failed'; readonly errorKind: 'login' | 'forbidden' | 'unavailable' }
+  | { readonly status: 'submit_failed'; readonly errorKind: 'login' | 'forbidden' | 'invalid' | 'conflict' | 'unavailable' }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
@@ -313,6 +313,12 @@ export function resolveBrandReviewFromPatch(httpStatus: number, payload: unknown
     return { status: 'brand_saved', receiptId }
   }
 
+  if (httpStatus === 400) {
+    return { status: 'submit_failed', errorKind: 'invalid' }
+  }
+  if (httpStatus === 409) {
+    return { status: 'submit_failed', errorKind: 'conflict' }
+  }
   if (httpStatus === 401) {
     return { status: 'submit_failed', errorKind: 'login' }
   }
