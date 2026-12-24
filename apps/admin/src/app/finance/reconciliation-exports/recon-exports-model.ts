@@ -31,6 +31,8 @@ export interface SettlementReportItemInput {
   readonly refundMinor?: bigint | number | string
   readonly feeMinor?: bigint | number | string
   readonly netMinor?: bigint | number | string | null
+  /** The payment provider has not reported a fee for part of this amount: feeMinor holds only the known part. */
+  readonly feeUnknown?: boolean
   readonly transactionCount?: number
   readonly counterpartyLabel?: string | null
   readonly sourceMode?: ReconSourceChannelMode | string
@@ -47,6 +49,7 @@ export interface NormalizedSettlementItem {
   readonly refundMinor: bigint
   readonly feeMinor: bigint
   readonly netMinor: bigint
+  readonly feeUnknown?: boolean
   readonly transactionCount: number
   readonly counterpartyLabel: string
   readonly sourceMode: ReconSourceChannelMode
@@ -68,6 +71,13 @@ export interface CurrencySummaryBucket {
   readonly refundMinor: bigint
   readonly feeMinor: bigint
   readonly netMinor: bigint
+  readonly feeUnknown?: boolean
+}
+
+export interface UnknownFeeCopy {
+  readonly fee: string
+  readonly partialFee: string
+  readonly net: string
 }
 
 export interface CsvPreviewTable {
@@ -336,6 +346,7 @@ export function normalizeSettlementItem(input: SettlementReportItemInput, option
     refundMinor,
     feeMinor,
     netMinor,
+    ...(input.feeUnknown === true ? { feeUnknown: true } : {}),
     transactionCount: rawTxnCount,
     counterpartyLabel,
     sourceMode,
@@ -381,6 +392,7 @@ export function normalizeSettlementsListPayload(payload: unknown, options?: { re
           refundMinor: (entry.refundMinor as bigint | number | string | undefined) ?? 0n,
           feeMinor: (entry.feeMinor as bigint | number | string | undefined) ?? 0n,
           netMinor: (entry.netMinor as bigint | number | string | null | undefined) ?? null,
+          feeUnknown: entry.feeUnknown === true,
           transactionCount: typeof entry.transactionCount === 'number' ? entry.transactionCount : undefined,
           counterpartyLabel: typeof entry.counterpartyLabel === 'string' ? entry.counterpartyLabel : null,
           sourceMode: typeof entry.sourceMode === 'string' ? entry.sourceMode : undefined,
@@ -427,10 +439,15 @@ export function summarizeSettlementsByCurrency(items: readonly NormalizedSettlem
       refundMinor: bigint
       feeMinor: bigint
       netMinor: bigint
+      feeUnknown?: boolean
     }
   >()
 
+  // A month row repeats the money of its day rows, so it is added only when those are not listed.
+  const dayMonths = new Set(items.filter((i) => i.periodType === 'daily').map((i) => `${i.currency}:${i.billingPeriod.slice(0, 7)}`))
+
   for (const item of items) {
+    if (item.periodType === 'monthly' && dayMonths.has(`${item.currency}:${item.billingPeriod}`)) continue
     const existing = map.get(item.currency)
     if (existing) {
       existing.reportCount += 1
@@ -439,6 +456,7 @@ export function summarizeSettlementsByCurrency(items: readonly NormalizedSettlem
       existing.refundMinor += item.refundMinor
       existing.feeMinor += item.feeMinor
       existing.netMinor += item.netMinor
+      if (item.feeUnknown) existing.feeUnknown = true
     } else {
       map.set(item.currency, {
         reportCount: 1,
@@ -447,6 +465,7 @@ export function summarizeSettlementsByCurrency(items: readonly NormalizedSettlem
         refundMinor: item.refundMinor,
         feeMinor: item.feeMinor,
         netMinor: item.netMinor,
+        ...(item.feeUnknown ? { feeUnknown: true } : {}),
       })
     }
   }
@@ -459,7 +478,20 @@ export function summarizeSettlementsByCurrency(items: readonly NormalizedSettlem
     refundMinor: bucket.refundMinor,
     feeMinor: bucket.feeMinor,
     netMinor: bucket.netMinor,
+    ...(bucket.feeUnknown ? { feeUnknown: true } : {}),
   }))
+}
+
+/** An unreported provider fee is never shown as zero, and the net figure says that it does not include it. */
+export function withUnknownFee(
+  text: string,
+  amounts: { readonly feeMinor: bigint; readonly feeUnknown?: boolean },
+  copy: UnknownFeeCopy,
+  kind: 'fee' | 'net',
+): string {
+  if (!amounts.feeUnknown) return text
+  if (kind === 'net') return copy.net.replace('{amount}', text)
+  return amounts.feeMinor === 0n ? copy.fee : copy.partialFee.replace('{amount}', text)
 }
 
 export function buildSettlementCsvPreview(
@@ -468,9 +500,13 @@ export function buildSettlementCsvPreview(
     readonly headers: readonly string[]
     readonly periodLabels: Readonly<Record<ReconPeriodType, string>>
     readonly internalLedgerLabel: string
+    readonly unknownFee?: UnknownFeeCopy
   },
 ): CsvPreviewTable {
   const safeHeaders = options.headers.map((header) => sanitizeCsvCell(redactRawUuids(header, 'HDR')))
+
+  const unknown = (text: string, item: NormalizedSettlementItem, kind: 'fee' | 'net') =>
+    options.unknownFee ? withUnknownFee(text, item, options.unknownFee, kind) : text
 
   const allRows: string[][] = items.map((item) => {
     const clearingText = item.externalClearingRef ? redactRawUuids(item.externalClearingRef, 'CLR') : options.internalLedgerLabel
@@ -481,8 +517,8 @@ export function buildSettlementCsvPreview(
       sanitizeCsvCell(item.currency),
       sanitizeCsvCell(formatMinorToCsvAmount(item.grossMinor, item.currency)),
       sanitizeCsvCell(formatMinorToCsvAmount(item.refundMinor, item.currency)),
-      sanitizeCsvCell(formatMinorToCsvAmount(item.feeMinor, item.currency)),
-      sanitizeCsvCell(formatMinorToCsvAmount(item.netMinor, item.currency)),
+      sanitizeCsvCell(unknown(formatMinorToCsvAmount(item.feeMinor, item.currency), item, 'fee')),
+      sanitizeCsvCell(unknown(formatMinorToCsvAmount(item.netMinor, item.currency), item, 'net')),
       sanitizeCsvCell(redactRawUuids(item.counterpartyLabel, 'ORD')),
       sanitizeCsvCell(redactRawUuids(clearingText, 'CLR')),
     ]
@@ -575,7 +611,8 @@ export function normalizeExportJobPayload(params: {
       generatedAt,
       filterSnapshot,
       internalLedgerOnly,
-      csvContent: fallbackPreview.csvText,
+      // The receipt's digest and row count describe the server's file, so that file is what gets downloaded.
+      csvContent: typeof record.csv === 'string' && record.csv ? record.csv : fallbackPreview.csvText,
       downloadFilename: buildSafeExportFilename(exportRef, filterSnapshot),
     },
   }

@@ -26,6 +26,8 @@ const config: NextConfig = {
   // 数据库驱动只在服务端用，不打进包里
   serverExternalPackages: ['tesseract.js', 'pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
   poweredByHeader: false,
+  // proxy 默认只缓冲请求体的前 10 MB，超出部分会被截掉；素材直传上限是 20 MB
+  experimental: { proxyClientMaxBodySize: '21mb' },
   reactStrictMode: true,
   // 后台不用 Next 自带的图片优化（素材经素材服务与 CDN 处理），运行时也就不加载 sharp/libvips（许可豁免见 tools/accept/license-waivers.json）
   images: { unoptimized: true },
