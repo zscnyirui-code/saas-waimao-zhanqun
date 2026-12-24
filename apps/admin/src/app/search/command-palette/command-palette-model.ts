@@ -626,6 +626,14 @@ function normalizeGroupId(rawGroup: unknown, safeHref: string): CommandGroupId {
   return 'navigation'
 }
 
+const OPEN_RESULT_PATHS: Readonly<Record<string, string>> = { inquiry: '/inquiries', contact: '/customers', quote: '/quotes' }
+
+/** Shows where a record result leads instead of its reference */
+function displayPathFor(href: string): string {
+  const kind = href.match(/^\/search\/command-palette\/open\/([a-z]+)\//)?.[1]
+  return (kind && OPEN_RESULT_PATHS[kind]) || href.replace(/#.*$/, '')
+}
+
 function extractRawItemsList(payload: unknown): readonly unknown[] {
   if (Array.isArray(payload)) return payload
   if (payload && typeof payload === 'object') {
@@ -681,7 +689,7 @@ export function resolveRemoteSearchHttp(
       id: redactRawUuids(rawIdStr, 'REF').replace(/[^A-Za-z0-9_-]/g, '-'),
       group: normalizeGroupId(record.group, safeFinalHref),
       href: safeFinalHref,
-      displayPath: safeFinalHref,
+      displayPath: displayPathFor(safeFinalHref),
       title: redactRawUuids(rawTitleStr, 'REF'),
       subtitle: redactRawUuids(rawSubtitleStr, 'REF'),
       keywords: [redactRawUuids(rawTitleStr, 'REF'), redactRawUuids(rawSubtitleStr, 'REF'), safeFinalHref],

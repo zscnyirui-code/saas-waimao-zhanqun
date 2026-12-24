@@ -25,6 +25,7 @@ export default async function CustomersDirectoryPage({ searchParams }: { searchP
   const copy = locale === 'en' ? enMessages : zhMessages
   const scopeKey = buildDirectoryScopeKey(session.tenantId, session.userId, locale)
   const rawJobParam = resolvedSearch.importJobId ?? resolvedSearch.jobId
+  const initialCompany = typeof resolvedSearch.company === 'string' ? resolvedSearch.company.trim().slice(0, 200) : ''
   const initialImportJobId = typeof rawJobParam === 'string' && rawJobParam.trim() ? rawJobParam.trim() : null
 
   return (
@@ -57,7 +58,13 @@ export default async function CustomersDirectoryPage({ searchParams }: { searchP
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <ContactsDirectoryWorkbench key={scopeKey} locale={locale} activeTenantId={session.tenantId} initialImportJobId={initialImportJobId} />
+          <ContactsDirectoryWorkbench
+            key={`${scopeKey}:${initialCompany}`}
+            locale={locale}
+            activeTenantId={session.tenantId}
+            initialImportJobId={initialImportJobId}
+            initialCompany={initialCompany}
+          />
         )}
       </div>
     </AppShell>
