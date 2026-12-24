@@ -51,6 +51,8 @@ export const ALLOWED_INDEXING_STATUSES = [
 ] as const
 export type IndexingStatus = (typeof ALLOWED_INDEXING_STATUSES)[number]
 
+// Merchant bulk exports read one complete tenant-scoped statement snapshot.
+// Stable unique tie-breakers keep equal timestamps deterministic; no silent row cap.
 export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
   facts: `SELECT f.id::text AS id,
                  f.subject_type,
@@ -64,11 +66,10 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
                  f.created_at
             FROM fact f
            WHERE f.tenant_id = $1::uuid
-           ORDER BY f.created_at DESC, f.id DESC
-           LIMIT 1000`,
-  products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+           ORDER BY f.created_at DESC, f.id DESC`,
+  products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
   inquiries:
-    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
   customers: `SELECT c.id::text AS id,
                      COALESCE(c.name, '') AS name,
                      COALESCE(c.email, '') AS email,
@@ -82,8 +83,7 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
                 FROM contact c
                 LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
                WHERE c.tenant_id = $1::uuid
-               ORDER BY c.created_at DESC, c.id DESC
-               LIMIT 1000`,
+               ORDER BY c.created_at DESC, c.id DESC`,
   ledger: `SELECT entry_id, ledger_source, kind, currency, amount_micros, balance_after_micros,
                   gross_minor, net_minor, settlement_status, reference, created_at
              FROM (
@@ -115,12 +115,11 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
                  FROM ledger_entry le
                 WHERE le.tenant_id = $1::uuid
              ) combined
-            ORDER BY created_at DESC, entry_id DESC
-            LIMIT 1000`,
+            ORDER BY created_at DESC, entry_id DESC, ledger_source DESC`,
   quotes:
-    'SELECT number, kind, status, currency, total_minor::text AS total_minor, incoterm, created_at FROM quote WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+    'SELECT number, kind, status, currency, total_minor::text AS total_minor, incoterm, created_at FROM quote WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
   'trade-show-leads':
-    'SELECT buyer_name, buyer_company, buyer_email, buyer_country, country_verified, source_method, created_at FROM trade_show_lead WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+    'SELECT buyer_name, buyer_company, buyer_email, buyer_country, country_verified, source_method, created_at FROM trade_show_lead WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
 }
 
 export function csvCell(raw: string): string {
