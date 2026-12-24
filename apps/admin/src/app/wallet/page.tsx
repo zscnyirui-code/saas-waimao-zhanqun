@@ -4,6 +4,7 @@ import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
 import { requireSession } from '@/server/session'
 import { loadPaymentSandbox, loadWalletOverview } from '@/server/wallet-overview'
 import { SandboxChargeButton } from './sandbox-charge-button'
+import { SandboxWeeklyReportButton } from './sandbox-weekly-report-button'
 import topupEn from './topup/messages.en.json'
 import topupZh from './topup/messages.zh-CN.json'
 
@@ -22,6 +23,7 @@ export default async function WalletPage() {
           <p className="type-h3 text-ink">{sandbox.noticeTitle}</p>
           <p className="type-caption text-ink">{sandbox.noticeBody}</p>
           <SandboxChargeButton copy={sandbox} locale={locale} />
+          <SandboxWeeklyReportButton locale={locale} scope={`${session.tenantId}:${session.userId}`} />
         </div>
       ) : null}
       <OpsWalletWorkbench locale={locale} defaultTab="overview" overview={await loadWalletOverview(session)} sandboxTopup={sandboxAllowed} />
