@@ -55,6 +55,7 @@ export interface MerchantQuoteSummaryView {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  readonly milestoneCount?: number
   /** 只有列表读取才带：关联询盘或联系人的买家 */
   readonly customerName?: string | null
   /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */

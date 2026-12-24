@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0a9636fe1f071c37b5d7e6ac47fd310ffcb4e010020339094496c0cbb65aaf27",
+  "head": "d73e79896d0494dd4787166ee026783cb0dab1729aad919eb836a5816563085e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12697,
+  "seq": 12709,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79009,6 +79009,28 @@
       "title": "运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-DEV-STATUS-AUTH-HEADER-REAL": {
+      "accept": "Signed-in staff on /dev-status see their real email and role in OpsShell instead of pending sign-in placeholder and checkedAt renders in Malaysia UTC+8",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:20.813Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DEV-STATUS-AUTH-HEADER-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:21.274Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp",
+      "updated_at": "2026-12-24T22:30:21.274Z"
+    },
     "OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
       "attempts": 0,
@@ -79961,6 +79983,28 @@
       "title": "Operations sections show stored figures or say none is recorded",
       "updated_at": "2026-12-24T19:39:00.382Z"
     },
+    "OPS-SECTION-ZERO-PENDING-REAL": {
+      "accept": "When connected to PostgreSQL, /[section] modules load real model_policy/model_endpoint/model_call rows, pass signed-in staffStatusLabel on extended sections, and render zero Pending connection placeholders",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:26.032Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SECTION-ZERO-PENDING-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:26.403Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
+      "updated_at": "2026-12-24T22:30:26.403Z"
+    },
     "OPS-STAFF-ACTION-AUDIT-PG": {
       "accept": "submitStaffAction 强制 4-2000 字原因校验（缺原因报 reason_required）、幂等键防重、高危动作自动标记 HIGH 并联动落不可篡改审计；/staff-audit 支持多维游标检索、Asia/Kuala_Lumpur 时间、36 位 UUID 脱敏、带 DATA_EXPORT 留痕与防公式注入的 CSV 导出及完整四态闭环",
       "attempts": 0,
@@ -80174,6 +80218,28 @@
       "title": "Ops tenant page and staff audit export use only stored actions",
       "updated_at": "2026-12-24T19:39:05.932Z"
     },
+    "OPS-TENANT-DIRECTORY-360-REAL": {
+      "accept": "Tenant directory search and 360 inspection accept TNT- short codes and return stored model eligibility and KYB verification states without false NOT_CONNECTED badges",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:31.178Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DIRECTORY-360-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:31.549Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant directory and 360 inspection resolve short codes and return stored model eligibility",
+      "updated_at": "2026-12-24T22:30:31.549Z"
+    },
     "OPS-TENANT-DIRECTORY-REAL": {
       "accept": "Inspecting a tenant with a reason shows its stored data and writes the reason to the audit log; balances come from the wallet; Site frozen filters by site state; QA staff see only their own tenants",
       "attempts": 0,
@@ -80195,6 +80261,28 @@
       "status": "ready",
       "title": "Tenant directory opens the real 360 view and shows wallet balances",
       "updated_at": "2026-12-24T16:01:19.857Z"
+    },
+    "OPS-TENANT-OFFBOARD-PURGE-REAL": {
+      "accept": "Offboard snapshot reads real retention policies, legal holds, and deletion audit logs, and purge/retry endpoints persist deletion_record and audit_log while blocking held tenants",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:36.235Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-OFFBOARD-PURGE-REAL",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:36.581Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant offboard snapshot and purge endpoints use stored PostgreSQL records",
+      "updated_at": "2026-12-24T22:30:36.581Z"
     },
     "OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/tenant-offboard/** 与独立锁测 apps/ops/tests/ops-tenant-offboard-workflow.test.ts 内交付平台运营台停用租户跨系统清理与数据保留策略专页（零修改既有路由、全局组件与全局 messages/*.json）：1) 法律保全互斥硬拦截（Legal Hold Guard）：处于 legalHoldActive: true 的租户所有跨系统删除请求双重硬拦截拒绝（0 写请求，返回 legal_hold_blocked），界面禁用删除触发按钮并展示保全案号摘要与禁止删除原因；2) 五子系统清理联动与诚实降级红线：逐项追踪数据库（database）、对象存储（object_storage）、边缘分发缓存（cdn_cache）、社媒外部授权（social_grants）、邮件投递队列（mail_queue）五项进度，当 cdnConfigured: false 时边缘分发缓存诚实显示待外部执行（pending_external）且绝不伪造完成，任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，支持仅针对失败子系统单独重试（请求载荷严格排除已成功子项），仅当五子系统全部成功后输出终局回执（活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除）；3) 同页只读数据保留策略清单、即将到期清理任务与历史删除审计记录（1440px 语义表格 / 390px 卡片），原生 <dialog> 二次确认（校验非空工单号、审计原因与 6 位动态验证码，支持 403 无权阻断、500 保稿重试与防连点互斥锁）；4) 满足 Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及 zh-CN/en 100% 递归对称零内部编号泄露。",
@@ -80263,6 +80351,28 @@
       "status": "ready",
       "title": "Ops tickets, chargebacks and enforcement work on stored records",
       "updated_at": "2026-12-24T15:04:55.311Z"
+    },
+    "OPS-TICKET-DETAIL-RESOLVE-REAL": {
+      "accept": "Ticket detail passes signed-in staff identity to OpsShell and allows authorized staff to mark tickets resolved or closed in PostgreSQL with audit_log records",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:07:52.891Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TICKET-DETAIL-RESOLVE-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:07:53.246Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Support ticket detail shows signed-in staff status and persists resolve and close transitions",
+      "updated_at": "2026-12-24T22:07:53.246Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
@@ -82232,6 +82342,28 @@
       "status": "ready",
       "title": "Buyers see a receipt after sending the site's inquiry form",
       "updated_at": "2026-12-24T17:54:45.149Z"
+    },
+    "STOREFRONT-INVOICE-VERIFY-PG": {
+      "accept": "GET /_api/invoice-verify/<token> verifies stored quotes via pgEdge with host/tenant isolation instead of reading only in-memory runtime state",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:41.270Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "STOREFRONT-INVOICE-VERIFY-PG",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:41.670Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation",
+      "updated_at": "2026-12-24T22:30:41.670Z"
     },
     "STOREFRONT-SAMPLE-HOME": {
       "accept": "Every page of the public storefront is labelled as a sample, has no inquiry form and links to sign-up, in both languages",
