@@ -1,4 +1,4 @@
-// A5-13 / A5-14：单数预算配置接口 GET/PUT /api/wallet/budget（供 wallet/budget-invoice 工作台调用，按钱包币种精确换算 VND 0 位小数）。
+// A5-13 / A5-14：单数预算配置接口 GET/PUT /api/wallet/budget（供 wallet/budget-invoice 与 wallet/transfer 工作台调用，持久化月度上限及 80%/100% 开关）。
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -18,6 +18,8 @@ const SingularBudgetSchema = z.object({
   currency: z.string().min(3).max(3).optional(),
   monthlyCapMinor: NonNegIntOrString,
   lowBalanceThresholdMinor: NonNegIntOrString.default(0),
+  warning80Enabled: z.boolean().optional(),
+  freeze100Enabled: z.boolean().optional(),
 })
 
 export async function GET(request: Request): Promise<Response> {
@@ -38,11 +40,24 @@ export async function GET(request: Request): Promise<Response> {
       )
       const wRow = walletRes.rows[0]
       if (!wRow) {
-        return { walletOpened: false, currency: null, monthlyCapMinor: '0', lowBalanceThresholdMinor: '0' }
+        return {
+          walletOpened: false,
+          currency: null,
+          monthlyCapMinor: '0',
+          lowBalanceThresholdMinor: '0',
+          warning80Enabled: true,
+          freeze100Enabled: true,
+        }
       }
       const factor = microsPerMinorUnit(wRow.currency)
-      const budgetRes = await tx.query<{ limit_micros: string }>(
-        `SELECT limit_micros::text AS limit_micros
+      const budgetRes = await tx.query<{
+        limit_micros: string
+        warning_80_enabled: boolean
+        freeze_100_enabled: boolean
+      }>(
+        `SELECT limit_micros::text AS limit_micros,
+                COALESCE(warning_80_enabled, true) AS warning_80_enabled,
+                COALESCE(freeze_100_enabled, true) AS freeze_100_enabled
            FROM budget
           WHERE tenant_id = $1::uuid
             AND scope = 'TOTAL'
@@ -57,6 +72,8 @@ export async function GET(request: Request): Promise<Response> {
         currency: wRow.currency,
         monthlyCapMinor: String(capMinor),
         lowBalanceThresholdMinor: String(thresholdMinor),
+        warning80Enabled: budgetRes.rows[0]?.warning_80_enabled ?? true,
+        freeze100Enabled: budgetRes.rows[0]?.freeze_100_enabled ?? true,
       }
     })
 
@@ -103,15 +120,20 @@ export async function PUT(request: Request): Promise<Response> {
       const factor = microsPerMinorUnit(currency)
       const monthlyCapMicros = String(BigInt(body.monthlyCapMinor) * factor)
       const thresholdMicros = String(BigInt(body.lowBalanceThresholdMinor) * factor)
+      const insertWarn = body.warning80Enabled ?? true
+      const insertFreeze = body.freeze100Enabled ?? true
 
-      await tx.query(
-        `INSERT INTO budget (tenant_id, currency, scope, period, limit_micros, updated_by)
-         VALUES ($1::uuid, $2, 'TOTAL', 'MONTHLY', $3::bigint, $4::uuid)
+      const upserted = await tx.query<{ warning_80_enabled: boolean; freeze_100_enabled: boolean }>(
+        `INSERT INTO budget (tenant_id, currency, scope, period, limit_micros, warning_80_enabled, freeze_100_enabled, updated_by)
+         VALUES ($1::uuid, $2, 'TOTAL', 'MONTHLY', $3::bigint, $5::boolean, $6::boolean, $4::uuid)
          ON CONFLICT (tenant_id, scope, period)
          DO UPDATE SET limit_micros = EXCLUDED.limit_micros,
+                       warning_80_enabled = COALESCE($7::boolean, budget.warning_80_enabled),
+                       freeze_100_enabled = COALESCE($8::boolean, budget.freeze_100_enabled),
                        updated_by = EXCLUDED.updated_by,
-                       updated_at = now()`,
-        [session.tenantId, currency, monthlyCapMicros, session.userId],
+                       updated_at = now()
+         RETURNING warning_80_enabled, freeze_100_enabled`,
+        [session.tenantId, currency, monthlyCapMicros, session.userId, insertWarn, insertFreeze, body.warning80Enabled ?? null, body.freeze100Enabled ?? null],
       )
 
       await tx.query(
@@ -127,6 +149,8 @@ export async function PUT(request: Request): Promise<Response> {
         currency,
         monthlyCapMinor: String(body.monthlyCapMinor),
         lowBalanceThresholdMinor: String(body.lowBalanceThresholdMinor),
+        warning80Enabled: upserted.rows[0]?.warning_80_enabled ?? insertWarn,
+        freeze100Enabled: upserted.rows[0]?.freeze_100_enabled ?? insertFreeze,
       }
     })
 

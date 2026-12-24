@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "1fc0f692615d3e763029aa5c754b2b27f1b68127e5cb161c1d71b6067b830e11",
+  "head": "c0431c3cad551ca2cb5b0a7bb247beeb2af369814935d955d2f624a69a2b57ee",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12382,
+  "seq": 12386,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79474,6 +79474,28 @@
       "title": "Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence",
       "updated_at": "2026-12-24T01:22:37.672Z"
     },
+    "TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE": {
+      "accept": "All locked tests, PGlite E2E tests (#098, #136, #133, #065, #138), migration-auditor, db baseline, typecheck, lint, secret scan, and Semgrep pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T05:35:53.829Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:carbon-main",
+          "text": "Added migration 1185, /api/members/invites/[inviteId]/resend, /api/invites/[token] & /accept, /api/wallet/usage/charge & real OpsWalletWorkbench category figures without placeholders, /api/wallet/overrun-grants & persistent budget warning/freeze flags, and /onboarding/first-fund session sequencing. Built for independent live retest.",
+          "ts": "2026-12-24T05:35:54.165Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Close Track 2 launch blockers across #098 member invites, #136/#133 metered wallet spend, #065 first-fund, and #138 budget overrun governance",
+      "updated_at": "2026-12-24T05:35:54.165Z"
+    },
     "TRACK2-MIGRATION-1150-RENUMBER": {
       "accept": "packages/db/migrations/1150_a2_member_version_and_offboard.sql strictly follows 1140_r3_marketing_evidence.sql so migrateUp passes monotonic ordering check and deploy.yml succeeds",
       "attempts": 0,
@@ -79857,6 +79879,28 @@
       "status": "ready",
       "title": "Wallet top-up through a clearly labelled sandbox payment, off by default",
       "updated_at": "2026-12-24T04:54:37.184Z"
+    },
+    "WALLET-USAGE-LEDGER": {
+      "accept": "On the deployed site /wallet/usage-ledger shows the workspace's real balance and charges, matching /wallet, and nothing from another workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T05:41:18.478Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WALLET-USAGE-LEDGER",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Adds the four routes the page already called. They read the existing wallet tables; nothing is marked as passed here.",
+          "ts": "2026-12-24T05:41:18.844Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Usage ledger page loads the workspace's real wallet data",
+      "updated_at": "2026-12-24T05:41:18.844Z"
     },
     "WWW-DRAWER-BREAKPOINT": {
       "accept": "仅现有 WwwMobileDrawer：开着的手机抽屉进入与 lg:hidden 一致的桌面断点时正常关闭，恢复桌面键盘操作，aria-expanded 同步；窄屏内调整不误关，回窄屏不自开且可再打开。保留中英文路由、原生 Esc/遮罩/按钮、无障碍语义和 #796 冻结验收。不请求账号、外部服务或真实业务，云端合成浏览器先验证切换问题。",

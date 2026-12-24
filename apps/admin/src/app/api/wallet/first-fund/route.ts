@@ -32,11 +32,17 @@ function mapTopupStatus(status: string): 'PENDING_REVIEW' | 'CREDITED' | 'FAILED
   }
 }
 
-function extractRemittanceRef(note: string | null, fallbackId: string): string {
-  if (!note) return toShortWalletCode(fallbackId, 'TRF')
+function parseRemittanceNote(note: string | null, fallbackId: string): { readonly remittanceRef: string; readonly payerAccountName: string | null } {
+  if (!note) {
+    return { remittanceRef: toShortWalletCode(fallbackId, 'TRF'), payerAccountName: null }
+  }
   const sepIdx = note.indexOf(' | ')
-  const raw = sepIdx >= 0 ? note.slice(0, sepIdx).trim() : note.trim()
-  return raw.length > 0 ? raw : toShortWalletCode(fallbackId, 'TRF')
+  const rawRef = sepIdx >= 0 ? note.slice(0, sepIdx).trim() : note.trim()
+  const rawPayer = sepIdx >= 0 ? note.slice(sepIdx + 3).trim() : ''
+  return {
+    remittanceRef: rawRef.length > 0 ? rawRef : toShortWalletCode(fallbackId, 'TRF'),
+    payerAccountName: rawPayer.length > 0 ? rawPayer : null,
+  }
 }
 
 export async function GET(): Promise<Response> {
@@ -65,8 +71,9 @@ export async function GET(): Promise<Response> {
         status: string
         note: string | null
         created_at: Date | string
+        credited_at: Date | string | null
       }>(
-        `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, status, note, created_at
+        `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, status, note, created_at, credited_at
            FROM topup
           WHERE tenant_id = $1::uuid
             AND method = 'MANUAL'
@@ -78,6 +85,7 @@ export async function GET(): Promise<Response> {
       const currency: SupportedWalletCurrency = snapshot.currency ?? 'USD'
       const divisor = microsPerMinorUnit(currency)
       const availableMinor = snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n
+      const parsedNote = latest ? parseRemittanceNote(latest.note, latest.id) : null
 
       return {
         currency,
@@ -86,16 +94,19 @@ export async function GET(): Promise<Response> {
         pendingReviewMinor: pendingMinor.toString(),
         onlineGatewayConnected: false,
         beneficiaryAccount: null,
-        latestTransfer: latest
-          ? {
-              transferId: toShortWalletCode(latest.id, 'TRF'),
-              currency: latest.currency,
-              amountMinor: toBigIntSafe(latest.amount_minor).toString(),
-              status: mapTopupStatus(latest.status),
-              remittanceRef: extractRemittanceRef(latest.note, latest.id),
-              submittedAt: toIsoString(latest.created_at),
-            }
-          : null,
+        latestTransfer:
+          latest && parsedNote
+            ? {
+                transferId: toShortWalletCode(latest.id, 'TRF'),
+                currency: latest.currency,
+                amountMinor: toBigIntSafe(latest.amount_minor).toString(),
+                status: mapTopupStatus(latest.status),
+                remittanceRef: parsedNote.remittanceRef,
+                ...(parsedNote.payerAccountName ? { payerAccountName: parsedNote.payerAccountName } : {}),
+                submittedAt: toIsoString(latest.created_at),
+                creditedAt: latest.credited_at ? toIsoString(latest.credited_at) : null,
+              }
+            : null,
       }
     })
 

@@ -97,13 +97,23 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
     setEstimatePhase('loading')
 
     try {
-      const [sessionRes, marketsRes, factsRes] = await Promise.all([
-        fetch('/api/onboarding/session', {
-          method: 'POST',
-          mode: 'same-origin',
-          cache: 'no-store',
-          signal: controller.signal,
-        }),
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const sessionRes = await fetch('/api/onboarding/session', {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: origin ? { Origin: origin } : undefined,
+        signal: controller.signal,
+      })
+
+      if (controller.signal.aborted || seq !== estimateSeqRef.current) return
+      if (!sessionRes.ok) {
+        setEstimatePhase('error')
+        setEstimateInputs(null)
+        return
+      }
+
+      const [marketsRes, factsRes] = await Promise.all([
         fetch('/api/onboarding/markets', {
           method: 'GET',
           mode: 'same-origin',
@@ -119,7 +129,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
       ])
 
       if (controller.signal.aborted || seq !== estimateSeqRef.current) return
-      if (!sessionRes.ok || !marketsRes.ok || !factsRes.ok) {
+      if (!marketsRes.ok || !factsRes.ok) {
         setEstimatePhase('error')
         setEstimateInputs(null)
         return
@@ -305,11 +315,12 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
     setSubmitting(true)
 
     try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
       const res = await fetch('/api/wallet/transfers', {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: origin ? { 'Content-Type': 'application/json', Origin: origin } : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           currency: activeCurrency,
           amountMinor: check.amountMinor.toString(),
