@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DEV-STATUS-AUTH-HEADER-REAL",
+      "title": "Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Signed-in staff on /dev-status see their real email and role in OpsShell instead of pending sign-in placeholder and checkedAt renders in Malaysia UTC+8"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DEV-STATUS-AUTH-HEADER-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-DEV-STATUS-AUTH-HEADER-REAL",
+      "title": "Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp",
+      "summary": "Ops /dev-status signed-in OpsShell staffStatusLabel and Malaysia UTC+8 timestamp"
+    }
+  ]
+}
