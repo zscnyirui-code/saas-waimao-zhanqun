@@ -26,6 +26,7 @@ import {
   SITESPEC_SCHEMA_VERSION,
   type SitePageInput,
   type SiteSettings,
+  siteSettingsSchema,
   type Theme,
   type ThemeOverrides,
   themeOverridesSchema,
@@ -2336,13 +2337,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     throw new Error('failed to assemble required compliance pages')
   }
 
+  const aboutPage = pages.find((p) => p.type === 'ABOUT')
+  const pageLink = (pageId: string) => ({ kind: 'page' as const, pageId })
   const defaultNav: SiteSettings['header']['nav'] = [
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).home), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
+    ...(aboutPage ? [{ label: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }] : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
+  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
+  const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
+    (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
+  )
+  const nav = (savedNav.success ? savedNav.data : []).filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+  const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
+  if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
+    nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
+  }
 
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
   const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
@@ -2369,7 +2382,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     locales,
     header: {
       logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
-      nav: defaultNav,
+      nav: nav.length > 0 ? nav : defaultNav,
       languageSwitcher: locales.length > 1,
       inquiryButton: {
         enabled: true,
