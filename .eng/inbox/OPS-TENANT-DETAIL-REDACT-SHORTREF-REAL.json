@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL",
+      "title": "Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Opening /tenants/[tenantId] by UUID, TNT-XXXXXX, or slug renders stored tenant details and wallet balances with zero raw 36-char UUIDs in HTML and enforces qaTenantIds isolation on /api/ops/tenants/[tenantId]"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL",
+      "title": "Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML",
+      "summary": "Redact raw UUIDs in /tenants/[tenantId], resolve TNT- short codes, and enforce qaTenantIds scope"
+    }
+  ]
+}
