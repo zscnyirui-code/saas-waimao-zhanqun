@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ContentCounts } from './load-counts'
 import en from './messages/content.en.json'
 import zhCN from './messages/content.zh-CN.json'
 
@@ -20,10 +21,10 @@ const ENTRY_CARDS: readonly ContentEntryCardConfig[] = [
 /**
  * 商户内容工作台总览（UI-CT-01）：
  * - 桌面端 2×2 网格（md:grid-cols-2），手机端 390px 单列（grid-cols-1）无横向溢出
- * - 在汇总接口未接入时诚实展示「— · 未读取 / Not connected」，绝不伪造 0
+ * - 计数来自本租户数据库；没读到（无权限或数据库不可用）时展示「— · 未读取 / Not connected」，绝不伪造 0
  * - 全部交互链接均具备 min-h-11（>=44px）触控高度，严格走 Tokens v2
  */
-export function ContentWorkbench({ locale }: { locale: ContentWorkbenchLocale }) {
+export function ContentWorkbench({ locale, counts = {} }: { locale: ContentWorkbenchLocale; counts?: ContentCounts }) {
   const copy = locale === 'en' ? en : zhCN
 
   return (
@@ -33,13 +34,16 @@ export function ContentWorkbench({ locale }: { locale: ContentWorkbenchLocale })
         <p className="type-body text-ink-muted">{copy.subtitle}</p>
       </header>
 
-      <p role="note" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 py-3 text-sm text-ink-muted">
-        {copy.summaryNotice}
-      </p>
+      {ENTRY_CARDS.some((card) => counts[card.id] === undefined) ? (
+        <p role="note" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 py-3 text-sm text-ink-muted">
+          {copy.summaryNotice}
+        </p>
+      ) : null}
 
       <section aria-label={copy.title} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {ENTRY_CARDS.map((card) => {
           const cardCopy = copy.cards[card.id]
+          const count = counts[card.id]
           const secondaryLabel = 'secondaryAction' in cardCopy ? cardCopy.secondaryAction : null
 
           return (
@@ -51,15 +55,17 @@ export function ContentWorkbench({ locale }: { locale: ContentWorkbenchLocale })
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="type-h3 min-w-0 flex-1 break-words text-ink">{cardCopy.title}</h2>
-                  <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
-                    {copy.notConnectedBadge}
-                  </span>
+                  {count === undefined ? (
+                    <span className="inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+                      {copy.notConnectedBadge}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs text-ink-muted">{copy.pendingCountLabel}</span>
+                  <span className="text-xs text-ink-muted">{cardCopy.countLabel}</span>
                   <span data-content-pending-count={card.id} className="text-lg font-semibold tabular-nums text-ink-subtle">
-                    —
+                    {count ?? '—'}
                   </span>
                 </div>
 

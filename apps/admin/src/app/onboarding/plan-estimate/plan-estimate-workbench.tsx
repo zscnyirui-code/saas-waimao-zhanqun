@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { TextPrice } from '@/server/onboarding-text-price'
 import { type FactConfirmErrorState, FactRiskReviewPanel } from './fact-risk-review-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -32,6 +33,7 @@ import { WizardSummaryStrip } from './wizard-summary-strip'
 export interface OnboardingPlanEstimateWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialTheme: OnboardingThemeKey
+  readonly price?: TextPrice | null
 }
 
 interface SummaryState {
@@ -50,7 +52,7 @@ interface FactsState {
   readonly items: readonly RawMerchantFactItem[]
 }
 
-export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: OnboardingPlanEstimateWorkbenchProps) {
+export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }: OnboardingPlanEstimateWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const router = useRouter()
   const gateStatusId = useId()
@@ -294,8 +296,9 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: Onboar
         localeCount: summaryViewModel?.siteLocales.length ?? 1,
         confirmedFactCount: groupedFacts.confirmedCount,
         pendingFactCount: groupedFacts.pendingHighRiskCount + groupedFacts.pendingStandardRiskCount,
+        price,
       }),
-    [summaryViewModel?.siteLocales.length, groupedFacts],
+    [summaryViewModel?.siteLocales.length, groupedFacts, price],
   )
 
   const canProceed = canProceedPastFactGate({
@@ -337,7 +340,13 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: Onboar
         onRetry={() => void loadSummary()}
       />
 
-      <SitePlanEstimatorCard copy={copy} phase={estimatorState.phase} estimate={estimateSummary} onRetry={() => void loadEstimatorPacks()} />
+      <SitePlanEstimatorCard
+        copy={copy}
+        phase={estimatorState.phase}
+        estimate={estimateSummary}
+        priceVersion={price?.version ?? null}
+        onRetry={() => void loadEstimatorPacks()}
+      />
 
       <FactRiskReviewPanel
         copy={copy}

@@ -39,12 +39,14 @@ interface AdjudicationReceipt {
 
 type RetryAction =
   | { kind: 'load-snapshot' }
+  | { kind: 'reject'; groupKey: string; targetFactId: string; reason: string; note: string }
   | {
       kind: 'confirm-decision'
       groupKey: string
       outcome: ConfirmableOutcome
       targetFactId: string
       requiresPostConfirm: boolean
+      stored: boolean
       evidenceRef: string
     }
 
@@ -172,7 +174,14 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
   }
 
   const executeConfirmDecision = useCallback(
-    async (params: { groupKey: string; outcome: ConfirmableOutcome; targetFactId: string; requiresPostConfirm: boolean; evidenceRef: string }) => {
+    async (params: {
+      groupKey: string
+      outcome: ConfirmableOutcome
+      targetFactId: string
+      requiresPostConfirm: boolean
+      stored: boolean
+      evidenceRef: string
+    }) => {
       setSubmitting(true)
       setActiveError(null)
       setPendingConfirmOutcome(null)
@@ -193,6 +202,22 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
             const errCode = mapHttpStatusToErrorCode(confirmRes.status)
             setActiveError(errCode)
             setRetryAction({ kind: 'confirm-decision', ...params })
+            setSubmitting(false)
+            return
+          }
+        }
+
+        if (params.stored) {
+          const chooseRes = await fetch(`/api/merchant/facts/${encodeURIComponent(params.targetFactId)}/choose`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+          })
+          if (!chooseRes.ok) {
+            setActiveError(mapHttpStatusToErrorCode(chooseRes.status))
+            setRetryAction({ kind: 'confirm-decision', ...params, requiresPostConfirm: false })
             setSubmitting(false)
             return
           }
@@ -258,12 +283,68 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
       outcome: pendingConfirmOutcome,
       targetFactId: targetFact.id,
       requiresPostConfirm,
+      stored: Boolean(targetFact.origin),
       evidenceRef: activeEvidence.trim(),
     })
   }
 
+  const executeReject = useCallback(
+    async (params: { groupKey: string; targetFactId: string; reason: string; note: string }) => {
+      setSubmitting(true)
+      setActiveError(null)
+      setReceipt(null)
+      const retry: RetryAction = { kind: 'reject', ...params }
+      try {
+        const res = await fetch(`/api/merchant/facts/${encodeURIComponent(params.targetFactId)}/reject`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: params.reason }),
+        })
+        if (!res.ok) {
+          setActiveError(mapHttpStatusToErrorCode(res.status))
+          setRetryAction(retry)
+          return
+        }
+        const readback = await fetchSnapshot()
+        if (!readback.ok) {
+          setActiveError(readback.code)
+          setRetryAction({ kind: 'load-snapshot' })
+          return
+        }
+        setSnapshot(readback.data)
+        setRetryAction(null)
+        setReceipt({
+          groupKey: params.groupKey,
+          referenceCode: formatFactReferenceCode(params.targetFactId),
+          outcome: 'reject',
+          readbackStatus: 'consistent',
+          note: params.note,
+        })
+      } catch {
+        setActiveError('network')
+        setRetryAction(retry)
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [fetchSnapshot],
+  )
+
   function handleRejectModalSubmit(payload: { reason: RejectReasonCode; note: string }) {
     if (!activeGroup) return
+    const stored = activeGroup.sourceA
+    if (stored?.origin) {
+      setRejectDialogOpen(false)
+      void executeReject({
+        groupKey: activeGroup.groupKey,
+        targetFactId: stored.id,
+        reason: `${payload.reason}: ${payload.note.trim()}`,
+        note: scrubUuidText(payload.note),
+      })
+      return
+    }
     const refId = activeGroup.sourceA?.id ?? activeGroup.sourceB?.id ?? activeGroup.groupKey
     setRejectDialogOpen(false)
     setActiveError(null)
@@ -304,6 +385,10 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
       void loadInitialOrRefresh()
       return
     }
+    if (retryAction.kind === 'reject') {
+      void executeReject(retryAction)
+      return
+    }
     void executeConfirmDecision(retryAction)
   }
 
@@ -320,7 +405,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
     if (rec.outcome === 'adopt-a') return copy.receipt.adoptAConsistent
     if (rec.outcome === 'adopt-b') return copy.receipt.adoptBConsistent
     if (rec.outcome === 'keep-both') return copy.receipt.keepBothConsistent
-    if (rec.outcome === 'reject') return copy.receipt.rejectedLocal
+    if (rec.outcome === 'reject') return rec.readbackStatus === 'consistent' ? copy.receipt.rejectedStored : copy.receipt.rejectedLocal
     return copy.receipt.deferredLocal
   }
 

@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { listSupportAccess, type OpsSupportAccess } from '@/server/ops-support-access'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -24,6 +25,8 @@ export interface OpsTicketView {
   readonly createdAt: string
   readonly firstResponseDueAt: string | null
   readonly firstRespondedAt: string | null
+  /** 这张工单发起过的支持访问申请（A2-08） */
+  readonly supportAccess: readonly OpsSupportAccess[]
   readonly messages: readonly {
     readonly id: string
     readonly authorType: 'USER' | 'STAFF' | 'SYSTEM'
@@ -74,6 +77,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
         ORDER BY m.created_at, m.id`,
       [row.tenant_id, ticketId],
     )
+    const supportAccess = await listSupportAccess(tx, ticketId)
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason)
        VALUES ($1::uuid, 'STAFF', $2::uuid, 'support.ticket.read', 'ticket', $3::uuid, $4)`,
@@ -93,6 +97,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
       createdAt: iso(row.created_at) as string,
       firstResponseDueAt: iso(row.first_response_due_at),
       firstRespondedAt: iso(row.first_responded_at),
+      supportAccess,
       messages: messages.rows.map((m) => ({
         id: String(m.id),
         authorType: m.author_type as 'USER' | 'STAFF' | 'SYSTEM',

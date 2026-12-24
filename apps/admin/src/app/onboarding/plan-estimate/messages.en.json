@@ -64,6 +64,9 @@
     }
   },
   "estimator": {
+    "noPrice": "No published price yet",
+    "noPriceNote": "The platform has not published a price list, so no amount can be estimated. Nothing is charged on this page.",
+    "priceVersionLabel": "Amounts use the published price list",
     "badge": "Site Plan & Usage Estimator",
     "standardRateBadge": "Estimated at standard schedule rates",
     "title": "Planned Storefront Pages & Standard-Rate Cost Range",

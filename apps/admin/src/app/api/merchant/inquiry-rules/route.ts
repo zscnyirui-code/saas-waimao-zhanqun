@@ -113,7 +113,7 @@ async function loadInquiryRulesSnapshotInTx(tx: Parameters<Parameters<Awaited<Re
       id: r.id,
       priority: idx + 1,
       position: r.position,
-      regionCode: r.match_country ?? 'ALL',
+      regionCode: regionOf(r.match_country),
       categoryCode: r.category_slug ? (SLUG_TO_CATEGORY_CODE[r.category_slug] ?? r.category_slug.toUpperCase()) : 'ALL',
       assigneeId: r.membership_id,
       assigneeName: r.assignee_name,
@@ -121,6 +121,11 @@ async function loadInquiryRulesSnapshotInTx(tx: Parameters<Parameters<Awaited<Re
     })),
   }
 }
+
+// match_country is two letters: the three-letter region groups are stored under ISO 3166 user-assigned codes,
+// which no buyer can have. Their member countries are listed in the intake trigger (migration 1202).
+const REGION_GROUP_CODES: Readonly<Record<string, string>> = { SEA: 'XS', MEA: 'XM', LATAM: 'XL' }
+const regionOf = (stored: string | null) => Object.keys(REGION_GROUP_CODES).find((region) => REGION_GROUP_CODES[region] === stored) ?? stored ?? 'ALL'
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -194,8 +199,9 @@ export async function PUT(request: Request): Promise<Response> {
         const rawCountry = (rule.matchCountry ?? rule.regionCode ?? 'ALL').trim().toUpperCase()
         let matchCountry: string | null = null
         if (rawCountry && rawCountry !== 'ALL') {
-          if (!/^[A-Z]{2}$/.test(rawCountry)) return 'invalid_input' as const
-          matchCountry = rawCountry
+          const stored = REGION_GROUP_CODES[rawCountry] ?? rawCountry
+          if (!/^[A-Z]{2}$/.test(stored)) return 'invalid_input' as const
+          matchCountry = stored
         }
 
         const rawCategory = (rule.matchCategoryId ?? rule.categoryCode ?? 'ALL').trim()
@@ -232,7 +238,8 @@ export async function PUT(request: Request): Promise<Response> {
         `INSERT INTO inquiry_setting (tenant_id, assignment_mode)
          VALUES ($1::uuid, $2)
          ON CONFLICT (tenant_id) DO UPDATE SET assignment_mode = EXCLUDED.assignment_mode`,
-        [session.tenantId, assignmentMode],
+        // the page has no mode switch and sends the stored mode back; saved rules must take effect
+        [session.tenantId, assignmentMode === 'MANUAL' && (resolvedRules.length > 0 || fallbackAssigneeId) ? 'RULES' : assignmentMode],
       )
 
       await tx.query('DELETE FROM inquiry_assignment_rule WHERE tenant_id = $1::uuid', [session.tenantId])

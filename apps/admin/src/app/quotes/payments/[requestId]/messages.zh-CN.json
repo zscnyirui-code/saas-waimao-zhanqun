@@ -135,7 +135,8 @@
     "ROLE_FINANCE_REQUIRED": "仅财务、管理员或所有者角色可标记线下收款并登记水单核销。",
     "RD26_CHANNEL_RESTRICTED": "当前无可用在线收款通道，分享与催付提醒已禁用，请先完成 PSP 设置。",
     "B008_EMAIL_UNCONNECTED": "发信通道未连接，无法发送催付提醒邮件。",
-    "TERMINAL_STATUS": "当前收款单已处于终态，不可继续执行该变更动作。"
+    "TERMINAL_STATUS": "当前收款单已处于终态，不可继续执行该变更动作。",
+    "NO_CHECKOUT_URL": "该收款单没有已存储的收款链接，无法复制。"
   },
   "actions": {
     "sectionTitle": "收款单操作面板",
