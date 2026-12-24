@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-KILL-SWITCH-STORED-REAL",
+      "title": "The automation stop switch page reads and changes the stored switch",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H2",
+      "deps": [],
+      "accept": "Pause and resume survive a reload and hold automatic replies; a merchant cannot lift a platform or staff pause; roles without the right see it read-only; other workspaces are unaffected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-KILL-SWITCH-STORED-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-KILL-SWITCH-STORED-REAL",
+      "title": "The automation stop switch page reads and changes the stored switch",
+      "summary": "The stop switch page now shows and changes the real pause state."
+    }
+  ]
+}
