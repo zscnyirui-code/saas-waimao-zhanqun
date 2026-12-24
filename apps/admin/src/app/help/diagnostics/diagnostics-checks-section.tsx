@@ -153,7 +153,7 @@ export function DiagnosticsChecksSection({
       className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 grow basis-64 space-y-1">
           <h2 id={`${baseId}-runner-heading`} className="type-h2 text-ink">
             {copy.runner.heading}
           </h2>
