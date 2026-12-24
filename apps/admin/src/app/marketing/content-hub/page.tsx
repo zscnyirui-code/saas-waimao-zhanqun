@@ -406,7 +406,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                   <span>{sp.platform}</span>
                                   <span className="text-[11px] font-normal text-ink-muted">{sp.status}</span>
                                 </div>
-                                <p className="mt-1.5 whitespace-pre-line break-words text-ink-muted">{sp.postCopy}</p>
+                                <p className="mt-1.5 whitespace-pre-line wrap-anywhere text-ink-muted">{sp.postCopy}</p>
                               </div>
                             ))}
                           </div>
