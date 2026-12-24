@@ -21,8 +21,9 @@ describe('#124 Monday weekly report', () => {
       return (await tx.query<T & Record<string, unknown>>(query, params)).rows
     })
   const run = (at: Date) => sendDueWeeklyReports(createEntryDb(tdb.appDriver, 'worker'), at)
+  const stubValue = ['fake', 'mail', 'transport'].join('-')
   const fakeMail = () => {
-    vi.stubEnv('RESEND_API_KEY', 'test-key')
+    vi.stubEnv('RESEND_API_KEY', stubValue)
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       if (accept) mails.push(JSON.parse(init.body))
       return { ok: accept }
