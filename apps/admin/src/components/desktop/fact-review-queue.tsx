@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import type { FactSourceView } from '@/server/merchant-fact-review'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from './catalog-facts'
 import en from './fact-review-queue-messages.en.json'
 import zhCN from './fact-review-queue-messages.zh-CN.json'
@@ -31,6 +32,12 @@ export type RejectReasonCode = (typeof REJECT_REASON_CODES)[number]
 
 type InspectionTab = 'source' | 'certificate' | 'expiry' | 'history'
 const INSPECTION_TABS: readonly InspectionTab[] = ['source', 'certificate', 'expiry', 'history']
+
+function editErrorKey(status: number): 'invalid_value' | 'locked_value' | 'forbidden' | 'change_failed' {
+  if (status === 400) return 'invalid_value'
+  if (status === 409) return 'locked_value'
+  return status === 403 ? 'forbidden' : 'change_failed'
+}
 
 function riskRank(riskLevel: string): number {
   const norm = riskLevel.toUpperCase()
@@ -175,29 +182,34 @@ export interface FactReviewQueueProps {
   busy: boolean
   onLoadLedger?: () => Promise<void> | void
   onConfirmFact?: (factId: string) => Promise<boolean> | boolean
+  sources?: Readonly<Record<string, FactSourceView>> | undefined
+  onRejectFact?: (factId: string, reason: RejectReasonCode) => Promise<boolean>
+  /** resolves to the HTTP status; 0 when the request did not get through */
+  onEditFact?: (factId: string, text: string, validUntil: string | null) => Promise<number>
 }
 
-export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLedger, onConfirmFact }: FactReviewQueueProps) {
+export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLedger, onConfirmFact, sources, onRejectFact, onEditFact }: FactReviewQueueProps) {
   const copy = locale === 'en' ? en : zhCN
   const utcToday = snapshot?.utcToday ?? new Date().toISOString().slice(0, 10)
 
   const queueItems = useMemo(() => {
     if (!snapshot) return []
-    const candidates = (snapshot.items as readonly FactReviewQueueItem[]).filter(
-      (item) => item.effectiveStatus === 'pending' || item.effectiveStatus === 'expired' || item.status === 'DRAFT',
-    )
+    const rows = snapshot.items.map((item): FactReviewQueueItem => {
+      const { sourceFileName, ...stored } = sources?.[item.id] ?? {}
+      return { ...item, ...stored, ...(sourceFileName ? { sourceFileName } : {}) }
+    })
+    const candidates = rows.filter((item) => item.effectiveStatus === 'pending' || item.effectiveStatus === 'expired' || item.status === 'DRAFT')
     return sortFactsForReviewQueue(candidates)
-  }, [snapshot])
+  }, [snapshot, sources])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<InspectionTab>('source')
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false)
   const [selectedReason, setSelectedReason] = useState<RejectReasonCode | null>(null)
-  const [rejectPendingShown, setRejectPendingShown] = useState(false)
+  const [rejectState, setRejectState] = useState<'saving' | 'failed' | null>(null)
+  const [editDraft, setEditDraft] = useState<{ id: string; text: string; validUntil: string; failed: number | null } | null>(null)
   const [confirmReceiptId, setConfirmReceiptId] = useState<string | null>(null)
-  const [flagNotice, setFlagNotice] = useState<string | null>(null)
-  const [renewalNotice, setRenewalNotice] = useState<string | null>(null)
 
   const selected = queueItems.find((item) => item.id === selectedId) ?? queueItems[0] ?? null
   const highRiskBlocked = selected ? isHighRiskEvidenceBlocked(selected) : false
@@ -210,6 +222,21 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
     if (key === 'HIGH' || key === 'CRITICAL') return copy.riskLabels.HIGH
     if (key === 'MEDIUM') return copy.riskLabels.MEDIUM
     return copy.riskLabels.LOW
+  }
+
+  const source = selected ? sources?.[selected.id] : undefined
+
+  async function handleRejectSubmit() {
+    if (!selected || !selectedReason) return
+    setRejectState('saving')
+    if (await onRejectFact?.(selected.id, selectedReason)) setRejectDialogOpen(false)
+    else setRejectState('failed')
+  }
+
+  async function handleEditSubmit() {
+    if (!editDraft || !onEditFact) return
+    const status = await onEditFact(editDraft.id, editDraft.text, editDraft.validUntil || null)
+    setEditDraft(status === 200 ? null : { ...editDraft, failed: status })
   }
 
   async function handleConfirmSubmit() {
@@ -278,8 +305,6 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                     aria-pressed={active}
                     onClick={() => {
                       setSelectedId(item.id)
-                      setFlagNotice(null)
-                      setRenewalNotice(null)
                     }}
                     className={`ui-interactive flex min-h-11 w-full flex-col gap-1.5 rounded-[var(--radius-control)] border p-3 text-left ${
                       active ? 'border-brand bg-brand-soft' : 'border-line bg-canvas hover:bg-surface-hover'
@@ -336,13 +361,25 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                     disabled={busy}
                     onClick={() => {
                       setSelectedReason(null)
-                      setRejectPendingShown(false)
+                      setRejectState(null)
                       setRejectDialogOpen(true)
                     }}
                     className="ui-press-outline min-h-11"
                   >
                     {copy.actions.rejectTrigger}
                   </Button>
+                  {onEditFact && source && source.editableText !== null ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-fact-queue-action="open-edit"
+                      disabled={busy}
+                      onClick={() => setEditDraft({ id: selected.id, text: source.editableText ?? '', validUntil: selected.validUntil ?? '', failed: null })}
+                      className="ui-press-outline min-h-11"
+                    >
+                      {copy.editDialog.trigger}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
 
@@ -382,12 +419,15 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
               {activeTab === 'source' ? (
                 <div role="tabpanel" data-fact-panel="source" className="space-y-3">
                   <p className="type-body-strong text-ink">{copy.source.heading}</p>
-                  <DataRow label={copy.source.fileLabel} value={selected.sourceFileName ?? copy.source.pendingValue} />
+                  <DataRow
+                    label={copy.source.fileLabel}
+                    value={selected.sourceFileName ?? (source?.origin === 'EXTRACTED' ? copy.source.deletedValue : copy.source.pendingValue)}
+                  />
                   <DataRow
                     label={copy.source.pageLabel}
-                    value={selected.sourcePage !== undefined && selected.sourcePage !== null ? `p.${selected.sourcePage}` : '—'}
+                    value={selected.sourcePage || selected.evidencePage ? `p.${selected.sourcePage || selected.evidencePage}` : '—'}
                   />
-                  <DataRow label={copy.source.excerptLabel} value={selected.sourceExcerpt ?? copy.source.pendingHint} />
+                  <DataRow label={copy.source.excerptLabel} value={selected.sourceExcerpt ?? selected.evidenceSnippet ?? copy.source.pendingHint} />
                 </div>
               ) : null}
 
@@ -404,22 +444,6 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                   ) : (
                     <p className="type-caption text-ink-muted">{copy.certificate.holderMatchBody}</p>
                   )}
-                  <div className="pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      data-fact-queue-action="flag-cert"
-                      onClick={() => setFlagNotice(copy.certificate.flagPendingNotice)}
-                      className="ui-press-outline min-h-11"
-                    >
-                      {copy.certificate.flagButton}
-                    </Button>
-                  </div>
-                  {flagNotice ? (
-                    <p role="status" className="type-caption rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-ink-muted">
-                      {flagNotice}
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
 
@@ -438,22 +462,6 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                     <p className="type-body-strong text-warn">{copy.expiry.sameDayImpactTitle}</p>
                     <p className="mt-1 type-caption text-ink">{copy.expiry.sameDayImpactBody}</p>
                   </div>
-                  <div className="pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      data-fact-queue-action="track-renewal"
-                      onClick={() => setRenewalNotice(copy.expiry.renewalPendingNotice)}
-                      className="ui-press-outline min-h-11"
-                    >
-                      {copy.expiry.renewalButton}
-                    </Button>
-                  </div>
-                  {renewalNotice ? (
-                    <p role="status" className="type-caption rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-ink-muted">
-                      {renewalNotice}
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
 
@@ -503,6 +511,59 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
         ) : null}
       </NativeModalDialog>
 
+      <NativeModalDialog
+        open={editDraft !== null}
+        onClose={() => setEditDraft(null)}
+        dialogId="edit"
+        title={copy.editDialog.title}
+        subtitle={copy.editDialog.subtitle}
+      >
+        {editDraft ? (
+          <div className="space-y-3">
+            <label className="flex flex-col gap-1 type-caption font-medium text-ink">
+              <span>{copy.confirmDialog.valueLabel}</span>
+              <input
+                type="text"
+                data-fact-field="editValue"
+                value={editDraft.text}
+                onChange={(e) => setEditDraft({ ...editDraft, text: e.target.value })}
+                className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+              />
+            </label>
+            <label className="flex flex-col gap-1 type-caption font-medium text-ink">
+              <span>{copy.expiry.validUntilLabel}</span>
+              <input
+                type="date"
+                data-fact-field="editValidUntil"
+                value={editDraft.validUntil}
+                onChange={(e) => setEditDraft({ ...editDraft, validUntil: e.target.value })}
+                className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+              />
+            </label>
+            {editDraft.failed !== null ? (
+              <p role="alert" className="type-caption text-danger">
+                {copy.editDialog.errors[editErrorKey(editDraft.failed)]}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+              <Button type="button" variant="outline" data-safe-cancel="" onClick={() => setEditDraft(null)} className="ui-press-outline min-h-11">
+                {copy.confirmDialog.cancel}
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                data-fact-dialog-action="edit-submit"
+                disabled={busy || !editDraft.text.trim()}
+                onClick={() => void handleEditSubmit()}
+                className="ui-press-primary min-h-11"
+              >
+                {copy.editDialog.submit}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </NativeModalDialog>
+
       {/* 原生 <dialog> 驳回原因枚举弹窗 */}
       <NativeModalDialog
         open={rejectDialogOpen}
@@ -525,7 +586,7 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                   data-fact-reject-reason={code}
                   onClick={() => {
                     setSelectedReason(code)
-                    setRejectPendingShown(false)
+                    setRejectState(null)
                   }}
                   className={`ui-interactive flex min-h-11 w-full items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left type-body ${
                     checked ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
@@ -543,14 +604,13 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
             })}
           </div>
 
-          {rejectPendingShown ? (
+          {rejectState ? (
             <p
               role="status"
-              aria-live="polite"
               data-fact-reject-pending=""
-              className="type-caption rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-ink-muted"
+              className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 type-caption text-ink"
             >
-              {copy.rejectDialog.pendingNotice}
+              {rejectState === 'saving' ? copy.rejectDialog.saving : copy.rejectDialog.failed}
             </p>
           ) : null}
 
@@ -563,7 +623,7 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
               variant="default"
               data-fact-dialog-action="reject-submit"
               disabled={!selectedReason}
-              onClick={() => setRejectPendingShown(true)}
+              onClick={() => void handleRejectSubmit()}
               className="ui-press-primary min-h-11"
             >
               {copy.rejectDialog.submit}
