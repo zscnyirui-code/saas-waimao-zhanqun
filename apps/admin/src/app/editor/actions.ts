@@ -18,6 +18,7 @@ import { walkAll } from '@/editor/tree'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { preflightEditorPublish } from '@/server/editor-publish'
+import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
@@ -118,12 +119,12 @@ async function resolveTenantTheme(session: { tenantId: string; userId: string })
 async function resolveTenantSiteLocales(
   session: { tenantId: string; userId: string },
   activeLocale: EditorLocale,
-): Promise<{ defaultLocale: SiteLocale; locales: SiteLocale[] } | null> {
+): Promise<{ defaultLocale: SiteLocale; locales: SiteLocale[]; settings: unknown } | null> {
   try {
     const db = await getDb()
     const row = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<{ default_locale: unknown; locales: unknown }>(
-        `SELECT default_locale, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+      const res = await tx.query<{ default_locale: unknown; locales: unknown; settings: unknown }>(
+        `SELECT default_locale, locales, settings FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
         [session.tenantId],
       )
       return res.rows[0] ?? null
@@ -136,7 +137,7 @@ async function resolveTenantSiteLocales(
         if (isSiteLocale(rawLoc)) localeSet.add(rawLoc)
       }
     }
-    return { defaultLocale, locales: [...localeSet] }
+    return { defaultLocale, locales: [...localeSet], settings: row.settings }
   } catch {
     // 无库或未配置主站时回退到演示双语设置
     return null
@@ -151,6 +152,7 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
     const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
+    const siteSettings = siteLocales?.settings
     let overrides: ThemeOverrides | undefined = Object.keys(dbTheme.overrides).length > 0 ? dbTheme.overrides : undefined
     if (overridesInput !== undefined && overridesInput !== null) {
       const o = themeOverridesSchema.safeParse(overridesInput)
@@ -158,12 +160,13 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
       overrides = Object.keys(o.data).length > 0 ? o.data : undefined
     }
     const input = buildDemoCompileInput()
+    const inquiryForm = savedInquiryForm(siteSettings)
     const pages = input.site.pages.map((p) => {
       if (p.id !== DEMO_HOME_ID) return p
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
-      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: parsed.page }
+      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: withoutHiddenFields(parsed.page, siteSettings) }
       if (siteLocales && !nextLocales[siteLocales.defaultLocale]) {
-        nextLocales[siteLocales.defaultLocale] = parsed.page
+        nextLocales[siteLocales.defaultLocale] = withoutHiddenFields(parsed.page, siteSettings)
       }
       return { ...p, document: { ...doc, locales: nextLocales } }
     })
@@ -175,7 +178,7 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     }
     const site = { settings, pages }
     // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
-    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
+    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme, ...(inquiryForm ? { inquiryForm } : {}) }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }
