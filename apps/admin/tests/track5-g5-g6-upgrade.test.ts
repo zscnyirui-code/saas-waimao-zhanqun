@@ -637,8 +637,8 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
       })
       expect(inqRes.status).toBe(202)
 
-      // Allow fire-and-forget webhook promises to settle
-      await new Promise((r) => setTimeout(r, 80))
+      // Webhooks are sent in the background; a slow machine needs longer than a fixed pause
+      await vi.waitFor(() => expect(capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))).toContain('inquiry.created'), { timeout: 10_000 })
 
       // Verify inquiry.landing_url & inquiry.utm persisted and F8-03 campaign metrics reflect both visit & inquiry!
       const savedInq = (

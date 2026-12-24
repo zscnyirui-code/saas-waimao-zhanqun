@@ -104,7 +104,7 @@ export function AccountSessionsEventsPanel({
       className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 basis-64 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="type-h2 text-ink">{t.heading}</h2>
             <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">

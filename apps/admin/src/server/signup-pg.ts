@@ -274,6 +274,7 @@ export async function completeSelfServiceSignupInPg(input: {
   readonly workspaceSlug: string
   readonly acceptedLegalVersions?: readonly AcceptedLegalVersionInput[]
   readonly acceptedIp?: string | null
+  readonly userAgent?: string | null
   readonly referralCode?: string | null
   readonly preferredLocale?: string
 }): Promise<CompleteSignupResult> {
@@ -377,6 +378,8 @@ export async function completeSelfServiceSignupInPg(input: {
       email,
       loginMethod: 'EMAIL_CODE',
       idleTtlSec: SESSION_TTL_SEC,
+      userAgent: input.userAgent ?? null,
+      ip: input.acceptedIp ?? null,
     })
 
     // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
