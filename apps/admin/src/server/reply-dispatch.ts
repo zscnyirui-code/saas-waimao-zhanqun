@@ -29,6 +29,41 @@ function senderAddress(): string | null {
   return configured ? (configured.match(/<([^>]+)>/)?.[1] ?? configured) : null
 }
 
+/** A timeout, dropped connection or provider fault does not say the mail was not accepted. */
+const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
+
+/** A resend of such a failure reuses the first row's key, so the provider does not deliver the same mail twice. A resend to
+ *  another address is a different message and keeps its own key. */
+async function replyKeyInTx(tx: Tx, outboundId: string): Promise<string> {
+  const res = await tx.query<{ id: string }>(
+    `WITH RECURSIVE chain AS (
+       SELECT id, idempotency_key, to_email, 0 AS depth FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+       UNION ALL
+       SELECT p.id, p.idempotency_key, p.to_email, c.depth + 1
+         FROM chain c
+         JOIN outbound_message p ON p.tenant_id = app_tenant_id() AND c.idempotency_key = 'resend:' || p.id
+          AND p.to_email = c.to_email AND p.status = 'FAILED' AND p.failure_reason ~ $2)
+     SELECT id FROM chain ORDER BY depth DESC LIMIT 1`,
+    [outboundId, MAYBE_ACCEPTED],
+  )
+  return res.rows[0]?.id ?? outboundId
+}
+
+async function alertKeyInTx(tx: Tx, deliveryId: string): Promise<string> {
+  const res = await tx.query<{ id: string }>(
+    `WITH RECURSIVE chain AS (
+       SELECT id, fallback_of_id, 0 AS depth FROM notification_delivery WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+       UNION ALL
+       SELECT p.id, p.fallback_of_id, c.depth + 1
+         FROM chain c
+         JOIN notification_delivery p ON p.tenant_id = app_tenant_id() AND p.id = c.fallback_of_id
+          AND p.status = 'FAILED' AND p.error ~ $2)
+     SELECT id FROM chain ORDER BY depth DESC LIMIT 1`,
+    [deliveryId, MAYBE_ACCEPTED],
+  )
+  return res.rows[0]?.id ?? deliveryId
+}
+
 export async function dispatchQueuedReply(db: Db, session: AdminSession, outboundId: string): Promise<DispatchResult> {
   const config = resendConfig()
   if (!config) return UNSENT
@@ -40,7 +75,7 @@ export async function dispatchQueuedReply(db: Db, session: AdminSession, outboun
       [outboundId],
     )
     const row = res.rows[0]
-    return row && { ...row, ...(await replySenderInTx(tx, '')), replyTo: row.reply_to_email }
+    return row && { ...row, ...(await replySenderInTx(tx, '')), replyTo: row.reply_to_email, key: await replyKeyInTx(tx, outboundId) }
   })
   if (claimed) {
     const name = (claimed.from_name ?? '').replace(/["<>\r\n]/g, '').trim()
@@ -50,7 +85,7 @@ export async function dispatchQueuedReply(db: Db, session: AdminSession, outboun
       replyTo: claimed.replyTo ?? claimed.replyToEmail,
       subject: claimed.subject,
       text: claimed.body_text,
-      idempotencyKey: outboundId,
+      idempotencyKey: claimed.key,
     })
     await db.asTenant(memberCtx, (tx) =>
       tx.query('SELECT d3_record_outbound_result($1::uuid, $2, $3)', [
@@ -88,15 +123,16 @@ export async function dispatchQueuedAlert(db: Db, session: AdminSession, deliver
         RETURNING (SELECT email FROM user_account WHERE id = app_user_id()) AS email`,
       [deliveryId],
     )
-    return res.rows[0]?.email
+    const email = res.rows[0]?.email
+    return email ? { email, key: await alertKeyInTx(tx, deliveryId) } : undefined
   })
   if (claimed) {
     const result = await sendResendMail(config.apiKey, {
       from: config.from,
-      to: claimed,
+      to: claimed.email,
       subject: 'Inquiry alert / 询盘提醒',
       text: 'You have an inquiry alert. Sign in to your workspace and open Inquiries to see it.\n你有一条询盘提醒，请登录商户后台，在“询盘”中查看。',
-      idempotencyKey: deliveryId,
+      idempotencyKey: claimed.key,
     })
     await db.asTenant(memberCtx, (tx) =>
       'messageId' in result

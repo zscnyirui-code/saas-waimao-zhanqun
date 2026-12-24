@@ -21,6 +21,7 @@ const B = { tenant: id(2), owner: id(12) }
 
 const calls: { key: string; body: { from: string; to: string[]; reply_to?: string; text: string } }[] = []
 let providerStatus = 200
+let connectionDrops = false
 
 function request(method: string, body: unknown) {
   return new Request(`${ORIGIN}/api/x`, { method, headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -33,6 +34,8 @@ describe('reply dispatch', () => {
     vi.stubGlobal('fetch', async (url: string, init: { headers: Record<string, string>; body: string }) => {
       expect(url).toBe('https://api.resend.com/emails')
       calls.push({ key: init.headers['Idempotency-Key'] ?? '', body: JSON.parse(init.body) })
+      // the provider has the request, the answer never arrives
+      if (connectionDrops) throw new Error('socket hang up')
       return providerStatus === 200 ? Response.json({ id: `msg_${calls.length}` }) : Response.json({ message: 'bad domain' }, { status: providerStatus })
     })
     tdb = await createTestDb()
@@ -191,5 +194,19 @@ describe('reply dispatch', () => {
     await press(alert?.id as string)
     expect(calls).toHaveLength(before + 1)
     expect(calls.at(-1)).toMatchObject({ key: first.body.deliveryId, body: { to: ['owner@a.example'] } })
+  })
+
+  it('resends a mail the provider may already have under the same idempotency key', async () => {
+    ctx.session = { tenantId: A.tenant, userId: A.owner }
+    connectionDrops = true
+    expect(await reply('fifth', 'reply-key-fifth-send')).toMatchObject({ status: 'FAILED', failureReason: 'provider_unreachable' })
+    const first = (await rows()).at(-1)?.id as string
+    const sentOnce = calls.at(-1)
+    const copy = (await press(first)).body.deliveryId as string
+    expect(calls.at(-1)).toEqual(sentOnce)
+    connectionDrops = false
+    expect((await press(copy)).body).toMatchObject({ delivery: { status: 'sent' } })
+    expect(calls.at(-1)).toEqual(sentOnce)
+    expect(sentOnce?.key).toBe(first)
   })
 })
