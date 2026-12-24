@@ -222,7 +222,7 @@ export function confirmQuarantinedSpam(db: Db, session: AdminSession, inquiryId:
             recipientEmailSha256: createHash('sha256')
               .update(inquiry.email ?? '', 'utf8')
               .digest('hex'),
-            maskedHint: `${local.slice(0, local.length <= 2 ? 1 : 2)}***@${domain}`,
+            maskedHint: `${local.slice(0, Math.min(2, local.length - 1))}***@${domain}`,
             reason: 'SPAM_COMPLAINT' as const,
             createdAtIso: entry.created_at.toISOString(),
           }
@@ -253,15 +253,30 @@ export function markSpam(
     const block = input.mode === 'BLOCK_SENDER_EMAIL'
     if (block && !inquiry.email) throw new AppError('conflict', 'inquiry has no sender address to block')
     const suppressionId = block && inquiry.email ? await suppress(tx, inquiry.email) : null
-    const details = { reasonCode: input.reasonCode, ...(input.note ? { note: input.note } : {}), ...(suppressionId ? { suppressionId } : {}) }
+    const details = {
+      reasonCode: input.reasonCode,
+      ...(input.note ? { note: input.note } : {}),
+      ...(block ? { blocked: true } : {}),
+      ...(suppressionId ? { suppressionId } : {}),
+    }
     let id: string
     if (inquiry.status === 'SPAM') {
-      id = (await spamMark(tx, inquiryId))?.id ?? inquiryId
-      const recorded = await tx.query(
-        "SELECT 1 FROM inquiry_event WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND payload->>'suppressionId' = $2",
-        [inquiryId, suppressionId],
-      )
-      if (suppressionId && !recorded.rows.length) await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.sender_blocked', suppressionId })
+      const mark = (await spamMark(tx, inquiryId))?.id ?? null
+      id = mark ?? inquiryId
+      if (block) {
+        // a repeated press records nothing new
+        const recorded = await tx.query(
+          `SELECT 1 FROM inquiry_event
+            WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND payload->>'blocked' = 'true'
+              AND payload->>'suppressionId' IS NOT DISTINCT FROM $3
+              AND created_at >= coalesce((SELECT created_at FROM inquiry_event WHERE id = $2::uuid), '-infinity')`,
+          [inquiryId, mark, suppressionId],
+        )
+        if (!recorded.rows.length) {
+          const eventId = await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.sender_blocked', ...details })
+          await audit(tx, inquiryId, 'inquiry.sender_blocked', { reasonCode: input.reasonCode, eventId, suppressionId })
+        }
+      }
     } else {
       id = await changeStatus(tx, inquiryId, inquiry.status, 'SPAM', details)
     }
@@ -325,7 +340,7 @@ function queued(id: string, status: string, email: string | null, at: Date): Req
       id,
       channel: 'email',
       status: status.toLowerCase(),
-      recipientMasked: email?.replace(/^(.{1,2})[^@]*/, '$1***') ?? null,
+      recipientMasked: email?.replace(/^([^@]*)@/, (_all, local: string) => `${local.slice(0, Math.min(2, local.length - 1))}***@`) ?? null,
       attempts: 1,
       updatedAtIso: at.toISOString(),
     },

@@ -29,7 +29,7 @@ interface Dataset {
 const maskName = (v: string) => `${[...v][0] ?? ''}***`
 const maskEmail = (v: string) => {
   const at = v.indexOf('@')
-  return at > 0 ? `${v.slice(0, Math.min(2, at))}***${v.slice(at)}` : '***'
+  return at > 0 ? `${v.slice(0, Math.min(2, at - 1))}***${v.slice(at)}` : '***'
 }
 const maskPhone = (v: string) => `***${v.slice(-2)}`
 // free text may name people or quote their contacts, so a masked file leaves it out

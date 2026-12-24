@@ -421,7 +421,7 @@ export interface MerchantInquiryDeliveriesView {
 
 function maskRecipient(email: string): string {
   const at = email.indexOf('@')
-  return at > 0 ? `${email.slice(0, Math.min(2, at))}***${email.slice(at)}` : '***'
+  return at > 0 ? `${email.slice(0, Math.min(2, at - 1))}***${email.slice(at)}` : '***'
 }
 
 function toIsoOrNull(val: Date | string | null): string | null {
@@ -652,7 +652,7 @@ function sanitizeEventPayload(type: string, rawPayload: unknown, piiRedacted: bo
   }
 
   // VIEWER 角色对可能含个人联系信息的 NOTE 正文保持可读内部协作说明，但对显式邮箱模式脱敏
-  if (piiRedacted && type === 'NOTE') {
+  if (piiRedacted && (type === 'NOTE' || typeof out.note === 'string')) {
     for (const key of ['body', 'note', 'internalNote']) {
       if (typeof out[key] === 'string') {
         out[key] = redactEmailsInText(out[key] as string)
