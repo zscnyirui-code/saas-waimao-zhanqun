@@ -199,6 +199,17 @@ export async function POST(request: Request): Promise<Response> {
       outcome.deduplicated ? 200 : 201,
     )
   } catch (error) {
+    const pgCode = (error as { code?: unknown } | null)?.code
+    const msg = error instanceof Error ? error.message : ''
+    if (pgCode === '23514' && msg.includes('sandbox credit')) {
+      return Response.json(
+        {
+          code: 'insufficient_balance',
+          error: 'sandbox_credit_only',
+        },
+        { status: 402, headers: NO_STORE_HEADERS },
+      )
+    }
     return mapRouteError(error)
   }
 }

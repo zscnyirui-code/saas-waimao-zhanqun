@@ -4,7 +4,7 @@ import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIn
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
+import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
 import type { AdminSession } from '@/server/session'
 
 export function classifyUsageCategory(taskKey: string | null, chargeKind: string | null, budgetScope: string | null): WalletUsageCategoryId {
@@ -25,6 +25,12 @@ export function classifyUsageCategory(taskKey: string | null, chargeKind: string
     return 'media'
   }
   return 'copy'
+}
+
+export async function loadPaymentSandbox(session: AdminSession): Promise<boolean> {
+  if (!hasConfiguredDatabaseUrl()) return false
+  const db = await getDb()
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => paymentSandboxAllowed(tx, session.tenantId))
 }
 
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {

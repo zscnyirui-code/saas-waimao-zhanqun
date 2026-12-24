@@ -29,36 +29,68 @@ END $$;
 
 REVOKE ALL ON FUNCTION a5_confirm_sandbox_topup(text) FROM PUBLIC;
 
--- 沙盒测试扣费走现有的 usage_charge（由应用角色写入，触发器记 USAGE 流水），它要求有一版生效中的价目表。
--- 已有生效的价目表就用它的一条价目；一版都没有时，发布一版只含一条测试价目的价目表。以后发布的正式版本生效更晚，自然取代它。
-CREATE FUNCTION a5_sandbox_price()
-RETURNS TABLE (price_list_id uuid, price_item_id uuid, kind text, markup_bps int)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-#variable_conflict use_column
+-- 沙盒测试扣费的专用价目：永远是草稿，不公布、不生效，正式计价碰不到它；只有 task_key = 'sandbox.test_charge' 的消耗能用它。
+SET LOCAL ROLE app_platform;
+INSERT INTO price_list (id, version, effective_from, change_note)
+VALUES ('5a4d0000-0000-4000-8000-000000000001', 2147483647, now(), 'SANDBOX test price, no real money');
+INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
+VALUES ('5a4d0000-0000-4000-8000-000000000002', '5a4d0000-0000-4000-8000-000000000001', 3000, 'THIRD_PARTY', 'sandbox:test-charge', 'COUNT',
+        'AGGREGATOR_POST', 1000000, 1300000);
+RESET ROLE;
+ALTER TABLE price_list ADD CONSTRAINT price_list_sandbox_private
+  CHECK (id <> '5a4d0000-0000-4000-8000-000000000001' OR status = 'DRAFT');
+
+-- 与 0151 相同，只多一条：沙盒测试扣费必须用上面的专用价目，其他消耗照旧必须用当时生效的价目表
+CREATE OR REPLACE FUNCTION a5_usage_charge_apply() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-  v_list uuid;
+  v_status text;
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtext('a5_sandbox_price'));
-  v_list := a5_price_list_in_effect(now());
-  IF v_list IS NULL THEN
-    -- 版本号取最大值，不占用正式价目表的编号
-    INSERT INTO price_list (version, effective_from, change_note)
-    VALUES (2147483647, now(), 'SANDBOX test price, no real money') RETURNING id INTO v_list;
-    INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
-    VALUES (v_list, 3000, 'THIRD_PARTY', 'sandbox:test-charge', 'COUNT', 'AGGREGATOR_POST', 1000000, 1300000);
-    UPDATE price_list SET status = 'PUBLISHED', effective_from = now(), published_by = '00000000-0000-4000-8000-000000000000' WHERE id = v_list;
+  IF NEW.price_list_id IS DISTINCT FROM (CASE WHEN NEW.task_key = 'sandbox.test_charge'
+       THEN '5a4d0000-0000-4000-8000-000000000001'::uuid ELSE a5_price_list_in_effect(NEW.occurred_at) END) THEN
+    RAISE EXCEPTION '这笔消耗没有按发生时生效的价目版本计价（A5-04：已发生的用量按当时的价目结算）';
   END IF;
-  RETURN QUERY
-    SELECT i.price_list_id, i.id, i.kind, i.markup_bps FROM price_item i WHERE i.price_list_id = v_list ORDER BY i.kind DESC, i.code LIMIT 1;
+  PERFORM 1 FROM balance_gate b WHERE b.tenant_id = NEW.tenant_id FOR UPDATE;
+  IF NEW.hold_id IS NOT NULL THEN
+    SELECT h.status INTO v_status FROM hold h WHERE h.tenant_id = NEW.tenant_id AND h.id = NEW.hold_id;
+    IF v_status IS DISTINCT FROM 'ACTIVE' THEN
+      RAISE EXCEPTION '冻结已经结束，不能再往它名下记消耗';
+    END IF;
+  ELSE
+    INSERT INTO wallet_ledger (tenant_id, currency, kind, amount_micros, usage_charge_id, idempotency_key)
+    VALUES (NEW.tenant_id, NEW.currency, 'USAGE', -NEW.amount_micros, NEW.id, 'usage_charge:' || NEW.id);
+  END IF;
+  RETURN NULL;
 END $$;
 
-REVOKE ALL ON FUNCTION a5_sandbox_price() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION a5_sandbox_price() TO app_user;
+-- 沙盒余额只能由沙盒测试扣费花掉：提交时，可用余额不得低于还没花掉的沙盒余额，沙盒余额也不得为负。
+-- 没有沙盒充值的租户，沙盒余额恒为 0，规则等同于原来的“可用余额不为负”。
+CREATE FUNCTION a5_sandbox_credit_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_sandbox   bigint;
+  v_available bigint;
+BEGIN
+  SELECT COALESCE(sum(l.amount_micros), 0) INTO v_sandbox
+    FROM wallet_ledger l
+    LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
+    LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
+   WHERE l.tenant_id = NEW.tenant_id AND (t.provider = 'sandbox' OR u.task_key = 'sandbox.test_charge')
+     AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id);
+  SELECT b.balance_micros - b.held_micros INTO v_available FROM balance_gate b WHERE b.tenant_id = NEW.tenant_id;
+  IF v_sandbox < 0 OR (v_sandbox > 0 AND v_available < v_sandbox) THEN
+    RAISE EXCEPTION 'sandbox credit can only be spent by a sandbox test charge' USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION a5_sandbox_credit_guard() FROM PUBLIC;
+CREATE CONSTRAINT TRIGGER sandbox_credit_guard AFTER UPDATE ON balance_gate
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION a5_sandbox_credit_guard();
+
 GRANT EXECUTE ON FUNCTION a5_confirm_sandbox_topup(text) TO app_user;
 GRANT EXECUTE ON FUNCTION app_user_id() TO app_platform;
 
 -- 换属主要求新属主在 schema 上有 CREATE，只在本事务里临时给
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION a5_confirm_sandbox_topup(text) OWNER TO app_platform;
-ALTER FUNCTION a5_sandbox_price() OWNER TO app_platform;
+ALTER FUNCTION a5_sandbox_credit_guard() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;

@@ -37,6 +37,7 @@ import { POST as postSignupEmailCode } from '@/app/api/signup/email-code/route'
 import { GET as getWalletBudget, PUT as putWalletBudget } from '@/app/api/wallet/budget/route'
 import { GET as getWalletFirstFund } from '@/app/api/wallet/first-fund/route'
 import { GET as getOverrunGrants, POST as postOverrunGrants } from '@/app/api/wallet/overrun-grants/route'
+import { POST as postSandboxCharge } from '@/app/api/wallet/sandbox-charges/route'
 import { POST as postSandboxConfirm } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
 import { POST as postWalletTopups } from '@/app/api/wallet/topups/route'
 import { POST as postWalletTransfers } from '@/app/api/wallet/transfers/route'
@@ -101,6 +102,7 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     process.env.APP_PROFILE = 'local'
     process.env.ADMIN_AUTH_BACKEND = 'pg'
     process.env.PAYMENT_SANDBOX_ENABLED = '1'
+    process.env.PAYMENT_SANDBOX_WORKSPACES = 'maple-hardware'
     delete process.env.ACCESS_GATE_PASSWORD
     delete process.env.RESEND_API_KEY
 
@@ -127,6 +129,7 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
 
   afterAll(async () => {
     delete process.env.PAYMENT_SANDBOX_ENABLED
+    delete process.env.PAYMENT_SANDBOX_WORKSPACES
     configureAdminAuthBackend(null)
     await tdb.close()
   })
@@ -281,6 +284,39 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     )
     expect(confirm2.status).toBe(200)
     expect(((await confirm2.json()) as { availableBalanceMinor: string }).availableBalanceMinor).toBe('5000')
+
+    // Sandbox-only credit cannot be spent by non-sandbox production tasks (402 sandbox_credit_only), only by sandbox test charge
+    const blockedBySandboxGuard = await postMeteredUsageCharge(
+      new Request(`${ORIGIN}/api/wallet/usage/charge`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ taskKey: 'inquiry.ai_reply_draft', idempotencyKey: 'sandbox-guard-001', units: 1 }),
+      }),
+    )
+    expect(blockedBySandboxGuard.status).toBe(402)
+
+    const sbChargeRes = await postSandboxCharge(
+      new Request(`${ORIGIN}/api/wallet/sandbox-charges`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ requestId: '11111111-1111-4111-8111-111111111111' }),
+      }),
+    )
+    expect(sbChargeRes.status).toBe(200)
+
+    // Issue real promotional/settled credit_grant ($20.00 = 20,000,000 micros) so real metered tasks can spend non-sandbox balance
+    await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'seed launch metered spend verification grant' }, async (tx) => {
+      await tx.query(
+        `INSERT INTO credit_grant (tenant_id, currency, amount_micros, reason, granted_by, idempotency_key)
+         VALUES ($1::uuid, 'USD', 20000000, 'Launch metered task credit grant', $2::uuid, 'grant-maple-001')`,
+        [merchant.session.tenantId, SYSTEM_STAFF],
+      )
+      await tx.query(
+        `INSERT INTO wallet_ledger (tenant_id, currency, kind, amount_micros, idempotency_key)
+         VALUES ($1::uuid, 'USD', 'COMPENSATION', 20000000, 'grant_ledger:maple-001')`,
+        [merchant.session.tenantId],
+      )
+    })
 
     // 2) Real metered spend (#136 -> #133): execute AI copy + translation + social publish charges
     const catalogRes = await getMeteredUsageCatalog(new Request(`${ORIGIN}/api/wallet/usage/charge`))
