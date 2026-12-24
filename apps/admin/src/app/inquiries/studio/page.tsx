@@ -77,7 +77,7 @@ export default async function InquiryStudioPage() {
         return {
           actorRole,
           actorMemberId: session.userId,
-          channelConfigured: Boolean(process.env.SMTP_HOST || process.env.RESEND_API_KEY),
+          channelConfigured: Boolean(process.env.RESEND_API_KEY),
           initialSelectedInquiryId: inqRes.rows[0]?.id ?? null,
           inquiries: inqRes.rows.map((row) => ({
             id: row.id,
