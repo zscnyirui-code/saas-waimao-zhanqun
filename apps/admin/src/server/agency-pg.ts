@@ -83,13 +83,7 @@ export async function loadMerchantAgency(db: Db, session: AdminSession) {
 /** Points this sign-in at another workspace; only one the user is an active member of */
 export async function openWorkspace(db: Db, userId: string, token: string, tenantId: string): Promise<boolean> {
   return db.asAuth({ userId }, async (tx) => {
-    const res = await tx.query(
-      `UPDATE session SET active_tenant_id = $3::uuid
-        WHERE token_hash = $2 AND user_id = $1::uuid AND app = 'ADMIN' AND revoked_at IS NULL
-          AND EXISTS (SELECT 1 FROM membership m WHERE m.user_id = $1::uuid AND m.tenant_id = $3::uuid AND m.status = 'ACTIVE')
-        RETURNING id`,
-      [userId, createHash('sha256').update(token).digest(), tenantId],
-    )
-    return res.rows.length > 0
+    const res = await tx.query<{ ok: boolean }>('SELECT a2_open_workspace($1, $2::uuid) AS ok', [createHash('sha256').update(token).digest(), tenantId])
+    return res.rows[0]?.ok === true
   })
 }

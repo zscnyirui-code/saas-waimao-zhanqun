@@ -8,7 +8,6 @@
 -- =====================================================================
 
 ALTER TABLE session ADD COLUMN active_tenant_id uuid REFERENCES tenant(id) ON DELETE SET NULL;
-GRANT UPDATE (active_tenant_id) ON session TO app_auth;
 
 ALTER TABLE partner_agency_link
   ADD COLUMN granted_by     uuid REFERENCES user_account(id),
@@ -94,6 +93,16 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
      AND NOT EXISTS (SELECT 1 FROM partner_agency_link l WHERE l.membership_id = m.id AND l.status = 'ACTIVE')
    ORDER BY m.created_at
 $$;
+
+-- 打开另一个工作区：只能改自己的会话，且只能指向自己是在职成员的租户
+CREATE FUNCTION a2_open_workspace(p_token_hash bytea, p_tenant uuid) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  UPDATE session s SET active_tenant_id = p_tenant
+   WHERE s.token_hash = p_token_hash AND s.user_id = app_user_id() AND s.app = 'ADMIN' AND s.revoked_at IS NULL
+     AND EXISTS (SELECT 1 FROM membership m WHERE m.user_id = app_user_id() AND m.tenant_id = p_tenant AND m.status = 'ACTIVE');
+  RETURN FOUND;
+END $$;
 
 CREATE FUNCTION a2_agency_accept(p_link uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -209,10 +218,10 @@ BEGIN
           OR NOT EXISTS (SELECT 1 FROM membership m WHERE m.user_id = v_user AND m.status = 'ACTIVE'));
 END $$;
 
-REVOKE ALL ON FUNCTION a2_agency_clients(), a2_my_workspaces(), a2_agency_accept(uuid), a2_agency_decline(uuid),
+REVOKE ALL ON FUNCTION a2_agency_clients(), a2_my_workspaces(), a2_open_workspace(bytea, uuid), a2_agency_accept(uuid), a2_agency_decline(uuid),
   a2_agency_statement(timestamptz, timestamptz), a2_agency_invite_save(text, text, text, text, int, text), a2_agency_invites_sent(),
   a2_agency_invites_for_me(), a2_agency_invite_decide(uuid, boolean), a2_agency_revoke(uuid), a2_agency_attach(uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION a2_agency_clients(), a2_my_workspaces(), a2_agency_accept(uuid), a2_agency_decline(uuid),
+GRANT EXECUTE ON FUNCTION a2_agency_clients(), a2_my_workspaces(), a2_open_workspace(bytea, uuid), a2_agency_accept(uuid), a2_agency_decline(uuid),
   a2_agency_statement(timestamptz, timestamptz), a2_agency_invite_save(text, text, text, text, int, text), a2_agency_invites_sent() TO app_auth;
 GRANT EXECUTE ON FUNCTION a2_agency_invites_for_me(), a2_agency_invite_decide(uuid, boolean), a2_agency_revoke(uuid) TO app_user;
 GRANT EXECUTE ON FUNCTION a2_agency_attach(uuid, uuid) TO app_platform;
@@ -221,7 +230,7 @@ DO $$
 DECLARE f text;
 BEGIN
   GRANT CREATE ON SCHEMA public TO app_platform;
-  FOREACH f IN ARRAY ARRAY['a2_agency_clients()', 'a2_my_workspaces()', 'a2_agency_accept(uuid)', 'a2_agency_decline(uuid)',
+  FOREACH f IN ARRAY ARRAY['a2_agency_clients()', 'a2_my_workspaces()', 'a2_open_workspace(bytea, uuid)', 'a2_agency_accept(uuid)', 'a2_agency_decline(uuid)',
     'a2_agency_statement(timestamptz, timestamptz)', 'a2_agency_invite_save(text, text, text, text, int, text)', 'a2_agency_invites_sent()',
     'a2_agency_invites_for_me()', 'a2_agency_invite_decide(uuid, boolean)', 'a2_agency_revoke(uuid)', 'a2_agency_attach(uuid, uuid)']
   LOOP

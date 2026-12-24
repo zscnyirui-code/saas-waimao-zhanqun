@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK1-TRACK6-WHOLE-ITEMS",
+      "title": "Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I8",
+      "deps": [],
+      "accept": "The new tests of the PR pass and an independent retest on the deployed site confirms each listed item"
+    },
+    {
+      "op": "task_note",
+      "id": "TRACK1-TRACK6-WHOLE-ITEMS",
+      "text": "Built for independent retest; no item is marked as passed here. Items that need an outside account or a decision are listed in the PR as still failing."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "TRACK1-TRACK6-WHOLE-ITEMS",
+      "title": "Track 1 and Track 6 whole items",
+      "summary": "New workspaces start with a home page draft; unknown public pages return 404; merchants can scan business cards, dictate edits, publish an Arabic site, run several brand sites and give an agency revocable access."
+    }
+  ]
+}
