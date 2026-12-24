@@ -83,6 +83,14 @@ function recordStatusBadgeClass(status: TopupRecordStatus): string {
   }
 }
 
+/** Server times are ISO strings: show them in the reader's language and time zone */
+function formatWhen(value: string, locale: EnabledAdminLocale): string {
+  const time = /^\d{4}-\d{2}-\d{2}T/.test(value) ? new Date(value) : null
+  return time && !Number.isNaN(time.getTime())
+    ? new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(time)
+    : value
+}
+
 export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   const { locale, autoFetch, viewportMode = 'auto', initialSnapshot, defaultDialogOpen = false } = props
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -811,7 +819,11 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
             {snapshot.balances ? formatMinorAmount(snapshot.balances.availableBalanceMinor, locale, activeCurrency) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
-            {snapshot.balances ? copy.metrics.availableBalanceHint : copy.metrics.unconnectedHint}
+            {!snapshot.balances
+              ? copy.metrics.unconnectedHint
+              : snapshot.sandboxMinor
+                ? `${copy.sandbox.balanceIncludes}${formatMinorAmount(snapshot.sandboxMinor, locale, activeCurrency)}`
+                : copy.metrics.availableBalanceHint}
           </p>
         </article>
 
@@ -941,7 +953,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
                   <span className="type-h3 font-mono text-ink">{formatMinorAmount(rec.amountMinor, locale, rec.currency)}</span>
-                  <span className="type-caption text-ink-subtle">{rec.createdAt}</span>
+                  <time dateTime={rec.createdAt} className="type-caption text-ink-subtle">
+                    {formatWhen(rec.createdAt, locale)}
+                  </time>
                 </div>
               </article>
             ))}
@@ -1257,7 +1271,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   </div>
                   <div>
                     <dt className="type-caption text-ink-muted">{copy.dialog.succeeded.settledAtLabel}</dt>
-                    <dd className="type-caption text-ink">{onlineReceipt.settledAt}</dd>
+                    <dd className="type-caption text-ink">{formatWhen(onlineReceipt.settledAt, locale)}</dd>
                   </div>
                 </dl>
 

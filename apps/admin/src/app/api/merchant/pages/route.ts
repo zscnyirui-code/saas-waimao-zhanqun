@@ -1,3 +1,4 @@
+import { normalizeStoredPage } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
 import { readLivePageRootMeta } from '@/app/api/seo/_lib/live-page-meta'
 import { getDb } from '@/server/db'
@@ -50,11 +51,11 @@ export async function GET(): Promise<Response> {
       status: string
       updated_at: Date | string
       draft_version: number
-      root: unknown
+      page: { root?: unknown } | null
       image_key: string | null
     }>(
       `SELECT p.id::text AS id,p.route,p.page_type,p.status,p.updated_at,p.draft_version,
-              p.draft_data #> ARRAY['locales',$3,'root'] AS root, a.storage_key AS image_key
+              p.draft_data #> ARRAY['locales',$3] AS page, a.storage_key AS image_key
          FROM page p LEFT JOIN asset a ON a.tenant_id=p.tenant_id AND a.kind='IMAGE'
            AND a.id::text=(p.draft_data #>> ARRAY['locales',$3,'root','props','ogImage','assetId'])
         WHERE p.tenant_id=$1::uuid AND p.site_id=$2::uuid ORDER BY p.updated_at DESC,p.id LIMIT 50`,
@@ -65,7 +66,7 @@ export async function GET(): Promise<Response> {
       canEditPages,
       siteId: site.id,
       pages: pagesRes.rows.map((p) => {
-        const meta = readLivePageRootMeta(p.root, p.image_key)
+        const meta = readLivePageRootMeta(normalizeStoredPage(p.page)?.root, p.image_key)
         return {
           id: p.id,
           pageId: `PG-${p.id.slice(0, 8).toUpperCase()}`,

@@ -1,5 +1,5 @@
 // 纯同构领域模型（无 'use client'，供服务端 RSC 与客户端工作台共用）：
-// 覆盖七类核心任务路由偏好矩阵、无损 BigInt 分值月预算解析与人民币格式化、建站连续性硬拦截守卫、未开通密钥诚实降级与 36 位 UUID 脱敏。
+// 覆盖七类核心任务路由偏好矩阵、无损 BigInt 最小货币单位月预算解析与格式化、建站连续性硬拦截守卫、未开通密钥诚实降级与 36 位 UUID 脱敏。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 
@@ -69,6 +69,11 @@ export interface AiTaskRouteItem {
   readonly allowHardBlock: boolean
   readonly routeState: AiRouteState
   readonly primaryModelAvailable: boolean
+  /** Said by the server. Left out means it did not say, and the task is treated as supported. */
+  readonly routingSupported?: boolean | undefined
+  readonly budgetSupported?: boolean | undefined
+  readonly pinnableModels?: readonly { readonly id: string; readonly label: string }[] | undefined
+  readonly unavailablePreferences?: readonly AiRoutingPreference[] | undefined
 }
 
 export interface AiRoutingWorkbenchSnapshot {
@@ -79,6 +84,9 @@ export interface AiRoutingWorkbenchSnapshot {
   readonly updatedAtIso: string | null
   readonly receiptRef: string | null
   readonly tasks: readonly AiTaskRouteItem[]
+  /** Wallet currency; null while no wallet is opened, left out when the server did not say */
+  readonly currency?: string | null | undefined
+  readonly walletOpened?: boolean | undefined
 }
 
 export interface AiTaskRouteDraft {
@@ -91,11 +99,14 @@ export interface AiTaskRouteDraft {
 
 export interface SerializedTaskRouteUpdate {
   readonly taskKey: AiRoutingTaskKey
-  readonly preference: AiRoutingPreference
-  readonly pinnedModelId: string | null
-  readonly monthlyCapFen: string
-  readonly overCapAction: AiOverCapAction
+  readonly preference?: AiRoutingPreference
+  readonly pinnedModelId?: string | null
+  readonly monthlyCapFen?: string
+  readonly overCapAction?: AiOverCapAction
 }
+
+/** Same ceiling as the server, in minor units */
+const SERVER_MAX_CAP = 1_000_000_000n
 
 export type CnyParseResult =
   | { readonly ok: true; readonly fen: bigint }
@@ -103,71 +114,8 @@ export type CnyParseResult =
 
 export type RoutingFetchClient = (input: string, init?: RequestInit) => Promise<Response>
 
-interface DefaultTaskBaseline {
-  readonly preference: AiRoutingPreference
-  readonly monthlyCapFen: bigint
-  readonly usedThisMonthFen: bigint
-  readonly overCapAction: AiOverCapAction
-  readonly fallbackModelId: string
-}
-
-const DEFAULT_TASK_BASELINES: Readonly<Record<AiRoutingTaskKey, DefaultTaskBaseline>> = {
-  inquiry_reply: {
-    preference: 'quality',
-    monthlyCapFen: 60_000n,
-    usedThisMonthFen: 15_000n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-plus-intl-sg',
-  },
-  multilingual_translation: {
-    preference: 'balanced',
-    monthlyCapFen: 45_000n,
-    usedThisMonthFen: 11_200n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-turbo-intl-sg',
-  },
-  site_generation: {
-    preference: 'quality',
-    monthlyCapFen: 100_000n,
-    usedThisMonthFen: 28_000n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-plus-intl-sg',
-  },
-  social_content: {
-    preference: 'balanced',
-    monthlyCapFen: 35_000n,
-    usedThisMonthFen: 8_400n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-turbo-intl-sg',
-  },
-  doc_parsing: {
-    preference: 'balanced',
-    monthlyCapFen: 40_000n,
-    usedThisMonthFen: 9_600n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-plus-intl-sg',
-  },
-  live_chat_cs: {
-    preference: 'cost_saver',
-    monthlyCapFen: 50_000n,
-    usedThisMonthFen: 14_500n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-turbo-intl-sg',
-  },
-  weekly_report: {
-    preference: 'balanced',
-    monthlyCapFen: 20_000n,
-    usedThisMonthFen: 3_500n,
-    overCapAction: 'downgrade',
-    fallbackModelId: 'qwen-turbo-intl-sg',
-  },
-}
-
-const PREFERENCE_PRIMARY_MODEL: Readonly<Record<Exclude<AiRoutingPreference, 'pinned_model'>, string>> = {
-  quality: 'qwen-max-enterprise-sg',
-  balanced: 'qwen-plus-intl-sg',
-  cost_saver: 'qwen-turbo-intl-sg',
-}
+/** Shown before anything is loaded: no caps, no usage, no chosen model. */
+const EMPTY_TASK = { preference: 'balanced', monthlyCapFen: 0n, usedThisMonthFen: 0n, overCapAction: 'downgrade' } as const
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -245,7 +193,11 @@ export function normalizeOverCapAction(taskKey: AiRoutingTaskKey, rawAction: unk
   return rawAction === 'block' ? 'block' : 'downgrade'
 }
 
-export function parseCnyInputToFen(rawInput: string): CnyParseResult {
+export function currencyDecimals(currency: string | null | undefined): 0 | 2 {
+  return currency === 'VND' ? 0 : 2
+}
+
+export function parseCnyInputToFen(rawInput: string, decimals: 0 | 2 = 2): CnyParseResult {
   const trimmed = rawInput.trim()
   if (!trimmed) {
     return { ok: false, reason: 'EMPTY' }
@@ -264,7 +216,10 @@ export function parseCnyInputToFen(rawInput: string): CnyParseResult {
   }
   const wholePart = BigInt(match[1] ?? '0')
   const fracPart = BigInt((match[2] ?? '').padEnd(2, '0'))
-  const fen = wholePart * 100n + fracPart
+  if (decimals === 0 && match[2] !== undefined) {
+    return { ok: false, reason: 'INVALID_FORMAT' }
+  }
+  const fen = decimals === 0 ? wholePart : wholePart * 100n + fracPart
   if (fen > MAX_MONTHLY_CAP_FEN) {
     return { ok: false, reason: 'OVER_MAX' }
   }
@@ -303,8 +258,16 @@ export function formatCnyAmount(fen: bigint): string {
   return `${negative ? '-¥ ' : '¥ '}${whole}.${cents}`
 }
 
-export function formatFenToEditableYuan(fen: bigint): string {
+/** An amount in minor units of the wallet currency */
+export function formatBudgetAmount(minor: bigint, currency: string | null | undefined): string {
+  if (currency === undefined) return formatCnyAmount(minor)
+  const number = currencyDecimals(currency) === 0 ? minor.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : formatCnyAmount(minor).replace('¥ ', '')
+  return currency ? `${currency} ${number}` : number
+}
+
+export function formatFenToEditableYuan(fen: bigint, decimals: 0 | 2 = 2): string {
   const safeFen = fen < 0n ? 0n : fen
+  if (decimals === 0) return safeFen.toString()
   const whole = (safeFen / 100n).toString()
   const cents = (safeFen % 100n).toString().padStart(2, '0')
   return `${whole}.${cents}`
@@ -332,17 +295,12 @@ export function resolveConfiguredModelLabel(input: {
   readonly usedThisMonthFen: bigint
   readonly routeState: AiRouteState
   readonly fallbackModelLabel: string | null
-}): string {
+}): string | null {
   if (input.routeState === 'fallback_unavailable' && input.fallbackModelLabel) {
     return input.fallbackModelLabel
   }
-  if (input.overCapAction === 'downgrade' && input.monthlyCapFen > 0n && input.usedThisMonthFen >= input.monthlyCapFen) {
-    return resolveModelLabelById('qwen-turbo-intl-sg')
-  }
-  if (input.preference === 'pinned_model') {
-    return resolveModelLabelById(input.pinnedModelId ?? 'qwen-plus-intl-sg')
-  }
-  return resolveModelLabelById(PREFERENCE_PRIMARY_MODEL[input.preference])
+  // Only a pinned model has a name of its own; presets are named by the server.
+  return input.preference === 'pinned_model' && input.pinnedModelId ? resolveModelLabelById(input.pinnedModelId) : null
 }
 
 export function deriveEffectiveRouteState(input: {
@@ -408,7 +366,7 @@ export function buildDefaultAiRoutingSnapshot(overrides?: {
   const receiptRef = overrides?.receiptRef ? redactRawUuids(overrides.receiptRef, 'RT') : null
 
   const tasks: AiTaskRouteItem[] = AI_ROUTING_TASK_KEYS.map((taskKey) => {
-    const base = DEFAULT_TASK_BASELINES[taskKey]
+    const base = EMPTY_TASK
     const patch = overrides?.taskOverrides?.[taskKey]
     const allowHardBlock = allowsHardBlock(taskKey, patch?.allowHardBlock)
     const preference = patch?.preference && isRoutingPreference(patch.preference) ? patch.preference : base.preference
@@ -422,7 +380,7 @@ export function buildDefaultAiRoutingSnapshot(overrides?: {
     const usedThisMonthFen = patch?.usedThisMonthFen !== undefined ? parseFenValue(patch.usedThisMonthFen, base.usedThisMonthFen) : base.usedThisMonthFen
     const overCapAction = normalizeOverCapAction(taskKey, patch?.overCapAction ?? base.overCapAction, allowHardBlock)
     const primaryModelAvailable = patch?.primaryModelAvailable ?? patch?.routeState !== 'fallback_unavailable'
-    const fallbackModelLabel = patch?.fallbackModelLabel ?? resolveModelLabelById(base.fallbackModelId)
+    const fallbackModelLabel = patch?.fallbackModelLabel ?? null
 
     const routeState = deriveEffectiveRouteState({
       taskKey,
@@ -548,7 +506,7 @@ export function mergeRemoteRoutingAndBudgets(
         pinnedModelId: null,
         effectiveModelLabel: null,
         fallbackModelLabel: null,
-        monthlyCapFen: 50_000n,
+        monthlyCapFen: 0n,
         usedThisMonthFen: 0n,
         overCapAction: 'downgrade',
         allowHardBlock: allowsHardBlock(taskKey),
@@ -562,10 +520,7 @@ export function mergeRemoteRoutingAndBudgets(
     const allowHardBlock = allowsHardBlock(taskKey, policyRaw)
 
     const preference = isRoutingPreference(rItem?.preference) ? rItem.preference : prevTask.preference
-    const rawPinned =
-      typeof rItem?.pinnedModelId === 'string' && rItem.pinnedModelId.trim()
-        ? rItem.pinnedModelId.trim()
-        : (prevTask.pinnedModelId ?? PINNED_MODEL_CATALOG[2]?.id ?? 'qwen-plus-intl-sg')
+    const rawPinned = typeof rItem?.pinnedModelId === 'string' && rItem.pinnedModelId.trim() ? rItem.pinnedModelId.trim() : prevTask.pinnedModelId
     const pinnedModelId = preference === 'pinned_model' ? rawPinned : null
 
     const rawCap = bItem?.monthlyCapFen ?? rItem?.monthlyCapFen
@@ -628,9 +583,20 @@ export function mergeRemoteRoutingAndBudgets(
       allowHardBlock,
       routeState,
       primaryModelAvailable,
+      routingSupported: typeof rItem?.routingSupported === 'boolean' ? rItem.routingSupported : prevTask.routingSupported,
+      budgetSupported: typeof rItem?.budgetSupported === 'boolean' ? rItem.budgetSupported : prevTask.budgetSupported,
+      pinnableModels: Array.isArray(rItem?.pinnableModels)
+        ? rItem.pinnableModels.flatMap((m: unknown) =>
+            isPlainRecord(m) && typeof m.id === 'string' && typeof m.label === 'string' ? [{ id: m.id, label: m.label }] : [],
+          )
+        : prevTask.pinnableModels,
+      unavailablePreferences: Array.isArray(rItem?.unavailablePreferences)
+        ? rItem.unavailablePreferences.filter(isRoutingPreference)
+        : prevTask.unavailablePreferences,
     }
   })
 
+  const money = 'currency' in budgetsObj ? budgetsObj : routesObj
   return {
     providerKeysConfigured,
     canManageRoutes,
@@ -639,15 +605,27 @@ export function mergeRemoteRoutingAndBudgets(
     updatedAtIso,
     receiptRef,
     tasks,
+    currency: typeof money.currency === 'string' || money.currency === null ? money.currency : base.currency,
+    walletOpened: typeof money.walletOpened === 'boolean' ? money.walletOpened : base.walletOpened,
   }
+}
+
+/** Whether this task's model choice can be saved */
+export function canRoute(task: AiTaskRouteItem): boolean {
+  return task.routingSupported !== false
+}
+
+/** Whether this task's budget can be saved: it needs a budget category and an opened wallet */
+export function canBudget(snapshot: AiRoutingWorkbenchSnapshot, task: AiTaskRouteItem): boolean {
+  return task.budgetSupported !== false && snapshot.walletOpened !== false
 }
 
 export function createDraftsFromSnapshot(snapshot: AiRoutingWorkbenchSnapshot): readonly AiTaskRouteDraft[] {
   return snapshot.tasks.map((task) => ({
     taskKey: task.taskKey,
     preference: task.preference,
-    pinnedModelId: task.pinnedModelId ?? PINNED_MODEL_CATALOG[2]?.id ?? 'qwen-plus-intl-sg',
-    monthlyCapInput: formatFenToEditableYuan(task.monthlyCapFen),
+    pinnedModelId: task.pinnedModelId ?? (task.pinnableModels ? (task.pinnableModels[0]?.id ?? '') : (PINNED_MODEL_CATALOG[2]?.id ?? '')),
+    monthlyCapInput: formatFenToEditableYuan(task.monthlyCapFen, currencyDecimals(snapshot.currency)),
     overCapAction: normalizeOverCapAction(task.taskKey, task.overCapAction, task.allowHardBlock),
   }))
 }
@@ -660,7 +638,7 @@ export function isDraftListDirty(snapshot: AiRoutingWorkbenchSnapshot, drafts: r
     if (task.preference === 'pinned_model' && draft.pinnedModelId !== (task.pinnedModelId ?? '')) return true
     if (draft.preference === 'pinned_model' && task.preference !== 'pinned_model') return true
     if (draft.overCapAction !== task.overCapAction) return true
-    const parsed = parseCnyInputToFen(draft.monthlyCapInput)
+    const parsed = parseCnyInputToFen(draft.monthlyCapInput, currencyDecimals(snapshot.currency))
     if (!parsed.ok || parsed.fen !== task.monthlyCapFen) return true
   }
   return false
@@ -690,21 +668,28 @@ export function serializeRoutesUpdatePayload(
 
   for (const task of snapshot.tasks) {
     const draft = drafts.find((d) => d.taskKey === task.taskKey)
-    const capParse = parseCnyInputToFen(draft?.monthlyCapInput ?? '')
-    if (!capParse.ok) {
-      errors[task.taskKey] = capParse.reason
-      continue
-    }
+    // A server that says what it supports gets only the changed, supported fields.
+    const partial = task.routingSupported !== undefined
+    const item: { -readonly [K in keyof SerializedTaskRouteUpdate]: SerializedTaskRouteUpdate[K] } = { taskKey: task.taskKey }
+
     const preference = draft?.preference ?? task.preference
-    const pinnedModelId = preference === 'pinned_model' ? (draft?.pinnedModelId ?? PINNED_MODEL_CATALOG[2]?.id ?? 'qwen-plus-intl-sg') : null
-    const overCapAction = normalizeOverCapAction(task.taskKey, draft?.overCapAction ?? task.overCapAction, task.allowHardBlock)
-    serialized.push({
-      taskKey: task.taskKey,
-      preference,
-      pinnedModelId,
-      monthlyCapFen: capParse.fen.toString(),
-      overCapAction,
-    })
+    const pinnedModelId = preference === 'pinned_model' ? (draft?.pinnedModelId ?? task.pinnedModelId) : null
+    if (canRoute(task) && (!partial || preference !== task.preference || pinnedModelId !== task.pinnedModelId)) {
+      item.preference = preference
+      item.pinnedModelId = pinnedModelId
+    }
+
+    if (canBudget(snapshot, task)) {
+      const capParse = parseCnyInputToFen(draft?.monthlyCapInput ?? '', currencyDecimals(snapshot.currency))
+      if (!capParse.ok || (partial && capParse.fen > SERVER_MAX_CAP)) {
+        errors[task.taskKey] = capParse.ok ? 'OVER_MAX' : capParse.reason
+        continue
+      }
+      const overCapAction = normalizeOverCapAction(task.taskKey, draft?.overCapAction ?? task.overCapAction, task.allowHardBlock)
+      if (!partial || capParse.fen !== task.monthlyCapFen) item.monthlyCapFen = capParse.fen.toString()
+      if (!partial || overCapAction !== task.overCapAction) item.overCapAction = overCapAction
+    }
+    if (Object.keys(item).length > 1) serialized.push(item)
   }
 
   if (Object.keys(errors).length > 0) {

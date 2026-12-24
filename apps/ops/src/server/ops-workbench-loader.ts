@@ -186,15 +186,15 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
     const ticketQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
       `WITH matched AS (
-         SELECT id, category, subject, assignee_id, created_at, status
+         SELECT id, tenant_id, category, subject, assignee_id, created_at, status
            FROM ticket
           WHERE status NOT IN ('RESOLVED', 'CLOSED')
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
-              p.id, p.category, p.subject, p.assignee_id, p.created_at, p.status
+              p.id, p.tenant_id, p.category, p.subject, p.assignee_id, p.created_at, p.status
          FROM (SELECT 1) AS anchor
          LEFT JOIN LATERAL (
-           SELECT id, category, subject, assignee_id, created_at, status FROM matched ORDER BY created_at ASC LIMIT 20
+           SELECT id, tenant_id, category, subject, assignee_id, created_at, status FROM matched ORDER BY created_at ASC LIMIT 20
          ) p ON true`,
       [],
       EMPTY_UNCAPPED_QUEUE,
@@ -202,6 +202,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `TKT-${String(r.id).slice(0, 8)}`,
+          href: `/tickets/${String(r.id)}?tenantId=${String(r.tenant_id)}`,
           subjectLabel: `${String(r.category ?? 'SUPPORT')} · ${String(r.subject ?? '')}`,
           oldestIso: toIso(r.created_at),
           ownerLabel: typeof r.assignee_id === 'string' ? r.assignee_id.slice(0, 8) : null,
