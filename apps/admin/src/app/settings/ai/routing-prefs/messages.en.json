@@ -35,12 +35,13 @@
       "endpoint_unavailable": "That model is not available. Choose another one.",
       "consent_required": "That model processes data in mainland China. Sign the data processing consent first (Data Processing Consent, above).",
       "eligibility_required": "Your workspace is not yet verified as eligible to use that vendor."
-    }
+    },
+    "choiceNotYetUsed": "Model choices are saved for this workspace. AI features do not read them yet, so they do not change which model answers today."
   },
   "summary": {
     "billingCycleLabel": "Billing Cycle",
     "totalMonthlyCapLabel": "Total Task Monthly Caps",
-    "totalUsedLabel": "Used This Month",
+    "totalUsedLabel": "Used this month (tasks with a budget here)",
     "attentionTasksLabel": "Tasks Needing Attention",
     "workspaceRefLabel": "Workspace Ref",
     "receiptRefLabel": "Latest Receipt"
@@ -48,10 +49,10 @@
   "matrix": {
     "sectionTitle": "Model preference and monthly budget by task",
     "sectionSubtitle": "Pick a preference or a specific model, and record a monthly cap in your wallet currency.",
-    "tableCaption": "Model preference, monthly budget cap and over-cap choice for seven tasks",
+    "tableCaption": "Saved model choice, monthly budget cap and over-cap choice for seven tasks",
     "columns": {
       "task": "Business Task & Policy",
-      "effectiveRoute": "Effective Route & Runtime State",
+      "effectiveRoute": "Saved choice & budget state",
       "preference": "Routing Preference",
       "monthlyCap": "Monthly budget cap",
       "overCapAction": "Over-Cap Action"
@@ -79,10 +80,10 @@
       "pinned_model": "Pinned Model"
     },
     "preferenceHints": {
-      "quality": "Uses the platform's high quality preset",
-      "balanced": "Uses the platform's standard preset",
+      "quality": "Saves the platform's high quality preset",
+      "balanced": "Saves the platform's standard preset",
       "cost_saver": "Lower-cost models",
-      "pinned_model": "Uses the model you choose"
+      "pinned_model": "Saves the model you choose"
     },
     "routeStates": {
       "normal": "Normal",

@@ -35,12 +35,13 @@
       "endpoint_unavailable": "该模型当前不可用，请换一个。",
       "consent_required": "该模型在中国境内处理数据，请先签署数据处理同意书（见上方“数据处理同意”入口）。",
       "eligibility_required": "你的工作区尚未通过该供应商的使用资格核验。"
-    }
+    },
+    "choiceNotYetUsed": "模型选择会保存到本企业空间。AI 功能目前还不读取它，因此现在实际调用的模型不会改变。"
   },
   "summary": {
     "billingCycleLabel": "当前计费周期",
     "totalMonthlyCapLabel": "单任务月预算合计",
-    "totalUsedLabel": "本月累计消耗",
+    "totalUsedLabel": "本月消耗（仅本页有单项预算的任务）",
     "attentionTasksLabel": "需关注任务数",
     "workspaceRefLabel": "工作区标识",
     "receiptRefLabel": "最近确认凭据"
@@ -48,10 +49,10 @@
   "matrix": {
     "sectionTitle": "各任务的模型偏好与月预算",
     "sectionSubtitle": "选择偏好或指定模型，并按钱包币种记录月度上限。",
-    "tableCaption": "七项任务的模型偏好、月预算上限与超限处理",
+    "tableCaption": "七项任务已保存的模型选择、月预算上限与超限处理",
     "columns": {
       "task": "业务任务与策略边界",
-      "effectiveRoute": "实际生效路由与运行状态",
+      "effectiveRoute": "已保存的选择与预算状态",
       "preference": "路由偏好档位",
       "monthlyCap": "月预算上限",
       "overCapAction": "超出上限动作"
@@ -79,10 +80,10 @@
       "pinned_model": "指定模型"
     },
     "preferenceHints": {
-      "quality": "使用平台的高质量预设",
-      "balanced": "使用平台的标准预设",
+      "quality": "保存为平台的高质量预设",
+      "balanced": "保存为平台的标准预设",
       "cost_saver": "成本较低的模型",
-      "pinned_model": "使用你指定的模型"
+      "pinned_model": "保存你指定的模型"
     },
     "routeStates": {
       "normal": "正常",

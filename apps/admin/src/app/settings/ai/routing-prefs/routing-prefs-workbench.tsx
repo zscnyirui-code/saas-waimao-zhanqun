@@ -430,6 +430,9 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         >
           <p className="type-body-strong text-ink">{copy.banners.enforcementTitle}</p>
           <p className="type-body text-ink-muted">{copy.banners.enforcementDesc}</p>
+          <p data-testid="choice-not-yet-used" className="type-body text-ink-muted">
+            {copy.banners.choiceNotYetUsed}
+          </p>
           {snapshot.walletOpened === false ? (
             <p className="type-body text-ink">
               {copy.banners.walletNotOpened}{' '}
@@ -701,6 +704,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
 
                         <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
                           <div className="min-w-0 space-y-1.5 [overflow-wrap:anywhere]">
+                            <p className="type-caption text-ink-muted md:hidden">{copy.matrix.columns.effectiveRoute}</p>
                             <div className="flex flex-wrap items-center gap-2">
                               <span data-testid={`effective-route-${row.taskKey}`} className="font-mono text-xs font-semibold text-ink">
                                 {effectiveRouteText}
