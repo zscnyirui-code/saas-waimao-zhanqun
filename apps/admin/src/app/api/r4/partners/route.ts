@@ -65,8 +65,9 @@ export async function POST(request: Request): Promise<Response> {
       const rawWhiteLabel = String(form.get('whiteLabelDomain') ?? '')
         .trim()
         .toLowerCase()
+      const rawSharePct = String(form.get('revenueSharePct') ?? '').trim()
       const rawShare = String(form.get('revenueShareBps') ?? '1500').trim()
-      const revenueShareBps = rawShare === '' ? 1500 : Number(rawShare)
+      const revenueShareBps = rawSharePct !== '' ? Math.round(Number(rawSharePct) * 100) : rawShare === '' ? 1500 : Number(rawShare)
 
       if (agencyName.length < 2 || agencyName.length > 160) {
         errorResp = { status: 400, body: { code: 'invalid_agency_name' } }
@@ -90,10 +91,19 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      const open = await tx.query(`SELECT 1 FROM partner_agency_link WHERE tenant_id = $1::uuid AND lower(agency_contact_email) = $2 AND status <> 'REVOKED'`, [
+        session.tenantId,
+        agencyEmail,
+      ])
+      if (open.rows.length > 0) {
+        errorResp = { status: 409, body: { code: 'partner_link_exists' } }
+        return
+      }
+      // PENDING grants nothing until that person signs in and accepts on /agency
       await tx.query(
-        `INSERT INTO partner_agency_link (tenant_id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps)
-         VALUES ($1::uuid, $2, $3, $4, $5, $6)`,
-        [session.tenantId, agencyName, agencyEmail, scope, rawWhiteLabel || null, revenueShareBps],
+        `INSERT INTO partner_agency_link (tenant_id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status, granted_by)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, 'PENDING', $7::uuid)`,
+        [session.tenantId, agencyName, agencyEmail, scope, rawWhiteLabel || null, revenueShareBps, session.userId],
       )
     } else if (action === 'revoke_partner') {
       const linkId = String(form.get('linkId') ?? '').trim()
@@ -113,6 +123,7 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'partner_link_not_found' } }
         return
       }
+      await tx.query('SELECT a2_agency_revoke($1::uuid)', [linkId])
     } else if (action === 'add_brand') {
       const brandName = String(form.get('brandName') ?? '').trim()
       const tone = String(form.get('tone') ?? 'TECHNICAL')
