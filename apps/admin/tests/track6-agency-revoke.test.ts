@@ -87,6 +87,19 @@ describe('Track 6 P0: agency grant, revocation & E5/extension fault isolation', 
     expect(queries.some((s) => s.includes('INSERT INTO partner_agency_link'))).toBe(false)
   })
 
+  it('sends a browser form post back to the page with the error code instead of a JSON document', async () => {
+    mockGetDb.mockResolvedValue({
+      asTenant: async (_ctx: unknown, fn: (tx: { query: () => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+        fn({ query: async () => ({ rows: [{ role: 'EDITOR' }] }) }),
+    })
+
+    const request = makeFormRequest({ action: 'authorize_partner', returnTo: '/partners' })
+    request.headers.set('accept', 'text/html,application/xhtml+xml')
+    const res = await POST(request)
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toBe('https://admin.residential-agent.com/partners?error=forbidden')
+  })
+
   it('allows OWNER to revoke_partner and scopes UPDATE to tenant_id', async () => {
     const linkId = '33333333-3333-4333-8333-333333333333'
     const calls: Array<{ sql: string; params?: unknown[] }> = []

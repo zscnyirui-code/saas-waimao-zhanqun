@@ -102,6 +102,8 @@ const HEADER_ALIASES = {
   ctr: new Set(['ctr', '点击率']),
   position: new Set(['avg_position', 'avgposition', 'position', 'average position', 'pos', '排名', '平均排名']),
   status: new Set(['indexing_status', 'indexingstatus', 'indexing status', 'status', 'reason', 'coverage state', '收录状态', '状态', '原因']),
+  // Search Console's indexing drill-down export is "URL,Last crawled": the reason is the report itself, not a column.
+  lastCrawled: new Set(['last crawled', '上次抓取时间', '上次抓取日期']),
 } as const
 
 function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly string[]): string {
@@ -118,7 +120,9 @@ function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly 
 
 function parseSearchImportPayload(
   rawText: string,
-): { readonly ok: true; readonly rows: readonly RawSearchImportRecord[] } | { readonly ok: false; readonly code: string; readonly lineNumber?: number } {
+):
+  | { readonly ok: true; readonly rows: readonly RawSearchImportRecord[]; readonly needsStatus?: boolean }
+  | { readonly ok: false; readonly code: string; readonly lineNumber?: number } {
   const cleaned = rawText.replace(/^\uFEFF/, '').trim()
   if (!cleaned) {
     return { ok: false, code: 'empty_search_csv' }
@@ -144,7 +148,7 @@ function parseSearchImportPayload(
     if (!items || items.length === 0) {
       return { ok: false, code: 'empty_search_csv' }
     }
-    if (items.length > 200) {
+    if (items.length > 1000) {
       return { ok: false, code: 'search_csv_batch_too_large' }
     }
 
@@ -222,14 +226,16 @@ function parseSearchImportPayload(
     ctr: firstCols.findIndex((c) => HEADER_ALIASES.ctr.has(c)),
     position: firstCols.findIndex((c) => HEADER_ALIASES.position.has(c)),
     status: firstCols.findIndex((c) => HEADER_ALIASES.status.has(c)),
+    lastCrawled: firstCols.findIndex((c) => HEADER_ALIASES.lastCrawled.has(c)),
   }
 
-  const hasRecognizedHeader = colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0)
+  const hasRecognizedHeader =
+    colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0 || colIdx.lastCrawled >= 0)
   const dataLines = hasRecognizedHeader ? lines.slice(1) : lines
   if (dataLines.length === 0) {
     return { ok: false, code: 'empty_search_csv' }
   }
-  if (dataLines.length > 200) {
+  if (dataLines.length > 1000) {
     return { ok: false, code: 'search_csv_batch_too_large' }
   }
 
@@ -287,7 +293,7 @@ function parseSearchImportPayload(
     }
   }
 
-  return { ok: true, rows: out }
+  return { ok: true, rows: out, needsStatus: hasRecognizedHeader && colIdx.lastCrawled >= 0 && colIdx.status < 0 }
 }
 
 function parseCleanCount(raw: string): number {
@@ -852,6 +858,13 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      // Applies to rows that carry no reason of their own.
+      const defaultStatus = String(form.get('defaultIndexingStatus') ?? '').trim()
+      if (parsedPayload.needsStatus && !defaultStatus) {
+        errorResp = { status: 400, body: { code: 'missing_indexing_status' } }
+        return
+      }
+
       const catalog = await queryTenantG5RouteCatalog(tx, session.tenantId)
       const validatedRows: {
         readonly queryText: string
@@ -865,7 +878,7 @@ export async function POST(request: Request): Promise<Response> {
       }[] = []
 
       for (const rec of parsedPayload.rows) {
-        const indexingStatus = normalizeG5IndexingStatusInput(rec.rawIndexingStatus)
+        const indexingStatus = normalizeG5IndexingStatusInput(rec.rawIndexingStatus || defaultStatus)
         if (!indexingStatus) {
           errorResp = {
             status: 400,
@@ -1288,6 +1301,7 @@ export async function POST(request: Request): Promise<Response> {
     if (isBrowserHtmlForm) {
       const redirectUrl = new URL(safeReturn, url.origin)
       redirectUrl.searchParams.set('error', String(err.body.code ?? 'invalid_input'))
+      if (typeof err.body.lineNumber === 'number') redirectUrl.searchParams.set('line', String(err.body.lineNumber))
       return NextResponse.redirect(redirectUrl, 303)
     }
     return NextResponse.json(err.body, { status: err.status, headers: { 'Cache-Control': 'private, no-store' } })
