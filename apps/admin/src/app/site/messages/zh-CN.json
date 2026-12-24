@@ -73,6 +73,31 @@
       "facts": "技术规格、认证徽章与公司数字全部来源于事实账本，到期证书自动取消有效徽章。",
       "tokens": "通过统一设计令牌控制品牌主色、排版字阶与圆角，换肤不破坏页面内容结构。"
     },
+    "style": {
+      "title": "本站样式",
+      "baseTheme": "基础主题",
+      "hint": "改动先保存为草稿，下次发布后对外生效。",
+      "noSite": "请先建立站点，之后可在此修改颜色、字体和标志。",
+      "primary": "品牌主色",
+      "accent": "强调色",
+      "headingFont": "标题字体",
+      "bodyFont": "正文字体",
+      "logo": "标志（PNG、JPEG 或 WebP，不超过 1 MB）",
+      "currentLogo": "当前标志",
+      "removeLogo": "移除标志",
+      "save": "保存样式",
+      "saved": "已保存。",
+      "publish": "发布到对外站点",
+      "readOnly": "当前角色只能查看，不能修改。",
+      "errors": {
+        "forbidden": "当前角色不能修改站点样式。",
+        "conflict": "站点设置已在别处修改，请核对下方数值后重新保存。",
+        "invalid_logo": "标志需为不超过 1 MB 的 PNG、JPEG 或 WebP 图片。",
+        "storage_unavailable": "本服务器尚未配置站点文件存储。",
+        "validation_failed": "颜色对比度不足（低于 4.5:1）。",
+        "failed": "保存失败，未做任何修改。"
+      }
+    },
     "presets": {
       "architectural": {
         "badge": "画廊空间风",

@@ -31,6 +31,7 @@ import {
   themeOverridesSchema,
 } from '@platform/sitespec'
 import type { AdminSession } from '@/server/session'
+import { readLogoImage } from './brand-store.ts'
 
 export interface StorefrontPublishTarget {
   readonly siteEngine: {
@@ -1494,6 +1495,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
     )
+    const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
+      `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
+       WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
+      [session.tenantId],
+    )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)
     const utcToday = utcTodayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
 
@@ -1839,6 +1845,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       activeCertificates,
       publicSourceFiles,
       assets: assetRows,
+      brandLogo: brandLogoRes.rows[0],
     }
   })
 
@@ -2305,6 +2312,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
   const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
 
+  // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
+  const logoObject = snapshot.brandLogo ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
+  const logoImage = logoObject ? readLogoImage(logoObject.body) : null
+
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -2314,7 +2325,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
-      logo: null,
+      logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
       nav: defaultNav,
       languageSwitcher: locales.length > 1,
       inquiryButton: {
@@ -2366,6 +2377,21 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height: 900,
       altText: brandEn,
       contentSha256: a.sha256,
+    })
+  }
+
+  if (snapshot.brandLogo && logoImage) {
+    const contentSha256 = createHash('sha256').update(logoImage.bytes).digest('hex')
+    const logoPath = `assets/brand/logo.${contentSha256}.${logoImage.ext}`
+    const height = Math.min(48, logoImage.height)
+    binaryFiles[logoPath] = { content: logoImage.bytes, contentType: logoImage.mime }
+    assets.set(snapshot.brandLogo.id, {
+      id: snapshot.brandLogo.id,
+      publicPath: `/${logoPath}`,
+      width: Math.round((logoImage.width * height) / logoImage.height),
+      height,
+      altText: brandEn,
+      contentSha256,
     })
   }
 
