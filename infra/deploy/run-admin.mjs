@@ -68,9 +68,11 @@ try {
 } catch {
   console.error(`未读到 ${SITE_PASSWORD_FILE}，团队访问密码不可用。`)
 }
-// Test payments: credits wallets without collecting money. Off unless secrets.json says payment_sandbox_enabled: true.
+// Test payments: credits wallets without collecting money. Off unless secrets.json says payment_sandbox_enabled: true,
+// and then only for the workspaces listed by slug in payment_sandbox_workspaces.
 if (secrets.payment_sandbox_enabled === true) built.env.PAYMENT_SANDBOX_ENABLED = '1'
 else delete built.env.PAYMENT_SANDBOX_ENABLED
+built.env.PAYMENT_SANDBOX_WORKSPACES = Array.isArray(secrets.payment_sandbox_workspaces) ? secrets.payment_sandbox_workspaces.join(',') : ''
 const cwd = path.join(ROOT, 'apps/admin')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/admin 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')
