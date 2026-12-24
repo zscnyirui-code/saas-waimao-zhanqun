@@ -53,8 +53,8 @@ export default async function OpsChargebackCasesPage({
   const gatewayRaw = Array.isArray(params.gateway) ? params.gateway[0] : params.gateway
   const sandboxMode = gatewayRaw === 'live' ? false : !isPaymentGatewayLiveConfigured()
   const staffStatusLabel = `${session.email} · ${session.role}`
-  // 连着数据库且未指定预览状态时只显示真实争议；沙箱工作台用于无数据库的本地预览或显式 ?state= 五态验收
-  const live = !explicitState && hasConfiguredOpsDatabase() ? await loadLive(session) : null
+  // 连着数据库就只显示真实争议；下面的沙箱工作台只用于没有数据库的本地预览
+  const live = hasConfiguredOpsDatabase() ? await loadLive(session) : null
 
   return (
     <OpsShell

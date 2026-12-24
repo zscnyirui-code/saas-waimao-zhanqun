@@ -218,4 +218,11 @@ describe('OPS:/chargeback-cases RBAC, QA tenant isolation, and zero raw UUIDs', 
     expect(afterHtml).toContain('PI-ALPHA-2026')
     expect(afterHtml).not.toMatch(RAW_UUID_RE)
   })
+
+  it('ignores ?state= on a database deployment and never shows the sandbox sample disputes', async () => {
+    await signIn(FINANCE, 'fin@cb.test', 'FINANCE_OPS')
+    const html = renderToStaticMarkup(await ChargebackPage({ searchParams: Promise.resolve({ state: 'forbidden' }) }))
+    expect(html).toContain('PP-ALPHA-01')
+    expect(html).not.toContain('data-chargeback-sandbox-banner')
+  })
 })
