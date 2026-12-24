@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-SECTION-ZERO-PENDING-REAL",
+      "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "When connected to PostgreSQL, /[section] modules load real model_policy/model_endpoint/model_call rows, pass signed-in staffStatusLabel on extended sections, and render zero Pending connection placeholders"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-SECTION-ZERO-PENDING-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-SECTION-ZERO-PENDING-REAL",
+      "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
+      "summary": "Real model-gateway routes/purpose figures and zero pending badges across live /[section] pages"
+    }
+  ]
+}
