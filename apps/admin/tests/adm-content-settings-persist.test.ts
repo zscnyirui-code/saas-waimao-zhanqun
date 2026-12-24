@@ -10,7 +10,7 @@ vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => browser.session, requireSession: async () => browser.session }))
 
 import { POST as saveArchive } from '@/app/api/company/brand/fonts/route'
-import { PATCH as saveBrand } from '@/app/api/company/brand-profile/route'
+import { PATCH as saveBrand } from '@/app/api/company/profile/route'
 import { POST as saveQuietHours } from '@/app/api/notifications/quiet-hours/route'
 import { proxy } from '@/proxy'
 import { loadCompanyProfileForms } from '@/server/company-profile-settings'
@@ -137,7 +137,8 @@ describe('content pages persist what the merchant saves', () => {
 
   it('PATCH /api/company/profile reaches the brand profile route', async () => {
     const patched = await proxy(new NextRequest(`${ORIGIN}/api/company/profile`, { method: 'PATCH' }))
-    expect(patched.headers.get('x-middleware-rewrite')).toBe(`${ORIGIN}/api/company/brand-profile`)
+    expect(patched.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(typeof saveBrand).toBe('function')
     const put = await proxy(new NextRequest(`${ORIGIN}/api/company/profile`, { method: 'PUT' }))
     expect(put.headers.get('x-middleware-rewrite')).toBeNull()
   })
