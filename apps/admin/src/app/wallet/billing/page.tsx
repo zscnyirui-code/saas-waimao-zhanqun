@@ -57,7 +57,9 @@ export default async function WalletBillingPage() {
                   ledgerConnected: true,
                   availablePeriods: recentBillingPeriods(),
                   initialBalanceCents: ledger.balanceCents,
-                  currency: ledger.currency ?? undefined,
+                  // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
+                  currency: ledger.currency ?? 'USD',
+                  walletNotOpened: ledger.currency === null,
                   sandboxCents: ledger.sandboxCents,
                   usageItems: ledger.usageItems,
                   adjustments: ledger.adjustments,

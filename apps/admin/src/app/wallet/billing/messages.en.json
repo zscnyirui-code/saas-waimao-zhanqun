@@ -26,6 +26,7 @@
     "unconnectedValue": "—",
     "unconnectedHint": "Historical billing and invoice data feed not connected yet",
     "balanceLabel": "Available Wallet Balance",
+    "walletNotOpenedNote": "No wallet opened yet. Nothing has been charged.",
     "sandboxNote": "Includes sandbox test credit (no cash value): {amount}",
     "balanceConnectedHint": "Zero balance never blocks storefront or inquiries",
     "modelUsageLabel": "Period Model Usage",
