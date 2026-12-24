@@ -227,6 +227,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
               value={selectedQuoteId}
               onChange={(e) => {
                 setSelectedQuoteId(e.target.value)
+                setMilestoneSeq('1')
                 setErrorMessage(null)
               }}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
@@ -453,7 +454,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
               onChange={(e) => setMilestoneSeq(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
             >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((seq) => (
+              {Array.from({ length: issuedQuotes.find((q) => q.id === selectedQuoteId)?.milestoneCount ?? 1 }, (_, i) => i + 1).map((seq) => (
                 <option key={seq} value={String(seq)}>
                   {`#${seq}`}
                 </option>

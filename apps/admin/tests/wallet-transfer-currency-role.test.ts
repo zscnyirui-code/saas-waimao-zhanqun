@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { WalletGovernancePanel } from '../src/app/wallet/transfer/wallet-governance-panel'
+import { normalizeMerchantWalletOverview } from '../src/app/wallet/usage-ledger/wallet-live-model'
 
 const render = (props: Partial<Parameters<typeof WalletGovernancePanel>[0]>) =>
   renderToStaticMarkup(
@@ -24,5 +25,26 @@ describe('wallet transfer page', () => {
       expect(button(render({}), action)).not.toContain('disabled=""')
     }
     expect(render({ readOnly: true })).toContain('Read-only access')
+  })
+})
+
+describe('workspace without a wallet', () => {
+  it('asks for the currency before any write and shows no amount in CNY', () => {
+    for (const locale of ['en', 'zh-CN'] as const) {
+      const html = render({ locale, walletCurrency: null, initialBalanceCents: 0, initialSpentCents: 0 })
+      expect(html).not.toMatch(/¥|人民币/)
+      expect(html).toContain('name="settlementCurrency"')
+      for (const action of ['submit-transfer-slip', 'save-budget']) {
+        expect(html.match(new RegExp(`<button[^>]*data-action="${action}"[^>]*>`))?.[0]).toContain('disabled=""')
+      }
+    }
+  })
+})
+
+describe('usage ledger without a wallet', () => {
+  it('keeps the no-wallet flag through normalisation', () => {
+    const raw = { connected: true, currency: 'CNY', availableBalanceMinor: '0' }
+    expect(normalizeMerchantWalletOverview({ ...raw, walletOpened: false }).walletOpened).toBe(false)
+    expect(normalizeMerchantWalletOverview({ ...raw, walletOpened: true }).walletOpened).toBeUndefined()
   })
 })

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "title": "Offer only planned milestones and ask for the first wallet currency",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E5",
+      "deps": [],
+      "accept": "Milestones outside the plan are refused; a workspace without a wallet chooses its currency first"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "title": "Offer only planned milestones and ask for the first wallet currency",
+      "summary": "Milestone picker and first wallet currency (#72, #138, #139)"
+    }
+  ]
+}
