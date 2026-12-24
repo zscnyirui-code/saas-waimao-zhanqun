@@ -1,5 +1,5 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import { createMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
+import { createMerchantSessionInDb, findMerchantUserByEmailInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { demoHomePage } from '@/app/editor/demo-page'
 import {
   DEFAULT_SIGNUP_LEGAL_LEDGER,
@@ -314,6 +314,11 @@ export async function completeSelfServiceSignupInPg(input: {
   }
 
   const db = await getDb()
+  // Checked only after the email code, so nobody can probe which addresses are registered
+  if (await findMerchantUserByEmailInDb(db, { email })) {
+    store.delete(input.challengeId)
+    return { ok: false, status: 409, payload: { code: 'already_member' } }
+  }
   try {
     const provisioned = await db.asAuth({}, async (tx) => {
       // 通过最小权限 SECURITY DEFINER RPC 读取当前生效版本（不直接访问 legal_document_version 表）
@@ -384,7 +389,7 @@ export async function completeSelfServiceSignupInPg(input: {
     })
 
     const owner = { tenantId: provisioned.row.out_tenant_id, userId: provisioned.row.out_user_id }
-    // Without this an email that already had a workspace would land in the old one instead of the one just created
+    // Without this an email that already had a session preference would not land in the workspace just created
     await openWorkspace(db, owner.userId, session.token, owner.tenantId)
 
     // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
