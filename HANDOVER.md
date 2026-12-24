@@ -124,6 +124,8 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | ADM-SECURITY-SESSIONS-REAL | P0 | Security settings lists real devices and sign-ins, signs devices out and removes members | The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it |
+| ADM-SWITCH-WORKSPACE-REAL | P0 | Switch workspace lists the account's real workspaces and opens the chosen one | A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused |
+| ADM-TWO-FACTOR-REAL | P0 | Two-factor authentication can be turned on, is required at sign-in and can be turned off | A correct authenticator code turns it on and shows ten recovery codes; later sign-ins open nothing until an authenticator or unused recovery code is accepted; turning it off needs a valid code; other accounts are unaffected |
 | D4-07-GOOGLE-VISION-OCR | P0 | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass |
 | I8-01-SANDBOX-SPLIT | P0 | Sandbox test charges stay out of the agency commission split | A sandbox test charge adds nothing to the agency statement; a real charge adds its share exactly once; another agency or workspace sees none of it |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
@@ -131,8 +133,6 @@
 | LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
 | SIGNUP-LEGAL-LINKS | P0 | Signup page links the published agreements from the start | apps/admin/tests/signup-legal-links.test.ts passes; live signup page links all four agreements |
 | TENANT-SITE-HTTPS | P0 | Serve tenant sites over HTTPS on one-level platform addresses | apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site |
-| TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
-| TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
 
 ### 恢复指令
 

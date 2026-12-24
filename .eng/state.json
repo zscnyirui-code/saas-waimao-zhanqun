@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "993f275ae46c2c22305d293483d6dd4442756fd1e5fa099f4a0105325fa5209f",
+  "head": "3cacac009f7d8a826b1f397fade0df407bffda855719e746ffe6e3efd90618a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12422,
+  "seq": 12426,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36727,6 +36727,28 @@
       "title": "商户后台提交普通工单并显示真实回执",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-SWITCH-WORKSPACE-REAL": {
+      "accept": "A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused",
+      "attempts": 0,
+      "created_at": "2026-12-24T09:30:17.950Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SWITCH-WORKSPACE-REAL",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Adds the two routes the page already calls, on top of the existing session workspace switch. No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T09:30:18.315Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Switch workspace lists the account's real workspaces and opens the chosen one",
+      "updated_at": "2026-12-24T09:30:18.315Z"
+    },
     "ADM-TEAM-ROLES-INVITE": {
       "accept": "在独占路径 apps/admin/src/app/team/roles-invite/** 与独立锁测 apps/admin/tests/adm-team-roles-invite.test.ts 内交付 UI-DK-10 团队成员角色权限矩阵与邮箱邀请工作台（零改动既有路由与全局 messages/*.json）：1) 清晰展示 owner/admin/member/viewer 四类角色在站点编辑发布、询盘报价审批、钱包充值开票、团队成员管理四大业务域的能力边界单一真源矩阵，支持 <search> 地标下按角色筛选与关键词搜索，修改成员角色调用 PATCH /api/team/members/:memberId/role（携带 expectedVersion 乐观锁并在 409 并发冲突时保持原状态、弹出告警与刷新名录入口）；2) 最后一位所有者防锁定硬保护（Last-Owner Lockout Guard）：当组织仅剩 1 位活跃 owner 时，前端与模型层双重禁止将其降权或移除（禁用对应控件、0 写请求并清晰解释组织至少需保留一位所有者请先委任其他成员为所有者），移除成员或委任/降权 owner 前弹出原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认，member/viewer（及 403）访问自动切换只读权限视图且 0 写操作入口；3) 邀请新成员提交 POST /api/team/invitations，提交前拦截非法邮箱格式、已存在成员与待接受重复邀请（0 写请求），展示待接受邀请队列（目标邮箱、预设角色、过期倒计时、重发与撤销），emailConfigured === false 时诚实展示系统发信未接入并生成一次性邀请链接供手动复制发送，闭环 409/404·501/429 冷却/500 保留输入重试；4) 满足 loading/empty/500/404·501 四态守卫、Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。",
       "attempts": 0,
@@ -36838,6 +36860,28 @@
       "status_reason": "主线已合入交付（commit cede861cc）",
       "title": "编辑器 Tokens v2 色值变量统一、Button 触控目标 >=44px 与官网事件详情 404 状态码核验",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-TWO-FACTOR-REAL": {
+      "accept": "A correct authenticator code turns it on and shows ten recovery codes; later sign-ins open nothing until an authenticator or unused recovery code is accepted; turning it off needs a valid code; other accounts are unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-24T09:30:23.191Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-TWO-FACTOR-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Adds the routes the settings and second-step pages already call, on top of the existing factor repository. No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T09:30:23.533Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Two-factor authentication can be turned on, is required at sign-in and can be turned off",
+      "updated_at": "2026-12-24T09:30:23.533Z"
     },
     "ADM-UI": {
       "attempts": 1,
