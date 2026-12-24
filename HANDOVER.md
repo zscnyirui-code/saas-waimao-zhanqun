@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| ADM-MODEL-CONSENT-REAL | P0 | Owners can sign and withdraw the domestic data-processing consent | The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected |
 | ADM-SECURITY-SESSIONS-REAL | P0 | Security settings lists real devices and sign-ins, signs devices out and removes members | The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it |
 | ADM-SWITCH-WORKSPACE-REAL | P0 | Switch workspace lists the account's real workspaces and opens the chosen one | A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused |
 | ADM-TWO-FACTOR-REAL | P0 | Two-factor authentication can be turned on, is required at sign-in and can be turned off | A correct authenticator code turns it on and shows ten recovery codes; later sign-ins open nothing until an authenticator or unused recovery code is accepted; turning it off needs a valid code; other accounts are unaffected |
@@ -132,7 +133,6 @@
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
 | LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
 | LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
-| SIGNUP-LEGAL-LINKS | P0 | Signup page links the published agreements from the start | apps/admin/tests/signup-legal-links.test.ts passes; live signup page links all four agreements |
 
 ### 恢复指令
 
