@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "6e4cd4c974ee96dc25be57a4c3697651fe2d847002bc6fed73838c1884099c69",
+  "head": "261d2b7421938e187787762eecce53c3705d4ff138cb6a91e20ab770194680ac",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12519,
+  "seq": 12525,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28156,6 +28156,50 @@
       "title": "自动化一键暂停读写接口 GET/PUT /api/automation/pause",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL": {
+      "accept": "Pausing and resuming automation, signing and revoking the FAQ grant and rejecting a draft fact each survive a reload, are refused for a role without the right and never affect another workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:02.056Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL",
+      "kind": "feature",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:02.407Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Stop switch, marketing grants and fact rejection work on stored records",
+      "updated_at": "2026-12-24T16:11:02.407Z"
+    },
+    "ADM-BANK-TRANSFER-REQUEST-REAL": {
+      "accept": "Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:05.204Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BANK-TRANSFER-REQUEST-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:05.460Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Bank transfer payment requests can be created from a sent quote",
+      "updated_at": "2026-12-24T16:11:05.460Z"
+    },
     "ADM-BUTTON-SM-TOUCH-TARGET": {
       "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。",
       "attempts": 0,
@@ -29001,6 +29045,28 @@
       "status_reason": "主线已合入交付（commit 170fe203f）",
       "title": "客户工作台直连 CRM 随访与商机基线 API、详情抽屉与隐私导出删除确认闭环（UI-DK-03 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-DEAL-CREATE-REAL": {
+      "accept": "A member adds a deal with contact, amount and follow-up date; it appears in open deals and due follow-ups after a reload with the right amount; other members' and other workspaces' deals stay out",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:08.188Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEAL-CREATE-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:08.427Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants can add deals, so open deals and follow-ups have records",
+      "updated_at": "2026-12-24T16:11:08.427Z"
     },
     "ADM-DELIVERY-RECEIPTS": {
       "accept": "站点发布台交付冒烟核验三态（核验中/通过/失败自动退回 vN 且线上 LIVE 版本回读不变）、诚实 TLS/域名证书状态、多语覆盖摘要与复制 DNS/预览地址确定性回执；历史版本 >=44px 查看质检报告原生 <dialog> 抽屉接入 GET /api/releases/[releaseId]/qa-report；新增 /mobile/qa-archive 390px 单列零横向溢出手机发布检查与历史质检归档页（含 loading.tsx/error.tsx）；J2-03 锁测与全套门禁通过。",
