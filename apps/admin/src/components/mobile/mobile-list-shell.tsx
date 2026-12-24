@@ -282,7 +282,7 @@ export function MobileAnalyticsView({
               <>
                 <dl className="mt-2 divide-y divide-line text-sm">
                   {[
-                    [copy.funnelViews, data.pageviews === null ? copy.noViews : String(data.pageviews)],
+                    [copy.funnelViews, String(data.pageviews)],
                     [copy.funnelInquiries, String(data.inquiries)],
                     [copy.funnelQuotes, String(data.quotesSent)],
                   ].map(([label, value]) => (
