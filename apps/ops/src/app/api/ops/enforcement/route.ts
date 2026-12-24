@@ -1,5 +1,7 @@
 // 运营台合规处置与举报队列快照接口 GET /api/ops/enforcement（直连 tenant / abuse_report / enforcement_action）。
+import { toShortEntityRef } from '@/app/enforcement/enforcement-model'
 import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
+import { OPS_WRITER_ROLES } from '@/server/ops-write'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +26,7 @@ export async function GET(): Promise<Response> {
                 slug,
                 site_status
            FROM tenant
-          ORDER BY updated_at DESC
-          LIMIT 100`,
+          ORDER BY updated_at DESC`,
       )
 
       const reportsRes = await tx.query<{
@@ -60,22 +61,55 @@ export async function GET(): Promise<Response> {
         status: string
         decided_by: string
         decided_at: Date | string
+        abuse_report_id: string | null
+        internal_reason: string
+        reviewed_by: string | null
       }>(
-        `SELECT id::text AS action_id,
-                tenant_id::text AS tenant_id,
-                kind,
-                policy_code,
-                merchant_notice,
-                status,
-                decided_by::text AS decided_by,
-                decided_at
-           FROM enforcement_action
-          WHERE status = 'ACTIVE'
-          ORDER BY decided_at DESC
+        `SELECT e.id::text AS action_id,
+                e.tenant_id::text AS tenant_id,
+                e.kind,
+                e.policy_code,
+                e.merchant_notice,
+                e.status,
+                e.decided_by::text AS decided_by,
+                e.decided_at,
+                e.abuse_report_id::text AS abuse_report_id,
+                s.reason AS internal_reason,
+                s.reviewed_by::text AS reviewed_by
+           FROM enforcement_action e
+           JOIN staff_action s ON s.id = e.staff_action_id
+          WHERE e.status = 'ACTIVE'
+          ORDER BY e.decided_at DESC
           LIMIT 100`,
       )
 
+      const pendingRes = await tx.query<{
+        id: string
+        tenant_id: string
+        staff_id: string
+        reason: string
+        kind: string
+        policy_code: string
+        merchant_notice: string
+        requested_at: Date | string
+      }>(
+        `SELECT id::text AS id, tenant_id::text AS tenant_id, staff_id::text AS staff_id, reason, params ->> 'kind' AS kind,
+                params ->> 'policyCode' AS policy_code, params ->> 'merchantNotice' AS merchant_notice, requested_at
+           FROM staff_action
+          WHERE status = 'PENDING_REVIEW' AND review_mode = 'SECOND_PERSON' AND params ->> 'enforcement' = 'true'
+          ORDER BY requested_at DESC
+          LIMIT 100`,
+      )
+
+      const linkedAction = new Map(actionsRes.rows.flatMap((a) => (a.abuse_report_id ? [[a.abuse_report_id, a.action_id] as const] : [])))
+      const queueStatus = (status: string, reportId: string) => {
+        if (status === 'ACTIONED' || status === 'DISMISSED') return 'CLOSED'
+        if (linkedAction.has(reportId)) return 'ACTIONED'
+        return status === 'IN_REVIEW' ? 'TRIAGED' : 'NEW'
+      }
+
       return {
+        canWrite: OPS_WRITER_ROLES.has(auth.staff.staffRole) && !auth.qaTenantIds,
         tenants: tenantsRes.rows.map((t) => ({
           tenantId: t.tenant_id,
           tenantName: t.tenant_name,
@@ -86,24 +120,39 @@ export async function GET(): Promise<Response> {
           queueItemId: r.report_id,
           reportId: r.report_id,
           tenantId: r.tenant_id,
-          sourceChannel: r.source,
-          policyCategory: r.category,
+          source: r.source,
+          category: r.category,
           targetUrl: r.target_url,
-          summary: r.description,
-          triageStatus: r.status,
+          description: r.description,
+          status: queueStatus(r.status, r.report_id),
+          linkedEnforcementId: linkedAction.get(r.report_id) ?? null,
           receivedAt: toIso(r.received_at),
         })),
         activeActions: actionsRes.rows.map((a) => ({
           actionId: a.action_id,
           tenantId: a.tenant_id,
-          actionKind: a.kind,
-          policyCategory: a.policy_code,
-          reasonSummary: a.merchant_notice,
+          kind: a.kind,
+          policyCode: a.policy_code,
+          merchantNotice: a.merchant_notice,
+          internalReason: a.internal_reason,
           status: a.status,
-          initiatedByStaffId: a.decided_by,
+          linkedQueueItemId: a.abuse_report_id,
+          initiatorStaffId: a.decided_by,
+          reviewerStaffId: a.reviewed_by,
           effectiveAt: toIso(a.decided_at),
         })),
-        pendingReviews: [],
+        pendingReviews: pendingRes.rows.map((p) => ({
+          reviewId: toShortEntityRef(p.id, 'REV'),
+          auditRef: toShortEntityRef(p.id, 'AUD'),
+          tenantId: p.tenant_id,
+          kind: p.kind,
+          policyCode: p.policy_code,
+          merchantNotice: p.merchant_notice,
+          internalReason: p.reason,
+          reviewMode: 'SECOND_PERSON',
+          initiatorStaffId: p.staff_id,
+          requestedAt: toIso(p.requested_at),
+        })),
       }
     })
 

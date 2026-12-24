@@ -23,6 +23,8 @@ export interface EnforcementClosurePanelProps {
   readonly nowProvider?: () => number
   readonly onSnapshotChange: (next: EnforcementSnapshot) => void
   readonly onAnnounce: (message: string) => void
+  /** Set on the live page: every write is followed by a fresh read of the database. */
+  readonly reloadAfterWrite?: () => Promise<void>
 }
 
 export function EnforcementClosurePanel({
@@ -36,6 +38,7 @@ export function EnforcementClosurePanel({
   nowProvider,
   onSnapshotChange,
   onAnnounce,
+  reloadAfterWrite,
 }: EnforcementClosurePanelProps) {
   const sectionHeadingId = useId()
   const closureFormHeadingId = useId()
@@ -92,6 +95,7 @@ export function EnforcementClosurePanel({
 
     setSubmittingClosure(true)
     try {
+      let receipt = check.closureReceipt
       if (typeof fetch === 'function') {
         const resp = await fetch(ENFORCEMENT_CLOSURES_ENDPOINT, {
           method: 'POST',
@@ -106,15 +110,17 @@ export function EnforcementClosurePanel({
             resolutionNote: check.closureReceipt.resolutionNote,
           }),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setClosureError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
+        // The page's own reference numbers are placeholders; show the ones for the stored record
+        if (reloadAfterWrite) receipt = { ...receipt, ...((await resp.json()) as { closureRef: string; auditRef: string }) }
       }
 
       setClosureError(null)
-      onSnapshotChange(check.nextSnapshot)
-      setLatestClosureReceipt(check.closureReceipt)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
+      setLatestClosureReceipt(receipt)
       setClosureQueueSafeKey('')
       setClosureEnforcementSafeKey('')
       setResolutionNote('')

@@ -17,6 +17,10 @@ export const AUTOMATION_SNAPSHOT_ENDPOINT = '/api/ops/automation'
 export const AUTOMATION_PAUSE_ENDPOINT = '/api/ops/automation/pause'
 export const AUTOMATION_RESUME_ENDPOINT = '/api/ops/automation/resume'
 
+export function buildAutomationResumeExecuteEndpoint(actionRef: string): string {
+  return `/api/ops/automation/resume/${encodeURIComponent(actionRef.trim())}/execute`
+}
+
 export function buildAutomationResumeCancelEndpoint(actionRef: string): string {
   return `/api/ops/automation/resume/${encodeURIComponent(actionRef.trim())}/cancel`
 }

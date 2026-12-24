@@ -38,6 +38,8 @@ export interface EnforcementTriagePanelProps {
   readonly nowProvider?: () => number
   readonly onSnapshotChange: (next: EnforcementSnapshot) => void
   readonly onAnnounce: (message: string) => void
+  /** Set on the live page: every write is followed by a fresh read of the database. */
+  readonly reloadAfterWrite?: () => Promise<void>
 }
 
 export function EnforcementTriagePanel({
@@ -52,6 +54,7 @@ export function EnforcementTriagePanel({
   nowProvider,
   onSnapshotChange,
   onAnnounce,
+  reloadAfterWrite,
 }: EnforcementTriagePanelProps) {
   const sectionHeadingId = useId()
   const triageFormHeadingId = useId()
@@ -196,14 +199,14 @@ export function EnforcementTriagePanel({
             auditRef: check.auditRef,
           }),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setTriageError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
       }
 
       setTriageError(null)
-      onSnapshotChange(check.nextSnapshot)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
       setLinkedQueueSafeKey(check.updatedItem.safeKey)
       if (check.updatedItem.boundTenantSafeKey) {
         setTenantSafeKey(check.updatedItem.boundTenantSafeKey)
@@ -250,7 +253,7 @@ export function EnforcementTriagePanel({
     }
 
     // 高危处置（SITE_FREEZE / SERVICE_TERMINATION）：自动进入双人复核或延时生效闸门，绝不直接发出 ACTIVE 处置写请求
-    if (validation.requiresReviewGate) {
+    if (validation.requiresReviewGate && !reloadAfterWrite) {
       setDraftError(null)
       onSnapshotChange(validation.nextSnapshot)
       setMerchantNotice('')
@@ -261,34 +264,46 @@ export function EnforcementTriagePanel({
 
     setSubmittingAction(true)
     try {
-      if (typeof fetch === 'function' && validation.activeRecord) {
+      const pending = validation.pendingReview
+      const draft = validation.activeRecord ?? (pending && { ...pending, shortRef: pending.proposedEnforcementShortRef })
+      let serverRefs: { enforcementShortRef?: string; auditRef?: string } = {}
+      if (typeof fetch === 'function' && draft) {
         const resp = await fetch(ENFORCEMENT_ACTIONS_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            enforcementShortRef: validation.activeRecord.shortRef,
-            auditRef: validation.activeRecord.auditRef,
-            tenantShortRef: validation.activeRecord.tenantShortRef,
-            linkedQueueShortRef: validation.activeRecord.linkedQueueShortRef,
-            kind: validation.activeRecord.kind,
-            policyCode: validation.activeRecord.policyCode,
-            targetPagePath: validation.activeRecord.targetPagePath,
-            merchantNotice: validation.activeRecord.merchantNotice,
-            internalReason: validation.activeRecord.internalReason,
+            enforcementShortRef: draft.shortRef,
+            auditRef: draft.auditRef,
+            tenantShortRef: draft.tenantShortRef,
+            linkedQueueShortRef: draft.linkedQueueShortRef,
+            kind: draft.kind,
+            policyCode: draft.policyCode,
+            targetPagePath: draft.targetPagePath,
+            merchantNotice: draft.merchantNotice,
+            internalReason: draft.internalReason,
+            ...(pending ? { reviewMode: pending.reviewMode, scheduledEffectiveAtMs: pending.scheduledEffectiveAtMs } : {}),
           }),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setDraftError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
+        if (reloadAfterWrite) serverRefs = (await resp.json()) as typeof serverRefs
       }
 
       setDraftError(null)
-      onSnapshotChange(validation.nextSnapshot)
-      setLatestReceipt(validation.receipt)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(validation.nextSnapshot))
+      // A request waiting for the second person is not an executed action: no receipt, the queue shows it
+      if (!pending) {
+        setLatestReceipt({
+          ...validation.receipt,
+          ...(serverRefs.enforcementShortRef ? { receiptRef: serverRefs.enforcementShortRef, enforcementShortRef: serverRefs.enforcementShortRef } : {}),
+          ...(serverRefs.auditRef ? { auditRef: serverRefs.auditRef } : {}),
+        })
+      }
       setMerchantNotice('')
       setInternalReason('')
-      onAnnounce(copy.liveAnnouncer.enforcementActivated)
+      onAnnounce(pending ? copy.liveAnnouncer.reviewQueued : copy.liveAnnouncer.enforcementActivated)
     } catch {
       setDraftError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
     } finally {
@@ -321,6 +336,7 @@ export function EnforcementTriagePanel({
 
     setSubmittingTotp(true)
     try {
+      let receipt = check.receipt
       if (typeof fetch === 'function') {
         const resp = await fetch(ENFORCEMENT_REVIEWS_ENDPOINT, {
           method: 'POST',
@@ -333,16 +349,21 @@ export function EnforcementTriagePanel({
             kind: check.activeRecord.kind,
             policyCode: check.activeRecord.policyCode,
             reviewReason: reviewReason.trim(),
+            totpCode: totpCode.trim(),
           }),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
-          setTotpError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+        if (!resp.ok) {
+          setTotpError(resp.status === 403 ? { errorCode: 'TOTP_REJECTED', field: 'totp' } : { errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
+        }
+        if (reloadAfterWrite) {
+          const refs = (await resp.json()) as { enforcementShortRef: string; auditRef: string }
+          receipt = { ...receipt, ...refs, receiptRef: refs.enforcementShortRef }
         }
       }
 
-      onSnapshotChange(check.nextSnapshot)
-      setLatestReceipt(check.receipt)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
+      setLatestReceipt(receipt)
       setTotpError(null)
       setTotpCode('')
       setReviewReason('')
@@ -383,13 +404,13 @@ export function EnforcementTriagePanel({
             revokeReason: revokeReason.trim(),
           }),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setRevokeError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
       }
 
-      onSnapshotChange(check.nextSnapshot)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
       setRevokeError(null)
       setRevokeReason('')
       setRevokingReviewItem(null)
@@ -719,6 +740,7 @@ export function EnforcementTriagePanel({
               {ENFORCEMENT_ACTION_KINDS.map((optionKind) => {
                 const isHigh = isHighRiskEnforcementKind(optionKind)
                 const checked = kind === optionKind
+                const unavailable = Boolean(reloadAfterWrite) && (optionKind === 'PAGE_TAKEDOWN' || optionKind === 'SERVICE_TERMINATION')
                 return (
                   <label
                     key={optionKind}
@@ -732,6 +754,7 @@ export function EnforcementTriagePanel({
                         name="kind"
                         value={optionKind}
                         checked={checked}
+                        disabled={unavailable}
                         onChange={() => {
                           setKind(optionKind)
                           if (draftError?.field === 'kind' || draftError?.field === 'targetPagePath') {
@@ -747,7 +770,7 @@ export function EnforcementTriagePanel({
                         isHigh ? 'bg-danger-soft text-danger' : 'bg-info-soft text-info'
                       }`}
                     >
-                      {isHigh ? copy.triage.highRiskTag : copy.triage.standardRiskTag}
+                      {unavailable ? copy.triage.unavailableTag : isHigh ? copy.triage.highRiskTag : copy.triage.standardRiskTag}
                     </span>
                   </label>
                 )
@@ -834,10 +857,14 @@ export function EnforcementTriagePanel({
                       name="reviewMode"
                       value="DELAYED"
                       checked={reviewMode === 'DELAYED'}
+                      disabled={Boolean(reloadAfterWrite)}
                       onChange={() => setReviewMode('DELAYED')}
                       className="accent-brand"
                     />
-                    <span>{copy.triage.reviewModeDelayed}</span>
+                    <span>
+                      {copy.triage.reviewModeDelayed}
+                      {reloadAfterWrite ? ` · ${copy.triage.unavailableTag}` : ''}
+                    </span>
                   </label>
                 </div>
               </fieldset>

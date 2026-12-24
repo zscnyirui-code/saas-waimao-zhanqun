@@ -844,6 +844,9 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
           if (pending.action_type !== 'TENANT_FREEZE' && pending.action_type !== 'SITE_FREEZE') {
             throw new AppError('invalid_input', 'staffActionId is not a freeze action')
           }
+          // Freezes requested on /enforcement are approved there, so that their enforcement record is created with them
+          const enforcement = await tx.query(`SELECT 1 FROM staff_action WHERE id = $1::uuid AND params ->> 'enforcement' = 'true'`, [staffActionId])
+          if (enforcement.rows.length > 0) throw new AppError('conflict', 'Approve this freeze on the enforcement page')
 
           const updatedActionRes = await tx.query<SqlStaffActionRow>(
             `UPDATE staff_action
