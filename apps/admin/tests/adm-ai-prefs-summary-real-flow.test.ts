@@ -85,6 +85,11 @@ describe('AI preferences, social post counts and notification read state', () =>
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
+    // The platform can call these models; anything else registered is not offered
+    const fakeValue = 'x'.repeat(8)
+    vi.stubEnv('AI_GATEWAY_API_KEY', fakeValue)
+    vi.stubEnv('AI_GATEWAY_BASE_URL', 'https://model.test')
+    vi.stubEnv('AI_GATEWAY_MODEL', 'sg-std,sg-best,sg-pick,cn-pick')
     tdb = await createTestDb()
     ctx.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
     await tdb.admin.transaction(async (tx) => {
@@ -120,6 +125,11 @@ describe('AI preferences, social post counts and notification read state', () =>
           [key, provider, region],
         )
       }
+      await one(
+        `INSERT INTO model_endpoint (key, provider, model, base_url, hosting, data_region, allows_personal_data)
+         VALUES ('elsewhere', 'mistral', 'elsewhere', 'https://other.test', 'VENDOR', 'SG', false)`,
+        [],
+      )
       for (const category of ['REPLY_DRAFT', 'SITE_WRITING', 'SITE_CHAT']) {
         await tx.query(
           "INSERT INTO model_preset (preset_key, task_category, primary_endpoint_id, fallback_endpoint_id) VALUES ('STANDARD', $1, $2, NULL), ('HIGH_QUALITY', $1, $3, $2)",
@@ -237,6 +247,11 @@ describe('AI preferences, social post counts and notification read state', () =>
       const offered = task('inquiry_reply').pinnableModels.map((m) => m.id)
       expect(offered).toEqual(expect.arrayContaining(['sg-std', 'sg-best', 'sg-pick']))
       expect(offered).not.toContain('mistral-large-eu')
+      expect(offered).not.toContain('elsewhere')
+      expect(await saveRoutes('acme:OWNER', [{ taskKey: 'site_generation', preference: 'pinned_model', pinnedModelId: 'elsewhere' }])).toMatchObject({
+        status: 409,
+        body: { reason: 'endpoint_unavailable' },
+      })
     })
 
     it('budgets persist after a reload, in the wallet currency and in the same budget the wallet page shows', async () => {
@@ -311,6 +326,17 @@ describe('AI preferences, social post counts and notification read state', () =>
       expect(refused).toMatchObject({ status: 409, body: { reason: 'wallet_not_opened' } })
       expect((await saveRoutes('fresh:OWNER', [{ taskKey: 'inquiry_reply', preference: 'quality', pinnedModelId: null }])).status).toBe(200)
       expect((await prefs('fresh:OWNER')).task('inquiry_reply')).toMatchObject({ preference: 'quality', monthlyCapFen: 0n })
+    })
+
+    it('says why when the platform can call nothing, and when a stored pin can no longer be called', async () => {
+      expect((await saveRoutes('other:OWNER', [{ taskKey: 'inquiry_reply', preference: 'pinned_model', pinnedModelId: 'sg-pick' }])).status).toBe(200)
+      vi.stubEnv('AI_GATEWAY_MODEL', 'sg-std')
+      expect((await prefs('other:OWNER')).task('inquiry_reply')).toMatchObject({ modelNotice: 'pinned_not_callable', pinnedModelId: 'sg-pick' })
+      vi.stubEnv('AI_GATEWAY_API_KEY', '')
+      expect((await prefs('fresh:OWNER')).task('site_generation')).toMatchObject({ modelNotice: 'none_callable', pinnableModels: [] })
+      vi.stubEnv('AI_GATEWAY_API_KEY', 'x'.repeat(8))
+      vi.stubEnv('AI_GATEWAY_MODEL', 'sg-std,sg-best,sg-pick,cn-pick')
+      await saveRoutes('other:OWNER', [{ taskKey: 'inquiry_reply', preference: 'balanced', pinnedModelId: null }])
     })
 
     it('rejects malformed input', async () => {
