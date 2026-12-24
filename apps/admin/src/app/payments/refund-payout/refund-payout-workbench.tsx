@@ -1,6 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ import {
   type RefundValidationErrorCode,
   type SandboxCheckItemKey,
   SUPPORTED_SETTLEMENT_CURRENCIES,
+  toMinorBigInt,
   toShortEntityRef,
   type UpdateAccountValidationErrorCode,
   validateBankSlipReconcileInput,
@@ -58,6 +60,8 @@ type PendingStepUpIntent =
       readonly remainingRefundableMinor: bigint
       readonly reasonCode: PaymentRefundReasonCode
       readonly cleanNote: string
+      /** One key per attempt: submitting it again cannot record a second refund */
+      readonly idempotencyKey: string
     }
   | {
       readonly kind: 'ACCOUNT_UPDATE'
@@ -80,12 +84,20 @@ interface ReconcileSubmittedReceipt {
   readonly slipShortRef: string
   readonly serialDisplay: string
   readonly amountDisplay: string
+  /** Set when the slip did not cover the request, which therefore stays pending */
+  readonly stillDueDisplay: string | null
 }
 
 interface PayoutRequestSubmittedReceipt {
   readonly receiptRef: string
   readonly accountDisplay: string
   readonly amountDisplay: string
+}
+
+type StepUpState = 'RM43' | 'RM44' | 'CONFLICT' | 'INVALID' | 'FAILED'
+
+function newAttemptKey(): string {
+  return `refund-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }
 
 const SANDBOX_CHECK_ORDER: readonly SandboxCheckItemKey[] = ['WEBHOOK_SIGNATURE', 'TEST_CAPTURE', 'TEST_REFUND_CALLBACK']
@@ -132,7 +144,7 @@ export function PaymentRefundPayoutWorkbench({
 
   // OX01 二次验证 + RM43 / RM44 门禁弹窗状态
   const [stepUpIntent, setStepUpIntent] = useState<PendingStepUpIntent | null>(null)
-  const [stepUpState, setStepUpState] = useState<'RM43' | 'RM44'>('RM43')
+  const [stepUpState, setStepUpState] = useState<StepUpState>('RM43')
   const [totpCode, setTotpCode] = useState('')
   const [stepUpSubmitting, setStepUpSubmitting] = useState(false)
 
@@ -172,13 +184,15 @@ export function PaymentRefundPayoutWorkbench({
   const [createRequestSubmitting, setCreateRequestSubmitting] = useState(false)
   const [payoutRequestReceipt, setPayoutRequestReceipt] = useState<PayoutRequestSubmittedReceipt | null>(null)
 
-  const loadOverview = useCallback(async () => {
-    setLoadState('loading')
+  // quiet: refresh the stored records after a change without replacing the page the person is reading
+  const loadOverview = useCallback(async (quiet = false) => {
+    if (!quiet) setLoadState('loading')
     try {
       const res = await fetch('/api/payments/refund-payout/overview', {
         method: 'GET',
         headers: { Accept: 'application/json' },
       })
+      if (quiet && !res.ok) return
       if (res.status === 403) {
         setLoadState('forbidden')
         return
@@ -201,7 +215,7 @@ export function PaymentRefundPayoutWorkbench({
       setSnapshot(normalizePaymentRefundPayoutSnapshot(data))
       setLoadState('ready')
     } catch {
-      setLoadState('error')
+      if (!quiet) setLoadState('error')
     }
   }, [])
 
@@ -243,6 +257,7 @@ export function PaymentRefundPayoutWorkbench({
       remainingRefundableMinor: check.remainingRefundableMinor,
       reasonCode: check.reasonCode,
       cleanNote: check.cleanNote,
+      idempotencyKey: newAttemptKey(),
     })
   }
 
@@ -305,10 +320,19 @@ export function PaymentRefundPayoutWorkbench({
         }),
       })
       if (!res.ok) {
-        setReconcileErrors({ slip: 'SUBMIT_FAILED' })
+        const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
+        const serialRecorded = refusal?.reason === 'serial_recorded'
+        setReconcileErrors({
+          slip: serialRecorded ? 'SERIAL_RECORDED' : res.status === 409 ? 'SLIP_ALREADY_RECONCILED' : res.status === 400 ? 'DETAILS_REJECTED' : 'SUBMIT_FAILED',
+        })
+        if (res.status === 409 && !serialRecorded && shouldAutoFetch) void loadOverview(true)
         return
       }
-      const payload = (await res.json().catch(() => ({}))) as { reconciliation?: { id?: string } }
+      const payload = (await res.json().catch(() => ({}))) as {
+        reconciliation?: { id?: string }
+        paymentRequest?: { status?: string; remainingMinor?: string }
+      }
+      const stillDue = payload.paymentRequest?.status === 'PENDING' ? toMinorBigInt(payload.paymentRequest.remainingMinor) : 0n
       const receiptRef = toShortEntityRef(payload.reconciliation?.id ?? `${reconcileTarget.rawId}-rcp`, 'RCP')
       const targetRef = reconcileTarget.shortRef
 
@@ -321,8 +345,10 @@ export function PaymentRefundPayoutWorkbench({
         slipShortRef: targetRef,
         serialDisplay: check.normalizedSerial,
         amountDisplay: formatExactMinorAmount(check.receivedMinor, check.currency),
+        stillDueDisplay: stillDue > 0n ? formatExactMinorAmount(stillDue, check.currency) : null,
       })
       setReconcileTarget(null)
+      if (shouldAutoFetch) void loadOverview(true)
     } catch {
       setReconcileErrors({ slip: 'SUBMIT_FAILED' })
     } finally {
@@ -407,6 +433,7 @@ export function PaymentRefundPayoutWorkbench({
             currency: stepUpIntent.payment.currency,
             reasonCode: stepUpIntent.reasonCode,
             note: stepUpIntent.cleanNote || undefined,
+            idempotencyKey: stepUpIntent.idempotencyKey,
           }),
         })
 
@@ -418,6 +445,13 @@ export function PaymentRefundPayoutWorkbench({
         const body = (await res.json().catch(() => ({}))) as {
           b007Connected?: boolean
           refund?: { id?: string }
+          code?: string
+        }
+
+        if (res.status === 409 || res.status === 400 || (res.status === 404 && body.code === 'not_found')) {
+          setStepUpState(res.status === 400 ? 'INVALID' : 'CONFLICT')
+          if (shouldAutoFetch) void loadOverview(true)
+          return
         }
 
         if (res.status === 404 || res.status === 501 || res.status === 503 || body.b007Connected === false) {
@@ -433,7 +467,7 @@ export function PaymentRefundPayoutWorkbench({
         }
 
         if (!res.ok) {
-          setStepUpState('RM44')
+          setStepUpState('FAILED')
           return
         }
 
@@ -451,6 +485,7 @@ export function PaymentRefundPayoutWorkbench({
           remainingDisplay: formatExactMinorAmount(updatedPayment.refundableMinor, updatedPayment.currency),
         })
         setStepUpIntent(null)
+        if (shouldAutoFetch) void loadOverview(true)
         return
       }
 
@@ -495,7 +530,7 @@ export function PaymentRefundPayoutWorkbench({
       }))
       setStepUpIntent(null)
     } catch {
-      setStepUpState('RM44')
+      setStepUpState(stepUpIntent.kind === 'REFUND' ? 'FAILED' : 'RM44')
     } finally {
       setStepUpSubmitting(false)
     }
@@ -645,6 +680,12 @@ export function PaymentRefundPayoutWorkbench({
   const createQuoteRefId = `${baseId}-create-quote-ref`
   const createAmountId = `${baseId}-create-amount`
 
+  const shortSlipText = (slip: NormalizedOfflineBankSlipItem) =>
+    copy.bankSlips.shortSlipTemplate
+      .replace('{due}', formatExactMinorAmount(slip.amountDueMinor, slip.expectedCurrency))
+      .replace('{slip}', formatExactMinorAmount(slip.expectedAmountMinor, slip.expectedCurrency))
+      .replace('{shortfall}', formatExactMinorAmount(slip.amountDueMinor - slip.expectedAmountMinor, slip.expectedCurrency))
+
   const stepUpSummaryText =
     stepUpIntent?.kind === 'REFUND'
       ? `${copy.stepUpGate.actions.REFUND} · ${stepUpIntent.payment.shortRef} · ${formatExactMinorAmount(stepUpIntent.refundMinor, stepUpIntent.payment.currency)}`
@@ -661,7 +702,7 @@ export function PaymentRefundPayoutWorkbench({
         className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-2">
+          <div className="min-w-0 flex-1 basis-64 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn('inline-flex rounded-[var(--radius-pill)] border px-3 py-1 type-caption font-medium', bannerToneClass)}>
                 {channelCopy.badge}
@@ -743,7 +784,7 @@ export function PaymentRefundPayoutWorkbench({
                         {item.quoteNumber}
                       </span>
                       <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 type-caption font-medium text-brand">
-                        {copy.payments.statuses[item.status]}
+                        {item.pendingRefundMinor > 0n ? copy.payments.statuses.REFUND_RECORDED : copy.payments.statuses[item.status]}
                       </span>
                     </div>
                     <p className="type-body text-ink [overflow-wrap:anywhere]">{item.buyerName}</p>
@@ -752,6 +793,11 @@ export function PaymentRefundPayoutWorkbench({
                       <DataRow label={copy.payments.columns.refundedAmount} value={formatExactMinorAmount(item.refundedMinor, item.currency)} />
                       <DataRow label={copy.payments.columns.refundableCap} value={formatExactMinorAmount(item.refundableMinor, item.currency)} />
                     </div>
+                    {item.pendingRefundMinor > 0n ? (
+                      <p data-pending-refund="" className="type-caption font-medium text-warn">
+                        {copy.payments.pendingRefundTemplate.replace('{amount}', formatExactMinorAmount(item.pendingRefundMinor, item.currency))}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -794,6 +840,11 @@ export function PaymentRefundPayoutWorkbench({
             <DataRow label={copy.bankSlips.receiptRefLabel} value={reconcileReceipt.receiptRef} />
             <DataRow label={copy.bankSlips.receiptSerialLabel} value={reconcileReceipt.serialDisplay} />
             <DataRow label={copy.bankSlips.receiptAmountLabel} value={reconcileReceipt.amountDisplay} />
+            {reconcileReceipt.stillDueDisplay ? (
+              <p data-still-due="" className="type-caption font-medium text-warn sm:col-span-3">
+                {copy.bankSlips.stillDueTemplate.replace('{amount}', reconcileReceipt.stillDueDisplay)}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -832,6 +883,16 @@ export function PaymentRefundPayoutWorkbench({
                       <DataRow label={copy.bankSlips.voucherLabel} value={slip.voucherFileName} />
                       <DataRow label={copy.bankSlips.uploadedSerialLabel} value={slip.uploadedSlipSerial || '-'} />
                     </div>
+                    {isReconciled && slip.amountDueMinor > 0n ? (
+                      <p data-still-due="" className="type-caption font-medium text-warn">
+                        {copy.bankSlips.stillDueTemplate.replace('{amount}', formatExactMinorAmount(slip.amountDueMinor, slip.expectedCurrency))}
+                      </p>
+                    ) : null}
+                    {!isReconciled && slip.amountDueMinor > slip.expectedAmountMinor ? (
+                      <p data-short-slip="" className="type-caption font-medium text-warn">
+                        {shortSlipText(slip)}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 items-center">
@@ -857,14 +918,26 @@ export function PaymentRefundPayoutWorkbench({
       {/* 分区 3：收款与提现银行账户及 24 小时防诈冷静期锁定（OX03 + OT05） */}
       <section data-section="payout-accounts" className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <h2 className="type-h2 text-ink">{copy.payoutAccounts.sectionTitle}</h2>
-            <p className="type-body text-ink-muted">{copy.payoutAccounts.sectionSubtitle}</p>
+          <div className="min-w-0 flex-1 basis-64 space-y-1">
+            <h2 className="type-h2 text-ink">{snapshot.accountChangeOffered ? copy.payoutAccounts.sectionTitle : copy.payoutAccounts.readOnlyTitle}</h2>
+            <p className="type-body text-ink-muted">
+              {snapshot.accountChangeOffered ? copy.payoutAccounts.sectionSubtitle : copy.payoutAccounts.readOnlySubtitle}
+            </p>
           </div>
-          <Button type="button" data-action="open-create-payout-request-dialog" onClick={() => openCreatePayoutRequestDialog()} className="min-h-11 shrink-0">
-            {copy.nav.createPayoutRequest}
-          </Button>
+          {snapshot.payoutRequestOffered ? (
+            <Button type="button" data-action="open-create-payout-request-dialog" onClick={() => openCreatePayoutRequestDialog()} className="min-h-11 shrink-0">
+              {copy.nav.createPayoutRequest}
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="min-h-11 shrink-0">
+              <Link href="/payments">{copy.nav.requestBuyerPayment}</Link>
+            </Button>
+          )}
         </div>
+        {snapshot.payoutRequestOffered ? null : <p className="type-caption text-ink-muted">{copy.payoutAccounts.payoutNotOffered}</p>}
+        {snapshot.payoutAccounts.length === 0 ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 type-body text-ink-muted">{copy.payoutAccounts.empty}</p>
+        ) : null}
 
         {payoutRequestReceipt ? (
           <div
@@ -923,18 +996,20 @@ export function PaymentRefundPayoutWorkbench({
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-action="open-update-account-dialog"
-                    data-account-ref={acc.shortRef}
-                    onClick={() => openUpdateAccountDialog(acc)}
-                    className="min-h-11"
-                  >
-                    {copy.payoutAccounts.updateAccountBtn}
-                  </Button>
-                </div>
+                {snapshot.accountChangeOffered ? (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-action="open-update-account-dialog"
+                      data-account-ref={acc.shortRef}
+                      onClick={() => openUpdateAccountDialog(acc)}
+                      className="min-h-11"
+                    >
+                      {copy.payoutAccounts.updateAccountBtn}
+                    </Button>
+                  </div>
+                ) : null}
               </article>
             )
           })}
@@ -1182,15 +1257,29 @@ export function PaymentRefundPayoutWorkbench({
       >
         {stepUpIntent ? (
           <div className="min-w-0 space-y-4">
-            {stepUpState === 'RM44' ? (
+            {stepUpState === 'CONFLICT' || stepUpState === 'INVALID' || stepUpState === 'FAILED' ? (
+              <div
+                data-refund-rejected={stepUpState}
+                role="alert"
+                className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-danger"
+              >
+                <p className="type-body-strong">{copy.stepUpGate.rejected[stepUpState].title}</p>
+                <p className="type-caption">{copy.stepUpGate.rejected[stepUpState].description}</p>
+              </div>
+            ) : stepUpState === 'RM44' ? (
               <div
                 data-rm-frame="RM44"
                 role="alert"
                 className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-danger"
               >
-                <p className="type-caption font-semibold">{copy.stepUpGate.rm44Badge}</p>
-                <p className="type-body-strong">{copy.stepUpGate.rm44Title}</p>
-                <p className="type-caption">{copy.stepUpGate.rm44Description}</p>
+                <p className="type-caption font-semibold">{snapshot.stepUpEnrolled ? copy.stepUpGate.rm44Badge : copy.stepUpGate.rm43Badge}</p>
+                <p className="type-body-strong">{snapshot.stepUpEnrolled ? copy.stepUpGate.rm44Title : copy.stepUpGate.notEnrolledTitle}</p>
+                <p className="type-caption">{snapshot.stepUpEnrolled ? copy.stepUpGate.rm44Description : copy.stepUpGate.notEnrolledDescription}</p>
+                {snapshot.stepUpEnrolled ? null : (
+                  <Link href="/settings/two-factor" className="inline-flex min-h-11 items-center type-caption font-semibold underline">
+                    {copy.stepUpGate.setUpTwoFactor}
+                  </Link>
+                )}
               </div>
             ) : (
               <div data-rm-frame="RM43" className="space-y-1 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-warn">
@@ -1303,6 +1392,11 @@ export function PaymentRefundPayoutWorkbench({
               />
               <DataRow label={copy.reconcileDialog.voucherFileLabel} value={reconcileTarget.voucherFileName} />
             </div>
+            {reconcileTarget.amountDueMinor > reconcileTarget.expectedAmountMinor ? (
+              <p data-short-slip="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 type-caption font-medium text-warn">
+                {shortSlipText(reconcileTarget)}
+              </p>
+            ) : null}
 
             {reconcileStep === 1 ? (
               <div className="space-y-3.5">
@@ -1399,7 +1493,11 @@ export function PaymentRefundPayoutWorkbench({
               <div className="space-y-3.5">
                 <div className="space-y-1.5 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-warn">
                   <p className="type-body-strong">{copy.reconcileDialog.finalWarningTitle}</p>
-                  <p className="type-caption">{copy.reconcileDialog.finalWarningBody}</p>
+                  <p className="type-caption">
+                    {reconcileTarget.amountDueMinor > reconcileTarget.expectedAmountMinor
+                      ? copy.reconcileDialog.finalWarningPartialBody
+                      : copy.reconcileDialog.finalWarningBody}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-2">

@@ -16,6 +16,14 @@ export const errorText = (code: string, isEn: boolean): string => {
     invalid_clients: ['Enter 1 to 20 lines, each as: company name, owner email.', '请填 1 到 20 行，每行：公司名称, 所有者邮箱。'],
     invalid_agency_name: ['Enter your agency name (2 to 160 characters).', '请填代理机构名称（2 到 160 字）。'],
     invalid_scope: ['Choose an access scope.', '请选择授权范围。'],
+    forbidden: ['Only the owner or an admin can change agency access.', '只有所有者或管理员可以更改代理商授权。'],
+    partner_link_exists: [
+      'This email already has an open or active grant. Revoke it before granting again.',
+      '这个邮箱已有待接受或生效中的授权。要重新授权请先撤销。',
+    ],
+    invalid_agency_email: ['Enter a valid agency email address.', '请填有效的代理机构邮箱。'],
+    invalid_revenue_share_bps: ['Revenue share must be between 0 and 50%.', '分润比例须在 0 到 50% 之间。'],
+    partner_link_not_found: ['This grant no longer exists.', '这条授权已经不存在。'],
     invalid_share: ['Revenue share must be between 0 and 50%.', '分润比例须在 0 到 50% 之间。'],
     mail_failed: [
       'Some invitation emails were not accepted by the mail service (see the list). Try them again.',

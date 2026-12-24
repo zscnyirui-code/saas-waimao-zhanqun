@@ -1,5 +1,6 @@
 // D4：联系人名录（客户目录页与手机端联系人列表读这里，附带同租户活跃成员列表、当前负责人、商机阶段与跟进移交过滤）。
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { IMPORT_FAILURES_ACTION } from '@/server/contact-import-failures'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -104,6 +105,11 @@ export async function GET(request: Request): Promise<Response> {
                 d.stage AS deal_stage,
                 to_char(d.next_follow_up_on, 'YYYY-MM-DD') AS next_follow_up_on,
                 c.updated_at AS "updatedAtIso",
+                EXISTS (SELECT 1 FROM ticket tk
+                         WHERE tk.tenant_id = c.tenant_id AND tk.category = 'DATA_SUBJECT_REQUEST'
+                           AND tk.status NOT IN ('RESOLVED', 'CLOSED')
+                           AND tk.context->>'privacyContactId' = c.id::text
+                           AND tk.context->>'action' = 'erase') AS "erasurePending",
                 count(*) OVER ()::int AS total
            FROM contact c
            LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
@@ -157,7 +163,21 @@ export async function GET(request: Request): Promise<Response> {
         updatedAtIso: new Date(updatedAtIso as string).toISOString(),
       }))
 
+      // The latest import that left failed rows, unless a clean import happened after it.
+      const canImport = me.can_write && me.role !== 'VIEWER' && !me.own_only
+      const job = canImport
+        ? await tx.query<{ id: string }>(
+            `SELECT f.target_id::text AS id FROM audit_log f
+              WHERE f.tenant_id = $1::uuid AND f.action = $2
+                AND NOT EXISTS (SELECT 1 FROM audit_log n
+                                 WHERE n.tenant_id = f.tenant_id AND n.action = 'contact.csv_import' AND n.created_at > f.created_at)
+              ORDER BY f.created_at DESC, f.id DESC LIMIT 1`,
+            [session.tenantId, IMPORT_FAILURES_ACTION],
+          )
+        : null
+
       return jsonOk({
+        activeImportJobId: job?.rows[0]?.id ?? null,
         items,
         page,
         pageSize,

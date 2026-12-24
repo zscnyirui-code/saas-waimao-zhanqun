@@ -120,6 +120,7 @@
     "voucherSerialLabel": "Bank Slip Serial Number",
     "voucherSerialPlaceholder": "e.g. SLIP-20261216-8801",
     "voucherSerialHint": "4 to 64 characters using letters, digits, hyphens, underscores, or slashes.",
+    "typedConfirmsFull": "Confirming with a typed serial records that the full amount of {amount} was received.",
     "noteLabel": "Reconciliation Note (Optional)",
     "notePlaceholder": "Add milestone batch reference or bank fee variance notes",
     "cancelBtn": "Cancel",
@@ -131,6 +132,8 @@
       "ALREADY_MATCHED": "This transaction has already been matched.",
       "VOUCHER_FILE_REQUIRED": "Enter the bank slip voucher attachment filename.",
       "VOUCHER_SERIAL_INVALID": "Enter a valid 4-64 character bank slip serial number (letters, digits, -, _, or /).",
+      "PARTIAL_SLIP": "This slip covers only part of the amount, so the payment was not marked as received. Nothing was changed.",
+      "SERIAL_RECORDED": "This serial number is already recorded. If it belongs to an uploaded slip waiting for review, select that slip from the list instead of typing it.",
       "SUBMIT_FAILED": "Unable to submit bank slip reconciliation. Your input has been preserved; please retry."
     }
   },
@@ -149,6 +152,7 @@
     "fillMaxBtn": "Fill Full Refundable Cap",
     "reasonFieldLabel": "Refund Reason Category",
     "reasons": {
+      "OTHER": "Other reason",
       "ORDER_CANCELLED": "Order cancelled by mutual agreement",
       "SHORT_SHIPMENT": "Partial shipment shortage adjustment",
       "QUALITY_CONCESSION": "Quality inspection concession",

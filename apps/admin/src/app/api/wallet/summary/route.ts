@@ -43,6 +43,7 @@ export async function GET(request: Request): Promise<Response> {
 
     return jsonOk({
       walletOpened: true,
+      ...((snapshot.sandboxMicros ?? 0n) > 0n ? { sandboxMicros: String(snapshot.sandboxMicros) } : {}),
       currency: snapshot.currency,
       balanceMicros: String(snapshot.balanceMicros ?? 0n),
       heldMicros: String(snapshot.heldMicros ?? 0n),
