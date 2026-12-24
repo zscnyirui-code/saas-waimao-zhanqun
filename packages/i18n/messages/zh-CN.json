@@ -381,6 +381,7 @@
     "aiSandboxNote": "当前是沙盒提议器（固定规则，不是真实模型），目前只认“把标题改成 X”和“隐藏 区块名”。提议先预览，应用后才改页面。",
     "aiFallbackMissingKeyMode": "当前环境未配置模型密钥，已自动切换沙盒预览模式。",
     "aiFallbackGatewayError": "真实模型网关暂不可用，已优雅降级至沙盒预览模式。",
+    "aiFallbackModelNotAllowed": "所选模型当前不允许使用（缺少境内处理同意书、供应商资格，或平台已停用），本次没有调用模型。请到“模型设置”检查。",
     "aiFallbackInsufficientBalance": "钱包余额不足或达到预算上限，已切换至沙盒预览模式。",
     "aiCostCaption": "本次调用经 {endpoint} 计量（约 ${costUsd} USD）",
     "aiValidationClean": "程序校验通过：结构合法 · 必需区块未删 · 绑定事实未改",

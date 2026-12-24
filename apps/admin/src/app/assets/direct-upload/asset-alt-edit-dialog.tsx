@@ -275,6 +275,8 @@ export function AssetAltEditDialog({ open, asset, copy, viewportMode = 'auto', o
       const res = await fetch(DIRECT_ASSET_UPLOAD_ENDPOINTS.assetAltByLocale(asset.id, activeLocale), {
         method: 'PUT',
         headers: {
+          // 这个地址的读取路由只出 GET；带此标记的写入由 next.config 转给 /api/merchant/assets/[assetId]
+          'x-asset-alt-save': activeLocale,
           'content-type': 'application/json',
           accept: 'application/json',
         },
@@ -304,7 +306,7 @@ export function AssetAltEditDialog({ open, asset, copy, viewportMode = 'auto', o
 
       const resPayload = await safeReadJson(res)
       const normalized = normalizeAssetAltPayload(resPayload, activeLocale)
-      const nextVersion = normalized.version ?? (currentEntry.version !== null ? currentEntry.version + 1 : 1)
+      const nextVersion = normalized.version ?? currentEntry.version
 
       setLocaleEntries((prev) => ({
         ...prev,

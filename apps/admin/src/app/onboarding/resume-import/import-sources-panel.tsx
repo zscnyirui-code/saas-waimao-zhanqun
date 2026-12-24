@@ -738,6 +738,19 @@ export function ImportSourcesPanel({
                         </span>
                       </div>
                       <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.displayLabel}</p>
+                      {item.factsProposed ? (
+                        <p data-source-facts={item.factsProposed} className="text-sm text-ink-muted">
+                          {t.queue.factsProposed.replace('{count}', String(item.factsProposed))}{' '}
+                          <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
+                            {t.queue.reviewFactsLink}
+                          </Link>
+                        </p>
+                      ) : null}
+                      {item.readCode ? (
+                        <p data-source-read-code={item.readCode} className="text-sm text-danger">
+                          {t.queue.readCodes[item.readCode]}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -745,7 +758,7 @@ export function ImportSourcesPanel({
                         {t.queue.statuses[item.status]}
                       </span>
 
-                      {item.status === 'failed' ? (
+                      {item.status === 'failed' && !item.readCode ? (
                         <Button
                           type="button"
                           variant="outline"

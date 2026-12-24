@@ -11,6 +11,7 @@ import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
 import extZh from '@/components/messages/ops-extended.zh-CN.json'
 import zhCN from '@/components/messages/zh-CN.json'
+import { PlatformModelsPanel } from '@/components/model-gateway/platform-models-panel'
 import { OpsAccessDeniedPanel } from '@/components/ops-access-denied'
 import { parseOpsUnauthorizedState } from '@/components/ops-access-state'
 import { findOpsExtendedSection, findOpsSection } from '@/components/ops-nav'
@@ -76,7 +77,10 @@ export default async function OpsSectionPage({
         ) : explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (
-          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
+          <>
+            {coreItem.slug === 'model-gateway' && liveData?.connected ? <PlatformModelsPanel locale={locale} /> : null}
+            <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
+          </>
         )}
       </OpsShell>
     )

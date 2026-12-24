@@ -615,7 +615,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   <p className="mt-1 break-all text-xs text-ink-muted">
                     {msg.toEmail} · {msg.deliveryEnvironment}
                   </p>
-                  <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p>
+                  {msg.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p> : null}
                 </li>
               ))}
             </ol>
@@ -648,7 +648,9 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   role="status"
                   className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink"
                 >
-                  {copy.sendReceiptPrefix} ({sendReceipt.status} · {sendReceipt.toEmail}) {copy.sendReceiptSuffix}
+                  {sendReceipt.deliveryEnvironment === 'LIVE'
+                    ? `${sendReceipt.status === 'FAILED' ? copy.sendFailedReceipt : copy.sentReceipt} (${sendReceipt.toEmail})`
+                    : `${copy.sendReceiptPrefix} (${sendReceipt.status} · ${sendReceipt.toEmail}) ${copy.sendReceiptSuffix}`}
                 </p>
               ) : null}
 

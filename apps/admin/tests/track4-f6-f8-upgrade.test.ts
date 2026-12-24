@@ -373,13 +373,17 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ).status,
     ).toBe(303)
 
-    for (const idx of [2, 3]) {
+    // 两篇主题不同：同一站点里只换批次号的页面会被独特性检查拦下
+    for (const [title, detail] of [
+      ['Automated Aging Rack Commissioning Update', 'automated burn-in line calibration, rack voltage monitoring and barcode lot serialization'],
+      ['Powder Coating Booth Upgrade Notes', 'housing pretreatment, oven cure profiling and adhesion sampling before final assembly'],
+    ] as const) {
       await post(tenantA.owner, {
         action: 'create_article',
         contentKind: 'FACTORY_NEWS',
-        title: `Automated Aging Rack Commissioning Update Batch ${idx}`,
-        summary: `Factory commissioning log ${idx} covering automated burn-in line calibration and outgoing batch traceability.`,
-        bodyMarkdown: `Batch ${idx} production update details automated burn-in rack voltage monitoring and barcode lot serialization.`,
+        title,
+        summary: `Factory commissioning log covering ${detail}.`,
+        bodyMarkdown: `The production update details ${detail} for export project buyers.`,
       })
     }
     const aArticles = (await loadF6ContentHubWorkspace(tenantA.owner)).articles.filter((a) => a.status === 'DRAFT')
@@ -516,6 +520,19 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
         })
       ).status,
     ).toBe(303)
+
+    // 同一站点内只换一个词的批量页面同样不自动发布
+    await post(ws.owner, {
+      action: 'create_article',
+      contentKind: 'CERTIFICATION_GUIDE',
+      title: 'RoHS Homogeneous Material XRF Screening Protocol for Export Downlights',
+      summary: 'Explains incoming component XRF screening batches and RoHS 2011/65/EU homogeneous material documentation.',
+      bodyMarkdown:
+        'Incoming quality control teams screen solder paste, cable jackets, and powder-coated housings to maintain RoHS 2011/65/EU material compliance.',
+      kbEntryIds: ['kb-rohs-2011-65-eu'],
+    })
+    const swapped = (await loadF6ContentHubWorkspace(ws.owner)).articles.find((a) => a.title.endsWith('Export Downlights'))
+    expect(swapped).toMatchObject({ status: 'DRAFT', autoPublishBlockedReason: 'cross_site_uniqueness_failed' })
 
     const sixthArt = (await loadF6ContentHubWorkspace(ws.owner)).articles.find((a) => a.title.includes('Cold Storage Warehouse'))
     expect(sixthArt?.status).toBe('DRAFT')
