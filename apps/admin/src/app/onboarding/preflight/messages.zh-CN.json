@@ -43,6 +43,8 @@
     "confirmButton": "确认询盘接收设置",
     "confirmingButton": "正在保存设置...",
     "confirmedReceipt": "询盘接收与超时升级阈值已保存生效；外部通道接通前将优先由站内收件箱兜底接收。",
+    "channelsUnsavedError": "通知渠道选择（邮件、Web 推送、发送频率）没有保存成功，请再次确认重试。",
+    "timersOnlyReceipt": "未读提醒时限已保存。",
     "unconfirmedError": "询盘通知阈值暂未保存成功，当前仍未写入最新确认记录，请稍后重试或前往通知设置检查。",
     "openNotificationSettings": "前往通知设置"
   },
