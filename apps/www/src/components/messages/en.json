@@ -460,6 +460,8 @@
       "applianceKeyValue": "Multi-level category filter, voltage/plug and 20GP/40HQ carton spec matrix, compliance wording guard, and bulk inquiry entry",
       "applianceThemeLabel": "Themes & mobile responsiveness",
       "applianceThemeValue": "Clean B2B procurement hierarchy supporting English, Simplified Chinese, and Traditional Chinese with mobile-ready catalog browsing.",
+      "lightingDetailCta": "View the lighting template",
+      "applianceDetailCta": "View the appliance template",
       "previewHeading": "Shared compliance & performance baseline",
       "baseline1": "Zero third-party tracking scripts to keep buyer pages fast across global networks.",
       "baseline2": "Renders only human-confirmed facts from the Fact Ledger; unverified or expired certificates automatically suppress active badges.",
