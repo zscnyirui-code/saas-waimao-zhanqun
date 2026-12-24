@@ -26,6 +26,8 @@
     "unconnectedValue": "—",
     "unconnectedHint": "历史账单与发票数据源尚未接入",
     "balanceLabel": "当前可用余额",
+    "walletNotOpenedNote": "尚未开通钱包，未发生任何扣费。",
+    "sandboxNote": "含沙盒测试额度（无现金价值）：{amount}",
     "balanceConnectedHint": "零余额不影响买家站访问与收询盘",
     "modelUsageLabel": "当期模型按量费用",
     "modelUsageHint": "按已确认任务实际消耗结算",
