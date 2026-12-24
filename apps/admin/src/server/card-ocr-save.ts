@@ -1,13 +1,17 @@
-// D4-07：商户核对过的名片内容落到 D4 的 company / contact 表。按邮箱去重，已有的联系人不改写。
+// D4-07：商户核对过的名片内容落到 D4 的 company / contact 表。
+// 仅当 Google Cloud Vision OCR 真实跑通且本租户会话签名凭证校验通过时记为 CARD_OCR；手工录入一律记为 MANUAL。
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
 import type { Db } from '@platform/db'
+import { isGoogleVisionConfigured, verifyCardOcrProof } from './card-ocr'
 import { type CardFields, EMPTY_CARD, toE164 } from './card-ocr-parse'
 import type { AdminSession } from './session'
 
-export const CARD_DATA_SOURCE = 'Business card photo'
-
 export type CardField = keyof CardFields
-export type SaveResult = { status: 'created' | 'exists'; contactId: string } | { status: 'invalid'; field: CardField | 'identity' } | { status: 'forbidden' }
+export type SaveResult =
+  | { status: 'created' | 'exists'; contactId: string }
+  | { status: 'invalid'; field: CardField | 'identity' }
+  | { status: 'forbidden' }
+  | { status: 'ocr_unverified' }
 
 const EMAIL_RE = /^[a-z0-9._%+'-]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 const LIMITS: Record<CardField, number> = { name: 200, company: 300, jobTitle: 200, email: 320, phone: 40, website: 2000, country: 2 }
@@ -44,13 +48,21 @@ export async function canAddContact(db: Db, session: AdminSession): Promise<bool
 }
 
 export async function saveCardContact(db: Db, session: AdminSession, input: Record<string, unknown>): Promise<SaveResult> {
+  if (!(await canAddContact(db, session))) return { status: 'forbidden' }
+
+  const fromPhoto = input.fromPhoto === true
+  if (fromPhoto) {
+    if (!isGoogleVisionConfigured() || !verifyCardOcrProof(input.ocrToken, { tenantId: session.tenantId, userId: session.userId })) {
+      return { status: 'ocr_unverified' }
+    }
+  }
+
   const f = clean(input)
   if ('field' in f) return { status: 'invalid', field: f.field }
-  if (!(await canAddContact(db, session))) return { status: 'forbidden' }
-  // 只有真从照片读出来的才记成“名片照片”；读不出来手工敲的按手工录入记
-  const fromPhoto = input.fromPhoto === true
-  const source = fromPhoto ? 'IMPORT' : 'MANUAL'
-  const dataSource = fromPhoto ? CARD_DATA_SOURCE : null
+
+  const source = fromPhoto ? 'CARD_OCR' : 'MANUAL'
+  const dataSource = null
+  const auditAction = fromPhoto ? 'contact.card_ocr' : 'contact.manual_add'
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx): Promise<SaveResult> => {
     const first = async (sql: string, params: unknown[]) => (await tx.query<{ id: string }>(sql, params)).rows[0]?.id
@@ -98,7 +110,7 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
     await tx.query(
       `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
        VALUES($1,'USER',$2,$3,'contact',$4,'{}'::jsonb)`,
-      [session.tenantId, session.userId, fromPhoto ? 'contact.card_scan' : 'contact.manual_add', created],
+      [session.tenantId, session.userId, auditAction, created],
     )
     return { status: 'created', contactId: created }
   })

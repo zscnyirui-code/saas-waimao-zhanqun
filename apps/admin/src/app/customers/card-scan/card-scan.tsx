@@ -7,17 +7,17 @@ import { Input } from '@/components/ui/input'
 import type en from './en.json'
 
 const FIELDS = [
-  { key: 'name', type: 'text' },
-  { key: 'company', type: 'text' },
-  { key: 'jobTitle', type: 'text' },
-  { key: 'email', type: 'email' },
-  { key: 'phone', type: 'tel' },
-  { key: 'website', type: 'text' },
-  { key: 'country', type: 'text' },
+  { key: 'name', type: 'text', identifier: false },
+  { key: 'company', type: 'text', identifier: false },
+  { key: 'jobTitle', type: 'text', identifier: false },
+  { key: 'email', type: 'email', identifier: true },
+  { key: 'phone', type: 'tel', identifier: true },
+  { key: 'website', type: 'text', identifier: true },
+  { key: 'country', type: 'text', identifier: true },
 ] as const
 type Key = (typeof FIELDS)[number]['key']
-type Draft = { fields: Record<Key, string>; fromPhoto: boolean }
-type Message = 'unread' | 'large' | 'badImage' | 'login' | 'forbidden' | 'failed' | 'identity' | 'created' | 'exists'
+type Draft = { fields: Record<Key, string>; fromPhoto: boolean; ocrToken: string | null }
+type Message = 'unconfigured' | 'timeout' | 'unread' | 'large' | 'badImage' | 'login' | 'forbidden' | 'failed' | 'identity' | 'created' | 'exists'
 
 const BLANK: Record<Key, string> = { name: '', company: '', jobTitle: '', email: '', phone: '', website: '', country: '' }
 
@@ -39,11 +39,14 @@ async function shrink(file: File): Promise<Blob> {
 
 const failure = (status: number): Message => (status === 401 ? 'login' : status === 403 ? 'forbidden' : 'failed')
 
-export function CardScan({ t }: { t: typeof en }) {
-  const [draft, setDraft] = useState<Draft | null>(null)
+export function CardScan({ t, ocrConfigured }: { t: typeof en; ocrConfigured: boolean }) {
+  const [ocrAvailable, setOcrAvailable] = useState(ocrConfigured)
+  const [draft, setDraft] = useState<Draft | null>(() => (ocrConfigured ? null : { fields: { ...BLANK }, fromPhoto: false, ocrToken: null }))
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const [badField, setBadField] = useState<Key | null>(null)
+
+  const openManualDraft = () => setDraft({ fields: { ...BLANK }, fromPhoto: false, ocrToken: null })
 
   async function read(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -59,11 +62,30 @@ export function CardScan({ t }: { t: typeof en }) {
       const response = await fetch('/api/customers/card-scan', { method: 'POST', body: form })
       if (response.status === 413) return setMessage('large')
       if (response.status === 415) return setMessage('badImage')
+      if (response.status === 503) {
+        setOcrAvailable(false)
+        openManualDraft()
+        return
+      }
+      if (response.status === 504) {
+        openManualDraft()
+        return setMessage('timeout')
+      }
+      if (response.status === 502) {
+        openManualDraft()
+        return setMessage('failed')
+      }
       if (!response.ok) return setMessage(failure(response.status))
-      const result = (await response.json()) as { read: boolean; fields: Record<Key, string> }
-      setDraft({ fields: result.fields, fromPhoto: result.read })
+      const result = (await response.json()) as { read: boolean; fields: Record<Key, string>; ocrToken?: string | null }
+      const verifiedPhoto = Boolean(result.read && result.ocrToken)
+      setDraft({
+        fields: result.fields,
+        fromPhoto: verifiedPhoto,
+        ocrToken: verifiedPhoto ? (result.ocrToken ?? null) : null,
+      })
       if (!result.read) setMessage('unread')
     } catch {
+      openManualDraft()
       setMessage('failed')
     } finally {
       setBusy(null)
@@ -80,12 +102,16 @@ export function CardScan({ t }: { t: typeof en }) {
       const response = await fetch('/api/customers/card-scan/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...draft.fields, fromPhoto: draft.fromPhoto }),
+        body: JSON.stringify({ ...draft.fields, fromPhoto: draft.fromPhoto, ocrToken: draft.ocrToken }),
       })
       const result = (await response.json()) as { status?: 'created' | 'exists'; field?: Key | 'identity' }
       if (response.ok && result.status) {
         setMessage(result.status)
         setDraft(null)
+      } else if (response.status === 409) {
+        // OCR 签名已过期或服务端未启用 OCR：保留商户已填字段并降级为手工录入，绝不伪造 CARD_OCR
+        setDraft({ ...draft, fromPhoto: false, ocrToken: null })
+        setMessage('failed')
       } else if (result.field === 'identity') setMessage('identity')
       else if (result.field) setBadField(result.field)
       else setMessage(failure(response.status))
@@ -96,16 +122,26 @@ export function CardScan({ t }: { t: typeof en }) {
     }
   }
 
+  const pickerDisabled = !ocrAvailable || busy !== null
   const picker = (label: string, capture?: 'environment') => (
-    <label className="ui-interactive inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand hover:bg-surface-hover">
+    <label
+      className={`ui-interactive inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line px-4 font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${
+        pickerDisabled ? 'cursor-not-allowed bg-surface-muted text-ink-muted' : 'cursor-pointer bg-surface hover:bg-surface-hover'
+      }`}
+    >
       {label}
-      <input type="file" accept="image/jpeg,image/png,image/webp,image/*" capture={capture} className="sr-only" disabled={busy !== null} onChange={read} />
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/*" capture={capture} className="sr-only" disabled={pickerDisabled} onChange={read} />
     </label>
   )
 
   return (
     <div className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink shadow-[var(--shadow-card)] sm:p-6">
       <p>{t.instructions}</p>
+      {!ocrAvailable && (
+        <div role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 py-2.5 font-medium text-ink">
+          {t.unconfigured}
+        </div>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         {picker(t.takePhoto, 'environment')}
         {picker(t.chooseFile)}
@@ -121,10 +157,10 @@ export function CardScan({ t }: { t: typeof en }) {
         </Button>
       )}
       {draft && (
-        <form onSubmit={save} className="space-y-3" autoComplete="off">
+        <form method="post" action="/api/customers/card-scan/save" onSubmit={save} className="space-y-3" autoComplete="off">
           <h2 className="font-semibold">{t.review}</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {FIELDS.map(({ key, type }) => (
+            {FIELDS.map(({ key, type, identifier }) => (
               <Input
                 key={key}
                 name={key}
@@ -132,8 +168,15 @@ export function CardScan({ t }: { t: typeof en }) {
                 label={t.fields[key]}
                 hint={key === 'phone' ? t.phoneHint : key === 'country' ? t.countryHint : undefined}
                 error={badField === key ? t.invalidField : undefined}
+                autoCorrect={identifier ? 'off' : undefined}
+                autoCapitalize={key === 'country' ? 'characters' : identifier ? 'none' : undefined}
+                spellCheck={identifier ? false : undefined}
+                maxLength={key === 'country' ? 2 : undefined}
                 value={draft.fields[key]}
-                onChange={(event) => setDraft({ ...draft, fields: { ...draft.fields, [key]: event.target.value } })}
+                onChange={(event) => {
+                  if (badField === key) setBadField(null)
+                  setDraft({ ...draft, fields: { ...draft.fields, [key]: event.target.value } })
+                }}
               />
             ))}
           </div>
@@ -148,7 +191,7 @@ export function CardScan({ t }: { t: typeof en }) {
           variant="outline"
           className="min-h-11"
           onClick={() => {
-            setDraft({ fields: BLANK, fromPhoto: false })
+            openManualDraft()
             setMessage(null)
           }}
         >
