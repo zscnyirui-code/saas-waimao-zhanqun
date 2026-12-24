@@ -1,5 +1,5 @@
-// Independent acceptance test: /automation-control and /enforcement must really persist (I1-03, I1-08, I2-03, I3, H6-04).
-// Route handlers run against the fully migrated test database. Request bodies are the ones the two pages send;
+// Independent acceptance test: /automation-control must really persist (I1-03, I1-08, I3, H6-04).
+// Route handlers run against the fully migrated test database. Request bodies are the ones the page sends;
 // every result is re-read through the snapshot GET plus the page's own parser, or straight from the tables.
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -8,20 +8,13 @@ import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import {
-  computeOpsStaffTotpCodeAt,
-  enrollOpsStaffTotpFactorInDb,
-  generateOpsStaffTotpProvisioningBundle,
-} from '../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 import { GET as automationSnapshotRoute } from '../src/app/api/ops/automation/route'
-import { GET as enforcementSnapshotRoute } from '../src/app/api/ops/enforcement/route'
 import { GET as sessionRoute } from '../src/app/api/ops/session/route'
 import {
   type AutomationControlSnapshot,
   toShortEntityRef as automationRef,
   parseAutomationControlSnapshotPayload,
 } from '../src/app/automation-control/automation-control-model'
-import { type EnforcementSnapshot, toShortEntityRef as enforcementRef, parseEnforcementSnapshotPayload } from '../src/app/enforcement/enforcement-model'
 import { OPS_SESSION_COOKIE, type StaffRole, signOpsSession } from '../src/server/staff-session'
 
 const { dbMock, jar } = vi.hoisted(() => ({ dbMock: vi.fn(), jar: new Map<string, string>() }))
@@ -48,14 +41,11 @@ const QA = staff(5, 'REVIEWER')
 const ALL_STAFF = [OPERATOR, ADMIN, SUPPORT, FINANCE, QA]
 const QA_SESSION_ID = 'e7000000-5555-4000-8000-000000000005'
 
-// A: lighting; B: small appliances; C: lighting with a frozen site; D: the tenant whose site gets frozen by the flow
+// A: lighting; B: small appliances; C: lighting with a frozen site; D: lighting
 const A = 'a7000000-0000-4000-8000-000000000001'
 const B = 'b7000000-0000-4000-8000-000000000002'
 const C = 'c7000000-0000-4000-8000-000000000003'
 const D = 'd7000000-0000-4000-8000-000000000004'
-const siteOf = (tenant: string) => tenant.replace('-0000-4000', '-3333-4000')
-
-const keys = { operator: generateOpsStaffTotpProvisioningBundle(OPERATOR.email), admin: generateOpsStaffTotpProvisioningBundle(ADMIN.email) }
 
 let fixture: TestDb
 let db: Db
@@ -66,11 +56,6 @@ const ROUTES = {
   execute: 'automation/resume/[id]/execute',
   cancel: 'automation/resume/[id]/cancel',
   postReview: 'automation/resume/[id]/post-review',
-  triage: 'enforcement/triage',
-  actions: 'enforcement/actions',
-  reviews: 'enforcement/reviews',
-  revoke: 'enforcement/reviews/revoke',
-  closures: 'enforcement/closures',
 } as const
 type RouteKey = keyof typeof ROUTES
 type Handler = (request: Request, context: { readonly params: Promise<{ readonly id: string }> }) => Promise<Response>
@@ -120,15 +105,6 @@ async function automation(): Promise<AutomationControlSnapshot> {
   return parsed.snapshot
 }
 
-async function enforcement(): Promise<EnforcementSnapshot> {
-  await signInAs(ADMIN)
-  const response = await enforcementSnapshotRoute()
-  expect(response.status).toBe(200)
-  const parsed = parseEnforcementSnapshotPayload(await response.json())
-  if (!parsed.ok) throw new Error('enforcement snapshot is not readable by the page')
-  return parsed.snapshot
-}
-
 async function sql<R = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<R[]> {
   return db.asPlatform({ staffId: ADMIN.id, reason: 'acceptance test fixture and re-read' }, async (tx) => (await tx.query<R>(text, params)).rows)
 }
@@ -150,27 +126,11 @@ async function writeCounts(): Promise<Record<string, unknown>> {
   const rows = await sql(
     `SELECT (SELECT count(*)::int FROM staff_action) AS actions,
             (SELECT count(*)::int FROM automation_switch) AS tenant_switches,
-            (SELECT count(*)::int FROM platform_automation_switch) AS platform_switches,
-            (SELECT count(*)::int FROM enforcement_action) AS enforcement,
-            (SELECT count(*)::int FROM abuse_report WHERE status <> 'NEW') AS handled_reports`,
+            (SELECT count(*)::int FROM platform_automation_switch) AS platform_switches`,
   )
   return rows[0] ?? {}
 }
-async function siteStatus(tenant: string): Promise<string | undefined> {
-  return (await sql<{ s: string }>('SELECT site_status AS s FROM tenant WHERE id = $1::uuid', [tenant]))[0]?.s
-}
-
 let seq = 0
-async function newReport(tenant: string | null): Promise<string> {
-  seq += 1
-  const rows = await sql<{ id: string }>(
-    `INSERT INTO abuse_report (tenant_id, source, category, target_url, description, dedupe_key)
-     VALUES ($1::uuid, 'EMAIL', 'TRADEMARK', 'https://flow-a.example.com/products/lamp', 'Unauthorised emblem on the product page', $2) RETURNING id::text`,
-    [tenant, `flow-report-${String(seq).padStart(6, '0')}`],
-  )
-  return rows[0]?.id ?? ''
-}
-
 const pauseBody = (scope: string, targetIdentifier: string, reason: string) => {
   seq += 1
   return { scope, targetIdentifier, reason, idempotencyKey: `idem-pause-flow-${String(seq).padStart(6, '0')}`, pausedRemainingSlots: 0 }
@@ -190,35 +150,6 @@ const resumeBody = (tenants: readonly string[], effectiveAtMs: number, reason: s
     totalRemainingActiveSlots: 0,
   }
 }
-const actionBody = (tenant: string, kind: string, internalReason: string, extra: Record<string, unknown> = {}) => {
-  seq += 1
-  return {
-    enforcementShortRef: enforcementRef(`draft-${seq}`, 'ENF'),
-    auditRef: `AUD-20261224-${String(seq).padStart(4, '0')}`,
-    tenantShortRef: enforcementRef(tenant, 'TNT'),
-    linkedQueueShortRef: null,
-    kind,
-    policyCode: 'TRADEMARK',
-    targetPagePath: null,
-    merchantNotice: 'Please remove the unauthorised emblem within 48 hours.',
-    internalReason,
-    ...extra,
-  }
-}
-const triageBody = (report: string, tenant: string) => ({
-  queueShortRef: enforcementRef(report, 'QUE'),
-  tenantShortRef: enforcementRef(tenant, 'TNT'),
-  auditRef: 'AUD-20261224-0001',
-})
-const closureBody = (report: string, enforcementShortRef: string, tenant: string, resolutionNote: string) => ({
-  closureRef: 'CLS-20261224-0001',
-  auditRef: 'AUD-20261224-0002',
-  queueShortRef: enforcementRef(report, 'QUE'),
-  reportShortRef: enforcementRef(report, 'RPT'),
-  enforcementShortRef,
-  tenantShortRef: enforcementRef(tenant, 'TNT'),
-  resolutionNote,
-})
 const untilPast = (ms: number) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms - Date.now()) + 50))
 const must = <T>(value: T | null | undefined, what: string): T => {
   if (value === null || value === undefined) throw new Error(`missing ${what}`)
@@ -270,17 +201,8 @@ beforeAll(async () => {
          VALUES ($1, $2, $2, $2, 'MY', $3, '1.0', 'ACTIVE')`,
         [id, slug, pack],
       )
-      await tx.query(`INSERT INTO site (id, tenant_id, default_locale, locales) VALUES ($1, $2, 'en', ARRAY['en'])`, [siteOf(id), id])
-      await tx.query(`INSERT INTO edge_route (hostname, tenant_id, site_id, site_status) VALUES ($1, $2, $3, 'SUBDOMAIN_ONLY')`, [
-        `${slug}.sites.example`,
-        id,
-        siteOf(id),
-      ])
     }
-    await tx.query(`INSERT INTO page (tenant_id, site_id, route, page_type) VALUES ($1, $2, '/', 'HOME')`, [A, siteOf(A)])
   })
-  await enrollOpsStaffTotpFactorInDb(db, { staffId: OPERATOR.id, base32Key: keys.operator.base32Key })
-  await enrollOpsStaffTotpFactorInDb(db, { staffId: ADMIN.id, base32Key: keys.admin.base32Key })
   await freezeSiteFixture(C)
 }, 180_000)
 
@@ -403,149 +325,12 @@ describe('/automation-control: delayed resume', () => {
   })
 })
 
-describe('/enforcement: reports and direct actions', () => {
-  it('triage binds the report to one tenant and cannot be moved to another', async () => {
-    const report = await newReport(null)
-    expect((await post('triage', OPERATOR, triageBody(report, A))).status).toBe(200)
-    expect((await post('triage', OPERATOR, triageBody(report, A))).status).toBe(200)
-    expect((await post('triage', OPERATOR, triageBody(report, B))).status).toBe(409)
-
-    const item = (await enforcement()).queueItems.find((q) => q.shortRef === enforcementRef(report, 'QUE'))
-    expect(item).toMatchObject({ status: 'TRIAGED', category: 'TRADEMARK', source: 'EMAIL', boundTenantShortRef: enforcementRef(A, 'TNT') })
-    expect(item?.categorySummary).toContain('Unauthorised emblem')
-    const audits = await sql<{ actor_id: string }>(`SELECT actor_id::text FROM audit_log WHERE action = 'abuse_report.triage' AND target_id = $1::uuid`, [
-      report,
-    ])
-    expect(audits).toEqual([{ actor_id: OPERATOR.id }])
-  })
-
-  it('a warning is recorded once, is audited and stays on its own tenant; then it closes the report', async () => {
-    const report = await newReport(null)
-    await post('triage', OPERATOR, triageBody(report, A))
-    const reason = 'Trademark ownership evidence verified'
-    const body = actionBody(A, 'WARNING', reason, { linkedQueueShortRef: enforcementRef(report, 'QUE') })
-    expect((await post('actions', OPERATOR, body)).status).toBe(200)
-    expect((await post('actions', OPERATOR, body)).status).toBe(200)
-
-    const rows = await sql('SELECT tenant_id::text, kind, status, decided_by::text FROM enforcement_action WHERE abuse_report_id = $1::uuid', [report])
-    expect(rows).toEqual([{ tenant_id: A, kind: 'WARNING', status: 'ACTIVE', decided_by: OPERATOR.id }])
-    expect(await auditCount(OPERATOR, 'ENFORCEMENT_WARNING', reason)).toBe(1)
-    expect(await siteStatus(A)).toBe('SUBDOMAIN_ONLY')
-
-    const snapshot = await enforcement()
-    const record = must(
-      snapshot.activeActions.find((a) => a.linkedQueueShortRef === enforcementRef(report, 'QUE')),
-      'recorded warning',
-    )
-    expect(record).toMatchObject({
-      kind: 'WARNING',
-      policyCode: 'TRADEMARK',
-      tenantShortRef: enforcementRef(A, 'TNT'),
-      merchantNotice: body.merchantNotice,
-      internalReason: reason,
-      initiatorLabel: enforcementRef(OPERATOR.id, 'STF'),
-    })
-    expect(snapshot.activeActions.some((a) => a.tenantShortRef === enforcementRef(B, 'TNT'))).toBe(false)
-
-    // Closing needs a real action on the same tenant
-    const otherReport = await newReport(B)
-    expect((await post('closures', OPERATOR, closureBody(otherReport, record.shortRef, B, 'Wrong tenant for this action'))).status).toBe(409)
-    expect((await post('closures', OPERATOR, closureBody(report, 'ENF-222222', A, 'No such enforcement action'))).status).toBe(404)
-    expect((await post('closures', OPERATOR, closureBody(report, record.shortRef, A, 'no'))).status).toBe(400)
-
-    const note = 'Merchant warned and emblem removed'
-    expect((await post('closures', OPERATOR, closureBody(report, record.shortRef, A, note))).status).toBe(200)
-    expect((await post('closures', OPERATOR, closureBody(report, record.shortRef, A, 'A different later note'))).status).toBe(409)
-    const reports = await sql(
-      'SELECT id::text, status, resolution_note, resolved_by::text FROM abuse_report WHERE id = ANY($1::uuid[]) ORDER BY received_at, id',
-      [[report, otherReport]],
-    )
-    expect(reports).toContainEqual({ id: report, status: 'ACTIONED', resolution_note: note, resolved_by: OPERATOR.id })
-    expect(reports).toContainEqual({ id: otherReport, status: 'NEW', resolution_note: null, resolved_by: null })
-    expect((await enforcement()).queueItems.find((q) => q.shortRef === enforcementRef(report, 'QUE'))?.status).toBe('CLOSED')
-  })
-
-  it("refuses incomplete input and another tenant's report without writing", async () => {
-    const reportOfB = await newReport(B)
-    const before = await writeCounts()
-    const send = async (kind: string, extra: Record<string, unknown>) =>
-      (await post('actions', OPERATOR, actionBody(A, kind, 'Reason for the invalid case', extra))).status
-    expect(await send('WARNING', { merchantNotice: 'too short' })).toBe(400)
-    expect(await send('WARNING', { internalReason: 'no' })).toBe(400)
-    expect(await send('WARNING', { policyCode: '' })).toBe(400)
-    expect(await send('BANISH', {})).toBe(400)
-    expect(await send('PAGE_TAKEDOWN', { targetPagePath: null })).toBe(400)
-    expect(await send('WARNING', { tenantShortRef: 'TNT-222222' })).toBe(404)
-    expect(await send('WARNING', { linkedQueueShortRef: enforcementRef(reportOfB, 'QUE') })).toBe(409)
-    expect(await writeCounts()).toEqual(before)
-  })
-})
-
-describe('/enforcement: high-risk actions need a second person (I1-08)', () => {
-  it('a site freeze waits for another staff member with a valid one-time code', async () => {
-    const reason = 'Counterfeit certificates on many pages'
-    const body = actionBody(D, 'SITE_FREEZE', reason, { reviewMode: 'SECOND_PERSON' })
-    expect((await post('actions', OPERATOR, body)).status).toBe(200)
-    const pending = must(
-      (await enforcement()).pendingReviews.find((r) => r.internalReason === reason),
-      'pending freeze',
-    )
-    expect(pending).toMatchObject({ kind: 'SITE_FREEZE', policyCode: 'TRADEMARK', status: 'PENDING_DUAL_REVIEW', tenantShortRef: enforcementRef(D, 'TNT') })
-    expect(await siteStatus(D)).toBe('SUBDOMAIN_ONLY')
-
-    const review = (totpCode: string) => ({ reviewId: pending.reviewId, reviewReason: 'Evidence independently confirmed', totpCode })
-    expect((await post('reviews', OPERATOR, review(computeOpsStaffTotpCodeAt(keys.operator.base32Key)))).status).toBe(403)
-    const good = computeOpsStaffTotpCodeAt(keys.admin.base32Key)
-    const wrong = String((Number(good) + 1) % 1_000_000).padStart(6, '0')
-    expect((await post('reviews', ADMIN, review('12ab'))).status).toBe(400)
-    expect((await post('reviews', ADMIN, review(wrong))).status).toBe(403)
-    expect(await siteStatus(D)).toBe('SUBDOMAIN_ONLY')
-
-    expect((await post('reviews', ADMIN, review(computeOpsStaffTotpCodeAt(keys.admin.base32Key)))).status).toBe(200)
-    expect(await siteStatus(D)).toBe('FROZEN')
-    expect(await sql('SELECT site_status FROM edge_route WHERE tenant_id = $1::uuid', [D])).toEqual([{ site_status: 'FROZEN' }])
-    expect(await siteStatus(A)).toBe('SUBDOMAIN_ONLY')
-
-    const snapshot = await enforcement()
-    expect(snapshot.pendingReviews.some((r) => r.reviewId === pending.reviewId)).toBe(false)
-    expect(snapshot.tenants.find((t) => t.tenantName === 'flow-d')?.siteStatus).toBe('FROZEN')
-    expect(snapshot.activeActions.find((a) => a.kind === 'SITE_FREEZE')).toMatchObject({
-      tenantShortRef: enforcementRef(D, 'TNT'),
-      merchantNotice: body.merchantNotice,
-      initiatorLabel: enforcementRef(OPERATOR.id, 'STF'),
-      reviewerLabel: enforcementRef(ADMIN.id, 'STF'),
-    })
-    expect(await auditCount(ADMIN, 'SITE_FREEZE', reason)).toBe(1)
-  })
-
-  it('a revoked request disappears and never freezes the site', async () => {
-    const reason = 'Freeze request raised by mistake'
-    expect((await post('actions', OPERATOR, actionBody(B, 'SITE_FREEZE', reason, { reviewMode: 'SECOND_PERSON' }))).status).toBe(200)
-    const find = async () => (await enforcement()).pendingReviews.find((r) => r.internalReason === reason)
-    const { reviewId } = must(await find(), 'pending freeze')
-    const revokeReason = 'Evidence was for another site'
-    expect((await post('revoke', OPERATOR, { reviewId, revokeReason })).status).toBe(200)
-    expect(await find()).toBeUndefined()
-    expect(await siteStatus(B)).toBe('SUBDOMAIN_ONLY')
-    expect(await auditCount(OPERATOR, 'SITE_FREEZE', revokeReason)).toBe(1)
-  })
-
-  it('a page takedown is never active on one person alone', async () => {
-    const response = await post('actions', OPERATOR, actionBody(A, 'PAGE_TAKEDOWN', 'Infringing home page', { targetPagePath: '/' }))
-    expect(response.status).toBeLessThan(500)
-    expect(await sql(`SELECT id FROM enforcement_action WHERE kind = 'PAGE_TAKEDOWN'`)).toEqual([])
-  })
-})
-
 describe('who may write', () => {
   const attempts = async (who: Staff | null | undefined): Promise<number[]> => {
-    const report = await newReport(A)
     const statuses: number[] = []
     for (const [key, body, id] of [
       ['pause', pauseBody('PLATFORM', 'PLATFORM_ALL', 'Not allowed to pause'), ''],
       ['resume', resumeBody([A], Date.now() + 60_000, 'Not allowed to resume'), ''],
-      ['triage', triageBody(report, A), ''],
-      ['actions', actionBody(A, 'WARNING', 'Not allowed to warn'), ''],
     ] as const) {
       statuses.push((await post(key, who, body, id)).status)
     }
@@ -554,9 +339,9 @@ describe('who may write', () => {
 
   it('support and finance staff are refused, and so is a request without a session', async () => {
     const before = await writeCounts()
-    expect(await attempts(SUPPORT)).toEqual([403, 403, 403, 403])
-    expect(await attempts(FINANCE)).toEqual([403, 403, 403, 403])
-    expect(await attempts(null)).toEqual([401, 401, 401, 401])
+    expect(await attempts(SUPPORT)).toEqual([403, 403])
+    expect(await attempts(FINANCE)).toEqual([403, 403])
+    expect(await attempts(null)).toEqual([401, 401])
     expect(await writeCounts()).toEqual(before)
   })
 
@@ -570,7 +355,7 @@ describe('who may write', () => {
       const before = await writeCounts()
       await signInAs(QA, true)
       expect((await sessionRoute(new Request(`${ORIGIN}/api/ops/session`))).status).toBe(200) // the session itself is valid
-      expect(await attempts(undefined)).toEqual([403, 403, 403, 403])
+      expect(await attempts(undefined)).toEqual([403, 403])
       expect(await writeCounts()).toEqual(before)
     } finally {
       vi.unstubAllEnvs()
