@@ -1,17 +1,29 @@
-import { NextResponse } from 'next/server'
-import { currentSession } from '@/server/session'
+import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { readModelConsent, signModelConsent } from '@/server/model-consent-pg'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(): Promise<Response> {
-  const session = await currentSession()
-  if (!session) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
-  if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'unconnected' }, { status: 503 })
-  return NextResponse.json({
-    state: 'unsigned',
-    requiredVersion: '1.3',
-    signedVersion: null,
-    actorRole: 'owner',
-    tenantTimeZone: 'Asia/Shanghai',
-  })
+  const session = await requireApiSession()
+  if (session instanceof Response) return session
+  if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+  try {
+    return jsonOk(await readModelConsent(await getDb(), session))
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const input = await requireJsonMutationSession(request)
+    if (input instanceof Response) return input
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+    const body = input.body as { version?: unknown; acknowledged?: unknown } | null
+    if (typeof body?.version !== 'string' || body.acknowledged !== true) return jsonFailure('invalid_input')
+    return jsonOk(await signModelConsent(await getDb(), input.session, body.version))
+  } catch (error) {
+    return mapRouteError(error)
+  }
 }
