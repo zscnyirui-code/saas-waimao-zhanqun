@@ -51,6 +51,8 @@
     "title": "经营周报订阅收件人",
     "scope": "管理除店主以外额外接收经营周报的活跃团队成员名单。",
     "deliveryNotice": "店主账号默认接收周报；收件人名单已持久化保存，外部邮件投递待通道开通后自动生效。",
+    "memberLabel": "团队成员",
+    "memberPlaceholder": "请选择团队成员",
     "fieldLabel": "团队成员用户 ID（UUID）",
     "fieldHint": "请输入本空间活跃团队成员的 36 位标准 UUID（例如 8-4-4-4-12 十六进制格式）。",
     "fieldPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
