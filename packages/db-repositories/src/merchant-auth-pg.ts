@@ -32,8 +32,8 @@ const TOTP_DIGITS = 6
 const DEFAULT_TOTP_ISSUER = 'TradePlatform'
 const LOCAL_DEV_TOTP_MATERIAL = ['merchant', 'local', 'dev', 'totp', 'factor', 'cipher', 'v1'].join('-')
 
-export type MerchantLoginMethod = 'EMAIL_CODE' | 'PHONE_CODE' | 'GOOGLE' | 'APPLE' | 'WECHAT'
-export type MerchantAuthEventMethod = MerchantLoginMethod | 'TOTP' | 'PASSKEY' | 'RECOVERY_CODE'
+export type MerchantLoginMethod = 'EMAIL_CODE' | 'PHONE_CODE' | 'GOOGLE' | 'APPLE' | 'WECHAT' | 'PASSKEY'
+export type MerchantAuthEventMethod = MerchantLoginMethod | 'TOTP' | 'RECOVERY_CODE'
 export type MerchantLoginEventKind =
   | 'SIGNUP'
   | 'LOGIN'
@@ -1279,8 +1279,10 @@ export async function verifyMerchantTotpFactorInDb(
     return outcome
   }
 
-  const failureReason =
-    outcome.reason === 'replayed_code' ? 'replayed_totp_code' : outcome.reason === 'factor_not_enrolled' ? 'factor_not_enrolled' : 'wrong_totp_code'
+  // Without a verified factor there is no code to guess. Counting this as a failed login would lock the member out of signing in.
+  if (outcome.reason === 'factor_not_enrolled') return outcome
+
+  const failureReason = outcome.reason === 'replayed_code' ? 'replayed_totp_code' : 'wrong_totp_code'
 
   await recordMerchantLoginEventInDb(db, {
     userId,
