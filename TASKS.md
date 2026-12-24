@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1949 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1952 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 147 |
+| 就绪（ready） | 150 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 147
+## 就绪（ready）· 150
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -33,6 +33,7 @@
 | ADM-AI-PREFS-SUMMARY-REAL | AI preferences are stored and the summary counts real posts | feature | P0 |  | J1 |  |  |  |
 | ADM-ANALYTICS-FIGURES-REAL | Analytics figures match stored records for the chosen period | feature | P0 |  | G1 |  |  |  |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | Approvals, automation grants and members audit work on stored records | feature | P0 |  | H2 |  |  |  |
+| ADM-ASSET-FOLDER-UPLOAD-REAL | Upload into asset folders and keep the folder | feature | P0 |  | B1 |  |  |  |
 | ADM-ASSET-LIBRARY-REAL | The asset library lists, previews and keeps uploaded files | feature | P0 |  | B2 |  |  |  |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | Audit export downloads and ownership can be transferred | feature | P0 |  | A2 |  |  |  |
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
@@ -59,6 +60,7 @@
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MOBILE-ANALYTICS-REAL | Mobile analytics shows the workspace's stored numbers | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-INQUIRY-SPAM-REAL | Mark as spam and export work on the mobile inquiry page | feature | P0 |  | D2 |  |  |  |
+| ADM-MOBILE-PAGE-VIEWS-REAL | Count stored page views on mobile analytics | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-QA-ARCHIVE-ACCESS | The mobile QA archive tells members without access so | feature | P0 |  | C4 |  |  |  |
 | ADM-MOBILE-QUOTE-REFUSAL-REAL | Quote approval says why a quote cannot be issued | feature | P0 |  | H2 |  |  |  |
 | ADM-MODEL-CHOICE-USED | The merchant's model choice decides which AI model is used | feature | P0 |  | H1 |  |  |  |
@@ -83,6 +85,7 @@
 | ADM-SECURITY-SESSIONS-REAL | Security settings lists real devices and sign-ins, signs devices out and removes members | feature | P0 |  | A1 |  |  |  |
 | ADM-SEO-SAVE-PUBLISH-REAL | Saving search text no longer blocks publishing | feature | P0 |  | B7 |  |  |  |
 | ADM-SETTINGS-OVERVIEW-REAL | Settings overview shows the workspace's stored values | feature | P0 |  | A2 |  |  |  |
+| ADM-SITE-DOMAINS-DNS-REAL | Show the platform address and check DNS records for custom domains | feature | P0 |  | C8 |  |  |  |
 | ADM-SITE-PREVIEW-LINK-REAL | Merchants can share a temporary preview of their site | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-STYLE-SEO-REAL | Merchants set site colours, fonts and logo; the SEO home shows real pages | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-TEMPLATE-SWITCH-REAL | Template switch saves, shows in the editor and publishes | feature | P0 |  | C3 |  |  |  |
