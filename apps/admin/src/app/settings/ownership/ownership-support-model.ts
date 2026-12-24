@@ -54,6 +54,21 @@ export interface EndedSupportGrantReceipt {
   readonly ticketCode: string | null
 }
 
+export interface SupportAccessEntry {
+  readonly id: string
+  readonly status: 'REQUESTED' | 'APPROVED' | 'DENIED' | 'REVOKED' | 'EXPIRED'
+  readonly reason: string
+  readonly ticketSubject: string | null
+  readonly staffName: string
+  readonly requestedMinutes: number
+  readonly requestedAt: string
+}
+
+export interface SupportAccessDesk {
+  readonly request: SupportAccessEntry | null
+  readonly history: readonly SupportAccessEntry[]
+}
+
 export interface OwnershipSupportSnapshot {
   readonly accountRef: string
   readonly workspaceRef: string

@@ -800,6 +800,11 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
                               ) : (
                                 <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.matrix.preferenceHints[draft.preference]}</p>
                               )}
+                              {row.modelNotice ? (
+                                <p data-model-notice={row.modelNotice} className="type-caption text-danger [overflow-wrap:anywhere]">
+                                  {copy.matrix.modelNotice[row.modelNotice]}
+                                </p>
+                              ) : null}
                             </div>
                           )}
                         </td>

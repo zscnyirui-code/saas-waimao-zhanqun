@@ -401,7 +401,6 @@ export function BankTransferCard({
               name="slipFile"
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              required
               data-transfer-input="slip-file"
               aria-invalid={slipErrorText ? 'true' : undefined}
               aria-describedby={slipErrorText ? slipErrorId : slipHintId}
@@ -412,8 +411,8 @@ export function BankTransferCard({
               )}
             />
             {selectedFile && !slipErrorText ? (
-              <p data-slip-proof-uploaded="true" className="type-caption text-ok [overflow-wrap:anywhere]">
-                {copy.transferCard.slipUploadedBadge}: {selectedFile.name}
+              <p data-slip-selected-not-uploaded="true" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                {copy.transferCard.slipSelectedNotice}: {selectedFile.name}
               </p>
             ) : null}
             {slipErrorText ? (

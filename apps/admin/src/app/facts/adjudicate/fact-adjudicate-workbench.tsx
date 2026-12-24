@@ -45,6 +45,7 @@ type RetryAction =
       outcome: ConfirmableOutcome
       targetFactId: string
       requiresPostConfirm: boolean
+      stored: boolean
       evidenceRef: string
     }
 
@@ -172,7 +173,14 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
   }
 
   const executeConfirmDecision = useCallback(
-    async (params: { groupKey: string; outcome: ConfirmableOutcome; targetFactId: string; requiresPostConfirm: boolean; evidenceRef: string }) => {
+    async (params: {
+      groupKey: string
+      outcome: ConfirmableOutcome
+      targetFactId: string
+      requiresPostConfirm: boolean
+      stored: boolean
+      evidenceRef: string
+    }) => {
       setSubmitting(true)
       setActiveError(null)
       setPendingConfirmOutcome(null)
@@ -193,6 +201,22 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
             const errCode = mapHttpStatusToErrorCode(confirmRes.status)
             setActiveError(errCode)
             setRetryAction({ kind: 'confirm-decision', ...params })
+            setSubmitting(false)
+            return
+          }
+        }
+
+        if (params.stored) {
+          const chooseRes = await fetch(`/api/merchant/facts/${encodeURIComponent(params.targetFactId)}/choose`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+          })
+          if (!chooseRes.ok) {
+            setActiveError(mapHttpStatusToErrorCode(chooseRes.status))
+            setRetryAction({ kind: 'confirm-decision', ...params, requiresPostConfirm: false })
             setSubmitting(false)
             return
           }
@@ -258,6 +282,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
       outcome: pendingConfirmOutcome,
       targetFactId: targetFact.id,
       requiresPostConfirm,
+      stored: Boolean(targetFact.origin),
       evidenceRef: activeEvidence.trim(),
     })
   }

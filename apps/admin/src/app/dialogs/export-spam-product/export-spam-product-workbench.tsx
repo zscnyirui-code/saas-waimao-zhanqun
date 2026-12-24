@@ -50,6 +50,8 @@ export interface ExportSpamProductWorkbenchProps {
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly initialSnapshot?: ExportSpamProductSnapshotInput
   readonly verifyTotpCode?: (totpCode: string) => boolean | Promise<boolean>
+  /** Dataset preselected when another page links here. */
+  readonly defaultScope?: ExportDatasetScope
 }
 
 type WorkbenchLoadState = 'loading' | 'ready' | 'error' | 'forbidden'
@@ -96,7 +98,14 @@ function downloadExport(content: string, intent: PendingExportIntent): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = 'auto', initialSnapshot, verifyTotpCode }: ExportSpamProductWorkbenchProps) {
+export function ExportSpamProductWorkbench({
+  locale,
+  autoFetch,
+  viewportMode = 'auto',
+  initialSnapshot,
+  verifyTotpCode,
+  defaultScope = 'CUSTOMERS_CONTACTS',
+}: ExportSpamProductWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const shouldAutoFetch = autoFetch ?? initialSnapshot === undefined
   const baseId = useId()
@@ -115,7 +124,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
 
   // OT07 客户/数据导出隐私脱敏确认弹窗状态
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const [exportScope, setExportScope] = useState<ExportDatasetScope>('CUSTOMERS_CONTACTS')
+  const [exportScope, setExportScope] = useState<ExportDatasetScope>(defaultScope)
   const [exportFormat, setExportFormat] = useState<ExportFileFormat>('CSV')
   const [piiRedacted, setPiiRedacted] = useState<boolean>(DEFAULT_PII_REDACTION_ENABLED)
   const [unmaskedComplianceConfirmed, setUnmaskedComplianceConfirmed] = useState(false)
@@ -209,7 +218,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
   }, [shouldAutoFetch, initialSnapshot, loadLedger])
 
   const openExportDialog = () => {
-    setExportScope('CUSTOMERS_CONTACTS')
+    setExportScope(defaultScope)
     setExportFormat('CSV')
     setPiiRedacted(DEFAULT_PII_REDACTION_ENABLED)
     setUnmaskedComplianceConfirmed(false)
