@@ -11,7 +11,7 @@ export type InfringementNoticeStage = (typeof INFRINGEMENT_NOTICE_STAGES)[number
 export const FINAL_REVIEW_DECISIONS = ['uphold_takedown', 'restore_listing'] as const
 export type FinalReviewDecision = (typeof FINAL_REVIEW_DECISIONS)[number]
 
-export const INFRINGEMENT_CLAIM_TYPES = ['COPYRIGHT', 'TRADEMARK', 'DESIGN_PATENT'] as const
+export const INFRINGEMENT_CLAIM_TYPES = ['COPYRIGHT', 'TRADEMARK', 'DESIGN_PATENT', 'COUNTERFEIT', 'IMPERSONATION'] as const
 export type InfringementClaimType = (typeof INFRINGEMENT_CLAIM_TYPES)[number]
 
 export const AUTHORITY_VERIFICATION_STATUSES = ['pending_verification', 'rejected_verification', 'verified_scope_approved', 'disclosed_recorded'] as const
@@ -67,6 +67,8 @@ export interface InfringementFinalDecisionRecord {
 
 export interface InfringementNoticeRecord {
   readonly noticeId: string
+  /** 服务端记录编号；只用于请求体，不显示。 */
+  readonly rawNoticeId?: string
   readonly caseCode: string
   readonly tenantId: string
   readonly tenantCode: string
@@ -100,14 +102,26 @@ export interface AuthorityRegistrationSummary {
   readonly recordedAtIso: string
 }
 
+export interface PendingDisclosureRecord {
+  readonly rawReviewId: string
+  readonly initiatorStaffId: string
+  readonly caseRegistrationNo: string
+  readonly permittedScopes: readonly PermittedAuthorityDataScope[]
+  readonly handlingSummary: string
+  readonly reason: string
+  readonly confidential: boolean
+}
+
 export interface AuthorityLetterRecord {
   readonly letterId: string
+  readonly rawLetterId?: string
+  readonly pendingDisclosure?: PendingDisclosureRecord | null
   readonly externalReferenceNo: string
   readonly tenantId: string
   readonly tenantCode: string
   readonly tenantName: string
   readonly authorityName: string
-  readonly jurisdictionCode: AuthorityJurisdictionCode
+  readonly jurisdictionCode: string
   readonly channelDomain: string
   readonly requestedDataScopes: readonly AuthorityDataScopeKey[]
   readonly approvedDataScopes: readonly PermittedAuthorityDataScope[]
@@ -165,6 +179,9 @@ export type NoticeAuthorityErrorCode =
   | 'dual_review_required'
   | 'dual_review_self_forbidden'
   | 'case_registration_required'
+  | 'conflict'
+  | 'invalid_input'
+  | 'write_failed'
 
 export type NoticeAuthorityMutationResult =
   | {
@@ -181,7 +198,15 @@ const KUALA_LUMPUR_OFFSET_MS = 8 * 60 * 60 * 1000
 const SAFE_SHORT_ALPHABET = '246789CDGHJKLMNPQRSTVWXYZ'
 const RAW_UUID_SINGLE_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i
 const RAW_UUID_GLOBAL_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
-const WRITABLE_OPS_ROLES: ReadonlySet<string> = new Set(['OPS_RISK', 'OPS_LEGAL', 'OPS_ADMIN', 'SUPER_ADMIN', 'OPS_SUPER_ADMIN'])
+const WRITABLE_OPS_ROLES: ReadonlySet<string> = new Set([
+  'OPS_RISK',
+  'OPS_LEGAL',
+  'OPS_ADMIN',
+  'SUPER_ADMIN',
+  'OPS_SUPER_ADMIN',
+  'PLATFORM_ADMIN',
+  'OPERATIONS',
+])
 const PERMITTED_SCOPE_SET: ReadonlySet<string> = new Set(PERMITTED_AUTHORITY_DATA_SCOPES)
 
 let auditSeq = 100
@@ -543,6 +568,7 @@ export function parseNoticeAuthoritySnapshotPayload(
 
     notices.push({
       noticeId: scrubRawUuids(n.noticeId, 'NTC'),
+      rawNoticeId: n.noticeId,
       caseCode: scrubRawUuids(n.caseCode, 'CAS'),
       tenantId: maskTenantShortRef(typeof n.tenantId === 'string' ? n.tenantId : 'TNT-0000'),
       tenantCode: maskTenantShortRef(typeof n.tenantCode === 'string' ? n.tenantCode : 'TNT-0000'),
@@ -569,9 +595,8 @@ export function parseNoticeAuthoritySnapshotPayload(
       ? (stRaw as AuthorityVerificationStatus)
       : 'pending_verification'
     const jurRaw = typeof l.jurisdictionCode === 'string' ? l.jurisdictionCode : 'MY'
-    const jurisdictionCode: AuthorityJurisdictionCode = (AUTHORITY_JURISDICTION_CODES as readonly string[]).includes(jurRaw)
-      ? (jurRaw as AuthorityJurisdictionCode)
-      : 'MY'
+    // 表里允许任意两位国家码，原样显示，不替换成 MY。
+    const jurisdictionCode = /^[A-Z]{2}$/.test(jurRaw) ? jurRaw : 'MY'
 
     const reqScopes: AuthorityDataScopeKey[] = Array.isArray(l.requestedDataScopes)
       ? l.requestedDataScopes.filter(
@@ -619,8 +644,28 @@ export function parseNoticeAuthoritySnapshotPayload(
       }
     }
 
+    let pendingDisclosure: PendingDisclosureRecord | null = null
+    if (l.pendingDisclosure && typeof l.pendingDisclosure === 'object') {
+      const p = l.pendingDisclosure as Record<string, unknown>
+      if (typeof p.reviewId === 'string' && typeof p.initiatorStaffId === 'string') {
+        pendingDisclosure = {
+          rawReviewId: p.reviewId,
+          initiatorStaffId: p.initiatorStaffId,
+          caseRegistrationNo: scrubRawUuids(String(p.caseRegistrationNo ?? ''), 'REG'),
+          permittedScopes: Array.isArray(p.permittedScopes)
+            ? p.permittedScopes.filter((s): s is PermittedAuthorityDataScope => typeof s === 'string' && isPermittedAuthorityDataScope(s))
+            : [],
+          handlingSummary: scrubRawUuids(String(p.handlingSummary ?? ''), 'REG'),
+          reason: scrubRawUuids(String(p.reason ?? ''), 'REG'),
+          confidential: Boolean(p.confidential),
+        }
+      }
+    }
+
     authorityLetters.push({
       letterId: scrubRawUuids(l.letterId, 'AUT'),
+      rawLetterId: l.letterId,
+      pendingDisclosure,
       externalReferenceNo: scrubRawUuids(typeof l.externalReferenceNo === 'string' ? l.externalReferenceNo : l.letterId, 'EXT'),
       tenantId: maskTenantShortRef(typeof l.tenantId === 'string' ? l.tenantId : 'TNT-0000'),
       tenantCode: maskTenantShortRef(typeof l.tenantCode === 'string' ? l.tenantCode : 'TNT-0000'),

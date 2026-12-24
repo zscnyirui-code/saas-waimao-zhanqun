@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-WALLET-NOTICE-ACTIONS-REAL",
+      "title": "Wallet adjustments and notices in ops work on stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I6",
+      "deps": [],
+      "accept": "Wallet adjustments need a second staff member with an authenticator code and post once; notice steps are stored; complaint text stays out of the merchant's audit log"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-WALLET-NOTICE-ACTIONS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-WALLET-NOTICE-ACTIONS-REAL",
+      "title": "Wallet adjustments and notices in ops work on stored records",
+      "summary": "Staff can adjust wallets with a second person's approval and record notices and authority letters on stored records."
+    }
+  ]
+}
