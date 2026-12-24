@@ -1,5 +1,6 @@
 // G4-02: 经营周报的待办。每一项只在成员有对应查看权时给数，没有权限的项目不出现。
 import { getDb } from '@/server/db'
+import { visibleInquirySql } from '@/server/own-inquiry-sql'
 import type { AdminSession } from '@/server/session'
 
 export const WEEKLY_TODO_KEYS = ['unanswered', 'facts', 'certificates', 'domains', 'balance'] as const
@@ -9,7 +10,8 @@ export type WeeklyTodo = { readonly key: WeeklyTodoKey; readonly count: number }
 const TODOS: Record<WeeklyTodoKey, { readonly permission: string; readonly sql: string }> = {
   unanswered: {
     permission: 'inquiry.view',
-    sql: `SELECT count(*)::int AS n FROM inquiry WHERE tenant_id = $1::uuid AND first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')`,
+    sql: `SELECT count(*)::int AS n FROM inquiry i WHERE tenant_id = $1::uuid AND first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')
+            AND ${visibleInquirySql('i')}`,
   },
   facts: { permission: 'fact.manage', sql: `SELECT count(*)::int AS n FROM fact WHERE tenant_id = $1::uuid AND status = 'DRAFT'` },
   certificates: {

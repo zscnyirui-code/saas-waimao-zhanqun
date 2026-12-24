@@ -1,6 +1,7 @@
 // G1: 从已落库的记录现算经营数字。浏览量取 analytics_event 的 PAGE_VIEW（不用 cookie 或访客标识），含今天。
 
 import { getDb } from '@/server/db'
+import { visibleInquirySql } from '@/server/own-inquiry-sql'
 import type { AdminSession } from '@/server/session'
 
 export type OverviewRange = '7d' | '30d' | '90d'
@@ -21,7 +22,8 @@ export async function readOverviewFigures(session: AdminSession): Promise<Record
               (SELECT count(*)::int FROM analytics_event e
                 WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.occurred_at >= p.since) AS visits,
               (SELECT count(*)::int FROM inquiry i
-                WHERE i.tenant_id = $1::uuid AND i.created_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM') AS inquiries,
+                WHERE i.tenant_id = $1::uuid AND i.created_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM'
+                  AND ${visibleInquirySql('i')}) AS inquiries,
               (SELECT count(*)::int FROM quote q WHERE q.tenant_id = $1::uuid AND q.created_at >= p.since) AS quotes,
               (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.created_at >= p.since) AS deals,
               (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND d.closed_at >= p.since) AS "wonDeals"
@@ -79,6 +81,7 @@ export async function readResponseTimes(session: AdminSession): Promise<Response
                                               WHERE d.tenant_id = i.tenant_id AND d.inquiry_id = i.id AND d.stage = 'WON'))::int AS won
          FROM inquiry i
         WHERE i.tenant_id = $1::uuid AND i.received_at >= now() - interval '90 days' AND NOT i.is_test AND i.status <> 'SPAM'
+          AND ${visibleInquirySql('i')}
         GROUP BY 1`,
       [session.tenantId],
     )

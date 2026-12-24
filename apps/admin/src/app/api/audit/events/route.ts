@@ -1,4 +1,4 @@
-// A7 / 设置审计日志查询接口 GET /api/audit/events（直连只增不改 audit_log 表，仅限本租户有 audit.view 权限的成员读取）。
+// A7 / 设置审计日志查询接口 GET /api/audit/events（audit_log 加上本租户成员的后台登录记录（A2-09），仅限本租户有 audit.view 权限的成员读取）。
 import { isAuditCalendarDate } from '@/app/settings/audit/audit-calendar-date'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -76,7 +76,14 @@ export async function GET(request: Request): Promise<Response> {
                 host(a.ip) AS ip,
                 a.metadata,
                 a.created_at
-           FROM audit_log a
+           FROM (SELECT id, tenant_id, actor_type, actor_id, action, target_type, target_id::text AS target_id, ip, metadata, created_at
+                   FROM audit_log
+                  WHERE tenant_id = $1::uuid
+                 UNION ALL
+                 SELECT l.id, $1::uuid, 'USER', l.user_id, 'auth.login', 'ACCOUNT', l.user_id::text, l.ip, '{}'::jsonb, l.created_at
+                   FROM login_event l
+                   JOIN membership lm ON lm.tenant_id = $1::uuid AND lm.user_id = l.user_id
+                  WHERE l.app = 'ADMIN' AND l.event = 'LOGIN') a
            LEFT JOIN user_account u ON u.id = a.actor_id
            LEFT JOIN membership m ON m.tenant_id = a.tenant_id AND m.user_id = a.actor_id AND m.status = 'ACTIVE'
           WHERE ${whereParts.join(' AND ')}
