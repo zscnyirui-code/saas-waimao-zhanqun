@@ -12,7 +12,7 @@
     },
     {
       "path": "apps/admin/tests/compile-merchant-facts-full-input.test.ts",
-      "sha256": "d947cf14986c7b709b232a490b97434b1f8b21e156b143ae2d2dcc901b92a632"
+      "sha256": "bcb248bbf26ce61f7979dad0cc7ce138bd02da0c9af47b8df21c4ee6ff43e74b"
     },
     {
       "path": "apps/admin/tests/legal-resign-gate-enforce.test.ts",

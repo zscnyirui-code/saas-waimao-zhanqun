@@ -186,8 +186,13 @@ describe('ADM-UI-PRIMITIVES · Input / Select / Checkbox / Switch / Tabs / Progr
       tabs[0]?.focus()
       tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     })
+    // Radix 用定时器移动焦点：等真实条件（焦点落在目标页签），不靠执行时机。
+    await vi.waitFor(() => expect(document.activeElement).toBe(tabs[1]))
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true')
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('false')
+    expect(document.activeElement).not.toBe(tabs[0])
     expect(host.textContent).toContain('价格内容')
+    expect(host.textContent).not.toContain('规格内容')
   })
 
   it('Progress（radix-ui）完整覆盖 active / complete / unavailable / indicator 四态且与既有 DataRow 兼容', async () => {

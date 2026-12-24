@@ -12,6 +12,17 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+// 私有数量取 9 位特征值：短数字会偶然出现在随机 inquiryId 里，造成假泄露。
+const QTY_FIRST = 735091428
+const QTY_SECOND = 614028573
+const QTY_REPLAY = 982460517
+
+/** 公开回执任何字段（含 inquiryId）都不得带出私有数量。 */
+function expectNoPrivateQuantity(body: Record<string, unknown>) {
+  expect(body.inquiryId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+  for (const quantity of [QTY_FIRST, QTY_SECOND, QTY_REPLAY]) expect(JSON.stringify(body)).not.toContain(String(quantity))
+}
+
 describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.list 联系表单数量保留', () => {
   it('普通表单与 JSON CONTACT_FORM 未选品明填数量可由授权商户按提交读回，同键重放不重复，补选商品不追挂 requestedQuantity，公开回执与既有权限不变', async () => {
     vi.stubEnv('APP_PROFILE', 'local')
@@ -93,8 +104,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       const body = (await res.json()) as Record<string, unknown>
       // 公开回执字段集合严格保持不变，绝不返回采购数量或内部上下文
       expect(Object.keys(body).sort()).toEqual(['deduplicated', 'inquiryId', 'intentTier', 'status'])
-      expect(JSON.stringify(body)).not.toContain('350')
-      expect(JSON.stringify(body)).not.toContain('140')
+      expectNoPrivateQuantity(body)
       expect(JSON.stringify(body)).not.toContain('formQuantityContexts')
       return {
         status: res.status,
@@ -120,6 +130,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       )
       const body = (await res.json()) as Record<string, unknown>
       expect(Object.keys(body).sort()).toEqual(['deduplicated', 'inquiryId', 'intentTier', 'status'])
+      expectNoPrivateQuantity(body)
       expect(JSON.stringify(body)).not.toContain('formQuantityContexts')
       return {
         status: res.status,
@@ -143,13 +154,13 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       return { status: res.status, json }
     }
 
-    // 1. 买家 Alpha 首笔通过真实 multipart 普通联系表单提交未选品 quantity=350
+    // 1. 买家 Alpha 首笔通过真实 multipart 普通联系表单提交未选品 quantity
     const t1Iso = new Date(nowMs).toISOString()
     const sub1 = await postMultipartForm({
       name: 'Marco Rossi',
       email: buyerAlpha,
       message: 'Need IP65 fixtures for Milan logistics warehouse.',
-      quantity: '350',
+      quantity: String(QTY_FIRST),
       consent: 'on',
       idempotencyKey: 'form-alpha-1',
       'cf-turnstile-response': 'test-turnstile-pass',
@@ -169,7 +180,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
     })
     expect(subMin.status).toBe(201)
 
-    // 3. 买家 Alpha 在短时窗口内用新键通过 JSON CONTACT_FORM 补充第二笔未选品数量 140 -> 合并但不串值
+    // 3. 买家 Alpha 在短时窗口内用新键通过 JSON CONTACT_FORM 补充第二笔未选品数量 -> 合并但不串值
     nowMs += 60_000
     const t2Iso = new Date(nowMs).toISOString()
     const sub2 = await postJsonInquiry({
@@ -178,7 +189,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       buyerName: 'Marco Rossi',
       buyerEmail: buyerAlpha,
       message: 'Also exterior loading bay floodlights.',
-      requestedQuantity: 140,
+      requestedQuantity: QTY_SECOND,
     })
     expect(sub2.status).toBe(201)
     expect(sub2.body.inquiryId).toBe(sub1.body.inquiryId)
@@ -189,7 +200,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       name: 'Marco Rossi',
       email: buyerAlpha,
       message: 'Need IP65 fixtures for Milan logistics warehouse.',
-      quantity: '999',
+      quantity: String(QTY_REPLAY),
       consent: 'on',
       idempotencyKey: 'form-alpha-1',
       'cf-turnstile-response': 'test-turnstile-pass',
@@ -197,7 +208,7 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
     expect(replay1.status).toBe(200)
     expect(replay1.body).toMatchObject({ inquiryId: sub1.body.inquiryId, deduplicated: true })
 
-    // 5. 买家 Alpha 在同会话后选具体商品（未填单品数量）-> 不将前序 350/140 追挂至 requestedQuantity
+    // 5. 买家 Alpha 在同会话后选具体商品（未填单品数量）-> 不将前序数量追挂至 requestedQuantity
     nowMs += 60_000
     const sub3 = await postJsonInquiry({
       entryKind: 'QUOTE_FORM',
@@ -226,8 +237,8 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       ['Need IP65 fixtures for Milan logistics warehouse.', 'Also exterior loading bay floodlights.', 'Interested in HB-200W-PRO datasheet.'].join('\n\n---\n'),
     )
     expect(alphaRow?.formQuantityContexts).toEqual([
-      { submissionOrder: 1, entryKind: 'CONTACT_FORM', quantity: 350, submittedAtIso: t1Iso },
-      { submissionOrder: 2, entryKind: 'CONTACT_FORM', quantity: 140, submittedAtIso: t2Iso },
+      { submissionOrder: 1, entryKind: 'CONTACT_FORM', quantity: QTY_FIRST, submittedAtIso: t1Iso },
+      { submissionOrder: 2, entryKind: 'CONTACT_FORM', quantity: QTY_SECOND, submittedAtIso: t2Iso },
     ])
 
     const minRow = rows.find((r) => r.id === subMin.body.inquiryId)
@@ -241,13 +252,31 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
     const viewerAlpha = viewerList.json.data?.find((r) => r.id === sub1.body.inquiryId)
     expect(viewerAlpha?.buyerEmail).toBe('***@***.***')
     expect(viewerAlpha?.formQuantityContexts).toEqual([
-      { submissionOrder: 1, entryKind: 'CONTACT_FORM', quantity: 350, submittedAtIso: t1Iso },
-      { submissionOrder: 2, entryKind: 'CONTACT_FORM', quantity: 140, submittedAtIso: t2Iso },
+      { submissionOrder: 1, entryKind: 'CONTACT_FORM', quantity: QTY_FIRST, submittedAtIso: t1Iso },
+      { submissionOrder: 2, entryKind: 'CONTACT_FORM', quantity: QTY_SECOND, submittedAtIso: t2Iso },
     ])
 
     const editorList = await callInquiriesList(editorBearer)
     expect(editorList.status).toBe(403)
     expect(editorList.json.ok).toBe(false)
+
+    // 8. 第二租户店主读不到本租户询盘与数量
+    const otherIp = '192.0.2.89'
+    const otherOtp = await tenancy.requestLoginOtp({ email: 'owner@borealis-lighting.example.test', ip: otherIp })
+    const other = await tenancy.registerWithOtp({
+      ip: otherIp,
+      challengeId: otherOtp.challengeId,
+      code: otherOtp.codeForLocalDevOnly ?? '',
+      userId: 'owner-borealis',
+      tenantSlug: 'borealis-lighting',
+      tenantName: 'Borealis Lighting',
+      idempotencyKey: 'reg-borealis-lighting',
+    })
+    const otherBearer = randomUUID()
+    cluster.registerAdminBearerToken(otherBearer, { tenantId: other.tenant.id, userId: other.owner.userId, locale: 'en' })
+    const otherList = await callInquiriesList(otherBearer)
+    expect(otherList.status).toBe(200)
+    expect(otherList.json.data).toEqual([])
 
     expect(adapters.mail.listInboxForTenant(tenantId)).toHaveLength(0)
     expect(externalFetch).not.toHaveBeenCalled()
