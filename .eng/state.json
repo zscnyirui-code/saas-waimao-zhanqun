@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "4620f3ad71b8b2a7c30cea43b24bfdc5af6d9be72b6f9d780fc513436624ccb9",
+  "head": "7e685b683b8e8fc77607f6ad1fdaae4e37642e1a7b3565cff306ec70439241fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12637,
+  "seq": 12639,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34494,6 +34494,28 @@
       "status_reason": "主线已合入交付（commit 29e5fd2ee）",
       "title": "开通向导首步按需查看已启用且有发布版的行业目录",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ONBOARDING-PERSIST-REAL": {
+      "accept": "Every wizard input survives a reload, ends in draft pages, and the estimate invents no price.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:18:14.552Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-PERSIST-REAL",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:18:14.901Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Save every onboarding step and estimate from published prices",
+      "updated_at": "2026-12-24T20:18:14.901Z"
     },
     "ADM-ONBOARDING-PLAN-ESTIMATE": {
       "accept": "在独占路径 apps/admin/src/app/onboarding/plan-estimate/**、apps/admin/tests/adm-onboarding-plan-estimate.test.ts、.eng/test-locks/adm-onboarding-plan-estimate-tests.json 与 .eng/inbox/ADM-ONBOARDING-PLAN-ESTIMATE.json 内交付 UI-DK-22a 建站汇总与费用预估工作台（与 /onboarding/page.tsx、onboarding-wizard.tsx 及开放 PR #1323..#1325 零路径重叠）：1) 向导汇总条直连 POST /api/onboarding/session、GET /api/onboarding/markets 与 GET /api/merchant/industry-packs（cache: 'no-store'），展示已确认行业包、目标市场、站点语言、所选主题摘要与返回 /onboarding 入口；2) 站点规划与标准费率费用预估（UI-DK-22a #2 + B-005 诚实降级）渲染 6 类规划站点页面清单（home/products/company/certificates/faq/contact）与按公布标准价核算的预计 Token/USD 区间，显式呈现「按标准价估算 / Estimated at standard schedule rates」徽标及 /wallet 与 /wallet/transfer 充值入口，并执行单卡故障隔离（预估/行业包接口 503 或网络异常仅在该卡内报错并提供重试，当高风险候选事实已清零时绝不阻断商户继续向导）；3) RD42 候选事实按风险分级复核直连 GET /api/merchant/facts 与 POST /api/merchant/facts/[factId]/confirm（application/json + {} 请求体），按 HIGH 与 STANDARD 分组，100% 高风险候选事实确认清零前严格禁用「进入下一步 / Proceed to Editor」按钮；4) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、RSC 纯模型、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符与全角标点）及 DOM textContent/innerHTML 零原始 36 位 UUID 泄漏。",
