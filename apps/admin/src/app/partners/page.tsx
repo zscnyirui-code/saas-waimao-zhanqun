@@ -26,16 +26,14 @@ export default async function PartnersAndMultiBrandPage({ searchParams }: { sear
   }
 
   return (
-    <AppShell current="/settings" title={isEn ? 'Agency Partners & Multi-Brand Hub' : '代理商代运营与多品牌工作台'}>
+    <AppShell current="/settings" title={isEn ? 'Agency access' : '代理商授权'}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-brand">
-              {isEn ? 'Delegated Agency Access (Zero Payout Tampering) & Multi-Brand' : '代运营隔离授权（禁碰收款账号）与单租户多品牌矩阵'}
+              {isEn ? 'You choose what an agency can do and can revoke it any time' : '由你决定代理商能做什么，可随时撤销'}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold text-ink">
-              {isEn ? 'Agency Delegation, White-Label & Multi-Brand' : '代理商协同、白标接入与多品牌档案'}
-            </h1>
+            <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Agency access' : '代理商授权'}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link

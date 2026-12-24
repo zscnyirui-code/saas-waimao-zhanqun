@@ -71,7 +71,9 @@ RETURNS TABLE (link_id uuid, tenant_id uuid, company text, slug text, agency_nam
                revenue_share_bps int, status text, site_status text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT l.id, l.tenant_id, coalesce(t.display_name_zh, t.legal_name), t.slug, l.agency_name, l.access_scope,
-         l.revenue_share_bps, l.status, s.status
+         l.revenue_share_bps, l.status,
+         CASE WHEN s.status = 'DRAFT' AND EXISTS (SELECT 1 FROM site_release r WHERE r.tenant_id = l.tenant_id AND r.status = 'LIVE')
+              THEN 'LIVE' ELSE s.status END
     FROM user_account u
     JOIN partner_agency_link l
       ON (l.status = 'PENDING' AND lower(l.agency_contact_email) = lower(u.email))
