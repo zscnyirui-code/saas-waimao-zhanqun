@@ -1,214 +1,541 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { CROSS_SITE_SIMILARITY_LIMIT } from '@/server/marketing-evidence'
 import { loadF6ContentHubWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
+const CONTENT_KIND_LABELS: Readonly<Record<string, { readonly zh: string; readonly en: string }>> = {
+  APPLICATION_GUIDE: { zh: '应用指南', en: 'Application Guide' },
+  SELECTION_GUIDE: { zh: '选型知识', en: 'Selection Guide' },
+  CERTIFICATION_GUIDE: { zh: '认证解读', en: 'Certification Guide' },
+  FACTORY_NEWS: { zh: '工厂动态', en: 'Factory News' },
+  TRADE_SHOW_PREVIEW: { zh: '展会预告', en: 'Trade Show Preview' },
+  TECHNICAL_ARTICLE: { zh: '技术选型与标准解读', en: 'Technical Selection Article' },
+  APPLICATION_NOTE: { zh: '工程应用方案', en: 'Engineering Application Note' },
+  CASE_STUDY: { zh: '项目交付案例', en: 'Project Case Study' },
+  WHITEPAPER: { zh: '留资白皮书手册', en: 'Gated Whitepaper' },
+  FAQ_CLUSTER: { zh: '采购常见问答', en: 'Procurement FAQ Cluster' },
+}
+
 export default async function ContentHubPage() {
   const session = await requireSession()
-  const [locale, { articles, facts }] = await Promise.all([getLocale(), loadF6ContentHubWorkspace(session)])
+  const [locale, { articles, facts, kbCatalog, policy }] = await Promise.all([getLocale(), loadF6ContentHubWorkspace(session)])
   const isEn = locale === 'en'
+  const warmupProgress = Math.min(policy.manuallyConfirmedCount, 4)
 
   return (
-    <AppShell current="/marketing" title={isEn ? 'B2B Content Hub & Whitepapers' : 'B2B 内容中心与白皮书门禁'}>
+    <AppShell current="/marketing" title={isEn ? 'B2B Content Hub & Whitepapers' : 'B2B 内容中心与行业知识库'}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium text-brand">{isEn ? 'Long-Form B2B Content & Gated Assets' : '长文技术选型指南、工程案例与留资下载'}</p>
-            <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Content Hub & Gated Whitepapers' : 'B2B 内容中心与白皮书留资库'}</h1>
+            <p className="text-xs font-medium text-brand">
+              {isEn ? 'Fact-Backed B2B Articles, Standards KB & Social Repurposing' : '基于商户事实与权威行业知识库的长文创作、跨站查重与社媒拆解'}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Content Hub & Industry Knowledge Base' : 'B2B 内容中心与白皮书留资库'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Save a draft, cite the confirmed facts it relies on, publish the site, then mark it published. Gated whitepapers deduplicate leads per buyer email.'
-                : '先存草稿，勾选内容所依据的已确认事实，发布站点上线后再标为已发布；白皮书留资按买家邮箱去重入箱。'}
+                ? 'Cite confirmed tenant facts and platform-maintained standard references with exact sources, check cross-site uniqueness, publish in one click (default) or full-auto after 4 confirmed articles, and split articles into social posts.'
+                : '支持应用指南、选型知识、认证解读、工厂动态与展会预告；引用商户已确认事实与带出处的平台行业知识库，经跨站独特性比对后一键确认发布（默认预选）或满 4 篇确认后全自动发布，并可一键拆成社媒帖子。'}
             </p>
           </div>
-          <Link
-            href="/marketing/interactions"
-            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-          >
-            {isEn ? '← Engagement Inbox' : '← 返回互动收件箱'}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/marketing/campaigns"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'Campaigns & Landing Pages →' : '营销活动与落地页 →'}
+            </Link>
+            <Link
+              href="/marketing/interactions"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? '← Engagement Inbox' : '← 返回互动收件箱'}
+            </Link>
+          </div>
         </header>
+
+        <section aria-labelledby="f6-policy-heading" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="f6-policy-heading" className="text-base font-semibold text-ink">
+                {isEn ? 'Publish Mode & Monthly Cap (Default: One-Click Confirm · 4 / Month)' : '发布方式与每月上限设置（默认预选：一键确认 · 每月 4 篇）'}
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {isEn
+                  ? `Published this month: ${policy.publishedThisMonthCount} / ${policy.monthlyCap} · Full-Auto warmup: ${warmupProgress} / 4 manually confirmed required before Full-Auto`
+                  : `本月已发布：${policy.publishedThisMonthCount} / ${policy.monthlyCap} 篇 · 全自动预热进度：${warmupProgress} / 4 篇已人工确认（前 4 篇仍需确认，之后按授权且独特性通过自动发）`}
+              </p>
+            </div>
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${policy.fullAutoReady ? 'bg-ok-soft text-ok' : 'bg-brand-soft text-brand-strong'}`}>
+              {policy.publishMode === 'ONE_CLICK_CONFIRM'
+                ? isEn
+                  ? 'Active Mode: One-Click Confirm (Default)'
+                  : '当前模式：一键确认（默认）'
+                : policy.fullAutoReady
+                  ? isEn
+                    ? 'Active Mode: Full-Auto Authorized'
+                    : '当前模式：全自动（已满足 4 篇确认与授权）'
+                  : isEn
+                    ? `Full-Auto Warmup (${warmupProgress}/4 confirmed)`
+                    : `全自动预热中（已人工确认 ${warmupProgress}/4 篇）`}
+            </span>
+          </div>
+
+          <form
+            method="POST"
+            action="/api/r3/marketing"
+            aria-labelledby="f6-policy-heading"
+            className="mt-4 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
+          >
+            <input type="hidden" name="action" value="update_content_policy" />
+            <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+            <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+              <legend className="px-1 text-xs font-medium text-ink">{isEn ? 'Choose Publish Workflow' : '选择文章发布方式'}</legend>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                  <input
+                    type="radio"
+                    name="publishMode"
+                    value="ONE_CLICK_CONFIRM"
+                    defaultChecked={policy.publishMode === 'ONE_CLICK_CONFIRM'}
+                    className="size-4"
+                  />
+                  <span>
+                    <strong>{isEn ? 'One-Click Confirm (Recommended)' : '一键确认（默认预选）'}</strong>
+                    {isEn ? ' — Draft first, publish live in 1 click' : ' — 生成草稿后人工看过点一键发布'}
+                  </span>
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                  <input type="radio" name="publishMode" value="FULL_AUTO" defaultChecked={policy.publishMode === 'FULL_AUTO'} className="size-4" />
+                  <span>
+                    <strong>{isEn ? 'Full-Auto' : '全自动'}</strong>
+                    {isEn ? ' — Auto-publishes after 4 confirmed + standing grant' : ' — 前 4 篇确认后按授权自动发，查重不过不发'}
+                  </span>
+                </label>
+              </div>
+              <label className="flex min-h-11 items-center gap-2 border-t border-line pt-2 text-xs text-ink">
+                <input type="checkbox" name="standingGrantActive" value="true" defaultChecked={policy.standingGrantActive} className="size-4" />
+                <span>
+                  {isEn
+                    ? 'Authorize standing grant for Full-Auto publishing once 4 articles are manually confirmed'
+                    : '授予全自动常设发布授权（满 4 篇人工确认且跨站独特性检查通过时自动上线）'}
+                </span>
+              </label>
+            </fieldset>
+
+            <div className="flex flex-col justify-center rounded-[var(--radius-control)] border border-line p-3">
+              <label htmlFor="f6-monthly-cap" className="block text-xs font-medium text-ink">
+                {isEn ? 'Monthly Publish Cap (1–20)' : '每月发布上限（1–20 篇，默认 4）'}
+              </label>
+              <input
+                id="f6-monthly-cap"
+                name="monthlyCap"
+                type="number"
+                min={1}
+                max={20}
+                required
+                defaultValue={policy.monthlyCap}
+                className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+              />
+            </div>
+
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover md:w-auto"
+              >
+                {isEn ? 'Save Policy' : '保存发布策略'}
+              </button>
+            </div>
+          </form>
+        </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{isEn ? 'Draft & Published B2B Content Assets' : '草稿与已发布技术资料清单'}</h2>
             {articles.length > 0 ? (
               <ul className="mt-4 divide-y divide-line">
-                {articles.map((a) => (
-                  <li key={a.id} className="space-y-2 py-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{a.contentKind}</span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            a.status === 'PUBLISHED' && a.factVerified ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
-                          }`}
-                        >
-                          {a.status === 'PUBLISHED' && a.factVerified
-                            ? isEn
-                              ? 'PUBLISHED · Facts Verified'
-                              : '已发布 · 事实已核验'
-                            : a.factVerified
+                {articles.map((a) => {
+                  const kindLabel = CONTENT_KIND_LABELS[a.contentKind]
+                    ? isEn
+                      ? CONTENT_KIND_LABELS[a.contentKind]?.en
+                      : CONTENT_KIND_LABELS[a.contentKind]?.zh
+                    : a.contentKind
+                  const uniquenessFailed = typeof a.uniquenessSimilarity === 'number' && a.uniquenessSimilarity >= CROSS_SITE_SIMILARITY_LIMIT
+                  return (
+                    <li key={a.id} className="space-y-3 py-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+                            {kindLabel} ({a.contentKind})
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              a.status === 'PUBLISHED' && a.factVerified ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
+                            }`}
+                          >
+                            {a.status === 'PUBLISHED' && a.factVerified
                               ? isEn
-                                ? 'DRAFT · Facts Reviewed'
-                                : '草稿 · 事实已核验'
-                              : isEn
-                                ? 'DRAFT · Pending Fact Review'
-                                : '草稿 · 待事实核验'}
+                                ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
+                                : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
+                              : a.factVerified
+                                ? isEn
+                                  ? 'DRAFT · Evidence Verified'
+                                  : '草稿 · 事实与知识库已核验'
+                                : isEn
+                                  ? 'DRAFT · Pending Evidence Review'
+                                  : '草稿 · 待核验事实/知识库'}
+                          </span>
+                          {typeof a.uniquenessSimilarity === 'number' ? (
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                uniquenessFailed ? 'bg-danger-soft text-danger' : 'bg-canvas text-ink-muted'
+                              }`}
+                            >
+                              {isEn
+                                ? `Cross-site similarity: ${a.uniquenessSimilarity}%`
+                                : `跨站相似度：${a.uniquenessSimilarity}%${uniquenessFailed ? '（未过独特性门槛）' : '（独特性通过）'}`}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="text-xs text-ink-muted">
+                          /{a.locale}/resources/{a.slug} ·{' '}
+                          {a.gatedDownload
+                            ? isEn
+                              ? `Email Gate (${a.leadCaptureCount} unique leads)`
+                              : `留资门禁（${a.leadCaptureCount} 位去重线索）`
+                            : isEn
+                              ? 'Open Read'
+                              : '公开阅读'}
                         </span>
                       </div>
-                      <span className="text-xs text-ink-muted">
-                        /{a.locale}/resources/{a.slug} ·{' '}
-                        {a.gatedDownload
-                          ? isEn
-                            ? `Email Gate (${a.leadCaptureCount} unique leads)`
-                            : `留资门禁（${a.leadCaptureCount} 位去重线索）`
-                          : isEn
-                            ? 'Open Read'
-                            : '公开阅读'}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-semibold text-ink">{a.title}</h3>
-                    <p className="text-sm text-ink-muted">{a.summary}</p>
-                    {a.factVerified && a.status !== 'PUBLISHED' ? (
-                      a.inLiveRelease ? (
-                        <form method="POST" action="/api/r3/marketing" className="pt-1">
-                          <input type="hidden" name="action" value="review_publish_article" />
+
+                      <h3 className="text-base font-semibold text-ink">{a.title}</h3>
+                      <p className="text-sm text-ink-muted">{a.summary}</p>
+
+                      {a.autoPublishBlockedReason ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {isEn
+                            ? `Full-Auto held as DRAFT: ${a.autoPublishBlockedReason} (Warmup ${warmupProgress}/4 confirmed)`
+                            : `全自动模式暂留草稿（原因：${a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）`}
+                        </p>
+                      ) : null}
+
+                      {a.citedFacts.length > 0 || a.citedKbEntries.length > 0 ? (
+                        <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
+                          <p className="font-medium text-ink">{isEn ? 'Verified Evidence & Standard Sources:' : '已绑定依据与标准出处：'}</p>
+                          {a.citedFacts.map((f) => (
+                            <p key={f.factId} className="text-ink-muted">
+                              • [{isEn ? 'Merchant Fact' : '商户事实'}] {f.label}: {f.text}
+                            </p>
+                          ))}
+                          {a.citedKbEntries.map((kb) => (
+                            <p key={kb.kbEntryId} className="text-ink-muted">
+                              • [{isEn ? 'Industry KB' : '行业知识库'}] {kb.citationLine}
+                            </p>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {a.factVerified && a.status !== 'PUBLISHED' ? (
+                          <>
+                            <form method="POST" action="/api/r3/marketing">
+                              <input type="hidden" name="action" value="one_click_publish_article" />
+                              <input type="hidden" name="articleId" value={a.id} />
+                              <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                              <button
+                                type="submit"
+                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                              >
+                                {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
+                              </button>
+                            </form>
+                            {a.inLiveRelease ? (
+                              <form method="POST" action="/api/r3/marketing">
+                                <input type="hidden" name="action" value="review_publish_article" />
+                                <input type="hidden" name="articleId" value={a.id} />
+                                <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                <button
+                                  type="submit"
+                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                >
+                                  {isEn ? 'Mark as Published' : '标为已发布'}
+                                </button>
+                              </form>
+                            ) : (
+                              <Link
+                                href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
+                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover"
+                              >
+                                {isEn ? 'Open in Site Editor' : '在站点编辑器查看'}
+                              </Link>
+                            )}
+                          </>
+                        ) : null}
+
+                        <form method="POST" action="/api/r3/marketing">
+                          <input type="hidden" name="action" value="repurpose_article_to_posts" />
                           <input type="hidden" name="articleId" value={a.id} />
                           <input type="hidden" name="returnTo" value="/marketing/content-hub" />
                           <button
                             type="submit"
                             className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
                           >
-                            {isEn ? 'Mark as Published' : '标为已发布'}
+                            {isEn ? 'Split into Social Posts' : '拆成社媒帖子'}
                           </button>
                         </form>
-                      ) : (
-                        <p className="text-xs text-ink-muted">
-                          {isEn ? 'The page is ready but not live yet. ' : '页面已生成，尚未上线。'}
-                          <Link
-                            href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
-                            className="font-medium text-brand underline"
-                          >
-                            {isEn ? 'Publish the site in the editor' : '去编辑器发布站点'}
-                          </Link>
-                        </p>
-                      )
-                    ) : null}
-                    <details className="pt-1">
-                      <summary className="ui-interactive flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand">
-                        {a.factVerified ? (isEn ? 'Review facts again' : '重新核验事实') : isEn ? 'Review facts' : '核验事实'}
-                      </summary>
-                      {facts.length > 0 ? (
-                        <form method="POST" action="/api/r3/marketing" className="space-y-3">
+                      </div>
+
+                      {a.socialPosts.length > 0 ? (
+                        <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                          <p className="text-xs font-semibold text-ink">
+                            {isEn ? 'Repurposed B2B Social Post Drafts (F6-06)' : '长文复用：已拆解的多平台社媒帖子草稿'}
+                          </p>
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            {a.socialPosts.map((sp) => (
+                              <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
+                                <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
+                                  <span>{sp.platform}</span>
+                                  <span className="text-[11px] font-normal text-ink-muted">{sp.status}</span>
+                                </div>
+                                <p className="mt-1.5 whitespace-pre-line break-words text-ink-muted">{sp.postCopy}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <details className="pt-1">
+                        <summary className="ui-interactive flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand">
+                          {a.factVerified
+                            ? isEn
+                              ? 'Review merchant facts & Industry KB sources again'
+                              : '重新核验商户事实与行业知识库出处'
+                            : isEn
+                              ? 'Review merchant facts & Industry KB sources'
+                              : '核验商户事实与行业知识库出处'}
+                        </summary>
+                        <form method="POST" action="/api/r3/marketing" className="mt-2 space-y-3">
                           <input type="hidden" name="action" value="review_article_facts" />
                           <input type="hidden" name="articleId" value={a.id} />
                           <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+
                           <fieldset>
-                            <legend className="text-xs text-ink-muted">
-                              {isEn
-                                ? 'Select the confirmed facts this content relies on. They are shown on the page.'
-                                : '勾选这篇内容依据的已确认事实，它们会显示在页面上。'}
+                            <legend className="text-xs font-medium text-ink">
+                              {isEn ? '1. Confirmed Merchant Facts (from Fact Ledger)' : '1. 商户已确认事实（来自事实账本）'}
                             </legend>
-                            <div className="mt-2 max-h-64 overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                              {facts.map((f) => (
-                                <label key={f.id} className="flex min-h-11 items-center gap-2.5 px-3 text-xs text-ink">
-                                  <input type="checkbox" name="factIds" value={f.id} className="size-4 shrink-0" />
-                                  <span className="min-w-0 break-words">
-                                    {f.label}: {f.text}
+                            {facts.length > 0 ? (
+                              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-[var(--radius-control)] border border-line">
+                                {facts.map((f) => (
+                                  <label key={f.id} className="flex min-h-11 items-center gap-2.5 px-3 text-xs text-ink">
+                                    <input
+                                      type="checkbox"
+                                      name="factIds"
+                                      value={f.id}
+                                      defaultChecked={a.citedFacts.some((cf) => cf.factId === f.id)}
+                                      className="size-4 shrink-0"
+                                    />
+                                    <span className="min-w-0 break-words">
+                                      {f.label}: {f.text}
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="mt-1 text-xs text-ink-muted">
+                                {isEn ? 'No confirmed merchant facts yet. ' : '暂无已确认的商户事实，可前往 '}
+                                <Link href="/facts" className="font-medium text-brand underline">
+                                  {isEn ? 'Fact Ledger' : '事实账本'}
+                                </Link>
+                              </p>
+                            )}
+                          </fieldset>
+
+                          <fieldset>
+                            <legend className="text-xs font-medium text-ink">
+                              {isEn
+                                ? '2. Platform-Maintained Industry Knowledge Base (with Standard Citations)'
+                                : '2. 平台维护行业知识库条目（带权威标准出处）'}
+                            </legend>
+                            <div className="mt-1.5 max-h-56 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
+                              {kbCatalog.map((kb) => (
+                                <label key={kb.id} className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-xs text-ink">
+                                  <input
+                                    type="checkbox"
+                                    name="kbEntryIds"
+                                    value={kb.id}
+                                    defaultChecked={a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id)}
+                                    className="mt-0.5 size-4 shrink-0"
+                                  />
+                                  <span className="min-w-0 space-y-0.5 break-words">
+                                    <span className="block font-medium text-ink">
+                                      {kb.standardCode} — {kb.title}
+                                    </span>
+                                    <span className="block text-ink-muted">{kb.claimText}</span>
+                                    <span className="block text-[11px] text-brand-strong">
+                                      出处: {kb.sourceOrg} · {kb.standardCode} ({kb.sourceUrlOrRef})
+                                    </span>
                                   </span>
                                 </label>
                               ))}
                             </div>
                           </fieldset>
+
                           <button
                             type="submit"
                             className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
                           >
-                            {isEn ? 'Confirm Facts & Create Page' : '确认事实并生成页面'}
+                            {isEn ? 'Confirm Evidence & Build Page' : '确认事实/知识库依据并生成页面'}
                           </button>
                         </form>
-                      ) : (
-                        <p className="text-xs text-ink-muted">
-                          {isEn ? 'No confirmed facts yet. ' : '还没有已确认的事实。'}
-                          <Link href="/facts" className="font-medium text-brand underline">
-                            {isEn ? 'Confirm facts in the ledger' : '去事实账本确认'}
-                          </Link>
-                        </p>
-                      )}
-                    </details>
-                  </li>
-                ))}
+                      </details>
+                    </li>
+                  )
+                })}
               </ul>
             ) : (
               <p className="mt-4 text-sm text-ink-muted">
                 {isEn
-                  ? 'No technical articles or whitepapers created yet. Save a draft engineering guide on the right.'
-                  : '当前暂无技术文章或白皮书。可在右侧先创建一篇工程选型草稿。'}
+                  ? 'No B2B articles created yet. Save an Application Guide, Selection Guide, or Certification Guide on the right.'
+                  : '当前暂无内容资产。可在右侧创建应用指南、选型知识、认证解读、工厂动态或展会预告。'}
               </p>
             )}
           </section>
 
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Save New Technical Draft / Whitepaper' : '新建技术文章或留资白皮书草稿'}</h2>
-            <form method="POST" action="/api/r3/marketing" className="mt-4 space-y-3">
+          <section
+            aria-labelledby="f6-create-article-heading"
+            className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <h2 id="f6-create-article-heading" className="text-base font-semibold text-ink">
+              {isEn ? 'Create B2B Article / Guide' : '新建内容中心文章或留资白皮书'}
+            </h2>
+            <form method="POST" action="/api/r3/marketing" aria-labelledby="f6-create-article-heading" className="mt-4 space-y-3">
               <input type="hidden" name="action" value="create_article" />
               <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-              <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Content Format' : '内容体裁'}
+              <div>
+                <label htmlFor="f6-content-kind" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Article Type (F6-01)' : '文章类型（F6-01）'}
+                </label>
                 <select
+                  id="f6-content-kind"
                   name="contentKind"
+                  defaultValue="APPLICATION_GUIDE"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  <option value="TECHNICAL_ARTICLE">{isEn ? 'Technical Selection Guide' : '技术选型与标准解读'}</option>
-                  <option value="APPLICATION_NOTE">{isEn ? 'Engineering Application Note' : '行业工程应用方案'}</option>
-                  <option value="CASE_STUDY">{isEn ? 'Verified Project Case Study' : '交付案例页（严格禁用虚构证言）'}</option>
-                  <option value="WHITEPAPER">{isEn ? 'Gated PDF Whitepaper / Catalog' : '白皮书与规格手册（留资下载）'}</option>
-                  <option value="FAQ_CLUSTER">{isEn ? 'Procurement FAQ Cluster' : '海外采购常见问答专题'}</option>
+                  <option value="APPLICATION_GUIDE">{isEn ? 'Application Guide (应用指南)' : '应用指南（工程场景与安装方案）'}</option>
+                  <option value="SELECTION_GUIDE">{isEn ? 'Selection Guide (选型知识)' : '选型知识（买家采购参数对比）'}</option>
+                  <option value="CERTIFICATION_GUIDE">{isEn ? 'Certification Guide (认证解读)' : '认证解读（目标市场标准与法规）'}</option>
+                  <option value="FACTORY_NEWS">{isEn ? 'Factory News (工厂动态)' : '工厂动态（产线升级与出货实况）'}</option>
+                  <option value="TRADE_SHOW_PREVIEW">{isEn ? 'Trade Show Preview (展会预告)' : '展会预告（展位号与样品预约）'}</option>
+                  <optgroup label={isEn ? 'Additional Formats' : '更多留资与专题体裁'}>
+                    <option value="TECHNICAL_ARTICLE">{isEn ? 'Technical Deep-Dive Article' : '技术深度文章'}</option>
+                    <option value="APPLICATION_NOTE">{isEn ? 'Engineering Application Note' : '行业应用简报'}</option>
+                    <option value="CASE_STUDY">{isEn ? 'Verified Project Case Study' : '交付案例页（严禁虚构证言）'}</option>
+                    <option value="WHITEPAPER">{isEn ? 'Gated PDF Whitepaper / Catalog' : '留资白皮书与规格手册'}</option>
+                    <option value="FAQ_CLUSTER">{isEn ? 'Procurement FAQ Cluster' : '海外采购常见问答专题'}</option>
+                  </optgroup>
                 </select>
-              </label>
-              <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Content Language' : '内容语言'}
+              </div>
+
+              <div>
+                <label htmlFor="f6-locale" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Content Language' : '内容语言'}
+                </label>
                 <select
+                  id="f6-locale"
                   name="locale"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
                   <option value="en">English</option>
                   <option value="zh-CN">简体中文</option>
                 </select>
-              </label>
-              <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Headline' : '标题'}
+              </div>
+
+              <div>
+                <label htmlFor="f6-title" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Headline' : '标题'}
+                </label>
                 <input
+                  id="f6-title"
                   name="title"
                   required
                   minLength={3}
                   maxLength={200}
-                  placeholder="EN 12464-1 UGR<19 Commercial Office Downlight Specification Guide"
+                  placeholder="EN 12464-1 Commercial Office Lighting Selection & Glare Control Guide"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
-              </label>
-              <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Executive Summary (Draft)' : '核心摘要草稿'}
+              </div>
+
+              <div>
+                <label htmlFor="f6-summary" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Executive Summary' : '核心摘要'}
+                </label>
                 <textarea
+                  id="f6-summary"
                   name="summary"
                   required
                   rows={3}
-                  placeholder="Covers DALI-2 dimming wiring, IES/LDT photometric verification, and certification checklist."
+                  placeholder="Explains indoor illuminance planning, glare thresholds, and luminaire wiring checks for commercial projects."
                   className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
                 />
-              </label>
-              <label className="block text-xs font-medium text-ink">
-                {isEn ? 'Body (optional)' : '正文（选填）'}
+              </div>
+
+              <div>
+                <label htmlFor="f6-body" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Body Markdown (optional)' : '正文（选填）'}
+                </label>
                 <textarea
+                  id="f6-body"
                   name="bodyMarkdown"
-                  rows={8}
+                  rows={6}
                   className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
                 />
-              </label>
+              </div>
+
+              <details className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                <summary className="cursor-pointer text-xs font-medium text-ink">
+                  {isEn
+                    ? 'Pre-bind Merchant Facts & Industry KB Citations (used automatically in Full-Auto mode)'
+                    : '预选依据：商户事实与平台行业知识库出处（全自动模式下直接据此核验发布）'}
+                </summary>
+                <div className="mt-2 space-y-2">
+                  {facts.length > 0 ? (
+                    <fieldset>
+                      <legend className="text-[11px] font-semibold text-ink-muted">{isEn ? 'Merchant Facts' : '商户已确认事实'}</legend>
+                      <div className="mt-1 max-h-32 overflow-y-auto">
+                        {facts.map((f) => (
+                          <label key={f.id} className="flex min-h-9 items-center gap-2 text-xs text-ink">
+                            <input type="checkbox" name="factIds" value={f.id} className="size-4 shrink-0" />
+                            <span>
+                              {f.label}: {f.text}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ) : null}
+                  <fieldset>
+                    <legend className="text-[11px] font-semibold text-ink-muted">
+                      {isEn ? 'Industry Knowledge Base (with Sources)' : '平台行业知识库（含标准出处）'}
+                    </legend>
+                    <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">
+                      {kbCatalog.map((kb) => (
+                        <label key={kb.id} className="flex min-h-9 items-start gap-2 text-xs text-ink">
+                          <input type="checkbox" name="kbEntryIds" value={kb.id} className="mt-0.5 size-4 shrink-0" />
+                          <span>
+                            <strong>{kb.standardCode}</strong> — {kb.title} ({kb.sourceOrg})
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+              </details>
+
               <label className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-xs text-ink">
                 <input type="checkbox" name="gatedDownload" className="size-4" />
                 <span>
@@ -217,11 +544,18 @@ export default async function ContentHubPage() {
                     : '发布后开启白皮书留资门禁（买家填写工作邮箱后下载，按邮箱幂等去重入箱）'}
                 </span>
               </label>
+
               <button
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
-                {isEn ? 'Save Draft (Pending Fact Verification)' : '保存为草稿（待人工事实核验）'}
+                {policy.fullAutoReady
+                  ? isEn
+                    ? 'Create & Auto-Publish (Uniqueness & Evidence Gated)'
+                    : '创建并按授权自动核验发布'
+                  : isEn
+                    ? 'Save Draft (One-Click Confirm Mode)'
+                    : '保存为草稿（待核验后一键确认发布）'}
               </button>
             </form>
           </section>
