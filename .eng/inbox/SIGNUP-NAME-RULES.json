@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SIGNUP-NAME-RULES",
+      "title": "Refuse reserved, brand and look-alike workspace names at sign-up",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C8",
+      "deps": [],
+      "accept": "C8-01"
+    },
+    {
+      "op": "task_note",
+      "id": "SIGNUP-NAME-RULES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "SIGNUP-NAME-RULES",
+      "title": "Refuse reserved, brand and look-alike workspace names at sign-up",
+      "summary": "Sign-up form and API apply the shared workspace-name rules"
+    }
+  ]
+}
