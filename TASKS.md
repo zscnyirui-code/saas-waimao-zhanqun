@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1881 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1887 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 79 |
+| 就绪（ready） | 85 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 79
+## 就绪（ready）· 85
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -32,13 +32,17 @@
 | ADM-AI-PREFS-SUMMARY-REAL | AI preferences are stored and the summary counts real posts | feature | P0 |  | J1 |  |  |  |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | Approvals, automation grants and members audit work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
+| ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | Campaigns and content hub fit a phone screen | feature | P0 |  | F8 |  |  |  |
 | ADM-CONTENT-BRAND-PERSIST-REAL | Brand profile and brand archive saves persist | feature | P0 |  | B3 |  |  |  |
+| ADM-CRM-HANDOVER-PRIVACY-REAL | Customer handover, privacy requests and import failures are stored | feature | P0 |  | D4 |  |  |  |
 | ADM-FINANCE-DISPUTES-REAL | Disputes, refunds and bank slips work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | Inquiry quarantine, spam, resend and export work on stored records | feature | P0 |  | D1 |  |  |  |
 | ADM-MODEL-CONSENT-REAL | Owners can sign and withdraw the domestic data-processing consent | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | Model overview shows the real consent status | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
+| ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
+| ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
 | ADM-QUOTE-EDITOR-REAL | Quote editor saves, sends and prints the stored quote | feature | P0 |  | E1 |  |  |  |
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-REFUND-PAYOUT-REAL | Refunds, bank slips and collection accounts work on stored records | feature | P0 |  | E3 |  |  |  |
@@ -63,8 +67,10 @@
 | LAUNCH-PUBLIC-ACCESS-401 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | fix | P0 |  | J4 |  |  |  |
 | LEGAL-TEXTS-V2 | Final legal texts and one-command version publishing so signup can open | fix | P0 |  | I5 |  |  |  |
 | ONBOARDING-SOURCES-STYLE-ANALYTICS-REAL | Onboarding materials, starter pages, analytics card and weekly report settings are stored | feature | P0 |  | B1 |  |  |  |
+| OPS-AUTOMATION-ENFORCEMENT-REAL | Automation pause and resume in ops really stop and start automation | feature | P0 |  | I6 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
 | OPS-TICKET-CHARGEBACK-ENFORCEMENT-REAL | Ops tickets, chargebacks and enforcement work on stored records | feature | P0 |  | I1 |  |  |  |
+| OPS-WALLET-NOTICE-ACTIONS-REAL | Wallet adjustments and notices in ops work on stored records | feature | P0 |  | I6 |  |  |  |
 | QA-SYNTHETIC-TENANTS-SANDBOX | Prepare two synthetic QA workspaces through the real signup | feature | P0 |  | A5 |  |  |  |
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
 | TENANT-SITE-HTTPS | Serve tenant sites over HTTPS on one-level platform addresses | fix | P0 |  | J4 |  |  |  |
