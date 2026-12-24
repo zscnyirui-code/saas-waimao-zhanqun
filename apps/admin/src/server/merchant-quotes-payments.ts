@@ -585,13 +585,14 @@ export async function approveAndSendMerchantQuote(
         `UPDATE quote
           SET status = 'SENT',
               approved_by = app_user_id(),
-              valid_until = $2::timestamptz,
-              public_token_hash = decode($3, 'hex'),
-              -- a bank transfer can only use the account locked on the quote, and a sent quote is frozen
+              -- E1-08: a bank transfer can only be requested into the account on the quote, which is frozen from now on.
+              -- Attach it only when the quote currency has exactly one active account; never pick among several.
               payout_account_id = coalesce(payout_account_id, (
-                SELECT p.id FROM payout_account p
-                 WHERE p.tenant_id = app_tenant_id() AND p.currency = quote.currency AND p.status = 'ACTIVE'
-                 ORDER BY p.created_at DESC LIMIT 1))
+                SELECT CASE WHEN count(*) = 1 THEN min(p.id::text)::uuid END
+                  FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' AND p.currency = quote.currency)),
+              valid_until = $2::timestamptz,
+              public_token_hash = decode($3, 'hex')
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         RETURNING number, revision, total_minor::text AS total_minor`,
         [quoteId, effectiveValidUntil, tokenHashHex],
@@ -692,8 +693,15 @@ export async function createMerchantPaymentRequest(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create payment request')
 
-    const qRes = await tx.query<{ id: string; status: string; currency: string; total_minor: string; payout_account_id: string | null }>(
-      `SELECT id, status, currency, total_minor::text AS total_minor, payout_account_id::text AS payout_account_id
+    const qRes = await tx.query<{
+      id: string
+      status: string
+      currency: string
+      total_minor: string
+      inquiry_id: string | null
+      payout_account_id: string | null
+    }>(
+      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id, payout_account_id
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -789,18 +797,19 @@ export async function createMerchantPaymentRequest(
       provider = conn.provider
       livemode = conn.mode === 'LIVE'
     } else if (input.method === 'BANK_TRANSFER') {
-      // only the account locked on the quote: any other one breaks payment_request_quote_payout_fkey
-      const paRes = await tx.query<{ id: string }>(
-        `SELECT id FROM payout_account
-          WHERE tenant_id = app_tenant_id()
-            AND id = $1::uuid
-            AND ($2::uuid IS NULL OR id = $2::uuid)
-            AND status = 'ACTIVE'`,
-        [quote.payout_account_id, input.payoutAccountId ?? null],
-      )
+      // payment_request_quote_payout_fkey: only the quote's own account can be used.
+      if (!quote.payout_account_id) {
+        throw new AppError('precondition_failed', 'this quote was sent without a bank account')
+      }
+      if (input.payoutAccountId && input.payoutAccountId !== quote.payout_account_id) {
+        throw new AppError('precondition_failed', 'the quote carries a different bank account')
+      }
+      const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
+        quote.payout_account_id,
+      ])
       const pa = paRes.rows[0]
       if (!pa) {
-        throw new AppError('precondition_failed', 'the quote has no usable payout account for this request')
+        throw new AppError('precondition_failed', 'no active locked payout account available')
       }
       payoutAccountId = pa.id
       transferReference = input.transferReference ?? `BT-${randomBytes(5).toString('hex').toUpperCase()}`
