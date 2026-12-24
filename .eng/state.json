@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "f66deef12c15af4a17b307e119ca98c50633392986a7dd013e03126f942da7fa",
+  "head": "ff3944b9be7e61e24532ce9e0586727a1124e56d3fbb8c1f0aabdd31584855d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12673,
+  "seq": 12675,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27314,6 +27314,28 @@
       "status": "ready",
       "title": "The AI consent page is readable on a phone",
       "updated_at": "2026-12-24T19:45:08.771Z"
+    },
+    "ADM-AI-CREDITS-REAL": {
+      "accept": "A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:34:16.356Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CREDITS-REAL",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:34:16.780Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The editor AI needs wallet credits and charges them",
+      "updated_at": "2026-12-24T21:34:16.780Z"
     },
     "ADM-AI-PREFS-SUMMARY-REAL": {
       "accept": "AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read",
