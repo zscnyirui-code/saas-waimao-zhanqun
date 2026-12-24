@@ -117,7 +117,8 @@ export function parseMarketingJoinHandoff(input: RawSearchParamsInput): Marketin
   if (!input) return {}
   const rawPlan = readRawParam(input, 'plan')?.trim()
   const rawBilling = readRawParam(input, 'billing')?.trim()
-  const rawIndustry = readRawParam(input, 'industry')?.trim()
+  // /templates/[slug] links to /join?template=<slug>; the two template slugs are the industry ids
+  const rawIndustry = (readRawParam(input, 'industry') ?? readRawParam(input, 'template'))?.trim()
   const rawLang = readRawParam(input, 'lang')?.trim()
   const rawFrom = readRawParam(input, 'from')?.trim()
 

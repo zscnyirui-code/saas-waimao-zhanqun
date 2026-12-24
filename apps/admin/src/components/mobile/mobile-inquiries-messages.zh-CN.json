@@ -106,6 +106,8 @@
     "defaultDraftSubject": "Re: Inquiry from {buyer}",
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "感谢您的询盘，我们已查看项目需求。单价与交期需人工最终核实：[待确认]。",
-    "defaultPendingPriceLabel": "单价与起订量确认"
+    "defaultPendingPriceLabel": "单价与起订量确认",
+    "sentReceipt": "邮件服务已接收，回复已发给买家。",
+    "sendFailedReceipt": "回复没有发出：邮件服务未接收。"
   }
 }
