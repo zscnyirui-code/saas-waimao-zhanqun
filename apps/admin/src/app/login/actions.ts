@@ -87,6 +87,8 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
   resetChallengeAttempts(challengeId)
   store.set(SESSION_COOKIE, result.token, { ...(await cookieBase()), maxAge: SESSION_TTL_SEC })
   store.delete(CHALLENGE_COOKIE)
+  // The session opens nothing until the authenticator or recovery code is accepted
+  if (result.requiresMfa) redirect(`/login/recover${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ''}`)
   redirect(safeNext ?? '/')
 }
 

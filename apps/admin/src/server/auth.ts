@@ -149,13 +149,18 @@ async function emailSignInCode({ email, code }: AdminOtpDeliveryPayload): Promis
   if (!sent) throw new AppError('external_unavailable', 'Sign-in code email was not accepted by the mail provider')
 }
 
+/** Encrypts authenticator keys with the server's own secret instead of the built-in development key. */
+export function totpEnv(): Readonly<Record<string, string | undefined>> {
+  return { ...process.env, ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET?.trim() || process.env.SESSION_SECRET }
+}
+
 async function resolveActivePgBackend(): Promise<AdminAuthBackendConfig | null> {
   if (!isPgBackendEnabled()) return null
   const rt = pgRuntime()
   if (rt.config !== null) return rt.config
   const db = await getDb()
   // A code that may not be shown on the page has to be emailed
-  return (await mayShowCodeOnPage()) ? { db, env: process.env } : { db, env: process.env, otpDeliverer: emailSignInCode }
+  return (await mayShowCodeOnPage()) ? { db, env: totpEnv() } : { db, env: totpEnv(), otpDeliverer: emailSignInCode }
 }
 
 export function configureAdminAuthBackend(config: AdminAuthBackendConfig | null): void {
@@ -419,7 +424,7 @@ export async function completeAdminSecondFactor(input: {
       sessionId: pending.sessionId,
       code: trimmed,
       timestampMs: input.timestampMs,
-      env: pgBackend.env,
+      env: pgBackend.env ?? totpEnv(),
     })
     if (res.verified) {
       return { ok: true, tenantId: pending.tenantId, userId: pending.userId }
