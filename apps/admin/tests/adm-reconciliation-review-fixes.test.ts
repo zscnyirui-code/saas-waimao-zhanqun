@@ -35,6 +35,9 @@ type Workspace = typeof OFFLINE
 const payment = (w: Workspace, seq: number) => id(w.tenantId.slice(0, 2), 60 + seq)
 const SLIP_OPEN = id('4a', 71)
 const SLIP_ACCEPTED_LATER = id('4a', 72)
+// Deposit and balance transfers of one order: two slips that quote the same invoice number.
+const SLIP_DEPOSIT = id('4a', 73)
+const SLIP_BALANCE = id('4a', 74)
 const REFUND_CONCESSION = id('4b', 81)
 const REFUND_FREE_TEXT = id('4b', 82)
 const REFUND_CANCELLED = id('4b', 83)
@@ -157,8 +160,8 @@ describe('reconciliation review findings', () => {
 
       ${as(OFFLINE)}
       ${link(OFFLINE)}
-      ${quoteAndPlan(OFFLINE, [10_000, 20_000, 30_000, 40_000, 50_000, 60_000])}
-      ${[1, 2, 3, 4, 5, 6].map((seq) => offline(OFFLINE, seq)).join('\n')}
+      ${quoteAndPlan(OFFLINE, [10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 30_700, 70_800, 90_000])}
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((seq) => offline(OFFLINE, seq)).join('\n')}
 
       ${as(TEST_MODE)}
       ${link(TEST_MODE)}
@@ -193,6 +196,8 @@ describe('reconciliation review findings', () => {
       INSERT INTO bank_transfer_claim (id, tenant_id, payment_request_id, source, currency, amount_minor, payer_reference, slip_storage_key, slip_sha256, slip_mime_type, slip_size_bytes) VALUES
         ('${SLIP_OPEN}', '${OFFLINE.tenantId}', '${payment(OFFLINE, 1)}', 'BUYER', 'USD', 10000, 'wire-open-01', 'slips/4a/1.pdf', repeat('a', 64), 'application/pdf', 2048),
         ('${SLIP_ACCEPTED_LATER}', '${OFFLINE.tenantId}', '${payment(OFFLINE, 2)}', 'BUYER', 'USD', 20000, 'WIRE-DONE-02', 'slips/4a/2.pdf', repeat('b', 64), 'application/pdf', 2048),
+        ('${SLIP_DEPOSIT}', '${OFFLINE.tenantId}', '${payment(OFFLINE, 7)}', 'BUYER', 'USD', 30700, 'PI-2026-0001', 'slips/4a/7.pdf', repeat('d', 64), 'application/pdf', 2048),
+        ('${SLIP_BALANCE}', '${OFFLINE.tenantId}', '${payment(OFFLINE, 8)}', 'BUYER', 'USD', 70800, 'PI-2026-0001', 'slips/4a/8.pdf', repeat('e', 64), 'application/pdf', 2048),
         ('${id('4c', 71)}', '${TEST_MODE.tenantId}', '${payment(TEST_MODE, 1)}', 'BUYER', 'USD', 15000, 'WIRE-OTHER-WORKSPACE', 'slips/4c/1.pdf', repeat('c', 64), 'application/pdf', 2048);
       RESET ROLE;
       RESET app.tenant_id;
@@ -237,6 +242,40 @@ describe('reconciliation review findings', () => {
       const before = await written(OFFLINE)
       await expectConflict(await match(OFFLINE, payment(OFFLINE, 5), 'typed-serial-04'))
       expect(await written(OFFLINE)).toEqual(before)
+    })
+
+    it('settles deposit and balance with their own slips that quote the same invoice number, and nothing else with that number', async () => {
+      const acceptedSlips = async (paymentRequestId: string) =>
+        fixture.admin.transaction(async (tx) => {
+          await tx.query('SET LOCAL ROLE app_platform')
+          const res = await tx.query<{ id: string }>(`SELECT id FROM bank_transfer_claim WHERE payment_request_id = $1 AND status = 'ACCEPTED'`, [
+            paymentRequestId,
+          ])
+          return res.rows.map((row) => row.id)
+        })
+      const refuseTyped = async () => {
+        const before = await written(OFFLINE)
+        const res = await match(OFFLINE, payment(OFFLINE, 9), 'PI-2026-0001')
+        expect(res.status).toBe(409)
+        expect(await res.json()).toMatchObject({ code: 'conflict', reason: 'serial_recorded' })
+        expect(await written(OFFLINE)).toEqual(before)
+      }
+
+      expect((await match(OFFLINE, payment(OFFLINE, 7), 'PI-2026-0001', SLIP_DEPOSIT)).status).toBe(201)
+      expect(await status(payment(OFFLINE, 7))).toEqual({ status: 'SUCCEEDED', accepted: '30700' })
+      expect(await status(payment(OFFLINE, 8))).toEqual({ status: 'PENDING', accepted: '0' })
+      await refuseTyped()
+
+      expect((await match(OFFLINE, payment(OFFLINE, 8), 'PI-2026-0001', SLIP_BALANCE)).status).toBe(201)
+      expect(await status(payment(OFFLINE, 8))).toEqual({ status: 'SUCCEEDED', accepted: '70800' })
+      expect(await acceptedSlips(payment(OFFLINE, 7))).toEqual([SLIP_DEPOSIT])
+      expect(await acceptedSlips(payment(OFFLINE, 8))).toEqual([SLIP_BALANCE])
+      await refuseTyped()
+
+      const settled = await written(OFFLINE)
+      await expectConflict(await match(OFFLINE, payment(OFFLINE, 7), 'PI-2026-0001', SLIP_DEPOSIT))
+      await expectConflict(await match(OFFLINE, payment(OFFLINE, 8), 'PI-2026-0001', SLIP_BALANCE))
+      expect(await written(OFFLINE)).toEqual(settled)
     })
 
     it('still accepts a new serial, even if another workspace has a slip with that reference', async () => {
