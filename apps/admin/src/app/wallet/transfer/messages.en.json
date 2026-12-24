@@ -194,5 +194,11 @@
       }
     }
   },
-  "readOnlyNotice": "Read-only access: only workspace owners, admins and finance members can submit slips or change budget limits."
+  "readOnlyNotice": "Read-only access: only workspace owners, admins and finance members can submit slips or change budget limits.",
+  "currencyChoice": {
+    "label": "Settlement currency",
+    "placeholder": "Choose a currency",
+    "unset": "settlement currency",
+    "hint": "This workspace has no wallet yet. Choose the currency before your first slip or budget; it cannot be changed afterwards."
+  }
 }

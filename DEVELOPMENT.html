@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue（OPS-AUTOMATION-QUEUE-SLOTS-REAL）</h3>
+      <p>Real social_post slot counts, uncapped delayed-resume queue query, and enforcement_action / autopilot_grant / social_account pre-resume eligibility guards on /automation-control</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run each locked test once per commit and fail the final CI gate when a needed job did not succeed（FIX-CI-LOCKED-ONCE）</h3>
+      <p>Shorter accept-core without losing coverage</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Existing members are sent to sign in, and the site page shows real status（ADM-SIGNUP-MEMBER-SITE-HOME）</h3>
+      <p>Second sign-up refused with a sign-in link; real site status on /site</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Reply templates, buyer confirmation email, one webhook per stored inquiry（ADM-REPLY-TEMPLATES-RECEIPT）</h3>
+      <p>Reply templates and buyer confirmation email (D3-07, D1-08, D1-06)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rolling back a release changes the public site, and console publishing keeps redirects（ADM-RELEASE-ROLLBACK-REAL）</h3>
+      <p>Rollback writes the storefront; console publish writes the manifest</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Never charge from an invented price list; staff record exchange rates（ADM-NO-INVENTED-PRICE-LIST）</h3>
+      <p>No invented prices, dated exchange rates (A5-03, A5-04, A5-21)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：KYB review routes resolve short case keys and apply queueStatus and keyword filters（OPS-KYB-SHORTKEY-FILTER-REAL）</h3>
+      <p>Resolve kyb-xxxxxx / KYB-XXXXXX short identifiers and support queueStatus/keyword filtering in KYB endpoints</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Offer only planned milestones and ask for the first wallet currency（FIX-TRACK5-MILESTONE-WALLET-CURRENCY）</h3>
+      <p>Milestone picker and first wallet currency (#72, #138, #139)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run the daily analytics rollup and the Monday report on a schedule（FIX-SCHEDULED-REPORT-TIMERS）</h3>
+      <p>Scheduled analytics rollup and weekly report (#124, G4-04)</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation（STOREFRONT-INVOICE-VERIFY-PG）</h3>
       <p>Wire GET /_api/invoice-verify/&lt;token&gt; to pgEdge PostgreSQL quote verification and enforce tenant match</p>
     </article>

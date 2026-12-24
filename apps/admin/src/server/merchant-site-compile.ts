@@ -15,6 +15,7 @@ import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platfor
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import {
   isValidRoute,
   type Link,
@@ -230,6 +231,7 @@ function createLocalPublishTargetSiteEngine(params: {
   readonly storage: ObjectStorageAdapter
   readonly edgeKv: EdgeKvAdapter
   readonly rootDomain: string
+  readonly staticRootDir: string | null
 }): StorefrontPublishTarget['siteEngine'] {
   const trimmedRoot = params.rootDomain.trim().toLowerCase()
   const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
@@ -283,6 +285,28 @@ function createLocalPublishTargetSiteEngine(params: {
           contentType: file.contentType,
         })
       }
+      // the storefront server takes redirects, trust level and serving state from this file, so it is there before the route switches
+      if (params.staticRootDir) {
+        const manifest: StaticReleaseDiskManifest = {
+          schemaVersion: 1,
+          tenantId: input.tenantId,
+          releaseId: input.releaseId,
+          hostname: [...(subdomainsByTenant.get(input.tenantId) ?? [])].at(-1) ?? `${input.tenantId.slice(0, 8)}.${normalizedRoot}`,
+          storagePrefix,
+          trustLevel: input.trustLevel,
+          servingState: input.servingState ?? 'NORMAL',
+          redirectMap: { ...input.redirectMap },
+          filePaths: Object.keys(input.files)
+            .map((f) => f.replace(/^\/+/, ''))
+            .sort(),
+          writtenAtIso: new Date().toISOString(),
+        }
+        await writeAtomicDiskFile(
+          params.staticRootDir,
+          path.resolve(params.staticRootDir, 'releases', input.tenantId, `${input.releaseId}.manifest.json`),
+          JSON.stringify(manifest),
+        )
+      }
       for (const hostname of subdomainsByTenant.get(input.tenantId) ?? []) {
         await params.edgeKv.putRoute({
           hostname,
@@ -330,7 +354,7 @@ export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBun
   const suite = createAdapterSuite({ profile: 'local' })
   const storage = staticRootDir ? createDiskMirroredStorage(suite.storage, staticRootDir) : suite.storage
   const edgeKv = staticRootDir ? createDiskMirroredEdgeKv(suite.edgeKv, staticRootDir) : suite.edgeKv
-  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain })
+  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain, staticRootDir })
 
   const bundle: DefaultStorefrontPublishBundle = {
     cacheKey,
