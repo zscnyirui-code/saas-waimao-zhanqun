@@ -71,6 +71,19 @@ describe('wallet pages with real data and no payment provider', () => {
     expect(await snapshotFor(SALES)).toMatchObject({ canSubmitTopup: false, pspConnected: false })
   })
 
+  it('says on the top-up page when the balance holds sandbox test credit, also with the sandbox off', async () => {
+    expect(await snapshotFor(B)).not.toHaveProperty('sandboxMinor')
+    await tdb.db.asTenant({ ...B, actor: 'MEMBER' }, (tx) =>
+      tx.query(
+        "INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, provider_payment_id, created_by) VALUES ($1, 'USD', 'ONLINE', 700, 'sandbox', 'sbx_hint', $2)",
+        [B.tenantId, B.userId],
+      ),
+    )
+    await tdb.db.asTenant({ ...B, actor: 'MEMBER' }, (tx) => tx.query("SELECT a5_confirm_sandbox_topup('sbx_hint')"))
+    expect(await snapshotFor(B)).toMatchObject({ sandboxMinor: 700n })
+    expect(await snapshotFor(A)).not.toHaveProperty('sandboxMinor')
+  })
+
   it('shows the workspace own invoice count and links to its statements, not another workspace figures', async () => {
     const render = async (who: typeof A) => {
       const overview = await loadWalletOverview({ ...who } as never)
