@@ -28,6 +28,7 @@ import zhCopy from './messages.zh-CN.json'
 export interface AppealReviewWorkbenchProps {
   readonly locale: string
   readonly viewState?: 'loading' | 'empty' | 'error' | null
+  readonly isLiveConnected?: boolean
   readonly currentReviewerStaffId?: string
   readonly currentReviewerDisplayName?: string
   readonly initialCases?: readonly AppealCaseRecord[]
@@ -168,6 +169,7 @@ function AppealConfirmDialog({
 export function AppealReviewWorkbench({
   locale,
   viewState,
+  isLiveConnected = false,
   currentReviewerStaffId = DEFAULT_FALLBACK_REVIEWER_ID,
   currentReviewerDisplayName,
   initialCases,
@@ -348,7 +350,7 @@ export function AppealReviewWorkbench({
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
         <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-          {copy.tristate.pendingTag}
+          {isLiveConnected ? (isEn ? 'Live DB' : '真库已连接') : copy.tristate.pendingTag}
         </span>
         <h2 className="mt-3 text-base font-semibold text-ink">{copy.tristate.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{copy.tristate.emptyBody}</p>

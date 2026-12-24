@@ -25,6 +25,7 @@ import zhCopy from './messages.zh-CN.json'
 export interface DsarRequestWorkbenchProps {
   readonly locale: string
   readonly viewState?: 'loading' | 'empty' | 'error' | null
+  readonly isLiveConnected?: boolean
   readonly currentStaffId?: string
   readonly currentStaffDisplayName?: string
   readonly initialRequests?: readonly DsarRequestRecord[]
@@ -54,6 +55,7 @@ const SLA_BADGE_TONE: Record<DsarSlaUrgency, BadgeTone> = {
 export function DsarRequestWorkbench({
   locale,
   viewState,
+  isLiveConnected = false,
   currentStaffId = DEFAULT_FALLBACK_STAFF_ID,
   currentStaffDisplayName,
   initialRequests,
@@ -184,7 +186,9 @@ export function DsarRequestWorkbench({
         data-ops-state="empty"
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
-        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">{copy.common.pendingTag}</span>
+        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
+          {isLiveConnected ? (isEn ? 'Live DB' : '真库已连接') : copy.common.pendingTag}
+        </span>
         <h2 className="mt-3 text-base font-semibold text-ink">{copy.dsar.tristate.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{copy.dsar.tristate.emptyBody}</p>
         <div className="mt-5">
