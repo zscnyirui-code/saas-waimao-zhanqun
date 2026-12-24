@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-REFUND-PAYOUT-REAL",
+      "title": "Refunds, bank slips and collection accounts work on stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "Stored payments, refunds, slips and accounts are listed; refunds need the member's authenticator; a bank serial confirms one payment; roles and workspaces are enforced"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-REFUND-PAYOUT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-REFUND-PAYOUT-REAL",
+      "title": "Refunds, bank slips and collection accounts work on stored records",
+      "summary": "Merchants can record refunds and confirm bank slips on stored records, with their authenticator."
+    }
+  ]
+}
