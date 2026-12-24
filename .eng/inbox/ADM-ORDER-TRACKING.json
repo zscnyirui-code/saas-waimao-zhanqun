@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ORDER-TRACKING",
+      "title": "Track accepted quotes as orders with unpaid balance check before shipping",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "Order states persist, unpaid balance is flagged before shipping, other workspaces get 404"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ORDER-TRACKING",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ORDER-TRACKING",
+      "title": "Track accepted quotes as orders with unpaid balance check before shipping",
+      "summary": "Order tracking (E3-10)"
+    }
+  ]
+}
