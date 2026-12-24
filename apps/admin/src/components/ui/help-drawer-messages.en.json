@@ -33,7 +33,7 @@
   "feedbackRedactionHint": "Sensitive email, phone, or credential fragments were detected and will be masked automatically.",
   "feedbackSubmit": "Send feedback",
   "feedbackSubmitting": "Sending feedback...",
-  "feedbackSubmitted": "Thank you. Your guide feedback has been recorded.",
+  "feedbackSubmitted": "Thank you. Your feedback was filed as a support ticket.",
   "feedbackUnwired": "The guide feedback endpoint is not connected yet. Your draft has been kept on screen; open a support ticket if you need immediate follow-up.",
   "feedbackError": "Temporarily unable to send feedback. Your draft is preserved so you can retry."
 }
