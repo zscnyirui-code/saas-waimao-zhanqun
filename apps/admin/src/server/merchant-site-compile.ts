@@ -2381,6 +2381,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
+      name: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? brandZh : brandEn)),
       logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
       nav: nav.length > 0 ? nav : defaultNav,
       languageSwitcher: locales.length > 1,

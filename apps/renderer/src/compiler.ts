@@ -2648,7 +2648,9 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
   const logo = settings.header.logo
-  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : `<span>${HOME_LINK_LABEL[locale]}</span>`
+  const logoHtml = logo
+    ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' })
+    : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
   const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const navHtml = settings.header.nav
