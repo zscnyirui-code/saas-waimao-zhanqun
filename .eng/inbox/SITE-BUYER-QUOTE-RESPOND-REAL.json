@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SITE-BUYER-QUOTE-RESPOND-REAL",
+      "title": "Buyers can view and accept a quote, and the merchant sees it",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Buyer opens and accepts a quote link; merchant list shows viewed and accepted after reload"
+    },
+    {
+      "op": "task_note",
+      "id": "SITE-BUYER-QUOTE-RESPOND-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "SITE-BUYER-QUOTE-RESPOND-REAL",
+      "title": "Buyers can view and accept a quote, and the merchant sees it",
+      "summary": "Opening a quote link marks it viewed; accepting stores the buyer's name and marks it accepted."
+    }
+  ]
+}
