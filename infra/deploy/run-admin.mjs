@@ -56,6 +56,7 @@ if (!built.ok) {
 built.env.ACCESS_GATE_PASSWORD = randomUUID()
 if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
 if (!built.env.TURNSTILE_SITE_KEY && secrets.turnstile_site_key) built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
+if (!built.env.GOOGLE_VISION_API_KEY && secrets.google_vision_api_key) built.env.GOOGLE_VISION_API_KEY = secrets.google_vision_api_key
 const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
 try {
   const accessPassword = fs
