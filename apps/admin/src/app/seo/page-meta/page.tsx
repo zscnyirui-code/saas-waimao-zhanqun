@@ -61,7 +61,7 @@ async function loadStoredWorkbench(session: AdminSession) {
       return {
         id: page.pageId,
         displayRef: redactRawUuid(page.pageId, 'PAGE'),
-        slotKey: page.pageName,
+        slotKey: page.pageName as PageSeoRecord['slotKey'],
         pageType: page.pageType as PageSeoRecord['pageType'],
         isTemplatePage: page.isProductTemplate,
         route: page.route,
