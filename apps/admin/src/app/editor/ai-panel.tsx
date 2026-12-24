@@ -66,7 +66,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'gateway_error'
           ? t('aiFallbackGatewayError')
-          : t('aiFallbackMissingKeyMode')
+          : proposal.fallbackReason === 'model_not_allowed'
+            ? t('aiFallbackModelNotAllowed')
+            : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
@@ -90,7 +92,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           {isGateway ? t('aiGatewayTag') : t('aiSandboxTag')}
         </span>
       </div>
-      <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>
+      {isGateway ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
 
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">

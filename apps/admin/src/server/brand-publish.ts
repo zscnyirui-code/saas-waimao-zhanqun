@@ -36,7 +36,7 @@ function requireBundle() {
 type Lang = keyof (typeof TONE_PRESETS)[BrandTone]
 
 /** The pages of the main site's live release: what visitors see now, never unpublished drafts. */
-async function loadLivePages(db: Db, session: AdminSession) {
+export async function loadLivePages(db: Db, session: AdminSession) {
   const row = await asMember(db, session, async (tx) => {
     const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
       `SELECT s.id AS site_id,
