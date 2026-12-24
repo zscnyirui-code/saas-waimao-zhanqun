@@ -1129,3 +1129,25 @@ export function normalizeProductAssetLinks(payload: unknown): {
   const hasConfirmedMainAsset = items.some((item) => item.role === 'MAIN' && item.confirmed)
   return { items, hasConfirmedMainAsset }
 }
+
+/** 表单里填了值的参数，按事实账本的写法整理；带单位的纯数字记为数值，其余记为文字 */
+export function buildDraftFactInputs(draft: NewSkuDraftInput): readonly {
+  readonly attributeKey: string
+  readonly value: { t: 'number'; n: number; unit?: string } | { t: 'text'; text: string }
+}[] {
+  const units = new Map(resolveIndustryPackRule(draft.packCode).requiredSpecs.map((spec) => [spec.key, spec.unit]))
+  const entries: readonly (readonly [string, string, string | undefined])[] = [
+    ...Object.entries(draft.specs).map(([key, raw]) => [key, raw, units.get(key)] as const),
+    ['moq', draft.moq, 'pcs'],
+    ['country_of_origin', draft.originCountry, undefined],
+    ['carton_dimensions_mm', draft.cartonDimensionsMm, undefined],
+    ['gross_weight_kg', draft.grossWeightKg, 'kg'],
+    ['units_per_carton', draft.unitsPerCarton, 'pcs'],
+  ]
+  return entries.flatMap(([attributeKey, raw, unit]) => {
+    const text = raw.trim()
+    if (!text) return []
+    const value = unit && POSITIVE_DECIMAL_RE.test(text) ? { t: 'number' as const, n: Number(text), unit } : { t: 'text' as const, text }
+    return [{ attributeKey, value }]
+  })
+}

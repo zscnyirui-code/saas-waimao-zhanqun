@@ -4,7 +4,7 @@ import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
+import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession } from './pages.ts'
@@ -156,7 +156,7 @@ async function readSiteRows(tx: Tx, tenantId: string) {
       ORDER BY (page_type <> 'HOME'), created_at, id`,
     [tenantId, siteRow.id],
   )
-  return { site: siteRow, pages: pages.rows }
+  return { site: siteRow, pages: pages.rows.map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })) }
 }
 
 /** 页面表里的页面，加上还没建过、由程序兜底的必需页面 */

@@ -3,9 +3,9 @@
 import { randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
+import { normalizeStoredDocument, normalizeStoredPage, pageRootSchema } from '@platform/sitespec'
 import type { AdminSession } from '@/server/session'
 import {
-  ALLOWED_ROBOTS_VALUES,
   detectRedirectCycleOrDuplicate,
   isUuid,
   type NormalizedRedirectInput,
@@ -103,31 +103,41 @@ function toPageKind(pageType: string): 'home' | 'category' | 'content' | 'produc
   }
 }
 
-function extractRobots(raw: unknown, fallbackNoindex: boolean): { robots: RobotsDirective; noindex: boolean } {
-  if (typeof raw === 'string' && (ALLOWED_ROBOTS_VALUES as readonly string[]).includes(raw)) {
-    const directive = raw as RobotsDirective
-    return { robots: directive, noindex: directive.startsWith('noindex') }
-  }
-  return {
-    robots: fallbackNoindex ? 'noindex, follow' : 'index, follow',
-    noindex: fallbackNoindex,
-  }
-}
-
 function extractLocalizedMeta(draftData: Record<string, unknown> | null, locale: SeoLocale, route: string): LocalizedMetaEntry {
   const localesObj = isRecord(draftData?.locales) ? draftData.locales : {}
   const locData = isRecord(localesObj[locale]) ? localesObj[locale] : {}
-  const seoObj = isRecord(locData.seo) ? locData.seo : {}
-  const rootObj = isRecord(locData.root) ? locData.root : {}
+  const stored: unknown = normalizeStoredPage(locData)
+  const rootObj = isRecord(stored) && isRecord(stored.root) ? stored.root : {}
   const rootProps = isRecord(rootObj.props) ? rootObj.props : {}
 
-  const title = typeof seoObj.title === 'string' ? seoObj.title : typeof rootProps.title === 'string' ? rootProps.title : ''
-  const description = typeof seoObj.description === 'string' ? seoObj.description : typeof rootProps.description === 'string' ? rootProps.description : ''
-  const canonicalPath = typeof seoObj.canonicalPath === 'string' && seoObj.canonicalPath.trim() ? seoObj.canonicalPath.trim() : route
-  const rawNoindex = typeof seoObj.noindex === 'boolean' ? seoObj.noindex : rootProps.noindex === true
-  const { robots, noindex } = extractRobots(seoObj.robots, rawNoindex)
+  const title = typeof rootProps.title === 'string' ? rootProps.title : ''
+  const description = typeof rootProps.description === 'string' ? rootProps.description : ''
+  const noindex = rootProps.noindex === true
 
-  return { title, description, canonicalPath, robots, noindex }
+  return { title, description, canonicalPath: route, robots: robotsFor(noindex), noindex }
+}
+
+/** 页面结构只存 noindex；robots 由它推出 */
+function robotsFor(noindex: boolean): RobotsDirective {
+  return noindex ? 'noindex, follow' : 'index, follow'
+}
+
+export type SeoRejectReason = 'TITLE_NOT_ALLOWED' | 'DESCRIPTION_NOT_ALLOWED' | 'NO_PAGE_IN_LANGUAGE' | 'CANONICAL_NOT_SUPPORTED' | 'ROBOTS_NOT_SUPPORTED'
+
+const REJECT_MESSAGES: Record<SeoRejectReason, string> = {
+  TITLE_NOT_ALLOWED: 'The title must be plain text without HTML tags or control characters.',
+  DESCRIPTION_NOT_ALLOWED: 'The description must be plain text without HTML tags or control characters.',
+  NO_PAGE_IN_LANGUAGE: 'This page has no content in this language yet. Add the language version before saving its search text.',
+  CANONICAL_NOT_SUPPORTED: 'A custom canonical address cannot be stored; only the page’s own address is accepted.',
+  ROBOTS_NOT_SUPPORTED: 'Only the noindex setting can be stored; link-following rules cannot be customised.',
+}
+
+export class SeoMetaRejected extends AppError {
+  readonly reason: SeoRejectReason
+  constructor(reason: SeoRejectReason) {
+    super('invalid_input', REJECT_MESSAGES[reason])
+    this.reason = reason
+  }
 }
 
 function extractSiteSeoConfig(site: SiteRow) {
@@ -312,39 +322,28 @@ export async function updatePageSeoMeta(db: Db, session: AdminSession, pageId: s
     const page = rows[0]
     if (!page) throw new AppError('not_found', '页面不存在')
 
-    const existingDoc: Record<string, unknown> = isRecord(page.draft_data) ? page.draft_data : { schemaVersion: 1, locales: {} }
-    const existingLocales: Record<string, unknown> = isRecord(existingDoc.locales) ? { ...existingDoc.locales } : {}
-    const rawLocaleEntry = existingLocales[input.locale]
-    const existingLocaleEntry: Record<string, unknown> = isRecord(rawLocaleEntry) ? { ...rawLocaleEntry } : {}
-    const rawSeo = existingLocaleEntry.seo
-    const existingSeo: Record<string, unknown> = isRecord(rawSeo) ? { ...rawSeo } : {}
+    const rootProps = pageRootSchema.shape.props.shape
+    if (!rootProps.title.safeParse(input.title).success) throw new SeoMetaRejected('TITLE_NOT_ALLOWED')
+    if (!rootProps.description.safeParse(input.description).success) throw new SeoMetaRejected('DESCRIPTION_NOT_ALLOWED')
 
-    const prevNoindex = typeof existingSeo.noindex === 'boolean' ? existingSeo.noindex : false
-    const nextNoindex = input.noindex ?? prevNoindex
-    const nextRobots: RobotsDirective = input.robots ?? (nextNoindex ? 'noindex, follow' : 'index, follow')
-    const nextCanonicalPath =
-      input.canonicalPath ?? (typeof existingSeo.canonicalPath === 'string' && existingSeo.canonicalPath.trim() ? existingSeo.canonicalPath.trim() : page.route)
+    const doc = normalizeStoredDocument(page.draft_data)
+    const locales = isRecord(doc) && isRecord(doc.locales) ? doc.locales : {}
+    const entry = locales[input.locale]
+    if (!isRecord(entry) || !isRecord(entry.root) || !isRecord(entry.root.props)) throw new SeoMetaRejected('NO_PAGE_IN_LANGUAGE')
 
-    const nextSeo = {
-      ...existingSeo,
-      title: input.title,
-      description: input.description,
-      canonicalPath: nextCanonicalPath,
-      robots: nextRobots,
-      noindex: nextNoindex,
-    }
-
-    const nextLocaleEntry = {
-      ...existingLocaleEntry,
-      seo: nextSeo,
-    }
+    const props: Record<string, unknown> = { ...entry.root.props, title: input.title, description: input.description }
+    // 空描述不入库：存 '' 会盖掉站点默认描述
+    if (input.description === '') delete props.description
+    if (input.noindex !== undefined) props.noindex = input.noindex
+    const noindex = props.noindex === true
+    // 页面结构里没有 canonical 和 robots 的位置：本来就成立的值照收，存不下的明确拒绝
+    const ownPaths = [page.route, `/${input.locale.toLowerCase()}${page.route === '/' ? '' : page.route}`]
+    if (input.canonicalPath !== undefined && !ownPaths.includes(input.canonicalPath)) throw new SeoMetaRejected('CANONICAL_NOT_SUPPORTED')
+    if (input.robots !== undefined && input.robots !== robotsFor(noindex)) throw new SeoMetaRejected('ROBOTS_NOT_SUPPORTED')
 
     const nextDraftData = {
       schemaVersion: 1,
-      locales: {
-        ...existingLocales,
-        [input.locale]: nextLocaleEntry,
-      },
+      locales: { ...locales, [input.locale]: { ...entry, root: { ...entry.root, props } } },
     }
 
     const nextVersion = page.draft_version + 1
@@ -367,11 +366,11 @@ export async function updatePageSeoMeta(db: Db, session: AdminSession, pageId: s
       status: nextStatus,
       locale: input.locale,
       meta: {
-        title: nextSeo.title,
-        description: nextSeo.description,
-        canonicalPath: nextSeo.canonicalPath,
-        robots: nextSeo.robots,
-        noindex: nextSeo.noindex,
+        title: input.title,
+        description: input.description,
+        canonicalPath: page.route,
+        robots: robotsFor(noindex),
+        noindex,
       },
     }
   })

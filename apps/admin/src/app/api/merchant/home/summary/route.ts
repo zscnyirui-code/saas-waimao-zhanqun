@@ -10,6 +10,7 @@ import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
+import { countPendingSocialPosts } from '@/server/pending-social-posts'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,13 +58,15 @@ export async function GET(_request: Request): Promise<Response> {
     const windowStartMs = now.getTime() - SEVEN_DAYS_MS
     const errors: Record<string, SafeMetricError> = {}
 
-    const [inquiriesResult, factsResult, releasesResult, conversionResult, dueDealsResult] = await Promise.all([
+    const [inquiriesResult, factsResult, releasesResult, conversionResult, dueDealsResult, postsToConfirm] = await Promise.all([
       safeRead(() => listMerchantInboxInquiries(db, session), 'ERR-INQ', errors, ['unrepliedInquiries', 'inquiriesTotal']),
       safeRead(() => listMerchantFactsSnapshot(db, session), 'ERR-FCT', errors, ['factsToConfirm']),
       safeRead(() => listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }), 'ERR-QAF', errors, ['qaFailures']),
       // Analytics unavailability is reported as unknown, never a fabricated ratio.
       readConversionSummary(db, session, 7, 'complete').catch(() => null),
       safeRead(() => listOwnDueDealFollowUpsInDb(db, session.tenantId, session.userId, utcToday), 'ERR-EXP', errors, ['expiring']),
+      // No access or a failed read is unknown, never 0.
+      countPendingSocialPosts(db, session).catch(() => null),
     ])
 
     let unrepliedInquiries: number | null = null
@@ -86,7 +89,7 @@ export async function GET(_request: Request): Promise<Response> {
       todos: {
         unrepliedInquiries,
         factsToConfirm,
-        postsToConfirm: null,
+        postsToConfirm,
         qaFailures,
         expiring,
       },

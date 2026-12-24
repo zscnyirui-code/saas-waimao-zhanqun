@@ -100,6 +100,7 @@
     }
   },
   "versionDiff": {
+    "neverPublished": "这个产品还没有上架过，没有线上版本可对比。",
     "title": "草稿与线上版本对比",
     "description": "并排对照当前编辑草稿与最新线上已发布版本的逐字段变更差异；可随时经确认后恢复至线上已发布版本。",
     "draftVersionLabel": "当前编辑草稿",
@@ -146,5 +147,9 @@
     "referenceCode": "诊断参考码",
     "retry": "重新加载",
     "backProducts": "返回商品目录"
+  },
+  "empty": {
+    "body": "还没有产品。",
+    "action": "新建产品"
   }
 }
