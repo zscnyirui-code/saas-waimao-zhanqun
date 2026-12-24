@@ -58,7 +58,7 @@ export async function readOpsSectionFigures(
         `SELECT c.tenant_id::text AS tenant_id, t.legal_name AS tenant, c.task_key, c.charge_kind,
                 count(*)::int AS calls, sum(c.cost_micros)::bigint AS cost, sum(c.price_micros)::bigint AS price
            FROM usage_charge c JOIN tenant t ON t.id = c.tenant_id
-          WHERE c.occurred_at >= ${since('month')}
+          WHERE c.occurred_at >= ${since('month')} AND c.task_key <> 'sandbox.test_charge'
           GROUP BY 1, 2, 3, 4 ORDER BY cost DESC`,
       )
       return {
