@@ -302,7 +302,7 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
         body: JSON.stringify({ requestId: '11111111-1111-4111-8111-111111111111' }),
       }),
     )
-    expect(sbChargeRes.status).toBe(200)
+    expect(sbChargeRes.status).toBe(201)
 
     // Issue real promotional/settled credit_grant ($20.00 = 20,000,000 micros) so real metered tasks can spend non-sandbox balance
     await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'seed launch metered spend verification grant' }, async (tx) => {
