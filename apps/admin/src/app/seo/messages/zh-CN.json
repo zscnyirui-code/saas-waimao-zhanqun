@@ -220,5 +220,35 @@
       "productList": "产品列表"
     },
     "pendingMeasure": "待实测"
+  },
+  "live": {
+    "title": "SEO 与搜索可见性",
+    "subtitle": "依据已保存的页面标题、描述与收录设置进行检查。",
+    "editTitles": "编辑标题与描述",
+    "editRedirects": "管理跳转",
+    "publish": "发布改动",
+    "searchData": "Search Console 数据",
+    "tiles": {
+      "pages": "页面数",
+      "complete": "无问题页面",
+      "hidden": "不被收录",
+      "redirects": "301 跳转"
+    },
+    "problemsTitle": "待处理",
+    "noProblems": "所有页面都有长度合适的标题与描述，且允许搜索引擎收录。",
+    "problems": {
+      "noTitle": "缺少标题",
+      "longTitle": "标题超过 60 个字符",
+      "noDescription": "缺少描述",
+      "longDescription": "描述超过 160 个字符",
+      "hidden": "已设为不被搜索引擎收录"
+    },
+    "fix": "去修改",
+    "pagesTitle": "本站页面",
+    "indexed": "允许收录",
+    "notIndexed": "不收录",
+    "empty": "还没有站点页面。建立站点后，页面会显示在这里。",
+    "startSite": "建立站点",
+    "denied": "当前角色无权查看 SEO 设置。"
   }
 }

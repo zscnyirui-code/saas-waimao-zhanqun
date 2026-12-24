@@ -7,6 +7,7 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
+import { DEFAULT_DIRECT_UPLOAD_MAX_BYTES } from '../direct-upload/asset-direct-upload-model'
 import { buildAssetUploadWorkspaceContext } from './asset-upload-model'
 import { AssetUploadWorkbench } from './asset-upload-workbench'
 import enMessages from './messages.en.json'
@@ -62,14 +63,11 @@ export default async function AssetUploadFoldersPage() {
           </div>
         </header>
 
-        <p role="note" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-sm text-ink [overflow-wrap:anywhere]">
-          {copy.uploadNotAvailable}{' '}
-          <Link href="/assets/direct-upload" className="inline-flex min-h-11 items-center font-medium text-brand underline">
-            {copy.openDirectUpload}
-          </Link>
-        </p>
-
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <AssetUploadWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <AssetUploadWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} maxFileSizeBytes={DEFAULT_DIRECT_UPLOAD_MAX_BYTES} />
+        )}
       </div>
     </AppShell>
   )

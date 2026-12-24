@@ -1,6 +1,6 @@
 {
   "pageTitle": "Performance Overview: Daily Pageviews, Top Products & Funnel",
-  "pageSubtitle": "Reads archived daily totals and observed product detail visits across the preceding 30 complete UTC days, separating observed days from unrecorded days without padding zeros.",
+  "pageSubtitle": "Page views and product visits recorded for your site. Days with no record are shown as unrecorded, not as zero.",
   "nav": {
     "trafficSources": "Recorded traffic sources",
     "weeklyReports": "Weekly report recipients",
@@ -25,7 +25,7 @@
   },
   "pageviews": {
     "title": "Daily Pageviews & Observation Coverage",
-    "scope": "Reads stored daily rollups across the preceding 30 complete UTC days. Missing dates indicate unrecorded days rather than zero traffic and are never padded with zeros.",
+    "scope": "Page views recorded per UTC day over the last 30 days, today included. Days with no record are not filled with zeros.",
     "periodGroupLabel": "Select UTC observation window",
     "periods": {
       "7d": "Last 7 UTC days",
@@ -38,13 +38,13 @@
     "latestObservedLabel": "Latest observed day views",
     "latestDayPrefix": "Latest observed UTC day: ",
     "latestDayNone": "No observed dates in selected window",
-    "coverageSummary": "Window coverage honesty: observed dates sum exact archived values (including explicit archived zeros), while unrecorded dates remain unknown rather than assumed zero.",
+    "coverageSummary": "Window coverage honesty: observed dates sum the recorded values, while unrecorded dates remain unknown rather than assumed zero.",
     "chartCaption": "Relative distribution of observed UTC daily pageviews (check the table below for exact counts)",
     "tableCaption": "Observed daily UTC pageviews breakdown",
-    "colDay": "Archived UTC date",
+    "colDay": "UTC date",
     "colViews": "Observed pageviews",
-    "emptyAll": "No archived site pageview records exist across the preceding 30 complete UTC days.",
-    "emptyWindow": "No observed UTC daily pageviews fall within the selected window. Switch to a wider window to inspect archived days."
+    "emptyAll": "No page views have been recorded in the last 30 days.",
+    "emptyWindow": "No observed UTC daily pageviews fall within the selected window. Switch to a wider window to inspect earlier days."
   },
   "topProducts": {
     "title": "Top Viewed Products Ranking (Top 10)",
@@ -66,7 +66,7 @@
       "sitePageviews": {
         "step": "Stage 1 - Site Traffic Rollup",
         "title": "Observed site pageviews in window",
-        "hint": "Derived from stored daily UTC totals. Inspect channel distribution in recorded traffic sources.",
+        "hint": "Derived from recorded page views. Inspect channel distribution in recorded traffic sources.",
         "action": "Inspect recorded traffic sources"
       },
       "productViews": {

@@ -13,8 +13,17 @@
   "messages": "往来消息",
   "noMessages": "这张工单还没有消息。",
   "attachments": "附件数",
-  "authors": { "USER": "商户", "STAFF": "平台员工", "SYSTEM": "系统" },
-  "statuses": { "OPEN": "待处理", "WAITING_CUSTOMER": "等待商户回复", "RESOLVED": "已解决", "CLOSED": "已关闭" },
+  "authors": {
+    "USER": "商户",
+    "STAFF": "平台员工",
+    "SYSTEM": "系统"
+  },
+  "statuses": {
+    "OPEN": "待处理",
+    "WAITING_CUSTOMER": "等待商户回复",
+    "RESOLVED": "已解决",
+    "CLOSED": "已关闭"
+  },
   "claim": "领取工单",
   "replyLabel": "回复内容",
   "replySubmit": "发送回复",
@@ -25,5 +34,24 @@
   "failed": "操作未完成，请刷新后重试。",
   "conflict": "工单状态已变化（已被领取或已关闭），请刷新查看。",
   "readOnly": "当前账号只能查看工单，不能领取或回复。",
-  "closed": "工单已关闭，不能再回复。"
+  "closed": "工单已关闭，不能再回复。",
+  "access": {
+    "title": "查看该工作区的支持访问",
+    "hint": "向商户申请只读访问。由工作区所有者在“所有权与支持”页面决定，时间从同意时起算。",
+    "reason": "需要访问的原因（商户可见）",
+    "length": "时长",
+    "minutes": "分钟",
+    "submit": "发起访问申请",
+    "reasonShort": "请填写至少 4 个字的原因。",
+    "requestedAt": "申请时间",
+    "endsAt": "到期时间",
+    "endedAt": "结束时间",
+    "statuses": {
+      "REQUESTED": "等待所有者决定",
+      "APPROVED": "已同意",
+      "DENIED": "已拒绝",
+      "REVOKED": "商户已结束",
+      "EXPIRED": "已到期"
+    }
+  }
 }

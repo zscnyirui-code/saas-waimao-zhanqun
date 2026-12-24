@@ -21,6 +21,8 @@ export interface AdjudicableFactRow {
   hasVerifiedEvidence?: boolean
   evidenceCount?: number
   evidenceDocumentRef?: string | null
+  /** Set by the server ledger read; absent in a local preview. */
+  origin?: string
   sourceFileName?: string | null
   sourcePage?: number | null
   sourceExcerpt?: string | null
@@ -153,6 +155,8 @@ export function isConfirmationBlockedByEvidence(fact: AdjudicableFactRow, provid
 
 export function canKeepBothScopedEntries(attributeKey: string, sourceA: AdjudicableFactRow | null, sourceB: AdjudicableFactRow | null): boolean {
   if (!sourceA || !sourceB) return false
+  // The stored ledger holds one confirmed value per subject and attribute.
+  if (sourceA.origin) return false
   const normalizedKey = attributeKey.trim().toLowerCase()
   if (SINGLE_VALUED_ATTRIBUTES.has(normalizedKey)) return false
   if (ORIGIN_ATTR_RE.test(normalizedKey)) return false
