@@ -136,6 +136,7 @@
     "adoptAConsistent": "Adopted Source A and verified consistent active ledger readback.",
     "adoptBConsistent": "Retained Source B baseline and verified consistent active ledger readback.",
     "keepBothConsistent": "Confirmed Source A alongside Source B with consistent ledger readback.",
+    "rejectedStored": "Rejection saved. The draft is excluded from the ledger and the decision is in the audit log.",
     "rejectedLocal": "Recorded extraction rejection note locally (draft excluded from confirmation pending server-side draft rejection endpoint).",
     "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
     "evidenceTag": "Evidence Ref",

@@ -64,6 +64,9 @@
     }
   },
   "estimator": {
+    "noPrice": "价目表尚未发布",
+    "noPriceNote": "平台尚未发布价目表，因此无法估算金额。本页不会扣费。",
+    "priceVersionLabel": "金额按已发布价目表计算，版本",
     "badge": "站点规划与消耗测算",
     "standardRateBadge": "按标准价估算",
     "title": "六大核心页面规划与标准费率消耗区间",
