@@ -42,7 +42,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!session) return failure('unauthenticated')
     const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
-    if (url.search) return failure('invalid_input')
+    const dryRun = url.search === '?dryRun=1'
+    if (url.search && !dryRun) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
     const batch = await readBatch(request)
     if (batch instanceof Response) return batch
@@ -64,7 +65,20 @@ export async function POST(request: Request): Promise<Response> {
         [session.tenantId, session.userId],
       )
       if (!guard.rows[0]?.allowed) return failure('forbidden')
-      // Never look up or return existing buyers. Ordered insert and the tenant/email uniqueness constraint also cover concurrent imports.
+      if (dryRun) {
+        // Preview uses the same whole-tenant import authorization as commit. Return only
+        // statuses for the caller's submitted emails, never an existing contact's fields.
+        const preview = await tx.query<{ email: string; duplicate: boolean }>(
+          `SELECT c.email, EXISTS(SELECT 1 FROM contact WHERE tenant_id=$1::uuid AND email=c.email) AS duplicate
+             FROM jsonb_array_elements_text($2::jsonb) WITH ORDINALITY AS c(email,ord)
+            ORDER BY c.ord`,
+          [session.tenantId, JSON.stringify(batch.contacts.map((contact) => contact.email))],
+        )
+        const rows = preview.rows.map((row) => ({ email: row.email, status: row.duplicate ? 'skipped_duplicate' : 'valid' }))
+        const imported = rows.filter((row) => row.status === 'valid').length
+        return Response.json({ dryRun: true, imported, skipped: batch.total - imported, failed: 0, rows }, { headers })
+      }
+      // Commit never returns existing buyers. The tenant/email uniqueness constraint covers concurrent imports.
       const inserted = await tx.query(
         `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name)
          SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name
