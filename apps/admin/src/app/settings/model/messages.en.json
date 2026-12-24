@@ -217,5 +217,21 @@
         "rule": "Rejected fail-closed by both the pure gateway routing guard and PostgreSQL admission triggers before any payload leaves the platform."
       }
     }
+  },
+  "live": {
+    "subtitle": "Which model each AI task uses in this workspace, and the consent for processing data in mainland China.",
+    "noKey": "The platform has no model configured, so no real model can be called yet.",
+    "tasksTitle": "Model used by each task",
+    "openConsent": "Sign or withdraw consent",
+    "openRouting": "Change models",
+    "backup": "Backup",
+    "notCallable": "This model cannot be called now.",
+    "usedByEditor": "Used by the AI edit in the site editor. With no choice, the platform default model is used.",
+    "notYetUsed": "No AI feature calls a model for this task yet.",
+    "sources": {
+      "choice": "Your choice",
+      "standard": "Platform standard",
+      "none": "No model chosen"
+    }
   }
 }
