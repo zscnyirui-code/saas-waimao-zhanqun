@@ -5,6 +5,7 @@ import type { Db } from '@platform/db'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { computeMerchantTotpCodeAt } from '../../../packages/db-repositories/src/merchant-auth-pg.ts'
 
 const mocks = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
@@ -23,6 +24,7 @@ import {
   normalizeWorkbenchSnapshot,
   toShortEntityRef,
 } from '@/app/quotes/reconcile-dispute/reconcile-dispute-model'
+import { confirmTwoFactorSetup, startTwoFactorSetup } from '@/server/two-factor-pg'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const id = (kind: number, n: number) => `fd00000${kind}-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -33,6 +35,7 @@ const FINANCE = id(2, 2)
 const SALES = id(2, 3)
 const EDITOR = id(2, 4)
 const OWNER_B = id(2, 5)
+const NO_FACTOR = id(2, 6)
 const QUOTE = id(3, 1)
 const PLAN = id(4, 1)
 const PSP = id(5, 1)
@@ -59,7 +62,20 @@ type Body = Record<string, unknown>
 describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
   let tdb: TestDb
   let db: Db
+  let ownerKey = ''
 
+  /** A code is accepted once, so every use moves to the next 30-second window. */
+  const nextCode = (key = ownerKey) => {
+    vi.setSystemTime(Date.now() + 31_000)
+    return computeMerchantTotpCodeAt(key, Date.now())
+  }
+  /** Turns two-factor on the way the settings page does: encrypted secret, verified by a real code. */
+  const enrol = async (userId: string) => {
+    const session = { tenantId: A, userId }
+    const { manualKey } = await startTwoFactorSetup(db, session)
+    await confirmTwoFactorSetup(db, session, 'no-browser-session', nextCode(manualKey))
+    return manualKey
+  }
   const as = (tenantId: string, userId: string) => {
     mocks.session = { tenantId, userId }
   }
@@ -127,6 +143,8 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
   beforeAll(async () => {
     // No payment-provider credentials: the pages must say so instead of pretending.
     for (const key of ['AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'HYPERSWITCH_API_KEY', 'HYPERSWITCH_BASE_URL', 'APP_PROFILE']) vi.stubEnv(key, '')
+    vi.stubEnv('SESSION_SECRET', 'test-only-session-material-0123456789')
+    vi.useFakeTimers({ toFake: ['Date'] })
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
     const milestones = JSON.stringify(REQUESTS.map((_, i) => ({ seq: i + 1, kind: 'CUSTOM', label: `Stage ${i + 1}`, amount_minor: 100_000 })))
@@ -145,12 +163,10 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
         ('${B}','fin-dispute-b','Bravo Lighting','Bravo','MY','lighting','1.0','ACTIVE');
       INSERT INTO user_account (id, email, display_name) VALUES
         ('${OWNER}','owner@fd-a.test','Owner'),('${FINANCE}','finance@fd-a.test','Finance'),('${SALES}','sales@fd-a.test','Sales'),
-        ('${EDITOR}','editor@fd-a.test','Editor'),('${OWNER_B}','owner@fd-b.test','Owner B');
+        ('${EDITOR}','editor@fd-a.test','Editor'),('${NO_FACTOR}','finance2@fd-a.test','Finance 2'),('${OWNER_B}','owner@fd-b.test','Owner B');
       INSERT INTO membership (tenant_id, user_id, role, status) VALUES
         ('${A}','${OWNER}','OWNER','ACTIVE'),('${A}','${FINANCE}','FINANCE','ACTIVE'),('${A}','${SALES}','SALES','ACTIVE'),
-        ('${A}','${EDITOR}','EDITOR','ACTIVE'),('${B}','${OWNER_B}','OWNER','ACTIVE');
-      SET ROLE app_auth; SET app.user_id='${FINANCE}';
-      INSERT INTO auth_factor (user_id, kind, secret_enc, verified_at) VALUES ('${FINANCE}','TOTP',decode('3132333435363738393031323334353637383930','hex'),now());
+        ('${A}','${EDITOR}','EDITOR','ACTIVE'),('${A}','${NO_FACTOR}','FINANCE','ACTIVE'),('${B}','${OWNER_B}','OWNER','ACTIVE');
       SET ROLE app_user; SET app.tenant_id='${A}'; SET app.user_id='${OWNER}';
       INSERT INTO psp_connection (id, tenant_id, provider, adapter, credentials_enc, credential_last4, connected_by)
         VALUES ('${PSP}','${A}','AIRWALLEX','DIRECT',decode(repeat('a1',32),'hex'),'AW99','${OWNER}');
@@ -187,10 +203,13 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
       UPDATE payment_request SET status='DISPUTED' WHERE id='${PSP_DISPUTED}';
       RESET ROLE; RESET app.tenant_id; RESET app.user_id;
     `)
+    ownerKey = await enrol(OWNER)
+    await enrol(FINANCE)
   }, 120_000)
 
   afterAll(async () => {
     vi.unstubAllEnvs()
+    vi.useRealTimers()
     await tdb?.close()
   })
 
@@ -284,14 +303,29 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
         expect((await json(res)).code).toBe('step_up_required')
       }
       as(A, OWNER)
-      for (const bad of [{ amountMinor: '0' }, { reason: ' ' }, { paymentRef: '' }]) expect((await refund('123456', bad)).status).toBe(400)
-      expect((await refund('123456', { amountMinor: '100001' })).status).toBe(409)
+      for (const bad of [{ amountMinor: '0' }, { reason: ' ' }, { paymentRef: '' }]) expect((await refund(nextCode(), bad)).status).toBe(400)
+      expect((await refund(nextCode(), { amountMinor: '100001' })).status).toBe(409)
+      expect(await refundRows(PSP_FINANCE)).toEqual([])
+    })
+
+    it('gives a member without an authenticator the same refusal every time, without counting failed attempts', async () => {
+      // One wrong code from an enrolled member shows that failed attempts are visible to this check.
+      expect((await refund('000000')).status).toBe(428)
+      as(A, NO_FACTOR)
+      const answers = new Set<string>()
+      for (let i = 0; i < 6; i++) {
+        const res = await refund('123456')
+        answers.add(`${res.status} ${await res.text()}`)
+      }
+      expect(answers.size).toBe(1)
+      expect([...answers][0]).toMatch(/^428 .*step_up_required/)
+      expect(await rows('SELECT DISTINCT user_id FROM login_event WHERE event = $1', ['MFA_FAILED'])).toEqual([{ user_id: FINANCE }])
       expect(await refundRows(PSP_FINANCE)).toEqual([])
     })
 
     it('records one refund request, says it has not reached the provider, and does not record it twice', async () => {
       as(A, OWNER)
-      const res = await refund('123456')
+      const res = await refund(nextCode())
       expect([200, 201]).toContain(res.status)
       const receipt = await json(res)
       expect(receipt).toMatchObject({ status: 'awaiting_issuer_receipt', pspGatewayConnected: false })
@@ -303,7 +337,7 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
       expect(payment?.status).toBe('awaiting_issuer_receipt')
       expect(payment?.activeRefundRef).toBe(toShortFinanceRef(String(receipt.refundRef), 'RFD'))
 
-      expect((await refund('123456')).status).toBe(409)
+      expect((await refund(nextCode())).status).toBe(409)
       expect(await refundRows(PSP_FINANCE)).toEqual(stored)
     })
   })
@@ -424,7 +458,7 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
     expect(await refundRows(PSP_QUOTES)).toEqual([])
 
     as(A, OWNER)
-    const res = await refund('123456')
+    const res = await refund(nextCode())
     expect([200, 201]).toContain(res.status)
     const receipt = await json(res)
     expect(receipt.pspGatewayConnected).toBe(false)
@@ -432,7 +466,7 @@ describe('#32 /finance/disputes and #84 /quotes/reconcile-dispute', () => {
     expect(await refundRows(PSP_QUOTES)).toEqual(stored)
     // Money already promised back is no longer offered for refund.
     expect((await snapshot()).refundableOrders.find((item) => item.paymentRequestId === PSP_QUOTES)?.refundableBalanceMinor).toBe(70_000n)
-    expect((await refund('123456')).status).toBe(409)
+    expect((await refund(nextCode())).status).toBe(409)
     expect(await refundRows(PSP_QUOTES)).toEqual(stored)
 
     expect(receipt.confirmationNo).toEqual(expect.stringMatching(/^RF-/))
