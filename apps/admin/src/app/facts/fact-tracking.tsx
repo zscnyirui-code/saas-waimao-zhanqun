@@ -14,14 +14,23 @@ const copy = {
     urgent: '7 天内',
     soon: '30 天内',
     usedBy: (n: number) => (n ? `${n} 处内容在用` : '暂无内容引用'),
+    onSite: (routes: string) => `线上页面还带着它：${routes}。重新发布后撤下。`,
+    willLeave: (routes: string) => `线上页面：${routes}`,
+    republish: '线上页面要重新发布站点后才会更新。',
     title: '使用追踪',
-    detail: '哪些页面草稿、商品价格、文章、帖子和报价引用了哪条事实。事实改了或过期了，受影响的内容排在前面。',
+    detail: '哪些线上页面、页面草稿、产品页、公开价格、文章、帖子和未成交报价用了哪条事实。事实改了或过期了，受影响的内容排在前面。',
     empty: '还没有任何内容引用事实。',
     state: { current: '现行', expired: '已过期，需处理', replaced: '已改，需处理', unusable: '已不可用，需处理' },
-    kind: { page: '页面草稿', price: '商品公开价格', article: '文章', quote: '报价', post: '帖子', reply: '回复草稿' } satisfies Record<
-      FactUse['kind'],
-      string
-    >,
+    kind: {
+      live: '线上页面',
+      page: '页面草稿',
+      product: '产品页（发布时自动带上）',
+      price: '商品公开价格',
+      article: '文章',
+      quote: '报价',
+      post: '帖子草稿',
+      reply: '回复草稿',
+    } satisfies Record<FactUse['kind'], string>,
     newValue: '现行值',
     noNewValue: '还没有确认过的新值：请录入并确认新值，或在编辑器里去掉这处引用。',
     sync: '把页面草稿改用现行值',
@@ -37,14 +46,24 @@ const copy = {
     urgent: 'Within 7 days',
     soon: 'Within 30 days',
     usedBy: (n: number) => (n ? `Used in ${n} place${n === 1 ? '' : 's'}` : 'Not used in any content'),
+    onSite: (routes: string) => `Still on published pages: ${routes}. Publish again to take it down.`,
+    willLeave: (routes: string) => `On published pages: ${routes}`,
+    republish: 'Published pages change only when you publish the site again.',
     title: 'Where facts are used',
-    detail: 'Which page drafts, product prices, articles, posts and quotes use each fact. Content affected by a changed or expired fact comes first.',
+    detail:
+      'Which published pages, page drafts, product pages, public prices, articles, posts and open quotes use each fact. Content affected by a changed or expired fact comes first.',
     empty: 'No content uses a fact yet.',
     state: { current: 'Current', expired: 'Expired, needs attention', replaced: 'Changed, needs attention', unusable: 'Not usable, needs attention' },
-    kind: { page: 'Page draft', price: 'Public product price', article: 'Article', quote: 'Quote', post: 'Post', reply: 'Reply draft' } satisfies Record<
-      FactUse['kind'],
-      string
-    >,
+    kind: {
+      live: 'Published page',
+      page: 'Page draft',
+      product: 'Product page (added on publish)',
+      price: 'Public product price',
+      article: 'Article',
+      quote: 'Quote',
+      post: 'Post draft',
+      reply: 'Reply draft',
+    } satisfies Record<FactUse['kind'], string>,
     newValue: 'Current value',
     noNewValue: 'No confirmed new value yet: add and confirm one, or remove the reference in the editor.',
     sync: 'Switch page drafts to the current value',
@@ -56,7 +75,9 @@ const copy = {
 const card = 'min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
 const pill = 'inline-flex shrink-0 rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium'
 const href: Record<FactUse['kind'], string> = {
+  live: '/site/releases',
   page: '/editor',
+  product: '/products',
   price: '/products',
   article: '/marketing/content-hub',
   quote: '/quotes',
@@ -76,7 +97,7 @@ export function ExpiryReminders({ locale, items }: { locale: 'en' | 'zh-CN'; ite
       <p className="mt-1 text-sm text-ink-muted">{t.remindDetail}</p>
       <ul className="mt-3 divide-y divide-line">
         {items.map((f) => (
-          <li key={f.factId} data-expiring-fact={f.factId} className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:items-center sm:gap-3">
+          <li key={f.factId} data-expiring-fact={f.factId} className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
             <span className={`${pill} self-start ${f.daysLeft <= 7 ? 'bg-danger-soft text-danger' : 'bg-warn-soft text-warn'}`}>
               {f.daysLeft <= 0 ? t.expired : f.daysLeft <= 7 ? t.urgent : t.soon}
             </span>
@@ -84,6 +105,11 @@ export function ExpiryReminders({ locale, items }: { locale: 'en' | 'zh-CN'; ite
             <span className="text-ink-muted tabular-nums">
               {f.validUntil} · {f.daysLeft <= 0 ? t.expired : t.days(f.daysLeft)} · {t.usedBy(f.useCount)}
             </span>
+            {f.liveRoutes.length > 0 && (
+              <p data-expiry-live className={`[overflow-wrap:anywhere] sm:basis-full ${f.daysLeft <= 0 ? 'text-danger' : 'text-ink-muted'}`}>
+                {(f.daysLeft <= 0 ? t.onSite : t.willLeave)(f.liveRoutes.join(', '))}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -138,12 +164,16 @@ export function FactUsageList({ locale, items, canSync }: { locale: 'en' | 'zh-C
               <ul className="space-y-1">
                 {f.uses.map((u) => (
                   <li key={`${u.kind}:${u.id}`}>
-                    <a className="inline-block min-h-6 text-brand underline [overflow-wrap:anywhere]" href={href[u.kind]}>
+                    <a
+                      className="inline-block min-h-6 text-brand underline [overflow-wrap:anywhere]"
+                      href={u.kind === 'quote' ? `/quotes/editor/${u.id}` : href[u.kind]}
+                    >
                       {t.kind[u.kind]}: <bdi>{u.label}</bdi>
                     </a>
                   </li>
                 ))}
               </ul>
+              {f.state !== 'current' && f.uses.some((u) => u.kind === 'live') && <p className="text-ink-muted">{t.republish}</p>}
               {f.state !== 'current' && (
                 <p className="text-ink-muted [overflow-wrap:anywhere]">
                   {f.replacement ? (

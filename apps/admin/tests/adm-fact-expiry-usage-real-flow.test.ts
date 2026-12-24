@@ -2,11 +2,16 @@
 // Real migrations and the `admin` database entry.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readFactTracking, syncFactPages } from '@/server/fact-tracking'
-import { confirmMerchantDraftFact, createMerchantDraftFact } from '@/server/merchant-catalog-ledger'
+import { confirmMerchantDraftFact, createMerchantDraftFact, createMerchantProduct } from '@/server/merchant-catalog-ledger'
+import { createMerchantQuoteDraft, updateMerchantQuoteDraft } from '@/server/merchant-quotes-payments'
 import { createHomeDraft } from '@/server/pages'
+import { saveProductPricing } from '@/server/product-pricing'
+import { duplicateMerchantQuote } from '@/server/quote-list'
+import { listStoredQuotePrices } from '@/server/quote-price-link'
 import type { AdminSession } from '@/server/session'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { createPgDatabaseRepositories } from '../../../packages/db-repositories/src'
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
 
@@ -103,5 +108,89 @@ describe('fact expiry reminders and usage tracking', () => {
       await tx.query('UPDATE fact SET valid_until = $2::date WHERE id = $1', [id, day(0)])
     })
     expect((await readFactTracking(db, as('owner'))).expiring[0]).toMatchObject({ factId: id, daysLeft: 0 })
+  })
+
+  it('lists the published product page, and the open quotes built from a changed public price', async () => {
+    const owner = as('owner')
+    const product = await createMerchantProduct(db, owner, { nameZh: 'Lamp', slug: 'lamp', status: 'ACTIVE' })
+    const spec = await createMerchantDraftFact(db, owner, {
+      subjectType: 'PRODUCT',
+      subjectId: product.id,
+      attributeKey: 'wattage',
+      value: { t: 'number', n: 9 },
+    })
+    await confirmMerchantDraftFact(db, owner, spec.id)
+    const doc = {
+      root: { props: { title: 'Lamp' } },
+      content: [{ type: 'FactoryStats', props: { id: 'specs', title: 'Specs', items: [{ label: 'W', value: { $fact: spec.id } }] } }],
+    }
+    await createPgDatabaseRepositories(db).publishSiteReleaseInDb({
+      ...owner,
+      defaultLocale: 'en',
+      locales: ['en'],
+      specJson: { schemaVersion: '1.0', pages: [], catalogPages: [{ route: '/products/lamp', document: { schemaVersion: 1, locales: { en: doc } } }] },
+      factCheckJson: { ok: true },
+      storagePrefix: `releases/${owner.tenantId}/one/`,
+    })
+
+    const price = (minor: number) =>
+      saveProductPricing(db, owner, product.id, {
+        mode: 'TIERED_PUBLIC',
+        currency: 'USD',
+        tiers: [{ minQty: 10, unitPriceMinor: minor }],
+        rangeMinMinor: null,
+        rangeMaxMinor: null,
+        validUntil: day(60),
+      })
+    await price(500)
+    const [tier] = await listStoredQuotePrices(db, owner)
+    expect(tier).toMatchObject({ productId: product.id, unitPriceMinor: '500', minQty: '10', currency: 'USD' })
+    await expect(listStoredQuotePrices(db, as('viewer'))).rejects.toMatchObject({ code: 'forbidden' })
+    expect(await listStoredQuotePrices(db, as('other'))).toEqual([])
+
+    const line = { productId: product.id, priceTierId: tier?.priceTierId, description: 'Lamp', quantity: '20' }
+    const fromStored = await createMerchantQuoteDraft(db, owner, { currency: 'USD', lines: [{ ...line, unitPriceMinor: '500' }] })
+    await createMerchantQuoteDraft(db, owner, { currency: 'USD', lines: [{ ...line, unitPriceMinor: '450' }] })
+    // saving again without the tier id (the quote editor) keeps where the unchanged price came from
+    await updateMerchantQuoteDraft(db, owner, fromStored.id, {
+      lines: [{ productId: product.id, description: 'Lamp', quantity: '30', unitPriceMinor: '500' }],
+    })
+
+    const read = async () => (await readFactTracking(db, owner)).used
+    const priceFact = (await read()).find((f) => f.attributeKey === 'public_price')
+    expect(priceFact?.uses.filter((u) => u.kind === 'quote').map((u) => u.id)).toEqual([fromStored.id])
+    expect((await read()).find((f) => f.factId === spec.id)?.uses.map((u) => [u.kind, u.label])).toEqual([
+      ['live', '/products/lamp'],
+      ['product', 'Lamp'],
+    ])
+
+    await price(600)
+    const changed = (await read()).find((f) => f.factId === priceFact?.factId)
+    expect(changed).toMatchObject({ state: 'replaced', uses: [{ kind: 'quote', id: fromStored.id }] })
+    expect(changed?.replacement?.value).toContain('6.00')
+    // a copy keeps the old amount and stays listed
+    const copy = await duplicateMerchantQuote(db, owner, fromStored.id)
+    expect(
+      (await read())
+        .find((f) => f.factId === priceFact?.factId)
+        ?.uses.map((u) => u.id)
+        .sort(),
+    ).toEqual([copy.id, fromStored.id].sort())
+    const stored = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (await tx.query<{ price: string }>('SELECT unit_price_minor::text AS price FROM quote_line WHERE quote_id=$1', [fromStored.id])).rows[0]
+    })
+    expect(stored?.price).toBe('500')
+
+    // B2-10: the published page still carries the fact after it expires
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query('UPDATE fact SET valid_until = $2::date WHERE id = $1', [spec.id, day(0)])
+    })
+    expect((await readFactTracking(db, owner)).expiring.find((f) => f.factId === spec.id)).toMatchObject({
+      daysLeft: 0,
+      liveRoutes: ['/products/lamp'],
+    })
+    expect((await readFactTracking(db, as('other'))).used).toEqual([])
   })
 })

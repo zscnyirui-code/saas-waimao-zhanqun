@@ -5,7 +5,7 @@ import { displayFactValue, insertVersion } from './pages'
 import type { AdminSession } from './session'
 
 export interface FactUse {
-  readonly kind: 'page' | 'price' | 'article' | 'quote' | 'post' | 'reply'
+  readonly kind: 'live' | 'page' | 'product' | 'price' | 'article' | 'quote' | 'post' | 'reply'
   readonly id: string
   readonly label: string
 }
@@ -19,8 +19,8 @@ export interface TrackedFact {
 }
 
 export interface FactTracking {
-  /** 30 天内到期与已到期的事实；daysLeft ≤ 0 即已过期 */
-  readonly expiring: readonly (TrackedFact & { readonly daysLeft: number; readonly useCount: number })[]
+  /** 30 天内到期与已到期的事实；daysLeft ≤ 0 即已过期。liveRoutes：线上版本里还带着它的页面 */
+  readonly expiring: readonly (TrackedFact & { readonly daysLeft: number; readonly useCount: number; readonly liveRoutes: readonly string[] })[]
   readonly used: readonly (TrackedFact & {
     readonly state: 'current' | 'expired' | 'replaced' | 'unusable'
     readonly replacement: { readonly factId: string; readonly value: string } | null
@@ -60,6 +60,23 @@ const pagesWithRefs = async (tx: Tx, lock = false) =>
     )
   ).rows
 
+type Spec = Partial<Record<'pages' | 'catalogPages', { route?: string; document?: unknown }[]>>
+
+/** 线上版本存下来的页面（含编译器自动排进产品页的事实） */
+async function publishedRefs(tx: Tx): Promise<{ factId: string; route: string }[]> {
+  const r = await tx.query<{ spec: Spec }>(
+    `SELECT v.spec FROM site s
+       JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id
+       JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+      WHERE s.tenant_id = app_tenant_id()`,
+  )
+  return r.rows.flatMap(({ spec }) =>
+    [...(spec.pages ?? []), ...(spec.catalogPages ?? [])].flatMap((page) =>
+      scanFactRefs(page.document).refs.map((ref) => ({ factId: ref.factId, route: page.route ?? '/' })),
+    ),
+  )
+}
+
 export async function readFactTracking(db: Db, session: AdminSession): Promise<FactTracking> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     if (!(await can(tx, 'fact.manage', 'read'))) throw new AppError('forbidden', 'insufficient permission to read fact ledger')
@@ -72,19 +89,32 @@ export async function readFactTracking(db: Db, session: AdminSession): Promise<F
     for (const page of await pagesWithRefs(tx)) {
       for (const ref of scanFactRefs(page.draft_data).refs) add(ref.factId, { kind: 'page', id: page.id, label: page.route })
     }
+    for (const ref of await publishedRefs(tx)) add(ref.factId, { kind: 'live', id: ref.route, label: ref.route })
     const rows = await tx.query<{ fact_id: string; kind: FactUse['kind']; id: string; label: string }>(
       `SELECT t.fact_id, 'price' AS kind, p.id, p.name_zh AS label
          FROM price_tier t JOIN product p ON p.tenant_id = t.tenant_id AND p.id = t.product_id
         WHERE t.tenant_id = app_tenant_id() AND t.fact_id IS NOT NULL
        UNION ALL
+       -- 编译器把上架产品的已确认参数自动排进它的产品页（merchant-site-compile 的 USABLE_PRODUCT_FACT_SQL）
+       SELECT f.id, 'product', p.id, p.name_zh
+         FROM fact f JOIN product p ON p.tenant_id = f.tenant_id AND p.id = f.subject_id
+        WHERE f.tenant_id = app_tenant_id() AND f.subject_type = 'PRODUCT' AND p.status = 'ACTIVE' AND f.confirmed_by IS NOT NULL
+          AND ${usable('f')} AND NOT (f.attribute_key = 'public_price' AND p.price_display = 'INQUIRY')
+       UNION ALL
        SELECT a.fact_id, 'article', c.id, c.title
          FROM content_article_fact a JOIN content_hub_article c ON c.tenant_id = a.tenant_id AND c.id = a.article_id
         WHERE a.tenant_id = app_tenant_id()
        UNION ALL
-       SELECT t.fact_id, 'quote', q.id, coalesce(q.number, '—')
-         FROM price_tier t JOIN quote_line l ON l.tenant_id = t.tenant_id AND l.price_tier_id = t.id
-         JOIN quote q ON q.tenant_id = l.tenant_id AND q.id = l.quote_id
-        WHERE t.tenant_id = app_tenant_id() AND t.fact_id IS NOT NULL
+       SELECT (l.source_refs #>> '{unitPrice,factId}')::uuid, 'quote', q.id, coalesce(q.number, left(q.id::text, 8))
+         FROM quote_line l JOIN quote q ON q.tenant_id = l.tenant_id AND q.id = l.quote_id
+        WHERE l.tenant_id = app_tenant_id() AND l.source_refs #>> '{unitPrice,factId}' IS NOT NULL
+          AND q.status IN ('DRAFT', 'SENT', 'VIEWED')
+       UNION ALL
+       SELECT a.fact_id, 'post', s.id, s.platform || ' · ' || c.title
+         FROM content_article_fact a
+         JOIN content_article_social_post s ON s.tenant_id = a.tenant_id AND s.article_id = a.article_id
+         JOIN content_hub_article c ON c.tenant_id = a.tenant_id AND c.id = a.article_id
+        WHERE a.tenant_id = app_tenant_id()
        UNION ALL
        SELECT u.fact_id, CASE u.consumer_type WHEN 'QUOTE' THEN 'quote' WHEN 'SOCIAL_POST' THEN 'post' ELSE 'reply' END, u.consumer_id,
               coalesce(q.number, s.topic, left(u.consumer_id::text, 8))
@@ -121,7 +151,8 @@ export async function readFactTracking(db: Db, session: AdminSession): Promise<F
       const expired = f.status === 'EXPIRED' || (f.status === 'CONFIRMED' && f.days_left !== null && f.days_left <= 0)
       const list = [...(uses.get(f.id)?.values() ?? [])]
       if ((f.status === 'CONFIRMED' || f.status === 'EXPIRED') && f.days_left !== null && f.days_left <= 30) {
-        expiring.push({ ...base, daysLeft: expired ? Math.min(f.days_left, 0) : f.days_left, useCount: list.length })
+        const liveRoutes = list.filter((u) => u.kind === 'live').map((u) => u.label)
+        expiring.push({ ...base, daysLeft: expired ? Math.min(f.days_left, 0) : f.days_left, useCount: list.length, liveRoutes })
       }
       if (list.length === 0) continue
       const state = expired ? 'expired' : f.status === 'CONFIRMED' ? 'current' : f.status === 'SUPERSEDED' ? 'replaced' : 'unusable'
