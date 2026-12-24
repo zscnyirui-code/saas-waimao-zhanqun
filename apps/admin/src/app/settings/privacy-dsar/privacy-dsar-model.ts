@@ -35,6 +35,7 @@ export interface DsarRequestRecord {
   readonly createdAtIso: string | null
   readonly updatedAtIso: string | null
   readonly summaryNote: string | null
+  readonly supportReplies: readonly string[]
   readonly statutoryDays: number
   readonly dueAtIso: string | null
   readonly downloadUrl: string | null
@@ -401,6 +402,7 @@ export function normalizeDsarRecord(raw: unknown, indexHint = 0): DsarRequestRec
     createdAtIso: sanitizeIsoTimestamp(raw.createdAt ?? raw.createdAtIso ?? raw.submittedAt),
     updatedAtIso: sanitizeIsoTimestamp(raw.updatedAt ?? raw.updatedAtIso),
     summaryNote: sanitizeText(raw.note ?? raw.summaryNote ?? raw.reason, 400),
+    supportReplies: (Array.isArray(raw.supportReplies) ? raw.supportReplies : []).flatMap((reply) => sanitizeText(reply, 4000) ?? []),
     statutoryDays,
     dueAtIso: sanitizeIsoTimestamp(raw.dueAt ?? raw.dueAtIso ?? raw.statutoryDueAt),
     downloadUrl: sanitizeDownloadUrl(raw.downloadUrl ?? raw.signedDownloadUrl),
