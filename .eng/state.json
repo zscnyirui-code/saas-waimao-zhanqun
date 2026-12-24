@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "66899cf16618879baae3b4c8a518d617c2c37a4aa5efff101b0c0431f2b36d10",
+  "head": "ebcd644b0c2fbe8f5c40b793a6fc03c03f0c236cda60ccf5577173750fc4c7f0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12715,
+  "seq": 12727,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34409,6 +34409,28 @@
       "title": "Batch publish stores the products; the More page opens the help center",
       "updated_at": "2026-12-24T21:28:30.463Z"
     },
+    "ADM-NO-INVENTED-PRICE-LIST": {
+      "accept": "Without a published list or rate the charge answers 409 and writes nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:47.731Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NO-INVENTED-PRICE-LIST",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:48.207Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Never charge from an invented price list; staff record exchange rates",
+      "updated_at": "2026-12-24T23:11:48.207Z"
+    },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
       "attempts": 0,
@@ -36922,6 +36944,50 @@
       "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-RELEASE-ROLLBACK-REAL": {
+      "accept": "#122 rollback serves the earlier version publicly; #123 releases pages load and fit 390 px",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:52.775Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RELEASE-ROLLBACK-REAL",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:53.327Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rolling back a release changes the public site, and console publishing keeps redirects",
+      "updated_at": "2026-12-24T23:11:53.327Z"
+    },
+    "ADM-REPLY-TEMPLATES-RECEIPT": {
+      "accept": "Templates persist and fill the buyer name; each stored inquiry gets one confirmation row; repeats send no second webhook",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:58.506Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:58.882Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reply templates, buyer confirmation email, one webhook per stored inquiry",
+      "updated_at": "2026-12-24T23:11:58.882Z"
+    },
     "ADM-RESPONSE-TIME-WEEKLY-TODOS": {
       "accept": "G2-04 reply-time ranges with win rate match the inquiry rows; G4-02 weekly to-dos match stored counts per role",
       "attempts": 0,
@@ -38032,6 +38098,28 @@
       "status": "ready",
       "title": "Campaign links no longer break referral codes at sign-up",
       "updated_at": "2026-12-24T21:36:03.833Z"
+    },
+    "ADM-SIGNUP-MEMBER-SITE-HOME": {
+      "accept": "#116 a second sign-up creates no second workspace; #119 /site shows the stored address, state and last publish",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:03.425Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:03.778Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Existing members are sent to sign in, and the site page shows real status",
+      "updated_at": "2026-12-24T23:12:03.778Z"
     },
     "ADM-SIGNUP-VERIFY-TENANT": {
       "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
@@ -64975,6 +65063,28 @@
       "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "FIX-CI-LOCKED-ONCE": {
+      "accept": "accept-core skips only the files the locked shards run; agents-ci fails on any needed job that is not success",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:08.351Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CI-LOCKED-ONCE",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:08.708Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run each locked test once per commit and fail the final CI gate when a needed job did not succeed",
+      "updated_at": "2026-12-24T23:12:08.708Z"
+    },
     "FIX-CI-SHARDING-AND-POLICY-LEASE": {
       "accept": "1. verify-locked-tests.mjs 支持 --shard i/N 确定性分片且全分片并集覆盖 100% 锁定测试；2. agents-ci.yml 拆分为 accept-core + locked-tests(3 分片并行) + agents-ci 汇总门禁，保持 required check 名与 timeout-minutes >= 110；3. agents-policy 对已有开放 PR 且同分支持有、无人抢占的过期 Git-v2 租约自动放行（XR 仍严守独立性），不再误拦隔夜或重试中的 PR。",
       "attempts": 0,
@@ -78912,6 +79022,28 @@
       "status_reason": "主线已合入交付（commit fd6d8089d）",
       "title": "平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-AUTOMATION-QUEUE-SLOTS-REAL": {
+      "accept": "GET /api/ops/automation reads stored social_post slot counts, primary domains, active enforcement and revoked-grant eligibility blocks, and uncapped AUTOMATION_RESUME queue items; scheduleResume and executeResume block enforced or revoked-grant tenants while allowing remaining eligible platform/industry resumes",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:13.319Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-AUTOMATION-QUEUE-SLOTS-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:13.712Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue",
+      "updated_at": "2026-12-24T23:12:13.712Z"
     },
     "OPS-BANK-TOPUP-CONFIRM-REAL": {
       "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
