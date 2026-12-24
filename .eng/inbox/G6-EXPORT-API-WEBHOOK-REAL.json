@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-EXPORT-API-WEBHOOK-REAL",
+      "title": "Complete exports, full open API datasets and webhook retry",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G6",
+      "deps": [],
+      "accept": "Downloads and key exports carry every row with usable fields and no cross-tenant rows, a revoked key is refused, a failed webhook delivery is shown as failed and can be sent again"
+    },
+    {
+      "op": "task_note",
+      "id": "G6-EXPORT-API-WEBHOOK-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G6-EXPORT-API-WEBHOOK-REAL",
+      "title": "Complete exports, full open API datasets and webhook retry",
+      "summary": "Data downloads and the read-only API now return every row with contact details, and failed webhook deliveries can be retried."
+    }
+  ]
+}
