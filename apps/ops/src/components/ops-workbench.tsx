@@ -35,7 +35,7 @@ export function OpsConsoleWorkbench({ section, locale, liveData }: { section: Op
       {section === 'model-gateway' ? <ModelGatewayWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'metering' ? <MeteringWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'compliance' ? <ComplianceWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
-      {section === 'knowledge' ? <KnowledgeWorkbench wb={wb} /> : null}
+      {section === 'knowledge' ? <KnowledgeWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'observability' ? <ObservabilityWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'feature-flags' ? <FeatureFlagsWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
       {section === 'staff' ? <StaffWorkbench wb={wb} locale={locale} liveData={liveData} /> : null}
