@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL",
+      "title": "Members without two-factor are not locked out of signing in",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Step-up attempts by a member without a verified authenticator are refused without counting as failed logins; wrong codes of enrolled members still lock"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL",
+      "title": "Members without two-factor are not locked out of signing in",
+      "summary": "Trying a protected action without two-factor set up no longer blocks normal sign-in for 15 minutes."
+    }
+  ]
+}

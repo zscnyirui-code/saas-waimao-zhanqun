@@ -34,6 +34,7 @@ export const patchProductBasicSchema = z.strictObject({
   status: z.enum(['DRAFT', 'ACTIVE', 'DISCONTINUED']).optional(),
   priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
   mainAssetId: z.string().refine(isValidUuid).nullable().optional(),
+  draftNote: z.string().max(500).optional(),
 })
 
 export const createFactDraftSchema = z.strictObject({
@@ -288,16 +289,17 @@ export async function updateMerchantProductBasic(
     )
     const nextRev = revRes.rows[0]?.next_rev ?? 1
     await tx.query(
-      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id, change_note)
        VALUES (
          app_tenant_id(),
          $1::uuid,
          $2::int,
          jsonb_build_object('nameZh', $3::text, 'slug', $4::text, 'status', $5::text, 'modelNo', $6::text),
          'USER',
-         app_user_id()
+         app_user_id(),
+         $7
        )`,
-      [productId, nextRev, nextNameZh, nextSlug, nextStatus, nextModelNo],
+      [productId, nextRev, nextNameZh, nextSlug, nextStatus, nextModelNo, input.draftNote?.trim() || null],
     )
 
     await tx.query(

@@ -127,12 +127,12 @@
 | ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-AUDIT-EXPORTS-REAL | P0 | Step-up verified CSV audit log export for merchant workspace owners and admins | Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400. |
+| ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | P0 | Campaigns and content hub fit a phone screen | At 390 px neither page scrolls sideways after an article is split into posts or a campaign is created; only the campaign table scrolls inside its own box |
 | ADM-CONTENT-BRAND-PERSIST-REAL | P0 | Brand profile and brand archive saves persist | Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing |
+| ADM-CRM-HANDOVER-PRIVACY-REAL | P0 | Customer handover, privacy requests and import failures are stored | Handover from the mobile list, privacy requests and import failure lists persist, respect roles and stay inside the workspace |
 | ADM-FINANCE-DISPUTES-REAL | P0 | Disputes, refunds and bank slips work on stored records | Bank slips, refunds and dispute evidence persist on both finance pages, respect roles, balance and deadline, and stay inside the workspace |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | P0 | Inquiry quarantine, spam, resend and export work on stored records | Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace |
 | ADM-MODEL-CONSENT-REAL | P0 | Owners can sign and withdraw the domestic data-processing consent | The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected |
-| ADM-MODEL-OVERVIEW-CONSENT-REAL | P0 | Model overview shows the real consent status | After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected |
-| ADM-MODEL-ROUTING-REAL | P0 | Model routing saves real choices; one AI consent page | An owner chooses a registered model per task and it survives reload, refusals say why, sales are read-only; /settings/ai/consent opens the one signed consent record |
 
 ### 恢复指令
 
