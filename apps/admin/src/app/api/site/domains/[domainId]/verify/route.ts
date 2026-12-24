@@ -28,9 +28,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ dom
       resolver:
         deps?.dnsResolver !== undefined
           ? deps.dnsResolver
-          : (process.env.SITE_DOMAIN_LIVE_DNS_PROBE ?? '').trim() === '1'
-            ? createNodeDnsSiteDomainResolver()
-            : null,
+          : (process.env.SITE_DOMAIN_LIVE_DNS_PROBE ?? '').trim() === '0'
+            ? null
+            : createNodeDnsSiteDomainResolver(),
       systemDb: deps?.systemDb,
       staticRootDir: deps?.staticRootDir,
       cnameTarget: deps?.cnameTarget,
