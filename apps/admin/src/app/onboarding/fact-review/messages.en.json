@@ -94,7 +94,7 @@
       "login": "Your session has expired. Sign in again to continue confirming candidate facts.",
       "failed": "Fact confirmation request did not complete. This card remains pending; please try again.",
       "invalid_value": "The value does not fit this field (for a number enter digits only). Nothing was saved.",
-      "locked_value": "This draft has checked evidence, so its value cannot be changed. Add a new fact in the Fact Ledger.",
+      "locked_value": "This draft cannot be edited here (it has evidence attached, or its value type is not editable). Add a new fact in the Fact Ledger.",
       "change_failed": "Nothing was saved. Please try again."
     },
     "riskBadges": {

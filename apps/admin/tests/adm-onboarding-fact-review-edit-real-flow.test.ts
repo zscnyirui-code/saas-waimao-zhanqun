@@ -74,6 +74,22 @@ describe('#64 fact review: edit a candidate, then confirm it', () => {
     await tdb?.close()
   })
 
+  it('reads each draft type back the way it was typed', async () => {
+    as('boss')
+    for (const [key, value, typed, next] of [
+      ['lead_time_days', '{"t":"range","min":15,"max":30,"unit":"d"}', '20-25', { t: 'range', min: 20, max: 25, unit: 'd' }],
+      ['export_markets', '{"t":"list","items":["DE","FR"]}', 'DE, IT', { t: 'list', items: ['DE', 'IT'] }],
+    ] as const) {
+      const id = await draft(key, value)
+      expect((await patch(id, typed)).status, key).toBe(200)
+      expect(await stored(id)).toEqual({ value: next, status: 'DRAFT' })
+      const items = (await (await list(new Request(`${ORIGIN}/api/merchant/facts`))).json()).items as { id: string; editableText: string }[]
+      const read = items.find((item) => item.id === id)?.editableText ?? ''
+      expect((await patch(id, read)).status, `${key} round trip`).toBe(200)
+      expect(await stored(id)).toEqual({ value: next, status: 'DRAFT' })
+    }
+  })
+
   it('stores the corrected value, for a permitted member of that workspace only', async () => {
     const id = await draft('employee_count', '{"t":"number","n":40}')
     for (const [name, code] of [
@@ -93,7 +109,7 @@ describe('#64 fact review: edit a candidate, then confirm it', () => {
     expect((await patch(id, 'about forty')).status).toBe(400)
     expect((await patch(id, '1,045')).status).toBe(200)
     expect(await stored(id)).toEqual({ value: { t: 'number', n: 1045 }, status: 'DRAFT' })
-    expect(await sql("SELECT 1 FROM audit_log WHERE action = 'fact.edit'")).toHaveLength(1)
+    expect(await sql("SELECT 1 FROM audit_log WHERE action = 'fact.edit' AND target_id = $1", [id])).toHaveLength(1)
 
     const ok = await confirm(
       new Request(`${ORIGIN}/api/merchant/facts/${id}/confirm`, {

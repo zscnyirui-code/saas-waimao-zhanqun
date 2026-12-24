@@ -543,10 +543,10 @@ export function FactSwipeReviewDeck({
                 type="button"
                 variant="outline"
                 data-deck-action="edit"
-                disabled={confirmBusy}
+                disabled={confirmBusy || activeCard.editableText === null}
                 className="min-h-11"
                 onClick={() => {
-                  setDraftValue(activeCard.valueText)
+                  setDraftValue(activeCard.editableText ?? '')
                   setOpen({ ref: activeCard.displayRef, mode: 'edit' })
                 }}
               >

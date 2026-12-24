@@ -185,8 +185,8 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
       if (res.status === 400) return fail('invalid_value')
       if (res.status === 409) return fail('locked_value')
       if (!res.ok) return fail('change_failed')
-      const body = (await res.json().catch(() => null)) as { valueDisplay?: string } | null
-      const patch = body?.valueDisplay === undefined ? change : { ...change, valueDisplay: body.valueDisplay }
+      const body = (await res.json().catch(() => null)) as { valueDisplay?: string; editableText?: string | null } | null
+      const patch = body?.valueDisplay === undefined ? change : { ...change, valueDisplay: body.valueDisplay, editableText: body.editableText }
       setSnapshot((prev) => (prev ? { ...prev, items: prev.items.map((item) => (item.id === card.factId ? { ...item, ...patch } : item)) } : prev))
       setStatusAnnouncement(done)
       return true
