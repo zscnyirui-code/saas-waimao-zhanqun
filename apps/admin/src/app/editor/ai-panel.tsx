@@ -66,7 +66,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'gateway_error'
           ? t('aiFallbackGatewayError')
-          : t('aiFallbackMissingKeyMode')
+          : proposal.fallbackReason === 'model_not_allowed'
+            ? t('aiFallbackModelNotAllowed')
+            : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
