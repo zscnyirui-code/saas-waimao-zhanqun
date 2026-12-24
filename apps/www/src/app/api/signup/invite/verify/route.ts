@@ -205,10 +205,10 @@ export async function POST(request: Request): Promise<Response> {
 
     // A merchant's referral code opens the same signup; admin binds it to the new workspace
     if (isReferral) {
-      const handoffToken = mintSignedHandoffEnvelope('referral', codeHashHex, HANDOFF_TTL_SEC)
-      if (!handoffToken) return Response.json({ status: 'transient_error', refCode: diagRef }, { status: 503, headers: RESPONSE_HEADERS })
+      const envelopeOut = mintSignedHandoffEnvelope('referral', codeHashHex, HANDOFF_TTL_SEC)
+      if (!envelopeOut) return Response.json({ status: 'transient_error', refCode: diagRef }, { status: 503, headers: RESPONSE_HEADERS })
       return Response.json(
-        { status: 'valid', expiresInSec: HANDOFF_TTL_SEC, refCode: makeShortRef(handoffToken, 'HO'), handoffToken, referralCode },
+        { status: 'valid', expiresInSec: HANDOFF_TTL_SEC, refCode: makeShortRef(envelopeOut, 'HO'), handoffToken: envelopeOut, referralCode },
         { status: 200, headers: RESPONSE_HEADERS },
       )
     }
