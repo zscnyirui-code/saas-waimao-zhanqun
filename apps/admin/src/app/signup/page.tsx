@@ -2,6 +2,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { getLocale } from 'next-intl/server'
 import { mayShowCodeOnPage } from '@/server/on-page-code'
 import { currentSession } from '@/server/session'
+import { loadEffectiveLegalDocsViaRpc } from '@/server/signup-pg'
 import { isVerificationMailConfigured } from '@/server/verification-mail'
 import { parseSignupHandoffParams } from './signup-model'
 import { SignupWorkbench } from './signup-workbench'
@@ -9,7 +10,12 @@ import { SignupWorkbench } from './signup-workbench'
 export const dynamic = 'force-dynamic'
 
 export default async function SignupPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
-  const [session, rawLocale, resolvedSearchParams] = await Promise.all([currentSession(), getLocale(), searchParams ?? Promise.resolve(undefined)])
+  const [session, rawLocale, resolvedSearchParams, legalDocs] = await Promise.all([
+    currentSession(),
+    getLocale(),
+    searchParams ?? Promise.resolve(undefined),
+    loadEffectiveLegalDocsViaRpc(),
+  ])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const handoff = parseSignupHandoffParams(resolvedSearchParams)
   const mailTransportMode = (await mayShowCodeOnPage()) ? 'local_dev' : isVerificationMailConfigured() ? 'connected' : 'production_unconfigured'
@@ -18,7 +24,14 @@ export default async function SignupPage({ searchParams }: { searchParams?: Prom
 
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-10">
-      <SignupWorkbench locale={locale} handoff={handoff} mailTransportMode={mailTransportMode} siteDomain={siteDomain} hasSession={Boolean(session)} />
+      <SignupWorkbench
+        locale={locale}
+        handoff={handoff}
+        mailTransportMode={mailTransportMode}
+        siteDomain={siteDomain}
+        hasSession={Boolean(session)}
+        initialLegalLedger={legalDocs ?? undefined}
+      />
     </main>
   )
 }
