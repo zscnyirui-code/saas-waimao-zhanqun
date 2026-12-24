@@ -1,5 +1,6 @@
 // 商户审计日志与高敏导出二次验证（UI-MB-08）纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { isAuditCalendarDate } from './audit-calendar-date'
 import type zhMessages from './messages.zh-CN.json'
 
 export type AuditLogMessages = typeof zhMessages
@@ -59,7 +60,6 @@ export const DEFAULT_AUDIT_FILTERS: AuditFilterState = {
 
 const UUID_SINGLE_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
-const ISO_DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/
 const SAFE_SHORT_OBJ_CODE_RE = /^OBJ-[A-Z0-9]{6}$/
 const SAFE_SHORT_EXP_CODE_RE = /^EXP-[A-Z0-9]{6}$/
 
@@ -177,8 +177,8 @@ export function hasActiveAuditFilters(filters: AuditFilterState): boolean {
 export function isAuditDateRangeValid(filters: Pick<AuditFilterState, 'dateFrom' | 'dateTo'>): boolean {
   const from = filters.dateFrom.trim()
   const to = filters.dateTo.trim()
-  if (from && !ISO_DATE_ONLY_RE.test(from)) return false
-  if (to && !ISO_DATE_ONLY_RE.test(to)) return false
+  if (from && !isAuditCalendarDate(from)) return false
+  if (to && !isAuditCalendarDate(to)) return false
   if (from && to && from > to) return false
   return true
 }
@@ -191,8 +191,8 @@ export function buildAuditEventsUrl(filters: AuditFilterState): string {
 
   if (actor) params.set('actor', actor)
   if (filters.category !== 'ALL') params.set('category', filters.category)
-  if (from && ISO_DATE_ONLY_RE.test(from)) params.set('from', from)
-  if (to && ISO_DATE_ONLY_RE.test(to)) params.set('to', to)
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
 
   const qs = params.toString()
   return qs ? `/api/audit/events?${qs}` : '/api/audit/events'
