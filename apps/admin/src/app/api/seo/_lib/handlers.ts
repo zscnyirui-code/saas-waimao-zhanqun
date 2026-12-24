@@ -3,6 +3,7 @@
 import { publicUrl } from '@platform/access-gate'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { livePageMetaPatchSchema, updateLivePageMeta } from './live-page-meta'
 import {
   createSiteRedirect,
   deleteSiteRedirect,
@@ -66,6 +67,11 @@ export async function handleWritePageMeta(request: Request, explicitPageId?: str
   try {
     const auth = await requireJsonMutationSession(request, { maxBytes: 16_384, allowQuery: !explicitPageId })
     if (auth instanceof Response) return auth
+
+    if (explicitPageId && isValidUuid(explicitPageId)) {
+      const livePatch = livePageMetaPatchSchema.safeParse(auth.body)
+      if (livePatch.success) return jsonOk(await updateLivePageMeta(await getDb(), auth.session, explicitPageId, livePatch.data))
+    }
 
     const parsed = pageMetaPatchSchema.safeParse(auth.body)
     if (!parsed.success) {

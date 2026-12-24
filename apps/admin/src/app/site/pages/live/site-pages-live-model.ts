@@ -237,7 +237,7 @@ function normalizeSinglePageRow(raw: unknown, index: number): NormalizedSitePage
         : rawMeta?.allowIndex === false || raw.allowIndex === false
 
   const rawVersion = raw.version ?? raw.draftVersion
-  const version = typeof rawVersion === 'number' && Number.isInteger(rawVersion) && rawVersion >= 1 ? rawVersion : 1
+  const version = typeof rawVersion === 'number' && Number.isInteger(rawVersion) && rawVersion >= 0 ? rawVersion : 1
   const pageType = redactRawUuids(String(raw.pageType ?? 'CUSTOM').trim() || 'CUSTOM', 'PG')
   const locales = normalizeLocaleBadges(raw.locales ?? raw.localeCoverage)
   const updatedAtUtc = formatUtcTimestamp(typeof raw.updatedAt === 'string' ? raw.updatedAt : typeof raw.updatedAtIso === 'string' ? raw.updatedAtIso : null)

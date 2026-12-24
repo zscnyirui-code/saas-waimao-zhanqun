@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {"op":"task_add","id":"TRACK2-120-PAGE-META-VERSION","title":"Wire live page metadata inventory and versioned draft save","kind":"fix","priority":"P0","accept":"Real tenant page title/meta/version list, versioned save and exact reload, stale and foreign page rejected, durable same-tenant draft/version; no publish."},
+    {"op":"task_note","id":"TRACK2-120-PAGE-META-VERSION","text":"Track2 #120 only. Local RED: real stored title/meta/image/version omitted, UI fallback Home/v1 instead of actual v3; valid versioned body rejected by legacy schema. Distinct versioned handler updates canonical default-locale root, validates tenant-owned image reference, locks version, appends real page_version preserving content/other locale; same tenant listing real fields and version including v0. Cross-tenant, viewer, stale, invalid asset/unsafe refs rejected; old SEO contract unchanged. 3 suites/22 tests pass, typecheck, lock and secret scan. No migration/publish/config; live acceptance pending, draft held."},
+    {"op":"changelog","date":"2026-12-24","task":"TRACK2-120-PAGE-META-VERSION","title":"Persist page metadata with optimistic version guard","summary":"Return real draft metadata and version, accept the existing live workbench command, validate assets and append the durable page version in the tenant transaction."}
+  ]
+}
