@@ -3,7 +3,6 @@
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, paymentUnavailable } from '@/server/payment-sandbox'
-import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -45,20 +44,7 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
     })
     if (result === 'unavailable') return paymentUnavailable()
     if (!result) return jsonFailure('not_found')
-    if (!result.alreadyConfirmed && result.status === 'succeeded') {
-      fireAndForgetTenantWebhookEvent({
-        db,
-        session,
-        eventType: 'payment.received',
-        payload: {
-          source: 'WALLET_SANDBOX_TOPUP',
-          paymentId,
-          topupId: result.topupId,
-          status: result.status,
-          settledAt: result.settledAt,
-        },
-      })
-    }
+    // Synthetic credits must never emit ordinary payment.received to real merchant integrations.
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)
