@@ -7,7 +7,6 @@ import type { ReconciliationSnapshotInput, RefundRecordInput } from '@/app/quote
 import { hasExternalPspGatewayCredentials } from '@/server/payment-request-detail-api'
 import type { AdminSession } from '@/server/session'
 
-const asMember = (session: AdminSession) => ({ ...session, actor: 'MEMBER' as const })
 
 export async function assertReconcileRole(tx: Tx): Promise<{ role: string; canRefund: boolean }> {
   const res = await tx.query<{ role: string | null; allowed: boolean; can_refund: boolean }>(
@@ -140,7 +139,7 @@ interface TransactionRow {
 }
 
 export async function readReconciliationLedger(db: Db, session: AdminSession, sandboxLabel: string): Promise<ReconciliationSnapshotInput> {
-  return db.asTenant({ ...asMember(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { role, canRefund } = await assertReconcileRole(tx)
     const psp = await tx.query<{ provider: string }>(
       `SELECT c.provider FROM psp_connection c
@@ -267,7 +266,7 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
 
 /** What a manual match of this payment would record: the chosen slip's amount, or else everything still unpaid. */
 export async function readMatchAmount(db: Db, session: AdminSession, paymentRequestId: string, slipId: string | null): Promise<string> {
-  return db.asTenant({ ...asMember(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await assertReconcileRole(tx)
     const res = await tx.query<{ amount_minor: string }>(
       `SELECT coalesce(
