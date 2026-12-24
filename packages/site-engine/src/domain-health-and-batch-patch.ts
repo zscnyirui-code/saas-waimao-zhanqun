@@ -136,9 +136,8 @@ function containsDangerousMarkup(value: unknown): boolean {
       for (const item of cur) stack.push(item)
       continue
     }
-    for (const val of Object.values(cur)) {
-      stack.push(val)
-    }
+    // Object.keys 比 Object.values 快得多，几十万个小对象的值上差别明显
+    for (const k of Object.keys(cur)) stack.push((cur as Record<string, unknown>)[k])
   }
   return false
 }

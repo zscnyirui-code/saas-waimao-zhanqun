@@ -82,8 +82,9 @@ jobs:
       - name: 锁定测试执行核验（分片 ${{ matrix.shard }}/3）
         env:
           ACCEPT_LOCKED_CONCURRENCY: '1'
-          # 4 个作业同时跑在 16 核上：每片 4 个测试进程时限时测试超时过（首轮实测），取 3 个
-          VITEST_MAX_WORKERS: '3'
+          # 3 个分片和 accept-core（8 个）同时跑在 16 线程上：每片取 2 个，合计 14 个测试进程，不超过线程数。
+          # 每片 3 个（合计 17 个）时，整套重放迁移的测试钩子超过 10 秒（首轮实测）；分片约 20 分钟，上限 60 分钟
+          VITEST_MAX_WORKERS: '2'
         run: node tools/accept/verify-locked-tests.mjs --skip-tools-node --shard ${{ matrix.shard }}/3
 
   agents-ci:
