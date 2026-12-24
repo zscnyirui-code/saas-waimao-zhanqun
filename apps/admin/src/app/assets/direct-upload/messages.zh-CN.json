@@ -43,6 +43,9 @@
     "licensed_stock": "授权图库"
   },
   "queue": {
+    "duplicateKept": "该文件已在素材库中，没有新增记录；沿用最初的文件名和分组。",
+    "duplicateMarkedAi": "该文件已在素材库中，现已标记为 AI 生成；沿用最初的文件名和分组。",
+    "inUseConflict": "该文件已在素材库中且正用作产品主图或证书图，不能改记为 AI 生成。未做任何改动。",
     "title": "直传进度与入库队列",
     "summary": "共 {total} 项 · 已入库 {ingested} 项 · 传输中 {uploading} 项 · 失败 {failed} 项",
     "retryAllFailedAction": "仅重试全部失败项",

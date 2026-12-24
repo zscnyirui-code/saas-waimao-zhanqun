@@ -43,6 +43,9 @@
     "licensed_stock": "Licensed stock"
   },
   "queue": {
+    "duplicateKept": "This file was already in the library; nothing new was added. It keeps its first name and group.",
+    "duplicateMarkedAi": "This file was already in the library; it is now marked as AI-generated. It keeps its first name and group.",
+    "inUseConflict": "This file is already in the library and is in use as a product main photo or certificate image, so it cannot be re-declared as AI-generated. Nothing was changed.",
     "title": "Direct Upload Progress & Ingestion Queue",
     "summary": "{total} total · {ingested} ingested · {uploading} uploading · {failed} failed",
     "retryAllFailedAction": "Retry failed items only",

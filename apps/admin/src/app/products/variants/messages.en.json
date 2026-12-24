@@ -172,7 +172,7 @@
         "dateCalendar": "This calendar date does not exist (check month length or leap-year February days)."
       },
       "feedback": {
-        "savedLive": "Live public price and validity policy updated.",
+        "savedLive": "Price saved. Buyers see it after the next site publish.",
         "savedSample": "Updated price and validity state in the active baseline session; inspect the buyer output preview below. This is a sample preview: nothing was saved to any of your products.",
         "degradedUnconnected": "Backend price validity write endpoint is not connected yet (HTTP 404 / 501). Your inputs are retained in this workbench session without faking database persistence.",
         "saveFailed": "Failed to save price validity policy. Your entered values have been preserved for retry.",

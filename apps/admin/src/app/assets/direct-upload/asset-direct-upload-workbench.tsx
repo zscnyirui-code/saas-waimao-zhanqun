@@ -54,6 +54,9 @@ interface DirectUploadQueueItem {
   readonly progress: number
   readonly preflightError?: DirectFilePreflightErrorCode
   readonly ingestedAsset?: NormalizedDirectCatalogAsset
+  /** 服务器说这份内容早已在库里 */
+  readonly duplicate?: 'kept' | 'marked_ai'
+  readonly inUseConflict?: boolean
 }
 
 type SlotGuardBannerState =
@@ -257,7 +260,8 @@ export function AssetDirectUploadWorkbench({
         return false
       }
 
-      updateQueueItem(item.queueId, { status: 'uploading', progress: 25 })
+      updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false })
+      let duplicate: DirectUploadQueueItem['duplicate']
 
       try {
         const createRes = await fetch(DIRECT_ASSET_UPLOAD_ENDPOINTS.createUpload, {
@@ -309,9 +313,11 @@ export function AssetDirectUploadWorkbench({
             body: item.file,
           })
           if (!putRes.ok) {
-            updateQueueItem(item.queueId, { status: 'failed', progress: 0 })
+            updateQueueItem(item.queueId, { status: 'failed', progress: 0, inUseConflict: putRes.status === 409 })
             return false
           }
+          const stored = (await safeReadJson(putRes)) as { duplicate?: boolean; markedAi?: boolean } | null
+          if (stored?.duplicate) duplicate = stored.markedAi ? 'marked_ai' : 'kept'
         }
 
         if (presigned.completeUrl) {
@@ -331,6 +337,7 @@ export function AssetDirectUploadWorkbench({
           status: 'ingested',
           progress: 100,
           ingestedAsset: presigned.asset,
+          duplicate,
         })
         return true
       } catch {
@@ -753,10 +760,18 @@ export function AssetDirectUploadWorkbench({
                           ) : null}
 
                           {entry.status === 'ingested' && entry.ingestedAsset ? (
-                            <p className="text-xs text-ok">{formatTemplate(copy.queue.ingestedMeta, { shortRef: entry.ingestedAsset.shortRef })}</p>
+                            <p data-upload-duplicate={entry.duplicate} className={cn('text-xs', entry.duplicate ? 'text-warn' : 'text-ok')}>
+                              {entry.duplicate === 'marked_ai'
+                                ? copy.queue.duplicateMarkedAi
+                                : entry.duplicate === 'kept'
+                                  ? copy.queue.duplicateKept
+                                  : formatTemplate(copy.queue.ingestedMeta, { shortRef: entry.ingestedAsset.shortRef })}
+                            </p>
                           ) : null}
 
-                          {entry.status === 'failed' ? <p className="text-xs text-danger">{copy.queue.failedReason}</p> : null}
+                          {entry.status === 'failed' ? (
+                            <p className="text-xs text-danger">{entry.inUseConflict ? copy.queue.inUseConflict : copy.queue.failedReason}</p>
+                          ) : null}
 
                           {entry.status === 'rejected' && entry.preflightError ? (
                             <p className="text-xs text-danger">{formatTemplate(copy.uploader.validation[entry.preflightError], { maxSize: maxFormatted })}</p>

@@ -113,6 +113,24 @@ async function writeAtomicDiskFile(rootDir: string, targetFile: string, body: Ui
   await rename(tmpFile, targetFile)
 }
 
+/** 只落盘、不在进程内存里留副本的写入；路径与元数据同下面的镜像存储，读取走它的磁盘回落。 */
+export async function writeStorefrontObjectToDisk(
+  staticRootDir: string,
+  input: { readonly tenantId: string; readonly path: string; readonly body: Uint8Array; readonly contentType: string },
+): Promise<void> {
+  const root = path.resolve(staticRootDir)
+  const objFile = path.resolve(root, 'objects', ...input.path.split('/').filter(Boolean))
+  const meta: StoredObjectMeta = {
+    key: `${input.tenantId}/${input.path}`,
+    tenantId: input.tenantId,
+    sizeBytes: input.body.byteLength,
+    sha256: createHash('sha256').update(input.body).digest('hex'),
+    contentType: input.contentType,
+  }
+  await writeAtomicDiskFile(root, objFile, input.body)
+  await writeAtomicDiskFile(root, `${objFile}.__meta__.json`, JSON.stringify(meta))
+}
+
 function createDiskMirroredStorage(base: ObjectStorageAdapter, staticRootDir: string): ObjectStorageAdapter {
   const root = path.resolve(staticRootDir)
   const objectFileOf = (objectPath: string): string => path.resolve(root, 'objects', ...objectPath.replace(/^\/+/, '').split('/').filter(Boolean))
@@ -1180,7 +1198,14 @@ const USABLE_FACT_EVIDENCE_SQL = `EXISTS (
     )
 )`
 
+// 价格事实（attribute_key = public_price）在产品或整个工作区设为“询价”时不得进入任何公开内容
+const PRICE_FACT_SHOWN_SQL = `NOT (f.attribute_key = 'public_price' AND (
+  EXISTS (SELECT 1 FROM product_setting ps WHERE ps.tenant_id = f.tenant_id AND ps.price_display = 'INQUIRY')
+  OR EXISTS (SELECT 1 FROM product pp WHERE pp.tenant_id = f.tenant_id AND pp.id = f.subject_id AND pp.price_display = 'INQUIRY')
+))`
+
 const USABLE_PRODUCT_FACT_SQL = `f.status = 'CONFIRMED'
+  AND ${PRICE_FACT_SHOWN_SQL}
   AND f.confirmed_by IS NOT NULL
   AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
   AND (f.risk_level <> 'HIGH' OR ${USABLE_FACT_EVIDENCE_SQL})`
@@ -1692,6 +1717,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
            ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
          WHERE f.tenant_id = $1::uuid
            AND f.status = 'CONFIRMED'
+           AND ${PRICE_FACT_SHOWN_SQL}
            AND f.confirmed_by IS NOT NULL
            AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
            AND (

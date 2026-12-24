@@ -10,7 +10,7 @@ import {
   validateDirectUploadFile,
 } from '@/app/assets/direct-upload/asset-direct-upload-model'
 import { readLogoImage } from '@/server/brand-store'
-import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export const MAX_UPLOAD_BYTES = DEFAULT_DIRECT_UPLOAD_MAX_BYTES
@@ -37,10 +37,8 @@ export function isSupportedUpload(meta: UploadMeta): boolean {
   return check.ok && check.normalizedMime === meta.mimeType && meta.mimeType !== 'image/svg+xml'
 }
 
-export const uploadStorage = () => {
-  const bundle = getDefaultStorefrontPublishBundle()
-  return bundle?.staticRootDir ? bundle.storage : null
-}
+/** The configured storage directory, or null when storage is not connected. */
+export const uploadRoot = () => getDefaultStorefrontPublishBundle()?.staticRootDir ?? null
 
 async function canWrite(tx: Queryable): Promise<boolean> {
   const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
@@ -61,19 +59,35 @@ function inspect(bytes: Uint8Array, mimeType: string): { ext: string; width: num
   return image && image.mime === mimeType ? image : null
 }
 
+async function markAsAiGenerated(tx: Queryable, sha256: string): Promise<boolean> {
+  try {
+    const res = await tx.query(
+      `UPDATE asset SET origin = 'AI_GENERATED', ai_model = coalesce(ai_model, 'not stated'), is_factual_depiction = false
+        WHERE tenant_id = app_tenant_id() AND sha256 = $1 AND origin IN ('UPLOADED', 'LICENSED_STOCK') RETURNING id`,
+      [sha256],
+    )
+    return res.rows.length > 0
+  } catch (error) {
+    // 正在用作产品主图或证书图的素材，数据库不许改成非实拍
+    if ((error as { code?: unknown }).code === '23514') throw new AppError('conflict', 'asset is in use as a factual photo')
+    throw error
+  }
+}
+
 /** Stores the file once per workspace and content. Returns null when the bytes are not the declared type. */
 export async function storeUpload(
   db: Db,
   session: AdminSession,
-  storage: NonNullable<ReturnType<typeof uploadStorage>>,
+  root: string,
   meta: UploadMeta,
   bytes: Uint8Array,
-): Promise<{ duplicate: boolean } | null> {
+): Promise<{ duplicate: boolean; markedAi?: boolean } | null> {
   const file = inspect(bytes, meta.mimeType)
   if (!file) return null
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const key = `assets/${session.tenantId}/${sha256}.${file.ext}`
-  await storage.putObject({ tenantId: session.tenantId, path: key, body: bytes, contentType: meta.mimeType })
+  // 直接落盘：适配器的 putObject 会把每个对象永久留在进程内存里
+  await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key, body: bytes, contentType: meta.mimeType })
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to upload assets')
@@ -83,7 +97,9 @@ export async function storeUpload(
       [sha256],
     )
     const found = existing.rows[0]
-    if (found?.source_file_id) return { duplicate: true }
+    // 只会把“实拍/授权”改成 AI 生成，绝不反向
+    const markedAi = found && meta.originKind === 'ai_generated' ? await markAsAiGenerated(tx, sha256) : false
+    if (found?.source_file_id) return { duplicate: true, markedAi }
 
     await tx.query(
       `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)
@@ -94,7 +110,7 @@ export async function storeUpload(
     const sourceId = source.rows[0]?.id
     if (found) {
       await tx.query(`UPDATE asset SET source_file_id = $2::uuid WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [found.id, sourceId])
-      return { duplicate: true }
+      return { duplicate: true, markedAi }
     }
     const origin = ORIGIN[meta.originKind]
     await tx.query(

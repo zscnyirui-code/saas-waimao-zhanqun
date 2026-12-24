@@ -1,7 +1,7 @@
 // POST 登记一个待传文件并返回本路由的 PUT 地址；PUT 收原始字节，按字节核对类型与大小后入库。
 import { publicUrl } from '@platform/access-gate'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
-import { assertCanUpload, isSupportedUpload, MAX_UPLOAD_BYTES, storeUpload, type UploadMeta, uploadMetaSchema, uploadStorage } from '@/server/asset-upload'
+import { assertCanUpload, isSupportedUpload, MAX_UPLOAD_BYTES, storeUpload, type UploadMeta, uploadMetaSchema, uploadRoot } from '@/server/asset-upload'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<Response> {
     const refused = refusal(parsed.data)
     if (refused) return refused
     await assertCanUpload(await getDb(), auth.session)
-    if (!uploadStorage()) return storageUnconnected()
+    if (!uploadRoot()) return storageUnconnected()
     const meta = parsed.data
     const query = new URLSearchParams({ ...meta, sizeBytes: String(meta.sizeBytes) })
     return jsonOk({ uploadUrl: `${ROUTE}?${query}`, uploadMethod: 'PUT', uploadHeaders: { 'content-type': meta.mimeType }, completeUrl: null }, 201)
@@ -65,12 +65,12 @@ export async function PUT(request: Request): Promise<Response> {
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== meta.mimeType) return jsonFailure('invalid_input', 415)
     const db = await getDb()
     await assertCanUpload(db, session)
-    const storage = uploadStorage()
-    if (!storage) return storageUnconnected()
+    const root = uploadRoot()
+    if (!root) return storageUnconnected()
     const bytes = await readLimited(request)
     if (!bytes) return jsonFailure('invalid_input', 413)
     if (bytes.byteLength !== meta.sizeBytes) return jsonFailure('invalid_input')
-    const stored = await storeUpload(db, session, storage, meta, bytes)
+    const stored = await storeUpload(db, session, root, meta, bytes)
     return stored ? jsonOk(stored, stored.duplicate ? 200 : 201) : jsonFailure('invalid_input', 415)
   } catch (error) {
     return mapRouteError(error)
