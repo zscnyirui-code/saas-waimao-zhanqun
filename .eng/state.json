@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0b8e64b21f703e98bab9d1c08b227362cf16850d4312d138019e6c4508e4dda9",
+  "head": "0a2f4789df908c9ac51b27684e0974b5a165304211935e44f41e3c9a788ff1d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12635,
+  "seq": 12647,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29141,6 +29141,28 @@
       "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-CUSTOMER-LIST-REAL": {
+      "accept": "Saved contacts are listed on /customers and Add customer stores a contact",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:44:13.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CUSTOMER-LIST-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:44:13.822Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The customers page lists saved contacts and adds new ones",
+      "updated_at": "2026-12-24T20:44:13.822Z"
+    },
     "ADM-CUSTOMERS-CRM-LIVE": {
       "accept": "在独占路径 apps/admin/src/components/desktop/sales-customers.tsx、apps/admin/src/app/customers/page.tsx、apps/admin/src/app/customers/customers-crm-model.ts 与 apps/admin/tests/adm-customers-crm-live.test.ts 内交付 UI-DK-03 客户工作台实时闭环：新增受控实时模式 liveCrm（/customers/page.tsx 默认开启，直接挂载工作台的既有锁测默认 false 确保 100% 零破坏所有 adm-crm-* 与 adm-desk-sales 锁测），直连 GET /api/crm/deals/due-followups 与 GET /api/crm/deals/edit-baselines（cache: 'no-store'）完成加载骨架、BigInt 精确汇总、空态及 401/403/500 诚实告警与一键重试；客户详情抽屉补齐 /customers/follow-ups、/customers/open-deals、/customers/import、/customers/reschedule 深链入口，并提供原生 <dialog> 隐私数据导出（结构化 JSON 预览与导出回执）与需精确匹配确认词的隐私删除拦截（后端未接删除接口时诚实降级并记录审计回执，绝不伪造永久擦除数据库）；Tokens v2 零硬编码色值、全控件 min-h-11、390px/1440px 零溢出、中英双语零混排。",
       "attempts": 0,
@@ -31050,6 +31072,28 @@
       "status_reason": "主线已合入交付（commit bb1991011）",
       "title": "资料与事实抽屉关闭后键盘焦点回到本次实际入口",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-FACT-EDIT-REJECT-REAL": {
+      "accept": "A draft fact can be corrected or rejected on both review screens, survives a reload, and shows its stored source.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:34:06.909Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT-EDIT-REJECT-REAL",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:34:07.185Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Owners can edit and reject extracted facts and see their source",
+      "updated_at": "2026-12-24T20:34:07.185Z"
     },
     "ADM-FACT-EVIDENCE-RECEIPT-COPY": {
       "accept": "仅澄清 /facts/adjudicate 的中英文提示：证书或单证编号是操作者本次输入、用于本次界面核对；已有回执核验的是对应事实的确认状态，并未回读、验证或持久化本次输入的编号关联。保留回执显示原有脱敏编号、客户端必填与格式检查、服务端已有证据和有效期门禁、空对象 POST、随后 GET、各裁决结果及现有测试锁。不得将此澄清表述为台账没有其他已验证证据。独立事前锁测以隔离组件和合成数据核对两种语言的表单、弹窗和回执文字，保留正常已确认状态提示；不改接口、权限、数据存储、证据绑定或真实业务记录，不部署。",
@@ -33979,6 +34023,28 @@
       "title": "Model overview shows the real consent status",
       "updated_at": "2026-12-24T11:11:37.781Z"
     },
+    "ADM-MODEL-OVERVIEW-REAL": {
+      "accept": "With a database the page shows the stored model per task and the stored consent, with no sample catalog or prices.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:14:17.624Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-OVERVIEW-REAL",
+      "kind": "feature",
+      "module": "H4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:14:18.000Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The model settings page shows the workspace's real models and consent",
+      "updated_at": "2026-12-24T20:14:18.000Z"
+    },
     "ADM-MODEL-ROUTING-OVERVIEW-UI": {
       "accept": "在独占路径 apps/admin/src/app/settings/model/** 新增只读模型路由总览专页（page.tsx、loading.tsx、error.tsx、model-routing-overview-model.ts、model-routing-workbench.tsx、domestic-consent-gate-card.tsx、supplier-qualification-cards.tsx、messages.zh-CN.json、messages.en.json）：1) 展示七类任务（site/assistant/reply/chat/image/video/check）当前模型层级、境内/跨境驻留徽标、严格 4 位小数带币种单价（如 USD 0.0025）及兜底状态，无合资格备用端点（NOFALL）时显式提示停在人工复核；2) 实现版本化价目表切换与标准/高质量预设对比（展示受限资格阻断原因）；3) 落地境内数据处理同意书门禁（v1.3），未签署、旧版 v1.2 待重签或已撤回时禁用全部境内路由选项（disabled + aria-disabled=true），诚实说明法务文本待审定（B-010）及实时模型密钥未接入（B-005 role=note 只读登记表模式）；4) 渲染供应商资格 Class A-D 四档准入说明卡；5) 全控件 min-h-11、Tokens v2 零硬编码色值、中英双语 100% 键对称零混排、零内部 UUID 泄露，J2-03 独立锁测全绿。",
       "attempts": 0,
@@ -34154,6 +34220,28 @@
       "status_reason": "主线已合入交付（commit de951a48c）",
       "title": "商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-NOTIFY-PREFS-HONEST": {
+      "accept": "The page loads without a hydration error and never reports the urgent switch as stored.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:26:26.438Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFY-PREFS-HONEST",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:26:26.813Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix the notification settings page error and saved message",
+      "updated_at": "2026-12-24T20:26:26.813Z"
     },
     "ADM-NOTIFY-PREFS-MOBILE": {
       "accept": "在独占路径 apps/admin/src/app/settings/notify-preferences/** 与独立锁测 apps/admin/tests/adm-notify-prefs-mobile.test.ts 内端到端交付 /settings/notify-preferences 专页工作台（UI-MB-09）：1) 完整补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 notify-prefs-model.ts、事件×渠道矩阵面板 event-channel-matrix-panel.tsx、免打扰与时区面板 quiet-hours-editor-panel.tsx、推送终端与 iOS 主屏幕推送四步引导面板 push-devices-ios-panel.tsx、主工作台 notify-prefs-workbench.tsx 及对称双语字典 messages.{zh-CN,en}.json；2) 并发读取 /api/notifications/preferences/effective 展示新询盘、高优升级、报价状态、站点发布质检、账单提醒与安全告警在站内信/邮件/网页推送及每日摘要上的开关，支持 PUT /api/notifications/preferences 保存并重新回读校验一致，推送通道未连接（B-008）时诚实隐藏网页推送列并说明原因，后端 404/501 时保留输入诚实降级；3) 对接 POST /api/notifications/quiet-hours 支持 IANA 时区选择、起止整点（含跨午夜次日标识与同小时前端拦截聚焦）及高优升级穿透开关编辑保存与一键清除；4) 对接 GET/DELETE /api/notifications/push-devices（支持游标分页与二次确认停用），内置 iOS Safari 分享->添加到主屏幕->主屏图标独立打开->授权通知四步环境检测引导卡与浏览器权限 denied 恢复指引；5) 严格遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、390px 移动优先零横向溢出、36 位 UUID 全量确定性脱敏与 zh-CN/en 双语 100% 递归对称。",
@@ -34472,6 +34560,28 @@
       "status_reason": "主线已合入交付（commit 29e5fd2ee）",
       "title": "开通向导首步按需查看已启用且有发布版的行业目录",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ONBOARDING-PERSIST-REAL": {
+      "accept": "Every wizard input survives a reload, ends in draft pages, and the estimate invents no price.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:18:14.552Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-PERSIST-REAL",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:18:14.901Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Save every onboarding step and estimate from published prices",
+      "updated_at": "2026-12-24T20:18:14.901Z"
     },
     "ADM-ONBOARDING-PLAN-ESTIMATE": {
       "accept": "在独占路径 apps/admin/src/app/onboarding/plan-estimate/**、apps/admin/tests/adm-onboarding-plan-estimate.test.ts、.eng/test-locks/adm-onboarding-plan-estimate-tests.json 与 .eng/inbox/ADM-ONBOARDING-PLAN-ESTIMATE.json 内交付 UI-DK-22a 建站汇总与费用预估工作台（与 /onboarding/page.tsx、onboarding-wizard.tsx 及开放 PR #1323..#1325 零路径重叠）：1) 向导汇总条直连 POST /api/onboarding/session、GET /api/onboarding/markets 与 GET /api/merchant/industry-packs（cache: 'no-store'），展示已确认行业包、目标市场、站点语言、所选主题摘要与返回 /onboarding 入口；2) 站点规划与标准费率费用预估（UI-DK-22a #2 + B-005 诚实降级）渲染 6 类规划站点页面清单（home/products/company/certificates/faq/contact）与按公布标准价核算的预计 Token/USD 区间，显式呈现「按标准价估算 / Estimated at standard schedule rates」徽标及 /wallet 与 /wallet/transfer 充值入口，并执行单卡故障隔离（预估/行业包接口 503 或网络异常仅在该卡内报错并提供重试，当高风险候选事实已清零时绝不阻断商户继续向导）；3) RD42 候选事实按风险分级复核直连 GET /api/merchant/facts 与 POST /api/merchant/facts/[factId]/confirm（application/json + {} 请求体），按 HIGH 与 STANDARD 分组，100% 高风险候选事实确认清零前严格禁用「进入下一步 / Proceed to Editor」按钮；4) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、RSC 纯模型、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键对称（en 零中文字符与全角标点）及 DOM textContent/innerHTML 零原始 36 位 UUID 泄漏。",
@@ -78333,6 +78443,28 @@
       "status_reason": "主线已合入交付（commit d4a7ab4e3）",
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-COMMISSIONS-DEV-STATUS": {
+      "accept": "Agency shares are listed from stored rows, a staff review is stored once and audited, and system status is measured",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:34:10.922Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMMISSIONS-DEV-STATUS",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:34:11.200Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations commissions and system status show real data",
+      "updated_at": "2026-12-24T20:34:11.200Z"
     },
     "OPS-COMPLIANCE-MAP-REAL": {
       "accept": "/compliance-map shows no invented cases: stored complaints and registered processing activities, or an honest empty state; without a staff session it reports a read failure",

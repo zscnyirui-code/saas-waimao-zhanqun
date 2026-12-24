@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
 import { isValidUuid } from '@/server/api-http'
+import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 
@@ -355,6 +356,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveExpired,
     validUntil: row.valid_until,
     updatedAtIso: row.updated_at.toISOString(),
+    ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
     ...(row.source_file_name
       ? {
           sourceFileName: row.source_file_name,

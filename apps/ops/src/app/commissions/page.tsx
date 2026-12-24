@@ -2,6 +2,11 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
+import { listAgencyShares, parseMonth } from '@/server/ops-commissions'
+import { OPS_WRITE_ROLES } from '@/server/ops-finance-write'
+import { recordAgencyShareReviewAction } from './actions'
+import { AgencySharesView } from './agency-shares-view'
+import { requireCommissionsStaff } from './ops-route-session'
 
 const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 
@@ -60,8 +65,20 @@ function describeUnverifiedReason(reason: 'db_unconfigured' | 'missing_row' | 'q
   return isEn ? 'Unverified: database read failed.' : '未核实：数据库配置查询失败。'
 }
 
-export default async function OpsCommissionsPage() {
-  const [locale, t, policy] = await Promise.all([getLocale(), getTranslations(), loadCommissionPolicy()])
+export default async function OpsCommissionsPage({
+  searchParams,
+}: {
+  readonly searchParams?: Promise<{ month?: string | string[]; status?: string | string[] }>
+}) {
+  const { db, staff, qaTenantIds, label } = await requireCommissionsStaff()
+  const [locale, t, policy, query] = await Promise.all([
+    getLocale(),
+    getTranslations(),
+    loadCommissionPolicy(),
+    searchParams ?? Promise.resolve<{ month?: string | string[]; status?: string | string[] }>({}),
+  ])
+  const month = parseMonth(query.month)
+  const shares = await listAgencyShares(db, staff.staffId, month, qaTenantIds)
   const isEn = locale === 'en'
   const isVerified = policy.status === 'verified'
 
@@ -69,7 +86,8 @@ export default async function OpsCommissionsPage() {
     <OpsShell
       current="/wallet-metering"
       locale={locale}
-      title={isEn ? 'Platform Commission Governance' : '平台佣金治理总开关'}
+      title={isEn ? 'Commissions' : '佣金与分润'}
+      staffStatusLabel={label}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
     >
@@ -148,6 +166,14 @@ export default async function OpsCommissionsPage() {
             </div>
           </dl>
         </section>
+        <AgencySharesView
+          locale={locale}
+          month={month}
+          rows={shares}
+          canWrite={OPS_WRITE_ROLES.has(staff.staffRole) && !qaTenantIds}
+          status={typeof query.status === 'string' ? query.status : null}
+          action={recordAgencyShareReviewAction}
+        />
       </div>
     </OpsShell>
   )
