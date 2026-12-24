@@ -1397,6 +1397,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     readonly document: PageData
   }
   readonly storefrontTarget?: StorefrontPublishTarget | null
+  /** B3-09 brand editions: compile only these pages (page id → locale documents) instead of the current drafts */
+  readonly publishedDocs?: ReadonlyMap<string, Partial<Record<SiteLocale, PageData>>>
 }): Promise<AssembledMerchantSitePayload> {
   const { db, session, siteId, activeLocale } = params
 
@@ -1741,7 +1743,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
-      pages: pageRes.rows,
+      pages: params.publishedDocs
+        ? pageRes.rows.flatMap((row) => {
+            const docs = params.publishedDocs?.get(row.id)
+            return docs ? [{ ...row, draft_data: { ...row.draft_data, locales: docs } }] : []
+          })
+        : pageRes.rows,
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,

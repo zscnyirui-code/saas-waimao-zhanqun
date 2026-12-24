@@ -14,6 +14,7 @@ import { AppError } from '@platform/core'
 import { isEnabledAdminLocale } from '@platform/i18n'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { getLocale } from 'next-intl/server'
+import { refreshPublishedBrandSites } from '@/server/brand-publish'
 import {
   type EditorPublishTargetInput,
   getConfiguredStorefrontPublishTarget,
@@ -337,6 +338,11 @@ export async function executeEditorAtomicPublish(
       }
     }
     return outcome
+  }
+
+  // B3-09: published brand editions carry the same pages, so refresh them with the new release
+  if (artifactMode === 'static_root') {
+    await refreshPublishedBrandSites().catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
   }
 
   return {
