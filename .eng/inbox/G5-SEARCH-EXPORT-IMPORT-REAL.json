@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G5-SEARCH-EXPORT-IMPORT-REAL",
+      "title": "Search Console exports import completely and problems stay visible",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G5",
+      "deps": [],
+      "accept": "A Search Console indexing export can be imported with its status, up to 1,000 rows; a bad line is named and nothing is imported; indexing problems are listed first and the counts cover all rows; a viewer cannot import and other tenants see nothing"
+    },
+    {
+      "op": "task_note",
+      "id": "G5-SEARCH-EXPORT-IMPORT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G5-SEARCH-EXPORT-IMPORT-REAL",
+      "title": "Search Console exports import completely and problems stay visible",
+      "summary": "Search Console indexing exports can be imported, errors name the line, and indexing problems are listed first with counts over all rows."
+    }
+  ]
+}
