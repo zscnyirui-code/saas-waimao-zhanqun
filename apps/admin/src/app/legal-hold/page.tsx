@@ -2,6 +2,7 @@ import { getLocale } from 'next-intl/server'
 import { getDb } from '@/server/db'
 import { resolveLegalHoldPageDocs } from '@/server/legal-resign-gate'
 import { requireSession } from '@/server/session'
+import { LegalCleared } from './legal-cleared'
 import { LegalHoldClient } from './legal-hold-client'
 import { sanitizeReturnPath } from './legal-hold-model'
 
@@ -18,7 +19,7 @@ export default async function LegalHoldPage({ searchParams }: { searchParams?: P
     db = null
   }
 
-  const { requiredDocs, docCatalog } = await resolveLegalHoldPageDocs({
+  const { requiredDocs, docCatalog, clearedReceipts } = await resolveLegalHoldPageDocs({
     db,
     session,
     rawDocsQuery: query.docs,
@@ -27,7 +28,11 @@ export default async function LegalHoldPage({ searchParams }: { searchParams?: P
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
-      <LegalHoldClient locale={locale} requiredDocs={requiredDocs} nextPath={nextPath} docCatalog={docCatalog} />
+      {clearedReceipts ? (
+        <LegalCleared locale={locale} receipts={clearedReceipts} nextPath={nextPath} docCatalog={docCatalog} />
+      ) : (
+        <LegalHoldClient locale={locale} requiredDocs={requiredDocs} nextPath={nextPath} docCatalog={docCatalog} />
+      )}
     </main>
   )
 }
