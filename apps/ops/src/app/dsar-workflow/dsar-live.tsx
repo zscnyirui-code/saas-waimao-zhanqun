@@ -44,6 +44,7 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
   const [, startTransition] = useTransition()
   const closed = item.status === 'COMPLETED' || item.status === 'REJECTED'
   const taken = item.status === 'IN_PROGRESS'
+  const member = item.source === 'MEMBER'
   const wantsFile = item.kind === 'ACCESS' || item.kind === 'PORTABILITY'
   const overdue = !closed && Date.parse(item.dueAt) < Date.now()
 
@@ -108,7 +109,8 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
         {fact(c.received, formatOpsMalaysiaDateTime(item.receivedAt))}
         {fact(c.due, `${formatOpsMalaysiaDateTime(item.dueAt)}${overdue ? ` · ${c.overdue}` : ''}`)}
         {fact(c.handler, item.handlerName ?? '—')}
-        {fact(c.verified, item.identityVerifiedAt ? formatOpsMalaysiaDateTime(item.identityVerifiedAt) : c.notVerified)}
+        {member ? fact(c.verified, item.identityVerifiedAt ? formatOpsMalaysiaDateTime(item.identityVerifiedAt) : c.notVerified) : null}
+        {item.buyer ? fact(c.buyerConcerned, item.buyer) : null}
         {item.note ? fact(c.note, item.note) : null}
         {item.exportFormat ? fact(c.format, item.exportFormat.toUpperCase()) : null}
         {item.exportedAt ? fact(c.exported, formatOpsMalaysiaDateTime(item.exportedAt)) : null}
@@ -127,8 +129,9 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
           </ol>
         </section>
       ) : null}
-      {!item.handledHere ? <p className="text-ink-muted">{c.buyer}</p> : null}
-      {item.handledHere && canWrite && !closed ? (
+      {item.source === 'BUYER_SITE' ? <p className="text-ink-muted">{c.buyer}</p> : null}
+      {item.source === 'BUYER_FILED' ? <p className="text-ink-muted">{c.buyerFiled}</p> : null}
+      {item.source !== 'BUYER_SITE' && canWrite && !closed ? (
         <form onSubmit={onSubmit} className="space-y-3 border-t border-line pt-3">
           <label className="block space-y-1 text-xs font-medium text-ink-muted">
             <span>{c.reason}</span>
@@ -136,13 +139,13 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
           </label>
           <div className="flex flex-wrap gap-2">
             {taken ? null : button('take', c.take)}
-            {taken && !item.identityVerifiedAt ? button('verify', c.verify) : null}
+            {taken && member && !item.identityVerifiedAt ? button('verify', c.verify) : null}
             {taken ? button('note', c.addNote) : null}
-            {taken && wantsFile && item.identityVerifiedAt ? button('export', c.download) : null}
+            {taken && member && wantsFile && item.identityVerifiedAt ? button('export', c.download) : null}
           </div>
           {taken ? (
             <>
-              {wantsFile ? <p className="text-ink-muted">{c.downloadHint}</p> : null}
+              {member && wantsFile ? <p className="text-ink-muted">{c.downloadHint}</p> : null}
               {item.kind === 'RECTIFICATION' ? <p className="text-ink-muted">{c.rectifyHint}</p> : null}
               {item.kind === 'ERASURE' ? (
                 <div className="text-ink-muted">
@@ -163,7 +166,7 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
                 <textarea name="reply" rows={3} maxLength={3000} className={INPUT} />
               </label>
               <div className="flex flex-wrap gap-2">
-                {item.kind !== 'ERASURE' && item.identityVerifiedAt && (!wantsFile || item.exportedAt) ? button('close:COMPLETED', c.complete) : null}
+                {member && item.kind !== 'ERASURE' && item.identityVerifiedAt && (!wantsFile || item.exportedAt) ? button('close:COMPLETED', c.complete) : null}
                 {button('close:REJECTED', c.reject)}
               </div>
             </>

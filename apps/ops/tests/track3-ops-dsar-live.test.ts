@@ -123,6 +123,26 @@ describe('OPS /dsar-workflow live requests', () => {
     expect(seen.replies[0]?.body).toContain('payment records at least 7 years')
   })
 
+  it('shows a request the merchant files about a buyer and never records it as carried out', async () => {
+    const ticket = id(34)
+    await createEntryDb(tdb.appDriver, 'admin').asTenant({ tenantId: TENANT, userId: OWNER, actor: 'MEMBER' }, async (tx) => {
+      await tx.query(
+        `INSERT INTO ticket(id, tenant_id, category, subject, source, opened_by, context)
+         VALUES ($1, $2, 'DATA_SUBJECT_REQUEST', 'Buyer data erasure request', 'ADMIN', $3, $4::jsonb)`,
+        [ticket, TENANT, OWNER, JSON.stringify({ privacyContactId: id(99), action: 'erase' })],
+      )
+    })
+    expect(await find(ticket)).toMatchObject({ source: 'BUYER_FILED', kind: 'ERASURE', status: 'NEW' })
+    await act(ticket, { action: 'take', reason: 'taking this request' })
+    const body = { action: 'close', reason: 'merchant told how to proceed', reply: 'The platform did not erase this buyer.' }
+    await expect(act(ticket, { ...body, outcome: 'COMPLETED' })).rejects.toMatchObject({ code: 'precondition_failed' })
+    await act(ticket, { ...body, outcome: 'REJECTED' })
+    const seen = await merchantView(ticket)
+    expect(seen.ticket?.status).toBe('RESOLVED')
+    expect(seen.replies[0]?.body).toContain('No data has been deleted')
+    expect((await find(ticket))?.status).toBe('REJECTED')
+  })
+
   it('refuses writes from a role without the duty and hides contact details from it', async () => {
     const support = { staffId: SUPPORT, email: 'support@dsar.test' }
     await expect(mutateOpsDsarInDb(db, { ...support, ticketId: FOREIGN, body: { action: 'take', reason: 'taking this request' } })).rejects.toMatchObject({

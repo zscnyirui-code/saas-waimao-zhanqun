@@ -18,8 +18,9 @@ export interface OpsDsarCase {
   /** 工单编号；买家端提交、没有工单的请求用请求自己的编号 */
   readonly id: string
   readonly kind: OpsDsarKind
-  /** 只有商户成员本人提交的工单能在本页处理；买家请求由商户作为控制者处理 */
-  readonly handledHere: boolean
+  /** MEMBER 成员本人；BUYER_FILED 商户替某位买家向平台提交（只能记录步骤、回复结束）；BUYER_SITE 买家在商户网站上提交，由商户处理 */
+  readonly source: 'MEMBER' | 'BUYER_FILED' | 'BUYER_SITE'
+  readonly buyer: string | null
   readonly tenantName: string
   readonly requester: string
   readonly note: string
@@ -48,7 +49,10 @@ const KIND_BY_CONTEXT: Record<string, OpsDsarKind> = {
   portability: 'PORTABILITY',
   rectification: 'RECTIFICATION',
   erasure: 'ERASURE',
+  export: 'PORTABILITY',
+  erase: 'ERASURE',
 }
+type TicketContext = { kind?: string; note?: string; exportFormat?: string | null; privacyContactId?: string; action?: string }
 const RETENTION_LABEL: Record<string, readonly [string, string]> = {
   PAYMENT_RECORD: ['payment records', '收款记录'],
   WALLET_RECORD: ['wallet records', '钱包账目'],
@@ -78,22 +82,23 @@ export async function readOpsDsarFromDb(
     const { rows } = await tx.query<Row>(
       `WITH filed AS (
          SELECT k.id AS ticket_id, d.id AS request_id, k.tenant_id, k.opened_by, k.context, k.status AS ticket_status,
-                k.created_at AS filed_at, k.resolution_due_at
+                k.created_at AS filed_at, k.resolution_due_at, k.assignee_id
            FROM ticket k LEFT JOIN data_subject_request d ON d.tenant_id = k.tenant_id AND d.ticket_id = k.id
-          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ? 'kind'
+          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
          UNION ALL
-         SELECT NULL, d.id, d.tenant_id, d.subject_user_id, NULL, NULL, d.received_at, d.due_at
+         SELECT NULL, d.id, d.tenant_id, d.subject_user_id, NULL, NULL, d.received_at, d.due_at, NULL
            FROM data_subject_request d
-          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ? 'kind')
+          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])
        )
        SELECT f.*, d.request_type, d.status, d.identity_verified_at, d.due_at, d.outcome_note, d.details, d.requester_email,
-              d.requester_name, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name
+              d.requester_name, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
          FROM filed f
          JOIN tenant t ON t.id = f.tenant_id
          LEFT JOIN data_subject_request d ON d.id = f.request_id
          LEFT JOIN user_account u ON u.id = f.opened_by
-         LEFT JOIN user_account h ON h.id = d.handled_by
-        ORDER BY (d.status IN ('COMPLETED', 'REJECTED')) IS TRUE, coalesce(d.due_at, f.resolution_due_at, f.filed_at + interval '30 days')
+         LEFT JOIN user_account h ON h.id = coalesce(d.handled_by, f.assignee_id)
+         LEFT JOIN contact c ON c.tenant_id = f.tenant_id AND c.id::text = f.context->>'privacyContactId'
+        ORDER BY (d.status IN ('COMPLETED', 'REJECTED') OR (d.id IS NULL AND f.ticket_status IN ('RESOLVED', 'CLOSED'))) IS TRUE, coalesce(d.due_at, f.resolution_due_at, f.filed_at + interval '30 days')
         LIMIT 200`,
     )
     const ids = rows.map((r) => r.ticket_id).filter(Boolean)
@@ -105,19 +110,23 @@ export async function readOpsDsarFromDb(
       [ids],
     )
     const cases = rows.map((r): OpsDsarCase => {
-      const context = (r.context ?? {}) as { kind?: string; note?: string; exportFormat?: string | null }
+      const context = (r.context ?? {}) as TicketContext
+      const source = !r.ticket_id ? 'BUYER_SITE' : context.privacyContactId ? 'BUYER_FILED' : 'MEMBER'
+      // 商户替买家提交的请求没有台账行，状态看工单；本页对它不做任何数据操作，结束即“未执行”
+      const ticketState = r.ticket_status === 'RESOLVED' || r.ticket_status === 'CLOSED' ? 'REJECTED' : r.assignee_id ? 'IN_PROGRESS' : 'NEW'
       const mine = steps.rows.filter((s) => s.target_id === r.ticket_id)
       const email = String(r.requester_email ?? r.email ?? '')
       const name = String(r.requester_name ?? r.display_name ?? '')
       return {
         id: String(r.ticket_id ?? r.request_id),
-        kind: (r.request_type as OpsDsarKind) ?? KIND_BY_CONTEXT[context.kind ?? ''] ?? 'ACCESS',
-        handledHere: Boolean(r.ticket_id),
+        kind: (r.request_type as OpsDsarKind) ?? KIND_BY_CONTEXT[context.kind ?? context.action ?? ''] ?? 'ACCESS',
+        source,
+        buyer: source === 'BUYER_FILED' && canSeeContact ? [r.buyer_name, r.buyer_email].filter(Boolean).join(' · ') || null : null,
         tenantName: String(r.tenant_name),
         requester: canSeeContact ? `${name} <${email}>` : `***@${email.split('@')[1] ?? ''}`,
         note: canSeeContact ? String(context.note ?? r.details ?? '') : '',
         exportFormat: context.exportFormat ?? null,
-        status: (r.status as OpsDsarCase['status']) ?? 'NEW',
+        status: source === 'BUYER_FILED' ? ticketState : ((r.status as OpsDsarCase['status']) ?? 'NEW'),
         ticketStatus: (r.ticket_status as string | null) ?? null,
         receivedAt: iso(r.filed_at) as string,
         dueAt: iso(r.due_at ?? r.resolution_due_at) ?? new Date(Date.parse(iso(r.filed_at) as string) + 30 * DAY_MS).toISOString(),
@@ -142,7 +151,7 @@ interface OpenCase {
   readonly tenantId: string
   readonly openedBy: string
   readonly ticketStatus: string
-  readonly context: { kind?: string; note?: string }
+  readonly context: TicketContext
   readonly createdAt: string
   readonly dueAt: string | null
   readonly request: Row | null
@@ -153,7 +162,7 @@ async function lockCase(tx: OpsTx, ticketId: string): Promise<OpenCase> {
   const ticket = (
     await tx.query<Row>(
       `SELECT tenant_id, opened_by, status, context, created_at, resolution_due_at
-         FROM ticket WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ? 'kind' FOR UPDATE`,
+         FROM ticket WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId'] FOR UPDATE`,
       [ticketId],
     )
   ).rows[0]
@@ -204,6 +213,43 @@ async function withCase<T>(
   return db.asPlatform({ staffId: staff.staffId, reason, tenantId }, async (tx) => fn(tx, await lockCase(tx, ticketId), staff.staffId))
 }
 
+/** 删除请求结束时附在回复末尾：没有删任何数据，以及法定最低保留期 */
+async function nothingDeletedNote(tx: OpsTx, readerId: string): Promise<string> {
+  const locale = (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [readerId])).rows[0]
+  const en = !locale?.preferred_locale.startsWith('zh')
+  const kept = (await statutoryRetention(tx))
+    .map((r) => {
+      const label = RETENTION_LABEL[r.category]?.[en ? 0 : 1] ?? r.category
+      return en ? `${label} at least ${r.years} years` : `${label}至少 ${r.years} 年`
+    })
+    .join(en ? '; ' : '；')
+  return en
+    ? `\n\nNo data has been deleted by closing this request. Records the law requires us to keep: ${kept}.`
+    : `\n\n本次办结没有删除任何数据。依法必须保留的记录：${kept}。`
+}
+
+/** 商户替买家提交的请求：接手、记录步骤、回复结束。本页不导出也不删除买家数据，所以没有“已完成”。 */
+async function handleBuyerFiled(tx: OpsTx, found: OpenCase, staffId: string, ticketId: string, reason: string, body: Readonly<Record<string, unknown>>) {
+  const { tenantId } = found
+  if (found.ticketStatus === 'RESOLVED' || found.ticketStatus === 'CLOSED') throw new AppError('conflict', 'request already closed')
+  if (body.action === 'take') {
+    await tx.query(`UPDATE ticket SET assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+    return audit(tx, tenantId, staffId, 'take', ticketId, reason)
+  }
+  if (body.action === 'note') return audit(tx, tenantId, staffId, 'note', ticketId, reason)
+  if (body.action !== 'close' || body.outcome !== 'REJECTED') throw new AppError('precondition_failed', 'this request can only be answered and closed')
+  let reply = text(body.reply, 8, 3000)
+  if (found.context.action === 'erase') reply += await nothingDeletedNote(tx, found.openedBy)
+  await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
+    tenantId,
+    ticketId,
+    staffId,
+    reply,
+  ])
+  await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+  return audit(tx, tenantId, staffId, 'close', ticketId, reason, { outcome: 'REJECTED' })
+}
+
 export async function mutateOpsDsarInDb(
   db: OpsDb,
   input: { readonly staffId: string; readonly email: string | null; readonly ticketId: string; readonly body: Readonly<Record<string, unknown>> },
@@ -212,6 +258,7 @@ export async function mutateOpsDsarInDb(
   const reason = text(body.reason, 8, 500)
   await withCase(db, input.staffId, input.email, ticketId, reason, async (tx, found, staffId) => {
     const { request, tenantId } = found
+    if (found.context.privacyContactId) return handleBuyerFiled(tx, found, staffId, ticketId, reason, body)
 
     if (body.action === 'take') {
       let requestId = request?.id
@@ -279,19 +326,7 @@ export async function mutateOpsDsarInDb(
       }
     }
 
-    if (request.request_type === 'ERASURE') {
-      const locale = (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [found.openedBy])).rows[0]
-      const en = !locale?.preferred_locale.startsWith('zh')
-      const kept = (await statutoryRetention(tx))
-        .map((r) => {
-          const label = RETENTION_LABEL[r.category]?.[en ? 0 : 1] ?? r.category
-          return en ? `${label} at least ${r.years} years` : `${label}至少 ${r.years} 年`
-        })
-        .join(en ? '; ' : '；')
-      reply += en
-        ? `\n\nNo data has been deleted by closing this request. Records the law requires us to keep: ${kept}.`
-        : `\n\n本次办结没有删除任何数据。依法必须保留的记录：${kept}。`
-    }
+    if (request.request_type === 'ERASURE') reply += await nothingDeletedNote(tx, found.openedBy)
 
     await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
       tenantId,
@@ -323,6 +358,7 @@ export async function exportOpsDsarDataFromDb(
   const reason = text(input.reason, 8, 500)
   return withCase(db, input.staffId, input.email, input.ticketId, reason, async (tx, found, staffId) => {
     const { request, tenantId, openedBy } = found
+    if (found.context.privacyContactId) throw new AppError('precondition_failed', 'no data file for this request type')
     if (!request?.identity_verified_at) throw new AppError('precondition_failed', 'identity not verified')
     if (request.request_type !== 'ACCESS' && request.request_type !== 'PORTABILITY')
       throw new AppError('precondition_failed', 'no data file for this request type')

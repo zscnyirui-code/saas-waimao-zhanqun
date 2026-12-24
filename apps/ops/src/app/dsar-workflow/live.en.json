@@ -62,5 +62,7 @@
   "forbidden": "You are not allowed to do this.",
   "precondition": "Not possible yet: take the request and verify identity first; access and portability also need a generated data file.",
   "invalid": "Fill in the reason and reply (at least 8 characters each).",
-  "failed": "Not saved. Try again."
+  "failed": "Not saved. Try again.",
+  "buyerConcerned": "Buyer concerned",
+  "buyerFiled": "Filed by the merchant about one of their buyers. This page does not export or delete buyer data: record what was done, then answer the merchant and close."
 }
