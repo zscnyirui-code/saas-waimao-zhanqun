@@ -58,7 +58,7 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         signal: controller.signal,
       })
       if (controller.signal.aborted || seq !== loadSeqRef.current) return
-      if (res.status === 403) setForbidden(true)
+      setForbidden(res.status === 403)
       if (!res.ok) {
         setPhase('error')
         setSnapshot(null)
@@ -211,14 +211,6 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
     setActiveIndex((prev) => Math.max(0, prev - 1))
   }
 
-  if (forbidden) {
-    return (
-      <p role="alert" data-fact-review-forbidden="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm text-ink">
-        {copy.forbidden}
-      </p>
-    )
-  }
-
   return (
     <div data-onboarding-fact-swipe="" className="mt-5 max-w-6xl space-y-5">
       <LayoutParsePreviewCard copy={copy} phase={phase} deckModel={deckModel} onRetryLoad={() => void loadFacts()} />
@@ -237,6 +229,7 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         onConfirmCard={(card) => void handleConfirmCard(card)}
         onSkipCard={handleSkipCard}
         onPreviousCard={handlePreviousCard}
+        forbidden={forbidden}
         onRejectCard={(card) =>
           void changeCard(
             card,

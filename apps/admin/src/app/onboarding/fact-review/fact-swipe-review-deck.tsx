@@ -30,6 +30,8 @@ export interface FactSwipeReviewDeckProps {
   readonly onSkipCard: (card: FactSwipeCardViewModel) => void
   readonly onPreviousCard: () => void
   readonly onRetryLoad: () => void
+  /** the role may not read the ledger */
+  readonly forbidden: boolean
   readonly onRejectCard: (card: FactSwipeCardViewModel) => void
   readonly onEditCard: (card: FactSwipeCardViewModel, valueText: string) => Promise<boolean>
 }
@@ -64,6 +66,7 @@ export function FactSwipeReviewDeck({
   onRetryLoad,
   onRejectCard,
   onEditCard,
+  forbidden,
 }: FactSwipeReviewDeckProps) {
   // which card has its edit field or reject question open
   const [open, setOpen] = useState<{ ref: string; mode: 'edit' | 'reject' } | null>(null)
@@ -257,7 +260,7 @@ export function FactSwipeReviewDeck({
         >
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-semibold text-danger">{d.errorTitle}</p>
-            <p className="text-xs leading-relaxed text-ink">{d.errorDescription}</p>
+            <p className="text-xs leading-relaxed text-ink">{forbidden ? copy.forbidden : d.errorDescription}</p>
           </div>
           <Button type="button" variant="outline" data-deck-action="retry" className="min-h-11" onClick={onRetryLoad}>
             {d.retryBtn}
