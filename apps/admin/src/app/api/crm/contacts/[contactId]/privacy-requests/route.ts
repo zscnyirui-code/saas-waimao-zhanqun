@@ -14,6 +14,7 @@ import {
 import { totpEnv } from '@/server/auth'
 import { contactPrivacyAccess, fileContactPrivacyRequest, listContactPrivacyRequests } from '@/server/contact-privacy'
 import { getDb } from '@/server/db'
+import { loadTwoFactorStatus } from '@/server/two-factor-pg'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,6 +52,10 @@ export async function POST(request: Request, context: Context): Promise<Response
     const access = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => contactPrivacyAccess(tx, session, contactId, action))
     if (access !== 'ok') return jsonFailure(access)
 
+    // 没开两步验证时不能走校验器：它会记一次登录失败，几次之后连登录也被锁。
+    if (!(await loadTwoFactorStatus(db, session)).enabled) {
+      return Response.json({ code: 'two_factor_required' }, { status: 409, headers: NO_STORE_HEADERS })
+    }
     const verified = await verifyMerchantTotpFactorInDb(db, {
       userId: session.userId,
       tenantId: session.tenantId,
@@ -58,9 +63,6 @@ export async function POST(request: Request, context: Context): Promise<Response
       env: totpEnv(),
     })
     if (!verified.verified) {
-      if (verified.reason === 'factor_not_enrolled') {
-        return Response.json({ code: 'two_factor_required' }, { status: 409, headers: NO_STORE_HEADERS })
-      }
       return jsonFailure('unauthenticated', verified.reason === 'locked' ? 429 : undefined)
     }
 

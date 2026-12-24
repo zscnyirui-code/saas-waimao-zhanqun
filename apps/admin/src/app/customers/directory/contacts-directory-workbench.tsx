@@ -375,7 +375,7 @@ export function ContactsDirectoryWorkbench({
 
         if (controller.signal.aborted || seq !== failuresReqSeqRef.current) return
 
-        if (response.status === 404 || response.status === 501 || response.status === 503) {
+        if (response.status === 404 || response.status === 501) {
           setFailuresPage(null)
           setFailuresStatus('unavailable')
           return

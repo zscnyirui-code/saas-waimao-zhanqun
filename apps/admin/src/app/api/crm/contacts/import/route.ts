@@ -52,10 +52,13 @@ export async function POST(request: Request): Promise<Response> {
       // The file is refused as a whole; a commit also keeps which rows were wrong.
       const failures = dryRun ? [] : buyerContactRowFailures(body.value)
       if (failures.length) {
-        const db = await getDb()
-        await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-          if (await canImportContacts(tx, session)) await recordImportFailures(tx, session, failures)
-        })
+        // Best effort: the answer stays "this file is wrong" even when the rows cannot be recorded.
+        try {
+          const db = await getDb()
+          await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+            if (await canImportContacts(tx, session)) await recordImportFailures(tx, session, failures)
+          })
+        } catch {}
       }
       return failure('invalid_input')
     }
