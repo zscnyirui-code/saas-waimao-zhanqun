@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WAVE13-BRAND-PATCH-INQUIRY-RECOVERY",
+      "title": "Fix PATCH /api/company/profile standalone 500 and wire PostgreSQL inquiry delivery resend/retry",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "PATCH /api/company/profile executes saveBrandProfile directly in App Router without standalone body-rewrite 500, and POST /api/merchant/inquiries/[inquiryId]/deliveries/[deliveryId]/resend and /retry requeue real PostgreSQL notification_delivery / outbound_message rows with two-tenant isolation and RBAC."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WAVE13-BRAND-PATCH-INQUIRY-RECOVERY",
+      "title": "Fix PATCH /api/company/profile standalone 500 and wire PostgreSQL inquiry delivery resend/retry",
+      "summary": "Exported PATCH directly on /api/company/profile/route.ts (removing Next.js 16 standalone body-carrying proxy rewrite 500) and added real PostgreSQL delivery requeue handlers for /inquiries/notification-recovery and /inquiries/studio."
+    }
+  ]
+}
