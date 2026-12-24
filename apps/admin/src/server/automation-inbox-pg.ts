@@ -331,7 +331,8 @@ export async function loadStandingGrants(db: Db, session: AdminSession, locale: 
     const faqActive = faq.rows.some((g) => g.active)
     // L2 only while something may run without a person: a live authorization that no stop switch covers.
     const live = await tx.query<{ auto: boolean }>(
-      `SELECT ($2::boolean AND app_automation_paused_by($1::uuid, 'social.reply_comment') IS NULL)
+      `SELECT ($2::boolean AND app_automation_paused_by($1::uuid, 'social.reply_comment') IS NULL
+                AND app_automation_paused_by($1::uuid, 'social.post') IS NULL)
            OR EXISTS (SELECT 1 FROM autopilot_grant g
                        WHERE g.tenant_id = $1::uuid AND g.status = 'ACTIVE' AND now() BETWEEN g.valid_from AND g.valid_until
                          AND app_automation_paused_by($1::uuid, g.action) IS NULL) AS auto`,

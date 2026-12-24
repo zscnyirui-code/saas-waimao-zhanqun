@@ -4,6 +4,7 @@
 // 兼容 UI-DX-22（automation-kill-switch.tsx）与 marketing/kill-switch 工作台契约。
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { asPausePut } from '@/server/automation-pause-request'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,7 @@ function toDbScope(raw: 'all_automation' | 'social_dispatch' | 'ALL' | 'social.p
 }
 
 function toFrontendScope(dbScope: string): FrontendScope {
-  if (dbScope === 'social.post' || dbScope === 'social_dispatch') return 'social_dispatch'
+  if (dbScope === 'social.post' || dbScope === 'social.reply_comment' || dbScope === 'social_dispatch') return 'social_dispatch'
   return 'all_automation'
 }
 
@@ -111,7 +112,8 @@ async function readPauseSnapshot(tx: TxLike, tenantId: string, ctx: MemberContex
       `SELECT id, scope_type, scope_key, reason, paused_at
        FROM platform_automation_switch
        WHERE resumed_at IS NULL
-         AND (scope_type = 'ALL' OR (scope_type = 'INDUSTRY' AND scope_key = $1))
+         AND (scope_type = 'ALL' OR (scope_type = 'INDUSTRY' AND scope_key = $1)
+              OR (scope_type = 'FEATURE' AND scope_key IN ('social.post', 'social.reply_comment')))
        ORDER BY (scope_type = 'ALL') DESC, paused_at DESC, id DESC`,
       [ctx.industry_pack],
     ),
@@ -207,6 +209,10 @@ export async function GET(): Promise<Response> {
   } catch (error) {
     return mapRouteError(error)
   }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  return PUT(await asPausePut(request, true))
 }
 
 export async function PUT(request: Request): Promise<Response> {

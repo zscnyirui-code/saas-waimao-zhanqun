@@ -1,24 +1,11 @@
-import { NextResponse } from 'next/server'
-import { currentSession } from '@/server/session'
+import { PUT as change } from '@/app/api/automation/pause/route'
+import { asPausePut } from '@/server/automation-pause-request'
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(): Promise<Response> {
-  const session = await currentSession()
-  if (!session) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
-  if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'unconnected' }, { status: 503 })
-  return NextResponse.json({
-    outcome: 'resumed',
-    resumedAtIso: new Date().toISOString(),
-    restoredCount: 0,
-    skippedWithdrawnCount: 0,
-    queueCounts: {
-      socialPendingCount: 0,
-      followUpScheduledCount: 0,
-      weeklyReportScheduledCount: 1,
-      withdrawnDuringPauseCount: 0,
-    },
-  })
+/** Lifts the workspace's own pause only; staff and platform pauses stay (route filter and database trigger). */
+export async function POST(request: Request): Promise<Response> {
+  return change(await asPausePut(request, false))
 }
 
 export const PUT = POST
