@@ -227,6 +227,8 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
           currency: r.currency,
           amountMinor: r.amount_minor,
           refundedMinor: r.refunded_minor,
+          // An open request is money asked for, not money received.
+          ...(r.status === 'PENDING' ? { awaitingPayment: true } : {}),
           payerName: r.buyer_name ?? '-',
           channelSource: online ? 'PSP_ONLINE' : 'OFFLINE_WIRE',
           providerLabel: name && r.livemode === false ? `${name} (${sandboxLabel})` : name,
