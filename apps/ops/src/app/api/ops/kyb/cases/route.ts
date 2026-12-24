@@ -23,11 +23,13 @@ export async function GET(request: Request): Promise<Response> {
       staffId: auth.staff.staffId,
       caseId: url.searchParams.get('caseId'),
       status: url.searchParams.get('status'),
+      queueStatus: url.searchParams.get('queueStatus'),
+      keyword: url.searchParams.get('keyword') ?? url.searchParams.get('q'),
       limit: parsedLimit,
     })
 
     return opsJsonOk({
-      canWrite: canStaffWriteKybCases(auth.staff.staffRole),
+      canWrite: canStaffWriteKybCases(auth.staff.staffRole) && !auth.qaTenantIds,
       staffRole: auth.staff.staffRole,
       cases,
     })

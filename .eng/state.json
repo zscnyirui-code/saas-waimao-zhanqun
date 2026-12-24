@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "aa1cf40b24884e3edcaa9fb58fe2842b7d3446847891c418c946555dac5e5d07",
+  "head": "ebcd644b0c2fbe8f5c40b793a6fc03c03f0c236cda60ccf5577173750fc4c7f0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12699,
+  "seq": 12727,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34409,6 +34409,28 @@
       "title": "Batch publish stores the products; the More page opens the help center",
       "updated_at": "2026-12-24T21:28:30.463Z"
     },
+    "ADM-NO-INVENTED-PRICE-LIST": {
+      "accept": "Without a published list or rate the charge answers 409 and writes nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:47.731Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NO-INVENTED-PRICE-LIST",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:48.207Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Never charge from an invented price list; staff record exchange rates",
+      "updated_at": "2026-12-24T23:11:48.207Z"
+    },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
       "attempts": 0,
@@ -36922,6 +36944,50 @@
       "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-RELEASE-ROLLBACK-REAL": {
+      "accept": "#122 rollback serves the earlier version publicly; #123 releases pages load and fit 390 px",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:52.775Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RELEASE-ROLLBACK-REAL",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:53.327Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rolling back a release changes the public site, and console publishing keeps redirects",
+      "updated_at": "2026-12-24T23:11:53.327Z"
+    },
+    "ADM-REPLY-TEMPLATES-RECEIPT": {
+      "accept": "Templates persist and fill the buyer name; each stored inquiry gets one confirmation row; repeats send no second webhook",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:58.506Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:58.882Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reply templates, buyer confirmation email, one webhook per stored inquiry",
+      "updated_at": "2026-12-24T23:11:58.882Z"
+    },
     "ADM-RESPONSE-TIME-WEEKLY-TODOS": {
       "accept": "G2-04 reply-time ranges with win rate match the inquiry rows; G4-02 weekly to-dos match stored counts per role",
       "attempts": 0,
@@ -38032,6 +38098,28 @@
       "status": "ready",
       "title": "Campaign links no longer break referral codes at sign-up",
       "updated_at": "2026-12-24T21:36:03.833Z"
+    },
+    "ADM-SIGNUP-MEMBER-SITE-HOME": {
+      "accept": "#116 a second sign-up creates no second workspace; #119 /site shows the stored address, state and last publish",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:03.425Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:03.778Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Existing members are sent to sign in, and the site page shows real status",
+      "updated_at": "2026-12-24T23:12:03.778Z"
     },
     "ADM-SIGNUP-VERIFY-TENANT": {
       "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
@@ -64975,6 +65063,28 @@
       "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "FIX-CI-LOCKED-ONCE": {
+      "accept": "accept-core skips only the files the locked shards run; agents-ci fails on any needed job that is not success",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:08.351Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CI-LOCKED-ONCE",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:08.708Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run each locked test once per commit and fail the final CI gate when a needed job did not succeed",
+      "updated_at": "2026-12-24T23:12:08.708Z"
+    },
     "FIX-CI-SHARDING-AND-POLICY-LEASE": {
       "accept": "1. verify-locked-tests.mjs 支持 --shard i/N 确定性分片且全分片并集覆盖 100% 锁定测试；2. agents-ci.yml 拆分为 accept-core + locked-tests(3 分片并行) + agents-ci 汇总门禁，保持 required check 名与 timeout-minutes >= 110；3. agents-policy 对已有开放 PR 且同分支持有、无人抢占的过期 Git-v2 租约自动放行（XR 仍严守独立性），不再误拦隔夜或重试中的 PR。",
       "attempts": 0,
@@ -67057,6 +67167,50 @@
       "status_reason": "主线已合入交付（commit f6258303d）",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "FIX-SCHEDULED-REPORT-TIMERS": {
+      "accept": "The deploy installs both timers; each enabled workspace gets one weekly report",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:29.699Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-SCHEDULED-REPORT-TIMERS",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:30.133Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run the daily analytics rollup and the Monday report on a schedule",
+      "updated_at": "2026-12-24T22:54:30.133Z"
+    },
+    "FIX-TRACK5-MILESTONE-WALLET-CURRENCY": {
+      "accept": "Milestones outside the plan are refused; a workspace without a wallet chooses its currency first",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:33.974Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "kind": "feature",
+      "module": "E5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:34.299Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Offer only planned milestones and ask for the first wallet currency",
+      "updated_at": "2026-12-24T22:54:34.299Z"
     },
     "FIX-UI-PR-POLICY-GATE": {
       "accept": "1. tools/eng/lib/directive.mjs 导出 isUiScopePath 与 isUiOnlyPrChange，精准识别纯 UI/UI 文档 PR（排除服务端 API、server、db-repositories、worker、受保护路径与 XR-*）；2. evaluatePolicyPriorityGate 接收 files 时对纯 UI PR 豁免 P0 硬门禁（不传 files 保持既有契约不变）；3. readGitClaimPolicyWithXr 在 allowUnclaimedNonXr=true 时允许纯 UI 非 XR 任务无租约或他支过期租约放行，仍拦截他支活跃租约与损坏租约；4. tools/eng/github/cli.mjs policy() 接入上述规则并保持写权限、同仓、受保护路径、锁定测试与分片校验全量生效；5. 新增并锁定 tools/eng/tests/fix-ui-pr-policy-gate.test.mjs。",
@@ -78869,6 +79023,28 @@
       "title": "平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-AUTOMATION-QUEUE-SLOTS-REAL": {
+      "accept": "GET /api/ops/automation reads stored social_post slot counts, primary domains, active enforcement and revoked-grant eligibility blocks, and uncapped AUTOMATION_RESUME queue items; scheduleResume and executeResume block enforced or revoked-grant tenants while allowing remaining eligible platform/industry resumes",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:13.319Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-AUTOMATION-QUEUE-SLOTS-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:13.712Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue",
+      "updated_at": "2026-12-24T23:12:13.712Z"
+    },
     "OPS-BANK-TOPUP-CONFIRM-REAL": {
       "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
       "attempts": 0,
@@ -79008,6 +79184,28 @@
       "status_reason": "主线已合入交付（commit 8479b35c1）",
       "title": "运营台：五维合规数据地图、子处理方 30 天提前公告硬门禁、财务税务核定与条款同意登记册工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-DEV-STATUS-AUTH-HEADER-REAL": {
+      "accept": "Signed-in staff on /dev-status see their real email and role in OpsShell instead of pending sign-in placeholder and checkedAt renders in Malaysia UTC+8",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:20.813Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DEV-STATUS-AUTH-HEADER-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:21.274Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp",
+      "updated_at": "2026-12-24T22:30:21.274Z"
     },
     "OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
@@ -79506,6 +79704,28 @@
       "title": "A second staff member can confirm a company verification decision",
       "updated_at": "2026-12-24T19:38:54.853Z"
     },
+    "OPS-KYB-SHORTKEY-FILTER-REAL": {
+      "accept": "Opening /kyb/kyb-xxxxxx or KYB-XXXXXX loads single-case snapshots, pending second-person review banners, and decision submissions against PostgreSQL without UUID errors, and /api/ops/kyb/cases honors queueStatus and keyword filters",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:38.254Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KYB-SHORTKEY-FILTER-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:38.642Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "KYB review routes resolve short case keys and apply queueStatus and keyword filters",
+      "updated_at": "2026-12-24T22:54:38.642Z"
+    },
     "OPS-LAUNCH-POLISH": {
       "accept": "真实 Chromium Playwright 1440x900 与 390x844 双视口全路由零 console.error/pageerror/横向溢出；/login 无障碍校验与错误聚焦且保留已填邮箱；全部工作台与详情表单错误聚焦；表格容器支持键盘横滚；全站唯一页面标题；只读抽屉支持遮罩轻触关闭与 Esc 焦点归位；J2-03 锁测与本地门禁全绿。",
       "attempts": 0,
@@ -79961,6 +80181,28 @@
       "title": "Operations sections show stored figures or say none is recorded",
       "updated_at": "2026-12-24T19:39:00.382Z"
     },
+    "OPS-SECTION-ZERO-PENDING-REAL": {
+      "accept": "When connected to PostgreSQL, /[section] modules load real model_policy/model_endpoint/model_call rows, pass signed-in staffStatusLabel on extended sections, and render zero Pending connection placeholders",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:26.032Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SECTION-ZERO-PENDING-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:26.403Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
+      "updated_at": "2026-12-24T22:30:26.403Z"
+    },
     "OPS-STAFF-ACTION-AUDIT-PG": {
       "accept": "submitStaffAction 强制 4-2000 字原因校验（缺原因报 reason_required）、幂等键防重、高危动作自动标记 HIGH 并联动落不可篡改审计；/staff-audit 支持多维游标检索、Asia/Kuala_Lumpur 时间、36 位 UUID 脱敏、带 DATA_EXPORT 留痕与防公式注入的 CSV 导出及完整四态闭环",
       "attempts": 0,
@@ -80174,6 +80416,28 @@
       "title": "Ops tenant page and staff audit export use only stored actions",
       "updated_at": "2026-12-24T19:39:05.932Z"
     },
+    "OPS-TENANT-DIRECTORY-360-REAL": {
+      "accept": "Tenant directory search and 360 inspection accept TNT- short codes and return stored model eligibility and KYB verification states without false NOT_CONNECTED badges",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:31.178Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DIRECTORY-360-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:31.549Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant directory and 360 inspection resolve short codes and return stored model eligibility",
+      "updated_at": "2026-12-24T22:30:31.549Z"
+    },
     "OPS-TENANT-DIRECTORY-REAL": {
       "accept": "Inspecting a tenant with a reason shows its stored data and writes the reason to the audit log; balances come from the wallet; Site frozen filters by site state; QA staff see only their own tenants",
       "attempts": 0,
@@ -80195,6 +80459,28 @@
       "status": "ready",
       "title": "Tenant directory opens the real 360 view and shows wallet balances",
       "updated_at": "2026-12-24T16:01:19.857Z"
+    },
+    "OPS-TENANT-OFFBOARD-PURGE-REAL": {
+      "accept": "Offboard snapshot reads real retention policies, legal holds, and deletion audit logs, and purge/retry endpoints persist deletion_record and audit_log while blocking held tenants",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:36.235Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-OFFBOARD-PURGE-REAL",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:36.581Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant offboard snapshot and purge endpoints use stored PostgreSQL records",
+      "updated_at": "2026-12-24T22:30:36.581Z"
     },
     "OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/tenant-offboard/** 与独立锁测 apps/ops/tests/ops-tenant-offboard-workflow.test.ts 内交付平台运营台停用租户跨系统清理与数据保留策略专页（零修改既有路由、全局组件与全局 messages/*.json）：1) 法律保全互斥硬拦截（Legal Hold Guard）：处于 legalHoldActive: true 的租户所有跨系统删除请求双重硬拦截拒绝（0 写请求，返回 legal_hold_blocked），界面禁用删除触发按钮并展示保全案号摘要与禁止删除原因；2) 五子系统清理联动与诚实降级红线：逐项追踪数据库（database）、对象存储（object_storage）、边缘分发缓存（cdn_cache）、社媒外部授权（social_grants）、邮件投递队列（mail_queue）五项进度，当 cdnConfigured: false 时边缘分发缓存诚实显示待外部执行（pending_external）且绝不伪造完成，任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，支持仅针对失败子系统单独重试（请求载荷严格排除已成功子项），仅当五子系统全部成功后输出终局回执（活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除）；3) 同页只读数据保留策略清单、即将到期清理任务与历史删除审计记录（1440px 语义表格 / 390px 卡片），原生 <dialog> 二次确认（校验非空工单号、审计原因与 6 位动态验证码，支持 403 无权阻断、500 保稿重试与防连点互斥锁）；4) 满足 Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及 zh-CN/en 100% 递归对称零内部编号泄露。",
@@ -82254,6 +82540,28 @@
       "status": "ready",
       "title": "Buyers see a receipt after sending the site's inquiry form",
       "updated_at": "2026-12-24T17:54:45.149Z"
+    },
+    "STOREFRONT-INVOICE-VERIFY-PG": {
+      "accept": "GET /_api/invoice-verify/<token> verifies stored quotes via pgEdge with host/tenant isolation instead of reading only in-memory runtime state",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:30:41.270Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "STOREFRONT-INVOICE-VERIFY-PG",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:30:41.670Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation",
+      "updated_at": "2026-12-24T22:30:41.670Z"
     },
     "STOREFRONT-SAMPLE-HOME": {
       "accept": "Every page of the public storefront is labelled as a sample, has no inquiry form and links to sign-up, in both languages",

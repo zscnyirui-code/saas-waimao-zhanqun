@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1984 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1998 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 182 |
+| 就绪（ready） | 196 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 182
+## 就绪（ready）· 196
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -82,6 +82,7 @@
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
 | ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
+| ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
@@ -99,6 +100,8 @@
 | ADM-REFERRAL-LINK-DIAGNOSTICS-REAL | Referral links use the public site; the health page claims no drafts | feature | P0 |  | I2 |  |  |  |
 | ADM-REFUND-PAYOUT-REAL | Refunds, bank slips and collection accounts work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-RELEASE-PUBLISH-WRITES-SITE | Publishing from the releases page updates the public site; the live page list is real | feature | P0 |  | C3 |  |  |  |
+| ADM-RELEASE-ROLLBACK-REAL | Rolling back a release changes the public site, and console publishing keeps redirects | feature | P0 |  | C6 |  |  |  |
+| ADM-REPLY-TEMPLATES-RECEIPT | Reply templates, buyer confirmation email, one webhook per stored inquiry | feature | P0 |  | D3 |  |  |  |
 | ADM-RESPONSE-TIME-WEEKLY-TODOS | Response times against win rate, and to-dos in the weekly report | feature | P0 |  | G2 |  |  |  |
 | ADM-ROUTING-PREFS-CALLABLE-REAL | Model preferences offer only models that can be called | feature | P0 |  | H4 |  |  |  |
 | ADM-SALES-VISIBILITY-SWITCH-REAL | Owners can limit sales members to their own inquiries | feature | P0 |  | A2 |  |  |  |
@@ -107,6 +110,7 @@
 | ADM-SEO-SAVE-PUBLISH-REAL | Saving search text no longer blocks publishing | feature | P0 |  | B7 |  |  |  |
 | ADM-SETTINGS-OVERVIEW-REAL | Settings overview shows the workspace's stored values | feature | P0 |  | A2 |  |  |  |
 | ADM-SIGNUP-CAMPAIGN-REF | Campaign links no longer break referral codes at sign-up | feature | P0 |  | I7 |  |  |  |
+| ADM-SIGNUP-MEMBER-SITE-HOME | Existing members are sent to sign in, and the site page shows real status | feature | P0 |  | I7 |  |  |  |
 | ADM-SITE-DOMAINS-DNS-REAL | Show the platform address and check DNS records for custom domains | feature | P0 |  | C8 |  |  |  |
 | ADM-SITE-PREVIEW-LINK-REAL | Merchants can share a temporary preview of their site | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-STYLE-SEO-REAL | Merchants set site colours, fonts and logo; the SEO home shows real pages | feature | P0 |  | C4 |  |  |  |
@@ -134,6 +138,9 @@
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
+| FIX-CI-LOCKED-ONCE | Run each locked test once per commit and fail the final CI gate when a needed job did not succeed | feature | P0 |  | J2 |  |  |  |
+| FIX-SCHEDULED-REPORT-TIMERS | Run the daily analytics rollup and the Monday report on a schedule | feature | P0 |  | G4 |  |  |  |
+| FIX-TRACK5-MILESTONE-WALLET-CURRENCY | Offer only planned milestones and ask for the first wallet currency | feature | P0 |  | E5 |  |  |  |
 | G1-CRAWLER-VISITS-REAL | Crawler and script visits are not counted as page views | feature | P0 |  | G1 |  |  |  |
 | G1-VISITOR-COUNT-REAL | Visitor counts count browsers, not pages | feature | P0 |  | G1 |  |  |  |
 | G5-SEARCH-EXPORT-IMPORT-REAL | Search Console exports import completely and problems stay visible | feature | P0 |  | G5 |  |  |  |
@@ -147,17 +154,23 @@
 | MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE | Keyword-swapped copies stay drafts and campaign refusals are readable | feature | P0 |  | F8 |  |  |  |
 | ONBOARDING-SOURCES-STYLE-ANALYTICS-REAL | Onboarding materials, starter pages, analytics card and weekly report settings are stored | feature | P0 |  | B1 |  |  |  |
 | OPS-AUTOMATION-ENFORCEMENT-REAL | Automation pause and resume in ops really stop and start automation | feature | P0 |  | I6 |  |  |  |
+| OPS-AUTOMATION-QUEUE-SLOTS-REAL | Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue | fix | P0 |  | I1 |  |  |  |
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
+| OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
 | OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
+| OPS-KYB-SHORTKEY-FILTER-REAL | KYB review routes resolve short case keys and apply queueStatus and keyword filters | fix | P0 |  | I1 |  |  |  |
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-PRICE-LIST-PUBLISH | Operations staff can create and publish price lists | feature | P0 |  | A5 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
+| OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DETAIL-STORED-REAL | Ops tenant page and staff audit export use only stored actions | feature | P0 |  | I1 |  |  |  |
+| OPS-TENANT-DIRECTORY-360-REAL | Tenant directory and 360 inspection resolve short codes and return stored model eligibility | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-REAL | Tenant directory opens the real 360 view and shows wallet balances | feature | P0 |  | I1 |  |  |  |
+| OPS-TENANT-OFFBOARD-PURGE-REAL | Tenant offboard snapshot and purge endpoints use stored PostgreSQL records | fix | P0 |  | I5 |  |  |  |
 | OPS-TICKET-CHARGEBACK-ENFORCEMENT-REAL | Ops tickets, chargebacks and enforcement work on stored records | feature | P0 |  | I1 |  |  |  |
 | OPS-TICKET-DETAIL-RESOLVE-REAL | Support ticket detail shows signed-in staff status and persists resolve and close transitions | fix | P0 |  | I1 |  |  |  |
 | OPS-WALLET-NOTICE-ACTIONS-REAL | Wallet adjustments and notices in ops work on stored records | feature | P0 |  | I6 |  |  |  |
@@ -165,6 +178,7 @@
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
 | SITE-BUYER-QUOTE-RESPOND-REAL | Buyers can view and accept a quote, and the merchant sees it | feature | P0 |  | E1 |  |  |  |
 | SITE-INQUIRY-RECEIPT-REAL | Buyers see a receipt after sending the site's inquiry form | feature | P0 |  | D1 |  |  |  |
+| STOREFRONT-INVOICE-VERIFY-PG | Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation | fix | P0 |  | C7 |  |  |  |
 | STOREFRONT-SAMPLE-HOME | The public storefront home is a labelled sample with a sign-up link | feature | P0 |  | I7 |  |  |  |
 | TENANT-SITE-HTTPS | Serve tenant sites over HTTPS on one-level platform addresses | fix | P0 |  | J4 |  |  |  |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | fix | P0 |  | A1 |  |  |  |

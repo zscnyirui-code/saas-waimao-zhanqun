@@ -54,6 +54,8 @@ export interface NormalizedBillingAdjustmentRecord {
 
 export interface NormalizedMerchantWalletOverview {
   readonly connected: boolean
+  /** false：工作区还没有钱包，也就没有结算币种 */
+  readonly walletOpened?: false
   readonly canWrite: boolean
   readonly pspConfigured: boolean
   readonly currency: WalletCurrency
@@ -408,6 +410,7 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
 
   return attachSafeBigIntToJson({
     connected: true,
+    ...(raw.walletOpened === false ? { walletOpened: false as const } : {}),
     canWrite,
     pspConfigured,
     currency,

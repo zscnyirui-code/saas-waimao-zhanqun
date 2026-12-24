@@ -37,7 +37,7 @@ export default async function WalletTransferPage() {
   let initialWarning80Enabled = true
   let initialFreeze100Enabled = true
   let initialOverrunGrant: SingleOverrunGrant | null = null
-  let walletCurrency: SupportedWalletCurrency = 'CNY'
+  let walletCurrency: SupportedWalletCurrency | null = 'CNY'
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let readOnly = false
@@ -116,7 +116,7 @@ export default async function WalletTransferPage() {
             }
           : null
 
-        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency, slips, readOnly: !canWriteWalletFinance(role) }
+        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency: snapshot.currency, slips, readOnly: !canWriteWalletFinance(role) }
       })
 
       initialBalanceCents = loaded.availMinor

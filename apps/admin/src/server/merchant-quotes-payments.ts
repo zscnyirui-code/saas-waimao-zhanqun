@@ -115,6 +115,7 @@ interface QuoteSqlRow {
   valid_until: Date | null
   line_count: number
   has_issued_version: boolean
+  milestone_count: number
 }
 
 function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
@@ -132,6 +133,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
+    milestoneCount: Number(row.milestone_count ?? 1),
   }
 }
 
@@ -190,7 +192,9 @@ const QUOTE_SUMMARY_QUERY = `
          q.lead_time,
          q.valid_until,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
-         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version
+         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
+         coalesce((SELECT jsonb_array_length(p.milestones) FROM payment_plan p
+                    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'), 1) AS milestone_count
     FROM quote q
 `
 
@@ -761,6 +765,12 @@ export async function createMerchantPaymentRequest(
     }
 
     const milestoneSeq = input.milestoneSeq ?? 1
+    const inPlan = await tx.query<{ n: number }>(
+      `SELECT jsonb_array_length(milestones) AS n FROM payment_plan WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [planId],
+    )
+    // 里程碑按 1..N 编号；超出时在这里报 400，连同刚建的计划一起回滚
+    if (milestoneSeq > Number(inPlan.rows[0]?.n ?? 0)) throw new AppError('invalid_input', `the payment plan has no milestone ${milestoneSeq}`)
 
     let pspConnectionId: string | null = null
     let provider: string | null = null
