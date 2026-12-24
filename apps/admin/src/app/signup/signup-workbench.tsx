@@ -302,6 +302,7 @@ function SignupWorkbenchInner({
           code: trimmedCode,
           workspaceName: trimmedName,
           workspaceSlug: slugValidation.slug,
+          locale,
           acceptedLegalVersions: legalLedger.filter((doc) => acceptedKinds.has(doc.kind)).map((doc) => ({ kind: doc.kind, version: doc.version })),
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),

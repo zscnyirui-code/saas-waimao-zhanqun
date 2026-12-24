@@ -4,6 +4,9 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { loadCompanyProfileForms } from '@/server/company-profile-settings'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
@@ -18,6 +21,11 @@ export default async function SettingsProfileBrandPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+
+  const stored =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+      ? await loadCompanyProfileForms(await getDb(), session)
+      : null
 
   // 绝不向客户端组件透传原始 36 位租户或成员 UUID。
   const workspaceSummary = buildProfileBrandWorkspaceSummary({
@@ -58,7 +66,13 @@ export default async function SettingsProfileBrandPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <ProfileBrandWorkbench key={workspaceSummary.scopeKey} locale={locale} workspaceSummary={workspaceSummary} autoFetch />
+          <ProfileBrandWorkbench
+            key={workspaceSummary.scopeKey}
+            locale={locale}
+            workspaceSummary={workspaceSummary}
+            initialBrandDraft={stored?.archive}
+            autoFetch
+          />
         )}
       </div>
     ),
