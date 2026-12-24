@@ -3143,6 +3143,8 @@ export function compileSinglePageForLocale(
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
     hreflangLinksHtml,
     ogTags.join('\n'),
+    // G1-01: 产品详情页带上页面编号（即产品编号），边缘据此记产品浏览。
+    /^\/products\/[^/]+$/.test(page.route) ? `<meta name="platform-page-id" content="${escapeHtml(page.id)}">` : '',
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
     `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,

@@ -1,0 +1,119 @@
+// G1-01：线上买家站记下产品浏览、语言切换、表单开始与各类点击；拒绝统计、爬虫、跨源与不认识的事件不记；两个工作区互不计入。
+import { request } from 'node:http'
+import path from 'node:path'
+import { createTestDb, type TestDb } from '@platform/db/testing'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
+
+const id = (kind: string, n: number) => `d402000${kind}-0000-4000-8000-00000000000${n}`
+const PRODUCT = 'd4020003-0000-4000-8000-000000000001'
+const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36'
+// 按变量路径载入，后台的类型检查不展开买家站服务的源码。
+const STOREFRONT_SERVER = path.resolve(__dirname, '../../storefront-worker/src/server-runtime.ts')
+let fx: TestDb
+let server: { port: number; close(): Promise<void> }
+const hosts: string[] = []
+
+const call = (n: number, urlPath: string, headers: Record<string, string> = {}, body?: string) =>
+  new Promise<{ status: number; body: string }>((resolve, reject) => {
+    const req = request(
+      {
+        host: '127.0.0.1',
+        port: server.port,
+        path: urlPath,
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { host: hosts[n - 1], 'user-agent': CHROME, ...headers },
+      },
+      (res) => {
+        let text = ''
+        res.on('data', (chunk) => {
+          text += chunk
+        })
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+      },
+    )
+    req.on('error', reject)
+    req.end(body)
+  })
+const click = (n: number, type: string, headers: Record<string, string> = {}) =>
+  call(n, '/_api/events', { origin: `https://${hosts[n - 1]}`, ...headers }, JSON.stringify({ type, path: '/en/contact' }))
+const stored = async (n: number) => {
+  await new Promise((r) => setTimeout(r, 800))
+  return fx.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (
+      await tx.query<{ event_type: string; page_path: string; locale: string | null; product_id: string | null }>(
+        `SELECT event_type, page_path, locale, product_id FROM analytics_event
+          WHERE tenant_id = $1 AND event_type <> 'PAGE_VIEW' ORDER BY event_type, page_path`,
+        [id('1', n)],
+      )
+    ).rows
+  })
+}
+
+beforeAll(async () => {
+  vi.stubEnv('APP_PROFILE', 'local')
+  fx = await createTestDb({ files: loadMigrations() })
+  await fx.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    for (const n of [1, 2]) {
+      await tx.query(
+        "INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version,status) VALUES ($1,$2,'M','M','MY','lighting','1.0','ACTIVE')",
+        [id('1', n), `events-${n}`],
+      )
+    }
+  })
+  const runtime = createPlatformBackendRuntime()
+  const html = (lang: string, head = '') => ({
+    content: `<!doctype html><html lang="${lang}"><head>${head}</head><body><p>ok</p></body></html>`,
+    contentType: 'text/html; charset=utf-8',
+  })
+  for (const n of [1, 2]) {
+    hosts.push(runtime.siteEngine.allocatePlatformSubdomain(id('1', n), `events-${n}`))
+    await runtime.siteEngine.publishStaticRelease({
+      tenantId: id('1', n),
+      releaseId: `rel-events-${n}`,
+      trustLevel: 'T2',
+      files: {
+        'index.html': html('en'),
+        'products/lamp/index.html': html('en', `<meta name="platform-page-id" content="${PRODUCT}">`),
+        'zh-CN/index.html': html('zh-CN'),
+      },
+    })
+  }
+  const { startStorefrontServer } = await import(STOREFRONT_SERVER)
+  server = await startStorefrontServer({ port: 0, runtime, pgEdge: { edgeDb: createEntryDb(fx.appDriver, 'edge') } })
+}, 180_000)
+afterAll(async () => {
+  await server?.close()
+  await fx?.close()
+  vi.unstubAllEnvs()
+})
+
+describe('buyer site events', () => {
+  it('records a product view and a language switch, and adds the click script to pages', async () => {
+    const page = await call(1, '/products/lamp')
+    expect(page.status).toBe(200)
+    expect(page.body).toContain('<script src="/_api/events.js" defer></script>')
+    expect((await call(1, '/_api/events.js')).body).toContain('sendBeacon')
+    await call(1, '/zh-CN', { referer: `https://${hosts[0]}/` })
+    await call(1, '/', { referer: 'https://elsewhere.example/zh-CN' })
+    expect(await stored(1)).toEqual([
+      { event_type: 'LOCALE_SWITCH', page_path: '/zh-CN', locale: 'zh-CN', product_id: null },
+      { event_type: 'PRODUCT_VIEW', page_path: '/products/lamp', locale: 'en', product_id: PRODUCT },
+    ])
+    expect(await stored(2)).toEqual([])
+  })
+
+  it('records form start and clicks, but not for refusals, crawlers, other origins or unknown types', async () => {
+    for (const type of ['FORM_START', 'WHATSAPP_CLICK', 'EMAIL_CLICK', 'PHONE_CLICK']) expect((await click(2, type)).status).toBe(204)
+    const refused = encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: 0 }))
+    await click(2, 'EMAIL_CLICK', { cookie: `sp_buyer_consent=${refused}` })
+    await click(2, 'EMAIL_CLICK', { 'user-agent': 'curl/8.0' })
+    await click(2, 'FORM_SUBMIT')
+    expect((await click(2, 'EMAIL_CLICK', { origin: 'https://elsewhere.example' })).status).toBe(403)
+    expect((await stored(2)).map((e) => e.event_type)).toEqual(['EMAIL_CLICK', 'FORM_START', 'PHONE_CLICK', 'WHATSAPP_CLICK'])
+  })
+})

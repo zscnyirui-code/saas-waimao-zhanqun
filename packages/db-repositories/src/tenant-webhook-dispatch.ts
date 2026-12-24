@@ -351,3 +351,26 @@ export async function recordPublicStorefrontPageviewInDb(
     return Boolean(res.rows[0]?.ok)
   })
 }
+
+/** G1-01 浏览以外的站点事件。买家端按列写入（0800 的列授权与 public_track 策略），访客哈希的算法与页面浏览相同。 */
+export async function recordPublicStorefrontEventInDb(
+  edgeDb: Db,
+  params: {
+    readonly tenantId: string
+    readonly eventType: 'PRODUCT_VIEW' | 'FORM_START' | 'FORM_SUBMIT' | 'WHATSAPP_CLICK' | 'EMAIL_CLICK' | 'PHONE_CLICK' | 'LOCALE_SWITCH'
+    readonly pagePath: string
+    readonly visitorSeed: string
+    readonly locale?: string | null
+    readonly productId?: string | null
+  },
+): Promise<void> {
+  await edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
+    await tx.query(
+      `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path, locale, product_id)
+       VALUES ($1::uuid, $2,
+               encode(sha256(convert_to(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ':' || $1::text || ':' || $3::text, 'UTF8')), 'hex'),
+               $4, CASE WHEN $5::text = ANY (app_site_locales()) THEN $5::text END, $6::uuid)`,
+      [params.tenantId, params.eventType, params.visitorSeed, params.pagePath, params.locale ?? null, params.productId ?? null],
+    )
+  })
+}
