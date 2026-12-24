@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Db } from '@platform/db'
+import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -17,6 +18,7 @@ import { POST as postRelease } from '@/app/api/releases/route'
 import { normalizePagesWorkspacePayload } from '@/app/site/pages/live/site-pages-live-model'
 import { resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { createHomeDraft } from '@/server/pages'
+import { loadTemplateSnapshot, saveSiteTemplate } from '@/server/site-template-switch'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -78,6 +80,19 @@ describe('#120 live page addresses', () => {
     expect(before.overview.liveVersion).toEqual({ state: 'connected', value: 'unpublished' })
     expect(before.pages.map((p) => p.publishStatus)).toEqual(['draft'])
 
+    const shop = shops.acme
+    if (!shop) throw new Error('seed')
+    const current = await loadTemplateSnapshot(db, shop)
+    await saveSiteTemplate(db, shop, current.siteId, {
+      themeId: 'appliance-minimal',
+      mode: 'switch_template',
+      inquiryAccentPreset: 'indigo',
+      applyScope: 'draft_only',
+      rearrangeBlocks: false,
+      publish: false,
+      baseUpdatedAt: current.updatedAt,
+    })
+
     const res = await postRelease(
       new Request(`${ORIGIN}/api/releases`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}' }),
     )
@@ -92,6 +107,9 @@ describe('#120 live page addresses', () => {
     const files = (await readdir(staticRoot, { recursive: true })).map((f) => f.split(path.sep).join('/'))
     const home = files.find((f) => /releases\/[^/]+\/[^/]+\/index\.html$/.test(f))
     expect(await readFile(path.join(staticRoot, String(home)), 'utf8')).toContain('<html')
+    // ...styled with the template chosen on /site/templates
+    const styles = await Promise.all(files.filter((f) => f.endsWith('.css')).map((f) => readFile(path.join(staticRoot, f), 'utf8')))
+    expect(styles.join('').toLowerCase()).toContain(String(getBuiltinThemeById('appliance-minimal')?.tokens.color.primary).toLowerCase())
 
     const other = await inventory('other')
     expect(other.livePages).toEqual([])

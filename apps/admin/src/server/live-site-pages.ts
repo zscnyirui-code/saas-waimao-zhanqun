@@ -23,9 +23,10 @@ interface SpecPage {
   readonly type?: string
 }
 
-async function sitemapUrls(tenantId: string, storagePrefix: string): Promise<string[]> {
+async function sitemapUrls(tenantId: string, releaseId: string): Promise<string[]> {
   const target = resolveEffectiveStorefrontPublishTarget()
-  const path = `${storagePrefix.replace(/\/+$/, '')}/sitemap.xml`
+  // where the publish target writes a release's files; site_release.storage_prefix does not name that folder
+  const path = `releases/${tenantId}/${releaseId}/sitemap.xml`
   const read = target?.storage?.getObject ? await target.storage.getObject({ tenantId, path }) : await target?.siteEngine.readObject?.({ tenantId, path })
   if (!read) return []
   return [...new TextDecoder().decode(read.body).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => String(m[1]).replaceAll('&amp;', '&'))
@@ -36,11 +37,11 @@ export async function readLiveSite(tx: Tx, tenantId: string): Promise<LiveSite |
     await tx.query<{
       version: number
       published_at: Date
-      storage_prefix: string | null
+      release_id: string
       qa_status: string | null
       spec_pages: SpecPage[]
     }>(
-      `SELECT v.version::int AS version, r.published_at, r.storage_prefix, q.status AS qa_status,
+      `SELECT v.version::int AS version, r.published_at, r.id::text AS release_id, q.status AS qa_status,
               v.spec -> 'pages' AS spec_pages
          FROM site s
          JOIN site_release r ON r.tenant_id = s.tenant_id AND r.site_id = s.id AND r.id = s.current_release_id AND r.status = 'LIVE'
@@ -58,7 +59,7 @@ export async function readLiveSite(tx: Tx, tenantId: string): Promise<LiveSite |
     if (page.type !== 'NOT_FOUND' && page.route && !page.route.includes(':slug')) pages.set(page.route, page.id ?? null)
   }
   // other languages, legal and product pages are generated at publish time: the published sitemap lists them
-  for (const url of live.storage_prefix ? await sitemapUrls(tenantId, live.storage_prefix) : []) {
+  for (const url of await sitemapUrls(tenantId, live.release_id)) {
     const route = new URL(url).pathname.replace(/(.)\/+$/, '$1')
     if (!pages.has(route)) pages.set(route, null)
   }
