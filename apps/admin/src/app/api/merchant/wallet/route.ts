@@ -35,6 +35,9 @@ export async function GET(request: Request): Promise<Response> {
         canWrite: ['OWNER', 'ADMIN', 'FINANCE'].includes(role),
         pspConfigured: false, // no payment company is connected yet
         currency: wallet.currency ?? 'CNY',
+        availableBalanceMicros: String(wallet.availableMicros ?? 0n),
+        monthlyUsageMicros: String(wallet.monthlySpendMicros ?? 0n),
+        monthlyBudgetCapMicros: limit ?? null,
         availableBalanceMinor: String((wallet.availableMicros ?? 0n) / perMinor),
         monthlyUsageMinor: String((wallet.monthlySpendMicros ?? 0n) / perMinor),
         monthlyBudgetCapMinor: limit === undefined ? null : String(toBigIntSafe(limit) / perMinor),
@@ -44,6 +47,7 @@ export async function GET(request: Request): Promise<Response> {
             id: toShortWalletCode(row.id, 'ADJ'),
             recordedAt: row.at,
             direction: micros < 0n ? 'DEBIT' : 'CREDIT',
+            deltaMicros: String(micros < 0n ? -micros : micros),
             deltaMinor: String((micros < 0n ? -micros : micros) / perMinor),
             reason: row.reason ?? '',
           }

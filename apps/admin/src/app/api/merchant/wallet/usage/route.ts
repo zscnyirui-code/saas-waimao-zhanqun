@@ -94,6 +94,9 @@ export async function GET(request: Request): Promise<Response> {
             outputTokens: Number(row.output_tokens),
             unitPriceLabel: unitPrice(row),
             currency: row.currency,
+            // Keep exact settled ledger units; minor fields remain for older clients only.
+            deductedMicros: row.amount,
+            balanceAfterMicros: row.balance,
             deductedMinor: String(toBigIntSafe(row.amount) / perMinor),
             balanceAfterMinor: String(toBigIntSafe(row.balance) / perMinor),
             taskId: toShortWalletCode(row.run_id ?? row.id, 'TSK'),

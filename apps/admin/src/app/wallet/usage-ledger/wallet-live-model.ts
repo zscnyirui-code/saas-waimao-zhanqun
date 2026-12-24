@@ -34,6 +34,7 @@ export interface BillingAdjustmentRecordInput {
   readonly id?: string
   readonly recordedAt?: string
   readonly direction?: 'CREDIT' | 'DEBIT' | string
+  readonly deltaMicros?: bigint | number | string | null
   readonly deltaMinor?: bigint | number | string | null
   readonly currency?: WalletCurrency | string
   readonly reason?: string
@@ -44,6 +45,7 @@ export interface NormalizedBillingAdjustmentRecord {
   readonly shortId: string
   readonly recordedAt: string
   readonly direction: 'CREDIT' | 'DEBIT'
+  readonly deltaMicros: bigint | null
   readonly deltaMinor: bigint
   readonly currency: WalletCurrency
   readonly reason: string
@@ -55,6 +57,9 @@ export interface NormalizedMerchantWalletOverview {
   readonly canWrite: boolean
   readonly pspConfigured: boolean
   readonly currency: WalletCurrency
+  readonly availableBalanceMicros: bigint | null
+  readonly monthlyUsageMicros: bigint | null
+  readonly monthlyBudgetCapMicros: bigint | null
   readonly availableBalanceMinor: bigint | null
   readonly monthlyUsageMinor: bigint | null
   readonly monthlyBudgetCapMinor: bigint | null
@@ -72,6 +77,8 @@ export interface NormalizedUsageLedgerItem {
   readonly outputTokens: number
   readonly totalTokens: number
   readonly unitPriceLabel: string
+  readonly deductedMicros: bigint | null
+  readonly balanceAfterMicros: bigint | null
   readonly deductedMinor: bigint
   readonly balanceAfterMinor: bigint | null
   readonly taskShortRef: string
@@ -239,6 +246,13 @@ function toOptionalMinor(raw: unknown): bigint | null {
   return parsed < 0n ? 0n : parsed
 }
 
+// Exact API micros are decimal integers. Do not silently truncate a fractional number.
+function toOptionalMicros(raw: unknown): bigint | null {
+  if (typeof raw === 'number' && !Number.isSafeInteger(raw)) return null
+  if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'bigint') return null
+  return parseSignedMinorBigInt(raw)
+}
+
 export function parseMajorToMinorBigInt(
   raw: string,
   currency: WalletCurrency = 'CNY',
@@ -300,6 +314,26 @@ export function formatWalletMinorAmount(minor: bigint | null | undefined, locale
   return `${currencyPrefix}${signPrefix}${grouped}.${String(rem).padStart(exp, '0')}`
 }
 
+/** Prefer canonical micros (one million per major currency unit) over legacy minor units.
+ * Preserve all six decimal places when needed, while retaining ordinary currency scale for whole cents.
+ */
+export function formatWalletLedgerAmount(
+  micros: bigint | null | undefined,
+  legacyMinor: bigint | null | undefined,
+  locale: EnabledAdminLocale = 'zh-CN',
+  currency: WalletCurrency = 'CNY',
+): string {
+  if (micros === null || micros === undefined) return formatWalletMinorAmount(legacyMinor, locale, currency)
+  const negative = micros < 0n
+  const abs = negative ? -micros : micros
+  const whole = abs / 1_000_000n
+  const rem = abs % 1_000_000n
+  const grouped = (locale === 'en' ? enGroupingFormatter : zhGroupingFormatter).format(whole)
+  const fraction = String(rem).padStart(6, '0').replace(/0+$/, '').padEnd(currencyExponent(currency), '0')
+  const currencyPrefix = currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
+  return `${currencyPrefix}${negative ? '-' : ''}${grouped}${fraction.length ? `.${fraction}` : ''}`
+}
+
 export function formatTokenCount(count: number | bigint | null | undefined, locale: EnabledAdminLocale = 'zh-CN'): string {
   if (count === null || count === undefined) return '—'
   if (typeof count === 'bigint') {
@@ -326,6 +360,7 @@ export function normalizeBillingAdjustmentRecord(raw: unknown, fallbackCurrency:
     shortId,
     recordedAt,
     direction,
+    deltaMicros: toOptionalMicros(obj.deltaMicros),
     deltaMinor,
     currency,
     reason,
@@ -339,6 +374,9 @@ export function createUnconnectedWalletOverview(): NormalizedMerchantWalletOverv
     canWrite: true,
     pspConfigured: false,
     currency: 'CNY',
+    availableBalanceMicros: null,
+    monthlyUsageMicros: null,
+    monthlyBudgetCapMicros: null,
     availableBalanceMinor: null,
     monthlyUsageMinor: null,
     monthlyBudgetCapMinor: null,
@@ -354,7 +392,8 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
   }
   const currency = normalizeWalletCurrency(typeof raw.currency === 'string' ? raw.currency : 'CNY')
   const hasBalance = raw.availableBalanceMinor !== undefined && raw.availableBalanceMinor !== null
-  const connected = raw.connected === true || hasBalance
+  const availableBalanceMicros = toOptionalMicros(raw.availableBalanceMicros)
+  const connected = raw.connected === true || hasBalance || availableBalanceMicros !== null
   if (!connected) {
     return createUnconnectedWalletOverview()
   }
@@ -372,11 +411,14 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
     canWrite,
     pspConfigured,
     currency,
+    availableBalanceMicros,
+    monthlyUsageMicros: toOptionalMicros(raw.monthlyUsageMicros),
+    monthlyBudgetCapMicros: toOptionalMicros(raw.monthlyBudgetCapMicros),
     availableBalanceMinor,
     monthlyUsageMinor,
     monthlyBudgetCapMinor,
     invoiceableBalanceMinor,
-    isZeroBalance: availableBalanceMinor === 0n,
+    isZeroBalance: (availableBalanceMicros ?? availableBalanceMinor) === 0n,
     adjustments: rawAdjustments.map((entry) => normalizeBillingAdjustmentRecord(entry, currency)),
   })
 }
@@ -420,6 +462,8 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
     outputTokens,
     totalTokens,
     unitPriceLabel,
+    deductedMicros: toOptionalMicros(obj.deductedMicros),
+    balanceAfterMicros: toOptionalMicros(obj.balanceAfterMicros),
     deductedMinor,
     balanceAfterMinor,
     taskShortRef,
