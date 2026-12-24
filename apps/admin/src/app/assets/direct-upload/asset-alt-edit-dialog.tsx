@@ -265,8 +265,7 @@ export function AssetAltEditDialog({ open, asset, copy, viewportMode = 'auto', o
     setSaving(true)
 
     try {
-      const payloadBody: { locale: string; alt: string; expectedVersion?: number } = {
-        locale: activeLocale,
+      const payloadBody: { alt: string; expectedVersion?: number } = {
         alt: check.cleanedAlt,
       }
       if (currentEntry.version !== null) {
@@ -277,7 +276,7 @@ export function AssetAltEditDialog({ open, asset, copy, viewportMode = 'auto', o
         method: 'PUT',
         headers: {
           // 这个地址的读取路由只出 GET；带此标记的写入由 next.config 转给 /api/merchant/assets/[assetId]
-          'x-asset-alt-save': '1',
+          'x-asset-alt-save': activeLocale,
           'content-type': 'application/json',
           accept: 'application/json',
         },

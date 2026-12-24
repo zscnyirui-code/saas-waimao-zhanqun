@@ -13,7 +13,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => who.session }))
 
 import { GET as altText } from '@/app/api/merchant/assets/[assetId]/alt/[locale]/route'
 import { GET as content } from '@/app/api/merchant/assets/[assetId]/content/route'
-import { PATCH as saveAlt } from '@/app/api/merchant/assets/[assetId]/route'
+import { PUT as saveAlt } from '@/app/api/merchant/assets/[assetId]/route'
 import { normalizeDirectCatalogAsset } from '@/app/assets/direct-upload/asset-direct-upload-model'
 import { listLibraryAssets } from '@/server/merchant-assets'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
@@ -34,8 +34,8 @@ describe('#7 / #8 stored assets', () => {
   const patch = (body: unknown) =>
     saveAlt(
       new Request(`${ORIGIN}/api/merchant/assets/${assetId}`, {
-        method: 'PATCH',
-        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        method: 'PUT',
+        headers: { origin: ORIGIN, 'content-type': 'application/json', 'x-asset-alt-save': 'en' },
         body: JSON.stringify(body),
       }),
       { params: Promise.resolve({ assetId }) },
@@ -101,11 +101,11 @@ describe('#7 / #8 stored assets', () => {
   it('saves alt text that reads back, refused for viewers and other workspaces', async () => {
     const at = { params: Promise.resolve({ assetId, locale: 'en' }) }
     who.session = people.owner
-    expect((await patch({ locale: 'en', alt: 'LED lamp on a bench' })).status).toBe(200)
+    expect((await patch({ alt: 'LED lamp on a bench' })).status).toBe(200)
     expect(await (await altText(new Request(`${ORIGIN}/api/alt`), at)).json()).toEqual({ alt: 'LED lamp on a bench' })
     who.session = people.viewer
-    expect((await patch({ locale: 'en', alt: 'changed' })).status).toBe(403)
+    expect((await patch({ alt: 'changed' })).status).toBe(403)
     who.session = people.other
-    expect((await patch({ locale: 'en', alt: 'mine' })).status).toBe(404)
+    expect((await patch({ alt: 'mine' })).status).toBe(404)
   })
 })
