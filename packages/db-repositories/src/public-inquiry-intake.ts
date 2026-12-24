@@ -274,3 +274,32 @@ export async function recordInquiryReceiptInDb(db: Db, tenantId: string, id: str
     ]),
   )
 }
+
+export interface InquiryAlertMail {
+  readonly delivery_id: string
+  readonly to_email: string
+  readonly locale: string
+  readonly payload: { readonly country?: string; readonly product?: string; readonly quantity?: number }
+  /** Set when the member is in quiet hours: the time they end. */
+  readonly send_at: Date | null
+}
+
+/** A6-06: the merchant e-mails about this website inquiry that nobody has handled yet; each is returned once. */
+export async function claimInquiryAlertMailsInDb(db: Db, tenantId: string, idempotencyKey: string, provider: string): Promise<InquiryAlertMail[]> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  return db.asPublic({ tenantId: tenant }, async (tx) => {
+    const { rows } = await tx.query<InquiryAlertMail>('SELECT * FROM a6_claim_inquiry_mails($1, $2)', [idempotencyKey, provider])
+    return rows
+  })
+}
+
+export async function recordInquiryAlertMailInDb(db: Db, tenantId: string, id: string, result: { messageId: string } | { failure: string }): Promise<void> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  await db.asPublic({ tenantId: tenant }, (tx) =>
+    tx.query('SELECT a6_record_inquiry_mail($1::uuid, $2, $3)', [
+      id,
+      'messageId' in result ? result.messageId : null,
+      'failure' in result ? result.failure : null,
+    ]),
+  )
+}
