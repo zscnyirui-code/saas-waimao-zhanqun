@@ -93,4 +93,29 @@ describe('wallet pages with real data and no payment provider', () => {
     expect(other.overview).toMatchObject({ invoiceCountThisMonth: 0 })
     expect(other.home).toContain('No downloadable invoices yet')
   })
+
+  it('lists the published task prices with their pages and has no button that charges for them', async () => {
+    const view = async () => {
+      const overview = await loadWalletOverview({ ...A } as never)
+      return {
+        overview,
+        html: renderToStaticMarkup(
+          h(NextIntlClientProvider, { locale: 'en', messages: {}, timeZone: 'UTC', onError: () => {} }, h(OpsWalletWorkbench, { locale: 'en', overview })),
+        ),
+      }
+    }
+    const before = await view()
+    expect(before.html).toContain('No published price yet')
+    expect(before.html).not.toContain('data-action="execute-metered-task"')
+
+    // The database function publishes the standard tariff the first time it is asked; nothing is charged here (empty wallet)
+    state.session = A
+    await (state.db as TestDb['db']).asTenant({ ...A, actor: 'MEMBER' }, (tx) =>
+      tx.query("SELECT a5_execute_metered_usage_charge('social.aggregator_publish', 'price-seed', 1)"),
+    )
+    const after = await view()
+    expect(after.overview?.taskPriceMicros).toMatchObject({ 'inquiry.ai_reply_draft': '10400', 'social.aggregator_publish': '130000' })
+    expect(after.overview?.entries).toEqual([])
+    expect(after.html).toContain('href="/marketing/posts"')
+  })
 })
