@@ -154,6 +154,7 @@
     "updatedAtLabel": "最近更新（UTC）",
     "unknownTime": "待同步时间戳",
     "noteLabel": "请求说明",
+    "supportReplyLabel": "平台支持的回复",
     "recoveryWindowNotice": "本删除请求处于 {days} 天冷静恢复期保护范围内，期满前所有者可申请撤回恢复。",
     "recoveryDeadlineLabel": "恢复期截止时间（UTC）",
     "pending": {
