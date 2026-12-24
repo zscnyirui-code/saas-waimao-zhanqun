@@ -203,3 +203,5 @@ export async function PUT(request: Request): Promise<Response> {
     return mapRouteError(error)
   }
 }
+
+export { PATCH } from '../brand-profile/route'

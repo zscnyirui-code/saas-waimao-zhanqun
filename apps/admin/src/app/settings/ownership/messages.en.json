@@ -62,7 +62,13 @@
     "cancelButton": "Cancel Ownership Transfer Now",
     "cancellingButton": "Cancelling transfer…",
     "initiatedToast": "Ownership transfer initiated; 24-hour cooling-off period is now active.",
-    "cancelledReceipt": "Ownership transfer cancelled. You remain the Workspace Owner and no privileges were granted to the recipient."
+    "cancelledReceipt": "Ownership transfer cancelled. You remain the Workspace Owner and no privileges were granted to the recipient.",
+    "pendingTitle": "Waiting for the recipient to confirm",
+    "incomingTitle": "You have been asked to take over ownership",
+    "incomingPending": "{owner} wants to make you the Owner of this workspace. After you accept, a 24-hour cooling-off period starts before the role changes.",
+    "incomingCooling": "You accepted the request from {owner}. You become Owner after {until}, the next time anyone in the workspace opens this page.",
+    "acceptButton": "Accept ownership",
+    "declineButton": "Decline"
   },
   "support": {
     "heading": "Temporary Support Read-Only Access",

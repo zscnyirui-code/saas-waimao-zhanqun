@@ -9,7 +9,8 @@ export async function GET(_request: Request): Promise<Response> {
     const session = await requireApiSession()
     if (session instanceof Response) return session
     const snapshot = await listMerchantProductsSnapshot(await getDb(), session)
-    return jsonOk(snapshot)
+    // 型号与价格页按 `items` 读，目录页按 `products` 读：同一份列表
+    return jsonOk({ ...snapshot, items: snapshot.products })
   } catch (error) {
     return mapRouteError(error)
   }

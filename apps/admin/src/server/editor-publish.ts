@@ -18,7 +18,7 @@ import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platfo
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { isEnabledAdminLocale } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { coreRegistry, isValidRoute, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
+import { coreRegistry, isValidRoute, normalizeStoredPage, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
 import { getLocale } from 'next-intl/server'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/editor/demo-page'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
@@ -208,7 +208,7 @@ function parseApprovedHomePagesFromSpec(specJson: unknown): Map<SiteLocale, Appr
     // 1) AuthoredSpecPageEntry 形态：{ id, route: '/', locale, document: PageData }
     if (entry.route === '/' && isSiteLocale(entry.locale)) {
       if (out.has(entry.locale)) continue
-      const parsed = fromPuckData(entry.document, FULL_BLOCK_REGISTRY)
+      const parsed = fromPuckData(normalizeStoredPage(entry.document), FULL_BLOCK_REGISTRY)
       if (parsed.ok) {
         out.set(entry.locale, { id: entryId, document: parsed.page })
       }
@@ -227,7 +227,7 @@ function parseApprovedHomePagesFromSpec(specJson: unknown): Map<SiteLocale, Appr
       if (!localesMap || typeof localesMap !== 'object' || Array.isArray(localesMap)) continue
       for (const [loc, rawDoc] of Object.entries(localesMap as Record<string, unknown>)) {
         if (!isSiteLocale(loc) || out.has(loc)) continue
-        const parsed = fromPuckData(rawDoc, FULL_BLOCK_REGISTRY)
+        const parsed = fromPuckData(normalizeStoredPage(rawDoc), FULL_BLOCK_REGISTRY)
         if (parsed.ok) {
           out.set(loc, { id: entryId, document: parsed.page })
         }
@@ -330,7 +330,7 @@ async function readLiveHomeLocaleContext(params: {
       if (rpRow?.locales && typeof rpRow.locales === 'object' && !Array.isArray(rpRow.locales)) {
         for (const [loc, rawDoc] of Object.entries(rpRow.locales)) {
           if (!isSiteLocale(loc) || approvedLiveHomeByLocale.has(loc)) continue
-          const parsed = fromPuckData(rawDoc, FULL_BLOCK_REGISTRY)
+          const parsed = fromPuckData(normalizeStoredPage(rawDoc), FULL_BLOCK_REGISTRY)
           if (parsed.ok) {
             approvedLiveHomeByLocale.set(loc, { id: rpRow.page_id, document: parsed.page })
           }
@@ -727,7 +727,7 @@ async function prepareGuardedEditorPublish(params: {
         }
       }
 
-      const savedLocaleRaw = pageRow.draft_data?.locales?.[locale]
+      const savedLocaleRaw = normalizeStoredPage(pageRow.draft_data?.locales?.[locale])
       if (!savedLocaleRaw) {
         return {
           ok: false,
