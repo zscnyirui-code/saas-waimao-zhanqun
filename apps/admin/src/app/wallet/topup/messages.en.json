@@ -179,5 +179,30 @@
       "SLIP_INVALID_MIME": "Unsupported file type. Upload a PDF, JPG, or PNG bank slip.",
       "SLIP_TOO_LARGE": "Bank slip file size must not exceed 10MB."
     }
+  },
+  "sandbox": {
+    "noticeTitle": "SANDBOX: test payments only",
+    "noticeBody": "Online top-ups on this page are simulated. No real money is collected, and the test balance has no cash value.",
+    "openBtn": "Sandbox test top-up",
+    "methodLabel": "SANDBOX test payment",
+    "methodDesc": "Simulates an online payment. No real money is collected.",
+    "submitBtn": "Create test payment",
+    "badge": "SANDBOX",
+    "confirmTitle": "Confirm the test payment",
+    "confirmBody": "This simulates a successful payment. No card is charged and no real money is collected. The test amount is added to your balance once.",
+    "confirmBtn": "Simulate successful payment",
+    "confirmingBtn": "Confirming test payment…",
+    "succeededTitle": "SANDBOX: test balance added, no real money was collected",
+    "creditedLabel": "Test amount",
+    "recordNote": "SANDBOX test payment, no real money collected",
+    "recordPending": "Awaiting test confirmation",
+    "recordCredited": "Test balance added",
+    "chargeBtn": "SANDBOX: make a test charge",
+    "chargingBtn": "Making test charge…",
+    "chargeHint": "Spends a small amount of your test balance. No real money is spent.",
+    "chargeDone": "SANDBOX test charge made: {charged}. Balance is now {balance}. No real money was spent.",
+    "chargeNoCredit": "Not enough test balance. Make a sandbox test top-up first.",
+    "chargeForbidden": "Only an owner, admin or finance member can make a test charge.",
+    "chargeFailed": "The test charge did not go through. Please try again."
   }
 }

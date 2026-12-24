@@ -50,6 +50,8 @@ interface ActiveScanningOrder {
   readonly amountMinor: bigint
   readonly qrCodeText: string
   readonly expiresInSec: number
+  /** Only for a SANDBOX test payment: posting here completes it */
+  readonly confirmUrl?: string
 }
 
 interface SettledOnlineReceipt {
@@ -197,7 +199,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
               const rec = item as Record<string, unknown>
               const rawStatus = typeof rec.status === 'string' ? rec.status.toUpperCase() : 'PENDING'
               const amtStr = typeof rec.amountMinor === 'string' && /^\d+$/.test(rec.amountMinor) ? rec.amountMinor : '0'
-              if (rawStatus === 'PENDING') {
+              if (rawStatus === 'PENDING' && rec.method === 'MANUAL') {
                 pendingSum += BigInt(amtStr)
               }
               const mappedStatus =
@@ -218,6 +220,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 currency: typeof rec.currency === 'string' ? rec.currency : undefined,
                 status: mappedStatus,
                 createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : '',
+                ...(rec.sandbox === true ? { sandbox: true } : {}),
                 ...(remRef ? { remittanceRef: remRef } : {}),
               })
             }
@@ -413,6 +416,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         shortRef,
         amountMinor,
         qrCodeText: qrText,
+        ...(rawJson?.sandbox === true && typeof rawJson.confirmUrl === 'string' ? { confirmUrl: rawJson.confirmUrl } : {}),
         expiresInSec: expiresSec,
       })
       setRemainingCountdownSec(expiresSec)
@@ -455,11 +459,19 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     setApiUnconnectedNotice(false)
 
     try {
-      const res = await fetch(`/api/wallet/topups/${encodeURIComponent(scanningOrder.rawTrackId)}`, {
-        method: 'GET',
-        mode: 'same-origin',
-        cache: 'no-store',
-      })
+      const res = scanningOrder.confirmUrl
+        ? await fetch(scanningOrder.confirmUrl, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          })
+        : await fetch(`/api/wallet/topups/${encodeURIComponent(scanningOrder.rawTrackId)}`, {
+            method: 'GET',
+            mode: 'same-origin',
+            cache: 'no-store',
+          })
 
       if (res.status === 404 || res.status === 501) {
         setApiUnconnectedNotice(true)
@@ -481,7 +493,11 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
 
       if (rawJson?.status === 'succeeded') {
         const settledAt = redactRawUuids(typeof rawJson?.settledAt === 'string' ? rawJson.settledAt : '2026-12-16T12:00:00Z', 'TIM')
-        const nextBalances = snapshot.balances ? applyOnlineTopupSettled(snapshot.balances, scanningOrder.amountMinor) : null
+        const settledBalances = snapshot.balances ? applyOnlineTopupSettled(snapshot.balances, scanningOrder.amountMinor) : null
+        const nextBalances =
+          settledBalances && typeof rawJson.availableBalanceMinor === 'string'
+            ? { ...settledBalances, availableBalanceMinor: BigInt(rawJson.availableBalanceMinor) }
+            : settledBalances
         const settledRecord = normalizeWalletTopupRecord(
           {
             id: scanningOrder.rawTrackId,
@@ -489,13 +505,14 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
             amountMinor: scanningOrder.amountMinor,
             currency: activeCurrency,
             status: 'succeeded',
+            ...(scanningOrder.confirmUrl ? { sandbox: true } : {}),
             createdAt: settledAt,
           },
           activeCurrency,
         )
         setSnapshot((prev) => ({
           ...prev,
-          balances: prev.balances ? applyOnlineTopupSettled(prev.balances, scanningOrder.amountMinor) : null,
+          balances: nextBalances,
           records: [settledRecord, ...prev.records.filter((r) => r.shortRef !== settledRecord.shortRef)],
         }))
         setOnlineReceipt({
@@ -731,6 +748,13 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           </div>
         ) : null}
 
+        {snapshot.paymentSandbox ? (
+          <div data-notice="payment-sandbox" role="status" className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
+            <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.sandbox.noticeTitle}</h2>
+            <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.sandbox.noticeBody}</p>
+          </div>
+        ) : null}
+
         {snapshot.apiConnected && !snapshot.pspConnected ? (
           <div
             data-notice="psp-unconnected"
@@ -817,7 +841,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 onClick={() => handleOpenDialogWithMethod('online_qr')}
                 className="min-h-11"
               >
-                {copy.actions.openOnlineTopupBtn}
+                {snapshot.paymentSandbox ? copy.sandbox.openBtn : copy.actions.openOnlineTopupBtn}
               </Button>
             ) : null}
             <Button
@@ -885,11 +909,15 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="type-caption font-mono font-medium text-ink">{rec.shortRef}</span>
-                    <span className="type-caption text-ink-muted">{copy.records.methodLabels[rec.method]}</span>
+                    <span className="type-caption text-ink-muted">{rec.sandbox ? copy.sandbox.methodLabel : copy.records.methodLabels[rec.method]}</span>
                     <span
                       className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 type-caption font-medium', recordStatusBadgeClass(rec.status))}
                     >
-                      {copy.records.statusLabels[rec.status]}
+                      {rec.sandbox && rec.status === 'scanning'
+                        ? copy.sandbox.recordPending
+                        : rec.sandbox && rec.status === 'succeeded'
+                          ? copy.sandbox.recordCredited
+                          : copy.records.statusLabels[rec.status]}
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -897,7 +925,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                       ? `${rec.remittanceRef ? `${copy.records.remittancePrefix}${rec.remittanceRef}` : ''}${
                           rec.slipFileName ? ` · ${copy.records.slipPrefix}${rec.slipFileName}` : ''
                         }`
-                      : copy.records.onlineChannelNote}
+                      : rec.sandbox
+                        ? copy.sandbox.recordNote
+                        : copy.records.onlineChannelNote}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
@@ -945,8 +975,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   className="mt-1 size-4 shrink-0"
                 />
                 <label htmlFor={methodOnlineId} className="min-w-0 flex-1 cursor-pointer space-y-0.5">
-                  <span className="block type-body font-medium text-ink [overflow-wrap:anywhere]">{copy.dialog.methodOnlineLabel}</span>
-                  <span className="block type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.dialog.methodOnlineDesc}</span>
+                  <span className="block type-body font-medium text-ink [overflow-wrap:anywhere]">
+                    {snapshot.paymentSandbox ? copy.sandbox.methodLabel : copy.dialog.methodOnlineLabel}
+                  </span>
+                  <span className="block type-caption text-ink-muted [overflow-wrap:anywhere]">
+                    {snapshot.paymentSandbox ? copy.sandbox.methodDesc : copy.dialog.methodOnlineDesc}
+                  </span>
                 </label>
               </div>
 
@@ -1079,10 +1113,45 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                     {copy.dialog.cancelBtn}
                   </Button>
                   <Button type="submit" variant="default" data-action="submit-online-topup" disabled={submitting} className="min-h-11">
-                    {submitting ? copy.dialog.onlineSubmittingBtn : copy.dialog.onlineSubmitBtn}
+                    {submitting ? copy.dialog.onlineSubmittingBtn : snapshot.paymentSandbox ? copy.sandbox.submitBtn : copy.dialog.onlineSubmitBtn}
                   </Button>
                 </div>
               </form>
+            ) : onlineFlow === 'scanning' && scanningOrder?.confirmUrl ? (
+              <div data-online-flow="sandbox" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
+                <div className="space-y-1">
+                  <span className="inline-flex rounded-full border border-warn/30 bg-surface px-2.5 py-0.5 type-caption font-medium text-warn">
+                    {copy.sandbox.badge}
+                  </span>
+                  <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.sandbox.confirmTitle}</h3>
+                  <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.sandbox.confirmBody}</p>
+                </div>
+                <dl className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:grid-cols-2">
+                  <div>
+                    <dt className="type-caption text-ink-muted">{copy.dialog.scanning.orderRefLabel}</dt>
+                    <dd className="font-mono type-body text-ink">{scanningOrder.shortRef}</dd>
+                  </div>
+                  <div>
+                    <dt className="type-caption text-ink-muted">{copy.sandbox.creditedLabel}</dt>
+                    <dd className="font-mono type-body font-medium text-ink">{formatMinorAmount(scanningOrder.amountMinor, locale, activeCurrency)}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Button type="button" variant="outline" disabled={checkingStatus} onClick={() => setOnlineFlow('editing')} className="min-h-11">
+                    {copy.dialog.scanning.backToEditBtn}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    data-action="confirm-sandbox-payment"
+                    disabled={checkingStatus}
+                    onClick={() => void handleCheckScanningStatus()}
+                    className="min-h-11"
+                  >
+                    {checkingStatus ? copy.sandbox.confirmingBtn : copy.sandbox.confirmBtn}
+                  </Button>
+                </div>
+              </div>
             ) : onlineFlow === 'scanning' && scanningOrder ? (
               <div data-online-flow="scanning" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-info/30 bg-info-soft p-4">
                 <div className="space-y-1">
@@ -1155,9 +1224,11 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
               <div data-online-flow="succeeded" role="status" className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4">
                 <div className="space-y-1">
                   <span className="inline-flex rounded-full border border-ok/30 bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
-                    {copy.dialog.succeeded.badge}
+                    {snapshot.paymentSandbox ? copy.sandbox.badge : copy.dialog.succeeded.badge}
                   </span>
-                  <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.dialog.succeeded.title}</h3>
+                  <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">
+                    {snapshot.paymentSandbox ? copy.sandbox.succeededTitle : copy.dialog.succeeded.title}
+                  </h3>
                 </div>
 
                 <dl className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:grid-cols-2">
@@ -1166,7 +1237,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                     <dd className="font-mono type-body text-ink">{onlineReceipt.shortRef}</dd>
                   </div>
                   <div>
-                    <dt className="type-caption text-ink-muted">{copy.dialog.succeeded.creditedAmountLabel}</dt>
+                    <dt className="type-caption text-ink-muted">
+                      {snapshot.paymentSandbox ? copy.sandbox.creditedLabel : copy.dialog.succeeded.creditedAmountLabel}
+                    </dt>
                     <dd className="font-mono type-body font-medium text-ok">{formatMinorAmount(onlineReceipt.amountMinor, locale, activeCurrency)}</dd>
                   </div>
                   <div>

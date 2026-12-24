@@ -1,6 +1,7 @@
 // A5 / ADM-WALLET-REFUND-INVOICE-API：只读钱包概览接口 GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串）。
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { paymentSandboxAllowed } from '@/server/payment-sandbox'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -12,11 +13,15 @@ export async function GET(request: Request): Promise<Response> {
     if (new URL(request.url).search) return jsonFailure('invalid_input')
 
     const db = await getDb()
-    const snapshot = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const { snapshot, sandboxAllowed } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session)
-      return readWalletFinancialSnapshotInTx(tx, session.tenantId)
+      return {
+        snapshot: await readWalletFinancialSnapshotInTx(tx, session.tenantId),
+        sandboxAllowed: await paymentSandboxAllowed(tx, session.tenantId),
+      }
     })
 
+    const sandbox = sandboxAllowed ? { paymentSandbox: true } : {}
     if (!snapshot.walletOpened) {
       return jsonOk({
         walletOpened: false,
@@ -30,6 +35,7 @@ export async function GET(request: Request): Promise<Response> {
         remittanceCode: null,
         autoTopupEnabled: false,
         invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+        ...sandbox,
       })
     }
 
@@ -45,6 +51,7 @@ export async function GET(request: Request): Promise<Response> {
       remittanceCode: snapshot.remittanceCode,
       autoTopupEnabled: snapshot.autoTopupEnabled,
       invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+      ...sandbox,
     })
   } catch (error) {
     return mapRouteError(error)

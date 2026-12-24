@@ -179,5 +179,30 @@
       "SLIP_INVALID_MIME": "水单格式不支持，仅允许上传 PDF、JPG 或 PNG 文件。",
       "SLIP_TOO_LARGE": "水单文件大小不能超过 10MB。"
     }
+  },
+  "sandbox": {
+    "noticeTitle": "沙盒（SANDBOX）：仅为测试支付",
+    "noticeBody": "本页的在线充值为模拟支付，不会收取任何真实资金，测试余额不具有现金价值。",
+    "openBtn": "沙盒测试充值",
+    "methodLabel": "沙盒（SANDBOX）测试支付",
+    "methodDesc": "模拟在线支付，不会收取任何真实资金。",
+    "submitBtn": "创建测试支付",
+    "badge": "沙盒 SANDBOX",
+    "confirmTitle": "确认测试支付",
+    "confirmBody": "这一步模拟支付成功：不会扣款，也不收取真实资金。测试金额只会计入余额一次。",
+    "confirmBtn": "模拟支付成功",
+    "confirmingBtn": "正在确认测试支付…",
+    "succeededTitle": "沙盒：测试余额已增加，未收取真实资金",
+    "creditedLabel": "本次测试金额",
+    "recordNote": "沙盒（SANDBOX）测试支付，未收取真实资金",
+    "recordPending": "待确认测试支付",
+    "recordCredited": "测试余额已增加",
+    "chargeBtn": "沙盒（SANDBOX）：测试扣费",
+    "chargingBtn": "正在测试扣费…",
+    "chargeHint": "从测试余额中扣一小笔，不会花费真实资金。",
+    "chargeDone": "沙盒（SANDBOX）测试扣费完成：{charged}，当前余额 {balance}。未花费真实资金。",
+    "chargeNoCredit": "测试余额不足，请先做一笔沙盒测试充值。",
+    "chargeForbidden": "只有所有者、管理员或财务成员可以测试扣费。",
+    "chargeFailed": "测试扣费没有成功，请重试。"
   }
 }

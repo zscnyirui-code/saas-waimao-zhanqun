@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WALLET-SANDBOX-TOPUP",
+      "title": "Wallet top-up through a clearly labelled sandbox payment, off by default",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "With payment_sandbox_enabled on the server, an independent retest tops up a wallet once per confirmation; with it off, online top-up answers 503"
+    },
+    {
+      "op": "task_note",
+      "id": "WALLET-SANDBOX-TOPUP",
+      "text": "Sandbox only: no payment company is connected and no money is collected. Built for independent retest; nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WALLET-SANDBOX-TOPUP",
+      "title": "Sandbox wallet top-up",
+      "summary": "When the server turns it on, merchants can complete a test payment labelled SANDBOX and the wallet is credited exactly once; the wallet page now shows the real balance and ledger."
+    }
+  ]
+}
