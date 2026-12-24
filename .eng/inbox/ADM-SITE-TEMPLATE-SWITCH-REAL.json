@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-TEMPLATE-SWITCH-REAL",
+      "title": "Template switch saves, shows in the editor and publishes",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C3",
+      "deps": [],
+      "accept": "An owner switches the site template and accent, both survive reload, the editor preview and the published site show them, sales cannot switch, another workspace is unaffected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-TEMPLATE-SWITCH-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SITE-TEMPLATE-SWITCH-REAL",
+      "title": "Template switch saves, shows in the editor and publishes",
+      "summary": "Switching the site template now saves, shows in the editor preview and reaches the published site."
+    }
+  ]
+}
