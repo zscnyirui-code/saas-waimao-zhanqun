@@ -77,7 +77,8 @@ function pickDefaultRefundTxnId(transactions: readonly NormalizedLedgerTransacti
   const onlineAny = transactions.find((tx) => tx.channelSource === 'PSP_ONLINE' && tx.paymentRequestId !== null)
   if (onlineAny) return onlineAny.rawId
 
-  const withPaymentReq = transactions.find((tx) => tx.paymentRequestId !== null)
+  const withPaymentReq =
+    transactions.find((tx) => tx.paymentRequestId !== null && !tx.awaitingPayment) ?? transactions.find((tx) => tx.paymentRequestId !== null)
   if (withPaymentReq) return withPaymentReq.rawId
 
   return transactions[0]?.rawId ?? null
@@ -672,6 +673,9 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         describedBy: undefined,
       }
     }
+    if (tx.awaitingPayment) {
+      return { disabled: true, label: copy.ledger.awaitingPayment, describedBy: undefined }
+    }
     if (tx.refundableMinor <= 0n) {
       return {
         disabled: true,
@@ -888,7 +892,9 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                             <div className="min-w-0 space-y-1">
                               <p className="font-mono type-body-strong text-ink">{formatExactMinorAmount(tx.amountMinor, tx.currency)}</p>
                               <p className="type-caption text-ink-muted">
-                                {copy.ledger.refundableLabel}: {formatExactMinorAmount(tx.refundableMinor, tx.currency)}
+                                {tx.awaitingPayment
+                                  ? copy.ledger.awaitingPayment
+                                  : `${copy.ledger.refundableLabel}: ${formatExactMinorAmount(tx.refundableMinor, tx.currency)}`}
                               </p>
                             </div>
                           </td>
@@ -986,7 +992,10 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
 
                       <div className="grid grid-cols-1 gap-2">
                         <DataRow label={copy.ledger.columns.dateAndRef} value={`${tx.occurredAtDisplay} · ${tx.quoteNumber}`} />
-                        <DataRow label={copy.ledger.columns.amount} value={formatExactMinorAmount(tx.amountMinor, tx.currency)} />
+                        <DataRow
+                          label={copy.ledger.columns.amount}
+                          value={`${formatExactMinorAmount(tx.amountMinor, tx.currency)}${tx.awaitingPayment ? ` · ${copy.ledger.awaitingPayment}` : ''}`}
+                        />
                         <DataRow label={copy.ledger.columns.payer} value={tx.payerMaskedSummary} />
                         <DataRow
                           label={copy.ledger.columns.channel}

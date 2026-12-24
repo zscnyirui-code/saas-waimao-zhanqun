@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED",
+      "title": "Unpaid payment requests are no longer shown as settled or refundable",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E4",
+      "deps": [],
+      "accept": "An unpaid request shows awaiting payment and cannot be refunded; a matched slip shows the refundable amount"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED",
+      "title": "Unpaid payment requests are no longer shown as settled or refundable",
+      "summary": "Reconciliation shows unpaid requests honestly (#85)"
+    }
+  ]
+}
