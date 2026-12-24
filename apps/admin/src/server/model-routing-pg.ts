@@ -7,7 +7,7 @@ type Db = Awaited<ReturnType<typeof getDb>>
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
 /** Page task → model_choice categories. The page's single "check" card covers the three check categories. */
-const TASKS: Record<RoutingTaskKey, { categories: readonly string[]; modality: Modality; dataLevel: DataLevel }> = {
+export const ROUTE_TASKS: Record<RoutingTaskKey, { categories: readonly string[]; modality: Modality; dataLevel: DataLevel }> = {
   site: { categories: ['SITE_WRITING'], modality: 'TEXT', dataLevel: 'PUBLIC' },
   assistant: { categories: ['SITE_EDIT_ASSISTANT'], modality: 'TEXT', dataLevel: 'INTERNAL' },
   reply: { categories: ['REPLY_DRAFT'], modality: 'TEXT', dataLevel: 'PERSONAL' },
@@ -52,7 +52,7 @@ export interface ModelRoutingView {
   readonly tasks: readonly TaskRoute[]
 }
 
-interface EndpointRow {
+export interface EndpointRow {
   id: string
   key: string
   provider: string
@@ -66,13 +66,13 @@ interface EndpointRow {
   covers_personal: boolean
 }
 
-interface PickRow {
+export interface PickRow {
   task_category: string
   primary_endpoint_id: string
   fallback_endpoint_id: string | null
 }
 
-async function memberRole(tx: Tx, session: AdminSession): Promise<string> {
+export async function memberRole(tx: Tx, session: AdminSession): Promise<string> {
   const res = await tx.query<{ role: string }>("SELECT role FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE'", [
     session.tenantId,
     session.userId,
@@ -82,9 +82,9 @@ async function memberRole(tx: Tx, session: AdminSession): Promise<string> {
   return role
 }
 
-const canEditRole = (role: string) => role === 'OWNER' || role === 'ADMIN'
+export const canEditRole = (role: string) => role === 'OWNER' || role === 'ADMIN'
 
-async function readEndpoints(tx: Tx): Promise<EndpointRow[]> {
+export async function readEndpoints(tx: Tx): Promise<EndpointRow[]> {
   const res = await tx.query<EndpointRow>(
     `SELECT id, key, provider, model, data_region, restriction_class, modalities, enabled,
             app_tenant_ai_eligible(app_tenant_id(), provider) AS eligible,
@@ -95,8 +95,8 @@ async function readEndpoints(tx: Tx): Promise<EndpointRow[]> {
   return res.rows
 }
 
-function refusalFor(e: EndpointRow, task: RoutingTaskKey): RouteRefusal | null {
-  const { modality, dataLevel } = TASKS[task]
+export function refusalFor(e: EndpointRow, task: RoutingTaskKey): RouteRefusal | null {
+  const { modality, dataLevel } = ROUTE_TASKS[task]
   if (!e.enabled || !e.modalities.includes(modality)) return 'endpoint_unavailable'
   if (e.restriction_class === 'RESTRICTED_VENDOR' && !e.eligible) return 'eligibility_required'
   if (e.restriction_class === 'CN_HOSTED' && requiresCnConsent(dataLevel)) {
@@ -105,7 +105,7 @@ function refusalFor(e: EndpointRow, task: RoutingTaskKey): RouteRefusal | null {
   return null
 }
 
-const labelOf = (e: EndpointRow) => `${e.model} (${e.provider}, ${e.data_region})`
+export const labelOf = (e: EndpointRow) => `${e.model} (${e.provider}, ${e.data_region})`
 
 export async function readModelRouting(db: Db, session: AdminSession): Promise<ModelRoutingView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -124,7 +124,7 @@ export async function readModelRouting(db: Db, session: AdminSession): Promise<M
     return {
       canEdit: canEditRole(role),
       tasks: ROUTING_TASK_KEYS.map((task) => {
-        const { categories, modality } = TASKS[task]
+        const { categories, modality } = ROUTE_TASKS[task]
         const chosen = choices.find((c) => categories.includes(c.task_category))
         const pick = chosen ?? presets.find((c) => categories.includes(c.task_category))
         return {
@@ -141,6 +141,38 @@ export async function readModelRouting(db: Db, session: AdminSession): Promise<M
   })
 }
 
+/** Writes one page task's choice and its audit entry. Checking the endpoints is the caller's job. */
+export async function writeModelChoice(tx: Tx, task: RoutingTaskKey, primary: EndpointRow, fallback: EndpointRow | null) {
+  let choiceId = ''
+  for (const category of ROUTE_TASKS[task].categories) {
+    const res = await tx.query<{ id: string }>(
+      `INSERT INTO model_choice (tenant_id, task_category, primary_endpoint_id, fallback_endpoint_id, updated_by)
+       VALUES (app_tenant_id(), $1, $2::uuid, $3::uuid, app_user_id())
+       ON CONFLICT (tenant_id, task_category) DO UPDATE
+         SET primary_endpoint_id = EXCLUDED.primary_endpoint_id, fallback_endpoint_id = EXCLUDED.fallback_endpoint_id, updated_by = EXCLUDED.updated_by
+       RETURNING id`,
+      [category, primary.id, fallback?.id ?? null],
+    )
+    choiceId = res.rows[0]?.id ?? ''
+  }
+  const audit = await tx.query<{ id: string; created_at: Date | string }>(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES (app_tenant_id(), 'USER', app_user_id(), 'model.choice.save', 'model_choice', $1::uuid,
+             jsonb_build_object('task', $2::text, 'primary', $3::text, 'fallback', $4::text))
+     RETURNING id, created_at`,
+    [choiceId, task, primary.key, fallback?.key ?? null],
+  )
+  const row = audit.rows[0]
+  if (!row) throw new AppError('internal', 'model choice was not recorded')
+  return {
+    task,
+    confirmedEndpointKey: primary.key,
+    fallbackEndpointKey: fallback?.key ?? null,
+    receiptRef: `AUD-${row.id.slice(0, 8)}`,
+    confirmedAt: new Date(row.created_at).toISOString(),
+  }
+}
+
 export async function saveModelChoice(db: Db, session: AdminSession, task: RoutingTaskKey, primaryKey: string, fallbackKey: string | null) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!canEditRole(await memberRole(tx, session))) throw new AppError('forbidden', 'only an owner or admin can change models')
@@ -155,33 +187,6 @@ export async function saveModelChoice(db: Db, session: AdminSession, task: Routi
     }
     const primary = pick(primaryKey)
     const fallback = fallbackKey === null ? null : pick(fallbackKey)
-    let choiceId = ''
-    for (const category of TASKS[task].categories) {
-      const res = await tx.query<{ id: string }>(
-        `INSERT INTO model_choice (tenant_id, task_category, primary_endpoint_id, fallback_endpoint_id, updated_by)
-         VALUES (app_tenant_id(), $1, $2::uuid, $3::uuid, app_user_id())
-         ON CONFLICT (tenant_id, task_category) DO UPDATE
-           SET primary_endpoint_id = EXCLUDED.primary_endpoint_id, fallback_endpoint_id = EXCLUDED.fallback_endpoint_id, updated_by = EXCLUDED.updated_by
-         RETURNING id`,
-        [category, primary.id, fallback?.id ?? null],
-      )
-      choiceId = res.rows[0]?.id ?? ''
-    }
-    const audit = await tx.query<{ id: string; created_at: Date | string }>(
-      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-       VALUES (app_tenant_id(), 'USER', app_user_id(), 'model.choice.save', 'model_choice', $1::uuid,
-               jsonb_build_object('task', $2::text, 'primary', $3::text, 'fallback', $4::text))
-       RETURNING id, created_at`,
-      [choiceId, task, primary.key, fallback?.key ?? null],
-    )
-    const row = audit.rows[0]
-    if (!row) throw new AppError('internal', 'model choice was not recorded')
-    return {
-      task,
-      confirmedEndpointKey: primary.key,
-      fallbackEndpointKey: fallback?.key ?? null,
-      receiptRef: `AUD-${row.id.slice(0, 8)}`,
-      confirmedAt: new Date(row.created_at).toISOString(),
-    }
+    return writeModelChoice(tx, task, primary, fallback)
   })
 }
