@@ -1,3 +1,4 @@
+import type { OpsFiveQueueKey } from '@/components/queues/queues-tickets-model'
 import type { OpsSectionFigures } from '@/server/ops-section-figures'
 // 运营台前后端共享的真库快照数据结构与同源 JSON 变更请求客户端（不加 'use client' 以严格满足 RSC 边界契约）。
 
@@ -26,10 +27,11 @@ export type {
 
 export type OpsLiveReadState = 'verified' | 'query_failed'
 
+export type OpsOverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-payout' | 'compliance-dsar'
+
 export interface OpsOverviewQueueRow {
   readonly id: string
   readonly ticketLabel: string
-  /** 能打开详情页的行才带链接（目前只有支持工单） */
   readonly href?: string
   readonly subjectLabel: string
   readonly oldestIso: string
@@ -37,6 +39,20 @@ export interface OpsOverviewQueueRow {
   readonly jurisdiction?: string | null
   readonly statusCode?: string | null
   readonly dueIso?: string | null
+}
+
+export interface OpsQueuePagePayload {
+  readonly queue: OpsOverviewQueueId
+  readonly panelQueue: OpsFiveQueueKey
+  readonly readState: OpsLiveReadState
+  readonly totalCount: number
+  readonly page: number
+  readonly pageSize: number
+  readonly totalPages: number
+  readonly hasPrevious: boolean
+  readonly hasMore: boolean
+  readonly nextCursor: string | null
+  readonly items: readonly OpsOverviewQueueRow[]
 }
 
 export interface OpsOverviewLiveMetrics {
@@ -72,6 +88,7 @@ export interface OpsOverviewLiveMetrics {
     readonly 'high-risk-payout': readonly OpsOverviewQueueRow[]
     readonly 'compliance-dsar': readonly OpsOverviewQueueRow[]
   }
+  readonly queuePagination?: OpsQueuePagePayload
 }
 
 export interface OpsLiveSectionData {
@@ -129,6 +146,37 @@ export function createClientIdempotencyKey(prefix: string): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2, 10)}`
   return `${prefix}-${rand}`.slice(0, 120)
+}
+
+export async function fetchOpsQueuePageClientRequest(
+  input: {
+    readonly queue: string
+    readonly page?: number
+    readonly pageSize?: number
+    readonly cursor?: string | null
+  },
+  fetcher: typeof fetch = fetch,
+): Promise<OpsQueuePagePayload> {
+  const qs = new URLSearchParams()
+  qs.set('queue', input.queue)
+  if (typeof input.page === 'number' && Number.isInteger(input.page) && input.page >= 1) {
+    qs.set('page', String(input.page))
+  }
+  if (typeof input.pageSize === 'number' && Number.isInteger(input.pageSize) && input.pageSize >= 1) {
+    qs.set('pageSize', String(input.pageSize))
+  }
+  if (typeof input.cursor === 'string' && input.cursor.trim() !== '') {
+    qs.set('cursor', input.cursor.trim())
+  }
+  const res = await fetcher(`/api/ops/queues?${qs.toString()}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  })
+  const json = (await res.json().catch(() => ({}))) as Partial<OpsQueuePagePayload> & { code?: string; error?: string }
+  if (!res.ok || !json.queue || !Array.isArray(json.items)) {
+    throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed')
+  }
+  return json as OpsQueuePagePayload
 }
 
 export async function submitOpsGovernanceClientRequest(
