@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
@@ -36,7 +36,11 @@ export function MoreGroupedCards({
   const copy = (locale === 'en' ? en : zhCN).m06
   const [shareSheetOpen, setShareSheetOpen] = useState(false)
 
-  const origin = typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin) ? window.location.origin : 'https://admin.workspace.local'
+  // Set after mount: reading window during render makes the server and browser HTML differ.
+  const [origin, setOrigin] = useState('https://admin.workspace.local')
+  useEffect(() => {
+    if (/^https?:\/\//i.test(window.location.origin)) setOrigin(window.location.origin)
+  }, [])
   const normalizedPath = current.startsWith('/') ? current : `/${current}`
   const shareUrl = `${origin}${normalizedPath}`
 
