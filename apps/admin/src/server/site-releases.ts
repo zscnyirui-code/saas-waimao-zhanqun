@@ -8,7 +8,12 @@ import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
-import { assembleMerchantSiteSpecFromDb, compileAndCutoverStorefrontRelease, getConfiguredStorefrontPublishTarget } from '@/server/merchant-site-compile'
+import {
+  assembleMerchantSiteSpecFromDb,
+  compileAndCutoverStorefrontRelease,
+  loadConfirmedFactsForSiteSpec,
+  resolveEffectiveStorefrontPublishTarget,
+} from '@/server/merchant-site-compile'
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
@@ -170,11 +175,13 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
   }
 
-  const storefrontTarget = getConfiguredStorefrontPublishTarget()
+  const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
   const checkedAtIso = (storefrontTarget?.now ? storefrontTarget.now() : new Date()).toISOString()
   const repos = createPgDatabaseRepositories(db)
 
   try {
+    // loaded before the publish transaction so compiling inside it opens no second connection
+    const confirmedFacts = storefrontTarget ? await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec }) : undefined
     const summary = await repos.publishSiteReleaseInDb({
       tenantId: session.tenantId,
       userId: session.userId,
@@ -183,17 +190,22 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale: activeLocale },
       storagePrefix,
+      // writes the public files before the release is marked live; a failure leaves the previous release in place
+      ...(storefrontTarget
+        ? {
+            beforeCommitLive: async (candidate: { releaseId: string }) => {
+              await compileAndCutoverStorefrontRelease({
+                target: storefrontTarget,
+                repos,
+                session,
+                releaseId: candidate.releaseId,
+                assembled,
+                confirmedFacts,
+              })
+            },
+          }
+        : {}),
     })
-
-    if (storefrontTarget) {
-      await compileAndCutoverStorefrontRelease({
-        target: storefrontTarget,
-        repos,
-        session,
-        releaseId: summary.releaseId,
-        assembled,
-      })
-    }
 
     const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const res = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [summary.releaseId])

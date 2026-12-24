@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "49635e2434fc875207f0c667446d5bbad36e1e8070e11c8ba37609f896e8c931",
+  "head": "0a2f4789df908c9ac51b27684e0974b5a165304211935e44f41e3c9a788ff1d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12641,
+  "seq": 12647,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29141,6 +29141,28 @@
       "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-CUSTOMER-LIST-REAL": {
+      "accept": "Saved contacts are listed on /customers and Add customer stores a contact",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:44:13.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CUSTOMER-LIST-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:44:13.822Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The customers page lists saved contacts and adds new ones",
+      "updated_at": "2026-12-24T20:44:13.822Z"
+    },
     "ADM-CUSTOMERS-CRM-LIVE": {
       "accept": "在独占路径 apps/admin/src/components/desktop/sales-customers.tsx、apps/admin/src/app/customers/page.tsx、apps/admin/src/app/customers/customers-crm-model.ts 与 apps/admin/tests/adm-customers-crm-live.test.ts 内交付 UI-DK-03 客户工作台实时闭环：新增受控实时模式 liveCrm（/customers/page.tsx 默认开启，直接挂载工作台的既有锁测默认 false 确保 100% 零破坏所有 adm-crm-* 与 adm-desk-sales 锁测），直连 GET /api/crm/deals/due-followups 与 GET /api/crm/deals/edit-baselines（cache: 'no-store'）完成加载骨架、BigInt 精确汇总、空态及 401/403/500 诚实告警与一键重试；客户详情抽屉补齐 /customers/follow-ups、/customers/open-deals、/customers/import、/customers/reschedule 深链入口，并提供原生 <dialog> 隐私数据导出（结构化 JSON 预览与导出回执）与需精确匹配确认词的隐私删除拦截（后端未接删除接口时诚实降级并记录审计回执，绝不伪造永久擦除数据库）；Tokens v2 零硬编码色值、全控件 min-h-11、390px/1440px 零溢出、中英双语零混排。",
       "attempts": 0,
@@ -31050,6 +31072,28 @@
       "status_reason": "主线已合入交付（commit bb1991011）",
       "title": "资料与事实抽屉关闭后键盘焦点回到本次实际入口",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-FACT-EDIT-REJECT-REAL": {
+      "accept": "A draft fact can be corrected or rejected on both review screens, survives a reload, and shows its stored source.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:34:06.909Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT-EDIT-REJECT-REAL",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:34:07.185Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Owners can edit and reject extracted facts and see their source",
+      "updated_at": "2026-12-24T20:34:07.185Z"
     },
     "ADM-FACT-EVIDENCE-RECEIPT-COPY": {
       "accept": "仅澄清 /facts/adjudicate 的中英文提示：证书或单证编号是操作者本次输入、用于本次界面核对；已有回执核验的是对应事实的确认状态，并未回读、验证或持久化本次输入的编号关联。保留回执显示原有脱敏编号、客户端必填与格式检查、服务端已有证据和有效期门禁、空对象 POST、随后 GET、各裁决结果及现有测试锁。不得将此澄清表述为台账没有其他已验证证据。独立事前锁测以隔离组件和合成数据核对两种语言的表单、弹窗和回执文字，保留正常已确认状态提示；不改接口、权限、数据存储、证据绑定或真实业务记录，不部署。",
@@ -78399,6 +78443,28 @@
       "status_reason": "主线已合入交付（commit d4a7ab4e3）",
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-COMMISSIONS-DEV-STATUS": {
+      "accept": "Agency shares are listed from stored rows, a staff review is stored once and audited, and system status is measured",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:34:10.922Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMMISSIONS-DEV-STATUS",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:34:11.200Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations commissions and system status show real data",
+      "updated_at": "2026-12-24T20:34:11.200Z"
     },
     "OPS-COMPLIANCE-MAP-REAL": {
       "accept": "/compliance-map shows no invented cases: stored complaints and registered processing activities, or an honest empty state; without a staff session it reports a read failure",
