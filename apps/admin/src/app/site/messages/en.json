@@ -2,8 +2,20 @@
   "overview": {
     "title": "Website Overview",
     "subtitle": "Manage storefront pages, theme presets, custom domains, SEO metadata, and pre-publish checks. Public specs cite confirmed facts only.",
-    "statusBadge": "T0 Preview Tier",
-    "statusNote": "Platform subdomains stay noindex for internal preview. Complete business verification (T1) to connect your custom domain and publish live.",
+    "status": {
+      "live": "Published",
+      "draft": "Draft, not published yet",
+      "address": "Site address",
+      "futureAddress": "Address after publishing",
+      "noAddress": "Not available in this environment",
+      "customDomain": "Connected domain",
+      "lastPublish": "Last publish",
+      "never": "Never published",
+      "drafts": "Draft",
+      "pages": "Draft pages: {count}",
+      "changed": "Pages edited since the last publish: {count}",
+      "visit": "Open live site"
+    },
     "primaryHeading": "Core Site Tools",
     "sectionsHeading": "Site Management Sections",
     "cards": {
