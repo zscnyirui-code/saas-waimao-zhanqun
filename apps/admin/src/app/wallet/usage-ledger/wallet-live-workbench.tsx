@@ -17,6 +17,7 @@ import {
   type DisputeFieldErrors,
   type DisputeReasonCode,
   formatTokenCount,
+  formatWalletLedgerAmount,
   formatWalletMinorAmount,
   type InvoiceApplicationReceipt,
   type InvoiceFieldErrors,
@@ -560,21 +561,23 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           <article data-kpi="availableBalance" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.availableBalanceLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletMinorAmount(wallet.availableBalanceMinor, locale, wallet.currency)}
+              {formatWalletLedgerAmount(wallet.availableBalanceMicros, wallet.availableBalanceMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.availableBalanceHint}</p>
           </article>
 
           <article data-kpi="monthlyUsage" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyUsageLabel}</p>
-            <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">{formatWalletMinorAmount(wallet.monthlyUsageMinor, locale, wallet.currency)}</p>
+            <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
+              {formatWalletLedgerAmount(wallet.monthlyUsageMicros, wallet.monthlyUsageMinor, locale, wallet.currency)}
+            </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.monthlyUsageHint}</p>
           </article>
 
           <article data-kpi="monthlyBudgetCap" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyBudgetCapLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletMinorAmount(wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
+              {formatWalletLedgerAmount(wallet.monthlyBudgetCapMicros, wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">
               {wallet.monthlyBudgetCapMinor !== null ? copy.overview.monthlyBudgetCapActiveHint : copy.overview.monthlyBudgetCapUnsetHint}
@@ -714,7 +717,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                       <td className="whitespace-nowrap px-3.5 py-3 type-caption font-mono text-ink">{item.modelName}</td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-right type-body tabular-nums text-ink">{formatTokenCount(item.totalTokens, locale)}</td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-right type-body-strong tabular-nums text-ink">
-                        {formatWalletMinorAmount(item.deductedMinor, locale, item.currency)}
+                        {formatWalletLedgerAmount(item.deductedMicros, item.deductedMinor, locale, item.currency)}
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3">
                         <span
@@ -821,14 +824,14 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
                 <dt className="type-caption text-ink-muted">{copy.detail.fieldDeductedAmount}</dt>
                 <dd data-detail-field="deductedAmount" className="mt-1 type-body-strong tabular-nums text-ink">
-                  {formatWalletMinorAmount(selectedUsageItem.deductedMinor, locale, selectedUsageItem.currency)}
+                  {formatWalletLedgerAmount(selectedUsageItem.deductedMicros, selectedUsageItem.deductedMinor, locale, selectedUsageItem.currency)}
                 </dd>
               </div>
 
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
                 <dt className="type-caption text-ink-muted">{copy.detail.fieldBalanceAfter}</dt>
                 <dd data-detail-field="balanceAfter" className="mt-1 type-body tabular-nums text-ink">
-                  {formatWalletMinorAmount(selectedUsageItem.balanceAfterMinor, locale, selectedUsageItem.currency)}
+                  {formatWalletLedgerAmount(selectedUsageItem.balanceAfterMicros, selectedUsageItem.balanceAfterMinor, locale, selectedUsageItem.currency)}
                 </dd>
               </div>
 
@@ -917,7 +920,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-right type-body-strong tabular-nums text-ink">
-                      {formatWalletMinorAmount(adj.deltaMinor, locale, adj.currency)}
+                      {formatWalletLedgerAmount(adj.deltaMicros, adj.deltaMinor, locale, adj.currency)}
                     </td>
                     <td className="px-3.5 py-3 type-body text-ink [overflow-wrap:anywhere]">{adj.reason}</td>
                     <td className="whitespace-nowrap px-3.5 py-3 type-caption font-mono text-ink-muted">
@@ -1215,7 +1218,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
               <p className="type-caption text-ink-muted">{copy.disputeDialog.targetLabel}</p>
               <p className="mt-0.5 type-body-strong text-ink [overflow-wrap:anywhere]">
                 {disputeTargetItem.shortId} · {disputeTargetItem.summary} (
-                {formatWalletMinorAmount(disputeTargetItem.deductedMinor, locale, disputeTargetItem.currency)})
+                {formatWalletLedgerAmount(disputeTargetItem.deductedMicros, disputeTargetItem.deductedMinor, locale, disputeTargetItem.currency)})
               </p>
             </div>
           ) : null}
