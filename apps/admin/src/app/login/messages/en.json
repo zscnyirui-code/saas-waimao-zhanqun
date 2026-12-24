@@ -35,5 +35,8 @@
   "smsResendCountdown": "Resend SMS code in {seconds}s",
   "smsResendReady": "Did not receive the code? You can resend it now.",
   "smsResendAction": "Resend verification code",
-  "mailFailed": "We could not send the code. Please try again in a few minutes, or contact support if this keeps happening."
+  "mailFailed": "We could not send the code. Please try again in a few minutes, or contact support if this keeps happening.",
+  "passkeySignIn": "Sign in with a passkey",
+  "passkeyFailed": "Passkey sign-in did not work. Try again or use an email code.",
+  "passkeyUnknown": "This passkey is not registered to any account. Sign in with an email code."
 }
