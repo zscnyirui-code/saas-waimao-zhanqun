@@ -2,7 +2,7 @@
 // 仅当 Google Cloud Vision OCR 真实跑通且本租户会话签名凭证校验通过时记为 CARD_OCR；手工录入一律记为 MANUAL。
 import { createHash, createHmac } from 'node:crypto'
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
-import type { Db } from '@platform/db'
+import type { Db, Queryable } from '@platform/db'
 import { isGoogleVisionConfigured, verifyCardOcrProof } from './card-ocr'
 import { type CardFields, EMPTY_CARD, toE164 } from './card-ocr-parse'
 import type { AdminSession } from './session'
@@ -38,6 +38,42 @@ function clean(input: Record<string, unknown>): CardFields | { field: CardField 
   f.country = f.country.toUpperCase()
   if (f.country && !/^[A-Z]{2}$/.test(f.country)) return { field: 'country' }
   return f.name || f.email || f.phone ? f : { field: 'identity' }
+}
+
+/**
+ * 找公司，没有就新建。默认按邮箱域名（免费邮箱除外）或同名；
+ * nameOnly（商户自己填了公司名的导入）只认同名，域名已被别的公司占用时新建一家不带域名的，不改用别人的名字。
+ */
+export async function findOrCreateCompany(
+  tx: Queryable,
+  company: {
+    tenantId: string
+    userId: string
+    name: string
+    email: string
+    website: string | null
+    country: string | null
+    source: string
+    dataSource: string | null
+    nameOnly?: boolean
+  },
+): Promise<string | null> {
+  const { tenantId, userId, name, email, website, country, source, dataSource, nameOnly = false } = company
+  const first = async (sql: string, params: unknown[]) => (await tx.query<{ id: string }>(sql, params)).rows[0]?.id
+  const domain = inferCompanyDomain(extractEmailDomain(email), undefined)
+  const find = () =>
+    first(
+      `SELECT id FROM company WHERE tenant_id=$1 AND (email_domain=$2 OR lower(name)=lower($3))
+       ORDER BY (email_domain=$2) DESC NULLS LAST, created_at LIMIT 1`,
+      [tenantId, nameOnly ? null : domain, name],
+    )
+  const insert = (emailDomain: string | null) =>
+    first(
+      `INSERT INTO company(tenant_id,name,email_domain,website,country,source,data_source,created_by)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (tenant_id,email_domain) DO NOTHING RETURNING id`,
+      [tenantId, name, emailDomain, website, country, source, dataSource, userId],
+    )
+  return (await find()) ?? (await insert(domain)) ?? (nameOnly ? await insert(null) : await find()) ?? null
 }
 
 /** 能录联系人的人：可回复询盘的在职成员 */
@@ -116,25 +152,18 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
     const existing = f.email ? await byEmail() : undefined
     if (existing) return existingResult(existing)
 
-    let companyId: string | null = null
-    if (f.company) {
-      const domain = inferCompanyDomain(extractEmailDomain(f.email), undefined)
-      const find = () =>
-        first(
-          `SELECT id FROM company WHERE tenant_id=$1 AND (email_domain=$2 OR lower(name)=lower($3))
-           ORDER BY (email_domain=$2) DESC NULLS LAST, created_at LIMIT 1`,
-          [session.tenantId, domain, f.company],
-        )
-      companyId =
-        (await find()) ??
-        (await first(
-          `INSERT INTO company(tenant_id,name,email_domain,website,country,source,data_source,created_by)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (tenant_id,email_domain) DO NOTHING RETURNING id`,
-          [session.tenantId, f.company, domain, f.website || null, f.country || null, source, dataSource, session.userId],
-        )) ??
-        (await find()) ??
-        null
-    }
+    const companyId = f.company
+      ? await findOrCreateCompany(tx, {
+          tenantId: session.tenantId,
+          userId: session.userId,
+          name: f.company,
+          email: f.email,
+          website: f.website || null,
+          country: f.country || null,
+          source,
+          dataSource,
+        })
+      : null
 
     const created = await first(
       `INSERT INTO contact(tenant_id,company_id,name,job_title,email,phone,country,source,data_source,created_by)

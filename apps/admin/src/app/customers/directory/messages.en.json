@@ -88,6 +88,7 @@
     "customerRefLabel": "Customer Reference",
     "contactLabel": "Primary Contact",
     "emailLabel": "Email Address",
+    "phoneLabel": "Phone",
     "countryLabel": "Country or Region",
     "sourceLabel": "Acquisition Source",
     "ownerLabel": "Assigned Owner",
@@ -177,11 +178,17 @@
     "prevPage": "Previous",
     "nextPage": "Next",
     "fields": {
+      "company": "Company",
+      "country": "Country or region",
+      "phone": "Phone",
       "email": "Email",
       "name": "Name",
       "row": "Whole row"
     },
     "reasons": {
+      "company_too_long": "Company name is longer than 200 characters",
+      "invalid_country": "Not a two-letter ISO country code",
+      "invalid_phone": "Not a phone number with + and country code",
       "invalid_email": "Not a valid email address",
       "duplicate_email": "Email already exists or is repeated in the file",
       "name_too_long": "Name is longer than 200 characters",

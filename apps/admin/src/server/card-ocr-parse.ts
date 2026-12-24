@@ -1,5 +1,9 @@
 // D4-07：把 OCR 读出的行归到字段里。全是确定性规则；认不准的留空，让商户自己填。
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
+import { toE164 } from '@/lib/contact-values'
+
+// 带国际区号（+ 或 00）才能规整成 E.164；没有区号的原样返回，保存时由商户补
+export { toE164 }
 
 export interface CardFields {
   name: string
@@ -82,14 +86,6 @@ const DIAL: Record<string, string> = {
   '91': 'IN',
   '966': 'SA',
   '971': 'AE',
-}
-
-/** 带国际区号（+ 或 00）才能规整成 E.164；没有区号的原样返回，保存时由商户补 */
-export function toE164(raw: string): string | null {
-  const text = raw.replace(/\(\s*0\s*\)/g, '').trim()
-  if (!/^(\+|00)/.test(text)) return null
-  const digits = text.replace(/^00/, '').replace(/\D/g, '')
-  return digits.length >= 6 && digits.length <= 15 ? `+${digits}` : null
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')

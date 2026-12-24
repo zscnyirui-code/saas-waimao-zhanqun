@@ -824,6 +824,7 @@ export function ContactsDirectoryWorkbench({
                         <td className="px-4 py-3 align-top">
                           <div className="text-ink [overflow-wrap:anywhere]">{contact.contactName}</div>
                           <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{contact.email}</div>
+                          {contact.phone ? <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{contact.phone}</div> : null}
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="text-ink">{formatCountryLabel(contact.country)}</div>
@@ -886,6 +887,7 @@ export function ContactsDirectoryWorkbench({
                       </div>
                       <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                         {contact.contactName} · {contact.email}
+                        {contact.phone ? ` · ${contact.phone}` : null}
                       </p>
                     </div>
 
@@ -1002,6 +1004,10 @@ export function ContactsDirectoryWorkbench({
               <div className="min-w-0">
                 <dt className="text-ink-subtle">{copy.drawer.emailLabel}</dt>
                 <dd className="font-medium text-ink [overflow-wrap:anywhere]">{selectedContact.email}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-ink-subtle">{copy.drawer.phoneLabel}</dt>
+                <dd className="font-medium text-ink [overflow-wrap:anywhere]">{selectedContact.phone || '-'}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-ink-subtle">{copy.drawer.countryLabel}</dt>

@@ -88,6 +88,7 @@
     "customerRefLabel": "客户档案编号",
     "contactLabel": "主要联系人",
     "emailLabel": "联系邮箱",
+    "phoneLabel": "电话",
     "countryLabel": "国家或地区",
     "sourceLabel": "获客来源",
     "ownerLabel": "当前跟进负责人",
@@ -177,11 +178,17 @@
     "prevPage": "上一页",
     "nextPage": "下一页",
     "fields": {
+      "company": "公司",
+      "country": "国家或地区",
+      "phone": "电话",
       "email": "邮箱",
       "name": "姓名",
       "row": "整行"
     },
     "reasons": {
+      "company_too_long": "公司名称超过 200 个字符",
+      "invalid_country": "不是两位 ISO 国家代码",
+      "invalid_phone": "电话缺少 + 和国家区号，或格式不对",
       "invalid_email": "邮箱格式不正确",
       "duplicate_email": "邮箱已存在或在文件中重复",
       "name_too_long": "姓名超过 200 个字符",

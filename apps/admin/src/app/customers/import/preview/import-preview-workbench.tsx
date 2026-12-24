@@ -17,6 +17,7 @@ import {
   evaluateMappedCsvRows,
   formatTemplate,
   IMPORT_TARGET_FIELDS,
+  type ImportApiOutcome,
   type ImportPreviewMessages,
   type ImportResultRow,
   type ImportTargetField,
@@ -45,6 +46,25 @@ interface CsvColumnSlot {
   readonly slotKey: string
   readonly colIndex: number
   readonly headerName: string
+}
+
+/** The commit answers with counts; its header says which submitted rows (1-based) were skipped. */
+function withRowOutcomes(
+  outcome: Extract<ImportApiOutcome, { kind: 'ok' }> & { readonly skippedPositions: ReadonlySet<number> | null },
+  submitted: readonly { readonly rowNumber: number; readonly fields: MappedContactFields }[],
+): Extract<ImportApiOutcome, { kind: 'ok' }> {
+  const skipped = outcome.skippedPositions
+  if (outcome.rows || !skipped) return outcome
+  return {
+    ...outcome,
+    rows: submitted.map((row, i) => ({
+      rowNumber: row.rowNumber,
+      email: row.fields.email,
+      status: skipped.has(i + 1) ? 'skipped_duplicate' : 'imported',
+      reasonCode: skipped.has(i + 1) ? 'existing_contact' : null,
+      reason: null,
+    })),
+  }
 }
 
 export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWorkbenchProps) {
@@ -137,7 +157,8 @@ export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWo
     setSourceFileLabel(scrubUuidText(originLabel))
     setCsvHeaders(parsed.headers)
     setCsvRows(parsed.rows)
-    setColumnMapping(inferInitialColumnMapping(parsed.headers))
+    // A contact has nowhere to keep a note, so a note column starts unmapped and is not offered.
+    setColumnMapping(inferInitialColumnMapping(parsed.headers).map((field) => (field === 'sourceNote' ? 'ignore' : field)))
     setDryRunServerRows(null)
     setDryRunBannerText(null)
     setResultRows(null)
@@ -229,10 +250,14 @@ export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWo
       })
       const json = await response.json().catch(() => null)
       if (pendingControllerRef.current !== controller) return null
-      return parseImportApiResponse(response.status, json)
+      const skippedRows = response.headers?.get('x-import-skipped-rows')
+      return {
+        ...parseImportApiResponse(response.status, json),
+        skippedPositions: skippedRows == null ? null : new Set(skippedRows.split(',').map(Number)),
+      }
     } catch {
       if (controller.signal.aborted) return null
-      return { kind: 'degraded' as const, httpStatus: 503 as const }
+      return { kind: 'degraded' as const, httpStatus: 503 as const, skippedPositions: null }
     } finally {
       if (pendingControllerRef.current === controller) {
         pendingControllerRef.current = null
@@ -330,7 +355,7 @@ export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWo
         setInvalidPayloadBanner(true)
         break
       case 'ok': {
-        const reconciled = reconcileInitialImportResults(evaluated.allRows, built.submittedRows, outcome)
+        const reconciled = reconcileInitialImportResults(evaluated.allRows, built.submittedRows, withRowOutcomes(outcome, built.submittedRows))
         setResultRows(reconciled.rows)
         setDraftEdits({})
         setRetryBlockedAlert(false)
@@ -414,7 +439,7 @@ export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWo
         setReceipt(null)
         break
       case 'ok': {
-        const reconciled = reconcileRetryImportResults(built.updatedRows, built.retryRows, outcome)
+        const reconciled = reconcileRetryImportResults(built.updatedRows, built.retryRows, withRowOutcomes(outcome, built.retryRows))
         setResultRows(reconciled.rows)
         setDraftEdits((prev) => {
           const next = { ...prev }
@@ -671,7 +696,7 @@ export function ImportPreviewWorkbench({ locale, workspaceRef }: ImportPreviewWo
                     onChange={(e) => handleChangeMapping(slot.colIndex, e.currentTarget.value as ImportTargetField)}
                     className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink hover:border-line-strong focus-visible:border-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted aria-invalid:border-danger"
                   >
-                    {IMPORT_TARGET_FIELDS.map((target) => (
+                    {IMPORT_TARGET_FIELDS.filter((target) => target !== 'sourceNote').map((target) => (
                       <option key={target} value={target}>
                         {copy.mapping.targetFields[target]}
                       </option>

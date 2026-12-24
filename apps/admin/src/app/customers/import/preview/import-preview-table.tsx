@@ -14,6 +14,9 @@ import {
   type RowFieldErrorCode,
 } from './import-preview-model'
 
+// A note is not stored, so no table shows or edits one.
+const CONTACT_FIELDS = EDITABLE_CONTACT_FIELDS.filter((field) => field !== 'sourceNote')
+
 function StatusPill({
   status,
   copy,
@@ -202,9 +205,6 @@ export function PreviewStructuredTable({
               <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                 {copy.preview.columns.phone}
               </th>
-              <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
-                {copy.preview.columns.sourceNote}
-              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -232,7 +232,6 @@ export function PreviewStructuredTable({
                   <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.company || copy.preview.emptyCell}</td>
                   <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.country || copy.preview.emptyCell}</td>
                   <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.phone || copy.preview.emptyCell}</td>
-                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.sourceNote || copy.preview.emptyCell}</td>
                 </tr>
               )
             })}
@@ -260,7 +259,7 @@ export function PreviewStructuredTable({
               </div>
               {issue ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{issue}</p> : null}
               <dl className="grid grid-cols-1 gap-2 border-t border-line pt-2.5">
-                {EDITABLE_CONTACT_FIELDS.map((field) => (
+                {CONTACT_FIELDS.map((field) => (
                   <div key={field} className="min-w-0">
                     <dt className="type-caption font-medium text-ink-muted">{copy.preview.columns[field]}</dt>
                     <dd className="type-body text-ink [overflow-wrap:anywhere]">{row.fields[field] || copy.preview.emptyCell}</dd>
@@ -412,7 +411,7 @@ export function ImportResultsTable({
               <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                 {copy.preview.columns.status}
               </th>
-              {EDITABLE_CONTACT_FIELDS.map((field) => (
+              {CONTACT_FIELDS.map((field) => (
                 <th key={field} scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                   {copy.preview.columns[field]}
                 </th>
@@ -446,7 +445,7 @@ export function ImportResultsTable({
                     </div>
                   </td>
 
-                  {EDITABLE_CONTACT_FIELDS.map((field) => {
+                  {CONTACT_FIELDS.map((field) => {
                     if (!isFailed) {
                       return (
                         <td key={field} className="px-3 py-3 align-top type-body text-ink [overflow-wrap:anywhere]">
@@ -543,7 +542,7 @@ export function ImportResultsTable({
 
               {isFailed ? (
                 <div className="space-y-3 border-t border-line pt-3">
-                  {EDITABLE_CONTACT_FIELDS.map((field) => {
+                  {CONTACT_FIELDS.map((field) => {
                     const currentVal = draft?.[field] ?? row.fields[field]
                     const errCode = row.fieldErrors[field]
                     const inputId = `${cleanUid}-mob-r${row.rowNumber}-${field}`
@@ -593,7 +592,7 @@ export function ImportResultsTable({
                 </div>
               ) : (
                 <dl className="grid grid-cols-1 gap-2 border-t border-line pt-2.5">
-                  {EDITABLE_CONTACT_FIELDS.map((field) => (
+                  {CONTACT_FIELDS.map((field) => (
                     <div key={field} className="min-w-0">
                       <dt className="type-caption font-medium text-ink-muted">{copy.preview.columns[field]}</dt>
                       <dd className="type-body text-ink [overflow-wrap:anywhere]">{row.fields[field] || copy.preview.emptyCell}</dd>

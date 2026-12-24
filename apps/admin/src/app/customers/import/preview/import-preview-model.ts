@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneCellToE164, toCountryCode } from '@/lib/contact-values'
 import type zhCN from './messages.zh-CN.json'
 
 export type ImportPreviewMessages = typeof zhCN
@@ -28,7 +29,7 @@ export type RowFieldErrorCode =
   | 'INVALID_EMAIL'
   | 'NAME_TOO_LONG'
   | 'COMPANY_TOO_LONG'
-  | 'COUNTRY_TOO_LONG'
+  | 'INVALID_COUNTRY'
   | 'INVALID_PHONE'
   | 'SOURCE_NOTE_TOO_LONG'
   | 'UNSAFE_CONTROL_CHARS'
@@ -90,7 +91,6 @@ export type ImportApiOutcome =
 const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
 const UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const UNSAFE_TEXT_RE = /[\p{Cc}\uD800-\uDFFF\u202a-\u202e\u2066-\u2069]/u
-const PHONE_FORMAT_RE = /^\+?[0-9][0-9 ()-]{4,38}$/
 const EMAIL_SCHEMA = z.email().max(320)
 
 export function containsRawUuid(value: string): boolean {
@@ -381,14 +381,11 @@ export function validateMappedFields(raw: MappedContactFields): {
   if (!fieldErrors.company && normalized.company && Array.from(normalized.company).length > 200) {
     fieldErrors.company = 'COMPANY_TOO_LONG'
   }
-  if (!fieldErrors.country && normalized.country && Array.from(normalized.country).length > 80) {
-    fieldErrors.country = 'COUNTRY_TOO_LONG'
+  if (!fieldErrors.country && normalized.country && !toCountryCode(normalized.country)) {
+    fieldErrors.country = 'INVALID_COUNTRY'
   }
-  if (!fieldErrors.phone && normalized.phone) {
-    const digitCount = normalized.phone.replace(/\D/g, '').length
-    if (!PHONE_FORMAT_RE.test(normalized.phone) || digitCount < 5 || normalized.phone.length > 40) {
-      fieldErrors.phone = 'INVALID_PHONE'
-    }
+  if (!fieldErrors.phone && normalized.phone && !phoneCellToE164(normalized.phone)) {
+    fieldErrors.phone = 'INVALID_PHONE'
   }
   if (!fieldErrors.sourceNote && normalized.sourceNote && Array.from(normalized.sourceNote).length > 300) {
     fieldErrors.sourceNote = 'SOURCE_NOTE_TOO_LONG'
@@ -524,12 +521,11 @@ function escapeCsvCell(value: string): string {
   return value
 }
 
-export function buildCanonicalImportCsv(rows: readonly { readonly fields: Pick<MappedContactFields, 'email' | 'name'> }[]): string {
-  const lines = ['email,name']
-  for (const row of rows) {
-    const email = escapeCsvCell(row.fields.email.trim().toLowerCase())
-    const name = escapeCsvCell(row.fields.name.trim())
-    lines.push(`${email},${name}`)
+export function buildCanonicalImportCsv(rows: readonly { readonly fields: Omit<MappedContactFields, 'sourceNote'> }[]): string {
+  const lines = ['email,name,company,country,phone']
+  for (const { fields } of rows) {
+    const cells = [fields.email.trim().toLowerCase(), fields.name, fields.company, fields.country, fields.phone]
+    lines.push(cells.map((cell) => escapeCsvCell(cell.trim())).join(','))
   }
   return lines.join('\n')
 }

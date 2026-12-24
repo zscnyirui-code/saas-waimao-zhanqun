@@ -158,6 +158,7 @@ export async function GET(request: Request): Promise<Response> {
 
       const items = rows.map(({ total: _, updatedAtIso, deal_stage, next_follow_up_on, ...row }) => ({
         ...row,
+        phone: me.role === 'VIEWER' ? null : row.phone,
         stage: mapDealStageToDirectoryStage(deal_stage),
         nextFollowUpOn: next_follow_up_on,
         updatedAtIso: new Date(updatedAtIso as string).toISOString(),
