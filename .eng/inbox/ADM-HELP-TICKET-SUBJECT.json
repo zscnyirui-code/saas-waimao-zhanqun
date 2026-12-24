@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-HELP-TICKET-SUBJECT",
+      "title": "The help page names stored tickets correctly after a reload",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "A ticket filed on /help keeps its subject on /help and /settings/tickets after a reload; other members' and workspaces' tickets stay out"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-HELP-TICKET-SUBJECT",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-HELP-TICKET-SUBJECT",
+      "title": "The help page names stored tickets correctly after a reload",
+      "summary": "Tickets filed on the help page now keep their subject after a reload."
+    }
+  ]
+}

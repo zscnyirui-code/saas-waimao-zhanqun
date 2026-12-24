@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-TEMPLATE-SIGNUP-PATH",
+      "title": "Template pages lead to sign-up with the industry chosen",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "Each card on the templates page opens its detail page, and signing up from a template opens the join form with that industry already chosen, in English and Chinese"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-TEMPLATE-SIGNUP-PATH",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WWW-TEMPLATE-SIGNUP-PATH",
+      "title": "Template pages lead to sign-up with the industry chosen",
+      "summary": "Visitors can open each template and sign up with its industry already chosen."
+    }
+  ]
+}

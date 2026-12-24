@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ASSET-LIBRARY-REAL",
+      "title": "The asset library lists, previews and keeps uploaded files",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B2",
+      "deps": [],
+      "accept": "/assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ASSET-LIBRARY-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ASSET-LIBRARY-REAL",
+      "title": "The asset library lists, previews and keeps uploaded files",
+      "summary": "The asset library now shows your stored files with previews, and image descriptions are saved."
+    }
+  ]
+}
