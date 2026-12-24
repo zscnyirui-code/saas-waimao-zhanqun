@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "9705210a89eb8fe548d699edc53c1cd16e72169d783d7bbb0dc00981a69b3df4",
+  "head": "cda9e299386400edfadecb2a6b55df4a9694a85435214470e3dfa1600cd35c21",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12687,
+  "seq": 12695,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32125,6 +32125,28 @@
       "title": "The help page names stored tickets correctly after a reload",
       "updated_at": "2026-12-24T17:53:54.273Z"
     },
+    "ADM-HOME-QUOTES-SENT-REAL": {
+      "accept": "Quotes sent on the home summary equals the workspace's stored sent quotes",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:15.594Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HOME-QUOTES-SENT-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:16.004Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The home summary counts quotes sent in the last 7 days",
+      "updated_at": "2026-12-24T22:04:16.004Z"
+    },
     "ADM-HOME-SUMMARY-API": {
       "accept": "字段为 null 表示该模块未接入，不返回伪造 0；供 UI-DK-01 使用。",
       "attempts": 0,
@@ -33072,6 +33094,28 @@
       "title": "Inquiry quarantine, spam, resend and export work on stored records",
       "updated_at": "2026-12-24T14:59:15.654Z"
     },
+    "ADM-INVITE-JOIN-LEGAL-CLEARED": {
+      "accept": "#42 and #43: a never-used invited email lands in the inviting workspace only; /legal-hold shows an accepted state after acceptance",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:19.930Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INVITE-JOIN-LEGAL-CLEARED",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:20.256Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Invited people join the inviting workspace; legal hold clears once accepted",
+      "updated_at": "2026-12-24T22:04:20.256Z"
+    },
     "ADM-INVITE-MAIL-PROVIDER-ID": {
       "accept": "Invite and resend each leave one transactional_mail row with the provider id; other tenants read none",
       "attempts": 0,
@@ -33276,6 +33320,50 @@
       "status": "ready",
       "title": "Marketing kill switch really pauses automation",
       "updated_at": "2026-12-24T17:54:00.254Z"
+    },
+    "ADM-MARKETING-PLAN-ACCOUNTS-REAL": {
+      "accept": "#52 plan create, change and stop persist; #47 accounts page lists stored rows with no dead buttons",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:24.220Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-PLAN-ACCOUNTS-REAL",
+      "kind": "feature",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:24.551Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Posting plan is stored and the accounts page shows only stored accounts",
+      "updated_at": "2026-12-24T22:04:24.551Z"
+    },
+    "ADM-MARKETING-WRITE-ROLES": {
+      "accept": "F6-02, F6-03, F8-02, G5-01, G5-02: writes by SALES or VIEWER without the right answer 403 and change nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:28.506Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-WRITE-ROLES",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:28.883Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Only members with the right can change articles, campaigns, search data and inbox rules",
+      "updated_at": "2026-12-24T22:04:28.883Z"
     },
     "ADM-MEMBER-OFFBOARD-UI": {
       "accept": "在独占路径 apps/admin/src/app/team/member-offboard/** 与独立锁测 apps/admin/tests/adm-member-offboard-ui.test.ts 内交付 UI-DX-12 成员离任交接与即时会话吊销专页（零修改既有文件与全局 messages/*.json）：1) 读取 GET /api/members 与 GET /api/members/:id/open-work，清晰列出待离任成员名下未完成的买家询盘与跟进事项，显式承诺「移交接手人后严格保留原首次响应截止时间，不重新起算」，移交载荷与完成回执 1:1 保留原首响截止时刻不重置；2) 合格接手人下拉选择器严格仅列出同工作区在职（active）、非待离任本人且具备询盘跟进处理权限的成员（viewer 只读、已离任成员、无询盘权限角色及待离任本人一律排除）；3) 提交 POST /api/members/:id/offboard（携带 expectedVersion 乐观锁与接手人标识）前必须经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认与 6 位动态码验证（取消或未填/填错码时 0 写请求），成功后立即吊销全部活跃登录会话并展示正式交接回执；4) 闭环 start -> check_open_work -> completed_receipt、stale_conflict（409 提示「待移交事项已发生变化，请重新核对最新清单后再提交」并自动拉取最新快照）、cancelled_kept（取消后在职资格不变且 0 离任请求）、forbidden_deny（非工作区 owner 或 403 无权提示且严格 0 提交按钮）、already_offboarded_readonly（历史已离任成员只读归档）及 501/500 诚实降级保留草稿重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
