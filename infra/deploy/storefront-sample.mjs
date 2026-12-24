@@ -1,6 +1,8 @@
 // The public storefront home (storefront.residential-agent.com) is a labelled sample of a merchant site.
 // It belongs to no workspace, so it has no inquiry form or contact address and sends visitors to sign-up instead.
+import { compileStaticSiteRelease } from '../../apps/renderer/src/compiler.ts'
 import { buildDemoCompileInput } from '../../apps/renderer/src/demo-site.ts'
+import { FULL_BLOCK_REGISTRY } from '../../apps/renderer/src/extended-blocks.ts'
 
 export const SIGN_UP_URL = 'https://residential-agent.com/join'
 
@@ -102,4 +104,12 @@ export function buildSampleCompileInput({ releaseId, baseUrl }) {
       },
     },
   }
+}
+
+// The compiler also adds buyer pages (inquiry form, inquiry basket and others) to every site; the sample keeps only its own.
+const OWN_PAGE = /^(zh-CN\/)?((contact|privacy|terms)\/)?index\.html$|^(zh-CN\/)?404\.html$/
+
+export function compileSampleRelease(input) {
+  const artifact = compileStaticSiteRelease(input, FULL_BLOCK_REGISTRY)
+  return { ...artifact, files: Object.fromEntries(Object.entries(artifact.files).filter(([path]) => !path.endsWith('.html') || OWN_PAGE.test(path))) }
 }

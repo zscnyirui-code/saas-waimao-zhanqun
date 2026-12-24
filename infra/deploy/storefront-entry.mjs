@@ -12,7 +12,7 @@ import { buildDemoCompileInput } from '../../apps/renderer/src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../../apps/renderer/src/extended-blocks.ts'
 import { writeCompiledReleaseToStaticRoot } from '../../apps/renderer/src/release-writer.ts'
 import { runStorefrontBootGuard, startStorefrontServer } from '../../apps/storefront-worker/src/serve.ts'
-import { buildSampleCompileInput } from './storefront-sample.mjs'
+import { buildSampleCompileInput, compileSampleRelease } from './storefront-sample.mjs'
 
 const SMOKE_HOSTNAME = 'storefront.local'
 const PUBLIC_STOREFRONT_HOSTS = ['storefront.residential-agent.com', 'www.storefront.residential-agent.com']
@@ -64,7 +64,7 @@ if (staticRoot && /^[0-9a-f]{40}$/.test(appCommit)) {
   try {
     const publicReleaseId = `sample-${appCommit.slice(0, 12)}`
     const sampleInput = buildSampleCompileInput({ releaseId: publicReleaseId, baseUrl: `https://${PUBLIC_STOREFRONT_HOSTS[0]}` })
-    const sampleArtifact = compileStaticSiteRelease(sampleInput, FULL_BLOCK_REGISTRY)
+    const sampleArtifact = compileSampleRelease(sampleInput)
     for (const publicHost of PUBLIC_STOREFRONT_HOSTS) {
       await writeCompiledReleaseToStaticRoot({
         staticRootDir: staticRoot,
