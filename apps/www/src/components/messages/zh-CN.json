@@ -460,6 +460,8 @@
       "applianceKeyValue": "三级产品分类目录、额定电压/插头与 20GP/40HQ 箱规表、合规措辞提示、采购询盘入口",
       "applianceThemeLabel": "主题与移动端适配",
       "applianceThemeValue": "面向 B2B 采购清晰排版，支持英语、简体与繁体中文及移动端单手浏览与询盘车。",
+      "lightingDetailCta": "查看灯饰模板详情",
+      "applianceDetailCta": "查看小家电模板详情",
       "previewHeading": "两套模板共有的合规与性能基线",
       "baseline1": "零第三方外链追踪脚本，保障欧美与新兴市场买家端首屏加载速度。",
       "baseline2": "仅渲染事实账本中人工确认的字段，未确认或已过期证书自动隐藏有效徽章。",
