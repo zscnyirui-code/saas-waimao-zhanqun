@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "ff3944b9be7e61e24532ce9e0586727a1124e56d3fbb8c1f0aabdd31584855d3",
+  "head": "63006250cae3cec34f45f01004895dfd7dba75309ca087b231313b3372ca5c58",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12675,
+  "seq": 12679,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -37856,6 +37856,28 @@
       "status_reason": "主线已合入交付（commit 177beb4d1）",
       "title": "商户后台：网站限时预览分享链接生成吊销与经营周报收件人发送专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SIGNUP-CAMPAIGN-REF": {
+      "accept": "A campaign ref shows no false warning and a real referral code beside it is bound",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:36:03.425Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SIGNUP-CAMPAIGN-REF",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:36:03.833Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Campaign links no longer break referral codes at sign-up",
+      "updated_at": "2026-12-24T21:36:03.833Z"
     },
     "ADM-SIGNUP-VERIFY-TENANT": {
       "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
@@ -79659,6 +79681,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-PRICE-LIST-PUBLISH": {
+      "accept": "A5-03, A5-11, #67: a published price list holds supplier price plus markup; other roles get 403",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:36:07.733Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-PRICE-LIST-PUBLISH",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:36:08.050Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations staff can create and publish price lists",
+      "updated_at": "2026-12-24T21:36:08.050Z"
     },
     "OPS-QUEUES-TICKETS-PG": {
       "accept": "提供五队列与工单处置纯状态机模块（apps/ops/src/components/queues/*）：覆盖企业认证队列、举报与风控队列、商户支持工单、拒付争议队列、隐私与合规请求队列真实计数（未连接真库时诚实显示 — / 空队列，绝不造假数）；实现马来西亚吉隆坡工作时间（Asia/Kuala_Lumpur, UTC+8，周一至周五 09:00–18:00）跨夜与跨周末 SLA 剩余工作分钟数及三态计算（正常 / 即将超时 <=60 工作分钟 / 已超时）；实现工单乐观锁并发领取（expectedVersion 不一致或已由他人接手时严格拒绝覆盖并返回 already_claimed_conflict，界面展示“该工单已由 <原处理人> 先行领取，保留原处理人”）；支持回复商户、转交同事（必填接收人 + >=4 字原因）、等待商户补充（waiting_merchant）与结案（resolved 必填 >=4 字处理结果摘要，缺失返回 resolution_required；一旦结案严禁重开或再次回复/转交，返回 ticket_closed_immutable）；外部邮件未配置或发送失败时诚实标注“站内通知已写入，外部邮件未发出”并提供仅重试邮件通知动作；无缝挂载至 OverviewWorkbench 与 TicketDetailWorkbench 且既有锁测 100% 零退化；Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）、中英双语零混排且不泄漏内部代号。",
