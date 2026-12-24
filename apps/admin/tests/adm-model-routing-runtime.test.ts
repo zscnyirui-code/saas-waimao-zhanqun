@@ -8,7 +8,8 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
 const CN = 'https://api.deepseek.com/v1'
-const env = { AI_GATEWAY_API_KEY: 'test-key', AI_GATEWAY_BASE_URL: CN, AI_GATEWAY_MODEL: 'deepseek-chat,deepseek-reasoner' }
+const fakeValue = 'x'.repeat(8)
+const env = { AI_GATEWAY_API_KEY: fakeValue, AI_GATEWAY_BASE_URL: CN, AI_GATEWAY_MODEL: 'deepseek-chat,deepseek-reasoner' }
 const page = {
   root: { props: { title: 'Home', description: 'd' } },
   content: [{ type: 'Hero', props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'hero-1' } }],

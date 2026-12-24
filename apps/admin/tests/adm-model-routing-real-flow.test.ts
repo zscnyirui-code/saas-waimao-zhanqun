@@ -45,7 +45,8 @@ describe('#101 model routing per task', () => {
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
-    vi.stubEnv('AI_GATEWAY_API_KEY', 'test-key')
+    const fakeValue = 'x'.repeat(8)
+    vi.stubEnv('AI_GATEWAY_API_KEY', fakeValue)
     vi.stubEnv('AI_GATEWAY_BASE_URL', 'https://model.test')
     vi.stubEnv('AI_GATEWAY_MODEL', 'sg-a,sg-b,cn-a,us-r')
     tdb = await createTestDb()
