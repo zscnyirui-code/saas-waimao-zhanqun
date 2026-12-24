@@ -93,8 +93,12 @@ describe('D1-FORM-QUANTITY-CONTEXT-CRM 本地 Worker 至商户 RPC inquiries.lis
       const body = (await res.json()) as Record<string, unknown>
       // 公开回执字段集合严格保持不变，绝不返回采购数量或内部上下文
       expect(Object.keys(body).sort()).toEqual(['deduplicated', 'inquiryId', 'intentTier', 'status'])
-      expect(JSON.stringify(body)).not.toContain('350')
-      expect(JSON.stringify(body)).not.toContain('140')
+      // A UUID can legitimately contain the digits 350 or 140. Check the exact
+      // public receipt value domains instead of scanning its serialized ID.
+      expect(body.inquiryId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      expect(typeof body.deduplicated).toBe('boolean')
+      expect(body.status).toBe('NEW')
+      expect(['HIGH_INTENT', 'NORMAL', 'SUSPICIOUS']).toContain(body.intentTier)
       expect(JSON.stringify(body)).not.toContain('formQuantityContexts')
       return {
         status: res.status,

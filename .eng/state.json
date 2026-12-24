@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "85f3b16a6a6bb2b28e62e873e55796540b15b4446587cd1b44b2c9fe23101103",
+  "head": "6858459bbe3b9bab4d263fce484e739e3489279a63feb2050855820a5bd45226",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12414,
+  "seq": 12416,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35438,6 +35438,28 @@
       "status_reason": "主线已合入交付（commit 51516f9fd）",
       "title": "商户后台通用路由加载/出错边界原语（RouteSkeleton / RouteError）及 6 核心路由分段挂载",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SECURITY-SESSIONS-REAL": {
+      "accept": "The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it",
+      "attempts": 0,
+      "created_at": "2026-12-24T08:10:54.179Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SECURITY-SESSIONS-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Adds the routes the page already calls and records the browser at sign-in. No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T08:10:54.447Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Security settings lists real devices and sign-ins, signs devices out and removes members",
+      "updated_at": "2026-12-24T08:10:54.447Z"
     },
     "ADM-SELF-DIAGNOSTICS-UI": {
       "accept": "独占路径 apps/admin/src/app/help/diagnostics/**；实现域名 TLS、站点发布状态、帮助与接口健康巡检、诊断报告脱敏预览与一键带参提交支持工单（POST /api/support/tickets）闭环及 J2-03 锁测。",
