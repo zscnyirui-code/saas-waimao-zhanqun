@@ -142,7 +142,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
           </div>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <section
             aria-labelledby="f8-campaigns-table-heading"
             className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
@@ -293,7 +293,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                           {c.socialBundle.map((post) => (
                             <div key={`${c.id}-${post.platform}`} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
                               <p className="font-semibold text-brand-strong">{post.platform}</p>
-                              <p className="mt-1 whitespace-pre-line break-words text-ink-muted">{post.copy}</p>
+                              <p className="mt-1 whitespace-pre-line wrap-anywhere text-ink-muted">{post.copy}</p>
                             </div>
                           ))}
                         </div>
