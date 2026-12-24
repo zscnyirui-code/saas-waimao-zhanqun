@@ -72,7 +72,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
   const result = await completeEmailLogin(challengeId, code, {
     userAgent: requestHeaders.get('user-agent'),
     ip: isIP(ip) ? ip : null,
-    inviteToken: inviteTokenFromPath(safeNext),
+    invite: inviteTokenFromPath(safeNext),
   })
   if (!result) {
     const tracked = recordFailedChallengeAttempt({

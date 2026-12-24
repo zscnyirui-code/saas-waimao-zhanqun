@@ -12,7 +12,7 @@ const codes = new Map<string, string>()
 
 async function signIn(email: string, path: string | null) {
   const { challengeId } = await startEmailLogin(email)
-  return completeEmailLogin(challengeId, codes.get(challengeId) ?? '', { inviteToken: inviteTokenFromPath(path) })
+  return completeEmailLogin(challengeId, codes.get(challengeId) ?? '', { invite: inviteTokenFromPath(path) })
 }
 
 const memberships = () =>

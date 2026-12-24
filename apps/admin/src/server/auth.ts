@@ -260,7 +260,7 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
-  client: { readonly userAgent?: string | null; readonly ip?: string | null; readonly inviteToken?: string | null } = {},
+  client: { readonly userAgent?: string | null; readonly ip?: string | null; readonly invite?: string | null } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
   const trimmedCode = typeof code === 'string' ? code.trim() : ''
@@ -285,8 +285,8 @@ export async function completeEmailLogin(
     let merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
 
     // An invited email joins the inviting workspace; it never gets a workspace of its own on the way in
-    if (matched && !merchant && client.inviteToken) {
-      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.inviteToken)) {
+    if (matched && !merchant && client.invite) {
+      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.invite)) {
         merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
       }
     } else if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
