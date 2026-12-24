@@ -120,7 +120,12 @@ function assertViewedProductIds(value: unknown): string[] {
  * Returns an opaque acknowledgement `{ accepted: true }` for both first and idempotent duplicate submissions.
  * Never queries or returns inquiry IDs, historical rows, contact details, or duplicate status.
  */
-export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarget, input: PublicInquirySubmission): Promise<{ readonly accepted: true }> {
+export async function acceptPublicInquiryInDb(
+  db: Db,
+  target: PublicInquiryTarget,
+  input: PublicInquirySubmission,
+  onStored?: () => void,
+): Promise<{ readonly accepted: true }> {
   if (db.roles.length !== 1 || db.roles[0] !== 'app_public') {
     throw new AppError('forbidden', 'Edge entry required')
   }
@@ -163,11 +168,12 @@ export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarge
   }
   const isTest = input.isTest ?? false
 
+  let stored = false
   try {
     await db.asPublic({ tenantId }, async (tx) => {
       // 0500_d1_inquiry_intake.sql: app_public has column-level INSERT only (no SELECT).
       // Use ON CONFLICT DO NOTHING without naming conflict columns and without RETURNING.
-      await tx.query(
+      const result = await tx.query(
         `INSERT INTO public.inquiry (
            tenant_id, site_id, channel, idempotency_key,
            buyer_name, buyer_email, buyer_phone, buyer_company,
@@ -206,11 +212,14 @@ export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarge
           isTest,
         ],
       )
+      stored = result.rowCount > 0
     })
   } catch (err) {
     throw toAppError(err)
   }
 
+  // D1-06: a repeat of the same submission stores nothing, so the caller must not announce it again.
+  if (stored) onStored?.()
   return { accepted: true }
 }
 
