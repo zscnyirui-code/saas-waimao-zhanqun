@@ -792,6 +792,9 @@ export function NoticeAuthorityWorkbench({
         <div className="min-w-0 space-y-1">
           <h2 className="type-h2 text-ink">{copy.infringement.sectionTitle}</h2>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.infringement.sectionSubtitle}</p>
+          <p data-notice-takedown-scope="true" className="text-xs font-medium text-warn [overflow-wrap:anywhere]">
+            {copy.infringement.takedownScopeNote}
+          </p>
         </div>
 
         {/* 1440 桌面端语义表格 */}

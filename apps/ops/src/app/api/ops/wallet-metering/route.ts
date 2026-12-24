@@ -81,12 +81,11 @@ export async function GET(): Promise<Response> {
         tenant_id: string
         tenant_name: string
         params: WalletActionParams
-        reason: string
         requested_at: Date | string
       }>(
         `SELECT a.id::text, a.staff_id::text, a.tenant_id::text,
                 COALESCE(NULLIF(btrim(t.display_name_zh), ''), t.legal_name) AS tenant_name,
-                a.params, a.reason, a.requested_at
+                a.params, a.requested_at
            FROM staff_action a
            JOIN tenant t ON t.id = a.tenant_id
           WHERE a.status = 'PENDING_REVIEW' AND a.target_type = 'wallet_adjustment'
@@ -175,7 +174,7 @@ export async function GET(): Promise<Response> {
         externalReferenceId: r.params.externalReferenceId,
         originalEntryId: r.params.originalEntryId,
         initiatorStaffId: r.staff_id,
-        reason: r.reason,
+        reason: r.params.reason,
         requestedAt: toIso(r.requested_at),
       }))
 

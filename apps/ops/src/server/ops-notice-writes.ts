@@ -14,6 +14,19 @@ export const NOTICE_AUDIT_ACTIONS = {
   disclose: 'official_request.disclose',
 } as const
 
+// 商户看得到的审计行（挂在租户名下）只带固定的步骤与结论；员工填写的文字记在不挂租户的行上。
+export const NOTICE_TENANT_ACTIONS = {
+  takedown: 'abuse_report.takedown_recorded',
+  counter: 'abuse_report.counter_notice_recorded',
+  decision: 'abuse_report.decision_recorded',
+} as const
+
+const STEP_NOTE: Readonly<Record<string, string>> = {
+  takedown: '登记下线决定（未改动任何页面）',
+  counter: '登记反通知',
+  decision: '登记复核决定（未改动任何页面）',
+}
+
 type NoticeStep = 'INFRINGEMENT_TAKEDOWN' | 'COUNTER_NOTICE_LINKED' | 'INFRINGEMENT_DECISION_RECORDED'
 
 async function recordNoticeStep({ db, staff, body }: OpsWriteContext, step: NoticeStep) {
@@ -27,7 +40,10 @@ async function recordNoticeStep({ db, staff, body }: OpsWriteContext, step: Noti
     throw new OpsWriteError('invalid_input')
   }
 
-  await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
+  const stepKey = step === 'INFRINGEMENT_TAKEDOWN' ? 'takedown' : step === 'COUNTER_NOTICE_LINKED' ? 'counter' : 'decision'
+  const note = STEP_NOTE[stepKey] ?? ''
+
+  await db.asPlatform({ staffId: staff.staffId, reason: note }, async (tx) => {
     const found = await tx.query<{ tenant_id: string | null; category: string; status: string; counter_notice_at: unknown }>(
       `SELECT tenant_id::text, category, status, counter_notice_at FROM abuse_report
         WHERE id = $1::uuid AND category = ANY($2::text[]) FOR UPDATE`,
@@ -62,20 +78,24 @@ async function recordNoticeStep({ db, staff, body }: OpsWriteContext, step: Noti
       if (report.counter_notice_at === null || decided.rows.length > 0) throw new OpsWriteError('conflict')
     }
 
+    const target = { staffId: staff.staffId, targetType: 'abuse_report', targetId: reportId }
+    const outcomeMeta = step === 'INFRINGEMENT_DECISION_RECORDED' ? { outcome } : {}
     await appendOpsAudit(tx, {
-      tenantId: report.tenant_id,
-      staffId: staff.staffId,
-      action:
-        step === 'INFRINGEMENT_TAKEDOWN'
-          ? NOTICE_AUDIT_ACTIONS.takedown
-          : step === 'COUNTER_NOTICE_LINKED'
-            ? NOTICE_AUDIT_ACTIONS.counter
-            : NOTICE_AUDIT_ACTIONS.decision,
-      targetType: 'abuse_report',
-      targetId: reportId,
+      ...target,
+      tenantId: null,
+      action: NOTICE_AUDIT_ACTIONS[stepKey],
       reason,
-      metadata: { summary, ...(step === 'INFRINGEMENT_DECISION_RECORDED' ? { outcome } : {}) },
+      metadata: { summary, reason, tenantId: report.tenant_id, ...outcomeMeta },
     })
+    if (report.tenant_id) {
+      await appendOpsAudit(tx, {
+        ...target,
+        tenantId: report.tenant_id,
+        action: NOTICE_TENANT_ACTIONS[stepKey],
+        reason: note,
+        metadata: outcomeMeta,
+      })
+    }
   })
   return { body: { status: 'RECORDED' } }
 }
@@ -96,7 +116,7 @@ async function verifyAuthorityLetter({ db, staff, body }: OpsWriteContext) {
         ? 'OVERBROAD_SCOPE'
         : null
 
-  await db.asPlatform({ staffId: staff.staffId, reason: note }, async (tx) => {
+  await db.asPlatform({ staffId: staff.staffId, reason: '运营台官方来函核验' }, async (tx) => {
     const found = await tx.query<{ status: string }>('SELECT status FROM official_request WHERE id = $1::uuid FOR UPDATE', [letterId])
     const letter = found.rows[0]
     if (!letter) throw new OpsWriteError('not_found')
@@ -133,7 +153,11 @@ export interface DisclosureParams {
   readonly caseRegistrationNo: string
   readonly permittedScopes: readonly string[]
   readonly handlingSummary: string
+  readonly reason: string
 }
+
+const DISCLOSURE_NOTE = '运营台受限披露：提交复核'
+const DISCLOSURE_REVIEW_NOTE = '运营台受限披露：第二人批准'
 
 async function requestDisclosure({ db, staff, body }: OpsWriteContext) {
   const letterId = uuidField(body.letterId, 'not_found')
@@ -144,7 +168,7 @@ async function requestDisclosure({ db, staff, body }: OpsWriteContext) {
   const requested = body.permittedScopes
   if (!Array.isArray(requested) || requested.length === 0 || typeof body.confidential !== 'boolean') throw new OpsWriteError('invalid_input')
 
-  return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
+  return db.asPlatform({ staffId: staff.staffId, reason: DISCLOSURE_NOTE }, async (tx) => {
     const found = await tx.query<{ tenant_id: string | null; status: string; notification_prohibited: boolean }>(
       'SELECT tenant_id::text, status, notification_prohibited FROM official_request WHERE id = $1::uuid FOR UPDATE',
       [letterId],
@@ -173,13 +197,13 @@ async function requestDisclosure({ db, staff, body }: OpsWriteContext) {
     )
     if (pending.rows.length > 0) throw new OpsWriteError('conflict')
 
-    const params: DisclosureParams = { letterId, caseRegistrationNo, permittedScopes: [...new Set(requested as string[])], handlingSummary }
+    const params: DisclosureParams = { letterId, caseRegistrationNo, permittedScopes: [...new Set(requested as string[])], handlingSummary, reason }
     const inserted = await tx.query<{ id: string }>(
       `INSERT INTO staff_action (staff_id, tenant_id, action_type, target_type, target_ref, params, reason, risk_level, review_mode, confidential, idempotency_key)
        VALUES ($1::uuid, $2::uuid, 'AUTHORITY_DISCLOSURE', 'official_request', $3, $4::jsonb, $5, 'HIGH', 'SECOND_PERSON', $6, $7)
        RETURNING id::text`,
       // 来函要求保密时，不管表单怎么勾都按保密记。
-      [staff.staffId, letter.tenant_id, letterId, JSON.stringify(params), reason, letter.notification_prohibited || body.confidential, key],
+      [staff.staffId, letter.tenant_id, letterId, JSON.stringify(params), DISCLOSURE_NOTE, letter.notification_prohibited || body.confidential, key],
     )
     return { status: 202, body: { status: 'PENDING_REVIEW', reviewId: inserted.rows[0]?.id } }
   })
@@ -188,7 +212,7 @@ async function requestDisclosure({ db, staff, body }: OpsWriteContext) {
 async function reviewDisclosure({ db, staff, body }: OpsWriteContext) {
   const reviewId = uuidField(body.reviewId, 'not_found')
   const reviewReason = textField(body.reviewReason)
-  await db.asPlatform({ staffId: staff.staffId, reason: reviewReason }, async (tx) => {
+  await db.asPlatform({ staffId: staff.staffId, reason: DISCLOSURE_REVIEW_NOTE }, async (tx) => {
     const found = await tx.query<{ staff_id: string; status: string; confidential: boolean; params: DisclosureParams }>(
       "SELECT staff_id::text, status, confidential, params FROM staff_action WHERE id = $1::uuid AND action_type = 'AUTHORITY_DISCLOSURE' FOR UPDATE",
       [reviewId],
@@ -200,7 +224,7 @@ async function reviewDisclosure({ db, staff, body }: OpsWriteContext) {
     await tx.query("UPDATE staff_action SET status = 'EFFECTIVE', reviewed_by = $2::uuid, review_note = $3 WHERE id = $1::uuid", [
       reviewId,
       staff.staffId,
-      reviewReason,
+      DISCLOSURE_REVIEW_NOTE,
     ])
     const { letterId, caseRegistrationNo, permittedScopes, handlingSummary } = action.params
     const updated = await tx.query(
@@ -216,7 +240,14 @@ async function reviewDisclosure({ db, staff, body }: OpsWriteContext) {
       targetType: 'official_request',
       targetId: letterId,
       reason: reviewReason,
-      metadata: { caseRegistrationNo, permittedScopes, handlingSummary, confidential: action.confidential, initiatorId: action.staff_id },
+      metadata: {
+        caseRegistrationNo,
+        permittedScopes,
+        handlingSummary,
+        reviewNote: reviewReason,
+        confidential: action.confidential,
+        initiatorId: action.staff_id,
+      },
     })
   })
   return { body: { status: 'EFFECTIVE', reviewId } }

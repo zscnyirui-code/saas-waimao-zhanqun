@@ -1,7 +1,7 @@
 // 运营台侵权通知与监管来函快照接口 GET /api/ops/notice-authority/snapshot（直连 abuse_report 侵权类与 official_request）。
 import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
 import { OPS_WRITE_ROLES } from '@/server/ops-finance-write'
-import { type DisclosureParams, NOTICE_AUDIT_ACTIONS, NOTICE_CATEGORIES } from '@/server/ops-notice-writes'
+import { type DisclosureParams, NOTICE_AUDIT_ACTIONS, NOTICE_CATEGORIES, NOTICE_TENANT_ACTIONS } from '@/server/ops-notice-writes'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,12 +76,12 @@ export async function GET(): Promise<Response> {
            FROM audit_log
           WHERE action = ANY($1::text[]) AND target_id = ANY($2::uuid[])
           ORDER BY created_at DESC`,
-        [Object.values(NOTICE_AUDIT_ACTIONS), [...noticesRes.rows, ...lettersRes.rows].map((r) => r.id)],
+        [[...Object.values(NOTICE_AUDIT_ACTIONS), ...Object.values(NOTICE_TENANT_ACTIONS)], [...noticesRes.rows, ...lettersRes.rows].map((r) => r.id)],
       )
       const event = (targetId: string, action: string) => auditRes.rows.find((a) => a.target_id === targetId && a.action === action)
 
-      const pendingRes = await tx.query<{ id: string; staff_id: string; params: DisclosureParams; confidential: boolean; reason: string }>(
-        `SELECT id::text, staff_id::text, params, confidential, reason FROM staff_action
+      const pendingRes = await tx.query<{ id: string; staff_id: string; params: DisclosureParams; confidential: boolean }>(
+        `SELECT id::text, staff_id::text, params, confidential FROM staff_action
           WHERE status = 'PENDING_REVIEW' AND action_type = 'AUTHORITY_DISCLOSURE' AND target_type = 'official_request'`,
       )
 
@@ -173,7 +173,7 @@ export async function GET(): Promise<Response> {
                 caseRegistrationNo: pending.params.caseRegistrationNo,
                 permittedScopes: pending.params.permittedScopes,
                 handlingSummary: pending.params.handlingSummary,
-                reason: pending.reason,
+                reason: pending.params.reason,
                 confidential: pending.confidential,
               }
             : null,
@@ -185,12 +185,14 @@ export async function GET(): Promise<Response> {
       const auditEntries = auditRes.rows.map((a) => {
         const notice = notices.find((n) => n.noticeId === a.target_id)
         const letter = authorityLetters.find((l) => l.letterId === a.target_id)
+        // 租户名下的行（商户看得到，只有步骤）与带文字的内部行同名归类。
+        const merchantVisible = (Object.values(NOTICE_TENANT_ACTIONS) as string[]).includes(a.action)
         const actionType =
-          a.action === NOTICE_AUDIT_ACTIONS.takedown
+          a.action === NOTICE_AUDIT_ACTIONS.takedown || a.action === NOTICE_TENANT_ACTIONS.takedown
             ? 'INFRINGEMENT_TAKEDOWN'
-            : a.action === NOTICE_AUDIT_ACTIONS.counter
+            : a.action === NOTICE_AUDIT_ACTIONS.counter || a.action === NOTICE_TENANT_ACTIONS.counter
               ? 'COUNTER_NOTICE_LINKED'
-              : a.action === NOTICE_AUDIT_ACTIONS.decision
+              : a.action === NOTICE_AUDIT_ACTIONS.decision || a.action === NOTICE_TENANT_ACTIONS.decision
                 ? 'INFRINGEMENT_DECISION_RECORDED'
                 : a.action === NOTICE_AUDIT_ACTIONS.disclose
                   ? 'AUTHORITY_DISCLOSURE'
@@ -203,8 +205,8 @@ export async function GET(): Promise<Response> {
           caseRef: notice?.caseCode ?? letter?.externalReferenceNo ?? '',
           actionType,
           riskLevel: actionType === 'AUTHORITY_DISCLOSURE' ? 'HIGH' : 'NORMAL',
-          // 来函的审计行不挂租户（商户看不到）；举报处置挂在租户名下。
-          confidential: letter !== undefined,
+          // 带员工文字的行都不挂租户，商户看不到。
+          confidential: !merchantVisible,
           actorRef: a.actor_id,
           reviewerRef: null,
           summary: String(a.metadata.summary ?? a.metadata.handlingSummary ?? a.metadata.note ?? ''),

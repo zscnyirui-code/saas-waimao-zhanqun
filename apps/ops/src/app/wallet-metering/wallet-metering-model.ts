@@ -41,6 +41,7 @@ export type WalletValidationErrorCode =
   | 'SELF_REVIEW_FORBIDDEN'
   | 'INVALID_TOTP_FORMAT'
   | 'TOTP_MISMATCH'
+  | 'TOTP_LOCKED'
   | 'WRITE_REQUEST_FAILED'
   | 'CONFLICT'
   | 'INSUFFICIENT_BALANCE'

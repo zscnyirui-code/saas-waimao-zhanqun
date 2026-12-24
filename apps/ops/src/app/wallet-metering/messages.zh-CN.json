@@ -125,7 +125,8 @@
       "WRITE_REQUEST_FAILED": "账本变更提交失败，未更新本地账本状态，请稍后重试。",
       "CONFLICT": "该事项状态已变化或与已有记录冲突，请刷新后重试。",
       "INSUFFICIENT_BALANCE": "可用余额不足，无法过账。",
-      "PARTIAL_REVERSAL_NOT_SUPPORTED": "只支持整笔冲正，金额须等于原流水全额。"
+      "PARTIAL_REVERSAL_NOT_SUPPORTED": "只支持整笔冲正，金额须等于原流水全额。",
+      "TOTP_LOCKED": "错误验证码次数过多，复核与登录已锁定 15 分钟。"
     },
     "fullReversalOnly": "系统只支持整笔冲正，金额固定为原流水的全额。"
   },

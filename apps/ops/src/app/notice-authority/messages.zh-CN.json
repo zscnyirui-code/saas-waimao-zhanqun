@@ -39,7 +39,7 @@
   },
   "stages": {
     "pending_evidence": "待核取证",
-    "takedown_applied": "已执行下线处置",
+    "takedown_applied": "已登记下线决定（页面未因此下线）",
     "counter_notice_received": "已受理关联反通知",
     "decision_recorded": "已登记终审复核决定"
   },
@@ -88,13 +88,13 @@
     },
     "noCounterNotice": "尚未受理反通知",
     "linkedPrefix": "已关联原单",
-    "takedownFormTitle": "步骤二：核验取证并执行页面/商品下线处置",
+    "takedownFormTitle": "步骤二：核验取证并登记下线决定",
     "takedownTargetLabel": "选择待核取证通知单 *",
     "takedownSummaryLabel": "下线处置范围摘要 *",
-    "takedownSummaryPlaceholder": "填写已核实的权利证明编号与下线页面路径摘要…",
+    "takedownSummaryPlaceholder": "填写已核实的权利证明编号与决定涉及的页面路径…",
     "takedownReasonLabel": "处置审计理由（至少 4 个字符） *",
-    "takedownReasonPlaceholder": "输入执行临时下线处置的合规核验结论…",
-    "takedownSubmitButton": "登记取证并执行下线",
+    "takedownReasonPlaceholder": "输入作出该决定的合规核验结论…",
+    "takedownSubmitButton": "登记取证与下线决定",
     "counterFormTitle": "步骤三：受理反通知（强制校验已存在同租户/同案件原通知编号）",
     "originalNoticeIdLabel": "关联原侵权通知编号（必填，严禁游离反通知） *",
     "originalNoticeIdPlaceholder": "输入已下线案件的原通知单号（例如 NTC-202612-0102）…",
@@ -109,7 +109,8 @@
     "decisionSummaryLabel": "终审复核依据摘要 *",
     "decisionSummaryPlaceholder": "登记法务复核结论、法定期限届满核实情况或司法禁令文号摘要…",
     "decisionSubmitButton": "登记最终复核决定",
-    "recordOnlyHint": "这里只登记决定，不会下线、恢复或改动任何页面。"
+    "recordOnlyHint": "这里只登记决定，不会下线、恢复或改动任何页面。",
+    "takedownScopeNote": "登记下线决定并不会让页面下线。"
   },
   "authority": {
     "sectionTitle": "官方与监管机构来函来源范围核验及受限保密披露",

@@ -125,7 +125,8 @@
       "WRITE_REQUEST_FAILED": "Ledger mutation request failed. Local balances remain unchanged; please retry shortly.",
       "CONFLICT": "This item changed or conflicts with an existing record. Reload and try again.",
       "INSUFFICIENT_BALANCE": "Not enough available balance to post this.",
-      "PARTIAL_REVERSAL_NOT_SUPPORTED": "Only a full reversal is supported; the amount must equal the original entry."
+      "PARTIAL_REVERSAL_NOT_SUPPORTED": "Only a full reversal is supported; the amount must equal the original entry.",
+      "TOTP_LOCKED": "Too many wrong codes. Approval and sign-in are locked for 15 minutes."
     },
     "fullReversalOnly": "Only a full reversal is possible: the amount is fixed to the whole original entry."
   },

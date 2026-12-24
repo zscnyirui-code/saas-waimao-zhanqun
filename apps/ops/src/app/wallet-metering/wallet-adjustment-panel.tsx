@@ -61,6 +61,7 @@ const WRITE_ERROR_CODES: ReadonlySet<string> = new Set([
   'SELF_REVIEW_FORBIDDEN',
   'INVALID_TOTP_FORMAT',
   'TOTP_MISMATCH',
+  'TOTP_LOCKED',
 ])
 
 function writeErrorCode(result: OpsPostResult): WalletValidationErrorCode {
@@ -297,7 +298,7 @@ export function WalletAdjustmentPanel({
     })
     if (!result.ok) {
       const errorCode = writeErrorCode(result)
-      setTotpError({ errorCode, field: errorCode === 'TOTP_MISMATCH' || errorCode === 'INVALID_TOTP_FORMAT' ? 'totp' : 'role' })
+      setTotpError({ errorCode, field: errorCode === 'TOTP_MISMATCH' || errorCode === 'TOTP_LOCKED' || errorCode === 'INVALID_TOTP_FORMAT' ? 'totp' : 'role' })
       if (errorCode === 'CONFLICT') await onReload?.()
       setSubmittingTotp(false)
       return
@@ -305,7 +306,15 @@ export function WalletAdjustmentPanel({
 
     if (onReload) await onReload()
     else onSnapshotChange(checkResult.nextSnapshot)
-    setLatestReceipt(checkResult.receipt)
+    // 服务端模式下回执只显示服务端记下的余额；没有就不显示。
+    setLatestReceipt(
+      serverBacked
+        ? {
+            ...checkResult.receipt,
+            updatedBalanceDisplay: result.balanceAfterMinor === null ? '' : formatMinorCurrency(BigInt(result.balanceAfterMinor), activeReviewItem.currency),
+          }
+        : checkResult.receipt,
+    )
     setTotpError(null)
     setTotpCode('')
     setReviewReason('')
@@ -438,10 +447,12 @@ export function WalletAdjustmentPanel({
               <dt className="text-ink-muted">{copy.wallet.receipt.amountLabel}</dt>
               <dd className="font-medium tabular-nums text-ink">{latestReceipt.amountDisplay}</dd>
             </div>
-            <div>
-              <dt className="text-ink-muted">{copy.wallet.receipt.updatedBalanceLabel}</dt>
-              <dd className="font-medium tabular-nums text-ink">{latestReceipt.updatedBalanceDisplay}</dd>
-            </div>
+            {latestReceipt.updatedBalanceDisplay ? (
+              <div>
+                <dt className="text-ink-muted">{copy.wallet.receipt.updatedBalanceLabel}</dt>
+                <dd className="font-medium tabular-nums text-ink">{latestReceipt.updatedBalanceDisplay}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-ink-muted">{copy.wallet.receipt.reviewerLabel}</dt>
               <dd className="font-medium text-ink">{latestReceipt.reviewerLabel}</dd>

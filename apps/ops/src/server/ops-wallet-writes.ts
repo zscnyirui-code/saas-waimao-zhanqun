@@ -1,7 +1,11 @@
 // 钱包人工调账（双人复核 + 复核人本人的动态口令）与计量差异登记。
 // 待复核项就是一条 SECOND_PERSON 的 staff_action；批准时在同一事务里落单据，由数据库触发器记钱包流水。
 
-import { verifyOpsStaffTotpInDb } from '../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
+import {
+  getOpsStaffLoginLockStatusInDb,
+  recordOpsStaffLoginInDb,
+  verifyOpsStaffTotpInDb,
+} from '../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 import { appendOpsAudit, idempotencyKeyField, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
 
 export const WALLET_ACTION_TYPES = {
@@ -19,7 +23,13 @@ export interface WalletActionParams {
   readonly quotaCapUnits: string | null
   readonly externalReferenceId: string | null
   readonly originalEntryId: string | null
+  /** 员工填写的理由。放在 params 里：staff_action 的审计行挂在租户名下，只能带固定文字。 */
+  readonly reason: string
 }
+
+// 写到租户名下的审计行只用这些固定文字。
+const SUBMIT_NOTE = '运营台钱包调账：提交复核'
+const APPROVE_NOTE = '运营台钱包调账：第二人批准'
 
 export function microsPerMinor(currency: string): bigint {
   return currency === 'VND' ? 1_000_000n : 10_000n
@@ -47,7 +57,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
   const externalReferenceId = actionType === 'MANUAL_CREDIT' ? textField(body.externalReferenceId, 1, 100) : null
   const originalEntryId = actionType === 'REVERSAL' ? uuidField(body.originalEntryId) : null
 
-  return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
+  return db.asPlatform({ staffId: staff.staffId, reason: SUBMIT_NOTE }, async (tx) => {
     const target = await tx.query<{ currency: string | null }>(
       'SELECT w.currency FROM tenant t LEFT JOIN wallet w ON w.tenant_id = t.id WHERE t.id = $1::uuid',
       [tenantId],
@@ -62,12 +72,13 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       quotaCapUnits,
       externalReferenceId,
       originalEntryId,
+      reason,
     }
 
     // 同一幂等键：同一个人发同样的内容算同一条，否则拒绝。
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`wallet-adjustment:${key}`])
-    const existing = await tx.query<{ id: string; staff_id: string; tenant_id: string; params: WalletActionParams; reason: string }>(
-      'SELECT id::text, staff_id::text, tenant_id::text, params, reason FROM staff_action WHERE idempotency_key = $1',
+    const existing = await tx.query<{ id: string; staff_id: string; tenant_id: string; params: WalletActionParams }>(
+      'SELECT id::text, staff_id::text, tenant_id::text, params FROM staff_action WHERE idempotency_key = $1',
       [key],
     )
     const same = existing.rows[0]
@@ -75,7 +86,6 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       const identical =
         same.staff_id === staff.staffId &&
         same.tenant_id === tenantId &&
-        same.reason === reason &&
         (Object.keys(params) as (keyof WalletActionParams)[]).every((name) => same.params[name] === params[name])
       if (!identical) throw new OpsWriteError('conflict')
       return { status: 202, body: { status: 'PENDING_REVIEW', reviewId: same.id } }
@@ -120,10 +130,28 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       `INSERT INTO staff_action (staff_id, tenant_id, action_type, target_type, target_ref, params, reason, review_mode, idempotency_key)
        VALUES ($1::uuid, $2::uuid, $3, 'wallet_adjustment', $4, $5::jsonb, $6, 'SECOND_PERSON', $7)
        RETURNING id::text`,
-      [staff.staffId, tenantId, WALLET_ACTION_TYPES[actionType], originalEntryId ?? tenantId, JSON.stringify(params), reason, key],
+      [staff.staffId, tenantId, WALLET_ACTION_TYPES[actionType], originalEntryId ?? tenantId, JSON.stringify(params), SUBMIT_NOTE, key],
     )
     return { status: 202, body: { status: 'PENDING_REVIEW', reviewId: inserted.rows[0]?.id } }
   })
+}
+
+/** 与员工登录共用锁定窗口：错码与重放的码计数，15 分钟内 5 次即锁；没有启用验证器的直接拒绝、不计数。 */
+async function verifyApprovalCode(db: OpsWriteContext['db'], staff: OpsWriteContext['staff'], code: string): Promise<void> {
+  const failure = { staffId: staff.staffId, email: staff.email, event: 'MFA_FAILED', method: 'TOTP' } as const
+  const lock = await getOpsStaffLoginLockStatusInDb(db, { staffId: staff.staffId })
+  if (lock.locked) {
+    await recordOpsStaffLoginInDb(db, { ...failure, failureReason: 'locked_15m' })
+    throw new OpsWriteError('forbidden', 'TOTP_LOCKED')
+  }
+  const totp = await verifyOpsStaffTotpInDb(db, { staffId: staff.staffId, code })
+  if (totp.verified) return
+  if (totp.reason === 'factor_not_enrolled') throw new OpsWriteError('forbidden', 'TOTP_MISMATCH')
+  const after = await recordOpsStaffLoginInDb(db, {
+    ...failure,
+    failureReason: totp.reason === 'replayed_code' ? 'replayed_totp_code' : 'wrong_totp_code',
+  })
+  throw new OpsWriteError('forbidden', after.locked ? 'TOTP_LOCKED' : 'TOTP_MISMATCH')
 }
 
 export async function approveWalletAdjustment({ db, staff, body }: OpsWriteContext) {
@@ -132,7 +160,7 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
   const totpCode = typeof body.totpCode === 'string' ? body.totpCode.trim() : ''
   if (!/^\d{6}$/.test(totpCode)) throw new OpsWriteError('invalid_input', 'INVALID_TOTP_FORMAT')
 
-  const context = { staffId: staff.staffId, reason: reviewReason }
+  const context = { staffId: staff.staffId, reason: APPROVE_NOTE }
   const actionTypes = Object.values(WALLET_ACTION_TYPES)
   await db.asPlatform(context, async (tx) => {
     const found = await tx.query<{ staff_id: string; status: string }>(
@@ -146,27 +174,37 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
     if (pending.staff_id === staff.staffId) throw new OpsWriteError('forbidden', 'SELF_REVIEW_FORBIDDEN')
   })
 
-  const totp = await verifyOpsStaffTotpInDb(db, { staffId: staff.staffId, code: totpCode })
-  if (!totp.verified) throw new OpsWriteError('forbidden', 'TOTP_MISMATCH')
+  await verifyApprovalCode(db, staff, totpCode)
 
+  let balanceAfterMinor: string | null = null
   try {
     await db.asPlatform(context, async (tx) => {
-      const claimed = await tx.query<{ tenant_id: string; params: WalletActionParams; reason: string }>(
+      const claimed = await tx.query<{ tenant_id: string; params: WalletActionParams }>(
         `UPDATE staff_action SET status = 'EFFECTIVE', reviewed_by = $2::uuid, review_note = $3
           WHERE id = $1::uuid AND status = 'PENDING_REVIEW'
-         RETURNING tenant_id::text, params, reason`,
-        [reviewId, staff.staffId, reviewReason],
+         RETURNING tenant_id::text, params`,
+        [reviewId, staff.staffId, APPROVE_NOTE],
       )
       const action = claimed.rows[0]
       if (!action) throw new OpsWriteError('conflict')
       const { tenant_id: tenantId, params } = action
       await tx.query("SELECT set_config('app.staff_action_id', $1, true)", [reviewId])
+      // 复核意见是内部文字：另记一条不挂租户的审计。
+      await appendOpsAudit(tx, {
+        tenantId: null,
+        staffId: staff.staffId,
+        action: 'wallet.adjustment_review',
+        targetType: 'staff_action',
+        targetId: reviewId,
+        reason: reviewReason,
+        metadata: { note: reviewReason, tenantId },
+      })
 
       if (params.actionType === 'MANUAL_CREDIT') {
         const topup = await tx.query<{ id: string }>(
           `INSERT INTO topup (tenant_id, currency, method, amount_minor, note)
            VALUES ($1::uuid, $2, 'MANUAL', $3::bigint, $4) RETURNING id::text`,
-          [tenantId, params.currency, params.amountMinor, action.reason],
+          [tenantId, params.currency, params.amountMinor, params.reason],
         )
         await tx.query("UPDATE topup SET status = 'CREDITED', bank_reference = $2, credited_by = $3::uuid WHERE id = $1::uuid", [
           topup.rows[0]?.id,
@@ -181,7 +219,7 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
             tenantId,
             params.currency,
             (BigInt(params.amountMinor ?? '0') * microsPerMinor(params.currency ?? '')).toString(),
-            action.reason,
+            params.reason,
             staff.staffId,
             `staff_action:${reviewId}`,
           ],
@@ -192,11 +230,20 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
            SELECT tenant_id, currency, 'ADJUSTMENT', -amount_micros, id, $3, $4::uuid, $5
              FROM wallet_ledger WHERE tenant_id = $1::uuid AND id = $2::uuid
            RETURNING id`,
-          [tenantId, params.originalEntryId, action.reason, staff.staffId, `staff_action:${reviewId}`],
+          [tenantId, params.originalEntryId, params.reason, staff.staffId, `staff_action:${reviewId}`],
         )
         if (posted.rows.length !== 1) throw new OpsWriteError('conflict')
       } else {
         await tx.query('UPDATE tenant SET free_limit_monthly_pageviews = $2::bigint WHERE id = $1::uuid', [tenantId, params.quotaCapUnits])
+      }
+      if (params.actionType !== 'FREE_QUOTA_CAP_ADJUST') {
+        // 过账触发器锁着该租户的余额行到事务结束，最后一条流水就是刚记的这条。
+        const posted = await tx.query<{ balance: string }>(
+          'SELECT balance_after_micros::text AS balance FROM wallet_ledger WHERE tenant_id = $1::uuid ORDER BY seq DESC LIMIT 1',
+          [tenantId],
+        )
+        const balance = posted.rows[0]?.balance
+        if (balance) balanceAfterMinor = (BigInt(balance) / microsPerMinor(params.currency ?? '')).toString()
       }
     })
   } catch (error) {
@@ -208,7 +255,7 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
     }
     throw error
   }
-  return { body: { status: 'EFFECTIVE', reviewId } }
+  return { body: { status: 'EFFECTIVE', reviewId, balanceAfterMinor } }
 }
 
 /** 只登记“有差异、暂不调账”；第一次的说明保留，不动任何钱。 */
