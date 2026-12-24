@@ -1246,7 +1246,13 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
   })
 }
 
-export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof markOfflinePaymentSchema>) {
+export async function markMerchantPaymentRequestOffline(
+  db: Db,
+  session: AdminSession,
+  requestId: string,
+  input: z.infer<typeof markOfflinePaymentSchema>,
+  options?: { readonly requireFullPayment?: boolean },
+) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment.reconcile', 'write')
 
@@ -1331,6 +1337,9 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
             AND id = $1::uuid`,
         [pr.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
+    } else if (options?.requireFullPayment) {
+      // Reconciliation desk: a slip that covers only part of the amount changes nothing (the throw rolls the slip back).
+      throw new AppError('conflict', 'slip does not cover the payment request')
     }
 
     const receiptId = await appendAuditLog(tx, 'payment_request.mark_offline', 'PAYMENT_REQUEST', pr.id, {
