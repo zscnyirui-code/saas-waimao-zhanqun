@@ -20,7 +20,7 @@ People with write access can still run code on this server through a pull reques
 
 ## Install
 
-You need Ubuntu or Debian on x86_64, root, and a registration token: Settings → Actions → Runners → New self-hosted runner. The token lasts one hour, and one token covers all runners.
+You need Ubuntu or Debian on x86_64, root, and a registration token. GitHub shows one under Settings → Actions → Runners → New self-hosted runner. The token lasts one hour, and one token covers all runners.
 
 From a checkout of the repository on the server:
 
