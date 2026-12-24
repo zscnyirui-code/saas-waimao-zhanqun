@@ -16,9 +16,9 @@ vi.mock('@/server/session', () => ({
 }))
 
 import { GET, POST } from '@/app/api/onboarding/sources/route'
-import { POST as retry } from '@/app/api/parse-jobs/[jobId]/retry/route'
 import { parseImportSourcesListResponse } from '@/app/onboarding/resume-import/resume-import-model'
 import { confirmMerchantDraftFact, listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
+import { assembleMerchantSiteSpecFromDb } from '@/server/merchant-site-compile'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -113,6 +113,41 @@ describe('#30 reading uploaded materials', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
+  it('never marks a read file virus-clean, so the publish compiler offers none of them to buyers', async () => {
+    const asPlatform = <T>(sql: string, params: unknown[] = []) =>
+      tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query<T & Record<string, unknown>>(sql, params)).rows
+      })
+    await upload('brochure.pdf', pdf(['Model: PL-50', 'Power: 50W']), 'application/pdf')
+    const [file] = await asPlatform<{ scan_status: string; parse_status: string }>(
+      "SELECT scan_status, parse_status FROM source_file WHERE file_name = 'brochure.pdf'",
+    )
+    expect(file).toEqual({ scan_status: 'PENDING', parse_status: 'DONE' })
+
+    // make it public the way the merchant would, so only the scan verdict is left to keep it off the site
+    await asPlatform(
+      `UPDATE source_file SET data_level = 'PUBLIC', data_level_confirmed_by = $1, data_level_confirmed_at = now() WHERE file_name = 'brochure.pdf'`,
+      [who.acme?.userId],
+    )
+    const [site] = await asPlatform<{ id: string }>('INSERT INTO site (tenant_id) VALUES ($1) RETURNING id', [who.acme?.tenantId])
+    const offered = async () =>
+      JSON.stringify(
+        (
+          await assembleMerchantSiteSpecFromDb({
+            db: createEntryDb(tdb.appDriver, 'admin'),
+            session: who.acme as never,
+            siteId: String(site?.id),
+            activeLocale: 'en',
+          })
+        ).buyerPages,
+      ).includes('brochure')
+    expect(await offered()).toBe(false)
+    // control: the same file would be offered if something had called it clean
+    await asPlatform("UPDATE source_file SET scan_status = 'CLEAN' WHERE file_name = 'brochure.pdf'")
+    expect(await offered()).toBe(true)
+  })
+
   it('turns CSV, XLSX and text PDF into draft facts that keep their source position', async () => {
     const csv = Buffer.from('Model,Product Name,Power (W),Slogan\nDL-18,Downlight,18,Best ever\n')
     expect(await upload('lamps.csv', csv, 'text/csv')).toMatchObject({ status: 'DONE', factsProposed: 1 })
@@ -132,16 +167,12 @@ describe('#30 reading uploaded materials', () => {
     expect(confirmed.status).toBe('CONFIRMED')
   })
 
-  it('shows a broken file as failed, allows a retry, and keeps tenant B empty', async () => {
+  it('shows a broken file as failed with its reason, accepts a corrected copy, and keeps tenant B empty', async () => {
     const broken = await upload('broken.pdf', Buffer.from('%PDF-1.7\ntruncated'), 'application/pdf')
     expect(broken).toMatchObject({ status: 'FAILED', readCode: 'UNREADABLE', factsProposed: 0 })
-    const res = await retry(new Request(`${ORIGIN}/api/parse-jobs/${broken.parseJobId}/retry`, { method: 'POST', headers: { origin: ORIGIN } }), {
-      params: Promise.resolve({ jobId: broken.parseJobId }),
-    })
-    expect(res.status).toBe(200)
-    expect(((await res.json()) as { job: { attempt: number; status: string } }).job).toMatchObject({ attempt: 2, status: 'FAILED' })
     const listed = parseImportSourcesListResponse(await (await GET()).json()) ?? []
-    expect(listed.find((i) => i.displayLabel === 'broken.pdf')).toMatchObject({ status: 'failed', attempt: 2, readCode: 'UNREADABLE' })
+    expect(listed.find((i) => i.displayLabel === 'broken.pdf')).toMatchObject({ status: 'failed', readCode: 'UNREADABLE', anomalyCode: null })
+    expect(await upload('broken-fixed.pdf', pdf(['Model: PL-41', 'Power: 41W']), 'application/pdf')).toMatchObject({ status: 'DONE', factsProposed: 1 })
 
     env.session = who.other ?? null
     expect((parseImportSourcesListResponse(await (await GET()).json()) ?? []).length).toBe(0)

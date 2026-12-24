@@ -318,8 +318,6 @@ export function ImportSourcesPanel({
         anomalyCode: outcome.mappedStatus === 'failed' ? (prev.anomalyCode ?? 'SOURCEFAIL') : null,
       }))
       setStatusNotice(`${item.displayRef}: ${t.queue.retryQueuedNotice}`)
-      // the attempt may already be finished: fetch the stored result
-      if (outcome.mappedStatus !== 'queued') onReloadQueue()
     } catch {
       setRetryError({ displayRef: item.displayRef, reason: 'failed' })
     } finally {
@@ -760,7 +758,7 @@ export function ImportSourcesPanel({
                         {t.queue.statuses[item.status]}
                       </span>
 
-                      {item.status === 'failed' ? (
+                      {item.status === 'failed' && !item.readCode ? (
                         <Button
                           type="button"
                           variant="outline"

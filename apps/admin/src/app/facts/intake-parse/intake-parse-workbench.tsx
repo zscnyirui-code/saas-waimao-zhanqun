@@ -750,9 +750,10 @@ export function IntakeParseWorkbench({
                     <span>{sourceKind === 'pdf' ? copy.jobs.kindPdf : copy.jobs.kindSpreadsheet}</span>
                     <span>{copy.jobs.attemptUnit.replace('{attempt}', String(job.attempt))}</span>
                     <span>{copy.jobs.proposedFactsUnit.replace('{count}', String(job.factsProposed))}</span>
+                    {job.scanStatus === 'PENDING' ? <span className="font-medium text-warn">{copy.jobs.notScannedLabel}</span> : null}
                   </div>
 
-                  {sourceKind === 'pdf' && availability.pdfStatus === 'pending_activation' ? (
+                  {sourceKind === 'pdf' && availability.pdfStatus === 'pending_activation' && job.factsProposed === 0 && displayStatus !== 'failed' ? (
                     <p className="text-xs font-medium text-warn">{copy.jobs.pdfPendingHint}</p>
                   ) : null}
 
@@ -762,7 +763,7 @@ export function IntakeParseWorkbench({
                       {eligibility.blockReason === 'attempt_cap' ? (
                         <p className="text-xs text-ink-muted">{copy.jobs.attemptCapHint}</p>
                       ) : eligibility.blockReason === 'scan_blocked' ? (
-                        <p className="text-xs text-danger">{copy.jobs.scanBlockedHint}</p>
+                        <p className="text-xs text-danger">{job.scanStatus === 'PENDING' ? copy.jobs.notScannedHint : copy.jobs.scanBlockedHint}</p>
                       ) : null}
                       <Button
                         type="button"

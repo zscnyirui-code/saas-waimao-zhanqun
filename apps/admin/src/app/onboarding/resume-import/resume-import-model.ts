@@ -317,7 +317,8 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
     status: normalizedStatus,
     parseJobId: validParseJobId,
     attempt: raw.attempt ?? 1,
-    anomalyCode,
+    // a read failure has its own reason; retrying the same bytes cannot help
+    anomalyCode: raw.readCode ? null : anomalyCode,
     persistenceMode: 'server_persisted',
     ...(READ_CODES.includes(raw.readCode as ReadCode) ? { readCode: raw.readCode as ReadCode } : {}),
     ...(raw.factsProposed ? { factsProposed: raw.factsProposed } : {}),

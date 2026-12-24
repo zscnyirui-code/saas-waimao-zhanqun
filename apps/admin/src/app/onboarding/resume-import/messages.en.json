@@ -134,15 +134,15 @@
         "conflict": "This file failed security scan, reached the retry limit, or already has a newer attempt.",
         "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
       },
-      "factsProposed": "{count} candidate facts from this file are waiting for your review.",
+      "factsProposed": "{count} candidate facts from this file are waiting for your review. The file has not been virus-scanned.",
       "reviewFactsLink": "Review facts",
       "readCodes": {
-        "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout.",
-        "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read.",
+        "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",
+        "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read. Upload a copy with selectable text.",
         "MACRO": "This spreadsheet contains macros and was refused. Upload a copy without macros.",
         "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
-        "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product.",
-        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand."
+        "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Upload a corrected copy.",
+        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand. Upload a corrected copy."
       }
     },
     "anomalies": {

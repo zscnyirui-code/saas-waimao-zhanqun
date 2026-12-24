@@ -244,16 +244,16 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
   if (!stored) return
   const bytes = Buffer.from(stored.body)
 
-  // CLEAN records the format checks done here (signature, no macros, bounded decompression); there is no virus scanner
-  let scan: 'CLEAN' | 'REJECTED' = signatureOk(bytes, file.name) ? 'CLEAN' : 'REJECTED'
+  // There is no virus scanner, so a file is never marked CLEAN (CLEAN files may be offered to buyers); only refused
+  let rejected = !signatureOk(bytes, file.name)
   let result: ReadResult | null = null
   let failure: { code: string; detail: string } | null = null
-  if (scan === 'REJECTED') failure = { code: 'WRONG_FORMAT', detail: 'the content does not match the file extension' }
+  if (rejected) failure = { code: 'WRONG_FORMAT', detail: 'the content does not match the file extension' }
   else {
     try {
       result = readBytes(bytes, file.name, file.pack, fileId, session.tenantId)
     } catch (error) {
-      if (error instanceof UnreadableSource && error.readCode === 'MACRO') scan = 'REJECTED'
+      rejected = error instanceof UnreadableSource && error.readCode === 'MACRO'
       failure = {
         code: error instanceof UnreadableSource ? error.readCode : 'UNREADABLE',
         detail: error instanceof AppError ? error.message : 'the file is damaged or uses an unsupported layout',
@@ -302,28 +302,10 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
         result && Object.keys(result.mapping).length ? JSON.stringify(result.mapping) : null,
       ],
     )
-    await tx.query('UPDATE source_file SET scan_status = $3, scan_reason = $4, parse_status = $5, parse_error = $6 WHERE tenant_id = $1 AND id = $2', [
-      session.tenantId,
-      fileId,
-      scan,
-      scan === 'REJECTED' ? failure?.detail : null,
-      status,
-      failure?.code ?? null,
-    ])
-  })
-}
-
-/** After a retry has queued a new attempt, read it straight away and report where it ended. */
-export async function readRetriedJob<T extends { readonly id: string; readonly status: string }>(db: Db, session: AdminSession, job: T): Promise<T> {
-  const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
-  const fileId = await db.asTenant(ctx, async (tx) => {
-    const res = await tx.query<{ id: string }>('SELECT source_file_id AS id FROM parse_job WHERE tenant_id = $1 AND id = $2', [session.tenantId, job.id])
-    return res.rows[0]?.id
-  })
-  if (!fileId) return job
-  await readSourceFile(db, session, fileId)
-  return db.asTenant(ctx, async (tx) => {
-    const res = await tx.query<{ status: string }>('SELECT status FROM parse_job WHERE tenant_id = $1 AND id = $2', [session.tenantId, job.id])
-    return { ...job, status: res.rows[0]?.status ?? job.status }
+    await tx.query(
+      `UPDATE source_file SET scan_status = CASE WHEN $3::boolean THEN 'REJECTED' ELSE scan_status END, scan_reason = coalesce($4, scan_reason),
+              parse_status = $5, parse_error = $6 WHERE tenant_id = $1 AND id = $2`,
+      [session.tenantId, fileId, rejected, rejected ? (failure?.detail ?? null) : null, status, failure?.code ?? null],
+    )
   })
 }
