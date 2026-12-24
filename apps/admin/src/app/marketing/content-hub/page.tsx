@@ -69,6 +69,10 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     zh: '所选事实尚未确认或已过期，请重新选择。',
     en: 'A selected fact is not confirmed or has expired. Choose again.',
   },
+  forbidden: {
+    zh: '当前成员角色不能新建或拆解文章。请让所有者、管理员或编辑来操作。',
+    en: 'Your member role cannot create or repurpose articles. Ask an owner, admin or editor.',
+  },
   forbidden_review_role: {
     zh: '当前成员角色没有站点发布权限（site.publish），无法执行事实核验或发布。',
     en: 'Your member role does not have site.publish permission to verify or publish articles.',
