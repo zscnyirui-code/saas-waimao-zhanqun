@@ -1225,10 +1225,65 @@ function deterministicUuid(namespace: string, key: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
-/** The saved "{{pageTitle}} | {{siteName}}" form as the compiler's "%s" one; the built-in template when none fits its 80 characters. */
+/** Saved search text as plain text: publishing refuses tags and control characters. */
+function asPlainText(raw: string): string {
+  let text = raw.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, ' ')
+  for (let previous = ''; previous !== text; ) {
+    previous = text
+    text = text.replace(/<\/?[a-zA-Z!][^>]*>/g, '')
+  }
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+/** Cut at a word boundary where one is near, without leaving a dangling separator. */
+function shortenText(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, Math.max(max, 0))
+  const space = text[cut.length] === ' ' ? -1 : cut.lastIndexOf(' ')
+  return (space > cut.length / 2 ? cut.slice(0, space) : cut).replace(/[\s|·\-–—_,:;/(&]+$/, '')
+}
+
+/** The saved "{{pageTitle}} | {{siteName}}" form as the compiler's "%s" one, within its 80 characters; the built-in template when unusable. */
 function publishedTitleTemplate(saved: string | undefined, siteName: string): string {
-  const tpl = (saved ?? '').replaceAll('{{siteName}}', () => siteName).replaceAll('{{pageTitle}}', '%s')
-  return tpl.length <= 80 && tpl.split('%s').length === 2 && !tpl.includes('{{') ? tpl : `%s · ${siteName}`
+  const fallback = `%s · ${siteName}`
+  const tpl = asPlainText(saved ?? '')
+    .replaceAll('{{siteName}}', () => siteName)
+    .replaceAll('{{pageTitle}}', '%s')
+  const parts = tpl.split('%s')
+  if (parts.length !== 2 || tpl.includes('{{')) return fallback
+  if (tpl.length <= 80) return tpl
+  const [before = '', after = ''] = parts
+  const head = before.length <= 78 ? before : `${shortenText(before, 77)} `
+  return `${head}%s${shortenText(after, 78 - head.length)}`
+}
+
+/**
+ * The redirect rules a release may carry: a real page or file always wins over a rule, and no rule may lead back to
+ * itself through the chain.
+ */
+function safeRedirects(rules: Readonly<Record<string, string>>, filePaths: readonly string[]): Record<string, string> {
+  const pathOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/'
+  const files = new Set(filePaths.map((file) => file.replace(/^\/+/, '')))
+  const isServed = (from: string) => {
+    let path = pathOf(from).replace(/^\/+/, '')
+    try {
+      path = decodeURIComponent(path)
+    } catch {}
+    if (path === '' || path === 'sitemap.xml' || path === 'robots.txt' || path === 'q' || path.startsWith('q/')) return true
+    return [path, `${path}/index.html`, `${path}.html`].some((file) => files.has(file))
+  }
+  const kept = new Map(Object.entries(rules).flatMap(([from, to]) => (isServed(from) ? [] : [[pathOf(from), to] as const])))
+  const loops = (from: string) => {
+    const seen = new Set<string>()
+    for (let to = kept.get(from); to !== undefined; to = kept.get(pathOf(to))) {
+      const next = pathOf(to)
+      if (next === from) return true
+      if (seen.has(next)) return false
+      seen.add(next)
+    }
+    return false
+  }
+  return Object.fromEntries([...kept].filter(([from]) => !loops(from)))
 }
 
 function sanitizePlainText(raw: string, maxLen: number): string {
@@ -2325,6 +2380,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const savedSeo = snapshot.site?.settings?.seo as Partial<Record<'titleTemplate' | 'defaultDescription', Partial<Record<SiteLocale, string>>>> | undefined
 
+  // Onboarding stores the bare company name as the description; that is no description.
+  const companyNames = new Set(
+    [brandEn, brandZh, snapshot.tenant?.legal_name, snapshot.tenant?.display_name_zh].flatMap((name) =>
+      name ? [asPlainText(name), asPlainText(name.slice(0, 60))] : [],
+    ),
+  )
+  const ownDescription = (saved: string | undefined): string => {
+    const text = asPlainText(saved ?? '')
+    return companyNames.has(text) ? '' : text
+  }
+
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -2360,7 +2426,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       defaultDescription: buildLocalizedMap(
         locales,
         (l) =>
-          savedSeo?.defaultDescription?.[l]?.trim() ||
+          ownDescription(savedSeo?.defaultDescription?.[l]) ||
           (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
       ),
     },
@@ -2802,7 +2868,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
     releaseId,
     trustLevel: assembled.trustLevel,
     servingState: assembled.servingState,
-    redirectMap: assembled.redirectMap ?? {},
+    redirectMap: safeRedirects(assembled.redirectMap ?? {}, Object.keys(releaseFiles)),
     files: releaseFiles,
   })
 

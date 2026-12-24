@@ -324,4 +324,62 @@ describe('the published site follows the saved redirects, title template and con
     expect(pagesWith(hidden, 'sales@footer-email.test')).toEqual([])
     expect(pagesWith(hidden, 'export@')).toEqual([])
   })
+
+  it('a saved rule never loops and never hides a real page or file', async () => {
+    const shop = await openShop('redirect-safe', 'Redirect Safe GmbH')
+    signIn(shop)
+    const rules = [
+      // What renaming a page away and back leaves behind.
+      ['/contact', '/contact-us'],
+      ['/contact-us', '/contact'],
+      ['/zh-CN/contact', '/zh-CN/contact?ref=old'],
+      // A loop between two addresses that no page has.
+      ['/loop-a', '/loop-b?x=1'],
+      ['/loop-b', '/loop-c/'],
+      ['/loop-c', '/loop-a'],
+      ['/', '/contact'],
+      ['/sitemap.xml', '/contact'],
+      ['/robots.txt', '/contact'],
+      ['/q/abc', '/contact'],
+      ['/privacy/index.html', '/contact'],
+    ]
+    for (const [from, to] of rules)
+      await sql("INSERT INTO redirect (tenant_id, site_id, from_path, to_path, source) VALUES ($1::uuid, $2::uuid, $3, $4, 'MANUAL')", [
+        shop.tenantId,
+        shop.siteId,
+        from,
+        to,
+      ])
+    await publish(shop)
+    for (const live of ['/', '/contact', '/zh-CN/contact', '/sitemap.xml', '/robots.txt', '/privacy/index.html']) {
+      expect((await visit(shop, live)).status, live).toBe(200)
+    }
+    for (const gone of ['/loop-a', '/loop-b', '/loop-c', '/q/abc']) expect((await visit(shop, gone)).status, gone).toBe(404)
+    expect(await visit(shop, '/contact-us')).toEqual({ status: 301, location: `https://${shop.host}/contact` })
+  })
+
+  it('markup typed into the title template or description is dropped and publishing still works', async () => {
+    const shop = await openShop('seo-markup', 'Markup Works GmbH')
+    signIn(shop)
+    await saveSeo({ locale: 'en', titleTemplate: '{{pageTitle}} | <b>Best</b> valves', defaultDescription: '<strong>Brass</strong> valves <<i>i>.' })
+    const home = (await publish(shop)).get('index.html')
+    expect(titleOf(home)).toBe(`${PAGE_TITLE} | Best valves`)
+    expect(descriptionOf(home)).toBe('Brass valves .')
+  })
+
+  it('a title template that grows past 80 characters with the company name is shortened, not ignored', async () => {
+    const shop = await openShop('seo-long', 'Extraordinarily Long Industrial Valve Manufacturing GmbH')
+    signIn(shop)
+    await saveSeo({ locale: 'en', titleTemplate: '{{pageTitle}} | {{siteName}} | precision flow control worldwide' })
+    expect(titleOf((await publish(shop)).get('index.html'))).toBe(`${PAGE_TITLE} | ${shop.legalName} | precision flow`)
+  })
+
+  it('a stored description that is only the company name gives way to the built-in one', async () => {
+    const shop = await openShop('seo-name-only', 'Name Only GmbH')
+    signIn(shop)
+    await saveSeo({ locale: 'en', titleTemplate: '{{pageTitle}} | {{siteName}}', defaultDescription: 'Name Only GmbH' })
+    const description = descriptionOf((await publish(shop)).get('index.html')) ?? ''
+    expect(description).not.toBe('Name Only GmbH')
+    expect(description).toContain('Name Only GmbH ')
+  })
 })
