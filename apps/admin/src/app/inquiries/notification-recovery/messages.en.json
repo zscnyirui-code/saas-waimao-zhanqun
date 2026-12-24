@@ -28,6 +28,9 @@
     "readonlyBadge": "Restricted Role",
     "readonlyTitle": "Your account has read-only access",
     "readonlyDescription": "Read-only members can inspect delivery logs but cannot trigger email resends or change fallback recipient addresses. Contact a workspace administrator for assistance.",
+    "sentReceiptTitle": "Sent to the mail provider",
+    "sentReceipt": "The email to {email} was accepted by the mail provider.",
+    "sendRefused": "The mail provider refused the message. It is listed as failed below, and you can resend it.",
     "queuedReceiptTitle": "Re-queued for outbound delivery",
     "queuedReceiptOriginal": "Delivery {deliveryRef} has been re-queued to the original recipient {email} (queue reference {queueRef}) and is awaiting asynchronous mail gateway confirmation.",
     "queuedReceiptFallback": "Delivery {deliveryRef} has been rerouted to fallback inbox {email} and added to the outbound queue (queue reference {queueRef}), awaiting asynchronous mail gateway confirmation.",
@@ -40,6 +43,7 @@
       "fallback_unsupported": "A team alert cannot be rerouted to another address. Resend it to the original recipient instead.",
       "channel_unsupported": "Only email alerts can be re-queued here. Nothing was queued.",
       "already_resent": "This delivery was already resent and that copy failed too. Refresh and resend the newer entry.",
+      "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace, so nothing was queued.",
       "gone": "This delivery is no longer available to you. Refresh the list."
     },

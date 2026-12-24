@@ -327,6 +327,10 @@ interface FactSqlRow {
   valid_until: string | null
   updated_at: Date
   utc_today: string
+  source_file_name?: string | null
+  source_page?: number | null
+  source_quote?: string | null
+  has_passed_evidence?: boolean
 }
 
 function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
@@ -351,6 +355,18 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveExpired,
     validUntil: row.valid_until,
     updatedAtIso: row.updated_at.toISOString(),
+    ...(row.source_file_name
+      ? {
+          sourceFileName: row.source_file_name,
+          // where in the file: the quote without its last part (the text itself)
+          ...(row.source_quote?.includes(' · ') ? { evidenceDocumentRef: row.source_quote.split(' · ').slice(0, -1).join(' · ') } : {}),
+          evidenceSourceFile: row.source_file_name,
+          ...(row.source_quote ? { evidenceSnippet: row.source_quote } : {}),
+          ...(row.source_page ? { evidencePage: row.source_page } : {}),
+          // a quoted line is not the checked proof a high-risk claim needs
+          ...(row.risk_level === 'HIGH' && !row.has_passed_evidence ? { evidenceStatus: 'insufficient' as const } : {}),
+        }
+      : {}),
   }
 }
 
@@ -365,8 +381,13 @@ const FACT_ROW_QUERY = `
          f.status,
          f.valid_until::text AS valid_until,
          f.updated_at,
-         (now() AT TIME ZONE 'UTC')::date::text AS utc_today
+         (now() AT TIME ZONE 'UTC')::date::text AS utc_today,
+         sf.file_name AS source_file_name,
+         f.source_page,
+         f.source_quote,
+         EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED') AS has_passed_evidence
     FROM fact f
+    LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
 `
 

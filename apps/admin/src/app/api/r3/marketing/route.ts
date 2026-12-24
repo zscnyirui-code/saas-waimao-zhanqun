@@ -19,7 +19,7 @@ import {
   type CampaignTemplateKey,
   type CitedKbSnapshot,
   CROSS_SITE_SIMILARITY_LIMIT,
-  checkCrossSiteUniqueness,
+  checkArticleUniqueness,
   computeArticleShingles,
   defaultTemplateForCampaignType,
   findArticleLiveReleaseId,
@@ -753,7 +753,7 @@ export async function POST(request: Request): Promise<Response> {
       const article: ArticleContent = { contentKind, locale, title, summary, bodyMarkdown, gatedDownload }
       const contentSha = articleContentSha256(article)
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles)
       const policy = await readContentPolicyInTx(tx, session.tenantId)
 
       const slugBase =
@@ -896,7 +896,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       const article = articleContentOf(row)
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles, articleId)
       await saveCitationsAndArticlePageInTx(tx, {
         articleId,
         row,
@@ -944,7 +944,7 @@ export async function POST(request: Request): Promise<Response> {
         }
         const article0 = articleContentOf(row)
         const shingles0 = computeArticleShingles(article0)
-        const similarity0 = await checkCrossSiteUniqueness(tx, session.tenantId, shingles0)
+        const similarity0 = await checkArticleUniqueness(tx, session.tenantId, shingles0, articleId)
         const reviewed = await saveCitationsAndArticlePageInTx(tx, {
           articleId,
           row,
@@ -984,7 +984,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles, articleId)
       if (similarity >= CROSS_SITE_SIMILARITY_LIMIT) {
         errorResp = { status: 409, body: { code: 'cross_site_uniqueness_failed', similarity } }
         return

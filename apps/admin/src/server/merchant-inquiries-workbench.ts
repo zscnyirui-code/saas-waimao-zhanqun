@@ -11,6 +11,7 @@ import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
+import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -98,7 +99,7 @@ export interface MerchantInquiryDetailView {
     readonly toEmail: string
     readonly subject: string
     readonly createdAtIso: string
-    readonly deliveryEnvironment: 'SANDBOX_QUEUE'
+    readonly deliveryEnvironment: 'LIVE' | 'SANDBOX_QUEUE'
   }>
 }
 
@@ -289,6 +290,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     const parsedPending = d && Array.isArray(d.pending_fields) ? z.array(pendingFieldSchema).safeParse(d.pending_fields) : null
 
     const outRes = await tx.query<{
+      provider: string | null
       id: string
       kind: string
       status: string
@@ -296,7 +298,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       subject: string
       created_at: Date
     }>(
-      `SELECT id, kind, status, to_email, subject, created_at
+      `SELECT provider, id, kind, status, to_email, subject, created_at
          FROM outbound_message
         WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid
         ORDER BY created_at DESC`,
@@ -344,7 +346,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         toEmail: ctx.piiRedacted ? '***' : o.to_email,
         subject: o.subject,
         createdAtIso: o.created_at.toISOString(),
-        deliveryEnvironment: 'SANDBOX_QUEUE',
+        deliveryEnvironment: o.provider ? 'LIVE' : 'SANDBOX_QUEUE',
       })),
     }
   })
@@ -490,7 +492,8 @@ export async function approveAndSendMerchantInquiryReply(
   readonly outboundMessage: {
     readonly id: string
     readonly status: string
-    readonly deliveryEnvironment: 'SANDBOX_QUEUE'
+    readonly deliveryEnvironment: 'LIVE' | 'SANDBOX_QUEUE'
+    readonly failureReason?: string | null
     readonly toEmail: string
   }
   readonly draft: {
@@ -499,7 +502,7 @@ export async function approveAndSendMerchantInquiryReply(
     readonly sentVia: string
   }
 }> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const queued = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to send inquiry reply')
 
@@ -546,7 +549,7 @@ export async function approveAndSendMerchantInquiryReply(
     }
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'
-    const fromEmail = `inquiries@${safeSlug}.platform-mail.example`
+    const sender = await replySenderInTx(tx, `inquiries@${safeSlug}.platform-mail.example`)
     const subject = draft.subject?.trim() || 'Inquiry Reply'
 
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
@@ -555,12 +558,12 @@ export async function approveAndSendMerchantInquiryReply(
       const outIns = await tx.query<{ id: string }>(
         `INSERT INTO outbound_message (
            tenant_id, inquiry_id, reply_draft_id, kind, from_email, from_name, to_email,
-           subject, body_text, idempotency_key, approved_by, approved_at
+           subject, body_text, idempotency_key, approved_by, approved_at, reply_to_email
          ) VALUES (
            app_tenant_id(), $1::uuid, $2::uuid, 'REPLY', $3, $4, $5,
-           $6, $7, $8, app_user_id(), now()
+           $6, $7, $8, app_user_id(), now(), $9
          ) RETURNING id`,
-        [inquiryId, draft.id, fromEmail, ctx.tenantName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey],
+        [inquiryId, draft.id, sender.fromEmail, ctx.tenantName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
       )
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {
@@ -627,4 +630,7 @@ export async function approveAndSendMerchantInquiryReply(
       },
     }
   })
+
+  const delivery = await dispatchQueuedReply(db, session, queued.outboundMessage.id)
+  return { ...queued, outboundMessage: { ...queued.outboundMessage, ...delivery } }
 }
