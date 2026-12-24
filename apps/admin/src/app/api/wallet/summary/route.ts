@@ -2,7 +2,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed } from '@/server/payment-sandbox'
-import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
+import { canWriteWalletFinance, readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,15 +13,17 @@ export async function GET(request: Request): Promise<Response> {
     if (new URL(request.url).search) return jsonFailure('invalid_input')
 
     const db = await getDb()
-    const { snapshot, sandboxAllowed } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      await requireActiveWalletMemberRole(tx, session)
+    const { readOnlyRole, snapshot, sandboxAllowed } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const memberRole = await requireActiveWalletMemberRole(tx, session)
       return {
+        // Only said when the write routes would refuse: the top-up page then offers no submit buttons
+        readOnlyRole: !canWriteWalletFinance(memberRole),
         snapshot: await readWalletFinancialSnapshotInTx(tx, session.tenantId),
         sandboxAllowed: await paymentSandboxAllowed(tx, session.tenantId),
       }
     })
 
-    const sandbox = sandboxAllowed ? { paymentSandbox: true } : {}
+    const sandbox = { ...(sandboxAllowed ? { paymentSandbox: true } : {}), ...(readOnlyRole ? { role: 'viewer' } : {}) }
     if (!snapshot.walletOpened) {
       return jsonOk({
         walletOpened: false,

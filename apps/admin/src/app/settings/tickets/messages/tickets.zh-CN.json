@@ -85,5 +85,27 @@
     "WAITING_CUSTOMER": "待商户补充",
     "RESOLVED": "已解决",
     "CLOSED": "已关闭"
+  },
+  "thread": {
+    "show": "查看往来消息",
+    "hide": "收起往来消息",
+    "heading": "往来消息",
+    "loading": "正在载入往来消息...",
+    "loadFailed": "往来消息载入失败，请重试。",
+    "login": "登录已过期，请重新登录。",
+    "forbidden": "你的角色不能回复或修改这张工单。",
+    "writeFailed": "改动没有保存，请重试。",
+    "authors": {
+      "USER": "我",
+      "STAFF": "客服同事",
+      "SYSTEM": "系统"
+    },
+    "replyLabel": "回复内容",
+    "replyHint": "识别到的邮箱、电话和密钥会在发送前打码。",
+    "send": "发送回复",
+    "close": "关闭工单",
+    "reopen": "重新打开工单",
+    "closedHint": "工单已关闭，重新打开后才能回复。",
+    "readOnly": "你的角色是只读：可以查看往来消息，不能修改。"
   }
 }

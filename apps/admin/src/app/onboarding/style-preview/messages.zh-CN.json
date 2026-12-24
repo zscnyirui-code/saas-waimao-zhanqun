@@ -121,13 +121,13 @@
   },
   "generation": {
     "badge": "步骤二 · 生成站点预览草稿",
-    "heading": "生成六类核心页面草稿与模板核验",
-    "description": "基于当前选定的风格方案与已确认商户事实生成站点草稿；若智能改写服务暂未接通，系统将诚实切换为内置行业模板骨架直出预览，绝不虚构改写结果。",
+    "heading": "按所选风格生成草稿页面",
+    "description": "用公司名称和已确认事实生成并保存首页、公司介绍、联系页草稿，不使用 AI 撰写文案。产品、证书与常见问题页面在您确认相应内容后出现。",
     "generateAction": "生成预览草稿",
     "generatingAction": "正在生成草稿预览...",
     "regenerateAction": "按当前方案重新生成",
     "existingDraftHint": "当前站点已存在草稿页面数",
-    "pagesHeading": "六类外贸独立站核心页面骨架",
+    "pagesHeading": "网站页面",
     "pages": {
       "home": {
         "title": "首页概览（/）",

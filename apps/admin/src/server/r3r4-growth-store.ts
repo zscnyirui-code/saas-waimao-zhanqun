@@ -63,13 +63,25 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
                  f.risk_level,
                  f.origin,
                  COALESCE(f.valid_until::text, '') AS valid_until,
-                 f.created_at
+                 f.created_at,
+                 COALESCE(p.slug, '') AS product_slug
             FROM fact f
+            LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.subject_id AND f.subject_type = 'VARIANT'
+            LEFT JOIN product p ON p.tenant_id = f.tenant_id
+                 AND p.id = CASE f.subject_type WHEN 'PRODUCT' THEN f.subject_id ELSE v.product_id END
            WHERE f.tenant_id = $1::uuid
            ORDER BY f.created_at DESC, f.id DESC`,
   products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
-  inquiries:
-    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
+  // Platform self-test inquiries never reach the merchant (D1-07); SALES limited to their own inbox export only that (A2-06).
+  inquiries: `SELECT i.id::text AS id, i.channel, i.buyer_name, i.buyer_company, i.buyer_country, i.subject, i.created_at,
+                     i.buyer_email, i.buyer_phone, i.status, i.message
+                FROM inquiry i
+               WHERE i.tenant_id = $1::uuid
+                 AND i.is_test = false
+                 AND NOT EXISTS (SELECT 1 FROM membership m JOIN tenant t ON t.id = m.tenant_id
+                                  WHERE m.tenant_id = i.tenant_id AND m.user_id = app_user_id() AND m.role = 'SALES'
+                                    AND t.sales_sees_own_inquiries_only AND i.assignee_id IS DISTINCT FROM m.user_id)
+               ORDER BY i.created_at DESC, i.id DESC`,
   customers: `SELECT c.id::text AS id,
                      COALESCE(c.name, '') AS name,
                      COALESCE(c.email, '') AS email,
@@ -123,7 +135,8 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
 }
 
 export function csvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  // Formula guard. A negative amount such as a ledger debit is a number, not a formula, and stays one.
+  const safe = /^[=+\-@\t\r]/.test(raw) && !/^-\d+(\.\d+)?$/.test(raw) ? `'${raw}` : raw
   return `"${safe.replace(/"/g, '""')}"`
 }
 
@@ -142,7 +155,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
     ].join('\n')
 
   if (dataset === 'facts') {
-    return csv('fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at', (r) => [
+    return csv('fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at,product_slug', (r) => [
       r.id,
       r.subject_type,
       r.subject_id,
@@ -153,6 +166,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
       r.origin,
       r.valid_until,
       isoTime(r.created_at),
+      r.product_slug,
     ])
   }
   if (dataset === 'products') {
@@ -208,7 +222,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
       isoTime(r.created_at),
     ])
   }
-  return csv('inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at', (r) => [
+  return csv('inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at,buyer_email,buyer_phone,status,message', (r) => [
     r.id,
     r.channel,
     r.buyer_name,
@@ -216,6 +230,10 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
     isoCountry(r.buyer_country),
     r.subject,
     isoTime(r.created_at),
+    r.buyer_email,
+    r.buyer_phone,
+    r.status,
+    r.message,
   ])
 }
 
@@ -427,6 +445,8 @@ export interface OpenApiWorkspaceData {
     readonly lastStatusCode: number | null
     readonly lastDryRunAt: string | null
     readonly lastDryRunSignature: string | null
+    readonly latestDeliveryStatus: string | null
+    readonly latestDeliveryHttpStatus: number | null
   }[]
   readonly deliveries: readonly WebhookDeliveryItem[]
 }
@@ -993,11 +1013,17 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       const hooks = await tx.query<Record<string, unknown>>(
-        `SELECT id, target_url, subscribed_events, active, delivery_verified, last_status_code, last_dry_run_at, last_dry_run_signature
-         FROM tenant_webhook_endpoint
-         WHERE tenant_id = $1::uuid
-         ORDER BY created_at DESC
-         LIMIT 20`,
+        `SELECT w.id, w.target_url, w.subscribed_events, w.active, w.delivery_verified, w.last_status_code, w.last_dry_run_at, w.last_dry_run_signature,
+                l.delivery_status AS latest_delivery_status, l.http_status_code AS latest_delivery_http_status
+           FROM tenant_webhook_endpoint w
+           LEFT JOIN LATERAL (
+             SELECT d.delivery_status, d.http_status_code FROM tenant_webhook_delivery d
+              WHERE d.tenant_id = w.tenant_id AND d.webhook_id = w.id
+              ORDER BY d.created_at DESC LIMIT 1
+           ) l ON true
+          WHERE w.tenant_id = $1::uuid
+          ORDER BY w.created_at DESC
+          LIMIT 20`,
         [session.tenantId],
       )
       const deliveries = await tx.query<Record<string, unknown>>(
@@ -1030,6 +1056,9 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
           lastStatusCode: r.last_status_code === null || r.last_status_code === undefined ? null : Number(r.last_status_code),
           lastDryRunAt: r.last_dry_run_at instanceof Date ? r.last_dry_run_at.toISOString() : typeof r.last_dry_run_at === 'string' ? r.last_dry_run_at : null,
           lastDryRunSignature: typeof r.last_dry_run_signature === 'string' ? r.last_dry_run_signature : null,
+          latestDeliveryStatus: typeof r.latest_delivery_status === 'string' ? r.latest_delivery_status : null,
+          latestDeliveryHttpStatus:
+            r.latest_delivery_http_status === null || r.latest_delivery_http_status === undefined ? null : Number(r.latest_delivery_http_status),
         })),
         deliveries: deliveries.rows.map((r) => {
           const payloadObj = r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {}

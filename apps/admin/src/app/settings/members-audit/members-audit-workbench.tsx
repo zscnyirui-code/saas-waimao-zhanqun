@@ -329,15 +329,16 @@ export function MembersAuditWorkbench({
         return
       }
 
-      const payload = (await res.json()) as { member?: unknown }
+      const payload = (await res.json()) as { member?: unknown; invite?: unknown; mailSent?: boolean; inviteUrl?: string }
       const added = normalizeSingleMember(
-        payload?.member ?? {
-          id: `invited-${Date.now()}`,
-          name: check.normalizedEmail.split('@')[0] ?? 'Invited Member',
-          email: check.normalizedEmail,
-          role: check.role,
-          status: 'invited',
-        },
+        payload?.member ??
+          payload?.invite ?? {
+            id: `invited-${Date.now()}`,
+            name: check.normalizedEmail.split('@')[0] ?? 'Invited Member',
+            email: check.normalizedEmail,
+            role: check.role,
+            status: 'invited',
+          },
         snapshot.currentOperatorId,
         snapshot.members.length,
       )
@@ -347,7 +348,11 @@ export function MembersAuditWorkbench({
       }))
       setInviteEmail('')
       setInviteRole('member')
-      setInviteNotice(copy.members.inviteSuccessNotice)
+      setInviteNotice(
+        payload?.mailSent === false && payload.inviteUrl
+          ? `${copy.members.inviteNotEmailed} ${new URL(payload.inviteUrl, window.location.origin).href}`
+          : copy.members.inviteSuccessNotice,
+      )
     } catch {
       setInviteError(copy.members.inviteErrors.REQUEST_FAILED)
     } finally {
@@ -445,7 +450,7 @@ export function MembersAuditWorkbench({
     if (!guard.allowed) return
 
     const trimmedCode = removeStepUpCode.trim()
-    if (!isValidStepUpCode(trimmedCode)) {
+    if (snapshot.stepUpRequired && !isValidStepUpCode(trimmedCode)) {
       setRemoveDialogError(copy.removeDialog.invalidCodeError)
       return
     }
@@ -679,7 +684,11 @@ export function MembersAuditWorkbench({
     }
   }
 
-  const showKybWizard = !permissions.isReadOnly && serviceState === 'ready' && (snapshot.kyb.status === 'unsubmitted' || snapshot.kyb.status === 'rejected')
+  const showKybWizard =
+    !permissions.isReadOnly &&
+    serviceState === 'ready' &&
+    snapshot.kybSubmissionAvailable &&
+    (snapshot.kyb.status === 'unsubmitted' || snapshot.kyb.status === 'rejected')
 
   const inviteEmailId = `${uid}-invite-email`
   const inviteRoleId = `${uid}-invite-role`
@@ -959,7 +968,10 @@ export function MembersAuditWorkbench({
               ) : null}
 
               {inviteNotice ? (
-                <p role="status" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
+                <p
+                  role="status"
+                  className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3.5 py-2.5 text-sm text-ok [overflow-wrap:anywhere]"
+                >
                   {inviteNotice}
                 </p>
               ) : null}
@@ -976,13 +988,15 @@ export function MembersAuditWorkbench({
               <h2 className="type-h2 text-ink">{copy.kyb.sectionTitle}</h2>
               <p className="type-body text-ink-muted">{copy.kyb.sectionDescription}</p>
             </div>
-            <span
-              data-slot="kyb-status-badge"
-              data-kyb-status={snapshot.kyb.status}
-              className={`inline-flex items-center rounded-[var(--radius-pill)] border px-3 py-1 text-xs font-semibold ${KYB_BADGE_STYLE[snapshot.kyb.status]}`}
-            >
-              {copy.kyb.statuses[snapshot.kyb.status]}
-            </span>
+            {snapshot.kybVisible ? (
+              <span
+                data-slot="kyb-status-badge"
+                data-kyb-status={snapshot.kyb.status}
+                className={`inline-flex items-center rounded-[var(--radius-pill)] border px-3 py-1 text-xs font-semibold ${KYB_BADGE_STYLE[snapshot.kyb.status]}`}
+              >
+                {copy.kyb.statuses[snapshot.kyb.status]}
+              </span>
+            ) : null}
           </div>
 
           {snapshot.kyb.status === 'rejected' && snapshot.kyb.rejectionReason ? (
@@ -1028,6 +1042,12 @@ export function MembersAuditWorkbench({
                 ) : null}
               </div>
             </div>
+          ) : null}
+
+          {!snapshot.kybSubmissionAvailable ? (
+            <a href="/settings/kyb" data-slot="kyb-page-link" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
+              {copy.kyb.openPage}
+            </a>
           ) : null}
 
           {showKybWizard ? (
@@ -1489,11 +1509,17 @@ export function MembersAuditWorkbench({
                   </select>
                 </div>
 
+                {!snapshot.stepUpRequired ? (
+                  <a href="/settings/two-factor" data-slot="export-needs-two-factor" className="inline-flex min-h-11 items-center text-sm text-ink underline">
+                    {copy.audit.exportFlow.needsTwoFactor}
+                  </a>
+                ) : null}
+
                 <Button
                   type="button"
                   variant="outline"
                   data-action="preview-audit-export"
-                  disabled={exportPhase === 'generating'}
+                  disabled={exportPhase === 'generating' || !snapshot.stepUpRequired}
                   onClick={handlePreviewAuditExport}
                   className="ui-press-outline min-h-11"
                 >
@@ -1560,7 +1586,7 @@ export function MembersAuditWorkbench({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="default" className="ui-press-primary min-h-11">
-                      <a href={exportReceipt.downloadUrl} data-action="download-audit-export" className="min-h-11">
+                      <a href={exportReceipt.downloadUrl} download="audit-log.csv" data-action="download-audit-export" className="min-h-11">
                         {copy.audit.exportFlow.downloadButton}
                       </a>
                     </Button>
@@ -1597,6 +1623,7 @@ export function MembersAuditWorkbench({
 
       {/* 原生 <dialog> 模态二次验证框 */}
       <RemoveMemberStepUpDialog
+        codeRequired={snapshot.stepUpRequired}
         open={removeTargetMember !== null}
         targetMember={removeTargetMember}
         copy={copy.removeDialog}

@@ -3,6 +3,8 @@ import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
+import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { brandArchiveSchema, saveBrandArchive } from '@/server/company-profile-settings'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -97,5 +99,19 @@ export async function PUT(request: Request): Promise<Response> {
   } catch (e) {
     if (e instanceof Error && e.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
+  }
+}
+
+/** The profile page's brand archive save. Uploading a font file has no storage yet, so that action says so. */
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    if ((gated.body as { action?: unknown }).action === 'upload_woff2') return jsonFailure('external_unavailable', 501)
+    const parsed = brandArchiveSchema.safeParse(gated.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+    return jsonOk(await saveBrandArchive(await getDb(), gated.session, parsed.data))
+  } catch (error) {
+    return mapRouteError(error)
   }
 }
