@@ -1,14 +1,18 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type OpsPostResult, postOpsJson } from '@/components/ops-post'
 import { WalletMeteringDialog } from './wallet-metering-dialog'
 import {
   approveAndApplyWalletReview,
   createPendingWalletReview,
+  currencyDecimals,
   formatIntegerBigInt,
   formatMinorCurrency,
+  formatMinorToMajorInput,
   type PendingWalletReviewItem,
   parseMajorDecimalToMinorBigInt,
+  toShortEntityRef,
   validateWalletAdjustmentDraft,
   WALLET_ADJUSTMENT_ACTIONS,
   WALLET_ADJUSTMENTS_ENDPOINT,
@@ -38,6 +42,8 @@ export interface WalletAdjustmentPanelProps {
   readonly nowProvider?: () => number
   readonly onSnapshotChange: (next: WalletMeteringSnapshot) => void
   readonly onAnnounce: (message: string) => void
+  /** 给出时表示数据来自服务端：写入后重新读取，不在浏览器里改账。 */
+  readonly onReload?: () => Promise<void>
 }
 
 interface DraftErrorState {
@@ -45,6 +51,24 @@ interface DraftErrorState {
   readonly field: 'tenant' | 'externalReferenceId' | 'originalEntry' | 'amount' | 'quotaCap' | 'reason' | 'role'
   readonly existingEntryRef?: string
   readonly maxReversibleDisplay?: string
+}
+
+const WRITE_ERROR_CODES: ReadonlySet<string> = new Set([
+  'DUPLICATE_EXTERNAL_REFERENCE',
+  'REVERSAL_EXCEEDS_REMAINING',
+  'PARTIAL_REVERSAL_NOT_SUPPORTED',
+  'INSUFFICIENT_BALANCE',
+  'SELF_REVIEW_FORBIDDEN',
+  'INVALID_TOTP_FORMAT',
+  'TOTP_MISMATCH',
+  'TOTP_LOCKED',
+])
+
+function writeErrorCode(result: OpsPostResult): WalletValidationErrorCode {
+  if (result.detailCode && WRITE_ERROR_CODES.has(result.detailCode)) return result.detailCode as WalletValidationErrorCode
+  if (result.status === 409) return 'CONFLICT'
+  if (result.status === 403) return 'FORBIDDEN_READONLY_ROLE'
+  return 'WRITE_REQUEST_FAILED'
 }
 
 export function WalletAdjustmentPanel({
@@ -59,7 +83,12 @@ export function WalletAdjustmentPanel({
   nowProvider,
   onSnapshotChange,
   onAnnounce,
+  onReload,
 }: WalletAdjustmentPanelProps) {
+  const serverBacked = onReload !== undefined
+  // 同一份内容重试时沿用同一个幂等键。
+  const submissionRef = useRef<{ signature: string; key: string } | null>(null)
+  const [submittingDraft, setSubmittingDraft] = useState(false)
   const sectionHeadingId = useId()
   const formHeadingId = useId()
   const tenantSelectId = useId()
@@ -118,7 +147,9 @@ export function WalletAdjustmentPanel({
   const eligibleOriginalEntries = snapshot.ledgerEntries.filter(
     (entry) => selectedTenant && entry.tenantSafeKey === selectedTenant.safeKey && entry.entryType !== 'REVERSAL',
   )
-  const minorPreview = actionType !== 'FREE_QUOTA_CAP_ADJUST' ? parseMajorDecimalToMinorBigInt(amountMajor) : null
+  const minorPreview =
+    actionType !== 'FREE_QUOTA_CAP_ADJUST' ? parseMajorDecimalToMinorBigInt(amountMajor, currencyDecimals(selectedTenant?.currency ?? 'USD')) : null
+  const fullAmountOnly = serverBacked && actionType === 'REVERSAL'
 
   const showDesktopTable = viewportMode !== 'mobile'
   const showMobileCards = viewportMode !== 'desktop'
@@ -169,6 +200,10 @@ export function WalletAdjustmentPanel({
     }
 
     setDraftError(null)
+    if (serverBacked) {
+      void submitToServer(validation.draft)
+      return
+    }
     const nowMs = nowProvider ? nowProvider() : Date.now()
     const pendingItem = createPendingWalletReview({
       draft: validation.draft,
@@ -180,11 +215,43 @@ export function WalletAdjustmentPanel({
       ...snapshot,
       pendingReviews: [...snapshot.pendingReviews, pendingItem],
     })
+    clearDraft()
+    onAnnounce(copy.liveAnnouncer.reviewSubmitted)
+  }
+
+  function clearDraft() {
     setExternalReferenceId('')
     setOriginalEntrySafeKey('')
     setAmountMajor('')
     setQuotaCapInput('')
     setReason('')
+  }
+
+  async function submitToServer(draft: Extract<ReturnType<typeof validateWalletAdjustmentDraft>, { ok: true }>['draft']) {
+    if (submittingDraft || !onReload) return
+    const content = {
+      actionType: draft.actionType,
+      tenantId: draft.tenant.rawTenantId,
+      currency: draft.tenant.currency,
+      amountMinor: draft.amountMinor.toString(),
+      quotaCapUnits: draft.quotaCapUnits?.toString() ?? null,
+      externalReferenceId: draft.externalReferenceId,
+      originalEntryId: draft.originalEntry?.rawEntryId ?? null,
+      reason: draft.reason,
+    }
+    const signature = JSON.stringify(content)
+    if (submissionRef.current?.signature !== signature) submissionRef.current = { signature, key: crypto.randomUUID() }
+    setSubmittingDraft(true)
+    const result = await postOpsJson(WALLET_ADJUSTMENTS_ENDPOINT, { ...content, idempotencyKey: submissionRef.current.key })
+    if (!result.ok) {
+      setDraftError({ errorCode: writeErrorCode(result), field: 'role' })
+      setSubmittingDraft(false)
+      return
+    }
+    submissionRef.current = null
+    clearDraft()
+    await onReload()
+    setSubmittingDraft(false)
     onAnnounce(copy.liveAnnouncer.reviewSubmitted)
   }
 
@@ -199,7 +266,9 @@ export function WalletAdjustmentPanel({
       reviewerStaffId: currentStaffId,
       reviewerRole: currentStaffRole,
       totpCode,
-      expectedTotpCode,
+      // 服务端模式下动态口令只由服务端核验。
+      expectedTotpCode: serverBacked ? undefined : expectedTotpCode,
+      receiptRef: serverBacked && activeReviewItem.rawReviewId ? toShortEntityRef(activeReviewItem.rawReviewId, 'WLT') : undefined,
       reviewReason,
       quotaUnitsSuffix: copy.wallet.quotaUnitsSuffix,
       nowMs,
@@ -213,43 +282,45 @@ export function WalletAdjustmentPanel({
     }
 
     setSubmittingTotp(true)
-    try {
-      if (typeof fetch === 'function') {
-        const resp = await fetch(WALLET_ADJUSTMENTS_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            reviewId: activeReviewItem.reviewId,
-            auditRef: activeReviewItem.auditRef,
-            actionType: activeReviewItem.actionType,
-            tenantShortRef: activeReviewItem.tenantShortRef,
-            currency: activeReviewItem.currency,
-            amountMinor: activeReviewItem.amountMinor.toString(),
-            quotaCapUnits: activeReviewItem.quotaCapUnits?.toString() ?? null,
-            externalReferenceId: activeReviewItem.externalReferenceId,
-            originalEntryShortRef: activeReviewItem.originalEntryShortRef,
-            reason: activeReviewItem.reason,
-            reviewReason: reviewReason.trim(),
-          }),
-        })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
-          setTotpError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
-          return
-        }
-      }
-
-      onSnapshotChange(checkResult.nextSnapshot)
-      setLatestReceipt(checkResult.receipt)
-      setTotpError(null)
-      setTotpCode('')
-      setReviewReason('')
-      setActiveReviewItem(null)
-      onAnnounce(copy.liveAnnouncer.reviewApproved)
-    } catch {
-      setTotpError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
-    } finally {
+    const result = await postOpsJson(WALLET_ADJUSTMENTS_ENDPOINT, {
+      reviewId: activeReviewItem.rawReviewId ?? activeReviewItem.reviewId,
+      auditRef: activeReviewItem.auditRef,
+      actionType: activeReviewItem.actionType,
+      tenantShortRef: activeReviewItem.tenantShortRef,
+      currency: activeReviewItem.currency,
+      amountMinor: activeReviewItem.amountMinor.toString(),
+      quotaCapUnits: activeReviewItem.quotaCapUnits?.toString() ?? null,
+      externalReferenceId: activeReviewItem.externalReferenceId,
+      originalEntryShortRef: activeReviewItem.originalEntryShortRef,
+      reason: activeReviewItem.reason,
+      reviewReason: reviewReason.trim(),
+      totpCode: totpCode.trim(),
+    })
+    if (!result.ok) {
+      const errorCode = writeErrorCode(result)
+      setTotpError({ errorCode, field: errorCode === 'TOTP_MISMATCH' || errorCode === 'TOTP_LOCKED' || errorCode === 'INVALID_TOTP_FORMAT' ? 'totp' : 'role' })
+      if (errorCode === 'CONFLICT') await onReload?.()
       setSubmittingTotp(false)
+      return
     }
+
+    if (onReload) await onReload()
+    else onSnapshotChange(checkResult.nextSnapshot)
+    // 服务端模式下回执只显示服务端记下的余额；没有就不显示。
+    setLatestReceipt(
+      serverBacked
+        ? {
+            ...checkResult.receipt,
+            updatedBalanceDisplay: result.balanceAfterMinor === null ? '' : formatMinorCurrency(BigInt(result.balanceAfterMinor), activeReviewItem.currency),
+          }
+        : checkResult.receipt,
+    )
+    setTotpError(null)
+    setTotpCode('')
+    setReviewReason('')
+    setActiveReviewItem(null)
+    setSubmittingTotp(false)
+    onAnnounce(copy.liveAnnouncer.reviewApproved)
   }
 
   return (
@@ -376,10 +447,12 @@ export function WalletAdjustmentPanel({
               <dt className="text-ink-muted">{copy.wallet.receipt.amountLabel}</dt>
               <dd className="font-medium tabular-nums text-ink">{latestReceipt.amountDisplay}</dd>
             </div>
-            <div>
-              <dt className="text-ink-muted">{copy.wallet.receipt.updatedBalanceLabel}</dt>
-              <dd className="font-medium tabular-nums text-ink">{latestReceipt.updatedBalanceDisplay}</dd>
-            </div>
+            {latestReceipt.updatedBalanceDisplay ? (
+              <div>
+                <dt className="text-ink-muted">{copy.wallet.receipt.updatedBalanceLabel}</dt>
+                <dd className="font-medium tabular-nums text-ink">{latestReceipt.updatedBalanceDisplay}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-ink-muted">{copy.wallet.receipt.reviewerLabel}</dt>
               <dd className="font-medium text-ink">{latestReceipt.reviewerLabel}</dd>
@@ -426,6 +499,10 @@ export function WalletAdjustmentPanel({
                       value={act}
                       checked={checked}
                       onChange={() => {
+                        if (serverBacked) {
+                          setAmountMajor('')
+                          setOriginalEntrySafeKey('')
+                        }
                         setActionType(act)
                         setDraftError(null)
                       }}
@@ -508,17 +585,23 @@ export function WalletAdjustmentPanel({
                   aria-describedby={draftError?.field === 'originalEntry' ? formErrorId : undefined}
                   onChange={(e) => {
                     setOriginalEntrySafeKey(e.target.value)
+                    if (serverBacked) {
+                      const entry = eligibleOriginalEntries.find((item) => item.safeKey === e.target.value)
+                      setAmountMajor(entry ? formatMinorToMajorInput(entry.remainingReversibleMinor, entry.currency) : '')
+                    }
                     if (draftError?.field === 'originalEntry') setDraftError(null)
                   }}
                   className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
                 >
                   <option value="">{copy.wallet.originalEntryPlaceholder}</option>
-                  {eligibleOriginalEntries.map((entry) => (
-                    <option key={entry.safeKey} value={entry.safeKey}>
-                      {entry.shortRef} · {copy.wallet.entryTypes[entry.entryType]} · {copy.wallet.remainingReversibleHint}
-                      {formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}
-                    </option>
-                  ))}
+                  {eligibleOriginalEntries
+                    .filter((entry) => !serverBacked || entry.remainingReversibleMinor > 0n)
+                    .map((entry) => (
+                      <option key={entry.safeKey} value={entry.safeKey}>
+                        {entry.shortRef} · {copy.wallet.entryTypes[entry.entryType]} · {copy.wallet.remainingReversibleHint}
+                        {formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}
+                      </option>
+                    ))}
                 </select>
               </div>
             ) : null}
@@ -565,6 +648,7 @@ export function WalletAdjustmentPanel({
                   autoCapitalize="none"
                   spellCheck={false}
                   value={amountMajor}
+                  readOnly={fullAmountOnly}
                   placeholder={copy.wallet.amountPlaceholder}
                   aria-invalid={draftError?.field === 'amount' ? 'true' : 'false'}
                   aria-describedby={draftError?.field === 'amount' ? formErrorId : undefined}
@@ -574,6 +658,7 @@ export function WalletAdjustmentPanel({
                   }}
                   className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
                 />
+                {fullAmountOnly ? <p className="text-xs text-ink-muted">{copy.wallet.fullReversalOnly}</p> : null}
                 {minorPreview?.ok ? (
                   <p className="text-xs tabular-nums text-ink-muted">
                     {copy.wallet.minorPreviewPrefix} {minorPreview.minor.toString()}
@@ -594,7 +679,7 @@ export function WalletAdjustmentPanel({
               rows={3}
               required
               minLength={4}
-              maxLength={2000}
+              maxLength={500}
               value={reason}
               placeholder={copy.wallet.reasonPlaceholder}
               aria-invalid={draftError?.field === 'reason' ? 'true' : 'false'}
@@ -621,7 +706,8 @@ export function WalletAdjustmentPanel({
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              disabled={submittingDraft}
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
             >
               {copy.wallet.submitForReview}
             </button>
@@ -848,7 +934,7 @@ export function WalletAdjustmentPanel({
               rows={3}
               required
               minLength={4}
-              maxLength={2000}
+              maxLength={500}
               value={reviewReason}
               placeholder={copy.wallet.totpDialog.reviewReasonPlaceholder}
               aria-invalid={totpError?.field === 'reviewReason' ? 'true' : 'false'}
