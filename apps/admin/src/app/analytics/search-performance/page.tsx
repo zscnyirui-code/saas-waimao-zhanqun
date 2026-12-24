@@ -36,6 +36,11 @@ function describeSearchPerformanceError(code: string, isEn: boolean): string {
       return isEn ? 'Enter both impressions and clicks.' : '请填写展示量与点击量。'
     case 'invalid_avg_position':
       return isEn ? 'Average position must be between 1.0 and 1000.0 (or left blank if unknown).' : '平均排名须在 1.0 到 1000.0 之间（未知可留空）。'
+    case 'forbidden_search_role':
+    case 'forbidden_viewer_mutation':
+      return isEn
+        ? 'Your member role cannot record search data. Ask an owner, admin or editor.'
+        : '当前成员角色不能录入搜索数据。请让所有者、管理员或编辑来录入。'
     case 'missing_indexing_status':
       return isEn
         ? 'This export has no reason column. Choose the indexing status of the report it came from, then import again.'
