@@ -317,6 +317,14 @@ export async function loadMembersDirectoryApiPayloadFromDb(
     const { seatLimit, memberRows, inviteRows } = await fetchWorkspaceRowsInTx(tx, session.tenantId)
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
+    const signIns = await tx.query<{ user_id: string; last_login_at: Date | string }>(
+      `SELECT user_id::text AS user_id, max(created_at) AS last_login_at
+         FROM login_event
+        WHERE app = 'ADMIN' AND event = 'LOGIN' AND user_id = ANY($1::uuid[])
+        GROUP BY user_id`,
+      [memberRows.map((r) => r.user_id)],
+    )
+    const lastLogin = new Map(signIns.rows.map((r) => [r.user_id, toIsoString(r.last_login_at)]))
 
     const members = memberRows.map((r, idx) => {
       const emailStr = r.email ?? ''
@@ -325,6 +333,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
         code: `MBR-${String(idx + 1).padStart(4, '0')}`,
         id: r.member_id,
         targetId: r.member_id,
+        lastLoginAt: lastLogin.get(r.user_id) ?? null,
         name: displayName,
         displayName,
         email: emailStr,

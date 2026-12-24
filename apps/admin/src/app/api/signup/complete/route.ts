@@ -60,6 +60,7 @@ export async function POST(request: Request): Promise<Response> {
     workspaceSlug,
     acceptedLegalVersions,
     acceptedIp: extractClientIp(request),
+    userAgent: request.headers.get('user-agent'),
     referralCode,
   })
 

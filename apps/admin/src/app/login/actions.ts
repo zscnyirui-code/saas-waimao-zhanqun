@@ -1,7 +1,8 @@
 'use server'
 
+import { isIP } from 'node:net'
 import { AppError } from '@platform/core'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
   CHALLENGE_COOKIE,
@@ -65,7 +66,9 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
     }
   }
 
-  const result = await completeEmailLogin(challengeId, code)
+  const requestHeaders = await headers()
+  const ip = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
+  const result = await completeEmailLogin(challengeId, code, { userAgent: requestHeaders.get('user-agent'), ip: isIP(ip) ? ip : null })
   if (!result) {
     const tracked = recordFailedChallengeAttempt({
       challengeId,
