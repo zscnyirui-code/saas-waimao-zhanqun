@@ -228,6 +228,9 @@
     "deliveryRetrySent": "邮件服务商已接收该邮件。",
     "deliveryRetryFailed": "邮件服务商拒收了该邮件。它已标记为失败，可以重试。",
     "pendingCleared": "已标记待确认商业条款核实完成，可继续保存或批准发送。",
+    "quoteNeedsClaim": "请先认领该询盘：只有负责人可以生成报价。",
+    "quoteOtherAssignee": "该询盘已分配给其他成员，只有负责人可以生成报价。",
+    "claimAndQuote": "认领并生成报价",
     "actionError": "当前操作暂未成功，请核对网络连接或稍后重试。",
     "retryRefused": {
       "not_failed": "该投递并未失败，无需重试。",

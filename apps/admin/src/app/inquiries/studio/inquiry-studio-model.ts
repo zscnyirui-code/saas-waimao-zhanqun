@@ -469,6 +469,15 @@ export function normalizeInquiryStudioSnapshot(input: InquiryStudioSnapshotInput
   }
 }
 
+/** Only the assignee may start a quote draft; a 403 for anyone else has a reason the member can act on. */
+export function quoteRefusalReason(
+  status: number,
+  inquiry: { readonly isMine: boolean; readonly assigneeDisplay?: string | null },
+): 'claim_first' | 'other_assignee' | 'failed' {
+  if (status !== 403 || inquiry.isMine) return 'failed'
+  return inquiry.assigneeDisplay ? 'other_assignee' : 'claim_first'
+}
+
 export function canActorMutateInquiry(params: { readonly actorRole: InquiryActorRole; readonly isMine: boolean; readonly forbidden403?: boolean }): boolean {
   if (params.forbidden403) return false
   if (params.actorRole === 'viewer') return false

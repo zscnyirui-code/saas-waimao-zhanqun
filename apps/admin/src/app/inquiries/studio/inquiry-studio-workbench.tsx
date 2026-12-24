@@ -32,6 +32,7 @@ import {
   normalizeInquiryReplyDraft,
   normalizeInquiryStudioItem,
   normalizeInquiryStudioSnapshot,
+  quoteRefusalReason,
   type ReplyDraftTone,
   type ReplyDraftValidationErrorCode,
   redactRawUuids,
@@ -58,7 +59,7 @@ type StudioFilterKey = 'all' | 'actionable' | 'quoted' | 'flagged'
 type StudioFeedbackState =
   | { readonly kind: 'none' }
   | { readonly kind: 'success'; readonly message: string }
-  | { readonly kind: 'error'; readonly message: string }
+  | { readonly kind: 'error'; readonly message: string; readonly claimInquiryId?: string }
 
 function formatTemplate(template: string, vars: Readonly<Record<string, string | number>>): string {
   let out = template
@@ -609,7 +610,12 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       })
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        const reason = quoteRefusalReason(res.status, selectedInquiry)
+        setFeedback(
+          reason === 'claim_first'
+            ? { kind: 'error', message: copy.feedback.quoteNeedsClaim, claimInquiryId: selectedInquiry.id }
+            : { kind: 'error', message: reason === 'other_assignee' ? copy.feedback.quoteOtherAssignee : copy.feedback.actionError },
+        )
         return
       }
       const createdQuoteId = String(payload?.id ?? payload?.quoteId ?? '').trim()
@@ -636,6 +642,27 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     } finally {
       setCreatingQuote(false)
     }
+  }
+
+  const handleClaimAndQuote = async () => {
+    if (!selectedInquiry || creatingQuote) return
+    try {
+      const res = await fetch(`${INQUIRY_API_ENDPOINTS.list}/${encodeURIComponent(selectedInquiry.id)}/assign`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: '{}',
+      })
+      if (!res.ok) {
+        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        return
+      }
+    } catch {
+      setFeedback({ kind: 'error', message: copy.feedback.actionError })
+      return
+    }
+    updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, isMine: true }))
+    setFeedback({ kind: 'none' })
+    await handleCreateQuote()
   }
 
   const handleSaveInternalNote = async (event: FormEvent<HTMLFormElement>) => {
@@ -927,6 +954,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         >
           <Icon name={feedback.kind === 'error' ? 'alertTriangle' : 'check'} size={16} className="shrink-0" />
           <span className="min-w-0 flex-1">{feedback.message}</span>
+          {feedback.kind === 'error' && feedback.claimInquiryId && feedback.claimInquiryId === selectedInquiry?.id ? (
+            <Button type="button" variant="outline" data-studio-action="claim-and-quote" className="min-h-11" onClick={() => void handleClaimAndQuote()}>
+              {copy.feedback.claimAndQuote}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

@@ -228,6 +228,9 @@
     "deliveryRetrySent": "The email provider accepted the message.",
     "deliveryRetryFailed": "The email provider refused the message. It is listed as failed; you can retry it.",
     "pendingCleared": "Marked pending commercial terms verified. You may now save or approve sending.",
+    "quoteNeedsClaim": "Claim this inquiry first: only its assignee can create the quote.",
+    "quoteOtherAssignee": "This inquiry is assigned to another member; only its assignee can create the quote.",
+    "claimAndQuote": "Claim and create quote",
     "actionError": "Unable to complete action right now. Check your connection and retry.",
     "retryRefused": {
       "not_failed": "This delivery has not failed, so there is nothing to retry.",
