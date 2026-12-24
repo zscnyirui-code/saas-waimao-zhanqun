@@ -28,6 +28,18 @@ const config: NextConfig = {
   reactStrictMode: true,
   // 后台不用 Next 自带的图片优化（素材经素材服务与 CDN 处理），运行时也就不加载 sharp/libvips（许可豁免见 tools/accept/license-waivers.json）
   images: { unoptimized: true },
+  // 图片描述：/alt/[locale] 的路由只出 GET，直传弹窗带标记的 PUT 转给素材本身的路由
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/api/merchant/assets/:assetId/alt/:locale',
+          has: [{ type: 'header', key: 'x-asset-alt-save' }],
+          destination: '/api/merchant/assets/:assetId',
+        },
+      ],
+    }
+  },
   // 后台不给别的站点嵌进框架里，也不让浏览器猜内容类型
   async headers() {
     return [
