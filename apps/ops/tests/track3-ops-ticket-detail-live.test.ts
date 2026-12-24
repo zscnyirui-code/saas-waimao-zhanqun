@@ -131,6 +131,21 @@ describe('ops ticket detail', () => {
     expect(out).toContain('Support Agent')
   })
 
+  it('accepts the browser origin when next start reports its own address, and still refuses another site', async () => {
+    await asSupport()
+    const proxied = (origin: string) =>
+      POST(
+        new Request(`http://localhost:3300/api/ops/tickets/${TICKET_ID}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: origin, Host: 'ops.example.test', 'x-forwarded-proto': 'https' },
+          body: JSON.stringify({ action: 'claim' }),
+        }),
+        ctx(),
+      )
+    expect((await proxied(ORIGIN)).status).toBe(200)
+    expect((await proxied('https://evil.example')).status).toBe(403)
+  })
+
   it('refuses writes by a read-only role and anonymous access', async () => {
     await asReviewer()
     expect((await GET(new Request(`${ORIGIN}/x`), ctx())).status).toBe(200)
