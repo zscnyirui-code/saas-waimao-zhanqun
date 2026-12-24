@@ -383,6 +383,7 @@
     "aiFallbackGatewayError": "AI gateway is temporarily unavailable; gracefully fell back to sandbox preview mode.",
     "aiFallbackModelNotAllowed": "The chosen model cannot be used now (missing domestic consent or supplier qualification, or no longer offered), so no model was called. Check Model settings.",
     "aiFallbackInsufficientBalance": "Wallet balance or budget limit reached; switched to sandbox preview mode.",
+    "aiFallbackReadOnly": "Your role is view only, so no model was called and no credits were used.",
     "aiCostCaption": "Metered via {endpoint} (~${costUsd} USD)",
     "aiValidationClean": "Verified: valid schema · required blocks kept · fact bindings intact",
     "aiInjectionBlocked": "The instruction contains unsafe prompt-injection or script content and was blocked.",

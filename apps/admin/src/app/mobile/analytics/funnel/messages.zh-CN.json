@@ -125,5 +125,22 @@
     "colShare": "占比",
     "shareLabelPrefix": "产品查看占比",
     "emptyBaseline": "当前工作区尚无已记录的产品详情页浏览。"
+  },
+  "stored": {
+    "note": "各阶段按所选时间窗统计本工作区已落库的记录；阶段之间不做归因，因此不显示转化率。",
+    "visitsHint": "所选时间窗内记录的页面浏览（含今天）",
+    "productViewsHint": "所选时间窗内记录的产品详情页浏览",
+    "inquiriesTitle": "收到的询盘",
+    "inquiriesHint": "所选时间窗内收到的询盘，不含垃圾与测试消息",
+    "quotes": {
+      "step": "阶段 4 · 报价",
+      "title": "新增报价",
+      "hint": "所选时间窗内创建的报价"
+    },
+    "deals": {
+      "step": "阶段 5 · 商机",
+      "title": "新增商机",
+      "hint": "所选时间窗内创建的商机"
+    }
   }
 }

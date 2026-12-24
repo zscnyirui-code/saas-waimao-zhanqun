@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { loadFunnelStoredCounts } from './load-stored-counts'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { normalizeChannelFilter, normalizeFunnelPeriod } from './mobile-funnel-model'
@@ -19,6 +20,7 @@ export default async function MobileAnalyticsFunnelPage(props?: { searchParams?:
     props?.searchParams ?? Promise.resolve<{ period?: string | string[]; channel?: string | string[] }>({}),
   ])
   const copy = locale === 'en' ? en : zhCN
+  const stored = unprovisionedDemo ? null : await loadFunnelStoredCounts(session)
   const initialPeriod = normalizeFunnelPeriod(resolvedSearch?.period)
   const initialChannel = normalizeChannelFilter(resolvedSearch?.channel)
 
@@ -42,7 +44,7 @@ export default async function MobileAnalyticsFunnelPage(props?: { searchParams?:
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <MobileFunnelWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} initialChannel={initialChannel} />
+        <MobileFunnelWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} initialChannel={initialChannel} stored={stored} />
       )}
     </AppShell>
   )

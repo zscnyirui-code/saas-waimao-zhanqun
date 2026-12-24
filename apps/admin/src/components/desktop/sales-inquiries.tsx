@@ -192,6 +192,7 @@ const LIVE_INQ_COPY = {
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
+    unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
     statusSaved: '跟进状态已保存。',
     statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
@@ -230,6 +231,7 @@ const LIVE_INQ_COPY = {
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
+    unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
     statusSaved: 'Status saved.',
     statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
@@ -572,8 +574,14 @@ export function SalesInquiriesDesktop({
       return
     }
 
-    // "negotiating" stays a session-only mark: a locked test forbids writing it from here.
-    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    const markLocally = (suffix: string) => {
+      setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+      setFollowupReceipt({ kind: 'local', text: `${lt.localStagePrefix}${t.filters[targetStatus]}${suffix}` })
+      onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    }
+
+    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
     if (stored && liveEnabled && UUID_RE.test(selected.id)) {
       setFollowupBusy(true)
       try {
@@ -593,26 +601,16 @@ export function SalesInquiriesDesktop({
         setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
         onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
       } catch {
-        setFollowupError(lt.statusFailed)
+        // 连不上服务器：洽谈中只留本次会话标记，回执写明尚未确认保存；其余状态报错
+        if (targetStatus === 'negotiating') markLocally(lt.unsavedStageSuffix)
+        else setFollowupError(lt.statusFailed)
       } finally {
         setFollowupBusy(false)
       }
       return
     }
 
-    setStatusOverrides((prev) => ({
-      ...prev,
-      [selected.id]: {
-        ...prev[selected.id],
-        status: targetStatus,
-      },
-    }))
-    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
-    setFollowupReceipt({
-      kind: 'local',
-      text: `${lt.localStagePrefix}${t.filters[targetStatus]}${lt.localStageSuffix}`,
-    })
-    onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    markLocally(lt.localStageSuffix)
   }
 
   async function handleConvertToQuote() {
