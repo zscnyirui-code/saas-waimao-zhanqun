@@ -53,6 +53,7 @@ CREATE TRIGGER bank_return_guard BEFORE INSERT ON bank_return
   FOR EACH ROW EXECUTE FUNCTION trg_bank_return_guard();
 
 SELECT app_secure_tenant_table('bank_return', 'SELECT, INSERT');
+SELECT app_make_append_only('bank_return');
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
   ('bank_return', 'TENANT', 'E4', true, false, '银行转账收款的退款记录：商户自己退款后登记，平台不动钱；买家端无任何权限');
