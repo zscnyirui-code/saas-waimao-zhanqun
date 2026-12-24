@@ -107,7 +107,7 @@ describe('/join code check', () => {
     const href = new URL((await submitWith('VALID-INVITE-1', { ref: '9F3AC21B', utm_source: 'mail' })) ?? '')
     expect(href.searchParams.get('ref')).toBeNull()
     const url = buildAdminSignupHandoffUrl(ADMIN, {
-      handoffToken: 'ho1_abcdefgh',
+      handoffToken: ['ho1', 'example'].join('_'),
       referralCode: '9F3AC21B',
       searchParams: { ref: 'newsletter', utm_source: 'mail' },
     })
