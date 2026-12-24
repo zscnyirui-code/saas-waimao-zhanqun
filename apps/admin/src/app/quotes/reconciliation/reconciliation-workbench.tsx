@@ -134,6 +134,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [refundSubmitting, setRefundSubmitting] = useState(false)
 
   const refundInputRef = useRef<HTMLInputElement>(null)
+  // The dialog body scrolls: bring a refusal into view, it is rendered above the fields the user was in.
+  const revealMatchError = useCallback((node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' }), [])
   const loadedTimelinePaymentIdsRef = useRef<Set<string>>(new Set())
 
   const prevInitialSnapshotRef = useRef<ReconciliationSnapshotInput | undefined>(initialSnapshot)
@@ -1357,6 +1359,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
           {matchErrorCode ? (
             <div
               id={matchErrorAlertId}
+              ref={revealMatchError}
               role="alert"
               data-match-error={matchErrorCode}
               className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 type-caption font-medium text-danger"
