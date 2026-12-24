@@ -3271,7 +3271,8 @@ export function appendBuyerPagesToRelease(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
   sitemapRoutes: string[],
 ): void {
-  const inquiryAssets = getBuyerInquiryFlowAssets()
+  const turnstileSiteKey = input.turnstileSiteKey?.trim() || undefined
+  const inquiryAssets = getBuyerInquiryFlowAssets({ hasTurnstile: Boolean(turnstileSiteKey) })
   let emittedInquiryPage = false
 
   for (const locale of plan.validatedSettings.locales) {
@@ -3282,7 +3283,7 @@ export function appendBuyerPagesToRelease(
 
     const resolvedSettings = resolveFactRefs(plan.validatedSettings, plan.resolvableFacts, { locale, today: input.today })
     const homeHref = localizedRoute('/', locale, resolvedSettings.defaultLocale)
-    const flow = renderBuyerInquiryFlowMainHtml({ locale, homeHref })
+    const flow = renderBuyerInquiryFlowMainHtml({ locale, homeHref, turnstileSiteKey })
     const html = renderSiteShellDocument({
       input,
       plan,
