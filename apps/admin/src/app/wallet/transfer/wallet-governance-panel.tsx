@@ -37,6 +37,9 @@ export interface WalletGovernancePanelProps {
   readonly initialSpentCents?: number
   readonly initialMonthlyCapCents?: number | null
   readonly initialBatchEstimateCents?: number | null
+  readonly initialSlipRecords?: readonly TransferSlipReceipt[]
+  readonly walletCurrency?: string
+  readonly liveApiEnabled?: boolean
   readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
   readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
   readonly onSaveBudget?: (config: {
@@ -79,6 +82,9 @@ export function WalletGovernancePanel({
   initialSpentCents = 0,
   initialMonthlyCapCents = null,
   initialBatchEstimateCents = null,
+  initialSlipRecords = [],
+  walletCurrency = 'CNY',
+  liveApiEnabled = false,
   beneficiaryAccount = null,
   onSubmitTransferSlip,
   onSaveBudget,
@@ -97,7 +103,7 @@ export function WalletGovernancePanel({
   const [remittanceRef, setRemittanceRef] = useState('')
   const [selectedSlipFile, setSelectedSlipFile] = useState<TransferSlipFileCandidate | null>(null)
   const [transferErrors, setTransferErrors] = useState<TransferFormErrors>({})
-  const [slipRecords, setSlipRecords] = useState<readonly TransferSlipReceipt[]>([])
+  const [slipRecords, setSlipRecords] = useState<readonly TransferSlipReceipt[]>(() => [...initialSlipRecords])
   const [latestReceiptState, setLatestReceiptState] = useState<{
     readonly status: 'pending_review' | 'duplicate'
     readonly receipt: TransferSlipReceipt
@@ -204,6 +210,50 @@ export function WalletGovernancePanel({
         submittedAt: new Date().toISOString(),
       })
 
+      if (liveApiEnabled && !onSubmitTransferSlip) {
+        const res = await fetch('/api/wallet/transfers', {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            currency: walletCurrency || 'CNY',
+            amountMinor: parsedAmount.cents,
+            remittanceRef: refCheck.value,
+            payerAccountName: payerAccountName.trim(),
+            slipFileName: selectedSlipFile.name,
+            slipFileSize: selectedSlipFile.size,
+            slipMimeType: selectedSlipFile.type,
+          }),
+        })
+        if (!res.ok) {
+          setTransferErrors({ remittanceRef: copy.transfer.errors.refInvalid })
+          queueMicrotask(() => transferErrorSummaryRef.current?.focus())
+          return
+        }
+        const rawJson = (await res.json().catch(() => null)) as {
+          deduplicated?: boolean
+          transfer?: { transferId?: string; submittedAt?: string }
+        } | null
+        const serverId = rawJson?.transfer?.transferId
+        const serverTime = rawJson?.transfer?.submittedAt
+        const effectiveReceipt: TransferSlipReceipt = serverId
+          ? {
+              ...resolution.receipt,
+              receiptId: serverId,
+              ...(serverTime ? { submittedAt: serverTime } : {}),
+            }
+          : resolution.receipt
+        const nextStatus: 'pending_review' | 'duplicate' = rawJson?.deduplicated === true || resolution.status === 'duplicate' ? 'duplicate' : 'pending_review'
+        const updatedRecords =
+          nextStatus === 'pending_review'
+            ? [effectiveReceipt, ...slipRecords.filter((item) => item.normalizedRef !== effectiveReceipt.normalizedRef)]
+            : slipRecords
+        setSlipRecords(updatedRecords)
+        setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt })
+        return
+      }
+
       setSlipRecords(resolution.records)
       setLatestReceiptState({ status: resolution.status, receipt: resolution.receipt })
 
@@ -229,6 +279,23 @@ export function WalletGovernancePanel({
     setBudgetCapError(null)
     setSavingBudget(true)
     try {
+      if (liveApiEnabled && !onSaveBudget) {
+        const res = await fetch('/api/wallet/budget', {
+          method: 'PUT',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            currency: walletCurrency || 'CNY',
+            monthlyCapMinor: parsedCap.cents,
+          }),
+        })
+        if (!res.ok) {
+          setBudgetCapError(copy.budget.capError)
+          setBudgetSavedNotice(null)
+          return
+        }
+      }
       setSavedMonthlyCapCents(parsedCap.cents)
       await onSaveBudget?.({
         monthlyCapCents: parsedCap.cents,

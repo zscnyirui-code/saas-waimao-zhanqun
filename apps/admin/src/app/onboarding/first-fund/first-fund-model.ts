@@ -545,16 +545,21 @@ const beneficiarySchema = z.object({
   memoCode: z.string().min(1),
 })
 
-const transferRecordSchema = z.object({
-  receiptId: z.string().min(1),
-  status: z.enum(['pending_review', 'credited']),
-  currency: z.string().refine(isWalletCurrency),
-  amountMinor: minorValueSchema,
-  remittanceRef: z.string().min(1),
-  payerAccountName: z.string().optional(),
-  submittedAtIso: z.string().min(1),
-  creditedAtIso: z.string().nullable().optional(),
-})
+const transferRecordSchema = z
+  .object({
+    receiptId: z.string().min(1).optional(),
+    transferId: z.string().min(1).optional(),
+    status: z.enum(['pending_review', 'credited', 'PENDING_REVIEW', 'CREDITED', 'FAILED', 'CANCELLED', 'EXPIRED', 'REVERSED', 'REJECTED']),
+    currency: z.string().refine(isWalletCurrency),
+    amountMinor: minorValueSchema,
+    remittanceRef: z.string().min(1),
+    payerAccountName: z.string().optional(),
+    submittedAtIso: z.string().min(1).optional(),
+    submittedAt: z.string().min(1).optional(),
+    creditedAtIso: z.string().nullable().optional(),
+    creditedAt: z.string().nullable().optional(),
+  })
+  .refine((val) => Boolean(val.receiptId || val.transferId) && Boolean(val.submittedAtIso || val.submittedAt))
 
 const walletFirstFundSnapshotSchema = z.object({
   currency: z.string().refine(isWalletCurrency).nullable(),
@@ -615,23 +620,30 @@ function formatIsoTimestampDisplay(rawIso: string | null | undefined): string | 
     .replace(/Z$/, ' UTC')
 }
 
-function toSafeTransferRecordView(raw: z.infer<typeof transferRecordSchema>): SafeTransferRecordView | null {
+function toSafeTransferRecordView(raw: z.infer<typeof transferRecordSchema>): SafeTransferRecordView | 'closed_terminal' | null {
   const amountMinor = parseMinorUnitsBigInt(raw.amountMinor)
   if (amountMinor === null) return null
-  const prefix = raw.status === 'credited' ? 'RCP' : 'SLIP'
-  const rawReceiptTrimmed = raw.receiptId.trim()
+  const upperStatus = raw.status.toUpperCase()
+  if (upperStatus !== 'CREDITED' && upperStatus !== 'PENDING_REVIEW') {
+    return 'closed_terminal'
+  }
+  const normalizedStatus: 'pending_review' | 'credited' = upperStatus === 'CREDITED' ? 'credited' : 'pending_review'
+  const prefix = normalizedStatus === 'credited' ? 'RCP' : 'SLIP'
+  const rawReceiptTrimmed = (raw.receiptId ?? raw.transferId ?? '').trim()
   const redactedReceipt = redactUuidText(rawReceiptTrimmed, prefix)
   const displayReceiptRef = redactedReceipt || buildDeterministicVoucherRef(raw.remittanceRef.toUpperCase(), prefix)
+  const submittedRaw = raw.submittedAtIso ?? raw.submittedAt ?? ''
+  const creditedRaw = raw.creditedAtIso ?? raw.creditedAt ?? null
 
   return {
     displayReceiptRef,
-    status: raw.status,
+    status: normalizedStatus,
     currency: raw.currency,
     amountMinor,
     remittanceRef: redactUuidText(raw.remittanceRef, 'TXN'),
     payerAccountName: raw.payerAccountName ? redactUuidText(raw.payerAccountName, 'ORG') : null,
-    submittedAtDisplay: formatIsoTimestampDisplay(raw.submittedAtIso) ?? '-',
-    creditedAtDisplay: formatIsoTimestampDisplay(raw.creditedAtIso) ?? null,
+    submittedAtDisplay: formatIsoTimestampDisplay(submittedRaw) ?? '-',
+    creditedAtDisplay: formatIsoTimestampDisplay(creditedRaw) ?? null,
   }
 }
 
@@ -680,8 +692,9 @@ export function parseFirstFundWalletSnapshot(raw: unknown): SafeFirstFundWalletS
 
   let latestTransfer: SafeTransferRecordView | null = null
   if (parsed.data.latestTransfer) {
-    latestTransfer = toSafeTransferRecordView(parsed.data.latestTransfer)
-    if (!latestTransfer) return null
+    const converted = toSafeTransferRecordView(parsed.data.latestTransfer)
+    if (converted === null) return null
+    latestTransfer = converted === 'closed_terminal' ? null : converted
   }
 
   const beneficiary = parsed.data.beneficiaryAccount
@@ -717,7 +730,7 @@ export function parseTransferSubmitResponse(raw: unknown): {
   if (!parsed.success) return null
 
   const transfer = toSafeTransferRecordView(parsed.data.transfer)
-  if (!transfer) return null
+  if (!transfer || transfer === 'closed_terminal') return null
 
   let wallet: {
     readonly currency: WalletCurrency
