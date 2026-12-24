@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| D4-07-GOOGLE-VISION-OCR | P0 | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
 | LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
 | LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
@@ -132,7 +133,6 @@
 | TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
 | TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING | P0 | Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence | apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | P0 | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | ADMIN:/team/member-offboard (#127) and ADMIN:/team/roles-invite (#128) run against real Postgres membership, member_invite, inquiry, task, and session tables with optimistic locking and RLS isolation |
-| TRACK2-TEAM-USER-ACCOUNT-TABLE | P0 | Fix team SSR queries to join real user_account table instead of nonexistent app_user | roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification |
 
 ### 恢复指令
 

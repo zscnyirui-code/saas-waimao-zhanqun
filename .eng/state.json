@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "8a48a5e2061a7f4d1ef22ecca796788e297c475563f77eae81e2ea5829d93474",
+  "head": "1fc0f692615d3e763029aa5c754b2b27f1b68127e5cb161c1d71b6067b830e11",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12378,
+  "seq": 12382,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56431,6 +56431,28 @@
       "title": "锁定店主改名与管理员修文后销售所见仍对应同一回复模板",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D4-07-GOOGLE-VISION-OCR": {
+      "accept": "D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T04:54:31.844Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-07-GOOGLE-VISION-OCR",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:d4vision",
+          "text": "Replaced tesseract.js with Google Cloud Vision REST API (DOCUMENT_TEXT_DETECTION) using GOOGLE_VISION_API_KEY wired from secrets.google_vision_api_key in infra/deploy/run-admin.mjs; added migration 1180 for CARD_OCR source enum on company & contact; enforced HMAC-verified CARD_OCR provenance and manual-entry fallback when unconfigured or unavailable.",
+          "ts": "2026-12-24T04:54:32.211Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance",
+      "updated_at": "2026-12-24T04:54:32.211Z"
+    },
     "D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "完整迁移合成库与真实 GET 续页：改派后按新归属分页、角色变更即时拒绝并可恢复、同用户切租户只返回当前可见数据；无读写副作用。",
       "attempts": 0,
@@ -79813,6 +79835,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "WALLET-SANDBOX-TOPUP": {
+      "accept": "With payment_sandbox_enabled on the server, an independent retest tops up a wallet once per confirmation; with it off, online top-up answers 503",
+      "attempts": 0,
+      "created_at": "2026-12-24T04:54:36.844Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WALLET-SANDBOX-TOPUP",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Sandbox only: no payment company is connected and no money is collected. Built for independent retest; nothing is marked as passed here.",
+          "ts": "2026-12-24T04:54:37.184Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet top-up through a clearly labelled sandbox payment, off by default",
+      "updated_at": "2026-12-24T04:54:37.184Z"
     },
     "WWW-DRAWER-BREAKPOINT": {
       "accept": "仅现有 WwwMobileDrawer：开着的手机抽屉进入与 lg:hidden 一致的桌面断点时正常关闭，恢复桌面键盘操作，aria-expanded 同步；窄屏内调整不误关，回窄屏不自开且可再打开。保留中英文路由、原生 Esc/遮罩/按钮、无障碍语义和 #796 冻结验收。不请求账号、外部服务或真实业务，云端合成浏览器先验证切换问题。",
