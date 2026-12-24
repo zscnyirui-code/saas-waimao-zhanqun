@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INVITE-MAIL-PROVIDER-ID",
+      "title": "Invitation mails keep the provider's message id",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Invite and resend each leave one transactional_mail row with the provider id; other tenants read none"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INVITE-MAIL-PROVIDER-ID",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INVITE-MAIL-PROVIDER-ID",
+      "title": "Invitation mails keep the provider's message id",
+      "summary": "Invitation mail results are stored with the provider id"
+    }
+  ]
+}
