@@ -1,6 +1,6 @@
 // ADMIN:/site/pages/live (#120): the list shows the addresses of the release that is live, and says so when there is none.
 // Real migrations, the `admin` entry role, the real publish handler and a real static storefront root.
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Db } from '@platform/db'
@@ -87,7 +87,11 @@ describe('#120 live page addresses', () => {
     expect(after.overview.liveVersion).toEqual({ state: 'connected', value: 1 })
     expect(after.pages.map((p) => p.publishStatus)).toEqual(['published'])
     expect(after.livePages?.map((p) => p.url)).toContain('https://acme.sites.neutral-host.test/')
-    expect(after.livePages?.map((p) => p.path)).toEqual(expect.arrayContaining(['/']))
+    expect(after.livePages?.map((p) => p.path)).toEqual(expect.arrayContaining(['/', '/privacy', '/terms']))
+    // the releases console publish writes the public files, so those addresses have something to serve
+    const files = (await readdir(staticRoot, { recursive: true })).map((f) => f.split(path.sep).join('/'))
+    const home = files.find((f) => /releases\/[^/]+\/[^/]+\/index\.html$/.test(f))
+    expect(await readFile(path.join(staticRoot, String(home)), 'utf8')).toContain('<html')
 
     const other = await inventory('other')
     expect(other.livePages).toEqual([])
