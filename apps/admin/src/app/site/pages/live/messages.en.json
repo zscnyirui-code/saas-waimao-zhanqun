@@ -182,5 +182,10 @@
     "consentEnforced": "Prior-consent gating linked and active",
     "consentStandby": "Consent banner on standby (no third-party tracker configured)",
     "consentRuleStatement": "Enforcement rule: Third-party analytics scripts are never loaded when visitors reject optional tracking, and only initialize after explicit buyer consent."
+  },
+  "liveAddresses": {
+    "title": "Live on your site now",
+    "none": "Nothing is published yet, so buyers cannot open any page.",
+    "publish": "Publish your site"
   }
 }
