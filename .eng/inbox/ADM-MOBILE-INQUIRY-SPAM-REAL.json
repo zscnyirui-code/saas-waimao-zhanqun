@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MOBILE-INQUIRY-SPAM-REAL",
+      "title": "Mark as spam and export work on the mobile inquiry page",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "On a phone Quick menu Mark as spam holds after a reload with an audit row; Export inquiries opens the secure export"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-INQUIRY-SPAM-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MOBILE-INQUIRY-SPAM-REAL",
+      "title": "Mark as spam and export work on the mobile inquiry page",
+      "summary": "Mobile inquiry spam and export actions are connected"
+    }
+  ]
+}

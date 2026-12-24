@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AI-CONSENT-MOBILE-REAL",
+      "title": "The AI consent page is readable on a phone",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H4",
+      "deps": [],
+      "accept": "At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CONSENT-MOBILE-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-AI-CONSENT-MOBILE-REAL",
+      "title": "The AI consent page is readable on a phone",
+      "summary": "Consent page header wraps on a phone"
+    }
+  ]
+}

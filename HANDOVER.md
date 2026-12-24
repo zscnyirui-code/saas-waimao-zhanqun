@@ -125,6 +125,7 @@
 |---|---|---|---|
 | ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
 | ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
+| ADM-ANALYTICS-FIGURES-REAL | P0 | Analytics figures match stored records for the chosen period | Figures equal stored page views, inquiries, quotes and deals for 7/30/90 days; tenants isolated |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-ASSET-LIBRARY-REAL | P0 | The asset library lists, previews and keeps uploaded files | /assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | P0 | Audit export downloads and ownership can be transferred | Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait |
@@ -132,7 +133,6 @@
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | P0 | Stop switch, marketing grants and fact rejection work on stored records | Pausing and resuming automation, signing and revoking the FAQ grant and rejecting a draft fact each survive a reload, are refused for a role without the right and never affect another workspace |
 | ADM-BANK-TRANSFER-REQUEST-REAL | P0 | Bank transfer payment requests can be created from a sent quote | Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used |
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | P0 | Campaigns and content hub fit a phone screen | At 390 px neither page scrolls sideways after an article is split into posts or a campaign is created; only the campaign table scrolls inside its own box |
-| ADM-CONTENT-BRAND-PERSIST-REAL | P0 | Brand profile and brand archive saves persist | Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing |
 
 ### 恢复指令
 
