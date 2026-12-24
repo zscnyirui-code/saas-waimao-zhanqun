@@ -95,6 +95,8 @@
   "grantsSection": {
     "title": "常设自动化授权清单",
     "subtitle": "每份常设授权均明确限定业务范围、目标渠道、频次与月度预算上限及到期日，支持到期续签与随时二次验证撤销。",
+    "signElsewhere": "要授权社媒常见问题自动回复，请在社媒收件箱里开启。",
+    "signElsewhereLink": "打开社媒收件箱",
     "signNewCta": "签署新常设授权",
     "tableCaption": "工作区已登记的常设自动化授权清单",
     "columns": {
@@ -147,7 +149,7 @@
     "title": "询盘首封自动回复撤销时间窗核对",
     "subtitle": "新询盘触发首封自动回执后先进入缓冲时间窗，业务负责人可在时间窗内核对摘要并一键撤回转为人工草稿。",
     "policyEnabledBadge": "撤回缓冲窗已启用 · {minutes} 分钟",
-    "policyDisabledBadge": "首封自动回执已暂停",
+    "policyDisabledBadge": "当前没有运行首封自动回复",
     "remainingWindowText": "可撤回倒计时：{minutes} 分 {seconds} 秒",
     "windowClosedText": "缓冲窗已结束 · 已对外发出",
     "withdrawnText": "已撤回 · 已转为人工收件箱草稿",

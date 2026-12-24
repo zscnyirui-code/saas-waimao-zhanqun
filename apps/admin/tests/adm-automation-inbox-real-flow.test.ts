@@ -1,5 +1,5 @@
-// Page item #11 /automation/approvals: a real pending item is decided once, by a permitted member of that workspace only.
-// Real handlers, migrations and `admin` database entry.
+// Page items #11 /automation/approvals and #49 /marketing/grants/workbench: a real pending item is decided once, a revoked
+// authorization stops the automation. Real handlers, migrations and `admin` database entry.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -14,7 +14,7 @@ import { GET as grants } from '@/app/api/merchant/automation/grants/route'
 import { POST as decide } from '@/app/api/merchant/workflows/approvals/[approvalId]/route'
 import { GET as queue } from '@/app/api/merchant/workflows/runs/route'
 import { parseApprovalsWorkspacePayload } from '@/app/automation/approvals/automation-approvals-model'
-import { resolveWorkflowsSnapshotFromHttp } from '@/app/marketing/grants/workbench/automation-grants-model'
+import { resolveGrantsSnapshotFromHttp, resolveWorkflowsSnapshotFromHttp } from '@/app/marketing/grants/workbench/automation-grants-model'
 import { executeF5InteractionAction } from '@/server/f5-interactions-pg'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -28,6 +28,8 @@ describe('#11 / #49 approvals and standing grants', () => {
   const post = (url: string, body: unknown, origin = ORIGIN) =>
     new Request(`${ORIGIN}${url}`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   const approval = (id: string, body: unknown) => decide(post(`/api/merchant/workflows/approvals/${id}`, body), { params: Promise.resolve({ approvalId: id }) })
+  const revokeGrant = (id: string) =>
+    revoke(post(`/api/merchant/automation/grants/${id}/revoke`, { stepUpCode: '' }), { params: Promise.resolve({ grantId: id }) })
   const pending = async () => resolveWorkflowsSnapshotFromHttp(200, await (await queue()).json()).approvals
   const sql = <R = Record<string, unknown>>(text: string, values: unknown[] = []) =>
     tdb.admin.transaction(async (tx) => {
@@ -125,5 +127,46 @@ describe('#11 / #49 approvals and standing grants', () => {
     expect((await approval(id, { decision: 'REJECT', reason: 'too late' })).status).toBe(409)
     expect(await sql('SELECT status FROM workflow_run')).toEqual([{ status: 'RUNNING' }])
     expect(await sql('SELECT status, decided_by::text AS by FROM approval_request')).toEqual([{ status: 'APPROVED', by: boss.userId }])
+  })
+
+  it('revoking the FAQ grant stops auto-approval, including replies not yet delivered', async () => {
+    as('boss')
+    await inbox({ action: 'update_autoreply_grant', standingGrantActive: 'true' })
+    await inbox({ action: 'create_rule', ruleName: 'Warranty', keywordPattern: 'warranty', actionKind: 'AUTO_REPLY_FAQ', replyTemplate: 'Two years.' })
+    const queued = await comment()
+    expect(queued.status).toBe('APPROVED')
+
+    const load = async () => resolveGrantsSnapshotFromHttp(200, await (await grants()).json())
+    const before = await load()
+    expect(before.grants).toMatchObject([{ scope: 'comment_faq', status: 'active' }])
+    expect([before.signingAvailable, before.stepUpRequired]).toEqual([false, false])
+    const id = before.grants[0]?.id ?? ''
+
+    as('viewer')
+    expect((await revokeGrant(id)).status).toBe(403)
+    as('other')
+    expect((await load()).grants).toEqual([])
+    expect((await revokeGrant(id)).status).toBe(404)
+
+    as('boss')
+    expect((await revokeGrant(id)).status).toBe(200)
+    expect((await revokeGrant(id)).status).toBe(409)
+    expect((await load()).grants).toMatchObject([{ status: 'revoked' }])
+    expect((await comment()).status).toBe('DRAFTED')
+    expect((await pending()).map((a) => a.id)).toContain(queued.interactionId)
+  })
+
+  it('revokes a signed standing grant and leaves it revoked', async () => {
+    const boss = users.boss as { tenantId: string; userId: string }
+    const signed = await sql<{ id: string }>(
+      `INSERT INTO autopilot_grant (tenant_id, action, scope_key, limits, valid_until, signed_by)
+       VALUES ($1, 'site.publish_fact_sync', '*', '{}', now() + interval '30 days', $2) RETURNING id::text AS id`,
+      [boss.tenantId, boss.userId],
+    )
+    const id = signed[0]?.id ?? ''
+    as('boss')
+    expect((await revokeGrant(id)).status).toBe(200)
+    expect((await revokeGrant(id)).status).toBe(409)
+    expect(await sql('SELECT status, revoked_by::text AS by FROM autopilot_grant')).toEqual([{ status: 'REVOKED', by: boss.userId }])
   })
 })

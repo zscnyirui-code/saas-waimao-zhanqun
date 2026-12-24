@@ -95,6 +95,8 @@
   "grantsSection": {
     "title": "Standing Automation Authorizations",
     "subtitle": "Each standing authorization defines an explicit scope, channels, daily frequency cap, monthly budget cap, and expiry date, with step-up verified renewal and revocation.",
+    "signElsewhere": "To authorize FAQ auto-replies to social comments, turn it on in the social inbox.",
+    "signElsewhereLink": "Open social inbox",
     "signNewCta": "Sign New Authorization",
     "tableCaption": "Registered workspace standing automation authorizations",
     "columns": {
@@ -147,7 +149,7 @@
     "title": "Buyer Inquiry First Auto-Reply Undo Window",
     "subtitle": "Automated first replies to new buyer inquiries pause inside a buffer window before external delivery so operators can inspect and withdraw them in one click.",
     "policyEnabledBadge": "Undo Buffer Active · {minutes} min",
-    "policyDisabledBadge": "First Auto-Reply Paused",
+    "policyDisabledBadge": "Automatic first replies are not running",
     "remainingWindowText": "Undo countdown: {minutes}m {seconds}s",
     "windowClosedText": "Undo window closed · Dispatched",
     "withdrawnText": "Withdrawn · Converted to manual inbox draft",

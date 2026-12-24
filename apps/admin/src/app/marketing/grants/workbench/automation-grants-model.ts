@@ -55,6 +55,8 @@ export interface NormalizedStandingGrant {
   readonly dailyLimit: number
   readonly monthlyBudgetUsd: number
   readonly usedBudgetUsd: number
+  /** Replaces the numeric caps when the stored authorization has none of them. */
+  readonly capsNote: string | null
   readonly signerName: string
   readonly signerShortRef: string
   readonly signedAtIso: string | null
@@ -97,6 +99,8 @@ export interface NormalizedGrantsSnapshot {
   readonly grants: readonly NormalizedStandingGrant[]
   readonly autonomy: NormalizedAutonomyUpgradeEvaluation
   readonly firstReplyPolicy: NormalizedFirstReplyWindowPolicy
+  readonly signingAvailable: boolean
+  readonly stepUpRequired: boolean
 }
 
 export interface NormalizedWorkflowRun {
@@ -404,6 +408,7 @@ export function normalizeStandingGrantRow(raw: unknown, index: number, nowMs: nu
     dailyLimit,
     monthlyBudgetUsd,
     usedBudgetUsd,
+    capsNote: typeof raw.capsNote === 'string' && raw.capsNote.trim() ? sanitizeText(raw.capsNote, '', 'REF', 200) : null,
     signerName,
     signerShortRef: toShortAutomationRef(signerRawId, 'ACT'),
     signedAtIso,
@@ -473,6 +478,8 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
       grants: [],
       autonomy: DEFAULT_AUTONOMY,
       firstReplyPolicy: { enabled: false, windowMinutes: 15, items: [] },
+      signingAvailable: false,
+      stepUpRequired: true,
     }
   }
   if (httpStatus < 200 || httpStatus >= 300 || !isRecord(payload)) {
@@ -482,6 +489,8 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
       grants: [],
       autonomy: DEFAULT_AUTONOMY,
       firstReplyPolicy: { enabled: false, windowMinutes: 15, items: [] },
+      signingAvailable: false,
+      stepUpRequired: true,
     }
   }
 
@@ -510,6 +519,8 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
     grants,
     autonomy,
     firstReplyPolicy,
+    signingAvailable: payload.signingAvailable !== false,
+    stepUpRequired: payload.stepUpRequired !== false,
   }
 }
 
@@ -527,7 +538,7 @@ export function resolveWorkflowsSnapshotFromHttp(httpStatus: number, payload: un
     const entry = rawRuns[i]
     if (!isRecord(entry)) continue
     const id = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `run-${String(i + 1)}`
-    const statusRaw = entry.status
+    const statusRaw = typeof entry.status === 'string' ? entry.status.toLowerCase() : ''
     const status: WorkflowRunStatus =
       statusRaw === 'running' || statusRaw === 'awaiting_approval' || statusRaw === 'paused' || statusRaw === 'failed' || statusRaw === 'completed'
         ? statusRaw

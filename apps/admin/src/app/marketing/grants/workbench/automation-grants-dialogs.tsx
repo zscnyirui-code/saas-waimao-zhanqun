@@ -632,6 +632,8 @@ export interface GrantRevokeStepUpDialogProps {
   readonly onClose: () => void
   readonly onClearServerError: () => void
   readonly onConfirmRevoke: (grantId: string, stepUpCode: string) => Promise<void>
+  /** false for an account without two-factor: there is no code to ask for */
+  readonly codeRequired?: boolean
 }
 
 export function GrantRevokeStepUpDialog({
@@ -646,6 +648,7 @@ export function GrantRevokeStepUpDialog({
   onClose,
   onClearServerError,
   onConfirmRevoke,
+  codeRequired = true,
 }: GrantRevokeStepUpDialogProps) {
   const uid = useId()
   const titleId = `grant-revoke-title-${uid}`
@@ -745,7 +748,7 @@ export function GrantRevokeStepUpDialog({
     event.preventDefault()
     if (!grant || busy || locked) return
 
-    const validation = validateSixDigitStepUpCode(codeValue)
+    const validation = codeRequired ? validateSixDigitStepUpCode(codeValue) : ({ ok: true, code: '' } as const)
     if (!validation.ok) {
       setLocalErrorKey(validation.code)
       inputRef.current?.focus()
@@ -821,48 +824,51 @@ export function GrantRevokeStepUpDialog({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <dt className="text-ink-muted">{revokeCopy.summaryLimitsLabel}</dt>
                   <dd className="text-ink">
-                    {applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} · {formatUsdAmount(grant.monthlyBudgetUsd, locale)}
+                    {grant.capsNote ??
+                      `${applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} · ${formatUsdAmount(grant.monthlyBudgetUsd, locale)}`}
                   </dd>
                 </div>
               </dl>
             ) : null}
 
-            <div className="space-y-1.5">
-              <label htmlFor={inputId} className="block type-body-strong text-ink">
-                {revokeCopy.stepUpLabel}
-              </label>
-              <p id={hintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {revokeCopy.stepUpHint}
-              </p>
-              <input
-                ref={inputRef}
-                id={inputId}
-                name="revokeStepUpCode"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                pattern="\d{6}"
-                maxLength={6}
-                required
-                disabled={busy || locked}
-                placeholder={revokeCopy.stepUpPlaceholder}
-                value={codeValue}
-                aria-invalid={hasCodeError ? 'true' : 'false'}
-                aria-describedby={hasCodeError ? `${hintId} ${errId}` : hintId}
-                onChange={(e) => {
-                  setCodeValue(e.target.value)
-                  if (localErrorKey) setLocalErrorKey(null)
-                  if (serverError) onClearServerError()
-                }}
-                className={cn(
-                  'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
-                  hasCodeError ? 'border-danger' : 'border-line-strong',
-                )}
-              />
-            </div>
+            {codeRequired ? (
+              <div className="space-y-1.5">
+                <label htmlFor={inputId} className="block type-body-strong text-ink">
+                  {revokeCopy.stepUpLabel}
+                </label>
+                <p id={hintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {revokeCopy.stepUpHint}
+                </p>
+                <input
+                  ref={inputRef}
+                  id={inputId}
+                  name="revokeStepUpCode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  disabled={busy || locked}
+                  placeholder={revokeCopy.stepUpPlaceholder}
+                  value={codeValue}
+                  aria-invalid={hasCodeError ? 'true' : 'false'}
+                  aria-describedby={hasCodeError ? `${hintId} ${errId}` : hintId}
+                  onChange={(e) => {
+                    setCodeValue(e.target.value)
+                    if (localErrorKey) setLocalErrorKey(null)
+                    if (serverError) onClearServerError()
+                  }}
+                  className={cn(
+                    'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
+                    hasCodeError ? 'border-danger' : 'border-line-strong',
+                  )}
+                />
+              </div>
+            ) : null}
 
             {localErrorKey ? (
               <p id={errId} role="alert" className="type-caption font-medium text-danger [overflow-wrap:anywhere]">
