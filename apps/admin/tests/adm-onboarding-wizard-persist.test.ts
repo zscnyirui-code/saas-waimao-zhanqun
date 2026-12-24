@@ -69,6 +69,12 @@ describe('#66 onboarding wizard persistence', () => {
     expect(saved.sources.map((s) => s.url)).toEqual(['https://old.acme.example'])
     expect(saved.pages).toEqual(expect.arrayContaining(['/', '/company', '/contact']))
 
+    const shown = renderToStaticMarkup(h(OnboardingWizard, { locale: 'en', saved, step: 'generate' }))
+    expect(shown).toContain('data-onboarding-status="draft-ready"')
+    // the starter home page that sign-up creates is not a generated draft
+    const untouched = { ...saved, pages: ['/'], session: null }
+    expect(renderToStaticMarkup(h(OnboardingWizard, { locale: 'en', saved: untouched, step: 'generate' }))).not.toContain('draft-ready')
+
     // no industry chosen yet, so a fresh visit resumes there
     expect(renderToStaticMarkup(h(OnboardingWizard, { locale: 'en', saved }))).toContain('data-onboarding-step="industry"')
 

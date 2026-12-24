@@ -708,7 +708,8 @@ export function OnboardingWizard({
                 locale={uiLanguage}
                 profile={resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(selectedTheme)]}
                 pages={store.pages}
-                onGenerated={store.setPages}
+                generated={store.generated}
+                onGenerated={store.showDraft}
               />
             ) : (
               <>

@@ -40,6 +40,8 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
   const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
   const [theme, setTheme] = useState(saved?.theme ?? null)
+  // sign-up leaves a starter home page, so a stored page alone does not mean this step was done
+  const [generated, setGenerated] = useState(saved?.session?.completedSteps.includes('PREVIEW') ?? false)
   const [busy, setBusy] = useState(false)
   const [uploadFailed, setUploadFailed] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -58,7 +60,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     upload: sources.length > 0,
     capture: (saved?.confirmedFacts ?? 0) > 0,
     theme: theme !== null,
-    generate: pages.length > 0,
+    generate: generated,
     launch: completed.includes('PUBLISH'),
   }
 
@@ -75,7 +77,11 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     initialSession: (saved?.session ?? null) as OnboardingSessionSnapshot | null,
     sources,
     pages,
-    setPages,
+    generated,
+    showDraft(next: readonly string[]) {
+      setPages(next)
+      setGenerated(true)
+    },
     done,
     busy,
     uploadFailed,
@@ -216,11 +222,13 @@ export function SavedDraft({
   locale,
   profile,
   pages,
+  generated,
   onGenerated,
 }: {
   readonly locale: Locale
   readonly profile: StyleSchemeProfile | undefined
   readonly pages: readonly string[]
+  readonly generated: boolean
   readonly onGenerated: (pages: readonly string[]) => void
 }) {
   const t = copyFor(locale).saved
@@ -229,6 +237,8 @@ export function SavedDraft({
   async function generate() {
     if (!profile) return
     setState('busy')
+    // saving the style first creates the progress record that generation then marks as done
+    if (!(await post('/api/onboarding/wizard', { theme: profile.themeSlug }))) return setState('error')
     const res = await post('/api/onboarding/generate', {
       scheme: profile.scheme,
       theme: profile.themeSlug,
@@ -243,7 +253,7 @@ export function SavedDraft({
 
   return (
     <div className="space-y-3">
-      {pages.length > 0 ? (
+      {generated ? (
         <div data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
           <p>{t.generated}</p>
           <p className="mt-1 break-all">
@@ -258,9 +268,9 @@ export function SavedDraft({
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" data-onboarding-action="start-draft" className="min-h-11" disabled={state === 'busy'} onClick={() => void generate()}>
-          {state === 'busy' ? t.generating : pages.length > 0 ? t.regenerate : t.generate}
+          {state === 'busy' ? t.generating : generated ? t.regenerate : t.generate}
         </Button>
-        {pages.length > 0 ? (
+        {generated ? (
           <Button asChild variant="outline" className="min-h-11">
             <Link href="/editor">{t.openEditor}</Link>
           </Button>
