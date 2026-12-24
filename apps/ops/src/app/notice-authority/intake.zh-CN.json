@@ -1,0 +1,44 @@
+{
+  "saving": "正在保存…",
+  "failed": "操作未完成。请检查必填项后重试。",
+  "forbidden": "你的账号无权执行此操作。",
+  "newNotice": "登记通知",
+  "registerNotice": "登记通知",
+  "category": "主张类型",
+  "tenant": "商户",
+  "noTenant": "未指定",
+  "reporterName": "发件人姓名（选填）",
+  "reporterEmail": "发件人邮箱（选填）",
+  "targetUrl": "被投诉页面（网址）",
+  "description": "通知内容",
+  "reason": "内部理由（至少 4 个字）",
+  "newLetter": "登记来函",
+  "registerLetter": "登记来函",
+  "authority": "来函机构",
+  "jurisdiction": "国家代码（2 个字母）",
+  "requestType": "要求事项",
+  "receivedVia": "收件方式",
+  "referenceNo": "对方文号",
+  "dueDate": "答复期限（选填）",
+  "summary": "来函要点",
+  "gag": "要求不得告知商户",
+  "categories": {
+    "COPYRIGHT": "版权",
+    "TRADEMARK": "商标",
+    "COUNTERFEIT": "仿冒商品",
+    "IMPERSONATION": "冒充他人"
+  },
+  "types": {
+    "DATA_DISCLOSURE": "提供数据",
+    "CONTENT_REMOVAL": "删除内容",
+    "DATA_PRESERVATION": "保全数据",
+    "OTHER": "其他"
+  },
+  "channels": {
+    "EMAIL": "邮件",
+    "POST": "邮寄",
+    "PORTAL": "门户",
+    "IN_PERSON": "当面",
+    "OTHER": "其他"
+  }
+}
