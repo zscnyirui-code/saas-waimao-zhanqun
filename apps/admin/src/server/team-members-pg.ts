@@ -697,6 +697,8 @@ export type CreateInvitationOutcome =
       readonly ok: true
       readonly status: 200 | 201
       readonly emailConfigured: boolean
+      readonly inviteUrl: string | null
+      readonly dbRole: AssignableInviteRole
       readonly invitation: TeamInvitationInput
     }
   | { readonly ok: false; readonly status: 400 | 403 | 409; readonly code: string }
@@ -774,12 +776,15 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
     }
 
     const issued = await issueMemberInviteInTx(tx, { email: rawEmail, role: mappedRole })
-    const manualInviteUrl = !emailConfigured && issued.token ? `/invite/${issued.token}` : null
+    const inviteUrl = issued.token ? `/invite/${issued.token}` : null
+    const manualInviteUrl = !emailConfigured ? inviteUrl : null
 
     return {
       ok: true,
       status: issued.created ? 201 : 200,
       emailConfigured,
+      inviteUrl,
+      dbRole: issued.invite.role,
       invitation: {
         id: issued.invite.id,
         email: issued.invite.email,
@@ -798,7 +803,13 @@ export async function resendTeamInvitationInDb(
   session: AdminSession,
   invitationId: string,
 ): Promise<
-  | { readonly ok: true; readonly emailConfigured: boolean; readonly invitation: TeamInvitationInput }
+  | {
+      readonly ok: true
+      readonly emailConfigured: boolean
+      readonly inviteUrl: string
+      readonly dbRole: AssignableInviteRole
+      readonly invitation: TeamInvitationInput
+    }
   | { readonly ok: false; readonly status: 403 | 404 | 409; readonly code: string }
 > {
   if (!isValidUuid(invitationId)) {
@@ -889,6 +900,8 @@ export async function resendTeamInvitationInDb(
     return {
       ok: true,
       emailConfigured,
+      inviteUrl: `/invite/${token}`,
+      dbRole: created.role,
       invitation: {
         id: created.id,
         email: created.email,
