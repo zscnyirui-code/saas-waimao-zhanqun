@@ -24,7 +24,7 @@ export type TradeTermsLoadState =
 export type TradeTermsSaveFeedbackState =
   | { readonly status: 'idle' }
   | { readonly status: 'saving' }
-  | { readonly status: 'saved'; readonly incotermsSynced: boolean }
+  | { readonly status: 'saved'; readonly incotermsSynced: boolean; readonly draftFacts?: boolean }
   | { readonly status: 'conflict' }
   | { readonly status: 'failed'; readonly errorKind: CompanyHttpErrorKind }
 
@@ -204,7 +204,13 @@ export function TradeTermsSection({
               role="status"
               className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 text-sm font-medium text-ok"
             >
-              {saveState.incotermsSynced ? copy.tradeTerms.savedStatus : copy.tradeTerms.savedPaymentOnlyStatus}
+              {saveState.draftFacts
+                ? saveState.incotermsSynced
+                  ? copy.tradeTerms.savedDraftFactsStatus
+                  : copy.tradeTerms.savedDraftFactsNoIncotermsStatus
+                : saveState.incotermsSynced
+                  ? copy.tradeTerms.savedStatus
+                  : copy.tradeTerms.savedPaymentOnlyStatus}
             </div>
           ) : null}
 

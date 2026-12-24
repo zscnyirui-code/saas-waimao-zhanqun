@@ -16,5 +16,9 @@
   "submitAction": "确认保存发布草稿",
   "savedStatus": "已保存手机简易发布草稿（本地预览态，未触发对外自动发布）。",
   "openEditor": "打开简易编辑器",
-  "openSeo": "检查 SEO 体检"
+  "openSeo": "检查 SEO 体检",
+  "linkTitle": "发布网站",
+  "linkBody": "首页区块、预览与发布请在编辑器中完成。",
+  "productListLabel": "您的商品",
+  "productStatus": { "ACTIVE": "在售", "DRAFT": "草稿", "DISCONTINUED": "已停产" }
 }

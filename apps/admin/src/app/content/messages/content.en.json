@@ -34,5 +34,9 @@
     "body": "An unexpected error occurred while loading this page. Retry below or return to the dashboard.",
     "retry": "Retry",
     "backHome": "Back to Home"
-  }
+  },
+  "countsSubtitle": "Central entry to your product catalog, brand theme profile, media assets, and visual page editor.",
+  "countsNotice": "Totals stored in this workspace: all products, confirmed company facts, all assets, and all site pages.",
+  "totalLabel": "Total",
+  "unavailableBadge": "Not available"
 }

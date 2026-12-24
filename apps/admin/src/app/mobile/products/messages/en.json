@@ -16,5 +16,9 @@
   "submitAction": "Confirm & Save Publish Draft",
   "savedStatus": "Mobile simple publish draft saved locally (preview only; nothing published automatically).",
   "openEditor": "Open Simple Editor",
-  "openSeo": "Check SEO Health"
+  "openSeo": "Check SEO Health",
+  "linkTitle": "Publish your site",
+  "linkBody": "Homepage sections, preview and publishing are handled in the editor.",
+  "productListLabel": "Your products",
+  "productStatus": { "ACTIVE": "Active", "DRAFT": "Draft", "DISCONTINUED": "Discontinued" }
 }

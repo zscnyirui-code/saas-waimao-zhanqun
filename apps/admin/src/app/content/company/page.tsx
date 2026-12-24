@@ -24,7 +24,7 @@ export default async function ContentCompanyStoryTradeTermsPage() {
 
   return (
     <AppShell current="/content" title={copy.pageTitle}>
-      <CompanyStoryTradeTermsWorkbench key={scopeKey} locale={uiLocale} />
+      <CompanyStoryTradeTermsWorkbench key={scopeKey} locale={uiLocale} saveTermsAsFacts={Boolean(process.env.DATABASE_URL?.trim())} />
     </AppShell>
   )
 }

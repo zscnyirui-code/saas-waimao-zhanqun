@@ -11,6 +11,7 @@ import {
   extractConfirmedCompanyCertifications,
   type Incoterm2020Code,
   isStoryDraftDirty,
+  MOQ_UNIT_OPTIONS,
   type MoqUnitOption,
   mergeStoryDraftOntoLatestBaseline,
   parseIncotermsSnapshotResponse,
@@ -30,14 +31,17 @@ import {
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { type NumericFactsLoadState, NumericFactsSyncSection, type PendingSyncLoadState } from './numeric-facts-sync-section'
+import { fetchStoredTerms, saveTermFacts } from './stored-terms'
 import { type StoryBaselineLoadState, StoryBaselineSection, type StorySaveFeedbackState } from './story-baseline-section'
 import { type CustomPaymentErrorCode, type TradeTermsLoadState, type TradeTermsSaveFeedbackState, TradeTermsSection } from './trade-terms-section'
 
 export interface CompanyStoryTradeTermsWorkbenchProps {
   readonly locale: CompanyWorkbenchLocale
+  /** Store the reference MOQ and lead time as draft company facts and show the stored values. */
+  readonly saveTermsAsFacts?: boolean
 }
 
-export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTermsWorkbenchProps) {
+export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = false }: CompanyStoryTradeTermsWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const mountedRef = useRef<boolean>(true)
@@ -137,6 +141,21 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
       }
     }
   }, [])
+
+  // Fields the member has already typed in are never overwritten by the stored values.
+  const editedTermsRef = useRef({ moq: false, leadTime: false })
+  useEffect(() => {
+    if (!saveTermsAsFacts) return
+    void fetchStoredTerms().then((stored) => {
+      const { moq, lead_time_days: lead } = stored ?? {}
+      if (moq && !editedTermsRef.current.moq) {
+        setMoqText(String(moq.n))
+        const unit = MOQ_UNIT_OPTIONS.find((option) => option === moq.unit)
+        if (unit) setMoqUnit(unit)
+      }
+      if (lead && !editedTermsRef.current.leadTime) setLeadTimeDaysText(String(lead.n))
+    })
+  }, [saveTermsAsFacts])
 
   const loadTradeTerms = useCallback(async (keepMounted = false) => {
     const seq = ++tradeReqSeqRef.current
@@ -376,6 +395,7 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
   }
 
   const handleChangeMoqText = (val: string) => {
+    editedTermsRef.current.moq = true
     setMoqText(val)
     setTradeFieldErrors((prev) => {
       if (!prev.moq) return prev
@@ -385,6 +405,7 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
   }
 
   const handleChangeLeadTimeDays = (val: string) => {
+    editedTermsRef.current.leadTime = true
     setLeadTimeDaysText(val)
     setTradeFieldErrors((prev) => {
       if (!prev.leadTimeDays) return prev
@@ -504,6 +525,18 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
             incotermsSynced = true
           }
         }
+      }
+
+      if (saveTermsAsFacts) {
+        const facts = await saveTermFacts([
+          { key: 'moq', n: validation.normalized.moq, unit: validation.normalized.moqUnit },
+          { key: 'lead_time_days', n: validation.normalized.leadTimeDays, unit: 'days' },
+        ])
+        if (!mountedRef.current) return
+        setTradeSaveState(
+          facts.ok ? { status: 'saved', incotermsSynced, draftFacts: facts.hasDraft } : { status: 'failed', errorKind: classifyCompanyHttpError(facts.status) },
+        )
+        return
       }
 
       if (!mountedRef.current) return

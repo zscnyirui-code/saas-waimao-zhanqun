@@ -132,7 +132,9 @@
       "custom_invalid": "Payment method label must be 1 to 128 printable characters.",
       "custom_duplicate": "This payment method is already included.",
       "custom_limit": "Maximum of 32 payment methods reached."
-    }
+    },
+    "savedDraftFactsStatus": "Payment methods and Incoterms saved. MOQ and lead time are saved as draft facts; confirm them in the fact ledger before public use.",
+    "savedDraftFactsNoIncotermsStatus": "Payment methods saved; Incoterms were not saved. MOQ and lead time are saved as draft facts; confirm them in the fact ledger before public use."
   },
   "numericFacts": {
     "heading": "Confirmed Company Numeric Facts & Certifications",

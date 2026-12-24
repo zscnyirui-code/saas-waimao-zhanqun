@@ -132,7 +132,9 @@
       "custom_invalid": "收款方式名称不能超过 128 个字符或包含控制字符。",
       "custom_duplicate": "该收款方式已在列表中，无需重复添加。",
       "custom_limit": "收款方式总数已达 32 项上限。"
-    }
+    },
+    "savedDraftFactsStatus": "付款方式与贸易术语已保存。起订量与交期已存为待确认事实，请在事实台账中确认后才会对外使用。",
+    "savedDraftFactsNoIncotermsStatus": "付款方式已保存，贸易术语未保存。起订量与交期已存为待确认事实，请在事实台账中确认后才会对外使用。"
   },
   "numericFacts": {
     "heading": "已确认企业数字事实与资质认证",
