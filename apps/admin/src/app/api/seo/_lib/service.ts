@@ -332,6 +332,8 @@ export async function updatePageSeoMeta(db: Db, session: AdminSession, pageId: s
     if (!isRecord(entry) || !isRecord(entry.root) || !isRecord(entry.root.props)) throw new SeoMetaRejected('NO_PAGE_IN_LANGUAGE')
 
     const props: Record<string, unknown> = { ...entry.root.props, title: input.title, description: input.description }
+    // 空描述不入库：存 '' 会盖掉站点默认描述
+    if (input.description === '') delete props.description
     if (input.noindex !== undefined) props.noindex = input.noindex
     const noindex = props.noindex === true
     // 页面结构里没有 canonical 和 robots 的位置：本来就成立的值照收，存不下的明确拒绝

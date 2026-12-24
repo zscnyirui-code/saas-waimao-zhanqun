@@ -123,7 +123,10 @@ export function normalizeStoredPage<T>(page: T): T {
   if (!isPlainRecord(rest.root) || !isPlainRecord(rest.root.props) || !isPlainRecord(seo)) return rest as T
   const props = { ...rest.root.props }
   for (const key of ['title', 'description', 'noindex'] as const) {
-    if (seo[key] !== undefined && pageRootSchema.shape.props.shape[key].safeParse(seo[key]).success) props[key] = seo[key]
+    const value = seo[key]
+    // 空白等于没填。noindex 只并入 true：旧保存在调用方没传时也写 false，不能让隐藏的页面变成可收录
+    if (value === undefined || (typeof value === 'string' && value.trim() === '') || (key === 'noindex' && value !== true)) continue
+    if (pageRootSchema.shape.props.shape[key].safeParse(value).success) props[key] = value
   }
   return { ...rest, root: { ...rest.root, props } } as T
 }
