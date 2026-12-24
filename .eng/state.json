@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3cacac009f7d8a826b1f397fade0df407bffda855719e746ffe6e3efd90618a8",
+  "head": "f98a26a620a1652c1426379fc727d686e653b19b410066323acdd461df2a5ed3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12426,
+  "seq": 12428,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79804,6 +79804,28 @@
       "status": "ready",
       "title": "Fix team SSR queries to join real user_account table instead of nonexistent app_user",
       "updated_at": "2026-12-23T19:56:20.484Z"
+    },
+    "TRACK3-COMPLIANCE-REGISTRY-LIVE": {
+      "accept": "Real O30/O46 PostgreSQL data renders accurately in workbench; honest empty/errors, never demo or local-only mutation; real readback, unchanged Ops auth; #7 only after exact deployed authenticated live retest",
+      "attempts": 0,
+      "created_at": "2026-12-24T09:31:15.347Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-COMPLIANCE-REGISTRY-LIVE",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Held draft for Track 3 #7 only. Actual O30/O46 workbench response parser, real version history and effective map, exact multiple countries and linked retention; actual protected POST append with GET readback before success, unconnected registry sections explicitly unavailable, no sample/local mutation. Isolated migrated database 4 new tests incl mounted real GET/POST/GET and SQL count; 18/18 combined regressions, Ops typecheck pass. Hosted #7 stays FAIL until authorized Ops session and exact merged deployment live retest; no other items or sandbox changes.",
+          "ts": "2026-12-24T09:31:15.739Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 3 #7 real processing registry workbench DTO and persisted readback",
+      "updated_at": "2026-12-24T09:31:15.739Z"
     },
     "TRACK3-OPS-AUDIT-TENANT-READ-CONTRACT": {
       "accept": "Authenticated audit filter after populated SSR, three matching persisted rows beyond 200 newer records with distinct two-plus-one cursor pages; tenant search and tier return matching real row beyond 50 unrelated records. Deploy and independently measure before upgrading delivery gates.",

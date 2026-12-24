@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1847 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1848 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 45 |
+| 就绪（ready） | 46 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 45
+## 就绪（ready）· 46
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -50,6 +50,7 @@
 | TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE | Close Track 2 launch blockers across #098 member invites, #136/#133 metered wallet spend, #065 first-fund, and #138 budget overrun governance | feature | P0 |  | A5 |  |  |  |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | fix | P0 |  | A2 |  |  |  |
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | Fix team SSR queries to join real user_account table instead of nonexistent app_user | fix | P0 |  | A2 |  |  |  |
+| TRACK3-COMPLIANCE-REGISTRY-LIVE | Track 3 #7 real processing registry workbench DTO and persisted readback | fix | P0 |  | I5 |  |  |  |
 | TRACK3-OPS-AUDIT-TENANT-READ-CONTRACT | Fix Track 3 #16 staff audit and #17 tenant directory read contracts | fix | P0 |  |  |  |  |  |
 | TRACK3-OPS-AVAILABILITY-UNKNOWN | Track 3 #14 show unmeasured availability and P0 health honestly | fix | P0 |  |  |  |  |  |
 | TRACK3-OPS-DSAR-REAL-TABLE | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | fix | P0 |  | I5 |  |  |  |
