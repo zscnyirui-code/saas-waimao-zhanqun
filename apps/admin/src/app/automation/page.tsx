@@ -29,7 +29,7 @@ export default async function AutomationCenterPage() {
           <p className="type-body text-ink-muted">{copy.subtitle}</p>
         </header>
 
-        <AutomationKillSwitchCard locale={locale} />
+        <AutomationKillSwitchCard locale={locale} live />
 
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <span className="inline-flex rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{copy.guardrailBadge}</span>

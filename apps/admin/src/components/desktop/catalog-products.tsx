@@ -235,6 +235,7 @@ const LIVE_PRODUCT_COPY = {
     specCopyFailedReceipt: '剪贴板访问受限，未能自动复制；你可直接选中下方已确认规格摘要手动复制。',
     specBlockedReceipt: '当前产品尚无已确认事实参数（或尚未保存入库），已拒绝复制未核实字段。请先前往资料与事实完成人工确认。',
     goToFactsCta: '前往资料与事实核验参数',
+    drawerSubtitle: '参数只能引用已确认的事实。保存后写入本工作区的产品目录。',
     syncPanelTitle: '站点编辑器与发布台同步入口',
     syncPanelHint: '保存产品资料后不会静默改写线上买家站；请前往可视化编辑器编排区块，并在站点发布台执行质检与静态编译上线。',
     syncPanelIncompleteHint: '提示：当前产品尚未绑定已确认事实参数，上线质检门禁将阻断未核实产品公开展示。',
@@ -270,6 +271,7 @@ const LIVE_PRODUCT_COPY = {
     specCopyFailedReceipt: 'Clipboard write was blocked by the browser. Select and copy the confirmed specification summary below.',
     specBlockedReceipt: 'No confirmed fact parameters are bound to this product yet; copying unverified draft fields is blocked.',
     goToFactsCta: 'Confirm specs in Facts & Ledger',
+    drawerSubtitle: 'Parameters may reference confirmed ledger facts only. Saving writes to this workspace catalog.',
     syncPanelTitle: 'Site Editor & Release Console Sync',
     syncPanelHint:
       'Catalog updates never silently mutate your live storefront. Arrange product blocks in Site Editor, then run QA and publish in Release Console.',
@@ -411,6 +413,14 @@ export function ProductsCatalogWorkbench({
     }
     return list
   }, [products, selectedCategories, filter, sortColumn, sortDir])
+
+  // 词条里的占位 0 换成本租户的实际条数（筛选页签与当前视图）
+  const tabCounts: Record<ProductFilterKey, number> = {
+    all: products.length,
+    incomplete: products.filter((item) => item.confirmedFactCount === 0 || item.localesWithCopy.length === 0).length,
+    expiring: products.filter((item) => item.expiredFactCount > 0).length,
+  }
+  const withCount = (label: string, count: number) => label.replace(/\b0\b/, String(count))
 
   const handleSort = (column: ProductSortKey) => {
     if (sortColumn !== column) {
@@ -703,7 +713,7 @@ export function ProductsCatalogWorkbench({
         <SegmentedControl value={filter} onValueChange={(next) => setFilter(next as ProductFilterKey)} aria-label={p.filtersLabel}>
           {PRODUCT_FILTER_KEYS.map((key) => (
             <SegmentedControlItem key={key} value={key}>
-              {p.filterTabs[key]}
+              {withCount(p.filterTabs[key], tabCounts[key])}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -719,7 +729,7 @@ export function ProductsCatalogWorkbench({
           className="w-full sm:w-72"
         />
 
-        <span className="ml-auto type-caption text-ink-muted">{p.summaryTemplate}</span>
+        <span className="ml-auto type-caption text-ink-muted">{withCount(p.summaryTemplate, visibleProducts.length)}</span>
       </div>
 
       {/* D09 主表卡 (8:837) — loading / error / empty-or-rows */}
@@ -917,7 +927,7 @@ export function ProductsCatalogWorkbench({
 
           <SheetHeader className="gap-2">
             <SheetTitle className="type-h2 text-ink">{p.detail.title}</SheetTitle>
-            <SheetDescription className="type-body text-ink-muted">{p.detail.subtitle}</SheetDescription>
+            <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.drawerSubtitle : p.detail.subtitle}</SheetDescription>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {liveEnabled ? (
                 <>

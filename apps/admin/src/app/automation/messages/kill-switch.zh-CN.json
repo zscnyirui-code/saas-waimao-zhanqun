@@ -22,5 +22,17 @@
   "keptNotice": "已取消暂停，全部自动化保持原运行状态，未发出任何写请求。",
   "pausedTitle": "已记录全部自动化暂停回执（本机预览）",
   "pausedHonestNotice": "全局暂停后端接口（PUT /api/automation/pause）待接入，当前为本机操作回执预览，尚未写入生产调度队列。",
-  "resumedNotice": "已退出本机暂停预览，恢复正常运行状态。"
+  "resumedNotice": "已退出本机暂停预览，恢复正常运行状态。",
+  "live": {
+    "subtitle": "一次停止本工作区的社媒自动回复和定时发帖。",
+    "statusPaused": "自动化已暂停",
+    "pausedTitle": "自动化已暂停",
+    "pausedNotice": "恢复之前，自动回复只留草稿，定时帖子不会放行。",
+    "dialogDesc": "已发布页面、询盘和记录不受影响。开关会停止：",
+    "scope": "社媒自动回复与定时发帖",
+    "resumedNotice": "自动化已恢复。",
+    "forbidden": "当前角色不能暂停或恢复自动化，请联系所有者或管理员。",
+    "saveFailed": "未做任何修改，请重试。",
+    "loadFailed": "无法读取开关状态，请刷新页面。"
+  }
 }

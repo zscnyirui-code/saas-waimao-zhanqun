@@ -154,6 +154,7 @@
     "updatedAtLabel": "Last updated (UTC)",
     "unknownTime": "Timestamp pending sync",
     "noteLabel": "Request note",
+    "supportReplyLabel": "Reply from platform support",
     "recoveryWindowNotice": "Protected by a {days}-day cooling-off recovery period; the workspace owner may withdraw and restore before expiration.",
     "recoveryDeadlineLabel": "Recovery window ends (UTC)",
     "pending": {

@@ -11,7 +11,7 @@ export default async function MarketingPostsPage() {
   const locale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   return (
     <AppShell current="/marketing/posts" title={title}>
-      <OpsMarketingWorkbench locale={locale} defaultTab="posts" />
+      <OpsMarketingWorkbench locale={locale} defaultTab="posts" live />
     </AppShell>
   )
 }
