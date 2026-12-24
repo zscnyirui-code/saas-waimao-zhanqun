@@ -30,23 +30,13 @@
   },
   "devStatus": {
     "title": "研发验收状态总表",
-    "localOnlyNotice": "仅本机研发档位（APP_PROFILE=local）可见；非本机档位访问本路径自动返回 404。",
-    "summaryTotal": "已登记路由总数",
-    "summaryLive": "真实接口已接通",
-    "summaryLocalAuth": "仅本机鉴权",
-    "summaryPlaceholder": "只读或空态占位",
-    "tableCaption": "运营台全部页面与接口当前真实接入状态清单",
+    "localOnlyNotice": "只在本机与测试服开放。以下内容都是打开页面时读取的。",
+    "tableCaption": "运营台路由清单",
     "colCode": "设计编号",
     "colSlug": "模块标识",
     "colRoute": "路由路径",
-    "colStatus": "接入状态",
     "colAction": "入口",
     "openLink": "打开页面",
-    "statusLabels": {
-      "LIVE_ENDPOINT": "真实接口已接通",
-      "LOCAL_AUTH_ONLY": "仅本机档位鉴权",
-      "READONLY_PLACEHOLDER": "只读占位 · 待接真实接口",
-      "PLACEHOLDER_ROUTE": "空态占位路由 · 待接接口"
-    }
+    "openFromList": "从列表进入"
   }
 }
