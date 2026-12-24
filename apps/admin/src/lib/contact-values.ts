@@ -2,7 +2,10 @@
 
 /** E.164, or null when there is no + / 00 country code to build it from. */
 export function toE164(raw: string): string | null {
-  const text = raw.replace(/\(\s*0\s*\)/g, '').trim()
+  const text = raw
+    .replace(/\(\s*0\s*\)/g, '')
+    .trim()
+    .replace(/^\(\s*(\+|00)\s*(\d+)\s*\)/, '$1$2')
   if (!/^(\+|00)/.test(text)) return null
   const digits = text.replace(/^00/, '').replace(/\D/g, '')
   return digits.length >= 6 && digits.length <= 15 ? `+${digits}` : null
@@ -10,7 +13,8 @@ export function toE164(raw: string): string | null {
 
 /** A phone cell: digits and the usual separators only, so letters are not silently stripped. */
 export function phoneCellToE164(raw: string): string | null {
-  return /^\+?[0-9][0-9 ().-]*$/.test(raw.trim()) ? toE164(raw) : null
+  // \s 含不换行空格；"(+49) …" 是带括号的国家区号。
+  return /^(\(\s*\+?\d+\s*\)|\+?\d)[\d\s()./-]*$/.test(raw.trim()) ? toE164(raw) : null
 }
 
 // Intl also names these, which are not current ISO 3166-1 codes.

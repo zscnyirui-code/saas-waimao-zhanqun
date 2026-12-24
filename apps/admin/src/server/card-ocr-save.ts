@@ -73,7 +73,8 @@ export async function findOrCreateCompany(
        VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (tenant_id,email_domain) DO NOTHING RETURNING id`,
       [tenantId, name, emailDomain, website, country, source, dataSource, userId],
     )
-  return (await find()) ?? (await insert(domain)) ?? (nameOnly ? await insert(null) : await find()) ?? null
+  // 插入撞上域名时先再找一次：同时提交的另一方可能刚建了同名公司。
+  return (await find()) ?? (await insert(domain)) ?? (await find()) ?? (nameOnly ? await insert(null) : null) ?? null
 }
 
 /** 能录联系人的人：可回复询盘的在职成员 */
