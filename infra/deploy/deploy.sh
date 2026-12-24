@@ -110,6 +110,11 @@ if [ -f "$ROOT/infra/deploy/publish-legal-versions.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/publish-legal-versions.mjs"
 fi
 
+if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/secrets.json" ]; then
+  say "归档已完成 UTC 自然日的真实浏览量与有效询盘日汇总（幂等）"
+  node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
+fi
+
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"
