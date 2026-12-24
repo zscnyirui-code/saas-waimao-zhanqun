@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
+import { LiveComplianceRegistryWorkbench } from './compliance-registry-live-workbench'
 import { JURISDICTION_CODES, type JurisdictionCode, parseExplicitComplianceViewState, toShortEntityRef } from './compliance-registry-model'
-import { ComplianceRegistryWorkbench } from './compliance-registry-workbench'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { requireComplianceRegistryOpsSession } from './ops-route-session'
@@ -63,11 +63,9 @@ export default async function OpsComplianceRegistryPage({
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <ComplianceRegistryWorkbench
+      <LiveComplianceRegistryWorkbench
         locale={locale}
         viewState={explicitState}
-        currentStaffId={session.staffId}
-        currentStaffRole={session.role}
         initialFilters={{
           jurisdiction: parseJurisdictionParam(params.jurisdiction),
           keyword: firstParam(params.q) ?? '',

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK3-COMPLIANCE-REGISTRY-LIVE",
+      "title": "Track 3 #7 real processing registry workbench DTO and persisted readback",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I5",
+      "accept": "Real O30/O46 PostgreSQL data renders accurately in workbench; honest empty/errors, never demo or local-only mutation; real readback, unchanged Ops auth; #7 only after exact deployed authenticated live retest"
+    },
+    {
+      "op": "task_note",
+      "id": "TRACK3-COMPLIANCE-REGISTRY-LIVE",
+      "text": "Held draft for Track 3 #7 only. Actual O30/O46 workbench response parser, real version history and effective map, exact multiple countries and linked retention; actual protected POST append with GET readback before success, unconnected registry sections explicitly unavailable, no sample/local mutation. Isolated migrated database 4 new tests incl mounted real GET/POST/GET and SQL count; 18/18 combined regressions, Ops typecheck pass. Hosted #7 stays FAIL until authorized Ops session and exact merged deployment live retest; no other items or sandbox changes."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "TRACK3-COMPLIANCE-REGISTRY-LIVE",
+      "title": "Real PostgreSQL processing registry workbench DTO",
+      "summary": "Page uses real O30/O46 endpoint; append-only persisted version readback, no invented fields or fake success, other sections not connected."
+    }
+  ]
+}
