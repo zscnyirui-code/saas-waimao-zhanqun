@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AI-CREDITS-REAL",
+      "title": "The editor AI needs wallet credits and charges them",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CREDITS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-AI-CREDITS-REAL",
+      "title": "The editor AI needs wallet credits and charges them",
+      "summary": "Credit check and usage charge on the editor AI action"
+    }
+  ]
+}
