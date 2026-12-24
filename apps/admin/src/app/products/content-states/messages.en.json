@@ -146,5 +146,9 @@
     "referenceCode": "Reference code",
     "retry": "Retry",
     "backProducts": "Back to Products"
+  },
+  "empty": {
+    "body": "You have no products yet.",
+    "action": "Add a product"
   }
 }

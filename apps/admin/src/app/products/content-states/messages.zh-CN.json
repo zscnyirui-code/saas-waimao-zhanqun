@@ -146,5 +146,9 @@
     "referenceCode": "诊断参考码",
     "retry": "重新加载",
     "backProducts": "返回商品目录"
+  },
+  "empty": {
+    "body": "还没有产品。",
+    "action": "新建产品"
   }
 }
