@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MODEL-OVERVIEW-REAL",
+      "title": "The model settings page shows the workspace's real models and consent",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H4",
+      "deps": [],
+      "accept": "With a database the page shows the stored model per task and the stored consent, with no sample catalog or prices."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MODEL-OVERVIEW-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MODEL-OVERVIEW-REAL",
+      "title": "The model settings page shows the workspace's real models and consent",
+      "summary": "The model settings page reads the workspace's real choices and consent."
+    }
+  ]
+}
