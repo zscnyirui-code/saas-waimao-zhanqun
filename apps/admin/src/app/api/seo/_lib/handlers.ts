@@ -12,6 +12,7 @@ import {
   listSeoPagesMeta,
   listSiteRedirects,
   replaceSiteRedirects,
+  SeoMetaRejected,
   updatePageSeoMeta,
   updateSiteRedirect,
   updateSiteSeoSettings,
@@ -84,6 +85,7 @@ export async function handleWritePageMeta(request: Request, explicitPageId?: str
     const result = await updatePageSeoMeta(await getDb(), auth.session, pageId, normalizePageMetaInput(parsed.data))
     return jsonOk(result)
   } catch (error) {
+    if (error instanceof SeoMetaRejected) return jsonFailure('invalid_input', 400, { reason: error.reason, message: error.message })
     return mapRouteError(error)
   }
 }
