@@ -13,6 +13,7 @@ import { LanguageSwitcher } from './language-switcher'
 import { MoreSheet } from './more-sheet'
 import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
 import { NavIcon } from './nav-icons'
+import { WorkspaceSwitcher } from './workspace-switcher'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
@@ -74,6 +75,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             >
               {t('editor.entry')}
             </Link>
+            <WorkspaceSwitcher />
             <LanguageSwitcher />
             <form action={signOut}>
               <Button type="submit" variant="outline" size="sm" className="ui-press-outline min-h-10 min-w-10 md:min-w-0">
