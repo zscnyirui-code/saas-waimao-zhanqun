@@ -531,7 +531,8 @@ export function SalesQuotesDesktop({
 
   const sendReadiness = evaluateQuoteSendReadiness({
     hasActiveDraft: activeQuote !== null && activeQuote.status === 'DRAFT',
-    savedHasPendingPrice,
+    // A stored draft without lines has nothing priced to send.
+    savedHasPendingPrice: savedHasPendingPrice || activeQuote?.lineCount === 0,
     currentLinePricePending,
     hasUnsavedChanges: draftDirty,
     permissionDenied,

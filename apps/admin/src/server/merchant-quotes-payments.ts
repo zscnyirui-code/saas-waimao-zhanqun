@@ -633,8 +633,9 @@ export async function approveAndSendMerchantQuote(
         [quoteId, issued.number],
       )
 
-      const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
+      const siteMetaRes = await tx.query<{ default_locale: string | null; locales: string[] | null; active_hostname: string | null }>(
         `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
+              (SELECT s.locales FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS locales,
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
       )
       const siteMeta = siteMetaRes.rows[0]
@@ -643,7 +644,8 @@ export async function approveAndSendMerchantQuote(
         tenantSlug: cur.tenant_slug,
         buyerToken: rawBuyerToken,
         activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        locale: cur.locale,
+        // A language prefix the site does not publish is a 404: fall back to the default pages.
+        locale: siteMeta?.locales?.includes(cur.locale) ? cur.locale : null,
         defaultLocale: siteMeta?.default_locale ?? 'en',
       })
 

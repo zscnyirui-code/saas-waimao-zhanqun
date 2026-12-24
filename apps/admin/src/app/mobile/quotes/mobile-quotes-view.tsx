@@ -267,8 +267,9 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
   }
 
   const primaryPayoutAccount = useMemo(() => {
-    if (!activeQuote) return payoutAccounts[0] ?? null
-    return payoutAccounts.find((a) => a.currency === activeQuote.currency) ?? payoutAccounts[0] ?? null
+    // Sending attaches an account only when exactly one active account has the quote currency.
+    const matches = payoutAccounts.filter((a) => a.currency === activeQuote?.currency)
+    return matches.length === 1 ? (matches[0] ?? null) : null
   }, [activeQuote, payoutAccounts])
 
   function handleSelectQuote(quoteId: string) {
