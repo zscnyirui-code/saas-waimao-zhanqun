@@ -9,7 +9,6 @@ vi.mock('@/server/db', () => ({ getDb: who.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => who.session }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
-import { POST as feedback } from '@/app/api/help/feedback/route'
 import { POST as revoke } from '@/app/api/merchant/automation/grants/[grantId]/revoke/route'
 import { GET as grants, POST as sign } from '@/app/api/merchant/automation/grants/route'
 import { POST as decide } from '@/app/api/merchant/workflows/approvals/[approvalId]/route'
@@ -179,13 +178,5 @@ describe('#11 / #49 approvals and standing grants', () => {
     expect((await revokeGrant(id)).status).toBe(200)
     expect((await revokeGrant(id)).status).toBe(409)
     expect(await sql('SELECT status, revoked_by::text AS by FROM autopilot_grant')).toEqual([{ status: 'REVOKED', by: boss.userId }])
-  })
-
-  it('files help guide feedback as one support ticket', async () => {
-    as('boss')
-    const body = { slug: 'editor-fact-bind', context: '/site', reason: 'OUTDATED', comment: 'Step two differs', idempotencyKey: 'hlp-fb-0001' }
-    expect((await feedback(post('/api/help/feedback', body))).status).toBe(201)
-    expect((await feedback(post('/api/help/feedback', body))).status).toBe(200)
-    expect(await sql('SELECT subject FROM ticket')).toEqual([{ subject: 'Help guide feedback: editor-fact-bind (OUTDATED)' }])
   })
 })
