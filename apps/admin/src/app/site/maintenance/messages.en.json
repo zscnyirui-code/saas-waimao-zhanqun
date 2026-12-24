@@ -73,6 +73,9 @@
     }
   },
   "pageInspector": {
+    "pickLabel": "Page",
+    "pickHint": "Choose one of the pages of your site.",
+    "pickDescription": "Choose a page to see which languages have a draft, its saved version history, and the differences between versions.",
     "heading": "Page Locale Coverage & Version History Inspector",
     "description": "Enter a page identifier to inspect three-locale draft completeness, saved version history, and side-by-side version diffs. Raw identifiers are masked to a short reference code after submission.",
     "inputLabel": "Page identifier",
