@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1190_track5_d6_f7_unsubscribe_and_outreach.sql · Track 5 (F7-02..04)
+-- 1192_track5_d6_f7_unsubscribe_and_outreach.sql · Track 5 (F7-02..04)
 -- 1. outreach_declared_contact: 增加 unsubscribed_at 时间戳记录公开退订时刻；
 -- 2. outreach_sequence: 增加 sent_count 与 last_dispatched_at 记录经人工确认后的真实外发投递回执计数；
 -- 3. f7_public_unsubscribe_contact: 无会话公开一键退订受控 RPC（由 HMAC 签名退订路由调用，属主 app_platform）。
