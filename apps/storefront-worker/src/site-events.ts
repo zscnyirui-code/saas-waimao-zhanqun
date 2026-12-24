@@ -21,7 +21,7 @@ started.add(f);send('FORM_START')},true);
 })();
 `
 
-// 文件下载（FILE_DOWNLOAD）要带文件编号，下载链接里现在没有这个编号，所以不在这里记。
+// 文件下载（FILE_DOWNLOAD）不经脚本：边缘在送出文件时记（downloadedFileId）。
 const CLIENT_EVENT_TYPES = ['FORM_START', 'WHATSAPP_CLICK', 'EMAIL_CLICK', 'PHONE_CLICK'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PATH_RE = /^\/[^?#\s]{0,1023}$/
@@ -56,6 +56,12 @@ export function parseClientEvent(raw: string): { eventType: (typeof CLIENT_EVENT
 
 const localePrefix = (path: string): string => SITE_LOCALES.find((l) => l === path.split('/')[1]) ?? ''
 
+/** 随版本发布的下载文件放在 /assets/downloads/<文件编号>/ 下（见后台的站点编译）。 */
+export function downloadedFileId(pathname: string): string | null {
+  const id = /^\/assets\/downloads\/([^/]+)\/[^/]+$/.exec(pathname)?.[1]
+  return id && UUID_RE.test(id) ? id : null
+}
+
 /** 一次页面响应里可认出的事件：产品详情页的浏览，以及从本站另一种语言的页面过来的语言切换。 */
 export function pageEvents(input: { html: string; pathname: string; host: string; referrer: string | null }): {
   locale: string | null
@@ -73,18 +79,4 @@ export function pageEvents(input: { html: string; pathname: string; host: string
     localeSwitched = false
   }
   return { locale, productId: pageId && UUID_RE.test(pageId) ? pageId : null, localeSwitched }
-}
-
-/** 蜜罐命中的提交对外应答与收下的一样，所以要看请求本身：填了蜜罐字段的不算一次表单提交。读不出时按命中处理。 */
-export async function hitHoneypot(request: Request): Promise<boolean> {
-  try {
-    if (request.headers.get('content-type')?.includes('application/json')) {
-      const body = (await request.json()) as { honeypot?: unknown; honeypotValue?: unknown }
-      return Boolean(body.honeypot || body.honeypotValue)
-    }
-    const form = await request.formData()
-    return Boolean(form.get('honeypot') || form.get('honeypotValue'))
-  } catch {
-    return true
-  }
 }

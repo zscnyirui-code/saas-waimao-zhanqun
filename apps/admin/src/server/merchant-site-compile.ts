@@ -574,6 +574,8 @@ interface ActiveCertificateRow {
   claim_scope: string
   valid_until: string | null
   display_asset_storage_key: string | null
+  display_asset_id?: string | null
+  display_asset_mime_type?: string | null
 }
 
 interface ConfirmedProductAssetDownloadRow {
@@ -1820,7 +1822,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 c.holder_is_self,
                 c.claim_scope,
                 to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
-                da.storage_key AS display_asset_storage_key
+                da.storage_key AS display_asset_storage_key,
+                da.id AS display_asset_id,
+                da.mime_type AS display_asset_mime_type
          FROM certificate c
          LEFT JOIN asset da
            ON da.tenant_id = c.tenant_id
@@ -2700,6 +2704,30 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     OTHER: 'Technical',
   }
 
+  // G1-01: 下载文件随版本发布在 /assets/downloads/<文件编号>/ 下；边缘只能送出版本内的文件，记下载时靠这个编号。
+  // 读不到文件内容时保持原链接。
+  const releaseFileHref = new Map<string, string>()
+  const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
+    const stored = await readRenditionObject(storageKey).catch(() => null)
+    if (!stored?.body?.byteLength) return
+    const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
+    const stem = fileName.slice(0, fileName.length - ext.length).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
+    const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
+    binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
+    releaseFileHref.set(storageKey, `/${relPath}`)
+  }
+  for (const row of snapshot.productAssetDownloads) {
+    await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
+  }
+  for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
+  for (const c of snapshot.activeCertificates) {
+    if (c.display_asset_id && c.display_asset_storage_key) {
+      const key = c.display_asset_storage_key
+      await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
+    }
+  }
+  const downloadHrefFor = (storageKey: string): string => releaseFileHref.get(storageKey) ?? normalizePublicHref(storageKey)
+
   const dbDownloads: MerchantBuyerPagesDownloadSource[] = [
     ...snapshot.productAssetDownloads.map((row) => {
       const prod = productById.get(row.product_id)
@@ -2716,7 +2744,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }),
         sizeLabel: formatByteSizeLabel(row.size_bytes),
         category: roleCategoryLabel[row.role],
-        href: normalizePublicHref(row.storage_key),
+        href: downloadHrefFor(row.storage_key),
         confirmed: true,
         productStatus: row.product_status,
         rightsClean: true,
@@ -2728,7 +2756,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       format: inferDownloadFormat({ mimeType: sf.mime_type, fileNameOrKey: sf.file_name || sf.storage_key }),
       sizeLabel: formatByteSizeLabel(sf.size_bytes),
       category: sourceFileCategoryLabel[sf.category ?? 'OTHER'] ?? 'Technical',
-      href: normalizePublicHref(sf.storage_key),
+      href: downloadHrefFor(sf.storage_key),
       confirmed: true,
       rightsClean: true,
     })),
@@ -2806,7 +2834,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       holderIsSelf: c.holder_is_self,
       claimScope: c.claim_scope,
       validUntil: c.valid_until,
-      downloadHref: c.display_asset_storage_key ? normalizePublicHref(c.display_asset_storage_key) : null,
+      downloadHref: c.display_asset_storage_key ? downloadHrefFor(c.display_asset_storage_key) : null,
     })),
     downloads: dbDownloads,
     faqs: extractedFaqs,

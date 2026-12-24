@@ -31,7 +31,7 @@ import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_
 import { createStorefrontWorker } from './index.ts'
 import {
   analyticsRejected,
-  hitHoneypot,
+  downloadedFileId,
   pageEvents,
   parseClientEvent,
   SITE_EVENTS_PATH,
@@ -440,9 +440,15 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   }
 
   const nowFn = opts?.now
+  // G1-01: 新询盘入库时记一次表单提交；访客种子按请求暂存。
+  const visitorSeeds = new WeakMap<Request, string>()
+  const onInquiryStored = (request: Request): void => {
+    const from = URL.parse(request.headers.get('referer') ?? '')
+    void recordSiteEvent(request, visitorSeeds.get(request) ?? '', { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
+  }
   const worker = createStorefrontWorker({
     runtime,
-    pgEdge,
+    pgEdge: pgEdge && { ...pgEdge, onInquiryStored },
     adminControlPlaneDomain,
     webhookApiDomain,
     maxJsonBodyBytes: maxBodyBytes,
@@ -504,7 +510,6 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
 
   const server = createServer((req, res) => {
     let liveReq: Request | null = null
-    let inquiryCopy: Request | null = null
     toLiveFetchRequest(req, maxBodyBytes)
       .then((request) => {
         liveReq = request
@@ -532,15 +537,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             { noindex: true },
           )
         }
-        if (pgEdge && request.method === 'POST' && pathname === '/_api/inquiry') inquiryCopy = request.clone()
+        if (pgEdge && request.method === 'POST') visitorSeeds.set(request, dailyVisitorSeed(req))
         return worker.fetch(request)
       })
       .then(async (response) => {
-        // 询盘被收下（202）且没有命中蜜罐才算一次表单提交。
-        if (liveReq && inquiryCopy && response.status === 202 && !(await hitHoneypot(inquiryCopy))) {
-          const from = URL.parse(liveReq.headers.get('referer') ?? '')
-          void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
-        }
         if (
           pgEdge &&
           liveReq &&
@@ -584,6 +584,11 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           }
         }
         if (pgEdge && liveReq && liveReq.method === 'GET' && response.status === 200) {
+          const fileId = downloadedFileId(new URL(liveReq.url).pathname)
+          if (fileId) {
+            const path = new URL(liveReq.url).pathname
+            void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FILE_DOWNLOAD', pagePath: path, assetId: fileId })
+          }
           const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
           const host = liveReq.headers.get('host') ?? ''
           if (contentType.includes('text/html') && normalizeHostname(host) !== normalizeHostname(adminControlPlaneDomain)) {

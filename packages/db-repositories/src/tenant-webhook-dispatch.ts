@@ -362,15 +362,16 @@ export async function recordPublicStorefrontEventInDb(
     readonly visitorSeed: string
     readonly locale?: string | null
     readonly productId?: string | null
+    readonly assetId?: string | null
   },
 ): Promise<void> {
   await edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
     await tx.query(
-      `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path, locale, product_id)
+      `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path, locale, product_id, asset_id)
        VALUES ($1::uuid, $2,
                encode(sha256(convert_to(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ':' || $1::text || ':' || $3::text, 'UTF8')), 'hex'),
-               $4, CASE WHEN $5::text = ANY (app_site_locales()) THEN $5::text END, $6::uuid)`,
-      [params.tenantId, params.eventType, params.visitorSeed, params.pagePath, params.locale ?? null, params.productId ?? null],
+               $4, CASE WHEN $5::text = ANY (app_site_locales()) THEN $5::text END, $6::uuid, $7::uuid)`,
+      [params.tenantId, params.eventType, params.visitorSeed, params.pagePath, params.locale ?? null, params.productId ?? null, params.assetId ?? null],
     )
   })
 }

@@ -95,7 +95,7 @@ afterAll(async () => {
 })
 
 describe('buyer site events', () => {
-  it('records one form submit for an accepted inquiry and none for a honeypot hit', async () => {
+  it('records one form submit per new inquiry, none for a resend or for a honeypot hit', async () => {
     const send = (extra: Record<string, string>) =>
       call(
         1,
@@ -110,7 +110,10 @@ describe('buyer site events', () => {
           ...extra,
         }).toString(),
       )
-    expect((await send({})).status).toBe(202)
+    // 同一份表单重发（同一个防重键）只入一条询盘，也只记一次。
+    const once = { idempotencyKey: 'form-resend-000000001' }
+    expect((await send(once)).status).toBe(202)
+    expect((await send(once)).status).toBe(202)
     expect((await send({ honeypot: 'https://spam.example', email: 'bot@example.test' })).status).toBe(202)
     expect((await stored(1)).filter((e) => e.event_type === 'FORM_SUBMIT')).toEqual([
       { event_type: 'FORM_SUBMIT', page_path: '/products/lamp', locale: null, product_id: null },

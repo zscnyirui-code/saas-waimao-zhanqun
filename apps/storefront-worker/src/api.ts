@@ -794,6 +794,7 @@ async function handleFormInquiry(
     )
     void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     if (stored) {
+      pgTarget.pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgTarget.pgEdge.edgeDb,
         actorMode: 'public',
@@ -1071,6 +1072,7 @@ async function handleInquiry(
     })
     void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     if (stored) {
+      pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgEdge.edgeDb,
         actorMode: 'public',
