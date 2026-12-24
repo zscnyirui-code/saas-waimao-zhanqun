@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SALES-VISIBILITY-SWITCH-REAL",
+      "title": "Owners can limit sales members to their own inquiries",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Switch persists; non-assignee sales gets 404; SALES cannot change it; other tenant unchanged"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SALES-VISIBILITY-SWITCH-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SALES-VISIBILITY-SWITCH-REAL",
+      "title": "Owners can limit sales members to their own inquiries",
+      "summary": "Owners can limit sales members to their own inquiries"
+    }
+  ]
+}
