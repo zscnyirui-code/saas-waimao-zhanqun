@@ -25,6 +25,7 @@ import { connectFromEnv } from '../../../packages/db/src/connect.ts'
 import { recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
+import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
@@ -476,6 +477,8 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           liveReq &&
           liveReq.method.toUpperCase() === 'GET' &&
           response.status === 200 &&
+          // G1-04：爬虫、脚本（含不带 User-Agent 的请求）不计入浏览量
+          !BOT_USER_AGENT_PATTERN.test(liveReq.headers.get('user-agent') || 'bot') &&
           (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html')
         ) {
           const capturedReq = liveReq
