@@ -44,7 +44,8 @@ export interface WalletGovernancePanelProps {
   readonly initialOverrunGrant?: SingleOverrunGrant | null
   readonly initialBatchEstimateCents?: number | null
   readonly initialSlipRecords?: readonly TransferSlipReceipt[]
-  readonly walletCurrency?: string
+  /** null：工作区还没有钱包，先由商户选结算币种 */
+  readonly walletCurrency?: string | null
   readonly liveApiEnabled?: boolean
   /** 非 Owner/Admin/Finance：写接口会拒绝，按钮不开放 */
   readonly readOnly?: boolean
@@ -99,7 +100,7 @@ export function WalletGovernancePanel({
   initialOverrunGrant = null,
   initialBatchEstimateCents = null,
   initialSlipRecords = [],
-  walletCurrency = 'CNY',
+  walletCurrency: storedCurrency = 'CNY',
   liveApiEnabled = false,
   readOnly = false,
   beneficiaryAccount = null,
@@ -108,13 +109,20 @@ export function WalletGovernancePanel({
   onAuthorizeOverrun,
 }: WalletGovernancePanelProps) {
   const baseCopy = locale === 'en' ? enMessages : zhMessages
+  const [chosenCurrency, setChosenCurrency] = useState('')
+  const walletCurrency = storedCurrency ?? (chosenCurrency || null)
+  const writeBlocked = readOnly || walletCurrency === null
   // 文案按人民币写；钱包是别的币种时换成该币种
   const copy =
     walletCurrency === 'CNY'
       ? baseCopy
-      : (JSON.parse(JSON.stringify(baseCopy).replace(/Chinese Yuan \(CNY\)|CNY Yuan|人民币（CNY）|人民币元/g, walletCurrency)) as typeof baseCopy)
-  const formatMoneyCents = (cents: number) =>
-    isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY' ? formatMinorAmount(cents, locale, walletCurrency) : formatCentsToCny(cents)
+      : (JSON.parse(
+          JSON.stringify(baseCopy).replace(/Chinese Yuan \(CNY\)|CNY Yuan|人民币（CNY）|人民币元/g, walletCurrency ?? baseCopy.currencyChoice.unset),
+        ) as typeof baseCopy)
+  const formatMoneyCents = (cents: number) => {
+    if (walletCurrency === null) return '—'
+    return isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY' ? formatMinorAmount(cents, locale, walletCurrency) : formatCentsToCny(cents)
+  }
   const baseId = useId()
 
   // 当前可用余额：水单仅进入待核销队列，人工核销前绝不增加余额
@@ -241,7 +249,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             amountMinor: parsedAmount.cents,
             remittanceRef: refCheck.value,
             payerAccountName: payerAccountName.trim(),
@@ -303,7 +311,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             monthlyCapMinor: parsedCap.cents,
             warning80Enabled,
             freeze100Enabled,
@@ -380,7 +388,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             overrunLimitMinor: parsedLimit.cents,
             reason: overrunReason.trim(),
           }),
@@ -424,6 +432,29 @@ export function WalletGovernancePanel({
         <p role="status" className="type-body rounded-[var(--radius-card)] border border-line bg-surface-muted px-4 py-3 text-ink">
           {copy.readOnlyNotice}
         </p>
+      ) : null}
+      {storedCurrency === null && !readOnly ? (
+        <div className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft px-4 py-3">
+          <label htmlFor={`${baseId}-currency`} className="type-body-strong block text-ink">
+            {copy.currencyChoice.label}
+          </label>
+          <select
+            id={`${baseId}-currency`}
+            name="settlementCurrency"
+            value={chosenCurrency}
+            onChange={(e) => setChosenCurrency(e.target.value)}
+            className="min-h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+          >
+            <option value="">{copy.currencyChoice.placeholder}</option>
+            {/* VND 没有辅币，本页金额按两位小数录入，不在这里开 */}
+            {['USD', 'MYR', 'SGD', 'CNY'].map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+          <p className="type-caption text-ink-muted">{copy.currencyChoice.hint}</p>
+        </div>
       ) : null}
       {/* 顶部核心资金与预算概览条 */}
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -623,7 +654,7 @@ export function WalletGovernancePanel({
             <Button
               type="submit"
               data-action="submit-transfer-slip"
-              disabled={readOnly || submittingSlip}
+              disabled={writeBlocked || submittingSlip}
               aria-busy={submittingSlip ? 'true' : undefined}
               className="min-h-11 w-full sm:w-auto"
             >
@@ -775,7 +806,7 @@ export function WalletGovernancePanel({
                 <Button
                   type="submit"
                   data-action="save-budget"
-                  disabled={readOnly || savingBudget}
+                  disabled={writeBlocked || savingBudget}
                   aria-busy={savingBudget ? 'true' : undefined}
                   className="min-h-11"
                 >
@@ -849,7 +880,7 @@ export function WalletGovernancePanel({
                     ref={openOverrunBtnRef}
                     type="button"
                     data-action="open-overrun-dialog"
-                    disabled={readOnly}
+                    disabled={writeBlocked}
                     onClick={handleOpenOverrunDialog}
                     className="min-h-11"
                   >
