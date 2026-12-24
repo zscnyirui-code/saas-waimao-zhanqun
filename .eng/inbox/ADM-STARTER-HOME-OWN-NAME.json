@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-STARTER-HOME-OWN-NAME",
+      "title": "A new workspace's home page carries its own name, not sample content",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C5",
+      "deps": [],
+      "accept": "#70 and C5-01: publishing after sign-up and Generate shows the company name, never the sample page"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-STARTER-HOME-OWN-NAME",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-STARTER-HOME-OWN-NAME",
+      "title": "A new workspace's home page carries its own name, not sample content",
+      "summary": "Own starter home page at sign-up; Generate replaces an untouched starter page"
+    }
+  ]
+}

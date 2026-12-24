@@ -70,6 +70,9 @@ export function TransferSlipWorkbench({
   const safeAccountRef = redactRawUuids(accountSummary.accountShortRef, 'ACT')
 
   const [summary, setSummary] = useState<WalletSummarySnapshot>(() => initialSummary ?? INITIAL_UNCONNECTED_SUMMARY)
+  // 钱包开户后币种锁定：概览读到后表单默认用它
+  const [pickedCurrency, setCurrency] = useState<WalletCurrency | null>(null)
+  const currency: WalletCurrency = pickedCurrency ?? (summary.status === 'ready' ? summary.currency : 'CNY')
   const [rates, setRates] = useState<WalletRatesSnapshot>(() => initialRates ?? INITIAL_UNCONNECTED_RATES)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(() => Boolean(autoFetch && (!initialSummary || !initialRates)))
   const [selectedRateVersion, setSelectedRateVersion] = useState<string | null>(() =>
@@ -78,7 +81,6 @@ export function TransferSlipWorkbench({
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [amountMajor, setAmountMajor] = useState('')
-  const [currency, setCurrency] = useState<WalletCurrency>('CNY')
   const [payerAccountName, setPayerAccountName] = useState('')
   const [slipReferenceNo, setSlipReferenceNo] = useState('')
   const [voucherFile, setVoucherFile] = useState<TransferSlipFileCandidate | null>(null)

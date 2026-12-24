@@ -1,6 +1,5 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
-import { demoHomePage } from '@/app/editor/demo-page'
 import {
   DEFAULT_SIGNUP_LEGAL_LEDGER,
   normalizeReferralCodeInput,
@@ -12,6 +11,7 @@ import { openWorkspace } from './agency-pg'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { mayShowCodeOnPage } from './on-page-code'
+import { starterHomePage } from './onboarding-generate'
 import { createHomeDraft, loadHomeDraft } from './pages'
 import { isLocalProfile } from './profile'
 import { isVerificationMailConfigured, sendVerificationEmail } from './verification-mail'
@@ -389,7 +389,7 @@ export async function completeSelfServiceSignupInPg(input: {
 
     // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
     await loadHomeDraft(db, owner, 'en')
-      .then((home) => (home.status === 'no_page' ? createHomeDraft(db, owner, home.siteId, 'en', demoHomePage('en')) : null))
+      .then((home) => (home.status === 'no_page' ? createHomeDraft(db, owner, home.siteId, 'en', starterHomePage(provisioned.row.out_workspace_name)) : null))
       .catch((err) => console.error('signup: starter home page was not created', err))
 
     return {
