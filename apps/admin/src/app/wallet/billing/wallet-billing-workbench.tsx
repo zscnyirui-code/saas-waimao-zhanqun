@@ -23,6 +23,7 @@ import {
   computeMonthlySummary,
   DEFAULT_BILLING_PERIODS,
   filterAndSortDocuments,
+  formatBillingCents,
   nextBillingSortState,
   normalizeAdjustmentEntry,
   normalizeBillingDocument,
@@ -38,6 +39,8 @@ export interface WalletBillingWorkbenchProps {
   readonly initialPeriod?: string
   readonly availablePeriods?: readonly string[]
   readonly initialBalanceCents?: number | null
+  readonly currency?: string
+  readonly sandboxCents?: number
   readonly ledgerConnected?: boolean
   readonly statements?: readonly BillingDocumentRecordInput[]
   readonly usageItems?: readonly UsageLineItemInput[]
@@ -59,6 +62,8 @@ export function WalletBillingWorkbench({
   initialPeriod,
   availablePeriods = DEFAULT_BILLING_PERIODS,
   initialBalanceCents = null,
+  currency,
+  sandboxCents = 0,
   ledgerConnected,
   statements,
   usageItems = [],
@@ -260,6 +265,8 @@ export function WalletBillingWorkbench({
         locale={locale}
         copy={copy}
         balanceCents={safeBalanceCents}
+        currency={currency}
+        balanceNote={sandboxCents > 0 ? copy.summary.sandboxNote.replace('{amount}', formatBillingCents(sandboxCents, locale, currency)) : undefined}
         ledgerConnected={isConnected}
         availablePeriods={normalizedPeriods}
         selectedPeriod={selectedPeriod}
@@ -280,6 +287,7 @@ export function WalletBillingWorkbench({
         copy={copy}
         selectedPeriod={selectedPeriod}
         ledgerConnected={isConnected}
+        currency={currency}
         summary={periodSummary}
         usageItems={normalizedUsage}
         adjustments={normalizedAdjustments}
