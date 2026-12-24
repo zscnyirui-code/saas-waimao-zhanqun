@@ -80,7 +80,9 @@ describe('#70 onboarding draft generation', () => {
     env.session = who['acme:OWNER'] ?? null
     await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      await tx.query(`UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,root,props,title}', '"Edited"'), draft_version = draft_version + 1 WHERE route = '/company'`)
+      await tx.query(
+        `UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,root,props,title}', '"Edited"'), draft_version = draft_version + 1 WHERE route = '/company'`,
+      )
     })
     expect((await generate('B', 'lighting-architectural')).status).toBe(201)
     expect(await rows("SELECT 1 FROM page WHERE draft_data #>> '{locales,en,root,props,title}' = 'Edited'")).toHaveLength(1)
