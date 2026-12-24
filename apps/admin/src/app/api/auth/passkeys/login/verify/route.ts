@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError } from '@/server/api-http'
 import { SESSION_COOKIE, SESSION_TTL_SEC } from '@/server/auth'
 import { getDb } from '@/server/db'
-import { finishPasskeySignIn, PASSKEY_CHALLENGE_COOKIE, relyingParty } from '@/server/passkeys-pg'
+import { finishPasskeySignIn, WEBAUTHN_CHALLENGE_COOKIE, relyingParty } from '@/server/passkeys-pg'
 import { cookieSecure } from '@/server/profile'
 import { readOptionalJsonObject } from '@/server/team-members-pg'
 
@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<Response> {
     const session = await finishPasskeySignIn(
       await getDb(),
       rp,
-      { challengeId: store.get(PASSKEY_CHALLENGE_COOKIE)?.value ?? '', credential },
+      { challengeId: store.get(WEBAUTHN_CHALLENGE_COOKIE)?.value ?? '', credential },
       { userAgent: request.headers.get('user-agent'), ip: isIP(ip) ? ip : null },
     )
     if (!session) return jsonFailure('not_found')
