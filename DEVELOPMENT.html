@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot2：Controlled QA Ops read-only sign-in path（TRACK3-QA-READONLY-SESSION）</h3>
+      <p>Uses normal gate and enrolled real MFA, narrowly scoped 15-minute secure session, explicit opt-in test host. Held draft; no live access or production weakening.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Connect actual contact import preflight（TRACK2-020-IMPORT-PREFLIGHT）</h3>
+      <p>Accept only the explicit dry-run selector and classify submitted rows against the same tenant; preserve existing import behavior and permissions.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot2：Real KYB detail and server decision receipt（TRACK3-OPS-KYB-REAL-REVIEW）</h3>
       <p>Production review loads the redacted DB case, maps actual API ID/status/version, submits versioned server decisions and recognizes effective vs pending review; never invents a receipt for failed writes. Existing local preview isolated from hosted mode.</p>
     </article>

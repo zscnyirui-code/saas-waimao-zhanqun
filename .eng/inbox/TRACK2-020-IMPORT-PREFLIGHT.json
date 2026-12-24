@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "actor": "codex:dot3",
-  "operations": [
-    {"op":"task_add","id":"TRACK2-020-IMPORT-PREFLIGHT","title":"Wire contact import preview to tenant-scoped dry run","kind":"fix","priority":"P0","accept":"Authorized tenant preview returns exact eligible/duplicate status and no writes; explicit commit imports only new contacts and tenant isolation holds."},
-    {"op":"task_note","id":"TRACK2-020-IMPORT-PREFLIGHT","text":"Track2 #020 only. Actual UI payload ?dryRun=1 reproduced HTTP400. Read-only preflight under existing same-origin, ACTIVE membership and full-tenant import permission checks; only submitted normalized email statuses, no existing contact data. Exact tenant A/B different duplicate result, repeated preview no contacts/audit/outbound/workflow/notification writes; commit 2 new and 1 skipped, B unchanged. Restricted SALES/VIEWER/cross-tenant denied and malformed selectors rejected. New lock + 5 suites/21 tests passed, typecheck green. Draft held; no live PASS or migration."},
-    {"op":"changelog","date":"2026-12-24","task":"TRACK2-020-IMPORT-PREFLIGHT","title":"Connect actual contact import preflight","summary":"Accept only the explicit dry-run selector and classify submitted rows against the same tenant; preserve existing import behavior and permissions."}
-  ]
-}

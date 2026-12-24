@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "c2aaeff32380100bd5c0af48952bb99ded59bef2ab089da6d293dcf29319c896",
+  "head": "85f3b16a6a6bb2b28e62e873e55796540b15b4446587cd1b44b2c9fe23101103",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12410,
+  "seq": 12414,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79501,6 +79501,27 @@
       "title": "Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies",
       "updated_at": "2026-12-24T01:48:28.902Z"
     },
+    "TRACK2-020-IMPORT-PREFLIGHT": {
+      "accept": "Authorized tenant preview returns exact eligible/duplicate status and no writes; explicit commit imports only new contacts and tenant isolation holds.",
+      "attempts": 0,
+      "created_at": "2026-12-24T07:59:46.637Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-020-IMPORT-PREFLIGHT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Track2 #020 only. Actual UI payload ?dryRun=1 reproduced HTTP400. Read-only preflight under existing same-origin, ACTIVE membership and full-tenant import permission checks; only submitted normalized email statuses, no existing contact data. Exact tenant A/B different duplicate result, repeated preview no contacts/audit/outbound/workflow/notification writes; commit 2 new and 1 skipped, B unchanged. Restricted SALES/VIEWER/cross-tenant denied and malformed selectors rejected. New lock + 5 suites/21 tests passed, typecheck green. Draft held; no live PASS or migration.",
+          "ts": "2026-12-24T07:59:46.939Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wire contact import preview to tenant-scoped dry run",
+      "updated_at": "2026-12-24T07:59:46.939Z"
+    },
     "TRACK2-130-AUTOTOPUP-READBACK": {
       "accept": "Two isolated tenants retain exact persisted auto-top-up threshold, amount, cap and monthly credited usage in aggregate GET and reloaded UI; no invented values.",
       "attempts": 0,
@@ -79748,6 +79769,28 @@
       "status": "ready",
       "title": "Track 3 #11 connect real case and decision readback",
       "updated_at": "2026-12-24T07:14:16.125Z"
+    },
+    "TRACK3-QA-READONLY-SESSION": {
+      "accept": "Explicit opt-in test-only origin, existing access-gate cookie, existing allowlisted read-only staff with enrolled TOTP (no fallback), short HttpOnly secure normal session, denied outside QA or missing real factors; no production auth mutation; predeclared #14/#16/#17 live retest",
+      "attempts": 0,
+      "created_at": "2026-12-24T07:59:49.821Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-QA-READONLY-SESSION",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Draft only. Explicit opt-in, existing authorized access gate plus real enrolled TOTP and DB-backed read-only session; exact session revocation, restricted scope to controlled test tenant IDs, no production configuration change. Isolated PGlite tests 12/12 including three new QA controls; Ops typecheck passed. Predeclared #14/#16/#17 require exact merged deployment and authorized hosted persisted-data retest; #2/#22 separate merchant A/B still unavailable. No Track 3 pass upgrade.",
+          "ts": "2026-12-24T07:59:50.086Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Legitimate QA access-gate and real MFA read-only Ops session",
+      "updated_at": "2026-12-24T07:59:50.086Z"
     },
     "TRACK4-F5-INTERACTIONS-REAL-FLOWS": {
       "accept": "apps/admin/tests/track4-f5-interactions-upgrade.test.ts passes on real PGlite; db invariants & migration-auditor pass; F5-01..F5-05 end-to-end verified",

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1839 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1841 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 37 |
+| 就绪（ready） | 39 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 37
+## 就绪（ready）· 39
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -37,6 +37,7 @@
 | TENANT-SITE-HTTPS | Serve tenant sites over HTTPS on one-level platform addresses | fix | P0 |  | J4 |  |  |  |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | fix | P0 |  | A1 |  |  |  |
 | TRACK1-TRACK6-WHOLE-ITEMS | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | feature | P0 |  | I8 |  |  |  |
+| TRACK2-020-IMPORT-PREFLIGHT | Wire contact import preview to tenant-scoped dry run | fix | P0 |  |  |  |  |  |
 | TRACK2-130-AUTOTOPUP-READBACK | Restore authoritative wallet auto-top-up readback | fix | P0 |  |  |  |  |  |
 | TRACK2-138-TRANSFER-RECEIPT-AUTHORITY | Track 2 #138 authoritative manual transfer receipt and honest attachment state | fix | P0 |  | A5 |  |  |  |
 | TRACK2-139-EXACT-MICROS | Track 2 #139 preserve exact wallet ledger micros and sub-cent display | fix | P0 |  | A5 |  |  |  |
@@ -49,6 +50,7 @@
 | TRACK3-OPS-DSAR-REAL-TABLE | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | fix | P0 |  | I5 |  |  |  |
 | TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE | Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter | fix | P0 |  | I5 |  |  |  |
 | TRACK3-OPS-KYB-REAL-REVIEW | Track 3 #11 connect real case and decision readback | fix | P0 |  |  |  |  |  |
+| TRACK3-QA-READONLY-SESSION | Legitimate QA access-gate and real MFA read-only Ops session | fix | P0 |  | I1 |  |  |  |
 | TRACK4-F5-INTERACTIONS-REAL-FLOWS | F5 unified social inbox, editable AI reply approval, spam filter & FAQ auto-reply grant | feature | P0 |  | F5 |  |  |  |
 | TRACK4-F5-REAL-FLOW-FIXES | Fix F5-02 product-aware bilingual reply draft & form UX, F5-03 CRM contact/assignee linkage, and F5-05 H6 kill-switch & YouTube DM guard | fix | P0 |  | F5 |  |  |  |
 | TRACK4-F6-F8-REAL-FLOW-FIXES | Fix F6-01/06 published article storefront URLs & social links and F8-02 full UTM URLs & auto-publish | fix | P0 |  | F6 |  |  |  |
