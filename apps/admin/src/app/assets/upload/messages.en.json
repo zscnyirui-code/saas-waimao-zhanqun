@@ -1,6 +1,4 @@
 {
-  "uploadNotAvailable": "Uploading from this folder page is not available yet, and folders are not saved. Videos and files over 20 MB cannot be stored.",
-  "openDirectUpload": "Use direct upload",
   "pageTitle": "Asset Upload, Deduplication & Folder Workbench",
   "pageSubtitle": "Monitor direct-transfer progress, intercept duplicate files by content digest for one-click reuse, retry failed items individually, organize folders, and verify asset provenance.",
   "workspaceRefLabel": "Workspace ref",
@@ -42,7 +40,7 @@
     "uncategorizedOption": "Uncategorized root",
     "provenanceLabel": "Default provenance badge",
     "dropzoneTitle": "Drop photos, certificate scans, or videos here, or click to browse",
-    "dropzoneHint": "Supports JPG / PNG / WebP / PDF / MP4 up to 50 MB per file; files are not scrubbed, so remove photo location metadata before uploading.",
+    "dropzoneHint": "Supports JPG / PNG / WebP / PDF up to 20 MB per file; MP4 cannot be stored yet. Files are kept unchanged, so remove photo location metadata before uploading.",
     "dropzoneInputAria": "Select asset files for transfer"
   },
   "queue": {
@@ -73,7 +71,7 @@
     "errors": {
       "INVALID_FORMAT": "Unsupported file format. Only JPG / PNG / WebP / PDF / MP4 are permitted.",
       "EMPTY_FILE": "File payload is empty (0 B) and cannot be transferred.",
-      "OVERSIZE": "File exceeds the 50 MB single-file limit.",
+      "OVERSIZE": "File exceeds the 20 MB single-file limit.",
       "UNAUTHORIZED": "Your session expired. Sign in again before retrying transfer.",
       "FORBIDDEN": "Your account lacks asset write permission; transfer halted.",
       "TRANSFER_FAILED": "Presigned direct transfer failed. Check network or storage health and retry this item."
@@ -86,7 +84,7 @@
     "inputHint": "Enter 1–40 characters without slashes or relative path traversal sequences.",
     "inputPlaceholder": "e.g. Spring Fair 2027 Hero Shots",
     "saveAction": "Create & save folder",
-    "savedReceipt": "Folder \"{name}\" saved and ready for asset assignment and filtering.",
+    "savedReceipt": "Folder \"{name}\" is ready. It is kept once it holds a file.",
     "filterToolbarAria": "Filter catalog by asset folder",
     "filterAll": "All folders",
     "filterUncategorized": "Uncategorized",
@@ -97,7 +95,8 @@
       "TOO_LONG": "Folder name must be 40 characters or fewer.",
       "INVALID_CHARS": "Folder name cannot contain / \\ : * ? \" < > | or .. path traversal sequences.",
       "DUPLICATE": "A folder with this name already exists. Choose a distinct name."
-    }
+    },
+    "moveFailed": "The folder change could not be saved. Reload to see the stored folder."
   },
   "catalog": {
     "sectionTitle": "Asset catalog & folder archive",

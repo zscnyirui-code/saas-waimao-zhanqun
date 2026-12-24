@@ -11,9 +11,21 @@
   "pendingBadge": "Pending integration",
   "scopeHint": "The 4 summary cards below display — until summary pipelines connect. Recorded traffic sources below read the 30 complete UTC days endpoint.",
   "metrics": {
-    "visitors": { "label": "Site visitors", "value": "—", "hint": "Pending integration" },
+    "visitors": { "label": "Page views", "value": "—", "hint": "Pending integration" },
     "inquiries": { "label": "Qualified inquiries", "value": "—", "hint": "Pending integration" },
     "conversion": { "label": "Inquiry conversion", "value": "—", "hint": "Pending integration" },
     "quotes": { "label": "Quotes", "value": "—", "hint": "Pending integration" }
+  },
+  "live": {
+    "scopeHint": "Counted from this workspace's stored records over the selected period, today included.",
+    "hints": {
+      "visitors": "Page views recorded on your site",
+      "inquiries": "Excludes spam and test inquiries",
+      "conversion": "Inquiries divided by page views",
+      "quotes": "Quotes created"
+    },
+    "noVisits": "No page views recorded in this period",
+    "dealsLabel": "Deals",
+    "wonPrefix": "Deals created · won: "
   }
 }

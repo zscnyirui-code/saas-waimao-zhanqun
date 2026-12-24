@@ -11,7 +11,7 @@ export const FIRST_PARTY_PAGEVIEW_BEACON_PATH = '/_api/beacon/pageview'
 const ANONYMOUS_FIRST_PARTY_UA = 'StorefrontFirstPartyAnonymous/1.0'
 
 /** 常见爬虫、无头浏览器与脚本探针 User-Agent 识别规则（仅内存瞬时判定，不留存原文） */
-const BOT_USER_AGENT_PATTERN =
+export const BOT_USER_AGENT_PATTERN =
   /(?:bot|crawl|spider|slurp|mediapartners|headlesschrome|phantomjs|puppeteer|playwright|selenium|curl|wget|python-requests|go-http-client|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|bingpreview|lighthouse|pingdom|uptimerobot|statuscake)/i
 
 /** 仅检测是否存在商户/后台会话 Cookie 名称，绝不读取、记录或回显 Cookie 值 */

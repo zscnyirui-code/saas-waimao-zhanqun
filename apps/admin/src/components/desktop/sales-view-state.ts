@@ -11,7 +11,7 @@ export type CustomerStageFilter = 'all' | CustomerStage
 export type CustomerSortKey = 'company' | 'contact' | 'country' | 'inquiries' | 'revenue' | 'lastInteraction'
 
 export type QuoteTabKey = 'quotes' | 'proforma' | 'payments' | 'reconciliation' | 'disputes'
-export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired'
+export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired' | 'superseded' | 'withdrawn'
 export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {

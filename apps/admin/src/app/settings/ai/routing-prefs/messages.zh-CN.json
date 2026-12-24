@@ -47,6 +47,10 @@
     "receiptRefLabel": "最近确认凭据"
   },
   "matrix": {
+    "modelNotice": {
+      "none_callable": "现在没有可选的模型：平台尚未登记可调用的模型。",
+      "pinned_not_callable": "你选的模型现在调用不了，请换一个模型或改用其他偏好。"
+    },
     "sectionTitle": "各任务的模型偏好与月预算",
     "sectionSubtitle": "选择偏好或指定模型，并按钱包币种记录月度上限。",
     "tableCaption": "七项任务已保存的模型选择、月预算上限与超限处理",

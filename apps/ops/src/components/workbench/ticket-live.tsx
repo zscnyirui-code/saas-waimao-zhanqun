@@ -27,6 +27,8 @@ export function TicketLive({
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [, startTransition] = useTransition()
+  const [why, setWhy] = useState('')
+  const [minutes, setMinutes] = useState('60')
   // 失败后原样重发沿用同一幂等键；内容改了或发成功了换新键
   const replyKey = useRef('')
 
@@ -80,6 +82,16 @@ export function TicketLive({
     }
   }
 
+  const submitAccess = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (why.trim().length < 4) {
+      setNotice(c.access.reasonShort)
+      return
+    }
+    if (await send({ action: 'request-access', reason: why, minutes })) setWhy('')
+  }
+  const openRequest = ticket.supportAccess.some((a) => a.status === 'REQUESTED' || a.status === 'APPROVED')
+
   const facts: readonly (readonly [string, string])[] = [
     [c.status, c.statuses[ticket.status]],
     [c.category, `${ticket.category} / ${ticket.priority}`],
@@ -124,6 +136,67 @@ export function TicketLive({
           >
             {c.claim}
           </button>
+        ) : null}
+      </section>
+
+      <section data-ops-support-access="" className={`${CARD} space-y-3`}>
+        <h2 className="text-base font-semibold text-ink">{c.access.title}</h2>
+        <p className="text-xs text-ink-muted">{c.access.hint}</p>
+        <ul className="space-y-2">
+          {ticket.supportAccess.map((a) => (
+            <li key={a.id} data-access-status={a.status} className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm text-ink">
+              <p className="font-medium">
+                {c.access.statuses[a.status]} · {a.staffName} · {a.minutes} {c.access.minutes}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                {c.access.requestedAt}: {formatOpsMalaysiaDateTime(a.requestedAt)}
+                {a.expiresAt ? ` · ${c.access.endsAt}: ${formatOpsMalaysiaDateTime(a.expiresAt)}` : ''}
+                {a.endedAt ? ` · ${c.access.endedAt}: ${formatOpsMalaysiaDateTime(a.endedAt)}` : ''}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{a.reason}</p>
+            </li>
+          ))}
+        </ul>
+        {canWrite && ticket.status !== 'CLOSED' && !openRequest ? (
+          <form onSubmit={submitAccess} className="space-y-3" noValidate>
+            <label className="block text-xs font-medium text-ink-muted">
+              {c.access.reason}
+              <textarea
+                name="accessReason"
+                rows={2}
+                maxLength={2000}
+                required
+                value={why}
+                onChange={(e) => setWhy(e.target.value)}
+                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-base text-ink"
+              />
+            </label>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <label className="block text-xs font-medium text-ink-muted">
+                {c.access.length}
+                <select
+                  name="accessMinutes"
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  className="ui-interactive mt-1 block min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+                >
+                  {['30', '60', '120'].map((value) => (
+                    <option key={value} value={value}>
+                      {value} {c.access.minutes}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                data-ops-action="request-access"
+                disabled={busy}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {c.access.submit}
+              </button>
+            </div>
+          </form>
         ) : null}
       </section>
 
