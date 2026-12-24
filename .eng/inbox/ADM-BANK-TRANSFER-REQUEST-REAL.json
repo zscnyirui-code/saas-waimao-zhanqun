@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-BANK-TRANSFER-REQUEST-REAL",
+      "title": "Bank transfer payment requests can be created from a sent quote",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-BANK-TRANSFER-REQUEST-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-BANK-TRANSFER-REQUEST-REAL",
+      "title": "Bank transfer payment requests can be created from a sent quote",
+      "summary": "Merchants with one active bank account in the quote's currency can now ask for payment by bank transfer."
+    }
+  ]
+}
