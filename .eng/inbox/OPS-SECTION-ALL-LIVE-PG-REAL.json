@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-SECTION-ALL-LIVE-PG-REAL",
+      "title": "All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "When connected to PostgreSQL, all 11 core and 5 extended /[section] routes (including knowledge, kyb, appeals, dsar, offboarding, notices, and chargebacks) query real PostgreSQL tables, scope QA tenant sessions without cross-tenant leaks, and render zero pending connection placeholders in both en and zh-CN"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-SECTION-ALL-LIVE-PG-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-SECTION-ALL-LIVE-PG-REAL",
+      "title": "All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders",
+      "summary": "Wire platform_knowledge, kyb_case/sanction_screening/dispute, enforcement_action appeals, data_subject_request, closed-tenant offboarding, and announcement tables into /[section] with zero pending connection placeholders"
+    }
+  ]
+}
