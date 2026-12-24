@@ -199,6 +199,16 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
         }
 
         const receipt = normalizeAuditExportReceipt(payload, appliedFilters)
+        const csv = (payload as { csv?: unknown }).csv
+        if (typeof csv === 'string' && typeof document !== 'undefined') {
+          // BOM：让 Excel 按 UTF-8 打开中文。
+          const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = `audit-log-${receipt.exportCode}.csv`
+          link.click()
+          URL.revokeObjectURL(url)
+        }
         setExportReceipt(receipt)
         pushToast({ tone: 'success', message: copy.exportFlow.receiptToastSuccess })
       } catch {

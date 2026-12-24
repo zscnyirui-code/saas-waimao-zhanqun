@@ -34,6 +34,7 @@ export const patchProductBasicSchema = z.strictObject({
   status: z.enum(['DRAFT', 'ACTIVE', 'DISCONTINUED']).optional(),
   priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
   mainAssetId: z.string().refine(isValidUuid).nullable().optional(),
+  draftNote: z.string().max(500).optional(),
 })
 
 export const createFactDraftSchema = z.strictObject({
@@ -288,16 +289,17 @@ export async function updateMerchantProductBasic(
     )
     const nextRev = revRes.rows[0]?.next_rev ?? 1
     await tx.query(
-      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id, change_note)
        VALUES (
          app_tenant_id(),
          $1::uuid,
          $2::int,
          jsonb_build_object('nameZh', $3::text, 'slug', $4::text, 'status', $5::text, 'modelNo', $6::text),
          'USER',
-         app_user_id()
+         app_user_id(),
+         $7
        )`,
-      [productId, nextRev, nextNameZh, nextSlug, nextStatus, nextModelNo],
+      [productId, nextRev, nextNameZh, nextSlug, nextStatus, nextModelNo, input.draftNote?.trim() || null],
     )
 
     await tx.query(
@@ -440,6 +442,24 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
     if (!row) throw new AppError('not_found', 'created fact not found')
     return classifyFactRow(row)
   })
+}
+
+/** A person turns a draft down; the database trigger checks the role. */
+export async function rejectMerchantDraftFact(db: Db, session: AdminSession, factId: string, reason: string): Promise<void> {
+  try {
+    await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const res = await tx.query(`UPDATE fact SET status = 'REJECTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'DRAFT'`, [factId])
+      if (!res.rowCount) throw new AppError('not_found', 'draft fact not found')
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES (app_tenant_id(), 'USER', $1::uuid, 'fact.rejected', 'fact', $2::uuid, $3::jsonb)`,
+        [session.userId, factId, JSON.stringify({ reason })],
+      )
+    })
+  } catch (error) {
+    if ((error as { code?: string }).code === '42501') throw new AppError('forbidden', 'insufficient permission to reject fact')
+    throw error
+  }
 }
 
 export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string): Promise<MerchantFactRowView> {

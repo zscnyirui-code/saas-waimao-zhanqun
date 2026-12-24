@@ -105,34 +105,39 @@
     "handoffButton": "Handoff Owner"
   },
   "privacyDialog": {
-    "exportTitle": "Export Customer Privacy Data Package",
+    "exportTitle": "Request a Customer Data Export",
     "eraseTitle": "Request Customer Privacy Erasure",
-    "exportDescription": "Confirm the customer entity and complete 6-digit authenticator verification to issue an auditable export receipt.",
-    "eraseDescription": "Privacy erasure is a high-sensitivity compliance operation. No erasure request is sent until a valid 6-digit verification code is provided.",
+    "exportDescription": "Confirm the customer and verify with your authenticator to file an export request for handling. No data package is produced or downloaded here.",
+    "eraseDescription": "Confirm the customer and verify with your authenticator to file an erasure request for handling. Nothing is erased here.",
     "closeLabel": "Close privacy compliance dialog",
     "confirmHeading": "Verify Target Customer Scope",
-    "confirmExportScope": "This export covers primary contact details, linked inquiry summaries, quote references, and follow-up schedule metadata.",
-    "confirmEraseScope": "Submitting freezes the active profile and queues personal data erasure while redacting statutory accounting records per retention rules.",
+    "confirmExportScope": "The request is recorded against this customer and handled afterwards. No data is exported at this step.",
+    "confirmEraseScope": "The request is recorded against this customer and handled afterwards. The profile is not frozen or erased at this step.",
     "continueToStepUp": "Continue to Verification",
     "backToConfirm": "Back",
     "codeLabel": "6-Digit Verification Code",
     "codePlaceholder": "Enter 6-digit numeric code",
     "codeHint": "Enter the current 6-digit numeric code from your authenticator app to authorize this privacy request.",
     "codeInvalidError": "Enter a valid 6-digit numeric verification code before submitting.",
-    "submitExport": "Verify & Export",
-    "submitErase": "Verify & Erase",
+    "submitExport": "Verify & File Export Request",
+    "submitErase": "Verify & File Erasure Request",
     "processingLabel": "Verifying and submitting...",
     "requestFailedError": "The privacy compliance request could not be completed. Your current state is preserved so you can retry.",
-    "receiptHeading": "Privacy Request Accepted",
+    "receiptHeading": "Request filed for handling",
     "receiptIdLabel": "Compliance Receipt ID",
     "receiptActionLabel": "Action Type",
-    "receiptActionExport": "Privacy Data Export",
-    "receiptActionErase": "Privacy Profile Erasure",
+    "receiptActionExport": "Data export request",
+    "receiptActionErase": "Erasure request",
     "receiptStatusLabel": "Processing Status",
     "receiptTimeLabel": "Accepted At",
     "receiptBytesLabel": "Package Size",
     "cancel": "Cancel",
-    "done": "Done"
+    "done": "Done",
+    "receiptNote": "No data has been exported or erased yet.",
+    "twoFactorRequiredError": "Set up two-step verification first (Settings, Two-Factor Authentication), then try again.",
+    "wrongCodeError": "Wrong or already used code. Wait for the next code in your authenticator and try again.",
+    "lockedError": "Too many wrong codes. Verification is locked for a while; try again later.",
+    "filedHeading": "Privacy requests filed for this customer"
   },
   "handoffDialog": {
     "title": "Handoff Customer Follow-up Owner",
@@ -163,13 +168,25 @@
     "downloadCsvButton": "Download Failed Rows CSV",
     "emptyJobHint": "Enter an import batch identifier to inspect paginated row validation errors and export a sanitized CSV.",
     "noFailuresTitle": "No failed rows recorded for this batch",
-    "unavailableNotice": "The import failure diagnostics endpoint is not connected in this environment.",
+    "unavailableNotice": "No failure details were found for this import batch.",
     "errorNotice": "Failed import rows could not be loaded. Please try again.",
     "colRowNumber": "Row",
     "colContact": "Name / Email",
     "colField": "Field",
     "colReason": "Failure Reason",
     "prevPage": "Previous",
-    "nextPage": "Next"
+    "nextPage": "Next",
+    "fields": {
+      "email": "Email",
+      "name": "Name",
+      "row": "Whole row"
+    },
+    "reasons": {
+      "invalid_email": "Not a valid email address",
+      "duplicate_email": "Email already exists or is repeated in the file",
+      "name_too_long": "Name is longer than 200 characters",
+      "column_count": "Number of columns differs from the header",
+      "unsupported_characters": "Contains unsupported characters"
+    }
   }
 }
