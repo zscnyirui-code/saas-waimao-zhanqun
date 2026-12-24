@@ -1,9 +1,9 @@
 {
-  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. Take or forward a request, verify who is asking, record each step, then close it with a recorded outcome. This page never deletes or changes business data.",
+  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. Take a request (or record that you passed it to the merchant), verify who is asking, record each step, then close it with a recorded outcome. This page never deletes or changes business data.",
   "empty": "No personal data requests.",
   "loadFailed": "The request queue could not be read. Reload the page.",
   "readOnly": "Your role can view this queue but cannot act on it.",
-  "buyer": "Submitted by a buyer on a merchant site. The merchant is the data controller: forward the request to the merchant workspace or record an audit step and close without deleting buyer data.",
+  "buyer": "Submitted by a buyer on a merchant site. The merchant is the data controller. Nothing is sent to the merchant or the buyer from this page: pass the request to the merchant yourself, record it here with how you told them, then close without deleting buyer data.",
   "kinds": {
     "ACCESS": "Data access",
     "PORTABILITY": "Data portability",
@@ -32,7 +32,7 @@
   "history": "Steps",
   "steps": {
     "take": "Took the request",
-    "forward": "Forwarded to merchant",
+    "forward": "Recorded as forwarded to merchant",
     "verify": "Verified identity",
     "note": "Recorded a step",
     "export": "Generated the data file",
@@ -40,7 +40,7 @@
   },
   "reason": "Reason or evidence (kept in the audit log, at least 8 characters)",
   "take": "Take request",
-  "forward": "Forward to merchant",
+  "forward": "Record as forwarded to merchant",
   "verify": "Record identity as verified",
   "addNote": "Record step",
   "download": "Generate and download data file",

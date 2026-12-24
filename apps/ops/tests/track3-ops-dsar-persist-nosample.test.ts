@@ -192,7 +192,9 @@ describe('OPS:/dsar-workflow real persistence, buyer-site forwarding, CSR short 
     expect(html).toContain(`data-dsar-case="${memberRef}:NEW"`)
     expect(html).toContain(`data-dsar-case="${buyerRef}:RECEIVED"`)
     expect(html).toContain('ahmad.buyer@import.example.my')
-    expect(html).toContain('Forward to merchant')
+    expect(html).toContain('Record as forwarded to merchant')
+    // 本页没有任何发给商户的通道，界面必须照实说
+    expect(html).toContain('Nothing is sent to the merchant or the buyer from this page')
     expect(html).not.toMatch(RAW_UUID_RE)
   })
 
@@ -254,7 +256,7 @@ describe('OPS:/dsar-workflow real persistence, buyer-site forwarding, CSR short 
 
     const finalHtml = await renderPage()
     expect(finalHtml).toContain(`data-dsar-case="${buyerRef}:REJECTED"`)
-    expect(finalHtml).toContain('Forwarded to merchant')
+    expect(finalHtml).toContain('Recorded as forwarded to merchant')
     expect(finalHtml).toContain('No data has been deleted')
     expect(finalHtml).not.toMatch(RAW_UUID_RE)
   })
