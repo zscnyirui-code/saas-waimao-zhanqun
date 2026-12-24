@@ -304,18 +304,19 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     )
     expect(sbChargeRes.status).toBe(201)
 
-    // Issue real promotional/settled credit_grant ($20.00 = 20,000,000 micros) so real metered tasks can spend non-sandbox balance
-    await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'seed launch metered spend verification grant' }, async (tx) => {
-      await tx.query(
-        `INSERT INTO credit_grant (tenant_id, currency, amount_micros, reason, granted_by, idempotency_key)
-         VALUES ($1::uuid, 'USD', 20000000, 'Launch metered task credit grant', $2::uuid, 'grant-maple-001')`,
-        [merchant.session.tenantId, SYSTEM_STAFF],
+    // Credit a settled MANUAL bank transfer ($20.00 = 2000 minor = 20,000,000 micros) via finance reconciliation so real metered tasks spend real balance
+    await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'reconcile settled bank transfer for launch metered spend test' }, async (tx) => {
+      const ins = await tx.query<{ id: string }>(
+        `INSERT INTO topup (tenant_id, currency, method, amount_minor, amount_micros, status, note, created_by)
+         VALUES ($1::uuid, 'USD', 'MANUAL', 2000, 20000000, 'PENDING', 'SETTLED-WIRE-001 | Maple Hardware Export LLC', $2::uuid)
+         RETURNING id::text AS id`,
+        [merchant.session.tenantId, merchant.session.userId],
       )
-      await tx.query(
-        `INSERT INTO wallet_ledger (tenant_id, currency, kind, amount_micros, idempotency_key)
-         VALUES ($1::uuid, 'USD', 'COMPENSATION', 20000000, 'grant_ledger:maple-001')`,
-        [merchant.session.tenantId],
-      )
+      await tx.query(`UPDATE topup SET status = 'CREDITED', verified_by = $2::uuid WHERE tenant_id = $1::uuid AND id = $3::uuid`, [
+        merchant.session.tenantId,
+        SYSTEM_STAFF,
+        ins.rows[0]?.id,
+      ])
     })
 
     // 2) Real metered spend (#136 -> #133): execute AI copy + translation + social publish charges
