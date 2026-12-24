@@ -117,6 +117,9 @@ const LIVE_FACT_COPY = {
     errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
     errorGeneric: '操作未完成，请核对属性键格式或权限。',
     awaitingReview: '待人工确认候选事实',
+    ledgerTitle: '事实账本',
+    emptyTab: '此状态下没有事实',
+    emptyTabBody: '切换上方状态查看其他事实，或新建一条候选事实。',
     expiringCertificates: '30 天内到期证书',
   },
   en: {
@@ -137,6 +140,9 @@ const LIVE_FACT_COPY = {
     errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
     errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
     awaitingReview: 'Awaiting human review',
+    ledgerTitle: 'Fact ledger',
+    emptyTab: 'No facts with this status',
+    emptyTabBody: 'Choose another status above, or add a candidate fact.',
     expiringCertificates: 'Certificates expiring within 30 days',
   },
 } as const
@@ -446,7 +452,7 @@ export function FactsDesktopWorkbench({
         {/* 右栏：候选事实卡 (8:1097) */}
         <section className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="type-h3 text-ink">{f.ledgerTitle}</h2>
+            <h2 className="type-h3 text-ink">{snapshot ? lt.ledgerTitle : f.ledgerTitle}</h2>
             <SegmentedControl
               value={statusTab}
               onValueChange={(next) => setStatusTab(next as FactStatusKey)}
@@ -499,8 +505,8 @@ export function FactsDesktopWorkbench({
                     <tr>
                       <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center">
                         <div className="mx-auto max-w-md space-y-1.5">
-                          <p className="type-body-strong text-ink">{f.tableEmptyTitle}</p>
-                          <p className="type-body text-ink-muted">{f.tableEmptyBody}</p>
+                          <p className="type-body-strong text-ink">{snapshot ? lt.emptyTab : f.tableEmptyTitle}</p>
+                          <p className="type-body text-ink-muted">{snapshot ? lt.emptyTabBody : f.tableEmptyBody}</p>
                         </div>
                       </td>
                     </tr>

@@ -187,7 +187,10 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
 
   const queueItems = useMemo(() => {
     if (!snapshot) return []
-    const rows: readonly FactReviewQueueItem[] = snapshot.items.map((item) => ({ ...item, ...sources?.[item.id] }))
+    const rows = snapshot.items.map((item): FactReviewQueueItem => {
+      const { sourceFileName, ...stored } = sources?.[item.id] ?? {}
+      return { ...item, ...stored, ...(sourceFileName ? { sourceFileName } : {}) }
+    })
     const candidates = rows.filter((item) => item.effectiveStatus === 'pending' || item.effectiveStatus === 'expired' || item.status === 'DRAFT')
     return sortFactsForReviewQueue(candidates)
   }, [snapshot, sources])
@@ -415,9 +418,9 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                   />
                   <DataRow
                     label={copy.source.pageLabel}
-                    value={selected.sourcePage !== undefined && selected.sourcePage !== null ? `p.${selected.sourcePage}` : '—'}
+                    value={selected.sourcePage || selected.evidencePage ? `p.${selected.sourcePage || selected.evidencePage}` : '—'}
                   />
-                  <DataRow label={copy.source.excerptLabel} value={selected.sourceExcerpt ?? copy.source.pendingHint} />
+                  <DataRow label={copy.source.excerptLabel} value={selected.sourceExcerpt ?? selected.evidenceSnippet ?? copy.source.pendingHint} />
                 </div>
               ) : null}
 
