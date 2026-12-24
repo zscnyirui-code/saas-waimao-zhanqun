@@ -73,7 +73,10 @@
       "submittingAction": "正在写入…",
       "closeLabel": "关闭退回弹层",
       "cancelLabel": "取消"
-    }
+    },
+    "unpricedError": "未签发：报价至少要有一行明细，且每行都要有单价。请到桌面端报价页补充。",
+    "forbiddenError": "未签发：当前角色无权审批报价，请联系所有者或管理员。",
+    "changedError": "未签发：这份报价已不是草稿或已被他人修改，请刷新列表。"
   },
   "facts": {
     "sectionTitle": "待确认发布事实",

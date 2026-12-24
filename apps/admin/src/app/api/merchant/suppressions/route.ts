@@ -1,6 +1,6 @@
 // D3-10: read-only suppression list snapshot with SHA-256 fingerprint and masked recipient hint (zero plaintext email leakage).
 import { createHash } from 'node:crypto'
-import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -77,6 +77,38 @@ export async function GET(request: Request): Promise<Response> {
 
     if (items === 'forbidden') return jsonFailure('forbidden')
     return jsonOk({ items })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+/** Remove an address the merchant added by hand; bounces, complaints and unsubscribes stay. */
+export async function DELETE(request: Request): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    const id = (gated.body as { id?: unknown }).id
+    if (typeof id !== 'string' || !isValidUuid(id)) return jsonFailure('invalid_input')
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+    const { session } = gated
+
+    const db = await getDb()
+    const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS ok`)
+      if (!allowed.rows[0]?.ok) return 'forbidden' as const
+      // row level security lets a member delete only manual entries of this workspace
+      const removed = await tx.query('DELETE FROM suppression_list WHERE tenant_id = app_tenant_id() AND id = $1::uuid RETURNING id', [id])
+      if (!removed.rows.length) return 'conflict' as const
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES (app_tenant_id(), 'USER', app_user_id(), 'inquiry.suppression_removed', 'SUPPRESSION', $1::uuid, '{}'::jsonb)`,
+        [id],
+      )
+      return 'removed' as const
+    })
+
+    if (outcome !== 'removed') return jsonFailure(outcome)
+    return jsonOk({ removed: true })
   } catch (error) {
     return mapRouteError(error)
   }
