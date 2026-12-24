@@ -5,6 +5,7 @@ import {
   formatLocalizedIndexingStatus,
   G5_LOW_CTR_MIN_IMPRESSIONS,
   G5_LOW_CTR_THRESHOLD_PERCENT,
+  loadG5SearchTotals,
   loadG5SearchWorkspace,
   loadG5SiteRouteCatalog,
 } from '@/server/r3r4-growth-store'
@@ -35,6 +36,12 @@ function describeSearchPerformanceError(code: string, isEn: boolean): string {
       return isEn ? 'Enter both impressions and clicks.' : '请填写展示量与点击量。'
     case 'invalid_avg_position':
       return isEn ? 'Average position must be between 1.0 and 1000.0 (or left blank if unknown).' : '平均排名须在 1.0 到 1000.0 之间（未知可留空）。'
+    case 'missing_indexing_status':
+      return isEn
+        ? 'This export has no reason column. Choose the indexing status of the report it came from, then import again.'
+        : '该导出文件没有原因列。请选择它所属报告的收录状态后重新导入。'
+    case 'search_csv_batch_too_large':
+      return isEn ? 'Import at most 1,000 rows at a time.' : '每次最多导入 1000 行。'
     case 'invalid_indexing_status':
       return isEn ? 'Unrecognized indexing status or coverage reason in import.' : '未能识别该收录状态或覆盖率异常原因。'
     case 'empty_search_csv':
@@ -59,9 +66,10 @@ function describeSearchPerformanceError(code: string, isEn: boolean): string {
 
 export default async function SearchPerformancePage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
-  const [locale, queries, catalog, resolvedSearch] = await Promise.all([
+  const [locale, queries, totals, catalog, resolvedSearch] = await Promise.all([
     getLocale(),
     loadG5SearchWorkspace(session),
+    loadG5SearchTotals(session),
     loadG5SiteRouteCatalog(session),
     props?.searchParams ? props.searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
   ])
@@ -70,10 +78,8 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
   const errorCode = typeof rawError === 'string' ? rawError.trim() : Array.isArray(rawError) ? (rawError[0] ?? '').trim() : ''
 
   const livePages = catalog.livePages
-  const anomalyCount = queries.filter((q) => q.indexingStatus !== 'INDEXED').length
-  const lowCtrCount = queries.filter(
-    (q) => q.impressions >= G5_LOW_CTR_MIN_IMPRESSIONS && (q.clicks / q.impressions) * 100 < G5_LOW_CTR_THRESHOLD_PERCENT,
-  ).length
+  const rawLine = resolvedSearch?.line
+  const errorLine = typeof rawLine === 'string' && /^\d{1,5}$/.test(rawLine) ? rawLine : null
 
   return (
     <AppShell current="/analytics" title={isEn ? 'Search Performance & Organic SEO' : '搜索表现与自然搜索词诊断'}>
@@ -96,19 +102,20 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
               {isEn ? `Organic Storefront Visits: ${catalog.organicPageviewsCount}` : `自然搜索实测访问：${catalog.organicPageviewsCount}`}
             </span>
             <span className="rounded-full border border-line bg-surface px-3 py-1">
-              {isEn ? `Recorded Queries: ${queries.length}` : `已接入查询词：${queries.length}`}
+              {isEn ? `Recorded Queries: ${totals.queries}` : `已接入查询词：${totals.queries}`}
             </span>
             <span className="rounded-full border border-line bg-surface px-3 py-1">
-              {isEn ? `Indexing Anomalies: ${anomalyCount}` : `收录异常项：${anomalyCount}`}
+              {isEn ? `Indexing Anomalies: ${totals.anomalies}` : `收录异常项：${totals.anomalies}`}
             </span>
             <span className="rounded-full border border-line bg-surface px-3 py-1">
-              {isEn ? `Low CTR (≥10 impr, <4%): ${lowCtrCount}` : `低点击率（展示≥10 且 <4%）：${lowCtrCount}`}
+              {isEn ? `Low CTR (≥10 impr, <4%): ${totals.lowCtr}` : `低点击率（展示≥10 且 <4%）：${totals.lowCtr}`}
             </span>
           </div>
         </header>
 
         {errorCode ? (
           <div role="alert" className="rounded-[var(--radius-control)] border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-ink">
+            {errorLine ? (isEn ? `Line ${errorLine}: ` : `第 ${errorLine} 行：`) : ''}
             {describeSearchPerformanceError(errorCode, isEn)}
           </div>
         ) : null}
@@ -118,6 +125,13 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
             <h2 className="text-base font-semibold text-ink">
               {isEn ? 'Search Queries, Bound Live Pages & Modification Advice' : '查询词、关联具体页面与收录/点击率修改建议'}
             </h2>
+            {totals.queries > queries.length ? (
+              <p className="mt-1 text-xs text-ink-muted">
+                {isEn
+                  ? `Showing ${queries.length} of ${totals.queries}: indexing problems first, then by impressions.`
+                  : `共 ${totals.queries} 条，显示其中 ${queries.length} 条：收录异常在前，其余按展示量排序。`}
+              </p>
+            ) : null}
             {queries.length > 0 ? (
               <ul className="mt-4 divide-y divide-line">
                 {queries.map((q) => {
@@ -420,6 +434,24 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
                   >
                     <option value="GOOGLE">Google Search Console</option>
                     <option value="BING">Bing Webmaster</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="g5-import-default-status" className="block text-xs font-medium text-ink">
+                    {isEn ? 'Status for rows without a reason column' : '没有原因列的行按此收录状态记录'}
+                  </label>
+                  <select
+                    id="g5-import-default-status"
+                    name="defaultIndexingStatus"
+                    defaultValue=""
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">{isEn ? 'Use the file as it is' : '按文件内容'}</option>
+                    {INDEXING_STATUS_OPTIONS.map(([code, en, zh]) => (
+                      <option key={code} value={code}>
+                        {isEn ? en : zh}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

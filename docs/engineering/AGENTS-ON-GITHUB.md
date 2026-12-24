@@ -18,7 +18,7 @@
 | 策略检查 | `agents-policy.yml`（`pull_request_target`，跑基线分支上的代码，只把 PR 当数据读，不执行 PR 代码） | `tools/eng/github/` |
 | CI | `agents-ci.yml`（`pull_request`，跑 PR 代码，不带密钥，只读令牌） | 复用 `pnpm` 脚本 |
 | 交叉评审 | 实现 PR 合并后登记 `XR-*`，由分派交给实现方以外的家族，评审结果也是一个 PR | 同上 |
-| 合并 | 规则集：必须经 PR、`agents-policy` 与 `agents-ci` 通过；敏感路径要 CODEOWNERS（所有者）批准 | 原生 |
+| 合并 | 规则集：必须经 PR、`agents-policy` 与 `agents-ci` 通过；敏感路径要 CODEOWNERS（所有者）批准，`.github/workflows/` 除外（第 4 节第 6 条） | 原生 |
 | 写回 .eng | `agents-writeback.yml`：任何合并与每小时一次触发，先扫有没有待写回的 PR；串行（并发组里排队的运行会被取消，靠下一次扫描补齐），只有它写 `.eng`；门禁在单独的 `verify` 机器上跑 | `tools/eng/github/` |
 | 停 | 仓库变量 `AGENTS_STOP=1`：同步、分派、工位、写回都不做，策略检查拒绝流水线的 PR；成员的定时任务看到带 `agents:stop` 标签的 Issue 就不干活 | 原生 |
 
@@ -286,7 +286,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
   只认形如 `[FRZ-09]`、`[XR-ENG-18]`、`[XR-FOO-r2]`、`[FU-M-J4-BOOT]` 的写法：方括号里的内容整体匹配
   `^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$`（大写字母开头、至少一个连字符）且长度不超过 64；`[WIP]`、`[draft]`、`[ ENG-1 ]`、`[eng-1]` 都不算。
   一个标题可以有多个（`[A-1][B-2] …`）。
-- `isProtectedPath(path)` → 布尔。受保护路径是“规则、工具、部署”三类：管规则的规则、每个会话和 CI 都会执行的工程工具与代理配置、部署脚本与凭据。改它们要所有者认领。
+- `isProtectedPath(path)` → 布尔。受保护路径是“规则、工具、部署”三类：管规则的规则、每个会话和 CI 都会执行的工程工具与代理配置、部署脚本与凭据。改它们要在当前 head 上贴 `agents:manual`（有写权限的会话可以自己贴，3.17、3.19）。
   （2026-12-03 安全预审后从“只保护配置文件”扩大：配置里的钩子执行 `tools/eng/`，CI 的门禁在 `tools/accept/`，部署执行 `tools/dev/setup.sh`，只保护配置等于没保护。）
   `path` 不是字符串返回 `false`。先整体转小写再比（macOS 不区分大小写），以下任一成立即为 `true`：
   1. 以 `.github/` 开头（workflow、CODEOWNERS、名单）；
@@ -327,7 +327,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
      同一个路径只出一条，按 `files` 的顺序（同一个文件先 `path` 后 `previous`）。
   9. 每个在 `lockedPaths` 里的 `path`（含 `renamed` 的 `previous`）→ 一条问题（含路径）。去重与顺序同第 8 条。
   10. 每个在 `lockManifests` 里的 `path`（含 `previous`）→ 一条问题（含路径）：已有的锁定清单不能改、删、改名，只能新增。去重与顺序同第 8 条。
-  11. 每个 `isProtectedPath` 为真的 `path`（含 `previous`）→ 一条问题（含路径：要所有者贴 `agents:manual`）。去重与顺序同第 8 条。
+  11. 每个 `isProtectedPath` 为真的 `path`（含 `previous`）→ 一条问题（含路径：要贴 `agents:manual`）。去重与顺序同第 8 条。
   - 顺序：按规则编号；第 8 条的问题全部排在第 9 条之前，第 9 条全部在第 10 条之前，第 10 条全部在第 11 条之前。不修改入参。
 - 策略检查（`cli.mjs policy`）里的接法：说明里没有 `agents-pr` 字样的 PR **全部**走这一条（先过 3.13，再过 3.16），不管分支叫什么：
   换个分支名不能换来更松的规则，非 `claude/`、`agent/` 分支的 PR 会在第 1 条不通过，只能由所有者贴 `agents:manual` 认领。3.14 的函数保留，策略检查不再调用。
@@ -434,6 +434,8 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
    `agents-work` 只由分派用 `GITHUB_TOKEN` 叫起，触发者是 `github-actions[bot]`，所以 `codex-action` 要 `allow-bots: true`（它默认拒绝机器人触发）。
    任何一个作业失败或被取消，`release` 作业给 Issue 贴 `agents:hold`、摘掉 `lane:<工位>` 并留言附运行链接：不摘工位会一直算忙，只摘不贴又会被下一轮重派、反复花钱。Gemini 的官方 Action 把密钥放在模型能读到的环境变量里，核实它的沙盒与设置之前不放进名单。模型平台上设花费上限和提醒（OpenAI 的项目预算按月算）。
 6. **CODEOWNERS**：`.github/`、`.claude/` 等代理配置目录、`tools/`、`.eng/`、所有者的研究目录、代理说明文件、git 与 LFS 属性文件、依赖清单与测试、构建配置。
+   **例外（所有者 2026-12-24）**：`.github/workflows/` 的改动不再要所有者本人批准，CODEOWNERS 里这个目录故意不写所有者。仍然要：当前 head 上的 `agents:manual`（会话自己贴）、
+   `agents-policy` 与 `agents-ci` 全绿、锁定的测试与清单一个不改。`.github/` 里的 CODEOWNERS 与 `agents/workers.json`（谁算所有者）不在例外里。
    3.10 的 `human` 项都在这些路径里，规则集打开“Require review from Code Owners”后要所有者批准才能合并。CODEOWNERS 区分大小写，大小写变体由 3.13 拒绝。
 7. **仍然存在的风险**（试点时看）：
    - 测试可以被“读环境变量、在测试里走另一条路”的业务代码绕过，这只能靠交叉评审。

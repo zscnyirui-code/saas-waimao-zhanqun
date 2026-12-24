@@ -30,7 +30,7 @@ export default async function SettingsSecurityDiagnosticsPage() {
     <AppShell current="/settings/security-diagnostics" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 grow basis-64 space-y-1.5">
             <h1 className="sr-only md:not-sr-only type-h1 text-ink [overflow-wrap:anywhere]">{copy.pageTitle}</h1>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pageSubtitle}</p>
           </div>

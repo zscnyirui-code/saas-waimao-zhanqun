@@ -1267,7 +1267,13 @@ export async function reviewMerchantBankSlip(
   })
 }
 
-export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof markOfflinePaymentSchema>) {
+export async function markMerchantPaymentRequestOffline(
+  db: Db,
+  session: AdminSession,
+  requestId: string,
+  input: z.infer<typeof markOfflinePaymentSchema>,
+  options?: { readonly requireFullPayment?: boolean },
+) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment.reconcile', 'write')
 
@@ -1308,7 +1314,26 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
         [pr.id, existing.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
       slipId = existing.id
-    } else {
+    }
+    // Reconciliation desk: a typed serial that is already on record would count one transfer twice, on this payment or another.
+    // A selected slip keeps its own reference: deposit and balance transfers often quote the same invoice number.
+    // The workspace lock makes two simultaneous matches of one serial see each other.
+    if (options?.requireFullPayment) {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('bank_serial:' || app_tenant_id()::text, 0))`)
+      const recorded = await tx.query(
+        `SELECT 1
+          WHERE NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
+                             WHERE s.tenant_id = app_tenant_id() AND s.id = $2::uuid AND upper(btrim(s.payer_reference)) = $1)
+            AND (EXISTS (SELECT 1 FROM bank_transfer_claim
+                          WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
+                            AND id IS DISTINCT FROM $2::uuid)
+              OR EXISTS (SELECT 1 FROM audit_log
+                          WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1))`,
+        [bankRef, input.slipId ?? null],
+      )
+      if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    }
+    if (!input.slipId) {
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(
@@ -1353,6 +1378,9 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
             AND id = $1::uuid`,
         [pr.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
+    } else if (options?.requireFullPayment) {
+      // Reconciliation desk: a slip that covers only part of the amount changes nothing (the throw rolls the slip back).
+      throw new AppError('conflict', 'slip_partial')
     }
 
     const receiptId = await appendAuditLog(tx, 'payment_request.mark_offline', 'PAYMENT_REQUEST', pr.id, {
