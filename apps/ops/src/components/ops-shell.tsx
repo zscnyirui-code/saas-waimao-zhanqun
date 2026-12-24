@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { signOutOpsStaffAction } from '@/app/login/actions'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OPS_NAV } from './ops-nav'
@@ -85,6 +86,14 @@ export function OpsShell({
               {staffStatusLabel ?? copy.staffStatus}
             </span>
             {languageSwitcher}
+            <form action={signOutOpsStaffAction}>
+              <button
+                type="submit"
+                className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {copy.signOut}
+              </button>
+            </form>
           </div>
         </header>
 
