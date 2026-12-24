@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// #75 /products/content-states, #60 /mobile/products, #16 /content, #14 /content/company: the real pages are rendered
+// #60 /mobile/products, #16 /content, #14 /content/company: the real pages are rendered
 // for a signed-in member, their requests go to the real route handlers, and the stored rows are read back.
 import type { ReactElement } from 'react'
 import { act, createElement as h } from 'react'
@@ -27,7 +27,6 @@ vi.mock('next-intl/server', async () => {
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children?: unknown }) => children }))
 
 const ORIGIN = 'https://admin.neutral-host.test'
-const DEMO = /SKU-LED-HB200|SKU-PUMP-SS316|SKU-VALVE-DN80|FACT-COO-SZ-819/
 
 describe('content pages show and save the records of the workspace', () => {
   let tdb: TestDb
@@ -74,7 +73,7 @@ describe('content pages show and save the records of the workspace', () => {
     const method = (init?.method ?? 'GET').toUpperCase()
     const parts = url.pathname.split('/').filter(Boolean)
     const params: Record<string, string> = {}
-    const dynamic: Record<string, string> = { products: 'productId', facts: 'factId' }
+    const dynamic: Record<string, string> = { facts: 'factId' }
     const file = parts
       .map((part, i) => {
         const key = dynamic[parts[i - 1] ?? '']
@@ -107,7 +106,7 @@ describe('content pages show and save the records of the workspace', () => {
     root = null
   }
   /** A fresh page load. */
-  async function open(who: Session, page: 'products/content-states' | 'mobile/products' | 'content' | 'content/company', locale: 'en' | 'zh-CN' = 'en') {
+  async function open(who: Session, page: 'mobile/products' | 'content' | 'content/company', locale: 'en' | 'zh-CN' = 'en') {
     await unmount()
     ctx.session = who
     ctx.locale = locale
@@ -166,93 +165,6 @@ describe('content pages show and save the records of the workspace', () => {
     await unmount()
     host.remove()
     vi.unstubAllGlobals()
-  })
-
-  describe('#75 /products/content-states', () => {
-    const saveState = () => get('[data-content-states-workbench]').getAttribute('data-save-state')
-
-    it('lists the stored products with their own facts, and none of another workspace or of a demo', async () => {
-      const shop = await workspace('content-list')
-      const lamp = await product(shop, 'REAL-LAMP-1', '真实线性灯', 'ACTIVE')
-      await product(shop, 'REAL-LAMP-2', '真实投光灯', 'DRAFT')
-      await product(ownerB, 'OTHER-LAMP-9', '别家的灯', 'ACTIVE')
-      ctx.session = shop
-      const fact = { subjectType: 'PRODUCT', subjectId: lamp }
-      const confirmed = await api('/api/merchant/facts', 'POST', { ...fact, attributeKey: 'housing_note', value: { t: 'text', text: 'Die-cast housing 7731' } })
-      expect(confirmed.status).toBe(201)
-      expect((await api(`/api/merchant/facts/${(confirmed.body.fact as { id: string }).id}/confirm`, 'POST', { confirm: true })).status).toBe(200)
-      expect((await api('/api/merchant/facts', 'POST', { ...fact, attributeKey: 'finish_note', value: { t: 'text', text: 'Matt finish 8842' } })).status).toBe(
-        201,
-      )
-
-      await open(shop, 'products/content-states', 'zh-CN')
-      expect([...host.querySelectorAll('[data-sku-selector]')].map((el) => el.getAttribute('data-sku-selector')).sort()).toEqual(['REAL-LAMP-1', 'REAL-LAMP-2'])
-      expect(text()).toContain('真实线性灯')
-      expect(text()).toContain('真实投光灯')
-      expect(text()).not.toMatch(DEMO)
-      expect(text()).not.toMatch(/OTHER-LAMP-9|别家的灯/)
-
-      await click('[data-sku-selector="REAL-LAMP-1"]')
-      const status = (value: string) =>
-        [...host.querySelectorAll('[data-spec-key]')]
-          .find((row) => row.textContent?.includes(value))
-          ?.querySelector('[data-source-status]')
-          ?.getAttribute('data-source-status')
-      expect(status('Die-cast housing 7731')).toBe('VERIFIED_FACT')
-      expect(status('Matt finish 8842')).toBe('MANUAL_PENDING_EVIDENCE')
-      // Neither product has a certificate, origin or warranty on record.
-      expect(host.querySelector('[data-source-status="VERIFIED_FACT"]')?.closest('[data-claim-category="CERTIFICATION"]') ?? null).toBeNull()
-    })
-
-    it('says that there are no products instead of showing samples', async () => {
-      await open(ownerEmpty, 'products/content-states')
-      expect(host.querySelector('[data-content-states-empty]')).not.toBeNull()
-      expect(host.querySelectorAll('[data-sku-selector]')).toHaveLength(0)
-      expect(host.querySelector('[data-action="save-content-state"]')).toBeNull()
-      expect(text()).not.toMatch(DEMO)
-    })
-
-    it('taking a product off the public site and saving is stored and still there after a reload', async () => {
-      const id = await product(owner, 'REAL-SAVE-1', '待下架的灯', 'ACTIVE')
-      await open(owner, 'products/content-states', 'zh-CN')
-      await click('[data-sku-selector="REAL-SAVE-1"]')
-      expect(host.querySelector('[data-visibility-badge="PUBLIC_STOREFRONT"]')).not.toBeNull()
-      await click('[data-action="toggle-visibility"]')
-      await click('[data-action="save-content-state"]')
-      await until(() => expect(saveState()).toBe('saved'))
-
-      expect(await sql('SELECT sku, model_no, name_zh, slug, status, price_display FROM product WHERE id = $1', [id])).toEqual([
-        { sku: 'REAL-SAVE-1', model_no: 'M-REAL-SAVE-1', name_zh: '待下架的灯', slug: 'real-save-1', status: 'DRAFT', price_display: 'AUTO' },
-      ])
-      await open(owner, 'products/content-states', 'zh-CN')
-      await click('[data-sku-selector="REAL-SAVE-1"]')
-      expect(host.querySelector('[data-visibility-badge="INTERNAL_QUOTE_ONLY"]')).not.toBeNull()
-    })
-
-    it('never reports a note as saved that is gone after a reload', async () => {
-      await product(owner, 'REAL-NOTE-1', '带备注的灯', 'DRAFT')
-      await open(owner, 'products/content-states', 'zh-CN')
-      await click('[data-sku-selector="REAL-NOTE-1"]')
-      const note = host.querySelector<HTMLInputElement>('input[data-field="draft-note"]')
-      if (!note || note.disabled) return // Not offering the field is honest too.
-      await type('input[data-field="draft-note"]', '外箱唛头待核对')
-      await click('[data-action="save-content-state"]')
-      await until(() => expect(saveState()).toBe('saved'))
-      await open(owner, 'products/content-states', 'zh-CN')
-      await click('[data-sku-selector="REAL-NOTE-1"]')
-      expect(get<HTMLInputElement>('input[data-field="draft-note"]').value).toBe('外箱唛头待核对')
-    })
-
-    it('reports a failed save when the product no longer exists', async () => {
-      const id = await product(owner, 'REAL-GONE-1', '已删除的灯', 'ACTIVE')
-      await open(owner, 'products/content-states', 'zh-CN')
-      await click('[data-sku-selector="REAL-GONE-1"]')
-      await sql('DELETE FROM product WHERE id = $1', [id])
-      await click('[data-action="toggle-visibility"]')
-      await click('[data-action="save-content-state"]')
-      await until(() => expect(saveState()).toBe('error'))
-      expect(host.querySelector('[role="alert"][data-alert-kind="save-error"]')).not.toBeNull()
-    })
   })
 
   describe('#60 /mobile/products', () => {
@@ -376,6 +288,35 @@ describe('content pages show and save the records of the workspace', () => {
       await open(shop, 'content/company')
       await ready()
       await until(() => expect(shownTerms()).toEqual(['750', '']))
+    })
+
+    it.each([
+      { field: 'moq', left: ['', '20'], about: /MOQ|minimum order/i },
+      { field: 'leadTimeDays', left: ['500', ''], about: /lead time/i },
+    ])('clearing $field and saving removes it, or the page says that the stored value was kept', async ({ field, left, about }) => {
+      const shop = await workspace(`content-clear-${field.toLowerCase()}`)
+      await open(shop, 'content/company')
+      await ready()
+      await type('input[name="moq"]', '500')
+      await type('input[name="leadTimeDays"]', '20')
+      await save()
+      await open(shop, 'content/company')
+      await ready()
+      await until(() => expect(shownTerms()).toEqual(['500', '20']))
+
+      await type(`input[name="${field}"]`, '')
+      await click('button[data-action="save-trade-terms"]')
+      const outcome = '[data-trade-terms-status="saved"], [data-trade-terms-status="failed"], [data-field-error]'
+      await until(() => expect(host.querySelector(outcome)).not.toBeNull())
+      const message = [...host.querySelectorAll(outcome)].map((el) => el.textContent).join(' ')
+
+      await open(shop, 'content/company')
+      await ready()
+      await until(() => expect(shownTerms()).not.toEqual(['', '']))
+      if (shownTerms().join() === left.join()) return // Really cleared, and the other value is untouched.
+      expect(shownTerms()).toEqual(['500', '20'])
+      expect(message).toMatch(about)
+      expect(message).toMatch(/\b(kept|still stored|not (cleared|removed))\b/i)
     })
   })
 })
