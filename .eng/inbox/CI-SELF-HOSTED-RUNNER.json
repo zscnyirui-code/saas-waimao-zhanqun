@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "CI-SELF-HOSTED-RUNNER",
+      "title": "The heavy CI jobs run on the self-hosted runners",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I6",
+      "deps": [],
+      "accept": "accept-core and the three locked-tests shards run on the waimao-ci runners with the same checks; a fork PR never reaches that machine and cannot pass agents-ci"
+    },
+    {
+      "op": "task_note",
+      "id": "CI-SELF-HOSTED-RUNNER",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "CI-SELF-HOSTED-RUNNER",
+      "title": "The heavy CI jobs run on the self-hosted runners",
+      "summary": "Checks on pull requests now run on the project's own test server, so they wait less in the queue."
+    }
+  ]
+}
