@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {"op":"task_add","id":"TRACK2-130-AUTOTOPUP-READBACK","title":"Restore authoritative wallet auto-top-up readback","kind":"fix","priority":"P0","accept":"Two isolated tenants retain exact persisted auto-top-up threshold, amount, cap and monthly credited usage in aggregate GET and reloaded UI; no invented values."},
+    {"op":"task_note","id":"TRACK2-130-AUTOTOPUP-READBACK","text":"Track2 #130 only. Reproduced aggregate omission/fake defaults plus PUT 200 unconfirmable receipt. Shared real wallet/topup read, exact monthly credited sum, persisted wallet reference and timestamp, zero preserved; PSP guard unchanged. Synthetic PGlite two-tenant PUT/GET/DB/UI, 4 suites/21 passed; typecheck passed. No live acceptance, no sandbox activation, draft held for coordinator."},
+    {"op":"changelog","date":"2026-12-24","task":"TRACK2-130-AUTOTOPUP-READBACK","title":"Read persisted wallet auto-top-up settings","summary":"Share canonical tenant-scoped wallet auto-top-up state in the aggregate and dedicated endpoints; no fabricated default amounts or unconfirmed save. Newly locked regression covers A/B readback and unopened tenant."}
+  ]
+}
