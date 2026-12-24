@@ -11,9 +11,21 @@
   "pendingBadge": "待接入",
   "scopeHint": "以下 4 项概览指标尚未接入汇总数据源，均诚实显示 —；下方「已记录的流量来源」按服务端 30 个完整 UTC 日口径读取。",
   "metrics": {
-    "visitors": { "label": "站点访客", "value": "—", "hint": "待接入" },
+    "visitors": { "label": "页面浏览", "value": "—", "hint": "待接入" },
     "inquiries": { "label": "有效询盘", "value": "—", "hint": "待接入" },
     "conversion": { "label": "询盘转化", "value": "—", "hint": "待接入" },
     "quotes": { "label": "报价单", "value": "—", "hint": "待接入" }
+  },
+  "live": {
+    "scopeHint": "按本工作区已存记录统计所选时间段，含今天。",
+    "hints": {
+      "visitors": "网站记录到的页面浏览次数",
+      "inquiries": "不含垃圾与测试询盘",
+      "conversion": "询盘数除以页面浏览次数",
+      "quotes": "新建的报价单"
+    },
+    "noVisits": "这段时间没有记录到页面浏览",
+    "dealsLabel": "商机",
+    "wonPrefix": "新建商机 · 已成交："
   }
 }

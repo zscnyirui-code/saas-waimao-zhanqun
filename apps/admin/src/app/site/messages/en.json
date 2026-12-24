@@ -77,6 +77,31 @@
       "facts": "Specs, compliance badges, and factory figures bind to confirmed ledger facts; expired certificates hide active badges automatically.",
       "tokens": "Design tokens manage brand colors, type scale, and surfaces so switching themes preserves every content block."
     },
+    "style": {
+      "title": "Your site style",
+      "baseTheme": "Base theme",
+      "hint": "Changes are saved as a draft and go live the next time you publish.",
+      "noSite": "Set up your site first; its colours, fonts and logo can be changed here afterwards.",
+      "primary": "Brand colour",
+      "accent": "Accent colour",
+      "headingFont": "Heading font",
+      "bodyFont": "Body font",
+      "logo": "Logo (PNG, JPEG or WebP, at most 1 MB)",
+      "currentLogo": "Current logo",
+      "removeLogo": "Remove logo",
+      "save": "Save style",
+      "saved": "Saved.",
+      "publish": "Publish to the public site",
+      "readOnly": "Your role can view these settings but not change them.",
+      "errors": {
+        "forbidden": "Your role cannot change the site style.",
+        "conflict": "The site settings changed in another window. Check the values below and save again.",
+        "invalid_logo": "The logo must be a PNG, JPEG or WebP image of at most 1 MB.",
+        "storage_unavailable": "Site file storage is not configured on this server.",
+        "validation_failed": "These colours are not readable enough (below 4.5:1).",
+        "failed": "Could not save. Nothing was changed."
+      }
+    },
     "presets": {
       "architectural": {
         "badge": "Editorial Showcase",

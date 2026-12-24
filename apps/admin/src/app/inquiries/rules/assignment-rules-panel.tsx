@@ -25,6 +25,62 @@ import {
   validateAssignmentRuleDraft,
 } from './inquiry-rules-model'
 
+// Buyers are matched by country, so single countries are offered next to the model's region codes.
+const MORE_COUNTRY_CODES = [
+  'CA',
+  'MX',
+  'BR',
+  'AR',
+  'CL',
+  'CO',
+  'PE',
+  'FR',
+  'IT',
+  'ES',
+  'NL',
+  'BE',
+  'PL',
+  'SE',
+  'DK',
+  'NO',
+  'FI',
+  'CH',
+  'AT',
+  'PT',
+  'IE',
+  'CZ',
+  'RO',
+  'GR',
+  'RU',
+  'UA',
+  'TR',
+  'AE',
+  'SA',
+  'QA',
+  'KW',
+  'IL',
+  'EG',
+  'ZA',
+  'NG',
+  'KE',
+  'MA',
+  'IN',
+  'PK',
+  'BD',
+  'CN',
+  'HK',
+  'TW',
+  'KR',
+  'VN',
+  'TH',
+  'MY',
+  'SG',
+  'ID',
+  'PH',
+  'AU',
+  'NZ',
+] as const
+
 export interface AssignmentRulesPanelProps {
   readonly copy: InquiryRulesMessages['rules']
   readonly sectionState: ResourceSectionState
@@ -82,8 +138,8 @@ export function AssignmentRulesPanel({
   const assigneeSelectId = useId()
   const draftCounterRef = useRef(1)
 
-  const [regionDraft, setRegionDraft] = useState<string>('EU')
-  const [categoryDraft, setCategoryDraft] = useState<string>('SOLAR_STORAGE')
+  const [regionDraft, setRegionDraft] = useState<string>('ALL')
+  const [categoryDraft, setCategoryDraft] = useState<string>('ALL')
   const [assigneeDraft, setAssigneeDraft] = useState<string>('')
   const [editingSafeKey, setEditingSafeKey] = useState<string | null>(null)
   const [formValidation, setFormValidation] = useState<{
@@ -111,6 +167,11 @@ export function AssignmentRulesPanel({
       }
     }
   }, [assigneeDraft, members])
+
+  const regionLabel = (code: string) =>
+    Object.hasOwn(copy.regions, code)
+      ? resolveRegionLabel(copy.regions, code)
+      : `${new Intl.DisplayNames(document.documentElement.lang || 'en', { type: 'region' }).of(code) ?? code} (${code})`
 
   const clearValidationOnEdit = () => {
     if (formValidation) setFormValidation(null)
@@ -457,9 +518,9 @@ export function AssignmentRulesPanel({
                   }}
                   className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink disabled:opacity-50"
                 >
-                  {REGION_ROUTE_CODES.map((code) => (
+                  {[...REGION_ROUTE_CODES, ...MORE_COUNTRY_CODES].map((code) => (
                     <option key={code} value={code}>
-                      {copy.regions[code]}
+                      {regionLabel(code)}
                     </option>
                   ))}
                 </select>
@@ -632,9 +693,7 @@ export function AssignmentRulesPanel({
                               <span className="font-mono text-xs text-ink-muted">{rule.shortRef}</span>
                             </div>
                           </th>
-                          <td className="px-3.5 py-3 align-middle type-body text-ink [overflow-wrap:anywhere]">
-                            {resolveRegionLabel(copy.regions, rule.regionCode)}
-                          </td>
+                          <td className="px-3.5 py-3 align-middle type-body text-ink [overflow-wrap:anywhere]">{regionLabel(rule.regionCode)}</td>
                           <td className="px-3.5 py-3 align-middle type-body text-ink [overflow-wrap:anywhere]">
                             {resolveCategoryLabel(copy.categories, rule.categoryCode)}
                           </td>
@@ -714,7 +773,7 @@ export function AssignmentRulesPanel({
                       </div>
 
                       <div className="space-y-1">
-                        <p className="type-body text-ink [overflow-wrap:anywhere]">{resolveRegionLabel(copy.regions, rule.regionCode)}</p>
+                        <p className="type-body text-ink [overflow-wrap:anywhere]">{regionLabel(rule.regionCode)}</p>
                         <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{resolveCategoryLabel(copy.categories, rule.categoryCode)}</p>
                       </div>
 
