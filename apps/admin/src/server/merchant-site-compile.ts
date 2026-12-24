@@ -30,6 +30,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
 
 export interface StorefrontPublishTarget {
@@ -601,6 +602,8 @@ export interface AssembledMerchantSitePayload {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
+  /** Saved in the form designer; absent when the merchant never configured the form */
+  readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -2719,12 +2722,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     trustLevel: asTrustLevel(snapshot.tenant?.trust_level),
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
-    siteSpec: { settings, pages },
+    siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
     authoredSpecPages,
     generatedCatalogPages,
     assets,
     binaryFiles,
     buyerPages,
+    inquiryForm: savedInquiryForm(snapshot.site?.settings),
   }
 }
 
@@ -2779,6 +2783,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       confirmedFacts,
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
+      inquiryForm: assembled.inquiryForm,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
