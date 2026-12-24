@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7958bfc6d768b73b54fa49b586aafe11206fbe5605458c2c911cfc60f2c8389e",
+  "head": "3b5042057d33385f84e249612745b52cd74b56632484d927009a411260a90a16",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12657,
+  "seq": 12659,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32939,6 +32939,28 @@
       "status": "ready",
       "title": "Inquiry replies and resends are really sent",
       "updated_at": "2026-12-24T17:53:57.304Z"
+    },
+    "ADM-INQUIRY-NEGOTIATING-STORED": {
+      "accept": "#39: marking negotiating persists after reload; other tenant 404, viewer 403, invalid stage change 409",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:11:53.387Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-NEGOTIATING-STORED",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:11:53.782Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mark negotiating saves to the inquiry",
+      "updated_at": "2026-12-24T21:11:53.782Z"
     },
     "ADM-INQUIRY-RULES-APPLY-REAL": {
       "accept": "A saved country rule assigns a new website inquiry; manual do-not-send entries can be removed",
