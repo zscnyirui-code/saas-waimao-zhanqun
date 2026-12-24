@@ -677,12 +677,20 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const handlePatchInquiryStatus = async (nextStatus: 'spam' | 'quarantine' | 'processing' | 'manual_review', extraBody?: Record<string, unknown>) => {
     if (!selectedInquiry || !canMutateSelected || patchingStatus) return
     setPatchingStatus(true)
+    // spam only goes back to NEW, through the same release step as the quarantine box
+    const restoring = nextStatus === 'processing' && ['SPAM', 'QUARANTINE'].includes(selectedInquiry.status.toUpperCase())
     try {
-      const res = await fetch(INQUIRY_API_ENDPOINTS.patchInquiry(selectedInquiry.id), {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ status: nextStatus, ...extraBody }),
-      })
+      const res = restoring
+        ? await fetch(`${INQUIRY_API_ENDPOINTS.patchInquiry(selectedInquiry.id)}/release`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({ sourceBox: 'quarantine', targetBox: 'inbox' }),
+          })
+        : await fetch(INQUIRY_API_ENDPOINTS.patchInquiry(selectedInquiry.id), {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({ status: nextStatus, ...extraBody }),
+          })
       if (!res.ok) {
         setFeedback({ kind: 'error', message: copy.feedback.actionError })
         return
@@ -700,7 +708,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'MANUAL_REVIEW', subState: 'needs_approval' }))
         setFeedback({ kind: 'success', message: copy.feedback.handedOffToHuman })
       } else {
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'IN_PROGRESS', subState: null }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: restoring ? 'NEW' : 'IN_PROGRESS', subState: null, events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.restoredNormal })
       }
     } catch {
@@ -749,7 +757,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       })
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        const reason = String(payload?.reason ?? '')
+        const known = reason in copy.feedback.retryRefused ? copy.feedback.retryRefused[reason as keyof typeof copy.feedback.retryRefused] : null
+        setFeedback({ kind: 'error', message: known ?? copy.feedback.actionError })
         return
       }
       const updatedRaw = (payload?.delivery as InquiryDeliveryRecordInput | undefined) ?? {
