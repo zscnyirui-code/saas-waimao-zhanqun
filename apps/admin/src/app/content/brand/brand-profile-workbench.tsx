@@ -35,6 +35,9 @@ import zhCN from './messages/brand.zh-CN.json'
 
 export type BrandWorkbenchLocale = 'zh-CN' | 'en'
 
+// The only visibility choices that have a stored flag (company_profile.contacts).
+const SAVED_VISIBILITY: readonly BrandProfileFieldKey[] = ['contactPhone', 'contactEmail', 'factoryAddress']
+
 export interface BrandProfileWorkbenchProps {
   readonly locale: BrandWorkbenchLocale
   readonly initialDraft?: Partial<BrandProfileDraft>
@@ -130,7 +133,9 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
   const [colorEditedByUser, setColorEditedByUser] = useState<boolean>(Boolean(initialDraft?.primaryColor || initialDraft?.onPrimaryColor))
   const storyEditedByUserRef = useRef<boolean>(Boolean(initialDraft?.companyStory))
   const [storyRevision, setStoryRevision] = useState<string | null>(null)
-  const [savedExpectedFonts, setSavedExpectedFonts] = useState<{ heading: BrandFontFamily; body: BrandFontFamily } | null>(null)
+  const [savedExpectedFonts, setSavedExpectedFonts] = useState<{ heading: BrandFontFamily; body: BrandFontFamily } | null>(
+    initialDraft?.headingFont && initialDraft.bodyFont ? { heading: initialDraft.headingFont, body: initialDraft.bodyFont } : null,
+  )
 
   const [contrastApi, setContrastApi] = useState<ContrastApiState>({ status: 'loading' })
   const [logoApi, setLogoApi] = useState<LogoApiState>({ status: 'loading' })
@@ -385,10 +390,15 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
         method: 'PATCH',
         mode: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, locale }),
       })
       const responseJson: unknown = await res.json().catch(() => null)
       if (!mountedRef.current) return
+      if (res.ok) {
+        setSavedExpectedFonts({ heading: draft.headingFont, body: draft.bodyFont })
+        const saved = z.object({ storyRevision: z.string() }).safeParse(responseJson)
+        if (saved.success) setStoryRevision(saved.data.storyRevision)
+      }
       setReviewState(resolveBrandReviewFromPatch(res.status, responseJson))
     } catch {
       if (mountedRef.current) {
@@ -429,6 +439,7 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
         className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted/60 p-3"
       >
         <legend className="px-1 text-xs font-medium text-ink-muted">{copy.visibility.legends[fieldKey]}</legend>
+        {SAVED_VISIBILITY.includes(fieldKey) ? null : <p className="px-1 text-xs text-ink-muted">{copy.visibility.previewOnly}</p>}
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(['public', 'private'] as const).map((mode) => {
             const radioId = mode === 'public' ? publicRadioId : privateRadioId
@@ -597,11 +608,15 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
             role="alert"
             className="mt-3 rounded-[var(--radius-control)] border border-danger/35 bg-danger-soft px-4 py-3 text-sm text-danger"
           >
-            {reviewState.errorKind === 'login'
-              ? copy.review.failedLogin
-              : reviewState.errorKind === 'forbidden'
-                ? copy.review.failedForbidden
-                : copy.review.failedUnavailable}
+            {reviewState.errorKind === 'invalid'
+              ? copy.review.failedInvalid
+              : reviewState.errorKind === 'conflict'
+                ? copy.review.failedConflict
+                : reviewState.errorKind === 'login'
+                  ? copy.review.failedLogin
+                  : reviewState.errorKind === 'forbidden'
+                    ? copy.review.failedForbidden
+                    : copy.review.failedUnavailable}
           </div>
         ) : null}
       </section>

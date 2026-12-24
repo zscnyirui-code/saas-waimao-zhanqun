@@ -23,6 +23,10 @@ function isAdminPublicPath(pathname: string): boolean {
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl
+  // The brand profile save has its own route file; api/company/profile/route.ts holds the settings company card.
+  if (pathname === '/api/company/profile' && request.method === 'PATCH') {
+    return NextResponse.rewrite(new URL('/api/company/brand-profile', request.url))
+  }
   if (pathname === ACCESS_GATE_PATH) {
     const gated = await accessGate(request, { password: process.env.ACCESS_GATE_PASSWORD, appLabel: { 'zh-CN': '商户后台', en: 'Merchant Admin' } })
     if (gated) return gated
