@@ -1,9 +1,20 @@
-// D3-07: select a stored merchant template without fetching its text or sending a reply.
+// D3-07: list template names (no text), or create one.
 import { ERROR_CODES } from '@platform/core'
+import { createManagedReplyTemplateInDb } from '@platform/db-repositories/managed-reply-template'
+import { z } from 'zod'
+import { unknownVariables } from '@/app/inquiries/templates/variables'
+import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
+const newTemplate = z.strictObject({
+  purpose: z.string(),
+  name: z.string(),
+  language: z.string().max(35),
+  subject: z.string().nullable(),
+  body: z.string(),
+})
 const headers = { 'Cache-Control': 'private, no-store' }
 const pageSize = 50
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -41,5 +52,20 @@ export async function GET(request: Request): Promise<Response> {
   } catch (error) {
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const mutation = await requireJsonMutationSession(request, { maxBytes: 100_000 })
+    if (mutation instanceof Response) return mutation
+    const parsed = newTemplate.safeParse(mutation.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+    const unknown = unknownVariables(`${parsed.data.subject ?? ''}\n${parsed.data.body}`)
+    if (unknown.length) return jsonFailure('invalid_input', 400, { unknownVariables: unknown })
+    const { session } = mutation
+    return jsonOk(await createManagedReplyTemplateInDb(await getDb(), session.tenantId, session.userId, parsed.data), 201)
+  } catch (error) {
+    return mapRouteError(error)
   }
 }

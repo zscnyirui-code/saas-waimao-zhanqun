@@ -31,23 +31,39 @@ beforeAll(async () => {
 })
 afterAll(async () => tdb.close())
 
-async function signUp(email: string, workspaceSlug: string, extra: Record<string, string> = {}) {
+async function submit(email: string, workspaceSlug: string, extra: Record<string, string> = {}, wrongCode = false) {
   const challenge = await (await post(emailCode, { email })).json()
   mocks.cookie.mockClear()
   const res = await post(complete, {
     email,
     challengeId: challenge.challengeId,
-    code: challenge.devCode,
+    code: wrongCode ? String((Number(challenge.devCode) + 1) % 1_000_000).padStart(6, '0') : challenge.devCode,
     workspaceName: workspaceSlug,
     workspaceSlug,
     acceptedLegalVersions: ['TERMS', 'PRIVACY', 'DPA', 'ACCEPTABLE_USE'].map((kind) => ({ kind, version: 'v2.0' })),
     ...extra,
   })
+  return { res, challengeId: challenge.challengeId as string }
+}
+
+async function signUp(email: string, workspaceSlug: string, extra: Record<string, string> = {}) {
+  const { res } = await submit(email, workspaceSlug, extra)
   expect(res.status, await res.clone().text()).toBe(200)
   const { tenantId } = (await res.json()) as { tenantId: string }
   const token = mocks.cookie.mock.calls[0]?.[1] as string
   return { tenantId, session: await readMerchantSessionInDb(await mocks.getDb(), { token }) }
 }
+
+const workspacesOf = (email: string) =>
+  tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (
+      await tx.query<{ slug: string; role: string }>(
+        'SELECT t.slug, m.role FROM membership m JOIN user_account u ON u.id = m.user_id JOIN tenant t ON t.id = m.tenant_id WHERE u.email = $1',
+        [email],
+      )
+    ).rows
+  })
 
 const row = (tenantId: string) =>
   tdb.admin.transaction(async (tx) => {
@@ -60,12 +76,20 @@ const row = (tenantId: string) =>
     ).rows[0]
   })
 
-it('opens the workspace just created, also for an email that already owns one', async () => {
+it('gives a new email its own workspace as owner, and sends an existing member to sign in without a second one', async () => {
   const first = await signUp('owner@cedar.test', 'cedar-one')
   expect(first.session?.tenantId).toBe(first.tenantId)
-  const second = await signUp('owner@cedar.test', 'cedar-two')
-  expect(second.tenantId).not.toBe(first.tenantId)
-  expect(second.session?.tenantId).toBe(second.tenantId)
+  expect(await workspacesOf('owner@cedar.test')).toEqual([{ slug: 'cedar-one', role: 'OWNER' }])
+
+  const again = await submit('owner@cedar.test', 'cedar-two')
+  expect(again.res.status).toBe(409)
+  expect(await again.res.json()).toEqual({ code: 'already_member' })
+  expect(mocks.cookie).not.toHaveBeenCalled()
+  expect(await workspacesOf('owner@cedar.test')).toEqual([{ slug: 'cedar-one', role: 'OWNER' }])
+
+  // Without the right code nothing is said about whether the address is registered
+  const probe = await submit('owner@cedar.test', 'cedar-two', {}, true)
+  expect(await probe.res.json()).toEqual({ code: 'invalid_code' })
 })
 
 it('keeps the language chosen on the website', async () => {

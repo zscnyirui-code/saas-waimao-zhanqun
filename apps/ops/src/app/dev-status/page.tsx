@@ -29,6 +29,7 @@ async function loadLiveState() {
     async () => [await probeServices(), []] as const,
   )
   return {
+    staffStatusLabel: `${session.email} · ${session.role}`,
     checkedAtIso: new Date().toISOString(),
     databaseOk: settings.some((s) => s.state !== 'unreadable'),
     services,
@@ -47,13 +48,29 @@ export default async function OpsDevStatusPage() {
   const live = await loadLiveState()
 
   return (
-    <OpsShell current="/dev-status" locale={locale} title={copy.title} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>
+    <OpsShell
+      current="/dev-status"
+      locale={locale}
+      title={copy.title}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      staffStatusLabel={live?.staffStatusLabel}
+    >
       <div data-ops-dev-status="" className="space-y-5">
         <p role="note" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 py-3 text-sm text-ink-muted">
           {copy.localOnlyNotice}
         </p>
 
-        {live ? <LiveState locale={locale} {...live} /> : null}
+        {live ? (
+          <LiveState
+            locale={locale}
+            checkedAtIso={live.checkedAtIso}
+            databaseOk={live.databaseOk}
+            services={live.services}
+            settings={live.settings}
+            secrets={live.secrets}
+          />
+        ) : null}
 
         <div
           // biome-ignore lint/a11y/noNoninteractiveTabindex: 可横向滚动数据表容器需键盘焦点以通过 WCAG 2.1.1（与 ResponsiveTable 一致）

@@ -32,6 +32,8 @@ export async function GET(request: Request): Promise<Response> {
       const limit = cap.rows[0]?.limit_micros
       return {
         connected: true,
+        // 没有钱包就没有结算币种；页面不显示金额
+        walletOpened: wallet.walletOpened,
         canWrite: ['OWNER', 'ADMIN', 'FINANCE'].includes(role),
         pspConfigured: false, // no payment company is connected yet
         currency: wallet.currency ?? 'CNY',
