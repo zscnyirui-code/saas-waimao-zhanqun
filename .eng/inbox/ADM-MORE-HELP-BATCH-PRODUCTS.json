@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MORE-HELP-BATCH-PRODUCTS",
+      "title": "Batch publish stores the products; the More page opens the help center",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "#63 and B4-09: Help opens /help with no console error; qualified batch rows are stored, 403 for SALES and VIEWER, isolated per tenant"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MORE-HELP-BATCH-PRODUCTS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MORE-HELP-BATCH-PRODUCTS",
+      "title": "Batch publish stores the products; the More page opens the help center",
+      "summary": "Batch product publish route and More page link and hydration fix"
+    }
+  ]
+}
