@@ -61,12 +61,12 @@ describe('#54 mobile funnel stored counts', () => {
 
   it('counts per window and keeps the other workspace at zero', async () => {
     const [acme, other] = await Promise.all(sessions.map((s) => loadFunnelStoredCounts(s as never)))
-    expect(acme?.windows['7d']).toEqual({ visits: 2, productViews: 0, inquiries: 1, quotes: 0, deals: 1 })
+    expect(acme?.windows['7d']).toMatchObject({ visits: 2, productViews: 0, inquiries: 1, quotes: 0, deals: 1, wonDeals: 0 })
     expect(acme?.windows['30d']).toMatchObject({ visits: 6, inquiries: 2, deals: 1 })
     expect(acme?.windows['90d']).toMatchObject({ visits: 6, inquiries: 3, deals: 2 })
     expect(acme?.days.map((d) => d.pageviews)).toEqual(['2', '1', '3'])
     expect(other?.days).toEqual([])
-    expect(other?.windows['90d']).toEqual({ visits: 0, productViews: 0, inquiries: 0, quotes: 0, deals: 0 })
+    expect(other?.windows['90d']).toMatchObject({ visits: 0, productViews: 0, inquiries: 0, quotes: 0, deals: 0, wonDeals: 0 })
   })
 
   it('shows them on the page for the chosen period', async () => {

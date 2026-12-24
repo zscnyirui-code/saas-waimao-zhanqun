@@ -1,4 +1,5 @@
-// 漏斗各阶段从本工作区已落库的记录现算，口径与桌面数据概览一致：浏览量取 analytics_event 的 PAGE_VIEW（含今天）。仅所有者。
+// 漏斗各阶段的数字：浏览、询盘、报价、商机与桌面数据概览同一份读取；这里另补按日浏览量与产品查看数。仅所有者。
+import { readOverviewFigures } from '@/server/analytics-measurements'
 import { getDb } from '@/server/db'
 import type { AdminSession } from '@/server/session'
 import type { FunnelPageviewRow, FunnelPeriod } from './mobile-funnel-model'
@@ -14,7 +15,7 @@ export interface FunnelStoredCounts {
 export async function loadFunnelStoredCounts(session: AdminSession): Promise<FunnelStoredCounts | null> {
   if (!process.env.DATABASE_URL?.trim()) return null
   const db = await getDb()
-  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+  const own = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const owner = await tx.query<{ until: string }>(
       `SELECT to_char((now() AT TIME ZONE 'UTC')::date + 1, 'YYYY-MM-DD') AS until
          FROM membership WHERE tenant_id = app_tenant_id() AND user_id = $1::uuid AND status = 'ACTIVE' AND role = 'OWNER'`,
@@ -28,21 +29,16 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
           AND occurred_at >= ((app_utc_date(statement_timestamp()) - 89)::timestamp AT TIME ZONE 'UTC')
         GROUP BY 1 ORDER BY 1 DESC`,
     )
-    const windowOf = async (length: number) => {
-      const { rows } = await tx.query<FunnelStoredCounts['windows'][FunnelPeriod]>(
-        `SELECT
-           (SELECT count(*)::int FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PAGE_VIEW'
-               AND occurred_at >= now() - make_interval(days => $1)) AS visits,
-           (SELECT count(*)::int FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PRODUCT_VIEW'
-               AND occurred_at >= now() - make_interval(days => $1)) AS "productViews",
-           (SELECT count(*)::int FROM inquiry WHERE tenant_id = app_tenant_id() AND NOT is_test AND status <> 'SPAM'
-               AND created_at >= now() - make_interval(days => $1)) AS inquiries,
-           (SELECT count(*)::int FROM quote WHERE tenant_id = app_tenant_id() AND created_at >= now() - make_interval(days => $1)) AS quotes,
-           (SELECT count(*)::int FROM deal WHERE tenant_id = app_tenant_id() AND created_at >= now() - make_interval(days => $1)) AS deals`,
-        [length],
-      )
-      return rows[0] ?? { visits: 0, productViews: 0, inquiries: 0, quotes: 0, deals: 0 }
-    }
-    return { days, until, windows: { '7d': await windowOf(7), '30d': await windowOf(30), '90d': await windowOf(90) } }
+    const { rows: products } = await tx.query<Record<FunnelPeriod, number>>(
+      `SELECT count(*) FILTER (WHERE occurred_at >= now() - interval '7 days')::int AS "7d",
+              count(*) FILTER (WHERE occurred_at >= now() - interval '30 days')::int AS "30d",
+              count(*) FILTER (WHERE occurred_at >= now() - interval '90 days')::int AS "90d"
+         FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PRODUCT_VIEW'`,
+    )
+    return { days, until, productViews: products[0] ?? { '7d': 0, '30d': 0, '90d': 0 } }
   })
+  if (!own) return null
+  const figures = await readOverviewFigures(session)
+  const windowOf = (period: FunnelPeriod) => ({ ...figures[period], productViews: own.productViews[period] })
+  return { days: own.days, until: own.until, windows: { '7d': windowOf('7d'), '30d': windowOf('30d'), '90d': windowOf('90d') } }
 }
