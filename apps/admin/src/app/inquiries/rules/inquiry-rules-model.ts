@@ -12,7 +12,7 @@ export type RegionRouteCode = (typeof REGION_ROUTE_CODES)[number]
 export const CATEGORY_ROUTE_CODES = ['ALL', 'SOLAR_STORAGE', 'INDUSTRIAL_LIGHTING', 'CNC_MACHINERY', 'PACKAGING', 'ELECTRONICS'] as const
 export type CategoryRouteCode = (typeof CATEGORY_ROUTE_CODES)[number]
 
-export type QuarantineHitReasonCode = 'HIGH_RISK_SCORE' | 'DISPOSABLE_DOMAIN' | 'HONEYPOT_TRIGGERED' | 'LINK_FLOOD' | 'SUSPICIOUS_CONTENT'
+export type QuarantineHitReasonCode = 'HIGH_RISK_SCORE' | 'DISPOSABLE_DOMAIN' | 'HONEYPOT_TRIGGERED' | 'LINK_FLOOD' | 'SUSPICIOUS_CONTENT' | 'MARKED_BY_MEMBER'
 
 export type QuarantineRiskTier = 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN'
 export type AssignmentMode = 'RULES' | 'ROUND_ROBIN' | 'MANUAL'
@@ -205,7 +205,12 @@ function pickString(record: Record<string, unknown>, keys: readonly string[]): s
 function isKnownQuarantineHitReason(raw: string): raw is QuarantineHitReasonCode {
   const upper = raw.trim().toUpperCase()
   return (
-    upper === 'HIGH_RISK_SCORE' || upper === 'DISPOSABLE_DOMAIN' || upper === 'HONEYPOT_TRIGGERED' || upper === 'LINK_FLOOD' || upper === 'SUSPICIOUS_CONTENT'
+    upper === 'HIGH_RISK_SCORE' ||
+    upper === 'DISPOSABLE_DOMAIN' ||
+    upper === 'HONEYPOT_TRIGGERED' ||
+    upper === 'LINK_FLOOD' ||
+    upper === 'SUSPICIOUS_CONTENT' ||
+    upper === 'MARKED_BY_MEMBER'
   )
 }
 
