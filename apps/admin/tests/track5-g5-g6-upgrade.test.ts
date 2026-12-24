@@ -300,9 +300,14 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
       mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
 
       const expectations: readonly [string, string, string, string][] = [
-        ['facts', 'fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at', '240', '999'],
+        ['facts', 'fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at,product_slug', '240', '999'],
         ['products', 'sku,model_no,name_zh,slug,status', 'SKU-G6-A', 'SKU-G6-B'],
-        ['inquiries', 'inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at', 'RFQ-A-500pcs', 'RFQ-B-500pcs'],
+        [
+          'inquiries',
+          'inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at,buyer_email,buyer_phone,status,message',
+          'RFQ-A-500pcs',
+          'RFQ-B-500pcs',
+        ],
         [
           'customers',
           'contact_id,name,email,phone,company_name,country,source,data_source,tags,created_at',
@@ -322,7 +327,7 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
         expect(csvRes.status, `CSV status for ${dataset}`).toBe(200)
         expect(csvRes.headers.get('content-type')).toContain('text/csv')
         const csvText = await csvRes.text()
-        expect(csvText.split('\n')[0]).toBe(expectedHeader)
+        expect(csvText.replace(/^\uFEFF/, '').split('\n')[0]).toBe(expectedHeader)
         expect(csvText).toContain(mustContainA)
         expect(csvText).not.toContain(mustNotContainB)
 
@@ -410,7 +415,13 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
 
         mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
         const memberCsv = await (await getGrowth(new Request(`${ORIGIN}/api/r3r4/growth?export=${resource}`))).text()
-        expect(openCsv).toBe(memberCsv)
+        if (resource === 'facts' || resource === 'inquiries') {
+          // The signed-in download appends columns the key RPC does not return; the shared columns must match.
+          const memberLines = memberCsv.split('\n')
+          for (const [i, line] of openCsv.split('\n').entries()) expect(memberLines[i]?.startsWith(`${line},`), `${resource} line ${i}`).toBe(true)
+        } else {
+          expect(openCsv).toBe(memberCsv)
+        }
         mocks.session.mockResolvedValue(null)
       }
 

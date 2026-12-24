@@ -313,7 +313,7 @@ function buildCanonicalDryRunEnvelope(params: {
   return { payload, serialized: JSON.stringify(payload) }
 }
 
-function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<string, unknown>[], format: 'csv' | 'json'): Response {
+function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<string, unknown>[], format: 'csv' | 'json', memberColumns = false): Response {
   if (format === 'json') {
     const items = normalizeDatasetJsonItems(dataset, rows)
     return NextResponse.json(
@@ -330,7 +330,8 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
       },
     )
   }
-  return new Response(buildDatasetCsv(dataset, rows), {
+  // The byte order mark makes Excel read the download as UTF-8 instead of garbling Chinese text.
+  return new Response(`\uFEFF${buildDatasetCsv(dataset, rows, memberColumns)}`, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -403,7 +404,7 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.json({ code: result.code, dataset }, { status: result.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
-  return formatDatasetResponse(dataset, result.rows, format)
+  return formatDatasetResponse(dataset, result.rows, format, true)
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -1298,7 +1299,7 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
-      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
+      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
         headers: {
