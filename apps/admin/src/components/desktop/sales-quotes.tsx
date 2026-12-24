@@ -107,6 +107,8 @@ export interface SalesQuotesDesktopProps {
   items?: readonly DesktopQuoteRow[]
   liveEnabled?: boolean
   initialSnapshot?: MerchantQuotesSnapshotView | null
+  /** The workspace's stored trade terms; a new quote offers these, or the full list when none are stored. */
+  workspaceIncoterms?: readonly string[]
 }
 
 function getCurrencyMinorScale(currency: string): { readonly digits: 0 | 2; readonly divisor: number } {
@@ -358,6 +360,7 @@ export function SalesQuotesDesktop({
   items = [],
   liveEnabled = false,
   initialSnapshot = null,
+  workspaceIncoterms = [],
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -1312,7 +1315,10 @@ export function SalesQuotesDesktop({
                           className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                         >
                           <option value="">{lt.incotermUnset}</option>
-                          {INCOTERM_OPTIONS.map((term) => (
+                          {(workspaceIncoterms.length
+                            ? [...new Set([...workspaceIncoterms, ...(draftIncoterm ? [draftIncoterm] : [])])]
+                            : INCOTERM_OPTIONS
+                          ).map((term) => (
                             <option key={term} value={term}>
                               {term}
                             </option>
