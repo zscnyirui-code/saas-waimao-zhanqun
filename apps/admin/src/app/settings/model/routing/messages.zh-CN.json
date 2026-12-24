@@ -128,5 +128,38 @@
     "GATEWAY_UNAVAILABLE": "模型路由配置写入接口或实时网关凭据当前暂未就绪（HTTP 未确认），本次变更尚未落库生效；您的候选模型草稿已保留在当前卡片中。",
     "NETWORK_ERROR": "连接模型路由配置接口时发生网络中断，无法确认服务端是否落库；您的候选模型草稿已安全保留，请稍后重试。",
     "UNCONFIRMED_PAYLOAD": "服务端响应缺少权威回执编号或确认模型标识，系统拒绝伪造已保存状态并已保留您的当前草稿。"
+  },
+  "live": {
+    "subtitle": "为每类 AI 任务选择主模型和备用模型。列表只显示平台已登记的模型。",
+    "notYetUsed": "选择会保存到本企业空间。AI 功能目前还不读取它，因此现在实际调用的模型不会改变。",
+    "readOnly": "只有所有者或管理员可以更改模型。",
+    "primary": "主模型",
+    "backup": "备用模型",
+    "choose": "请选择模型",
+    "noBackup": "不设备用",
+    "notChosen": "尚未选择",
+    "noModels": "平台还没有为此任务登记任何模型，暂时无可选项。",
+    "save": "保存",
+    "saving": "保存中",
+    "saved": "已保存。",
+    "sources": {
+      "choice": "本企业的选择",
+      "standard": "平台标准预设",
+      "none": "当前"
+    },
+    "optionNotes": {
+      "consent_required": "需先签境内处理同意书",
+      "eligibility_required": "需供应商使用资格",
+      "endpoint_unavailable": "不可用"
+    },
+    "errors": {
+      "consent_required": "未保存。该模型在中国境内处理数据，请所有者先在模型设置中签署境内数据处理同意书。",
+      "eligibility_required": "未保存。该供应商属于受限类，本企业没有有效的使用资格。",
+      "endpoint_unavailable": "未保存。该模型已不可用，请刷新页面后另选。",
+      "forbidden": "未保存。只有所有者或管理员可以更改模型。",
+      "invalid_input": "未保存。备用模型不能与主模型相同。",
+      "unauthenticated": "未保存。请重新登录。",
+      "generic": "未保存。服务器没有确认本次更改，请重试。"
+    }
   }
 }

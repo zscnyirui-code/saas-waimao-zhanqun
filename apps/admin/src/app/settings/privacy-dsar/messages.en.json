@@ -146,6 +146,8 @@
     "denied": "Declined"
   },
   "detail": {
+    "closed": "Support has closed this request. No downloadable package is attached.",
+    "closedLabel": "Closed by support",
     "heading": "Request Lifecycle & Compliance Receipt",
     "loadingTitle": "Loading request details…",
     "createdAtLabel": "Submitted at (UTC)",
@@ -240,7 +242,8 @@
       "invalidFormat": "Invalid format. Enter an exact 6-digit numeric code.",
       "verifyFailed": "Verification code rejected. Request was not submitted ({remaining} attempts left).",
       "locked": "Too many attempts. Please try again later.",
-      "serverError": "Service temporarily busy. No duplicate request was created; please try again shortly."
+      "serverError": "Service temporarily busy. No duplicate request was created; please try again shortly.",
+      "twoFactorRequired": "Turn on two-factor authentication first (button at the top of this page), then submit again."
     }
   },
   "feedback": {

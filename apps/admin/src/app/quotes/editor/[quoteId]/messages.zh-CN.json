@@ -1,6 +1,6 @@
 {
   "pageTitle": "报价单详情与编辑器",
-  "pageSubtitle": "维护报价行项目、多币种与国际贸易术语，采用整数最小货币单位无损汇总，并支持双类 PDF 预览、并发版本核对与权限审批。",
+  "pageSubtitle": "编辑已保存的报价行与贸易条款，按角色签发给买家，并下载报价单与形式发票 PDF。",
   "nav": {
     "backToQuotes": "返回报价台账",
     "openReconciliation": "前往对账流水",
@@ -32,10 +32,10 @@
     "readonlyStatusTitle": "当前报价单已锁定为只读状态",
     "readonlyStatusDescription": "已发送、已确认、已替代或已撤回的报价版本不可原地篡改，确保对外单据与客户留档一致。",
     "approvalRequiredBadge": "需主管审批",
-    "approvalRequiredTitle": "当前报价超出自助签发权限门禁，需提交审批",
-    "approvalAmountReason": "报价总额超出当前角色单笔自助签发限额，须经审批人复核后方可对外发送。",
-    "approvalDiscountReason": "折扣比例超出当前角色自助折让阈值，须经审批人复核后方可对外发送。",
-    "approvalRoleReason": "当前角色未开通直接对外签发权限，请先提交主管审批。",
+    "approvalRequiredTitle": "当前账号不能直接签发此报价",
+    "approvalAmountReason": "报价总额超出当前角色单笔自助签发限额，请保存草稿后请有权限的成员发送。",
+    "approvalDiscountReason": "折扣比例超出当前角色自助折让阈值，请保存草稿后请有权限的成员发送。",
+    "approvalRoleReason": "当前账号没有发送报价的权限。请先保存草稿，再请所有者或管理员打开本报价核对后发送。本系统没有在线审批队列。",
     "approverLabel": "指定审批角色"
   },
   "header": {
@@ -72,11 +72,12 @@
     "leadTimePlaceholder": "如 收到定金后 21 个工作日",
     "validUntilLabel": "报价有效期至",
     "notesLabel": "单据备注与包装说明",
-    "notesPlaceholder": "填写出口包装、托盘加固或检验约定"
+    "notesPlaceholder": "填写出口包装、托盘加固或检验约定",
+    "storedFieldsHint": "报价单目前不记录 SKU、税率和整单折让，币种在建单时确定、此处不可改；需要税费或折让时请直接体现在单价中。"
   },
   "lines": {
     "sectionTitle": "报价行项目明细",
-    "sectionHint": "单价按当前币种最小货币单位整数录入，数量与基点税费全程采用无损整数运算。",
+    "sectionHint": "单价按当前币种最小货币单位整数录入，金额全程按整数计算。",
     "addLine": "新增行项目",
     "removeLine": "移除此行",
     "skuLabel": "SKU 编码",
@@ -103,19 +104,20 @@
     "savingDraft": "正在保存草稿…",
     "openSendConfirm": "发送给买家",
     "submitApproval": "提交审批",
-    "submittingApproval": "正在提交审批…",
     "draftSavedNotice": "草稿已保存，当前版本号已同步更新。",
     "saveFailedNotice": "保存失败，您的本地修改已完整保留，请稍后重试。",
-    "approvalSubmittedNotice": "已提交主管审批，当前报价单已进入待审批只读队列。",
     "shareLinkReceiptTitle": "已签发并启用站内安全分享链接",
-    "shareLinkReceiptBody": "报价单已正式冻结签发。因邮件发送通道未接入，系统未发送外部邮件，请复制站内安全分享链接交付给买家。",
+    "shareLinkReceiptBody": "报价单已正式冻结签发。系统未发送邮件；请现在复制下面的买家链接交付买家（链接只在此处显示一次）。",
     "emailReceiptTitle": "报价单已正式签发并提交邮件投递",
     "emailReceiptBody": "报价版本已冻结为只读记录，后续可在报价台账跟踪买家查阅状态。",
-    "shareLinkLabel": "站内安全分享链接"
+    "shareLinkLabel": "站内安全分享链接",
+    "approvalUnavailableNotice": "尚未提交任何审批：本系统没有在线审批队列。请保存草稿后通知所有者或管理员发送。",
+    "saveBeforeSend": "有未保存的修改。发送和 PDF 使用已保存的内容，请先保存草稿。",
+    "sendFailedNotice": "发送失败，报价未签发。请检查每行单价和有效期（须晚于今天）后重试。"
   },
   "pdf": {
     "sectionTitle": "双类 PDF 单据预览与下载",
-    "sectionDescription": "分别生成正式报价单与形式发票预览；若渲染失败不会丢失任何未保存行项目草稿。",
+    "sectionDescription": "按已保存的报价内容生成 PDF；未保存的修改不会写入单据。",
     "quoteTitle": "正式报价单 PDF",
     "quoteSubtitle": "用于商务询价确认与规格条款核对",
     "quoteTrigger": "生成正式报价单 PDF",

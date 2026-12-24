@@ -59,12 +59,13 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         [session.tenantId],
       ),
       tx.query<{
+        created_at: Date | string
         task_key: string | null
         charge_kind: string | null
         budget_scope: string | null
         amount_micros: string
       }>(
-        `SELECT u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
+        `SELECT l.created_at, u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
            FROM wallet_ledger l
            JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
           WHERE l.tenant_id = $1::uuid
@@ -106,6 +107,15 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       availableMicros: String(wallet.availableMicros ?? 0n),
       spentMicros: String(wallet.monthlySpendMicros ?? 0n),
       monthlyCapMicros: capMicros > 0n ? String(capMicros) : null,
+      autoTopupEnabled: wallet.autoTopupEnabled,
+      invoiceCountThisMonth: wallet.invoiceCountThisMonth,
+      sandboxMicros: String(wallet.sandboxMicros ?? 0n),
+      monthUsage: monthUsageRows.rows.map((r) => ({
+        at: toIsoString(r.created_at),
+        taskKey: r.task_key,
+        amountMicros: r.amount_micros,
+        sandbox: r.task_key === SANDBOX_TASK_KEY,
+      })),
       canExecuteUsage: role !== 'VIEWER',
       categoryMicros: {
         copy: String(bucketTotals.copy),

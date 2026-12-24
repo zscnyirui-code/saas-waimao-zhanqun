@@ -23,6 +23,10 @@ function isAdminPublicPath(pathname: string): boolean {
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl
+  // The brand profile save has its own route file; api/company/profile/route.ts holds the settings company card.
+  if (pathname === '/api/company/profile' && request.method === 'PATCH') {
+    return NextResponse.rewrite(new URL('/api/company/brand-profile', request.url))
+  }
   if (pathname === ACCESS_GATE_PATH) {
     const gated = await accessGate(request, { password: process.env.ACCESS_GATE_PASSWORD, appLabel: { 'zh-CN': '商户后台', en: 'Merchant Admin' } })
     if (gated) return gated
@@ -33,6 +37,15 @@ export async function proxy(request: NextRequest): Promise<Response> {
     if (!rawToken || rawToken.trim().length === 0) {
       return NextResponse.redirect(new URL('/login', request.url), 307)
     }
+  }
+
+  // The website's /join hands over the visitor's language; keep it for signup and the workspace that follows
+  const locale = pathname === '/signup' ? request.nextUrl.searchParams.get('locale') : null
+  if (locale === 'en' || locale === 'zh-CN') {
+    request.cookies.set('locale', locale)
+    const response = NextResponse.next({ request })
+    response.cookies.set('locale', locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+    return response
   }
 
   return NextResponse.next()

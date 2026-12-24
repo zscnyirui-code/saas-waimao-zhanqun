@@ -50,7 +50,8 @@
       "contactEmail": "业务联系邮箱",
       "factoryAddress": "工厂与办公地址",
       "brandIdentity": "品牌标志与主色"
-    }
+    },
+    "previewOnly": "仅影响预览：这一项暂不保存。"
   },
   "contrast": {
     "heading": "品牌主色无障碍对比度校验",
@@ -151,8 +152,8 @@
     "pendingTitle": "已提交品牌变更复核",
     "pendingBody": "您的企业与品牌档案变更已进入复核队列，审核通过后将在下次站点发布时同步生效。",
     "submissionIdPrefix": "复核单号：",
-    "savedTitle": "品牌与公开范围变更已保存",
-    "savedBody": "企业档案与字段公开范围已写入，重新发布买家站后即可同步至线上关于我们页与页脚。",
+    "savedTitle": "品牌档案已保存",
+    "savedBody": "已写入企业档案。改动过的公司故事是未确认草稿，需在「内容 > 企业档案」里确认。保存不会改动已发布的网站。",
     "receiptIdPrefix": "保存回执号：",
     "deniedTitle": "品牌变更复核未通过",
     "deniedReasonPrefix": "驳回原因：",
@@ -163,7 +164,9 @@
     "unconnectedBody": "企业档案与字段公开范围写入服务尚未连接，本次操作未写入服务器；您当前填写的全部品牌资料与公开范围设置已完整保留在页面中。",
     "failedLogin": "登录状态已失效，请重新登录后再提交品牌变更。",
     "failedForbidden": "当前账号缺少企业与品牌档案写入权限，请联系企业所有者或管理员。",
-    "failedUnavailable": "品牌档案服务暂时不可用，已保留您当前的全部输入，请稍后重试。"
+    "failedUnavailable": "品牌档案服务暂时不可用，已保留您当前的全部输入，请稍后重试。",
+    "failedInvalid": "未保存。请检查联系电话（国际格式，例如 +8657488997766）和邮箱地址。",
+    "failedConflict": "未保存：公司故事已在别处改动，请刷新页面后重试。"
   },
   "common": {
     "retry": "重试",

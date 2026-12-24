@@ -3,8 +3,12 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readModelRouting } from '@/server/model-routing-pg'
 import { requireSession } from '@/server/session'
+import { LiveRoutingMatrix } from './live-routing-matrix'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { TaskRoutingPageContent } from './task-routing-matrix-workbench'
@@ -21,9 +25,15 @@ export default async function SettingsModelRoutingPage() {
   void LocalDemoNotice
   const scopeKey = createHash('sha256').update(`${session.tenantId}:${session.userId}`).digest('hex').slice(0, 12)
 
+  const view = hasConfiguredDatabaseUrl() && !unprovisionedDemo ? await readModelRouting(await getDb(), session) : null
+
   return (
     <AppShell current="/settings/model/routing" title={copy.pageTitle}>
-      <TaskRoutingPageContent initialLocale={locale} scopeKey={scopeKey} unprovisionedDemo={unprovisionedDemo} />
+      {view ? (
+        <LiveRoutingMatrix key={scopeKey} locale={locale} view={view} />
+      ) : (
+        <TaskRoutingPageContent initialLocale={locale} scopeKey={scopeKey} unprovisionedDemo={unprovisionedDemo} />
+      )}
     </AppShell>
   )
 }

@@ -77,7 +77,7 @@
       "pending_settlement": "Pending Manual Verification"
     },
     "remittancePrefix": "Bank Ref: ",
-    "slipPrefix": "Voucher File: ",
+    "slipPrefix": "Slip (not uploaded): ",
     "onlineChannelNote": "Online payment gateway order"
   },
   "dialog": {
@@ -88,7 +88,7 @@
     "methodOnlineLabel": "Online QR / Express Pay",
     "methodOnlineDesc": "Generate a live payment QR code and credit available balance upon provider confirmation",
     "methodTransferLabel": "Corporate Bank Transfer",
-    "methodTransferDesc": "Upload your bank remittance slip for manual finance verification",
+    "methodTransferDesc": "Submit your bank reference for manual finance verification; the slip file is not uploaded",
     "pspUnconnectedReason": "Payment institution not connected. Only corporate bank transfer voucher submission is currently available.",
     "tiersLegend": "Quick Amount Tiers",
     "amountLabel": "Top-up Amount",
@@ -144,7 +144,7 @@
       "remittanceRefLabel": "Remittance Memo / Bank Reference Number",
       "remittanceRefHint": "Enter the 4–64 character bank transaction reference or remittance memo for reconciliation.",
       "remittanceRefPlaceholder": "e.g. BOC-20261216-8891",
-      "slipFileLabel": "Upload Bank Transfer Slip (PDF / JPG / PNG, max 10MB)",
+      "slipFileLabel": "Bank transfer slip (PDF / JPG / PNG, max 10MB). Checked on this device only, not uploaded: keep the file for finance.",
       "slipFileHint": "Accepted formats: PDF, JPEG, or PNG electronic bank receipt up to 10MB.",
       "selectedFilePrefix": "Selected file: ",
       "noteLabel": "Finance Reconciliation Note (Optional)",
@@ -160,7 +160,7 @@
       "receiptRefLabel": "Verification Ticket",
       "pendingAmountRowLabel": "Queued Pending Amount",
       "remittanceRowLabel": "Bank Reference Number",
-      "slipNameRowLabel": "Uploaded Slip File",
+      "slipNameRowLabel": "Slip file (not uploaded)",
       "availableUnchangedRowLabel": "Current Available Balance (Unchanged)",
       "submitAnotherBtn": "Submit Another Slip",
       "doneBtn": "Done & View Queue"

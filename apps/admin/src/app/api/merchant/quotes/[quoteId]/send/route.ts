@@ -15,6 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
     const quote = await approveAndSendMerchantQuote(await getDb(), auth.session, quoteId, parsed.data)
     return jsonOk({
       quote,
+      emailDispatched: false,
       buyerViewToken: quote.buyerViewToken,
       buyerViewUrl: quote.buyerViewUrl,
       buyerCheckoutUrl: quote.buyerCheckoutUrl,

@@ -64,6 +64,11 @@ function sanitizeInitialCollection(input: DsarCollectionSnapshot | null | undefi
   }
 }
 
+/** 客服办结但没有下载包的请求：不说成“可下载” */
+function isClosedWithoutDownload(record: { status: DsarLifecycleStatus; downloadUrl: string | null; downloadExpiresAtIso: string | null }): boolean {
+  return record.status === 'ready' && !record.downloadUrl && !record.downloadExpiresAtIso
+}
+
 function statusBadgeTone(status: DsarLifecycleStatus): string {
   switch (status) {
     case 'ready':
@@ -529,8 +534,12 @@ export function PrivacyDsarWorkbench({
       }
 
       if (!res.ok) {
-        setStepUpError(copy.stepUpDialog.errors.serverError)
-        announce(copy.stepUpDialog.errors.serverError)
+        const msg =
+          (payload as { code?: unknown } | null)?.code === 'two_factor_required'
+            ? copy.stepUpDialog.errors.twoFactorRequired
+            : copy.stepUpDialog.errors.serverError
+        setStepUpError(msg)
+        announce(msg)
         return
       }
 
@@ -1077,7 +1086,7 @@ export function PrivacyDsarWorkbench({
                         <td className="px-3 py-3 [overflow-wrap:anywhere]">{copy.kinds[item.kind]}</td>
                         <td className="px-3 py-3">
                           <span className={cn('inline-flex rounded-full px-2.5 py-0.5 type-caption font-medium', statusBadgeTone(item.status))}>
-                            {copy.statuses[item.status]}
+                            {isClosedWithoutDownload(item) ? copy.detail.closedLabel : copy.statuses[item.status]}
                           </span>
                         </td>
                         <td className="px-3 py-3 font-mono text-xs text-ink-muted">
@@ -1099,7 +1108,7 @@ export function PrivacyDsarWorkbench({
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-ink">{item.displayRef}</span>
                       <span className={cn('inline-flex rounded-full px-2.5 py-0.5 type-caption font-medium', statusBadgeTone(item.status))}>
-                        {copy.statuses[item.status]}
+                        {isClosedWithoutDownload(item) ? copy.detail.closedLabel : copy.statuses[item.status]}
                       </span>
                     </div>
                     <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.kinds[item.kind]}</p>
@@ -1164,7 +1173,7 @@ export function PrivacyDsarWorkbench({
                   </span>
                 </div>
                 <span className={cn('inline-flex rounded-full px-3 py-1 type-caption font-medium', statusBadgeTone(detailSnapshot.record.status))}>
-                  {copy.statuses[detailSnapshot.record.status]}
+                  {isClosedWithoutDownload(detailSnapshot.record) ? copy.detail.closedLabel : copy.statuses[detailSnapshot.record.status]}
                 </span>
               </div>
 
@@ -1229,7 +1238,10 @@ export function PrivacyDsarWorkbench({
               ) : null}
 
               {/* 态 2：ready（副本已就绪 + 受限签名下载入口 + 显式展示下载链接过期时间） */}
-              {detailSnapshot.record.status === 'ready' ? (
+              {detailSnapshot.record.status === 'ready' && isClosedWithoutDownload(detailSnapshot.record) ? (
+                <p className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4 type-body text-ink">{copy.detail.closed}</p>
+              ) : null}
+              {detailSnapshot.record.status === 'ready' && !isClosedWithoutDownload(detailSnapshot.record) ? (
                 <div className="space-y-4 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
                   <div className="space-y-1">
                     <h3 className="type-h3 font-semibold text-ink [overflow-wrap:anywhere]">{copy.detail.ready.title}</h3>
