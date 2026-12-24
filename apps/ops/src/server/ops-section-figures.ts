@@ -7,6 +7,34 @@ export interface OpsDrillFigure {
   readonly passed: boolean
 }
 
+export interface OpsModelRouteRow {
+  readonly id: string
+  readonly model: string
+  readonly taskKey: string
+  readonly dataLevel: string
+  readonly allowsPersonalData: boolean
+  readonly dataRegion: string
+  readonly enabled: boolean
+  readonly callsToday: number
+  readonly costMicrosToday: number
+}
+
+export interface OpsModelEndpointRow {
+  readonly id: string
+  readonly key: string
+  readonly provider: string
+  readonly model: string
+  readonly dataRegion: string
+  readonly allowsPersonalData: boolean
+  readonly enabled: boolean
+}
+
+export interface OpsModelPurposeStat {
+  readonly taskKey: string
+  readonly callsToday: number
+  readonly costMicrosToday: number
+}
+
 export interface OpsSectionFigures {
   readonly metering?: {
     readonly thirdPartyCostMicros: number
@@ -24,6 +52,9 @@ export interface OpsSectionFigures {
     readonly callsToday: number
     readonly costMicrosToday: number
     readonly regression: { readonly passed: number; readonly total: number } | null
+    readonly routes?: readonly OpsModelRouteRow[]
+    readonly endpoints?: readonly OpsModelEndpointRow[]
+    readonly purposeStats?: readonly OpsModelPurposeStat[]
   }
   readonly compliance?: { readonly openBreaches: number; readonly lastDrill: OpsDrillFigure | null }
   readonly observability?: { readonly lastRestoreDrill: OpsDrillFigure | null }
@@ -77,18 +108,97 @@ export async function readOpsSectionFigures(
       }
     }
     if (section === 'model-gateway') {
-      const calls = await tx.query<{ n: number; cost: string }>(
-        `SELECT count(*)::int AS n, coalesce(sum(cost_micros), 0)::bigint AS cost FROM model_call WHERE created_at >= ${since('day')}`,
-      )
-      const run = await tx.query<{ passed_count: number; case_count: number }>(
-        `SELECT passed_count, case_count FROM eval_run WHERE suite_key LIKE '%injection%' AND status IN ('PASSED', 'FAILED') ORDER BY finished_at DESC LIMIT 1`,
-      )
+      const [calls, run, endpointsRes, routesRes, purposeRes] = await Promise.all([
+        tx.query<{ n: number; cost: string }>(
+          `SELECT count(*)::int AS n, coalesce(sum(cost_micros), 0)::bigint AS cost FROM model_call WHERE created_at >= ${since('day')}`,
+        ),
+        tx.query<{ passed_count: number; case_count: number }>(
+          `SELECT passed_count, case_count FROM eval_run WHERE suite_key LIKE '%injection%' AND status IN ('PASSED', 'FAILED') ORDER BY finished_at DESC LIMIT 1`,
+        ),
+        tx.query<{
+          id: string
+          key: string
+          provider: string
+          model: string
+          data_region: string
+          allows_personal_data: boolean
+          enabled: boolean
+        }>(
+          `SELECT id::text AS id, key, provider, model, trim(data_region) AS data_region, allows_personal_data, enabled
+             FROM model_endpoint
+            ORDER BY key ASC`,
+        ),
+        tx.query<{
+          id: string
+          task_key: string
+          data_level: string
+          enabled: boolean
+          endpoint_key: string
+          model: string
+          data_region: string
+          allows_personal_data: boolean
+          calls_today: number
+          cost_today: string
+        }>(
+          `SELECT mp.id::text AS id,
+                  mp.task_key,
+                  mp.data_level,
+                  (mp.enabled AND me.enabled) AS enabled,
+                  me.key AS endpoint_key,
+                  me.model,
+                  trim(me.data_region) AS data_region,
+                  me.allows_personal_data,
+                  coalesce(mc.calls_today, 0)::int AS calls_today,
+                  coalesce(mc.cost_today, 0)::bigint AS cost_today
+             FROM model_policy mp
+             JOIN model_endpoint me ON me.id = mp.primary_endpoint_id
+             LEFT JOIN (
+               SELECT endpoint_id, task_key, data_level, count(*)::int AS calls_today, sum(cost_micros)::bigint AS cost_today
+                 FROM model_call
+                WHERE created_at >= ${since('day')}
+                GROUP BY 1, 2, 3
+             ) mc ON mc.endpoint_id = mp.primary_endpoint_id AND mc.task_key = mp.task_key AND mc.data_level = mp.data_level
+            ORDER BY mp.task_key ASC, mp.data_level ASC`,
+        ),
+        tx.query<{ task_key: string; calls_today: number; cost_today: string }>(
+          `SELECT task_key, count(*)::int AS calls_today, coalesce(sum(cost_micros), 0)::bigint AS cost_today
+             FROM model_call
+            WHERE created_at >= ${since('day')}
+            GROUP BY 1
+            ORDER BY cost_today DESC, task_key ASC`,
+        ),
+      ])
       const last = run.rows[0]
       return {
         modelGateway: {
           callsToday: calls.rows[0]?.n ?? 0,
           costMicrosToday: Number(calls.rows[0]?.cost ?? 0),
           regression: last ? { passed: last.passed_count, total: last.case_count } : null,
+          endpoints: endpointsRes.rows.map((e) => ({
+            id: e.id,
+            key: e.key,
+            provider: e.provider,
+            model: e.model,
+            dataRegion: e.data_region,
+            allowsPersonalData: e.allows_personal_data,
+            enabled: e.enabled,
+          })),
+          routes: routesRes.rows.map((r) => ({
+            id: r.id,
+            model: `${r.endpoint_key} (${r.model})`,
+            taskKey: r.task_key,
+            dataLevel: r.data_level,
+            allowsPersonalData: r.allows_personal_data,
+            dataRegion: r.data_region,
+            enabled: r.enabled,
+            callsToday: r.calls_today,
+            costMicrosToday: Number(r.cost_today),
+          })),
+          purposeStats: purposeRes.rows.map((p) => ({
+            taskKey: p.task_key,
+            callsToday: p.calls_today,
+            costMicrosToday: Number(p.cost_today),
+          })),
         },
       }
     }
