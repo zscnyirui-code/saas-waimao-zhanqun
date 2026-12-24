@@ -22,6 +22,7 @@ export interface InviteWireWorkbenchProps {
   readonly turnstileConfigured: boolean
   readonly turnstileSiteKey?: string | null
   readonly isProduction?: boolean
+  readonly humanCheckRequired?: boolean
   readonly initialTurnstileToken?: string
   readonly initialInviteCode?: string
 }
@@ -48,6 +49,7 @@ export function InviteWireWorkbench(props: InviteWireWorkbenchProps) {
     String(props.turnstileConfigured),
     props.turnstileSiteKey ?? '',
     String(Boolean(props.isProduction)),
+    String(props.humanCheckRequired ?? true),
     props.initialTurnstileToken ?? '',
     props.initialInviteCode ?? '',
   ].join('|')
@@ -63,6 +65,7 @@ function InviteWireWorkbenchInner({
   turnstileConfigured,
   turnstileSiteKey,
   isProduction = false,
+  humanCheckRequired = true,
   initialTurnstileToken = '',
   initialInviteCode = '',
 }: InviteWireWorkbenchProps) {
@@ -166,7 +169,7 @@ function InviteWireWorkbenchInner({
     }
 
     const trimmedTurnstile = turnstileToken.trim()
-    if (!trimmedTurnstile) {
+    if (!trimmedTurnstile && humanCheckRequired) {
       setFieldError(null)
       setTurnstileError('required')
       setOutcome(null)
@@ -280,7 +283,7 @@ function InviteWireWorkbenchInner({
           </div>
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <p className="type-body-strong text-ink">{copy.assurance.privacyTitle}</p>
-            <p className="type-caption mt-1 text-ink-muted">{copy.assurance.privacyBody}</p>
+            <p className="type-caption mt-1 text-ink-muted">{humanCheckRequired ? copy.assurance.privacyBody : copy.assurance.privacyBodyNoCheck}</p>
           </div>
         </div>
 
@@ -364,7 +367,7 @@ function InviteWireWorkbenchInner({
             </div>
 
             <div className="min-w-0 space-y-2">
-              {turnstileConfigured ? (
+              {!humanCheckRequired ? null : turnstileConfigured ? (
                 <div data-turnstile-section="configured" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
                   <p className="type-body-strong text-ink">{copy.turnstile.sectionLabel}</p>
                   <div

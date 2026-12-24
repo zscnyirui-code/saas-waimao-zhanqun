@@ -41,7 +41,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
       summary: '在上线前预备环境完成一次静态发布质检阻断与版本回滚演练，验证商家站点发布中断时可回退至上一已核验版本。',
       categoryLabel: '发布前基线演练',
       statusLabel: '演练已归档',
-      scopeNotice: '本条目为发布前内部演练与基线公告记录，不代表公开生产故障统计；实时巡检数据源待接入。',
+      scopeNotice: '本条目为发布前内部演练与基线公告记录，不代表公开生产故障统计；服务的当前状态见公开状态页。',
       affectedComponents: ['买家站点构建与静态发布', '商家后台与媒体上传'],
       timeline: [
         {
@@ -66,7 +66,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
           detail: '补齐确认记录后重新发布通过，操作人、时间戳与版本清单完整写入审计记录；本次演练未影响任何外部域名。',
         },
       ],
-      followUpNote: '实时自动化监控接入前，平台将在本页持续以静态公告方式同步维护窗口与上线前演练复盘。',
+      followUpNote: '维护窗口与演练复盘以公告方式发布在状态页；各服务的当前状态由状态页实时探测。',
     },
     en: {
       title: 'Release pipeline rollback and QA gate drill record (Pre-launch baseline)',
@@ -74,7 +74,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
       categoryLabel: 'Pre-launch drill',
       statusLabel: 'Archived',
       scopeNotice:
-        'This entry records a pre-launch operational drill and baseline notice rather than live production outage metrics. Live telemetry awaits integration.',
+        'This entry records a pre-launch operational drill and baseline notice rather than live production outage metrics. See the status page for current service health.',
       affectedComponents: ['Buyer site builds & static publishing', 'Merchant console & media uploads'],
       timeline: [
         {
@@ -102,7 +102,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
             'Re-published cleanly after confirming the required fact entry. Actor, timestamp, and release records were preserved with zero impact on external domains.',
         },
       ],
-      followUpNote: 'Until live automated telemetry is connected, maintenance windows and pre-launch operational drills are published here as static notices.',
+      followUpNote: 'Maintenance windows and drill reviews are published as notices; current service health is checked live on the status page.',
     },
   },
   {
@@ -113,7 +113,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
       summary: '核验外部邮件通道退信或暂不可用时的站内通知保底队列与同号恢复流程，确保买家询盘原记录不丢失。',
       categoryLabel: '维护公告',
       statusLabel: '已完成',
-      scopeNotice: '本条目为发布前维护与降级演练公告，不包含任何历史可用率百分比；实时邮件投递监控待接入。',
+      scopeNotice: '本条目为发布前维护与降级演练公告，不包含任何历史可用率百分比。',
       affectedComponents: ['买家询盘接收与邮件通知', '商家后台与媒体上传'],
       timeline: [
         {
@@ -138,15 +138,14 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
           detail: '确认降级与同号恢复状态机行为一致，维护公告归档备查；企业既有邮箱 MX 记录不受任何平台维护影响。',
         },
       ],
-      followUpNote: '外部邮件传输服务正式接入后，投递回执与通道告警将接入实时状态巡检面板。',
+      followUpNote: '这是上线前的历史记录；当前邮件投递由 Resend 承担。',
     },
     en: {
       title: 'Inquiry outbound queue cutover and bounce fallback maintenance (Pre-launch baseline)',
       summary: 'Verified the in-app fallback queue and same-ID retry boundaries when outbound email delivery temporarily rejects a notification.',
       categoryLabel: 'Maintenance notice',
       statusLabel: 'Completed',
-      scopeNotice:
-        'This entry records a pre-launch maintenance and fallback drill without reporting availability percentages. Live mail delivery telemetry awaits integration.',
+      scopeNotice: 'This entry records a pre-launch maintenance and fallback drill without reporting availability percentages.',
       affectedComponents: ['Buyer inquiry intake & email notifications', 'Merchant console & media uploads'],
       timeline: [
         {
@@ -172,7 +171,7 @@ const STATIC_INCIDENTS: readonly RawIncidentRecord[] = [
           detail: 'Confirmed consistent fallback and recovery transitions. Existing merchant email MX records remain untouched during platform maintenance.',
         },
       ],
-      followUpNote: 'Once live outbound mail transport is connected, channel alerts will feed directly into the live status summary.',
+      followUpNote: 'This is a pre-launch historical record; outbound email is now delivered through Resend.',
     },
   },
 ] as const

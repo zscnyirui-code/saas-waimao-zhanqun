@@ -13,8 +13,8 @@
     "layoutSubheading": "Each block renders strictly from human-confirmed specifications and active certificates in your Fact Ledger, with zero invented figures.",
     "previewHeading": "Interactive Buyer Experience & Preview Highlights",
     "ctaSectionHeading": "Initialize your workspace with this industry blueprint",
-    "ctaSectionBody": "Carry this template selection into the invitation onboarding pre-check; once signed in, upload your own catalogs to generate multilingual drafts with this layout.",
-    "primaryJoinCta": "Use this template & register with invite",
+    "ctaSectionBody": "Carry this template selection into free sign-up; once signed in, upload your own catalogs to generate multilingual drafts with this layout.",
+    "primaryJoinCta": "Use this template & sign up free",
     "secondaryTemplatesCta": "Back to template gallery",
     "secondaryCasesCta": "View industry operating examples",
     "peerTemplatesNavLabel": "Other industry templates navigation",
@@ -24,7 +24,7 @@
     "notFoundTitle": "We could not find that buyer storefront template",
     "notFoundBody": "The requested template slug does not exist or may be mistyped. Two verifiable industry blueprints are publicly available: Architectural Lighting and Small Appliances.",
     "notFoundBackCta": "Back to buyer storefront templates",
-    "notFoundJoinCta": "Register with an invite code"
+    "notFoundJoinCta": "Sign up free"
   },
   "templates": {
     "lighting": {
@@ -164,14 +164,14 @@
     "relatedHeading": "Related setup guides",
     "relatedAction": "Read full guide",
     "ctaSectionHeading": "Finished reviewing these steps or ready to onboard?",
-    "ctaSectionBody": "Return to the Help Center for other public configuration guides, or continue to the invite-only onboarding pre-check. Existing merchants can sign in to open a support ticket.",
-    "primaryJoinCta": "Register with invite",
+    "ctaSectionBody": "Return to the Help Center for other public configuration guides, or continue to free sign-up. Existing merchants can sign in to open a support ticket.",
+    "primaryJoinCta": "Sign up free",
     "secondaryHelpCta": "Back to all help guides",
     "notFoundEyebrow": "404 · Help Article Not Found",
     "notFoundTitle": "We could not find that help article",
     "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, direct PSP verification, or social push guides.",
     "notFoundBackCta": "Back to Help Center",
-    "notFoundJoinCta": "Register with an invite code"
+    "notFoundJoinCta": "Sign up free"
   },
   "helpArticles": {
     "domain-email": {

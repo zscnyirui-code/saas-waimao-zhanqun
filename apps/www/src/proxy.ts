@@ -89,8 +89,9 @@ export function proxy(request: NextRequest): NextResponse {
   const helpDecision = resolveStaticDetailSlugGuard(pathname, request.url, HELP_PREFIX, KNOWN_HELP_SLUGS)
 
   if (incidentDecision.action === 'not-found' || templateDecision === 'not-found' || helpDecision === 'not-found') {
-    const rewriteUrl = request.nextUrl.clone()
-    rewriteUrl.pathname = INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH
+    // 重写目标必须与服务器自己拼出的请求地址同源（配合 next.config 的 skipProxyUrlNormalize）：nextUrl 会把 127.0.0.1 改写成
+    // localhost，经 nginx（X-Forwarded-Proto: https）时 next start 会把它当外部地址、用 https 回连明文端口而返回 500。
+    const rewriteUrl = new URL(INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH, request.url)
     const res = NextResponse.rewrite(rewriteUrl)
     res.headers.set('X-Robots-Tag', 'noindex')
     return res
