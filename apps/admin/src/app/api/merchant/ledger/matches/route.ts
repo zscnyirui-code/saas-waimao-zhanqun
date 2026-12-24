@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -55,6 +56,10 @@ export async function POST(request: Request): Promise<Response> {
     })
     return jsonOk({ matchId: result.receiptId, matchedAtIso: result.paymentRequest.paidAtIso ?? result.paymentRequest.statusChangedAt }, 201)
   } catch (error) {
+    // The two refusals the dialog explains in words.
+    if (isAppError(error) && (error.message === 'slip_partial' || error.message === 'serial_recorded')) {
+      return jsonFailure('conflict', 409, { reason: error.message })
+    }
     return mapRouteError(error)
   }
 }

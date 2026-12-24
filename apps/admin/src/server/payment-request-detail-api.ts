@@ -231,7 +231,7 @@ export const remindPaymentRequestSchema = z.strictObject({
   note: z.string().trim().max(500).optional(),
 })
 
-function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
+export function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
   const airwallexConfigured = Boolean(process.env.AIRWALLEX_CLIENT_ID?.trim() && process.env.AIRWALLEX_API_KEY?.trim())
   const hyperswitchConfigured = Boolean(process.env.HYPERSWITCH_API_KEY?.trim() && process.env.HYPERSWITCH_BASE_URL?.trim())
   const norm = (provider ?? '').trim().toUpperCase()
@@ -1292,7 +1292,26 @@ export async function markMerchantPaymentRequestOffline(
         [pr.id, existing.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
       slipId = existing.id
-    } else {
+    }
+    // Reconciliation desk: a typed serial that is already on record would count one transfer twice, on this payment or another.
+    // The workspace lock makes two simultaneous matches of one serial see each other.
+    if (options?.requireFullPayment) {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('bank_serial:' || app_tenant_id()::text, 0))`)
+      const recorded = await tx.query(
+        `SELECT 1 FROM bank_transfer_claim
+          WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
+            AND id IS DISTINCT FROM $2::uuid
+            AND NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
+                             WHERE s.tenant_id = app_tenant_id() AND s.id = $2::uuid AND upper(btrim(s.payer_reference)) = $1)
+         UNION ALL
+         SELECT 1 FROM audit_log
+          WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1
+         LIMIT 1`,
+        [bankRef, input.slipId ?? null],
+      )
+      if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    }
+    if (!input.slipId) {
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(
@@ -1339,7 +1358,7 @@ export async function markMerchantPaymentRequestOffline(
       )
     } else if (options?.requireFullPayment) {
       // Reconciliation desk: a slip that covers only part of the amount changes nothing (the throw rolls the slip back).
-      throw new AppError('conflict', 'slip does not cover the payment request')
+      throw new AppError('conflict', 'slip_partial')
     }
 
     const receiptId = await appendAuditLog(tx, 'payment_request.mark_offline', 'PAYMENT_REQUEST', pr.id, {

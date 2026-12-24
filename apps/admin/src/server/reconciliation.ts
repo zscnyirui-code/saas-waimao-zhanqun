@@ -4,6 +4,7 @@ import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import type { SettlementReportItemInput } from '@/app/finance/reconciliation-exports/recon-exports-model'
 import type { ReconciliationSnapshotInput, RefundRecordInput } from '@/app/quotes/reconciliation/reconciliation-model'
+import { hasExternalPspGatewayCredentials } from '@/server/payment-request-detail-api'
 import type { AdminSession } from '@/server/session'
 
 const asMember = (session: AdminSession) => ({ ...session, actor: 'MEMBER' as const })
@@ -56,6 +57,14 @@ const DAILY_SQL = `
       JOIN payment_request pr ON pr.tenant_id = r.tenant_id AND pr.id = r.payment_request_id
      WHERE r.tenant_id = app_tenant_id() AND r.status = 'SUCCEEDED' AND pr.livemode IS NOT FALSE
        AND NOT EXISTS (SELECT 1 FROM ledger_entry le WHERE le.tenant_id = r.tenant_id AND le.refund_id = r.id)
+    UNION ALL
+    -- A lost dispute takes the money back even when no ledger row recorded it.
+    SELECT d.closed_at, d.currency, -d.amount_minor, NULL
+      FROM dispute d
+      JOIN payment_request pr ON pr.tenant_id = d.tenant_id AND pr.id = d.payment_request_id
+     WHERE d.tenant_id = app_tenant_id() AND d.status = 'LOST' AND pr.livemode IS NOT FALSE
+       AND NOT EXISTS (SELECT 1 FROM ledger_entry le
+                        WHERE le.tenant_id = d.tenant_id AND le.dispute_id = d.id AND le.entry_type = 'DISPUTE')
   )
   SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
          currency,
@@ -135,11 +144,10 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
     const { role, canRefund } = await assertReconcileRole(tx)
     const psp = await tx.query<{ provider: string }>(
       `SELECT c.provider FROM psp_connection c
-        WHERE c.tenant_id = app_tenant_id() AND c.status = 'ACTIVE'
+        WHERE c.tenant_id = app_tenant_id() AND c.status = 'ACTIVE' AND c.mode = 'LIVE'
           AND EXISTS (SELECT 1 FROM psp_capability k WHERE k.tenant_id = c.tenant_id AND k.psp_connection_id = c.id
                          AND k.capability = 'PAYMENTS' AND k.status = 'ACTIVE')
-        ORDER BY c.created_at
-        LIMIT 1`,
+        ORDER BY c.created_at`,
     )
     // Open offline payments come first so that the row cap can never hide one that still needs matching.
     const rows = await tx.query<TransactionRow>(
@@ -203,7 +211,8 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
         LIMIT 500`,
     )
 
-    const provider = psp.rows[0]?.provider
+    // Same rule as the refund service: without gateway credentials nothing can be sent to the provider.
+    const provider = psp.rows.find((r) => hasExternalPspGatewayCredentials(r.provider))?.provider
     return {
       pspConnected: Boolean(provider),
       pspProviderName: provider ? (PROVIDER_NAMES[provider] ?? provider) : null,
