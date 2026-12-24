@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "26f31b509195cef32123b4186e3b900b58bf4ec1fe212f48cbdba49fb5092566",
+  "head": "855df0d1ae7e2a544af67349597952535124559d1f9f1e801b02dfcb50f763fd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12458,
+  "seq": 12462,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27444,6 +27444,28 @@
       "status_reason": "主线已合入交付（commit 9fba41bee）",
       "title": "商户后台数据分析趋势、热门商品与周报收件人真接口工作台闭环（UI-DK-16 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-APPROVALS-GRANTS-MEMBERS-REAL": {
+      "accept": "Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:18:50.575Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "kind": "feature",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:18:51.091Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Approvals, automation grants and members audit work on stored records",
+      "updated_at": "2026-12-24T13:18:51.091Z"
     },
     "ADM-ASSET": {
       "attempts": 0,
@@ -67780,6 +67802,28 @@
       "status": "ready",
       "title": "G6-01 complete deterministic merchant CSV export",
       "updated_at": "2026-12-24T06:47:42.430Z"
+    },
+    "G6-EXPORT-API-WEBHOOK-REAL": {
+      "accept": "Downloads and key exports carry every row with usable fields and no cross-tenant rows, a revoked key is refused, a failed webhook delivery is shown as failed and can be sent again",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:18:55.730Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G6-EXPORT-API-WEBHOOK-REAL",
+      "kind": "feature",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:18:56.115Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Complete exports, full open API datasets and webhook retry",
+      "updated_at": "2026-12-24T13:18:56.115Z"
     },
     "H1-POLICY-ROUTE-KEY": {
       "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",

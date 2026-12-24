@@ -124,6 +124,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
+| ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-AUDIT-EXPORTS-REAL | P0 | Step-up verified CSV audit log export for merchant workspace owners and admins | Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400. |
 | ADM-MODEL-CONSENT-REAL | P0 | Owners can sign and withdraw the domestic data-processing consent | The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected |
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | P0 | Model overview shows the real consent status | After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected |
@@ -132,7 +133,6 @@
 | ADM-SECURITY-SESSIONS-REAL | P0 | Security settings lists real devices and sign-ins, signs devices out and removes members | The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it |
 | ADM-SITE-TEMPLATE-SWITCH-REAL | P0 | Template switch saves, shows in the editor and publishes | An owner switches the site template and accent, both survive reload, the editor preview and the published site show them, sales cannot switch, another workspace is unaffected |
 | ADM-SWITCH-WORKSPACE-REAL | P0 | Switch workspace lists the account's real workspaces and opens the chosen one | A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused |
-| ADM-TICKET-THREAD-PRIVACY-REAL | P0 | Merchants read and answer their support tickets and file privacy requests | A merchant opens a ticket conversation, replies, closes and reopens it, files a privacy request, and sees the stored result after reload; other members and workspaces see none of it |
 
 ### 恢复指令
 
