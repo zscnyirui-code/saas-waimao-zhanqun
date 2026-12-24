@@ -335,10 +335,13 @@ export async function recordPublicStorefrontPageviewInDb(
     readonly pagePath: string
     readonly referrer?: string | null
     readonly searchParams?: URLSearchParams | Readonly<Record<string, string | undefined>> | null
+    /** G1-02 当日访客种子（已是哈希）；不给时数据库按页面与来源域名计。 */
+    readonly visitorSeed?: string | null
   },
 ): Promise<boolean> {
   const utm = extractUtmFromSearchParams(params.searchParams)
   return edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
+    if (params.visitorSeed) await tx.query("SELECT set_config('app.visitor_seed', $1, true)", [params.visitorSeed])
     const res = await tx.query<{ ok: boolean }>('SELECT edge_record_public_pageview($1::uuid, $2, $3, $4::jsonb) AS ok', [
       params.siteId ?? null,
       params.pagePath,

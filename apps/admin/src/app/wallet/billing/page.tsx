@@ -4,8 +4,10 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { readBillingLedger, recentBillingPeriods } from './billing-ledger-read'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey } from './wallet-billing-model'
@@ -18,6 +20,8 @@ export default async function WalletBillingPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+  const ledger =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) ? await readBillingLedger(session) : null
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
 
   return (
@@ -42,7 +46,27 @@ export default async function WalletBillingPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <WalletBillingWorkbench key={scopeKey} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <WalletBillingWorkbench
+            key={scopeKey}
+            locale={locale}
+            {...(ledger
+              ? {
+                  ledgerConnected: true,
+                  availablePeriods: recentBillingPeriods(),
+                  initialBalanceCents: ledger.balanceCents,
+                  // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
+                  currency: ledger.currency ?? 'USD',
+                  walletNotOpened: ledger.currency === null,
+                  sandboxCents: ledger.sandboxCents,
+                  usageItems: ledger.usageItems,
+                  adjustments: ledger.adjustments,
+                }
+              : {})}
+          />
+        )}
       </div>
     </AppShell>
   )

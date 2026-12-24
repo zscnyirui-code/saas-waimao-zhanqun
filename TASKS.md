@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1958 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1971 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 156 |
+| 就绪（ready） | 169 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 156
+## 就绪（ready）· 169
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | Stop switch, marketing grants and fact rejection work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-BANK-TRANSFER-REQUEST-REAL | Bank transfer payment requests can be created from a sent quote | feature | P0 |  | E1 |  |  |  |
+| ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | Campaigns and content hub fit a phone screen | feature | P0 |  | F8 |  |  |  |
 | ADM-COMPANY-TERMS-REAL | Company minimum order and lead time are stored; report recipients are picked by name | feature | P0 |  | B3 |  |  |  |
 | ADM-CONTENT-BRAND-PERSIST-REAL | Brand profile and brand archive saves persist | feature | P0 |  | B3 |  |  |  |
@@ -47,8 +48,10 @@
 | ADM-CUSTOMER-LIST-REAL | The customers page lists saved contacts and adds new ones | feature | P0 |  | D4 |  |  |  |
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
+| ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
 | ADM-FACT-CHOICE-TERMS-REAL | Fact choices are stored and quotes offer the workspace's trade terms | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-EDIT-REJECT-REAL | Owners can edit and reject extracted facts and see their source | feature | P0 |  | B3 |  |  |  |
+| ADM-FACT-REJECT-REAL | Rejecting an extraction on the comparison page is stored | feature | P0 |  | B3 |  |  |  |
 | ADM-FINANCE-DISPUTES-REAL | Disputes, refunds and bank slips work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-FIRST-FUND-CURRENCY-LOCK-REAL | Confirming the first top-up currency is stored | feature | P0 |  | A5 |  |  |  |
 | ADM-FORM-DESIGNER-PUBLISH-REAL | The inquiry form a merchant designs is the form buyers see | feature | P0 |  | C3 |  |  |  |
@@ -56,11 +59,14 @@
 | ADM-HELP-TICKET-SUBJECT | The help page names stored tickets correctly after a reload | feature | P0 |  | A2 |  |  |  |
 | ADM-INQUIRY-INBOX-STATUS-SAVE | Inbox status changes are saved and lead to the secure export | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-MAIL-SEND-REAL | Inquiry replies and resends are really sent | feature | P0 |  | D3 |  |  |  |
+| ADM-INQUIRY-NEGOTIATING-STORED | Mark negotiating saves to the inquiry | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-RULES-APPLY-REAL | Saved routing rules assign new website inquiries | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | Inquiry quarantine, spam, resend and export work on stored records | feature | P0 |  | D1 |  |  |  |
 | ADM-INVITE-MAIL-PROVIDER-ID | Invitation mails keep the provider's message id | feature | P0 |  | A2 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
+| ADM-MEMBER-PRIVATE-FIELDS | Only member managers see invitations and sign-in times | feature | P0 |  | A2 |  |  |  |
 | ADM-MOBILE-ANALYTICS-REAL | Mobile analytics shows the workspace's stored numbers | feature | P0 |  | G1 |  |  |  |
+| ADM-MOBILE-FUNNEL-PRODUCTS-REAL | Mobile funnel and product list use stored data | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-INQUIRY-SPAM-REAL | Mark as spam and export work on the mobile inquiry page | feature | P0 |  | D2 |  |  |  |
 | ADM-MOBILE-PAGE-VIEWS-REAL | Count stored page views on mobile analytics | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-QA-ARCHIVE-ACCESS | The mobile QA archive tells members without access so | feature | P0 |  | C4 |  |  |  |
@@ -70,6 +76,7 @@
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | Model overview shows the real consent status | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
+| ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
@@ -80,6 +87,7 @@
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
 | ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
 | ADM-QUOTE-EDITOR-REAL | Quote editor saves, sends and prints the stored quote | feature | P0 |  | E1 |  |  |  |
+| ADM-QUOTE-EDITOR-STORED-LIST | The quote editor page lists and sends stored quotes | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LINK-LANGUAGE-REAL | Buyer quote links open even when the site is not published in the quote's language | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LIST-REAL | The quote list shows buyers and true status, with duplicate and withdraw | feature | P0 |  | E1 |  |  |  |
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
@@ -102,8 +110,10 @@
 | ADM-TICKET-THREAD-PRIVACY-REAL | Merchants read and answer their support tickets and file privacy requests | feature | P0 |  | A7 |  |  |  |
 | ADM-TWO-FACTOR-REAL | Two-factor authentication can be turned on, is required at sign-in and can be turned off | feature | P0 |  | A1 |  |  |  |
 | ADM-VARIANT-WRITE-REAL | Merchants can add, edit and delete product variants | feature | P0 |  | B2 |  |  |  |
+| ADM-WALLET-BILLING-REAL | Wallet billing shows the real ledger and budget pages stay honest | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-HOME-REAL-STATE | Wallet and top-up pages show the real state to every role | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-PRICES-REAL | Wallet pages charge nothing by themselves and show real prices | feature | P0 |  | A5 |  |  |  |
+| ADM-WALLET-REFUND-SLIP-REAL | Refund, invoice and transfer slip pages use stored wallet data | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-SANDBOX-ROLE-CONTROLS | Wallet sandbox controls match what each role may do | feature | P0 |  | G4 |  |  |  |
 | ADM-WEEKLY-RECIPIENT-REMOVE-REAL | Weekly report recipients can be removed | feature | P0 |  | G4 |  |  |  |
 | ADM-WORKSPACE-SEARCH-REAL | Workspace search finds the merchant's own records | feature | P0 |  | A1 |  |  |  |
@@ -114,6 +124,7 @@
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | G1-CRAWLER-VISITS-REAL | Crawler and script visits are not counted as page views | feature | P0 |  | G1 |  |  |  |
+| G1-VISITOR-COUNT-REAL | Visitor counts count browsers, not pages | feature | P0 |  | G1 |  |  |  |
 | G5-SEARCH-EXPORT-IMPORT-REAL | Search Console exports import completely and problems stay visible | feature | P0 |  | G5 |  |  |  |
 | G6-EXPORT-API-WEBHOOK-REAL | Complete exports, full open API datasets and webhook retry | feature | P0 |  | G6 |  |  |  |
 | I8-01-SANDBOX-FEATURE-DEBIT | QA-only weekly analytics result with atomic sandbox debit | feature | P0 |  | I8 |  |  |  |
@@ -129,6 +140,7 @@
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
+| OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
@@ -175,6 +187,7 @@
 | WALLET-USAGE-LEDGER | Usage ledger page loads the workspace's real wallet data | feature | P0 |  | A5 |  |  |  |
 | WAVE13-BRAND-PROFILE-PATCH-500 | Export PATCH directly on /api/company/profile to eliminate Next.js 16 standalone body-rewrite 500 | fix | P0 |  | B3 |  |  |  |
 | WWW-HELP-GUIDE-LINKS-REAL | The help page links to its three guides | feature | P0 |  | I7 |  |  |  |
+| WWW-JOIN-CODE-CHECK | The join page checks codes before sign-up and keeps them | feature | P0 |  | I7 |  |  |  |
 | WWW-JOIN-SIGNUP-LANDS | Signup from the join page keeps its language and opens the new workspace | feature | P0 |  | I7 |  |  |  |
 | WWW-LEGAL-NOT-FOUND-REAL | Unknown legal pages answer 404 | feature | P0 |  | I7 |  |  |  |
 | WWW-TEMPLATE-SIGNUP-PATH | Template pages lead to sign-up with the industry chosen | feature | P0 |  | I7 |  |  |  |
