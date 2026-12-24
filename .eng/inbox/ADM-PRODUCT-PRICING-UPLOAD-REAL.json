@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRODUCT-PRICING-UPLOAD-REAL",
+      "title": "Product prices and direct uploads are stored",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Prices, tiers and expiry persist and reach the site only through a confirmed fact; hidden prices are left out; uploads are checked, stored and listed; roles and workspaces are enforced"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRODUCT-PRICING-UPLOAD-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-PRODUCT-PRICING-UPLOAD-REAL",
+      "title": "Product prices and direct uploads are stored",
+      "summary": "Merchants can save product prices with an expiry date and upload images and PDFs that stay in the library."
+    }
+  ]
+}
