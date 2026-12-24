@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
+import { hasConfiguredOpsDatabase } from '@/server/db'
 import { containsRawUuid, parseExplicitKybViewState, parseKybQueueStatusFilter, scrubRawUuids, toShortKybRef } from '../kyb-review-model'
 import { KybReviewWorkbench } from '../kyb-review-workbench'
 import enCopy from '../messages.en.json'
@@ -60,6 +61,7 @@ export default async function OpsKybCaseReviewPage({
   const screeningProviderConnected = screeningRaw !== 'disconnected'
   const safeCaseLabel = toRedactedCaseTitleLabel(caseId)
   const staffStatusLabel = `${session.email} · ${session.role}`
+  const serverMode = hasConfiguredOpsDatabase() || process.env.APP_PROFILE !== 'local'
 
   return (
     <OpsShell
@@ -76,6 +78,8 @@ export default async function OpsKybCaseReviewPage({
         currentStaffId={session.staffId}
         currentStaffRole={session.role}
         viewState={explicitState}
+        autoFetchOnMount={serverMode && !explicitState}
+        serverMode={serverMode}
         screeningProviderConnected={screeningProviderConnected}
         initialFilters={{
           queueStatus,

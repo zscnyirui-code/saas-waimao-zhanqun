@@ -8,6 +8,7 @@ import {
   buildKybCasesUrlWithFilters,
   canRoleMutateKybReview,
   classifyKybHttpFailureStatus,
+  containsRawUuid,
   createDefaultKybLocalDraft,
   createDefaultKybReviewSnapshot,
   filterKybQueueCases,
@@ -33,6 +34,8 @@ import {
   type OpsKybViewModeState,
   parseKybConflictResponsePayload,
   parseKybSnapshotPayload,
+  parseSingleKybCasePayload,
+  toShortKybRef,
   validateKybDecisionDraft,
 } from './kyb-review-model'
 import { KybVersionCompareDialog } from './kyb-version-compare-dialog'
@@ -49,6 +52,7 @@ export interface KybReviewWorkbenchProps {
   readonly initialSnapshot?: KybReviewSnapshot
   readonly initialFilters?: Partial<KybQueueFilterParams>
   readonly autoFetchOnMount?: boolean
+  readonly serverMode?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowProvider?: () => number
 }
@@ -68,6 +72,7 @@ export function KybReviewWorkbench({
   initialSnapshot,
   initialFilters,
   autoFetchOnMount = false,
+  serverMode = false,
   viewportMode = 'auto',
   nowProvider,
 }: KybReviewWorkbenchProps) {
@@ -98,10 +103,12 @@ export function KybReviewWorkbench({
   const [snapshot, setSnapshot] = useState<KybReviewSnapshot>(
     () =>
       initialSnapshot ??
-      createDefaultKybReviewSnapshot({
-        currentRole: currentStaffRole,
-        screeningProviderConnected,
-      }),
+      (serverMode
+        ? { canWrite: false, screeningProviderConnected: false, cases: [] }
+        : createDefaultKybReviewSnapshot({
+            currentRole: currentStaffRole,
+            screeningProviderConnected,
+          })),
   )
 
   const [loadedCase, setLoadedCase] = useState<KybCaseRecord | null>(() => findKybCaseByParam(snapshot.cases, activeCaseParam))
@@ -110,6 +117,8 @@ export function KybReviewWorkbench({
   const [conflictState, setConflictState] = useState<KybVersionConflictState | null>(null)
   const [compareDialogOpen, setCompareDialogOpen] = useState(false)
   const [latestReceipt, setLatestReceipt] = useState<KybDecisionReceipt | null>(null)
+  const [serverReceipt, setServerReceipt] = useState<{ ref: string; status: 'EFFECTIVE' | 'PENDING_REVIEW'; version: number } | null>(null)
+  const liveIdempotency = useRef<{ fingerprint: string; key: string } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
 
@@ -130,7 +139,7 @@ export function KybReviewWorkbench({
           return
         }
         const json = (await resp.json()) as unknown
-        const parsed = parseKybSnapshotPayload(json, {
+        let parsed = parseKybSnapshotPayload(json, {
           currentRole: currentStaffRole,
           forceScreeningDisconnected: !screeningProviderConnected,
         })
@@ -138,13 +147,37 @@ export function KybReviewWorkbench({
           setRuntimeState('error')
           return
         }
+        // A direct deep link may target a case outside the capped queue. Resolve
+        // that exact ID, never substitute the first unrelated case.
+        let resolved = findKybCaseByParam(parsed.snapshot.cases, activeCaseParam, serverMode)
+        if (serverMode && !resolved && containsRawUuid(activeCaseParam)) {
+          const direct = await fetch(`${KYB_CASES_SNAPSHOT_ENDPOINT}?caseId=${encodeURIComponent(activeCaseParam)}`, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+          })
+          if (direct.status !== 404 && !direct.ok) {
+            setRuntimeState(classifyKybHttpFailureStatus(direct.status))
+            return
+          }
+          if (direct.ok) {
+            const exact = parseKybSnapshotPayload(await direct.json(), {
+              currentRole: currentStaffRole,
+              forceScreeningDisconnected: !screeningProviderConnected,
+            })
+            if (!exact.ok) {
+              setRuntimeState('error')
+              return
+            }
+            resolved = findKybCaseByParam(exact.snapshot.cases, activeCaseParam, true)
+            if (resolved) parsed = { ok: true, snapshot: { ...parsed.snapshot, cases: [...parsed.snapshot.cases, resolved] } }
+          }
+        }
         setSnapshot(parsed.snapshot)
-        if (isSnapshotEmpty(parsed.snapshot)) {
+        if (isSnapshotEmpty(parsed.snapshot) || (serverMode && !resolved)) {
           setLoadedCase(null)
           setRuntimeState('empty')
           return
         }
-        const resolved = findKybCaseByParam(parsed.snapshot.cases, activeCaseParam)
         setLoadedCase(resolved)
         setLocalDraft(createDefaultKybLocalDraft(resolved))
         setConflictState(null)
@@ -154,7 +187,7 @@ export function KybReviewWorkbench({
         setRuntimeState('error')
       }
     },
-    [activeCaseParam, currentStaffRole, screeningProviderConnected],
+    [activeCaseParam, currentStaffRole, screeningProviderConnected, serverMode],
   )
 
   useEffect(() => {
@@ -306,7 +339,8 @@ export function KybReviewWorkbench({
     screeningProviderConnected && snapshot.screeningProviderConnected && loadedCase.screeningSummary.screeningProviderConnected
   const canWriteRoleAndSnapshot = canRoleMutateKybReview(currentStaffRole) && snapshot.canWrite
   const canMutateCase = canWriteRoleAndSnapshot && !loadedCase.caseLocked
-  const highRiskApproveBlocked = isHighRiskApproveBlocked(loadedCase, screeningProviderConnected && snapshot.screeningProviderConnected)
+  const highRiskApproveBlocked =
+    (serverMode && loadedCase.apiRiskKnown !== true) || isHighRiskApproveBlocked(loadedCase, screeningProviderConnected && snapshot.screeningProviderConnected)
   const filteredQueueCases = filterKybQueueCases(snapshot.cases, activeFilters)
   const reasonInvalid = validationError?.field === 'reason'
 
@@ -361,6 +395,7 @@ export function KybReviewWorkbench({
     setCompareDialogOpen(false)
     setValidationError(null)
     setLatestReceipt(null)
+    setServerReceipt(null)
     setLiveAnnouncement(copy.liveAnnouncer.caseSwitched)
   }
 
@@ -409,6 +444,10 @@ export function KybReviewWorkbench({
     }
 
     setValidationError(null)
+    if (serverMode && (!loadedCase.apiCaseId || (localDraft.decision === 'APPROVE' && highRiskApproveBlocked))) {
+      setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+      return
+    }
     const nowMs = nowProvider ? nowProvider() : Date.now()
     const expectedVersion = loadedCase.version
     const supplements = localDraft.decision === 'REQUEST_MORE_INFO' ? [...localDraft.supplementItems] : []
@@ -416,19 +455,44 @@ export function KybReviewWorkbench({
     setSubmitting(true)
     try {
       if (typeof fetch === 'function') {
-        const resp = await fetch(buildKybCaseDecisionEndpoint(loadedCase.caseSafeKey), {
+        const liveReason =
+          localDraft.decision === 'REQUEST_MORE_INFO'
+            ? [validation.normalizedReason, supplements.join(', '), validation.normalizedGuidance].filter(Boolean).join('\n')
+            : validation.normalizedReason
+        // Keep the same command id for a lost-response retry of unchanged inputs.
+        const fingerprint = JSON.stringify([loadedCase.apiCaseId, expectedVersion, localDraft.decision, liveReason])
+        if (serverMode && liveIdempotency.current?.fingerprint !== fingerprint) {
+          liveIdempotency.current = { fingerprint, key: crypto.randomUUID() }
+        }
+        const highRisk = loadedCase.riskLevel === 'high' || loadedCase.apiRiskKnown !== true
+        const livePayload = {
+          expectedVersion,
+          decision: localDraft.decision === 'APPROVE' ? 'APPROVED' : localDraft.decision === 'REJECT' ? 'REJECTED' : 'NEEDS_INFO',
+          reason: liveReason,
+          idempotencyKey: liveIdempotency.current?.key,
+          staffRiskLevel: highRisk ? 'HIGH' : 'NORMAL',
+          reviewMode: highRisk ? 'SECOND_PERSON' : 'NONE',
+        }
+        const endpoint = serverMode
+          ? `${KYB_CASES_SNAPSHOT_ENDPOINT}/${encodeURIComponent(loadedCase.apiCaseId ?? '')}/decision`
+          : buildKybCaseDecisionEndpoint(loadedCase.caseSafeKey)
+        const resp = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            actionType: 'KYB_DECISION',
-            caseShortRef: loadedCase.caseShortRef,
-            tenantShortRef: loadedCase.tenantShortRef,
-            decision: localDraft.decision,
-            expectedVersion,
-            reason: validation.normalizedReason,
-            supplementChecklist: supplements,
-            merchantGuidanceNote: localDraft.decision === 'REQUEST_MORE_INFO' ? validation.normalizedGuidance : '',
-          }),
+          body: JSON.stringify(
+            serverMode
+              ? livePayload
+              : {
+                  actionType: 'KYB_DECISION',
+                  caseShortRef: loadedCase.caseShortRef,
+                  tenantShortRef: loadedCase.tenantShortRef,
+                  decision: localDraft.decision,
+                  expectedVersion,
+                  reason: validation.normalizedReason,
+                  supplementChecklist: supplements,
+                  merchantGuidanceNote: localDraft.decision === 'REQUEST_MORE_INFO' ? validation.normalizedGuidance : '',
+                },
+          ),
         })
 
         if (resp.status === 409) {
@@ -437,6 +501,13 @@ export function KybReviewWorkbench({
             rawConflictJson = (await resp.json()) as unknown
           } catch {
             rawConflictJson = null
+          }
+          if (serverMode) {
+            const latest = parseSingleKybCasePayload((rawConflictJson as { latestCase?: unknown } | null)?.latestCase)
+            if (!latest || latest.apiCaseId !== loadedCase.apiCaseId) {
+              setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+              return
+            }
           }
           const conflict = parseKybConflictResponsePayload({
             rawResponse: rawConflictJson,
@@ -460,10 +531,42 @@ export function KybReviewWorkbench({
           return
         }
 
+        if (serverMode) {
+          if (!resp.ok) {
+            setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+            return
+          }
+          const body = (await resp.json()) as { status?: unknown; staffActionId?: unknown; committedVersion?: unknown; kybCase?: unknown }
+          const persisted = parseSingleKybCasePayload(body.kybCase)
+          if (
+            !persisted ||
+            persisted.apiCaseId !== loadedCase.apiCaseId ||
+            typeof body.staffActionId !== 'string' ||
+            body.committedVersion !== persisted.version ||
+            (body.status !== 'EFFECTIVE' && body.status !== 'PENDING_REVIEW') ||
+            (body.status === 'EFFECTIVE' && persisted.version <= expectedVersion)
+          ) {
+            setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+            return
+          }
+          const actual = body.status === 'PENDING_REVIEW' ? { ...persisted, caseLocked: true } : persisted
+          setSnapshot((prev) => ({ ...prev, cases: prev.cases.map((item) => (item.caseSafeKey === actual.caseSafeKey ? actual : item)) }))
+          setLoadedCase(actual)
+          setServerReceipt({ ref: toShortKybRef(body.staffActionId, 'ACT'), status: body.status, version: persisted.version })
+          setLatestReceipt(null)
+          setConflictState(null)
+          setValidationError(null)
+          return
+        }
         if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
           setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
+      }
+
+      if (serverMode) {
+        setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+        return
       }
 
       const applied = applyCommittedKybDecision({
@@ -633,7 +736,7 @@ export function KybReviewWorkbench({
                                   : 'bg-ok-soft text-ok'
                             }`}
                           >
-                            {copy.riskLevels[item.riskLevel]}
+                            {item.apiRiskKnown === false ? (locale === 'en' ? 'Unknown' : '未知') : copy.riskLevels[item.riskLevel]}
                           </span>
                         </div>
                         <p className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.entitySummary.legalEntityName}</p>
@@ -676,7 +779,7 @@ export function KybReviewWorkbench({
                         : 'bg-ok-soft text-ok'
                   }`}
                 >
-                  {copy.riskLevels[loadedCase.riskLevel]}
+                  {loadedCase.apiRiskKnown === false ? (locale === 'en' ? 'Unknown' : '未知') : copy.riskLevels[loadedCase.riskLevel]}
                 </span>
               </div>
             </div>
@@ -713,7 +816,11 @@ export function KybReviewWorkbench({
                 <dl className="space-y-1.5 text-xs">
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-ink-muted">{copy.detail.uboCountLabel}</dt>
-                    <dd className="font-medium text-ink">{`${loadedCase.beneficialOwnerSummary.uboCount} ${copy.detail.uboCountSuffix}`}</dd>
+                    <dd className="font-medium text-ink">
+                      {loadedCase.beneficialOwnerSummary.uboCount === null
+                        ? '—'
+                        : `${loadedCase.beneficialOwnerSummary.uboCount} ${copy.detail.uboCountSuffix}`}
+                    </dd>
                   </div>
                   <div className="space-y-0.5">
                     <dt className="text-ink-muted">{copy.detail.uboOwnershipLabel}</dt>
@@ -972,6 +1079,22 @@ export function KybReviewWorkbench({
             </form>
           </section>
 
+          {serverReceipt ? (
+            <section data-kyb-server-receipt="" className="min-w-0 space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-5" aria-live="polite">
+              <h2 className="type-h2 text-ink">
+                {serverReceipt.status === 'EFFECTIVE'
+                  ? locale === 'en'
+                    ? 'Server decision committed'
+                    : '服务端决定已生效'
+                  : locale === 'en'
+                    ? 'Awaiting second-person review'
+                    : '等待第二人复核'}
+              </h2>
+              <p className="text-sm text-ink">
+                {serverReceipt.ref} · v{serverReceipt.version}
+              </p>
+            </section>
+          ) : null}
           {latestReceipt ? (
             <section
               data-kyb-decision-receipt=""
