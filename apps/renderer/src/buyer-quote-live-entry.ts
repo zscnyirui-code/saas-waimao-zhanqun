@@ -350,6 +350,7 @@ const LIVE_ENTRY_CSS = `
 }
 @container (width < 600px) {
   .bt-quote-table-wrap table,
+  .bt-quote-table-wrap caption,
   .bt-quote-table-wrap thead,
   .bt-quote-table-wrap tbody,
   .bt-quote-table-wrap tr,
