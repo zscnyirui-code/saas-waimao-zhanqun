@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：KYB review routes resolve short case keys and apply queueStatus and keyword filters（OPS-KYB-SHORTKEY-FILTER-REAL）</h3>
+      <p>Resolve kyb-xxxxxx / KYB-XXXXXX short identifiers and support queueStatus/keyword filtering in KYB endpoints</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Offer only planned milestones and ask for the first wallet currency（FIX-TRACK5-MILESTONE-WALLET-CURRENCY）</h3>
+      <p>Milestone picker and first wallet currency (#72, #138, #139)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run the daily analytics rollup and the Monday report on a schedule（FIX-SCHEDULED-REPORT-TIMERS）</h3>
+      <p>Scheduled analytics rollup and weekly report (#124, G4-04)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation（STOREFRONT-INVOICE-VERIFY-PG）</h3>
+      <p>Wire GET /_api/invoice-verify/&lt;token&gt; to pgEdge PostgreSQL quote verification and enforce tenant match</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Tenant offboard snapshot and purge endpoints use stored PostgreSQL records（OPS-TENANT-OFFBOARD-PURGE-REAL）</h3>
+      <p>Real tenant offboard snapshot, purge, and retry endpoints backed by deletion_record, retention_policy, official_request, dispute, and audit_log</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Tenant directory and 360 inspection resolve short codes and return stored model eligibility（OPS-TENANT-DIRECTORY-360-REAL）</h3>
+      <p>TNT- short-code resolution and stored modelEligibilityCard in Tenant 360</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges（OPS-SECTION-ZERO-PENDING-REAL）</h3>
+      <p>Real model-gateway routes/purpose figures and zero pending badges across live /[section] pages</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp（OPS-DEV-STATUS-AUTH-HEADER-REAL）</h3>
+      <p>Ops /dev-status signed-in OpsShell staffStatusLabel and Malaysia UTC+8 timestamp</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Support ticket detail shows signed-in staff status and persists resolve and close transitions（OPS-TICKET-DETAIL-RESOLVE-REAL）</h3>
       <p>Ops ticket resolve/close actions and signed-in OpsShell header status</p>
     </article>

@@ -16,6 +16,7 @@ import {
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
@@ -782,23 +783,34 @@ async function handleFormInquiry(
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgTarget.pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: pgTarget.site.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(
+      pgTarget.pgEdge.edgeDb,
+      { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId },
+      submission,
+      () => {
+        stored = true
       },
-    }).catch(() => {})
+    )
+    void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgTarget.pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: pgTarget.site.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({ tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId, idempotencyKey })
       return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
@@ -1053,24 +1065,30 @@ async function handleInquiry(
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: resolvedSite.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        entryKind,
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
-      },
-    }).catch(() => {})
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
+      stored = true
+    })
+    void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: resolvedSite.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          entryKind,
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({
         tenantId: resolvedSite.tenantId,
@@ -1755,9 +1773,52 @@ async function handleQuoteView(pathname: string, hostname: string, runtime: Plat
   return jsonResponse(200, quote, { noindex: true })
 }
 
-async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const qrCode = decodeSingleSegment(pathname, '/_api/invoice-verify/')
-  await resolveTenantIdByHost(runtime, hostname)
+  if (pgEdge) {
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+    try {
+      const quote = await readPublicQuoteByTokenInDb(
+        pgEdge.edgeDb,
+        {
+          tenantId: site.tenantId,
+          siteId: site.siteId,
+          hostname,
+        },
+        qrCode,
+      )
+      const bankTransferReq = quote.paymentRequests.find((pr) => pr.method === 'BANK_TRANSFER' && pr.transferReference)
+      return jsonResponse(
+        200,
+        {
+          valid: true,
+          quoteNumber: quote.quoteNumber,
+          beneficiaryName: quote.sellerLegalName ?? undefined,
+          maskedAccountDisplay: bankTransferReq?.transferReference ?? undefined,
+          currency: quote.currency,
+          totalMinor: quote.totalMinor,
+          contentSha256: quote.contentSha256,
+        },
+        { noindex: true },
+      )
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'not_found') {
+        return jsonResponse(200, { valid: false }, { noindex: true })
+      }
+      throw err
+    }
+  }
+  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const probeQuote = (() => {
+    try {
+      return runtime.tradePayments.viewQuoteByBuyerToken(qrCode)
+    } catch {
+      return null
+    }
+  })()
+  if (probeQuote && probeQuote.tenantId !== tenantId) {
+    return jsonResponse(200, { valid: false }, { noindex: true })
+  }
   const result = runtime.tradePayments.verifyInvoiceQrToken(qrCode)
   return jsonResponse(200, result, { noindex: true })
 }
@@ -1866,7 +1927,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInvoiceVerify(pathname, hostname, runtime)
+    return handleInvoiceVerify(pathname, hostname, runtime, pgEdge)
   }
 
   return jsonResponse(404, { code: 'not_found', message: 'API route not found' }, { noindex: true })

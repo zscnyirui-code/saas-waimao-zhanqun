@@ -3,6 +3,7 @@
 // 严格遵循 DB_ENTRY=ops（app_platform）最小权限边界、角色读写守卫与原始注册号明文脱敏（R-044..R-048）。
 
 import { AppError, type DataLevel, type StaffRole } from '@platform/core'
+import { toDomSafeKybKey, toShortKybRef } from '@/app/kyb/kyb-review-model'
 import type { Db } from '../../../../packages/db/src/index.ts'
 import {
   type DecideKybCaseResult,
@@ -18,7 +19,7 @@ import {
   type OpsStaffReviewMode,
   type OpsStaffRiskLevel,
 } from '../../../../packages/db-repositories/src/ops-kyb-case-version-repo.ts'
-import { assertOpsDbEntry, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { assertOpsDbEntry, isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import {
   type AppendProcessingActivityResult,
   appendProcessingActivityVersionInDb,
@@ -133,20 +134,53 @@ function toOptionalIso(value: Date | string | null | undefined): string | null {
   return toIso(value)
 }
 
+export async function resolveOpsKybCaseUuidInDb(
+  db: Db,
+  input: { readonly staffId: string; readonly caseIdentifier: string; readonly reason: string },
+): Promise<string> {
+  const trimmed = input.caseIdentifier.trim()
+  if (!trimmed) throw new AppError('not_found', 'KYB case not found')
+  if (isValidOpsUuid(trimmed)) return trimmed.toLowerCase()
+
+  const verified = await verifyOpsPlatformStaffInDb(db, {
+    staffId: input.staffId,
+    reason: input.reason,
+    allowedRoles: KYB_CASE_DECISION_READ_ROLES,
+  })
+  const lower = String(trimmed).toLowerCase()
+  const upper = String(trimmed).toUpperCase()
+  return db.asPlatform({ staffId: verified.staffId, reason: input.reason }, async (tx) => {
+    const res = await tx.query<{ id: string; tenant_id: string }>('SELECT id::text AS id, tenant_id::text AS tenant_id FROM kyb_case')
+    const matched = res.rows.find((row) => {
+      const idLower = row.id.toLowerCase()
+      return toDomSafeKybKey(idLower, 'kyb').toLowerCase() === lower || toShortKybRef(idLower, 'KYB').toUpperCase() === upper
+    })
+    if (!matched) throw new AppError('not_found', 'KYB case not found')
+    return matched.id.toLowerCase()
+  })
+}
+
 export async function listRedactedOpsKybCasesFromDb(
   db: Db,
   input: {
     readonly staffId: string
     readonly caseId?: string | null
     readonly status?: string | null
+    readonly queueStatus?: string | null
+    readonly keyword?: string | null
     readonly limit?: number
   },
 ): Promise<readonly OpsRedactedKybCaseView[]> {
   assertOpsDbEntry(db)
   if (input.caseId && input.caseId.trim().length > 0) {
+    const resolvedCaseUuid = await resolveOpsKybCaseUuidInDb(db, {
+      staffId: input.staffId,
+      caseIdentifier: input.caseId.trim(),
+      reason: '运营台接口解析企业验证案件短码',
+    })
     const single = await getOpsKybCaseSnapshotInDb(db, {
       staffId: input.staffId,
-      caseId: input.caseId.trim(),
+      caseId: resolvedCaseUuid,
       reason: '运营台接口按案件 ID 读取企业验证乐观锁快照',
     })
     return [redactOpsKybCaseSnapshot(single)]
@@ -156,6 +190,8 @@ export async function listRedactedOpsKybCasesFromDb(
   if (statusFilter !== null && !VALID_KYB_STATUS_FILTER.has(statusFilter)) {
     throw new AppError('invalid_input', `Invalid KYB status filter: ${statusFilter}`)
   }
+  const queueBucket = input.queueStatus?.trim() ? input.queueStatus.trim().toUpperCase() : null
+  const keywordLower = input.keyword?.trim().toLowerCase() ?? ''
   const safeLimit = typeof input.limit === 'number' && Number.isInteger(input.limit) && input.limit >= 1 && input.limit <= 200 ? input.limit : 50
 
   const reason = '运营台接口读取企业验证案件队列快照'
@@ -165,15 +201,28 @@ export async function listRedactedOpsKybCasesFromDb(
     allowedRoles: KYB_CASE_DECISION_READ_ROLES,
   })
 
-  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+  const allMapped = await db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
     const cols = `
       id, tenant_id, version, status, review_round, appeal_used,
       registration_country, registration_no, legal_name, risk_level, risk_score,
       registry_check, decided_by, decided_at, decision_reason, approved_at, submitted_at, updated_at
     `
-    const res = statusFilter
-      ? await tx.query<SqlKybListRow>(`SELECT ${cols} FROM kyb_case WHERE status = $1 ORDER BY updated_at DESC, id ASC LIMIT $2`, [statusFilter, safeLimit])
-      : await tx.query<SqlKybListRow>(`SELECT ${cols} FROM kyb_case ORDER BY updated_at DESC, id ASC LIMIT $1`, [safeLimit])
+    const clauses: string[] = []
+    const params: unknown[] = []
+    if (statusFilter) {
+      params.push(statusFilter)
+      clauses.push(`status = $${params.length}`)
+    } else if (queueBucket === 'PENDING') {
+      clauses.push(`status IN ('NOT_SUBMITTED', 'IN_REVIEW')`)
+    } else if (queueBucket === 'NEEDS_INFO') {
+      clauses.push(`status = 'NEEDS_INFO'`)
+    } else if (queueBucket === 'RESOLVED') {
+      clauses.push(`status IN ('APPROVED', 'REJECTED')`)
+    }
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+    const fetchCap = keywordLower ? 200 : safeLimit
+    params.push(fetchCap)
+    const res = await tx.query<SqlKybListRow>(`SELECT ${cols} FROM kyb_case ${whereSql} ORDER BY updated_at DESC, id ASC LIMIT $${params.length}`, params)
 
     return res.rows.map((row) =>
       redactOpsKybCaseSnapshot({
@@ -198,6 +247,22 @@ export async function listRedactedOpsKybCasesFromDb(
       }),
     )
   })
+
+  if (!keywordLower) return allMapped
+  return allMapped
+    .filter((item) => {
+      const caseShort = toShortKybRef(item.id, 'KYB').toLowerCase()
+      const caseSafe = toDomSafeKybKey(item.id, 'kyb').toLowerCase()
+      const tenantShort = toShortKybRef(item.tenantId, 'TNT').toLowerCase()
+      return (
+        (item.legalName?.toLowerCase().includes(keywordLower) ?? false) ||
+        (item.registrationCountry?.toLowerCase().includes(keywordLower) ?? false) ||
+        caseShort.includes(keywordLower) ||
+        caseSafe.includes(keywordLower) ||
+        tenantShort.includes(keywordLower)
+      )
+    })
+    .slice(0, safeLimit)
 }
 
 export interface OpsPendingKybReview {
@@ -214,6 +279,7 @@ export interface OpsPendingKybReview {
 /** 案件当前版本上最新一条等待第二人复核的判定；没有返回 null */
 export async function readPendingOpsKybReview(db: Db, input: { readonly staffId: string; readonly caseId: string }): Promise<OpsPendingKybReview | null> {
   const reason = '运营台读取等待第二人复核的企业验证判定'
+  const resolvedCaseId = await resolveOpsKybCaseUuidInDb(db, { staffId: input.staffId, caseIdentifier: input.caseId, reason })
   const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: KYB_CASE_DECISION_READ_ROLES })
   return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
     const { rows } = await tx.query<{
@@ -232,7 +298,7 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
         WHERE s.action_type = 'KYB_DECISION' AND s.target_type = 'kyb_case' AND s.status = 'PENDING_REVIEW' AND s.review_mode = 'SECOND_PERSON'
           AND (s.params->>'expectedVersion')::int = k.version
         ORDER BY s.requested_at DESC LIMIT 1`,
-      [input.caseId],
+      [resolvedCaseId],
     )
     const row = rows[0]
     if (!row) return null
@@ -256,10 +322,15 @@ export async function submitOpsKybDecisionFromApi(
     readonly body: Readonly<Record<string, unknown>>
   },
 ): Promise<DecideKybCaseResult> {
+  const resolvedCaseId = await resolveOpsKybCaseUuidInDb(db, {
+    staffId: input.staffId,
+    caseIdentifier: input.caseId,
+    reason: '运营台接口解析企业验证复核案件短码',
+  })
   const b = input.body
   return decideKybCaseInDb(db, {
     staffId: input.staffId,
-    caseId: input.caseId,
+    caseId: resolvedCaseId,
     expectedVersion: b.expectedVersion as number,
     decision: b.decision as OpsKybDecisionStatus,
     reason: b.reason as string,
