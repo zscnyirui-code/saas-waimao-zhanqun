@@ -6,7 +6,23 @@ import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
 
 const TENANT = '0f500000-0000-4000-8000-000000000001'
 
-function renderLive(locale: string) {
+const takedown = () => ({
+  id: '0f500000-0000-4000-8000-000000000009',
+  staffId: '0f500000-0000-4000-8000-000000000008',
+  tenantId: TENANT,
+  actionType: 'SITE_TAKEDOWN',
+  status: 'PENDING_REVIEW' as const,
+  riskLevel: 'HIGH' as const,
+  reviewMode: 'SECOND_PERSON' as const,
+  reason: 'takedown drill reason',
+  requestedAt: '2026-12-02T00:00:00.000Z',
+  effectiveAt: null,
+  reviewedBy: null,
+  reviewedAt: null,
+  reviewNote: null,
+})
+
+function renderLive(locale: string, pendingActions: ReturnType<typeof takedown>[] = []) {
   return renderToStaticMarkup(
     h(TenantDetailWorkbench, {
       tenantId: TENANT,
@@ -33,7 +49,7 @@ function renderLive(locale: string) {
             updatedAt: '2026-12-01T00:00:00.000Z',
           },
           edgeRoutes: [],
-          pendingActions: [],
+          pendingActions,
           recentAuditLogs: [],
         },
       },
@@ -42,6 +58,12 @@ function renderLive(locale: string) {
 }
 
 describe('ops tenant page, connected to the database', () => {
+  it('does not offer approval for a takedown, which already ran and has no approval route', () => {
+    const html = renderLive('en', [takedown()])
+    expect(html).not.toContain('data-review-gate-item')
+    expect(html).not.toContain('takedown drill reason')
+  })
+
   it.each(['en', 'zh-CN'])('offers no unstored control and shows the stored balance (%s)', (locale) => {
     const html = renderLive(locale)
     expect(html).not.toContain('data-ops-action="jit-request"')

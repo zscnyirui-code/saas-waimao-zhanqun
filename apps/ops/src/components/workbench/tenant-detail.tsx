@@ -290,10 +290,11 @@ export function TenantDetailWorkbench({
     setLedgerNotice(td.actions.ledgerModal.pendingNotice)
   }
 
+  // Only freezes wait for approval here; a takedown has already run when it is recorded
   const liveGateRecords =
     isLive && detail
       ? detail.pendingActions
-          .filter((item) => item.riskLevel === 'HIGH' || item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
+          .filter((item) => item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
           .map((item) => fromOpsStaffActionRecord(item, tenantId))
       : undefined
 
