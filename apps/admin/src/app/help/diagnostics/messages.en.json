@@ -131,16 +131,16 @@
       }
     },
     "EXTERNAL_PROBES": {
-      "title": "External Payment Gateway & Social Channel Probes",
+      "title": "External channels (not part of this quick sweep)",
       "fixCta": "View Integration Guides",
-      "externalNotice": "Live external payment service provider and third-party social channel credential probes are not connected yet; marked honestly as Not Connected rather than a merchant failure.",
+      "externalNotice": "Social connections and the collection account are read by \"Check my setup\" above; this quick sweep does not test them.",
       "reasons": {
-        "external_psp_dns_unconnected": "External settlement PSP and social dispatch live probes are not connected in this environment and do not block storefront publishing or inquiry capture."
+        "external_psp_dns_unconnected": "This quick sweep does not call external payment or social services."
       },
       "steps": {
         "unavailable": [
-          "No immediate fix is required from your team; live external PSP and social token probes activate automatically once provider credentials are connected.",
-          "Attach the redacted diagnostic summary below to a support ticket if you need assistance planning payout or social onboarding."
+          "Use \"Check my setup\" above for your stored social and payment accounts.",
+          "Attach the redacted diagnostic summary below to a support ticket if you need help."
         ]
       }
     }
@@ -205,6 +205,96 @@
       "conflict": "An idempotency conflict occurred for this submission key. Edit the note or retry to generate a fresh request.",
       "invalid_input": "Ticket fields failed server validation. Check the subject length and try again.",
       "unavailable": "Support ticket service is temporarily unavailable. Clicking Submit again safely reuses the same idempotency key without creating duplicates."
+    }
+  },
+  "selfCheck": {
+    "heading": "Check my setup",
+    "description": "One report on your domain, inquiry form, social accounts and payment collection, checked at the moment you press the button.",
+    "run": "Run the check",
+    "running": "Checking...",
+    "never": "No check has been run yet.",
+    "checkedAt": "Last report",
+    "failed": "The check could not be completed. Please try again.",
+    "ownerOnly": "Only an owner or administrator can run this check.",
+    "domain": {
+      "title": "Domain resolution",
+      "ok": "All DNS records were found as expected.",
+      "warn": "Some records could not be looked up just now.",
+      "bad": "Some DNS records are missing or different.",
+      "none": "No site address is stored for this workspace.",
+      "steps": [
+        "At your domain provider, add or correct the records shown with the expected values.",
+        "DNS changes can take up to 48 hours; run the check again afterwards."
+      ],
+      "action": "Open domain settings",
+      "platform": "platform address",
+      "expected": "Expected",
+      "found": "Found",
+      "anyAddress": "an address record",
+      "nothing": "nothing",
+      "results": {
+        "OK": "matches",
+        "MISMATCH": "different",
+        "NOT_FOUND": "missing",
+        "LOOKUP_FAILED": "could not look up"
+      }
+    },
+    "form": {
+      "title": "Inquiry form delivery",
+      "action": "Open site publishing",
+      "results": {
+        "OK": "A test inquiry was delivered, read back and removed",
+        "NO_LIVE_SITE": "Not tested: no published site",
+        "NOT_CONFIGURED": "Not configured: the form test is not set up on this server",
+        "UNREACHABLE": "The public site service could not be reached",
+        "REJECTED": "The public site did not accept the test inquiry",
+        "NOT_STORED": "The test inquiry was accepted but did not arrive in this workspace"
+      },
+      "steps": {
+        "NO_LIVE_SITE": "Publish your site, then run the check again.",
+        "NOT_CONFIGURED": "Create a support ticket so the platform can enable the form test.",
+        "UNREACHABLE": "Try again in a few minutes; if it persists, create a support ticket.",
+        "REJECTED": "Publish your site again, then run the check; if it persists, create a support ticket.",
+        "NOT_STORED": "Create a support ticket: inquiries may not be reaching this workspace."
+      },
+      "noBotCheck": "The bot check is not configured on the public site, so buyers' own submissions may be refused. Create a support ticket.",
+      "mailConfigured": "Mail delivery is configured. This test sends no mail.",
+      "mailMissing": "Mail delivery is not configured: new inquiries are stored but no e-mail is sent. This test sends no mail."
+    },
+    "social": {
+      "title": "Social connections",
+      "ok": "All connected accounts are active.",
+      "bad": "Some accounts need attention.",
+      "none": "Not configured: no social account is connected.",
+      "steps": ["Open social accounts and connect or reconnect the account."],
+      "action": "Open social accounts",
+      "paused": "auto-posting paused",
+      "statuses": {
+        "PENDING": "waiting for verification",
+        "ACTIVE": "active",
+        "EXPIRING": "authorization expiring",
+        "RESTRICTED": "restricted by the platform",
+        "REVOKED": "authorization revoked"
+      }
+    },
+    "payment": {
+      "title": "Payment collection account",
+      "ok": "At least one way to collect money is set up.",
+      "none": "Not configured: there is no account that can collect real money.",
+      "steps": ["Add a receiving bank account or payment link, or connect a payment provider in live mode."],
+      "action": "Open payment settings",
+      "noProvider": "Payment provider: not configured",
+      "live": "live",
+      "test": "test mode only, not real collection",
+      "notEnabled": "collection not enabled by the provider",
+      "bankActive": "Active bank accounts",
+      "bankPending": "awaiting activation",
+      "links": "Payment links",
+      "sandbox": "Sandbox payments are on for this workspace: test only, no real money is collected.",
+      "statuses": {
+        "ACTIVE": "connected",
+        "SUSPENDED": "suspended"
+      }
     }
   }
 }
