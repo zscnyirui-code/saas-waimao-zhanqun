@@ -466,15 +466,13 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                 : '2. 平台维护行业知识库条目（带权威标准出处）'}
                             </legend>
                             <div className="mt-1.5 max-h-56 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                              {kbCatalog.map((kb, idx) => (
+                              {kbCatalog.map((kb) => (
                                 <label key={kb.id} className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-xs text-ink">
                                   <input
                                     type="checkbox"
                                     name="kbEntryIds"
                                     value={kb.id}
-                                    defaultChecked={
-                                      hasExistingCitations ? a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id) : facts.length === 0 && idx === 0
-                                    }
+                                    defaultChecked={a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id)}
                                     className="mt-0.5 size-4 shrink-0"
                                   />
                                   <span className="min-w-0 space-y-0.5 break-words">
@@ -633,15 +631,9 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {isEn ? 'Industry Knowledge Base (with Sources)' : '平台行业知识库（含标准出处）'}
                     </legend>
                     <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">
-                      {kbCatalog.map((kb, idx) => (
+                      {kbCatalog.map((kb) => (
                         <label key={kb.id} className="flex min-h-9 items-start gap-2 text-xs text-ink">
-                          <input
-                            type="checkbox"
-                            name="kbEntryIds"
-                            value={kb.id}
-                            defaultChecked={facts.length === 0 && idx === 0}
-                            className="mt-0.5 size-4 shrink-0"
-                          />
+                          <input type="checkbox" name="kbEntryIds" value={kb.id} className="mt-0.5 size-4 shrink-0" />
                           <span>
                             <strong>{kb.standardCode}</strong> — {kb.title} ({kb.sourceOrg})
                           </span>

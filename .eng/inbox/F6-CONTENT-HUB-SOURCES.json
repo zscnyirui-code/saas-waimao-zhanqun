@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F6-CONTENT-HUB-SOURCES",
+      "title": "Content hub keeps the sources the merchant ticked and publishes them",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F6",
+      "deps": [],
+      "accept": "An article created with chosen facts and standards keeps them, publishes in one click and shows them as sources on the live page"
+    },
+    {
+      "op": "task_note",
+      "id": "F6-CONTENT-HUB-SOURCES",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "F6-CONTENT-HUB-SOURCES",
+      "title": "Content hub keeps the sources the merchant ticked and publishes them",
+      "summary": "Articles in the content hub now keep the facts and standards the merchant ticked and show them as sources on the live page."
+    }
+  ]
+}
