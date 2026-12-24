@@ -1,13 +1,21 @@
 // /seo/meta-persist and /seo/redirects saves must reach the site the next publish builds.
 import { randomUUID } from 'node:crypto'
+import { createBuiltinAuthAdapter } from '@platform/adapters/auth-storage-edge'
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { pageDocumentSchema, siteSettingsSchema } from '@platform/sitespec'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSiteRedirect, updatePageSeoMeta, updateSiteSeoSettings } from '@/app/api/seo/_lib/service'
+import { POST as postRedirect } from '@/app/api/sites/[siteId]/redirects/route'
 import { assembleMerchantSiteSpecFromDb } from '@/server/merchant-site-compile'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+
+const mocks = vi.hoisted(() => ({ cookie: vi.fn(), db: vi.fn() }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: mocks.cookie }) }))
+vi.mock('@/server/db', () => ({ getDb: mocks.db }))
+const auth = createBuiltinAuthAdapter('local')
+vi.mock('@/server/auth', () => ({ SESSION_COOKIE: 'admin_session', readSession: (value?: string) => (value ? auth.verifySession(value) : null) }))
 
 const A = { tenantId: randomUUID(), userId: randomUUID() }
 const B = { tenantId: randomUUID(), userId: randomUUID() }
@@ -22,6 +30,9 @@ let db: Db
 beforeAll(async () => {
   fixture = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: false })
   db = createEntryDb(fixture.appDriver, 'admin')
+  mocks.db.mockResolvedValue(db)
+  const local = await auth.createSession({ tenantId: A.tenantId, userId: A.userId, ttlSec: 3600 })
+  mocks.cookie.mockImplementation((name: string) => (name === 'admin_session' ? { name, value: local.tokenHash } : undefined))
   await fixture.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
     for (const [who, slug, site] of [
@@ -75,5 +86,47 @@ describe('SEO saves reach the published site', () => {
     const b = await assemble(B, siteB)
     expect(b.redirectMap).toEqual({})
     expect(b.siteSpec.settings.seo.titleTemplate.en).toBe('%s · Acme')
+  })
+
+  it('takes what the /seo/redirects screen sends: create, edit and a pasted batch', async () => {
+    const post = async (body: unknown) => {
+      const origin = 'https://merchant.example.test'
+      const res = await postRedirect(
+        new Request(`${origin}/api/sites/current/redirects`, {
+          method: 'POST',
+          headers: { origin, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ siteId: 'current' }) },
+      )
+      const json = (await res.json()) as { rules?: { id: string; from: string; to: string }[] }
+      return { status: res.status, rules: json.rules ?? [] }
+    }
+    const created = await post({ mode: 'create', from: '/form-old', to: '/about', statusCode: 301 })
+    expect(created.status).toBe(201)
+    const id = created.rules.find((r) => r.from === '/form-old')?.id
+    const edited = await post({ mode: 'update', id, previousFrom: '/form-old', from: '/form-old', to: '/', statusCode: 301 })
+    expect(edited.status).toBe(200)
+    expect(edited.rules.filter((r) => r.from === '/form-old')).toEqual([expect.objectContaining({ id, to: '/' })])
+    const batch = await post({
+      mode: 'batch',
+      items: [
+        { from: '/b1', to: '/about', statusCode: 301 },
+        { from: '/b2', to: '/about', statusCode: 301 },
+      ],
+    })
+    expect(batch.status).toBe(201)
+    expect(batch.rules.map((r) => r.from)).toEqual(expect.arrayContaining(['/b1', '/b2']))
+    // one bad row saves nothing
+    const refused = await post({
+      mode: 'batch',
+      items: [
+        { from: '/b3', to: '/about' },
+        { from: '/b1', to: '/about' },
+      ],
+    })
+    expect(refused.status).toBe(400)
+    expect((await assemble(A, siteA)).redirectMap).not.toHaveProperty('/b3')
+    expect((await assemble(B, siteB)).redirectMap).toEqual({})
   })
 })
