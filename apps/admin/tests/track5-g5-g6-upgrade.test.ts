@@ -415,13 +415,7 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
 
         mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
         const memberCsv = await (await getGrowth(new Request(`${ORIGIN}/api/r3r4/growth?export=${resource}`))).text()
-        if (resource === 'facts' || resource === 'inquiries') {
-          // The signed-in download appends columns the key RPC does not return; the shared columns must match.
-          const memberLines = memberCsv.split('\n')
-          for (const [i, line] of openCsv.split('\n').entries()) expect(memberLines[i]?.startsWith(`${line},`), `${resource} line ${i}`).toBe(true)
-        } else {
-          expect(openCsv).toBe(memberCsv)
-        }
+        expect(openCsv).toBe(memberCsv)
         mocks.session.mockResolvedValue(null)
       }
 

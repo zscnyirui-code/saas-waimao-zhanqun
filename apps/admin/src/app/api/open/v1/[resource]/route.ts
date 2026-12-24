@@ -7,7 +7,6 @@ import {
   exportDatasetWithOpenApiKey,
   extractOpenApiKeyFromHeaders,
   normalizeDatasetJsonItems,
-  OPEN_API_ROW_LIMIT,
 } from '@/server/r3r4-growth-store'
 
 export const dynamic = 'force-dynamic'
@@ -64,8 +63,6 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     })
   }
 
-  const truncated = exported.rows.length >= OPEN_API_ROW_LIMIT
-
   if (rawFormat === 'csv') {
     const csvContent = buildDatasetCsv(dataset, exported.rows)
     return new Response(csvContent, {
@@ -75,7 +72,6 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
         'Content-Disposition': `attachment; filename="${dataset}-export.csv"`,
         'Cache-Control': 'private, no-store',
         'X-Open-API-Read-Only': 'true',
-        'X-Open-API-Truncated': String(truncated),
       },
     })
   }
@@ -87,8 +83,6 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       readOnly: true,
       resource: dataset,
       count: items.length,
-      rowLimit: OPEN_API_ROW_LIMIT,
-      truncated,
       items,
     },
     {

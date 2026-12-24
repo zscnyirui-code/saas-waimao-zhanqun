@@ -93,10 +93,11 @@ it('fact export names the product each fact belongs to, and the download opens i
   expect([...facts.bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
 })
 
-it('issues a key once in both languages and the open API says when a response stops at the row limit', async () => {
+it('issues a key once in both languages and the key export returns every row with the signed-in columns', async () => {
   mocks.session.mockResolvedValue({ tenantId, userId: ownerId })
   const form = new FormData()
-  for (const [k, v] of Object.entries({ action: 'create_api_key', keyLabel: 'ERP', scopes: 'products:read', returnTo: '/settings/data-api' })) form.set(k, v)
+  for (const [k, v] of Object.entries({ action: 'create_api_key', keyLabel: 'ERP', returnTo: '/settings/data-api' })) form.set(k, v)
+  for (const scope of ['facts:read', 'products:read', 'inquiries:read']) form.append('scopes', scope)
   const issued = await postGrowth(new Request(`${ORIGIN}/api/r3r4/growth`, { method: 'POST', headers: { accept: 'text/html', origin: ORIGIN }, body: form }))
   expect(issued.status).toBe(201)
   const html = await issued.text()
@@ -104,18 +105,38 @@ it('issues a key once in both languages and the open API says when a response st
   expect(html).toContain('请立即复制保存')
   const apiKey = /tp_live_[0-9a-f]{36}/.exec(html)?.[0] ?? ''
 
-  const call = async () => {
-    const res = await getOpenApi(new Request(`${ORIGIN}/api/open/v1/products`, { headers: { 'X-API-Key': apiKey } }), {
-      params: Promise.resolve({ resource: 'products' }),
-    })
-    return (await res.json()) as { count: number; rowLimit: number; truncated: boolean }
-  }
-  expect(await call()).toMatchObject({ count: 1, rowLimit: 1000, truncated: false })
   await sql(
     "INSERT INTO product(tenant_id,sku,model_no,name_zh,slug,status) SELECT $1::uuid,'B-'||g,'M-'||g,'item '||g,'item-'||g,'ACTIVE' FROM generate_series(1,1000) g",
     [tenantId],
   )
-  expect(await call()).toMatchObject({ count: 1000, rowLimit: 1000, truncated: true })
+  await sql(
+    `INSERT INTO inquiry (tenant_id, channel, buyer_name, subject, message)
+     SELECT $1::uuid, 'WEB_FORM', 'bulk ' || g, 'RFQ', 'bulk message ' || g FROM generate_series(1,1001) g`,
+    [tenantId],
+  )
+  await sql('UPDATE tenant SET sales_sees_own_inquiries_only = false WHERE id = $1::uuid', [tenantId])
+  const open = async (resource: string, query = '') => {
+    const res = await getOpenApi(new Request(`${ORIGIN}/api/open/v1/${resource}${query}`, { headers: { 'X-API-Key': apiKey } }), {
+      params: Promise.resolve({ resource }),
+    })
+    expect(res.status).toBe(200)
+    return res.text()
+  }
+  expect((JSON.parse(await open('products')) as { count: number }).count).toBe(1001)
+  const inquiries = JSON.parse(await open('inquiries')) as { count: number; items: Record<string, unknown>[] }
+  // 1001 bulk inquiries plus the two real ones; the platform self-test stays out.
+  expect(inquiries.count).toBe(1003)
+  expect(inquiries.items.find((i) => i.buyer_name === 'mine')).toMatchObject({
+    buyer_email: 'mine@buyer.test',
+    buyer_phone: '+4930123456',
+    status: 'NEW',
+    message: 'Need 500 pcs of mine',
+  })
+  // The rows share timestamps, so compare the CSVs line by line irrespective of tie order.
+  for (const resource of ['facts', 'inquiries']) {
+    const signedIn = (await download(ownerId, resource)).text.replace(/^\uFEFF/, '').split('\n')
+    expect((await open(resource, '?format=csv')).split('\n').sort()).toEqual(signedIn.sort())
+  }
 }, 60_000)
 
 it('keeps ledger debits numeric while still neutralising spreadsheet formulas', () => {

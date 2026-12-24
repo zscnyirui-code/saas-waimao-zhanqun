@@ -143,14 +143,14 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-open-api-heading" className="text-base font-semibold text-ink">
               {isEn ? 'Read-Only Open API v1 Keys (One-Time Receipt)' : '只读开放接口密钥（Open API v1 · 一次性明文回执）'}
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
               {isEn
-                ? 'Pass your tenant key via X-API-Key (recommended behind Nginx/CDN proxies) or Authorization: Bearer. Write methods return 405. Each call returns at most the newest 1,000 rows (truncated: true when it stops there); use the CSV downloads above for the full set.'
-                : '建议使用 X-API-Key 请求头调用只读接口（避免反向代理剥离 Authorization 头）；一切写入方法均固定返回 405。每次调用最多返回最新的 1000 行（达到上限时返回 truncated: true），全量数据请用上方 CSV 下载。'}
+                ? 'Pass your tenant key via X-API-Key (recommended behind Nginx/CDN proxies) or Authorization: Bearer. Write methods return 405.'
+                : '建议使用 X-API-Key 请求头调用只读接口（避免反向代理剥离 Authorization 头）；一切写入方法均固定返回 405。'}
             </p>
 
             <pre className="mt-3 overflow-x-auto rounded-[var(--radius-control)] bg-canvas p-3 font-mono text-xs text-ink">
@@ -232,7 +232,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
             ) : null}
           </section>
 
-          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-webhooks-heading" className="text-base font-semibold text-ink">
               {isEn ? 'HTTPS Webhook Event Subscriptions (Live Signed Delivery)' : 'HTTPS Webhook 事件订阅（实时签名推送）'}
             </h2>

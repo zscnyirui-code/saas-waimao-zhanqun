@@ -313,7 +313,7 @@ function buildCanonicalDryRunEnvelope(params: {
   return { payload, serialized: JSON.stringify(payload) }
 }
 
-function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<string, unknown>[], format: 'csv' | 'json', memberColumns = false): Response {
+function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<string, unknown>[], format: 'csv' | 'json'): Response {
   if (format === 'json') {
     const items = normalizeDatasetJsonItems(dataset, rows)
     return NextResponse.json(
@@ -331,7 +331,7 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
     )
   }
   // The byte order mark makes Excel read the download as UTF-8 instead of garbling Chinese text.
-  return new Response(`\uFEFF${buildDatasetCsv(dataset, rows, memberColumns)}`, {
+  return new Response(`\uFEFF${buildDatasetCsv(dataset, rows)}`, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -404,7 +404,7 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.json({ code: result.code, dataset }, { status: result.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
-  return formatDatasetResponse(dataset, result.rows, format, true)
+  return formatDatasetResponse(dataset, result.rows, format)
 }
 
 export async function POST(request: Request): Promise<Response> {

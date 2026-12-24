@@ -143,8 +143,7 @@ export function csvCell(raw: string): string {
 const isoCountry = (raw: unknown): string => (typeof raw === 'string' && /^[A-Z]{2}$/.test(raw.trim()) ? raw.trim() : 'Unknown')
 const isoTime = (raw: unknown): string => new Date(raw as string | Date).toISOString()
 
-// `memberColumns` adds the columns only the signed-in export query selects; the open API function does not return them.
-export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<string, unknown>[], memberColumns = false): string {
+export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<string, unknown>[]): string {
   const csv = (header: string, cells: (r: Record<string, unknown>) => readonly unknown[]): string =>
     [
       header,
@@ -156,8 +155,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
     ].join('\n')
 
   if (dataset === 'facts') {
-    const header = 'fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at'
-    return csv(memberColumns ? `${header},product_slug` : header, (r) => [
+    return csv('fact_id,subject_type,subject_id,attribute_key,value_json,status,risk_level,origin,valid_until,created_at,product_slug', (r) => [
       r.id,
       r.subject_type,
       r.subject_id,
@@ -168,7 +166,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
       r.origin,
       r.valid_until,
       isoTime(r.created_at),
-      ...(memberColumns ? [r.product_slug] : []),
+      r.product_slug,
     ])
   }
   if (dataset === 'products') {
@@ -224,8 +222,7 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
       isoTime(r.created_at),
     ])
   }
-  const header = 'inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at'
-  return csv(memberColumns ? `${header},buyer_email,buyer_phone,status,message` : header, (r) => [
+  return csv('inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at,buyer_email,buyer_phone,status,message', (r) => [
     r.id,
     r.channel,
     r.buyer_name,
@@ -233,12 +230,12 @@ export function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<st
     isoCountry(r.buyer_country),
     r.subject,
     isoTime(r.created_at),
-    ...(memberColumns ? [r.buyer_email, r.buyer_phone, r.status, r.message] : []),
+    r.buyer_email,
+    r.buyer_phone,
+    r.status,
+    r.message,
   ])
 }
-
-/** g6_export_open_api_dataset stops at this many rows per dataset (newest first). */
-export const OPEN_API_ROW_LIMIT = 1000
 
 export function normalizeDatasetJsonItems(dataset: ExportDataset, rows: readonly Record<string, unknown>[]): Record<string, unknown>[] {
   return rows.map((r) => {
