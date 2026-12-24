@@ -43,6 +43,7 @@
     "remittanceRefPlaceholder": "请输入 4–64 位字母、数字或连字符流水号",
     "remittanceRefHint": "流水号用于财务对账与防重复提报校验。",
     "slipFileLabel": "银行水单凭证附件（PDF / JPG / PNG，<= 10MB）",
+    "liveAttachmentHint": "文件仅在本地预检，本次提报不会上传文件内容。",
     "slipFileHint": "支持电子回单 PDF 或清晰彩色截图（JPG / PNG），大小不超过 10MB。",
     "slipFileSelectedPrefix": "已选附件：",
     "submitBtn": "预检并提报水单凭证",
@@ -69,8 +70,11 @@
       "remittanceRefLabel": "银行汇款流水号",
       "declaredAmountLabel": "申报转账金额",
       "payerLabel": "付款账户名称",
+      "notRecorded": "未记录",
+      "attachmentNotStored": "未存储（未上传文件）",
+      "attachmentReferenceRecorded": "已记录存储引用，文件元数据未经核验",
       "attachmentLabel": "水单附件",
-      "submittedAtLabel": "提报时间"
+      "submittedAtLabel": "提报时间（UTC）"
     }
   },
   "budget": {

@@ -14,10 +14,11 @@ import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import type { SingleOverrunGrant, TransferSlipReceipt } from './wallet-governance-model'
+import { normalizePersistedTransferReceipt, type SingleOverrunGrant, type TransferSlipReceipt } from './wallet-governance-model'
 import { WalletGovernancePanel } from './wallet-governance-panel'
 
 export const dynamic = 'force-dynamic'
@@ -66,13 +67,8 @@ export default async function WalletTransferPage() {
               LIMIT 1`,
             [session.tenantId],
           ),
-          tx.query<{
-            id: string
-            amount_minor: string
-            note: string | null
-            created_at: Date | string
-          }>(
-            `SELECT id::text AS id, amount_minor::text AS amount_minor, note, created_at
+          tx.query<PendingManualTransferRow>(
+            `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, note, created_at, slip_storage_key
                FROM topup
               WHERE tenant_id = $1::uuid
                 AND method = 'MANUAL'
@@ -102,24 +98,9 @@ export default async function WalletTransferPage() {
         const warn80 = bRow ? bRow.warning_80_enabled : true
         const freeze100 = bRow ? bRow.freeze_100_enabled : true
 
-        const fallbackPayerLabel = locale === 'en' ? 'Corporate Remitter' : '企业对公汇款账户'
-        const slips: TransferSlipReceipt[] = topupsRes.rows.map((row) => {
-          const rawNote = row.note ?? ''
-          const sepIdx = rawNote.indexOf(' | ')
-          const remRef = (sepIdx >= 0 ? rawNote.slice(0, sepIdx) : rawNote).trim() || toShortWalletCode(row.id, 'TRF')
-          const payer = (sepIdx >= 0 ? rawNote.slice(sepIdx + 3) : '').trim() || fallbackPayerLabel
-          return {
-            receiptId: toShortWalletCode(row.id, 'SLIP'),
-            remittanceRef: remRef,
-            normalizedRef: remRef.toUpperCase(),
-            amountCents: Number(toBigIntSafe(row.amount_minor)),
-            payerAccountName: payer,
-            fileName: 'transfer-slip.pdf',
-            fileSize: 1024,
-            fileType: 'application/pdf',
-            submittedAt: toIsoString(row.created_at),
-            verificationState: 'PENDING_FINANCE_REVIEW' as const,
-          }
+        const slips = topupsRes.rows.flatMap((row) => {
+          const receipt = normalizePersistedTransferReceipt(buildManualTransferReceipt(row))
+          return receipt ? [receipt] : []
         })
 
         const oRow = overrunRes.rows[0]

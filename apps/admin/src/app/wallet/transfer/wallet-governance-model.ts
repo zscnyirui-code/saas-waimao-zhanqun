@@ -1,6 +1,8 @@
 // 钱包转账水单凭证预检、月度预算冻结与单次超额授权纯领域模型（服务端与客户端同构纯函数，零浏览器副作用）。
 // 所有金额均采用整数分（CNY minor units）精确换算与比较，彻底消除 IEEE-754 浮点舍入误差。
 
+import { isWalletCurrency, type WalletCurrency } from '@platform/core'
+
 export const TRANSFER_SLIP_MAX_BYTES = 10 * 1024 * 1024 // 10MB
 export const MAX_SINGLE_AMOUNT_CENTS = 10_000_000_000 // ¥ 100,000,000.00 上限保护
 
@@ -146,6 +148,46 @@ export interface TransferSlipReceipt {
   readonly fileType: string
   readonly submittedAt: string
   readonly verificationState: 'PENDING_FINANCE_REVIEW'
+  readonly currency?: WalletCurrency
+  readonly attachmentState?: 'NOT_STORED' | 'STORAGE_REFERENCE_RECORDED'
+}
+
+// Fail closed on incomplete live responses; never create a local receipt for a live submission.
+export function normalizePersistedTransferReceipt(raw: unknown): TransferSlipReceipt | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Record<string, unknown>
+  if (
+    typeof row.transferId !== 'string' ||
+    !/^TRF-[0-9A-F]{8}$/.test(row.transferId) ||
+    typeof row.currency !== 'string' ||
+    !isWalletCurrency(row.currency) ||
+    typeof row.amountMinor !== 'string' ||
+    !/^[1-9]\d*$/.test(row.amountMinor) ||
+    !Number.isSafeInteger(Number(row.amountMinor)) ||
+    row.status !== 'PENDING_REVIEW' ||
+    typeof row.submittedAt !== 'string' ||
+    !Number.isFinite(Date.parse(row.submittedAt)) ||
+    (row.remittanceRef !== null && typeof row.remittanceRef !== 'string') ||
+    (row.payerAccountName !== null && typeof row.payerAccountName !== 'string') ||
+    (row.attachmentState !== 'NOT_STORED' && row.attachmentState !== 'STORAGE_REFERENCE_RECORDED')
+  ) {
+    return null
+  }
+  const remittanceRef = typeof row.remittanceRef === 'string' ? row.remittanceRef : ''
+  return {
+    receiptId: row.transferId,
+    remittanceRef,
+    normalizedRef: remittanceRef.toUpperCase(),
+    amountCents: Number(row.amountMinor),
+    payerAccountName: typeof row.payerAccountName === 'string' ? row.payerAccountName : '',
+    fileName: '',
+    fileSize: 0,
+    fileType: '',
+    submittedAt: row.submittedAt,
+    verificationState: 'PENDING_FINANCE_REVIEW',
+    currency: row.currency,
+    attachmentState: row.attachmentState,
+  }
 }
 
 export interface TransferSlipSubmitInput {

@@ -3,14 +3,13 @@ import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
   type SupportedWalletCurrency,
   toBigIntSafe,
-  toIsoString,
-  toShortWalletCode,
   WALLET_CURRENCIES,
 } from '../_shared'
 
@@ -52,7 +51,11 @@ export async function POST(request: Request): Promise<Response> {
     if (amountMinorBig <= 0n) return jsonFailure('invalid_input')
 
     const trailingNote = parsed.data.payerAccountName ?? parsed.data.note?.trim() ?? ''
-    const rawNote = (trailingNote ? `${parsed.data.remittanceRef} | ${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
+    // Mark new payer fields; older suffixes could be an unstructured note. Match the old
+    // encoding too so historical pending submissions do not duplicate during rollout.
+    const legacyNote = (trailingNote ? `${parsed.data.remittanceRef} | ${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
+    const provenance = parsed.data.payerAccountName ? 'payer:v1:' : 'note:v1:'
+    const rawNote = (trailingNote ? `${parsed.data.remittanceRef} | ${provenance}${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
     // Dot5 #1858: JSON metadata-only submission carries zero uploaded bytes; never persist a synthetic pending-slip/ storage key without verified object bytes.
     const slipStorageKey: string | null = null
 
@@ -96,31 +99,31 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       // Dot5 #1858: transactional idempotent replay under wallet FOR UPDATE lock without touching bank_reference before credit.
-      const existingRes = await tx.query<{ id: string; created_at: Date | string }>(
-        `SELECT id::text AS id, created_at
+      const existingRes = await tx.query<PendingManualTransferRow>(
+        `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, note, created_at, slip_storage_key
            FROM topup
           WHERE tenant_id = $1::uuid
             AND method = 'MANUAL'
             AND status = 'PENDING'
             AND currency = $2
             AND amount_minor = $3::bigint
-            AND note = $4
+            AND note IN ($4, $5)
           ORDER BY created_at ASC
           LIMIT 1`,
-        [session.tenantId, requestedCurrency, amountMinorBig.toString(), rawNote],
+        [session.tenantId, requestedCurrency, amountMinorBig.toString(), rawNote, legacyNote],
       )
 
       let record = existingRes.rows[0]
       let deduplicated = Boolean(record)
 
       if (!record) {
-        const ins = await tx.query<{ id: string; created_at: Date | string }>(
+        const ins = await tx.query<PendingManualTransferRow>(
           `INSERT INTO topup (
              tenant_id, currency, method, status, amount_minor, slip_storage_key, note, created_by
            ) VALUES (
              $1::uuid, $2, 'MANUAL', 'PENDING', $3::bigint, $4, $5, $6::uuid
            )
-           RETURNING id::text AS id, created_at`,
+           RETURNING id::text AS id, currency, amount_minor::text AS amount_minor, note, created_at, slip_storage_key`,
           [session.tenantId, requestedCurrency, amountMinorBig.toString(), slipStorageKey, rawNote, session.userId],
         )
         record = ins.rows[0]
@@ -148,14 +151,7 @@ export async function POST(request: Request): Promise<Response> {
         statusCode: deduplicated ? 200 : 201,
         payload: {
           deduplicated,
-          transfer: {
-            transferId: toShortWalletCode(record.id, 'TRF'),
-            currency: requestedCurrency,
-            amountMinor: amountMinorBig.toString(),
-            status: 'PENDING_REVIEW' as const,
-            remittanceRef: parsed.data.remittanceRef,
-            submittedAt: toIsoString(record.created_at),
-          },
+          transfer: buildManualTransferReceipt(record),
           wallet: {
             currency: requestedCurrency,
             currencyLocked: true,

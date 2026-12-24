@@ -43,6 +43,7 @@
     "remittanceRefPlaceholder": "4–64 letters, digits, slashes, underscores, or hyphens",
     "remittanceRefHint": "Used for finance reconciliation and duplicate submission prevention.",
     "slipFileLabel": "Bank Transfer Slip Attachment (PDF / JPG / PNG, <= 10MB)",
+    "liveAttachmentHint": "The file selection is checked locally. No file bytes are uploaded by this declaration.",
     "slipFileHint": "Upload an official PDF bank receipt or clear JPG / PNG scan up to 10MB.",
     "slipFileSelectedPrefix": "Selected file: ",
     "submitBtn": "Validate & Submit Transfer Slip",
@@ -69,8 +70,11 @@
       "remittanceRefLabel": "Bank Remittance Reference",
       "declaredAmountLabel": "Declared Transfer Amount",
       "payerLabel": "Payer Account Name",
+      "notRecorded": "Not recorded",
+      "attachmentNotStored": "Not stored (no file uploaded)",
+      "attachmentReferenceRecorded": "Storage reference recorded; file metadata not verified",
       "attachmentLabel": "Attached Slip",
-      "submittedAtLabel": "Submitted At"
+      "submittedAtLabel": "Submitted at (UTC)"
     }
   },
   "budget": {
