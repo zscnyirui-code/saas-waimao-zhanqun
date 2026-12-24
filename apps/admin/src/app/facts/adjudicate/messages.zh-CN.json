@@ -62,6 +62,12 @@
     "REJECTED": "已驳回",
     "SUPERSEDED": "已被替代"
   },
+  "origin": {
+    "OWNER_INPUT": "团队手工录入",
+    "EXTRACTED": "从上传文件抽取",
+    "IMPORTED": "从文件导入",
+    "DERIVED": "由其他事实换算"
+  },
   "comparison": {
     "heading": "左右并排来源对照",
     "selectPrompt": "请从左侧队列选择一条冲突或候选事实进行核验。",
@@ -74,8 +80,8 @@
     "sourceDocumentLabel": "来源文档",
     "sourcePageUnit": "第 {page} 页",
     "sourceFallbackDoc": "结构化资料抽取记录",
-    "sourceATitle": "来源 A · 新抽取文档候选",
-    "sourceASubtitle": "来自最新上传手册、证书或报关资料的待核实条目",
+    "sourceATitle": "来源 A · 待确认候选",
+    "sourceASubtitle": "等待确认的值",
     "sourceAEmpty": "当前分组无待确认的新抽取草稿。",
     "sourceBTitle": "来源 B · 既有档案与目录基线",
     "sourceBSubtitle": "当前企业档案或产品目录中已生效的基线记录",
@@ -94,7 +100,7 @@
     "adoptA": "采用来源 A",
     "adoptB": "采用来源 B（保留基线）",
     "keepBoth": "两条都保留（分域并存）",
-    "keepBothDisabledHint": "单值唯一属性（如原产地或无基线项）仅可保留单一生效来源",
+    "keepBothDisabledHint": "同一属性只能有一个已确认值",
     "reject": "拒绝此次抽取",
     "defer": "稍后核实"
   },
