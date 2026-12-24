@@ -50,6 +50,8 @@ export interface ExportSpamProductWorkbenchProps {
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly initialSnapshot?: ExportSpamProductSnapshotInput
   readonly verifyTotpCode?: (totpCode: string) => boolean | Promise<boolean>
+  /** Dataset preselected when another page links here. */
+  readonly defaultScope?: ExportDatasetScope
 }
 
 type WorkbenchLoadState = 'loading' | 'ready' | 'error' | 'forbidden'
@@ -96,7 +98,14 @@ function downloadExport(content: string, intent: PendingExportIntent): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = 'auto', initialSnapshot, verifyTotpCode }: ExportSpamProductWorkbenchProps) {
+export function ExportSpamProductWorkbench({
+  locale,
+  autoFetch,
+  viewportMode = 'auto',
+  initialSnapshot,
+  verifyTotpCode,
+  defaultScope = 'CUSTOMERS_CONTACTS',
+}: ExportSpamProductWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const shouldAutoFetch = autoFetch ?? initialSnapshot === undefined
   const baseId = useId()
@@ -115,7 +124,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
 
   // OT07 客户/数据导出隐私脱敏确认弹窗状态
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const [exportScope, setExportScope] = useState<ExportDatasetScope>('CUSTOMERS_CONTACTS')
+  const [exportScope, setExportScope] = useState<ExportDatasetScope>(defaultScope)
   const [exportFormat, setExportFormat] = useState<ExportFileFormat>('CSV')
   const [piiRedacted, setPiiRedacted] = useState<boolean>(DEFAULT_PII_REDACTION_ENABLED)
   const [unmaskedComplianceConfirmed, setUnmaskedComplianceConfirmed] = useState(false)
@@ -129,7 +138,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
   const [stepUpState, setStepUpState] = useState<'PENDING' | 'REJECTED'>('PENDING')
   const [totpCode, setTotpCode] = useState('')
   const [stepUpProblem, setStepUpProblem] = useState<'notEnrolled' | 'locked' | 'tooLarge' | 'failed' | null>(null)
-  const [spamProblem, setSpamProblem] = useState<'domainUnavailable' | 'noAddress' | 'gone' | 'failed' | 'undoFailed' | null>(null)
+  const [spamProblem, setSpamProblem] = useState<'noAddress' | 'gone' | 'failed' | 'undoFailed' | null>(null)
   const [stepUpSubmitting, setStepUpSubmitting] = useState(false)
 
   // OT08 垃圾询盘标记与来源拉黑确认弹窗状态
@@ -209,7 +218,7 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
   }, [shouldAutoFetch, initialSnapshot, loadLedger])
 
   const openExportDialog = () => {
-    setExportScope('CUSTOMERS_CONTACTS')
+    setExportScope(defaultScope)
     setExportFormat('CSV')
     setPiiRedacted(DEFAULT_PII_REDACTION_ENABLED)
     setUnmaskedComplianceConfirmed(false)
@@ -364,14 +373,6 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
           note: check.cleanNote,
         }),
       })
-
-      if (res.status === 501) {
-        const reason = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason
-        if (reason === 'domain_block_unavailable') {
-          setSpamProblem('domainUnavailable')
-          return
-        }
-      }
 
       if (res.status === 404 || res.status === 501 || res.status === 503) {
         setSpamTarget(null)

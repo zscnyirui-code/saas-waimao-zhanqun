@@ -8,10 +8,18 @@ export function resendConfig(): { readonly apiKey: string; readonly from: string
 
 export const isVerificationMailConfigured = (): boolean => resendConfig() !== null
 
-/** True only when the provider accepted the message */
-export async function sendMail(input: { readonly email: string; readonly subject: string; readonly text: string }): Promise<boolean> {
+export type MailReceipt = {
+  readonly ok: boolean
+  /** The provider's id for an accepted message; null when its answer carried none */
+  readonly messageId: string | null
+  /** HTTP_<status>, NOT_CONFIGURED or NETWORK; null when accepted */
+  readonly failure: string | null
+}
+
+export async function sendMailWithReceipt(input: { readonly email: string; readonly subject: string; readonly text: string }): Promise<MailReceipt> {
+  const refused = (failure: string): MailReceipt => ({ ok: false, messageId: null, failure })
   const config = resendConfig()
-  if (!config) return false
+  if (!config) return refused('NOT_CONFIGURED')
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -19,10 +27,19 @@ export async function sendMail(input: { readonly email: string; readonly subject
       body: JSON.stringify({ from: config.from, to: [input.email], subject: input.subject, text: input.text }),
       signal: AbortSignal.timeout(8000),
     })
-    return res.ok
+    if (!res.ok) return refused(`HTTP_${res.status}`)
+    // The message is accepted at this point; an unreadable body only costs us the id
+    const body = (await res.json().catch(() => null)) as { id?: unknown } | null
+    const id = typeof body?.id === 'string' ? body.id : ''
+    return { ok: true, messageId: id.length > 0 && id.length <= 200 ? id : null, failure: null }
   } catch {
-    return false
+    return refused('NETWORK')
   }
+}
+
+/** True only when the provider accepted the message */
+export async function sendMail(input: { readonly email: string; readonly subject: string; readonly text: string }): Promise<boolean> {
+  return (await sendMailWithReceipt(input)).ok
 }
 
 export async function sendVerificationEmail(input: {

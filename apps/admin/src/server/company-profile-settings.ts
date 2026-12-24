@@ -1,5 +1,5 @@
 // B3-01/03/05/07: the brand profile (/content/brand) and brand archive (/settings/profile-brand). Names and addresses
-// live in company_profile, contacts keep their per-item public flag, colors and fonts in brand.design_tokens.
+// live in company_profile, contacts keep their per-item public flag (other fields use field_visibility), colors and fonts in brand.design_tokens.
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createPgBrandVoiceRepository } from '@platform/db-repositories/brand-voice-repo'
@@ -24,7 +24,7 @@ export const brandProfileSchema = z.strictObject({
     onPrimaryColor: hex,
     fonts: z.strictObject({ heading: z.enum(FONT_FAMILIES), body: z.enum(FONT_FAMILIES) }),
   }),
-  // Only phone, email and address have a stored visibility flag (company_profile.contacts).
+  // Phone, email and address are flagged in company_profile.contacts, the other fields in company_profile.field_visibility.
   visibility: z.record(z.string(), visibility),
   expectedStoryRevision: z.uuid().nullable(),
 })
@@ -46,10 +46,14 @@ type ProfileRow = {
   contacts: Partial<Record<'phone' | 'email' | 'address', Contact>>
   story: Names
   storyRevision: string
+  fieldVisibility: Record<string, 'public' | 'private'>
 }
 
+const FIELD_VISIBILITY_KEYS = ['companyName', 'numericFacts', 'companyStory', 'brandIdentity']
+
 const SELECT_PROFILE = `SELECT legal_names AS "legalNames", short_names AS "shortNames", registered_address AS "registeredAddress",
-  factory_address AS "factoryAddress", contacts, story, story_revision AS "storyRevision" FROM company_profile WHERE tenant_id = $1`
+  factory_address AS "factoryAddress", contacts, story, story_revision AS "storyRevision",
+  field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1`
 
 // One stored name per form field, read in the same order as GET /api/company/profile. Saving also updates the
 // languages that held the same text, so both pages show the new value.
@@ -125,15 +129,18 @@ export async function loadCompanyProfileForms(db: Db, session: AdminSession) {
         bodyFont: font(tokens?.font?.body),
         bannedTerms: [...new Set(Object.values(voice.rows[0]?.terms ?? {}).flat())],
       },
-      visibility: Object.fromEntries(
-        (
-          [
-            ['contactPhone', contacts.phone],
-            ['contactEmail', contacts.email],
-            ['factoryAddress', contacts.address],
-          ] as const
-        ).flatMap(([key, contact]) => (contact ? [[key, contact.public ? ('public' as const) : ('private' as const)]] : [])),
-      ),
+      visibility: {
+        ...profile?.fieldVisibility,
+        ...Object.fromEntries(
+          (
+            [
+              ['contactPhone', contacts.phone],
+              ['contactEmail', contacts.email],
+              ['factoryAddress', contacts.address],
+            ] as const
+          ).flatMap(([key, contact]) => (contact ? [[key, contact.public ? ('public' as const) : ('private' as const)]] : [])),
+        ),
+      },
     }
   })
 }
@@ -170,10 +177,11 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     const storyChanged = story[locale] !== stored[locale]
 
     await tx.query(
-      `INSERT INTO company_profile (tenant_id, legal_names, short_names, factory_address, contacts, story)
-       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5::jsonb, $6::jsonb)
+      `INSERT INTO company_profile (tenant_id, legal_names, short_names, factory_address, contacts, story, field_visibility)
+       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5::jsonb, $6::jsonb, $8::jsonb)
        ON CONFLICT (tenant_id) DO UPDATE SET legal_names = EXCLUDED.legal_names, short_names = EXCLUDED.short_names,
          factory_address = EXCLUDED.factory_address, contacts = EXCLUDED.contacts, story = EXCLUDED.story,
+         field_visibility = company_profile.field_visibility || EXCLUDED.field_visibility,
          story_confirmed_by = CASE WHEN $7 THEN NULL ELSE company_profile.story_confirmed_by END,
          story_confirmed_at = CASE WHEN $7 THEN NULL ELSE company_profile.story_confirmed_at END`,
       [
@@ -184,6 +192,7 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
         JSON.stringify(contacts),
         JSON.stringify(story),
         storyChanged,
+        JSON.stringify(Object.fromEntries(FIELD_VISIBILITY_KEYS.flatMap((key) => (shown[key] ? [[key, shown[key]]] : [])))),
       ],
     )
     await saveTokens(tx, session.tenantId, { primary: profile.primaryColor, onPrimary: profile.onPrimaryColor }, profile.fonts)

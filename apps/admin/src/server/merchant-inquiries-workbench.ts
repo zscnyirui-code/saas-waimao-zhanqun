@@ -56,6 +56,8 @@ export interface MerchantInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  /** How this sender is blocked in this workspace, if it is. */
+  readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
 }
 
 export interface MerchantReplyDraftView {
@@ -83,6 +85,7 @@ export interface MerchantInquiryDetailView {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly contactId: string | null
     readonly message: string
     readonly internalNote: string | null
     readonly notes: readonly MerchantInquiryNoteSummary[]
@@ -155,6 +158,7 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
       assignee_id: string | null
       message: string
       received_at: Date
+      sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
     }>(
       `SELECT id,
               buyer_name,
@@ -166,7 +170,13 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
               status,
               assignee_id,
               message,
-              received_at
+              received_at,
+              (SELECT 'BLOCK_SENDER_' || b.kind
+                 FROM inquiry_sender_block b
+                WHERE b.tenant_id = inquiry.tenant_id
+                  AND ((b.kind = 'EMAIL' AND b.value = lower(btrim(inquiry.buyer_email)))
+                    OR (b.kind = 'DOMAIN' AND b.value = split_part(lower(btrim(inquiry.buyer_email)), '@', 2)))
+                ORDER BY b.kind DESC LIMIT 1) AS sender_block
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
@@ -191,6 +201,7 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        senderBlock: r.sender_block,
       })),
     }
   })
@@ -210,6 +221,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       channel: string
       status: string
       assignee_id: string | null
+      contact_id: string | null
       message: string
       received_at: Date
       updated_at: Date
@@ -226,6 +238,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               channel,
               status,
               assignee_id,
+              contact_id,
               message,
               received_at,
               updated_at,
@@ -316,6 +329,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
+        contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
         internalNote: notes[0]?.body ?? null,
         notes,

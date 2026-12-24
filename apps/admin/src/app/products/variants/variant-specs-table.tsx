@@ -27,6 +27,8 @@ export interface VariantSpecsTableProps {
   readonly onUpdateSpecSource: (attributeKey: string, nextSourceKind: VariantSpecSourceKind) => void
   readonly onUpdateSpecSourceRef: (attributeKey: string, nextSourceRef: string) => void
   readonly onTogglePublicListing: () => void
+  /** 后台真实型号：系统不保存规格来源和型号级上架，只读展示 */
+  readonly storedOnly?: boolean
 }
 
 function getSourceBadgeClass(kind: VariantSpecSourceKind): string {
@@ -73,6 +75,7 @@ export function VariantSpecsTable({
   onUpdateSpecSource,
   onUpdateSpecSourceRef,
   onTogglePublicListing,
+  storedOnly = false,
 }: VariantSpecsTableProps) {
   const baseId = useId()
   const captionId = `${baseId}-table-caption`
@@ -115,12 +118,14 @@ export function VariantSpecsTable({
           </h2>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{viewStage === 'CATALOG' ? copy.stage.catalogNote : copy.stage.draftNote}</p>
         </div>
-        <span
-          data-variant-gate-status={gate.status}
-          className={`inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-3 py-1 type-caption font-medium ${gateBadgeClass}`}
-        >
-          {gateBadgeText}
-        </span>
+        {storedOnly ? null : (
+          <span
+            data-variant-gate-status={gate.status}
+            className={`inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-3 py-1 type-caption font-medium ${gateBadgeClass}`}
+          >
+            {gateBadgeText}
+          </span>
+        )}
       </header>
 
       {/* 型号（SKU）切换条 */}
@@ -143,13 +148,15 @@ export function VariantSpecsTable({
               >
                 <span className="font-mono tabular-nums">{v.sku}</span>
                 <span className="text-xs text-ink-muted">· {resolveVariantTitle(v, locale)}</span>
-                <span
-                  className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs ${
-                    itemGate.canPublishPublicly ? 'border-success/30 bg-success-soft text-success' : 'border-warn/30 bg-warn-soft text-warn'
-                  }`}
-                >
-                  {itemGate.verifiedCount}/{itemGate.totalCount}
-                </span>
+                {storedOnly ? null : (
+                  <span
+                    className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs ${
+                      itemGate.canPublishPublicly ? 'border-success/30 bg-success-soft text-success' : 'border-warn/30 bg-warn-soft text-warn'
+                    }`}
+                  >
+                    {itemGate.verifiedCount}/{itemGate.totalCount}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -166,12 +173,14 @@ export function VariantSpecsTable({
           <dt className="type-caption text-ink-muted">{copy.specs.modelNoLabel}</dt>
           <dd className="mt-0.5 font-medium text-ink [overflow-wrap:anywhere]">{activeVariant.modelNo}</dd>
         </div>
-        <div className="min-w-0">
-          <dt className="type-caption text-ink-muted">{copy.specs.verifiedProgress}</dt>
-          <dd className="mt-0.5 font-medium tabular-nums text-ink">
-            {gate.verifiedCount} / {gate.totalCount} ({activeVariant.variantRef})
-          </dd>
-        </div>
+        {storedOnly ? null : (
+          <div className="min-w-0">
+            <dt className="type-caption text-ink-muted">{copy.specs.verifiedProgress}</dt>
+            <dd className="mt-0.5 font-medium tabular-nums text-ink">
+              {gate.verifiedCount} / {gate.totalCount} ({activeVariant.variantRef})
+            </dd>
+          </div>
+        )}
       </dl>
 
       {/* 无来源标记阻断公开上架告警与明确双语引导 */}
@@ -181,8 +190,8 @@ export function VariantSpecsTable({
           data-publish-gate-blocked="true"
           className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink"
         >
-          <p className="font-semibold text-ink [overflow-wrap:anywhere]">{copy.specs.blockedAlertTitle}</p>
-          {gate.status === 'BLOCKED_NO_SPECS' ? (
+          <p className="font-semibold text-ink [overflow-wrap:anywhere]">{storedOnly ? copy.specs.storedNotice : copy.specs.blockedAlertTitle}</p>
+          {storedOnly ? null : gate.status === 'BLOCKED_NO_SPECS' ? (
             <p className="text-ink-muted [overflow-wrap:anywhere]">{copy.specs.noSpecsGuidance}</p>
           ) : (
             <>
@@ -216,12 +225,16 @@ export function VariantSpecsTable({
                   <th scope="col" className="px-3.5 py-3">
                     {copy.specs.columns.value}
                   </th>
-                  <th scope="col" className="px-3.5 py-3">
-                    {copy.specs.columns.sourceKind}
-                  </th>
-                  <th scope="col" className="px-3.5 py-3">
-                    {copy.specs.columns.sourceRef}
-                  </th>
+                  {storedOnly ? null : (
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.specs.columns.sourceKind}
+                    </th>
+                  )}
+                  {storedOnly ? null : (
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.specs.columns.sourceRef}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -235,64 +248,70 @@ export function VariantSpecsTable({
                       <th scope="row" className="px-3.5 py-3 font-medium text-ink">
                         <div className="space-y-1 [overflow-wrap:anywhere]">
                           <span>{specLabel}</span>
-                          <div>
-                            <span
-                              className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs ${
-                                spec.requiredByPack ? 'border-brand/30 bg-brand-soft text-brand' : 'border-line bg-surface-muted text-ink-muted'
-                              }`}
-                            >
-                              {spec.requiredByPack ? copy.specs.requiredBadge : copy.specs.optionalBadge}
-                            </span>
-                          </div>
+                          {storedOnly ? null : (
+                            <div>
+                              <span
+                                className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs ${
+                                  spec.requiredByPack ? 'border-brand/30 bg-brand-soft text-brand' : 'border-line bg-surface-muted text-ink-muted'
+                                }`}
+                              >
+                                {spec.requiredByPack ? copy.specs.requiredBadge : copy.specs.optionalBadge}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </th>
                       <td className="px-3.5 py-3 font-medium tabular-nums text-ink [overflow-wrap:anywhere]">{resolveSpecValue(spec, locale)}</td>
-                      <td className="px-3.5 py-3">
-                        <div className="space-y-1.5">
-                          <label htmlFor={selectId} className="sr-only">
-                            {copy.specs.columns.sourceKind} · {specLabel}
-                          </label>
-                          <select
-                            id={selectId}
-                            name={`sourceKind_${spec.attributeKey}`}
-                            data-spec-source-select={spec.attributeKey}
-                            aria-invalid="false"
-                            value={spec.sourceKind}
-                            onChange={(e) => onUpdateSpecSource(spec.attributeKey, e.target.value as VariantSpecSourceKind)}
-                            className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                          >
-                            {VARIANT_SPEC_SOURCE_KINDS.map((kind) => (
-                              <option key={kind} value={kind}>
-                                {copy.specs.sourceLabels[kind]}
-                              </option>
-                            ))}
-                          </select>
-                          <span
-                            data-source-badge={spec.sourceKind}
-                            className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${getSourceBadgeClass(spec.sourceKind)}`}
-                          >
-                            {copy.specs.sourceLabels[spec.sourceKind]}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3.5 py-3">
-                        <label htmlFor={refInputId} className="sr-only">
-                          {copy.specs.columns.sourceRef} · {specLabel}
-                        </label>
-                        <input
-                          id={refInputId}
-                          type="text"
-                          name={`sourceRef_${spec.attributeKey}`}
-                          value={safeRefValue}
-                          placeholder={copy.specs.sourceRefPlaceholder}
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          aria-invalid="false"
-                          onChange={(e) => onUpdateSpecSourceRef(spec.attributeKey, e.target.value)}
-                          className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                        />
-                      </td>
+                      {storedOnly ? null : (
+                        <>
+                          <td className="px-3.5 py-3">
+                            <div className="space-y-1.5">
+                              <label htmlFor={selectId} className="sr-only">
+                                {copy.specs.columns.sourceKind} · {specLabel}
+                              </label>
+                              <select
+                                id={selectId}
+                                name={`sourceKind_${spec.attributeKey}`}
+                                data-spec-source-select={spec.attributeKey}
+                                aria-invalid="false"
+                                value={spec.sourceKind}
+                                onChange={(e) => onUpdateSpecSource(spec.attributeKey, e.target.value as VariantSpecSourceKind)}
+                                className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                              >
+                                {VARIANT_SPEC_SOURCE_KINDS.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {copy.specs.sourceLabels[kind]}
+                                  </option>
+                                ))}
+                              </select>
+                              <span
+                                data-source-badge={spec.sourceKind}
+                                className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${getSourceBadgeClass(spec.sourceKind)}`}
+                              >
+                                {copy.specs.sourceLabels[spec.sourceKind]}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3.5 py-3">
+                            <label htmlFor={refInputId} className="sr-only">
+                              {copy.specs.columns.sourceRef} · {specLabel}
+                            </label>
+                            <input
+                              id={refInputId}
+                              type="text"
+                              name={`sourceRef_${spec.attributeKey}`}
+                              value={safeRefValue}
+                              placeholder={copy.specs.sourceRefPlaceholder}
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              aria-invalid="false"
+                              onChange={(e) => onUpdateSpecSourceRef(spec.attributeKey, e.target.value)}
+                              className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            />
+                          </td>
+                        </>
+                      )}
                     </tr>
                   )
                 })}
@@ -311,11 +330,13 @@ export function VariantSpecsTable({
                 <article key={spec.attributeKey} className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="type-body-strong min-w-0 flex-1 text-ink [overflow-wrap:anywhere]">{specLabel}</h3>
-                    <span
-                      className={`inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${getSourceBadgeClass(spec.sourceKind)}`}
-                    >
-                      {copy.specs.sourceLabels[spec.sourceKind]}
-                    </span>
+                    {storedOnly ? null : (
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-xs font-medium ${getSourceBadgeClass(spec.sourceKind)}`}
+                      >
+                        {copy.specs.sourceLabels[spec.sourceKind]}
+                      </span>
+                    )}
                   </div>
 
                   <dl className="min-w-0 space-y-1 text-sm">
@@ -325,46 +346,48 @@ export function VariantSpecsTable({
                     </div>
                   </dl>
 
-                  <div className="min-w-0 space-y-2">
-                    <div className="min-w-0 space-y-1">
-                      <label htmlFor={mobSelectId} className="block text-xs font-medium text-ink-muted">
-                        {copy.specs.columns.sourceKind}
-                      </label>
-                      <select
-                        id={mobSelectId}
-                        name={`mob_sourceKind_${spec.attributeKey}`}
-                        aria-invalid="false"
-                        value={spec.sourceKind}
-                        onChange={(e) => onUpdateSpecSource(spec.attributeKey, e.target.value as VariantSpecSourceKind)}
-                        className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
-                      >
-                        {VARIANT_SPEC_SOURCE_KINDS.map((kind) => (
-                          <option key={kind} value={kind}>
-                            {copy.specs.sourceLabels[kind]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  {storedOnly ? null : (
+                    <div className="min-w-0 space-y-2">
+                      <div className="min-w-0 space-y-1">
+                        <label htmlFor={mobSelectId} className="block text-xs font-medium text-ink-muted">
+                          {copy.specs.columns.sourceKind}
+                        </label>
+                        <select
+                          id={mobSelectId}
+                          name={`mob_sourceKind_${spec.attributeKey}`}
+                          aria-invalid="false"
+                          value={spec.sourceKind}
+                          onChange={(e) => onUpdateSpecSource(spec.attributeKey, e.target.value as VariantSpecSourceKind)}
+                          className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                        >
+                          {VARIANT_SPEC_SOURCE_KINDS.map((kind) => (
+                            <option key={kind} value={kind}>
+                              {copy.specs.sourceLabels[kind]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
-                    <div className="min-w-0 space-y-1">
-                      <label htmlFor={mobRefId} className="block text-xs font-medium text-ink-muted">
-                        {copy.specs.columns.sourceRef}
-                      </label>
-                      <input
-                        id={mobRefId}
-                        type="text"
-                        name={`mob_sourceRef_${spec.attributeKey}`}
-                        value={safeRefValue}
-                        placeholder={copy.specs.sourceRefPlaceholder}
-                        autoCorrect="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        aria-invalid="false"
-                        onChange={(e) => onUpdateSpecSourceRef(spec.attributeKey, e.target.value)}
-                        className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm text-ink"
-                      />
+                      <div className="min-w-0 space-y-1">
+                        <label htmlFor={mobRefId} className="block text-xs font-medium text-ink-muted">
+                          {copy.specs.columns.sourceRef}
+                        </label>
+                        <input
+                          id={mobRefId}
+                          type="text"
+                          name={`mob_sourceRef_${spec.attributeKey}`}
+                          value={safeRefValue}
+                          placeholder={copy.specs.sourceRefPlaceholder}
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          aria-invalid="false"
+                          onChange={(e) => onUpdateSpecSourceRef(spec.attributeKey, e.target.value)}
+                          className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm text-ink"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </article>
               )
             })}
@@ -373,21 +396,23 @@ export function VariantSpecsTable({
       ) : null}
 
       {/* 公开上架动作栏（无来源标记时严格阻断按钮） */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="type-caption font-medium text-ink-muted [overflow-wrap:anywhere]">
-          {activeVariant.publicListed && gate.canPublishPublicly ? copy.specs.publicListedActive : copy.specs.publicListedHeld}
-        </p>
-        <Button
-          type="button"
-          variant={activeVariant.publicListed && gate.canPublishPublicly ? 'outline' : 'default'}
-          data-action="publish-variant"
-          disabled={!gate.canPublishPublicly}
-          onClick={onTogglePublicListing}
-          className="min-h-11 max-w-full whitespace-normal"
-        >
-          {activeVariant.publicListed && gate.canPublishPublicly ? copy.specs.unpublishAction : copy.specs.publishAction}
-        </Button>
-      </footer>
+      {storedOnly ? null : (
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="type-caption font-medium text-ink-muted [overflow-wrap:anywhere]">
+            {activeVariant.publicListed && gate.canPublishPublicly ? copy.specs.publicListedActive : copy.specs.publicListedHeld}
+          </p>
+          <Button
+            type="button"
+            variant={activeVariant.publicListed && gate.canPublishPublicly ? 'outline' : 'default'}
+            data-action="publish-variant"
+            disabled={!gate.canPublishPublicly}
+            onClick={onTogglePublicListing}
+            className="min-h-11 max-w-full whitespace-normal"
+          >
+            {activeVariant.publicListed && gate.canPublishPublicly ? copy.specs.unpublishAction : copy.specs.publishAction}
+          </Button>
+        </footer>
+      )}
     </section>
   )
 }

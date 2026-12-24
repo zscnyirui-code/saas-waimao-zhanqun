@@ -192,7 +192,13 @@ const LIVE_INQ_COPY = {
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
+    unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    statusSaved: '跟进状态已保存。',
+    statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
+    statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
+    exportNote: '导出需要导出权限和两步验证码，每次导出都会记入审计日志。',
+    openExport: '前往安全导出',
     quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
     quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
     quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
@@ -225,7 +231,13 @@ const LIVE_INQ_COPY = {
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
+    unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    statusSaved: 'Status saved.',
+    statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
+    statusFailed: 'Status not saved. Check your permissions or try again later.',
+    exportNote: 'Exporting needs the export permission and your two-factor code. Every export is recorded in the audit log.',
+    openExport: 'Go to secure export',
     quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
     quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
     quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
@@ -249,7 +261,7 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
-  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'local_stage' }) => void
+  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
 
@@ -370,6 +382,7 @@ export function SalesInquiriesDesktop({
       if (!res.ok) return
       const data = (await res.json()) as { items: LiveInquiryListItem[] }
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
+      setStatusOverrides({})
       setLiveItems(mapped)
       if (mapped[0]) setSelectedId(mapped[0].id)
     } finally {
@@ -561,19 +574,43 @@ export function SalesInquiriesDesktop({
       return
     }
 
-    setStatusOverrides((prev) => ({
-      ...prev,
-      [selected.id]: {
-        ...prev[selected.id],
-        status: targetStatus,
-      },
-    }))
-    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
-    setFollowupReceipt({
-      kind: 'local',
-      text: `${lt.localStagePrefix}${t.filters[targetStatus]}${lt.localStageSuffix}`,
-    })
-    onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    const markLocally = (suffix: string) => {
+      setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+      setFollowupReceipt({ kind: 'local', text: `${lt.localStagePrefix}${t.filters[targetStatus]}${suffix}` })
+      onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    }
+
+    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    if (stored && liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}`, {
+          method: 'PATCH',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: stored }),
+        })
+        if (!res.ok) {
+          setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
+          return
+        }
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
+      } catch {
+        // 连不上服务器：洽谈中只留本次会话标记，回执写明尚未确认保存；其余状态报错
+        if (targetStatus === 'negotiating') markLocally(lt.unsavedStageSuffix)
+        else setFollowupError(lt.statusFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    markLocally(lt.localStageSuffix)
   }
 
   async function handleConvertToQuote() {
@@ -662,7 +699,7 @@ export function SalesInquiriesDesktop({
 
   const infoContent =
     infoMode === 'export'
-      ? { title: t.infoSheet.exportTitle, body: effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
+      ? { title: t.infoSheet.exportTitle, body: liveEnabled ? lt.exportNote : effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
       : infoMode === 'manual'
         ? { title: t.infoSheet.manualTitle, body: t.infoSheet.manualBody }
         : infoMode === 'sources'
@@ -1280,7 +1317,12 @@ export function SalesInquiriesDesktop({
                 <SheetTitle className="type-h2 text-ink">{infoContent.title}</SheetTitle>
                 <SheetDescription className="type-body text-ink-muted">{infoContent.body}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 flex justify-end">
+              <div className="mt-2 flex flex-wrap justify-end gap-2">
+                {infoMode === 'export' && liveEnabled ? (
+                  <Button asChild>
+                    <Link href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS">{lt.openExport}</Link>
+                  </Button>
+                ) : null}
                 <Button type="button" variant="outline" onClick={() => setInfoMode(null)}>
                   {copy.common.close}
                 </Button>

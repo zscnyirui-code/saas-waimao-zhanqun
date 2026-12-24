@@ -29,8 +29,9 @@
     "fileLabel": "Source file",
     "pageLabel": "Page reference",
     "excerptLabel": "Excerpt",
-    "pendingValue": "Source detail feed awaiting integration",
-    "pendingHint": "Once the source detail endpoint is connected, original file names, page numbers, and quoted snippets appear here."
+    "pendingValue": "No source file (typed by a team member)",
+    "pendingHint": "No source excerpt is stored for this fact.",
+    "deletedValue": "The source file is no longer stored"
   },
   "certificate": {
     "heading": "Certificate holder and claim scope guard",
@@ -38,26 +39,22 @@
     "companyLabel": "Merchant entity",
     "holderMismatchTitle": "Third-party certificate holder restriction",
     "holderMismatchBody": "The holder differs from the merchant entity. Expanded self-certification claims are blocked; hold mode only permits wording such as manufactured by a certified partner factory.",
-    "holderMatchBody": "Verify covered model numbers, standard codes, and validity dates before confirming.",
-    "flagButton": "Flag certificate issue",
-    "flagPendingNotice": "Certificate flag submission endpoint awaits backend integration; no server ticket was created."
+    "holderMatchBody": "Verify covered model numbers, standard codes, and validity dates before confirming."
   },
   "expiry": {
     "heading": "Expiry date and same-day impact",
     "validUntilLabel": "Valid until (UTC)",
     "impactPagesLabel": "Impacted pages",
-    "impactPending": "Page impact count endpoint awaits integration",
+    "impactPending": "Not counted",
     "sameDayImpactTitle": "Same-day expiry enforcement",
-    "sameDayImpactBody": "On the expiry date, storefront badges are automatically withdrawn and scheduled social posts referencing this certificate are halted while sent quote snapshots stay untouched.",
-    "renewalButton": "Track renewal file",
-    "renewalPendingNotice": "Renewal tracking endpoint awaits backend integration. Upload the renewed certificate once available."
+    "sameDayImpactBody": "On the expiry date, storefront badges are automatically withdrawn and scheduled social posts referencing this certificate are halted while sent quote snapshots stay untouched."
   },
   "history": {
     "heading": "Review audit record",
     "reviewerLabel": "Last reviewer",
     "reviewedAtLabel": "Reviewed at (UTC)",
     "statusLabel": "Current status",
-    "pendingNotice": "Full historical audit trail endpoint awaits backend integration; new confirmations write live server records."
+    "pendingNotice": "Shows the person and time of a confirmation; rejections and edits are kept in the audit log."
   },
   "actions": {
     "confirmTrigger": "Verify & confirm",
@@ -89,6 +86,19 @@
     },
     "cancel": "Cancel",
     "submit": "Submit rejection",
-    "pendingNotice": "Server rejection endpoint awaits backend integration; the selected reason was validated locally without mutating server status."
+    "saving": "Saving the rejection…",
+    "failed": "Not saved. The fact is unchanged; check your permission and try again."
+  },
+  "editDialog": {
+    "trigger": "Edit value",
+    "title": "Correct this candidate fact",
+    "subtitle": "Only drafts can be changed. It still needs confirmation afterwards.",
+    "submit": "Save change",
+    "errors": {
+      "invalid_value": "The value does not fit this field (for a number enter digits only). Nothing was saved.",
+      "locked_value": "This draft cannot be edited here (it has evidence attached, or its value type is not editable). Add a new fact in the Fact Ledger.",
+      "forbidden": "Your role cannot change facts. Ask an owner or admin.",
+      "change_failed": "Nothing was saved. Please try again."
+    }
   }
 }

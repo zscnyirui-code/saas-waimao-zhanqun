@@ -1,0 +1,14 @@
+{
+  "heading": "Add or edit variants",
+  "pick": "Variant to edit",
+  "newVariant": "New variant",
+  "modelNo": "Model number",
+  "sku": "SKU",
+  "options": "Option values (one key=value per line)",
+  "add": "Add variant",
+  "save": "Save changes",
+  "delete": "Delete",
+  "confirmDelete": "Confirm delete",
+  "optionsInvalid": "Write each option as key=value; keys use lowercase letters, digits and underscores.",
+  "failed": "Nothing was saved. Model number, SKU and option values must not repeat an existing variant; check and retry."
+}

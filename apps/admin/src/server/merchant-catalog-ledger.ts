@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
 import { isValidUuid } from '@/server/api-http'
+import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 
@@ -355,6 +356,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveExpired,
     validUntil: row.valid_until,
     updatedAtIso: row.updated_at.toISOString(),
+    ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
     ...(row.source_file_name
       ? {
           sourceFileName: row.source_file_name,
@@ -438,6 +440,12 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
   if ((input.subjectType === 'COMPANY') !== (input.subjectId === null)) {
     throw new AppError('invalid_input', 'COMPANY facts require subjectId=null; entity facts require subjectId')
   }
+
+  // Row security only separates tenants here; who may write the fact ledger is checked before inserting.
+  await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to write the fact ledger')
+  })
 
   const repos = createPgDatabaseRepositories(db)
   const created = await repos.createDraftFactInDb({

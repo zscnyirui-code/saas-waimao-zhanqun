@@ -6,6 +6,8 @@ import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
 import { parseJitState } from '@/components/workbench/detail-state'
 import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
+import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
+import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import { loadOpsLiveTenantDetailData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +39,16 @@ export default async function OpsTenantDetailPage({
   const staffStatusLabel =
     liveDetail.connected && liveDetail.staff ? `${liveDetail.staff.email ?? liveDetail.staff.displayName} · ${liveDetail.staff.staffRole}` : undefined
 
+  // With a database, a tenant that cannot be loaded must not show the offline preview controls
+  const unavailable = !liveDetail.connected && hasConfiguredOpsDatabase()
+  const wallet =
+    liveDetail.connected && liveDetail.staff && liveDetail.detail
+      ? await (await getOpsDb()).asPlatform(
+          { staffId: liveDetail.staff.staffId, tenantId: liveDetail.detail.tenant.tenantId, reason: '运营台读取租户钱包余额' },
+          async (tx) => (await loadOpsTenantWallets(tx, [decodedTenantId])).get(decodedTenantId),
+        )
+      : undefined
+
   return (
     <OpsShell
       current="/tenants"
@@ -46,7 +58,16 @@ export default async function OpsTenantDetailPage({
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <TenantDetailWorkbench tenantId={decodedTenantId} locale={locale} initialJitState={initialJitState} liveDetail={liveDetail} />
+      {unavailable ? (
+        <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-sm text-danger">
+          {locale === 'en' ? 'This tenant could not be loaded. Check the address or sign in again.' : '无法加载该租户。请核对地址或重新登录。'}{' '}
+          <a href="/tenants" className="inline-flex min-h-11 items-center underline">
+            {copy.workbench.tenantDetail.backToTenants}
+          </a>
+        </p>
+      ) : (
+        <TenantDetailWorkbench tenantId={decodedTenantId} locale={locale} initialJitState={initialJitState} liveDetail={liveDetail} wallet={wallet} />
+      )}
     </OpsShell>
   )
 }

@@ -63,6 +63,7 @@ export interface SpamCandidateInquiryInput {
   readonly status: string
   readonly messagePreview: string
   readonly receivedAtIso: string
+  readonly senderBlock?: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
 }
 
 export interface NormalizedSpamCandidateInquiry {
@@ -329,7 +330,7 @@ export function normalizeSpamCandidateInquiry(input: SpamCandidateInquiryInput):
     messagePreview: cleanPreview,
     receivedAtDisplay: formatIsoDateShort(input.receivedAtIso),
     markedSpam: isSpam,
-    appliedMode: isSpam ? 'ARCHIVE_ONLY' : null,
+    appliedMode: isSpam ? (input.senderBlock ?? 'ARCHIVE_ONLY') : null,
   }
 }
 
