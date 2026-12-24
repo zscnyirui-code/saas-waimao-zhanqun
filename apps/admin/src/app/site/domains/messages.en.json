@@ -15,7 +15,10 @@
     "tierT1Badge": "T1 Verified Business",
     "tierT1Notice": "T1 business verification approved: you can bind custom domains, run DNS checks, and provision automatic HTTPS certificates.",
     "refreshBtn": "Refresh domains & status",
-    "refreshingBtn": "Refreshing…"
+    "refreshingBtn": "Refreshing…",
+    "platformLabel": "Platform subdomain",
+    "platformUnpublished": "Site not published yet",
+    "platformPublished": "Site published"
   },
   "kybGate": {
     "title": "Upgrade to T1 Business Verification to Bind Custom Domains",
@@ -91,7 +94,16 @@
     "failReasonCert": "TLS certificate issuance failed: check CAA records and CNAME stability before retrying.",
     "failReasonSafeBrowsing": "Security check blocked activation: this hostname carries a safety reputation flag.",
     "failReasonOther": "Domain verification did not pass. Review your TXT and CNAME records and retry.",
-    "errRequest": "Could not complete the DNS verification request. Check your connection or session and retry."
+    "errRequest": "Could not complete the DNS verification request. Check your connection or session and retry.",
+    "lookupFailed": "The DNS lookup did not complete, so nothing was verified. Try again later.",
+    "recordsFound": "Both records are in place. Certificate issuance and activation need a platform service that is not connected yet, so the domain stays not verified.",
+    "txtOk": "TXT record found.",
+    "txtWrong": "A TXT record was found but its value does not match.",
+    "txtMissing": "No TXT record found.",
+    "cnameOk": "CNAME record found.",
+    "cnameWrong": "A CNAME record was found but points elsewhere.",
+    "cnameMissing": "No CNAME record found.",
+    "stillUnverified": "The domain is not verified yet. DNS changes can take a while to appear; add the records below and check again."
   },
   "unbind": {
     "dialogTitle": "Confirm Custom Domain Unbind",
@@ -124,6 +136,7 @@
     "checkCnameFail": "CNAME edge target check did not match.",
     "checkCertOk": "TLS certificate issuance and health check passed.",
     "checkCertFail": "TLS certificate or CAA policy check failed.",
-    "checkGenericError": "DNS lookup returned an error during probing; retry when DNS propagates."
+    "checkGenericError": "DNS lookup returned an error during probing; retry when DNS propagates.",
+    "verifyNotVerified": "DNS checked; the domain is not verified yet."
   }
 }
