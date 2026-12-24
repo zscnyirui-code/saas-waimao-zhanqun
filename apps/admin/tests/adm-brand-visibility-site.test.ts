@@ -12,10 +12,13 @@ vi.mock('@/server/session', () => ({ currentSession: async () => browser.session
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { PATCH as saveBrand } from '@/app/api/company/profile/route'
 import { loadCompanyProfileForms } from '@/server/company-profile-settings'
-import { assembleMerchantSiteSpecFromDb } from '@/server/merchant-site-compile'
+import { assembleMerchantSiteSpecFromDb, type StorefrontPublishTarget } from '@/server/merchant-site-compile'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 type Shown = Record<string, 'public' | 'private'>
+// 1x1 PNG
+const LOGO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+const storefrontTarget = { siteEngine: {}, storage: { getObject: async () => ({ body: LOGO, meta: {} }) } } as unknown as StorefrontPublishTarget
 
 describe('published site follows the stored brand field visibility', () => {
   let tdb: TestDb
@@ -57,7 +60,7 @@ describe('published site follows the stored brand field visibility', () => {
 
   const publishedText = async (member: 'a' | 'b') => {
     const session = who[member]
-    const site = await assembleMerchantSiteSpecFromDb({ db: await browser.getDb(), session, siteId: session.siteId, activeLocale: 'en' })
+    const site = await assembleMerchantSiteSpecFromDb({ db: await browser.getDb(), session, siteId: session.siteId, activeLocale: 'en', storefrontTarget })
     const artifact = compileStaticSiteRelease(
       {
         tenantId: session.tenantId,
@@ -99,6 +102,12 @@ describe('published site follows the stored brand field visibility', () => {
           [tenantId, userId],
         ),
       )
+      const assetId = await id(
+        `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height)
+         VALUES ($1, 'IMAGE', 'UPLOADED', $2, 'image/png', 70, repeat('a', 64), 1, 1)`,
+        [tenantId, `brand-logos/${tenantId}/logo.png`],
+      )
+      await sql('INSERT INTO brand (tenant_id, logo_asset_id) VALUES ($1, $2)', [tenantId, assetId])
       const siteId = await id(`INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, 'en', ARRAY['en']::text[])`, [tenantId])
       who[key] = { tenantId, userId, siteId }
     }
@@ -127,12 +136,14 @@ describe('published site follows the stored brand field visibility', () => {
     expect(a).toContain('1 Factory Lane')
     expect(a).not.toContain('+8657488997766')
     expect(a).not.toContain('1987')
+    expect(a).not.toContain('assets/brand/logo.')
     expect(a).not.toContain('sales-b@neutral-host.test')
 
     const b = await publishedText('b')
     expect(b).toContain('+8657488997766')
     expect(b).toContain('sales-b@neutral-host.test')
     expect(b).toContain('1987')
+    expect(b).toContain('assets/brand/logo.')
     expect(b).toContain('Registered Maker b Ltd')
     expect(b).not.toContain('@maker-b.example')
 

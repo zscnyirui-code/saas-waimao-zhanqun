@@ -35,8 +35,8 @@ import zhCN from './messages/brand.zh-CN.json'
 
 export type BrandWorkbenchLocale = 'zh-CN' | 'en'
 
-// Choices are all stored; the published site does not print these two yet, whatever the choice.
-const NOT_ON_SITE_YET: readonly BrandProfileFieldKey[] = ['companyStory', 'brandIdentity']
+// Choices are all stored; the published site does not print the company story yet, whatever the choice.
+const NOT_ON_SITE_YET: readonly BrandProfileFieldKey[] = ['companyStory']
 
 export interface BrandProfileWorkbenchProps {
   readonly locale: BrandWorkbenchLocale

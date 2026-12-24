@@ -456,7 +456,7 @@ interface TenantRow {
 
 interface CompanyProfileRow {
   readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
-  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts', 'public' | 'private'>> | null
+  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
 
 interface SiteRow {
@@ -2355,7 +2355,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     : `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`
 
   // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
-  const logoObject = snapshot.brandLogo ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
+  const logoObject = snapshot.brandLogo && hidden.brandIdentity !== 'private' ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
   const logoImage = logoObject ? readLogoImage(logoObject.body) : null
 
   const settings: SiteSettings = {
