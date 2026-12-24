@@ -158,7 +158,7 @@ configure() {
     d=$BASE/r$i
     if [ -e "$BASE/registered/r$i" ]; then say "Runner $i is already registered"; continue; fi
     say "Registering runner $i"
-    rm -rf "$d"; cp -r "$BASE/dist" "$BASE/new"
+    rm -rf "$d" "$BASE/new" "$BASE/new-r"; cp -r "$BASE/dist" "$BASE/new"
     install -d "$BASE/new-r" "$BASE/new-r/home/.config/containers"; mv "$BASE/new" "$BASE/new-r/runner"
     printf 'unqualified-search-registries = ["docker.io"]\n' > "$BASE/new-r/home/.config/containers/registries.conf"
     printf '[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' > "$BASE/new-r/home/.config/containers/containers.conf"
