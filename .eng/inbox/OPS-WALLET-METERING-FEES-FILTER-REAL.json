@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-WALLET-METERING-FEES-FILTER-REAL",
+      "title": "Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I4",
+      "deps": [],
+      "accept": "GET /api/ops/wallet-metering aggregates real THIRD_PARTY usage_charge and unreversed wallet_ledger rows into monthlyFeeLedger, scopes tenants/ledgerEntries/pendingReviews/monthlyFeeLedger to qaTenantIds, and honors periodMonth and keyword filters"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-WALLET-METERING-FEES-FILTER-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-WALLET-METERING-FEES-FILTER-REAL",
+      "title": "Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters",
+      "summary": "Replaced hardcoded empty monthlyFeeLedger on GET /api/ops/wallet-metering with PostgreSQL THIRD_PARTY usage_charge aggregation and added qaTenantIds isolation plus periodMonth/keyword filtering"
+    }
+  ]
+}
