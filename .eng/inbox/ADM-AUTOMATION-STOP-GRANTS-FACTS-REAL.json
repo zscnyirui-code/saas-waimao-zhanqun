@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL",
+      "title": "Stop switch, marketing grants and fact rejection work on stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H2",
+      "deps": [],
+      "accept": "Pausing and resuming automation, signing and revoking the FAQ grant and rejecting a draft fact each survive a reload, are refused for a role without the right and never affect another workspace"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL",
+      "title": "Stop switch, marketing grants and fact rejection work on stored records",
+      "summary": "The automation stop switch, marketing authorizations and flagged facts on mobile approvals are now saved."
+    }
+  ]
+}
