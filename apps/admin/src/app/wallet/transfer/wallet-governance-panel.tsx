@@ -36,6 +36,9 @@ export interface WalletGovernancePanelProps {
   readonly initialBalanceCents?: number
   readonly initialSpentCents?: number
   readonly initialMonthlyCapCents?: number | null
+  readonly initialWarning80Enabled?: boolean
+  readonly initialFreeze100Enabled?: boolean
+  readonly initialOverrunGrant?: SingleOverrunGrant | null
   readonly initialBatchEstimateCents?: number | null
   readonly initialSlipRecords?: readonly TransferSlipReceipt[]
   readonly walletCurrency?: string
@@ -76,11 +79,19 @@ function getBudgetStatusTone(status: BudgetHealthStatus): string {
   }
 }
 
+function buildJsonMutationHeaders(): Record<string, string> {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return origin ? { 'Content-Type': 'application/json', Origin: origin } : { 'Content-Type': 'application/json' }
+}
+
 export function WalletGovernancePanel({
   locale,
   initialBalanceCents = 0,
   initialSpentCents = 0,
   initialMonthlyCapCents = null,
+  initialWarning80Enabled = true,
+  initialFreeze100Enabled = true,
+  initialOverrunGrant = null,
   initialBatchEstimateCents = null,
   initialSlipRecords = [],
   walletCurrency = 'CNY',
@@ -118,8 +129,8 @@ export function WalletGovernancePanel({
   const [monthlyCapInput, setMonthlyCapInput] = useState<string>(
     initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialMonthlyCapCents)) : '',
   )
-  const [warning80Enabled, setWarning80Enabled] = useState(true)
-  const [freeze100Enabled, setFreeze100Enabled] = useState(true)
+  const [warning80Enabled, setWarning80Enabled] = useState(initialWarning80Enabled)
+  const [freeze100Enabled, setFreeze100Enabled] = useState(initialFreeze100Enabled)
   const [budgetCapError, setBudgetCapError] = useState<string | null>(null)
   const [budgetSavedNotice, setBudgetSavedNotice] = useState<string | null>(null)
   const [savingBudget, setSavingBudget] = useState(false)
@@ -132,7 +143,7 @@ export function WalletGovernancePanel({
     initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialBatchEstimateCents)) : '',
   )
   const [batchEstimateError, setBatchEstimateError] = useState<string | null>(null)
-  const [activeOverrunGrant, setActiveOverrunGrant] = useState<SingleOverrunGrant | null>(null)
+  const [activeOverrunGrant, setActiveOverrunGrant] = useState<SingleOverrunGrant | null>(initialOverrunGrant)
 
   const [overrunDialogOpen, setOverrunDialogOpen] = useState(false)
   const [overrunLimitYuan, setOverrunLimitYuan] = useState('')
@@ -215,7 +226,7 @@ export function WalletGovernancePanel({
           method: 'POST',
           mode: 'same-origin',
           cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
             currency: walletCurrency || 'CNY',
             amountMinor: parsedAmount.cents,
@@ -284,10 +295,12 @@ export function WalletGovernancePanel({
           method: 'PUT',
           mode: 'same-origin',
           cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
             currency: walletCurrency || 'CNY',
             monthlyCapMinor: parsedCap.cents,
+            warning80Enabled,
+            freeze100Enabled,
           }),
         })
         if (!res.ok) {
@@ -346,13 +359,49 @@ export function WalletGovernancePanel({
     setOverrunErrors({})
     setConfirmingOverrun(true)
     try {
-      const grant: SingleOverrunGrant = {
+      let grant: SingleOverrunGrant = {
         grantId: `OVR-${String(parsedLimit.cents)}-${String(Date.now()).slice(-5)}`,
         overrunLimitCents: parsedLimit.cents,
         reason: overrunReason.trim(),
         authorizedAt: new Date().toISOString(),
         scope: 'SINGLE_BATCH_ONLY',
       }
+
+      if (liveApiEnabled && !onAuthorizeOverrun) {
+        const res = await fetch('/api/wallet/overrun-grants', {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: buildJsonMutationHeaders(),
+          body: JSON.stringify({
+            currency: walletCurrency || 'CNY',
+            overrunLimitMinor: parsedLimit.cents,
+            reason: overrunReason.trim(),
+          }),
+        })
+        if (!res.ok) {
+          setOverrunErrors({ limit: copy.overrun.dialog.limitInvalidError })
+          return
+        }
+        const rawJson = (await res.json().catch(() => null)) as {
+          grant?: {
+            grantId?: string
+            overrunLimitCents?: number
+            reason?: string
+            authorizedAt?: string
+          }
+        } | null
+        if (rawJson?.grant?.grantId) {
+          grant = {
+            grantId: rawJson.grant.grantId,
+            overrunLimitCents: typeof rawJson.grant.overrunLimitCents === 'number' ? rawJson.grant.overrunLimitCents : parsedLimit.cents,
+            reason: rawJson.grant.reason ?? overrunReason.trim(),
+            authorizedAt: rawJson.grant.authorizedAt ?? grant.authorizedAt,
+            scope: 'SINGLE_BATCH_ONLY',
+          }
+        }
+      }
+
       setActiveOverrunGrant(grant)
       await onAuthorizeOverrun?.(grant)
       setOverrunDialogOpen(false)
