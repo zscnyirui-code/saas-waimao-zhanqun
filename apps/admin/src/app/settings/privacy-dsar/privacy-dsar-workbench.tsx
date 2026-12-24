@@ -1190,6 +1190,16 @@ export function PrivacyDsarWorkbench({
                     <dd className="mt-0.5 type-body text-ink [overflow-wrap:anywhere]">{detailSnapshot.record.summaryNote}</dd>
                   </div>
                 ) : null}
+                {detailSnapshot.record.supportReplies.length > 0 ? (
+                  <div data-testid="dsar-support-reply" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 sm:col-span-2">
+                    <dt className="type-caption text-ink-muted">{copy.detail.supportReplyLabel}</dt>
+                    {detailSnapshot.record.supportReplies.map((reply) => (
+                      <dd key={reply} className="mt-0.5 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
+                        {reply}
+                      </dd>
+                    ))}
+                  </div>
+                ) : null}
               </dl>
 
               {detailSnapshot.record.kind === 'erasure' ? (

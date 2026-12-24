@@ -1,0 +1,44 @@
+{
+  "saving": "Saving…",
+  "failed": "The action did not complete. Check the required fields and try again.",
+  "forbidden": "Your account is not allowed to do this.",
+  "newNotice": "Register a notice",
+  "registerNotice": "Register notice",
+  "category": "Type of claim",
+  "tenant": "Merchant",
+  "noTenant": "Not assigned",
+  "reporterName": "Sender name (optional)",
+  "reporterEmail": "Sender email (optional)",
+  "targetUrl": "Reported page (URL)",
+  "description": "What the notice says",
+  "reason": "Internal reason (at least 4 characters)",
+  "newLetter": "Register a letter",
+  "registerLetter": "Register letter",
+  "authority": "Authority",
+  "jurisdiction": "Country code (2 letters)",
+  "requestType": "Request",
+  "receivedVia": "Received by",
+  "referenceNo": "Their reference",
+  "dueDate": "Reply due (optional)",
+  "summary": "Main points",
+  "gag": "The merchant must not be told",
+  "categories": {
+    "COPYRIGHT": "Copyright",
+    "TRADEMARK": "Trademark",
+    "COUNTERFEIT": "Counterfeit goods",
+    "IMPERSONATION": "Impersonation"
+  },
+  "types": {
+    "DATA_DISCLOSURE": "Data disclosure",
+    "CONTENT_REMOVAL": "Content removal",
+    "DATA_PRESERVATION": "Data preservation",
+    "OTHER": "Other"
+  },
+  "channels": {
+    "EMAIL": "Email",
+    "POST": "Post",
+    "PORTAL": "Portal",
+    "IN_PERSON": "In person",
+    "OTHER": "Other"
+  }
+}

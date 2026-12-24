@@ -21,6 +21,7 @@ export function WwwTemplatesPage({
   const templates = [
     {
       id: 'lighting',
+      detailCta: copy.lightingDetailCta,
       badge: copy.lightingBadge,
       category: copy.lightingCategory,
       title: copy.lightingTitle,
@@ -34,6 +35,7 @@ export function WwwTemplatesPage({
     },
     {
       id: 'appliances',
+      detailCta: copy.applianceDetailCta,
       badge: copy.applianceBadge,
       category: copy.applianceCategory,
       title: copy.applianceTitle,
@@ -90,6 +92,12 @@ export function WwwTemplatesPage({
                     <dd className="mt-1 text-ink-muted">{tpl.themeValue}</dd>
                   </div>
                 </dl>
+                <a
+                  href={`/templates/${tpl.id}`}
+                  className="ui-interactive mt-5 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  {tpl.detailCta}
+                </a>
               </article>
             ))}
           </div>
