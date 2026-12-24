@@ -364,6 +364,24 @@ export interface ResolvedMerchantBuyerQuoteLinks {
 
 const VALID_ACTIVE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
+/** 线上版本里真的有这个语种的报价页吗：按边缘路由指向的发布目录查文件。查不到一律算没有（不带前缀的链接总是可用） */
+export async function hasPublishedQuoteLocale(params: {
+  readonly tenantId: string
+  readonly hostnames: readonly string[]
+  readonly locale: string
+  readonly target?: StorefrontPublishTarget | null
+}): Promise<boolean> {
+  const target = resolveEffectiveStorefrontPublishTarget(params.target)
+  if (!target?.storage || !target.edgeKv?.resolveHost || !isSiteLocale(params.locale)) return false
+  for (const hostname of params.hostnames) {
+    const route = await target.edgeKv.resolveHost(hostname)
+    if (route?.tenantId !== params.tenantId) continue
+    const page = `${route.storagePrefix.replace(/\/+$/, '')}/${params.locale}/quote/index.html`
+    return (await target.storage.getObject({ tenantId: params.tenantId, path: page })) !== null
+  }
+  return false
+}
+
 export function buildMerchantBuyerQuoteLinks(params: {
   readonly tenantId: string
   readonly tenantSlug: string

@@ -10,7 +10,7 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
-import { buildMerchantBuyerQuoteLinks } from '@/server/merchant-site-compile'
+import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
@@ -622,14 +622,22 @@ export async function approveAndSendMerchantQuote(
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
       )
       const siteMeta = siteMetaRes.rows[0]
-      const links = buildMerchantBuyerQuoteLinks({
+      const linkParams = {
         tenantId: session.tenantId,
         tenantSlug: cur.tenant_slug,
         buyerToken: rawBuyerToken,
         activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        locale: cur.locale,
         defaultLocale: siteMeta?.default_locale ?? 'en',
+      }
+      // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
+      const plain = buildMerchantBuyerQuoteLinks(linkParams)
+      const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
+      const published = await hasPublishedQuoteLocale({
+        tenantId: session.tenantId,
+        hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
+        locale: cur.locale,
       })
+      const links = published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale: cur.locale }) : plain
 
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
