@@ -507,7 +507,12 @@ describe('merchant reconciliation: settlement reports, exports and bank slip mat
 
   describe('GET /api/merchant/ledger/transactions', () => {
     it('lists offline payments as matchable, provider payments as locked, and the slips waiting for review', async () => {
-      const body = await readLedger(asOwnerA)
+      const gateway = { AIRWALLEX_CLIENT_ID: process.env.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: process.env.AIRWALLEX_API_KEY }
+      vi.stubEnv('AIRWALLEX_CLIENT_ID', 'fixture-client')
+      vi.stubEnv('AIRWALLEX_API_KEY', 'fixture-key')
+      const body = await readLedger(asOwnerA).finally(() => {
+        for (const [name, value] of Object.entries(gateway)) vi.stubEnv(name, value)
+      })
       expect(body).toMatchObject({ pspConnected: true, actorRole: 'OWNER', canInitiateRefund: true })
 
       const wire = shown(body, PR_WIRE)
