@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0a9636fe1f071c37b5d7e6ac47fd310ffcb4e010020339094496c0cbb65aaf27",
+  "head": "aa1cf40b24884e3edcaa9fb58fe2842b7d3446847891c418c946555dac5e5d07",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12697,
+  "seq": 12699,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80263,6 +80263,28 @@
       "status": "ready",
       "title": "Ops tickets, chargebacks and enforcement work on stored records",
       "updated_at": "2026-12-24T15:04:55.311Z"
+    },
+    "OPS-TICKET-DETAIL-RESOLVE-REAL": {
+      "accept": "Ticket detail passes signed-in staff identity to OpsShell and allows authorized staff to mark tickets resolved or closed in PostgreSQL with audit_log records",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:07:52.891Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TICKET-DETAIL-RESOLVE-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:07:53.246Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Support ticket detail shows signed-in staff status and persists resolve and close transitions",
+      "updated_at": "2026-12-24T22:07:53.246Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
