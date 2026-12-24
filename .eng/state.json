@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "a7a54844cec61c16a58021c194afd565daac1f2138f9bd528cddd591a51c6d8e",
+  "head": "7958bfc6d768b73b54fa49b586aafe11206fbe5605458c2c911cfc60f2c8389e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12649,
+  "seq": 12657,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33228,6 +33228,28 @@
       "title": "商户后台：成员离任交接、未完询盘原首次响应截止时间防重置保护与活跃登录会话即时吊销专页（UI-DX-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-MEMBER-PRIVATE-FIELDS": {
+      "accept": "Roles without member.manage receive no invited addresses and no sign-in times of others",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:02:03.834Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MEMBER-PRIVATE-FIELDS",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:02:04.236Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Only member managers see invitations and sign-in times",
+      "updated_at": "2026-12-24T21:02:04.236Z"
+    },
     "ADM-MEMBERS-INVITE-UI": {
       "accept": "独占路径交付 apps/admin/src/app/settings/members/** 与 apps/admin/src/app/invite/[token]/**：1) /settings/members 展示成员名录（姓名/邮箱/角色/最近登录/状态，390px 卡片化零横向溢出）与待接受邀请单独分组（支持重发 POST /api/members/invites/[id]/resend 与原生 <dialog> 二次确认撤回 DELETE /api/members/invites/[id]），只读角色或 403 隐藏全部邀请写按钮并呈现权限边界，满额（teamcap）禁用新增邀请且完整保留原待处理邀请（A2-INVITE-SEAT-RETRY-DOT5）；2) 原生 <dialog> 邀请弹窗（showModal + aria-labelledby，零冗余 role/aria-modal）校验邮箱、按 @platform/core canAssignRole 限制可授予角色（不含 OWNER）、提示 7 天有效期，B-008 未接通或 mailSent:false 时诚实显示邮件未发送并提供无障碍复制按钮；3) /invite/[token] 覆盖 valid -> POST /api/invites/[token]/accept -> memberok、expired、email_mismatch、already_member、seat_full 五态及 404/503 容错；全量遵守 Tokens v2、min-h-11、UUID 脱敏与 zh-CN/en 双语对称。",
       "attempts": 0,
@@ -36371,6 +36393,28 @@
       "title": "商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "ADM-QUOTE-EDITOR-STORED-LIST": {
+      "accept": "Stored quotes are listed on /quotes/editor and a new quote can be saved and sent there",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:02:08.502Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-EDITOR-STORED-LIST",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:02:08.812Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The quote editor page lists and sends stored quotes",
+      "updated_at": "2026-12-24T21:02:08.812Z"
+    },
     "ADM-QUOTE-LINK-LANGUAGE-REAL": {
       "accept": "A quote sent in a language the live site does not publish returns a link that opens with the right total; a published language keeps its prefix",
       "attempts": 0,
@@ -38764,6 +38808,28 @@
       "status_reason": "主线已合入交付（commit d927acf3a）",
       "title": "商户后台 /wallet/billing 钱包账单明细、发票历史与样票核对工作台（UI-DK-17 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-BILLING-REAL": {
+      "accept": "Billing shows the workspace ledger in its currency and no example task is offered as real",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:02:12.968Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-BILLING-REAL",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:02:13.300Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet billing shows the real ledger and budget pages stay honest",
+      "updated_at": "2026-12-24T21:02:13.300Z"
     },
     "ADM-WALLET-BUDGET-INVOICE": {
       "accept": "在独占路径 apps/admin/src/app/wallet/budget-invoice/** 与独立锁测 apps/admin/tests/adm-wallet-budget-invoice.test.ts 内交付 /wallet/budget-invoice 专页工作台（UI-OV-06b，含 1440 桌面居中弹窗与 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构无损 BigInt 领域模型 wallet-budget-invoice-model.ts、原生 <dialog> 双形态容器 wallet-budget-invoice-overlay.tsx、交互工作台 wallet-budget-invoice-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 月度消耗预算上限、低余额阈值与告警比例（10%–100%）全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 币种小数位语义），零余额与低余额预警同时联动界面横幅、Toast 即时提示与站内信通知列表；3) 自动充值阈值支持触发余额下限、单次自动补足金额（必须 > 0）与月度自动充值熔断上限（必须 >= 单次补足额）校验；严守支付机构未接入诚实守卫：当 pspConnected === false 时严格禁用自动充值开关与保存按钮并清晰说明“支付机构未接入”，但月度预算表单与税务开票抬头表单依然正常开放可编辑保存；4) 企业税务开票抬头支持法定名称、税号/注册编号、注册地址与收票邮箱格式校验及保存回执，版本化按量计费价目表采用无损 micros 单价格式化清晰列出当前生效版本与提前至少 30 天通知的即将生效版本（含生效日期、单价与计费单位明细）；5) 严格区分加载骨架屏、真实空价目表态、500 错误可重试态、404/501 接口未接入诚实态及 viewer/403 只读权限门禁，遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 ux-hygiene-guard。",
@@ -68340,6 +68406,28 @@
       "status_reason": "主线已合入交付（commit 3389ce49c）",
       "title": "锁定跨闰月浏览日表的缺日、真零与三十日滚出",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "G1-VISITOR-COUNT-REAL": {
+      "accept": "Two browsers on one page count as two visitors and one browser on two pages as one; only hashes are stored.",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:02:17.498Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-VISITOR-COUNT-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:02:17.826Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Visitor counts count browsers, not pages",
+      "updated_at": "2026-12-24T21:02:17.826Z"
     },
     "G1-VISITS-DIGEST-RPC-DOT5": {
       "accept": "通过本地买家站点和后台真实请求：有效浏览和社媒来源记入本租户，合成爬虫样本不给访客增加计数，第二租户互不干扰，七日窗口按指定时间滚动；证明无外部分析调用与访客跟踪 Cookie。",
