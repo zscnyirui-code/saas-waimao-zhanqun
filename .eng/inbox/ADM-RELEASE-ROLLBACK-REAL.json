@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RELEASE-ROLLBACK-REAL",
+      "title": "Rolling back a release changes the public site, and console publishing keeps redirects",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "#122 rollback serves the earlier version publicly; #123 releases pages load and fit 390 px"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-RELEASE-ROLLBACK-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-RELEASE-ROLLBACK-REAL",
+      "title": "Rolling back a release changes the public site, and console publishing keeps redirects",
+      "summary": "Rollback writes the storefront; console publish writes the manifest"
+    }
+  ]
+}

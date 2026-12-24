@@ -8,6 +8,7 @@ import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
+import { pagesOfSpec } from '@/server/brand-publish'
 import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
@@ -239,7 +240,45 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   }
 }
 
+/** The earlier release's pages, assembled for the storefront before the rollback transaction opens. */
+async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
+  const target = resolveEffectiveStorefrontPublishTarget()
+  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+  const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
+      `SELECT r.site_id,
+              (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
+              v.spec
+         FROM site_release r
+         JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
+      [targetReleaseId],
+    )
+    return res.rows[0]
+  })
+  // unknown or never-published targets are refused by the checks in the rollback transaction
+  if (!row) return null
+  const { locale, docs } = pagesOfSpec(row.spec, row.home_id)
+  const assembled = await assembleMerchantSiteSpecFromDb({
+    db,
+    session,
+    siteId: row.site_id,
+    activeLocale: locale,
+    storefrontTarget: target,
+    publishedDocs: docs,
+  })
+  const repos = createPgDatabaseRepositories(db)
+  const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
+  return { target, repos, assembled, confirmedFacts }
+}
+
 export async function rollbackSiteRelease(db: Db, session: AdminSession, targetReleaseId: string): Promise<ExplicitPublishOutcome> {
+  const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
+  )
+  if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
+  const files = await prepareRollbackFiles(db, session, targetReleaseId)
+
   const txOutcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
@@ -290,12 +329,13 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')
 
-    const storagePrefix = `releases/${session.tenantId}/rollback-${randomUUID()}/`
+    const candidateId = randomUUID()
+    const storagePrefix = `releases/${session.tenantId}/${candidateId}/`
     const newRelRes = await tx.query<{ id: string }>(
-      `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, rollback_of_id, published_by)
-       VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'BUILDING', $3, $4::uuid, app_user_id())
+      `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, rollback_of_id, published_by)
+       VALUES ($5::uuid, app_tenant_id(), $1::uuid, $2::uuid, 'BUILDING', $3, $4::uuid, app_user_id())
        RETURNING id`,
-      [target.site_id, newSpecId, storagePrefix, target.id],
+      [target.site_id, newSpecId, storagePrefix, target.id, candidateId],
     )
     const newReleaseId = newRelRes.rows[0]?.id
     if (!newReleaseId) throw new AppError('conflict', 'failed to create rollback release candidate')
@@ -333,6 +373,9 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     const rowRes = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [newReleaseId])
     const row = rowRes.rows[0]
     if (!row) throw new AppError('not_found', 'rolled back release not found')
+    // last step of the transaction: if the files or the route cannot be written, the rollback is not recorded
+    if (!files) throw new AppError('not_found', 'target release specification not found')
+    await compileAndCutoverStorefrontRelease({ ...files, session, releaseId: newReleaseId })
     return { ok: true as const, release: toReleaseRowView(row) }
   })
 
