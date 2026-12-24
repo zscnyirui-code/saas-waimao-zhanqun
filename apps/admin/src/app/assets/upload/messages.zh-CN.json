@@ -1,4 +1,6 @@
 {
+  "uploadNotAvailable": "本页的分组上传尚未接通，分组也不会保存；视频和超过 20 MB 的文件目前无法入库。",
+  "openDirectUpload": "前往直传页上传",
   "pageTitle": "素材上传、去重与分组工作台",
   "pageSubtitle": "支持直传进度监控、内容指纹自动去重与一键复用、单条失败重试、文件夹归类管理及素材来源核验。",
   "workspaceRefLabel": "工作区短码",
@@ -40,7 +42,7 @@
     "uncategorizedOption": "未归类根目录",
     "provenanceLabel": "默认来源标记",
     "dropzoneTitle": "拖入图片、证书扫描件或视频，或点击选择文件",
-    "dropzoneHint": "支持 JPG / PNG / WebP / PDF / MP4，单文件上限 50 MB；上传时自动剥离照片定位隐私元数据。",
+    "dropzoneHint": "支持 JPG / PNG / WebP / PDF / MP4，单文件上限 50 MB；系统不会清除照片定位等元数据，请在上传前自行去除。",
     "dropzoneInputAria": "选择待传素材文件"
   },
   "queue": {
