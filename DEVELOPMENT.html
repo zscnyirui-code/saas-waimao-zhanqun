@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot2：Real KYB detail and server decision receipt（TRACK3-OPS-KYB-REAL-REVIEW）</h3>
+      <p>Production review loads the redacted DB case, maps actual API ID/status/version, submits versioned server decisions and recognizes effective vs pending review; never invents a receipt for failed writes. Existing local preview isolated from hosted mode.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Read persisted wallet auto-top-up settings（TRACK2-130-AUTOTOPUP-READBACK）</h3>
+      <p>Share canonical tenant-scoped wallet auto-top-up state in the aggregate and dedicated endpoints; no fabricated default amounts or unconfirmed save. Newly locked regression covers A/B readback and unopened tenant.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · gemini：F6 内容中心买家站点真实地址与社媒链接修复及 F8 素材包完整追踪链接与自动发布（TRACK4-F6-F8-REAL-FLOW-FIXES）</h3>
       <p>修复 F6-01/F6-06 默认语种文章在买家站点的 canonical 路径（/resources/&lt;slug&gt; 对齐编译器 localizedRoute，消除 /en/resources/&lt;slug&gt; 404）、按站点已启用语种渲染语言选项、默认预选首条可用依据、在拆解的 LinkedIn/Facebook/X 社媒草稿中写入完整买家站点链接，以及 F8-02 完整买家站点 UTM 链接、创建活动自动尝试发布上线（前置未就绪时诚实保留草稿并提示）与表单错误横幅提示。</p>
     </article>
