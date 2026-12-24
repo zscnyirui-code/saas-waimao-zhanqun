@@ -1,8 +1,11 @@
 // Shared guard for the automation-control and enforcement writes: same-origin JSON, staff session, writer role.
-import { AppError } from '@platform/core'
+import { AppError, isAppError } from '@platform/core'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
 
 export const OPS_WRITER_ROLES: ReadonlySet<string> = new Set(['PLATFORM_ADMIN', 'OPERATIONS'])
+
+/** A narrower resume was asked for while a platform-wide or industry pause is on. */
+export const PLATFORM_PAUSE_FIRST = 'platform_pause_first'
 
 export type OpsWriteContext = Exclude<Awaited<ReturnType<typeof requireOpsJsonMutation>>, Response>
 
@@ -13,6 +16,7 @@ export async function handleOpsWrite(request: Request, reason: string, run: (ctx
     if (!OPS_WRITER_ROLES.has(auth.staff.staffRole)) return opsJsonFailure('forbidden')
     return opsJsonOk({ ok: true, ...(await run(auth)) })
   } catch (error) {
+    if (isAppError(error) && error.message === PLATFORM_PAUSE_FIRST) return opsJsonFailure('conflict', 409, { reason: PLATFORM_PAUSE_FIRST })
     return mapOpsRouteError(error)
   }
 }

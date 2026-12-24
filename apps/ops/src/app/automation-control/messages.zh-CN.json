@@ -140,6 +140,7 @@
     "resumedSlotsColLabel": "有效排期余量（已撤单 0 复活）",
     "initiatorColLabel": "发起操作员",
     "openCancelButton": "取消延时恢复排程",
+    "stillPausedLabel": "仍处于暂停（另有暂停在生效）",
     "evaluateDueButton": "核验到期执行状态",
     "cancelDialogTitle": "取消待生效的延时恢复排程",
     "cancelDialogDescription": "取消后该排程状态将永久变为已取消，即使到达原定时间也绝不会执行自动化恢复。",
@@ -177,6 +178,7 @@
     "EFFECTIVE_TIME_NOT_REACHED": "当前尚未到达计划生效时刻，排程继续保持延时倒计时待生效状态。",
     "POST_REVIEW_NOT_APPLICABLE": "仅到期已执行且处于待事后复查状态的记录可执行事后复查。",
     "SELF_REVIEW_FORBIDDEN": "发起人自审拦截：禁止对本人发起的延时恢复执行事后复查。",
+    "PLATFORM_PAUSE_FIRST": "全平台或行业暂停仍在生效，无法单独恢复其中一部分。请先恢复平台级暂停。",
     "WRITE_REQUEST_FAILED": "控制指令提交失败，本地台账保持原状未变更，请稍后重试。"
   },
   "liveAnnouncer": {

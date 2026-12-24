@@ -2,7 +2,7 @@
 // app_automation_paused_by() reads; every command is also a staff_action, whose triggers write the audit log.
 import { AppError } from '@platform/core'
 import { AUTOMATION_INDUSTRY_CODES, type AutomationIndustryCode, toShortEntityRef } from '@/app/automation-control/automation-control-model'
-import { findByRef, type OpsWriteContext, textField } from '@/server/ops-write'
+import { findByRef, type OpsWriteContext, PLATFORM_PAUSE_FIRST, textField } from '@/server/ops-write'
 import type { Tx } from '../../../../packages/db/src/client.ts'
 
 /** Console industry code to the industry pack codes tenants really carry. */
@@ -29,13 +29,41 @@ function idempotencyKey(body: Readonly<Record<string, unknown>>): string {
   return key
 }
 
-/** True when this staff member already sent this command; the key cannot be reused for another one. */
-async function isReplay(tx: Tx, key: string, staffId: string, actionType: string, reason: string): Promise<boolean> {
+/** True when this staff member already sent exactly this command; the key cannot be reused for another one. */
+async function isReplay(tx: Tx, key: string, staffId: string, actionType: string, reason: string, params: string): Promise<boolean> {
   const { rows } = await tx.query<{ same: boolean }>(
-    `SELECT (staff_id = $2::uuid AND action_type = $3 AND reason = $4) AS same FROM staff_action WHERE idempotency_key = $1`,
-    [key, staffId, actionType, reason],
+    `SELECT (staff_id = $2::uuid AND action_type = $3 AND reason = $4 AND params = $5::jsonb) AS same
+       FROM staff_action WHERE idempotency_key = $1`,
+    [key, staffId, actionType, reason, params],
   )
   if (rows[0] && !rows[0].same) throw new AppError('conflict', 'idempotencyKey already used')
+  return rows.length > 0
+}
+
+/** Pause, resume request and resume execution take turns, so none of them works from a stale picture. */
+async function serialise(tx: Tx): Promise<void> {
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtext('ops-automation'))`)
+}
+
+/** A new pause withdraws every pending resume that names a tenant it covers (`null`: the whole platform). */
+async function cancelResumesLifting(tx: Tx, covered: readonly string[] | null, staffId: string, reason: string): Promise<void> {
+  const refs = covered?.map(tenantRef) ?? null
+  await tx.query(
+    `UPDATE staff_action SET status = 'REVOKED', revoked_by = $1::uuid, revoke_reason = $2
+      WHERE action_type = 'AUTOMATION_RESUME' AND status = 'PENDING_REVIEW'
+        AND ($3::text[] IS NULL OR params -> 'tenantRefs' ?| $3::text[])`,
+    [staffId, `Cancelled by a newer pause: ${reason}`.slice(0, 2000), refs],
+  )
+}
+
+/** Platform-wide or industry pauses still on, which a narrower resume cannot make an exception to. */
+async function broaderPauseOn(tx: Tx, scope: string, packs: readonly string[]): Promise<boolean> {
+  if (scope === 'PLATFORM') return false
+  const { rows } = await tx.query(
+    `SELECT 1 FROM platform_automation_switch
+      WHERE resumed_at IS NULL AND (scope_type = 'ALL' OR ($1 = 'TENANT' AND scope_type = 'INDUSTRY' AND scope_key = ANY($2::text[])))`,
+    [scope, packs],
+  )
   return rows.length > 0
 }
 
@@ -49,12 +77,17 @@ export async function pauseAutomation({ staff, db, body }: OpsWriteContext) {
   if (scope === 'INDUSTRY' && !packs) throw new AppError('invalid_input', 'Unknown industry')
 
   return db.asPlatform({ staffId: staff.staffId, reason: 'ops automation pause' }, async (tx) => {
-    const tenantId = scope === 'TENANT' ? findByRef(await tenantRows(tx), target, tenantRef).id : null
-    if (!(await isReplay(tx, key, staff.staffId, 'AUTOMATION_PAUSE', reason))) {
+    await serialise(tx)
+    const tenants = await tenantRows(tx)
+    const tenantId = scope === 'TENANT' ? findByRef(tenants, target, tenantRef).id : null
+    const params = JSON.stringify({ scope, targetIdentifier: scope === 'PLATFORM' ? 'PLATFORM_ALL' : target })
+    if (!(await isReplay(tx, key, staff.staffId, 'AUTOMATION_PAUSE', reason, params))) {
+      const covered = tenantId ? [tenantId] : packs ? tenants.filter((t) => packs.includes(t.industry_pack ?? '')).map((t) => t.id) : null
+      await cancelResumesLifting(tx, covered, staff.staffId, reason)
       await tx.query(
         `INSERT INTO staff_action (staff_id, tenant_id, action_type, reason, params, idempotency_key)
          VALUES ($1::uuid, $2::uuid, 'AUTOMATION_PAUSE', $3, $4::jsonb, $5)`,
-        [staff.staffId, tenantId, reason, JSON.stringify({ scope, targetIdentifier: scope === 'PLATFORM' ? 'PLATFORM_ALL' : target }), key],
+        [staff.staffId, tenantId, reason, params, key],
       )
       if (scope === 'TENANT') {
         await tx.query(
@@ -90,12 +123,23 @@ export async function scheduleResume({ staff, db, body }: OpsWriteContext) {
   if (!Number.isFinite(effectiveAtMs)) throw new AppError('invalid_input', 'Invalid effectiveAt')
 
   return db.asPlatform({ staffId: staff.staffId, reason: 'ops automation resume request' }, async (tx) => {
-    if (await isReplay(tx, key, staff.staffId, 'AUTOMATION_RESUME', reason)) return {}
+    await serialise(tx)
+    const params = JSON.stringify({ scope, targetIdentifier: target, tenantRefs: refs })
+    if (await isReplay(tx, key, staff.staffId, 'AUTOMATION_RESUME', reason, params)) return {}
     if (effectiveAtMs <= Date.now()) throw new AppError('invalid_input', 'effectiveAt must be in the future')
     const tenants = await tenantRows(tx)
     const chosen = refs.map((ref) => findByRef(tenants, ref, tenantRef))
     if (chosen.some((tenant) => tenant.site_status === 'FROZEN')) throw new AppError('conflict', 'A frozen tenant cannot be resumed')
-    const params = JSON.stringify({ scope, targetIdentifier: target, tenantRefs: refs })
+    // Only a resume aimed at one tenant may lift that tenant's own pause, so it must name exactly that tenant
+    if (scope === 'TENANT' && (refs.length !== 1 || refs[0] !== target)) throw new AppError('invalid_input', 'Tenant resume names one tenant')
+    if (
+      await broaderPauseOn(
+        tx,
+        scope,
+        chosen.flatMap((t) => t.industry_pack ?? []),
+      )
+    )
+      throw new AppError('conflict', PLATFORM_PAUSE_FIRST)
     if (params.length > 7900) throw new AppError('invalid_input', 'Too many tenants for one resume')
     await tx.query(
       `INSERT INTO staff_action (staff_id, action_type, reason, params, review_mode, effective_at, idempotency_key)
@@ -115,9 +159,10 @@ async function lockResume(tx: Tx, ref: string) {
     status: string
     reviewed_by: string | null
     due: boolean
+    scope: string
     tenant_refs: string[] | null
   }>(
-    `SELECT id::text, staff_id::text, status, reviewed_by::text, clock_timestamp() >= effective_at AS due, params -> 'tenantRefs' AS tenant_refs
+    `SELECT id::text, staff_id::text, status, reviewed_by::text, clock_timestamp() >= effective_at AS due, params ->> 'scope' AS scope, params -> 'tenantRefs' AS tenant_refs
        FROM staff_action WHERE id = $1::uuid FOR UPDATE`,
     [id],
   )
@@ -127,12 +172,14 @@ async function lockResume(tx: Tx, ref: string) {
 }
 
 /**
- * Lift platform pauses for the chosen tenants only. A platform-wide or industry switch is closed and everyone
- * else it covered gets a tenant-level platform pause. Pauses pressed after the request, frozen tenants,
- * feature switches and the merchants' own pauses stay as they are.
+ * Lift the pauses the request was about. A platform resume closes the platform-wide and industry switches and an
+ * industry resume its industry switches; everyone they covered and who was not chosen gets a tenant-level pause.
+ * A pause staff put on one tenant is lifted only by a resume of that tenant. Pauses pressed after the request,
+ * frozen tenants, feature switches and the merchants' own pauses stay as they are.
  */
 export async function executeResume({ staff, db }: OpsWriteContext, ref: string) {
   return db.asPlatform({ staffId: staff.staffId, reason: 'ops automation resume execution' }, async (tx) => {
+    await serialise(tx)
     const action = await lockResume(tx, ref)
     if (action.status !== 'PENDING_REVIEW' || !action.due) throw new AppError('conflict', 'Resume is not due or no longer pending')
     const tenants = await tenantRows(tx)
@@ -140,15 +187,17 @@ export async function executeResume({ staff, db }: OpsWriteContext, ref: string)
     const chosen = tenants.filter((t) => refs.has(tenantRef(t.id)) && t.site_status !== 'FROZEN')
     const chosenIds = chosen.map((t) => t.id)
     const chosenPacks = chosen.flatMap((t) => (t.industry_pack ? [t.industry_pack] : []))
+    if (await broaderPauseOn(tx, action.scope, chosenPacks)) throw new AppError('conflict', PLATFORM_PAUSE_FIRST)
     await tx.query(`UPDATE staff_action SET status = 'EFFECTIVE' WHERE id = $1::uuid`, [action.id])
     if (chosen.length === 0) return {}
 
     const older = `paused_at <= (SELECT requested_at FROM staff_action WHERE id = $1::uuid)`
     const switches = await tx.query<{ id: string; scope_type: string; scope_key: string; reason: string }>(
       `SELECT id::text, scope_type, scope_key, reason FROM platform_automation_switch
-        WHERE resumed_at IS NULL AND ${older} AND (scope_type = 'ALL' OR (scope_type = 'INDUSTRY' AND scope_key = ANY($2::text[])))
+        WHERE resumed_at IS NULL AND ${older} AND $3 <> 'TENANT'
+          AND (($3 = 'PLATFORM' AND scope_type = 'ALL') OR (scope_type = 'INDUSTRY' AND scope_key = ANY($2::text[])))
         FOR UPDATE`,
-      [action.id, chosenPacks],
+      [action.id, chosenPacks, action.scope],
     )
     for (const s of switches.rows) {
       await tx.query(
@@ -162,8 +211,11 @@ export async function executeResume({ staff, db }: OpsWriteContext, ref: string)
     }
     await tx.query(
       `UPDATE automation_switch SET resumed_at = now(), resumed_by = $2::uuid
-        WHERE resumed_at IS NULL AND ${older} AND paused_by_type = 'PLATFORM' AND scope = 'ALL' AND tenant_id = ANY($3::uuid[])`,
-      [action.id, staff.staffId, chosenIds],
+        WHERE resumed_at IS NULL AND ${older} AND paused_by_type = 'PLATFORM' AND scope = 'ALL' AND tenant_id = ANY($3::uuid[])
+          AND ($4 = 'TENANT' OR NOT EXISTS (
+                SELECT 1 FROM staff_action p WHERE p.action_type = 'AUTOMATION_PAUSE' AND p.tenant_id = automation_switch.tenant_id
+                   AND p.requested_at >= automation_switch.paused_at))`,
+      [action.id, staff.staffId, chosenIds, action.scope],
     )
     return {}
   })

@@ -64,6 +64,7 @@ export async function GET(): Promise<Response> {
           LIMIT 100`,
       )
 
+      const pausedIds = new Set(tenantsRes.rows.filter((t) => t.is_paused).map((t) => t.tenant_id))
       const tenantIdByRef = new Map(tenantsRes.rows.map((t) => [toShortEntityRef(t.tenant_id, 'TNT'), t.tenant_id]))
 
       return {
@@ -113,6 +114,8 @@ export async function GET(): Promise<Response> {
                     ? 'post_reviewed'
                     : 'executed_pending_post_review',
             eligibleTenantIds: (a.tenant_refs ?? []).flatMap((ref) => tenantIdByRef.get(ref) ?? []),
+            stillPausedTenantIds:
+              a.status === 'EFFECTIVE' ? (a.tenant_refs ?? []).flatMap((ref) => tenantIdByRef.get(ref) ?? []).filter((id) => pausedIds.has(id)) : [],
             reason: a.reason,
             initiatorStaffId: a.staff_id,
             createdAt: toIso(a.requested_at),

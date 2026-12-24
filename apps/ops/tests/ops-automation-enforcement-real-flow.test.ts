@@ -339,7 +339,7 @@ describe('/automation-control: delayed resume', () => {
 
     const reason = 'Channel is stable again'
     const effectiveAt = Date.now() + 2_500
-    const body = resumeBody([A, B], effectiveAt, reason)
+    const body = resumeBody([A, B, D], effectiveAt, reason)
     expect((await post('resume', OPERATOR, body)).status).toBe(200)
     expect((await post('resume', OPERATOR, body)).status).toBe(200)
 
@@ -347,7 +347,7 @@ describe('/automation-control: delayed resume', () => {
     const scheduled = await mine()
     expect(scheduled).toHaveLength(1)
     expect(scheduled[0]).toMatchObject({ status: 'delayed_pending', reason, effectiveAtMs: effectiveAt })
-    expect([...(scheduled[0]?.eligibleTenantRefs ?? [])].sort()).toEqual([automationRef(A, 'TNT'), automationRef(B, 'TNT')].sort())
+    expect([...(scheduled[0]?.eligibleTenantRefs ?? [])].sort()).toEqual([A, B, D].map((t) => automationRef(t, 'TNT')).sort())
     const ref = must(scheduled[0], 'scheduled resume').actionRef
 
     expect((await post('execute', OPERATOR, {}, ref)).status).toBe(409)
@@ -357,6 +357,7 @@ describe('/automation-control: delayed resume', () => {
     await untilPast(effectiveAt)
     expect((await post('execute', OPERATOR, {}, ref)).status).toBe(200)
     expect(await pausedBy(A)).toBeNull()
+    expect(await pausedBy(D)).toBeNull()
     expect(await pausedBy(B)).toBe('TENANT') // the merchant's own pause is not ours to lift
     expect(await pausedBy(C)).toBe('PLATFORM') // frozen tenant was never part of the resume
     expect((await mine())[0]?.status).toBe('executed_pending_post_review')
@@ -375,7 +376,7 @@ describe('/automation-control: delayed resume', () => {
   it('a cancelled resume never takes effect', async () => {
     await post('pause', OPERATOR, pauseBody('PLATFORM', 'PLATFORM_ALL', 'Upstream maintenance window'))
     const effectiveAt = Date.now() + 2_000
-    const body = resumeBody([A], effectiveAt, 'Planned resume to be cancelled')
+    const body = resumeBody([A, B, D], effectiveAt, 'Planned resume to be cancelled')
     expect((await post('resume', OPERATOR, body)).status).toBe(200)
     const mine = async () => (await automation()).delayedResumes.find((r) => r.idempotencyKey === body.idempotencyKey)
     const ref = must(await mine(), 'scheduled resume').actionRef
@@ -395,7 +396,7 @@ describe('/automation-control: delayed resume', () => {
   it('refuses a past time, a frozen tenant and an unknown resume', async () => {
     await post('pause', OPERATOR, pauseBody('PLATFORM', 'PLATFORM_ALL', 'Upstream maintenance window'))
     const before = await writeCounts()
-    expect((await post('resume', OPERATOR, resumeBody([A], Date.now() - 1_000, 'Time already passed'))).status).toBe(400)
+    expect((await post('resume', OPERATOR, resumeBody([A, B, D], Date.now() - 1_000, 'Time already passed'))).status).toBe(400)
     expect((await post('resume', OPERATOR, resumeBody([A, C], Date.now() + 60_000, 'Includes a frozen tenant'))).status).toBe(409)
     expect((await post('cancel', OPERATOR, { actionRef: 'RES-222222', cancelReason: 'No such resume' }, 'RES-222222')).status).toBe(404)
     expect(await writeCounts()).toEqual(before)

@@ -79,14 +79,15 @@ export function AutomationPausePanel({
   const reasonTextareaRef = useRef<HTMLTextAreaElement>(null)
   const idemInputRef = useRef<HTMLInputElement>(null)
 
-  // On the live page every visit needs its own key; a repeated key is treated by the server as the same pause
+  // On the live page a key stands for one command: a new one per visit and whenever scope, target or reason changes
   const isLive = Boolean(reloadAfterWrite)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependencies are what rotates the key
   useEffect(() => {
     if (!isLive) return
     const key = `idem-pause-${crypto.randomUUID().replaceAll('-', '')}`
     idemValueRef.current = key
     setPauseIdempotencyKey(key)
-  }, [isLive])
+  }, [isLive, pauseScope, pauseTargetKey, pauseReason])
 
   const filteredTenants = filterTenantsForDisplay(snapshot.tenants, filters)
   const previewPartition = partitionTenantsForScope(snapshot, pauseScope, pauseTargetKey)

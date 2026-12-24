@@ -40,6 +40,11 @@ export interface AutomationResumePanelProps {
   readonly reloadAfterWrite?: () => Promise<void>
 }
 
+async function writeFailureCode(resp: Response): Promise<AutomationValidationErrorCode> {
+  const body = (await resp.json().catch(() => null)) as { reason?: unknown } | null
+  return body?.reason === 'platform_pause_first' ? 'PLATFORM_PAUSE_FIRST' : 'WRITE_REQUEST_FAILED'
+}
+
 export function AutomationResumePanel({
   copy,
   snapshot,
@@ -112,11 +117,17 @@ export function AutomationResumePanel({
   const postReviewNoteTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   const isLive = Boolean(reloadAfterWrite)
+  // A key stands for one command: a new one whenever anything about the request changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependencies are what rotates the key
   useEffect(() => {
     if (!isLive) return
     const key = `idem-resume-${crypto.randomUUID().replaceAll('-', '')}`
     resumeIdemValueRef.current = key
     setResumeIdempotencyKey(key)
+  }, [isLive, resumeScope, resumeTargetKey, resumeReason, effectiveAtInput, unselectedEligibleKeys])
+
+  useEffect(() => {
+    if (!isLive) return
     const inHalfAnHour = formatMalaysiaInputValue(Date.now() + 30 * 60_000)
     effectiveAtValueRef.current = inHalfAnHour
     setEffectiveAtInput(inHalfAnHour)
@@ -189,7 +200,7 @@ export function AutomationResumePanel({
         })
         if (!resp.ok) {
           setConfirmResumeOpen(false)
-          setResumeError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+          setResumeError({ errorCode: await writeFailureCode(resp), field: 'role' })
           return
         }
       }
@@ -283,7 +294,7 @@ export function AutomationResumePanel({
           body: '{}',
         })
         if (!resp.ok) {
-          setQueueErrorNotice('WRITE_REQUEST_FAILED')
+          setQueueErrorNotice(await writeFailureCode(resp))
           return
         }
       } catch {
@@ -765,6 +776,11 @@ export function AutomationResumePanel({
                         </button>
                       </div>
                     ) : null
+                  ) : null}
+                  {record.stillPausedTenantRefs?.length ? (
+                    <p data-resume-still-paused="" className="text-xs text-warn [overflow-wrap:anywhere]">
+                      {copy.resume.stillPausedLabel}: {record.stillPausedTenantRefs.join(', ')}
+                    </p>
                   ) : null}
                 </article>
               )
