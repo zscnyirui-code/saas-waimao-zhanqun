@@ -109,7 +109,7 @@ export const HOME_STAT_DESCRIPTORS: readonly SevenDayStatDescriptor[] = [
     key: 'conversionRate',
     icon: 'analytics',
     format: 'percent',
-    fallbackEndpoint: '/api/analytics/conversion-summary?window=7d',
+    fallbackEndpoint: '/api/analytics/conversion-summary?window=7d&coverage=complete',
   },
   {
     key: 'quotesSent',
