@@ -14,6 +14,7 @@ import {
   SESSION_TTL_SEC,
   startEmailLogin,
 } from '@/server/auth'
+import { inviteTokenFromPath } from '@/server/invite-join'
 import { cookieSecure } from '@/server/profile'
 import { checkPreLockedChallenge, recordFailedChallengeAttempt, resetChallengeAttempts, sanitizeLoginNextPath } from './login-guard-model'
 import type { LoginState } from './state'
@@ -68,7 +69,11 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
 
   const requestHeaders = await headers()
   const ip = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
-  const result = await completeEmailLogin(challengeId, code, { userAgent: requestHeaders.get('user-agent'), ip: isIP(ip) ? ip : null })
+  const result = await completeEmailLogin(challengeId, code, {
+    userAgent: requestHeaders.get('user-agent'),
+    ip: isIP(ip) ? ip : null,
+    inviteToken: inviteTokenFromPath(safeNext),
+  })
   if (!result) {
     const tracked = recordFailedChallengeAttempt({
       challengeId,
