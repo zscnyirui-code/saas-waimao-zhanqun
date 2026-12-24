@@ -583,6 +583,8 @@ export interface AssembledMerchantSitePayload {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
+  /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
+  readonly redirectMap?: Readonly<Record<string, string>>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1826,6 +1828,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           })
         : pageRes.rows
       ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
+      redirects: (
+        await tx.query<{ from_path: string; to_path: string }>(`SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`, [
+          session.tenantId,
+          siteId,
+        ])
+      ).rows,
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,
@@ -2305,6 +2313,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
   const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
 
+  // /seo title template and fallback description, per language; empty ones keep the built-in wording
+  const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
+  const brandFor = (l: SiteLocale): string => (l.startsWith('zh') ? brandZh : brandEn)
+  const titleTemplateFor = (l: SiteLocale): string => {
+    const saved = savedSeo?.titleTemplate?.[l]?.trim()
+    const template = saved?.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s')
+    return template?.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
+  }
+
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -2336,9 +2353,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
     },
     seo: {
-      titleTemplate: buildLocalizedMap(locales, (l) => `%s · ${l.startsWith('zh') ? brandZh : brandEn}`),
-      defaultDescription: buildLocalizedMap(locales, (l) =>
-        l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`,
+      titleTemplate: buildLocalizedMap(locales, titleTemplateFor),
+      defaultDescription: buildLocalizedMap(
+        locales,
+        (l) =>
+          savedSeo?.defaultDescription?.[l]?.trim() ||
+          (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
       ),
     },
     analytics: {},
@@ -2707,6 +2727,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     assets,
     binaryFiles,
     buyerPages,
+    redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
   }
 }
 
@@ -2778,7 +2799,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
     releaseId,
     trustLevel: assembled.trustLevel,
     servingState: assembled.servingState,
-    redirectMap: {},
+    redirectMap: assembled.redirectMap ?? {},
     files: releaseFiles,
   })
 
