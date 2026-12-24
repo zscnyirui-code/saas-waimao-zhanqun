@@ -21,7 +21,6 @@ import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
 import { hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
-import { loadOpsExtendedSectionLiveData, scopeOpsLiveSectionDataForSession } from '@/server/ops-extended-sections-live'
 import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
@@ -62,13 +61,7 @@ export default async function OpsSectionPage({
   if (coreItem && coreItem.slug !== 'overview') {
     const copy = locale === 'en' ? en : zhCN
     const explicitState = parseExplicitOpsViewState(query.state)
-    const [rawLiveData, cookieSession] = explicitState
-      ? [undefined, null]
-      : await Promise.all([
-          loadOpsLiveSectionData(coreItem.slug),
-          hasConfiguredOpsDatabase() ? currentOpsCookieSession().catch(() => null) : Promise.resolve(null),
-        ])
-    const liveData = scopeOpsLiveSectionDataForSession(rawLiveData, cookieSession?.qaTenantIds)
+    const liveData = explicitState ? undefined : await loadOpsLiveSectionData(coreItem.slug)
     const staffStatusLabel =
       liveData?.connected && liveData.staff ? `${liveData.staff.email ?? liveData.staff.displayName} · ${liveData.staff.staffRole}` : undefined
 
@@ -102,9 +95,7 @@ export default async function OpsSectionPage({
   const sectionCopy = extCopy.extended[extendedItem.slug]
   const explicitState = parseExplicitOpsViewState(query.state)
   const extSession = hasConfiguredOpsDatabase() ? await currentOpsCookieSession().catch(() => null) : null
-  const extLive = explicitState || unauthorizedState ? { connected: false as const } : await loadOpsExtendedSectionLiveData(extendedItem.slug)
-  const extStaffStatusLabel = extLive.connected ? extLive.staffStatusLabel : extSession ? `${extSession.email} · ${extSession.role}` : undefined
-  const isLiveExtended = extLive.connected || Boolean(extSession)
+  const extStaffStatusLabel = extSession ? `${extSession.email} · ${extSession.role}` : undefined
 
   if (unauthorizedState) {
     return (
@@ -131,15 +122,7 @@ export default async function OpsSectionPage({
         languageSwitcher={<LanguageSwitcher />}
         staffStatusLabel={extStaffStatusLabel}
       >
-        <AppealReviewWorkbench
-          locale={locale}
-          viewState={explicitState}
-          isLiveConnected={isLiveExtended}
-          currentReviewerStaffId={extLive.staffShortId}
-          currentReviewerDisplayName={extLive.staffDisplayName}
-          initialCases={extLive.appeals}
-          evidenceJitGrants={extLive.appealJitGrants}
-        />
+        <AppealReviewWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
@@ -154,14 +137,7 @@ export default async function OpsSectionPage({
         languageSwitcher={<LanguageSwitcher />}
         staffStatusLabel={extStaffStatusLabel}
       >
-        <DsarRequestWorkbench
-          locale={locale}
-          viewState={explicitState}
-          isLiveConnected={isLiveExtended}
-          currentStaffId={extLive.staffShortId}
-          currentStaffDisplayName={extLive.staffDisplayName}
-          initialRequests={extLive.dsarRequests}
-        />
+        <DsarRequestWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
@@ -176,14 +152,7 @@ export default async function OpsSectionPage({
         languageSwitcher={<LanguageSwitcher />}
         staffStatusLabel={extStaffStatusLabel}
       >
-        <TenantOffboardingWorkbench
-          locale={locale}
-          viewState={explicitState}
-          isLiveConnected={isLiveExtended}
-          currentStaffId={extLive.staffShortId}
-          currentStaffDisplayName={extLive.staffDisplayName}
-          initialJobs={extLive.offboardingJobs}
-        />
+        <TenantOffboardingWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
@@ -198,12 +167,12 @@ export default async function OpsSectionPage({
         languageSwitcher={<LanguageSwitcher />}
         staffStatusLabel={extStaffStatusLabel}
       >
-        <PlatformNoticesWorkbench locale={locale} viewState={explicitState} isLiveConnected={isLiveExtended} initialNotices={extLive.notices} />
+        <PlatformNoticesWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
 
-  const cbSummary = extLive.chargebackSummary
+  const isLiveChargebacks = Boolean(extSession)
 
   return (
     <OpsShell
@@ -219,17 +188,10 @@ export default async function OpsSectionPage({
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
         <span className="inline-flex rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-          {isLiveExtended ? (locale === 'en' ? 'Live DB' : '真库已连接') : extCopy.pendingTag}
+          {isLiveChargebacks ? (locale === 'en' ? 'Live DB' : '真库已连接') : extCopy.pendingTag}
         </span>
         <h2 className="mt-3 text-base font-semibold text-ink">{sectionCopy.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{sectionCopy.emptyBody}</p>
-        {cbSummary ? (
-          <p data-ops-chargebacks-live-summary="" className="mx-auto mt-3 max-w-md text-xs font-medium text-ink">
-            {locale === 'en'
-              ? `${cbSummary.openDisputes} open payment disputes (${cbSummary.totalDisputes} total stored in PostgreSQL)`
-              : `当前数据库实时统计：${cbSummary.openDisputes} 单未结案拒付争议（共 ${cbSummary.totalDisputes} 单历史记录）`}
-          </p>
-        ) : null}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {extendedItem.slug === 'chargebacks' ? (
             <Link

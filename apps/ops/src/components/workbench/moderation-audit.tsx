@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
@@ -483,7 +484,13 @@ export function KybWorkbench({
     return {
       id: row.ticketCode,
       cells: [
-        row.ticketCode,
+        <Link
+          key="case"
+          href={row.queueKind === 'high-risk-payout' ? '/chargeback-cases' : `/kyb/${row.id.slice(4)}`}
+          className="font-medium text-accent underline"
+        >
+          {row.ticketCode}
+        </Link>,
         safeEntity,
         isEn ? row.triggerLabelEn : row.triggerLabelZh,
         row.screeningLabel,

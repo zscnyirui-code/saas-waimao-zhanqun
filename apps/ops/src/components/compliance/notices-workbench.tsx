@@ -25,7 +25,6 @@ import zhCopy from './messages.zh-CN.json'
 export interface PlatformNoticesWorkbenchProps {
   readonly locale: string
   readonly viewState?: 'loading' | 'empty' | 'error' | null
-  readonly isLiveConnected?: boolean
   readonly initialNotices?: readonly PlatformNoticeRecord[]
   readonly nowProvider?: () => number
   readonly onRetryLoad?: () => void
@@ -43,15 +42,7 @@ const CATEGORY_BADGE_TONE: Record<PlatformNoticeCategory, BadgeTone> = {
   SECURITY_ADVISORY: 'warn',
 }
 
-export function PlatformNoticesWorkbench({
-  locale,
-  viewState,
-  isLiveConnected = false,
-  initialNotices,
-  nowProvider,
-  onRetryLoad,
-  onNoticeCreated,
-}: PlatformNoticesWorkbenchProps) {
+export function PlatformNoticesWorkbench({ locale, viewState, initialNotices, nowProvider, onRetryLoad, onNoticeCreated }: PlatformNoticesWorkbenchProps) {
   const isEn = locale === 'en'
   const copy = isEn ? enCopy : zhCopy
   const getNowMs = () => (nowProvider ? nowProvider() : Date.now())
@@ -175,9 +166,7 @@ export function PlatformNoticesWorkbench({
         data-ops-state="empty"
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
-        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-          {isLiveConnected ? (isEn ? 'Live DB' : '真库已连接') : copy.common.pendingTag}
-        </span>
+        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">{copy.common.pendingTag}</span>
         <h2 className="mt-3 text-base font-semibold text-ink">{copy.notices.tristate.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{copy.notices.tristate.emptyBody}</p>
         <div className="mt-5">

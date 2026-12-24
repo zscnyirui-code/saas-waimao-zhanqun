@@ -23,10 +23,9 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
     ...wb,
     common: {
       ...wb.common,
-      pendingBadge: isEn ? 'Live DB' : '真库已连接',
       pendingSubmitNotice: isEn
-        ? 'Form validation passed. Submit through the governance review endpoint to persist an immutable audit event.'
-        : '表单校验已通过；请通过治理审批接口提交以写入不可篡改审计事件。',
+        ? 'This form cannot save yet. Nothing was recorded, and no decision or access grant was issued.'
+        : '本表单暂时无法保存：没有记录任何内容，也没有发出任何放行或授权。',
     },
     overview: {
       ...wb.overview,
@@ -60,6 +59,8 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
     },
     kyb: {
       ...wb.kyb,
+      // 这一列放的是送审时间，不是剩余时限（库里没有 KYB 时限）。
+      cols: { ...wb.kyb.cols, sla: isEn ? 'Submitted' : '提交时间' },
       kpis: {
         ...wb.kyb.kpis,
         pendingKyb: {
@@ -79,7 +80,7 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
       ...wb.audit,
       timeOptions: {
         ...wb.audit.timeOptions,
-        custom: isEn ? 'All recorded history' : '全部历史记录',
+        custom: isEn ? 'Latest 100 entries' : '最近 100 条',
       },
       emptyRow: isEn ? 'No immutable audit log entries match the current filters in PostgreSQL.' : '当前筛选条件下数据库暂无匹配的不可篡改审计记录。',
     },
@@ -174,8 +175,8 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
       drawer: {
         ...wb.observability.drawer,
         body: isEn
-          ? 'Activating the global social pause kill-switch is a high-risk operation requiring independent dual review and two separate audit events (request and execution) via Automation Control.'
-          : '触发全平台社媒暂停总闸属于高危运维动作，须经自动化总闸工作台完成双人独立复核并写入两条分离的审计事件（申请与执行）。',
+          ? 'Nothing can be switched from this page. Pause and resume automation in the Automation Control workbench.'
+          : '本页不能开关任何功能；自动化的暂停与恢复请到「自动化总闸」工作台操作。',
       },
     },
     featureFlags: {
@@ -184,9 +185,7 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
       flagsEmptyRow: isEn ? 'No feature flag matches the current filters in PostgreSQL.' : '当前筛选条件下数据库暂无匹配的功能开关记录。',
       drawer: {
         ...wb.featureFlags.drawer,
-        rule3: isEn
-          ? 'Tiered announcements distinguish maintenance notices, compliance advisories, and urgent alerts published through Platform Notices.'
-          : '站内分级公告按严重程度区分为维护通知、合规提醒与紧急公告，统一经平台通知与公告台账发布。',
+        rule3: isEn ? 'Publishing announcements to merchants is not configured.' : '向商户发布公告的功能尚未配置。',
       },
     },
     staff: {
@@ -195,8 +194,8 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
       drawer: {
         ...wb.staff.drawer,
         body: isEn
-          ? 'Granting independent-reviewer or high-risk operational roles requires a PLATFORM_ADMIN request plus 2FA verification, emitting immutable audit log events in PostgreSQL.'
-          : '任何新增独立复核员或高危角色授权均须由平台管理员在已启用 2FA 会话中发起，同步写入 PostgreSQL 不可篡改审计日志。',
+          ? 'Role changes are made by a platform administrator. Each change needs a reason and is written to the audit log.'
+          : '角色变更由平台管理员操作；每次变更须填写理由，并写入审计日志。',
       },
     },
   }

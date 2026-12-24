@@ -23,7 +23,6 @@ import zhCopy from './messages.zh-CN.json'
 export interface TenantOffboardingWorkbenchProps {
   readonly locale: string
   readonly viewState?: 'loading' | 'empty' | 'error' | null
-  readonly isLiveConnected?: boolean
   readonly currentStaffId?: string
   readonly currentStaffDisplayName?: string
   readonly initialJobs?: readonly TenantOffboardingJob[]
@@ -47,7 +46,6 @@ const STATUS_BADGE_TONE: Record<OffboardingStatus, BadgeTone> = {
 export function TenantOffboardingWorkbench({
   locale,
   viewState,
-  isLiveConnected = false,
   currentStaffId = DEFAULT_FALLBACK_STAFF_ID,
   currentStaffDisplayName,
   initialJobs,
@@ -185,9 +183,7 @@ export function TenantOffboardingWorkbench({
         data-ops-state="empty"
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
-        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-          {isLiveConnected ? (isEn ? 'Live DB' : '真库已连接') : copy.common.pendingTag}
-        </span>
+        <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">{copy.common.pendingTag}</span>
         <h2 className="mt-3 text-base font-semibold text-ink">{copy.offboarding.tristate.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{copy.offboarding.tristate.emptyBody}</p>
         <div className="mt-5">
