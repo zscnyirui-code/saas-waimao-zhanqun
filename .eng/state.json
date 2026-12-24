@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "749a7f2d9bc44a6b7587cdeee47406de0d07b9011ddb7406dca3c474d1718b6c",
+  "head": "0b8e64b21f703e98bab9d1c08b227362cf16850d4312d138019e6c4508e4dda9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12629,
+  "seq": 12635,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27656,6 +27656,28 @@
       "status_reason": "主线已合入交付（commit ab5f9c655）",
       "title": "桌面素材库按钮打开既有原生文件选择器",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ASSET-FOLDER-UPLOAD-REAL": {
+      "accept": "An owner uploads into a folder and the file is still there after a reload; another workspace does not see it.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:05:21.430Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:05:21.796Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Upload into asset folders and keep the folder",
+      "updated_at": "2026-12-24T20:05:21.796Z"
     },
     "ADM-ASSET-IMAGE-ALT-GET": {
       "accept": "仅用当前会话和 #441 仓储只读本租户 IMAGE 精确语言的替代文本，保持原文或 null，无回退；无效、拒绝、不可见与服务异常安全分离，私有不缓存。合成数据联验 #527 关联的 assetId，不取对象、路径、文件名，不生成、确认、发布或更改界面。",
@@ -33622,6 +33644,28 @@
       "title": "补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-MOBILE-PAGE-VIEWS-REAL": {
+      "accept": "The owner sees stored page views for day, week and month; sales and other workspaces do not.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:05:26.912Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-PAGE-VIEWS-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:05:27.253Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Count stored page views on mobile analytics",
+      "updated_at": "2026-12-24T20:05:27.253Z"
+    },
     "ADM-MOBILE-QA-ARCHIVE-ACCESS": {
       "accept": "SALES sees a permission notice, not an empty release history",
       "attempts": 0,
@@ -37541,6 +37585,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "商户后台：公开开户邮箱 6 位码核验、协议逐份勾选与建租户工作台（UI-AU-05b）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "ADM-SITE-DOMAINS-DNS-REAL": {
+      "accept": "Verify reports what a real DNS lookup found and never marks a domain active without it.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:05:32.295Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-DOMAINS-DNS-REAL",
+      "kind": "feature",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:05:32.681Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Show the platform address and check DNS records for custom domains",
+      "updated_at": "2026-12-24T20:05:32.681Z"
     },
     "ADM-SITE-MAINTENANCE-CONSOLE-UI": {
       "accept": "在独占路径 apps/admin/src/app/site/maintenance/** 与 apps/admin/tests/adm-site-maintenance-console-ui.test.ts 内交付 /site/maintenance 路由与模块化客户端维护工作台（零触碰 /site/pages/** 等兄弟路径）：1) 站点维护状态总览（UI-DK-07 newNav & stat）直连 GET /api/site/releases 与 GET /api/site/domains（cache: 'no-store'），汇总当前线上发布版本与质检健康度、待发布草稿/排队与阻断计数、主绑定域名解析校验与 HTTPS/TLS 证书状态、只读第一方无 Cookie 统计与隐私同意横幅联动状态（stat），提供 /editor、/site/domains、/site/releases、/seo、/analytics 深链与单卡独立 403/503 故障隔离重试；2) 页面多语种覆盖检视器（UI-DK-07）前端先行校验 36 位 UUID（非法输入零网络请求、aria-invalid、role=alert、聚焦输入框），合法请求直连 GET /api/merchant/pages/[pageId]/locale-coverage，展示 en / zh-CN / zh-TW 站点启用、草稿存在性与翻译同步完整度徽标及 /editor 深链；3) 已保存页面版本与差异对比（UI-DK-07）直连 GET /api/merchant/pages/[pageId]/saved-versions（严格遵循 0 参数或唯一 ?before= 游标参数契约）与 GET /api/merchant/pages/[pageId]/saved-versions/compare（严格遵循 ?from=&to= 双正整数参数契约），展示并排语种差异表与独立故障恢复；4) 满足 requireSession()、LocalDemoNotice 守卫、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏，J2-03 独立锁测全绿。",
