@@ -2155,7 +2155,7 @@ export const SITE_CHROME = {
     phone: '电话',
     attachment: '附件',
     subject: '主题',
-    viewDetails: '查看详情',
+    viewDetails: 'View details',
   },
   'zh-TW': {
     home: '首頁',

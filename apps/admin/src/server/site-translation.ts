@@ -175,7 +175,7 @@ function sourcePages(
   return out
 }
 
-const member = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
+const member = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId })
 
 async function canEditPages(tx: Tx, tenantId: string): Promise<boolean> {
   const r = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [tenantId])
@@ -183,7 +183,7 @@ async function canEditPages(tx: Tx, tenantId: string): Promise<boolean> {
 }
 
 export async function loadSiteTranslation(db: Db, session: PageSession): Promise<SiteTranslation | null> {
-  return db.asTenant({ ...member(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ actor: 'MEMBER', ...member(session), readOnly: true }, async (tx) => {
     const found = await readSiteRows(tx, session.tenantId)
     if (!found) return null
     const { site, pages } = found
@@ -214,7 +214,7 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
 /** 加上、换掉或去掉第二语言。已录的译文草稿保留。 */
 export async function setSecondLocale(db: Db, session: PageSession, locale: string | null): Promise<void> {
   if (locale !== null && !isTranslatableLocale(locale)) throw new AppError('validation_failed', 'unsupported site language')
-  await db.asTenant(member(session), async (tx) => {
+  await db.asTenant({ actor: 'MEMBER', ...member(session) }, async (tx) => {
     if (!(await canEditPages(tx, session.tenantId))) throw new AppError('forbidden', 'no permission to edit the site')
     await tx.query(
       `UPDATE site SET locales = next.locales,
@@ -235,7 +235,7 @@ export async function savePageTranslation(
   session: PageSession,
   input: { pageKey: string; values: Readonly<Record<string, string>> },
 ): Promise<SaveTranslationResult> {
-  return db.asTenant(member(session), async (tx): Promise<SaveTranslationResult> => {
+  return db.asTenant({ actor: 'MEMBER', ...member(session) }, async (tx): Promise<SaveTranslationResult> => {
     if (!(await canEditPages(tx, session.tenantId))) throw new AppError('forbidden', 'no permission to edit the site')
     const found = await readSiteRows(tx, session.tenantId)
     const second = found?.site.locales.find((l) => l !== found.site.default_locale)
@@ -285,7 +285,7 @@ export async function savePageTranslation(
 /** 这些语言里还缺整页译文的页面（路由）。发布时用：缺一页就不发，免得买家看到半中半英的网站。 */
 export async function untranslatedPages(db: Db, session: PageSession, locales: readonly SiteLocale[]): Promise<{ locale: SiteLocale; route: string }[]> {
   if (locales.length === 0) return []
-  return db.asTenant({ ...member(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ actor: 'MEMBER', ...member(session), readOnly: true }, async (tx) => {
     const found = await readSiteRows(tx, session.tenantId)
     if (!found) return []
     const pages = sourcePages(found.pages, found.site.default_locale)

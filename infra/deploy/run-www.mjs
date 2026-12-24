@@ -46,11 +46,6 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
-// Bot check on the invite code form: the site key goes into the page, the secret key only into this process
-if (secrets.turnstile_site_key && secrets.turnstile_secret_key) {
-  built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
-  built.env.TURNSTILE_SECRET_KEY = secrets.turnstile_secret_key
-}
 const cwd = path.join(ROOT, 'apps/www')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/www 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')
