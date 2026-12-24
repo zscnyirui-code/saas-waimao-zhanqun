@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-CI-LOCKED-ONCE",
+      "title": "Run each locked test once per commit and fail the final CI gate when a needed job did not succeed",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J2",
+      "deps": [],
+      "accept": "accept-core skips only the files the locked shards run; agents-ci fails on any needed job that is not success"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-CI-LOCKED-ONCE",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "FIX-CI-LOCKED-ONCE",
+      "title": "Run each locked test once per commit and fail the final CI gate when a needed job did not succeed",
+      "summary": "Shorter accept-core without losing coverage"
+    }
+  ]
+}
