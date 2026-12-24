@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "df7823871078849910a45b23ca534c029660de5fbc985cd90d76b12d88da387f",
+  "head": "75243b17396028a83d727b8a1ed1d9e2c610728aa5d4ffb076948c877ac8cd8a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12438,
+  "seq": 12440,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33186,6 +33186,28 @@
       "status_reason": "主线已合入交付（commit 71c65fce5）",
       "title": "商户后台：境内数据处理同意书签署、版本升级重签门禁、成员只读视角与撤回影响清单专页（UI-DX-05 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-MODEL-OVERVIEW-CONSENT-REAL": {
+      "accept": "After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-24T11:11:37.377Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Reads the same record as the consent page. No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T11:11:37.781Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Model overview shows the real consent status",
+      "updated_at": "2026-12-24T11:11:37.781Z"
     },
     "ADM-MODEL-ROUTING-OVERVIEW-UI": {
       "accept": "在独占路径 apps/admin/src/app/settings/model/** 新增只读模型路由总览专页（page.tsx、loading.tsx、error.tsx、model-routing-overview-model.ts、model-routing-workbench.tsx、domestic-consent-gate-card.tsx、supplier-qualification-cards.tsx、messages.zh-CN.json、messages.en.json）：1) 展示七类任务（site/assistant/reply/chat/image/video/check）当前模型层级、境内/跨境驻留徽标、严格 4 位小数带币种单价（如 USD 0.0025）及兜底状态，无合资格备用端点（NOFALL）时显式提示停在人工复核；2) 实现版本化价目表切换与标准/高质量预设对比（展示受限资格阻断原因）；3) 落地境内数据处理同意书门禁（v1.3），未签署、旧版 v1.2 待重签或已撤回时禁用全部境内路由选项（disabled + aria-disabled=true），诚实说明法务文本待审定（B-010）及实时模型密钥未接入（B-005 role=note 只读登记表模式）；4) 渲染供应商资格 Class A-D 四档准入说明卡；5) 全控件 min-h-11、Tokens v2 零硬编码色值、中英双语 100% 键对称零混排、零内部 UUID 泄露，J2-03 独立锁测全绿。",
