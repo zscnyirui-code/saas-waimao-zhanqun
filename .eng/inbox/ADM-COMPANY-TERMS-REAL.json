@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-COMPANY-TERMS-REAL",
+      "title": "Company minimum order and lead time are stored; report recipients are picked by name",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "Terms survive a reload as pending facts; recipients added by name; SALES cannot create facts"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-COMPANY-TERMS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-COMPANY-TERMS-REAL",
+      "title": "Company minimum order and lead time are stored; report recipients are picked by name",
+      "summary": "Company terms are stored as pending facts; weekly report recipients picked by name"
+    }
+  ]
+}
