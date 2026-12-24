@@ -38,6 +38,7 @@ interface Shop {
   readonly tenantId: string
   readonly userId: string
   readonly siteId: string
+  readonly slug: string
   readonly homeId: string
   readonly factId: string
 }
@@ -116,7 +117,7 @@ describe('SEO text saved for a page survives editor save and publish', () => {
     })
     const factId = (await repos.confirmFactInDb({ tenantId, actor: { type: 'USER', id: userId }, factId: draft.id })).confirmed.id
     const { pageId } = await createHomeDraft(db, { tenantId, userId }, siteId, 'en', pageBody(factId))
-    return { tenantId, userId, siteId, homeId: pageId, factId }
+    return { slug, tenantId, userId, siteId, homeId: pageId, factId }
   }
 
   async function row(pageId: string): Promise<{ draft_version: number; draft_data: Doc }> {
@@ -169,7 +170,7 @@ describe('SEO text saved for a page survives editor save and publish', () => {
     publishReleaseAction(data, 'en', { siteId: e.siteId, pageId: e.pageId, expectedDraftVersion: e.draftVersion })
 
   /** <title> and meta description of one page inside one published release. */
-  async function publishedHead(releaseId: unknown, pagePath = ''): Promise<{ title: string; description: string }> {
+  async function publishedHead(releaseId: unknown, pagePath = ''): Promise<{ title: string; description: string; ogDescription: string; robots: string }> {
     const files = (await readdir(staticRoot, { recursive: true })).map((f) => f.split(path.sep).join('/'))
     const suffixes = [`${releaseId}/${pagePath}index.html`, `${releaseId}/en/${pagePath}index.html`]
     const file = files.find((f) => suffixes.some((s) => f.endsWith(s)))
@@ -178,6 +179,8 @@ describe('SEO text saved for a page survives editor save and publish', () => {
     return {
       title: /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '',
       description: /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? '',
+      ogDescription: /<meta property="og:description" content="([^"]*)"/.exec(html)?.[1] ?? '',
+      robots: /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? '',
     }
   }
 
@@ -368,6 +371,51 @@ describe('SEO text saved for a page survives editor save and publish', () => {
     expect(head.title).toContain('Synced title')
     expect(head.description).toBe('Synced description')
     expect(await seoPageShows(shop.homeId)).toMatchObject({ title: 'Synced title', description: 'Synced description' })
+  })
+
+  it.each(['an SEO save', 'an old stored entry'])('an empty description from %s publishes the site default description', async (source) => {
+    const legacy = source === 'an old stored entry'
+    const shop = await openShop(legacy ? 'seo-empty-legacy' : 'seo-empty')
+    signIn(shop)
+    const page: PageData = { ...pageBody(shop.factId), root: { props: { title: OLD_TITLE } } }
+    await storeDraft(shop.homeId, { schemaVersion: 1, locales: { en: page } })
+    // The site default is whatever this site publishes for a page that never had a description.
+    const first = await publish(await openEditor())
+    expect(first).toMatchObject({ ok: true, status: 'LIVE' })
+    const siteDefault = (await publishedHead(first.ok && first.releaseId)).description
+    expect(siteDefault).toContain(shop.slug)
+
+    if (legacy) await storeDraft(shop.homeId, { schemaVersion: 1, locales: { en: withLegacySeo(page, 'Title only', '') } })
+    else expect((await saveSeo(shop.homeId, { locale: 'en', title: 'Title only', description: '' })).status).toBe(200)
+    const released = await publish(await openEditor())
+    expect(released).toMatchObject({ ok: true, status: 'LIVE' })
+    const head = await publishedHead(released.ok && released.releaseId)
+    expect(head.title).toContain('Title only')
+    expect(head).toMatchObject({ description: siteDefault, ogDescription: siteDefault })
+  })
+
+  it('an old stored entry with noindex false does not lift the noindex set on the page itself', async () => {
+    const shop = await openShop('seo-noindex-legacy')
+    signIn(shop)
+    // A site that search engines may index, so the page's own setting is what decides.
+    await sql(
+      `INSERT INTO kyb_case (tenant_id, status, registration_country, registration_no, legal_name, legal_representative, registered_address, submitted_at, decided_at, approved_at)
+       VALUES ($1::uuid, 'APPROVED', 'CN', '9144030088880001', 'Noindex Export Co., Ltd.', 'Rep A', 'Shenzhen', now(), now(), now())`,
+      [shop.tenantId],
+    )
+    await sql("UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), site_status = 'NORMAL' WHERE id = $1::uuid", [shop.tenantId])
+    const page = pageBody(shop.factId)
+    const open = await publish(await openEditor())
+    expect(open).toMatchObject({ ok: true, status: 'LIVE' })
+    expect((await publishedHead(open.ok && open.releaseId)).robots).toBe('index, follow')
+
+    const hidden: PageData = { ...page, root: { props: { ...page.root.props, noindex: true } } }
+    await storeDraft(shop.homeId, { schemaVersion: 1, locales: { en: withLegacySeo(hidden, 'Hidden page', 'Hidden description') } })
+    const released = await publish(await openEditor())
+    expect(released).toMatchObject({ ok: true, status: 'LIVE' })
+    const head = await publishedHead(released.ok && released.releaseId)
+    expect(head.title).toContain('Hidden page')
+    expect(head.robots).toContain('noindex')
   })
 
   it('another workspace can neither write the SEO text nor save or publish the page', async () => {
