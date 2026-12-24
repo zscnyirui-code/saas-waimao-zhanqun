@@ -85,7 +85,7 @@
       "riskLabel": "Risk Score",
       "summaryLabel": "Redacted Summary",
       "syncSuppressionLabel": "Also add sender redacted digest to the bounce and complaint suppression list",
-      "syncSuppressionHint": "Stores only irreversible hash fingerprints and masked domain hints without retaining plaintext personal emails.",
+      "syncSuppressionHint": "Adds the sender's address to this workspace's do-not-email list. Lists here show it masked.",
       "cancelBtn": "Cancel & Keep",
       "confirmBtn": "Confirm Spam",
       "submittingBtn": "Submitting..."
@@ -210,7 +210,7 @@
       "colCreatedAt": "Recorded (UTC)",
       "colActions": "Actions",
       "removeBtn": "Remove",
-      "privacyRedactedTag": "One-way hash digest only"
+      "privacyRedactedTag": "Shown masked"
     },
     "removeDialog": {
       "title": "Remove this bounce suppression protection record?",

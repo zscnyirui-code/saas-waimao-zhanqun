@@ -85,7 +85,7 @@
       "riskLabel": "风险评分",
       "summaryLabel": "脱敏摘要",
       "syncSuppressionLabel": "同步将该发件方脱敏指纹加入退信与拒收抑制名单",
-      "syncSuppressionHint": "启用后系统仅记录不可逆脱敏哈希与域名掩码，不会存储买家明文隐私信息。",
+      "syncSuppressionHint": "启用后会把发件人地址加入本工作区的不再发信名单，页面上只显示脱敏后的地址。",
       "cancelBtn": "取消并保留",
       "confirmBtn": "确认标记垃圾",
       "submittingBtn": "提交中…"
@@ -210,7 +210,7 @@
       "colCreatedAt": "记录时间 (UTC)",
       "colActions": "管理操作",
       "removeBtn": "移除抑制",
-      "privacyRedactedTag": "仅存单向哈希指纹"
+      "privacyRedactedTag": "脱敏显示"
     },
     "removeDialog": {
       "title": "确认移除该退信抑制保护记录？",
