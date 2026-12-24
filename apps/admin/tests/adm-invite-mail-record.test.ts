@@ -32,6 +32,8 @@ const ORIGIN = 'https://admin.neutral-host.test'
 const INTERNAL = 'http://localhost:3222'
 const HEADERS = { origin: ORIGIN, 'x-forwarded-proto': 'https', 'x-forwarded-host': 'admin.neutral-host.test', 'content-type': 'application/json' }
 
+const STUB_KEY = `stub-${Date.now()}`
+
 type Device = Map<string, string>
 type Mail = { to: string[]; subject: string; text: string }
 type InvitationBody = {
@@ -119,7 +121,7 @@ describe('#128 invitation mail record', () => {
   }, 120_000)
 
   beforeEach(() => {
-    vi.stubEnv('RESEND_API_KEY', 're_test_key')
+    vi.stubEnv('RESEND_API_KEY', STUB_KEY)
     provider = 'accepts'
     mails = []
     browser.jar = owner
