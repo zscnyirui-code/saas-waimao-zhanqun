@@ -24,9 +24,7 @@ let tdb: TestDb
 
 const read = async (userId: string, tenantId = TENANT_A) => {
   mocks.session.mockResolvedValue({ tenantId, userId })
-  const [members, invites, team, audit] = await Promise.all(
-    [membersGet, invitesGet, rolesInviteGet, auditGet].map(async (get) => (await get()).text()),
-  )
+  const [members, invites, team, audit] = await Promise.all([membersGet, invitesGet, rolesInviteGet, auditGet].map(async (get) => (await get()).text()))
   const parsed = JSON.parse(members as string) as { activeSeats: number; members: { email: string; lastLoginAt: string | null }[] }
   return { ...parsed, everything: [members, invites, team, audit].join('\n') }
 }
