@@ -98,7 +98,11 @@ export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): P
       [siteRow.id],
     )
 
+    const tenantRes = await tx.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = app_tenant_id()')
+
     return {
+      // the address publishing routes this workspace's site to
+      publicHost: `${tenantRes.rows[0]?.slug}.${process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com'}`,
       site: {
         id: siteRow.id,
         defaultLocale: siteRow.default_locale,
