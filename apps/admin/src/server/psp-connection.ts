@@ -109,9 +109,8 @@ export async function savePspConnection(request: Request): Promise<Response> {
     if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
     const { session, body } = gated
     const db = await getDb()
-    const member = { ...session, actor: 'MEMBER' as const }
 
-    const current = await db.asTenant({ ...member, readOnly: true }, async (tx) =>
+    const current = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) =>
       (await canManage(tx, session)) ? { row: (await findConnections(tx))[0] } : null,
     )
     if (!current) return jsonFailure('forbidden')
@@ -136,7 +135,7 @@ export async function savePspConnection(request: Request): Promise<Response> {
     const credentials = apiSecret ? encryptField(apiSecret, key, context('api_secret')) : null
     const hook = webhookSecret ? encryptField(webhookSecret, key, context('webhook_secret')) : null
 
-    return await db.asTenant(member, async (tx) => {
+    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       if (!(await canManage(tx, session))) return jsonFailure('forbidden')
       const stored = (await findConnections(tx, true))[0]
       if (lacksSecrets(stored)) return jsonFailure('invalid_input')
