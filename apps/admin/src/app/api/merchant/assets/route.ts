@@ -106,7 +106,8 @@ export async function POST(request: Request): Promise<Response> {
     await assertCanUpload(await getDb(), auth.session)
     if (!uploadRoot()) return jsonFailure('external_unavailable', 501, { code: 'STORAGE_UNCONNECTED' })
     const query = new URLSearchParams({ ...meta, sizeBytes: String(meta.sizeBytes) })
-    return jsonOk({ uploadUrl: `/api/merchant/assets/uploads?${query}`, uploadMethod: 'PUT', uploadHeaders: { 'content-type': meta.mimeType } }, 201)
+    // 页面自己也带 Content-Type：大小写一致才会覆盖，否则两个值拼在一起被判类型不符
+    return jsonOk({ uploadUrl: `/api/merchant/assets/uploads?${query}`, uploadMethod: 'PUT', uploadHeaders: { 'Content-Type': meta.mimeType } }, 201)
   } catch (error) {
     return mapRouteError(error)
   }

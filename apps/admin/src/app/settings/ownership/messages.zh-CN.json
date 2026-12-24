@@ -62,7 +62,13 @@
     "cancelButton": "一键撤销所有权转让",
     "cancellingButton": "正在撤销转让…",
     "initiatedToast": "已发起所有权转让并开启 24 小时冷静期。",
-    "cancelledReceipt": "已撤销本次所有权转让，您的所有者权限保持不变，接收人未获得任何额外权限。"
+    "cancelledReceipt": "已撤销本次所有权转让，您的所有者权限保持不变，接收人未获得任何额外权限。",
+    "pendingTitle": "等待接手人确认",
+    "incomingTitle": "有人请你接手所有者身份",
+    "incomingPending": "{owner} 想把本工作区的所有者身份交给你。你接受后先进入 24 小时冷静期，之后角色才会变更。",
+    "incomingCooling": "你已接受 {owner} 的请求。{until} 之后，工作区任一成员打开本页时，你即成为所有者。",
+    "acceptButton": "接受",
+    "declineButton": "拒绝"
   },
   "support": {
     "heading": "客服临时只读授权",

@@ -130,7 +130,11 @@ describe('#7 / #8 stored assets', () => {
       uploadUrl: string
       uploadHeaders: Record<string, string>
     }
-    const put = new Request(`${ORIGIN}${uploadUrl}`, { method: 'PUT', headers: { ...uploadHeaders, origin: ORIGIN }, body: new Uint8Array(pdf) })
+    const put = new Request(`${ORIGIN}${uploadUrl}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf', ...uploadHeaders, origin: ORIGIN },
+      body: new Uint8Array(pdf),
+    })
     expect((await putBytes(put)).status).toBe(201)
     const cert = await stored()
     expect(cert).toMatchObject({ folderName: 'Fair', provenanceTag: 'CERT_SCAN' })

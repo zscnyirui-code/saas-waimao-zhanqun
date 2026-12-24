@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
-import { getLocalDevExpectedTotp } from '@/server/staff-session'
+import { BankTopupPanel } from './bank-topup-panel'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { requireWalletMeteringOpsSession } from './ops-route-session'
@@ -33,7 +33,6 @@ export default async function OpsWalletMeteringPage({
   const explicitState = parseExplicitWalletMeteringViewState(params.state)
   const providerRaw = Array.isArray(params.provider) ? params.provider[0] : params.provider
   const providerConnected = providerRaw !== 'disconnected'
-  const expectedTotpCode = getLocalDevExpectedTotp() ?? undefined
   const staffStatusLabel = `${session.email} · ${session.role}`
 
   return (
@@ -45,14 +44,17 @@ export default async function OpsWalletMeteringPage({
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <WalletMeteringWorkbench
-        locale={locale}
-        viewState={explicitState}
-        providerConnected={providerConnected}
-        currentStaffId={session.staffId}
-        currentStaffRole={session.role}
-        expectedTotpCode={expectedTotpCode}
-      />
+      <div className="min-w-0 space-y-6">
+        {explicitState ? null : <BankTopupPanel locale={locale} />}
+        <WalletMeteringWorkbench
+          locale={locale}
+          viewState={explicitState}
+          providerConnected={providerConnected}
+          currentStaffId={session.staffId}
+          currentStaffRole={session.role}
+          liveData
+        />
+      </div>
     </OpsShell>
   )
 }
