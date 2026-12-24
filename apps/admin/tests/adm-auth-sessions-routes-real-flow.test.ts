@@ -19,7 +19,6 @@ vi.mock('next/headers', () => ({
   }),
 }))
 
-import { GET as passkeys } from '@/app/api/auth/passkeys/route'
 import { DELETE as signOutOne } from '@/app/api/auth/sessions/[sessionId]/route'
 import { DELETE as signOutSelf } from '@/app/api/auth/sessions/current/route'
 import { GET as listSessions, DELETE as signOutOthers } from '@/app/api/auth/sessions/route'
@@ -147,9 +146,8 @@ describe('device sessions behind the settings pages', () => {
     expect(await list(laptop)).toHaveLength(1)
   })
 
-  it('ends the current session and reports passkeys as not implemented', async () => {
+  it('ends the current session', async () => {
     use(outsider)
-    expect((await passkeys()).status).toBe(501)
     const stolen = new Map(outsider)
     use(outsider)
     expect((await signOutSelf(del('/api/auth/sessions/current'))).status).toBe(200)

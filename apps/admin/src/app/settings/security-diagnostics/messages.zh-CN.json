@@ -65,8 +65,8 @@
     "capabilityCheckingBadge": "正在检测环境能力",
     "unsupportedNoticeTitle": "当前浏览器不支持通行密钥",
     "unsupportedNoticeBody": "未检测到可用的浏览器公钥认证组件或安全上下文，已为您自动隐藏注册入口；您仍可使用邮箱验证码与两步验证登录。",
-    "backendPendingTitle": "通行密钥暂未开放",
-    "backendPendingBody": "目前无法登记或使用通行密钥，请继续使用邮箱验证码与两步验证登录。",
+    "backendPendingTitle": "通行密钥服务未连接",
+    "backendPendingBody": "当前无法在此登记通行密钥，请继续使用邮箱验证码登录。",
     "loadErrorTitle": "通行密钥列表加载失败",
     "loadErrorBody": "读取已登记通行密钥时遇到服务异常，请稍后重试。",
     "retryButton": "重试加载",
@@ -94,7 +94,10 @@
     "confirmDeleteSummaryName": "密钥名称",
     "confirmDeleteSummaryProvider": "认证器提供方",
     "confirmDeleteConsequence1": "此操作立即生效且不可撤销。",
-    "confirmDeleteConsequence2": "请确保您仍保留密码或其他备用登录方式。"
+    "confirmDeleteConsequence2": "你仍可使用邮箱验证码登录。",
+    "codeLabel": "验证器动态码（添加或移除通行密钥时需要）",
+    "codeRejected": "动态码未通过，请输入当前的 6 位动态码后重试。",
+    "registerExistsNotice": "该设备上已有本账号的通行密钥。"
   },
   "diagnostics": {
     "heading": "一键站内自助诊断",

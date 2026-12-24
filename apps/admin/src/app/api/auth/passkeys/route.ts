@@ -1,10 +1,16 @@
-import { NextResponse } from 'next/server'
-import { currentSession } from '@/server/session'
+import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { listPasskeys, relyingParty } from '@/server/passkeys-pg'
 
 export const dynamic = 'force-dynamic'
 
-// Passkey registration, verification and storage do not exist yet; 501 keeps both settings pages from offering them.
-export async function GET(): Promise<Response> {
-  if (!(await currentSession())) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
-  return NextResponse.json({ code: 'not_implemented' }, { status: 501 })
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+    return jsonOk(await listPasskeys(await getDb(), session, relyingParty(request)))
+  } catch (error) {
+    return mapRouteError(error)
+  }
 }

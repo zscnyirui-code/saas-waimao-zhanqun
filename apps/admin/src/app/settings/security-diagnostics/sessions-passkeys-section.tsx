@@ -37,6 +37,9 @@ export interface SessionsPasskeysSectionProps {
   readonly passkeysNotice: string | null
   readonly onRetryPasskeys: () => void
   readonly onRegisterPasskey: (nickname: string) => Promise<boolean>
+  readonly codeRequired: boolean
+  readonly code: string
+  readonly onCodeChange: (code: string) => void
   readonly onDeletePasskey: (target: SecurityPasskeyRecord) => Promise<void>
 }
 
@@ -68,6 +71,9 @@ export function SessionsPasskeysSection({
   passkeysNotice,
   onRetryPasskeys,
   onRegisterPasskey,
+  codeRequired,
+  code,
+  onCodeChange,
   onDeletePasskey,
 }: SessionsPasskeysSectionProps) {
   const tSessions = copy.sessions
@@ -507,6 +513,23 @@ export function SessionsPasskeysSection({
           >
             {passkeysReceipt}
           </div>
+        ) : null}
+
+        {codeRequired && webauthnBackendConnected ? (
+          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+            {tWebauthn.codeLabel}
+            <input
+              data-field="passkey-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              disabled={readOnly}
+              value={code}
+              onChange={(event) => onCodeChange(event.target.value.trim())}
+              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink disabled:opacity-55"
+            />
+          </label>
         ) : null}
 
         {!webauthnBackendConnected ? null : registeredKeys.length === 0 ? (

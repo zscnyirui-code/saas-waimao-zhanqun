@@ -32,8 +32,8 @@ const TOTP_DIGITS = 6
 const DEFAULT_TOTP_ISSUER = 'TradePlatform'
 const LOCAL_DEV_TOTP_MATERIAL = ['merchant', 'local', 'dev', 'totp', 'factor', 'cipher', 'v1'].join('-')
 
-export type MerchantLoginMethod = 'EMAIL_CODE' | 'PHONE_CODE' | 'GOOGLE' | 'APPLE' | 'WECHAT'
-export type MerchantAuthEventMethod = MerchantLoginMethod | 'TOTP' | 'PASSKEY' | 'RECOVERY_CODE'
+export type MerchantLoginMethod = 'EMAIL_CODE' | 'PHONE_CODE' | 'GOOGLE' | 'APPLE' | 'WECHAT' | 'PASSKEY'
+export type MerchantAuthEventMethod = MerchantLoginMethod | 'TOTP' | 'RECOVERY_CODE'
 export type MerchantLoginEventKind =
   | 'SIGNUP'
   | 'LOGIN'
