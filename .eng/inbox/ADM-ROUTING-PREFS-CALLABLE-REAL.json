@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ROUTING-PREFS-CALLABLE-REAL",
+      "title": "Model preferences offer only models that can be called",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H4",
+      "deps": [],
+      "accept": "Only callable models can be chosen and saved, the choice survives a reload, and another workspace is unaffected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ROUTING-PREFS-CALLABLE-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ROUTING-PREFS-CALLABLE-REAL",
+      "title": "Model preferences offer only models that can be called",
+      "summary": "Model preferences now offer only the models that are available."
+    }
+  ]
+}
