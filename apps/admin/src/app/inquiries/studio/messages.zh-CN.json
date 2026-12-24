@@ -226,7 +226,15 @@
     "quoteCreated": "已生成关联报价草稿 {quoteRef}，正在跳转报价工作台。",
     "deliveryRetryQueued": "已提交该渠道投递重试请求。",
     "pendingCleared": "已标记待确认商业条款核实完成，可继续保存或批准发送。",
-    "actionError": "当前操作暂未成功，请核对网络连接或稍后重试。"
+    "actionError": "当前操作暂未成功，请核对网络连接或稍后重试。",
+    "retryRefused": {
+      "not_failed": "该投递并未失败，无需重试。",
+      "suppressed": "该地址在“不再发送”名单中，未排入任何邮件。",
+      "auto_mail": "自动回执和转发邮件不能手动重发。",
+      "channel_unsupported": "此处只能重试邮件投递。",
+      "already_resent": "该投递已重发过，且那一次也失败了。请重新加载后重试较新的记录。",
+      "sending_paused": "本工作区的平台代发已暂停。"
+    }
   },
   "dialogs": {
     "closeAriaLabel": "关闭确认弹窗",

@@ -73,7 +73,8 @@
       "DISPOSABLE_DOMAIN": "一次性临时邮箱域名",
       "HONEYPOT_TRIGGERED": "触发隐藏蜜罐字段",
       "LINK_FLOOD": "正文包含密集外链推广",
-      "SUSPICIOUS_CONTENT": "疑似批量营销或诱导文本"
+      "SUSPICIOUS_CONTENT": "疑似批量营销或诱导文本",
+      "MARKED_BY_MEMBER": "由团队成员标记为垃圾询盘"
     },
     "spamDialog": {
       "title": "确认将该隔离询盘标记为垃圾？",
@@ -84,11 +85,12 @@
       "riskLabel": "风险评分",
       "summaryLabel": "脱敏摘要",
       "syncSuppressionLabel": "同步将该发件方脱敏指纹加入退信与拒收抑制名单",
-      "syncSuppressionHint": "启用后系统仅记录不可逆脱敏哈希与域名掩码，不会存储买家明文隐私信息。",
+      "syncSuppressionHint": "启用后会把发件人地址加入本工作区的不再发信名单，页面上只显示脱敏后的地址。",
       "cancelBtn": "取消并保留",
       "confirmBtn": "确认标记垃圾",
       "submittingBtn": "提交中…"
-    }
+    },
+    "mutationGone": "该询盘已不在隔离箱中，或你已无权访问。请重新加载列表。"
   },
   "rules": {
     "sectionTitle": "地区 / 品类自动分配规则与优先级",
@@ -208,7 +210,7 @@
       "colCreatedAt": "记录时间 (UTC)",
       "colActions": "管理操作",
       "removeBtn": "移除抑制",
-      "privacyRedactedTag": "仅存单向哈希指纹"
+      "privacyRedactedTag": "脱敏显示"
     },
     "removeDialog": {
       "title": "确认移除该退信抑制保护记录？",

@@ -32,7 +32,18 @@
     "queuedReceiptOriginal": "Delivery {deliveryRef} has been re-queued to the original recipient {email} (queue reference {queueRef}) and is awaiting asynchronous mail gateway confirmation.",
     "queuedReceiptFallback": "Delivery {deliveryRef} has been rerouted to fallback inbox {email} and added to the outbound queue (queue reference {queueRef}), awaiting asynchronous mail gateway confirmation.",
     "resendFailedTitle": "Unable to queue resend request",
-    "resendFailedDescription": "The outbound queue service did not respond in time. Your fallback email entry has been preserved below so you can retry safely."
+    "resendFailedDescription": "The outbound queue service did not respond in time. Your fallback email entry has been preserved below so you can retry safely.",
+    "refused": {
+      "not_failed": "This delivery has not failed, so there is nothing to resend. Refresh the list.",
+      "suppressed": "This address is on the do-not-send list, so nothing was queued.",
+      "auto_mail": "Automatic receipts and forwards cannot be resent by hand. Nothing was queued.",
+      "fallback_unsupported": "A team alert cannot be rerouted to another address. Resend it to the original recipient instead.",
+      "channel_unsupported": "Only email alerts can be re-queued here. Nothing was queued.",
+      "already_resent": "This delivery was already resent and that copy failed too. Refresh and resend the newer entry.",
+      "sending_paused": "Platform sending is paused for this workspace, so nothing was queued.",
+      "gone": "This delivery is no longer available to you. Refresh the list."
+    },
+    "queuedReceiptAlert": "Delivery {deliveryRef} has been re-queued to your own alert address (queue reference {queueRef}) and is waiting to be sent."
   },
   "recovery": {
     "panelTitle": "Failed and Bounced Delivery Recovery",
@@ -70,7 +81,8 @@
     "delivered": "Delivered",
     "queued": "In Queue",
     "failed": "Failed",
-    "bounced": "Bounced"
+    "bounced": "Bounced",
+    "resent": "Resent"
   },
   "channels": {
     "email": "Email Alert",
