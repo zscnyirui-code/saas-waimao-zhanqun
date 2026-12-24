@@ -76,5 +76,16 @@
     "statusAdded": "Added the team member to weekly report recipients and refreshed the list.",
     "statusUnchanged": "This member is already covered by default or already registered; no change was needed.",
     "statusRemoved": "Removed the team member from weekly report recipients and refreshed the list."
+  },
+  "todos": {
+    "title": "To do this week",
+    "none": "Nothing is waiting for you in the areas you can access.",
+    "items": {
+      "unanswered": "Inquiries not yet replied",
+      "facts": "Facts waiting for confirmation",
+      "certificates": "Certificates expired or expiring within 60 days",
+      "domains": "Domains not yet working",
+      "balance": "Wallet balance is below your alert level"
+    }
   }
 }
