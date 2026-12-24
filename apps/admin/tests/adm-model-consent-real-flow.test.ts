@@ -10,6 +10,8 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session }))
 import { GET, POST } from '@/app/api/model-consent/route'
 import { POST as WITHDRAW } from '@/app/api/model-consent/withdraw/route'
 import { resolveModelConsentFromHttp } from '@/app/settings/model/consent/model-consent-model'
+import { normalizeDomesticConsent } from '@/app/settings/model/model-routing-overview-model'
+import { readConsentForOverview } from '@/server/model-consent-overview'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -112,5 +114,25 @@ describe('#99 domestic processing consent', () => {
     expect((await sign('other:OWNER')).status).toBe(200)
     expect(await shown('other:OWNER')).toMatchObject({ state: 'signed', signedVersion: '1.3' })
     expect(await count('cn_processing_consent WHERE revoked_at IS NULL')).toBe(2)
+  })
+
+  it('#98 overview shows the same real record, per merchant', async () => {
+    const overview = async (who: string) => {
+      const session = people[who]
+      if (!session) throw new Error(who)
+      return normalizeDomesticConsent(await readConsentForOverview(session, 'en'))
+    }
+    expect(await overview('acme:OWNER')).toMatchObject({
+      state: 'SIGNED_CURRENT',
+      requiredVersion: 'v1.3',
+      signedVersion: 'v1.3',
+      signerDisplay: 'OWNER acme',
+      signedAtDisplay: expect.stringContaining('Asia/Kuala_Lumpur'),
+      legalTemplateReady: true,
+      isActiveCurrent: true,
+    })
+    expect((await withdraw('acme:OWNER')).status).toBe(200)
+    expect(await overview('acme:VIEWER')).toMatchObject({ state: 'REVOKED', revokedByDisplay: 'OWNER acme', isOwner: false, isActiveCurrent: false })
+    expect(await overview('other:OWNER')).toMatchObject({ state: 'SIGNED_CURRENT', signerDisplay: 'OWNER other' })
   })
 })

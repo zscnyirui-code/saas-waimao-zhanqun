@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "title": "Model overview shows the real consent status",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "text": "Reads the same record as the consent page. No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "title": "Model overview shows the real consent status",
+      "summary": "The overview no longer always says unsigned; it shows who signed or withdrew, when, and which version."
+    }
+  ]
+}

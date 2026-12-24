@@ -38,6 +38,8 @@
     "upgradePromptPrefix": "版本变更核对：已由旧版 ",
     "upgradePromptMiddle": " 升级至现行 ",
     "upgradePromptSuffix": "，须重新确认授权范围后方可恢复境内端点准入。",
+    "signerLabel": "签署人",
+    "revokedByLabel": "撤回人",
     "signedAtLabel": "签署生效时间（租户时区）",
     "revokedAtLabel": "撤回生效时间（租户时区）",
     "coveredProvidersLabel": "授权境内供应商",
