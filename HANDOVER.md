@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
 | LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
 | LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
 | SIGNUP-LEGAL-LINKS | P0 | Signup page links the published agreements from the start | apps/admin/tests/signup-legal-links.test.ts passes; live signup page links all four agreements |
@@ -132,7 +133,6 @@
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | P0 | Fix team SSR queries to join real user_account table instead of nonexistent app_user | roles-invite and member-offboard SSR queries join user_account with real PGlite RLS verification |
 | TRACK3-OPS-DSAR-REAL-TABLE | P0 | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test |
 | TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE | P0 | Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter | OPS:/, OPS:/compliance, and OPS:/dsar-workflow report uncapped data_subject_request counts, never mask query failures as empty verified queues, and filter kyb_case to IN_REVIEW/NEEDS_INFO |
-| TURNSTILE-LIVE-INQUIRIES | P0 | Accept buyer inquiries with a live Turnstile check | packages/adapters/tests/turnstile-live.test.ts passes; live retest with the owner's keys |
 
 ### 恢复指令
 

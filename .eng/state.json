@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "49b1bfbcb90a44756d94a4aa2a662857512e09aaa2818bc95e6df50e27e23892",
+  "head": "ac97760369cfbe7007cbb5e0d5bd7c0431b592eed400a141755774296c5521d8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12366,
+  "seq": 12367,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -72526,6 +72526,22 @@
       "status_reason": "主线已合入交付（commit ed9aba444）",
       "title": "自托管统一备份审计只承认显式布尔启用标记",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS": {
+      "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T00:22:52.018Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98)",
+      "updated_at": "2026-12-24T00:22:52.018Z"
     },
     "LAUNCH-P0-ADMIN-CORE-WIRING": {
       "accept": "由 agy1（切换 carbon 蜂群模式）主攻：严格遵循 DESIGN-STANDARD-UNIFY-2026-12-11.md Tokens v2 视觉基准与 modern-web-guidance，将 apps/admin 开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价/收款页接入真实 PostgreSQL API（不造假数据、不改旧锁），双语+响应式+锁定验收测试全绿。",
