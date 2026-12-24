@@ -739,8 +739,8 @@ export function createUnconnectedBudgetInvoiceSnapshot(): NormalizedWalletBudget
       version: '',
       enabled: false,
       triggerBelowMinor: 0n,
-      rechargeAmountMinor: 50000n,
-      monthlyAutoCapMinor: 200000n,
+      rechargeAmountMinor: 0n,
+      monthlyAutoCapMinor: 0n,
       monthAutoTopupUsedMinor: 0n,
       updatedAt: '',
     },
@@ -792,9 +792,9 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
   const autoTopup: NormalizedWalletAutoTopupConfig = {
     version: normalizeVersionTag(input.autoTopup?.version ?? input.version),
     enabled: Boolean(input.autoTopup?.enabled),
-    triggerBelowMinor: toMinorUnitsBigInt(input.autoTopup?.triggerBelowMinor ?? 20000n),
-    rechargeAmountMinor: toMinorUnitsBigInt(input.autoTopup?.rechargeAmountMinor ?? 50000n) || 50000n,
-    monthlyAutoCapMinor: toMinorUnitsBigInt(input.autoTopup?.monthlyAutoCapMinor ?? 200000n) || 200000n,
+    triggerBelowMinor: toMinorUnitsBigInt(input.autoTopup?.triggerBelowMinor ?? 0n),
+    rechargeAmountMinor: toMinorUnitsBigInt(input.autoTopup?.rechargeAmountMinor ?? 0n),
+    monthlyAutoCapMinor: toMinorUnitsBigInt(input.autoTopup?.monthlyAutoCapMinor ?? 0n),
     monthAutoTopupUsedMinor: toMinorUnitsBigInt(input.autoTopup?.monthAutoTopupUsedMinor ?? 0n),
     updatedAt: redactRawUuids((input.autoTopup?.updatedAt ?? '').trim(), 'TIM'),
   }
@@ -1008,10 +1008,8 @@ export function parseAutoTopupSaveConfirmation(params: {
       version,
       enabled: typeof src.enabled === 'boolean' ? src.enabled : params.submitted.enabled,
       triggerBelowMinor: serverTrigger !== undefined ? toMinorUnitsBigInt(serverTrigger) : params.submitted.triggerBelowMinor,
-      rechargeAmountMinor:
-        serverRecharge !== undefined ? toMinorUnitsBigInt(serverRecharge) || params.submitted.rechargeAmountMinor : params.submitted.rechargeAmountMinor,
-      monthlyAutoCapMinor:
-        serverCap !== undefined ? toMinorUnitsBigInt(serverCap) || params.submitted.monthlyAutoCapMinor : params.submitted.monthlyAutoCapMinor,
+      rechargeAmountMinor: serverRecharge !== undefined ? toMinorUnitsBigInt(serverRecharge) : params.submitted.rechargeAmountMinor,
+      monthlyAutoCapMinor: serverCap !== undefined ? toMinorUnitsBigInt(serverCap) : params.submitted.monthlyAutoCapMinor,
       monthAutoTopupUsedMinor: serverUsed !== undefined ? toMinorUnitsBigInt(serverUsed) : (params.currentMonthAutoTopupUsedMinor ?? 0n),
       updatedAt,
     },
