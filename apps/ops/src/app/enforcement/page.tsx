@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
+import { getLocalDevExpectedTotp } from '@/server/staff-session'
 import { parseExplicitEnforcementViewState } from './enforcement-model'
 import { EnforcementWorkbench } from './enforcement-workbench'
 import enCopy from './messages.en.json'
@@ -22,6 +23,7 @@ export default async function OpsEnforcementPage({ searchParams }: { readonly se
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams ?? Promise.resolve<{ state?: string | string[] }>({})])
   const copy = locale === 'en' ? enCopy : zhCopy
   const explicitState = parseExplicitEnforcementViewState(params.state)
+  const expectedTotpCode = getLocalDevExpectedTotp() ?? undefined
   const staffStatusLabel = `${session.email} · ${session.role}`
 
   return (
@@ -33,7 +35,13 @@ export default async function OpsEnforcementPage({ searchParams }: { readonly se
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <EnforcementWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} live />
+      <EnforcementWorkbench
+        locale={locale}
+        viewState={explicitState}
+        currentStaffId={session.staffId}
+        currentStaffRole={session.role}
+        expectedTotpCode={expectedTotpCode}
+      />
     </OpsShell>
   )
 }

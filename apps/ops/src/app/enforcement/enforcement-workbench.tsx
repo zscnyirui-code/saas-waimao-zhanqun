@@ -27,8 +27,6 @@ export interface EnforcementWorkbenchProps {
   readonly initialSnapshot?: EnforcementSnapshot
   readonly initialFilters?: Partial<EnforcementFilterParams>
   readonly autoFetchOnMount?: boolean
-  /** The real page: the panels start with nothing in them, read the database and re-read it after every write. */
-  readonly live?: boolean
   readonly expectedTotpCode?: string
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowProvider?: () => number
@@ -43,7 +41,6 @@ export function EnforcementWorkbench({
   initialSnapshot,
   initialFilters,
   autoFetchOnMount = false,
-  live = false,
   expectedTotpCode,
   viewportMode = 'auto',
   nowProvider,
@@ -71,14 +68,12 @@ export function EnforcementWorkbench({
   const [snapshot, setSnapshot] = useState<EnforcementSnapshot>(
     () =>
       initialSnapshot ??
-      // A live page starts empty: it must never show the built-in sample tenants
-      (live || autoFetchOnMount
-        ? { ...createDefaultEnforcementSnapshot({ currentRole: currentStaffRole }), tenants: [], queueItems: [], activeActions: [], pendingReviews: [] }
-        : createDefaultEnforcementSnapshot({ currentRole: currentStaffRole })),
+      createDefaultEnforcementSnapshot({
+        currentRole: currentStaffRole,
+      }),
   )
 
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
-  const [firstReadPending, setFirstReadPending] = useState(live)
   const initialMountFetchedRef = useRef(false)
   const initialFiltersRef = useRef(activeFilters)
 
@@ -91,9 +86,8 @@ export function EnforcementWorkbench({
   )
 
   const loadSnapshotFromApi = useCallback(
-    async (filtersToFetch: EnforcementFilterParams, keepPanels = false) => {
-      // After a write the panels stay mounted, so their receipts and form state survive the reload
-      if (!keepPanels) setRuntimeState('loading')
+    async (filtersToFetch: EnforcementFilterParams) => {
+      setRuntimeState('loading')
       try {
         const resp = await fetch(buildSnapshotUrlWithFilters(filtersToFetch), {
           method: 'GET',
@@ -121,14 +115,13 @@ export function EnforcementWorkbench({
   )
 
   useEffect(() => {
-    if (!(autoFetchOnMount || live) || viewState || initialSnapshot) return
+    if (!autoFetchOnMount || viewState || initialSnapshot) return
     if (initialMountFetchedRef.current) return
     initialMountFetchedRef.current = true
-    void loadSnapshotFromApi(initialFiltersRef.current, live).finally(() => setFirstReadPending(false))
-  }, [autoFetchOnMount, live, viewState, initialSnapshot, loadSnapshotFromApi])
+    void loadSnapshotFromApi(initialFiltersRef.current)
+  }, [autoFetchOnMount, viewState, initialSnapshot, loadSnapshotFromApi])
 
   const effectiveState = viewState ?? runtimeState
-  const reloadAfterWrite = live ? () => loadSnapshotFromApi(activeFilters, true) : undefined
   const canWrite = canRoleMutateEnforcement(currentStaffRole) && snapshot.canWrite
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
@@ -139,7 +132,7 @@ export function EnforcementWorkbench({
     }
     setActiveFilters(nextFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount || live) {
+    if (autoFetchOnMount) {
       void loadSnapshotFromApi(nextFilters)
     }
   }
@@ -150,7 +143,7 @@ export function EnforcementWorkbench({
     setDraftKeyword('')
     setActiveFilters(resetFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount || live) {
+    if (autoFetchOnMount) {
       void loadSnapshotFromApi(resetFilters)
     }
   }
@@ -277,13 +270,6 @@ export function EnforcementWorkbench({
         {liveAnnouncement}
       </div>
 
-      {firstReadPending ? (
-        <p data-enforcement-first-read="" className="flex items-center gap-3 text-xs text-ink-muted">
-          <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />
-          <span>{copy.states.loadingTitle}</span>
-        </p>
-      ) : null}
-
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
       {!canWrite ? (
@@ -361,7 +347,6 @@ export function EnforcementWorkbench({
       </search>
 
       <EnforcementTriagePanel
-        reloadAfterWrite={reloadAfterWrite}
         copy={copy}
         snapshot={snapshot}
         filters={activeFilters}
@@ -376,7 +361,6 @@ export function EnforcementWorkbench({
       />
 
       <EnforcementClosurePanel
-        reloadAfterWrite={reloadAfterWrite}
         copy={copy}
         snapshot={snapshot}
         filters={activeFilters}

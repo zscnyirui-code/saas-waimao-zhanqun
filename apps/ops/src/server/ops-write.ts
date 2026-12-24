@@ -1,4 +1,4 @@
-// Shared guard for the automation-control and enforcement writes: same-origin JSON, staff session, writer role.
+// Shared guard for the automation-control writes: same-origin JSON, staff session, writer role.
 import { AppError, isAppError } from '@platform/core'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
 
