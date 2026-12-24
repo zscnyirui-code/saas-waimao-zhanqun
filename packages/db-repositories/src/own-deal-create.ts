@@ -1,6 +1,6 @@
 // D4-02: a member records their own deal, and reads the names that identify it. Tenant and user come from the authenticated session.
 import { AppError, isoDateSchema } from '@platform/core'
-import { fromMajor } from '@platform/core/money'
+import { currencyExponent, fromMajor } from '@platform/core/money'
 import type { Db, Tx } from '@platform/db'
 import { assertUuidInput } from './helpers.ts'
 
@@ -13,9 +13,17 @@ export interface NewOwnDeal {
 }
 
 export interface OwnDealWorkspace {
-  /** Deal id to "title · contact", for the member's own open deals */
+  /** Deal id to "title · contact · USD 12,500.50", for the member's own open deals */
   readonly labels: Readonly<Record<string, string>>
   readonly contacts: readonly { readonly id: string; readonly label: string }[]
+}
+
+// Digit strings only: a stored bigint amount can be wider than a JavaScript number holds exactly.
+function readableAmount(minor: string, currency: string): string {
+  const places = currencyExponent(currency)
+  const digits = minor.padStart(places + 1, '0')
+  const whole = digits.slice(0, digits.length - places).replace(/\B(?=(\d{3})+$)/g, ',')
+  return `${currency} ${places ? `${whole}.${digits.slice(-places)}` : whole}`
 }
 
 const calendarDay = isoDateSchema.refine((day) => !day.startsWith('0000'))
@@ -82,8 +90,8 @@ export async function loadOwnDealWorkspaceInDb(db: Db, tenantId: string, userId:
   return db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const member = await memberAccess(tx, user)
     if (!member) return null
-    const deals = await tx.query<{ id: string; label: string }>(
-      `SELECT d.id, concat_ws(' · ', d.title, coalesce(c.name, c.email::text)) AS label
+    const deals = await tx.query<{ id: string; name: string; amount: string | null; currency: string | null }>(
+      `SELECT d.id, concat_ws(' · ', d.title, coalesce(c.name, c.email::text)) AS name, d.amount_minor::text AS amount, d.currency
          FROM deal d LEFT JOIN contact c ON c.tenant_id = d.tenant_id AND c.id = d.contact_id
         WHERE d.tenant_id = app_tenant_id() AND d.owner_membership_id = $1 AND d.stage NOT IN ('WON', 'LOST')
         ORDER BY d.updated_at DESC LIMIT 500`,
@@ -96,6 +104,7 @@ export async function loadOwnDealWorkspaceInDb(db: Db, tenantId: string, userId:
         ORDER BY c.updated_at DESC, c.id LIMIT 200`,
       [member.own_only, user],
     )
-    return { labels: Object.fromEntries(deals.rows.map((d) => [d.id, d.label])), contacts: contacts.rows }
+    const labels = deals.rows.map((d) => [d.id, d.amount && d.currency ? `${d.name} · ${readableAmount(d.amount, d.currency)}` : d.name])
+    return { labels: Object.fromEntries(labels), contacts: contacts.rows }
   })
 }

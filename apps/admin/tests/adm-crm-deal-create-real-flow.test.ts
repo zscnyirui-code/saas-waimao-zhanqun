@@ -92,8 +92,18 @@ describe('deal creation', () => {
     const list = await due(new Request(`${ORIGIN}/api/crm/deals/due-followups?throughOn=2027-02-01`))
     expect((await list.json()).items).toEqual([{ id, expectedNextFollowUpOn: '2027-01-15' }])
     const names = await loadOwnDealWorkspaceInDb(db, a.tenantId, a.userId)
-    expect(names?.labels[id]).toBe('LED panels, 500 units · Buyer acme')
+    expect(names?.labels[id]).toBe('LED panels, 500 units · Buyer acme · USD 12,500.50')
     expect(names?.contacts).toEqual([{ id: contactA, label: 'Buyer acme' }])
+  })
+
+  it('names each amount with its currency decimals, exactly', async () => {
+    const labelFor = async (forecast: { amount: string; currency: string }) => {
+      const { id } = await (await post(a, { ...deal, forecast })).json()
+      return (await loadOwnDealWorkspaceInDb(db, a.tenantId, a.userId))?.labels[id]
+    }
+    expect(await labelFor({ amount: '1250000', currency: 'JPY' })).toBe('LED panels, 500 units · JPY 1,250,000')
+    expect(await labelFor({ amount: '0.05', currency: 'USD' })).toBe('LED panels, 500 units · USD 0.05')
+    expect(await labelFor({ amount: '90071992547409.91', currency: 'USD' })).toBe('LED panels, 500 units · USD 90,071,992,547,409.91')
   })
 
   it("keeps another workspace's deals and contacts out", async () => {
