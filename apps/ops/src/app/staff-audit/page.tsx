@@ -98,7 +98,7 @@ export default async function OpsStaffAuditPage({
         currentStaffRole={session.role}
         initialPage={initialPage}
         initialFilters={initialFilters}
-        autoFetchOnMount={!explicitState && !initialPage}
+        autoFetchOnMount={!explicitState}
       />
     </OpsShell>
   )

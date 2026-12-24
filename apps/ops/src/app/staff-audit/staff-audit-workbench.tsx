@@ -150,7 +150,7 @@ export function StaffAuditWorkbench({
           return
         }
 
-        const qs = new URLSearchParams()
+        const qs = new URLSearchParams({ view: 'staff' })
         if (filtersToQuery.operatorQuery) qs.set('operatorQuery', filtersToQuery.operatorQuery)
         if (filtersToQuery.tenantId) qs.set('tenantId', filtersToQuery.tenantId)
         if (filtersToQuery.actionType && filtersToQuery.actionType !== 'ALL') qs.set('actionType', filtersToQuery.actionType)

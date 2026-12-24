@@ -899,40 +899,43 @@ export async function queryStaffAuditLogs(deps: StaffActionAuditDeps | undefined
   if (backend.kind === 'pg') {
     try {
       const db = await backend.dbPromise
-      const rawRows = await listOpsAuditLogsFromDb(db, {
-        staffId: viewerStaffId,
-        tenantId: filters.tenantId && isValidOpsUuid(filters.tenantId) ? filters.tenantId : undefined,
-        actorId: filters.operatorQuery && isValidOpsUuid(filters.operatorQuery) ? filters.operatorQuery : undefined,
-        requestId: filters.requestId || undefined,
-        limit: 200,
-      })
-
-      const mapped = rawRows.map((r) => ({ row: r, ...mapPgAuditRecordToSanitized(r) }))
-      const coveredStaffActionIds = new Set<string>()
-      for (const entry of mapped) {
-        if (entry.pairedStaffActionId) {
-          coveredStaffActionIds.add(entry.pairedStaffActionId)
+      const decoded = decodeCursor(input.cursor)
+      const through = decoded && Number.isFinite(Date.parse(decoded.t)) ? new Date(decoded.t).toISOString() : undefined
+      const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100)
+      const matched: SanitizedStaffAuditItem[] = []
+      let after: { at: string; id: string } | undefined
+      // Fetch bounded database keyset batches until the *filtered* page is full.
+      // Short references and scrubbed request IDs require the shared JS sanitizer;
+      // never cap the total search to the first batch of raw rows.
+      for (;;) {
+        const rawRows = await listOpsAuditLogsFromDb(db, {
+          staffId: viewerStaffId,
+          tenantId: filters.tenantId && isValidOpsUuid(filters.tenantId) ? filters.tenantId : undefined,
+          actorId: filters.operatorQuery && isValidOpsUuid(filters.operatorQuery) ? filters.operatorQuery : undefined,
+          limit: 200,
+          staffPage: {
+            actionType: filters.actionType,
+            startAt: startMs === null ? undefined : new Date(startMs).toISOString(),
+            endAt: endMs === null ? undefined : new Date(endMs).toISOString(),
+            through,
+            after,
+          },
+        })
+        for (const row of rawRows) {
+          const entry = mapPgAuditRecordToSanitized(row)
+          if (matchesAuditFilters(entry, filters, startMs, endMs)) matched.push(entry.item)
         }
+        matched.sort((a, b) => b.occurredAtIso.localeCompare(a.occurredAtIso) || a.safeKey.localeCompare(b.safeKey))
+        const page = paginateSortedItems(matched, input.cursor, safeLimit)
+        const lastRaw = rawRows[rawRows.length - 1]
+        const lastItem = page.items[page.items.length - 1]
+        // Process the entire timestamp bucket before returning; equal-time rows
+        // are publicly ordered by safeKey, not the internal UUID.
+        if (rawRows.length < 200 || !lastRaw || (page.hasMore && lastItem && lastRaw.createdAt < lastItem.occurredAtIso)) {
+          return { ...page, appliedFilters: filters }
+        }
+        after = { at: lastRaw.createdAt, id: lastRaw.id }
       }
-
-      const deduplicatedRows = mapped.filter((entry) => {
-        if (entry.isTriggerShadowRow && entry.row.targetId && coveredStaffActionIds.has(entry.row.targetId.toLowerCase())) {
-          return false
-        }
-        return matchesAuditFilters(entry, filters, startMs, endMs)
-      })
-
-      deduplicatedRows.sort((a, b) => {
-        if (b.occurredAtMs !== a.occurredAtMs) return b.occurredAtMs - a.occurredAtMs
-        return a.item.safeKey.localeCompare(b.item.safeKey)
-      })
-
-      const page = paginateSortedItems(
-        deduplicatedRows.map((d) => d.item),
-        input.cursor,
-        limit,
-      )
-      return { ...page, appliedFilters: filters }
     } catch (err) {
       mapRepoError(err)
     }

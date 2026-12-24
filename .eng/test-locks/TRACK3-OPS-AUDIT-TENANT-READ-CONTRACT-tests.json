@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-24T05:20:02.613Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/track3-ops-audit-tenant-read-contract.test.ts",
+      "sha256": "3c22cae9eac60844739c8026f36502ba796d73471e31297370f7e3a5af9e0cdb"
+    }
+  ]
+}
