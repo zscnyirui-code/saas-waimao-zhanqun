@@ -276,12 +276,12 @@ describe('#106 payment provider connection', () => {
     expect(await stored('SELECT id FROM psp_capability')).toEqual([])
   })
 
-  it('updates the same connection: blank secrets are kept, a new secret replaces the old one', async () => {
+  it('updates the same connection: with the same client ID blank secrets are kept and a new secret replaces the old one', async () => {
     const [before] = await rows()
     const { apiSecret: _a, webhookSecret: _w, ...withoutSecrets } = AIRWALLEX
-    expect((await save(owner, { ...withoutSecrets, publicClientId: 'awx_client_acme_02' }, nextCode(owner))).status).toBe(200)
-    expect((await reload(owner)).shown).toMatchObject({ publicClientId: 'awx_client_acme_02', apiSecretMask: expect.stringMatching(/7K2M$/) })
-    expect((await rows()).map((r) => [r.id, r.hook])).toEqual([[before?.id, before?.hook]])
+    expect((await save(owner, withoutSecrets, nextCode(owner))).status).toBe(200)
+    expect((await reload(owner)).shown).toMatchObject({ publicClientId: 'awx_client_acme_01', apiSecretMask: expect.stringMatching(/7K2M$/) })
+    expect((await rows()).map((r) => [r.id, r.keys, r.hook])).toEqual([[before?.id, before?.keys, before?.hook]])
 
     const rotation = { ...withoutSecrets, apiSecret: NEXT_API_SECRET }
     for (let attempt = 0; attempt < 2; attempt += 1) expect((await save(owner, rotation, nextCode(owner))).status).toBe(200)
@@ -290,6 +290,34 @@ describe('#106 payment provider connection', () => {
     expect(now[0]?.keys).not.toBe(before?.keys)
     expectNoSecret(now[0]?.whole ?? '')
     expect((await reload(owner)).shown.apiSecretMask).toMatch(/5T8W$/)
+  })
+
+  it('never pairs a different client ID with stored secrets: both secrets must come with it', async () => {
+    const { apiSecret: _a, webhookSecret: _w, ...withoutSecrets } = AIRWALLEX
+    const auditIds = () => stored<{ id: string }>('SELECT id FROM audit_log ORDER BY id')
+    const expectRefused = async (body: unknown) => {
+      const [before, audited] = [await rows(), await auditIds()]
+      expect(before).toHaveLength(1)
+      const res = await save(owner, body, nextCode(owner))
+      expect([res.status, res.body.code]).toEqual([400, 'invalid_input'])
+      expect(await rows()).toEqual(before)
+      expect(await auditIds()).toEqual(audited)
+    }
+    const switched = { ...withoutSecrets, publicClientId: 'awx_client_acme_02' }
+    await expectRefused(switched)
+    await expectRefused({ ...switched, apiSecret: API_SECRET })
+    await expectRefused({ ...switched, webhookSecret: HOOK_SECRET })
+
+    const [old] = await rows()
+    expect((await save(owner, { ...switched, apiSecret: API_SECRET, webhookSecret: HOOK_SECRET }, nextCode(owner))).status).toBe(200)
+    const [now, ...others] = await rows()
+    expect([now?.id, others]).toEqual([old?.id, []])
+    expect(now?.keys).not.toBe(old?.keys)
+    expect(now?.hook).not.toBe(old?.hook)
+    expect((await reload(owner)).shown).toMatchObject({ publicClientId: 'awx_client_acme_02', apiSecretMask: expect.stringMatching(/7K2M$/) })
+
+    // A page opened before the change still holds the old client ID and sends only a new webhook secret
+    await expectRefused({ ...withoutSecrets, webhookSecret: HOOK_SECRET })
   })
 
   it('refuses the sandbox test and go-live while no provider has confirmed the connection', async () => {
@@ -324,6 +352,6 @@ describe('#106 payment provider connection', () => {
     expect(now.map((r) => r.tenant)).toEqual(['acme', 'other'])
     expect(now[0]).toEqual(acme)
     expect((await reload(outsider)).shown.publicClientId).toBe('awx_client_other_01')
-    expect((await reload(owner)).shown.publicClientId).toBe(AIRWALLEX.publicClientId)
+    expect((await reload(owner)).shown.publicClientId).toBe('awx_client_acme_02')
   })
 })
