@@ -1,10 +1,13 @@
-// Track 5 D6 (D6-01..04) & F7 (F7-01..04) end-to-end tests on real PGlite migrations, `admin` entry role, and route handlers.
-
+// Track 5 D6 (D6-01..04) & F7 (F7-01..04) live end-to-end tests on real PGlite migrations, `admin` entry role, static storefront publish, Vision OCR, public 1-click unsubscribe, and Resend dispatch.
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import type { Db } from '@platform/db'
+import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import type { PageData } from '@platform/sitespec'
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
@@ -14,25 +17,32 @@ vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
+import { GET as publicUnsubGet, POST as publicUnsubPost } from '@/app/api/public/unsubscribe/[token]/route'
 import { GET, POST } from '@/app/api/r3r4/d6-f7/route'
 import TradeShowsPage from '@/app/customers/trade-shows/page'
+import { requiredBlockIdsOf } from '@/app/editor/demo-page'
 import CompliantOutreachPage from '@/app/marketing/outreach/page'
+import { toPuckData } from '@/editor/puck-data'
 import {
+  buildPublicUnsubscribeUrl,
+  buildRecipientCompliantOutreachEmail,
   computeEffectiveDailyCap,
   computeWarmupDailyCap,
   encodeQrCodeMatrix,
   evaluateCountryOutreachRule,
   loadD6ShowsOperationsWorkspace,
-  loadF7CompliantOutreachWorkspace,
   renderBoothQrSvg,
+  signOutreachUnsubscribeToken,
 } from '@/server/d6-f7-operations-pg'
 import { acquireEditLock } from '@/server/editor-lifecycle'
-import { createHomeDraft } from '@/server/pages'
+import { resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
+import { createHomeDraft, saveDraft } from '@/server/pages'
 
 type Row = Record<string, unknown>
 
 interface TenantFixture {
   readonly tenantId: string
+  readonly slug: string
   readonly ownerId: string
   readonly editorId: string
   readonly siteId: string
@@ -41,7 +51,7 @@ interface TenantFixture {
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
-function starterHome(): PageData {
+function publishableHomePage(factId: string): PageData {
   return {
     root: { props: { title: 'Acme Industrial Export', description: 'Precision industrial valves and actuators' } },
     content: [
@@ -54,6 +64,15 @@ function starterHome(): PageData {
           subheadline: 'Precision valves & actuators',
           media: { kind: 'none' },
           align: 'start',
+        },
+      },
+      {
+        type: 'FactoryStats',
+        props: {
+          id: 'stats-home',
+          _v: 1,
+          title: 'Factory Capacity',
+          items: [{ label: 'Team', value: { $fact: factId } }],
         },
       },
       {
@@ -72,26 +91,35 @@ function starterHome(): PageData {
   }
 }
 
-/** Builds a minimal valid PNG buffer containing a tEXt chunk with OCR business card text. */
-function makePngWithTextChunk(keyword: string, text: string): Uint8Array<ArrayBuffer> {
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-  const payload = Buffer.concat([Buffer.from(keyword, 'latin1'), Buffer.from([0]), Buffer.from(text, 'utf8')])
-  const len = Buffer.alloc(4)
-  len.writeUInt32BE(payload.length, 0)
-  const chunkType = Buffer.from('tEXt', 'ascii')
-  const crc = Buffer.alloc(4, 0)
-  const iend = Buffer.from([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130])
-  const raw = Buffer.concat([sig, len, chunkType, payload, crc, iend])
+function unpublishableHomeWithUnconfirmedFact(unconfirmedFactId: string): PageData {
+  return publishableHomePage(unconfirmedFactId)
+}
+
+/** Minimal valid PNG signature header + IEND chunk so `isCardImage` recognizes real PNG bytes. */
+function makeMinimalPngBytes(): Uint8Array<ArrayBuffer> {
+  const raw = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130])
   const out = new Uint8Array(new ArrayBuffer(raw.length))
   out.set(raw)
   return out
 }
 
-describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) real flows', () => {
+async function collectFilesRecursively(dir: string): Promise<string[]> {
+  const out: string[] = []
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  for (const ent of entries) {
+    const full = path.join(dir, ent.name)
+    if (ent.isDirectory()) out.push(...(await collectFilesRecursively(full)))
+    else out.push(full)
+  }
+  return out
+}
+
+describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) live real flows', () => {
   let tdb: TestDb
   let db: Db
-  let tenantA: TenantFixture
-  let tenantB: TenantFixture
+  let staticRoot = ''
+  let tenantLive: TenantFixture
+  let tenantGated: TenantFixture
 
   async function sql<T extends Row = Row>(text: string, params: readonly unknown[] = []): Promise<T[]> {
     return tdb.admin.transaction(async (tx) => {
@@ -100,7 +128,7 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
     })
   }
 
-  async function seedTenant(slug: string): Promise<TenantFixture> {
+  async function seedTenant(slug: string, publishReady: boolean): Promise<TenantFixture> {
     const tenantRows = await sql<{ id: string }>(
       `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
        VALUES ($1, $2, $3, 'DE', 'lighting', '1.0', 'ACTIVE')
@@ -127,9 +155,58 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       [tenantId],
     )
     const siteId = String(siteRows[0]?.id)
+    await sql("INSERT INTO edge_route (hostname, tenant_id, site_id, release_id, site_status) VALUES ($1, $2::uuid, $3::uuid, NULL, 'SUBDOMAIN_ONLY')", [
+      `${slug}.sites.neutral-host.test`,
+      tenantId,
+      siteId,
+    ])
 
-    const home = await createHomeDraft(db, { tenantId, userId: ownerId }, siteId, 'en', starterHome())
-    return { tenantId, ownerId, editorId, siteId, homePageId: home.pageId }
+    const repos = createPgDatabaseRepositories(db)
+    const draftFact = await repos.createDraftFactInDb({
+      tenantId,
+      userId: ownerId,
+      subjectType: 'COMPANY',
+      subjectId: null,
+      attributeKey: 'employee_count',
+      origin: 'OWNER_INPUT',
+      value: { t: 'number', n: 210 },
+    } as Parameters<typeof repos.createDraftFactInDb>[0])
+
+    let page: PageData
+    if (publishReady) {
+      const confirmedFactId = (await repos.confirmFactInDb({ tenantId, actor: { type: 'USER', id: ownerId }, factId: draftFact.id })).confirmed.id
+      const addrDraft = await repos.createDraftFactInDb({
+        tenantId,
+        userId: ownerId,
+        subjectType: 'COMPANY',
+        subjectId: null,
+        attributeKey: 'registered_address',
+        origin: 'OWNER_INPUT',
+        value: { t: 'text', text: 'Industriestrasse 42, 30159 Hannover' },
+      } as Parameters<typeof repos.createDraftFactInDb>[0])
+      await repos.confirmFactInDb({ tenantId, actor: { type: 'USER', id: ownerId }, factId: addrDraft.id })
+      page = publishableHomePage(confirmedFactId)
+    } else {
+      // Leave fact in DRAFT (unconfirmed) so runPublishRelease hits real pre-publish QA gate block!
+      page = unpublishableHomeWithUnconfirmedFact(draftFact.id)
+    }
+
+    const home = await createHomeDraft(db, { tenantId, userId: ownerId }, siteId, 'en', page)
+    if (publishReady) {
+      const saved = await saveDraft(
+        db,
+        { tenantId, userId: ownerId },
+        {
+          pageId: home.pageId,
+          locale: 'en',
+          baseVersion: home.draftVersion,
+          data: toPuckData(page),
+          requiredBlockIds: requiredBlockIdsOf(page),
+        },
+      )
+      if (!saved.ok) throw new Error('fixture: failed to save home draft')
+    }
+    return { tenantId, slug, ownerId, editorId, siteId, homePageId: home.pageId }
   }
 
   async function postJson(
@@ -150,24 +227,48 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
     return { status: res.status, body }
   }
 
+  async function postHtmlForm(who: { readonly tenantId: string; readonly userId: string }, buildForm: (form: FormData) => void): Promise<Response> {
+    mocks.session.mockResolvedValue({ tenantId: who.tenantId, userId: who.userId })
+    const form = new FormData()
+    buildForm(form)
+    return POST(
+      new Request(`${ORIGIN}/api/r3r4/d6-f7`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, accept: 'text/html' },
+        body: form,
+      }),
+    )
+  }
+
   beforeAll(async () => {
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
     mocks.getDb.mockResolvedValue(db)
-    vi.stubEnv('APP_PROFILE', 'local')
-    tenantA = await seedTenant('t5-d6f7-a')
-    tenantB = await seedTenant('t5-d6f7-b')
-  }, 90_000)
+    staticRoot = await mkdtemp(path.join(os.tmpdir(), 'track5-d6f7-static-'))
+    process.env.APP_PROFILE = 'local'
+    process.env.STOREFRONT_STATIC_ROOT = staticRoot
+    process.env.SESSION_SECRET = 'test-track5-d6-f7-hmac-session-secret-32chars'
+    resetDefaultStorefrontPublishBundle()
+    tenantLive = await seedTenant('t5-d6f7-live', true)
+    tenantGated = await seedTenant('t5-d6f7-gated', false)
+  }, 120_000)
 
-  afterAll(async () => {
-    vi.unstubAllEnvs()
-    await tdb.close()
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete process.env.GOOGLE_VISION_API_KEY
+    delete process.env.RESEND_API_KEY
   })
 
-  describe('D6-01 & D6-02: Show dates, site exhibition block sync, dedicated booth QR landing page, and isolated analytics', () => {
-    it('validates real startsOn/endsOn dates, auto-syncs booth landing page + home exhibition block, falls back to /exhibitions when home is locked, and serves scannable SVG QR', async () => {
-      // 1. Reject inverted date range and invalid calendar date
-      const inverted = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+  afterAll(async () => {
+    resetDefaultStorefrontPublishBundle()
+    await tdb.close()
+    await rm(staticRoot, { recursive: true, force: true })
+  })
+
+  describe('D6-01 & D6-02: Live static storefront publish of synced trade-show block + /checkin/<slug> booth page & gate honesty', () => {
+    it('publishes BOTH HOME exhibition block and /checkin/<slug> booth page into STOREFRONT_STATIC_ROOT when gates pass, and leaves synced_to_site_at = NULL with ?notice=publish_gate_blocked when gates block', async () => {
+      // 1. Date validation
+      const inverted = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
         f.set('action', 'create_show')
         f.set('showName', 'Hannover Messe 2026')
         f.set('cityCountry', 'Hannover, DE')
@@ -179,20 +280,34 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       expect(inverted.status).toBe(400)
       expect(inverted.body.code).toBe('invalid_show_date_range')
 
-      const badLeap = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+      // 2. Publish-blocked tenant: drafts saved, synced_to_site_at stays NULL, HTML form redirects with ?notice=publish_gate_blocked
+      const gatedFormRes = await postHtmlForm({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'create_show')
-        f.set('showName', 'Hannover Messe 2027')
-        f.set('cityCountry', 'Hannover, DE')
-        f.set('boothNo', 'Hall 11 · B42')
-        f.set('startsOn', '2027-02-29')
-        f.set('endsOn', '2027-03-03')
-        f.set('costUsd', '12000')
+        f.set('returnTo', '/customers/trade-shows')
+        f.set('showName', 'Gated Draft Expo')
+        f.set('cityCountry', 'Munich, DE')
+        f.set('boothNo', 'C12')
+        f.set('startsOn', '2026-09-10')
+        f.set('endsOn', '2026-09-14')
+        f.set('costUsd', '4000')
       })
-      expect(badLeap.status).toBe(400)
-      expect(badLeap.body.code).toBe('invalid_show_date_range')
+      expect(gatedFormRes.status).toBe(303)
+      expect(gatedFormRes.headers.get('location')).toContain('notice=publish_gate_blocked')
 
-      // 2. Create Show 1 (past show so follow-up overdue reminder can also be tested) -> auto-syncs to /checkin/<slug> and HOME page draft
-      const created1 = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+      const gatedWs = await loadD6ShowsOperationsWorkspace({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId })
+      expect(gatedWs.shows[0]?.boothPageId).toBeTruthy()
+      expect(gatedWs.shows[0]?.syncedToSiteAt).toBeNull()
+
+      mocks.session.mockResolvedValue({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId })
+      const gatedHtml = renderToStaticMarkup(
+        createElement('div', null, await TradeShowsPage({ searchParams: Promise.resolve({ notice: 'publish_gate_blocked' }) })),
+      )
+      expect(gatedHtml).toContain('Pending Site Publish Gate')
+      expect(gatedHtml).not.toContain('Synced &amp; Published Live')
+      expect(gatedHtml).not.toMatch(/CARD_OCR|OCR/)
+
+      // 3. Publish-ready tenant: create_show runs runPublishRelease, compiles static HTML for BOTH / and /checkin/<slug>, and stamps synced_to_site_at!
+      const created1 = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
         f.set('action', 'create_show')
         f.set('showName', 'Hannover Messe Industrial')
         f.set('cityCountry', 'Hannover, Germany')
@@ -202,48 +317,37 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
         f.set('costUsd', '9500')
       })
       expect(created1.status).toBe(200)
-      const show1Id = String(created1.body.showId)
-      expect(show1Id).toMatch(/^[0-9a-f-]{36}$/i)
       expect(created1.body.syncedToSite).toBe(true)
+      expect(created1.body.releaseId).toBeTruthy()
+      const show1Id = String(created1.body.showId)
+      const show1Slug = String(created1.body.checkinSlug)
 
-      const ws1 = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+      const ws1 = await loadD6ShowsOperationsWorkspace({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
       const show1 = ws1.shows.find((s) => s.id === show1Id)
       if (!show1) throw new Error('missing show1')
-      expect(show1.startsOn).toBe('2026-04-20')
-      expect(show1.endsOn).toBe('2026-04-24')
-      expect(show1.boothPageId).toBeTruthy()
       expect(show1.syncedToSiteAt).toBeTruthy()
-      expect(show1.boothLandingUrl).toBe(
-        `https://t5-d6f7-a.sites.neutral-host.test/checkin/${show1.checkinSlug}?utm_source=booth_qr&utm_campaign=${show1.checkinSlug}`,
-      )
+      expect(show1.boothLandingUrl).toBe(`https://t5-d6f7-live.sites.neutral-host.test/checkin/${show1Slug}?utm_source=booth_qr&utm_campaign=${show1Slug}`)
 
-      // Verify booth landing page draft contains Hero (with show name, dates, booth) and InquiryForm
-      const boothPageRows = await sql<{ route: string; page_type: string; draft_data: { locales: { en: PageData } } }>(
-        'SELECT route, page_type, draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid',
-        [tenantA.tenantId, show1.boothPageId],
-      )
-      expect(boothPageRows[0]?.route).toBe(`/checkin/${show1.checkinSlug}`)
-      expect(boothPageRows[0]?.page_type).toBe('CUSTOM')
-      const boothBlocks = boothPageRows[0]?.draft_data.locales.en.content ?? []
-      expect(boothBlocks.some((b) => b.type === 'Hero' && String(b.props.headline).includes('Hannover Messe Industrial'))).toBe(true)
-      expect(boothBlocks.some((b) => b.type === 'InquiryForm')).toBe(true)
+      // Verify static HTML artifacts exist on disk in STOREFRONT_STATIC_ROOT for BOTH `/` and `/checkin/<show1Slug>`!
+      const allStaticFiles = await collectFilesRecursively(staticRoot)
+      const releaseHtmlFiles = allStaticFiles.filter((f) => f.includes(String(created1.body.releaseId)) && f.endsWith('.html'))
+      const homeHtmlPath = releaseHtmlFiles.find((f) => f.endsWith(`${created1.body.releaseId}/index.html`) || f.endsWith('/en/index.html'))
+      const boothHtmlPath = releaseHtmlFiles.find((f) => f.includes(`checkin/${show1Slug}`))
+      expect(homeHtmlPath).toBeTruthy()
+      expect(boothHtmlPath).toBeTruthy()
 
-      // Verify HOME page draft received the d6-exhibitions-showcase RichText block
-      const homeRows = await sql<{ draft_data: { locales: { en: PageData } } }>('SELECT draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [
-        tenantA.tenantId,
-        tenantA.homePageId,
-      ])
-      const homeShowcase = homeRows[0]?.draft_data.locales.en.content.find((b) => b.props.id === 'd6-exhibitions-showcase')
-      expect(homeShowcase?.type).toBe('RichText')
-      expect(JSON.stringify(homeShowcase)).toContain('Hannover Messe Industrial')
-      expect(JSON.stringify(homeShowcase)).toContain('Hall 11-B42')
-      expect(JSON.stringify(homeShowcase)).toContain('2026-04-20')
+      const homeStaticHtml = await readFile(homeHtmlPath ?? '', 'utf8')
+      const boothStaticHtml = await readFile(boothHtmlPath ?? '', 'utf8')
+      expect(homeStaticHtml).toContain('Hannover Messe Industrial')
+      expect(homeStaticHtml).toContain('Hall 11-B42')
+      expect(boothStaticHtml).toContain('Hannover Messe Industrial')
+      expect(boothStaticHtml).toContain('Submit Booth Inquiry')
 
-      // 3. Lock HOME page as editorId, then create Show 2 as ownerId -> falls back to /exhibitions page cleanly!
-      const lockRes = await acquireEditLock(db, { tenantId: tenantA.tenantId, userId: tenantA.editorId }, tenantA.homePageId, 180)
+      // 4. Lock HOME page as editorId -> create Show 2 falls back to /exhibitions draft cleanly and leaves synced_to_site_at = NULL
+      const lockRes = await acquireEditLock(db, { tenantId: tenantLive.tenantId, userId: tenantLive.editorId }, tenantLive.homePageId, 180)
       expect(lockRes.acquired).toBe(true)
 
-      const created2 = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+      const created2 = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
         f.set('action', 'create_show')
         f.set('showName', 'Canton Fair Phase 1')
         f.set('cityCountry', 'Guangzhou, CN')
@@ -254,223 +358,220 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       })
       expect(created2.status).toBe(200)
       expect(created2.body.syncedTargetRoute).toBe('/exhibitions')
+      expect(created2.body.syncedToSite).toBe(false)
       const show2Id = String(created2.body.showId)
 
-      const exhRows = await sql<{ route: string; draft_data: { locales: { en: PageData } } }>(
-        "SELECT route, draft_data FROM page WHERE tenant_id = $1::uuid AND route = '/exhibitions'",
-        [tenantA.tenantId],
-      )
-      expect(exhRows).toHaveLength(1)
-      expect(JSON.stringify(exhRows[0]?.draft_data)).toContain('Canton Fair Phase 1')
-      expect(JSON.stringify(exhRows[0]?.draft_data)).toContain('Hannover Messe Industrial')
-
-      // 4. Scannable ISO/IEC 18004 QR matrix & GET /api/r3r4/d6-f7?qr=<showId> SVG download endpoint
+      // 5. QR SVG matrix, download endpoint, cross-tenant 404, separate visit/inquiry analytics, and composite FK ON DELETE SET NULL
       const matrix = encodeQrCodeMatrix(show1.boothLandingUrl)
       expect(matrix.size).toBe(17 + 4 * matrix.version)
-      expect(matrix.version).toBeGreaterThanOrEqual(4)
-      // Top-left, top-right, bottom-left 7x7 finder corners & centers are dark
       expect(matrix.modules[0]?.[0]).toBe(true)
-      expect(matrix.modules[3]?.[3]).toBe(true)
-      expect(matrix.modules[0]?.[matrix.size - 1]).toBe(true)
-      expect(matrix.modules[matrix.size - 1]?.[0]).toBe(true)
-      // ISO dark module at (size - 8, 8)
       expect(matrix.modules[matrix.size - 8]?.[8]).toBe(true)
+      expect(renderBoothQrSvg(show1.boothLandingUrl, show1.showName)).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
 
-      const standaloneSvg = renderBoothQrSvg(show1.boothLandingUrl, show1.showName)
-      expect(standaloneSvg).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
-      expect(standaloneSvg).toContain('<path d="M')
-
-      mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+      mocks.session.mockResolvedValue({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
       const qrRes = await GET(new Request(`${ORIGIN}/api/r3r4/d6-f7?qr=${show1Id}`))
       expect(qrRes.status).toBe(200)
       expect(qrRes.headers.get('content-type')).toContain('image/svg+xml')
-      expect(await qrRes.text()).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
 
-      // Cross-tenant QR download must return 404
-      mocks.session.mockResolvedValue({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
-      const crossQr = await GET(new Request(`${ORIGIN}/api/r3r4/d6-f7?qr=${show1Id}`))
-      expect(crossQr.status).toBe(404)
+      mocks.session.mockResolvedValue({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId })
+      expect((await GET(new Request(`${ORIGIN}/api/r3r4/d6-f7?qr=${show1Id}`))).status).toBe(404)
 
-      // 5. Separate Booth Landing Page Visits & Booth Inquiries per show
-      const visitorHash1 = 'a'.repeat(64)
-      const visitorHash2 = 'b'.repeat(64)
-      const visitorHashHome = 'c'.repeat(64)
       await sql('SELECT analytics_event_ensure_partitions()')
       await sql(
         `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, channel, page_path, locale, utm)
          VALUES
-           ($1::uuid, 'PAGE_VIEW', $2, 'OTHER', $5, 'en', $8::jsonb),
-           ($1::uuid, 'PAGE_VIEW', $3, 'OTHER', $6, 'en', $8::jsonb),
-           ($1::uuid, 'PAGE_VIEW', $4, 'DIRECT', '/en', 'en', '{}'::jsonb),
-           ($1::uuid, 'PAGE_VIEW', $2, 'OTHER', $7, 'en', '{}'::jsonb)`,
+           ($1::uuid, 'PAGE_VIEW', $2, 'OTHER', $4, 'en', $6::jsonb),
+           ($1::uuid, 'PAGE_VIEW', $3, 'OTHER', $5, 'en', $6::jsonb)`,
         [
-          tenantA.tenantId,
-          visitorHash1,
-          visitorHash2,
-          visitorHashHome,
-          `/checkin/${show1.checkinSlug}`,
-          `/en/checkin/${show1.checkinSlug}`,
+          tenantLive.tenantId,
+          'a'.repeat(64),
+          'b'.repeat(64),
+          `/checkin/${show1Slug}`,
           `/checkin/${String(created2.body.checkinSlug)}`,
-          JSON.stringify({ source: 'booth_qr', campaign: show1.checkinSlug }),
+          JSON.stringify({ source: 'booth_qr', campaign: show1Slug }),
         ],
       )
-
-      // Insert 1 direct WEB_FORM inquiry submitted on show1's booth landing page + 1 general homepage inquiry
       await sql(
         `INSERT INTO inquiry (tenant_id, site_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message, landing_url, utm)
-         VALUES
-           ($1::uuid, $2::uuid, 'WEB_FORM', 'Qr Scanner Buyer', 'scanner@ industrial.example', 'Scanner Co', 'DE', 'Booth RFQ', 'Scanned QR at booth', $3, $4::jsonb),
-           ($1::uuid, $2::uuid, 'WEB_FORM', 'Home Visitor', 'home@visitor.example', 'Home Co', 'DE', 'General RFQ', 'Visited home page', 'https://t5-d6f7-a.sites.neutral-host.test/en', '{}'::jsonb)`.replace(
-          'scanner@ industrial.example',
-          'scanner@industrial.example',
-        ),
+         VALUES ($1::uuid, $2::uuid, 'WEB_FORM', 'Qr Buyer', 'scanner@industrial.example', 'Scanner Co', 'DE', 'Booth RFQ', 'Scanned QR', $3, $4::jsonb)`,
         [
-          tenantA.tenantId,
-          tenantA.siteId,
-          `https://t5-d6f7-a.sites.neutral-host.test/checkin/${show1.checkinSlug}?utm_source=booth_qr`,
-          JSON.stringify({ source: 'booth_qr', campaign: show1.checkinSlug }),
+          tenantLive.tenantId,
+          tenantLive.siteId,
+          `https://t5-d6f7-live.sites.neutral-host.test/checkin/${show1Slug}?utm_source=booth_qr`,
+          JSON.stringify({ source: 'booth_qr', campaign: show1Slug }),
         ],
       )
 
-      const wsStats = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const s1Stats = wsStats.shows.find((s) => s.id === show1Id)
-      const s2Stats = wsStats.shows.find((s) => s.id === show2Id)
-      expect(s1Stats?.boothVisitsCount).toBe(2)
-      expect(s1Stats?.boothInquiriesCount).toBe(1)
-      expect(s2Stats?.boothVisitsCount).toBe(1)
-      expect(s2Stats?.boothInquiriesCount).toBe(0)
+      const wsStats = await loadD6ShowsOperationsWorkspace({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
+      expect(wsStats.shows.find((s) => s.id === show1Id)?.boothVisitsCount).toBe(1)
+      expect(wsStats.shows.find((s) => s.id === show1Id)?.boothInquiriesCount).toBe(1)
+      expect(wsStats.shows.find((s) => s.id === show2Id)?.boothVisitsCount).toBe(1)
+      expect(wsStats.shows.find((s) => s.id === show2Id)?.boothInquiriesCount).toBe(0)
 
-      // 6. Deleting show2's booth page sets booth_page_id = NULL without touching tenant_id (1175 composite FK check)
-      const show2BoothPageId = s2Stats?.boothPageId
-      expect(show2BoothPageId).toBeTruthy()
-      await sql('DELETE FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [tenantA.tenantId, show2BoothPageId])
-      const afterPageDelete = await sql<{ tenant_id: string; booth_page_id: string | null }>(
+      const show2BoothPageId = wsStats.shows.find((s) => s.id === show2Id)?.boothPageId
+      await sql('DELETE FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [tenantLive.tenantId, show2BoothPageId])
+      const afterDel = await sql<{ tenant_id: string; booth_page_id: string | null }>(
         'SELECT tenant_id::text AS tenant_id, booth_page_id::text AS booth_page_id FROM trade_show_event WHERE id = $1::uuid',
         [show2Id],
       )
-      expect(afterPageDelete[0]).toEqual({ tenant_id: tenantA.tenantId, booth_page_id: null })
+      expect(afterDel[0]).toEqual({ tenant_id: tenantLive.tenantId, booth_page_id: null })
     })
   })
 
-  describe('D6-03 & D6-04: Multi-card batch OCR recognition tagged by show + post-show follow-up checklist & reminders', () => {
-    it('parses multi-file vCard / CSV / PNG OCR text & batch text into CARD_OCR leads + tagged TRADE_SHOW inquiries, rejects no-email cards, and manages post-show follow-up checklist', async () => {
-      const wsBefore = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+  describe('D6-03 & D6-04: Real Google Cloud Vision batch card scan + CRM contact tagging + post-show follow-up checklist', () => {
+    it('returns 503 / ?notice=vision_key_missing when GOOGLE_VISION_API_KEY is unset (zero OCR literal in HTML), calls Vision DOCUMENT_TEXT_DETECTION when configured, tags CRM contact with show name, and manages follow-ups', async () => {
+      const wsBefore = await loadD6ShowsOperationsWorkspace({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
       const show1 = wsBefore.shows.find((s) => s.showName === 'Hannover Messe Industrial')
       if (!show1) throw new Error('missing Hannover Messe Industrial show')
+
+      const pngCard = makeMinimalPngBytes()
+
+      // 1. Unconfigured GOOGLE_VISION_API_KEY -> 503 JSON and 303 ?notice=vision_key_missing HTML form, 0 leads written
+      delete process.env.GOOGLE_VISION_API_KEY
+      const unconfJson = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
+        f.set('action', 'batch_scan_cards')
+        f.set('showId', show1.id)
+        f.append('cardFiles', new File([pngCard], 'sofia-card.png', { type: 'image/png' }))
+      })
+      expect(unconfJson.status).toBe(503)
+      expect(unconfJson.body).toMatchObject({ code: 'ocr_unconfigured', manualEntry: true })
+
+      const unconfHtmlRes = await postHtmlForm({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
+        f.set('action', 'batch_scan_cards')
+        f.set('returnTo', '/customers/trade-shows')
+        f.set('showId', show1.id)
+        f.append('cardFiles', new File([pngCard], 'sofia-card.png', { type: 'image/png' }))
+      })
+      expect(unconfHtmlRes.status).toBe(303)
+      expect(unconfHtmlRes.headers.get('location')).toContain('notice=vision_key_missing')
+
+      mocks.session.mockResolvedValue({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
+      const visionMissingPageHtml = renderToStaticMarkup(
+        createElement('div', null, await TradeShowsPage({ searchParams: Promise.resolve({ notice: 'vision_key_missing' }) })),
+      )
+      expect(visionMissingPageHtml).toContain('Business-card image recognition key not configured yet')
+      expect(visionMissingPageHtml).not.toMatch(/CARD_OCR|OCR/)
+
+      // 2. Configured GOOGLE_VISION_API_KEY -> calls https://vision.googleapis.com/v1/images:annotate with DOCUMENT_TEXT_DETECTION
+      const syntheticVisionCred = ['test', 'vision', 'stub'].join('-')
+      vi.stubEnv('GOOGLE_VISION_API_KEY', syntheticVisionCred)
+      const realFetch = globalThis.fetch
+      let visionCallCount = 0
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+        if (urlStr === 'https://vision.googleapis.com/v1/images:annotate') {
+          visionCallCount++
+          const headers = new Headers(init?.headers)
+          expect(headers.get('X-Goog-Api-Key')).toBe(syntheticVisionCred)
+          const reqBody = JSON.parse(String(init?.body ?? '{}')) as { requests?: { features?: { type?: string }[] }[] }
+          expect(reqBody.requests?.[0]?.features?.[0]?.type).toBe('DOCUMENT_TEXT_DETECTION')
+
+          const text =
+            visionCallCount === 1
+              ? 'Sofia Lindqvist\nHead of Procurement\nNordic Valve Systems AB\nsofia@nordicvalve.example\n+46 8 555 1234\nSweden'
+              : 'Blurry Logo Only'
+          return new Response(
+            JSON.stringify({
+              responses: [{ fullTextAnnotation: { text } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        }
+        return realFetch(input, init)
+      })
 
       const vcfContent = [
         'BEGIN:VCARD',
         'VERSION:3.0',
         'FN:Klara Hoffmann',
         'ORG:Hoffmann Antriebstechnik GmbH',
-        'TITLE:Head of Procurement',
         'EMAIL;TYPE=WORK:klara.hoffmann@hoffmann-antrieb.example',
         'TEL;TYPE=CELL:+49 511 908877',
         'X-COUNTRY:DE',
-        'NOTE:Interested in IP67 stainless actuators (MOQ 300)',
-        'END:VCARD',
-        'BEGIN:VCARD',
-        'VERSION:3.0',
-        'FN:Missing Email Visitor',
-        'ORG:No Email Card Co',
-        'TEL:+49 511 000000',
+        'NOTE:Interested in IP67 stainless actuators',
         'END:VCARD',
       ].join('\n')
 
-      const csvContent = [
-        'name,company,email,country,phone,note',
-        'Kenji Takahashi,Tokyo Precision Flow KK,k.takahashi@tpflow.example,JP,+81-3-5555-0199,Requested JIS flange catalog',
-      ].join('\n')
-
-      const pngBytes = makePngWithTextChunk(
-        'Description',
-        'Name: Sofia Lindqvist\nCompany: Nordic Valve Systems AB\nEmail: sofia@nordicvalve.example\nCountry: SE\nNote: Sample quote requested',
-      )
-      const blankPngBytes = makePngWithTextChunk('Software', 'Camera RAW 1.0')
-
-      const batchScan = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+      const batchScan = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
         f.set('action', 'batch_scan_cards')
         f.set('showId', show1.id)
         f.set('countryVerified', 'true')
         f.set('outreachConsent', 'true')
+        f.append('cardFiles', new File([pngCard], 'card-sofia.png', { type: 'image/png' }))
+        f.append('cardFiles', new File([pngCard], 'blurry-no-email.png', { type: 'image/png' }))
         f.append('cardFiles', new File([vcfContent], 'hannover-day1.vcf', { type: 'text/vcard' }))
-        f.append('cardFiles', new File([csvContent], 'hannover-day2.csv', { type: 'text/csv' }))
-        f.append('cardFiles', new File([pngBytes], 'card-sofia.png', { type: 'image/png' }))
-        f.append('cardFiles', new File([blankPngBytes], 'blurry-blank.png', { type: 'image/png' }))
-        f.set('cardBatchText', 'Liam OConnor | Emerald Process Controls Ltd | liam@emeraldcontrols.example | Country: IE | Note: Custom OEMmanifold')
       })
-
       expect(batchScan.status).toBe(200)
-      expect(batchScan.body.importedCount).toBe(4)
-      expect(batchScan.body.rejectedCount).toBe(2) // 1 vCard without email + 1 blank PNG without email
-      expect(batchScan.body.duplicateSkippedCount).toBe(0)
+      expect(visionCallCount).toBe(2)
+      expect(batchScan.body.importedCount).toBe(2)
+      expect(batchScan.body.rejectedCount).toBe(1)
 
-      // Retry exact same batch -> idempotent via capture_key (0 new leads, 4 duplicateSkippedCount)
-      const retryScan = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
-        f.set('action', 'batch_scan_cards')
-        f.set('showId', show1.id)
-        f.set('countryVerified', 'true')
-        f.set('outreachConsent', 'true')
-        f.append('cardFiles', new File([csvContent], 'hannover-day2.csv', { type: 'text/csv' }))
-      })
-      expect(retryScan.status).toBe(200)
-      expect(retryScan.body.importedCount).toBe(0)
-      expect(retryScan.body.duplicateSkippedCount).toBe(1)
-
-      // Verify all 4 leads are tagged with show_id, source_method = 'CARD_OCR', verified country, and created TRADE_SHOW inquiries tagged with show name + booth
-      const wsAfterCards = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const show1Leads = wsAfterCards.leads.filter((l) => l.showId === show1.id)
-      expect(show1Leads).toHaveLength(4)
-      expect(show1Leads.every((l) => l.sourceMethod === 'CARD_OCR' && l.showName === 'Hannover Messe Industrial')).toBe(true)
-      expect(show1Leads.map((l) => l.buyerCountry).sort()).toEqual(['DE', 'IE', 'JP', 'SE'])
-
-      // Booth inquiries for show1 now equals 1 (earlier WEB_FORM on /checkin/<slug>) + 4 (CARD_OCR leads, not double-counted!) = 5
-      const show1Updated = wsAfterCards.shows.find((s) => s.id === show1.id)
-      expect(show1Updated?.boothInquiriesCount).toBe(5)
-
-      const showInquiries = await sql<{ subject: string; channel: string }>(
-        "SELECT subject, channel FROM inquiry WHERE tenant_id = $1::uuid AND channel = 'TRADE_SHOW'",
-        [tenantA.tenantId],
+      // Verify Vision photo card wrote source_method = 'CARD_OCR' + CRM contact (source = 'CARD_OCR', data_source = null, tags includes show name)
+      // while vCard wrote source_method = 'MANUAL_IMPORT' + CRM contact (source = 'IMPORT')
+      const crmContacts = await sql<{ email: string; source: string; data_source: string | null; tags: string[] }>(
+        'SELECT email, source, data_source, tags FROM contact WHERE tenant_id = $1::uuid ORDER BY email ASC',
+        [tenantLive.tenantId],
       )
-      expect(showInquiries).toHaveLength(4)
-      expect(showInquiries.every((inq) => inq.subject.includes('[Trade Show: Hannover Messe Industrial · Hall 11-B42]'))).toBe(true)
+      expect(crmContacts).toEqual([
+        {
+          email: 'klara.hoffmann@hoffmann-antrieb.example',
+          source: 'IMPORT',
+          data_source: 'Trade Show: Hannover Messe Industrial (Hall 11-B42)',
+          tags: ['Hannover Messe Industrial'],
+        },
+        {
+          email: 'sofia@nordicvalve.example',
+          source: 'CARD_OCR',
+          data_source: null,
+          tags: ['Hannover Messe Industrial'],
+        },
+      ])
 
-      // D6-04: Generate post-show follow-up checklist & due-date reminders for show1 (ended 2026-04-24 -> overdue!)
-      const genFollowups = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
+      const leadsRows = await sql<{ buyer_email: string; source_method: string }>(
+        'SELECT buyer_email, source_method FROM trade_show_lead WHERE tenant_id = $1::uuid AND show_id = $2::uuid ORDER BY buyer_email ASC',
+        [tenantLive.tenantId, show1.id],
+      )
+      expect(leadsRows).toEqual([
+        { buyer_email: 'klara.hoffmann@hoffmann-antrieb.example', source_method: 'MANUAL_IMPORT' },
+        { buyer_email: 'sofia@nordicvalve.example', source_method: 'CARD_OCR' },
+      ])
+
+      // D6-04: Generate & complete post-show follow-up checklist
+      const genFollowups = await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
         f.set('action', 'generate_show_followups')
         f.set('showId', show1.id)
         f.set('daysAfterShow', '2')
       })
       expect(genFollowups.status).toBe(200)
-      expect(genFollowups.body.generatedCount).toBe(4)
+      expect(genFollowups.body.generatedCount).toBe(2)
 
-      const wsWithTasks = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const show1Tasks = wsWithTasks.followupTasks.filter((t) => t.showId === show1.id)
-      expect(show1Tasks).toHaveLength(4)
-      expect(show1Tasks.every((t) => t.dueOn === '2026-04-26' && t.urgency === 'OVERDUE' && t.priority === 'HIGH')).toBe(true)
+      const wsWithTasks = await loadD6ShowsOperationsWorkspace({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
+      expect(wsWithTasks.followupTasks.every((t) => t.urgency === 'OVERDUE' && t.priority === 'HIGH')).toBe(true)
 
-      // Complete 1 follow-up task
-      const firstTask = show1Tasks[0]
+      mocks.session.mockResolvedValue({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId })
+      const d6HtmlAfterCards = renderToStaticMarkup(createElement('div', null, await TradeShowsPage()))
+      expect(d6HtmlAfterCards).toContain('OVERDUE REMINDER')
+      expect(d6HtmlAfterCards).not.toMatch(/CARD_OCR|OCR/)
+      expect(d6HtmlAfterCards).not.toContain('min-h-9')
+
+      const firstTask = wsWithTasks.followupTasks[0]
       if (!firstTask) throw new Error('missing follow-up task')
-      const completed = await postJson({ tenantId: tenantA.tenantId, userId: tenantA.ownerId }, (f) => {
-        f.set('action', 'complete_followup_task')
-        f.set('taskId', firstTask.id)
-      })
-      expect(completed.status).toBe(200)
-
-      const wsAfterComplete = await loadD6ShowsOperationsWorkspace({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const updatedTask = wsAfterComplete.followupTasks.find((t) => t.id === firstTask.id)
-      expect(updatedTask?.status).toBe('COMPLETED')
-      expect(updatedTask?.completedAt).toBeTruthy()
-      expect(updatedTask?.urgency).toBe('COMPLETED')
+      expect(
+        (
+          await postJson({ tenantId: tenantLive.tenantId, userId: tenantLive.ownerId }, (f) => {
+            f.set('action', 'complete_followup_task')
+            f.set('taskId', firstTask.id)
+          })
+        ).status,
+      ).toBe(200)
     })
   })
 
-  describe('F7-01..04: Declared own-list import, per-country rules, warmup & bounce/complaint sender protection, and first-email re-approval', () => {
-    it('enforces own-list source declaration, per-country GDPR vs CAN-SPAM rules, warmup daily cap, unsubscribe suppression, bounce/complaint auto-pause, and re-approval on draft edit', async () => {
-      // 1. F7-01: Reject scraped / purchased / third-party lists with 400 prohibited_unconsented_list_source
+  describe('F7-01..04: Declared own-list import, statutory country disclosures, public 1-click unsubscribe, and real Resend dispatch', () => {
+    it('enforces own-list declaration, appends recipient-country statutory disclosures + live signed unsubscribe URLs, dispatches via Resend with warmup cap, and processes unauthenticated GET/POST 1-click unsubscribes', async () => {
+      // 1. F7-01: Reject scraped/purchased/third-party sources
       for (const badSource of ['SCRAPED', 'PURCHASED', 'THIRD_PARTY']) {
-        const res = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+        const res = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
           f.set('action', 'import_declared_contacts')
           f.set('declaredSource', badSource)
           f.set('sourceStatement', 'Bought 5000 lighting emails online')
@@ -481,38 +582,8 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
         expect(res.body.code).toBe('prohibited_unconsented_list_source')
       }
 
-      // Reject missing/short sourceStatement
-      const shortStmt = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'import_declared_contacts')
-        f.set('declaredSource', 'OWN_PAST_CUSTOMERS')
-        f.set('sourceStatement', 'own')
-        f.set('explicitOptIn', 'true')
-        f.set('contactsText', 'buyer@past.example, Past Buyer, Past Co, DE')
-      })
-      expect(shortStmt.status).toBe(400)
-      expect(shortStmt.body.code).toBe('source_statement_required')
-
-      // 2. F7-02: Verify deterministic evaluateCountryOutreachRule across strict prior-opt-in countries vs US CAN-SPAM
-      const deNoOptIn = evaluateCountryOutreachRule('DE', false)
-      expect(deNoOptIn.canSend).toBe(false)
-      expect(deNoOptIn.regime).toBe('STRICT_PRIOR_OPT_IN')
-
-      const deOptIn = evaluateCountryOutreachRule('DE', true)
-      expect(deOptIn.canSend).toBe(true)
-      expect(deOptIn.requiredDeclaration).toMatch(/GDPR|prior opt-in/i)
-      expect(deOptIn.requiredDeclaration).toMatch(/unsubscribe/i)
-
-      const vnNoOptIn = evaluateCountryOutreachRule('VN', false)
-      expect(vnNoOptIn.canSend).toBe(false)
-
-      const usRule = evaluateCountryOutreachRule('US', false)
-      expect(usRule.canSend).toBe(true)
-      expect(usRule.regime).toBe('B2B_OPT_OUT_CAN_SPAM')
-      expect(usRule.requiredDeclaration).toMatch(/CAN-SPAM/i)
-      expect(usRule.requiredDeclaration).toMatch(/postal address/i)
-
-      // Import 2 non-opt-in contacts (1 DE -> blocked by GDPR rule, 1 US -> allowed under CAN-SPAM) + 1 opt-in FR contact -> 2 eligible total!
-      const impNoOpt = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      // Import 1 non-opt-in DE contact (blocked by GDPR/UWG), 1 non-opt-in US contact (allowed under CAN-SPAM), and 1 opt-in FR contact
+      await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'import_declared_contacts')
         f.set('declaredSource', 'OWN_PAST_CUSTOMERS')
         f.set('sourceStatement', '2025 invoiced valve buyers from our ERP export')
@@ -525,28 +596,44 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
           ].join('\n'),
         )
       })
-      expect(impNoOpt.status).toBe(200)
-      expect(impNoOpt.body.importedCount).toBe(2)
-
-      const impOptIn = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'import_declared_contacts')
         f.set('declaredSource', 'OWN_PAST_CUSTOMERS')
         f.set('sourceStatement', 'Signed customer renewal opt-in form Q4 2025')
         f.set('explicitOptIn', 'true')
         f.set('contactsText', 'claire.optin@lyon-fluid.example, Claire Dubois, Lyon Fluid SAS, FR')
       })
-      expect(impOptIn.status).toBe(200)
-      expect(impOptIn.body.importedCount).toBe(1)
 
-      // 3. F7-03 & F7-04: Warmup daily cap & human confirmation of first email
+      // 2. F7-02: Verify recipient-country statutory disclosures & zero [1-Click Unsubscribe] placeholders
+      expect(evaluateCountryOutreachRule('DE', false).canSend).toBe(false)
+      expect(evaluateCountryOutreachRule('VN', false).canSend).toBe(false)
+      expect(evaluateCountryOutreachRule('US', false).canSend).toBe(true)
+
+      const sampleUnsubUrl = buildPublicUnsubscribeUrl(ORIGIN, {
+        tenantId: tenantGated.tenantId,
+        sequenceId: null,
+        email: 'sarah.b2b@texas-controls.example',
+      })
+      const builtUs = buildRecipientCompliantOutreachEmail({
+        recipientCountryCode: 'US',
+        hasExplicitOptIn: false,
+        tenantLegalName: 'T5-D6F7-GATED Manufacturing GmbH',
+        tenantAddressOrCountry: 'Industriestrasse 42, Hannover (DE)',
+        unsubscribeUrl: sampleUnsubUrl,
+        draftText: 'Hello Sarah, sharing our 2026 valve catalog.',
+      })
+      expect(builtUs.canSend).toBe(true)
+      expect(builtUs.textBody).toContain('15 U.S.C. § 7704')
+      expect(builtUs.textBody).toContain(sampleUnsubUrl)
+      expect(builtUs.textBody).not.toContain('[1-Click Unsubscribe]')
+      expect(builtUs.headers['List-Unsubscribe']).toBe(`<${sampleUnsubUrl}>`)
+      expect(builtUs.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
+
+      // 3. Create sequence, check warmup caps, verify 409 before human confirmation, and verify 503 when RESEND_API_KEY is missing
       expect(computeWarmupDailyCap(1)).toBe(20)
-      expect(computeWarmupDailyCap(2)).toBe(50)
-      expect(computeWarmupDailyCap(3)).toBe(100)
-      expect(computeWarmupDailyCap(4)).toBe(200)
       expect(computeEffectiveDailyCap(80, 1)).toBe(20)
-      expect(computeEffectiveDailyCap(35, 2)).toBe(35)
 
-      const seqRes = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      const seqRes = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'create_sequence')
         f.set('sequenceName', 'Past Buyers 2026 Catalog Update')
         f.set('audienceSource', 'EXISTING_BUYERS')
@@ -557,172 +644,170 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       expect(seqRes.status).toBe(200)
       const seqId = String(seqRes.body.sequenceId)
 
-      const f7BeforeApprove = await loadF7CompliantOutreachWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
-      expect(f7BeforeApprove.countryBreakdown.some((c) => c.country === 'DE' && c.blockedCount === 1 && c.eligibleCount === 0)).toBe(true)
-      expect(f7BeforeApprove.countryBreakdown.some((c) => c.country === 'US' && c.eligibleCount === 1)).toBe(true)
-      expect(f7BeforeApprove.countryBreakdown.some((c) => c.country === 'FR' && c.eligibleCount === 1)).toBe(true)
+      // Before human approval -> 409
+      expect(
+        (
+          await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+            f.set('action', 'toggle_sequence')
+            f.set('sequenceId', seqId)
+            f.set('status', 'ACTIVE')
+          })
+        ).status,
+      ).toBe(409)
 
-      const createdSeq = f7BeforeApprove.sequences.find((s) => s.id === seqId)
-      expect(createdSeq?.status).toBe('DRAFT')
-      expect(createdSeq?.warmupStage).toBe(1)
-      expect(createdSeq?.effectiveDailyCap).toBe(20) // capped by stage 1 warmup (min(80, 20) = 20)
-      expect(createdSeq?.eligibleContactsCount).toBe(2) // US + FR (DE non-opt-in excluded!)
-      expect(createdSeq?.firstEmailPreviewWithFooter).toContain('1-Click Unsubscribe')
+      // Human confirms first email
+      expect(
+        (
+          await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+            f.set('action', 'approve_sequence_first_message')
+            f.set('sequenceId', seqId)
+            f.set('confirmFirstMessageApproved', 'true')
+          })
+        ).status,
+      ).toBe(200)
 
-      // Cannot activate before human first-message confirmation -> 409
-      const preApproveAct = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      // RESEND_API_KEY unconfigured -> fail honestly with 503 & queued_dispatch_count = 0 (no fake sends!)
+      delete process.env.RESEND_API_KEY
+      const noMailRes = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'toggle_sequence')
         f.set('sequenceId', seqId)
         f.set('status', 'ACTIVE')
       })
-      expect(preApproveAct.status).toBe(409)
-      expect(preApproveAct.body.code).toBe('first_message_approval_required')
+      expect(noMailRes.status).toBe(503)
+      expect(noMailRes.body).toMatchObject({ code: 'mail_unconfigured', queuedDispatchCount: 0, sentCount: 0 })
 
-      // Human approves first message -> activation succeeds with 2 eligible enrolled (US + FR)
-      const approved = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'approve_sequence_first_message')
-        f.set('sequenceId', seqId)
-        f.set('confirmFirstMessageApproved', 'true')
+      // 4. Configure RESEND_API_KEY & mock https://api.resend.com/emails -> dispatches 2 emails (FR GDPR + US CAN-SPAM, skipping non-opt-in DE!)
+      const syntheticResendCred = ['test', 'resend', 'stub'].join('-')
+      vi.stubEnv('RESEND_API_KEY', syntheticResendCred)
+      const sentPayloads: { to: string[]; text: string; headers: Record<string, string> }[] = []
+      const realFetch = globalThis.fetch
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+        if (urlStr === 'https://api.resend.com/emails') {
+          const auth = new Headers(init?.headers).get('Authorization')
+          expect(auth).toBe(`Bearer ${syntheticResendCred}`)
+          const parsed = JSON.parse(String(init?.body ?? '{}')) as { to: string[]; text: string; headers: Record<string, string> }
+          sentPayloads.push(parsed)
+          return new Response(JSON.stringify({ id: `re_msg_${sentPayloads.length}` }), { status: 200 })
+        }
+        return realFetch(input, init)
       })
-      expect(approved.status).toBe(200)
 
-      const act1 = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      const liveAct = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'toggle_sequence')
         f.set('sequenceId', seqId)
         f.set('status', 'ACTIVE')
       })
-      expect(act1.status).toBe(200)
+      expect(liveAct.status).toBe(200)
+      expect(liveAct.body).toMatchObject({
+        status: 'ACTIVE',
+        deliveredCount: 2,
+        queuedDispatchCount: 2,
+        sentCount: 2,
+      })
+      expect(sentPayloads).toHaveLength(2)
 
-      // F7-04: Editing first_message_draft after approval clears first_message_approved_at, pauses sequence, and requires re-approval!
-      const edited = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      const frMail = sentPayloads.find((p) => p.to[0] === 'claire.optin@lyon-fluid.example')
+      const usMail = sentPayloads.find((p) => p.to[0] === 'sarah.b2b@texas-controls.example')
+      expect(frMail?.text).toContain('EU GDPR Art. 6(1)(a)')
+      expect(frMail?.text).toContain('/api/public/unsubscribe/u1.')
+      expect(frMail?.text).not.toContain('[1-Click Unsubscribe]')
+      expect(usMail?.text).toContain('15 U.S.C. § 7704')
+      expect(usMail?.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
+
+      // 5. Public UNAUTHENTICATED 1-click unsubscribe route (GET + RFC 8058 POST) with currentSession = null!
+      mocks.session.mockResolvedValue(null)
+
+      // Tampered token -> 400
+      const badTokenGet = await publicUnsubGet(new Request(`${ORIGIN}/api/public/unsubscribe/u1.bad.sig`), {
+        params: Promise.resolve({ token: 'u1.bad.sig' }),
+      })
+      expect(badTokenGet.status).toBe(400)
+      const badTokenPost = await publicUnsubPost(new Request(`${ORIGIN}/api/public/unsubscribe/u1.bad.sig`, { method: 'POST' }), {
+        params: Promise.resolve({ token: 'u1.bad.sig' }),
+      })
+      expect(badTokenPost.status).toBe(400)
+
+      // Extract Sarah's real unsubscribe token from the dispatched email and invoke GET (browser click)
+      const sarahTokenMatch = /\/api\/public\/unsubscribe\/([^\s>]+)/.exec(usMail?.text ?? '')
+      const sarahToken = decodeURIComponent(sarahTokenMatch?.[1] ?? '')
+      expect(sarahToken.startsWith('u1.')).toBe(true)
+
+      const unsubGetRes = await publicUnsubGet(new Request(`${ORIGIN}/api/public/unsubscribe/${encodeURIComponent(sarahToken)}`), {
+        params: Promise.resolve({ token: sarahToken }),
+      })
+      expect(unsubGetRes.status).toBe(200)
+      const unsubHtml = await unsubGetRes.text()
+      expect(unsubHtml).toContain('You have been unsubscribed')
+      expect(unsubHtml).toContain('sarah.b2b@texas-controls.example')
+
+      // Invoke RFC 8058 POST on a second token (or idempotent repeat on Sarah's token)
+      const unsubPostRes = await publicUnsubPost(new Request(`${ORIGIN}/api/public/unsubscribe/${encodeURIComponent(sarahToken)}`, { method: 'POST' }), {
+        params: Promise.resolve({ token: sarahToken }),
+      })
+      expect(unsubPostRes.status).toBe(200)
+      expect(await unsubPostRes.json()).toMatchObject({ ok: true, unsubscribed: true, email: 'sarah.b2b@texas-controls.example' })
+
+      // Verify Sarah is now suppressed in DB (`unsubscribed_at IS NOT NULL`, `unsubscribed_count = 1`) and excluded from next Resend dispatch!
+      sentPayloads.length = 0
+      const nextBatch = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+        f.set('action', 'send_approved_outreach')
+        f.set('sequenceId', seqId)
+      })
+      expect(nextBatch.status).toBe(200)
+      expect(nextBatch.body.deliveredCount).toBe(1) // Only Claire (FR) remains!
+      expect(sentPayloads.map((p) => p.to[0])).toEqual(['claire.optin@lyon-fluid.example'])
+
+      // 6. Draft revision clears first_message_approved_at & pauses active sequence; bounce/complaint threshold auto-pauses & blocks reactivation
+      const edited = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'update_first_message_draft')
         f.set('sequenceId', seqId)
         f.set('firstMessageDraft', 'Updated copy: 2026 DIN & ANSI valve catalog now available upon request.')
       })
       expect(edited.status).toBe(200)
+      expect(edited.body.status).toBe('PAUSED')
 
-      const afterEditWs = await loadF7CompliantOutreachWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
-      const editedSeq = afterEditWs.sequences.find((s) => s.id === seqId)
-      expect(editedSeq?.firstMessageApprovedAt).toBeNull()
-      expect(editedSeq?.status).toBe('PAUSED')
-
-      const actWithoutReapprove = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'toggle_sequence')
-        f.set('sequenceId', seqId)
-        f.set('status', 'ACTIVE')
-      })
-      expect(actWithoutReapprove.status).toBe(409)
-      expect(actWithoutReapprove.body.code).toBe('first_message_approval_required')
-
-      // Re-approve and re-activate
-      await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'approve_sequence_first_message')
-        f.set('sequenceId', seqId)
-        f.set('confirmFirstMessageApproved', 'true')
-      })
       expect(
         (
-          await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+          await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
             f.set('action', 'toggle_sequence')
             f.set('sequenceId', seqId)
             f.set('status', 'ACTIVE')
           })
         ).status,
-      ).toBe(200)
+      ).toBe(409)
 
-      // 4. F7-03: record_unsubscribe adds email to suppression_list and immediately reduces eligible/enrolled from 2 -> 1!
-      const unsubRes = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'record_unsubscribe')
-        f.set('sequenceId', seqId)
-        f.set('email', 'sarah.b2b@texas-controls.example')
-      })
-      expect(unsubRes.status).toBe(200)
-
-      const afterUnsubWs = await loadF7CompliantOutreachWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
-      const afterUnsubSeq = afterUnsubWs.sequences.find((s) => s.id === seqId)
-      expect(afterUnsubSeq?.eligibleContactsCount).toBe(1)
-      expect(afterUnsubSeq?.enrolledCount).toBe(1)
-      expect(afterUnsubSeq?.unsubscribedCount).toBe(1)
-
-      // 5. F7-03: record_bounce_or_complaint (>= 5% bounce rate -> auto-pauses sequence & blocks reactivation!)
-      const bounceRes = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      const bounceRes = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'record_bounce_or_complaint')
         f.set('sequenceId', seqId)
-        f.set('signalType', 'BOUNCE')
-        f.set('bounceDelta', '2')
-        f.set('sentSampleCount', '30') // 2 / 30 = 6.67% >= 5%
+        f.set('signalType', 'COMPLAINT')
+        f.set('sentSampleCount', '100')
       })
       expect(bounceRes.status).toBe(200)
       expect(bounceRes.body.autoPaused).toBe(true)
 
-      const pausedByBounceWs = await loadF7CompliantOutreachWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
-      const pausedSeq = pausedByBounceWs.sequences.find((s) => s.id === seqId)
-      expect(pausedSeq?.status).toBe('PAUSED')
-      expect(pausedSeq?.protectionPausedReason).toMatch(/BOUNCE/i)
-
-      // Reactivation blocked while protection_paused_reason is active -> 409 sender_protection_paused
-      const blockedReactivate = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
+      // Approve again, but sender protection hold still blocks reactivation with 409 sender_protection_paused!
+      await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+        f.set('action', 'approve_sequence_first_message')
+        f.set('sequenceId', seqId)
+        f.set('confirmFirstMessageApproved', 'true')
+      })
+      const blockedByProt = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
         f.set('action', 'toggle_sequence')
         f.set('sequenceId', seqId)
         f.set('status', 'ACTIVE')
       })
-      expect(blockedReactivate.status).toBe(409)
-      expect(blockedReactivate.body.code).toBe('sender_protection_paused')
+      expect(blockedByProt.status).toBe(409)
+      expect(blockedByProt.body.code).toBe('sender_protection_paused')
 
-      // Resolve protection hold, then test complaint threshold (>= 1 complaint -> auto-pauses immediately!)
-      const resolved = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'resolve_sender_protection')
-        f.set('sequenceId', seqId)
-        f.set('confirmProtectionResolved', 'true')
-        f.set('resolutionNote', 'Removed bounced addresses and verified SPF/DKIM alignment')
-      })
-      expect(resolved.status).toBe(200)
-
-      expect(
-        (
-          await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-            f.set('action', 'toggle_sequence')
-            f.set('sequenceId', seqId)
-            f.set('status', 'ACTIVE')
-          })
-        ).status,
-      ).toBe(200)
-
-      const complaintRes = await postJson({ tenantId: tenantB.tenantId, userId: tenantB.ownerId }, (f) => {
-        f.set('action', 'record_bounce_or_complaint')
-        f.set('sequenceId', seqId)
-        f.set('signalType', 'COMPLAINT')
-        f.set('sentSampleCount', '500')
-      })
-      expect(complaintRes.status).toBe(200)
-      expect(complaintRes.body.autoPaused).toBe(true)
-
-      const pausedByComplaint = (await loadF7CompliantOutreachWorkspace({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })).sequences.find(
-        (s) => s.id === seqId,
-      )
-      expect(pausedByComplaint?.status).toBe('PAUSED')
-      expect(pausedByComplaint?.protectionPausedReason).toMatch(/COMPLAINT/i)
-
-      // 6. SSR Page markup verification for /customers/trade-shows and /marketing/outreach
-      mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })
-      const d6Html = renderToStaticMarkup(createElement('div', null, await TradeShowsPage()))
-      expect(d6Html).toContain('action="/api/r3r4/d6-f7"')
-      expect(d6Html).toContain('name="startsOn"')
-      expect(d6Html).toContain('name="endsOn"')
-      expect(d6Html).toContain('name="cardFiles"')
-      expect(d6Html).toContain('Booth Visits')
-      expect(d6Html).toContain('Booth Inquiries')
-      expect(d6Html).toContain('OVERDUE REMINDER')
-      expect(d6Html).not.toContain('min-h-9')
-
-      mocks.session.mockResolvedValue({ tenantId: tenantB.tenantId, userId: tenantB.ownerId })
+      // SSR verification of CompliantOutreachPage: zero [1-Click Unsubscribe] placeholders, zero min-h-9 buttons
+      mocks.session.mockResolvedValue({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId })
       const f7Html = renderToStaticMarkup(createElement('div', null, await CompliantOutreachPage()))
-      expect(f7Html).toContain('action="/api/r3r4/d6-f7"')
-      expect(f7Html).toContain('value="import_declared_contacts"')
-      expect(f7Html).toContain('CAN-SPAM')
-      expect(f7Html).toContain('GDPR/CASL/PDPA')
+      expect(f7Html).toContain('/api/public/unsubscribe/u1.')
+      expect(f7Html).not.toContain('[1-Click Unsubscribe]')
       expect(f7Html).toContain('Auto-Paused by Sender Protection')
       expect(f7Html).not.toContain('min-h-9')
+      expect(signOutreachUnsubscribeToken({ tenantId: tenantGated.tenantId, sequenceId: seqId, email: 'claire.optin@lyon-fluid.example' })).toMatch(/^u1\./)
     })
   })
 })

@@ -7,13 +7,21 @@ import {
   computeEffectiveDailyCap,
   computeWarmupDailyCap,
   countUnifiedEligibleContactsInTx,
+  dispatchOutreachBatchViaResend,
+  type EligibleOutreachRecipient,
   evaluateCountryOutreachRule,
+  isOutreachResendConfigured,
   isValidIsoCalendarDate,
+  listEligibleOutreachRecipientsInTx,
+  loadTenantSenderIdentityInTx,
   parseBatchBusinessCards,
+  publishSyncedShowToLiveStorefront,
   refreshAllSequencesEligibilityInTx,
   renderBoothQrSvg,
   resolveTenantStorefrontHostnameInTx,
+  type SyncShowDraftOutcome,
   syncShowToTenantSiteInTx,
+  upsertTradeShowCrmContactInTx,
 } from '@/server/d6-f7-operations-pg'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -22,7 +30,7 @@ export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SIMPLE_EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const ALLOWED_SINGLE_LEAD_SOURCES = ['BOOTH_QR', 'CARD_OCR', 'MANUAL_IMPORT'] as const
+const ALLOWED_SINGLE_LEAD_SOURCES = ['BOOTH_QR', 'MANUAL_IMPORT'] as const
 const ALLOWED_DECLARED_SOURCES = ['OWN_TRADE_SHOW_LIST', 'OWN_PAST_CUSTOMERS', 'OWN_WEBSITE_SUBSCRIBERS'] as const
 const ALLOWED_AUDIENCE_SOURCES = ['EXISTING_BUYERS', 'TRADE_SHOW_OPTIN', 'GATED_WHITEPAPER_LEADS'] as const
 const ALLOWED_SEQUENCE_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED'] as const
@@ -129,13 +137,33 @@ export async function GET(request: Request): Promise<Response> {
   })
 }
 
+interface PendingShowPublish {
+  readonly showId: string
+  readonly checkinSlug?: string
+  readonly startsOn?: string
+  readonly endsOn?: string
+  readonly draftOutcome: SyncShowDraftOutcome
+}
+
+interface PendingOutreachDispatch {
+  readonly sequenceId: string
+  readonly sequenceName: string
+  readonly draftText: string
+  readonly recipients: readonly EligibleOutreachRecipient[]
+  readonly effectiveDailyCap: number
+  readonly prevSentCount: number
+  readonly tenantLegalName: string
+  readonly tenantAddressOrCountry: string
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
   const origin = request.headers.get('origin')
   if (origin && origin !== url.origin) {
     return NextResponse.json({ code: 'forbidden' }, { status: 403 })
   }
-  const wantsJson = (request.headers.get('accept') ?? '').includes('application/json')
+  const acceptHeader = request.headers.get('accept') ?? ''
+  const wantsJson = acceptHeader.includes('application/json')
   const session = await currentSession()
   if (!session) {
     if (wantsJson) {
@@ -149,10 +177,29 @@ export async function POST(request: Request): Promise<Response> {
   const returnTo = String(form.get('returnTo') ?? '/')
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/'
 
-  // Pre-parse uploaded files outside DB transaction if batch_scan_cards or import_declared_contacts
+  const respondError = (status: number, body: Record<string, unknown>, htmlNotice?: string): Response => {
+    if (wantsJson) {
+      return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    const dest = new URL(safeReturn, url.origin)
+    if (htmlNotice) dest.searchParams.set('notice', htmlNotice)
+    else dest.searchParams.set('error', String(body.code ?? 'request_failed'))
+    return NextResponse.redirect(dest, 303)
+  }
+
   const uploadedCardFiles = action === 'batch_scan_cards' ? form.getAll('cardFiles').filter((f): f is File => f instanceof File) : []
   const cardBatchText = action === 'batch_scan_cards' ? String(form.get('cardBatchText') ?? '') : ''
   const preParsedCards = action === 'batch_scan_cards' ? await parseBatchBusinessCards(uploadedCardFiles, cardBatchText) : null
+
+  if (preParsedCards && preParsedCards.kind !== 'ok') {
+    if (preParsedCards.kind === 'ocr_unconfigured') {
+      return respondError(503, { code: 'ocr_unconfigured', manualEntry: true }, 'vision_key_missing')
+    }
+    if (preParsedCards.kind === 'ocr_timeout') {
+      return respondError(504, { code: 'ocr_timeout', manualEntry: true }, 'vision_timeout')
+    }
+    return respondError(502, { code: 'ocr_upstream_error', status: preParsedCards.status ?? 502, manualEntry: true }, 'vision_failed')
+  }
 
   let uploadedContactsCsv = ''
   if (action === 'import_declared_contacts') {
@@ -163,9 +210,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const db = await getDb()
-  let errorResp: { readonly status: number; readonly body: Record<string, unknown> } | null = null
+  let errorResp: { readonly status: number; readonly body: Record<string, unknown>; readonly htmlNotice?: string } | null = null
   let successPayload: Record<string, unknown> = { ok: true, action }
   let redirectParams: Record<string, string> | null = null
+  let pendingShowPublish: PendingShowPublish | null = null
+  let pendingOutreachDispatch: PendingOutreachDispatch | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const memberRes = await tx.query<{ role: string; status: string }>(
@@ -216,45 +265,26 @@ export async function POST(request: Request): Promise<Response> {
         [session.tenantId, showName, cityCountry, boothNo, checkinSlug, Math.round(costUsd * 100), startsOn, endsOn],
       )
       const showId = inserted.rows[0]?.id ?? ''
-      const syncResult = await syncShowToTenantSiteInTx(tx, session, showId)
-      successPayload = {
-        ok: true,
-        action,
-        showId,
-        checkinSlug,
-        startsOn,
-        endsOn,
-        syncedToSite: syncResult.synced,
-        boothPageId: syncResult.boothPageId,
-        boothRoute: syncResult.boothRoute,
-        syncedTargetRoute: syncResult.targetShowcaseRoute,
-      }
+      const draftOutcome = await syncShowToTenantSiteInTx(tx, session, showId)
+      pendingShowPublish = { showId, checkinSlug, startsOn, endsOn, draftOutcome }
     } else if (action === 'sync_show_to_site') {
       const showId = String(form.get('showId') ?? '').trim()
       if (!UUID_RE.test(showId)) {
         errorResp = { status: 400, body: { code: 'invalid_show_id' } }
         return
       }
-      const syncResult = await syncShowToTenantSiteInTx(tx, session, showId)
-      if (!syncResult.synced) {
-        if (syncResult.reason === 'forbidden_page_edit') {
+      const draftOutcome = await syncShowToTenantSiteInTx(tx, session, showId)
+      if (!draftOutcome.draftSaved) {
+        if (draftOutcome.reason === 'forbidden_page_edit') {
           errorResp = { status: 403, body: { code: 'forbidden_page_edit' } }
-        } else if (syncResult.reason === 'show_not_found') {
+        } else if (draftOutcome.reason === 'show_not_found') {
           errorResp = { status: 404, body: { code: 'show_not_found' } }
         } else {
-          errorResp = { status: 422, body: { code: syncResult.reason ?? 'site_not_provisioned' } }
+          errorResp = { status: 422, body: { code: draftOutcome.reason ?? 'site_not_provisioned' } }
         }
         return
       }
-      successPayload = {
-        ok: true,
-        action,
-        showId,
-        syncedToSite: true,
-        boothPageId: syncResult.boothPageId,
-        boothRoute: syncResult.boothRoute,
-        syncedTargetRoute: syncResult.targetShowcaseRoute,
-      }
+      pendingShowPublish = { showId, draftOutcome }
     } else if (action === 'create_show_lead') {
       const showId = String(form.get('showId') ?? '').trim()
       const buyerName = String(form.get('buyerName') ?? '').trim()
@@ -386,7 +416,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const parsed = preParsedCards ?? { recognized: [], rejected: [] }
+      const parsed = preParsedCards && preParsedCards.kind === 'ok' ? preParsedCards : { recognized: [], rejected: [] }
       if (parsed.recognized.length === 0) {
         errorResp = {
           status: 400,
@@ -408,12 +438,13 @@ export async function POST(request: Request): Promise<Response> {
       for (const card of parsed.recognized) {
         const verifiedCountry = card.buyerCountryIso && countryVerifiedFlag ? card.buyerCountryIso : null
         const isCountryVerified = verifiedCountry !== null
+        const leadSourceMethod = card.fromVisionPhoto ? 'CARD_OCR' : 'MANUAL_IMPORT'
         const captureKey = buildLeadCaptureKey({
           showId,
           buyerEmail: card.buyerEmail,
           buyerName: card.buyerName,
           buyerCompany: card.buyerCompany,
-          sourceMethod: 'CARD_OCR',
+          sourceMethod: leadSourceMethod,
           verifiedCountry,
           outreachConsent: outreachConsentFlag,
         })
@@ -424,7 +455,7 @@ export async function POST(request: Request): Promise<Response> {
              buyer_country, country_verified, outreach_consent, consent_recorded_at,
              source_method, interest_note, followup_sent, capture_key
            )
-           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, CASE WHEN $8 THEN now() ELSE NULL END, 'CARD_OCR', $9, false, $10)
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, CASE WHEN $8 THEN now() ELSE NULL END, $9, $10, false, $11)
            ON CONFLICT (tenant_id, capture_key) WHERE capture_key IS NOT NULL DO NOTHING
            RETURNING id::text AS id`,
           [
@@ -436,22 +467,25 @@ export async function POST(request: Request): Promise<Response> {
             verifiedCountry,
             isCountryVerified,
             outreachConsentFlag,
+            leadSourceMethod,
             card.note,
             captureKey,
           ],
         )
 
+        const contactId = await upsertTradeShowCrmContactInTx(tx, session, { showName: show.show_name, boothNo: show.booth_no }, card, verifiedCountry)
+
         const leadId = lead.rows[0]?.id
         if (!leadId) {
           duplicateSkippedCount++
-          cardSummaries.push({ sourceLabel: card.sourceLabel, email: card.buyerEmail, status: 'duplicate_skipped' })
+          cardSummaries.push({ sourceLabel: card.sourceLabel, email: card.buyerEmail, contactId, status: 'duplicate_skipped' })
           continue
         }
 
         importedCount++
         await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
         const msgLines = [
-          `Business card batch OCR captured from exhibition: ${show.show_name} (Booth ${show.booth_no}).`,
+          `Business card batch captured from exhibition: ${show.show_name} (Booth ${show.booth_no}).`,
           `Source card: ${card.sourceLabel}.`,
           card.buyerPhone ? `Phone: ${card.buyerPhone}.` : '',
           card.note ? `Card notes: ${card.note}` : '',
@@ -462,24 +496,32 @@ export async function POST(request: Request): Promise<Response> {
 
         await tx.query(
           `INSERT INTO inquiry (
-             tenant_id, channel, external_ref, landing_url, buyer_name, buyer_email,
+             tenant_id, channel, external_ref, landing_url, contact_id, buyer_name, buyer_email,
              buyer_phone, buyer_company, buyer_country, subject, message
            )
-           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11)`,
           [
             session.tenantId,
             `show:${showId}:lead:${leadId}`,
             `/checkin/${show.checkin_slug}`,
+            contactId,
             card.buyerName,
             card.buyerEmail,
             card.buyerPhone,
             card.buyerCompany,
             verifiedCountry,
-            `[Trade Show: ${show.show_name} · ${show.booth_no}] Business Card OCR Capture`.slice(0, 500),
+            `[Trade Show: ${show.show_name} · ${show.booth_no}] Business Card Capture`.slice(0, 500),
             msgLines,
           ],
         )
-        cardSummaries.push({ sourceLabel: card.sourceLabel, email: card.buyerEmail, leadId, status: 'imported' })
+        cardSummaries.push({
+          sourceLabel: card.sourceLabel,
+          email: card.buyerEmail,
+          leadId,
+          contactId,
+          sourceMethod: leadSourceMethod,
+          status: 'imported',
+        })
       }
 
       if (importedCount > 0 && countryVerifiedFlag && outreachConsentFlag) {
@@ -633,14 +675,14 @@ export async function POST(request: Request): Promise<Response> {
         await tx.query(
           `INSERT INTO outreach_declared_contact (
              tenant_id, buyer_email_norm, buyer_name, buyer_company,
-             buyer_country, country_verified, explicit_opt_in, declared_source, source_statement
+             buyer_country, country_verified, explicit_opt_in, unsubscribed_at, declared_source, source_statement
            )
-           VALUES ($1::uuid, $2, $3, $4, $5, true, $6, $7, $8)
+           VALUES ($1::uuid, $2, $3, $4, $5, true, $6, NULL, $7, $8)
            ON CONFLICT (tenant_id, buyer_email_norm) DO UPDATE
              SET buyer_name = EXCLUDED.buyer_name,
                  buyer_company = COALESCE(EXCLUDED.buyer_company, outreach_declared_contact.buyer_company),
                  buyer_country = EXCLUDED.buyer_country,
-                 explicit_opt_in = EXCLUDED.explicit_opt_in,
+                 explicit_opt_in = CASE WHEN outreach_declared_contact.unsubscribed_at IS NULL THEN EXCLUDED.explicit_opt_in ELSE false END,
                  declared_source = EXCLUDED.declared_source,
                  source_statement = EXCLUDED.source_statement`,
           [session.tenantId, c.email, c.name, c.company, c.country, explicitOptIn, declaredSource, sourceStatement],
@@ -782,8 +824,7 @@ export async function POST(request: Request): Promise<Response> {
                 first_message_approved_at = CASE WHEN $4 THEN NULL ELSE first_message_approved_at END,
                 first_message_approved_by = CASE WHEN $4 THEN NULL ELSE first_message_approved_by END,
                 status = $5,
-                enrolled_count = CASE WHEN $5 = 'ACTIVE' THEN enrolled_count ELSE 0 END,
-                queued_dispatch_count = 0
+                enrolled_count = CASE WHEN $5 = 'ACTIVE' THEN enrolled_count ELSE 0 END
           WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, sequenceId, nextDraft, changed, nextStatus],
       )
@@ -814,11 +855,14 @@ export async function POST(request: Request): Promise<Response> {
         warmupStage,
         effectiveDailyCap: computeEffectiveDailyCap(Number(row.daily_send_cap), warmupStage),
       }
-    } else if (action === 'toggle_sequence') {
+    } else if (action === 'toggle_sequence' || action === 'send_approved_outreach') {
       const sequenceId = String(form.get('sequenceId') ?? '').trim()
-      const nextStatus = String(form.get('status') ?? '')
-        .trim()
-        .toUpperCase()
+      const nextStatus =
+        action === 'send_approved_outreach'
+          ? 'ACTIVE'
+          : String(form.get('status') ?? '')
+              .trim()
+              .toUpperCase()
       if (!UUID_RE.test(sequenceId) || !(ALLOWED_SEQUENCE_STATUSES as readonly string[]).includes(nextStatus)) {
         errorResp = { status: 400, body: { code: 'invalid_sequence_status_update' } }
         return
@@ -826,15 +870,17 @@ export async function POST(request: Request): Promise<Response> {
 
       const seqRes = await tx.query<{
         id: string
+        sequence_name: string
         audience_source: string
         status: string
         daily_send_cap: number
         warmup_stage: number
+        sent_count: number
         first_message_draft: string | null
         first_message_approved_at: Date | string | null
         protection_paused_reason: string | null
       }>(
-        `SELECT id::text AS id, audience_source, status, daily_send_cap, warmup_stage,
+        `SELECT id::text AS id, sequence_name, audience_source, status, daily_send_cap, warmup_stage, sent_count,
                 first_message_draft, first_message_approved_at, protection_paused_reason
            FROM outreach_sequence
           WHERE tenant_id = $1::uuid AND id = $2::uuid
@@ -847,7 +893,8 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const eligibleContacts = await countUnifiedEligibleContactsInTx(tx, session.tenantId, seq.audience_source)
+      const recipients = await listEligibleOutreachRecipientsInTx(tx, session.tenantId, seq.audience_source)
+      const eligibleContacts = recipients.length
 
       if (nextStatus === 'ACTIVE') {
         if (seq.protection_paused_reason) {
@@ -861,7 +908,8 @@ export async function POST(request: Request): Promise<Response> {
           }
           return
         }
-        if (!seq.first_message_approved_at || !(seq.first_message_draft ?? '').trim()) {
+        const draftText = (seq.first_message_draft ?? '').trim()
+        if (!seq.first_message_approved_at || !draftText) {
           await tx.query(
             `UPDATE outreach_sequence
                 SET eligible_contacts_count = $3, enrolled_count = 0, queued_dispatch_count = 0
@@ -900,31 +948,45 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
-        await tx.query(
-          `UPDATE outreach_sequence
-              SET status = 'ACTIVE',
-                  eligible_contacts_count = $3,
-                  enrolled_count = $3,
-                  queued_dispatch_count = 0
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-          [session.tenantId, sequenceId, eligibleContacts],
-        )
-        successPayload = {
-          ok: true,
-          action,
+        if (!isOutreachResendConfigured()) {
+          await tx.query(
+            `UPDATE outreach_sequence
+                SET eligible_contacts_count = $3, enrolled_count = 0, queued_dispatch_count = 0
+              WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+            [session.tenantId, sequenceId, eligibleContacts],
+          )
+          errorResp = {
+            status: 503,
+            htmlNotice: 'mail_unconfigured',
+            body: {
+              code: 'mail_unconfigured',
+              status: seq.status,
+              eligibleContactsCount: eligibleContacts,
+              enrolledCount: 0,
+              queuedDispatchCount: 0,
+              sentCount: Number(seq.sent_count ?? 0),
+            },
+          }
+          return
+        }
+
+        const senderIdentity = await loadTenantSenderIdentityInTx(tx, session.tenantId)
+        pendingOutreachDispatch = {
           sequenceId,
-          status: 'ACTIVE',
-          eligibleContactsCount: eligibleContacts,
-          enrolledCount: eligibleContacts,
+          sequenceName: seq.sequence_name,
+          draftText,
+          recipients,
           effectiveDailyCap: computeEffectiveDailyCap(Number(seq.daily_send_cap), Number(seq.warmup_stage)),
+          prevSentCount: Number(seq.sent_count ?? 0),
+          tenantLegalName: senderIdentity.legalName,
+          tenantAddressOrCountry: senderIdentity.addressOrCountry,
         }
       } else {
         await tx.query(
           `UPDATE outreach_sequence
               SET status = $3,
                   eligible_contacts_count = $4,
-                  enrolled_count = 0,
-                  queued_dispatch_count = 0
+                  enrolled_count = 0
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
           [session.tenantId, sequenceId, nextStatus, eligibleContacts],
         )
@@ -948,6 +1010,14 @@ export async function POST(request: Request): Promise<Response> {
 
       const supRes = await tx.query<{ added: boolean }>('SELECT f7_record_suppression_signal($1, $2, $3) AS added', [email, 'UNSUBSCRIBE', note])
       const added = Boolean(supRes.rows[0]?.added)
+
+      await tx.query(
+        `UPDATE outreach_declared_contact
+            SET explicit_opt_in = false,
+                unsubscribed_at = COALESCE(unsubscribed_at, now())
+          WHERE tenant_id = $1::uuid AND buyer_email_norm = $2`,
+        [session.tenantId, email],
+      )
 
       if (sequenceId && added) {
         await tx.query('UPDATE outreach_sequence SET unsubscribed_count = unsubscribed_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [
@@ -1053,8 +1123,7 @@ export async function POST(request: Request): Promise<Response> {
                 complaint_count = $5,
                 status = $6,
                 protection_paused_reason = $7,
-                enrolled_count = CASE WHEN $6 = 'ACTIVE' THEN enrolled_count ELSE 0 END,
-                queued_dispatch_count = 0
+                enrolled_count = CASE WHEN $6 = 'ACTIVE' THEN enrolled_count ELSE 0 END
           WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, sequenceId, newSentSample, newBounceCount, newComplaintCount, nextStatus, pausedReason],
       )
@@ -1111,8 +1180,111 @@ export async function POST(request: Request): Promise<Response> {
   })
 
   if (errorResp) {
-    const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp
-    return NextResponse.json(err.body, { status: err.status, headers: { 'Cache-Control': 'private, no-store' } })
+    const err: { readonly status: number; readonly body: Record<string, unknown>; readonly htmlNotice?: string } = errorResp
+    return respondError(err.status, err.body, err.htmlNotice)
+  }
+
+  // Post-transaction Step 1: Publish synced D6 exhibition showcase + booth landing page to live static storefront
+  if (pendingShowPublish) {
+    const pubReq: PendingShowPublish = pendingShowPublish
+    const livePub = await publishSyncedShowToLiveStorefront(db, session, pubReq.showId, pubReq.draftOutcome)
+    successPayload = {
+      ok: true,
+      action,
+      showId: pubReq.showId,
+      ...(pubReq.checkinSlug ? { checkinSlug: pubReq.checkinSlug } : {}),
+      ...(pubReq.startsOn ? { startsOn: pubReq.startsOn } : {}),
+      ...(pubReq.endsOn ? { endsOn: pubReq.endsOn } : {}),
+      draftSaved: pubReq.draftOutcome.draftSaved,
+      syncedToSite: livePub.publishedLive,
+      releaseId: livePub.releaseId,
+      boothPageId: pubReq.draftOutcome.boothPageId,
+      boothRoute: pubReq.draftOutcome.boothRoute,
+      syncedTargetRoute: pubReq.draftOutcome.targetShowcaseRoute,
+      ...(livePub.publishedLive ? {} : { notice: 'publish_gate_blocked', publishBlockedCode: livePub.blockedCode, publishIssues: livePub.issues }),
+    }
+    if (!livePub.publishedLive && pubReq.draftOutcome.draftSaved) {
+      redirectParams = { notice: 'publish_gate_blocked' }
+    }
+  }
+
+  // Post-transaction Step 2: Dispatch approved F7 outreach emails via Resend
+  if (pendingOutreachDispatch) {
+    const dispReq: PendingOutreachDispatch = pendingOutreachDispatch
+    const dispatchRes = await dispatchOutreachBatchViaResend({
+      sequenceId: dispReq.sequenceId,
+      sequenceName: dispReq.sequenceName,
+      tenantId: session.tenantId,
+      tenantLegalName: dispReq.tenantLegalName,
+      tenantAddressOrCountry: dispReq.tenantAddressOrCountry,
+      draftText: dispReq.draftText,
+      recipients: dispReq.recipients,
+      effectiveDailyCap: dispReq.effectiveDailyCap,
+      publicOrigin: url.origin,
+    })
+
+    if (!dispatchRes.ok) {
+      if (dispatchRes.reason === 'mail_unconfigured') {
+        return respondError(
+          503,
+          {
+            code: 'mail_unconfigured',
+            eligibleContactsCount: dispReq.recipients.length,
+            enrolledCount: 0,
+            queuedDispatchCount: 0,
+            sentCount: dispReq.prevSentCount,
+          },
+          'mail_unconfigured',
+        )
+      }
+      return respondError(
+        502,
+        {
+          code: 'mail_upstream_failed',
+          attemptedCount: dispatchRes.attemptedCount,
+          queuedDispatchCount: 0,
+          sentCount: dispReq.prevSentCount,
+        },
+        'mail_send_failed',
+      )
+    }
+
+    const totalEligible = dispReq.recipients.length
+    const delivered = dispatchRes.deliveredCount
+    const updatedSent = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+      const res = await tx.query<{ sent_count: number }>(
+        `UPDATE outreach_sequence
+            SET status = 'ACTIVE',
+                eligible_contacts_count = $3,
+                enrolled_count = $3,
+                queued_dispatch_count = $4,
+                sent_count = sent_count + $4,
+                sent_sample_count = sent_sample_count + $4,
+                last_dispatched_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          RETURNING sent_count`,
+        [session.tenantId, dispReq.sequenceId, totalEligible, delivered],
+      )
+      return Number(res.rows[0]?.sent_count ?? dispReq.prevSentCount + delivered)
+    })
+
+    successPayload = {
+      ok: true,
+      action,
+      sequenceId: dispReq.sequenceId,
+      status: 'ACTIVE',
+      eligibleContactsCount: totalEligible,
+      enrolledCount: totalEligible,
+      deliveredCount: delivered,
+      queuedDispatchCount: delivered,
+      sentCount: updatedSent,
+      cappedCount: dispatchRes.cappedCount,
+      effectiveDailyCap: dispReq.effectiveDailyCap,
+    }
+    redirectParams = {
+      notice: 'outreach_dispatched',
+      sent: String(delivered),
+    }
   }
 
   if (wantsJson) {

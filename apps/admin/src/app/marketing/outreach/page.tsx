@@ -5,11 +5,61 @@ import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CompliantOutreachPage() {
+function describeOutreachBanner(
+  notice: string | null,
+  errorCode: string | null,
+  sentParam: string | null,
+  isEn: boolean,
+): { readonly tone: 'ok' | 'warn'; readonly text: string } | null {
+  if (notice === 'outreach_dispatched') {
+    const count = Number(sentParam ?? '0')
+    return {
+      tone: 'ok',
+      text: isEn
+        ? `Sequence activated and ${Number.isFinite(count) ? count : 0} country-compliant email(s) dispatched via Resend with signed 1-click unsubscribe links.`
+        : `序列已启用并通过 Resend 真实外发 ${Number.isFinite(count) ? count : 0} 封附带收件人国别法定声明与签名一键退订链接的首封邮件。`,
+    }
+  }
+  if (notice === 'mail_unconfigured') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Outbound email sender (RESEND_API_KEY) is not configured yet. Sequence was not falsely marked sent (0 dispatched).'
+        : '邮件发信通道密钥（RESEND_API_KEY）尚未配置，系统拒绝虚标已发送（实际外发 0 封）。',
+    }
+  }
+  if (notice === 'mail_send_failed') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Upstream email provider rejected or timed out on the dispatch batch (0 delivered). Please verify sender domain configuration.'
+        : '上游发信服务商拒绝或请求超时（实际送达 0 封），请核对发信域授权配置后重试。',
+    }
+  }
+  if (errorCode) {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? `Action blocked by compliance gate (${errorCode}). Verify human first-email confirmation, recipient country rules, and sender protection status.`
+        : `操作被合规门禁拦截（${errorCode}），请核对首封人工确认、收件人国别准入及发信保护状态。`,
+    }
+  }
+  return null
+}
+
+export default async function CompliantOutreachPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
-  const [locale, workspace] = await Promise.all([getLocale(), loadF7CompliantOutreachWorkspace(session)])
+  const [locale, workspace, resolvedParams] = await Promise.all([
+    getLocale(),
+    loadF7CompliantOutreachWorkspace(session),
+    props?.searchParams ? props.searchParams : Promise.resolve(undefined),
+  ])
   const isEn = locale === 'en'
-  const { sequences, declaredContacts, countryBreakdown, suppressedTotalCount } = workspace
+  const { mailConfigured, sequences, declaredContacts, countryBreakdown, suppressedTotalCount } = workspace
+  const noticeParam = typeof resolvedParams?.notice === 'string' ? resolvedParams.notice : null
+  const errorParam = typeof resolvedParams?.error === 'string' ? resolvedParams.error : null
+  const sentParam = typeof resolvedParams?.sent === 'string' ? resolvedParams.sent : null
+  const banner = describeOutreachBanner(noticeParam, errorParam, sentParam, isEn)
 
   return (
     <AppShell current="/marketing" title={isEn ? 'Compliant Outbound Sequences' : '合规主动开发与老客激活'}>
@@ -17,16 +67,35 @@ export default async function CompliantOutreachPage() {
         <header>
           <p className="text-xs font-medium text-brand">
             {isEn
-              ? 'Merchant Own-List Provenance · Per-Country GDPR/CAN-SPAM Gate · Domain Warmup & Human 1st-Email Approval'
-              : '仅限商户自有名单声明来源 · 逐国合规与声明规则 · 发信域预热/退信投诉熔断 · 首封人工确认'}
+              ? 'Merchant Own-List Provenance · Per-Country Statutory Disclosures · Signed 1-Click Unsubscribe & Human 1st-Email Approval'
+              : '仅限商户自有名单声明来源 · 逐国法定声明与签名一键退订 · 发信域预热/退信投诉熔断 · 首封人工确认后外发'}
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Compliant Outbound & Reactivation Sequences' : '合规的主动开发与老客激活序列'}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {isEn
-              ? 'Only merchant-owned lists with declared provenance are supported (no email scraping, no buyer data sales). Delivery eligibility and legal footers are evaluated per recipient country, capped by domain warmup stage, auto-paused on bounce (>=5%) or complaint (>=0.1%), and gated by human approval of every first email.'
-              : '平台只支持导入商户自己的名单并声明来源（绝不提供邮箱抓取、绝不出售买家数据）；按收件人所在国法律决定能否发送及必带声明，受发信域预热日限额与退订/退信（>=5%）/投诉（>=0.1%）自动暂停保护，每个活动首封邮件须人工确认（修改正文自动重审）。'}
+              ? 'Only merchant-owned lists with declared provenance are supported (no email scraping, no buyer data sales). Every email appends the recipient country statutory disclosure and a live signed 1-click unsubscribe URL, obeys domain warmup daily caps, auto-pauses on bounce (>=5%) or complaint (>=0.1%), and dispatches via Resend only after human first-email confirmation.'
+              : '平台只支持导入商户自己的名单并声明来源（绝不提供邮箱抓取、绝不出售买家数据）；每封邮件自动附加收件人所在国法定合规声明与真实签名一键退订链接，受发信域预热日限额与退订/退信（>=5%）/投诉（>=0.1%）自动暂停保护，经人工确认首封邮件后方可通过 Resend 真实发送。'}
           </p>
         </header>
+
+        {banner ? (
+          <div
+            role={banner.tone === 'warn' ? 'alert' : 'status'}
+            className={`rounded-[var(--radius-control)] border border-line px-4 py-3 text-sm ${
+              banner.tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok'
+            }`}
+          >
+            {banner.text}
+          </div>
+        ) : null}
+
+        {!mailConfigured ? (
+          <div role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 text-xs text-ink-muted">
+            {isEn
+              ? 'Resend email transport (RESEND_API_KEY) is currently not configured: you can import own-list contacts, preview country statutory disclosures, and record human first-email approvals; live dispatch stays fail-closed (0 sent) until configured.'
+              : '当前环境尚未配置 Resend 发信密钥（RESEND_API_KEY）：您可导入自有名单、预览逐国法定声明并完成首封邮件人工确认；在密钥就绪前发信保持失败关闭（0 虚标外发）。'}
+          </div>
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="space-y-6">
@@ -53,6 +122,7 @@ export default async function CompliantOutreachPage() {
                           </p>
                           <p className="text-xs text-ink-muted">
                             {isEn ? 'Country-Eligible' : '逐国核验合格'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
+                            {isEn ? 'Delivered' : '累计真实送达'} {seq.sentCount} ({isEn ? 'Last batch' : '最近批次'} {seq.queuedDispatchCount}) ·{' '}
                             {isEn ? 'Samples' : '监控样本'} {seq.sentSampleCount} · {isEn ? 'Bounces' : '退信'} {seq.bounceCount} ·{' '}
                             {isEn ? 'Complaints' : '投诉'} {seq.complaintCount} · {isEn ? 'Unsubscribed' : '退订'} {seq.unsubscribedCount}
                           </p>
@@ -123,8 +193,8 @@ export default async function CompliantOutreachPage() {
                               defaultValue={seq.firstMessageDraft ?? ''}
                               placeholder={
                                 isEn
-                                  ? 'Enter factual first-message copy (country legal declaration & 1-click unsubscribe footer are appended automatically)...'
-                                  : '填写基于真实事实的首封邮件正文（系统按收件人国别自动附加合规声明与一键退订页脚）...'
+                                  ? 'Enter factual first-message copy (country statutory disclosure & signed 1-click unsubscribe URL are appended automatically)...'
+                                  : '填写基于真实事实的首封邮件正文（系统按收件人国别自动附加法定声明与签名一键退订链接）...'
                               }
                               className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs font-normal text-ink"
                             />
@@ -132,10 +202,10 @@ export default async function CompliantOutreachPage() {
                           <details className="text-xs text-ink-muted">
                             <summary className="cursor-pointer font-medium text-ink">
                               {isEn
-                                ? 'Preview First Email with Auto-Appended Country Declaration & Unsubscribe Footer'
-                                : '预览带自动附加国别合规声明与退订页脚的首封邮件'}
+                                ? `Preview First Email with Statutory Disclosure (${seq.previewRecipientCountry}) & Signed Unsubscribe URL`
+                                : `预览附带国别法定合规声明（${seq.previewRecipientCountry}）与真实签名退订链接的首封邮件`}
                             </summary>
-                            <pre className="mt-2 whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink">
+                            <pre className="mt-2 whitespace-pre-wrap break-all rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink">
                               {seq.firstEmailPreviewWithFooter}
                             </pre>
                           </details>
@@ -143,7 +213,9 @@ export default async function CompliantOutreachPage() {
                             <label className="flex items-center gap-2 text-xs text-ink">
                               <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
                               <span>
-                                {isEn ? 'I confirm first-email facts, country declarations & opt-in scope' : '我已人工核对首封事实、国别声明与收件人许可范围'}
+                                {isEn
+                                  ? 'I confirm first-email facts, country declarations & opt-in scope'
+                                  : '我已人工核对首封事实、国别法定声明与收件人许可范围'}
                               </span>
                             </label>
                             <button
@@ -188,22 +260,35 @@ export default async function CompliantOutreachPage() {
                               type="submit"
                               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-xs font-medium text-on-brand hover:bg-brand-strong"
                             >
-                              {isEn ? 'Activate Sequence (Checks Approval, Country Rules & Protection)' : '启用序列（校验首封确认、逐国规则与发信保护）'}
+                              {isEn ? 'Activate & Dispatch Approved First Email' : '启用并按预热日限额外发已确认首封邮件'}
                             </button>
                           </form>
                         ) : (
-                          <form method="POST" action="/api/r3r4/d6-f7">
-                            <input type="hidden" name="action" value="toggle_sequence" />
-                            <input type="hidden" name="sequenceId" value={seq.id} />
-                            <input type="hidden" name="status" value="PAUSED" />
-                            <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                            <button
-                              type="submit"
-                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover"
-                            >
-                              {isEn ? 'Pause Sequence' : '暂停序列'}
-                            </button>
-                          </form>
+                          <>
+                            <form method="POST" action="/api/r3r4/d6-f7">
+                              <input type="hidden" name="action" value="send_approved_outreach" />
+                              <input type="hidden" name="sequenceId" value={seq.id} />
+                              <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                              <button
+                                type="submit"
+                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                              >
+                                {isEn ? 'Send Next Capped Batch' : '外发下一批合规邮件'}
+                              </button>
+                            </form>
+                            <form method="POST" action="/api/r3r4/d6-f7">
+                              <input type="hidden" name="action" value="toggle_sequence" />
+                              <input type="hidden" name="sequenceId" value={seq.id} />
+                              <input type="hidden" name="status" value="PAUSED" />
+                              <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                              <button
+                                type="submit"
+                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover"
+                              >
+                                {isEn ? 'Pause Sequence' : '暂停序列'}
+                              </button>
+                            </form>
+                          </>
                         )}
 
                         <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
@@ -263,7 +348,7 @@ export default async function CompliantOutreachPage() {
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">
-                {isEn ? 'Per-Country Compliance Matrix & Required Legal Declarations (F7-02)' : '逐国发送准入规则与必带法律声明矩阵（F7-02）'}
+                {isEn ? 'Per-Country Compliance Matrix & Required Statutory Disclosures (F7-02)' : '逐国发送准入规则与必带法定声明矩阵（F7-02）'}
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
                 {isEn
@@ -298,7 +383,7 @@ export default async function CompliantOutreachPage() {
                 <p className="mt-3 text-sm text-ink-muted">
                   {isEn
                     ? 'Import declared contacts or capture verified booth leads to see per-country compliance breakdown.'
-                    : '导入自有名单或录入已核实国别的展会线索后，此处自动展示逐国准入统计与必带声明。'}
+                    : '导入自有名单或录入已核实国别的展会线索后，此处自动展示逐国准入统计与必带法定声明。'}
                 </p>
               )}
             </section>
@@ -476,6 +561,9 @@ export default async function CompliantOutreachPage() {
                   name="email"
                   type="email"
                   required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="recipient@buyer.example"
                   className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />

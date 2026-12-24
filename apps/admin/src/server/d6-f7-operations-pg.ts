@@ -1,9 +1,14 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
-import type { Tx } from '@platform/db'
+import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
+import type { Db, Tx } from '@platform/db'
 import { coreRegistry, type PageData } from '@platform/sitespec'
+import { toPuckData } from '@/editor/puck-data'
+import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
+import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
+import { runPublishRelease } from './editor-publish'
 import type { AdminSession } from './session'
 
 // ============================================================================
@@ -80,7 +85,6 @@ function rsComputeRemainder(data: Uint8Array, ecCount: number): Uint8Array {
 }
 
 function computeFormatBitsLevelL(mask: number): number {
-  // ECC Level L indicator bits = 01
   const data = (0b01 << 3) | (mask & 0b111)
   let rem = data << 10
   for (let bit = 14; bit >= 10; bit--) {
@@ -124,7 +128,6 @@ function qrMaskBit(mask: number, r: number, c: number): boolean {
 
 function scoreQrPenalty(grid: readonly (readonly boolean[])[], size: number): number {
   let penalty = 0
-  // Rule 1: runs of >= 5 identical modules in row/col
   for (let r = 0; r < size; r++) {
     let runLen = 1
     for (let c = 1; c < size; c++) {
@@ -149,7 +152,6 @@ function scoreQrPenalty(grid: readonly (readonly boolean[])[], size: number): nu
     }
     if (runLen >= 5) penalty += 3 + (runLen - 5)
   }
-  // Rule 2: 2x2 blocks
   for (let r = 0; r < size - 1; r++) {
     for (let c = 0; c < size - 1; c++) {
       const v = Boolean(grid[r]?.[c])
@@ -174,7 +176,6 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
     throw new Error(`QR payload exceeds Version 9-L byte capacity (${utf8.length} bytes)`)
   }
 
-  // Build Byte-mode (0100) data codewords
   const bits: number[] = []
   const pushBits = (val: number, len: number) => {
     for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1)
@@ -199,7 +200,6 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
     dataBytes[i] = padBytes[p % 2] ?? 0xec
   }
 
-  // Split into blocks & compute Reed-Solomon EC codewords
   const blockDataLen = spec.totalDataCodewords / spec.blocks
   const dataBlocks: Uint8Array[] = []
   const ecBlocks: Uint8Array[] = []
@@ -251,13 +251,11 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
   placeFinder(0, size - 7)
   placeFinder(size - 7, 0)
 
-  // Timing patterns
   for (let i = 8; i < size - 8; i++) {
     setFunctionModule(6, i, i % 2 === 0)
     setFunctionModule(i, 6, i % 2 === 0)
   }
 
-  // Alignment patterns
   const coords = spec.alignmentCoords
   for (let i = 0; i < coords.length; i++) {
     for (let j = 0; j < coords.length; j++) {
@@ -274,22 +272,16 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
     }
   }
 
-  // Reserve format info & dark module
   for (let i = 0; i <= 8; i++) {
     if (i !== 6) {
       setFunctionModule(8, i, false)
       setFunctionModule(i, 8, false)
     }
   }
-  for (let i = 0; i < 8; i++) {
-    setFunctionModule(8, size - 1 - i, false)
-  }
-  for (let i = 0; i < 7; i++) {
-    setFunctionModule(size - 1 - i, 8, false)
-  }
+  for (let i = 0; i < 8; i++) setFunctionModule(8, size - 1 - i, false)
+  for (let i = 0; i < 7; i++) setFunctionModule(size - 1 - i, 8, false)
   setFunctionModule(size - 8, 8, true)
 
-  // Version info (V >= 7)
   if (spec.version >= 7) {
     const vBits = computeVersionBits(spec.version)
     for (let i = 0; i < 18; i++) {
@@ -301,7 +293,6 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
     }
   }
 
-  // Place data bits in 2-column zig-zag
   let bitIdx = 0
   let upward = true
   for (let rightCol = size - 1; rightCol >= 1; rightCol -= 2) {
@@ -329,28 +320,20 @@ export function encodeQrCodeMatrix(payloadText: string): EncodedQrMatrix {
       const row = grid[r]
       if (row) row[c] = val
     }
-    // Top-left horizontal: bits 14..7 at cols 0..5, 7, 8
     const tlCols = [0, 1, 2, 3, 4, 5, 7, 8]
     for (let idx = 0; idx < tlCols.length; idx++) {
-      const bitPos = 14 - idx
-      setCell(8, tlCols[idx] ?? 0, ((fmt >> bitPos) & 1) === 1)
+      setCell(8, tlCols[idx] ?? 0, ((fmt >> (14 - idx)) & 1) === 1)
     }
-    // Top-left vertical: bits 6..0 at rows 7, 5, 4, 3, 2, 1, 0
     const tlRows = [7, 5, 4, 3, 2, 1, 0]
     for (let idx = 0; idx < tlRows.length; idx++) {
-      const bitPos = 6 - idx
-      setCell(tlRows[idx] ?? 0, 8, ((fmt >> bitPos) & 1) === 1)
+      setCell(tlRows[idx] ?? 0, 8, ((fmt >> (6 - idx)) & 1) === 1)
     }
-    // Bottom-left vertical: bits 14..8 at rows size-1 .. size-7
     for (let idx = 0; idx < 7; idx++) {
-      const bitPos = 14 - idx
-      setCell(size - 1 - idx, 8, ((fmt >> bitPos) & 1) === 1)
+      setCell(size - 1 - idx, 8, ((fmt >> (14 - idx)) & 1) === 1)
     }
     setCell(size - 8, 8, true)
-    // Top-right horizontal: bits 7..0 at cols size-8 .. size-1
     for (let idx = 0; idx < 8; idx++) {
-      const bitPos = 7 - idx
-      setCell(8, size - 8 + idx, ((fmt >> bitPos) & 1) === 1)
+      setCell(8, size - 8 + idx, ((fmt >> (7 - idx)) & 1) === 1)
     }
   }
 
@@ -393,7 +376,7 @@ export function renderBoothQrSvg(payloadUrl: string, label: string): string {
 }
 
 // ============================================================================
-// 2. Date Validation, Storefront URL & Site Sync (D6-01 & D6-02)
+// 2. Date Validation, Storefront URL & Live Static Site Publish (D6-01 & D6-02)
 // ============================================================================
 
 export function isValidIsoCalendarDate(raw: string): boolean {
@@ -604,20 +587,34 @@ function mergeShowcaseBlockIntoPage(existing: PageData | undefined, fallbackTitl
   }
 }
 
-export async function syncShowToTenantSiteInTx(
-  tx: Tx,
-  session: AdminSession,
-  showId: string,
-): Promise<{
-  readonly synced: boolean
+export interface SyncShowDraftOutcome {
+  readonly draftSaved: boolean
   readonly reason?: string
+  readonly siteId: string | null
+  readonly locale: SiteLocale | null
   readonly boothPageId: string | null
   readonly boothRoute: string | null
   readonly targetShowcaseRoute: string | null
-}> {
+  readonly homePageId: string | null
+  readonly homePageData: PageData | null
+  readonly homeDraftVersion: number | null
+}
+
+export async function syncShowToTenantSiteInTx(tx: Tx, session: AdminSession, showId: string): Promise<SyncShowDraftOutcome> {
+  const empty: SyncShowDraftOutcome = {
+    draftSaved: false,
+    siteId: null,
+    locale: null,
+    boothPageId: null,
+    boothRoute: null,
+    targetShowcaseRoute: null,
+    homePageId: null,
+    homePageData: null,
+    homeDraftVersion: null,
+  }
   const canEdit = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
   if (canEdit.rows[0]?.allowed !== true) {
-    return { synced: false, reason: 'forbidden_page_edit', boothPageId: null, boothRoute: null, targetShowcaseRoute: null }
+    return { ...empty, reason: 'forbidden_page_edit' }
   }
 
   const siteRes = await tx.query<{ id: string; default_locale: string; locales: string[] }>(
@@ -626,7 +623,7 @@ export async function syncShowToTenantSiteInTx(
   )
   const site = siteRes.rows[0]
   if (!site) {
-    return { synced: false, reason: 'site_not_provisioned', boothPageId: null, boothRoute: null, targetShowcaseRoute: null }
+    return { ...empty, reason: 'site_not_provisioned' }
   }
   const locale = (site.default_locale || site.locales[0] || 'en') as SiteLocale
 
@@ -639,7 +636,7 @@ export async function syncShowToTenantSiteInTx(
   )
   const show = showRes.rows[0]
   if (!show) {
-    return { synced: false, reason: 'show_not_found', boothPageId: null, boothRoute: null, targetShowcaseRoute: null }
+    return { ...empty, reason: 'show_not_found' }
   }
 
   const boothRoute = `/checkin/${show.checkin_slug}`
@@ -679,10 +676,11 @@ export async function syncShowToTenantSiteInTx(
     boothPageId = created.pageId
   }
 
+  // Keep synced_to_site_at = NULL until live static release publish succeeds via runPublishRelease!
   await tx.query(
     `UPDATE trade_show_event
         SET booth_page_id = $3::uuid,
-            synced_to_site_at = now()
+            synced_to_site_at = NULL
       WHERE tenant_id = $1::uuid AND id = $2::uuid`,
     [session.tenantId, showId, boothPageId],
   )
@@ -719,10 +717,21 @@ export async function syncShowToTenantSiteInTx(
   }
 
   let targetShowcaseRoute = '/'
+  let homePageId: string | null = null
+  let homePageData: PageData | null = null
+  let homeDraftVersion: number | null = null
+
   if (useHome && homePage) {
     const updatedHome = mergeShowcaseBlockIntoPage(homePage.draft_data?.locales?.[locale], 'Export Home', showcaseBlock)
     await replaceSitePageDraftInTx(tx, session, { pageId: homePage.id, locale, page: updatedHome })
+    const homeVerRes = await tx.query<{ draft_version: number; draft_data: { locales?: Record<string, PageData> } }>(
+      'SELECT draft_version, draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid',
+      [session.tenantId, homePage.id],
+    )
     targetShowcaseRoute = homePage.route
+    homePageId = homePage.id
+    homePageData = homeVerRes.rows[0]?.draft_data?.locales?.[locale] ?? updatedHome
+    homeDraftVersion = Number(homeVerRes.rows[0]?.draft_version ?? 1)
   } else {
     targetShowcaseRoute = '/exhibitions'
     const exhRes = await tx.query<{ id: string; draft_data: { locales?: Record<string, PageData> } }>(
@@ -748,21 +757,98 @@ export async function syncShowToTenantSiteInTx(
   }
 
   return {
-    synced: true,
+    draftSaved: true,
+    siteId: site.id,
+    locale,
     boothPageId,
     boothRoute,
     targetShowcaseRoute,
+    homePageId,
+    homePageData,
+    homeDraftVersion,
+  }
+}
+
+export interface LiveShowPublishOutcome {
+  readonly publishedLive: boolean
+  readonly releaseId: string | null
+  readonly blockedCode: string | null
+  readonly issues: readonly string[]
+}
+
+/**
+ * Publishes BOTH the updated HOME showcase block AND all non-home authored pages (including `/checkin/<checkinSlug>`)
+ * to `STOREFRONT_STATIC_ROOT` via `runPublishRelease`. Stamps `synced_to_site_at = now()` ONLY after `runPublishRelease` succeeds.
+ */
+export async function publishSyncedShowToLiveStorefront(
+  db: Db,
+  session: AdminSession,
+  showId: string,
+  draftOutcome: SyncShowDraftOutcome,
+): Promise<LiveShowPublishOutcome> {
+  if (!draftOutcome.draftSaved || !draftOutcome.siteId || !draftOutcome.locale) {
+    return {
+      publishedLive: false,
+      releaseId: null,
+      blockedCode: draftOutcome.reason ?? 'site_not_provisioned',
+      issues: [],
+    }
+  }
+  if (!draftOutcome.homePageId || !draftOutcome.homePageData || draftOutcome.homeDraftVersion === null) {
+    return {
+      publishedLive: false,
+      releaseId: null,
+      blockedCode: 'home_locked_or_missing',
+      issues: ['Home page is currently locked or not created yet; exhibition draft pages were saved for next release.'],
+    }
+  }
+
+  const published = await runPublishRelease(toPuckData(draftOutcome.homePageData), draftOutcome.locale, {
+    hasExplicitTarget: true,
+    target: {
+      siteId: draftOutcome.siteId,
+      pageId: draftOutcome.homePageId,
+      expectedDraftVersion: draftOutcome.homeDraftVersion,
+    },
+  })
+
+  if (!published.ok) {
+    return {
+      publishedLive: false,
+      releaseId: null,
+      blockedCode: published.code,
+      issues: 'issues' in published ? published.issues : [published.message],
+    }
+  }
+
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    await tx.query(
+      `UPDATE trade_show_event
+          SET synced_to_site_at = now()
+        WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+      [session.tenantId, showId],
+    )
+  })
+
+  return {
+    publishedLive: true,
+    releaseId: published.releaseId,
+    blockedCode: null,
+    issues: [],
   }
 }
 
 // ============================================================================
-// 3. Multi-Card Batch Recognition (D6-03)
+// 3. Multi-Card Batch Recognition with Real Google Cloud Vision (D6-03)
 // ============================================================================
 
 export interface ParsedBusinessCardCandidate {
   readonly sourceLabel: string
+  readonly fromVisionPhoto: boolean
   readonly buyerName: string
   readonly buyerCompany: string
+  readonly buyerJobTitle: string | null
+  readonly buyerWebsite: string | null
   readonly buyerEmail: string
   readonly buyerPhone: string | null
   readonly buyerCountryIso: string | null
@@ -774,55 +860,18 @@ export interface RejectedCardSummary {
   readonly reason: string
 }
 
-export interface BatchCardParseResult {
-  readonly recognized: readonly ParsedBusinessCardCandidate[]
-  readonly rejected: readonly RejectedCardSummary[]
-}
+export type BatchCardParseOutcome =
+  | { readonly kind: 'ocr_unconfigured' }
+  | { readonly kind: 'ocr_timeout' }
+  | { readonly kind: 'ocr_upstream_error'; readonly status?: number }
+  | {
+      readonly kind: 'ok'
+      readonly recognized: readonly ParsedBusinessCardCandidate[]
+      readonly rejected: readonly RejectedCardSummary[]
+    }
 
 const EMAIL_FINDER_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}/
 const PHONE_FINDER_RE = /\+\d[\d\s().-]{6,22}\d/
-
-function extractPngTextChunks(bytes: Uint8Array): string[] {
-  const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10]
-  if (bytes.length < 16 || !PNG_SIG.every((b, idx) => bytes[idx] === b)) return []
-  const texts: string[] = []
-  let offset = 8
-  const buf = Buffer.from(bytes)
-  while (offset + 8 <= buf.length) {
-    const chunkLen = buf.readUInt32BE(offset)
-    const chunkType = buf.toString('ascii', offset + 4, offset + 8)
-    const dataStart = offset + 8
-    const dataEnd = dataStart + chunkLen
-    if (dataEnd > buf.length) break
-    if (chunkType === 'tEXt' || chunkType === 'iTXt') {
-      const raw = buf.subarray(dataStart, dataEnd)
-      const nulIdx = raw.indexOf(0)
-      const textPart = (nulIdx >= 0 ? raw.subarray(nulIdx + 1) : raw).toString('utf8').replace(/\0+/g, ' ').trim()
-      if (textPart) texts.push(textPart)
-    }
-    offset = dataEnd + 4
-    if (chunkType === 'IEND') break
-  }
-  return texts
-}
-
-function extractImageEmbeddedOcrText(bytes: Uint8Array, fileName: string): string {
-  const pngChunks = extractPngTextChunks(bytes)
-  if (pngChunks.length > 0) return pngChunks.join('\n')
-
-  // Scan printable UTF-8 / ASCII EXIF / XMP / COM runs from JPEG/WebP/TIFF image metadata
-  const rawLatin = Buffer.from(bytes).toString('utf8')
-  const printableRuns = rawLatin.match(/[\x20-\x7E\r\n]{6,}/g) ?? []
-  const meaningfulRuns = printableRuns.filter((r) => EMAIL_FINDER_RE.test(r) || /BEGIN:VCARD|(?:Name|Company|Email|Country)\s*:/i.test(r))
-  if (meaningfulRuns.length > 0) {
-    return meaningfulRuns.join('\n')
-  }
-
-  // Filename fallback if structured contact metadata is encoded in filename
-  const baseName = fileName.replace(/\.[a-zA-Z0-9]{2,5}$/, '')
-  if (EMAIL_FINDER_RE.test(baseName)) return baseName
-  return ''
-}
 
 function parseVcardBlock(block: string, sourceLabel: string): ParsedBusinessCardCandidate | RejectedCardSummary {
   const lines = block
@@ -834,6 +883,7 @@ function parseVcardBlock(block: string, sourceLabel: string): ParsedBusinessCard
   let email = ''
   let phone = ''
   let title = ''
+  let website = ''
   let note = ''
   let country = ''
 
@@ -856,6 +906,7 @@ function parseVcardBlock(block: string, sourceLabel: string): ParsedBusinessCard
     else if (propName === 'EMAIL' && !email) email = value.toLowerCase()
     else if (propName === 'TEL' && !phone) phone = value
     else if (propName === 'TITLE') title = value
+    else if (propName === 'URL' && !website) website = value
     else if (propName === 'NOTE') note = value
     else if (propName === 'X-COUNTRY' && /^[A-Z]{2}$/i.test(value)) country = value.toUpperCase()
     else if (propName === 'ADR' && !country) {
@@ -872,8 +923,11 @@ function parseVcardBlock(block: string, sourceLabel: string): ParsedBusinessCard
   const fallbackName = email.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Booth Contact'
   return {
     sourceLabel,
+    fromVisionPhoto: false,
     buyerName: (fn || fallbackName).slice(0, 200),
     buyerCompany: (org || 'Exhibition Contact').slice(0, 300),
+    buyerJobTitle: title ? title.slice(0, 200) : null,
+    buyerWebsite: website ? website.slice(0, 500) : null,
     buyerEmail: email.slice(0, 320),
     buyerPhone: phone ? phone.slice(0, 50) : null,
     buyerCountryIso: /^[A-Z]{2}$/.test(country) ? country : null,
@@ -905,7 +959,10 @@ function splitCsvRow(line: string): string[] {
   return cells
 }
 
-function parseCsvText(csvText: string, sourceLabel: string): BatchCardParseResult {
+function parseCsvText(
+  csvText: string,
+  sourceLabel: string,
+): { readonly recognized: readonly ParsedBusinessCardCandidate[]; readonly rejected: readonly RejectedCardSummary[] } {
   const lines = csvText
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -953,8 +1010,11 @@ function parseCsvText(csvText: string, sourceLabel: string): BatchCardParseResul
 
     recognized.push({
       sourceLabel: rowLabel,
+      fromVisionPhoto: false,
       buyerName: (nameVal.trim() || email.split('@')[0] || 'Card Contact').slice(0, 200),
       buyerCompany: (companyVal.trim() || 'Card Company').slice(0, 300),
+      buyerJobTitle: null,
+      buyerWebsite: null,
       buyerEmail: email.slice(0, 320),
       buyerPhone: phoneVal ? phoneVal.slice(0, 50) : null,
       buyerCountryIso: /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null,
@@ -978,6 +1038,7 @@ function parseFreeformCardSegment(segment: string, sourceLabel: string): ParsedB
   let name = ''
   let company = ''
   let phone = ''
+  let title = ''
   let country = ''
   const notes: string[] = []
 
@@ -990,7 +1051,8 @@ function parseFreeformCardSegment(segment: string, sourceLabel: string): ParsedB
       else if ((k === 'company' || k === 'org' || k === 'organization') && !company) company = v
       else if ((k === 'phone' || k === 'tel' || k === 'mobile') && !phone) phone = v
       else if ((k === 'country' || k === 'iso') && /^[A-Za-z]{2}$/.test(v)) country = v.toUpperCase()
-      else if (k === 'title' || k === 'role' || k === 'note' || k === 'interest') notes.push(v)
+      else if ((k === 'title' || k === 'role') && !title) title = v
+      else if (k === 'note' || k === 'interest') notes.push(v)
       continue
     }
 
@@ -1019,24 +1081,30 @@ function parseFreeformCardSegment(segment: string, sourceLabel: string): ParsedB
     notes.push(tok)
   }
 
+  const combinedNotes = [title, ...notes].filter(Boolean).join(' · ')
   return {
     sourceLabel,
+    fromVisionPhoto: false,
     buyerName: (name || email.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Booth Contact').slice(0, 200),
     buyerCompany: (company || 'Exhibition Visitor').slice(0, 300),
+    buyerJobTitle: title ? title.slice(0, 200) : null,
+    buyerWebsite: null,
     buyerEmail: email.slice(0, 320),
     buyerPhone: phone ? phone.slice(0, 50) : null,
     buyerCountryIso: /^[A-Z]{2}$/.test(country) ? country : null,
-    note: notes.length > 0 ? notes.join(' · ').slice(0, 500) : null,
+    note: combinedNotes ? combinedNotes.slice(0, 500) : null,
   }
 }
 
-function parseArbitraryCardText(rawText: string, sourceLabel: string): BatchCardParseResult {
+function parseNonImageCardText(
+  rawText: string,
+  sourceLabel: string,
+): { readonly recognized: readonly ParsedBusinessCardCandidate[]; readonly rejected: readonly RejectedCardSummary[] } {
   const trimmed = rawText.trim()
   if (!trimmed) {
-    return { recognized: [], rejected: [{ sourceLabel, reason: 'no_ocr_text_extracted' }] }
+    return { recognized: [], rejected: [{ sourceLabel, reason: 'empty_text' }] }
   }
 
-  // 1. vCard blocks
   if (/BEGIN:VCARD/i.test(trimmed)) {
     const blocks = trimmed.split(/BEGIN:VCARD/i).slice(1)
     const recognized: ParsedBusinessCardCandidate[] = []
@@ -1050,7 +1118,6 @@ function parseArbitraryCardText(rawText: string, sourceLabel: string): BatchCard
     return { recognized, rejected }
   }
 
-  // 2. Multi-block freeform text (separated by blank lines or ---)
   const rawBlocks = trimmed
     .split(/\r?\n\s*(?:---+|\r?\n)+\s*/)
     .map((b) => b.trim())
@@ -1063,7 +1130,6 @@ function parseArbitraryCardText(rawText: string, sourceLabel: string): BatchCard
       .map((l) => l.trim())
       .filter(Boolean)
     const linesWithEmails = lines.filter((l) => EMAIL_FINDER_RE.test(l))
-    // If every line is its own comma-separated record (CSV pasted in batch text)
     if (lines.length >= 2 && linesWithEmails.length >= 1 && lines.every((l) => l.includes(',') && !l.includes('|'))) {
       return parseCsvText(blk, sourceLabel)
     }
@@ -1084,7 +1150,11 @@ function parseArbitraryCardText(rawText: string, sourceLabel: string): BatchCard
   return { recognized, rejected }
 }
 
-export async function parseBatchBusinessCards(files: readonly File[], cardBatchText: string): Promise<BatchCardParseResult> {
+export async function parseBatchBusinessCards(
+  files: readonly File[],
+  cardBatchText: string,
+  visionOpts?: { readonly apiKey?: string; readonly fetchImpl?: typeof fetch; readonly timeoutMs?: number },
+): Promise<BatchCardParseOutcome> {
   const recognized: ParsedBusinessCardCandidate[] = []
   const rejected: RejectedCardSummary[] = []
 
@@ -1100,33 +1170,159 @@ export async function parseBatchBusinessCards(files: readonly File[], cardBatchT
       continue
     }
 
-    if (lowerName.endsWith('.csv') || mime.includes('csv')) {
+    const isImageFile = isCardImage(bytes) || mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(lowerName)
+    if (isImageFile) {
+      const visionAvailable = Boolean(visionOpts?.apiKey?.trim()) || isGoogleVisionConfigured()
+      if (!visionAvailable) {
+        return { kind: 'ocr_unconfigured' }
+      }
+      const ocr = await readCardLinesWithVision(Buffer.from(bytes), visionOpts)
+      if (!ocr.ok) {
+        if (ocr.reason === 'unconfigured') return { kind: 'ocr_unconfigured' }
+        if (ocr.reason === 'timeout') return { kind: 'ocr_timeout' }
+        return { kind: 'ocr_upstream_error', status: ocr.status }
+      }
+
+      const fields = parseCard(ocr.lines)
+      const emailMatch = EMAIL_FINDER_RE.exec(fields.email.trim().toLowerCase())
+      if (!cardWasRead(fields) || !emailMatch) {
+        rejected.push({ sourceLabel: label, reason: 'missing_or_invalid_email' })
+        continue
+      }
+      const normalizedEmail = emailMatch[0].toLowerCase()
+      const normalizedWebsite =
+        fields.website && !/\s/.test(fields.website) ? (/^https?:\/\//i.test(fields.website) ? fields.website : `https://${fields.website}`) : null
+
+      recognized.push({
+        sourceLabel: label,
+        fromVisionPhoto: true,
+        buyerName: (fields.name.trim() || normalizedEmail.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Booth Contact').slice(0, 200),
+        buyerCompany: (fields.company.trim() || 'Exhibition Contact').slice(0, 300),
+        buyerJobTitle: fields.jobTitle.trim() ? fields.jobTitle.trim().slice(0, 200) : null,
+        buyerWebsite: normalizedWebsite ? normalizedWebsite.slice(0, 500) : null,
+        buyerEmail: normalizedEmail.slice(0, 320),
+        buyerPhone: fields.phone.trim() ? fields.phone.trim().slice(0, 50) : null,
+        buyerCountryIso: /^[A-Z]{2}$/.test(fields.country.trim().toUpperCase()) ? fields.country.trim().toUpperCase() : null,
+        note: fields.jobTitle.trim() ? `Title: ${fields.jobTitle.trim()}`.slice(0, 500) : null,
+      })
+    } else if (lowerName.endsWith('.csv') || mime.includes('csv')) {
       const res = parseCsvText(Buffer.from(bytes).toString('utf8'), label)
       recognized.push(...res.recognized)
       rejected.push(...res.rejected)
-    } else if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(lowerName)) {
-      const extracted = extractImageEmbeddedOcrText(bytes, label)
-      const res = parseArbitraryCardText(extracted, label)
-      recognized.push(...res.recognized)
-      rejected.push(...res.rejected)
     } else {
-      const res = parseArbitraryCardText(Buffer.from(bytes).toString('utf8'), label)
+      const res = parseNonImageCardText(Buffer.from(bytes).toString('utf8'), label)
       recognized.push(...res.recognized)
       rejected.push(...res.rejected)
     }
   }
 
   if (cardBatchText.trim()) {
-    const res = parseArbitraryCardText(cardBatchText, 'batch_text')
+    const res = parseNonImageCardText(cardBatchText, 'batch_text')
     recognized.push(...res.recognized)
     rejected.push(...res.rejected)
   }
 
-  return { recognized, rejected }
+  return { kind: 'ok', recognized, rejected }
+}
+
+/**
+ * Upserts a D4 CRM `company` + `contact` tagged with the source trade show name.
+ * Only writes `source = 'CARD_OCR'` (`data_source = null`) when real Google Cloud Vision photo OCR ran (`fromVisionPhoto === true`).
+ */
+export async function upsertTradeShowCrmContactInTx(
+  tx: Pick<Tx, 'query'>,
+  session: AdminSession,
+  show: { readonly showName: string; readonly boothNo: string },
+  card: ParsedBusinessCardCandidate,
+  verifiedCountry: string | null,
+): Promise<string | null> {
+  const canReply = await tx.query<{ ok: boolean }>(`SELECT app_member_can($1::uuid, 'inquiry.reply', 'write') AS ok`, [session.tenantId])
+  if (canReply.rows[0]?.ok !== true) return null
+
+  const showTag = show.showName.replace(/,/g, ' ').trim().slice(0, 80) || 'Trade Show'
+  const crmSource = card.fromVisionPhoto ? 'CARD_OCR' : 'IMPORT'
+  const crmDataSource = card.fromVisionPhoto ? null : `Trade Show: ${show.showName} (${show.boothNo})`.slice(0, 290)
+  const e164Phone = card.buyerPhone ? toE164(card.buyerPhone) : null
+
+  let companyId: string | null = null
+  if (card.buyerCompany) {
+    const domain = inferCompanyDomain(extractEmailDomain(card.buyerEmail), undefined)
+    const findCompany = async () =>
+      (
+        await tx.query<{ id: string }>(
+          `SELECT id::text AS id FROM company
+            WHERE tenant_id = $1::uuid AND (email_domain = $2 OR lower(name) = lower($3))
+            ORDER BY (email_domain = $2) DESC NULLS LAST, created_at ASC LIMIT 1`,
+          [session.tenantId, domain, card.buyerCompany],
+        )
+      ).rows[0]?.id ?? null
+
+    companyId = await findCompany()
+    if (!companyId) {
+      const insComp = await tx.query<{ id: string }>(
+        `INSERT INTO company (tenant_id, name, email_domain, website, country, tags, source, data_source, created_by)
+         VALUES ($1::uuid, $2, $3, $4, $5, ARRAY[$6]::text[], $7, $8, $9::uuid)
+         ON CONFLICT (tenant_id, email_domain) DO NOTHING
+         RETURNING id::text AS id`,
+        [session.tenantId, card.buyerCompany, domain, card.buyerWebsite, verifiedCountry, showTag, crmSource, crmDataSource, session.userId],
+      )
+      companyId = insComp.rows[0]?.id ?? (await findCompany())
+    }
+  }
+
+  const existingContact = await tx.query<{ id: string; tags: string[] }>(
+    `SELECT id::text AS id, tags FROM contact WHERE tenant_id = $1::uuid AND email = $2 LIMIT 1`,
+    [session.tenantId, card.buyerEmail],
+  )
+  const found = existingContact.rows[0]
+  if (found) {
+    if (!found.tags.includes(showTag) && found.tags.length < 30) {
+      await tx.query(`UPDATE contact SET tags = array_append(tags, $3) WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, found.id, showTag])
+    }
+    return found.id
+  }
+
+  const inserted = await tx.query<{ id: string }>(
+    `INSERT INTO contact (
+       tenant_id, company_id, name, job_title, email, phone,
+       country, tags, source, data_source, created_by
+     )
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, ARRAY[$8]::text[], $9, $10, $11::uuid)
+     ON CONFLICT (tenant_id, email) DO NOTHING
+     RETURNING id::text AS id`,
+    [
+      session.tenantId,
+      companyId,
+      card.buyerName || null,
+      card.buyerJobTitle,
+      card.buyerEmail,
+      e164Phone,
+      verifiedCountry,
+      showTag,
+      crmSource,
+      crmDataSource,
+      session.userId,
+    ],
+  )
+  const contactId = inserted.rows[0]?.id ?? null
+  if (contactId) {
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1::uuid, 'USER', $2::uuid, $3, 'contact', $4::uuid, $5::jsonb)`,
+      [
+        session.tenantId,
+        session.userId,
+        card.fromVisionPhoto ? 'contact.card_ocr' : 'contact.import',
+        contactId,
+        JSON.stringify({ showName: show.showName, boothNo: show.boothNo }),
+      ],
+    )
+  }
+  return contactId
 }
 
 // ============================================================================
-// 4. F7 Per-Country Outreach Rules & Sender Protection Helpers (F7-01..04)
+// 4. F7 Per-Country Statutory Disclosures, Unsubscribe Tokens & Resend Dispatch
 // ============================================================================
 
 export const STRICT_PRIOR_OPT_IN_COUNTRIES = new Set([
@@ -1157,11 +1353,34 @@ export const STRICT_PRIOR_OPT_IN_COUNTRIES = new Set([
 
 export const OPT_OUT_B2B_COUNTRIES = new Set(['US'])
 
+const COUNTRY_STATUTORY_LAWS: Readonly<Record<string, string>> = {
+  DE: 'EU GDPR Art. 6(1)(a) & German UWG § 7(2) No. 2 (prior express opt-in provenance & commercial sender Impressum)',
+  AT: 'EU GDPR Art. 6(1)(a) & Austrian TKG 2021 § 174 (prior express consent provenance)',
+  CH: 'Swiss FADP & UWG Art. 3(1)(o) (prior consent provenance & sender identity)',
+  GB: 'UK GDPR Art. 6(1)(a) & UK PECR Reg. 22 (prior consent provenance & corporate registration disclosure)',
+  CA: 'Canada Anti-Spam Legislation (CASL s. 6: express opt-in provenance, sender legal identity, postal address & 60-day valid unsubscribe mechanism)',
+  SG: 'Singapore PDPA & Spam Control Act (Cap. 311A: prior consent provenance, clear commercial header & working unsubscribe facility)',
+  MY: 'Malaysia Personal Data Protection Act 2010 (PDPA s. 43: recorded consent & right to cease direct marketing)',
+  VN: 'Vietnam Decree 91/2020/ND-CP on Anti-Spam Messages (explicit prior recipient opt-in & immediate opt-out link)',
+  JP: 'Japan Act on Regulation of Transmission of Specified Electronic Mail (prior opt-in record, sender identity & opt-out endpoint)',
+  KR: 'Korea Information and Communications Network Act Art. 50 (prior explicit opt-in & free-of-charge opt-out notice)',
+  AU: 'Australia Spam Act 2003 (express/verifiable consent, accurate sender identification & functional 5-business-day unsubscribe link)',
+  US: 'United States CAN-SPAM Act (15 U.S.C. § 7704: accurate commercial sender identity, valid physical postal address & 1-click opt-out unsubscribe URL)',
+}
+
+function statutoryLawLabelFor(iso: string): string {
+  return (
+    COUNTRY_STATUTORY_LAWS[iso] ??
+    `EU GDPR Art. 6(1)(a) & ePrivacy Directive 2002/58/EC Art. 13 (${iso} verifiable prior opt-in provenance, controller legal entity & immediate opt-out right)`
+  )
+}
+
 export interface CountryOutreachRuleVerdict {
   readonly countryIso: string
   readonly regime: 'STRICT_PRIOR_OPT_IN' | 'B2B_OPT_OUT_CAN_SPAM' | 'DEFAULT_PRIOR_OPT_IN' | 'UNVERIFIED_COUNTRY'
   readonly canSend: boolean
   readonly blockedReason: string | null
+  readonly statutoryLaw: string
   readonly requiredDeclaration: string
 }
 
@@ -1177,27 +1396,32 @@ export function evaluateCountryOutreachRule(
       regime: 'UNVERIFIED_COUNTRY',
       canSend: false,
       blockedReason: 'Recipient country is unverified; country rule cannot be determined.',
+      statutoryLaw: 'Unverified Jurisdiction',
       requiredDeclaration: 'Blocked until recipient ISO-2 country is verified from primary record.',
     }
   }
 
   if (STRICT_PRIOR_OPT_IN_COUNTRIES.has(iso)) {
+    const law = statutoryLawLabelFor(iso)
     return {
       countryIso: iso,
       regime: 'STRICT_PRIOR_OPT_IN',
       canSend: hasExplicitOptIn,
-      blockedReason: hasExplicitOptIn ? null : `${iso} requires verifiable prior opt-in before commercial outreach (GDPR / CASL / PDPA / UWG).`,
-      requiredDeclaration: `[${iso} GDPR/CASL/PDPA Declaration] Sent based on recorded prior opt-in provenance · Sender legal entity & physical postal address · 1-Click Unsubscribe link.`,
+      blockedReason: hasExplicitOptIn ? null : `${iso} requires verifiable prior opt-in before commercial outreach (${law}).`,
+      statutoryLaw: law,
+      requiredDeclaration: `[${iso} GDPR/CASL/PDPA Statutory Disclosure] Governed by ${law}. Sent solely on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`,
     }
   }
 
   if (OPT_OUT_B2B_COUNTRIES.has(iso)) {
+    const law = statutoryLawLabelFor(iso)
     return {
       countryIso: iso,
       regime: 'B2B_OPT_OUT_CAN_SPAM',
       canSend: true,
       blockedReason: null,
-      requiredDeclaration: `[${iso} CAN-SPAM Commercial Notice] Clear B2B commercial sender identity · Valid physical postal address · 1-Click Unsubscribe opt-out link.`,
+      statutoryLaw: law,
+      requiredDeclaration: `[${iso} CAN-SPAM Statutory Notice] Governed by ${law}. Commercial B2B outreach displaying verified sender legal identity, physical postal address, and 1-click unsubscribe URL.`,
     }
   }
 
@@ -1206,7 +1430,147 @@ export function evaluateCountryOutreachRule(
     regime: 'DEFAULT_PRIOR_OPT_IN',
     canSend: hasExplicitOptIn,
     blockedReason: hasExplicitOptIn ? null : `${iso} defaults to strict prior opt-in requirement under platform outreach policy.`,
-    requiredDeclaration: `[${iso} Prior-Consent Notice] Recorded consent provenance · Sender legal entity & physical postal address · 1-Click Unsubscribe link.`,
+    statutoryLaw: `${iso} Direct Marketing Prior-Consent Standard`,
+    requiredDeclaration: `[${iso} Prior-Consent Statutory Disclosure] Sent based on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`,
+  }
+}
+
+export interface OutreachUnsubscribeClaims {
+  readonly tenantId: string
+  readonly sequenceId: string | null
+  readonly email: string
+}
+
+const UUID_CHECK_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const SIMPLE_EMAIL_CHECK_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+function readUnsubscribeMacMaterial(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.SESSION_SECRET?.trim() ?? ''
+  if (configured) return configured
+  if ((env.APP_PROFILE ?? '').trim() === 'local' || env.NODE_ENV === 'test') {
+    return 'local-dev-f7-unsubscribe-hmac-material'
+  }
+  return ''
+}
+
+export function signOutreachUnsubscribeToken(claims: OutreachUnsubscribeClaims, env: NodeJS.ProcessEnv = process.env): string {
+  const signingMaterial = readUnsubscribeMacMaterial(env)
+  if (!signingMaterial) {
+    throw new Error('unsubscribe_hmac_secret_unconfigured')
+  }
+  const normalizedEmail = claims.email.trim().toLowerCase()
+  if (!UUID_CHECK_RE.test(claims.tenantId) || !SIMPLE_EMAIL_CHECK_RE.test(normalizedEmail)) {
+    throw new Error('invalid_unsubscribe_token_claims')
+  }
+  const seqId = claims.sequenceId && UUID_CHECK_RE.test(claims.sequenceId) ? claims.sequenceId.toLowerCase() : null
+  const payloadB64 = Buffer.from(
+    JSON.stringify({
+      v: 1,
+      t: claims.tenantId.toLowerCase(),
+      s: seqId,
+      e: normalizedEmail,
+    }),
+    'utf8',
+  ).toString('base64url')
+  const mac = createHmac('sha256', signingMaterial).update(`f7-unsub-v1.${payloadB64}`, 'utf8').digest('base64url')
+  return `u1.${payloadB64}.${mac}`
+}
+
+export function verifyOutreachUnsubscribeToken(rawParam: unknown, env: NodeJS.ProcessEnv = process.env): OutreachUnsubscribeClaims | null {
+  if (typeof rawParam !== 'string') return null
+  const signingMaterial = readUnsubscribeMacMaterial(env)
+  if (!signingMaterial) return null
+
+  const parts = rawParam.trim().split('.')
+  if (parts.length !== 3 || parts[0] !== 'u1') return null
+  const payloadB64 = parts[1] ?? ''
+  const providedMac = parts[2] ?? ''
+  if (!payloadB64 || !providedMac) return null
+
+  const expectedMac = createHmac('sha256', signingMaterial).update(`f7-unsub-v1.${payloadB64}`, 'utf8').digest('base64url')
+  const a = Buffer.from(providedMac, 'utf8')
+  const b = Buffer.from(expectedMac, 'utf8')
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      v?: unknown
+      t?: unknown
+      s?: unknown
+      e?: unknown
+    }
+    if (parsed.v !== 1 || typeof parsed.t !== 'string' || typeof parsed.e !== 'string') return null
+    const tenantId = parsed.t.trim().toLowerCase()
+    const email = parsed.e.trim().toLowerCase()
+    const sequenceId = typeof parsed.s === 'string' && UUID_CHECK_RE.test(parsed.s) ? parsed.s.toLowerCase() : null
+    if (!UUID_CHECK_RE.test(tenantId) || !SIMPLE_EMAIL_CHECK_RE.test(email) || email.length > 320) return null
+    return { tenantId, sequenceId, email }
+  } catch {
+    return null
+  }
+}
+
+export function resolvePublicAdminOrigin(explicitOrigin?: string | null, env: NodeJS.ProcessEnv = process.env): string {
+  const candidate = (explicitOrigin ?? '').trim().replace(/\/+$/, '')
+  if (/^https?:\/\/[^/\s]+$/i.test(candidate)) return candidate
+  const envOrigin = (env.ADMIN_PUBLIC_ORIGIN ?? '').trim().replace(/\/+$/, '')
+  if (/^https?:\/\/[^/\s]+$/i.test(envOrigin)) return envOrigin
+  const domain = (env.ADMIN_CONTROL_PLANE_DOMAIN ?? '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+  if (domain) return `https://${domain}`
+  return 'https://admin.neutral-host.test'
+}
+
+export function buildPublicUnsubscribeUrl(publicOrigin: string, claims: OutreachUnsubscribeClaims, env: NodeJS.ProcessEnv = process.env): string {
+  const origin = resolvePublicAdminOrigin(publicOrigin, env)
+  const signedValue = signOutreachUnsubscribeToken(claims, env)
+  return `${origin}/api/public/unsubscribe/${encodeURIComponent(signedValue)}`
+}
+
+export interface BuiltCompliantOutreachEmail {
+  readonly canSend: boolean
+  readonly countryIso: string
+  readonly regime: CountryOutreachRuleVerdict['regime']
+  readonly statutoryDisclosure: string
+  readonly textBody: string
+  readonly headers: Readonly<Record<string, string>>
+}
+
+export function buildRecipientCompliantOutreachEmail(input: {
+  readonly recipientCountryCode: string
+  readonly hasExplicitOptIn?: boolean
+  readonly countryVerified?: boolean
+  readonly tenantLegalName: string
+  readonly tenantAddressOrCountry: string
+  readonly unsubscribeUrl: string
+  readonly draftText: string
+}): BuiltCompliantOutreachEmail {
+  const verdict = evaluateCountryOutreachRule(input.recipientCountryCode, input.hasExplicitOptIn ?? true, input.countryVerified ?? true)
+  const body = input.draftText.trim() || '(Draft body pending human authoring)'
+  const cleanUrl = input.unsubscribeUrl.trim()
+  const statutoryDisclosure = verdict.requiredDeclaration
+  const textBody = [
+    body,
+    '',
+    '---',
+    `Commercial Sender Legal Entity: ${input.tenantLegalName}`,
+    `Physical Postal Address / Jurisdiction: ${input.tenantAddressOrCountry}`,
+    `Mandatory Country Statutory Disclosure (${verdict.countryIso}): ${statutoryDisclosure}`,
+    `Unsubscribe Instantly (1-Click Opt-Out): ${cleanUrl}`,
+  ].join('\n')
+
+  return {
+    canSend: verdict.canSend,
+    countryIso: verdict.countryIso,
+    regime: verdict.regime,
+    statutoryDisclosure,
+    textBody,
+    headers: {
+      'List-Unsubscribe': `<${cleanUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
   }
 }
 
@@ -1226,15 +1590,14 @@ export function computeEffectiveDailyCap(dailySendCap: number, warmupStage: numb
   return Math.max(1, Math.min(dailySendCap, computeWarmupDailyCap(warmupStage)))
 }
 
-export function buildFirstEmailPreviewWithFooter(draftText: string | null, tenantLegalName: string, tenantCountry: string): string {
-  const body = (draftText ?? '').trim() || '(Draft body pending human authoring)'
-  return [
-    body,
-    '---',
-    `Sender Legal Entity: ${tenantLegalName} (${tenantCountry})`,
-    'Compliance Declaration: Sent solely to merchant-declared own contacts in accordance with recipient country law (GDPR/CASL/PDPA prior opt-in or US CAN-SPAM B2B notice) & physical postal address.',
-    'Opt-Out: [1-Click Unsubscribe] — immediate tenant-wide suppression.',
-  ].join('\n')
+export function isOutreachResendConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.RESEND_API_KEY?.trim())
+}
+
+export interface EligibleOutreachRecipient {
+  readonly email: string
+  readonly country: string
+  readonly hasOptIn: boolean
 }
 
 interface RawCandidateContact {
@@ -1283,7 +1646,7 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
        SELECT d.buyer_email_norm AS email,
               btrim(d.buyer_country) AS country,
               d.country_verified AS country_verified,
-              d.explicit_opt_in AS has_opt_in,
+              (d.explicit_opt_in AND d.unsubscribed_at IS NULL) AS has_opt_in,
               (d.declared_source = 'OWN_TRADE_SHOW_LIST') AS in_trade_show,
               (d.declared_source = 'OWN_PAST_CUSTOMERS') AS in_existing_buyers,
               (d.declared_source = 'OWN_WEBSITE_SUBSCRIBERS') AS in_whitepaper
@@ -1300,7 +1663,8 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
             EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = $1::uuid AND s.email = p.email) AS suppressed
        FROM raw_pool p
       WHERE p.email <> ''
-      GROUP BY p.email`,
+      GROUP BY p.email
+      ORDER BY p.email ASC`,
     [tenantId],
   )
   return res.rows.map((r) => ({
@@ -1322,15 +1686,139 @@ function contactMatchesAudienceSource(c: RawCandidateContact, audienceSource: st
   return false
 }
 
-export async function countUnifiedEligibleContactsInTx(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
+export async function listEligibleOutreachRecipientsInTx(
+  tx: Pick<Tx, 'query'>,
+  tenantId: string,
+  audienceSource: string,
+): Promise<readonly EligibleOutreachRecipient[]> {
   const pool = await loadTenantUnifiedCandidateContactsInTx(tx, tenantId)
-  let count = 0
+  const eligible: EligibleOutreachRecipient[] = []
   for (const c of pool) {
     if (c.suppressed || !contactMatchesAudienceSource(c, audienceSource)) continue
     const verdict = evaluateCountryOutreachRule(c.country, c.hasOptIn, c.countryVerified)
-    if (verdict.canSend) count++
+    if (verdict.canSend && c.country) {
+      eligible.push({
+        email: c.email,
+        country: c.country.trim().toUpperCase(),
+        hasOptIn: c.hasOptIn,
+      })
+    }
   }
-  return count
+  return eligible
+}
+
+export async function countUnifiedEligibleContactsInTx(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
+  return (await listEligibleOutreachRecipientsInTx(tx, tenantId, audienceSource)).length
+}
+
+export async function loadTenantSenderIdentityInTx(
+  tx: Pick<Tx, 'query'>,
+  tenantId: string,
+): Promise<{ readonly legalName: string; readonly country: string; readonly addressOrCountry: string }> {
+  const tenantRes = await tx.query<{ legal_name: string; country: string }>('SELECT legal_name, country FROM tenant WHERE id = $1::uuid', [tenantId])
+  const legalName = tenantRes.rows[0]?.legal_name ?? 'Merchant Exporter'
+  const country = (tenantRes.rows[0]?.country ?? 'SG').trim()
+  const addrFactRes = await tx.query<{ addr: string | null }>(
+    `SELECT coalesce(value ->> 'text', value ->> 's') AS addr
+       FROM fact
+      WHERE tenant_id = $1::uuid
+        AND status = 'CONFIRMED'
+        AND subject_type = 'COMPANY'
+        AND attribute_key IN ('registered_address', 'company_address', 'factory_address', 'office_address', 'address')
+        AND (valid_until IS NULL OR valid_until > app_tenant_today($1::uuid))
+      ORDER BY updated_at DESC
+      LIMIT 1`,
+    [tenantId],
+  )
+  const confirmedAddr = (addrFactRes.rows[0]?.addr ?? '').trim()
+  const addressOrCountry = confirmedAddr ? `${confirmedAddr} (${country})` : `${legalName}, Registered Jurisdiction: ${country}`
+  return { legalName, country, addressOrCountry }
+}
+
+export async function dispatchOutreachBatchViaResend(params: {
+  readonly sequenceId: string
+  readonly sequenceName: string
+  readonly tenantId: string
+  readonly tenantLegalName: string
+  readonly tenantAddressOrCountry: string
+  readonly draftText: string
+  readonly recipients: readonly EligibleOutreachRecipient[]
+  readonly effectiveDailyCap: number
+  readonly publicOrigin: string
+  readonly env?: NodeJS.ProcessEnv
+  readonly fetchImpl?: typeof fetch
+}): Promise<
+  | { readonly ok: false; readonly reason: 'mail_unconfigured' }
+  | { readonly ok: false; readonly reason: 'mail_upstream_failed'; readonly attemptedCount: number }
+  | { readonly ok: true; readonly deliveredCount: number; readonly attemptedCount: number; readonly cappedCount: number }
+> {
+  const env = params.env ?? process.env
+  const apiKey = env.RESEND_API_KEY?.trim() ?? ''
+  if (!apiKey) {
+    return { ok: false, reason: 'mail_unconfigured' }
+  }
+  const from = env.RESEND_FROM_EMAIL?.trim() || env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
+  const fetchImpl = params.fetchImpl ?? globalThis.fetch
+
+  const batch = params.recipients.slice(0, Math.max(1, params.effectiveDailyCap))
+  const cappedCount = Math.max(0, params.recipients.length - batch.length)
+  let deliveredCount = 0
+
+  for (const recipient of batch) {
+    const unsubscribeUrl = buildPublicUnsubscribeUrl(
+      params.publicOrigin,
+      {
+        tenantId: params.tenantId,
+        sequenceId: params.sequenceId,
+        email: recipient.email,
+      },
+      env,
+    )
+    const built = buildRecipientCompliantOutreachEmail({
+      recipientCountryCode: recipient.country,
+      hasExplicitOptIn: recipient.hasOptIn,
+      countryVerified: true,
+      tenantLegalName: params.tenantLegalName,
+      tenantAddressOrCountry: params.tenantAddressOrCountry,
+      unsubscribeUrl,
+      draftText: params.draftText,
+    })
+    if (!built.canSend) continue
+
+    try {
+      const res = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [recipient.email],
+          subject: `${params.tenantLegalName} — ${params.sequenceName}`.slice(0, 180),
+          text: built.textBody,
+          headers: built.headers,
+        }),
+        signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) {
+        deliveredCount++
+      }
+    } catch {
+      // Individual network failure counted as undelivered
+    }
+  }
+
+  if (batch.length > 0 && deliveredCount === 0) {
+    return { ok: false, reason: 'mail_upstream_failed', attemptedCount: batch.length }
+  }
+
+  return {
+    ok: true,
+    deliveredCount,
+    attemptedCount: batch.length,
+    cappedCount,
+  }
 }
 
 export async function refreshAllSequencesEligibilityInTx(tx: Pick<Tx, 'query'>, tenantId: string): Promise<void> {
@@ -1344,7 +1832,7 @@ export async function refreshAllSequencesEligibilityInTx(tx: Pick<Tx, 'query'>, 
       if (eligible <= 0) {
         await tx.query(
           `UPDATE outreach_sequence
-              SET status = 'PAUSED', eligible_contacts_count = 0, enrolled_count = 0, queued_dispatch_count = 0
+              SET status = 'PAUSED', eligible_contacts_count = 0, enrolled_count = 0
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
           [tenantId, seq.id],
         )
@@ -1426,12 +1914,14 @@ export interface D6FollowupTaskItem {
 
 export interface D6ShowsOperationsWorkspace {
   readonly hasSite: boolean
+  readonly visionConfigured: boolean
   readonly shows: readonly D6ShowWorkspaceItem[]
   readonly leads: readonly D6LeadWorkspaceItem[]
   readonly followupTasks: readonly D6FollowupTaskItem[]
 }
 
 export async function loadD6ShowsOperationsWorkspace(session: AdminSession): Promise<D6ShowsOperationsWorkspace> {
+  const visionConfigured = isGoogleVisionConfigured()
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -1604,10 +2094,10 @@ export async function loadD6ShowsOperationsWorkspace(session: AdminSession): Pro
         }
       })
 
-      return { hasSite, shows, leads, followupTasks }
+      return { hasSite, visionConfigured, shows, leads, followupTasks }
     })
   } catch {
-    return { hasSite: false, shows: [], leads: [], followupTasks: [] }
+    return { hasSite: false, visionConfigured, shows: [], leads: [], followupTasks: [] }
   }
 }
 
@@ -1623,6 +2113,7 @@ export interface F7DeclaredContactItem {
   readonly canSendByCountryRule: boolean
   readonly countryRegime: string
   readonly suppressed: boolean
+  readonly unsubscribedAt: string | null
 }
 
 export interface F7CountryComplianceRow {
@@ -1646,6 +2137,8 @@ export interface F7SequenceWorkspaceItem {
   readonly enrolledCount: number
   readonly eligibleContactsCount: number
   readonly queuedDispatchCount: number
+  readonly sentCount: number
+  readonly lastDispatchedAt: string | null
   readonly repliedCount: number
   readonly sentSampleCount: number
   readonly bounceCount: number
@@ -1655,26 +2148,25 @@ export interface F7SequenceWorkspaceItem {
   readonly firstMessageDraft: string | null
   readonly firstMessageApprovedAt: string | null
   readonly firstEmailPreviewWithFooter: string
+  readonly previewRecipientCountry: string
   readonly status: string
 }
 
 export interface F7CompliantOutreachWorkspace {
+  readonly mailConfigured: boolean
   readonly sequences: readonly F7SequenceWorkspaceItem[]
   readonly declaredContacts: readonly F7DeclaredContactItem[]
   readonly countryBreakdown: readonly F7CountryComplianceRow[]
   readonly suppressedTotalCount: number
 }
 
-export async function loadF7CompliantOutreachWorkspace(session: AdminSession): Promise<F7CompliantOutreachWorkspace> {
+export async function loadF7CompliantOutreachWorkspace(session: AdminSession, publicOrigin?: string | null): Promise<F7CompliantOutreachWorkspace> {
+  const mailConfigured = isOutreachResendConfigured()
+  const resolvedOrigin = resolvePublicAdminOrigin(publicOrigin)
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const tenantRes = await tx.query<{ legal_name: string; country: string }>('SELECT legal_name, country FROM tenant WHERE id = $1::uuid', [
-        session.tenantId,
-      ])
-      const tenantLegalName = tenantRes.rows[0]?.legal_name ?? 'Merchant Exporter'
-      const tenantCountry = (tenantRes.rows[0]?.country ?? 'SG').trim()
-
+      const senderIdentity = await loadTenantSenderIdentityInTx(tx, session.tenantId)
       const pool = await loadTenantUnifiedCandidateContactsInTx(tx, session.tenantId)
       const countryMap = new Map<
         string,
@@ -1716,6 +2208,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
                 btrim(d.buyer_country) AS buyer_country,
                 d.country_verified,
                 d.explicit_opt_in,
+                d.unsubscribed_at,
                 d.declared_source,
                 d.source_statement,
                 EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = d.tenant_id AND s.email = d.buyer_email_norm) AS suppressed
@@ -1728,9 +2221,11 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
 
       const declaredContacts: F7DeclaredContactItem[] = declaredRes.rows.map((r) => {
         const country = String(r.buyer_country ?? '')
-        const optIn = Boolean(r.explicit_opt_in)
+        const unsubscribedAt =
+          r.unsubscribed_at instanceof Date ? r.unsubscribed_at.toISOString() : typeof r.unsubscribed_at === 'string' ? r.unsubscribed_at : null
+        const optIn = Boolean(r.explicit_opt_in) && unsubscribedAt === null
         const verdict = evaluateCountryOutreachRule(country, optIn, Boolean(r.country_verified))
-        const suppressed = Boolean(r.suppressed)
+        const suppressed = Boolean(r.suppressed) || unsubscribedAt !== null
         return {
           id: String(r.id),
           buyerEmailNorm: String(r.buyer_email_norm),
@@ -1743,6 +2238,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
           canSendByCountryRule: !suppressed && verdict.canSend,
           countryRegime: verdict.regime,
           suppressed,
+          unsubscribedAt,
         }
       })
 
@@ -1759,6 +2255,8 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
                 enrolled_count,
                 eligible_contacts_count,
                 queued_dispatch_count,
+                sent_count,
+                last_dispatched_at,
                 replied_count,
                 sent_sample_count,
                 bounce_count,
@@ -1777,13 +2275,40 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
 
       const sequences: F7SequenceWorkspaceItem[] = []
       for (const r of seqRes.rows) {
+        const seqId = String(r.id)
         const audienceSource = String(r.audience_source)
-        const liveEligible = await countUnifiedEligibleContactsInTx(tx, session.tenantId, audienceSource)
+        const eligibleList = await listEligibleOutreachRecipientsInTx(tx, session.tenantId, audienceSource)
+        const firstRecipient = eligibleList[0]
+        const previewCountry = firstRecipient?.country ?? senderIdentity.country
+        const previewEmail = firstRecipient?.email ?? 'preview-recipient@buyer.example'
+        const previewHasOptIn = firstRecipient?.hasOptIn ?? true
+
+        let previewUnsubUrl = `${resolvedOrigin}/api/public/unsubscribe/preview`
+        try {
+          previewUnsubUrl = buildPublicUnsubscribeUrl(resolvedOrigin, {
+            tenantId: session.tenantId,
+            sequenceId: seqId,
+            email: previewEmail,
+          })
+        } catch {
+          // Fallback only if SESSION_SECRET is unset outside local/test
+        }
+
         const dailyCap = Number(r.daily_send_cap ?? 40)
         const warmupStage = Number(r.warmup_stage ?? 1)
         const draft = typeof r.first_message_draft === 'string' ? r.first_message_draft : null
+        const preview = buildRecipientCompliantOutreachEmail({
+          recipientCountryCode: previewCountry,
+          hasExplicitOptIn: previewHasOptIn,
+          countryVerified: true,
+          tenantLegalName: senderIdentity.legalName,
+          tenantAddressOrCountry: senderIdentity.addressOrCountry,
+          unsubscribeUrl: previewUnsubUrl,
+          draftText: draft ?? '',
+        })
+
         sequences.push({
-          id: String(r.id),
+          id: seqId,
           sequenceName: String(r.sequence_name),
           audienceSource,
           stepsCount: Number(r.steps_count ?? 3),
@@ -1792,8 +2317,11 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
           warmupDailyCap: computeWarmupDailyCap(warmupStage),
           effectiveDailyCap: computeEffectiveDailyCap(dailyCap, warmupStage),
           enrolledCount: Number(r.enrolled_count ?? 0),
-          eligibleContactsCount: liveEligible,
+          eligibleContactsCount: eligibleList.length,
           queuedDispatchCount: Number(r.queued_dispatch_count ?? 0),
+          sentCount: Number(r.sent_count ?? 0),
+          lastDispatchedAt:
+            r.last_dispatched_at instanceof Date ? r.last_dispatched_at.toISOString() : typeof r.last_dispatched_at === 'string' ? r.last_dispatched_at : null,
           repliedCount: Number(r.replied_count ?? 0),
           sentSampleCount: Number(r.sent_sample_count ?? 0),
           bounceCount: Number(r.bounce_count ?? 0),
@@ -1807,15 +2335,16 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession): P
               : typeof r.first_message_approved_at === 'string'
                 ? r.first_message_approved_at
                 : null,
-          firstEmailPreviewWithFooter: buildFirstEmailPreviewWithFooter(draft, tenantLegalName, tenantCountry),
+          firstEmailPreviewWithFooter: preview.textBody,
+          previewRecipientCountry: previewCountry,
           status: String(r.status),
         })
       }
 
-      return { sequences, declaredContacts, countryBreakdown, suppressedTotalCount }
+      return { mailConfigured, sequences, declaredContacts, countryBreakdown, suppressedTotalCount }
     })
   } catch {
-    return { sequences: [], declaredContacts: [], countryBreakdown: [], suppressedTotalCount: 0 }
+    return { mailConfigured, sequences: [], declaredContacts: [], countryBreakdown: [], suppressedTotalCount: 0 }
   }
 }
 
