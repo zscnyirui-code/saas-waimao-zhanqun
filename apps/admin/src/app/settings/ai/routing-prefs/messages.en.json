@@ -47,6 +47,10 @@
     "receiptRefLabel": "Latest Receipt"
   },
   "matrix": {
+    "modelNotice": {
+      "none_callable": "No model can be chosen now: the platform has no callable model registered for this task.",
+      "pinned_not_callable": "The model you chose cannot be called now. Choose another one or a different preference."
+    },
     "sectionTitle": "Model preference and monthly budget by task",
     "sectionSubtitle": "Pick a preference or a specific model, and record a monthly cap in your wallet currency.",
     "tableCaption": "Saved model choice, monthly budget cap and over-cap choice for seven tasks",
