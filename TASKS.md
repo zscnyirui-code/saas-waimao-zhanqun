@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1939 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1946 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 137 |
+| 就绪（ready） | 144 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,11 +24,12 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 137
+## 就绪（ready）· 144
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
+| ADM-AI-CONSENT-MOBILE-REAL | The AI consent page is readable on a phone | feature | P0 |  | H4 |  |  |  |
 | ADM-AI-PREFS-SUMMARY-REAL | AI preferences are stored and the summary counts real posts | feature | P0 |  | J1 |  |  |  |
 | ADM-ANALYTICS-FIGURES-REAL | Analytics figures match stored records for the chosen period | feature | P0 |  | G1 |  |  |  |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | Approvals, automation grants and members audit work on stored records | feature | P0 |  | H2 |  |  |  |
@@ -46,12 +47,16 @@
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-FACT-CHOICE-TERMS-REAL | Fact choices are stored and quotes offer the workspace's trade terms | feature | P0 |  | B3 |  |  |  |
 | ADM-FINANCE-DISPUTES-REAL | Disputes, refunds and bank slips work on stored records | feature | P0 |  | E3 |  |  |  |
+| ADM-FIRST-FUND-CURRENCY-LOCK-REAL | Confirming the first top-up currency is stored | feature | P0 |  | A5 |  |  |  |
 | ADM-FORM-DESIGNER-PUBLISH-REAL | The inquiry form a merchant designs is the form buyers see | feature | P0 |  | C3 |  |  |  |
+| ADM-GRANTS-NO-INVENTED-ADVICE | The authorization workbench shows no invented recommendation | feature | P0 |  | H6 |  |  |  |
 | ADM-HELP-TICKET-SUBJECT | The help page names stored tickets correctly after a reload | feature | P0 |  | A2 |  |  |  |
+| ADM-INQUIRY-INBOX-STATUS-SAVE | Inbox status changes are saved and lead to the secure export | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-MAIL-SEND-REAL | Inquiry replies and resends are really sent | feature | P0 |  | D3 |  |  |  |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | Inquiry quarantine, spam, resend and export work on stored records | feature | P0 |  | D1 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MOBILE-ANALYTICS-REAL | Mobile analytics shows the workspace's stored numbers | feature | P0 |  | G1 |  |  |  |
+| ADM-MOBILE-INQUIRY-SPAM-REAL | Mark as spam and export work on the mobile inquiry page | feature | P0 |  | D2 |  |  |  |
 | ADM-MOBILE-QA-ARCHIVE-ACCESS | The mobile QA archive tells members without access so | feature | P0 |  | C4 |  |  |  |
 | ADM-MOBILE-QUOTE-REFUSAL-REAL | Quote approval says why a quote cannot be issued | feature | P0 |  | H2 |  |  |  |
 | ADM-MODEL-CHOICE-USED | The merchant's model choice decides which AI model is used | feature | P0 |  | H1 |  |  |  |
@@ -67,6 +72,7 @@
 | ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
 | ADM-QUOTE-EDITOR-REAL | Quote editor saves, sends and prints the stored quote | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LINK-LANGUAGE-REAL | Buyer quote links open even when the site is not published in the quote's language | feature | P0 |  | E1 |  |  |  |
+| ADM-QUOTE-LIST-REAL | The quote list shows buyers and true status, with duplicate and withdraw | feature | P0 |  | E1 |  |  |  |
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-REFUND-PAYOUT-REAL | Refunds, bank slips and collection accounts work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-ROUTING-PREFS-CALLABLE-REAL | Model preferences offer only models that can be called | feature | P0 |  | H4 |  |  |  |
@@ -156,6 +162,7 @@
 | WALLET-SANDBOX-TOPUP | Wallet top-up through a clearly labelled sandbox payment, off by default | feature | P0 |  | A5 |  |  |  |
 | WALLET-USAGE-LEDGER | Usage ledger page loads the workspace's real wallet data | feature | P0 |  | A5 |  |  |  |
 | WAVE13-BRAND-PROFILE-PATCH-500 | Export PATCH directly on /api/company/profile to eliminate Next.js 16 standalone body-rewrite 500 | fix | P0 |  | B3 |  |  |  |
+| WWW-HELP-GUIDE-LINKS-REAL | The help page links to its three guides | feature | P0 |  | I7 |  |  |  |
 | WWW-JOIN-SIGNUP-LANDS | Signup from the join page keeps its language and opens the new workspace | feature | P0 |  | I7 |  |  |  |
 | WWW-LEGAL-NOT-FOUND-REAL | Unknown legal pages answer 404 | feature | P0 |  | I7 |  |  |  |
 | WWW-TEMPLATE-SIGNUP-PATH | Template pages lead to sign-up with the industry chosen | feature | P0 |  | I7 |  |  |  |

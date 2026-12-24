@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "f0738cda961d7d8950d7505d865e61889cf94bd1aa56d04a528601722b532dd2",
+  "head": "be3719886314c9eeab617786ba1a39feddbc3a7e5be503b3495067897610f61e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12609,
+  "seq": 12623,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27293,6 +27293,28 @@
       "title": "商户 AI 同意书成员进度不得把本地操作显示为已确认",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-AI-CONSENT-MOBILE-REAL": {
+      "accept": "At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:08.434Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CONSENT-MOBILE-REAL",
+      "kind": "feature",
+      "module": "H4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:08.771Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The AI consent page is readable on a phone",
+      "updated_at": "2026-12-24T19:45:08.771Z"
+    },
     "ADM-AI-PREFS-SUMMARY-REAL": {
       "accept": "AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read",
       "attempts": 0,
@@ -31664,6 +31686,28 @@
       "title": "财务日结月结对账报表预览、无损 BigInt 金额汇总、五态导出回执与财务角色门禁专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-FIRST-FUND-CURRENCY-LOCK-REAL": {
+      "accept": "Lock MYR on /onboarding/first-fund, reload: still locked; one wallet row; other workspace unlocked; sales 403",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:11.736Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FIRST-FUND-CURRENCY-LOCK-REAL",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:12.046Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Confirming the first top-up currency is stored",
+      "updated_at": "2026-12-24T19:45:12.046Z"
+    },
     "ADM-FORM-DESIGNER-PUBLISH-REAL": {
       "accept": "Fields and labels saved in /editor/form-designer survive a reload and appear in the preview and on the published site; hidden fields are gone; /settings/notifications loads without a page error",
       "attempts": 0,
@@ -31808,6 +31852,28 @@
       "status_reason": "主线已合入交付（commit 0e72b37ee）",
       "title": "专有名词禁译表管理与文档资料解析任务诊断重试工作台（UI-DX-11 / UI-DK-12, P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-GRANTS-NO-INVENTED-ADVICE": {
+      "accept": "No recommendation card on /marketing/grants/workbench while the server computes none; sign and revoke survive a reload",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:14.953Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-GRANTS-NO-INVENTED-ADVICE",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:15.218Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The authorization workbench shows no invented recommendation",
+      "updated_at": "2026-12-24T19:45:15.218Z"
     },
     "ADM-HELP-CHANGELOG-SUPPORT-UI": {
       "accept": "在独占路径 apps/admin/src/app/help/** 与 apps/admin/tests/adm-help-changelog-support-ui.test.ts 内新增 /help 路由与模块化客户端工作台：1) 帮助指南检索与分类筛选（UI-DK-21）直连 GET /api/help/guides?context=...（cache: 'no-store'），支持 9 类业务场景切换、关键词实时检索、可展开纯文本安全指南卡片及无匹配空态联动转交支持工单；2) 产品更新日志流（UI-DK-21）直连 GET /api/changelog（cache: 'no-store'），展示版本号、固定 UTC 时间戳与分类徽标，支持类型筛选、原文折叠展开及空态/加载态/503 独立降级重试；3) 支持工单创建与状态追踪（UI-AU-12）直连 GET/POST /api/support/tickets 与 GET /api/support/tickets/[ticketId]/status，覆盖严格五键载荷校验、D48 敏感信息高亮脱敏、幂等键复用与轮换、OPEN -> WAITING_CUSTOMER -> RESOLVED -> CLOSED 四阶段状态时间线刷新、按工单号查询、403/404 跨成员隔离清空及全 DOM 零原始内部 UUID 泄漏；4) 遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
@@ -32742,6 +32808,28 @@
       "title": "商户询价表单：核对保存草稿、盘点与本地编译预览字段一致",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-INQUIRY-INBOX-STATUS-SAVE": {
+      "accept": "On /inquiries spam, quoted and won hold after a reload; Export CSV opens the secure export with inquiries preselected",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:18.051Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-INBOX-STATUS-SAVE",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:18.308Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inbox status changes are saved and lead to the secure export",
+      "updated_at": "2026-12-24T19:45:18.308Z"
+    },
     "ADM-INQUIRY-MAIL-SEND-REAL": {
       "accept": "Approving, resending or retrying an inquiry email sends it through Resend in the request and stores SENT with the provider id or FAILED with the reason; a repeat press does not send twice",
       "attempts": 0,
@@ -33387,6 +33475,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "ADM-MOBILE-INQUIRY-SPAM-REAL": {
+      "accept": "On a phone Quick menu Mark as spam holds after a reload with an audit row; Export inquiries opens the secure export",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:21.152Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-INQUIRY-SPAM-REAL",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:21.420Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mark as spam and export work on the mobile inquiry page",
+      "updated_at": "2026-12-24T19:45:21.420Z"
     },
     "ADM-MOBILE-LISTS-WIRE": {
       "accept": "在独占路径 apps/admin/src/app/mobile/lists/** 与独立锁测 apps/admin/tests/adm-mobile-lists-wire.test.ts 内交付 /mobile/lists 移动端名录工作台（UI-MB-03）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 mobile-lists-model.ts、RM08 原生 <dialog> 客户交接弹窗 customer-handover-dialog.tsx、主工作台 mobile-lists-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2）三 Tab 真实接线：M10 联系人列表直连 GET /api/crm/contacts、M11 商品列表直连 GET /api/merchant/products、M12 素材库 3 列网格直连 GET /api/merchant/assets，支持分页与键盘 Tab 导航；3）严格区分四种状态（绝不伪装为空数据 0）：loading（骨架 + progress）、empty（HTTP 200 且列表为空 -> 明确空态 0）、error（HTTP 500 等 -> role=\"alert\" 错误态 + 单模块隔离重试）、unconnected（HTTP 404/501 -> 诚实未接入态，严禁静默降级为空列表 0）；4）RM08 原生 <dialog> 客户交接（POST /api/crm/contacts/[id]/handover）：showModal() 顶层模态（零冗余 role/aria-modal）、必填校验、同步防重复提交锁、Escape(cancel) 关闭恢复焦点及 200/500/404-501 清晰状态反馈；5）RM09 到期跟进列表直连 GET /api/crm/deals/due-followups?throughOn=YYYY-MM-DD 并遵循相同四态诚实区分；6）遵循 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、390x844 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -36062,6 +36172,28 @@
       "status": "ready",
       "title": "Buyer quote links open even when the site is not published in the quote's language",
       "updated_at": "2026-12-24T17:54:12.299Z"
+    },
+    "ADM-QUOTE-LIST-REAL": {
+      "accept": "On /quotes the buyer and status match the database; duplicate, withdraw and delete draft survive a reload; another workspace sees none",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:24.390Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-LIST-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:24.663Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The quote list shows buyers and true status, with duplicate and withdraw",
+      "updated_at": "2026-12-24T19:45:24.663Z"
     },
     "ADM-QUOTE-PRICE-SOURCE-GUARD": {
       "attempts": 0,
@@ -82390,6 +82522,28 @@
       "status_reason": "主线已合入交付（commit 94e6c980c）",
       "title": "平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "WWW-HELP-GUIDE-LINKS-REAL": {
+      "accept": "On /help each of the three cards opens its guide, in English and Chinese",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:45:27.565Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-HELP-GUIDE-LINKS-REAL",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:45:27.842Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The help page links to its three guides",
+      "updated_at": "2026-12-24T19:45:27.842Z"
     },
     "WWW-HOME-REDESIGN": {
       "accept": "在独占路径 apps/www/src/components/{www-landing.tsx,www-shell.tsx,www-mobile-drawer.tsx,language-switcher.tsx,messages/*.json}、apps/www/public/showcase/** 与独立锁测 apps/www/tests/www-home-redesign.test.ts 内交付首页改版（不改 /join、join-funnel*、注册交接逻辑）：1) 按所有者 2026-12-18 裁定注册不需要邀请码，首页与顶栏/抽屉主 CTA 改为「免费注册 / Sign up free」指向 /join，轻提推荐码可选，首页全文无邀请制字样；2) 首屏展示 apps/renderer 内置模板 T01/T02 用虚构示例资料渲染的真实买家站截图（webp、srcset、width/height、alt，首屏唯一 fetchpriority=high，折叠以下 loading=lazy），并标注为示例；3) 新增三步上线、示例买家站（可点击 /templates/lighting、/templates/appliances，标注示例 · 非客户背书）、上线之后收益、为什么可以放心（事实可追溯、平台不经手货款、自动化可审批可急停、按量 +30% 不订阅）与价格预告分区；4) 桌面顶栏精简为 5 项，公开价目表/系统状态移到抽屉「更多」与页脚，页脚新增联系/帮助入口（不虚构邮箱电话）且 security.txt 归入法律与安全分组，品牌名不截断，语言切换改深色样式；5) Tokens v2、Display 48/56 与 32/40、min-h-11、WCAG 2.2 AA、zh-CN/en 键成对。",
