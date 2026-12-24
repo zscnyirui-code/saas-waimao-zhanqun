@@ -221,3 +221,17 @@ export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{
     return row?.themeId ? { themeId: row.themeId, industry: row.industry } : null
   })
 }
+
+/** The workspace's own name and product names, so the style preview is filled with them instead of sample text. */
+export async function readStylePreviewContent(db: Db, session: AdminSession, locale: 'zh-CN' | 'en') {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const company = (await tx.query<Company>('SELECT legal_name, display_name_zh FROM tenant WHERE id = $1', [session.tenantId])).rows[0]
+    if (!company) return null
+    const products = await tx.query<{ name: string; model: string | null }>(
+      `SELECT name_zh AS name, model_no AS model FROM product
+        WHERE tenant_id = $1 AND status <> 'DISCONTINUED' ORDER BY sort_order, created_at, id LIMIT 3`,
+      [session.tenantId],
+    )
+    return { companyName: nameFor(company, locale), products: products.rows }
+  })
+}

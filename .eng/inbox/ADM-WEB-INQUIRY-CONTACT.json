@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WEB-INQUIRY-CONTACT",
+      "title": "Website inquiries create the customer contact",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D4",
+      "deps": [],
+      "accept": "D4-01: a website inquiry with an email creates one contact per email in that tenant and links it"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WEB-INQUIRY-CONTACT",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-WEB-INQUIRY-CONTACT",
+      "title": "Website inquiries create the customer contact",
+      "summary": "Trigger creates and links a contact for public website inquiries"
+    }
+  ]
+}

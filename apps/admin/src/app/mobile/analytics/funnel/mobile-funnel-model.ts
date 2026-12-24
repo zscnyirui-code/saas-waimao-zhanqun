@@ -20,6 +20,14 @@ const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 
 const CHANNEL_SET = new Set<string>(TRAFFIC_CHANNELS)
 
+export interface FunnelStoredCounts {
+  /** 按 UTC 日统计的浏览量（含今天）；没有记录的日期不补零 */
+  days: FunnelPageviewRow[]
+  /** 明天的 UTC 日期，作为按日表格时间窗的开区间上界 */
+  until: string
+  windows: Record<FunnelPeriod, { visits: number; productViews: number; inquiries: number; quotes: number; deals: number }>
+}
+
 export interface FunnelPageviewRow {
   day: string
   pageviews: string | null

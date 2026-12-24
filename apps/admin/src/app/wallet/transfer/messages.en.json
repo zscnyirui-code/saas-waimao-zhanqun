@@ -193,5 +193,6 @@
         "rateStatus": "Pending announcement (published at pass-through provider cost upon activation)"
       }
     }
-  }
+  },
+  "readOnlyNotice": "Read-only access: only workspace owners, admins and finance members can submit slips or change budget limits."
 }

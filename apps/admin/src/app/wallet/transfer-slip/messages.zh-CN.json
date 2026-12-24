@@ -64,7 +64,7 @@
   },
   "dialog": {
     "title": "提交对公转账凭证",
-    "description": "请如实填写银行汇款回单信息并上传清晰凭证文件。同一凭证流水号重复提交不会重复入账。",
+    "description": "请准确填写汇款信息。回单文件不会在此上传，请另行发给财务。重复提交同一银行流水号不会重复入账。",
     "closeAriaLabel": "关闭提交对公转账凭证抽屉",
     "fields": {
       "amountMajor": {
@@ -76,7 +76,8 @@
         "options": {
           "CNY": "人民币（CNY）",
           "USD": "美元（USD）",
-          "EUR": "欧元（EUR）"
+          "MYR": "马来西亚林吉特 (MYR)",
+          "SGD": "新加坡元 (SGD)"
         }
       },
       "payerAccountName": {
@@ -89,7 +90,7 @@
       },
       "voucherFile": {
         "label": "凭证文件（PDF / PNG / JPG）",
-        "hint": "仅支持 PDF、PNG、JPG 格式原件，单文件大小上限 10 MB。",
+        "hint": "支持 10 MB 以内的 PDF、PNG、JPG。此处只核对文件名，文件本身不会上传，请另行发给财务。",
         "selectedPrefix": "已选文件："
       },
       "voucherCode": {
@@ -126,7 +127,7 @@
     "pending": {
       "badge": "待财务核对",
       "title": "待财务核对，尚未入账",
-      "summary": "银行回单已进入人工核销队列，核对完成前可用余额保持不变。",
+      "summary": "汇款信息已记录，等待财务人工核对。回单文件并未上传。核实前可用余额不变。",
       "receiptRefLabel": "提交凭证号",
       "slipRefLabel": "银行流水号",
       "amountLabel": "申报金额",
