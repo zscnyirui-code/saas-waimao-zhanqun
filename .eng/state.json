@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "63006250cae3cec34f45f01004895dfd7dba75309ca087b231313b3372ca5c58",
+  "head": "aa1cf40b24884e3edcaa9fb58fe2842b7d3446847891c418c946555dac5e5d07",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12679,
+  "seq": 12699,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32125,6 +32125,28 @@
       "title": "The help page names stored tickets correctly after a reload",
       "updated_at": "2026-12-24T17:53:54.273Z"
     },
+    "ADM-HOME-QUOTES-SENT-REAL": {
+      "accept": "Quotes sent on the home summary equals the workspace's stored sent quotes",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:15.594Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HOME-QUOTES-SENT-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:16.004Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The home summary counts quotes sent in the last 7 days",
+      "updated_at": "2026-12-24T22:04:16.004Z"
+    },
     "ADM-HOME-SUMMARY-API": {
       "accept": "字段为 null 表示该模块未接入，不返回伪造 0；供 UI-DK-01 使用。",
       "attempts": 0,
@@ -33072,6 +33094,28 @@
       "title": "Inquiry quarantine, spam, resend and export work on stored records",
       "updated_at": "2026-12-24T14:59:15.654Z"
     },
+    "ADM-INVITE-JOIN-LEGAL-CLEARED": {
+      "accept": "#42 and #43: a never-used invited email lands in the inviting workspace only; /legal-hold shows an accepted state after acceptance",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:19.930Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INVITE-JOIN-LEGAL-CLEARED",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:20.256Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Invited people join the inviting workspace; legal hold clears once accepted",
+      "updated_at": "2026-12-24T22:04:20.256Z"
+    },
     "ADM-INVITE-MAIL-PROVIDER-ID": {
       "accept": "Invite and resend each leave one transactional_mail row with the provider id; other tenants read none",
       "attempts": 0,
@@ -33276,6 +33320,50 @@
       "status": "ready",
       "title": "Marketing kill switch really pauses automation",
       "updated_at": "2026-12-24T17:54:00.254Z"
+    },
+    "ADM-MARKETING-PLAN-ACCOUNTS-REAL": {
+      "accept": "#52 plan create, change and stop persist; #47 accounts page lists stored rows with no dead buttons",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:24.220Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-PLAN-ACCOUNTS-REAL",
+      "kind": "feature",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:24.551Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Posting plan is stored and the accounts page shows only stored accounts",
+      "updated_at": "2026-12-24T22:04:24.551Z"
+    },
+    "ADM-MARKETING-WRITE-ROLES": {
+      "accept": "F6-02, F6-03, F8-02, G5-01, G5-02: writes by SALES or VIEWER without the right answer 403 and change nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:04:28.506Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-WRITE-ROLES",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:04:28.883Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Only members with the right can change articles, campaigns, search data and inbox rules",
+      "updated_at": "2026-12-24T22:04:28.883Z"
     },
     "ADM-MEMBER-OFFBOARD-UI": {
       "accept": "在独占路径 apps/admin/src/app/team/member-offboard/** 与独立锁测 apps/admin/tests/adm-member-offboard-ui.test.ts 内交付 UI-DX-12 成员离任交接与即时会话吊销专页（零修改既有文件与全局 messages/*.json）：1) 读取 GET /api/members 与 GET /api/members/:id/open-work，清晰列出待离任成员名下未完成的买家询盘与跟进事项，显式承诺「移交接手人后严格保留原首次响应截止时间，不重新起算」，移交载荷与完成回执 1:1 保留原首响截止时刻不重置；2) 合格接手人下拉选择器严格仅列出同工作区在职（active）、非待离任本人且具备询盘跟进处理权限的成员（viewer 只读、已离任成员、无询盘权限角色及待离任本人一律排除）；3) 提交 POST /api/members/:id/offboard（携带 expectedVersion 乐观锁与接手人标识）前必须经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认与 6 位动态码验证（取消或未填/填错码时 0 写请求），成功后立即吊销全部活跃登录会话并展示正式交接回执；4) 闭环 start -> check_open_work -> completed_receipt、stale_conflict（409 提示「待移交事项已发生变化，请重新核对最新清单后再提交」并自动拉取最新快照）、cancelled_kept（取消后在职资格不变且 0 离任请求）、forbidden_deny（非工作区 owner 或 403 无权提示且严格 0 提交按钮）、already_offboarded_readonly（历史已离任成员只读归档）及 501/500 诚实降级保留草稿重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
@@ -36775,6 +36863,28 @@
       "title": "Refunds, bank slips and collection accounts work on stored records",
       "updated_at": "2026-12-24T15:04:51.353Z"
     },
+    "ADM-RELEASE-PUBLISH-WRITES-SITE": {
+      "accept": "#125, #120, #70: template reaches the public site after publish; live list shows real addresses; preview uses own content",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:52:51.283Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RELEASE-PUBLISH-WRITES-SITE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:52:51.675Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Publishing from the releases page updates the public site; the live page list is real",
+      "updated_at": "2026-12-24T21:52:51.675Z"
+    },
     "ADM-RELEASE-QA-ROLLBACK-UI": {
       "accept": "在独占路径 apps/admin/src/app/site/releases/qa/** 与 apps/admin/tests/adm-release-qa-rollback-ui.test.ts 内交付 /site/releases/qa 专页与模块化客户端工作台（零触碰既有 /site/releases/page.tsx）：1) 发布快照选择器（UI-DK-09）直连 GET /api/releases（cache: 'no-store'），展示版本号、线性序号、固定 UTC 时间戳、当前线上状态徽标与回滚溯源标识，支持任意版本切换检视且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 四维质检差距检视器（UI-DK-09）直连 GET /api/releases/[releaseId]/qa-report（精确匹配 readReleaseQaReport 载荷），按 facts / seo / compliance / performance 四维度结构化展示 PASS / WARNING / BLOCKER / PENDING 状态卡，支持按严重级别与质检维度筛选并提供对应站内修复入口（/facts、/seo、/site/pages、/editor）及 403/404/503 独立重试恢复；3) 安全回滚预检与原生 <dialog> 二次确认（UI-OV-12）直连 POST /api/releases/[releaseId]/rollback，拦截当前 LIVE 与未曾上线 FAILED 版本的非法回滚，点击触发器仅通过 showModal() 打开原生 <dialog>（零冗余 role/aria-modal、零提前 POST、取消归焦触发器），展示目标版本摘要与影响说明，强制校验必填回滚原因与目标版本号确认词（非法提交零 POST、aria-invalid、role=alert 并聚焦首错字段），完整覆盖 409 / 403 / 503 / 422（数据库事实与 UTC 到期质检门禁拦截）及 200 OK 上线回执与快照自动回读；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
       "attempts": 0,
@@ -36811,6 +36921,28 @@
       "status_reason": "主线已合入交付（commit 75b250897）",
       "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-RESPONSE-TIME-WEEKLY-TODOS": {
+      "accept": "G2-04 reply-time ranges with win rate match the inquiry rows; G4-02 weekly to-dos match stored counts per role",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:07:06.988Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RESPONSE-TIME-WEEKLY-TODOS",
+      "kind": "feature",
+      "module": "G2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:07:07.408Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Response times against win rate, and to-dos in the weekly report",
+      "updated_at": "2026-12-24T22:07:07.408Z"
     },
     "ADM-ROLES-DEVICES-UI": {
       "accept": "独占路径交付 apps/admin/src/app/settings/security/**：1) 独立路由 /settings/security（含 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、三模块主工作台及 zh-CN/en 双语字典）；2) 权限矩阵（Access/roles）优先读取 GET /api/permissions/matrix，未接通 404/501 时诚实回退展示 @platform/core 二十二项×六角色权威静态权限矩阵并标注来源，审批人配置（A2-07）严格标注“R2 开放 / Available in R2”只读占位且零假保存；3) ForbiddenStateCard（Access/forbidden）支持页面级与动作级复用，清晰指明缺失权限、当前角色、应联系管理员类型（OWNER_ONLY vs OWNER_OR_ADMIN）与防开放重定向安全返回入口；4) 移除成员与会话吊销（Access/manage & removed）非管理员或 403 隐藏移除按钮并渲染 ForbiddenStateCard，移除经原生 <dialog> 二次确认警告立即吊销全部活动会话，DELETE /api/members/[id] 成功后展示诚实 removed 回执；5) 本人设备会话与最近 20 条登录事件（Access/devices & deviceout）读取 GET /api/account/sessions 过滤他人会话、保护当前设备，支持单台与全部其他设备经原生 <dialog> 确认调用 DELETE /api/account/sessions/[id] 退出并展示回执，登录事件严格截断最多 20 条并脱敏 IP 与 36 位 UUID；全量遵守 Tokens v2、min-h-11、390px 卡片化零横向溢出与中英零混排。",
@@ -37220,6 +37352,28 @@
       "status_reason": "主线已合入交付（commit 1011c2bb0）",
       "title": "301/302 重定向规则配置、有向图环路校验、批量 CSV 预检与在线路径解析模拟器工作台（UI-SEO-02）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SEO-REDIRECTS-REAL": {
+      "accept": "#118, #88, #90, #91: stored pages, title template and redirects take effect after publish; 403 for SALES; isolated per tenant",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:52:56.563Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SEO-REDIRECTS-REAL",
+      "kind": "feature",
+      "module": "C4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:52:56.931Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "SEO settings and redirects are stored and reach the public site",
+      "updated_at": "2026-12-24T21:52:56.931Z"
     },
     "ADM-SEO-SAVE-PUBLISH-REAL": {
       "accept": "Search title, description and noindex saved on the SEO page are stored in the page format, publish to the live page, and pages saved the old way publish again",
@@ -38189,6 +38343,28 @@
       "status": "ready",
       "title": "Uploaded price lists and catalogues are read into facts to confirm",
       "updated_at": "2026-12-24T17:54:21.149Z"
+    },
+    "ADM-STARTER-HOME-OWN-NAME": {
+      "accept": "#70 and C5-01: publishing after sign-up and Generate shows the company name, never the sample page",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:53:01.797Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-STARTER-HOME-OWN-NAME",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:53:02.157Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A new workspace's home page carries its own name, not sample content",
+      "updated_at": "2026-12-24T21:53:02.157Z"
     },
     "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL": {
       "accept": "Step-up attempts by a member without a verified authenticator are refused without counting as failed logins; wrong codes of enrolled members still lock",
@@ -39459,6 +39635,28 @@
       "status_reason": "主线已合入交付（commit 042af325c）",
       "title": "商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WEB-INQUIRY-CONTACT": {
+      "accept": "D4-01: a website inquiry with an email creates one contact per email in that tenant and links it",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:53:07.037Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WEB-INQUIRY-CONTACT",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:53:07.404Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Website inquiries create the customer contact",
+      "updated_at": "2026-12-24T21:53:07.404Z"
     },
     "ADM-WEEKLY-RECIPIENT-REMOVE-REAL": {
       "accept": "On the running server an owner can remove a weekly report recipient; a request that carries a body is still refused",
@@ -80065,6 +80263,28 @@
       "status": "ready",
       "title": "Ops tickets, chargebacks and enforcement work on stored records",
       "updated_at": "2026-12-24T15:04:55.311Z"
+    },
+    "OPS-TICKET-DETAIL-RESOLVE-REAL": {
+      "accept": "Ticket detail passes signed-in staff identity to OpsShell and allows authorized staff to mark tickets resolved or closed in PostgreSQL with audit_log records",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:07:52.891Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TICKET-DETAIL-RESOLVE-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:07:53.246Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Support ticket detail shows signed-in staff status and persists resolve and close transitions",
+      "updated_at": "2026-12-24T22:07:53.246Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
