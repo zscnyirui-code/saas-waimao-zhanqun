@@ -20,6 +20,7 @@ const OTHER = { tenantId: uid(4), userId: uid(5) }
 const TEXT = uid(11)
 const NUMBER = uid(12)
 const CONFIRMED = uid(13)
+const WITH_EVIDENCE = uid(14)
 const ORIGIN = 'https://admin.example.test'
 
 describe('/facts draft editing and sources', () => {
@@ -62,7 +63,10 @@ describe('/facts draft editing and sources', () => {
       SET ROLE app_user; SET app.tenant_id = '${OWNER.tenantId}'; SET app.user_id = '${OWNER.userId}';
       INSERT INTO fact (id, tenant_id, subject_type, attribute_key, value, origin) VALUES
         ('${TEXT}', '${OWNER.tenantId}', 'COMPANY', 'workshop_summary', '{"t":"text","text":"6 lines"}', 'OWNER_INPUT'),
-        ('${NUMBER}', '${OWNER.tenantId}', 'COMPANY', 'factory_area_sqm', '{"t":"number","n":5000}', 'OWNER_INPUT');
+        ('${NUMBER}', '${OWNER.tenantId}', 'COMPANY', 'factory_area_sqm', '{"t":"number","n":5000}', 'OWNER_INPUT'),
+        ('${WITH_EVIDENCE}', '${OWNER.tenantId}', 'COMPANY', 'employee_count', '{"t":"number","n":40}', 'OWNER_INPUT');
+      INSERT INTO certificate (id, tenant_id, scheme_code, cert_number, holder_name) VALUES ('${uid(21)}', '${OWNER.tenantId}', 'CE', 'CE-1', 'Facts A Ltd.');
+      INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id) VALUES ('${OWNER.tenantId}', '${WITH_EVIDENCE}', 'CERTIFICATE', '${uid(21)}');
       INSERT INTO fact (id, tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at) VALUES
         ('${CONFIRMED}', '${OWNER.tenantId}', 'COMPANY', 'founded_year', '{"t":"number","n":2012}', 'OWNER_INPUT', 'CONFIRMED', '${OWNER.userId}', now());
       RESET ROLE; RESET app.tenant_id; RESET app.user_id;`)
@@ -82,6 +86,11 @@ describe('/facts draft editing and sources', () => {
     expect(await patch(OTHER, NUMBER, { valueText: '1', validUntil: null })).toBe(404)
     expect(await patch(OWNER, CONFIRMED, { valueText: '1999', validUntil: null })).toBe(404)
     expect((await stored(CONFIRMED))?.value).toEqual({ t: 'number', n: 2012 })
+  })
+
+  it('refuses to change a draft that already has evidence', async () => {
+    expect(await patch(OWNER, WITH_EVIDENCE, { valueText: '45' })).toBe(409)
+    expect((await stored(WITH_EVIDENCE))?.value).toEqual({ t: 'number', n: 40 })
   })
 
   it('reads source and reviewer from stored rows, for the own tenant only', async () => {
