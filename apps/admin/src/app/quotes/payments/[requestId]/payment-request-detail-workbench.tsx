@@ -359,8 +359,9 @@ export function PaymentRequestDetailWorkbench({
         status: pr?.status ?? 'PENDING',
         b007Connected: snapshot.b007Connected,
         b008Connected: snapshot.b008Connected,
+        checkoutUrl: pr?.linkAttributes.checkoutUrlDisplay,
       }),
-    [effectiveRole, pr?.status, snapshot.b007Connected, snapshot.b008Connected],
+    [effectiveRole, pr?.status, pr?.linkAttributes.checkoutUrlDisplay, snapshot.b007Connected, snapshot.b008Connected],
   )
 
   const timelineSteps = useMemo(
@@ -1062,9 +1063,14 @@ export function PaymentRequestDetailWorkbench({
           <div className="mt-4 divide-y divide-line">
             <DataRow
               label={copy.linkAttributes.checkoutUrlLabel}
-              value={<span className="font-mono text-xs [overflow-wrap:anywhere]">{pr.linkAttributes.checkoutUrlDisplay}</span>}
+              value={
+                <span className="font-mono text-xs [overflow-wrap:anywhere]">{pr.linkAttributes.checkoutUrlDisplay || copy.linkAttributes.notConfigured}</span>
+              }
             />
-            <DataRow label={copy.linkAttributes.domainLabel} value={<span className="font-mono">{pr.linkAttributes.domainDisplay}</span>} />
+            <DataRow
+              label={copy.linkAttributes.domainLabel}
+              value={<span className="font-mono">{pr.linkAttributes.domainDisplay || copy.linkAttributes.notConfigured}</span>}
+            />
             <DataRow
               label={copy.linkAttributes.methodLabel}
               value={<span>{`${copy.methods[pr.linkAttributes.method]} (${pr.linkAttributes.providerDisplay})`}</span>}
@@ -1072,7 +1078,7 @@ export function PaymentRequestDetailWorkbench({
             <DataRow label={copy.linkAttributes.environmentLabel} value={<span>{copy.environments[pr.linkAttributes.environment]}</span>} />
             <DataRow
               label={copy.linkAttributes.transferReferenceLabel}
-              value={<span className="font-mono">{pr.linkAttributes.transferReferenceDisplay}</span>}
+              value={<span className="font-mono">{pr.linkAttributes.transferReferenceDisplay || copy.linkAttributes.notConfigured}</span>}
             />
             <DataRow
               label={copy.linkAttributes.idempotencyKeyLabel}

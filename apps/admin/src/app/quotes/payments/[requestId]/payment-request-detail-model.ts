@@ -44,7 +44,14 @@ export interface DerivedTimelineStep {
   readonly timestampDisplay: string | null
 }
 
-export type ActionGateReasonCode = 'OK' | 'ROLE_READ_ONLY' | 'ROLE_FINANCE_REQUIRED' | 'RD26_CHANNEL_RESTRICTED' | 'B008_EMAIL_UNCONNECTED' | 'TERMINAL_STATUS'
+export type ActionGateReasonCode =
+  | 'OK'
+  | 'ROLE_READ_ONLY'
+  | 'ROLE_FINANCE_REQUIRED'
+  | 'RD26_CHANNEL_RESTRICTED'
+  | 'B008_EMAIL_UNCONNECTED'
+  | 'TERMINAL_STATUS'
+  | 'NO_CHECKOUT_URL'
 
 export interface ActionGateEvaluation {
   readonly allowed: boolean
@@ -491,6 +498,7 @@ export function evaluatePaymentRequestActionGates(params: {
   readonly status: string
   readonly b007Connected: boolean
   readonly b008Connected: boolean
+  readonly checkoutUrl?: string
 }): Readonly<Record<PaymentRequestAction, ActionGateEvaluation>> {
   const canMutate = canMutatePaymentRequestRole(params.role)
   const canFinance = isFinanceCapableRole(params.role)
@@ -523,7 +531,7 @@ export function evaluatePaymentRequestActionGates(params: {
   }
 
   return {
-    copy: { allowed: true, reasonCode: 'OK' },
+    copy: params.checkoutUrl === '' ? { allowed: false, reasonCode: 'NO_CHECKOUT_URL' } : { allowed: true, reasonCode: 'OK' },
     share: evaluateStandardWrite('share'),
     remind: evaluateStandardWrite('remind'),
     edit: evaluateStandardWrite('edit'),
@@ -570,9 +578,9 @@ export function normalizePaymentRequestDetailSnapshot(
     const providerDisplay = redactRawUuids((rawItem.provider ?? rawItem.linkAttributes?.provider ?? method).trim(), 'PSP')
 
     const rawLink = rawItem.linkAttributes
-    const defaultCheckoutUrl = `https://pay.trade-checkout.invalid/r/${shortRef}`
-    const checkoutUrlDisplay = rawLink?.checkoutUrl?.trim() ? redactRawUuids(rawLink.checkoutUrl.trim(), 'PRQ') : defaultCheckoutUrl
-    const domainDisplay = rawLink?.domain?.trim() ? redactRawUuids(rawLink.domain.trim(), 'DOM') : 'pay.trade-checkout.invalid'
+    // 空串表示库里没有这项；界面显示“未配置”，不补造值。
+    const checkoutUrlDisplay = rawLink?.checkoutUrl?.trim() ? redactRawUuids(rawLink.checkoutUrl.trim(), 'PRQ') : ''
+    const domainDisplay = rawLink?.domain?.trim() ? redactRawUuids(rawLink.domain.trim(), 'DOM') : ''
 
     normalizedItem = {
       rawId,
@@ -608,7 +616,7 @@ export function normalizePaymentRequestDetailSnapshot(
         providerDisplay: rawLink?.provider?.trim() ? redactRawUuids(rawLink.provider.trim(), 'PSP') : providerDisplay,
         livemode: rawLink?.livemode ?? livemode,
         environment: resolveSettlementEnvironment(rawLink?.method ?? method, rawLink?.livemode ?? livemode),
-        transferReferenceDisplay: rawLink?.transferReference?.trim() ? redactRawUuids(rawLink.transferReference.trim(), 'REF') : shortRef,
+        transferReferenceDisplay: rawLink?.transferReference?.trim() ? redactRawUuids(rawLink.transferReference.trim(), 'REF') : '',
         idempotencyKeyDisplay: rawLink?.idempotencyKey?.trim() ? redactRawUuids(rawLink.idempotencyKey.trim(), 'IDM') : '-',
         requiresManualRiskReview: Boolean(rawLink?.requiresManualRiskReview),
       },
