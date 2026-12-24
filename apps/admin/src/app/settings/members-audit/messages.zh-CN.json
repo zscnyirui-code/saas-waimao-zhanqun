@@ -44,6 +44,7 @@
     "roleUpdatedToast": "成员角色权限已更新。",
     "memberRemovedToast": "已通过二次验证并移除指定成员。",
     "roleUpdateFailed": "角色变更未能完成，已保留您选择的目标角色以便重试。",
+    "ownershipTransferRequired": "这里不能直接指定所有者，本次未做任何改动。请到 /settings/ownership 进行所有权转移。",
     "inviteTitle": "邀请新成员加入工作区",
     "inviteEmailLabel": "受邀成员企业邮箱",
     "inviteEmailPlaceholder": "name@company.example",

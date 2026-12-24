@@ -44,6 +44,7 @@
     "roleUpdatedToast": "Member role updated.",
     "memberRemovedToast": "Member verified and removed from workspace.",
     "roleUpdateFailed": "Role update failed. Your selected target role has been preserved so you can retry.",
+    "ownershipTransferRequired": "The Owner role cannot be assigned here. Nothing was changed. Use ownership transfer at /settings/ownership.",
     "inviteTitle": "Invite a New Workspace Member",
     "inviteEmailLabel": "Invitee work email",
     "inviteEmailPlaceholder": "name@company.example",

@@ -46,6 +46,8 @@
     "conflict409SeatLimit": "Your organization has reached its seat limit across active members and pending invitations. Revoke unused invites or upgrade seats.",
     "conflict409DuplicateInvite": "An active member or pending invitation already exists for this email address.",
     "unconnectedAction": "This team write endpoint is not connected yet; no changes were written.",
+    "ownershipTransferRequired": "Owner cannot be set by changing a role. Nothing was changed. Use the ownership transfer page instead.",
+    "openOwnershipPage": "Open ownership transfer",
     "error500Action": "The service is temporarily busy. Your input has been preserved so you can retry right away.",
     "retryAction": "Retry now",
     "reloadRoster": "Reload latest roster",

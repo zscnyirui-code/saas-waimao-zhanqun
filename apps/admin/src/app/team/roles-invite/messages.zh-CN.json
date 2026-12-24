@@ -46,6 +46,8 @@
     "conflict409SeatLimit": "当前组织成员与待接受邀请总数已达席位上限，请先撤销闲置邀请或升级席位配额。",
     "conflict409DuplicateInvite": "该邮箱已存在活跃成员或待接受邀请，无需重复提交。",
     "unconnectedAction": "目标团队写接口当前尚未接入，系统未执行任何虚构写入。",
+    "ownershipTransferRequired": "不能通过修改角色来指定所有者，本次未做任何改动。请使用所有权转移页面。",
+    "openOwnershipPage": "前往所有权转移",
     "error500Action": "服务暂时繁忙，已完整保留你刚才的输入内容，可点击右侧按钮直接重试。",
     "retryAction": "立即重试",
     "reloadRoster": "刷新最新成员名录",
