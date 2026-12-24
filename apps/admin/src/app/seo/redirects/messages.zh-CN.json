@@ -42,7 +42,7 @@
     "toPlaceholder": "/products",
     "statusLegend": "HTTP 跳转状态码",
     "status301Label": "301 永久重定向（推荐迁移权重）",
-    "status302Label": "302 临时重定向（短期活动页）",
+    "status302Label": "302 临时重定向（暂不支持：目前只能保存 301 永久重定向）",
     "submitCreate": "保存重定向规则",
     "submitUpdate": "更新重定向规则",
     "submitting": "正在保存...",
@@ -56,6 +56,7 @@
     "receiptDraftUpdate": "已更新当前浏览器本地会话草稿（后端持久化未就绪，未写入数据库）：{from} → {to}（{code}）。",
     "receiptDraftFlatten": "已在本地会话草稿中将 {from} 直连至 {to}（仅当前会话有效，未写入数据库）。",
     "receiptDraftDelete": "已从当前浏览器本地会话草稿移除 {from}（未写入数据库）。",
+    "only301": "暂不支持 302 临时重定向。请改选 301 永久重定向后保存；已保留您输入的内容。",
     "saveFailedServer": "保存重定向规则失败，已为您保留当前输入内容，请核对或稍后直接重试。"
   },
   "errors": {

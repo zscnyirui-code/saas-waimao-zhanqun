@@ -1,4 +1,5 @@
 {
+  "unavailable": "无法使用页面 SEO：您的角色无权编辑页面，或本工作区尚未建站。",
   "pageTitle": "页面级 SEO Meta 与站点标题模板",
   "pageSubtitle": "逐页配置多语种搜索标题、摘要描述、规范路径（Canonical）与 noindex 收录开关，统一管理站点级标题与默认描述模板，实时预览 SERP 搜索摘要。",
   "backToSeoWorkbench": "返回 SEO 工作台",

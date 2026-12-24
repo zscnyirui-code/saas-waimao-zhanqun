@@ -31,6 +31,7 @@ export interface SiteReleaseRowView {
 }
 
 export interface SiteReleasesSnapshotView {
+  readonly publicHost?: string
   readonly site: {
     readonly id: string
     readonly defaultLocale: string
@@ -201,6 +202,7 @@ export function SiteReleasesConsole({
               draftPageCount: 0,
             },
         releases: updated,
+        ...(prev?.publicHost ? { publicHost: prev.publicHost } : {}),
       }
     })
   }

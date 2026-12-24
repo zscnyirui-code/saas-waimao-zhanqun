@@ -31,15 +31,17 @@ import { SavedVersionsCompareSection } from './saved-versions-compare-section'
 
 export interface SiteMaintenanceWorkbenchProps {
   readonly locale: EnabledAdminLocale
+  /** The workspace's pages: picked by name instead of typing an identifier */
+  readonly pages?: readonly { readonly id: string; readonly label: string }[]
 }
 
-export function SiteMaintenanceWorkbench({ locale }: SiteMaintenanceWorkbenchProps) {
+export function SiteMaintenanceWorkbench({ locale, pages = [] }: SiteMaintenanceWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
 
   const pageInputId = useId()
   const pageHintId = useId()
   const pageErrorId = useId()
-  const pageInputRef = useRef<HTMLInputElement>(null)
+  const pageInputRef = useRef<HTMLInputElement & HTMLSelectElement>(null)
 
   // 仅在内存 ref 中保存已通过校验的原始 36 位页面 UUID，绝不写入任何 JSX 属性、key 或文本节点
   const activePageIdRef = useRef<string | null>(null)
@@ -313,7 +315,8 @@ export function SiteMaintenanceWorkbench({ locale }: SiteMaintenanceWorkbenchPro
   function handlePageInspectSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const rawValue = pageInputRef.current?.value ?? ''
-    const trimmed = rawValue.trim()
+    // the picker's values are list positions, so no page identifier reaches the DOM
+    const trimmed = pages.length > 0 ? (pages[Number(rawValue)]?.id ?? '') : rawValue.trim()
     if (!isValidPageUuid(trimmed)) {
       setValidationError(true)
       pageInputRef.current?.focus()
@@ -321,7 +324,7 @@ export function SiteMaintenanceWorkbench({ locale }: SiteMaintenanceWorkbenchPro
     }
 
     // 校验通过后立即清空输入框可见文本，确保 DOM innerHTML 零原始 36 位 UUID 残留
-    if (pageInputRef.current) {
+    if (pageInputRef.current && pages.length === 0) {
       pageInputRef.current.value = ''
     }
     setValidationError(false)
@@ -361,7 +364,7 @@ export function SiteMaintenanceWorkbench({ locale }: SiteMaintenanceWorkbenchPro
             <h2 id="page-inspector-heading" className="type-h2 text-ink">
               {copy.pageInspector.heading}
             </h2>
-            <p className="type-body text-ink-muted">{copy.pageInspector.description}</p>
+            <p className="type-body text-ink-muted">{pages.length > 0 ? copy.pageInspector.pickDescription : copy.pageInspector.description}</p>
           </div>
           {activePageRefCode ? (
             <div className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">
@@ -376,33 +379,50 @@ export function SiteMaintenanceWorkbench({ locale }: SiteMaintenanceWorkbenchPro
         <form data-maintenance-form="inspect-page" aria-labelledby="page-inspector-heading" noValidate onSubmit={handlePageInspectSubmit} className="space-y-2">
           <div className="space-y-1">
             <label htmlFor={pageInputId} className="block text-sm font-medium text-ink">
-              {copy.pageInspector.inputLabel}
+              {pages.length > 0 ? copy.pageInspector.pickLabel : copy.pageInspector.inputLabel}
             </label>
             <p id={pageHintId} className="text-xs text-ink-muted">
-              {copy.pageInspector.inputHint}
+              {pages.length > 0 ? copy.pageInspector.pickHint : copy.pageInspector.inputHint}
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <input
-              ref={pageInputRef}
-              id={pageInputId}
-              name="pageId"
-              type="text"
-              defaultValue=""
-              data-maintenance-input="page-id"
-              placeholder={copy.pageInspector.inputPlaceholder}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-invalid={validationError ? 'true' : undefined}
-              aria-describedby={validationError ? `${pageHintId} ${pageErrorId}` : pageHintId}
-              onInput={() => {
-                if (validationError) setValidationError(false)
-              }}
-              className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
-            />
+            {pages.length > 0 ? (
+              <select
+                ref={pageInputRef}
+                id={pageInputId}
+                name="pageId"
+                data-maintenance-input="page-id"
+                aria-describedby={pageHintId}
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
+              >
+                {pages.map((page, index) => (
+                  <option key={page.label} value={index}>
+                    {page.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                ref={pageInputRef}
+                id={pageInputId}
+                name="pageId"
+                type="text"
+                defaultValue=""
+                data-maintenance-input="page-id"
+                placeholder={copy.pageInspector.inputPlaceholder}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={validationError ? 'true' : undefined}
+                aria-describedby={validationError ? `${pageHintId} ${pageErrorId}` : pageHintId}
+                onInput={() => {
+                  if (validationError) setValidationError(false)
+                }}
+                className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
+              />
+            )}
             <Button type="submit" data-maintenance-action="inspect-page" className="ui-press-primary min-h-11">
               {copy.pageInspector.inspectAction}
             </Button>

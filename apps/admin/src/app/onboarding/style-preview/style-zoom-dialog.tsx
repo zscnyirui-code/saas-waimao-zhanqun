@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
-import { StyleStageCanvas } from './style-layout-stage'
+import { type OwnPreviewContent, StyleStageCanvas } from './style-layout-stage'
 import {
   type ConfirmedFactPreviewItem,
   PREVIEW_VIEWPORT_KEYS,
@@ -23,6 +23,7 @@ export interface StyleZoomDialogProps {
   readonly viewport: PreviewViewportKey
   readonly watermarkState: WatermarkEvaluationResult
   readonly confirmedFacts: readonly ConfirmedFactPreviewItem[]
+  readonly ownContent?: OwnPreviewContent | null
   readonly onSelectScheme: (scheme: StyleSchemeKey) => void
   readonly onSelectViewport: (viewport: PreviewViewportKey) => void
 }
@@ -43,6 +44,7 @@ export function StyleZoomDialog({
   viewport,
   watermarkState,
   confirmedFacts,
+  ownContent,
   onSelectScheme,
   onSelectViewport,
 }: StyleZoomDialogProps) {
@@ -186,6 +188,7 @@ export function StyleZoomDialog({
             viewport={viewport}
             watermarkState={watermarkState}
             confirmedFacts={confirmedFacts}
+            ownContent={ownContent}
             stageMode="zoom"
           />
         </div>
