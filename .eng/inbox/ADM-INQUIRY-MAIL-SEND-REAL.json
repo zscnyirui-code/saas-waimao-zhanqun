@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-MAIL-SEND-REAL",
+      "title": "Inquiry replies and resends are really sent",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "Approving, resending or retrying an inquiry email sends it through Resend in the request and stores SENT with the provider id or FAILED with the reason; a repeat press does not send twice"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-MAIL-SEND-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-MAIL-SEND-REAL",
+      "title": "Inquiry replies and resends are really sent",
+      "summary": "Inquiry replies and resends are now actually emailed, and the page shows whether each one was sent or failed."
+    }
+  ]
+}

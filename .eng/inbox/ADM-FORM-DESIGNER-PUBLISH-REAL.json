@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-FORM-DESIGNER-PUBLISH-REAL",
+      "title": "The inquiry form a merchant designs is the form buyers see",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C3",
+      "deps": [],
+      "accept": "Fields and labels saved in /editor/form-designer survive a reload and appear in the preview and on the published site; hidden fields are gone; /settings/notifications loads without a page error"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-FORM-DESIGNER-PUBLISH-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-FORM-DESIGNER-PUBLISH-REAL",
+      "title": "The inquiry form a merchant designs is the form buyers see",
+      "summary": "The inquiry form you design is now saved and used on your published site."
+    }
+  ]
+}

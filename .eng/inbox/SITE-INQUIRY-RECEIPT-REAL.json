@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SITE-INQUIRY-RECEIPT-REAL",
+      "title": "Buyers see a receipt after sending the site's inquiry form",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "a stored inquiry shows success and a receipt number; a refusal or unconfirmed answer never does"
+    },
+    {
+      "op": "task_note",
+      "id": "SITE-INQUIRY-RECEIPT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "SITE-INQUIRY-RECEIPT-REAL",
+      "title": "Buyers see a receipt after sending the site's inquiry form",
+      "summary": "Buyers now see a confirmation with a receipt number after sending an inquiry."
+    }
+  ]
+}

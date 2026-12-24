@@ -78,6 +78,13 @@ export interface MerchantFactRowView {
   readonly effectiveExpired: boolean
   readonly validUntil: string | null
   readonly updatedAtIso: string
+  // where a fact read from an uploaded file came from
+  readonly sourceFileName?: string
+  readonly evidenceDocumentRef?: string
+  readonly evidenceSourceFile?: string
+  readonly evidenceSnippet?: string
+  readonly evidencePage?: number
+  readonly evidenceStatus?: 'insufficient'
 }
 
 export interface MerchantFactsSnapshotView {
