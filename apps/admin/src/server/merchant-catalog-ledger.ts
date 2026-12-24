@@ -436,6 +436,24 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
   })
 }
 
+/** A person turns a draft down; the database trigger checks the role. */
+export async function rejectMerchantDraftFact(db: Db, session: AdminSession, factId: string, reason: string): Promise<void> {
+  try {
+    await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const res = await tx.query(`UPDATE fact SET status = 'REJECTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'DRAFT'`, [factId])
+      if (!res.rowCount) throw new AppError('not_found', 'draft fact not found')
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES (app_tenant_id(), 'USER', $1::uuid, 'fact.rejected', 'fact', $2::uuid, $3::jsonb)`,
+        [session.userId, factId, JSON.stringify({ reason })],
+      )
+    })
+  } catch (error) {
+    if ((error as { code?: string }).code === '42501') throw new AppError('forbidden', 'insufficient permission to reject fact')
+    throw error
+  }
+}
+
 export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string): Promise<MerchantFactRowView> {
   const repos = createPgDatabaseRepositories(db)
   try {
