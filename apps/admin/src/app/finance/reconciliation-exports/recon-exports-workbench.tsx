@@ -25,6 +25,7 @@ import {
   type SettlementReportItemInput,
   SUPPORTED_FILTER_CURRENCIES,
   summarizeSettlementsByCurrency,
+  withUnknownFee,
 } from './recon-exports-model'
 
 type ListLoadPhase = 'idle' | 'loading' | 'ready' | 'error'
@@ -217,6 +218,7 @@ export function ReconExportsWorkbench({
         headers: csvHeaders,
         periodLabels: copy.settlements.periodBadges,
         internalLedgerLabel: copy.settlements.clearingInternalOnly,
+        unknownFee: copy.settlements.unknownFee,
       }),
     [filteredItems, csvHeaders, copy],
   )
@@ -297,25 +299,7 @@ export function ReconExportsWorkbench({
         return
       }
 
-      if (res.status === 404 || res.status === 501 || res.status === 503) {
-        setExternalGatewayConnected(false)
-        const ledgerOutcome = normalizeExportJobPayload({
-          httpStatus: 200,
-          payload: { status: 'completed' },
-          fallbackPreview: csvPreview,
-          filterSnapshot,
-          internalLedgerOnly: true,
-        })
-        exportInFlightRef.current = false
-        if (ledgerOutcome.state === 'completed') {
-          setLatestReceipt(ledgerOutcome.receipt)
-          setActiveJobRef(null)
-          exportPhaseRef.current = 'completed'
-          setExportPhase('completed')
-        }
-        return
-      }
-
+      // Every failure, 404 and 503 included, is shown as failed: no receipt exists for a file the server did not produce.
       if (res.status >= 500 || !res.ok) {
         exportInFlightRef.current = false
         exportPhaseRef.current = 'failed'
@@ -647,8 +631,14 @@ export function ReconExportsWorkbench({
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <DataRow label={copy.summaries.grossLabel} value={formatMinorAmount(bucket.grossMinor, bucket.currency, locale)} />
                       <DataRow label={copy.summaries.refundLabel} value={formatMinorAmount(bucket.refundMinor, bucket.currency, locale)} />
-                      <DataRow label={copy.summaries.feeLabel} value={formatMinorAmount(bucket.feeMinor, bucket.currency, locale)} />
-                      <DataRow label={copy.summaries.netLabel} value={formatMinorAmount(bucket.netMinor, bucket.currency, locale)} />
+                      <DataRow
+                        label={copy.summaries.feeLabel}
+                        value={withUnknownFee(formatMinorAmount(bucket.feeMinor, bucket.currency, locale), bucket, copy.settlements.unknownFee, 'fee')}
+                      />
+                      <DataRow
+                        label={copy.summaries.netLabel}
+                        value={withUnknownFee(formatMinorAmount(bucket.netMinor, bucket.currency, locale), bucket, copy.settlements.unknownFee, 'net')}
+                      />
                     </div>
                   </article>
                 ))}
@@ -873,11 +863,16 @@ export function ReconExportsWorkbench({
                           <span className="mb-0.5 block text-xs font-medium text-ink-muted md:hidden">{copy.settlements.table.colFeeNet}</span>
                           <div className="space-y-1 text-xs tabular-nums">
                             <p className="text-ink-muted">
-                              {copy.settlements.table.feePrefix}: <span className="font-medium">{formatMinorAmount(item.feeMinor, item.currency, locale)}</span>
+                              {copy.settlements.table.feePrefix}:{' '}
+                              <span className="font-medium">
+                                {withUnknownFee(formatMinorAmount(item.feeMinor, item.currency, locale), item, copy.settlements.unknownFee, 'fee')}
+                              </span>
                             </p>
                             <p className="text-ink">
                               {copy.settlements.table.netPrefix}:{' '}
-                              <span className="font-semibold">{formatMinorAmount(item.netMinor, item.currency, locale)}</span>
+                              <span className="font-semibold">
+                                {withUnknownFee(formatMinorAmount(item.netMinor, item.currency, locale), item, copy.settlements.unknownFee, 'net')}
+                              </span>
                             </p>
                           </div>
                         </td>

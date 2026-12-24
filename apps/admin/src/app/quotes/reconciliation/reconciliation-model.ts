@@ -132,7 +132,7 @@ export interface NormalizedRefundRecord {
   readonly paymentShortRef: string
   readonly currency: string
   readonly amountMinor: bigint
-  readonly reason: RefundReasonCode
+  readonly reason: RefundReasonCode | 'OTHER'
   readonly status: RefundTimelineStatus
   readonly providerShortRef: string | null
   readonly submittedAtDisplay: string
@@ -352,11 +352,13 @@ function normalizeLockReason(raw: ManualMatchLockReasonCode | null | undefined, 
   return channelSource === 'PSP_ONLINE' ? 'PSP_AUTO_SETTLED' : 'PERIOD_CLOSED'
 }
 
-function normalizeRefundReason(raw: string | undefined): RefundReasonCode {
-  if (raw && (REFUND_REASON_CODES as readonly string[]).includes(raw)) {
-    return raw as RefundReasonCode
+// Stored reasons are "CODE" or "CODE: note"; anything else is free text and is shown as another reason.
+function normalizeRefundReason(raw: string | undefined): RefundReasonCode | 'OTHER' {
+  const code = raw?.split(':', 1)[0]?.trim()
+  if (code && (REFUND_REASON_CODES as readonly string[]).includes(code)) {
+    return code as RefundReasonCode
   }
-  return 'ORDER_CANCELLED'
+  return 'OTHER'
 }
 
 function normalizeActorRole(raw: MerchantActorRole | undefined): MerchantActorRole {

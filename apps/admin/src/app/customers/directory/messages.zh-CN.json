@@ -105,34 +105,39 @@
     "handoffButton": "移交跟进负责人"
   },
   "privacyDialog": {
-    "exportTitle": "导出客户个人与业务隐私数据包",
+    "exportTitle": "申请导出客户数据",
     "eraseTitle": "申请删除客户隐私档案",
-    "exportDescription": "导出前需确认客户主体并完成 6 位动态验证码核验，系统将生成可审计的导出回执。",
-    "eraseDescription": "隐私删除属于高敏合规操作，未完成 6 位动态验证码核验前不会提交任何删除指令。",
+    "exportDescription": "确认客户并用身份验证器核验后，提交一条导出申请等待处理。此处不会生成或下载数据包。",
+    "eraseDescription": "确认客户并用身份验证器核验后，提交一条删除申请等待处理。此处不会删除任何数据。",
     "closeLabel": "关闭隐私合规弹窗",
     "confirmHeading": "核对目标客户信息",
-    "confirmExportScope": "本次导出包含该客户基础联系资料、关联询盘摘要、报价单编号及跟进排期元数据。",
-    "confirmEraseScope": "提交后将冻结该客户主档案并进入合规擦除队列，受法定账务留存约束的单据将按规范脱敏归档。",
+    "confirmExportScope": "申请将记录在该客户名下，之后再处理。本步骤不会导出任何数据。",
+    "confirmEraseScope": "申请将记录在该客户名下，之后再处理。本步骤不会冻结或删除客户档案。",
     "continueToStepUp": "下一步：二次验证",
     "backToConfirm": "返回上一步",
     "codeLabel": "6 位动态验证码",
     "codePlaceholder": "请输入 6 位数字验证码",
     "codeHint": "请打开身份验证器输入当前 6 位纯数字动态码以授权本次隐私操作。",
     "codeInvalidError": "请输入有效的 6 位纯数字动态验证码，未通过校验前无法提交。",
-    "submitExport": "验证并提交导出",
-    "submitErase": "验证并提交删除",
+    "submitExport": "验证并提交导出申请",
+    "submitErase": "验证并提交删除申请",
     "processingLabel": "正在核验并提交请求…",
     "requestFailedError": "隐私合规请求提交未成功，当前填写状态已保留，请核对后重试。",
-    "receiptHeading": "隐私合规请求已受理",
+    "receiptHeading": "申请已提交，等待处理",
     "receiptIdLabel": "合规回执编号",
     "receiptActionLabel": "操作类型",
-    "receiptActionExport": "隐私数据导出",
-    "receiptActionErase": "隐私档案删除",
+    "receiptActionExport": "数据导出申请",
+    "receiptActionErase": "档案删除申请",
     "receiptStatusLabel": "处理状态",
     "receiptTimeLabel": "受理时间",
     "receiptBytesLabel": "数据包体积",
     "cancel": "取消",
-    "done": "完成并关闭"
+    "done": "完成并关闭",
+    "receiptNote": "目前尚未导出或删除任何数据。",
+    "twoFactorRequiredError": "请先开启两步验证（设置 → 两步验证），然后再试。",
+    "wrongCodeError": "验证码错误或已使用过。请等身份验证器显示下一个验证码后重试。",
+    "lockedError": "错误次数过多，验证已暂时锁定，请稍后再试。",
+    "filedHeading": "该客户已提交的隐私申请"
   },
   "handoffDialog": {
     "title": "移交客户跟进负责人",
@@ -163,13 +168,25 @@
     "downloadCsvButton": "下载失败行 CSV",
     "emptyJobHint": "输入或从导入流程带入批次标识后，可在此分页核对失败行并下载脱敏 CSV。",
     "noFailuresTitle": "该批次无失败记录",
-    "unavailableNotice": "导入失败行查询接口暂未就绪，请稍后重试。",
+    "unavailableNotice": "没有找到该导入批次的失败明细。",
     "errorNotice": "失败行列表加载未成功，请点击重新查询。",
     "colRowNumber": "行号",
     "colContact": "姓名 / 邮箱",
     "colField": "错误字段",
     "colReason": "失败原因",
     "prevPage": "上一页",
-    "nextPage": "下一页"
+    "nextPage": "下一页",
+    "fields": {
+      "email": "邮箱",
+      "name": "姓名",
+      "row": "整行"
+    },
+    "reasons": {
+      "invalid_email": "邮箱格式不正确",
+      "duplicate_email": "邮箱已存在或在文件中重复",
+      "name_too_long": "姓名超过 200 个字符",
+      "column_count": "列数与表头不一致",
+      "unsupported_characters": "包含不支持的字符"
+    }
   }
 }
