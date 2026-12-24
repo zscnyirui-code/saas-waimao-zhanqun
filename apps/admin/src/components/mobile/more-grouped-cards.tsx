@@ -60,7 +60,7 @@ export function MoreGroupedCards({
   const accountItems: GroupLinkItem[] = [
     { key: 'wallet', label: copy.wallet, href: '/wallet', icon: 'wallet' },
     { key: 'settings', label: copy.settings, href: '/settings', icon: 'settings' },
-    { key: 'help', label: copy.help, href: '/settings', icon: 'more' },
+    { key: 'help', label: copy.help, href: '/help', icon: 'more' },
   ]
 
   const rowClass =
@@ -122,12 +122,7 @@ export function MoreGroupedCards({
         <ul className="divide-y divide-line">
           {accountItems.map((item) => (
             <li key={item.key}>
-              <Link
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={item.key !== 'help' && isCurrentPath(current, item.href) ? 'page' : undefined}
-                className={rowClass}
-              >
+              <Link href={item.href} onClick={onNavigate} aria-current={isCurrentPath(current, item.href) ? 'page' : undefined} className={rowClass}>
                 <span className="flex min-w-0 items-center gap-3">
                   <NavIcon name={item.icon} className="size-4 shrink-0 text-ink-muted" />
                   <span className="truncate">{item.label}</span>
