@@ -16,7 +16,7 @@ import type { AdminSession } from './session'
 import type { StepUpResult } from './two-factor-pg'
 import { fromBase64Url, type RelyingParty, verifyAssertion, verifyRegistration } from './webauthn'
 
-export const PASSKEY_CHALLENGE_COOKIE = 'admin_passkey_challenge'
+export const WEBAUTHN_CHALLENGE_COOKIE = 'admin_passkey_challenge'
 const CHALLENGE_TTL_SEC = 5 * 60
 const MAX_CHALLENGES = 10_000
 const ALGORITHMS = [-7, -257]
