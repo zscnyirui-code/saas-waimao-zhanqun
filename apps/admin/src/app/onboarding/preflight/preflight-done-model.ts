@@ -155,6 +155,47 @@ export function parseEffectivePreferenceResponse(payload: unknown): EffectiveNot
   return { channels, digest, timeZone }
 }
 
+export interface InquiryChannelChoice {
+  /** 读出来时已有的渠道：本页没有开关的渠道原样保留 */
+  readonly loadedChannels: readonly string[] | null
+  readonly emailSelected: boolean
+  readonly emailMode: 'instant' | 'digest'
+  readonly webPushSelected: boolean
+  readonly remindMinutes: number
+  readonly escalateMinutes: number
+}
+
+/** 分别保存本人的询盘通知渠道与企业的未读提醒时限（后者只有管理者可改），各自如实报告结果。 */
+export async function saveInquiryChannelChoice(
+  choice: InquiryChannelChoice,
+  signal: AbortSignal,
+  send: typeof fetch = fetch,
+): Promise<{ readonly channelsSaved: boolean; readonly timersSaved: boolean }> {
+  const channels = (choice.loadedChannels ?? []).filter((c) => c !== 'IN_APP' && c !== 'EMAIL' && c !== 'WEB_PUSH')
+  if (choice.emailSelected) channels.push('EMAIL')
+  if (choice.webPushSelected) channels.push('WEB_PUSH')
+  const save = (url: string, method: 'PUT' | 'POST', body: unknown) =>
+    send(url, {
+      method,
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    }).then(
+      (res) => res.ok,
+      () => false,
+    )
+  const channelsSaved = await save('/api/notifications/preferences', 'PUT', {
+    preferences: [{ eventType: 'inquiry.received', channels, digest: choice.emailSelected && choice.emailMode === 'digest' }],
+  })
+  const timersSaved = await save('/api/notifications/inquiry-escalation', 'POST', {
+    remindMinutes: choice.remindMinutes,
+    escalateMinutes: choice.escalateMinutes,
+  })
+  return { channelsSaved, timersSaved }
+}
+
 export function parsePushDevicesResponse(payload: unknown): readonly PushDeviceItemView[] | null {
   if (!isPlainRecord(payload) || !Array.isArray(payload.items)) return null
   const out: PushDeviceItemView[] = []

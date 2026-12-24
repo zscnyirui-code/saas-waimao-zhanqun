@@ -44,6 +44,7 @@
     "actionErrorDescription": "服务端暂时繁忙，已完整保留您刚填写的有效期与备注草稿，可直接重试。",
     "retryButton": "立即重试",
     "unconnectedHint": "预览链接功能尚未开通，暂时无法生成或保存链接。",
+    "needsPublishHint": "网站还没有已发布版本。请先发布，或改为分享当前草稿。",
     "listHeading": "预览链接清单",
     "emptyTitle": "当前暂无有效预览链接",
     "emptyDescription": "选择目标版本与有效期后点击上方按钮，即可生成带水印保护的临时分享链接。",

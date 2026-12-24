@@ -44,6 +44,7 @@
     "actionErrorDescription": "The service is temporarily busy. Your selected validity period and note draft are preserved so you can retry right away.",
     "retryButton": "Retry Now",
     "unconnectedHint": "Preview links are not available yet, so no link can be generated or saved.",
+    "needsPublishHint": "The site has no published version yet. Publish it first, or share the current draft.",
     "listHeading": "Active & Recent Preview Links",
     "emptyTitle": "No preview links available",
     "emptyDescription": "Choose a site version and validity window above to generate a watermarked temporary preview link.",
