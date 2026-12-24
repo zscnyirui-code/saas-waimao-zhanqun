@@ -6,13 +6,12 @@
 // - RM08 native <dialog> customer handover flow;
 // - RM09 due follow-ups list (/api/crm/deals/due-followups?throughOn=YYYY-MM-DD) with the same 4-state honesty.
 import Link from 'next/link'
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { CustomerHandoverDialog, type HandoverSuccessPayload } from './customer-handover-dialog'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import {
-  buildFallbackHandoverMembers,
   classifyNon200Status,
   type EndpointErrorReason,
   type EndpointResourceState,
@@ -187,11 +186,6 @@ export function MobileListsWorkbench({ locale, initialTab, initialThroughOn }: M
   const [throughOnError, setThroughOnError] = useState<string | null>(null)
   const [followUpsReloadKey, setFollowUpsReloadKey] = useState(0)
   const [followUpsState, setFollowUpsState] = useState<EndpointResourceState<MobileDueFollowUpItem>>({ kind: 'loading' })
-
-  const effectiveHandoverMembers = useMemo(
-    () => (serverMembers.length > 0 ? serverMembers : buildFallbackHandoverMembers(copy.contacts.defaultMembers)),
-    [copy.contacts.defaultMembers, serverMembers],
-  )
 
   // M10 Contacts fetch effect
   // biome-ignore lint/correctness/useExhaustiveDependencies: contactsReloadKey triggers isolated contacts retry
@@ -914,7 +908,7 @@ export function MobileListsWorkbench({ locale, initialTab, initialThroughOn }: M
         onOpenChange={setHandoverOpen}
         copy={copy}
         contact={handoverTarget}
-        members={effectiveHandoverMembers}
+        members={serverMembers}
         onHandoverSuccess={handleHandoverSuccess}
       />
     </div>
