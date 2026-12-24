@@ -1,4 +1,4 @@
-// Track 4 (F6-01..06 & F8-01..03) 全链路升级独立验收：真实 PGlite 全部迁移（含 1160）+ 真实 runPublishRelease 发布。
+// Track 4 (F6-01..06 & F8-01..03) 全链路升级独立验收：真实 PGlite 全部迁移（含 1172）+ 真实 runPublishRelease 发布。
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'

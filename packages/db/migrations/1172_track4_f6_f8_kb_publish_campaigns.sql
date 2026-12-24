@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1160_track4_f6_f8_kb_publish_campaigns.sql · Track 4 (F6 内容中心 & F8 营销活动与落地页) 全链路升级
+-- 1172_track4_f6_f8_kb_publish_campaigns.sql · Track 4 (F6 内容中心 & F8 营销活动与落地页) 全链路升级
 -- 1. F6-01: 扩展 content_hub_article.content_kind 支持五种规范体裁（应用指南/选型知识/认证解读/工厂动态/展会预告）并向后兼容旧体裁；
 -- 2. F6-02: 新增 content_article_kb_citation 存储平台维护行业知识库引用与标准出处快照；
 -- 3. F6-03 & F6-05: 新增 content_hub_policy（默认一键确认、每月上限默认 4 篇、常设授权；全自动须满前 4 篇人工确认预热）；
