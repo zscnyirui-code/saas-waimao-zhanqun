@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { QaGapInspector, type QaReportFetchState } from './qa-gap-inspector'
@@ -45,7 +45,8 @@ function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferr
 
 export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQaWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
-  const normalizedInitial = initialSnapshot ? parseReleasesSnapshotPayload(initialSnapshot) : null
+  // memoised: a new object on every render restarts the report request forever
+  const normalizedInitial = useMemo(() => (initialSnapshot ? parseReleasesSnapshotPayload(initialSnapshot) : null), [initialSnapshot])
 
   const [snapshot, setSnapshot] = useState<SiteReleasesQaSnapshot | null>(normalizedInitial)
   const [loadState, setLoadState] = useState<ReleasesLoadState>(normalizedInitial ? 'ready' : 'loading')

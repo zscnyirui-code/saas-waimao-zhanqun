@@ -125,5 +125,22 @@
     "colShare": "Share",
     "shareLabelPrefix": "Product view share",
     "emptyBaseline": "No product detail views have been recorded for this workspace yet."
+  },
+  "stored": {
+    "note": "Each stage counts this workspace's stored records inside the selected window. Stages are not attributed to each other, so no conversion rate is shown.",
+    "visitsHint": "Page views recorded in the selected window, today included",
+    "productViewsHint": "Product detail views recorded in the selected window",
+    "inquiriesTitle": "Inquiries Received",
+    "inquiriesHint": "Inquiries received in the selected window, without spam and test messages",
+    "quotes": {
+      "step": "Stage 4 - Quotes",
+      "title": "Quotes Created",
+      "hint": "Quotes created in the selected window"
+    },
+    "deals": {
+      "step": "Stage 5 - Deals",
+      "title": "Deals Added",
+      "hint": "Deals created in the selected window"
+    }
   }
 }

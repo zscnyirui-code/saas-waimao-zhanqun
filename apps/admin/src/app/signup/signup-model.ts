@@ -51,6 +51,8 @@ export interface SignupHandoffContext {
   readonly hadUnsafeParam: boolean
   readonly referralCode?: string | null
   readonly referralInvalid?: boolean
+  /** The URL value looks like a referral code with the wrong length; anything else in ?ref= is a campaign tag */
+  readonly referralMistyped?: boolean
 }
 
 export interface SignupCompleteSuccessSummary {
@@ -245,7 +247,9 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
   const rawHandoff =
     readFirstSearchParam(rawSearchParams, 'handoff') ?? readFirstSearchParam(rawSearchParams, 'handoffToken') ?? readFirstSearchParam(rawSearchParams, 'token')
   const rawInvite = readFirstSearchParam(rawSearchParams, 'invite')
-  const rawRef = readFirstSearchParam(rawSearchParams, 'ref') ?? readFirstSearchParam(rawSearchParams, 'referral')
+  // ?ref= also carries campaign tags, so take whichever of the two is a referral code
+  const refParams = [readFirstSearchParam(rawSearchParams, 'referral'), readFirstSearchParam(rawSearchParams, 'ref')]
+  const rawRef = refParams.find((value) => normalizeReferralCodeInput(value) !== null) ?? refParams.find((value) => value?.trim())
 
   let handoffToken: string | null = null
   if (rawHandoff !== undefined && rawHandoff.trim().length > 0) {
@@ -281,6 +285,8 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
     }
   }
 
+  const referralMistyped = referralInvalid && /^[0-9a-f]{6,12}$/i.test(rawRef?.replace(/[\s-]/g, '') ?? '')
+
   return {
     handoffToken,
     handoffRef: handoffToken ? makeShortRef(handoffToken, 'HO') : null,
@@ -288,6 +294,7 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
     hadUnsafeParam,
     referralCode,
     referralInvalid,
+    referralMistyped,
   }
 }
 
