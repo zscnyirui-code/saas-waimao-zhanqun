@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { reconcileBankSlip, reconcileSlipSchema, requireRefundPayoutRole } from '@/server/refund-payout-api'
@@ -14,6 +15,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!parsed.success) return jsonFailure('invalid_input')
     return jsonOk(await reconcileBankSlip(db, auth.session, (await context.params).id, parsed.data))
   } catch (error) {
+    if (isAppError(error) && error.message === 'serial_recorded') return jsonFailure('conflict', undefined, { reason: error.message })
     return mapRouteError(error)
   }
 }

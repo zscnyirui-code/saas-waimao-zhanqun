@@ -189,7 +189,7 @@
     "sectionSubtitle": "逐笔核对电汇水单原件、到账币种、精确金额与银行流水号，经二次确认后登记入账。",
     "emptyHonest": "当前暂无待人工核对的线下银行电汇水单。",
     "payerLabel": "汇款方与开户行",
-    "expectedAmountLabel": "应收币种与金额",
+    "expectedAmountLabel": "水单金额",
     "voucherLabel": "水单凭证文件",
     "uploadedSerialLabel": "买方填报流水号",
     "statusPending": "待人工核对",
@@ -199,7 +199,9 @@
     "receiptTitle": "线下银行水单已完成人工对账入账",
     "receiptRefLabel": "核销回执号",
     "receiptSerialLabel": "核定银行流水号",
-    "receiptAmountLabel": "核定入账金额"
+    "receiptAmountLabel": "核定入账金额",
+    "stillDueTemplate": "仍欠 {amount}，该收款单保持待付。",
+    "shortSlipTemplate": "应收 {due}；本水单 {slip}；差额 {shortfall}。"
   },
   "reconcileDialog": {
     "title": "财务银行水单人工核销确认",
@@ -207,7 +209,7 @@
     "closeLabel": "关闭水单核销弹窗",
     "step1Badge": "第 1 步 / 共 2 步：凭证与要素核对",
     "step2Badge": "第 2 步 / 共 2 步：防误触最终入账确认",
-    "expectedSummaryLabel": "应收单据基准",
+    "expectedSummaryLabel": "本水单",
     "voucherFileLabel": "水单凭证附件",
     "serialLabel": "网银实际到账流水号",
     "serialHint": "请输入 5 至 64 位银行电汇参考号或报文流水号（字母、数字、连字符）。",
@@ -232,8 +234,10 @@
       "AMOUNT_MISMATCH": "实收金额与收款单应收金额不完全一致，请走差额异常处理而非直接全额核销。",
       "FINAL_CONFIRM_REQUIRED": "请勾选最终二次复核确认框后再提交入账。",
       "SUBMIT_FAILED": "水单核销请求未能完成，请稍后重试。",
-      "DETAILS_REJECTED": "流水号、币种或金额与该水单不符，请核对银行流水。"
-    }
+      "DETAILS_REJECTED": "流水号、币种或金额与该水单不符，请核对银行流水。",
+      "SERIAL_RECORDED": "该银行流水号已记录在另一张水单或收款上。一笔转账只能记一次。"
+    },
+    "finalWarningPartialBody": "本水单金额小于应收金额。确认后仅记录这笔款项，收款单保持待付，且无法在此撤销。"
   },
   "payoutAccounts": {
     "sectionTitle": "收款与提现银行账户（24 小时防诈冷静期保护）",

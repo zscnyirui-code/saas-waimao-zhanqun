@@ -185,6 +185,8 @@ export const markOfflinePaymentSchema = z.strictObject({
     .optional(),
   note: z.string().trim().min(1).max(1000),
   slipId: z.string().refine(isValidUuid).optional(),
+  /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
+  serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
 
 export const createRefundSchema = z.strictObject({
@@ -312,7 +314,8 @@ export async function verifyStepUpCodeOrThrow(db: Db, session: AdminSession, raw
       })
     : undefined
   if (!factor?.secret_enc?.byteLength) {
-    // Local profile only: an account with no factor has nothing to check against. Every deployed profile refuses it.
+    // "Local" is an unset, empty or `local` APP_PROFILE, which the deployed test server uses too: there an account with no
+    // factor has nothing to check against and passes. Every other profile refuses it.
     if (isLocalProfile()) return trimmed
     throw new AppError('forbidden', 'step-up MFA factor is not enrolled for this account')
   }
@@ -1260,6 +1263,7 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
     if (input.currency && input.currency !== pr.currency) {
       throw new AppError('invalid_input', 'currency does not match payment request')
     }
+    await input.serialCheck?.(tx, input.bankReference, input.slipId)
 
     const bankRef = input.bankReference.trim().toUpperCase()
     const cleanNote = input.note.trim()

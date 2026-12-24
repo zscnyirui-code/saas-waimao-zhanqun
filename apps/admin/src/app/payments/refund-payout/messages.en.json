@@ -189,7 +189,7 @@
     "sectionSubtitle": "Verify original wire receipts, currency, exact minor-unit amount, and bank serial number with two-step confirmation before booking.",
     "emptyHonest": "No offline bank wire slips are currently awaiting manual reconciliation.",
     "payerLabel": "Remitter & Sending Bank",
-    "expectedAmountLabel": "Expected Currency & Amount",
+    "expectedAmountLabel": "Slip Amount",
     "voucherLabel": "Wire Voucher Attachment",
     "uploadedSerialLabel": "Buyer Submitted Reference",
     "statusPending": "Pending Verification",
@@ -199,7 +199,9 @@
     "receiptTitle": "Offline Bank Wire Slip Reconciled",
     "receiptRefLabel": "Reconciliation Receipt Ref",
     "receiptSerialLabel": "Verified Bank Serial",
-    "receiptAmountLabel": "Booked Settlement Amount"
+    "receiptAmountLabel": "Booked Settlement Amount",
+    "stillDueTemplate": "{amount} is still due; the payment request stays pending.",
+    "shortSlipTemplate": "Amount due {due}; this slip {slip}; short by {shortfall}."
   },
   "reconcileDialog": {
     "title": "Manual Bank Wire Slip Reconciliation Confirmation",
@@ -207,7 +209,7 @@
     "closeLabel": "Close bank-slip reconciliation dialog",
     "step1Badge": "Step 1 of 2: Voucher & Field Verification",
     "step2Badge": "Step 2 of 2: Final Anti-Error Booking Confirmation",
-    "expectedSummaryLabel": "Expected Collection Baseline",
+    "expectedSummaryLabel": "This Slip",
     "voucherFileLabel": "Uploaded Slip Voucher",
     "serialLabel": "Actual Bank Statement Serial / SWIFT Reference",
     "serialHint": "Enter 5 to 64 alphanumeric or hyphen characters from your receiving bank statement.",
@@ -232,8 +234,10 @@
       "AMOUNT_MISMATCH": "Received amount does not match the expected collection amount; handle short/over-payments separately.",
       "FINAL_CONFIRM_REQUIRED": "Check the final secondary confirmation box before booking.",
       "SUBMIT_FAILED": "Bank slip reconciliation could not be completed. Retry shortly.",
-      "DETAILS_REJECTED": "The serial, currency or amount does not match this slip. Check your bank statement."
-    }
+      "DETAILS_REJECTED": "The serial, currency or amount does not match this slip. Check your bank statement.",
+      "SERIAL_RECORDED": "This bank serial is already recorded on another slip or payment. One transfer can only be counted once."
+    },
+    "finalWarningPartialBody": "This slip is less than the amount due. Confirming records it, the payment request stays pending, and it cannot be reversed here."
   },
   "payoutAccounts": {
     "sectionTitle": "Collection & Payout Bank Accounts (24-Hour Cooling-Off Protection)",

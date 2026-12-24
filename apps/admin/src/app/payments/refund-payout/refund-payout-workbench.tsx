@@ -30,6 +30,7 @@ import {
   type RefundValidationErrorCode,
   type SandboxCheckItemKey,
   SUPPORTED_SETTLEMENT_CURRENCIES,
+  toMinorBigInt,
   toShortEntityRef,
   type UpdateAccountValidationErrorCode,
   validateBankSlipReconcileInput,
@@ -83,6 +84,8 @@ interface ReconcileSubmittedReceipt {
   readonly slipShortRef: string
   readonly serialDisplay: string
   readonly amountDisplay: string
+  /** Set when the slip did not cover the request, which therefore stays pending */
+  readonly stillDueDisplay: string | null
 }
 
 interface PayoutRequestSubmittedReceipt {
@@ -317,11 +320,19 @@ export function PaymentRefundPayoutWorkbench({
         }),
       })
       if (!res.ok) {
-        setReconcileErrors({ slip: res.status === 409 ? 'SLIP_ALREADY_RECONCILED' : res.status === 400 ? 'DETAILS_REJECTED' : 'SUBMIT_FAILED' })
-        if (res.status === 409 && shouldAutoFetch) void loadOverview(true)
+        const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
+        const serialRecorded = refusal?.reason === 'serial_recorded'
+        setReconcileErrors({
+          slip: serialRecorded ? 'SERIAL_RECORDED' : res.status === 409 ? 'SLIP_ALREADY_RECONCILED' : res.status === 400 ? 'DETAILS_REJECTED' : 'SUBMIT_FAILED',
+        })
+        if (res.status === 409 && !serialRecorded && shouldAutoFetch) void loadOverview(true)
         return
       }
-      const payload = (await res.json().catch(() => ({}))) as { reconciliation?: { id?: string } }
+      const payload = (await res.json().catch(() => ({}))) as {
+        reconciliation?: { id?: string }
+        paymentRequest?: { status?: string; remainingMinor?: string }
+      }
+      const stillDue = payload.paymentRequest?.status === 'PENDING' ? toMinorBigInt(payload.paymentRequest.remainingMinor) : 0n
       const receiptRef = toShortEntityRef(payload.reconciliation?.id ?? `${reconcileTarget.rawId}-rcp`, 'RCP')
       const targetRef = reconcileTarget.shortRef
 
@@ -334,6 +345,7 @@ export function PaymentRefundPayoutWorkbench({
         slipShortRef: targetRef,
         serialDisplay: check.normalizedSerial,
         amountDisplay: formatExactMinorAmount(check.receivedMinor, check.currency),
+        stillDueDisplay: stillDue > 0n ? formatExactMinorAmount(stillDue, check.currency) : null,
       })
       setReconcileTarget(null)
       if (shouldAutoFetch) void loadOverview(true)
@@ -668,6 +680,12 @@ export function PaymentRefundPayoutWorkbench({
   const createQuoteRefId = `${baseId}-create-quote-ref`
   const createAmountId = `${baseId}-create-amount`
 
+  const shortSlipText = (slip: NormalizedOfflineBankSlipItem) =>
+    copy.bankSlips.shortSlipTemplate
+      .replace('{due}', formatExactMinorAmount(slip.amountDueMinor, slip.expectedCurrency))
+      .replace('{slip}', formatExactMinorAmount(slip.expectedAmountMinor, slip.expectedCurrency))
+      .replace('{shortfall}', formatExactMinorAmount(slip.amountDueMinor - slip.expectedAmountMinor, slip.expectedCurrency))
+
   const stepUpSummaryText =
     stepUpIntent?.kind === 'REFUND'
       ? `${copy.stepUpGate.actions.REFUND} · ${stepUpIntent.payment.shortRef} · ${formatExactMinorAmount(stepUpIntent.refundMinor, stepUpIntent.payment.currency)}`
@@ -822,6 +840,11 @@ export function PaymentRefundPayoutWorkbench({
             <DataRow label={copy.bankSlips.receiptRefLabel} value={reconcileReceipt.receiptRef} />
             <DataRow label={copy.bankSlips.receiptSerialLabel} value={reconcileReceipt.serialDisplay} />
             <DataRow label={copy.bankSlips.receiptAmountLabel} value={reconcileReceipt.amountDisplay} />
+            {reconcileReceipt.stillDueDisplay ? (
+              <p data-still-due="" className="type-caption font-medium text-warn sm:col-span-3">
+                {copy.bankSlips.stillDueTemplate.replace('{amount}', reconcileReceipt.stillDueDisplay)}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -860,6 +883,16 @@ export function PaymentRefundPayoutWorkbench({
                       <DataRow label={copy.bankSlips.voucherLabel} value={slip.voucherFileName} />
                       <DataRow label={copy.bankSlips.uploadedSerialLabel} value={slip.uploadedSlipSerial || '-'} />
                     </div>
+                    {isReconciled && slip.amountDueMinor > 0n ? (
+                      <p data-still-due="" className="type-caption font-medium text-warn">
+                        {copy.bankSlips.stillDueTemplate.replace('{amount}', formatExactMinorAmount(slip.amountDueMinor, slip.expectedCurrency))}
+                      </p>
+                    ) : null}
+                    {!isReconciled && slip.amountDueMinor > slip.expectedAmountMinor ? (
+                      <p data-short-slip="" className="type-caption font-medium text-warn">
+                        {shortSlipText(slip)}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 items-center">
@@ -1359,6 +1392,11 @@ export function PaymentRefundPayoutWorkbench({
               />
               <DataRow label={copy.reconcileDialog.voucherFileLabel} value={reconcileTarget.voucherFileName} />
             </div>
+            {reconcileTarget.amountDueMinor > reconcileTarget.expectedAmountMinor ? (
+              <p data-short-slip="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 type-caption font-medium text-warn">
+                {shortSlipText(reconcileTarget)}
+              </p>
+            ) : null}
 
             {reconcileStep === 1 ? (
               <div className="space-y-3.5">
@@ -1455,7 +1493,11 @@ export function PaymentRefundPayoutWorkbench({
               <div className="space-y-3.5">
                 <div className="space-y-1.5 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-warn">
                   <p className="type-body-strong">{copy.reconcileDialog.finalWarningTitle}</p>
-                  <p className="type-caption">{copy.reconcileDialog.finalWarningBody}</p>
+                  <p className="type-caption">
+                    {reconcileTarget.amountDueMinor > reconcileTarget.expectedAmountMinor
+                      ? copy.reconcileDialog.finalWarningPartialBody
+                      : copy.reconcileDialog.finalWarningBody}
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-2">

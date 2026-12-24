@@ -50,6 +50,7 @@ export type ReconcileValidationErrorCode =
   | 'FINAL_CONFIRM_REQUIRED'
   | 'SUBMIT_FAILED'
   | 'DETAILS_REJECTED'
+  | 'SERIAL_RECORDED'
 
 export type UpdateAccountValidationErrorCode = 'BANK_NAME_REQUIRED' | 'HOLDER_REQUIRED' | 'LAST4_INVALID' | 'ACK_REQUIRED'
 
@@ -104,6 +105,8 @@ export interface OfflineBankSlipItemInput {
   readonly payerBankName: string
   readonly expectedCurrency: string
   readonly expectedAmountMinor: bigint | number | string
+  /** What the payment request still waits for; more than the slip amount means the slip is short */
+  readonly amountDueMinor?: bigint | number | string
   readonly uploadedSlipSerial?: string
   readonly voucherFileName: string
   readonly submittedAtIso: string
@@ -119,6 +122,7 @@ export interface NormalizedOfflineBankSlipItem {
   readonly payerBankName: string
   readonly expectedCurrency: string
   readonly expectedAmountMinor: bigint
+  readonly amountDueMinor: bigint
   readonly uploadedSlipSerial: string
   readonly voucherFileName: string
   readonly submittedAtDisplay: string
@@ -489,6 +493,7 @@ export function normalizeOfflineBankSlipItem(input: OfflineBankSlipItemInput): N
     payerBankName: redactRawUuids(input.payerBankName.trim() || '-'),
     expectedCurrency,
     expectedAmountMinor: toMinorBigInt(input.expectedAmountMinor),
+    amountDueMinor: toMinorBigInt(input.amountDueMinor),
     uploadedSlipSerial: redactRawUuids((input.uploadedSlipSerial ?? '').trim()),
     voucherFileName: redactRawUuids(input.voucherFileName.trim() || 'bank-slip.pdf'),
     submittedAtDisplay: formatUtcDisplay(input.submittedAtIso),

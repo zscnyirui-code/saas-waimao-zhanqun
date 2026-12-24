@@ -92,8 +92,10 @@ export async function loadRefundPayoutOverview(db: Db, session: AdminSession) {
             WHERE f.tenant_id = pr.tenant_id AND f.payment_request_id = pr.id
          ) r ON true
         WHERE pr.tenant_id = app_tenant_id() AND pr.status IN ('SUCCEEDED', 'REFUNDED')
+          AND (NOT $1::boolean OR pr.livemode IS NOT FALSE)
         ORDER BY settled_at DESC
         LIMIT 100`,
+      [connection?.mode === 'LIVE'],
     )
 
     const slips = await tx.query<{
@@ -103,13 +105,18 @@ export async function loadRefundPayoutOverview(db: Db, session: AdminSession) {
       buyer_name: string | null
       currency: string
       amount_minor: string
+      due_minor: string
       payer_reference: string | null
       slip_storage_key: string
       status: 'SUBMITTED' | 'ACCEPTED'
       created_at: Date | string
     }>(
       `SELECT c.id, c.payment_request_id, q.number AS quote_number, coalesce(inq.buyer_name, ct.name) AS buyer_name, c.currency,
-              c.amount_minor::text AS amount_minor, c.payer_reference, c.slip_storage_key, c.status, c.created_at
+              c.amount_minor::text AS amount_minor, c.payer_reference, c.slip_storage_key, c.status, c.created_at,
+              CASE WHEN pr.status = 'PENDING' THEN greatest(pr.amount_minor - coalesce(
+                (SELECT sum(a.amount_minor) FROM bank_transfer_claim a
+                  WHERE a.tenant_id = pr.tenant_id AND a.payment_request_id = pr.id AND a.status = 'ACCEPTED'), 0), 0)
+              ELSE 0 END::text AS due_minor
          FROM bank_transfer_claim c
          JOIN payment_request pr ON pr.tenant_id = c.tenant_id AND pr.id = c.payment_request_id
          JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
@@ -172,6 +179,7 @@ export async function loadRefundPayoutOverview(db: Db, session: AdminSession) {
       payerBankName: '-',
       expectedCurrency: s.currency,
       expectedAmountMinor: s.amount_minor,
+      amountDueMinor: s.due_minor,
       uploadedSlipSerial: s.payer_reference ?? undefined,
       voucherFileName: s.slip_storage_key.split('/').at(-1) ?? '-',
       submittedAtIso: iso(s.created_at),
@@ -190,6 +198,27 @@ export async function loadRefundPayoutOverview(db: Db, session: AdminSession) {
     notOffered: ['PAYOUT_ACCOUNT_CHANGE', 'PAYOUT_REQUEST'],
   } satisfies PaymentRefundPayoutSnapshotInput
   return snapshot
+}
+
+/**
+ * A typed serial that is already on record would count one transfer twice. A selected slip that carries that reference itself
+ * is exempt: deposit and balance often quote one invoice number. The workspace lock makes two simultaneous confirmations of one
+ * serial see each other (same lock and rule as the reconciliation desk).
+ */
+async function refuseRecordedSerial(tx: Tx, bankReference: string, slipId: string | undefined): Promise<void> {
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('bank_serial:' || app_tenant_id()::text, 0))`)
+  const recorded = await tx.query(
+    `SELECT 1
+      WHERE NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
+                         WHERE s.tenant_id = app_tenant_id() AND s.id = $2::uuid AND upper(btrim(s.payer_reference)) = $1)
+        AND (EXISTS (SELECT 1 FROM bank_transfer_claim
+                      WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
+                        AND id IS DISTINCT FROM $2::uuid)
+          OR EXISTS (SELECT 1 FROM audit_log
+                      WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1))`,
+    [bankReference.trim().toUpperCase(), slipId ?? null],
+  )
+  if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
 }
 
 /** Confirms that the money on a buyer's slip arrived: the slip id is turned into its payment request and the figures must match. */
@@ -216,6 +245,7 @@ export async function reconcileBankSlip(db: Db, session: AdminSession, slipId: s
     currency: input.receivedCurrency,
     note: 'Bank slip checked against the bank statement',
     slipId,
+    serialCheck: refuseRecordedSerial,
   })
   return { reconciliation: { id: result.receiptId }, paymentRequest: result.paymentRequest }
 }
