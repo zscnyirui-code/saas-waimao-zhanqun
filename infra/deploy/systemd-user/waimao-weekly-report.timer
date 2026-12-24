@@ -1,0 +1,9 @@
+[Unit]
+Description=waimao: check hourly whether a workspace's weekly report is due
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

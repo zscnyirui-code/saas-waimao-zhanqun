@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "title": "Existing members are sent to sign in, and the site page shows real status",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "#116 a second sign-up creates no second workspace; #119 /site shows the stored address, state and last publish"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "title": "Existing members are sent to sign in, and the site page shows real status",
+      "summary": "Second sign-up refused with a sign-in link; real site status on /site"
+    }
+  ]
+}
