@@ -14,7 +14,7 @@
   "readOnlyBanner": {
     "badge": "只读权限",
     "title": "当前角色仅支持查阅预览链接与周报设置",
-    "description": "生成预览链接、吊销链接、修改周报收件人及发送测试周报需要站点编辑或管理员权限。"
+    "description": "生成预览链接、吊销链接、修改周报收件人及发送测试周报需要所有者或管理员权限。"
   },
   "previewPanel": {
     "badge": "站点受控分享",
@@ -43,7 +43,7 @@
     "loadErrorTitle": "预览链接请求暂未完成",
     "actionErrorDescription": "服务端暂时繁忙，已完整保留您刚填写的有效期与备注草稿，可直接重试。",
     "retryButton": "立即重试",
-    "unconnectedHint": "预览链接持久化通道尚未返回历史记录，您仍可配置参数并核验生成流程。",
+    "unconnectedHint": "预览链接功能尚未开通，暂时无法生成或保存链接。",
     "listHeading": "预览链接清单",
     "emptyTitle": "当前暂无有效预览链接",
     "emptyDescription": "选择目标版本与有效期后点击上方按钮，即可生成带水印保护的临时分享链接。",
@@ -78,17 +78,17 @@
   "weeklyPanel": {
     "badge": "每周一定时汇总",
     "title": "经营周报收件人与发送配置",
-    "scheduleSummary": "每周一自动汇总近 7 天询盘、访客与报价转化，按所选语言投递至收件人清单。",
+    "scheduleSummary": "每周一自动发送尚未运行，设置会保存。测试周报汇总最近 7 天的询盘、访客与已接受报价。",
     "enableLabel": "启用每周一自动汇总周报",
     "enableStateOn": "已启用定时汇总",
     "enableStateOff": "已暂停定时汇总",
-    "localeLabel": "周报正文语言",
+    "localeLabel": "测试周报语言",
     "locales": {
       "zh-CN": "简体中文（zh-CN）",
       "en": "英文（en）"
     },
     "recipientsHeading": "收件人邮箱清单",
-    "recipientsLimitHint": "支持单个或以逗号、分号分隔批量添加，自动统一小写去重，最多可配置 10 位收件人。",
+    "recipientsLimitHint": "收件人须是本工作区成员的登录邮箱，所有者始终收到。支持单个或以逗号、分号分隔批量添加，自动统一小写去重，最多可配置 10 位收件人。",
     "recipientInputLabel": "新增收件人邮箱",
     "recipientInputPlaceholder": "输入邮箱，例如 director@company.com",
     "addRecipientButton": "添加收件人",
@@ -101,6 +101,7 @@
       "limitExceeded": "收件人数量已达 10 人上限，请先移除不再接收的邮箱后再添加。",
       "requireRecipientForTest": "请先添加至少 1 位有效收件人邮箱，再执行测试周报发送。"
     },
+    "notMember": "只有本工作区成员的登录邮箱可以接收周报。请先邀请对方，或移除该地址。",
     "saveButton": "保存周报配置",
     "savingButton": "正在保存…",
     "savedReceipt": "经营周报收件人与发送偏好已更新。",

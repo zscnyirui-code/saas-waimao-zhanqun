@@ -50,7 +50,8 @@
       "contactEmail": "Business contact email",
       "factoryAddress": "Factory & office address",
       "brandIdentity": "Brand logo & primary color"
-    }
+    },
+    "previewOnly": "Preview only: this choice is not saved yet."
   },
   "contrast": {
     "heading": "Brand Color Accessibility Contrast Check",
@@ -151,8 +152,8 @@
     "pendingTitle": "Brand changes pending review",
     "pendingBody": "Your company and brand visibility updates are queued for review and will apply on the next storefront release once approved.",
     "submissionIdPrefix": "Submission ID: ",
-    "savedTitle": "Brand profile and visibility saved",
-    "savedBody": "Company profile and field visibility settings have been persisted. Publish your site to update the live About page and footer.",
+    "savedTitle": "Brand profile saved",
+    "savedBody": "Saved to your company profile. A changed company story stays an unconfirmed draft until you confirm it under Content > Company. Saving does not change your published site.",
     "receiptIdPrefix": "Receipt ID: ",
     "deniedTitle": "Brand change review declined",
     "deniedReasonPrefix": "Reason: ",
@@ -163,7 +164,9 @@
     "unconnectedBody": "The company profile and field visibility write service is not connected yet, so no changes were written to the server. All of your current form inputs and visibility selections remain intact.",
     "failedLogin": "Your session has expired. Sign in again before submitting brand changes.",
     "failedForbidden": "Your account lacks permission to update the company brand profile. Contact an Owner or Admin.",
-    "failedUnavailable": "The brand profile service is temporarily unavailable. Your inputs are preserved; try again shortly."
+    "failedUnavailable": "The brand profile service is temporarily unavailable. Your inputs are preserved; try again shortly.",
+    "failedInvalid": "Not saved. Check the phone number (international format, for example +8657488997766) and the email address.",
+    "failedConflict": "Not saved: the company story was changed elsewhere. Reload this page and try again."
   },
   "common": {
     "retry": "Retry",

@@ -8,6 +8,7 @@ import { analyzeHelpRedaction, type RedactionKind, type RedactionSegment } from 
 import { SkeletonLine } from '@/components/ui/skeleton'
 import enCopy from './messages/tickets.en.json'
 import zhCopy from './messages/tickets.zh-CN.json'
+import { TicketThread, type TicketThreadData } from './ticket-thread'
 
 const CATEGORIES = ['GENERAL', 'SITE'] as const
 type TicketCategory = (typeof CATEGORIES)[number]
@@ -108,8 +109,15 @@ function renderHighlightedSegments(segments: readonly RedactionSegment[], kindLa
   })
 }
 
-export function TicketsTracker({ locale }: { locale: EnabledAdminLocale }) {
+export function TicketsTracker({
+  locale,
+  summaries,
+}: {
+  locale: EnabledAdminLocale
+  summaries?: Readonly<Record<string, { subject: string; category: string; priority: string }>>
+}) {
   const copy = locale === 'en' ? enCopy : zhCopy
+  const [openThreadId, setOpenThreadId] = useState<string | null>(null)
   const baseId = useId()
 
   const redactionKindLabels = useMemo<Readonly<Record<RedactionKind, string>>>(
@@ -214,11 +222,13 @@ export function TicketsTracker({ locale }: { locale: EnabledAdminLocale }) {
         setTickets((prev) => {
           const byId = new Map<string, TrackedTicketRecord>()
           for (const item of parsed.data.items) {
+            const known = prev.find((local) => local.id === item.id)
+            const summary = summaries?.[item.id]
             byId.set(item.id, {
               id: item.id,
-              subject: item.subject ?? copy.verifiedByLookupSubject,
-              category: item.category,
-              priority: item.priority,
+              subject: item.subject ?? summary?.subject ?? known?.subject ?? copy.verifiedByLookupSubject,
+              category: item.category ?? CATEGORIES.find((value) => value === summary?.category) ?? known?.category,
+              priority: item.priority ?? PRIORITIES.find((value) => value === summary?.priority) ?? known?.priority,
               status: item.status,
               firstResponseDueAt: item.firstResponseDueAt ?? null,
               firstRespondedAt: item.firstRespondedAt ?? null,
@@ -243,7 +253,23 @@ export function TicketsTracker({ locale }: { locale: EnabledAdminLocale }) {
     return () => {
       controller.abort()
     }
-  }, [copy.verifiedByLookupSubject, listReloadTick])
+  }, [copy.verifiedByLookupSubject, listReloadTick, summaries])
+
+  const handleThreadLoaded = useCallback((ticketId: string, data: TicketThreadData) => {
+    setTickets((prev) =>
+      prev.map((item) =>
+        item.id === ticketId
+          ? {
+              ...item,
+              subject: data.subject,
+              category: CATEGORIES.find((value) => value === data.category) ?? item.category,
+              priority: PRIORITIES.find((value) => value === data.priority) ?? item.priority,
+              status: data.status,
+            }
+          : item,
+      ),
+    )
+  }, [])
 
   const subjectPreview = useMemo(() => analyzeHelpRedaction(subject), [subject])
   const bodyPreview = useMemo(() => analyzeHelpRedaction(body), [body])
@@ -779,7 +805,21 @@ export function TicketsTracker({ locale }: { locale: EnabledAdminLocale }) {
                     >
                       {isRefreshing ? copy.refreshingProgress : copy.refreshProgress}
                     </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-action="toggle-ticket-thread"
+                      aria-expanded={openThreadId === ticket.id}
+                      onClick={() => setOpenThreadId((current) => (current === ticket.id ? null : ticket.id))}
+                      className="min-h-11"
+                    >
+                      {openThreadId === ticket.id ? copy.thread.hide : copy.thread.show}
+                    </Button>
                   </div>
+
+                  {openThreadId === ticket.id ? (
+                    <TicketThread ticketId={ticket.id} status={ticket.status} locale={locale} onLoaded={handleThreadLoaded} />
+                  ) : null}
                 </article>
               )
             })}
