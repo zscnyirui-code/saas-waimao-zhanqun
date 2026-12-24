@@ -782,23 +782,33 @@ async function handleFormInquiry(
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgTarget.pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: pgTarget.site.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(
+      pgTarget.pgEdge.edgeDb,
+      { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId },
+      submission,
+      () => {
+        stored = true
       },
-    }).catch(() => {})
+    )
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgTarget.pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: pgTarget.site.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({ tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId, idempotencyKey })
       return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
@@ -1053,24 +1063,29 @@ async function handleInquiry(
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: resolvedSite.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        entryKind,
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
-      },
-    }).catch(() => {})
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
+      stored = true
+    })
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: resolvedSite.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          entryKind,
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({
         tenantId: resolvedSite.tenantId,
