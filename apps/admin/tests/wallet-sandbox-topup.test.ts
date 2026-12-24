@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({ db: null as unknown, session: null as unknown 
 vi.mock('@/server/db', () => ({ getDb: async () => state.db }))
 vi.mock('@/server/session', () => ({ currentSession: async () => state.session, requireSession: async () => state.session }))
 
+import { POST as requestRefund } from '@/app/api/wallet/refunds/route'
 import { POST as confirmPayment } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
 import { GET as getSummary } from '@/app/api/wallet/summary/route'
 import { GET as getTopup } from '@/app/api/wallet/topups/[topupId]/route'
@@ -138,5 +139,24 @@ describe('sandbox wallet topup', () => {
     )
     expect((await confirm(`/api/wallet/sandbox-payments/sbx_${'a'.repeat(32)}/confirm`)).status).toBe(404)
     expect(await available()).toBe('499994800')
+  })
+
+  it('never makes sandbox credit refundable, also next to real money', async () => {
+    const refundable = async () =>
+      ((await (await getSummary(new Request(`${ORIGIN}/api/wallet/summary`))).json()) as { refundableMicros: string }).refundableMicros
+    const refund = async (requestedMicros?: string) => (await requestRefund(post('/api/wallet/refunds', requestedMicros ? { requestedMicros } : {}))).status
+
+    // Only sandbox credit so far
+    expect(await refundable()).toBe('0')
+    expect(await refund()).toBe(422)
+
+    // USD 1.00 of real money arrives; USD 0.0052 was already spent
+    await tdb.db.asPlatform({ staffId: STAFF, reason: 'credit a real payment in a test' }, (tx) =>
+      tx.query("UPDATE topup SET status = 'CREDITED' WHERE tenant_id = $1 AND provider = 'airwallex'", [A.tenantId]),
+    )
+    expect(await available()).toBe('500994800')
+    expect(await refundable()).toBe('994800')
+    expect(await refund('994801')).toBe(422)
+    expect(await refund('994800')).toBe(201)
   })
 })
