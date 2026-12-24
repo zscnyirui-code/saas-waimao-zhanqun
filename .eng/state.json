@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "ac97760369cfbe7007cbb5e0d5bd7c0431b592eed400a141755774296c5521d8",
+  "head": "0cd96ca3f845b280bae8298907f27884636fae140016f4c4447cb1fb873d2547",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12367,
+  "seq": 12368,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79413,6 +79413,22 @@
       "status": "ready",
       "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
       "updated_at": "2026-12-23T21:34:00.319Z"
+    },
+    "TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING": {
+      "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget",
+      "attempts": 0,
+      "created_at": "2026-12-24T01:22:37.672Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence",
+      "updated_at": "2026-12-24T01:22:37.672Z"
     },
     "TRACK2-MIGRATION-1150-RENUMBER": {
       "accept": "packages/db/migrations/1150_a2_member_version_and_offboard.sql strictly follows 1140_r3_marketing_evidence.sql so migrateUp passes monotonic ordering check and deploy.yml succeeds",
