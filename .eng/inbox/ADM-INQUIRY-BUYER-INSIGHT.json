@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-BUYER-INSIGHT",
+      "title": "Inquiry inbox shows buyer website, country, language and quality level",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "A website inquiry shows the buyer's website, country, language and a quality level with reasons; other tenants and read-only members see no more than allowed"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-BUYER-INSIGHT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-BUYER-INSIGHT",
+      "title": "Inquiry inbox shows buyer website, country, language and quality level",
+      "summary": "Buyer insight and inquiry quality from fixed rules, shown in inbox and detail"
+    }
+  ]
+}
