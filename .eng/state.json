@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3af4dc310804c271525615e6817a3e875e71daba9b33ad4197e91df8fa8b7653",
+  "head": "94703028e7aa26e7055458b0c54f881f9814fd730490eea55a65ad06a54994ed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12464,
+  "seq": 12466,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79040,6 +79040,28 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "QA-SYNTHETIC-TENANTS-SANDBOX": {
+      "accept": "One command creates or reopens QA workspaces A and B plus a SALES member in A using only the real signup and invitation flow, and writes their sessions outside the repository",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:58:36.887Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "QA-SYNTHETIC-TENANTS-SANDBOX",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:58:37.239Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Prepare two synthetic QA workspaces through the real signup",
+      "updated_at": "2026-12-24T13:58:37.239Z"
     },
     "QUOTE-PAY-AC-AFTER-STATES": {
       "accept": "在 apps/renderer/src/buyer-quote-ac-after.ts 交付 UI-PAY-04 买家售后与尾款段 12 状态模块化渲染器（含 p6refund 变体）并向后兼容接入 apps/renderer/src/buyer-pages-templates.ts 与 apps/renderer/src/index.ts，配套 J2-03 独立锁定测试 apps/renderer/tests/quote-ac-after-states.test.ts：1) 覆盖 /q/:token/order 全部 12 态（after / refund / fullrefund / refundpdf / dispute / tracking / balance / shipped / complete / balpay / balpending / balpaid），清晰呈现定金 → 生产 → 尾款 → 发货 → 完成 5 阶段里程碑时间线，tracking / shipped 展示物流承运商、脱敏安全运单号（E3-10）与已发货节点；2) refund / fullrefund / refundpdf（E4-03）使用 formatMinorUnitsMajor 无损格式化退款金额，展示原路退回说明与退款确认单 PDF 下载链接，refundpdf 提供 A4 可打印/下载正式退款确认单视图；3) dispute 中性争议态向买家展示客观中性的争议处理说明与参考编号，渲染层强制剥离所有商户内部证据清单、辩护材料、内部风险评分与商户备注，绝不出现在输出 HTML 中；4) balance / balpay 展示剩余尾款与已付定金抵扣明细并复用 PAY-02 原生 <dialog> 离站确认及无 PSP 未连接诚实提示，balpending 带 role=\"status\" + aria-live=\"polite\" 且零自动跳转，balpaid / complete 展示结清确认与收据入口；5) en / zh-CN / zh-TW 三语对称（兼容 ar RTL 兜底、zh-TW 零简体残留）、1280/390 响应式与 >=44px 触控目标、全页 noindex, nofollow、零第三方脚本、Tokens v2 零硬编码色值，100% 通过 auditBuyerTemplateHtml 与 launch-readiness 门禁。",
