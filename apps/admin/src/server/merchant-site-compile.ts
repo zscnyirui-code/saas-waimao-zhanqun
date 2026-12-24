@@ -2368,12 +2368,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const shownName = hidden.companyName !== 'private'
   const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
   const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
-  // 还没填过邮箱时沿用占位地址；填了但设为不公开时不放任何邮箱
-  const contactEmail = contacts.email
-    ? contacts.email.public
-      ? contacts.email.value
-      : undefined
-    : `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`
+  // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
+  const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
   // /seo title template and fallback description, per language; empty ones keep the built-in wording
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
