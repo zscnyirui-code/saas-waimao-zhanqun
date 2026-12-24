@@ -1,7 +1,7 @@
-// D4-07：收一张名片照片，在本机读字，返回可核对的字段。图片不保存。
+// D4-07：收一张名片照片，经 Google Cloud Vision DOCUMENT_TEXT_DETECTION 识别并返回可核对字段与会话签名凭证。图片不保存。
 import { publicUrl } from '@platform/access-gate'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
-import { CARD_IMAGE_MAX_BYTES, isCardImage, readCardLines } from '@/server/card-ocr'
+import { CARD_IMAGE_MAX_BYTES, isCardImage, readCardLinesWithVision, signCardOcrProof } from '@/server/card-ocr'
 import { cardWasRead, EMPTY_CARD, parseCard } from '@/server/card-ocr-parse'
 import { canAddContact } from '@/server/card-ocr-save'
 import { getDb } from '@/server/db'
@@ -20,8 +20,23 @@ export async function POST(request: Request): Promise<Response> {
     const image = Buffer.from(await file.arrayBuffer())
     if (!isCardImage(image)) return jsonFailure('invalid_input', 415)
 
-    const fields = parseCard(await readCardLines(image))
-    return cardWasRead(fields) ? jsonOk({ read: true, fields }) : jsonOk({ read: false, fields: EMPTY_CARD })
+    const ocr = await readCardLinesWithVision(image)
+    if (!ocr.ok) {
+      if (ocr.reason === 'unconfigured') {
+        return jsonFailure('external_unavailable', 503, { reason: 'ocr_unconfigured', manualEntry: true })
+      }
+      if (ocr.reason === 'timeout') {
+        return jsonFailure('external_unavailable', 504, { reason: 'ocr_timeout', manualEntry: true })
+      }
+      return jsonFailure('external_unavailable', 502, { reason: 'ocr_upstream_error', manualEntry: true })
+    }
+
+    const fields = parseCard(ocr.lines)
+    if (!cardWasRead(fields)) {
+      return jsonOk({ read: false, fields: EMPTY_CARD, ocrToken: null })
+    }
+    const proof = signCardOcrProof({ tenantId: session.tenantId, userId: session.userId })
+    return jsonOk({ read: true, fields, ocrToken: proof })
   } catch (error) {
     return mapRouteError(error)
   }
