@@ -200,6 +200,54 @@ export async function listRedactedOpsKybCasesFromDb(
   })
 }
 
+export interface OpsPendingKybReview {
+  readonly staffActionId: string
+  readonly decision: OpsKybDecisionStatus
+  readonly reason: string
+  readonly requestedByName: string
+  readonly requestedAtIso: string
+  readonly expectedVersion: number
+  /** 发起人自己不能复核，只读角色也不能 */
+  readonly canConfirm: boolean
+}
+
+/** 案件当前版本上最新一条等待第二人复核的判定；没有返回 null */
+export async function readPendingOpsKybReview(db: Db, input: { readonly staffId: string; readonly caseId: string }): Promise<OpsPendingKybReview | null> {
+  const reason = '运营台读取等待第二人复核的企业验证判定'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: KYB_CASE_DECISION_READ_ROLES })
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const { rows } = await tx.query<{
+      id: string
+      staff_id: string
+      display_name: string
+      decision: OpsKybDecisionStatus
+      reason: string
+      requested_at: Date | string
+      version: number | string
+    }>(
+      `SELECT s.id, s.staff_id, u.display_name, s.params->>'decision' AS decision, s.reason, s.requested_at, k.version
+         FROM staff_action s
+         JOIN kyb_case k ON k.id = $1::uuid AND k.id::text = s.target_ref
+         JOIN user_account u ON u.id = s.staff_id
+        WHERE s.action_type = 'KYB_DECISION' AND s.target_type = 'kyb_case' AND s.status = 'PENDING_REVIEW' AND s.review_mode = 'SECOND_PERSON'
+          AND (s.params->>'expectedVersion')::int = k.version
+        ORDER BY s.requested_at DESC LIMIT 1`,
+      [input.caseId],
+    )
+    const row = rows[0]
+    if (!row) return null
+    return {
+      staffActionId: row.id,
+      decision: row.decision,
+      reason: row.reason,
+      requestedByName: row.display_name,
+      requestedAtIso: toIso(row.requested_at),
+      expectedVersion: Number(row.version),
+      canConfirm: canStaffWriteKybCases(verified.staffRole) && row.staff_id.toLowerCase() !== verified.staffId,
+    }
+  })
+}
+
 export async function submitOpsKybDecisionFromApi(
   db: Db,
   input: {

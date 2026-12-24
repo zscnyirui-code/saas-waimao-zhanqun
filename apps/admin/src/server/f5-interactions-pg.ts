@@ -234,7 +234,7 @@ const TOPIC_MATCHERS: readonly {
 }[] = [
   {
     askEn: /\b(moqs?|minimum\s+order|min\s+order)\b/i,
-    askZh: /(起订量|最小起订)/,
+    askZh: /(起订|最低订量|最小订单)/,
     attrKey: /(^|_)(moq|min_order|minimum_order)(_|$)/i,
   },
   {
@@ -244,7 +244,7 @@ const TOPIC_MATCHERS: readonly {
   },
   {
     askEn: /\b(warranty|warranties|guarantee)\b/i,
-    askZh: /(质保|保修)/,
+    askZh: /(质保|保修|保质)/,
     attrKey: /(^|_)(warranty|guarantee)(_|$)/i,
   },
   {
@@ -350,7 +350,11 @@ function isProductMentionedInMessage(prod: ActiveTenantProduct, bodyText: string
     }
   }
   const names = [prod.nameZh, ...Object.values(prod.titlesByLocale)].map((n) => n?.trim()).filter((n): n is string => Boolean(n && n.length >= 3))
-  return names.some((n) => lower.includes(n.toLowerCase()))
+  if (names.some((n) => lower.includes(n.toLowerCase()))) return true
+  // buyers write "stainless steel water bottles", not the full catalogue title
+  const stem = (text: string): string[] => (text.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((w) => w.replace(/s$/, ''))
+  const said = new Set(stem(bodyText))
+  return names.some((n) => new Set(stem(n).filter((w) => said.has(w))).size >= 2)
 }
 
 async function loadActiveProductsAndConfirmedFacts(
@@ -502,6 +506,13 @@ export async function draftContextAwareReply(tx: Tx, tenantId: string, senderDis
   const matched = matchScopedFactsForMessage(bodyText, activeProductsById, facts)
 
   if (matched.length === 0) {
+    const asked = [...activeProductsById.values()].filter((prod) => isProductMentionedInMessage(prod, bodyText)).slice(0, 2)
+    if (asked.length > 0) {
+      const names = asked.map((prod) => formatProductDisplay(prod, lang)).join(isZh ? '、' : ', ')
+      return isZh
+        ? `您好 ${senderDisplayName}，感谢您关注 ${names}！相关信息我们核实后回复您。请告知您的目标采购数量、具体规格要求及目的港。`
+        : `Thank you for your interest in ${names}, ${senderDisplayName}! We will confirm the details you asked about. Could you share your target quantity, required specifications and destination port?`
+    }
     if (isZh) {
       return highIntent ? NEUTRAL_CLARIFICATION_HIGH_INTENT_ZH : NEUTRAL_CLARIFICATION_GENERAL_ZH
     }
@@ -524,6 +535,20 @@ export async function draftContextAwareReply(tx: Tx, tenantId: string, senderDis
     return `您好 ${senderDisplayName}，感谢您的留言！根据我司当前产品与企业记录：${citations.join('；')}。欢迎告知您的目标采购数量与目的港，我们的外贸团队将为您进一步跟进。`
   }
   return `Thank you for reaching out, ${senderDisplayName}! Based on our current product and company records: ${citations.join('; ')}. Could you share your target quantity and destination port so our team can assist further?`
+}
+
+const COMPANY_EN_RE =
+  /(?:[A-Z0-9][\p{L}\p{N}&'’.-]* +(?:(?:&|and|of|de) +)?){0,7}[A-Z0-9][\p{L}\p{N}&'’.-]*,? +(?:Co\.?,? *Ltd|Pty\.? *Ltd|Pte\.? *Ltd|Sdn\.? *Bhd|Ltd|Limited|LLC|LLP|Inc|Corp|Corporation|Company|Co|GmbH|AG|BV|B\.V|SA|S\.A|SRL|S\.r\.l|SAS|AB|Oy|A\/S|ApS|PLC|Group)(?![\p{L}\p{N}])/u
+const COMPANY_ZH_RE = /[\u4e00-\u9fffA-Za-z0-9（）()·]{2,40}?(?:有限公司|有限责任公司|股份公司|贸易公司|集团|株式会社)/
+
+/** The company a buyer names in the message, or null. Only a name with a legal or trade suffix counts. */
+export function extractBuyerCompany(bodyText: string): string | null {
+  const zh = COMPANY_ZH_RE.exec(bodyText)?.[0].replace(/^.*(?:我们是|我是|我司是|来自|这里是|代表)/, '')
+  if (zh && !/^(?:贵|你们|我们|我)/.test(zh) && zh.length > 3) return zh
+  const en = COMPANY_EN_RE.exec(bodyText)?.[0]
+    .replace(/^(?:(?:Hi|Hello|Dear|We|I|At|From|Our|This|My|The)[ ,]+)+/, '')
+    .trim()
+  return en && /\s/.test(en) ? en.slice(0, 200) : null
 }
 
 function hasUncoveredComplexRfqSignals(bodyText: string, ruleKeywordPattern: string): boolean {
@@ -1122,7 +1147,23 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       }
 
       const contactName = item.sender_display_name.trim().slice(0, 200) || 'Social Lead'
+      const companyName = extractBuyerCompany(item.body_text) ?? extractBuyerCompany(item.sender_display_name)
       let contactId: string | null = null
+      let companyId: string | null = null
+      if (companyName) {
+        const company = await tx.query<{ id: string }>(
+          `WITH found AS (
+             SELECT id FROM company WHERE tenant_id = $1::uuid AND lower(name) = lower($2::text) ORDER BY created_at LIMIT 1
+           ), added AS (
+             INSERT INTO company (tenant_id, name, source, created_by)
+             SELECT $1::uuid, $2::text, 'MANUAL', $3::uuid WHERE NOT EXISTS (SELECT 1 FROM found)
+             RETURNING id
+           )
+           SELECT id::text AS id FROM found UNION ALL SELECT id::text FROM added`,
+          [session.tenantId, companyName, session.userId],
+        )
+        companyId = company.rows[0]?.id ?? null
+      }
 
       if (rawEmail !== '') {
         const contactRes = await tx.query<{ id: string }>(
@@ -1159,9 +1200,17 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         }
       }
 
+      if (companyId && contactId) {
+        await tx.query('UPDATE contact SET company_id = $3::uuid WHERE tenant_id = $1::uuid AND id = $2::uuid AND company_id IS NULL', [
+          session.tenantId,
+          contactId,
+          companyId,
+        ])
+      }
+
       const inq = await tx.query<{ id: string }>(
-        `INSERT INTO inquiry (tenant_id, channel, external_ref, contact_id, assignee_id, buyer_name, buyer_email, subject, message)
-         VALUES ($1::uuid, 'MANUAL', $2, $3::uuid, $4::uuid, $5, $6, $7, $8)
+        `INSERT INTO inquiry (tenant_id, channel, external_ref, contact_id, assignee_id, buyer_name, buyer_email, subject, message, buyer_company)
+         VALUES ($1::uuid, 'MANUAL', $2, $3::uuid, $4::uuid, $5, $6, $7, $8, $9)
          RETURNING id::text AS id`,
         [
           session.tenantId,
@@ -1172,6 +1221,7 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
           rawEmail || null,
           `[${item.platform}] Social Lead Conversion`.slice(0, 500),
           item.body_text.slice(0, 20000),
+          companyName,
         ],
       )
       const inquiryId = inq.rows[0]?.id ?? null
