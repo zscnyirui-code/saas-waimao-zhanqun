@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1827 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1830 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 25 |
+| 就绪（ready） | 28 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,11 +24,12 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 25
+## 就绪（ready）· 28
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
+| I8-01-SANDBOX-SPLIT | Sandbox test charges stay out of the agency commission split | feature | P0 |  | I8 |  |  |  |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | fix | P0 |  | A1 |  |  |  |
 | LAUNCH-PUBLIC-ACCESS-401 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | fix | P0 |  | J4 |  |  |  |
 | LEGAL-TEXTS-V2 | Final legal texts and one-command version publishing so signup can open | fix | P0 |  | I5 |  |  |  |
@@ -44,7 +45,9 @@
 | TRACK3-OPS-DSAR-UNCAPPED-AND-HONEST-QUEUE | Fix Ops DSAR uncapped queue counts, unmasked query_failed states, live /dsar-workflow DB snapshot, and kyb_case IN_REVIEW/NEEDS_INFO filter | fix | P0 |  | I5 |  |  |  |
 | TRACK4-F5-INTERACTIONS-REAL-FLOWS | F5 unified social inbox, editable AI reply approval, spam filter & FAQ auto-reply grant | feature | P0 |  | F5 |  |  |  |
 | TRACK4-F6-F8-REAL-FLOWS | F6 KB citations, dual publish modes & uniqueness + F8 campaign types & asset packs | feature | P0 |  | F6 |  |  |  |
+| TRACK5-D6-F7-REAL-FLOW-FIXES | Track 5: D6 live storefront publish & Google Vision batch card scan + F7 public 1-click unsubscribe, statutory disclosures & Resend dispatch | fix | P0 |  | D6 |  |  |  |
 | TRACK5-D6-F7-REAL-FLOWS | Track 5: D6 show site sync, booth QR page, batch card OCR & followups + F7 country rules & sender protection | feature | P0 |  | D6 |  |  |  |
+| TRACK5-G5-G6-REAL-FLOW-FIXES | Track 5 v8 fixes: F8-03 edge pageview & UTM landing_url, G6-03 live SSRF-safe webhook dispatch & event hooks, G5-01..03 GSC/Bing CSV+JSON & catalog/404 binding | fix | P0 |  | G6 |  |  |  |
 | TRACK5-G5-G6-REAL-FLOWS | Track 5: G6 5-dataset exports, Nginx-safe read-only Open API v1, webhook events & G5 indexing diagnostics | feature | P0 |  | G6 |  |  |  |
 | TURNSTILE-LIVE-INQUIRIES | Accept buyer inquiries with a live Turnstile check | fix | P0 |  | D1 |  |  |  |
 | WALLET-SANDBOX-TOPUP | Wallet top-up through a clearly labelled sandbox payment, off by default | feature | P0 |  | A5 |  |  |  |

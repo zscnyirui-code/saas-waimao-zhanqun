@@ -124,6 +124,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | D4-07-GOOGLE-VISION-OCR | P0 | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass |
+| I8-01-SANDBOX-SPLIT | P0 | Sandbox test charges stay out of the agency commission split | A sandbox test charge adds nothing to the agency statement; a real charge adds its share exactly once; another agency or workspace sees none of it |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
 | LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
 | LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
@@ -132,7 +133,6 @@
 | TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
 | TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING | P0 | Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence | apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget |
-| TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE | P0 | Close Track 2 launch blockers across #098 member invites, #136/#133 metered wallet spend, #065 first-fund, and #138 budget overrun governance | All locked tests, PGlite E2E tests (#098, #136, #133, #065, #138), migration-auditor, db baseline, typecheck, lint, secret scan, and Semgrep pass |
 
 ### 恢复指令
 

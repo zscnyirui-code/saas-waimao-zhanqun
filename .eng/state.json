@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "c0431c3cad551ca2cb5b0a7bb247beeb2af369814935d955d2f624a69a2b57ee",
+  "head": "a5c7409cff0e37fad0cb10f483deb4e65607c4110804c84467bdfd43f64158dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12386,
+  "seq": 12392,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -69905,6 +69905,28 @@
       "title": "登记自举官网中英开户表单提交后没有可继续的开通入口",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "I8-01-SANDBOX-SPLIT": {
+      "accept": "A sandbox test charge adds nothing to the agency statement; a real charge adds its share exactly once; another agency or workspace sees none of it",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:39:59.125Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "I8-01-SANDBOX-SPLIT",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Migration 1186 replaces the statement function with one extra condition. Nothing is marked as passed here.",
+          "ts": "2026-12-24T06:39:59.524Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Sandbox test charges stay out of the agency commission split",
+      "updated_at": "2026-12-24T06:39:59.524Z"
+    },
     "INQ-NOTIFICATION-RECOVERY-MOUNT": {
       "accept": "在独占路径 apps/admin/src/app/inquiries/notification-recovery/** 与独立锁测 apps/admin/tests/inq-notification-recovery-mount.test.ts 内交付询盘通知投递失败恢复专页（零修改既有路由、既有组件与全局 messages/*.json）：1) 零失败投递自动隐身红线：加载询盘通知投递记录（delivered / queued / failed / bounced、目标邮箱、失败原因、重试次数、最近尝试时间），当没有任何失败或退信投递记录（failedCount === 0）时 shouldRenderRecoveryPanel === false，组件绝不渲染恢复操作面板；2) 存在失败或退信投递时展示结构化恢复面板：按条列出失败收件人、失败原因与重试次数，支持按原邮箱单条重发（POST /api/merchant/inquiries/[inquiryId]/deliveries/[deliveryId]/resend）与指定备用收件邮箱重新投递（严格校验邮箱格式，空值或非法邮箱 0 写请求拦截），重发成功返回诚实入队回执，500 失败保留用户输入备用邮箱草稿并支持重试，具备防连点同步互斥锁；3) 邮件外发通道未配置/未接通（mailChannelConfigured: false 或 404/501/503）严格保持诚实只读降级态并严禁伪造重发成功回执，403 只读角色禁用重发与修改备用邮箱操作并展示权限说明；4) 满足 Tokens v2 零硬编码色值、全量交互控件 min-h-11、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出、zh-CN/en 键结构 100% 递归对称及零内部规格代号泄露。",
       "attempts": 0,
@@ -79645,6 +79667,28 @@
       "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release",
       "updated_at": "2026-12-23T19:10:21.236Z"
     },
+    "TRACK5-D6-F7-REAL-FLOW-FIXES": {
+      "accept": "apps/admin/tests/track5-d6-f7-upgrade.test.ts passes; D6-01..04 and F7-01..04 live flows verified",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:40:02.538Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK5-D6-F7-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "D6",
+      "notes": [
+        {
+          "actor": "gemini:t5d6f7",
+          "text": "现代 Web 指南：forms（语义化表单与错误横幅反馈 role=alert/status、邮箱 autocorrect/autocapitalize 关闭、44px min-h-11 触控目标）。修复 D6-01/D6-02（经 runPublishRelease 将首页展会区块与 /checkin/<slug> 专属落地页编译发布至静态站点目录，仅在发布通过后写 synced_to_site_at，门禁阻断时保留草稿并提示 publish_gate_blocked）、D6-03（移除 PNG tEXt 伪识别，接入 Google Cloud Vision DOCUMENT_TEXT_DETECTION 批量名片识别并写入带展会标签的 CRM contact，密钥缺失时诚实返回 503/vision_key_missing 且页面零大写 OCR 字面量）及 F7-02/F7-03/F7-04（新增 1192 迁移与无会话 HMAC 签名公开退订路由 /api/public/unsubscribe/[token] 支持 GET/POST，按收件人国别附加法定声明与真实退订 URL，人工确认首封后按预热日限额经 Resend 真实发送并回写 sent_count）。",
+          "ts": "2026-12-24T06:40:02.814Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 5: D6 live storefront publish & Google Vision batch card scan + F7 public 1-click unsubscribe, statutory disclosures & Resend dispatch",
+      "updated_at": "2026-12-24T06:40:02.814Z"
+    },
     "TRACK5-D6-F7-REAL-FLOWS": {
       "accept": "apps/admin/tests/track5-d6-f7-upgrade.test.ts passes; D6-01..04 and F7-01..04 verified against real PostgreSQL/PGlite migrations",
       "attempts": 0,
@@ -79666,6 +79710,34 @@
       "status": "ready",
       "title": "Track 5: D6 show site sync, booth QR page, batch card OCR & followups + F7 country rules & sender protection",
       "updated_at": "2026-12-24T02:48:38.392Z"
+    },
+    "TRACK5-G5-G6-REAL-FLOW-FIXES": {
+      "accept": "apps/admin/tests/track5-g5-g6-upgrade.test.ts, track5-blocked-fixes.test.ts, t4t5-campaign-export-validation.test.ts, track1-track6-real-flows.test.ts, and @platform/storefront-worker tests pass 100%",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:40:05.898Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "F8-03",
+        "G5-01",
+        "G5-02",
+        "G5-03",
+        "G6-03"
+      ],
+      "id": "TRACK5-G5-G6-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "gemini:t5g5g6",
+          "text": "Modern Web Guidance: forms (retrieved via node tools/dev/mwg.mjs retrieve forms — applied aria-labelledby on multiple forms per page, explicit for/id label associations, datalist for 10+/dynamic route suggestions, autocorrect/autocapitalize/spellcheck off on URLs, min-h-11 touch targets, and server-side role='alert' / role='status' feedback banners).",
+          "ts": "2026-12-24T06:40:06.159Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 5 v8 fixes: F8-03 edge pageview & UTM landing_url, G6-03 live SSRF-safe webhook dispatch & event hooks, G5-01..03 GSC/Bing CSV+JSON & catalog/404 binding",
+      "updated_at": "2026-12-24T06:40:06.159Z"
     },
     "TRACK5-G5-G6-REAL-FLOWS": {
       "accept": "apps/admin/tests/track5-g5-g6-upgrade.test.ts, track5-blocked-fixes.test.ts, and t4t5-campaign-export-validation.test.ts pass 100%; G6 5-dataset exports, X-API-Key read-only /api/open/v1/[resource], webhook signed event ledger, and G5 live-page indexing diagnostics verified",

@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · gemini:t5g5g6：F8-03 storefront pageview &amp; UTM attribution, G6-03 live SSRF-safe HTTPS webhooks &amp; G5 GSC/Bing CSV+JSON diagnostics（TRACK5-G5-G6-REAL-FLOW-FIXES）</h3>
+      <p>Fixed F8-03/D6-02/G5-01 storefront PAGE_VIEW persistence via edge_record_public_pageview RPC and inquiry Referer landing_url/utm extraction; upgraded G6-03 with one-time signing secret reveal, DNS-checked SSRF-safe HTTPS POST webhook dispatch, and real inquiry.created/payment.received/site.published/quote.sent hooks; upgraded G5-01..03 with GSC/Bing header CSV &amp; JSON imports, full URL normalization, /products &amp; NOT_FOUND_404 route support, &amp;locale= editor links, and bilingual zh-CN advice.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · gemini:t5d6f7：D6 展会区块与专属落地页真实静态发布、Google Vision 批量名片识别 + F7 公开一键退订与 Resend 真实发信（TRACK5-D6-F7-REAL-FLOW-FIXES）</h3>
+      <p>补齐 D6 同步展会区块与 /checkin/&lt;slug&gt; 的 runPublishRelease 静态发布闭环与门禁诚实状态、Google Cloud Vision 批量名片识别与 CRM 展会标签落库，以及 F7 1192 公开签名退订接口（GET + RFC 8058 POST）、逐国法定声明与 Resend 真实外发链路。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Agency commission ignores sandbox charges（I8-01-SANDBOX-SPLIT）</h3>
+      <p>Sandbox test charges no longer count towards an agency&#39;s commission; real charges are split as before.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Usage ledger page connected（WALLET-USAGE-LEDGER）</h3>
       <p>The usage ledger page now shows the real balance and charges, and its invoice and dispute forms are filed as tickets.</p>
     </article>
