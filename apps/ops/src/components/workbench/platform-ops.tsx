@@ -688,6 +688,8 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
 export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const isLive = Boolean(liveData?.connected)
   const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
+  const unknownHealth = locale === 'en' ? 'Unknown' : '未知'
+  const availabilityMeasured = liveData?.overviewMetrics?.kpiReadStates?.siteAvailability === 'verified'
   const ob = wb.observability
   const [tier, setTier] = useState('all')
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -698,8 +700,8 @@ export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb:
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label={ob.kpis.probeSuccess.label}
-          value={isLive ? (liveData?.overviewMetrics?.siteAvailabilityText ?? '100%') : wb.common.emptyDash}
-          badge={isLive ? liveBadge : wb.common.pendingBadge}
+          value={availabilityMeasured ? (liveData?.overviewMetrics?.siteAvailabilityText ?? unknownHealth) : unknownHealth}
+          badge={availabilityMeasured ? liveBadge : unknownHealth}
           hint={ob.kpis.probeSuccess.hint}
         />
         <KpiCard
@@ -714,12 +716,7 @@ export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb:
           badge={isLive ? liveBadge : wb.common.pendingBadge}
           hint={ob.kpis.lastRecovery.hint}
         />
-        <KpiCard
-          label={ob.kpis.activeP0.label}
-          value={isLive ? '0' : wb.common.emptyDash}
-          badge={isLive ? liveBadge : wb.common.pendingBadge}
-          hint={ob.kpis.activeP0.hint}
-        />
+        <KpiCard label={ob.kpis.activeP0.label} value={unknownHealth} badge={unknownHealth} hint={ob.kpis.activeP0.hint} />
       </div>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">

@@ -38,6 +38,7 @@ export function OverviewWorkbench({
   const isEn = locale === 'en'
   const liveBadge = isEn ? 'Live DB' : '真库已连接'
   const queryFailedBadge = isEn ? 'Query failed' : '查询失败'
+  const unknownHealth = isEn ? 'Unknown' : '未知'
 
   const liveTenants = liveData?.tenants ?? []
   const liveReports = liveData?.reports ?? []
@@ -52,7 +53,7 @@ export function OverviewWorkbench({
     return 'pending'
   }
 
-  const resolveKpiReadState = (key: 'activeTenants' | 'inquiriesToday' | 'modelCostToday' | 'siteAvailability'): OpsLiveReadState | 'pending' => {
+  const resolveKpiReadState = (key: 'activeTenants' | 'inquiriesToday' | 'modelCostToday'): OpsLiveReadState | 'pending' => {
     if (!isLive) return 'pending'
     if (ovMetrics) return ovMetrics.kpiReadStates?.[key] ?? 'verified'
     if (key === 'activeTenants' && liveData?.tenants !== undefined) return 'verified'
@@ -106,7 +107,7 @@ export function OverviewWorkbench({
   const activeTenantsKpiState = resolveKpiReadState('activeTenants')
   const inquiriesTodayKpiState = resolveKpiReadState('inquiriesToday')
   const modelCostKpiState = resolveKpiReadState('modelCostToday')
-  const siteAvailKpiState = resolveKpiReadState('siteAvailability')
+  const siteAvailKpiState = isLive ? (ovMetrics?.kpiReadStates?.siteAvailability ?? 'unmeasured') : 'pending'
 
   return (
     <div className="space-y-6">
@@ -135,10 +136,12 @@ export function OverviewWorkbench({
           />
           <KpiCard
             label={ov.kpis.siteAvailability.label}
-            value={renderKpiValue(siteAvailKpiState, ovMetrics?.siteAvailabilityText ?? '100%')}
-            badge={renderKpiBadge(siteAvailKpiState)}
+            value={siteAvailKpiState === 'verified' ? (ovMetrics?.siteAvailabilityText ?? unknownHealth) : unknownHealth}
+            badge={siteAvailKpiState === 'query_failed' ? queryFailedBadge : siteAvailKpiState === 'verified' ? liveBadge : unknownHealth}
             hint={
-              isLive ? (isEn ? 'Target SLA ≥ 99.9% · live site release ratio' : '目标 SLA ≥ 99.9% · 实时读取 site 发布在线比') : ov.kpis.siteAvailability.hint
+              isEn
+                ? 'Requires measured storefront probes; database connectivity and release counts do not establish availability.'
+                : '须由买家站实际探测测量；数据库连通和发布数量不代表可用性。'
             }
           />
         </div>
@@ -240,7 +243,7 @@ export function OverviewWorkbench({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted">
           <span>{ov.sreStatusLabel}</span>
-          <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? (isEn ? 'Healthy · 0 P0 Alerts' : '运行正常 · 0 触发') : wb.common.pendingBadge}</StatusBadge>
+          <StatusBadge tone="pending">{unknownHealth}</StatusBadge>
         </div>
 
         <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -250,7 +253,7 @@ export function OverviewWorkbench({
               className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink"
             >
               <span className="min-w-0 flex-1">{ruleText}</span>
-              <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? (isEn ? 'Normal' : '监控正常') : wb.common.pendingBadge}</StatusBadge>
+              <StatusBadge tone="pending">{unknownHealth}</StatusBadge>
             </li>
           ))}
         </ul>

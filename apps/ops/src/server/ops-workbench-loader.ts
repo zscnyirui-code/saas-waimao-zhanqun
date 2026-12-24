@@ -127,17 +127,9 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
     )
     const modelCostTodayUsd = `$${(costMicros.value / 1_000_000).toFixed(2)}`
 
-    const siteStats = await runTrackedPlatformQuery(
-      tx,
-      `SELECT
-         count(*)::int AS total_sites,
-         count(*) FILTER (WHERE current_release_id IS NOT NULL)::int AS live_sites
-       FROM site`,
-      [],
-      { total: 0, live: 0 },
-      (r) => ({ total: Number(r[0]?.total_sites ?? 0), live: Number(r[0]?.live_sites ?? 0) }),
-    )
-    const siteAvailabilityText = siteStats.value.total > 0 ? `100% (${siteStats.value.live}/${siteStats.value.total})` : '100% (Edge OK)'
+    // A release pointer and a database connection are not external availability
+    // probes. There is no measured availability/P0 signal in this query.
+    const siteAvailabilityText = 'Unknown'
 
     const kybQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
@@ -275,13 +267,12 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       inquiriesTodayCount: inquiriesToday.value,
       modelCostTodayUsd,
       siteAvailabilityText,
-      sreHealthy:
-        activeTenants.state === 'verified' && inquiriesToday.state === 'verified' && costMicros.state === 'verified' && siteStats.state === 'verified',
+      sreHealthy: null,
       kpiReadStates: {
         activeTenants: activeTenants.state,
         inquiriesToday: inquiriesToday.state,
         modelCostToday: costMicros.state,
-        siteAvailability: siteStats.state,
+        siteAvailability: 'unmeasured',
       },
       queueReadStates: {
         kyb: kybQueue.state,
