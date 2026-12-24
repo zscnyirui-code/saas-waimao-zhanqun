@@ -83,6 +83,30 @@ describe('content, campaign and search writes need page.edit', () => {
     await tdb?.close()
   })
 
+  it('older inbox actions on this route refuse a viewer and leave rows unchanged', async () => {
+    expect(await post(marketing, who.owner, { action: 'create_interaction', senderDisplayName: 'Buyer', bodyText: 'What is the MOQ?' })).toBeLessThan(400)
+    expect(await post(marketing, who.owner, { action: 'create_rule', ruleName: 'Price', keywordPattern: 'price' })).toBeLessThan(400)
+    const interactionId = await one('SELECT id FROM social_interaction')
+    const ruleId = await one('SELECT id FROM social_interaction_rule')
+    const inbox = async () => [
+      await sql('SELECT status, ai_reply_draft FROM social_interaction'),
+      await sql('SELECT rule_name, enabled FROM social_interaction_rule'),
+      await sql('SELECT id FROM inquiry'),
+    ]
+    const before = await inbox()
+    const refused: Record<string, string>[] = [
+      { action: 'approve_reply', interactionId, replyDraft: 'viewer text' },
+      { action: 'create_rule', ruleName: 'Viewer rule', keywordPattern: 'moq' },
+      { action: 'toggle_rule', ruleId, enabled: 'false' },
+      { action: 'capture_article_lead', articleId: interactionId, buyerEmail: 'viewer@example.test' },
+    ]
+    for (const fields of refused) {
+      expect([fields.action, await post(marketing, who.viewer, fields)]).toEqual([fields.action, 403])
+    }
+    expect(await inbox()).toEqual(before)
+    expect(await post(marketing, who.sales, { action: 'approve_reply', interactionId, replyDraft: 'Sales reply.' })).toBeLessThan(400)
+  })
+
   it('editors can write; sales and viewers cannot; another workspace cannot touch these rows', async () => {
     expect(await post(marketing, who.editor, article('Editor guide'))).toBeLessThan(400)
     expect(await post(marketing, who.editor, campaign('editor-campaign'))).toBeLessThan(400)
