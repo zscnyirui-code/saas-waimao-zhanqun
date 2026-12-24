@@ -178,7 +178,7 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
   return stored ? readLogoImage(stored.body) : null
 }
 
-async function storeLogo(tx: Queryable, session: AdminSession, file: Uint8Array): Promise<string> {
+export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint8Array): Promise<string> {
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
   if (!image) throw new BrandFailure('invalid_logo')
   const bundle = getDefaultStorefrontPublishBundle()

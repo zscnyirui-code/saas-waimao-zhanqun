@@ -26,13 +26,23 @@ function platformConfig(env: Env): PlatformModelConfig | null {
 /** Registered models at the configured address that the configuration lists */
 async function callableModels(db: Db, session: PageSession, config: PlatformModelConfig | null): Promise<CallableModel[]> {
   if (!config) return []
-  const res = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
-    tx.query<{ key: string; model: string; base_url: string }>('SELECT key, model, base_url FROM model_endpoint ORDER BY key'),
-  )
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) => readCallable(tx, config))
+}
+
+type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
+
+async function readCallable(tx: Tx, config: PlatformModelConfig): Promise<CallableModel[]> {
+  const res = await tx.query<{ key: string; model: string; base_url: string }>('SELECT key, model, base_url FROM model_endpoint ORDER BY key')
   return res.rows
     .filter((r) => r.base_url.replace(/\/+$/, '') === config.baseUrl)
     .filter((r) => config.models.some((m) => m.model === r.model))
     .map((r) => ({ endpointKey: r.key, model: r.model }))
+}
+
+/** Keys of the registered models that can be called now */
+export async function callableKeys(tx: Tx, env: Env = process.env): Promise<ReadonlySet<string>> {
+  const config = platformConfig(env)
+  return new Set(config ? (await readCallable(tx, config)).map((m) => m.endpointKey) : [])
 }
 
 /** The routing page's view, offering only models that can be called */

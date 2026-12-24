@@ -73,7 +73,10 @@
       "submittingAction": "Saving…",
       "closeLabel": "Close return sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "unpricedError": "Not issued: the quote needs at least one line item, and every line needs a price. Open it under Desktop Quotes to add them.",
+    "forbiddenError": "Not issued: your role cannot approve quotes. Ask an owner or admin.",
+    "changedError": "Not issued: this quote is no longer a draft or was changed by someone else. Refresh the list."
   },
   "facts": {
     "sectionTitle": "Pending Publish Facts",

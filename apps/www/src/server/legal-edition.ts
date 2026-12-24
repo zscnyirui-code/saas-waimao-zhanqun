@@ -1,4 +1,4 @@
-import type { WwwLegalDocSlug } from '@/components/www-legal-page'
+import type { WwwLegalDocSlug } from '@/lib/legal-docs'
 
 const LEGAL_VERSION_PATTERN = /^[A-Za-z0-9._-]{1,64}$/
 
