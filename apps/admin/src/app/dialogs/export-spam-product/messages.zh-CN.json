@@ -40,7 +40,7 @@
     },
     "recordCountLabel": "预计记录数",
     "piiFieldsLabel": "受保护隐私字段数",
-    "receiptTitle": "数据导出申请已通过验证并登记",
+    "receiptTitle": "导出文件已下载",
     "receiptRefLabel": "导出回执号",
     "receiptScopeLabel": "导出范围",
     "receiptFormatLabel": "文件格式",
@@ -85,7 +85,13 @@
     "rejectedBody": "输入的 6 位验证码格式有误或已失效，未发出任何导出请求，请核对后重新输入。",
     "cancelBtn": "返回修改",
     "verifySubmitBtn": "验证并提交导出",
-    "submittingBtn": "验证提交中..."
+    "submittingBtn": "验证提交中...",
+    "problems": {
+      "notEnrolled": "你的账号尚未开启两步验证。请先在“设置 > 安全”中开启，再重新导出。本次未导出任何数据。",
+      "locked": "验证码错误次数过多，验证已锁定 15 分钟。本次未导出任何数据。",
+      "tooLarge": "该数据集超过直接下载的上限。本次未导出任何数据。",
+      "failed": "导出未完成，没有导出任何数据，请重试。"
+    }
   },
   "spamSection": {
     "badge": "收件箱反垃圾防护",
@@ -156,7 +162,14 @@
     "cancelBtn": "取消",
     "confirmArchiveBtn": "确认归档垃圾箱",
     "confirmBlockBtn": "确认归档并永久拉黑",
-    "submittingBtn": "正在提交..."
+    "submittingBtn": "正在提交...",
+    "problems": {
+      "domainUnavailable": "暂不支持拉黑整个域名，未做任何更改。请改为拉黑发件邮箱，或仅归档。",
+      "noAddress": "该询盘没有可拉黑的发件邮箱，未做任何更改。",
+      "gone": "你没有修改询盘的权限，未做任何更改。",
+      "failed": "询盘未能更新，请重新加载后再试。",
+      "undoFailed": "无法撤销垃圾标记，请重新加载查看当前状态。"
+    }
   },
   "productSection": {
     "badge": "商品生命周期与新建",

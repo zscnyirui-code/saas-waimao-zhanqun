@@ -73,7 +73,8 @@
       "DISPOSABLE_DOMAIN": "一次性临时邮箱域名",
       "HONEYPOT_TRIGGERED": "触发隐藏蜜罐字段",
       "LINK_FLOOD": "正文包含密集外链推广",
-      "SUSPICIOUS_CONTENT": "疑似批量营销或诱导文本"
+      "SUSPICIOUS_CONTENT": "疑似批量营销或诱导文本",
+      "MARKED_BY_MEMBER": "由团队成员标记为垃圾询盘"
     },
     "spamDialog": {
       "title": "确认将该隔离询盘标记为垃圾？",
@@ -88,7 +89,8 @@
       "cancelBtn": "取消并保留",
       "confirmBtn": "确认标记垃圾",
       "submittingBtn": "提交中…"
-    }
+    },
+    "mutationGone": "该询盘已不在隔离箱中，或你已无权访问。请重新加载列表。"
   },
   "rules": {
     "sectionTitle": "地区 / 品类自动分配规则与优先级",

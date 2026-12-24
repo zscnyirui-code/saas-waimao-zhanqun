@@ -40,7 +40,7 @@
     },
     "recordCountLabel": "Estimated Records",
     "piiFieldsLabel": "Protected PII Fields",
-    "receiptTitle": "Data export request verified and queued",
+    "receiptTitle": "Export downloaded",
     "receiptRefLabel": "Export Receipt",
     "receiptScopeLabel": "Dataset Scope",
     "receiptFormatLabel": "File Format",
@@ -85,7 +85,13 @@
     "rejectedBody": "The 6-digit verification code is invalid or expired. Zero export requests were sent; please check and try again.",
     "cancelBtn": "Back",
     "verifySubmitBtn": "Verify & Submit Export",
-    "submittingBtn": "Verifying..."
+    "submittingBtn": "Verifying...",
+    "problems": {
+      "notEnrolled": "Two-step verification is not turned on for your account. Turn it on under Settings > Security, then export again. Nothing was exported.",
+      "locked": "Too many wrong codes. Verification is locked for 15 minutes. Nothing was exported.",
+      "tooLarge": "This dataset is larger than a direct download allows. Nothing was exported.",
+      "failed": "The export could not be completed. Nothing was exported; please try again."
+    }
   },
   "spamSection": {
     "badge": "Inbox Anti-Spam Shield",
@@ -156,7 +162,14 @@
     "cancelBtn": "Cancel",
     "confirmArchiveBtn": "Archive to Spam Only",
     "confirmBlockBtn": "Archive & Permanently Block",
-    "submittingBtn": "Submitting..."
+    "submittingBtn": "Submitting...",
+    "problems": {
+      "domainUnavailable": "Blocking a whole domain is not available yet. Nothing was changed. Choose to block the sender address or only archive.",
+      "noAddress": "This inquiry has no sender address that can be blocked. Nothing was changed.",
+      "gone": "You are not allowed to change inquiries. Nothing was changed.",
+      "failed": "The inquiry could not be updated. Please reload and try again.",
+      "undoFailed": "The spam mark could not be undone. Reload to see the current state."
+    }
   },
   "productSection": {
     "badge": "Product Creation & Lifecycle",

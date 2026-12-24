@@ -73,7 +73,8 @@
       "DISPOSABLE_DOMAIN": "Disposable temporary email domain",
       "HONEYPOT_TRIGGERED": "Hidden honeypot field triggered",
       "LINK_FLOOD": "Excessive promotional external links",
-      "SUSPICIOUS_CONTENT": "Suspected bulk solicitation pattern"
+      "SUSPICIOUS_CONTENT": "Suspected bulk solicitation pattern",
+      "MARKED_BY_MEMBER": "Marked as spam by a team member"
     },
     "spamDialog": {
       "title": "Confirm this quarantined inquiry as spam?",
@@ -88,7 +89,8 @@
       "cancelBtn": "Cancel & Keep",
       "confirmBtn": "Confirm Spam",
       "submittingBtn": "Submitting..."
-    }
+    },
+    "mutationGone": "This inquiry is no longer in the quarantine box, or you no longer have access to it. Reload the list."
   },
   "rules": {
     "sectionTitle": "Region & Category Auto-Assignment Rules",

@@ -226,7 +226,15 @@
     "quoteCreated": "Created linked quote draft {quoteRef}. Opening Quote Workbench.",
     "deliveryRetryQueued": "Submitted channel delivery retry request.",
     "pendingCleared": "Marked pending commercial terms verified. You may now save or approve sending.",
-    "actionError": "Unable to complete action right now. Check your connection and retry."
+    "actionError": "Unable to complete action right now. Check your connection and retry.",
+    "retryRefused": {
+      "not_failed": "This delivery has not failed, so there is nothing to retry.",
+      "suppressed": "This address is on the do-not-send list, so nothing was queued.",
+      "auto_mail": "Automatic receipts and forwards cannot be resent by hand.",
+      "channel_unsupported": "Only email deliveries can be retried here.",
+      "already_resent": "This delivery was already resent and that copy failed too. Reload and retry the newer entry.",
+      "sending_paused": "Platform sending is paused for this workspace."
+    }
   },
   "dialogs": {
     "closeAriaLabel": "Close confirmation dialog",
