@@ -107,6 +107,7 @@ const COPY = {
     faqPassQ: '第三方费用如何对账？',
     faqPassA: '短信、消息推送与社媒发布等外部按次费用独立列账，不混入模型用量，支持随时导出核对。',
     drawerBudgetTitle: '设置月度预算上限',
+    drawerBudgetSettingsCta: '打开预算设置',
     drawerBudgetDesc: '到达月度预算上限时自动停止非紧急 AI 与第三方调用，并立即发送紧急通知。',
     drawerTopupTitle: '钱包充值',
     drawerTopupDesc: '充值通道需在接入支付机构并完成企业核验后启用，所有充值记录均自动写入流水与可开票清单。',
@@ -199,6 +200,7 @@ const COPY = {
     faqPassQ: 'How are third-party fees itemized?',
     faqPassA: 'SMS, messaging, and social publishing pass-through charges are listed separately from model usage and can be exported anytime.',
     drawerBudgetTitle: 'Monthly Budget Cap',
+    drawerBudgetSettingsCta: 'Open budget settings',
     drawerBudgetDesc: 'When the monthly cap is reached, non-urgent AI and third-party tasks pause automatically and an urgent alert is sent.',
     drawerTopupTitle: 'Top Up Wallet',
     drawerTopupDesc: 'Top-up channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
@@ -752,6 +754,11 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                       {drawer === 'topup' && sandboxTopup ? (
                         <Button asChild className="min-h-11 w-full">
                           <Link href="/wallet/topup">{t.sandboxTopupCta}</Link>
+                        </Button>
+                      ) : null}
+                      {drawer === 'budget' ? (
+                        <Button asChild className="min-h-11 w-full">
+                          <Link href="/wallet/budget-invoice">{t.drawerBudgetSettingsCta}</Link>
                         </Button>
                       ) : null}
                       <Button asChild variant="outline" className="min-h-11 w-full">

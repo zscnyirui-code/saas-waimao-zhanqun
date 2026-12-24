@@ -183,7 +183,7 @@ const enIntegerFormatter = new Intl.NumberFormat('en-US', {
   useGrouping: true,
 })
 
-export function formatBillingCents(cents: number, locale: EnabledAdminLocale = 'zh-CN'): string {
+export function formatBillingCents(cents: number, locale: EnabledAdminLocale = 'zh-CN', currency = 'CNY'): string {
   const safe = toSafeIntCents(cents)
   const negative = safe < 0
   const abs = Math.abs(safe)
@@ -191,7 +191,7 @@ export function formatBillingCents(cents: number, locale: EnabledAdminLocale = '
   const remCents = abs % 100
   const grouped = (locale === 'en' ? enIntegerFormatter : zhIntegerFormatter).format(yuanWhole)
   const signPrefix = negative ? '-' : ''
-  const currencyPrefix = locale === 'en' ? 'CNY ' : '¥ '
+  const currencyPrefix = currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
   return `${currencyPrefix}${signPrefix}${grouped}.${String(remCents).padStart(2, '0')}`
 }
 
@@ -422,11 +422,12 @@ export function buildSampleStatementPlainText(params: {
   readonly period: string
   readonly summary: MonthlyBillingSummary | null
   readonly ledgerConnected: boolean
+  readonly currency?: string
   readonly taxProfile: ValidatedBillingTaxProfile | null
   readonly usageItems: readonly UsageLineItem[]
   readonly adjustments: readonly BillingAdjustmentEntry[]
 }): string {
-  const { locale, period, summary, ledgerConnected, taxProfile, usageItems, adjustments } = params
+  const { locale, period, summary, ledgerConnected, taxProfile, usageItems, adjustments, currency } = params
   const safePeriod = validateBillingPeriod(period) ? period.trim() : DEFAULT_BILLING_PERIODS[0]
   const periodUsage = usageItems.filter((item) => item.period === safePeriod)
   const periodAdjustments = adjustments.filter((adj) => adj.period === safePeriod)
@@ -440,24 +441,24 @@ export function buildSampleStatementPlainText(params: {
       `Billing Entity: ${taxProfile ? taxProfile.legalTitle : 'Not pre-registered'}`,
       `Taxpayer ID: ${taxProfile ? taxProfile.taxId : 'Not pre-registered'}`,
       `Billing Email: ${taxProfile ? taxProfile.billingEmail : 'Not pre-registered'}`,
-      `Model Usage Total: ${ledgerConnected && summary ? formatBillingCents(summary.modelUsageCents, 'en') : 'Not connected'}`,
-      `Pass-Through Fees Total: ${ledgerConnected && summary ? formatBillingCents(summary.passThroughCents, 'en') : 'Not connected'}`,
-      `Adjustments Total: ${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'en') : 'Not connected'}`,
-      `Net Period Total: ${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'en') : 'Not connected'}`,
+      `Model Usage Total: ${ledgerConnected && summary ? formatBillingCents(summary.modelUsageCents, 'en', currency) : 'Not connected'}`,
+      `Pass-Through Fees Total: ${ledgerConnected && summary ? formatBillingCents(summary.passThroughCents, 'en', currency) : 'Not connected'}`,
+      `Adjustments Total: ${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'en', currency) : 'Not connected'}`,
+      `Net Period Total: ${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'en', currency) : 'Not connected'}`,
     ]
     if (periodUsage.length > 0) {
       lines.push('--- Metered & Pass-Through Items ---')
       for (const item of periodUsage) {
         const tokenPart = item.tokensCount !== null ? ` (${formatIntegerCount(item.tokensCount, 'en')} tokens)` : ''
         lines.push(
-          `[${item.shortId}] ${item.occurredAt} | ${item.modelOrChannel}${tokenPart} | ${item.taskShortRef} | ${formatBillingCents(item.amountCents, 'en')}`,
+          `[${item.shortId}] ${item.occurredAt} | ${item.modelOrChannel}${tokenPart} | ${item.taskShortRef} | ${formatBillingCents(item.amountCents, 'en', currency)}`,
         )
       }
     }
     if (periodAdjustments.length > 0) {
       lines.push('--- Read-Only Adjustment Entries ---')
       for (const adj of periodAdjustments) {
-        lines.push(`[${adj.shortId}] ${adj.recordedAt} | ${adj.reason} | ${formatBillingCents(adj.deltaCents, 'en')}`)
+        lines.push(`[${adj.shortId}] ${adj.recordedAt} | ${adj.reason} | ${formatBillingCents(adj.deltaCents, 'en', currency)}`)
       }
     }
     lines.push('Disclaimer: Sample statement for reference only. Not valid for tax deduction or statutory accounting.')
@@ -472,24 +473,24 @@ export function buildSampleStatementPlainText(params: {
     `开票抬头：${taxProfile ? taxProfile.legalTitle : '尚未预登记'}`,
     `纳税人识别号：${taxProfile ? taxProfile.taxId : '尚未预登记'}`,
     `接收邮箱：${taxProfile ? taxProfile.billingEmail : '尚未预登记'}`,
-    `当期模型按量合计：${ledgerConnected && summary ? formatBillingCents(summary.modelUsageCents, 'zh-CN') : '数据源未接入'}`,
-    `当期第三方按次费用：${ledgerConnected && summary ? formatBillingCents(summary.passThroughCents, 'zh-CN') : '数据源未接入'}`,
-    `当期调整冲抵合计：${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'zh-CN') : '数据源未接入'}`,
-    `当期应结净额：${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'zh-CN') : '数据源未接入'}`,
+    `当期模型按量合计：${ledgerConnected && summary ? formatBillingCents(summary.modelUsageCents, 'zh-CN', currency) : '数据源未接入'}`,
+    `当期第三方按次费用：${ledgerConnected && summary ? formatBillingCents(summary.passThroughCents, 'zh-CN', currency) : '数据源未接入'}`,
+    `当期调整冲抵合计：${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'zh-CN', currency) : '数据源未接入'}`,
+    `当期应结净额：${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'zh-CN', currency) : '数据源未接入'}`,
   ]
   if (periodUsage.length > 0) {
     lines.push('--- 按量与按次费用核对明细 ---')
     for (const item of periodUsage) {
       const tokenPart = item.tokensCount !== null ? `（${formatIntegerCount(item.tokensCount, 'zh-CN')} tokens）` : ''
       lines.push(
-        `[${item.shortId}] ${item.occurredAt} | ${item.modelOrChannel}${tokenPart} | ${item.taskShortRef} | ${formatBillingCents(item.amountCents, 'zh-CN')}`,
+        `[${item.shortId}] ${item.occurredAt} | ${item.modelOrChannel}${tokenPart} | ${item.taskShortRef} | ${formatBillingCents(item.amountCents, 'zh-CN', currency)}`,
       )
     }
   }
   if (periodAdjustments.length > 0) {
     lines.push('--- 只读账务调整分录 ---')
     for (const adj of periodAdjustments) {
-      lines.push(`[${adj.shortId}] ${adj.recordedAt} | ${adj.reason} | ${formatBillingCents(adj.deltaCents, 'zh-CN')}`)
+      lines.push(`[${adj.shortId}] ${adj.recordedAt} | ${adj.reason} | ${formatBillingCents(adj.deltaCents, 'zh-CN', currency)}`)
     }
   }
   lines.push('声明：样票仅供核对，不可作税务凭证，亦不替代税务机关监制发票。')
