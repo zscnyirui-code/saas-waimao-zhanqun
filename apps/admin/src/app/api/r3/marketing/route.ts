@@ -39,6 +39,7 @@ import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
+const PAGE_EDIT_ACTIONS = new Set(['create_article', 'repurpose_article_to_posts', 'create_campaign', 'create_campaign_landing', 'update_campaign_status'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ALLOWED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
 const ALLOWED_INTERACTION_KINDS = ['COMMENT', 'DIRECT_MESSAGE', 'MENTION'] as const
@@ -1520,8 +1521,19 @@ export async function POST(request: Request): Promise<Response> {
       errorResp = { status: 400, body: { code: 'unknown_marketing_action' } }
     }
   }
+  // Articles and campaigns are site content: only members who may edit pages change them.
+  const runAsEditor = async (tx: Tx): Promise<void> => {
+    if (PAGE_EDIT_ACTIONS.has(action)) {
+      const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+      if (res.rows[0]?.allowed !== true) {
+        errorResp = { status: 403, body: { code: action === 'update_campaign_status' ? 'forbidden_campaign_role' : 'forbidden' } }
+        return
+      }
+    }
+    await run(tx)
+  }
   try {
-    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, run)
+    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, runAsEditor)
   } catch (e) {
     if (e instanceof AppError) return respondError(e.status, { code: e.code, message: e.message })
     // 同事正开着这个页面的编辑锁
