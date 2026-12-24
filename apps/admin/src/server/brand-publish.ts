@@ -5,7 +5,17 @@ import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { writeCompiledReleaseToStaticRoot } from '@platform/renderer/release-writer'
 import type { PageData } from '@platform/sitespec'
-import { asMember, assertMemberCan, BrandFailure, type BrandRecord, brandSiteHost, loadBrand, readAssetImage, TONE_PRESETS } from '@/server/brand-store'
+import {
+  asMember,
+  assertMemberCan,
+  BrandFailure,
+  type BrandRecord,
+  type BrandTone,
+  brandSiteHost,
+  loadBrand,
+  readAssetImage,
+  TONE_PRESETS,
+} from '@/server/brand-store'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import {
@@ -22,6 +32,8 @@ function requireBundle() {
   if (!bundle?.staticRootDir) throw new BrandFailure('storage_unavailable')
   return { ...bundle, staticRootDir: bundle.staticRootDir }
 }
+
+type Lang = keyof (typeof TONE_PRESETS)[BrandTone]
 
 /** The pages of the main site's live release: what visitors see now, never unpublished drafts. */
 async function loadLivePages(db: Db, session: AdminSession) {
@@ -45,7 +57,7 @@ async function loadLivePages(db: Db, session: AdminSession) {
     if (!pageId || !isSiteLocale(entry.locale) || !entry.document) continue
     docs.set(pageId, { ...docs.get(pageId), [entry.locale]: entry.document })
   }
-  return { siteId: row.site_id, locale: row.spec.locale === 'en' ? ('en' as const) : ('zh-CN' as const), docs }
+  return { siteId: row.site_id, locale: isSiteLocale(row.spec.locale) ? row.spec.locale : ('en' as const), docs }
 }
 
 const onColour = (hex: string): string => {
@@ -60,10 +72,12 @@ function applyBrand(
   sha256: string,
 ): AssembledMerchantSitePayload {
   const { settings } = assembled.siteSpec
-  const perLocale = (pick: (lang: 'en' | 'zh') => string) =>
-    Object.fromEntries(assembled.locales.map((loc) => [loc, pick(loc === 'zh-CN' ? 'zh' : 'en')])) as Partial<Record<SiteLocale, string>>
-  const words = (lang: 'en' | 'zh') => TONE_PRESETS[brand.tone][lang]
-  const tagline = (lang: 'en' | 'zh') => brand.tagline || words(lang).tagline
+  const perLocale = (pick: (lang: Lang) => string) =>
+    Object.fromEntries(
+      assembled.locales.map((loc) => [loc, pick(({ 'zh-CN': 'zh', 'zh-TW': 'zhTw', ar: 'ar' } as Partial<Record<SiteLocale, Lang>>)[loc] ?? 'en')]),
+    ) as Partial<Record<SiteLocale, string>>
+  const words = (lang: Lang) => TONE_PRESETS[brand.tone][lang]
+  const tagline = (lang: Lang) => brand.tagline || words(lang).tagline
 
   const logoPath = `assets/brand/logo.${sha256}.${logo.ext}`
   const height = Math.min(48, logo.height)

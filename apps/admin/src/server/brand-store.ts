@@ -9,22 +9,30 @@ export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as
 export type BrandTone = (typeof BRAND_TONES)[number]
 
 /** The tone picks these words on the brand site. They are invitations only: no product claims. */
-export const TONE_PRESETS: Readonly<Record<BrandTone, Readonly<Record<'en' | 'zh', { label: string; button: string; tagline: string }>>>> = {
+export const TONE_PRESETS: Readonly<Record<BrandTone, Readonly<Record<'en' | 'zh' | 'zhTw' | 'ar', { label: string; button: string; tagline: string }>>>> = {
   TECHNICAL: {
     en: { label: 'Technical', button: 'Request Specifications', tagline: 'Send us your specifications for a precise quotation.' },
     zh: { label: '技术型', button: '索取技术参数', tagline: '发来您的规格要求，我们据此精确报价。' },
+    zhTw: { label: '技術型', button: '索取技術參數', tagline: '傳來您的規格要求，我們據此精確報價。' },
+    ar: { label: 'تقني', button: 'اطلب المواصفات', tagline: 'أرسل إلينا مواصفاتك لنقدم لك عرض سعر دقيقًا.' },
   },
   INDUSTRIAL: {
     en: { label: 'Industrial', button: 'Request a Quote', tagline: 'Send us your volume requirements.' },
     zh: { label: '工业风', button: '索取报价', tagline: '欢迎发来您的批量采购需求。' },
+    zhTw: { label: '工業風', button: '索取報價', tagline: '歡迎傳來您的大量採購需求。' },
+    ar: { label: 'صناعي', button: 'اطلب عرض سعر', tagline: 'أرسل إلينا الكميات التي تحتاج إليها.' },
   },
   PREMIUM: {
     en: { label: 'Premium', button: 'Arrange a Consultation', tagline: 'Discuss your requirements with us in detail.' },
     zh: { label: '高端', button: '预约咨询', tagline: '期待与您细谈项目需求。' },
+    zhTw: { label: '高端', button: '預約諮詢', tagline: '期待與您細談專案需求。' },
+    ar: { label: 'راقٍ', button: 'احجز استشارة', tagline: 'ناقش معنا متطلباتك بالتفصيل.' },
   },
   FRIENDLY: {
     en: { label: 'Friendly', button: "Let's Talk", tagline: 'Tell us what you need. We are happy to help.' },
     zh: { label: '亲和', button: '聊聊需求', tagline: '告诉我们您想要什么，我们乐意帮忙。' },
+    zhTw: { label: '親和', button: '聊聊需求', tagline: '告訴我們您想要什麼，我們樂意幫忙。' },
+    ar: { label: 'ودود', button: 'لنتحدث', tagline: 'أخبرنا بما تحتاج إليه، ويسعدنا أن نساعدك.' },
   },
 }
 
