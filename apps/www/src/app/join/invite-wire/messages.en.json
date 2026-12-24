@@ -1,6 +1,6 @@
 {
   "metaTitle": "Invite Code Verification & Account Handoff · Trade Station Console",
-  "metaDescription": "Verify your merchant onboarding invite code online with human verification and continue securely to workspace signup via a one-time handoff token.",
+  "metaDescription": "Verify your invite code online, then continue to the merchant sign-up page.",
   "shell": {
     "brandName": "Trade Station Console",
     "skipToContent": "Skip to main content",
@@ -26,7 +26,8 @@
     "tokenTitle": "Single-use token handoff",
     "tokenBody": "The handoff link carries only a short-lived one-time token and allowlisted campaign attribution—never your raw invite code or internal UUIDs.",
     "privacyTitle": "Data minimization by default",
-    "privacyBody": "Only invite redemption status and human verification are checked here, with zero personal profile fields or browser storage writes."
+    "privacyBody": "Only invite redemption status and human verification are checked here, with zero personal profile fields or browser storage writes.",
+    "privacyBodyNoCheck": "This step only checks the invite code. It collects no extra personal data and writes nothing to browser storage."
   },
   "form": {
     "heading": "Real-time invite verification",

@@ -108,7 +108,7 @@ export function WwwStatusPage({
             <span className={`inline-flex rounded-[var(--radius-pill)] px-3 py-0.5 text-xs font-medium ${bannerClass}`}>{bannerText}</span>
           </div>
           <h1 className="mt-2 max-w-4xl text-balance text-3xl font-bold leading-[1.25] text-ink md:text-4xl">{copy.title}</h1>
-          <p className="mt-4 max-w-3xl text-pretty text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
+          <p className="mt-4 max-w-3xl text-pretty text-sm leading-6 text-ink-muted md:text-base">{liveStatus ? copy.subtitleLive : copy.subtitle}</p>
         </div>
       </section>
 

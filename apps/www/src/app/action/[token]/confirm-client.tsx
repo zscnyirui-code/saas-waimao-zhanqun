@@ -221,7 +221,8 @@ export function ActionConfirmClient({
           </div>
         </div>
 
-        <div className="mt-6 rounded-[var(--radius-control)] border border-line bg-canvas p-4 sm:p-5">
+        {/* A link that fails verification carries no known action, so no action summary is shown for it */}
+        <div hidden={state === 'expired' && !actionKind} className="mt-6 rounded-[var(--radius-control)] border border-line bg-canvas p-4 sm:p-5">
           <h2 className="text-sm font-bold text-ink">{copy.summaryHeading}</h2>
           <dl className="mt-3 divide-y divide-line text-sm">
             <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
