@@ -31,17 +31,20 @@ export async function fetchStoredTerms(): Promise<StoredTerms | null> {
   return { moq: find('moq'), lead_time_days: find('lead_time_days') }
 }
 
-/** Adds a draft fact for each entered value that differs from the stored one. */
+/** Adds a draft fact for each entered value that differs from the stored one. An empty field removes nothing: it is reported as kept. */
 export async function saveTermFacts(
   terms: readonly { readonly key: keyof StoredTerms; readonly n: number | null; readonly unit: string }[],
-): Promise<{ ok: true; hasDraft: boolean } | { ok: false; status: number }> {
-  const entered = terms.filter((term) => term.n !== null)
-  if (entered.length === 0) return { ok: true, hasDraft: false }
+): Promise<{ ok: true; hasDraft: boolean; kept: readonly (keyof StoredTerms)[] } | { ok: false; status: number }> {
   const stored = await fetchStoredTerms()
   if (!stored) return { ok: false, status: 503 }
   let hasDraft = false
-  for (const { key, n, unit } of entered) {
+  const kept: (keyof StoredTerms)[] = []
+  for (const { key, n, unit } of terms) {
     const current = stored[key]
+    if (n === null) {
+      if (current) kept.push(key)
+      continue
+    }
     if (current && current.n === n && current.unit === unit) {
       hasDraft ||= current.draft
       continue
@@ -55,5 +58,5 @@ export async function saveTermFacts(
     if (!res?.ok) return { ok: false, status: res?.status ?? 503 }
     hasDraft = true
   }
-  return { ok: true, hasDraft }
+  return { ok: true, hasDraft, kept }
 }

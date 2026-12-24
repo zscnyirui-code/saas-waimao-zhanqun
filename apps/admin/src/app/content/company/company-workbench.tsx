@@ -534,7 +534,7 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
         ])
         if (!mountedRef.current) return
         setTradeSaveState(
-          facts.ok ? { status: 'saved', incotermsSynced, draftFacts: facts.hasDraft } : { status: 'failed', errorKind: classifyCompanyHttpError(facts.status) },
+          facts.ok ? { status: 'saved', incotermsSynced, draftFacts: facts.hasDraft, keptTerms: facts.kept } : { status: 'failed', errorKind: classifyCompanyHttpError(facts.status) },
         )
         return
       }

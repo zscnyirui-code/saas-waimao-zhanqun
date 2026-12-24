@@ -24,7 +24,7 @@ export type TradeTermsLoadState =
 export type TradeTermsSaveFeedbackState =
   | { readonly status: 'idle' }
   | { readonly status: 'saving' }
-  | { readonly status: 'saved'; readonly incotermsSynced: boolean; readonly draftFacts?: boolean }
+  | { readonly status: 'saved'; readonly incotermsSynced: boolean; readonly draftFacts?: boolean; readonly keptTerms?: readonly ('moq' | 'lead_time_days')[] }
   | { readonly status: 'conflict' }
   | { readonly status: 'failed'; readonly errorKind: CompanyHttpErrorKind }
 
@@ -211,6 +211,9 @@ export function TradeTermsSection({
                 : saveState.incotermsSynced
                   ? copy.tradeTerms.savedStatus
                   : copy.tradeTerms.savedPaymentOnlyStatus}
+              {saveState.keptTerms?.map((key) => (
+                <p key={key}>{copy.tradeTerms.keptTerm[key]}</p>
+              ))}
             </div>
           ) : null}
 

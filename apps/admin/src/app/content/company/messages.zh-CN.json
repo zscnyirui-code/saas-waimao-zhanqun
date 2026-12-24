@@ -133,6 +133,7 @@
       "custom_duplicate": "该收款方式已在列表中，无需重复添加。",
       "custom_limit": "收款方式总数已达 32 项上限。"
     },
+    "keptTerm": { "moq": "起订量留空：已保存的起订量仍保留，未清除。", "lead_time_days": "交期留空：已保存的交期仍保留，未清除。" },
     "savedDraftFactsStatus": "付款方式与贸易术语已保存。起订量与交期已存为待确认事实，请在事实台账中确认后才会对外使用。",
     "savedDraftFactsNoIncotermsStatus": "付款方式已保存，贸易术语未保存。起订量与交期已存为待确认事实，请在事实台账中确认后才会对外使用。"
   },
