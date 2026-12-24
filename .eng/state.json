@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0cd96ca3f845b280bae8298907f27884636fae140016f4c4447cb1fb873d2547",
+  "head": "5314634ff6b2cd98bdd74fc7c170f0b0264e43a77744c93fb9184c9f1e6454b7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12368,
+  "seq": 12370,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79413,6 +79413,28 @@
       "status": "ready",
       "title": "Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke",
       "updated_at": "2026-12-23T21:34:00.319Z"
+    },
+    "TRACK1-TRACK6-WHOLE-ITEMS": {
+      "accept": "The new tests of the PR pass and an independent retest on the deployed site confirms each listed item",
+      "attempts": 0,
+      "created_at": "2026-12-24T01:48:28.343Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK1-TRACK6-WHOLE-ITEMS",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Built for independent retest; no item is marked as passed here. Items that need an outside account or a decision are listed in the PR as still failing.",
+          "ts": "2026-12-24T01:48:28.902Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies",
+      "updated_at": "2026-12-24T01:48:28.902Z"
     },
     "TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING": {
       "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget",
