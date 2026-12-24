@@ -120,16 +120,24 @@
   "l04": {
     "badge": "步骤 2 · 资料导入与免费版面解析",
     "title": "上传产品目录、证书或填写旧网站地址",
-    "desc": "支持 PDF、Excel、Word、JPG/PNG（单个文件 ≤ 200MB）。AI 仅抽取候选事实，需您确认后才会出现在网站上。",
+    "desc": "支持 PDF、Excel、Word、JPG/PNG（单个文件 ≤ 7MB）。AI 仅抽取候选事实，需您确认后才会出现在网站上。",
     "dropTitle": "拖拽文件到这里，或点击选择文件",
-    "dropHint": "PDF · Excel · Word · JPG/PNG · 单个文件 ≤ 200MB",
+    "dropHint": "PDF · Excel · Word · JPG/PNG · 单个文件 ≤ 7MB",
     "urlLabel": "或者粘贴旧网站公开网址（可选）",
     "urlHint": "须以 https:// 或 http:// 开头；留空可直接跳过。",
     "urlPlaceholder": "https://example.com",
     "urlError": "请输入以 https:// 或 http:// 开头的合法网址，或留空继续。",
     "queueTitle": "待解析文件队列",
     "queueEmpty": "尚未选择本地文件；上传后在此显示待解析状态（绝不预填虚构文件）。",
-    "queuePending": "待解析"
+    "queuePending": "待解析",
+    "fileStored": "已保存 · 待解析",
+    "fileErrors": {
+      "tooLarge": "未保存：文件超过 7 MB。",
+      "rejected": "未保存：不支持该文件类型，或文件为空、已损坏。"
+    },
+    "urlSave": "保存网站地址",
+    "urlUnsaved": "尚未保存。",
+    "urlStored": "网站地址已保存。"
   },
   "l12": {
     "badge": "步骤 3 · 手机连拍进件与事实确认",
@@ -178,12 +186,14 @@
     "pendingLabel": "待启动",
     "doneLabel": "已就绪",
     "checklist": {
-      "structure": "站点结构：首页、产品中心、工厂、关于、联系",
-      "products": "产品页槽位与已确认事实引用映射",
-      "locales": "多语言切换与对应语种占位检查",
-      "seo": "SEO 标题、描述与结构化数据规则",
-      "compliance": "隐私政策与 Cookie 合规横幅组件"
-    }
+      "structure": "站点结构：首页、公司介绍、联系我们",
+      "products": "公司信息只引用已确认事实",
+      "locales": "每种站点语言各有一份页面草稿",
+      "seo": "SEO 标题与默认描述",
+      "compliance": "隐私政策与条款页面"
+    },
+    "storedStatus": "已用内置模板保存草稿页面（未经 AI 改写）：首页、公司介绍、联系我们、隐私政策、条款。",
+    "failedStatus": "草稿未生成。"
   },
   "l11": {
     "badge": "步骤 6 · 首次发布与后续引导任务中心",
@@ -191,12 +201,42 @@
     "t0Notice": "当前为 T0 阶段：平台子域仅供预览，页面自动标注 noindex。达到 T1 企业验证后可绑定自有域名；在线收款需经支付机构审核达 T2。",
     "tasksTitle": "发布后六项引导任务",
     "tasks": {
-      "kyb": { "title": "1. 完成企业验证（T1）", "desc": "企业验证与在线收款资格分开；不保证搜索引擎收录。", "tag": "必做", "href": "/settings" },
-      "domain": { "title": "2. 绑定自有域名", "desc": "当前 T0；先查看 DNS 条件，不会改动原有邮箱 MX 记录。", "tag": "待办", "href": "/site/domains" },
-      "social": { "title": "3. 连接社媒账号", "desc": "先核对 T1 资格、渠道与授权范围；不会未经确认自动发布。", "tag": "待办", "href": "/marketing" },
-      "payment": { "title": "4. 连接在线收款（T2）", "desc": "支付机构审核通过后才开放在线收款链接。", "tag": "待办", "href": "/wallet" },
-      "products": { "title": "5. 补充更多产品资料", "desc": "参数与证书均需可追溯来源，先存草稿后发布。", "tag": "待办", "href": "/products" },
-      "team": { "title": "6. 邀请同事协作", "desc": "按角色分配权限；邀请不会自动授予所有者权限。", "tag": "待办", "href": "/settings" }
+      "kyb": {
+        "title": "1. 完成企业验证（T1）",
+        "desc": "企业验证与在线收款资格分开；不保证搜索引擎收录。",
+        "tag": "必做",
+        "href": "/settings"
+      },
+      "domain": {
+        "title": "2. 绑定自有域名",
+        "desc": "当前 T0；先查看 DNS 条件，不会改动原有邮箱 MX 记录。",
+        "tag": "待办",
+        "href": "/site/domains"
+      },
+      "social": {
+        "title": "3. 连接社媒账号",
+        "desc": "先核对 T1 资格、渠道与授权范围；不会未经确认自动发布。",
+        "tag": "待办",
+        "href": "/marketing"
+      },
+      "payment": {
+        "title": "4. 连接在线收款（T2）",
+        "desc": "支付机构审核通过后才开放在线收款链接。",
+        "tag": "待办",
+        "href": "/wallet"
+      },
+      "products": {
+        "title": "5. 补充更多产品资料",
+        "desc": "参数与证书均需可追溯来源，先存草稿后发布。",
+        "tag": "待办",
+        "href": "/products"
+      },
+      "team": {
+        "title": "6. 邀请同事协作",
+        "desc": "按角色分配权限；邀请不会自动授予所有者权限。",
+        "tag": "待办",
+        "href": "/settings"
+      }
     },
     "notifyOptional": "可选：开启手机端新询盘通知提醒（送达与回复时间不作保证）"
   },
@@ -216,5 +256,12 @@
     "syncReleasesAction": "按需读取服务端站点版本记录",
     "releasesStatusPrefix": "服务端发布版本数：",
     "releasesError": "暂时无法读取服务端站点发布记录，请稍后重试。"
+  },
+  "saving": "正在保存…",
+  "saveErrors": {
+    "login": "登录已过期，请重新登录后重试。",
+    "forbidden": "你没有执行此操作的权限。",
+    "rejected": "服务器拒绝了本次请求。",
+    "failed": "暂时无法保存，请重试。"
   }
 }

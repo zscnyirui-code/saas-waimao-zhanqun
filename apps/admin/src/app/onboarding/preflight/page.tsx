@@ -6,7 +6,9 @@ import { LEGAL_RECONSENT_COOKIE } from '@/app/legal-hold/legal-hold-model'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -26,13 +28,23 @@ async function enforcePreflightSession(): Promise<AdminSession> {
   }
 }
 
+/** Agreements stored for the workspace (signup, re-signing). A read failure counts as not accepted. */
+async function hasStoredLegalAcceptance(session: AdminSession): Promise<boolean> {
+  try {
+    const gate = await evaluateTenantLegalPublishGate(await getDb(), session)
+    return gate.allowed && gate.hasConfiguredVersions
+  } catch {
+    return false
+  }
+}
+
 export default async function OnboardingPreflightPage() {
   const session = await enforcePreflightSession()
   const [rawLocale, unprovisionedDemo, cookieStore] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session), cookies()])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const legalConsentStamp = cookieStore.get(LEGAL_RECONSENT_COOKIE)?.value ?? null
-  const legalConsentActive = hasValidLegalConsentStamp(legalConsentStamp)
+  const legalConsentActive = hasValidLegalConsentStamp(legalConsentStamp) || (await hasStoredLegalAcceptance(session))
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>

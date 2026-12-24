@@ -56,7 +56,15 @@ function parseDirectoryPage(raw: unknown, after: string | null) {
   return result
 }
 
-export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly locale: 'en' | 'zh-CN'; readonly onContinue: () => void }) {
+export function OnboardingIndustryConfirm({
+  locale,
+  onContinue,
+  onSaved,
+}: {
+  readonly locale: 'en' | 'zh-CN'
+  readonly onContinue: () => void
+  readonly onSaved?: (industryCode: string) => void
+}) {
   const copy = (locale === 'en' ? en : zhCN).l09
   const t = copy.confirm
   const step1Session = useOnboardingStep1Session()
@@ -284,6 +292,7 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
       }
 
       step1Session?.setSession(verified)
+      onSaved?.(targetIndustryCode)
 
       if (latestSelectionRef.current.industryCode !== targetIndustryCode || latestSelectionRef.current.businessType !== targetBusinessType) {
         setConfirmState({ phase: 'dirty' })

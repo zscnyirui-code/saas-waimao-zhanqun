@@ -13,6 +13,7 @@ import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
+import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
 
 type StepKey = 'industry' | 'upload' | 'capture' | 'theme' | 'generate' | 'launch'
 type IndustryKey = 'lighting' | 'appliances'
@@ -21,8 +22,54 @@ type ThemeKey = 'technical' | 'architectural' | 'catalog'
 
 const STEP_ORDER: readonly StepKey[] = ['industry', 'upload', 'capture', 'theme', 'generate', 'launch']
 const URL_RE = /^https?:\/\/[^\s/$.?#].[^\s]*$/i
+// long subroute labels wrap instead of overflowing a 390 px screen
+const SUBROUTE_BUTTON = 'h-auto min-h-11 max-w-full whitespace-normal py-2 text-center'
+// mirrors MAX_SOURCE_BYTES in server/onboarding-sources
+const MAX_FILE_BYTES = 7 * 1024 * 1024
 
-export function OnboardingWizard({ locale, directory, progress }: { locale: string; directory?: ReactNode; progress?: ReactNode }) {
+type SaveState = 'saving' | 'stored' | 'failed'
+type SaveFailure = 'login' | 'forbidden' | 'rejected' | 'failed'
+type QueuedFile = { id: string; name: string; state: SaveState; failure?: SaveFailure | 'tooLarge' }
+
+/** POSTs one request and says how it failed, or null when the server accepted it. */
+async function save(path: string, body: unknown): Promise<SaveFailure | null> {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (res.status === 201) return null
+    if (res.status === 401) return 'login'
+    if (res.status === 403) return 'forbidden'
+    return res.status === 400 || res.status === 422 ? 'rejected' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+async function toBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 32_768) binary += String.fromCharCode(...bytes.subarray(i, i + 32_768))
+  return btoa(binary)
+}
+
+export function OnboardingWizard({
+  locale,
+  directory,
+  progress,
+  savedIndustry,
+  savedFiles,
+}: {
+  locale: string
+  directory?: ReactNode
+  progress?: ReactNode
+  savedIndustry?: string | null
+  savedFiles?: ReadonlyArray<{ id: string; name: string }>
+}) {
   const copy = locale === 'en' ? en : zhCN
   const uiLanguage: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const [stepIndex, setStepIndex] = useState(0)
@@ -59,8 +106,10 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
   const [localeError, setLocaleError] = useState<string | null>(null)
 
   // L04 state
-  const [queuedFiles, setQueuedFiles] = useState<Array<{ id: string; name: string }>>([])
+  const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>(() => (savedFiles ?? []).map((f) => ({ ...f, state: 'stored' })))
+  const nextFileId = useRef(0)
   const [sourceUrl, setSourceUrl] = useState('')
+  const [urlSave, setUrlSave] = useState<{ state: SaveState; failure?: SaveFailure } | null>(null)
   const [urlError, setUrlError] = useState<string | null>(null)
 
   // L12 state
@@ -73,7 +122,9 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
   const [selectedTheme, setSelectedTheme] = useState<ThemeKey>('technical')
 
   // L05 state
-  const [draftGenerated, setDraftGenerated] = useState(false)
+  const [industryCode, setIndustryCode] = useState(savedIndustry ?? null)
+  const [draft, setDraft] = useState<{ state: SaveState; failure?: SaveFailure } | null>(null)
+  const draftGenerated = draft?.state === 'stored'
 
   // L11 state
   const [notifyMobile, setNotifyMobile] = useState(false)
@@ -132,6 +183,61 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
       setLiveReleasesCount(null)
       setLiveReleasesError(copy.liveSync.releasesError)
     }
+  }
+
+  async function uploadFiles(files: FileList) {
+    const queued = Array.from(files).map((file) => {
+      nextFileId.current += 1
+      return { file, id: `file-${nextFileId.current}` }
+    })
+    setQueuedFiles((prev) => [...prev, ...queued.map(({ file, id }) => ({ id, name: file.name, state: 'saving' as const }))])
+    const settle = (id: string, failure: QueuedFile['failure'] | null) =>
+      setQueuedFiles((prev) => prev.map((f) => (f.id === id ? { ...f, state: failure ? 'failed' : 'stored', failure: failure ?? undefined } : f)))
+    for (const { file, id } of queued) {
+      if (file.size > MAX_FILE_BYTES) {
+        settle(id, 'tooLarge')
+        continue
+      }
+      try {
+        settle(
+          id,
+          await save('/api/onboarding/sources', {
+            kind: 'file',
+            fileName: file.name,
+            fileSizeBytes: file.size,
+            mimeType: file.type || 'application/octet-stream',
+            contentBase64: await toBase64(file),
+          }),
+        )
+      } catch {
+        settle(id, 'failed')
+      }
+    }
+  }
+
+  async function saveSourceUrl() {
+    const url = sourceUrl.trim()
+    if (!URL_RE.test(url)) {
+      setUrlError(copy.l04.urlError)
+      setFocusRequest({ field: 'url' })
+      return
+    }
+    setUrlSave({ state: 'saving' })
+    const failure = await save('/api/onboarding/sources', { kind: 'website_url', url })
+    setUrlSave(failure ? { state: 'failed', failure } : { state: 'stored' })
+  }
+
+  async function startDraft() {
+    setDraft({ state: 'saving' })
+    const profile = resolveStyleSchemeProfiles(industryCode).find((p) => p.themeSlug === selectedTheme)
+    if (!profile) return setDraft({ state: 'failed', failure: 'failed' })
+    const failure = await save('/api/onboarding/generate', {
+      scheme: profile.scheme,
+      theme: profile.themeSlug,
+      builtinThemeId: profile.builtinThemeId,
+      locale: uiLanguage,
+    })
+    setDraft(failure ? { state: 'failed', failure } : { state: 'stored' })
   }
 
   function toggleItem(list: string[], value: string): string[] {
@@ -349,7 +455,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               </label>
             </div>
 
-            <OnboardingIndustryConfirm locale={uiLanguage} onContinue={handleNext} />
+            <OnboardingIndustryConfirm locale={uiLanguage} onContinue={handleNext} onSaved={setIndustryCode} />
             <OnboardingMarketsConfirm locale={uiLanguage} onContinue={handleNext} />
           </section>
         ) : null}
@@ -374,12 +480,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               accept=".pdf,.xlsx,.xls,.csv,.docx,.jpg,.jpeg,.png"
               multiple
               state={queuedFiles.length > 0 ? 'done' : 'default'}
-              onFilesSelected={(files) => {
-                setQueuedFiles((prev) => {
-                  const start = prev.length
-                  return [...prev, ...Array.from(files).map((f, offset) => ({ id: `file-${start + offset + 1}-${f.name}`, name: f.name }))]
-                })
-              }}
+              onFilesSelected={(files) => void uploadFiles(files)}
             />
 
             <div className="space-y-1.5">
@@ -398,6 +499,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                 value={sourceUrl}
                 onChange={(e) => {
                   setSourceUrl(e.target.value)
+                  setUrlSave(null)
                   if (urlError) setUrlError(null)
                 }}
                 onBlur={() => {
@@ -413,6 +515,28 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                   {urlError}
                 </p>
               ) : null}
+              {sourceUrl.trim() ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    data-onboarding-action="save-source-url"
+                    className="min-h-11"
+                    disabled={urlSave?.state === 'saving' || urlSave?.state === 'stored'}
+                    onClick={() => void saveSourceUrl()}
+                  >
+                    {copy.l04.urlSave}
+                  </Button>
+                  <span data-onboarding-url-state={urlSave?.state ?? 'unsaved'} role="status" className="text-xs text-ink-muted">
+                    {urlSave?.state === 'saving' ? copy.saving : urlSave?.state === 'stored' ? copy.l04.urlStored : urlSave ? '' : copy.l04.urlUnsaved}
+                  </span>
+                  {urlSave?.failure ? (
+                    <span role="alert" className="text-xs text-danger">
+                      {copy.saveErrors[urlSave.failure]}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             <div className="space-y-2 border-t border-line pt-4">
@@ -422,15 +546,27 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               ) : (
                 <ul className="divide-y divide-line rounded-[var(--radius-control)] border border-line">
                   {queuedFiles.map((file) => (
-                    <li key={file.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
-                      <span className="min-w-0 truncate text-ink">{file.name}</span>
-                      <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-muted">{copy.l04.queuePending}</span>
+                    <li
+                      key={file.id}
+                      data-onboarding-file-state={file.state}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 text-sm"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-ink">{file.name}</span>
+                      {file.failure ? (
+                        <span role="alert" className="w-full text-xs text-danger">
+                          {file.failure === 'tooLarge' || file.failure === 'rejected' ? copy.l04.fileErrors[file.failure] : copy.saveErrors[file.failure]}
+                        </span>
+                      ) : (
+                        <span role="status" className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-muted">
+                          {file.state === 'saving' ? copy.saving : copy.l04.fileStored}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
               <div className="pt-2">
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                   <Link href="/onboarding/resume-import" data-onboarding-subroute="resume-import" className="min-h-11">
                     {copy.subroutes.resumeImport}
                   </Link>
@@ -523,7 +659,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
 
             <div className="space-y-3 border-t border-line pt-4">
               <div className="flex flex-wrap items-center gap-2">
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                   <Link href="/onboarding/fact-review" data-onboarding-subroute="fact-review" className="min-h-11">
                     {copy.subroutes.factReview}
                   </Link>
@@ -571,12 +707,12 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                 <span className="text-sm font-semibold text-ink">{copy.l10.costEstimatedValue}</span>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                   <Link href="/onboarding/plan-estimate" data-onboarding-subroute="plan-estimate" className="min-h-11">
                     {copy.subroutes.planEstimate}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                   <Link href="/onboarding/first-fund" data-onboarding-subroute="first-fund" className="min-h-11">
                     {copy.subroutes.firstFund}
                   </Link>
@@ -596,7 +732,10 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
                       type="button"
                       data-onboarding-theme={key}
                       aria-pressed={active}
-                      onClick={() => setSelectedTheme(key)}
+                      onClick={() => {
+                        setSelectedTheme(key)
+                        if (key !== selectedTheme) setDraft((prev) => (prev?.state === 'saving' ? prev : null))
+                      }}
                       className="ui-interactive flex min-h-11 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-left hover:bg-surface-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
                     >
                       <span className="text-sm font-semibold text-ink">{theme.name}</span>
@@ -637,10 +776,16 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
             </ul>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" data-onboarding-action="start-draft" className="min-h-11" onClick={() => setDraftGenerated(true)}>
+              <Button
+                type="button"
+                data-onboarding-action="start-draft"
+                className="min-h-11"
+                disabled={draft?.state === 'saving'}
+                onClick={() => void startDraft()}
+              >
                 {copy.l05.startButton}
               </Button>
-              <Button asChild variant="outline" className="min-h-11">
+              <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                 <Link href="/onboarding/style-preview" data-onboarding-subroute="style-preview" className="min-h-11">
                   {copy.subroutes.stylePreview}
                 </Link>
@@ -656,9 +801,20 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
               </Button>
             </div>
 
-            {draftGenerated ? (
-              <p data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs text-ok">
-                {copy.l05.readyStatus}
+            {draft ? (
+              <p
+                data-onboarding-status="draft-ready"
+                data-onboarding-draft-state={draft.state}
+                role="status"
+                className={`rounded-[var(--radius-control)] px-3.5 py-2.5 text-xs ${
+                  draft.state === 'stored' ? 'bg-ok-soft text-ok' : draft.state === 'failed' ? 'bg-danger-soft text-danger' : 'bg-surface-muted text-ink-muted'
+                }`}
+              >
+                {draft.state === 'saving'
+                  ? copy.saving
+                  : draft.failure
+                    ? `${copy.l05.failedStatus} ${copy.saveErrors[draft.failure]}`
+                    : `${copy.l05.storedStatus} ${copy.l05.readyStatus}`}
               </p>
             ) : null}
             {liveReleasesError ? (
@@ -687,7 +843,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
             <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.l11.t0Notice}</p>
 
             <div>
-              <Button asChild variant="outline" className="min-h-11">
+              <Button asChild variant="outline" className={SUBROUTE_BUTTON}>
                 <Link href="/onboarding/preflight" data-onboarding-subroute="preflight" className="min-h-11">
                   {copy.subroutes.preflight}
                 </Link>

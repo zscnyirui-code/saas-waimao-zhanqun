@@ -75,7 +75,13 @@ export async function confirmOnboardingIndustry(tx: Tx, input: IndustrySelection
       progress.industry_pack_version === tenant.industry_pack_version
     )
       return false
-    throw new AppError('conflict', '行业绑定已存在，请重新读取向导')
+    // 自助注册给每个租户固定了默认包（迁移 1067），不是商户的选择：向导未绑定且仍在起点时允许首次确认覆盖。
+    const signupDefault =
+      progress.initial &&
+      progress.industry_pack === null &&
+      progress.industry_pack_version === null &&
+      (await tx.query("SELECT 1 FROM audit_log WHERE tenant_id = app_tenant_id() AND action = 'tenant.self_signup.provisioned' LIMIT 1")).rows.length > 0
+    if (!signupDefault) throw new AppError('conflict', '行业绑定已存在，请重新读取向导')
   }
   if (!progress.initial) throw new AppError('conflict', '向导已变更，请重新读取')
 

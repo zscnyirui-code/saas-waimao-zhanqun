@@ -120,16 +120,24 @@
   "l04": {
     "badge": "Step 2 · Source Upload & Free Layout Parsing",
     "title": "Upload Catalogs, Certificates, or Enter Existing Site URL",
-    "desc": "Supports PDF, Excel, Word, JPG/PNG (up to 200 MB per file). AI extracts candidate facts only; nothing publishes until confirmed.",
+    "desc": "Supports PDF, Excel, Word, JPG/PNG (up to 7 MB per file). AI extracts candidate facts only; nothing publishes until confirmed.",
     "dropTitle": "Drop files here or click to choose",
-    "dropHint": "PDF · Excel · Word · JPG/PNG · Max 200 MB each",
+    "dropHint": "PDF · Excel · Word · JPG/PNG · Max 7 MB each",
     "urlLabel": "Or paste existing public website URL (optional)",
     "urlHint": "Must start with https:// or http://; leave blank to skip.",
     "urlPlaceholder": "https://example.com",
     "urlError": "Enter a valid https:// or http:// URL, or leave blank to continue.",
     "queueTitle": "Files Queued for Parsing",
     "queueEmpty": "No local files selected yet. Added files appear here as pending without fabricated demo entries.",
-    "queuePending": "Pending parse"
+    "queuePending": "Pending parse",
+    "fileStored": "Saved · Pending parse",
+    "fileErrors": {
+      "tooLarge": "Not saved: the file is larger than 7 MB.",
+      "rejected": "Not saved: this file type is not supported, or the file is empty or damaged."
+    },
+    "urlSave": "Save website address",
+    "urlUnsaved": "Not saved yet.",
+    "urlStored": "Website address saved."
   },
   "l12": {
     "badge": "Step 3 · Mobile Workshop Capture & Fact Review",
@@ -178,12 +186,14 @@
     "pendingLabel": "Pending",
     "doneLabel": "Ready",
     "checklist": {
-      "structure": "Site structure: Home, Products, Factory, About, Contact",
-      "products": "Product page slots bound to confirmed fact records",
-      "locales": "Multi-locale switching and localized template slots",
-      "seo": "SEO titles, descriptions, and structured data rules",
-      "compliance": "Privacy policy and cookie consent banner"
-    }
+      "structure": "Site structure: Home, Company, Contact",
+      "products": "Company section shows confirmed facts only",
+      "locales": "A page draft for each site language",
+      "seo": "SEO titles and default descriptions",
+      "compliance": "Privacy policy and terms pages"
+    },
+    "storedStatus": "Draft pages saved from the built-in template (no AI rewriting): Home, Company, Contact, Privacy, Terms.",
+    "failedStatus": "The draft was not generated."
   },
   "l11": {
     "badge": "Step 6 · First Publish & Post-Launch Checklist",
@@ -221,7 +231,12 @@
         "tag": "Todo",
         "href": "/products"
       },
-      "team": { "title": "6. Invite Teammates", "desc": "Assign scoped roles; invites never auto-grant owner privileges.", "tag": "Todo", "href": "/settings" }
+      "team": {
+        "title": "6. Invite Teammates",
+        "desc": "Assign scoped roles; invites never auto-grant owner privileges.",
+        "tag": "Todo",
+        "href": "/settings"
+      }
     },
     "notifyOptional": "Optional: Receive new inquiry notifications on mobile (delivery times not guaranteed)"
   },
@@ -241,5 +256,12 @@
     "syncReleasesAction": "Refresh Live Site Releases",
     "releasesStatusPrefix": "Recorded site releases:",
     "releasesError": "Could not load live site releases from server right now."
+  },
+  "saving": "Saving…",
+  "saveErrors": {
+    "login": "Your session expired. Sign in again and retry.",
+    "forbidden": "You do not have permission to do this.",
+    "rejected": "The server rejected the request.",
+    "failed": "Could not save right now. Please try again."
   }
 }
