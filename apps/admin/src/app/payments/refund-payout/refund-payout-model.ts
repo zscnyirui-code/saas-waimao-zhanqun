@@ -49,6 +49,8 @@ export type ReconcileValidationErrorCode =
   | 'AMOUNT_MISMATCH'
   | 'FINAL_CONFIRM_REQUIRED'
   | 'SUBMIT_FAILED'
+  | 'DETAILS_REJECTED'
+  | 'SERIAL_RECORDED'
 
 export type UpdateAccountValidationErrorCode = 'BANK_NAME_REQUIRED' | 'HOLDER_REQUIRED' | 'LAST4_INVALID' | 'ACK_REQUIRED'
 
@@ -72,6 +74,8 @@ export interface RefundablePaymentItemInput {
   readonly currency: string
   readonly paidMinor: bigint | number | string
   readonly refundedMinor?: bigint | number | string
+  /** Part of refundedMinor that is recorded here and not yet sent to the provider */
+  readonly pendingRefundMinor?: bigint | number | string
   readonly status: PaymentCollectionStatus
   readonly settledAtIso: string
 }
@@ -88,6 +92,7 @@ export interface NormalizedRefundablePaymentItem {
   readonly paidMinor: bigint
   readonly refundedMinor: bigint
   readonly refundableMinor: bigint
+  readonly pendingRefundMinor: bigint
   readonly status: PaymentCollectionStatus
   readonly settledAtDisplay: string
 }
@@ -100,6 +105,8 @@ export interface OfflineBankSlipItemInput {
   readonly payerBankName: string
   readonly expectedCurrency: string
   readonly expectedAmountMinor: bigint | number | string
+  /** What the payment request still waits for; more than the slip amount means the slip is short */
+  readonly amountDueMinor?: bigint | number | string
   readonly uploadedSlipSerial?: string
   readonly voucherFileName: string
   readonly submittedAtIso: string
@@ -115,6 +122,7 @@ export interface NormalizedOfflineBankSlipItem {
   readonly payerBankName: string
   readonly expectedCurrency: string
   readonly expectedAmountMinor: bigint
+  readonly amountDueMinor: bigint
   readonly uploadedSlipSerial: string
   readonly voucherFileName: string
   readonly submittedAtDisplay: string
@@ -173,6 +181,7 @@ export interface PaymentRefundPayoutSnapshotInput {
   readonly payments?: readonly RefundablePaymentItemInput[]
   readonly bankSlips?: readonly OfflineBankSlipItemInput[]
   readonly payoutAccounts?: readonly PayoutAccountItemInput[]
+  readonly notOffered?: readonly string[]
 }
 
 export interface DerivedChannelAndSandboxStatus {
@@ -192,6 +201,8 @@ export interface NormalizedPaymentRefundPayoutSnapshot {
   readonly payments: readonly NormalizedRefundablePaymentItem[]
   readonly bankSlips: readonly NormalizedOfflineBankSlipItem[]
   readonly payoutAccounts: readonly NormalizedPayoutAccountItem[]
+  readonly accountChangeOffered: boolean
+  readonly payoutRequestOffered: boolean
 }
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'])
@@ -389,6 +400,7 @@ export function normalizeRefundablePaymentItem(input: RefundablePaymentItemInput
     paidMinor,
     refundedMinor,
     refundableMinor,
+    pendingRefundMinor: clampBigIntUpper(toMinorBigInt(input.pendingRefundMinor), refundedMinor),
     status: refundableMinor === 0n && paidMinor > 0n && refundedMinor === paidMinor ? 'REFUNDED' : input.status,
     settledAtDisplay: formatUtcDisplay(input.settledAtIso),
   }
@@ -465,6 +477,7 @@ export function applyRefundToPaymentItem(item: NormalizedRefundablePaymentItem, 
     ...item,
     refundedMinor: nextRefunded,
     refundableMinor: nextRefundable,
+    pendingRefundMinor: item.pendingRefundMinor + delta,
     status: nextStatus,
   }
 }
@@ -480,6 +493,7 @@ export function normalizeOfflineBankSlipItem(input: OfflineBankSlipItemInput): N
     payerBankName: redactRawUuids(input.payerBankName.trim() || '-'),
     expectedCurrency,
     expectedAmountMinor: toMinorBigInt(input.expectedAmountMinor),
+    amountDueMinor: toMinorBigInt(input.amountDueMinor),
     uploadedSlipSerial: redactRawUuids((input.uploadedSlipSerial ?? '').trim()),
     voucherFileName: redactRawUuids(input.voucherFileName.trim() || 'bank-slip.pdf'),
     submittedAtDisplay: formatUtcDisplay(input.submittedAtIso),
@@ -787,6 +801,8 @@ export function normalizePaymentRefundPayoutSnapshot(input?: PaymentRefundPayout
     payments: (input?.payments ?? []).map(normalizeRefundablePaymentItem),
     bankSlips: (input?.bankSlips ?? []).map(normalizeOfflineBankSlipItem),
     payoutAccounts: (input?.payoutAccounts ?? []).map(normalizePayoutAccountItem),
+    accountChangeOffered: !input?.notOffered?.includes('PAYOUT_ACCOUNT_CHANGE'),
+    payoutRequestOffered: !input?.notOffered?.includes('PAYOUT_REQUEST'),
   }
 }
 

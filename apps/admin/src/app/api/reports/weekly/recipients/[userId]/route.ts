@@ -17,7 +17,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ user
     const url = publicUrl(request)
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     const { userId } = await context.params
-    if (userId.length !== 36 || !uuid.test(userId) || url.searchParams.size || request.body !== null) return failure('invalid_input')
+    // The server hands every DELETE a body stream, so only its content tells whether a body was sent.
+    if (userId.length !== 36 || !uuid.test(userId) || url.searchParams.size || (await request.text())) return failure('invalid_input')
 
     const db = await getDb()
     const authorized = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {

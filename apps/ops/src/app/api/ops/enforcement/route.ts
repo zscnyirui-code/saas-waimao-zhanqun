@@ -1,5 +1,6 @@
 // 运营台合规处置与举报队列快照接口 GET /api/ops/enforcement（直连 tenant / abuse_report / enforcement_action）。
-import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
+import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff, requireOpsJsonMutation } from '@/server/ops-api-http'
+import { mutateOpsEnforcementInDb } from '@/server/ops-enforcement'
 
 export const dynamic = 'force-dynamic'
 
@@ -108,6 +109,17 @@ export async function GET(): Promise<Response> {
     })
 
     return opsJsonOk(payload)
+  } catch (error) {
+    return mapOpsRouteError(error)
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const auth = await requireOpsJsonMutation(request, { reason: '运营台执行合规处置' })
+    if (auth instanceof Response) return auth
+    await mutateOpsEnforcementInDb(auth.db, auth.staff.staffId, auth.body)
+    return opsJsonOk({ ok: true })
   } catch (error) {
     return mapOpsRouteError(error)
   }
