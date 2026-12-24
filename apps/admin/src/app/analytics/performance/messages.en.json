@@ -88,5 +88,22 @@
         "action": "Configure weekly recipients"
       }
     }
+  },
+  "responseTime": {
+    "title": "First response time and win rate",
+    "scope": "Inquiries received in the last 90 days, excluding test and spam. Won means a deal from the inquiry is marked won.",
+    "bucketColumn": "First reply",
+    "inquiriesColumn": "Inquiries",
+    "wonColumn": "Won",
+    "rateColumn": "Win rate",
+    "empty": "No inquiries were received in the last 90 days.",
+    "buckets": {
+      "h1": "Within 1 hour",
+      "h4": "1 to 4 hours",
+      "h24": "4 to 24 hours",
+      "d3": "1 to 3 days",
+      "later": "More than 3 days",
+      "none": "Not replied yet"
+    }
   }
 }
