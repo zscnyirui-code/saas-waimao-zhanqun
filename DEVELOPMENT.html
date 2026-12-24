@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · gemini：F6 内容中心买家站点真实地址与社媒链接修复及 F8 素材包完整追踪链接与自动发布（TRACK4-F6-F8-REAL-FLOW-FIXES）</h3>
+      <p>修复 F6-01/F6-06 默认语种文章在买家站点的 canonical 路径（/resources/&lt;slug&gt; 对齐编译器 localizedRoute，消除 /en/resources/&lt;slug&gt; 404）、按站点已启用语种渲染语言选项、默认预选首条可用依据、在拆解的 LinkedIn/Facebook/X 社媒草稿中写入完整买家站点链接，以及 F8-02 完整买家站点 UTM 链接、创建活动自动尝试发布上线（前置未就绪时诚实保留草稿并提示）与表单错误横幅提示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · gemini：Fix F5-02 product-aware bilingual reply draft &amp; form UX, F5-03 CRM contact/assignee linkage, and F5-05 H6 kill-switch &amp; YouTube DM guard（TRACK4-F5-REAL-FLOW-FIXES）</h3>
+      <p>Linked converted social leads to CRM contact rows and assignee_id for own-inquiry SALES visibility (F5-03), added ACTIVE-product-aware Chinese/English AI reply drafting, UNREAD generate_draft, and HTML form ?error banner vs JSON API content negotiation (F5-02), and enforced H6 tenant/platform automation kill-switches, grant audit_log entries, YouTube DM guard, and RBAC read-only UI controls (F5-05).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot2：Honest unavailable Ops health metrics（TRACK3-OPS-AVAILABILITY-UNKNOWN）</h3>
+      <p>Separate live database counts from unmeasured storefront availability and P0 telemetry; render Unknown rather than invented results, preserve real queue read states.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot2：Staff audit and tenant directory read contracts（TRACK3-OPS-AUDIT-TENANT-READ-CONTRACT）</h3>
+      <p>Staff workbench shares SSR sanitized cursor contract, scans filtered database batches instead of a capped list, enables filters after SSR; tenant route maps q/tier before SQL limit. Candidate only.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Exact wallet usage ledger precision（TRACK2-139-EXACT-MICROS）</h3>
+      <p>Expose and render settled ledger integer micros without cent truncation; retain legacy minor amount fields and verify unchanged tenant-scoped readback.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Canonical pending transfer receipt（TRACK2-138-TRANSFER-RECEIPT-AUTHORITY）</h3>
+      <p>Match TRF ID, submission timestamp, payer, amount and attachment state across POST, replay and SSR. Fail closed on malformed live receipt; distinguish absent object from a stored reference.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot5：Complete merchant CSV export（G6-01-FULL-CSV）</h3>
+      <p>Read full tenant-scoped statement snapshot with stable ordering. New locked regression tests 1001 rows, repeatability and tenant/RBAC isolation.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · gemini:t5g5g6：F8-03 storefront pageview &amp; UTM attribution, G6-03 live SSRF-safe HTTPS webhooks &amp; G5 GSC/Bing CSV+JSON diagnostics（TRACK5-G5-G6-REAL-FLOW-FIXES）</h3>
       <p>Fixed F8-03/D6-02/G5-01 storefront PAGE_VIEW persistence via edge_record_public_pageview RPC and inquiry Referer landing_url/utm extraction; upgraded G6-03 with one-time signing secret reveal, DNS-checked SSRF-safe HTTPS POST webhook dispatch, and real inquiry.created/payment.received/site.published/quote.sent hooks; upgraded G5-01..03 with GSC/Bing header CSV &amp; JSON imports, full URL normalization, /products &amp; NOT_FOUND_404 route support, &amp;locale= editor links, and bilingual zh-CN advice.</p>
     </article>

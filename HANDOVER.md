@@ -132,7 +132,7 @@
 | TENANT-SITE-HTTPS | P0 | Serve tenant sites over HTTPS on one-level platform addresses | apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
-| TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING | P0 | Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence | apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget |
+| TRACK2-138-TRANSFER-RECEIPT-AUTHORITY | P0 | Track 2 #138 authoritative manual transfer receipt and honest attachment state | USD15.43 POST201/replay200, same persisted TRF ID and UTC time; 1543 pending, zero available; UI reload agrees with DB; no fabricated payer or attachment; live isolated A/B verification required. |
 
 ### 恢复指令
 

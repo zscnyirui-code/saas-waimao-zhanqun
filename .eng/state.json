@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "a5c7409cff0e37fad0cb10f483deb4e65607c4110804c84467bdfd43f64158dc",
+  "head": "174380aadb4761076c63e0b1b58764dbd8452ad58f4bfce444f5790665f344a4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12392,
+  "seq": 12406,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -67430,6 +67430,27 @@
       "title": "移除本租户显式登记的周报额外收件人（PR #307 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "G6-01-FULL-CSV": {
+      "accept": "Authenticate as controlled merchant A with 1001 own rows: CSV must contain every row exactly once in deterministic order, exclude B, and deny VIEWER. Independent exact-SHA deployed retest is required.",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:47:41.961Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G6-01-FULL-CSV",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Isolated real-handler regression measured 1000/1001 on baseline; removing the member SQL caps and adding deterministic unique tie-breakers returns all 1001 rows, repeated CSV identical, B isolated, VIEWER 403. No G6-02 change. Candidate only, not a launch PASS.",
+          "ts": "2026-12-24T06:47:42.430Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "G6-01 complete deterministic merchant CSV export",
+      "updated_at": "2026-12-24T06:47:42.430Z"
+    },
     "H1-POLICY-ROUTE-KEY": {
       "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",
       "attempts": 0,
@@ -79480,6 +79501,50 @@
       "title": "Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies",
       "updated_at": "2026-12-24T01:48:28.902Z"
     },
+    "TRACK2-138-TRANSFER-RECEIPT-AUTHORITY": {
+      "accept": "USD15.43 POST201/replay200, same persisted TRF ID and UTC time; 1543 pending, zero available; UI reload agrees with DB; no fabricated payer or attachment; live isolated A/B verification required.",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:47:47.152Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-138-TRANSFER-RECEIPT-AUTHORITY",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Narrow owner-authorized fix from main rebased onto merged #1896 without altering its budget controls; first-fund note decoding shares the canonical payer provenance. POST and server reload use the same persisted receipt; no stored object means NOT_STORED and no fabricated filename, size or MIME; explicitly tagged payer on new records, legacy ambiguous suffix not shown as payer. Exact synthetic PGlite regression and existing wallet tests pass (4 files/12 tests); admin typecheck and secret scan pass. Live owner A/B remain unavailable; no PASS claimed. Do not auto-merge: owner assigned PR-only.",
+          "ts": "2026-12-24T06:47:47.764Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 2 #138 authoritative manual transfer receipt and honest attachment state",
+      "updated_at": "2026-12-24T06:47:47.764Z"
+    },
+    "TRACK2-139-EXACT-MICROS": {
+      "accept": "Return authoritative integer micros for settled charge, after-balance, wallet summary and adjustments; render exact sub-cent values after reload, preserve compatibility minor fields and tenant isolation; live authorized A/B retest on exact deployed SHA required.",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:47:52.269Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-139-EXACT-MICROS",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Owner-authorized narrow PR-only repair: explicit micros fields, BigInt normalization and exact formatting in usage-ledger summary, rows, detail, dispute and adjustments; positive sub-cent balance no longer misclassified as zero. Synthetic PGlite test reproduces 5200-micros debit and 994923-micros persisted balance; 3 local files/19 tests pass including existing ledger API/UI, no real payment or sandbox activation, no PASS claimed. Hold draft from automerge.",
+          "ts": "2026-12-24T06:47:52.658Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 2 #139 preserve exact wallet ledger micros and sub-cent display",
+      "updated_at": "2026-12-24T06:47:52.658Z"
+    },
     "TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING": {
       "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts, adm-onboarding-first-fund.test.ts, and adm-wallet-transfer-budget-ui.test.ts pass; #065 parses live transferId/PENDING_REVIEW/submittedAt payloads; #138 persists slips and monthly budget via /api/wallet/transfers and /api/wallet/budget",
       "attempts": 0,
@@ -79568,6 +79633,48 @@
       "title": "Fix team SSR queries to join real user_account table instead of nonexistent app_user",
       "updated_at": "2026-12-23T19:56:20.484Z"
     },
+    "TRACK3-OPS-AUDIT-TENANT-READ-CONTRACT": {
+      "accept": "Authenticated audit filter after populated SSR, three matching persisted rows beyond 200 newer records with distinct two-plus-one cursor pages; tenant search and tier return matching real row beyond 50 unrelated records. Deploy and independently measure before upgrading delivery gates.",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:47:57.147Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-OPS-AUDIT-TENANT-READ-CONTRACT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Three locked regression tests failed on main then passed with real migrated isolated PGlite, actual handlers and rendered workbench; 21 existing locked tests passed. Exact live deployment/authenticated retest still required; no delivery PASS claimed. Draft held for explicit review.",
+          "ts": "2026-12-24T06:47:57.528Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix Track 3 #16 staff audit and #17 tenant directory read contracts",
+      "updated_at": "2026-12-24T06:47:57.528Z"
+    },
+    "TRACK3-OPS-AVAILABILITY-UNKNOWN": {
+      "accept": "Authenticated deployed Ops home shows real verified data counts, explicit Unknown for unmeasured storefront probes and P0 alert/rule health; no fabricated 100% or healthy zero. Independent live retest required.",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:48:01.985Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK3-OPS-AVAILABILITY-UNKNOWN",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Isolated real migrated database with two sites (zero releases) reproduced 100% (0/2) and green alert claims. Three locked regressions pass after the change, including English and Chinese actual page render. Candidate only; held draft pending review, deployment and live verification.",
+          "ts": "2026-12-24T06:48:02.355Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 3 #14 show unmeasured availability and P0 health honestly",
+      "updated_at": "2026-12-24T06:48:02.355Z"
+    },
     "TRACK3-OPS-DSAR-REAL-TABLE": {
       "accept": "ops-workbench-loader compliance-dsar queue queries data_subject_request ordered by received_at ASC with real PGlite test",
       "attempts": 0,
@@ -79627,6 +79734,54 @@
       "status": "ready",
       "title": "F5 unified social inbox, editable AI reply approval, spam filter & FAQ auto-reply grant",
       "updated_at": "2026-12-24T02:12:28.112Z"
+    },
+    "TRACK4-F5-REAL-FLOW-FIXES": {
+      "accept": "apps/admin/tests/track4-f5-interactions-upgrade.test.ts and tests/track1-track6-real-flows.test.ts pass 100%; F5-01..F5-05 verified end-to-end",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:48:06.881Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "F5-02",
+        "F5-03",
+        "F5-05"
+      ],
+      "id": "TRACK4-F5-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "F5",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms（检索阅读 forms 指南全文：HTML <form> 提交校验失败以 303 重定向至 ?error=<code> 并在页面顶部用 role=\"alert\" 呈现双语可读错误横幅；为只读角色禁用未授权操作按钮并配显式说明文本，杜绝浏览器直接裸露 JSON 报错）。",
+          "ts": "2026-12-24T06:48:07.254Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix F5-02 product-aware bilingual reply draft & form UX, F5-03 CRM contact/assignee linkage, and F5-05 H6 kill-switch & YouTube DM guard",
+      "updated_at": "2026-12-24T06:48:07.254Z"
+    },
+    "TRACK4-F6-F8-REAL-FLOW-FIXES": {
+      "accept": "apps/admin typecheck + build + track4-marketing-dot5, track4-marketing-evidence, t4t5-campaign-export-validation, track1-track6-real-flows, track4-f6-f8-upgrade tests + biome + semgrep pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T06:48:11.763Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK4-F6-F8-REAL-FLOW-FIXES",
+      "kind": "fix",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Consulted modern-web-guidance: forms (accessible aria-labelledby forms, dynamic #f6-locale options from enabled site.locales, pre-checked first evidence checkbox, and HTML form 303 ?error=/notice= alert banners). Aligned F6-01/06 article URLs with compiler.ts localizedRoute (/resources/<slug> for default locale, full https://<hostname> URLs in UI and LinkedIn/Facebook/X social drafts) and F8-02 full storefront UTM links + auto-publish on create_campaign with clean DRAFT fallback.",
+          "ts": "2026-12-24T06:48:12.146Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix F6-01/06 published article storefront URLs & social links and F8-02 full UTM URLs & auto-publish",
+      "updated_at": "2026-12-24T06:48:12.146Z"
     },
     "TRACK4-F6-F8-REAL-FLOWS": {
       "accept": "packages/db invariants + migration-auditor + apps/admin track4-marketing-dot5, track4-marketing-evidence, t4t5-campaign-export-validation, track4-f6-f8-upgrade tests & build pass",
