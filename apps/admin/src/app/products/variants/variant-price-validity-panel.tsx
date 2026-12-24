@@ -19,7 +19,7 @@ import {
   validateIsoCalendarDate,
 } from './variant-price-validity-model'
 
-export type PriceSaveFeedbackState = 'idle' | 'saving' | 'saved_live' | 'saved_sample' | 'degraded' | 'error'
+export type PriceSaveFeedbackState = 'idle' | 'saving' | 'saved_live' | 'saved_sample' | 'degraded' | 'error' | 'forbidden' | 'invalid'
 
 export interface VariantPriceValidityPanelProps {
   readonly contextKey: string
@@ -28,6 +28,7 @@ export interface VariantPriceValidityPanelProps {
   readonly activeVariant: VariantWorkbenchItem | undefined
   readonly priceConfig: VariantPriceConfig
   readonly saveFeedback: PriceSaveFeedbackState
+  readonly canEdit?: boolean
   readonly onSavePriceConfig: (nextConfig: VariantPriceConfig) => Promise<void>
 }
 
@@ -64,6 +65,7 @@ export function VariantPriceValidityPanel({
   activeVariant,
   priceConfig,
   saveFeedback,
+  canEdit = true,
   onSavePriceConfig,
 }: VariantPriceValidityPanelProps) {
   const baseId = useId()
@@ -71,7 +73,7 @@ export function VariantPriceValidityPanel({
 
   const [draftMode, setDraftMode] = useState<PriceConfigMode>(priceConfig.configuredMode)
   const [draftCurrency, setDraftCurrency] = useState<SupportedCurrency>(priceConfig.currency)
-  const [minQtyText, setMinQtyText] = useState<string>(() => String(priceConfig.tiers[0]?.minQty ?? 100))
+  const [minQtyText, setMinQtyText] = useState<string>(() => String(priceConfig.tiers[0]?.minQty ?? 1))
   const [unitPriceText, setUnitPriceText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.tiers[0]?.unitPriceMinor ?? null))
   const [rangeMinText, setRangeMinText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.rangeMinMinor))
   const [rangeMaxText, setRangeMaxText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.rangeMaxMinor))
@@ -92,7 +94,7 @@ export function VariantPriceValidityPanel({
   useEffect(() => {
     setDraftMode(priceConfig.configuredMode)
     setDraftCurrency(priceConfig.currency)
-    setMinQtyText(String(priceConfig.tiers[0]?.minQty ?? 100))
+    setMinQtyText(String(priceConfig.tiers[0]?.minQty ?? 1))
     setUnitPriceText(formatMinorToInputDecimal(priceConfig.tiers[0]?.unitPriceMinor ?? null))
     setRangeMinText(formatMinorToInputDecimal(priceConfig.rangeMinMinor))
     setRangeMaxText(formatMinorToInputDecimal(priceConfig.rangeMaxMinor))
@@ -210,7 +212,11 @@ export function VariantPriceValidityPanel({
         ...priceConfig,
         configuredMode: 'TIERED_PUBLIC',
         currency: draftCurrency,
-        tiers: [{ minQty: parsedMoq, unitPriceMinor: parsedUnitMinor }],
+        // 表单只改第一档；同币种的其余档位原样保留
+        tiers: [
+          { minQty: parsedMoq, unitPriceMinor: parsedUnitMinor },
+          ...(draftCurrency === priceConfig.currency ? priceConfig.tiers.slice(1).filter((tier) => tier.minQty !== parsedMoq) : []),
+        ],
         rangeMinMinor: null,
         rangeMaxMinor: null,
         validUntil: dateCheck.isoDate,
@@ -561,11 +567,29 @@ export function VariantPriceValidityPanel({
             </div>
           ) : null}
 
+          {draftMode === 'TIERED_PUBLIC' && priceConfig.tiers.length > 1 ? (
+            <p data-extra-price-tiers="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {copy.pricing.form.extraTiers}{' '}
+              <span className="font-mono tabular-nums">
+                {priceConfig.tiers
+                  .slice(1)
+                  .map((tier) => `${tier.minQty}+ ${priceConfig.currency} ${formatMinorToInputDecimal(tier.unitPriceMinor)}`)
+                  .join(' · ')}
+              </span>
+            </p>
+          ) : null}
+
+          {canEdit ? null : (
+            <p data-price-readonly="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {copy.pricing.form.feedback.readOnly}
+            </p>
+          )}
+
           <div className="pt-1">
             <Button
               type="submit"
               variant="default"
-              disabled={saveFeedback === 'saving'}
+              disabled={!canEdit || saveFeedback === 'saving'}
               className="ui-press-primary min-h-11 w-full whitespace-normal sm:w-auto"
             >
               {saveFeedback === 'saving' ? copy.pricing.form.submitting : copy.pricing.form.submitSave}
@@ -588,13 +612,17 @@ export function VariantPriceValidityPanel({
             >
               {saveFeedback === 'saved_live' ? copy.pricing.form.feedback.savedLive : copy.pricing.form.feedback.savedSample}
             </div>
-          ) : saveFeedback === 'error' ? (
+          ) : saveFeedback === 'error' || saveFeedback === 'forbidden' || saveFeedback === 'invalid' ? (
             <div
               role="alert"
               data-price-save-status="error"
               className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-xs text-danger [overflow-wrap:anywhere]"
             >
-              {copy.pricing.form.feedback.saveFailed}
+              {saveFeedback === 'forbidden'
+                ? copy.pricing.form.feedback.readOnly
+                : saveFeedback === 'invalid'
+                  ? copy.pricing.form.feedback.invalid
+                  : copy.pricing.form.feedback.saveFailed}
             </div>
           ) : null}
         </form>

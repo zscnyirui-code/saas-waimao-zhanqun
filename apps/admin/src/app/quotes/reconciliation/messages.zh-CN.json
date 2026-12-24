@@ -120,6 +120,7 @@
     "voucherSerialLabel": "银行水单流水号",
     "voucherSerialPlaceholder": "例如 SLIP-20261216-8801",
     "voucherSerialHint": "支持 4–64 位字母、数字、连字符或斜杠。",
+    "typedConfirmsFull": "手工输入流水号并确认，即表示已收到全额 {amount}。",
     "noteLabel": "财务核销备注（选填）",
     "notePlaceholder": "记录合同尾款批次、手续费差额说明等备查信息",
     "cancelBtn": "取消",
@@ -131,6 +132,8 @@
       "ALREADY_MATCHED": "该流水已完成水单核销，无需重复提交。",
       "VOUCHER_FILE_REQUIRED": "请填写关联的水单凭证文件名。",
       "VOUCHER_SERIAL_INVALID": "请输入 4–64 位合法银行水单流水号（字母、数字、-、_ 或 /）。",
+      "PARTIAL_SLIP": "该水单只覆盖部分金额，收款单未标记为已到账，未做任何改动。",
+      "SERIAL_RECORDED": "该流水号已登记过。如果它属于一张待核销的已上传水单，请在列表中选择那张水单，不要手工输入。",
       "SUBMIT_FAILED": "水单核销提交失败，当前输入已保留，请稍后重试。"
     }
   },
@@ -149,6 +152,7 @@
     "fillMaxBtn": "填入全部可退余额",
     "reasonFieldLabel": "退款原因分类",
     "reasons": {
+      "OTHER": "其他原因",
       "ORDER_CANCELLED": "买家协商取消订单",
       "SHORT_SHIPMENT": "分批出货短装差额退回",
       "QUALITY_CONCESSION": "质量检验折让退款",
