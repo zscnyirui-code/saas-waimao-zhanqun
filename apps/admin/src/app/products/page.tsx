@@ -36,6 +36,7 @@ export default async function ProductsPage() {
           attributeEntry={{ source: 'products', label: (locale === 'en' ? attributeEn : attributeZh).add }}
           showBreadcrumb={false}
           liveEnabled={true}
+          loadStoredCopy={true}
           initialSnapshot={initialSnapshot}
         />
         <section data-pack-preview-section="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

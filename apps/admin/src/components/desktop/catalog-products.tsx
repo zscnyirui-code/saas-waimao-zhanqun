@@ -220,6 +220,10 @@ const LIVE_PRODUCT_COPY = {
     savingAction: '正在保存…',
     savedNotice: '产品资料已写入服务端数据库。',
     errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
+    titleRequiredNotice: '请先填写英文标题，再保存文案。尚未提交任何内容。',
+    copyLoadFailedNotice: '未能读取已保存的英文文案，请关闭后重新打开编辑。',
+    copyConflictNotice: '打开编辑后英文文案已被他人修改，你的文案未保存；其他产品资料已保存。请重新打开编辑查看最新内容。',
+    statusNotRestoredNotice: '保存未完成，且未能恢复原上架状态：该产品当前为草稿，请重新设置状态。',
     confirmedSpecsLabel: '已确认有效参数',
     specSummaryHeading: '已确认产品规格摘要',
     specProductField: '产品名称',
@@ -255,6 +259,11 @@ const LIVE_PRODUCT_COPY = {
     savingAction: 'Saving…',
     savedNotice: 'Product and copy saved to PostgreSQL.',
     errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
+    titleRequiredNotice: 'Enter an English title before saving the copy. Nothing was sent.',
+    copyLoadFailedNotice: 'Could not load the stored English copy. Close and edit the product again.',
+    copyConflictNotice:
+      'Someone else changed the English copy after you opened it, so your copy was not saved; other product details were. Edit the product again to see the latest text.',
+    statusNotRestoredNotice: 'Could not save, and the listing status could not be restored: this product is now a draft. Set the status again.',
     confirmedSpecsLabel: 'Confirmed valid specs',
     specSummaryHeading: 'Confirmed Product Specification Summary',
     specProductField: 'Product',
@@ -309,6 +318,14 @@ function buildConfirmedProductSpecSummary(product: MerchantProductRowView, local
   return lines.join('\n')
 }
 
+interface StoredCopy {
+  readonly locale: 'en'
+  readonly title: string
+  readonly description: string | null
+  readonly sellingPoints: readonly string[]
+  readonly applications: readonly string[]
+}
+
 interface SpecShareFeedback {
   readonly status: 'copied' | 'copy_failed' | 'blocked'
   readonly message: string
@@ -322,6 +339,7 @@ export function ProductsCatalogWorkbench({
   showBreadcrumb = true,
   liveEnabled = false,
   initialSnapshot = null,
+  loadStoredCopy = false,
 }: {
   locale: string
   attributeEntry?: { source: 'products' | 'catalog'; label: string }
@@ -329,6 +347,8 @@ export function ProductsCatalogWorkbench({
   showBreadcrumb?: boolean
   liveEnabled?: boolean
   initialSnapshot?: MerchantProductsSnapshotView | null
+  /** 打开编辑时读取已保存的英文文案（真实页面开启） */
+  loadStoredCopy?: boolean
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -350,6 +370,10 @@ export function ProductsCatalogWorkbench({
   const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
+  // 打开编辑时读到的文案，是保存时的比较基线；null 表示尚无文案（或未读取）
+  const [copyBaseline, setCopyBaseline] = useState<StoredCopy | null>(null)
+  const [copyLoading, setCopyLoading] = useState(false)
+  const copyRequestRef = useRef(0)
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [specShareFeedback, setSpecShareFeedback] = useState<SpecShareFeedback | null>(null)
@@ -438,6 +462,9 @@ export function ProductsCatalogWorkbench({
       setFormStatus('DRAFT')
       setFormCopyTitleEn('')
       setFormCopyDescEn('')
+      setCopyBaseline(null)
+      setCopyLoading(false)
+      copyRequestRef.current += 1
       setLiveFeedback(null)
       resetDrawerPanels()
     }
@@ -453,9 +480,30 @@ export function ProductsCatalogWorkbench({
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
     setFormCopyTitleEn('')
     setFormCopyDescEn('')
+    setCopyBaseline(null)
     setLiveFeedback(null)
     resetDrawerPanels()
     detailFocus.openFrom(event)
+    if (liveEnabled && loadStoredCopy) void handleLoadCopy(row.id)
+  }
+
+  async function handleLoadCopy(productId: string) {
+    copyRequestRef.current += 1
+    const request = copyRequestRef.current
+    setCopyLoading(true)
+    try {
+      const res = await fetch(`/api/merchant/products/${productId}/copy/en`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) throw new Error('copy read failed')
+      const { copy: stored } = (await res.json()) as { copy: StoredCopy | null }
+      if (request !== copyRequestRef.current) return
+      setCopyBaseline(stored)
+      setFormCopyTitleEn(stored?.title ?? '')
+      setFormCopyDescEn(stored?.description ?? '')
+    } catch {
+      if (request === copyRequestRef.current) setLiveFeedback({ kind: 'err', text: lt.copyLoadFailedNotice })
+    } finally {
+      if (request === copyRequestRef.current) setCopyLoading(false)
+    }
   }
 
   async function handleShareConfirmedSpecs() {
@@ -526,19 +574,64 @@ export function ProductsCatalogWorkbench({
     }
   }
 
+  function applySavedRow(savedRow: MerchantProductRowView) {
+    setEditingId(savedRow.id)
+    setSnapshot((prev) => {
+      const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
+      const exists = base.products.some((x) => x.id === savedRow.id)
+      return {
+        ...base,
+        products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
+      }
+    })
+  }
+
+  async function patchProduct(productId: string, body: Record<string, unknown>): Promise<MerchantProductRowView | null> {
+    const res = await fetch(`/api/merchant/products/${productId}/basic`, {
+      method: 'PATCH',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) return null
+    const { product } = (await res.json()) as { product: MerchantProductRowView }
+    applySavedRow(product)
+    return product
+  }
+
   async function handleSaveLiveProduct() {
-    if (!liveEnabled || liveBusy) return
+    if (!liveEnabled || liveBusy || copyLoading) return
     const trimmedName = formNameZh.trim()
     const trimmedSlug = formSlug.trim()
     if (!trimmedName || !trimmedSlug) {
       setLiveFeedback({ kind: 'err', text: lt.errorNotice })
       return
     }
+    // 文案没有改动就不写；改动了就必须有标题
+    const copyChanged = formCopyTitleEn !== (copyBaseline?.title ?? '') || formCopyDescEn !== (copyBaseline?.description ?? '')
+    if (copyChanged && !formCopyTitleEn.trim()) {
+      setLiveFeedback({ kind: 'err', text: lt.titleRequiredNotice })
+      return
+    }
+    const nextCopy: StoredCopy | null = copyChanged
+      ? {
+          locale: 'en',
+          title: formCopyTitleEn === copyBaseline?.title ? copyBaseline.title : formCopyTitleEn.trim(),
+          description: formCopyDescEn === copyBaseline?.description ? copyBaseline.description : formCopyDescEn.trim() || null,
+          sellingPoints: copyBaseline?.sellingPoints ?? [],
+          applications: copyBaseline?.applications ?? [],
+        }
+      : null
+    const fields = { nameZh: trimmedName, slug: trimmedSlug, sku: formSku.trim() || null, modelNo: formModelNo.trim() || null }
 
     setLiveBusy(true)
     setLiveFeedback(null)
+    let targetId = editingId
+    // 文案只能在草稿状态保存：记住原状态，任何一步失败都恢复
+    let restoreStatus: string | null = null
+    let errorText: string = lt.errorNotice
     try {
-      let targetId = editingId
       let latestRow: MerchantProductRowView | null = null
 
       if (!targetId) {
@@ -547,95 +640,57 @@ export function ProductsCatalogWorkbench({
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameZh: trimmedName,
-            slug: trimmedSlug,
-            sku: formSku.trim() || null,
-            modelNo: formModelNo.trim() || null,
-            status: 'DRAFT',
-            priceDisplay: 'INQUIRY',
-          }),
+          body: JSON.stringify({ ...fields, status: 'DRAFT', priceDisplay: 'INQUIRY' }),
         })
-        if (!createRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
-          return
-        }
+        if (!createRes.ok) return
         const created = (await createRes.json()) as { product: MerchantProductRowView }
         targetId = created.product.id
         latestRow = created.product
+        applySavedRow(created.product)
+      } else if (nextCopy) {
+        const previous = activeEditingProduct?.status ?? null
+        if (!(await patchProduct(targetId, { ...fields, status: 'DRAFT' }))) return
+        if (previous !== 'DRAFT') restoreStatus = previous
       }
 
-      // 若填写了英文文案，确保在 DRAFT 状态保存文案后再切换目标上架状态
-      if (formCopyTitleEn.trim() && targetId) {
-        if (editingId && formStatus !== 'DRAFT') {
-          await fetch(`/api/merchant/products/${targetId}/basic`, {
-            method: 'PATCH',
-            mode: 'same-origin',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'DRAFT' }),
-          })
-        }
+      if (nextCopy) {
         const copyRes = await fetch(`/api/merchant/products/${targetId}/copy/en`, {
           method: 'PUT',
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            expected: null,
-            next: {
-              locale: 'en',
-              title: formCopyTitleEn.trim(),
-              description: formCopyDescEn.trim() || null,
-              sellingPoints: [],
-              applications: [],
-            },
-          }),
+          body: JSON.stringify({ expected: copyBaseline, next: nextCopy }),
         })
         if (!copyRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          const failure = (await copyRes.json().catch(() => null)) as { error?: string } | null
+          if (failure?.error === 'conflict') errorText = lt.copyConflictNotice
           return
         }
+        setCopyBaseline(nextCopy)
+        setFormCopyTitleEn(nextCopy.title)
+        setFormCopyDescEn(nextCopy.description ?? '')
       }
 
-      if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim())) {
-        const patchRes = await fetch(`/api/merchant/products/${targetId}/basic`, {
-          method: 'PATCH',
-          mode: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameZh: trimmedName,
-            slug: trimmedSlug,
-            sku: formSku.trim() || null,
-            modelNo: formModelNo.trim() || null,
-            status: formStatus,
-          }),
-        })
-        if (!patchRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
-          return
-        }
-        const patched = (await patchRes.json()) as { product: MerchantProductRowView }
-        latestRow = patched.product
+      if (editingId !== null || formStatus !== 'DRAFT' || nextCopy) {
+        latestRow = await patchProduct(targetId, { ...fields, status: formStatus })
+        if (!latestRow) return
       }
 
+      restoreStatus = null
       if (latestRow) {
-        const savedRow = latestRow
-        setEditingId(savedRow.id)
-        setSnapshot((prev) => {
-          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
-          const exists = base.products.some((x) => x.id === savedRow.id)
-          return {
-            ...base,
-            products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
-          }
-        })
+        applySavedRow(latestRow)
+        errorText = ''
         setLiveFeedback({ kind: 'ok', text: lt.savedNotice })
       }
     } catch {
-      setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+      // 网络中断与服务端拒绝走同一处理
     } finally {
+      if (errorText) {
+        if (restoreStatus && targetId && !(await patchProduct(targetId, { status: restoreStatus }).catch(() => null))) {
+          errorText = lt.statusNotRestoredNotice
+        }
+        setLiveFeedback({ kind: 'err', text: errorText })
+      }
       setLiveBusy(false)
     }
   }
@@ -948,7 +1003,7 @@ export function ProductsCatalogWorkbench({
                     size="sm"
                     className="min-h-11"
                     data-product-live-action="save"
-                    disabled={liveBusy}
+                    disabled={liveBusy || copyLoading}
                     onClick={() => void handleSaveLiveProduct()}
                   >
                     {liveBusy ? lt.savingAction : lt.saveAction}
@@ -1115,6 +1170,7 @@ export function ProductsCatalogWorkbench({
                         type="text"
                         data-product-field="copyTitleEn"
                         value={formCopyTitleEn}
+                        disabled={copyLoading}
                         onChange={(e) => setFormCopyTitleEn(e.target.value)}
                         className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                       />
@@ -1140,6 +1196,7 @@ export function ProductsCatalogWorkbench({
                       rows={3}
                       data-product-field="copyDescEn"
                       value={formCopyDescEn}
+                      disabled={copyLoading}
                       onChange={(e) => setFormCopyDescEn(e.target.value)}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-3 text-sm text-ink"
                     />

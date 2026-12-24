@@ -33,6 +33,7 @@ export default async function ProductsCatalogPage({ searchParams }: { searchPara
         attributeEntry={{ source: 'catalog', label: (locale === 'en' ? attributeEn : attributeZh).add }}
         initialState={parseCatalogViewState(params.state)}
         liveEnabled={true}
+        loadStoredCopy={true}
         initialSnapshot={initialSnapshot}
       />
     </AppShell>
