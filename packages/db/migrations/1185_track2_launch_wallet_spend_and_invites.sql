@@ -375,7 +375,8 @@ BEGIN
       LEFT JOIN hold h ON h.tenant_id = u.tenant_id AND h.id = u.hold_id
      WHERE u.tenant_id = v_tenant
        AND u.occurred_at >= date_trunc('month', now())
-       AND (u.hold_id IS NULL OR h.status = 'SETTLED');
+       AND u.task_key <> 'sandbox.test_charge'
+     AND (u.hold_id IS NULL OR h.status = 'SETTLED');
 
     RETURN jsonb_build_object(
       'ok', true,
@@ -566,6 +567,7 @@ BEGIN
     LEFT JOIN hold h ON h.tenant_id = u.tenant_id AND h.id = u.hold_id
    WHERE u.tenant_id = v_tenant
      AND u.occurred_at >= date_trunc('month', now())
+     AND u.task_key <> 'sandbox.test_charge'
      AND (u.hold_id IS NULL OR h.status = 'SETTLED');
 
   SELECT b.limit_micros, b.freeze_100_enabled
