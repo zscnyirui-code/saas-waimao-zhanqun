@@ -547,6 +547,7 @@ export function findNextMissingMetaTarget(
   pages: readonly PageSeoRecord[],
   currentPageId: string,
   currentLocale: SeoEditLocale,
+  locales: readonly SeoEditLocale[] = SEO_LOCALES,
 ): { pageId: string; locale: SeoEditLocale; focusField: 'title' | 'description' } | null {
   if (pages.length === 0) return null
 
@@ -566,7 +567,7 @@ export function findNextMissingMetaTarget(
     }
   }
 
-  for (const locale of SEO_LOCALES) {
+  for (const locale of locales) {
     if (locale === currentLocale) continue
     for (const candidate of pages) {
       const check = inspectPageMissingMeta(candidate, locale)

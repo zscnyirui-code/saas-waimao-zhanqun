@@ -76,5 +76,16 @@
     "statusAdded": "已将成员添加至周报收件人名单并同步最新列表。",
     "statusUnchanged": "该成员已默认覆盖或已在收件人名单中，名单无需变更。",
     "statusRemoved": "已从周报收件人名单移除该成员并同步最新列表。"
+  },
+  "todos": {
+    "title": "本周待办",
+    "none": "你可查看的范围内没有待办。",
+    "items": {
+      "unanswered": "未回复的询盘",
+      "facts": "待确认的事实",
+      "certificates": "已过期或 60 天内到期的证书",
+      "domains": "尚未生效的域名",
+      "balance": "钱包余额低于提醒线"
+    }
   }
 }
