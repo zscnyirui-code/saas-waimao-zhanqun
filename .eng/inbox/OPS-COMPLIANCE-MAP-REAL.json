@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-COMPLIANCE-MAP-REAL",
+      "title": "The compliance map shows stored records only",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I2",
+      "deps": [],
+      "accept": "/compliance-map shows no invented cases: stored complaints and registered processing activities, or an honest empty state; without a staff session it reports a read failure"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-COMPLIANCE-MAP-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-COMPLIANCE-MAP-REAL",
+      "title": "The compliance map shows stored records only",
+      "summary": "The compliance map in the ops console now shows real records instead of sample cases."
+    }
+  ]
+}

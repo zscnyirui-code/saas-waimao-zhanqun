@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-PREVIEW-LINK-REAL",
+      "title": "Merchants can share a temporary preview of their site",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C4",
+      "deps": [],
+      "accept": "A preview link made on /site/share-preview opens signed out, shows only that site with a preview banner, and stops working when revoked or expired"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-PREVIEW-LINK-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SITE-PREVIEW-LINK-REAL",
+      "title": "Merchants can share a temporary preview of their site",
+      "summary": "You can now share a temporary preview link to your site, and revoke it at any time."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-QUOTE-LINK-LANGUAGE-REAL",
+      "title": "Buyer quote links open even when the site is not published in the quote's language",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "A quote sent in a language the live site does not publish returns a link that opens with the right total; a published language keeps its prefix"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-QUOTE-LINK-LANGUAGE-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-QUOTE-LINK-LANGUAGE-REAL",
+      "title": "Buyer quote links open even when the site is not published in the quote's language",
+      "summary": "Quote links you send to buyers no longer lead to a page-not-found error."
+    }
+  ]
+}
