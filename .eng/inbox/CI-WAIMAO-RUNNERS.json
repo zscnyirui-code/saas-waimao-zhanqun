@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "CI-WAIMAO-RUNNERS",
+      "title": "Run agents-ci on the self-hosted waimao-ci runners",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I6",
+      "deps": [],
+      "accept": "accept-core and the three locked shards run on waimao-ci runners for same-repository pull requests only, and the required agents-ci check fails unless all of them succeed."
+    },
+    {
+      "op": "task_note",
+      "id": "CI-WAIMAO-RUNNERS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "CI-WAIMAO-RUNNERS",
+      "title": "Run agents-ci on the self-hosted waimao-ci runners",
+      "summary": "The agents-ci jobs run on the self-hosted test server; the PDF scanner and the database test helper do less repeated work so tests fit their unchanged time limits there."
+    }
+  ]
+}

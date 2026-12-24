@@ -470,14 +470,15 @@ function allTextDecodings(bytes: Uint8Array): string[] {
 }
 
 /** 按 latin1 把字节逐个映射成字符并转小写（不解码），用于在二进制里找 ASCII 标记 */
-function latin1Lower(bytes: Uint8Array): string {
-  let out = ''
-  const CHUNK = 8192
-  for (let i = 0; i < bytes.byteLength; i += CHUNK) {
-    out += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
-  }
-  return out.toLowerCase()
+export function latin1Lower(bytes: Uint8Array): string {
+  // 按 UTF-16LE 一次解码（每个字节一个码元，高位为 0），比分块 fromCharCode 拼接再转小写快一个数量级
+  const units = new Uint8Array(bytes.byteLength * 2)
+  for (let i = 0; i < bytes.byteLength; i++) units[i * 2] = LATIN1_LOWER[bytes[i] as number] as number
+  return new TextDecoder('utf-16le').decode(units)
 }
+
+/** 每个 latin1 字节的小写结果（和 String.prototype.toLowerCase 一致，都仍在 latin1 范围内） */
+const LATIN1_LOWER = Uint8Array.from({ length: 256 }, (_, c) => String.fromCharCode(c).toLowerCase().charCodeAt(0))
 
 /**
  * 多语言文件：二进制格式里夹带的 HTML 或脚本标记（浏览器内容嗅探或另一个服务按 HTML 处理时会执行）。
@@ -539,6 +540,7 @@ function isFlateHeader(b0: number | undefined, b1: number | undefined): boolean 
 }
 
 function unescapePdfNames(lower: string): string {
+  if (!lower.includes('#')) return lower // 入参已是小写：没有 #xx 就没有可还原的
   return lower.replace(/#([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16))).toLowerCase()
 }
 
@@ -636,6 +638,7 @@ function pngUnpredict(data: Uint8Array, rowBytes: number, bpp: number, length: n
 
 /** 线性把 % 到行尾的注释替换成等长空白；字符串 ( … ) 内的 % 不算（跟踪括号深度与 \ 转义） */
 function stripPdfComments(text: string): string {
+  if (!text.includes('%')) return text
   const out: string[] = []
   let depth = 0
   let last = 0
@@ -876,7 +879,9 @@ function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDe
   if (pre) return pre
   const preParam = extractPdfParams(preNorm, state)
   if (preParam) return preParam
-  const postNorm = unescapePdfNames(stripPdfComments(lower))
+  const stripped = stripPdfComments(lower)
+  if (stripped === lower) return null // 没有注释：和剥离前是同一段文本，检查与提取结果不会变
+  const postNorm = unescapePdfNames(stripped)
   const post = pdfFailClosedReason(postNorm, isDecoded)
   if (post) return post
   return extractPdfParams(postNorm, state)

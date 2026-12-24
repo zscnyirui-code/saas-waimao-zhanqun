@@ -14,19 +14,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # accept-core 与 locked-tests 在测试服务器的自托管机器上跑（所有者 2026-12-24）。仓库是公开的：
+  # fork 来的 PR 不许在这台机器上执行代码，这两个作业直接跳过，由下面的 agents-ci 判为不通过。
   accept-core:
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, waimao-ci]
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # 同一台机器上几个 runner 并行：pnpm 各装各的，不共用家目录
       - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       # 不用依赖缓存：main 作用域的缓存可能被写回的 verify 作业里合并进来的代码写坏
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
+      - run: bash tools/dev/ci-install.sh
       - name: 锁定的测试没被改
         run: |
           for f in .eng/test-locks/*.json; do
@@ -36,6 +42,9 @@ jobs:
       # 许可闸门与密钥扫描都是 accept 里的必过项（FIX-M-I6-CI，所有者 2026-12-03 批准）；
       # verify:locked-tests 由下方 locked-tests 3 分片并行执行，缩短 PR 门禁耗时并避免单 Runner 45m 超时假红
       - name: 核心验收（pnpm accept --skip verify:locked-tests，含依赖漏洞扫描）
+        env:
+          # 16 核：锁定分片结束后只剩这个作业，4 个测试进程时 CPU 约七成空闲、test:admin 30 分钟跑不完
+          VITEST_MAX_WORKERS: '8'
         run: pnpm accept --skip verify:locked-tests --with-audit
       # I6-07 静态分析：Semgrep 社区版规则集，只按 ERROR 级拦；镜像版本锁定，不上传结果、不带令牌。
       # 排除两条已核实的误报规则：njsscan 的 node_secret（密钥由 gate:secrets 负责，它把变量名当密钥）、
@@ -51,7 +60,8 @@ jobs:
               --exclude docs/engineering/reviews --exclude node_modules --exclude '.pnpm-store'
 
   locked-tests:
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, waimao-ci]
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -61,20 +71,35 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # 同一台机器上几个 runner 并行：pnpm 各装各的，不共用家目录
       - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
+      - run: bash tools/dev/ci-install.sh
       - name: 锁定测试执行核验（分片 ${{ matrix.shard }}/3）
         env:
           ACCEPT_LOCKED_CONCURRENCY: '1'
+          # 4 个作业同时跑在 16 核上：每片 4 个测试进程时限时测试超时过（首轮实测），取 3 个
+          VITEST_MAX_WORKERS: '3'
         run: node tools/accept/verify-locked-tests.mjs --skip-tools-node --shard ${{ matrix.shard }}/3
 
   agents-ci:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [accept-core, locked-tests]
+    # 必需检查被跳过时 GitHub 按通过算，所以总是运行，并要求两个作业真的成功
+    if: always()
     steps:
       - name: 汇总门禁通过
-        run: echo "accept-core 与 locked-tests 全部分片均已通过"
+        run: |
+          if [ "$CORE" != success ] || [ "$LOCKED" != success ]; then
+            echo "accept-core=$CORE，locked-tests=$LOCKED：没有全部通过"
+            exit 1
+          fi
+          echo "accept-core 与 locked-tests 全部分片均已通过"
+        env:
+          CORE: ${{ needs.accept-core.result }}
+          LOCKED: ${{ needs.locked-tests.result }}
