@@ -285,7 +285,8 @@ export function PaymentRequestDetailWorkbench({
         if (!prev.paymentRequest) return prev
         const current = prev.paymentRequest
         const nextAmount = livePr.amountMinor !== undefined ? toMinorBigInt(livePr.amountMinor) : current.amountMinor
-        const rawNextPaid = livePr.paidMinor !== undefined ? toMinorBigInt(livePr.paidMinor) : current.paidMinor
+        // 状态接口不返回已收金额：已结清时按单据全额，否则沿用页面上的已收金额。
+        const rawNextPaid = livePr.paidMinor !== undefined ? toMinorBigInt(livePr.paidMinor) : liveStatus === 'SUCCEEDED' ? nextAmount : current.paidMinor
         const nextStatus = normalizeLifecycleStatus(liveStatus, nextAmount, rawNextPaid)
         const nextPaid = nextStatus === 'SUCCEEDED' && rawNextPaid === 0n ? nextAmount : rawNextPaid
         const nextRemaining = nextAmount > nextPaid ? nextAmount - nextPaid : 0n
@@ -357,11 +358,12 @@ export function PaymentRequestDetailWorkbench({
       evaluatePaymentRequestActionGates({
         role: effectiveRole,
         status: pr?.status ?? 'PENDING',
+        method: pr?.method,
         b007Connected: snapshot.b007Connected,
         b008Connected: snapshot.b008Connected,
         checkoutUrl: pr?.linkAttributes.checkoutUrlDisplay,
       }),
-    [effectiveRole, pr?.status, pr?.linkAttributes.checkoutUrlDisplay, snapshot.b007Connected, snapshot.b008Connected],
+    [effectiveRole, pr?.status, pr?.method, pr?.linkAttributes.checkoutUrlDisplay, snapshot.b007Connected, snapshot.b008Connected],
   )
 
   const timelineSteps = useMemo(
@@ -424,7 +426,7 @@ export function PaymentRequestDetailWorkbench({
 
     if (action === 'copy') {
       try {
-        const urlToCopy = pr.linkAttributes.checkoutUrlDisplay
+        const urlToCopy = pr.linkAttributes.checkoutUrl
         if (copyText) {
           await copyText(urlToCopy)
         } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -438,7 +440,7 @@ export function PaymentRequestDetailWorkbench({
           requestShortRef: pr.shortRef,
           receiptShortRef: receiptRef,
           processedAtDisplay: formatUtcDisplay(nowIso),
-          detailSummary: urlToCopy,
+          detailSummary: pr.linkAttributes.checkoutUrlDisplay,
         })
         setLivePoliteAnnouncement(copy.actions.items.copy.receiptTitle)
         setActiveState('receipt')
@@ -857,7 +859,7 @@ export function PaymentRequestDetailWorkbench({
       ) : null}
 
       {/* RD26：B-007 在线收款通道受限横幅 */}
-      {!snapshot.b007Connected ? (
+      {!snapshot.b007Connected && (pr?.method ?? 'PSP') === 'PSP' ? (
         <section
           data-rd26-banner=""
           role="status"

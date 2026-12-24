@@ -89,6 +89,8 @@ export interface PaymentRequestLinkAttributesInput {
 }
 
 export interface NormalizedPaymentLinkAttributes {
+  /** 库内原样链接，只用于复制到剪贴板；界面一律显示 checkoutUrlDisplay。 */
+  readonly checkoutUrl: string
   readonly checkoutUrlDisplay: string
   readonly domainDisplay: string
   readonly method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
@@ -496,6 +498,7 @@ export function derivePaymentTimelineSteps(input: {
 export function evaluatePaymentRequestActionGates(params: {
   readonly role?: string | null
   readonly status: string
+  readonly method?: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
   readonly b007Connected: boolean
   readonly b008Connected: boolean
   readonly checkoutUrl?: string
@@ -508,7 +511,8 @@ export function evaluatePaymentRequestActionGates(params: {
     if (!canMutate) {
       return { allowed: false, reasonCode: 'ROLE_READ_ONLY' }
     }
-    if ((action === 'share' || action === 'remind') && !params.b007Connected) {
+    // 收款通道限制只针对在线 PSP；银行转账与支付链接不依赖支付服务商。
+    if ((action === 'share' || action === 'remind') && !params.b007Connected && (params.method ?? 'PSP') === 'PSP') {
       return { allowed: false, reasonCode: 'RD26_CHANNEL_RESTRICTED' }
     }
     if (action === 'remind' && !params.b008Connected) {
@@ -610,6 +614,7 @@ export function normalizePaymentRequestDetailSnapshot(
       statusChangedAtDisplay: formatUtcDisplay(rawItem.statusChangedAtIso ?? rawItem.createdAtIso),
       noteDisplay: rawItem.note?.trim() ? redactRawUuids(rawItem.note.trim(), 'PRQ') : '',
       linkAttributes: {
+        checkoutUrl: rawLink?.checkoutUrl?.trim() ? rawLink.checkoutUrl : '',
         checkoutUrlDisplay,
         domainDisplay,
         method: rawLink?.method ?? method,
