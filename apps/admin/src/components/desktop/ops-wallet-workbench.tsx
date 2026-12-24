@@ -5,7 +5,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   formatCnyAmount,
   getColumnSort,
@@ -34,35 +34,14 @@ type WalletDrawerKind = 'budget' | 'topup' | 'usageDetail' | 'invoice' | null
 
 export type WalletUsageCategoryId = 'copy' | 'translation' | 'media' | 'publish' | 'messaging'
 
-const METERED_TASK_OPTIONS = [
-  {
-    key: 'inquiry.ai_reply_draft',
-    zh: '询盘智能回复草稿（4K 输入 / 2K 输出 Token）',
-    en: 'Inquiry AI Reply Draft (4K in / 2K out tokens)',
-  },
-  {
-    key: 'catalog.multilingual_translate',
-    zh: '商品多语言目录翻译（8K 输入 / 6K 输出 Token）',
-    en: 'Catalog Multilingual Translation (8K in / 6K out tokens)',
-  },
-  {
-    key: 'weekly_report.ai_summary',
-    zh: '经营周报摘要生成（5K 输入 / 2.5K 输出 Token）',
-    en: 'Weekly Operations Summary (5K in / 2.5K out tokens)',
-  },
-  {
-    key: 'social.aggregator_publish',
-    zh: '社媒聚合发布按次通道（1 次外部调用）',
-    en: 'Social Aggregator Pass-Through Publish (1 call)',
-  },
-  {
-    key: 'kyb.entity_check',
-    zh: '企业主体核验按次通道（1 次外部调用）',
-    en: 'Corporate Entity Verification Check (1 call)',
-  },
+/** Metered tasks in the published price list, and the page where that work is done */
+const METERED_TASK_PRICES = [
+  { key: 'inquiry.ai_reply_draft', href: '/inquiries', zh: '询盘智能回复草稿（每次）', en: 'Inquiry AI reply draft (per draft)' },
+  { key: 'catalog.multilingual_translate', href: '/site/languages', zh: '商品多语言目录翻译（每批）', en: 'Catalog multilingual translation (per batch)' },
+  { key: 'weekly_report.ai_summary', href: '/analytics/weekly', zh: '经营周报摘要（每份）', en: 'Weekly operations summary (per report)' },
+  { key: 'social.aggregator_publish', href: '/marketing/posts', zh: '社媒聚合发布（每次外部调用）', en: 'Social aggregator publish (per call)' },
+  { key: 'kyb.entity_check', href: '/settings/verification', zh: '企业主体核验（每次外部调用）', en: 'Company verification check (per call)' },
 ] as const
-
-type MeteredTaskKey = (typeof METERED_TASK_OPTIONS)[number]['key']
 
 const COPY = {
   'zh-CN': {
@@ -89,16 +68,6 @@ const COPY = {
     usageCardTitle: '用量构成（本月）',
     usageDetailBtn: '用量明细',
     usageExportBtn: '用量导出',
-    meteredRunnerTitle: '执行按量计费任务',
-    meteredRunnerDesc: '按生效公开价目表实时扣减钱包余额并写入扣费流水；余额不足或触达月度预算冻结线时立即拦截。',
-    meteredTaskSelectLabel: '选择按量任务',
-    meteredRunBtn: '执行并计费',
-    meteredRunningBtn: '计费执行中…',
-    meteredReadonlyHint: '当前只读角色不可触发按量扣费任务。',
-    meteredSuccessPrefix: '已扣费入账：',
-    meteredErrInsufficient: '可用余额不足，请先充值后再执行按量任务。',
-    meteredErrBudgetFrozen: '已触达月度预算上限并自动冻结，请前往预算授权调整或申请单次放行。',
-    meteredErrGeneric: '按量计费执行失败，请稍后重试。',
     ledgerCardTitle: '流水',
     ledgerCaption: '钱包扣费与充值流水',
     ledgerRegionAria: '钱包流水表',
@@ -152,6 +121,10 @@ const COPY = {
     drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
     mobileTopupTrigger: '快捷选档充值',
     selectedTopupTransferCta: '前往提报所选档位对公水单',
+    priceTitle: '按量任务价目',
+    priceDesc: '现行公开价目（美元）。本页不会为这些任务扣费；实际发生扣费时会逐笔记入右侧流水。',
+    priceUnpublished: '尚未发布价目',
+    priceOpen: '打开页面',
     autoTopupOn: '已开启',
     autoTopupOnHint: '设置已保存；未接入支付机构，不会自动扣款',
     invoiceUnit: ' 张',
@@ -160,7 +133,6 @@ const COPY = {
     openBillingPage: '打开账单与发票页面',
     billingOnOwnPage: '账单记录与开票申请在账单与发票页面查看。',
     openUsageLedger: '查看逐笔用量账本',
-    meteredErrSandboxOnly: '当前余额是沙盒测试余额，不能支付真实按量任务。',
   },
   en: {
     heading: 'Wallet & Usage',
@@ -187,17 +159,6 @@ const COPY = {
     usageCardTitle: 'Usage Breakdown (This Month)',
     usageDetailBtn: 'Usage Details',
     usageExportBtn: 'Export Usage',
-    meteredRunnerTitle: 'Run Metered Task',
-    meteredRunnerDesc:
-      'Settles real metered charges against your wallet balance using the active published rate card and blocks immediately when balance is insufficient or frozen by budget.',
-    meteredTaskSelectLabel: 'Metered task',
-    meteredRunBtn: 'Execute & Charge',
-    meteredRunningBtn: 'Charging…',
-    meteredReadonlyHint: 'Read-only members cannot execute metered tasks.',
-    meteredSuccessPrefix: 'Charged to ledger: ',
-    meteredErrInsufficient: 'Insufficient available balance. Top up your wallet before running metered tasks.',
-    meteredErrBudgetFrozen: 'Monthly budget freeze reached. Update your budget cap or authorize a single-batch overrun.',
-    meteredErrGeneric: 'Metered task charge failed. Please try again.',
     ledgerCardTitle: 'Ledger',
     ledgerCaption: 'Wallet charges and top-up ledger',
     ledgerRegionAria: 'Wallet ledger table',
@@ -252,6 +213,10 @@ const COPY = {
     drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
     mobileTopupTrigger: 'Quick Tier Top-Up',
     selectedTopupTransferCta: 'Continue to Transfer Slip for Selected Tier',
+    priceTitle: 'Metered task prices',
+    priceDesc: 'Published prices in USD. Nothing on this page charges for these tasks; any charge is listed in the ledger entry by entry.',
+    priceUnpublished: 'No published price yet',
+    priceOpen: 'Open page',
     autoTopupOn: 'On',
     autoTopupOnHint: 'Setting saved; no payment provider is connected, so nothing is charged automatically',
     invoiceUnit: '',
@@ -260,7 +225,6 @@ const COPY = {
     openBillingPage: 'Open Statements & Invoices',
     billingOnOwnPage: 'Statements and invoice requests are on the Statements & Invoices page.',
     openUsageLedger: 'Open the itemised usage ledger',
-    meteredErrSandboxOnly: 'Your balance is sandbox test credit and cannot pay for a real metered task.',
   },
 } as const
 
@@ -270,6 +234,8 @@ export interface WalletOverview {
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
+  /** USD price per task from the price list in effect; a task without one is not priced yet */
+  readonly taskPriceMicros?: Readonly<Record<string, string>>
   readonly autoTopupEnabled?: boolean
   readonly invoiceCountThisMonth?: number
   readonly sandboxMicros?: string
@@ -322,7 +288,6 @@ export interface OpsWalletWorkbenchProps {
 
 export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview = null, sandboxTopup = false }: OpsWalletWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
-  const [liveOverview, setLiveOverview] = useState<WalletOverview | null>(overview)
   const [tab, setTab] = useState<WalletTab>(defaultTab)
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all')
   const [ledgerDate, setLedgerDate] = useState<string>('')
@@ -331,15 +296,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const [drawer, setDrawer] = useState<WalletDrawerKind>(null)
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
-  const [selectedTaskKey, setSelectedTaskKey] = useState<MeteredTaskKey>('inquiry.ai_reply_draft')
-  const [executingCharge, setExecutingCharge] = useState(false)
-  const [chargeFeedback, setChargeFeedback] = useState<{ readonly tone: 'ok' | 'error'; readonly text: string } | null>(null)
-
-  useEffect(() => {
-    setLiveOverview(overview)
-  }, [overview])
-
-  const activeOverview = liveOverview
+  const activeOverview = overview
   const zeroMoney = activeOverview ? formatMicros('0', activeOverview.currency, locale) : formatCnyAmount(0)
   const balanceText = activeOverview ? formatMicros(activeOverview.availableMicros, activeOverview.currency, locale) : zeroMoney
   const spentText = activeOverview ? formatMicros(activeOverview.spentMicros, activeOverview.currency, locale) : zeroMoney
@@ -354,64 +311,6 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const invoiceCount = activeOverview?.invoiceCountThisMonth ?? 0
 
   const totalSpentNum = activeOverview ? Math.max(0, Number(activeOverview.spentMicros)) : 0
-
-  const handleRunMeteredTask = async () => {
-    if (!activeOverview || executingCharge || activeOverview.canExecuteUsage === false) return
-    setExecutingCharge(true)
-    setChargeFeedback(null)
-
-    try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : ''
-      const idemKey = `ui:${selectedTaskKey}:${Date.now()}`
-      const res = await fetch('/api/wallet/usage/charge', {
-        method: 'POST',
-        mode: 'same-origin',
-        cache: 'no-store',
-        headers: origin ? { 'Content-Type': 'application/json', Origin: origin } : { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          taskKey: selectedTaskKey,
-          idempotencyKey: idemKey,
-          units: 1,
-        }),
-      })
-
-      const payload = (await res.json().catch(() => null)) as {
-        ok?: boolean
-        code?: string
-        error?: string
-        chargeRef?: string
-        amountMicros?: string
-        currency?: string
-        overview?: WalletOverview | null
-      } | null
-
-      if (!res.ok || !payload?.ok) {
-        const errText =
-          payload?.error === 'sandbox_credit_only'
-            ? t.meteredErrSandboxOnly
-            : res.status === 402 || payload?.code === 'insufficient_balance'
-              ? t.meteredErrInsufficient
-              : payload?.code === 'budget_frozen'
-                ? t.meteredErrBudgetFrozen
-                : t.meteredErrGeneric
-        setChargeFeedback({ tone: 'error', text: errText })
-        return
-      }
-
-      if (payload.overview) {
-        setLiveOverview(payload.overview)
-      }
-      const chargedAmountText = formatMicros(payload.amountMicros ?? '0', payload.currency ?? activeOverview.currency, locale)
-      setChargeFeedback({
-        tone: 'ok',
-        text: `${t.meteredSuccessPrefix}${chargedAmountText}${payload.chargeRef ? ` (${payload.chargeRef})` : ''}`,
-      })
-    } catch {
-      setChargeFeedback({ tone: 'error', text: t.meteredErrGeneric })
-    } finally {
-      setExecutingCharge(false)
-    }
-  }
 
   const rows = (activeOverview?.entries ?? [])
     .filter(
@@ -588,65 +487,29 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
 
               {activeOverview ? (
                 <section
-                  data-section="metered-task-runner"
+                  data-section="wallet-task-prices"
                   className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
                 >
                   <div className="space-y-1">
-                    <h2 className="type-h3 text-ink">{t.meteredRunnerTitle}</h2>
-                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.meteredRunnerDesc}</p>
+                    <h2 className="type-h3 text-ink">{t.priceTitle}</h2>
+                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.priceDesc}</p>
                   </div>
-
-                  {activeOverview.canExecuteUsage === false ? (
-                    <p role="status" className="type-caption text-ink-muted">
-                      {t.meteredReadonlyHint}
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="space-y-1.5">
-                        <label htmlFor="wallet-metered-task-select" className="type-body-strong text-ink">
-                          {t.meteredTaskSelectLabel}
-                        </label>
-                        <select
-                          id="wallet-metered-task-select"
-                          value={selectedTaskKey}
-                          onChange={(e) => setSelectedTaskKey(e.target.value as MeteredTaskKey)}
-                          disabled={executingCharge}
-                          className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink hover:border-line-strong"
-                        >
-                          {METERED_TASK_OPTIONS.map((opt) => (
-                            <option key={opt.key} value={opt.key}>
-                              {locale === 'en' ? opt.en : opt.zh}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <Button
-                        type="button"
-                        data-action="execute-metered-task"
-                        disabled={executingCharge}
-                        aria-busy={executingCharge ? 'true' : undefined}
-                        onClick={() => void handleRunMeteredTask()}
-                        className="min-h-11 w-full sm:w-auto"
-                      >
-                        {executingCharge ? t.meteredRunningBtn : t.meteredRunBtn}
-                      </Button>
-                    </div>
-                  )}
-
-                  {chargeFeedback ? (
-                    <p
-                      role="status"
-                      data-charge-feedback={chargeFeedback.tone}
-                      className={
-                        chargeFeedback.tone === 'ok'
-                          ? 'rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 type-caption text-ok [overflow-wrap:anywhere]'
-                          : 'rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 type-caption text-danger [overflow-wrap:anywhere]'
-                      }
-                    >
-                      {chargeFeedback.text}
-                    </p>
-                  ) : null}
+                  <ul className="divide-y divide-line">
+                    {METERED_TASK_PRICES.map((task) => {
+                      const price = activeOverview.taskPriceMicros?.[task.key]
+                      return (
+                        <li key={task.key} data-task-price={task.key} className="flex flex-wrap items-center justify-between gap-x-3">
+                          <div className="min-w-0 flex-1 py-2">
+                            <p className="type-body text-ink [overflow-wrap:anywhere]">{locale === 'en' ? task.en : task.zh}</p>
+                            <p className="type-caption text-ink-muted tabular-nums">{price ? formatMicros(price, 'USD', locale) : t.priceUnpublished}</p>
+                          </div>
+                          <Link href={task.href} className="inline-flex min-h-11 items-center type-caption text-brand underline">
+                            {t.priceOpen}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </section>
               ) : null}
             </div>
