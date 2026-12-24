@@ -1669,7 +1669,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      postPlainForm(form, body)',
       '        .then(function (res) {',
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
-      '          if (!id) freshCheck();',
+      '          freshCheck();',
       '          if (!status) return;',
       '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : statusForError(res.status); return; }',
       '          status.textContent = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',

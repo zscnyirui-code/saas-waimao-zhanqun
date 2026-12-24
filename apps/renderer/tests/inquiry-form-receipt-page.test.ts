@@ -156,4 +156,45 @@ describe('Inquiry form page script: receipt', () => {
     expect(result.statusText).toMatch(/could not be confirmed/i)
     result.expectEntriesKept()
   })
+
+  it('site built with a human check key: a second, different message after a success is accepted too', async () => {
+    const doc = new DOMParser().parseFromString(CHECKED_SITE.files['index.html']!.content, 'text/html')
+    const form = doc.querySelector<HTMLFormElement>('form[data-inquiry-form]')!
+    const token = doc.createElement('input')
+    token.type = 'hidden'
+    token.name = 'cf-turnstile-response'
+    token.value = 'token-1'
+    form.appendChild(token)
+    // Like the real service, each human check token is good for one request only.
+    const used = new Set<string>()
+    const fetchSpy = vi.fn(async (_url: string, init?: RequestInit) => {
+      const sent = String((init!.body as FormData).get('cf-turnstile-response'))
+      if (used.has(sent)) return json(403, { error: 'verification_failed' })
+      used.add(sent)
+      return json(202, { accepted: true, receiptRef: RECEIPT_REF })
+    })
+    const globals = {
+      document: doc,
+      location: { pathname: '/', search: '' },
+      addEventListener: () => {},
+      matchMedia: () => ({ matches: true }),
+      fetch: fetchSpy,
+      FormData: globalThis.FormData,
+      URLSearchParams: globalThis.URLSearchParams,
+      crypto: globalThis.crypto,
+      turnstile: { reset: () => (token.value = `token-${used.size + 1}`) },
+    }
+    runInNewContext(CHECKED_SITE.files[CHECKED_SITE.hashedInteractiveJsPath!]!.content, { ...globals, window: globals }, { timeout: 1000 })
+    form.querySelector<HTMLInputElement>('[name="name"]')!.value = 'Clara Hoffmann'
+    form.querySelector<HTMLInputElement>('[name="email"]')!.value = 'clara@buyer.example.test'
+    form.querySelector<HTMLInputElement>('[name="consent"]')!.checked = true
+
+    for (const text of ['Please quote 400 pcs.', 'Please also quote 900 pcs.']) {
+      form.querySelector<HTMLTextAreaElement>('[name="message"]')!.value = text
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await new Promise((resolve) => setTimeout(resolve, 15))
+      expect(form.querySelector('.form-status')!.textContent).toContain(RECEIPT_REF)
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
 })
