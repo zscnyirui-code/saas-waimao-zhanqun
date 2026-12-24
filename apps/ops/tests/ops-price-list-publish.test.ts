@@ -37,6 +37,7 @@ async function post(body: Record<string, unknown>) {
 
 interface Listing {
   canWrite: boolean
+  rates: { currency: string; date: string; rate: string; source: string }[]
   lists: { id: string; version: number; status: string; inEffect: boolean; publishedBy: string | null; items: { id: string; inputPrice: string }[] }[]
 }
 const list = async () => (await (await GET()).json()) as Listing
@@ -140,5 +141,22 @@ describe('ops price lists', () => {
       { action: 'billing.price_list_item_added', n: 3 },
       { action: 'billing.price_list_published', n: 2 },
     ])
+  })
+
+  it('records a dated exchange rate once, audited, for writer roles only', async () => {
+    const rate = { action: 'record_rate', currency: 'MYR', date: new Date().toISOString().slice(0, 10), rate: '4.21', source: 'test reference' }
+    await as(SUPPORT, 'SUPPORT')
+    expect((await post(rate)).status).toBe(403)
+    expect(await sql('app_platform', 'SELECT 1 FROM fx_rate')).toEqual([])
+
+    await as(OPS, 'OPERATIONS')
+    expect((await post({ ...rate, rate: '0' })).body.detailCode).toBe('INVALID_RATE')
+    expect((await post({ ...rate, currency: 'USD' })).status).toBe(400)
+    expect((await post(rate)).status).toBe(201)
+    expect((await post({ ...rate, rate: '5' })).body.detailCode).toBe('DUPLICATE_RATE')
+    // The merchant side reads the same row
+    expect(await sql('app_user', "SELECT rate::float AS rate FROM fx_rate WHERE quote_currency = 'MYR'")).toEqual([{ rate: 4.21 }])
+    expect((await list()).rates).toEqual([{ currency: 'MYR', date: rate.date, rate: '4.21', source: 'test reference' }])
+    expect(await sql('app_platform', "SELECT actor_id::text AS actor FROM audit_log WHERE action = 'billing.fx_rate_recorded'")).toEqual([{ actor: OPS }])
   })
 })

@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "d73e79896d0494dd4787166ee026783cb0dab1729aad919eb836a5816563085e",
+  "head": "66899cf16618879baae3b4c8a518d617c2c37a4aa5efff101b0c0431f2b36d10",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12709,
+  "seq": 12715,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -67058,6 +67058,50 @@
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "FIX-SCHEDULED-REPORT-TIMERS": {
+      "accept": "The deploy installs both timers; each enabled workspace gets one weekly report",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:29.699Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-SCHEDULED-REPORT-TIMERS",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:30.133Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run the daily analytics rollup and the Monday report on a schedule",
+      "updated_at": "2026-12-24T22:54:30.133Z"
+    },
+    "FIX-TRACK5-MILESTONE-WALLET-CURRENCY": {
+      "accept": "Milestones outside the plan are refused; a workspace without a wallet chooses its currency first",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:33.974Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "kind": "feature",
+      "module": "E5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:34.299Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Offer only planned milestones and ask for the first wallet currency",
+      "updated_at": "2026-12-24T22:54:34.299Z"
+    },
     "FIX-UI-PR-POLICY-GATE": {
       "accept": "1. tools/eng/lib/directive.mjs 导出 isUiScopePath 与 isUiOnlyPrChange，精准识别纯 UI/UI 文档 PR（排除服务端 API、server、db-repositories、worker、受保护路径与 XR-*）；2. evaluatePolicyPriorityGate 接收 files 时对纯 UI PR 豁免 P0 硬门禁（不传 files 保持既有契约不变）；3. readGitClaimPolicyWithXr 在 allowUnclaimedNonXr=true 时允许纯 UI 非 XR 任务无租约或他支过期租约放行，仍拦截他支活跃租约与损坏租约；4. tools/eng/github/cli.mjs policy() 接入上述规则并保持写权限、同仓、受保护路径、锁定测试与分片校验全量生效；5. 新增并锁定 tools/eng/tests/fix-ui-pr-policy-gate.test.mjs。",
       "attempts": 0,
@@ -79527,6 +79571,28 @@
       "status": "ready",
       "title": "A second staff member can confirm a company verification decision",
       "updated_at": "2026-12-24T19:38:54.853Z"
+    },
+    "OPS-KYB-SHORTKEY-FILTER-REAL": {
+      "accept": "Opening /kyb/kyb-xxxxxx or KYB-XXXXXX loads single-case snapshots, pending second-person review banners, and decision submissions against PostgreSQL without UUID errors, and /api/ops/kyb/cases honors queueStatus and keyword filters",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:38.254Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KYB-SHORTKEY-FILTER-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:38.642Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "KYB review routes resolve short case keys and apply queueStatus and keyword filters",
+      "updated_at": "2026-12-24T22:54:38.642Z"
     },
     "OPS-LAUNCH-POLISH": {
       "accept": "真实 Chromium Playwright 1440x900 与 390x844 双视口全路由零 console.error/pageerror/横向溢出；/login 无障碍校验与错误聚焦且保留已填邮箱；全部工作台与详情表单错误聚焦；表格容器支持键盘横滚；全站唯一页面标题；只读抽屉支持遮罩轻触关闭与 Esc 焦点归位；J2-03 锁测与本地门禁全绿。",

@@ -6,6 +6,7 @@
 //   pnpm accept --with-build            另跑 apps/* 的构建（各自 package.json 里的 build 脚本，如 next build；默认不跑）
 //   pnpm accept --only test:core,lint   只跑这些步骤（写步骤名，或写前缀：test、typecheck）
 //   pnpm accept --skip test:db          跳过这些步骤（同上；写错的步骤名报用法错误）
+//   pnpm accept --exclude-locked        test:<包> 不跑锁定的测试文件：只给 agents-ci 用，同一提交上由 locked-tests 分片逐个执行核验
 //   pnpm accept --json                  标准输出只给一份 JSON 报告
 //
 // 判定（第一轮审查 L10 L16 L31，总控决定 5、6）：
@@ -32,7 +33,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 // 在跑任何步骤之前建好，免得这类测试只在全新克隆里失败。
 fs.mkdirSync(path.join(ROOT, '.eng', 'runtime'), { recursive: true })
 const args = process.argv.slice(2)
-const KNOWN_FLAGS = ['--only', '--skip', '--with-audit', '--with-build', '--json']
+const KNOWN_FLAGS = ['--only', '--skip', '--with-audit', '--with-build', '--exclude-locked', '--json']
 const flag = (name) => args.includes(name)
 const listOpt = (name) => {
   const i = args.indexOf(name)
@@ -42,7 +43,7 @@ const listOpt = (name) => {
   return v.split(',').map((s) => s.trim()).filter(Boolean)
 }
 function usage(msg) {
-  process.stderr.write(`${msg}\n用法：node tools/accept/run.mjs [--only a,b] [--skip a,b] [--with-audit] [--with-build] [--json]\n`)
+  process.stderr.write(`${msg}\n用法：node tools/accept/run.mjs [--only a,b] [--skip a,b] [--with-audit] [--with-build] [--exclude-locked] [--json]\n`)
   process.exit(2)
 }
 for (const a of args) if (a.startsWith('--') && !KNOWN_FLAGS.includes(a)) usage(`不认识的参数：${a}`)
@@ -170,11 +171,33 @@ function buildSteps(pkgs, missing) {
   return steps
 }
 
+/** --exclude-locked：从包的 `vitest run` 里排除 verify-locked-tests.mjs 会逐个执行核验的那些文件（同一份清单），两个 CI 作业合起来仍跑全部 */
+async function excludeLockedTests(pkgs, steps) {
+  const { collectLockedTestPaths } = await import('./verify-locked-tests.mjs')
+  const { files } = collectLockedTestPaths(ROOT)
+  for (const p of pkgs) {
+    const step = steps.find((s) => s.name === `test:${p.short}`)
+    if (!step || !/(^|\s)vitest run$/.test(p.scripts.test)) continue
+    // 名字里带 glob 或引号字符的不排除，照常在这里也跑
+    const locked = new Set(files.filter((f) => f.startsWith(`${p.rel}/`) && /^[\w./-]+\.(?:test|spec)\.(?:ts|tsx|mts|cts)$/.test(f)).map((f) => f.slice(p.rel.length + 1)))
+    if (!locked.size) continue
+    const unlocked = fs
+      .readdirSync(p.dir, { recursive: true })
+      .map((f) => f.split(path.sep).join('/'))
+      .filter((f) => !/(^|\/)(node_modules|dist|\.next)\//.test(f) && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f) && !locked.has(f))
+    const extra = [...locked].map((f) => ` --exclude '${f}'`).join('')
+    // 整个包的测试都锁定时 vitest 一个文件也选不到，只有这种情况允许空跑
+    step.args = ['-c', `${p.scripts.test}${extra}${unlocked.length ? '' : ' --passWithNoTests'}`]
+    step.note = `${locked.size} 个锁定文件交给 locked-tests`
+  }
+}
+
 const matches = (step, patterns) => patterns.some((p) => step.name === p || step.kind === p || step.name.startsWith(`${p}:`))
 
 const pkgs = workspacePackages()
 const missing = missingScripts(pkgs)
 const all = buildSteps(pkgs, missing)
+if (flag('--exclude-locked')) await excludeLockedTests(pkgs, all)
 for (const [opt, list] of [['--only', only ?? []], ['--skip', skip]]) {
   const unknown = list.filter((p) => !all.some((s) => matches(s, [p])))
   if (unknown.length) usage(`${opt} 里没有这些步骤：${unknown.join('、')}。可选：${all.map((s) => s.name).join('、')}`)
@@ -223,7 +246,7 @@ for (const s of selected) {
   if (extra.advisory) advisory.push(extra.advisory)
   results.push({ name: s.name, kind: s.kind, required: s.required, status, exit: r.status, ms, tail: extra.tail ?? (status === 'passed' ? tail(output, 6) : tail(output)) })
   const mark = status === 'passed' ? '✓' : status === 'unverified' ? '?' : '✗'
-  log(`  ${mark} ${s.name}  ${status}  ${(ms / 1000).toFixed(1)}s`)
+  log(`  ${mark} ${s.name}  ${status}  ${(ms / 1000).toFixed(1)}s${s.note ? `（${s.note}）` : ''}`)
 }
 
 const ranRequired = results.filter((r) => r.required)
