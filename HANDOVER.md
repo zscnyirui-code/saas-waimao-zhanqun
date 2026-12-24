@@ -131,8 +131,8 @@
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | P0 | Campaigns and content hub fit a phone screen | At 390 px neither page scrolls sideways after an article is split into posts or a campaign is created; only the campaign table scrolls inside its own box |
 | ADM-CONTENT-BRAND-PERSIST-REAL | P0 | Brand profile and brand archive saves persist | Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing |
 | ADM-CRM-HANDOVER-PRIVACY-REAL | P0 | Customer handover, privacy requests and import failures are stored | Handover from the mobile list, privacy requests and import failure lists persist, respect roles and stay inside the workspace |
+| ADM-DEVICES-SESSIONS-REAL | P0 | Device pages use real sessions and real passkeys | The same person's devices appear on /settings/devices and /settings/security-diagnostics; signing one or all others out ends them; a passkey can be registered, listed, used to sign in and removed; nobody else's session or passkey is listed, ended or usable |
 | ADM-FINANCE-DISPUTES-REAL | P0 | Disputes, refunds and bank slips work on stored records | Bank slips, refunds and dispute evidence persist on both finance pages, respect roles, balance and deadline, and stay inside the workspace |
-| ADM-INQUIRY-SPAM-DELIVERY-REAL | P0 | Inquiry quarantine, spam, resend and export work on stored records | Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace |
 
 ### 恢复指令
 

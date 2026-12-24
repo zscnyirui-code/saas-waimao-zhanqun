@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "88d701e98924d6f2a39d31e8707f9c26869fcf15d9f5df115076c678f9dbc076",
+  "head": "6e4cd4c974ee96dc25be57a4c3697651fe2d847002bc6fed73838c1884099c69",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12515,
+  "seq": 12519,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29207,6 +29207,28 @@
       "status_reason": "已合入并通过 XR #1574",
       "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "ADM-DEVICES-SESSIONS-REAL": {
+      "accept": "The same person's devices appear on /settings/devices and /settings/security-diagnostics; signing one or all others out ends them; a passkey can be registered, listed, used to sign in and removed; nobody else's session or passkey is listed, ended or usable",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:01:14.187Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEVICES-SESSIONS-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Migration 1194 only adds PASSKEY to the allowed session login methods. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:01:14.562Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Device pages use real sessions and real passkeys",
+      "updated_at": "2026-12-24T16:01:14.562Z"
     },
     "ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "在独占路径 apps/admin/src/app/dialogs/export-spam-product/** 与独立锁测 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 内交付 /dialogs/export-spam-product 专页工作台（UI-OV-09a）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 export-spam-product-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 export-spam-product-overlay.tsx、主工作台 export-spam-product-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) OT07 客户/数据导出隐私脱敏确认弹窗：支持选择导出范围与 CSV/JSON 格式、默认勾选 PII 隐私脱敏选项与掩码效果预览、取消脱敏时强制勾选明文导出合规责任声明、OX01 6 位 TOTP 再验证门禁、403 无权导出阻断与 404/501 后端未接入诚实态；3) OT08 垃圾询盘标记与拉黑确认弹窗：清晰区分仅归档垃圾箱与永久拉黑来源邮箱/域名，永久拉黑强制二次确认防误触，支持取消与一键撤销回执及未接入诚实态；4) OT11 新建产品与商品上架/下架/归档/删除生命周期确认弹窗：新建草稿商品调用 POST /api/merchant/products，上下架/归档调用 PATCH /api/merchant/products/[id]/basic，高危归档与删除前强制输入精确确认词并核实关联报价单/活跃询盘影响与不可逆警告；5) 原生 <dialog> 无冗余 ARIA、Escape 关闭与焦点归还、Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -78347,6 +78369,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-TENANT-DIRECTORY-REAL": {
+      "accept": "Inspecting a tenant with a reason shows its stored data and writes the reason to the audit log; balances come from the wallet; Site frozen filters by site state; QA staff see only their own tenants",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:01:19.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DIRECTORY-REAL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:01:19.857Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant directory opens the real 360 view and shows wallet balances",
+      "updated_at": "2026-12-24T16:01:19.857Z"
     },
     "OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/tenant-offboard/** 与独立锁测 apps/ops/tests/ops-tenant-offboard-workflow.test.ts 内交付平台运营台停用租户跨系统清理与数据保留策略专页（零修改既有路由、全局组件与全局 messages/*.json）：1) 法律保全互斥硬拦截（Legal Hold Guard）：处于 legalHoldActive: true 的租户所有跨系统删除请求双重硬拦截拒绝（0 写请求，返回 legal_hold_blocked），界面禁用删除触发按钮并展示保全案号摘要与禁止删除原因；2) 五子系统清理联动与诚实降级红线：逐项追踪数据库（database）、对象存储（object_storage）、边缘分发缓存（cdn_cache）、社媒外部授权（social_grants）、邮件投递队列（mail_queue）五项进度，当 cdnConfigured: false 时边缘分发缓存诚实显示待外部执行（pending_external）且绝不伪造完成，任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，支持仅针对失败子系统单独重试（请求载荷严格排除已成功子项），仅当五子系统全部成功后输出终局回执（活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除）；3) 同页只读数据保留策略清单、即将到期清理任务与历史删除审计记录（1440px 语义表格 / 390px 卡片），原生 <dialog> 二次确认（校验非空工单号、审计原因与 6 位动态验证码，支持 403 无权阻断、500 保稿重试与防连点互斥锁）；4) 满足 Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及 zh-CN/en 100% 递归对称零内部编号泄露。",
