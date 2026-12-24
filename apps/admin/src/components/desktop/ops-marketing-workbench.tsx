@@ -35,7 +35,7 @@ import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
 
 type GrantSortKey = 'scope' | 'channel' | 'limits' | 'signer' | 'expires' | 'status'
-type MarketingDrawerKind = 'connect' | 'plan' | 'post' | 'grant' | 'stopAll' | null
+type MarketingDrawerKind = 'grant' | 'stopAll' | null
 
 const COPY = {
   'zh-CN': {
@@ -43,14 +43,12 @@ const COPY = {
     tabsAria: '营销功能分区',
     closeDrawer: '关闭抽屉',
     accountsHeading: '社媒账号',
-    accountsSubtitle: '连接需要有权限的成员确认；本平台保存账号、范围和状态，聚合商管理授权令牌。',
-    connectNew: '连接新账号',
+    accountsSubtitle: '暂时无法连接社媒账号：本平台还没有配置发帖服务商。账号未连接前，不会发布任何帖子。',
+    openPlans: '编辑内容计划',
+    openPosts: '写帖子草稿',
     notConnectedBadge: '未连接',
-    connectAction: '连接',
     plansHeading: '内容计划',
     plansSubtitle: '四周滚动日历：根据在售产品和季节自动排期，14 天内不重复，促销内容不超过 30%。',
-    regenerateWeek: '重新生成下周',
-    addContent: '新增内容',
     weekPickerAria: '选择计划起始日期',
     weekPickerPlaceholder: '选择起始日期',
     allChannels: '全部渠道',
@@ -61,7 +59,6 @@ const COPY = {
     postsHeading: '帖子',
     postsSubtitle: '每条帖子发布前都要过检查闸门：事实引用、敏感词、版权音乐、平台规则。',
     pauseAutoPublish: '暂停全部自动发布',
-    newPost: '新建帖子',
     postStatusTabsAria: '帖子状态筛选',
     postsEmptyTitle: '当前状态下暂无帖子',
     postsEmptyDesc: '新建帖子或由内容计划生成草稿后，将在此逐项通过 4 道发布前检查闸门。',
@@ -85,17 +82,10 @@ const COPY = {
     colStatus: '状态',
     colAction: '操作',
     grantsEmpty: '暂无已签署的自动化授权。全自动执行前须由所有者或管理员签署书面授权。',
-    drawerConnectTitle: '连接社媒账号',
-    drawerConnectDesc: '连接外部社媒渠道需具备管理员或所有者权限，由聚合商完成 OAuth 授权。',
-    drawerPlanTitle: '新增排期内容',
-    drawerPlanDesc: '排期内容需关联已确认产品事实，并自动遵守 14 天不重复与促销占比 ≤ 30% 约束。',
-    drawerPostTitle: '新建帖子草稿',
-    drawerPostDesc: '草稿发布前会自动运行事实引用、敏感词、版权音乐与平台规则 4 道检查闸门。',
     drawerGrantTitle: '签署常设自动化授权',
     drawerGrantDesc: '仅所有者或管理员可签署 L2 授权，必须限定渠道、频次与有效期，并可随时撤销。',
     drawerStopTitle: '一键停止全部自动化',
     drawerStopDesc: '当前生效的自动化授权为 0 条。若后续存在生效授权，此操作将立即终止所有自动发布任务。',
-    drawerChannelLabel: '目标渠道',
     drawerStatusLabel: '当前状态',
     drawerStatusValue: '等待外部聚合商凭证与授权通道接入',
     drawerAuditLabel: '合规要求',
@@ -106,14 +96,13 @@ const COPY = {
     tabsAria: 'Marketing sections',
     closeDrawer: 'Close drawer',
     accountsHeading: 'Social Accounts',
-    accountsSubtitle: 'Connections require approval from authorized members; the platform stores scope and status while aggregators manage OAuth tokens.',
-    connectNew: 'Connect Account',
+    accountsSubtitle:
+      'Social accounts cannot be connected yet: no publishing provider is configured on this platform. Nothing is posted while no account is connected.',
+    openPlans: 'Edit the content plan',
+    openPosts: 'Write post drafts',
     notConnectedBadge: 'Not connected',
-    connectAction: 'Connect',
     plansHeading: 'Content Plan',
     plansSubtitle: '4-week rolling calendar scheduled from active products and seasons: no repeats within 14 days, promotions capped at 30%.',
-    regenerateWeek: 'Regenerate Next Week',
-    addContent: 'Add Content',
     weekPickerAria: 'Select plan start date',
     weekPickerPlaceholder: 'Select start date',
     allChannels: 'All Channels',
@@ -124,7 +113,6 @@ const COPY = {
     postsHeading: 'Posts',
     postsSubtitle: 'Every post must pass pre-publish gates before going live: fact citations, sensitive terms, licensed audio, and platform policy.',
     pauseAutoPublish: 'Pause All Auto-Publishing',
-    newPost: 'New Post',
     postStatusTabsAria: 'Post status filter',
     postsEmptyTitle: 'No posts in this status',
     postsEmptyDesc: 'Drafts created manually or from the content plan will appear here after running all 4 publishing gates.',
@@ -148,17 +136,10 @@ const COPY = {
     colStatus: 'Status',
     colAction: 'Action',
     grantsEmpty: 'No signed automation grants yet. Owners or admins must sign a written grant before L2 automation runs.',
-    drawerConnectTitle: 'Connect Social Account',
-    drawerConnectDesc: 'Connecting social accounts requires Owner or Admin permissions and OAuth authorization via the aggregator.',
-    drawerPlanTitle: 'Add Scheduled Content',
-    drawerPlanDesc: 'Scheduled items must reference confirmed product facts and respect the 14-day no-repeat and 30% promo limits.',
-    drawerPostTitle: 'Create Post Draft',
-    drawerPostDesc: 'Drafts automatically run through fact citation, sensitive term, licensed audio, and platform policy gates.',
     drawerGrantTitle: 'Sign Automation Grant',
     drawerGrantDesc: 'Only Owners or Admins may sign L2 grants with explicit channel, frequency cap, and expiration date.',
     drawerStopTitle: 'Stop All Automation',
     drawerStopDesc: 'There are currently 0 active automation grants. Once active grants exist, this control halts all automated publishing immediately.',
-    drawerChannelLabel: 'Target Channel',
     drawerStatusLabel: 'Current Status',
     drawerStatusValue: 'Waiting for social aggregator credentials and OAuth connection',
     drawerAuditLabel: 'Compliance Rule',
@@ -183,7 +164,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   const [planChannel, setPlanChannel] = useState<PlanChannelFilter>('all')
   const [postStatus, setPostStatus] = useState<PostStatusKey>('pending')
   const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
-  const [drawer, setDrawer] = useState<{ kind: MarketingDrawerKind; target?: string }>({ kind: null })
+  const [drawer, setDrawer] = useState<{ kind: MarketingDrawerKind }>({ kind: null })
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
 
@@ -199,12 +180,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
 
   const drawerContent = (() => {
     switch (drawer.kind) {
-      case 'connect':
-        return { title: t.drawerConnectTitle, desc: t.drawerConnectDesc }
-      case 'plan':
-        return { title: t.drawerPlanTitle, desc: t.drawerPlanDesc }
-      case 'post':
-        return { title: t.drawerPostTitle, desc: t.drawerPostDesc }
       case 'grant':
         return { title: t.drawerGrantTitle, desc: t.drawerGrantDesc }
       case 'stopAll':
@@ -275,9 +250,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <h1 className="type-h1 text-ink">{t.accountsHeading}</h1>
               <p className="type-body text-ink-muted">{t.accountsSubtitle}</p>
             </div>
-            <Button type="button" onClick={() => setDrawer({ kind: 'connect' })}>
-              {t.connectNew}
-            </Button>
           </header>
 
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -299,11 +271,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                     <p className="type-body text-ink-subtle">—</p>
                     <p className="type-caption text-ink-muted">{pickText(platform.purpose, locale)}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setDrawer({ kind: 'connect', target: name })}>
-                      {t.connectAction}
-                    </Button>
-                  </div>
                 </li>
               )
             })}
@@ -320,11 +287,8 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.plansSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => setDrawer({ kind: 'plan' })}>
-                {t.regenerateWeek}
-              </Button>
-              <Button type="button" onClick={() => setDrawer({ kind: 'plan' })}>
-                {t.addContent}
+              <Button asChild>
+                <Link href="/marketing/plans">{t.openPlans}</Link>
               </Button>
             </div>
           </header>
@@ -402,8 +366,8 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <Button type="button" variant="outline" onClick={() => setDrawer({ kind: 'stopAll' })}>
                 {t.pauseAutoPublish}
               </Button>
-              <Button type="button" onClick={() => setDrawer({ kind: 'post' })}>
-                {t.newPost}
+              <Button asChild>
+                <Link href="/marketing/posts">{t.openPosts}</Link>
               </Button>
             </div>
           </header>
@@ -581,7 +545,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 </div>
               ) : (
                 <div className="mt-2 space-y-3">
-                  {drawer.target ? <DataRow label={t.drawerChannelLabel} value={drawer.target} /> : null}
                   <DataRow label={t.drawerStatusLabel} value={t.drawerStatusValue} />
                   <DataRow label={t.drawerAuditLabel} value={t.drawerAuditValue} />
                 </div>
