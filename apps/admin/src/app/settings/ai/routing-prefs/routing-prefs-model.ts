@@ -74,6 +74,8 @@ export interface AiTaskRouteItem {
   readonly budgetSupported?: boolean | undefined
   readonly pinnableModels?: readonly { readonly id: string; readonly label: string }[] | undefined
   readonly unavailablePreferences?: readonly AiRoutingPreference[] | undefined
+  /** Why no model, or not the stored one, can be used for this task */
+  readonly modelNotice?: 'none_callable' | 'pinned_not_callable' | null | undefined
 }
 
 export interface AiRoutingWorkbenchSnapshot {
@@ -593,6 +595,10 @@ export function mergeRemoteRoutingAndBudgets(
       unavailablePreferences: Array.isArray(rItem?.unavailablePreferences)
         ? rItem.unavailablePreferences.filter(isRoutingPreference)
         : prevTask.unavailablePreferences,
+      modelNotice:
+        rItem?.modelNotice === 'none_callable' || rItem?.modelNotice === 'pinned_not_callable' || rItem?.modelNotice === null
+          ? rItem.modelNotice
+          : prevTask.modelNotice,
     }
   })
 
