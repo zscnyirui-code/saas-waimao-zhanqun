@@ -14,6 +14,8 @@ vi.mock('@/server/session', () => ({ currentSession: async () => who.session }))
 import { GET as altText } from '@/app/api/merchant/assets/[assetId]/alt/[locale]/route'
 import { GET as content } from '@/app/api/merchant/assets/[assetId]/content/route'
 import { PUT as saveAlt } from '@/app/api/merchant/assets/[assetId]/route'
+import { GET as catalog, PATCH as move, POST as startFolderUpload } from '@/app/api/merchant/assets/route'
+import { PUT as putBytes } from '@/app/api/merchant/assets/uploads/route'
 import { normalizeDirectCatalogAsset } from '@/app/assets/direct-upload/asset-direct-upload-model'
 import { listLibraryAssets } from '@/server/merchant-assets'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
@@ -107,5 +109,36 @@ describe('#7 / #8 stored assets', () => {
     expect((await patch({ alt: 'changed' })).status).toBe(403)
     who.session = people.other
     expect((await patch({ alt: 'mine' })).status).toBe(404)
+  })
+
+  it('#9 the folder page stores a file with its folder and source badge, and a move survives a reload', async () => {
+    const send = (method: string, body: unknown) =>
+      new Request(`${ORIGIN}/api/merchant/assets`, {
+        method,
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const stored = async () =>
+      ((await (await catalog()).json()) as { items: { fileName: string; folderName: string | null; fingerprint: string }[] }).items.find(
+        (item) => item.fileName === 'cert.pdf',
+      )
+    const pdf = Buffer.from('%PDF-1.4\n')
+    who.session = people.owner
+    const meta = { fileName: 'cert.pdf', mimeType: 'application/pdf', sizeBytes: pdf.byteLength, folderName: 'Fair', provenanceTag: 'CERT_SCAN' }
+    expect((await startFolderUpload(send('POST', { ...meta, mimeType: 'video/mp4', fileName: 'a.mp4' }))).status).toBe(415)
+    const { uploadUrl, uploadHeaders } = (await (await startFolderUpload(send('POST', meta))).json()) as {
+      uploadUrl: string
+      uploadHeaders: Record<string, string>
+    }
+    const put = new Request(`${ORIGIN}${uploadUrl}`, { method: 'PUT', headers: { ...uploadHeaders, origin: ORIGIN }, body: new Uint8Array(pdf) })
+    expect((await putBytes(put)).status).toBe(201)
+    const cert = await stored()
+    expect(cert).toMatchObject({ folderName: 'Fair', provenanceTag: 'CERT_SCAN' })
+    expect((await move(send('PATCH', { fingerprint: cert?.fingerprint, folderName: 'Archive' }))).status).toBe(200)
+    expect((await stored())?.folderName).toBe('Archive')
+    who.session = people.viewer
+    expect((await startFolderUpload(send('POST', meta))).status).toBe(403)
+    who.session = people.other
+    expect((await move(send('PATCH', { fingerprint: cert?.fingerprint, folderName: 'Mine' }))).status).toBe(404)
   })
 })
