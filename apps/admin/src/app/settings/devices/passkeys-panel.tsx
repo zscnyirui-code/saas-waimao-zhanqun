@@ -162,7 +162,7 @@ export function PasskeysPanel({
       className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 grow basis-64 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="passkeys-heading" className="type-h2 text-ink">
               {t.heading}

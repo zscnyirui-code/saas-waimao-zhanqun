@@ -118,7 +118,7 @@ export function SessionsPasskeysSection({
           },
           {
             label: tSessions.confirmSummaryRegion,
-            value: pendingSessionConfirm.session.region || tSessions.regionCurrentBrowser,
+            value: pendingSessionConfirm.session.region || (pendingSessionConfirm.session.isCurrent ? tSessions.regionCurrentBrowser : tSessions.regionUnknown),
           },
           {
             label: tSessions.confirmSummaryLastActive,
@@ -190,7 +190,7 @@ export function SessionsPasskeysSection({
         className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 grow basis-64 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={`${baseId}-sessions-heading`} className="type-h2 text-ink">
                 {tSessions.heading}
@@ -267,7 +267,7 @@ export function SessionsPasskeysSection({
             const formattedTime = formatSessionTimestamp(session.lastActiveAt, locale, tSessions.lastActiveJustNow)
             const browserText = session.browser || tSessions.unknownBrowser
             const osText = session.os || tSessions.unknownOs
-            const regionText = session.region || tSessions.regionCurrentBrowser
+            const regionText = session.region || (session.isCurrent ? tSessions.regionCurrentBrowser : tSessions.regionUnknown)
 
             return (
               <li
@@ -387,7 +387,7 @@ export function SessionsPasskeysSection({
         className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 grow basis-64 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={`${baseId}-passkeys-heading`} className="type-h2 text-ink">
                 {tWebauthn.heading}
@@ -427,7 +427,7 @@ export function SessionsPasskeysSection({
                   type="text"
                   maxLength={64}
                   autoComplete="off"
-                  disabled={readOnly || registering || capability === 'checking'}
+                  disabled={readOnly || !webauthnBackendConnected || registering || capability === 'checking'}
                   value={nickname}
                   onChange={(event) => setNickname(event.target.value)}
                   onBlur={() => {
@@ -509,7 +509,7 @@ export function SessionsPasskeysSection({
           </div>
         ) : null}
 
-        {registeredKeys.length === 0 ? (
+        {!webauthnBackendConnected ? null : registeredKeys.length === 0 ? (
           <div data-slot="passkeys-empty" className="rounded-[var(--radius-control)] border border-dashed border-line bg-canvas px-4 py-5 text-center">
             <p className="text-sm font-medium text-ink">{tWebauthn.emptyTitle}</p>
             <p className="mt-1 text-xs text-ink-muted">{tWebauthn.emptyBody}</p>

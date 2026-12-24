@@ -3,14 +3,8 @@ import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: Request): Promise<Response> {
-  const session = await currentSession()
-  if (!session) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
-  if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'unconnected' }, { status: 503 })
-  const url = new URL(request.url)
-  return NextResponse.json({
-    rpId: url.hostname,
-    passkeyUserId: `USR-${session.userId.slice(0, 8).toUpperCase()}`,
-    passkeys: [],
-  })
+// Passkey registration, verification and storage do not exist yet; 501 keeps both settings pages from offering them.
+export async function GET(): Promise<Response> {
+  if (!(await currentSession())) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
+  return NextResponse.json({ code: 'not_implemented' }, { status: 501 })
 }
