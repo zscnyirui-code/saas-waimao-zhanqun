@@ -4,7 +4,7 @@
   "operations": [
     {
       "op": "task_add",
-      "id": "ADM-QUOTE-EDITOR-REAL",
+      "id": "ADM-QUOTE-EDITOR-STORED-LIST",
       "title": "The quote editor page lists and sends stored quotes",
       "kind": "feature",
       "priority": "P0",
@@ -14,13 +14,13 @@
     },
     {
       "op": "task_note",
-      "id": "ADM-QUOTE-EDITOR-REAL",
+      "id": "ADM-QUOTE-EDITOR-STORED-LIST",
       "text": "No migration. Nothing is marked as passed here."
     },
     {
       "op": "changelog",
       "date": "2026-12-24",
-      "task": "ADM-QUOTE-EDITOR-REAL",
+      "task": "ADM-QUOTE-EDITOR-STORED-LIST",
       "title": "The quote editor page lists and sends stored quotes",
       "summary": "Quote editor page uses stored quotes"
     }
