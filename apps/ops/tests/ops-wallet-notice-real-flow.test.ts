@@ -102,7 +102,11 @@ async function rows<T extends Record<string, unknown>>(sql: string, params: read
 
 /** A code the staff member's own authenticator would show now, with the replay marker cleared so that tests do not wait 30 s. */
 async function totpFor(name: StaffName): Promise<string> {
-  await fx.admin.query("UPDATE auth_factor SET sign_count = 0, last_used_at = NULL WHERE user_id = $1 AND kind = 'TOTP'", [STAFF[name].id])
+  // auth_factor has forced row security: only the staff member's own app_auth context can update the row.
+  const reset = await createEntryDb(fx.appDriver, 'ops').asAuth({ userId: STAFF[name].id }, (tx) =>
+    tx.query("UPDATE auth_factor SET sign_count = 0, last_used_at = NULL WHERE user_id = $1 AND kind = 'TOTP' RETURNING id", [STAFF[name].id]),
+  )
+  expect(reset.rows, `authenticator reset for ${name}`).toHaveLength(1)
   return computeOpsStaffTotpCodeAt(totpKey.get(name) ?? '')
 }
 
