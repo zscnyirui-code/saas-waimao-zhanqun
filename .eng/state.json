@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "149d8b37a5f40ccc9799b3d35faf286ec42e411e2ce86fe7634505691d651af2",
+  "head": "993f275ae46c2c22305d293483d6dd4442756fd1e5fa099f4a0105325fa5209f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12420,
+  "seq": 12422,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -56474,6 +56474,28 @@
       "status": "ready",
       "title": "Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance",
       "updated_at": "2026-12-24T04:54:32.211Z"
+    },
+    "D4-07-SINGLE-USE-OCR": {
+      "accept": "Tenant/user scoped unique OCR receipt; first valid save consumes atomically, exact normalized replay returns same contact, changed replay 409 without writes; manual honest. Live PASS only after merged exact deployment and actual Vision photo extraction, review, save/reload, replay and tenant isolation.",
+      "attempts": 0,
+      "created_at": "2026-12-24T09:00:40.728Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-07-SINGLE-USE-OCR",
+      "kind": "fix",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "Track6 D4-07; compliant held/mine lease. Unique V2 nonce; tenant/user proof lock and append-only opaque audit receipt share contact transaction. Existing dedupe consumes receipt without relabeling or false creation audit. New locked actual-handler/DB session baseline 2/2 red (changed replay HTTP200; identical same-ms proofs); fixture slug/type corrections only before PR. Unlocked old fixture changed-name expectation replaced with exact replay 200 and changed replay 409; other assertions retained. Noncanonical signed MAC/timestamp aliases 2 red then fixed; first lock hash retained. Isolated exact-base PGlite/fixture adapter 3 files/9 tests, extra temporary probe identical concurrent saves, separate same-ms scans, opaque metadata and deleted target; admin typecheck, Biome/lock. No live provider, sandbox, or merges. D4-07 remains FAIL until owner config and merged exact deployed live retest.",
+          "ts": "2026-12-24T09:00:41.123Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Consume single-use photo OCR receipt atomically with contact save",
+      "updated_at": "2026-12-24T09:00:41.123Z"
     },
     "D4-BASELINE-CURSOR-HANDOFF-QA": {
       "accept": "完整迁移合成库与真实 GET 续页：改派后按新归属分页、角色变更即时拒绝并可恢复、同用户切租户只返回当前可见数据；无读写副作用。",
