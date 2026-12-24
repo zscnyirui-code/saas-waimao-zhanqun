@@ -78,7 +78,7 @@
   "weeklyPanel": {
     "badge": "Monday Automated Digest",
     "title": "Weekly Business Report Recipients & Delivery",
-    "scheduleSummary": "Automatic Monday delivery is not running yet; your settings are saved. A test report summarizes the last 7 days of inquiries, visitors, and accepted quotes.",
+    "scheduleSummary": "When the mail service is connected, the report for the previous Monday to Sunday is emailed on Mondays from 08:00 workspace time to owners and the recipients below. A test report summarizes the last 7 days of inquiries, visitors, and accepted quotes.",
     "enableLabel": "Enable automated Monday weekly report",
     "enableStateOn": "Automated digest enabled",
     "enableStateOff": "Automated digest paused",
