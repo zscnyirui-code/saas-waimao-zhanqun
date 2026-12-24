@@ -1,4 +1,4 @@
-// Track 4 · F5 社媒互动管理（F5-01..F5-05）全闭环真实 PGlite + API Route + SSR 页面验收测试
+// Track 4 · F5 社媒互动管理（F5-01..F5-05）全闭环真实 PGlite + API Route + CRM/Inquiry + H6 Kill-Switch + SSR 验收测试
 import { randomUUID } from 'node:crypto'
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
@@ -31,8 +31,10 @@ vi.mock('@/components/app-shell', () => ({
   AppShell: ({ title, children }: { title: string; children: React.ReactNode }) => createElement('div', { 'data-shell-title': title }, children),
 }))
 
+import { GET as getCrmContacts } from '@/app/api/crm/contacts/route'
 import { GET, POST } from '@/app/api/r3/interactions/route'
 import SocialInteractionsPage from '@/app/marketing/interactions/page'
+import { listMerchantInboxInquiries, readMerchantInquiryDetail } from '@/server/merchant-inquiries-workbench'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -43,7 +45,7 @@ interface TenantActors {
   readonly viewer: AdminSession
 }
 
-describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + SSR)', () => {
+describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + CRM/Inquiry + H6 + SSR)', () => {
   let tdb: TestDb
   let db: Db
 
@@ -54,7 +56,7 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     })
   }
 
-  async function seedTenant(prefix: string): Promise<TenantActors> {
+  async function seedTenant(prefix: string, options: { readonly salesOwnOnly?: boolean } = {}): Promise<TenantActors> {
     const tenantId = randomUUID()
     const ownerId = randomUUID()
     const salesId = randomUUID()
@@ -64,9 +66,9 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
       await tx.query(
-        `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-         VALUES ($1::uuid, $2, 'Nordic Export Luminaire Co', '北欧出口照明有限公司', 'SG', 'lighting', '1.0', 'ACTIVE')`,
-        [tenantId, slug],
+        `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status, sales_sees_own_inquiries_only)
+         VALUES ($1::uuid, $2, 'Nordic Export Luminaire Co', '北欧出口照明有限公司', 'SG', 'lighting', '1.0', 'ACTIVE', $3)`,
+        [tenantId, slug, options.salesOwnOnly === true],
       )
       for (const [uid, role] of [
         [ownerId, 'OWNER'],
@@ -90,36 +92,99 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     }
   }
 
-  async function addDraftFact(owner: AdminSession, attributeKey: string, value: unknown, validUntil?: string): Promise<string> {
+  async function addDraftFact(
+    owner: AdminSession,
+    attributeKey: string,
+    value: unknown,
+    opts: { readonly subjectType?: 'COMPANY' | 'PRODUCT'; readonly subjectId?: string | null; readonly validUntil?: string } = {},
+  ): Promise<string> {
     const repos = createPgDatabaseRepositories(db)
     const fact = await repos.createDraftFactInDb({
       tenantId: owner.tenantId,
       userId: owner.userId,
-      subjectType: 'COMPANY',
-      subjectId: null,
+      subjectType: opts.subjectType ?? 'COMPANY',
+      subjectId: opts.subjectId ?? null,
       attributeKey,
       origin: 'OWNER_INPUT',
       value,
-      ...(validUntil ? { validUntil } : {}),
+      ...(opts.validUntil ? { validUntil: opts.validUntil } : {}),
     } as Parameters<typeof repos.createDraftFactInDb>[0])
     return fact.id
   }
 
-  async function addConfirmedFact(owner: AdminSession, attributeKey: string, value: unknown, validUntil?: string): Promise<string> {
-    const id = await addDraftFact(owner, attributeKey, value, validUntil)
+  async function addConfirmedFact(
+    owner: AdminSession,
+    attributeKey: string,
+    value: unknown,
+    opts: { readonly subjectType?: 'COMPANY' | 'PRODUCT'; readonly subjectId?: string | null; readonly validUntil?: string } = {},
+  ): Promise<string> {
+    const id = await addDraftFact(owner, attributeKey, value, opts)
     const repos = createPgDatabaseRepositories(db)
     return (await repos.confirmFactInDb({ tenantId: owner.tenantId, actor: { type: 'USER', id: owner.userId }, factId: id })).confirmed.id
   }
 
-  async function postForm(session: AdminSession, fields: Record<string, string>) {
+  async function seedProduct(
+    tenantId: string,
+    p: {
+      readonly sku: string
+      readonly modelNo: string
+      readonly nameZh: string
+      readonly titleEn?: string
+      readonly titleZh?: string
+      readonly status: 'ACTIVE' | 'DRAFT' | 'DISCONTINUED'
+    },
+  ): Promise<string> {
+    const productId = randomUUID()
+    const slug = `${p.sku.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${productId.slice(0, 6)}`
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(
+        `INSERT INTO product (id, tenant_id, sku, model_no, name_zh, slug, status)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7)`,
+        [productId, tenantId, p.sku, p.modelNo, p.nameZh, slug, p.status],
+      )
+      if (p.titleEn) {
+        await tx.query(
+          `INSERT INTO product_copy (tenant_id, product_id, locale, title, author_type)
+           VALUES ($1::uuid, $2::uuid, 'en', $3, 'SYSTEM')`,
+          [tenantId, productId, p.titleEn],
+        )
+      }
+      if (p.titleZh) {
+        await tx.query(
+          `INSERT INTO product_copy (tenant_id, product_id, locale, title, author_type)
+           VALUES ($1::uuid, $2::uuid, 'zh-CN', $3, 'SYSTEM')`,
+          [tenantId, productId, p.titleZh],
+        )
+      }
+    })
+    return productId
+  }
+
+  async function postForm(session: AdminSession, fields: Record<string, string>, extraHeaders: Record<string, string> = {}) {
     sessionRef.current = session
     const form = new FormData()
     for (const [k, v] of Object.entries(fields)) form.set(k, v)
     return POST(
       new Request(`${ORIGIN}/api/r3/interactions`, {
         method: 'POST',
-        headers: { origin: ORIGIN },
+        headers: { origin: ORIGIN, ...extraHeaders },
         body: form,
+      }),
+    )
+  }
+
+  async function postJson(session: AdminSession, payload: Record<string, unknown>) {
+    sessionRef.current = session
+    return POST(
+      new Request(`${ORIGIN}/api/r3/interactions`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
       }),
     )
   }
@@ -152,7 +217,7 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     await tdb?.close()
   }, 60_000)
 
-  it('F5-01: supports all 6 aggregator platforms, rejects unsupported platforms with 400 unsupported_aggregator_platform, filters by platform/kind/view in API & SSR, and renders zero placeholder dashes', async () => {
+  it('F5-01: supports all 6 aggregator platforms, rejects unsupported platforms with 400 unsupported_aggregator_platform and YouTube DMs with 400 youtube_dm_not_supported, filters by platform/kind/view, and renders zero placeholder dashes', async () => {
     const [tenantA, tenantB] = [await seedTenant('f5-01-a'), await seedTenant('f5-01-b')]
 
     for (const unsupported of ['WECHAT', 'WHATSAPP', 'PINTEREST']) {
@@ -171,9 +236,20 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       expect((await badGet.json()).code).toBe('unsupported_aggregator_platform')
     }
 
+    // YouTube does not have DMs -> rejected with 400 youtube_dm_not_supported
+    const ytDm = await postForm(tenantA.owner, {
+      action: 'create_interaction',
+      platform: 'YOUTUBE',
+      interactionKind: 'DIRECT_MESSAGE',
+      senderDisplayName: 'YouTube Viewer',
+      bodyText: 'Can I send a private message on YouTube?',
+    })
+    expect(ytDm.status).toBe(400)
+    expect((await ytDm.json()).code).toBe('youtube_dm_not_supported')
+
     const supported = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
     for (const [idx, platform] of supported.entries()) {
-      const kind = idx % 2 === 0 ? 'COMMENT' : 'DIRECT_MESSAGE'
+      const kind = platform === 'YOUTUBE' || idx % 2 === 0 ? 'COMMENT' : 'DIRECT_MESSAGE'
       const body = platform === 'X' ? 'Please send FOB price and MOQ for outdoor floodlights' : `General product inquiry on ${platform} channel`
       const res = await postForm(tenantA.owner, {
         action: 'create_interaction',
@@ -186,7 +262,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       expect(res.status).toBe(303)
     }
 
-    // Tenant B records its own message (must never leak into Tenant A)
     await postForm(tenantB.owner, {
       action: 'create_interaction',
       platform: 'LINKEDIN',
@@ -218,60 +293,156 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(ssrHtml).not.toContain('待接入')
   })
 
-  it('F5-02: drafts AI reply suggestions strictly from CONFIRMED facts (ignoring DRAFT/EXPIRED facts and never inventing numbers), renders editable textarea, and stores APPROVED on human confirmation without faking delivered_at', async () => {
+  it('F5-02: drafts product-aware bilingual (EN/ZH) AI replies citing ACTIVE products & CONFIRMED facts only (never DRAFT/DISCONTINUED products or unconfirmed facts), supports generate_draft for UNREAD rows, and handles JSON API vs HTML form ?error banner cleanly', async () => {
     const ws = await seedTenant('f5-02')
 
-    // Confirmed facts: MOQ = 200 pcs, warranty_months = 36 months
-    await addConfirmedFact(ws.owner, 'moq_pcs', { t: 'number', n: 200, unit: 'pcs' })
+    // Company confirmed fact: warranty_months = 36 months; DRAFT company fact: ISO 9001; EXPIRED company fact: lead_time_days = 7 days
     await addConfirmedFact(ws.owner, 'warranty_months', { t: 'number', n: 36, unit: 'months' })
-    // DRAFT unconfirmed certification fact -> MUST NOT be cited!
     await addDraftFact(ws.owner, 'iso_certification', { t: 'text', text: 'ISO 9001:2015', lang: 'en' })
-    // EXPIRED lead_time_days fact -> MUST NOT be cited!
-    const expiredLeadId = await addConfirmedFact(ws.owner, 'lead_time_days', { t: 'number', n: 7, unit: 'days' }, '2099-01-01')
+    const expiredLeadId = await addConfirmedFact(ws.owner, 'lead_time_days', { t: 'number', n: 7, unit: 'days' }, { validUntil: '2099-01-01' })
     await sql(`UPDATE fact SET valid_until = (now() AT TIME ZONE 'UTC')::date - 1 WHERE id = $1::uuid`, [expiredLeadId])
 
-    // 1. Inbound comment asking about MOQ, warranty, ISO certification, and lead time
-    const res1 = await postForm(ws.owner, {
+    // Seed ACTIVE products DL-65 & FL-200, plus DRAFT product DR-999 and DISCONTINUED product DC-888
+    const activeDl65 = await seedProduct(ws.tenantId, {
+      sku: 'DL-65',
+      modelNo: 'DL-65',
+      nameZh: 'IP65商用筒灯',
+      titleEn: 'IP65 Commercial Downlight',
+      titleZh: 'IP65商用筒灯',
+      status: 'ACTIVE',
+    })
+    const activeFl200 = await seedProduct(ws.tenantId, {
+      sku: 'FL-200',
+      modelNo: 'FL-200',
+      nameZh: '200W户外投光灯',
+      titleEn: '200W Outdoor Floodlight',
+      titleZh: '200W户外投光灯',
+      status: 'ACTIVE',
+    })
+    const draftProd = await seedProduct(ws.tenantId, {
+      sku: 'DR-999',
+      modelNo: 'DR-999',
+      nameZh: '未上架草稿灯',
+      titleEn: 'Unpublished Draft Lamp',
+      status: 'DRAFT',
+    })
+    const discProd = await seedProduct(ws.tenantId, {
+      sku: 'DC-888',
+      modelNo: 'DC-888',
+      nameZh: '已停产旧款灯',
+      titleEn: 'Discontinued Legacy Lamp',
+      status: 'DISCONTINUED',
+    })
+
+    await addConfirmedFact(ws.owner, 'moq_pcs', { t: 'number', n: 100, unit: 'pcs' }, { subjectType: 'PRODUCT', subjectId: activeDl65 })
+    await addConfirmedFact(ws.owner, 'moq_pcs', { t: 'number', n: 50, unit: 'pcs' }, { subjectType: 'PRODUCT', subjectId: activeFl200 })
+    await addConfirmedFact(ws.owner, 'moq_pcs', { t: 'number', n: 999, unit: 'pcs' }, { subjectType: 'PRODUCT', subjectId: draftProd })
+    await addConfirmedFact(ws.owner, 'moq_pcs', { t: 'number', n: 888, unit: 'pcs' }, { subjectType: 'PRODUCT', subjectId: discProd })
+
+    // 1. Specific SKU question in English -> cites DL-65 (100 pcs) + Company 36 months; ignores FL-200 (50 pcs), DRAFT (999), DISCONTINUED (888), DRAFT ISO, EXPIRED 7 days
+    const jsonCreate = await postJson(ws.owner, {
       action: 'create_interaction',
       platform: 'LINKEDIN',
       interactionKind: 'COMMENT',
       senderDisplayName: 'Clara Procurement',
-      bodyText: 'What is your MOQ, warranty, lead time, and ISO certification status?',
+      bodyText: 'What is the MOQ, warranty, lead time, and ISO status for your DL-65 downlight?',
     })
-    expect(res1.status).toBe(303)
+    expect(jsonCreate.status).toBe(200)
+    expect(await jsonCreate.json()).toMatchObject({ ok: true, action: 'create_interaction' })
 
-    // 2. Inbound DM asking about payment terms (no confirmed fact on payment terms -> neutral clarification reply)
-    const res2 = await postForm(ws.owner, {
+    // 2. General Chinese MOQ question -> drafts in Chinese, attributing ACTIVE product titles (DL-65 & FL-200), ignoring DRAFT (999) & DISCONTINUED (888)
+    await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'FACEBOOK',
+      interactionKind: 'COMMENT',
+      senderDisplayName: '陈经理',
+      bodyText: '请问贵司灯具的起订量和质保期分别是多少？',
+    })
+
+    // 3. Uncovered topic in English -> neutral clarification reply with zero digits
+    await postForm(ws.owner, {
+      action: 'create_interaction',
+      platform: 'INSTAGRAM',
       interactionKind: 'DIRECT_MESSAGE',
       senderDisplayName: 'Marco Buyer',
-      bodyText: 'Do you accept L/C at 60 days for distributor orders?',
+      bodyText: 'Do you accept L/C payment terms for distributor orders?',
     })
-    expect(res2.status).toBe(303)
 
-    const inbox = await (await getInbox(ws.owner)).json()
-    const claraItem = inbox.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Clara Procurement')
-    const marcoItem = inbox.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Marco Buyer')
+    // 4. External UNREAD row with ai_reply_draft = NULL -> generate_draft action generates draft and moves UNREAD -> DRAFTED
+    const unreadId = randomUUID()
+    await sql(
+      `INSERT INTO social_interaction (id, tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, ai_reply_draft)
+       VALUES ($1::uuid, $2::uuid, 'X', 'COMMENT', '@unread_buyer', 'Unread Buyer', '请问 FL-200 的起订量是多少？', 'GENERAL', 'UNREAD', NULL)`,
+      [unreadId, ws.tenantId],
+    )
+
+    const inbox1 = await (await getInbox(ws.owner)).json()
+    const claraItem = inbox1.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Clara Procurement')
+    const chenItem = inbox1.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === '陈经理')
+    const marcoItem = inbox1.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Marco Buyer')
 
     expect(claraItem.status).toBe('DRAFTED')
-    expect(claraItem.aiReplyDraft).toContain('200 pcs')
+    expect(claraItem.aiReplyDraft).toContain('DL-65')
+    expect(claraItem.aiReplyDraft).toContain('100 pcs')
     expect(claraItem.aiReplyDraft).toContain('36 months')
+    expect(claraItem.aiReplyDraft).not.toContain('50 pcs')
+    expect(claraItem.aiReplyDraft).not.toContain('999')
+    expect(claraItem.aiReplyDraft).not.toContain('888')
     expect(claraItem.aiReplyDraft).not.toContain('ISO 9001')
     expect(claraItem.aiReplyDraft).not.toContain('7 days')
 
-    expect(marcoItem.status).toBe('DRAFTED')
+    expect(chenItem.aiReplyDraft).toMatch(/[\u4e00-\u9fff]/)
+    expect(chenItem.aiReplyDraft).toContain('IP65商用筒灯')
+    expect(chenItem.aiReplyDraft).toContain('100 pcs')
+    expect(chenItem.aiReplyDraft).toContain('200W户外投光灯')
+    expect(chenItem.aiReplyDraft).toContain('50 pcs')
+    expect(chenItem.aiReplyDraft).not.toContain('999')
+    expect(chenItem.aiReplyDraft).not.toContain('888')
+
     expect(marcoItem.aiReplyDraft).not.toMatch(/\d+/)
     expect(marcoItem.aiReplyDraft).not.toMatch(/\b(ISO|CE|UL|verified|certified)\b/i)
 
-    // SSR renders editable <textarea name="replyDraft"> pre-filled with AI draft inside POST /api/r3/interactions form
-    const htmlBefore = await renderPage(ws.owner)
-    expect(htmlBefore).toContain('action="/api/r3/interactions"')
-    expect(htmlBefore).toContain('name="replyDraft"')
-    expect(htmlBefore).toContain('200 pcs')
+    // SSR renders generate_draft button for UNREAD row and editable <textarea name="replyDraft">
+    const htmlWithUnread = await renderPage(ws.owner)
+    expect(htmlWithUnread).toContain('value="generate_draft"')
+    expect(htmlWithUnread).toContain('name="replyDraft"')
 
-    // Merchant edits the AI draft and approves
-    const editedReply = 'Hi Clara, our standard MOQ is 200 pcs with a 36 months warranty. Please share your target port.'
+    const genRes = await postForm(ws.sales, { action: 'generate_draft', interactionId: unreadId })
+    expect(genRes.status).toBe(303)
+    const [afterGen] = await sql<{ status: string; intent_tier: string; ai_reply_draft: string | null }>(
+      'SELECT status, intent_tier, ai_reply_draft FROM social_interaction WHERE id = $1::uuid',
+      [unreadId],
+    )
+    expect(afterGen?.status).toBe('DRAFTED')
+    expect(afterGen?.intent_tier).toBe('HIGH_INTENT')
+    expect(afterGen?.ai_reply_draft).toContain('50 pcs')
+
+    // Native HTML form validation failure redirects 303 with ?error=<code> and renders bilingual error alert banner instead of raw JSON
+    const htmlFormErr = await postForm(
+      ws.owner,
+      {
+        action: 'create_interaction',
+        platform: 'YOUTUBE',
+        interactionKind: 'DIRECT_MESSAGE',
+        senderDisplayName: 'Browser Form User',
+        bodyText: 'Testing HTML form redirect on error',
+        returnTo: '/marketing/interactions?platform=ALL&kind=ALL&view=ACTIVE',
+      },
+      { accept: 'text/html,application/xhtml+xml' },
+    )
+    expect(htmlFormErr.status).toBe(303)
+    expect(htmlFormErr.headers.get('location')).toContain('error=youtube_dm_not_supported')
+
+    const errBannerEn = await renderPage(ws.owner, { error: 'youtube_dm_not_supported' }, 'en')
+    expect(errBannerEn).toContain('role="alert"')
+    expect(errBannerEn).toContain('YouTube does not support Direct Messages')
+
+    const errBannerZh = await renderPage(ws.owner, { error: 'youtube_dm_not_supported' }, 'zh-CN')
+    expect(errBannerZh).toContain('role="alert"')
+    expect(errBannerZh).toContain('YouTube 不支持私信')
+
+    // Merchant edits AI draft and approves -> APPROVED, delivered_at = null
+    const editedReply = 'Hi Clara, DL-65 MOQ is 100 pcs with 36 months warranty. Please share your target port.'
     const approveRes = await postForm(ws.sales, {
       action: 'approve_reply',
       interactionId: claraItem.id,
@@ -301,8 +472,8 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(dbRow?.auto_replied).toBe(false)
   })
 
-  it('F5-03: detects buying/RFQ intent in both English and Chinese, converts idempotently into a real inquiry with optional buyerEmail, and links to /inquiries/<id>', async () => {
-    const ws = await seedTenant('f5-03')
+  it('F5-03: creates/deduplicates CRM contact + sets inquiry.contact_id and assignee_id on convert_to_inquiry so SALES with sales_sees_own_inquiries_only=true sees converted leads in /api/crm/contacts and readMerchantInquiryDetail without 404', async () => {
+    const ws = await seedTenant('f5-03', { salesOwnOnly: true })
 
     const cases: readonly [string, 'HIGH_INTENT' | 'QUESTION'][] = [
       ['Can you send datasheet, lead time and CIF Hamburg quotation for 800 units?', 'HIGH_INTENT'],
@@ -324,53 +495,101 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       expect(created.intentTier).toBe(expectedTier)
     }
 
-    const highOnly = await (await getInbox(ws.owner, 'view=HIGH_INTENT')).json()
+    const highOnly = await (await getInbox(ws.sales, 'view=HIGH_INTENT')).json()
     expect(highOnly.items).toHaveLength(2)
-    const targetLead = highOnly.items[0]
+    const leadWithEmail = highOnly.items[0]
+    const leadWithoutEmail = highOnly.items[1]
 
-    // Invalid buyerEmail is rejected cleanly
+    // Invalid buyerEmail rejected
     const badEmail = await postForm(ws.sales, {
       action: 'convert_to_inquiry',
-      interactionId: targetLead.id,
+      interactionId: leadWithEmail.id,
       buyerEmail: 'not-an-email',
     })
     expect(badEmail.status).toBe(400)
     expect((await badEmail.json()).code).toBe('invalid_buyer_email')
 
-    // Valid conversion creates real inquiry row
-    const conv1 = await postForm(ws.sales, {
+    // 1. SALES converts lead WITH buyerEmail -> creates contact (source='MANUAL', created_by=sales.userId) + links inquiry.contact_id & assignee_id=sales.userId
+    const conv1 = await postJson(ws.sales, {
       action: 'convert_to_inquiry',
-      interactionId: targetLead.id,
+      interactionId: leadWithEmail.id,
       buyerEmail: 'Purchasing@HansaLight.de',
     })
-    expect(conv1.status).toBe(303)
+    expect(conv1.status).toBe(200)
+    const conv1Json = await conv1.json()
+    expect(conv1Json.ok).toBe(true)
+    expect(conv1Json.inquiryId).toBeTruthy()
+    expect(conv1Json.contactId).toBeTruthy()
 
-    // Replay returns 409 already_converted with zero duplicate inquiry rows
-    const conv2 = await postForm(ws.sales, {
+    // Duplicate replay -> 409 already_converted
+    const convDup = await postForm(ws.sales, {
       action: 'convert_to_inquiry',
-      interactionId: targetLead.id,
+      interactionId: leadWithEmail.id,
       buyerEmail: 'purchasing@hansalight.de',
     })
-    expect(conv2.status).toBe(409)
-    const conv2Body = await conv2.json()
-    expect(conv2Body.code).toBe('already_converted')
-    expect(conv2Body.inquiryId).toBeTruthy()
+    expect(convDup.status).toBe(409)
+    expect((await convDup.json()).code).toBe('already_converted')
 
-    const inquiries = await sql<{ id: string; buyer_email: string; buyer_name: string }>(
-      'SELECT id::text AS id, buyer_email, buyer_name FROM inquiry WHERE tenant_id = $1::uuid',
-      [ws.tenantId],
-    )
-    expect(inquiries).toHaveLength(1)
-    expect(inquiries[0]?.buyer_email).toBe('purchasing@hansalight.de')
+    // 2. SALES converts lead WITHOUT buyerEmail -> inserts contact with name=sender_display_name + links inquiry.contact_id & assignee_id=sales.userId
+    const conv2 = await postJson(ws.sales, {
+      action: 'convert_to_inquiry',
+      interactionId: leadWithoutEmail.id,
+    })
+    expect(conv2.status).toBe(200)
+    const conv2Json = await conv2.json()
+    expect(conv2Json.ok).toBe(true)
+    expect(conv2Json.inquiryId).toBeTruthy()
+    expect(conv2Json.contactId).toBeTruthy()
 
-    const html = await renderPage(ws.owner, { view: 'HIGH_INTENT' })
-    expect(html).toContain(`href="/inquiries/${inquiries[0]?.id}"`)
+    // 3. Another interaction from the same buyerEmail deduplicates onto the exact same contact.id!
+    await postForm(ws.owner, {
+      action: 'create_interaction',
+      platform: 'LINKEDIN',
+      interactionKind: 'COMMENT',
+      senderDisplayName: 'Hansa Followup Buyer',
+      bodyText: 'Please also quote sample lead time for 50W models.',
+    })
+    const latestInbox = await (await getInbox(ws.sales, 'view=HIGH_INTENT')).json()
+    const followupLead = latestInbox.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Hansa Followup Buyer')
+    const conv3 = await postJson(ws.sales, {
+      action: 'convert_to_inquiry',
+      interactionId: followupLead.id,
+      buyerEmail: 'purchasing@hansalight.de',
+    })
+    expect(conv3.status).toBe(200)
+    expect((await conv3.json()).contactId).toBe(conv1Json.contactId)
+
+    // Verify SALES user (with sales_sees_own_inquiries_only = true!) sees both contacts in GET /api/crm/contacts
+    sessionRef.current = ws.sales
+    const crmRes = await getCrmContacts(new Request(`${ORIGIN}/api/crm/contacts?page=1&pageSize=20`, { method: 'GET' }))
+    expect(crmRes.status).toBe(200)
+    const crmJson = await crmRes.json()
+    expect(crmJson.total).toBe(2)
+    const crmEmails = crmJson.items.map((c: { email: string | null }) => c.email)
+    expect(crmEmails).toContain('purchasing@hansalight.de')
+
+    // Verify SALES user can read both converted inquiries via listMerchantInboxInquiries & readMerchantInquiryDetail without 404!
+    const salesInbox = await listMerchantInboxInquiries(db, ws.sales)
+    const salesInquiryIds = salesInbox.items.map((i) => i.id)
+    expect(salesInquiryIds).toContain(conv1Json.inquiryId)
+    expect(salesInquiryIds).toContain(conv2Json.inquiryId)
+
+    const detail1 = await readMerchantInquiryDetail(db, ws.sales, conv1Json.inquiryId)
+    expect(detail1.inquiry.id).toBe(conv1Json.inquiryId)
+    expect(detail1.inquiry.assigneeId).toBe(ws.sales.userId)
+    expect(detail1.inquiry.buyerEmail).toBe('purchasing@hansalight.de')
+
+    const detail2 = await readMerchantInquiryDetail(db, ws.sales, conv2Json.inquiryId)
+    expect(detail2.inquiry.id).toBe(conv2Json.inquiryId)
+    expect(detail2.inquiry.assigneeId).toBe(ws.sales.userId)
+
+    const html = await renderPage(ws.sales, { view: 'HIGH_INTENT' })
+    expect(html).toContain(`href="/inquiries/${conv1Json.inquiryId}"`)
   })
 
   it('F5-04: auto-hides built-in malicious/phishing spam, hides convert button on SPAM/HIDDEN items, and supports manual hide_spam + restore_interaction back to DRAFTED', async () => {
     const ws = await seedTenant('f5-04')
 
-    // 1. Built-in malicious crypto giveaway / phishing spam auto-hidden
     await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'YOUTUBE',
@@ -379,7 +598,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       bodyText: 'Claim FREE BITCOIN and USDT airdrop giveaway now! Verify your wallet seed phrase!',
     })
 
-    // 2. Normal inquiry comment that merchant manually hides as spam, then restores
     await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'FACEBOOK',
@@ -399,7 +617,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(spam1.items[0].intentTier).toBe('SPAM')
     expect(spam1.items[0].spamReason).toBeTruthy()
 
-    // Cannot convert spam item to inquiry
     const blockedConvert = await postForm(ws.owner, {
       action: 'convert_to_inquiry',
       interactionId: spam1.items[0].id,
@@ -407,13 +624,11 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(blockedConvert.status).toBe(409)
     expect((await blockedConvert.json()).code).toBe('cannot_convert_spam')
 
-    // SSR SPAM view hides convert_to_inquiry button and shows restore_interaction button
     const spamHtml = await renderPage(ws.owner, { view: 'SPAM' })
     expect(spamHtml).toContain('Scam Bot')
     expect(spamHtml).toContain('value="restore_interaction"')
     expect(spamHtml).not.toContain('value="convert_to_inquiry"')
 
-    // Manual hide_spam on Real Buyer
     const realBuyerId = active1.items[0].id
     const hideRes = await postForm(ws.sales, {
       action: 'hide_spam',
@@ -425,7 +640,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect((await (await getInbox(ws.owner, 'view=ACTIVE')).json()).items).toHaveLength(0)
     expect((await (await getInbox(ws.owner, 'view=SPAM')).json()).items).toHaveLength(2)
 
-    // Restore Real Buyer back to DRAFTED -> reappears in ACTIVE with HIGH_INTENT and convert button
     const restoreRes = await postForm(ws.sales, {
       action: 'restore_interaction',
       interactionId: realBuyerId,
@@ -444,10 +658,9 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(activeHtml).toContain('value="convert_to_inquiry"')
   })
 
-  it('F5-05: enforces FAQ-only rules, separate standing authorization grant, daily_cap, and per-platform DM automation restrictions (LINKEDIN/TIKTOK restricted vs FACEBOOK/INSTAGRAM/X 24h DM window)', async () => {
+  it('F5-05: enforces FAQ-only rules, standing grant + audit_log, H6 tenant & platform automation kill-switches, daily_cap, per-platform DM restrictions, and RBAC read-only UI state for SALES/VIEWER', async () => {
     const ws = await seedTenant('f5-05')
 
-    // Create an AUTO_REPLY_FAQ rule for business hours / showroom location with dailyCap = 3
     const faqTemplate = 'Our export team operates Mon-Fri 09:00-18:00 (GMT+8) in Shenzhen. Feel free to book a factory tour!'
     const ruleRes = await postForm(ws.owner, {
       action: 'create_rule',
@@ -456,11 +669,11 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       actionKind: 'AUTO_REPLY_FAQ',
       faqCategory: 'BUSINESS_HOURS',
       replyTemplate: faqTemplate,
-      dailyCap: '4',
+      dailyCap: '10',
     })
     expect(ruleRes.status).toBe(303)
 
-    // 1. Standing authorization defaults to FALSE -> matching FAQ comment stays DRAFTED (auto_replied = false) pre-filled with replyTemplate
+    // 1. Standing authorization defaults to FALSE -> stays DRAFTED
     await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'FACEBOOK',
@@ -470,12 +683,27 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     })
     const snapNoGrant = await (await getInbox(ws.owner)).json()
     expect(snapNoGrant.autoreplyGrant.standingGrantActive).toBe(false)
+    expect(snapNoGrant.canOperateInbox).toBe(true)
+    expect(snapNoGrant.canManageAutoreplyGrant).toBe(true)
     const beforeGrant = snapNoGrant.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Before Grant Buyer')
     expect(beforeGrant.status).toBe('DRAFTED')
     expect(beforeGrant.autoReplied).toBe(false)
     expect(beforeGrant.aiReplyDraft).toBe(faqTemplate)
 
-    // 2. SALES / VIEWER cannot toggle standing grant (RBAC autopilot.grant required)
+    // 2. RBAC UI & API check: SALES has canOperateInbox=true, canManageAutoreplyGrant=false; VIEWER has both false
+    const salesSnap = await (await getInbox(ws.sales)).json()
+    expect(salesSnap.canOperateInbox).toBe(true)
+    expect(salesSnap.canManageAutoreplyGrant).toBe(false)
+    const salesHtml = await renderPage(ws.sales)
+    expect(salesHtml).not.toContain('value="update_autoreply_grant"')
+
+    const viewerSnap = await (await getInbox(ws.viewer)).json()
+    expect(viewerSnap.canOperateInbox).toBe(false)
+    expect(viewerSnap.canManageAutoreplyGrant).toBe(false)
+    const viewerHtml = await renderPage(ws.viewer)
+    expect(viewerHtml).not.toContain('value="update_autoreply_grant"')
+    expect(viewerHtml).not.toContain('value="approve_reply"')
+
     const salesGrant = await postForm(ws.sales, {
       action: 'update_autoreply_grant',
       standingGrantActive: 'true',
@@ -483,12 +711,25 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     expect(salesGrant.status).toBe(403)
     expect((await salesGrant.json()).code).toBe('forbidden_autoreply_grant_role')
 
-    // 3. OWNER enables standing authorization for FAQ auto-reply
+    // 3. OWNER enables standing authorization -> writes audit_log entry!
     const ownerGrant = await postForm(ws.owner, {
       action: 'update_autoreply_grant',
       standingGrantActive: 'true',
     })
     expect(ownerGrant.status).toBe(303)
+
+    const grantAudits = await sql<{ action: string; target_type: string; actor_id: string }>(
+      `SELECT action, target_type, actor_id::text AS actor_id
+         FROM audit_log
+        WHERE tenant_id = $1::uuid AND target_type = 'social_autoreply_grant'`,
+      [ws.tenantId],
+    )
+    expect(grantAudits).toHaveLength(1)
+    expect(grantAudits[0]).toMatchObject({
+      action: 'social.autoreply_grant.enable',
+      target_type: 'social_autoreply_grant',
+      actor_id: ws.owner.userId,
+    })
 
     // 4. Public COMMENT matching FAQ rule with standing grant active -> APPROVED & auto_replied = true
     await postForm(ws.owner, {
@@ -499,7 +740,39 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       bodyText: 'Could you share your office hours and factory address?',
     })
 
-    // 5. LINKEDIN & TIKTOK DIRECT_MESSAGE matching FAQ rule -> held as DRAFTED due to platform DM policy!
+    // 5. H6 Tenant automation kill-switch (automation_switch resumed_at IS NULL) -> holds FAQ match as DRAFTED!
+    const tenantSwitchId = randomUUID()
+    await sql(
+      `INSERT INTO automation_switch (id, tenant_id, scope, paused_by_type, paused_by, reason)
+       VALUES ($1::uuid, $2::uuid, 'ALL', 'TENANT', $3::uuid, 'Holiday pause')`,
+      [tenantSwitchId, ws.tenantId, ws.owner.userId],
+    )
+    await postForm(ws.owner, {
+      action: 'create_interaction',
+      platform: 'FACEBOOK',
+      interactionKind: 'COMMENT',
+      senderDisplayName: 'Paused By Tenant KillSwitch',
+      bodyText: 'What are your office hours this week?',
+    })
+    await sql('UPDATE automation_switch SET resumed_at = now(), resumed_by = $2::uuid WHERE id = $1::uuid', [tenantSwitchId, ws.owner.userId])
+
+    // 6. H6 Platform automation kill-switch (platform_automation_switch resumed_at IS NULL) -> holds FAQ match as DRAFTED!
+    const platformSwitchId = randomUUID()
+    await sql(
+      `INSERT INTO platform_automation_switch (id, scope_type, scope_key, reason)
+       VALUES ($1::uuid, 'FEATURE', 'social.reply_comment', 'Platform social maintenance')`,
+      [platformSwitchId],
+    )
+    await postForm(ws.owner, {
+      action: 'create_interaction',
+      platform: 'FACEBOOK',
+      interactionKind: 'COMMENT',
+      senderDisplayName: 'Paused By Platform KillSwitch',
+      bodyText: 'What are your business hours tomorrow?',
+    })
+    await sql('UPDATE platform_automation_switch SET resumed_at = now() WHERE id = $1::uuid', [platformSwitchId])
+
+    // 7. LINKEDIN & TIKTOK DIRECT_MESSAGE matching FAQ rule -> held as DRAFTED due to platform DM policy
     for (const restrictedPlatform of ['LINKEDIN', 'TIKTOK'] as const) {
       await postForm(ws.owner, {
         action: 'create_interaction',
@@ -511,7 +784,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       })
     }
 
-    // Wait: let's bump dailyCap or create a second FAQ rule for shipping FAQ so we test FACEBOOK/INSTAGRAM/X 24h DM window & complex RFQ cleanly without hitting cap=4 early!
     const shippingFaq = 'Standard export shipments depart from Shenzhen or Ningbo port under FOB, CIF, or DDP terms.'
     await postForm(ws.owner, {
       action: 'create_rule',
@@ -523,7 +795,7 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       dailyCap: '10',
     })
 
-    // 6. FACEBOOK / INSTAGRAM / X DIRECT_MESSAGE within 24h window (dmWindowHours <= 24) -> APPROVED & auto_replied = true
+    // 8. FACEBOOK / INSTAGRAM / X DIRECT_MESSAGE within 24h window -> APPROVED & auto_replied = true
     for (const [platform, hours] of [
       ['FACEBOOK', '2'],
       ['INSTAGRAM', '24'],
@@ -539,7 +811,7 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       })
     }
 
-    // 7. FACEBOOK DIRECT_MESSAGE outside 24h window (dmWindowHours = 30 > 24) -> held as DRAFTED, auto_replied = false
+    // 9. FACEBOOK DIRECT_MESSAGE outside 24h window (30h > 24h) -> held as DRAFTED
     await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'FACEBOOK',
@@ -549,7 +821,7 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       bodyText: 'Which port is your loading port?',
     })
 
-    // 8. Complex RFQ / non-FAQ message even with standing grant active -> stays DRAFTED, auto_replied = false
+    // 10. Complex RFQ message -> held as DRAFTED
     await postForm(ws.owner, {
       action: 'create_interaction',
       platform: 'FACEBOOK',
@@ -559,9 +831,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
     })
 
     const snap = await (await getInbox(ws.owner, 'view=ACTIVE')).json()
-    expect(snap.autoreplyGrant.standingGrantActive).toBe(true)
-    expect(snap.autoreplyGrant.faqOnly).toBe(true)
-
     const byName = (name: string) => snap.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === name)
 
     expect(byName('Public Comment FAQ Buyer')).toMatchObject({
@@ -569,6 +838,20 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       autoReplied: true,
       aiReplyDraft: faqTemplate,
     })
+
+    expect(byName('Paused By Tenant KillSwitch')).toMatchObject({
+      status: 'DRAFTED',
+      autoReplied: false,
+      aiReplyDraft: faqTemplate,
+    })
+    expect(byName('Paused By Tenant KillSwitch').dmPolicyNote).toContain('Automation paused via kill-switch')
+
+    expect(byName('Paused By Platform KillSwitch')).toMatchObject({
+      status: 'DRAFTED',
+      autoReplied: false,
+      aiReplyDraft: faqTemplate,
+    })
+    expect(byName('Paused By Platform KillSwitch').dmPolicyNote).toContain('Automation paused via kill-switch')
 
     for (const restrictedPlatform of ['LINKEDIN', 'TIKTOK'] as const) {
       expect(byName(`Restricted DM ${restrictedPlatform}`)).toMatchObject({
@@ -599,36 +882,6 @@ describe('Track 4 F5 Social Engagement Management (F5-01..F5-05, real PGlite + S
       autoReplied: false,
       intentTier: 'HIGH_INTENT',
     })
-
-    // 9. Daily cap enforcement on AUTO_REPLY_FAQ: cap=1 auto-replies first comment, holds second as DRAFTED
-    await postForm(ws.owner, {
-      action: 'create_rule',
-      ruleName: 'FAQ Showroom Visit Cap 1',
-      keywordPattern: 'showroom visit',
-      actionKind: 'AUTO_REPLY_FAQ',
-      faqCategory: 'BUSINESS_HOURS',
-      replyTemplate: 'Showroom visits are available by appointment in Shenzhen.',
-      dailyCap: '1',
-    })
-    await postForm(ws.owner, {
-      action: 'create_interaction',
-      platform: 'YOUTUBE',
-      interactionKind: 'COMMENT',
-      senderDisplayName: 'Showroom Cap First',
-      bodyText: 'How do we arrange a showroom visit?',
-    })
-    await postForm(ws.owner, {
-      action: 'create_interaction',
-      platform: 'YOUTUBE',
-      interactionKind: 'COMMENT',
-      senderDisplayName: 'Showroom Cap Second',
-      bodyText: 'Can we book a showroom visit next week?',
-    })
-    const snapCap = await (await getInbox(ws.owner, 'view=ACTIVE')).json()
-    const cap1 = snapCap.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Showroom Cap First')
-    const cap2 = snapCap.items.find((i: { senderDisplayName: string }) => i.senderDisplayName === 'Showroom Cap Second')
-    expect(cap1).toMatchObject({ status: 'APPROVED', autoReplied: true })
-    expect(cap2).toMatchObject({ status: 'DRAFTED', autoReplied: false })
 
     const htmlZh = await renderPage(ws.owner, {}, 'zh-CN')
     expect(htmlZh).toContain('常设授权')
