@@ -6,7 +6,7 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readSavedThemeId } from '@/server/onboarding-generate'
+import { readSavedThemeId, readStylePreviewContent } from '@/server/onboarding-generate'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -23,6 +23,14 @@ async function enforceStylePreviewSession(): Promise<AdminSession> {
       return serverRedirect('/login')
     }
     throw err
+  }
+}
+
+async function ownContent(session: AdminSession, locale: 'zh-CN' | 'en') {
+  try {
+    return await readStylePreviewContent(await getDb(), session, locale)
+  } catch {
+    return null
   }
 }
 
@@ -47,6 +55,7 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
   const requested = resolvedSearch?.scheme ?? resolvedSearch?.theme
   const initialScheme = (requested ? null : await savedScheme(session)) ?? normalizeStyleScheme(requested)
   const initialViewport = normalizePreviewViewport(resolvedSearch?.viewport)
+  const content = unprovisionedDemo ? null : await ownContent(session, uiLocale)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -79,7 +88,13 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingStylePreviewWorkbench key={uiLocale} locale={uiLocale} initialScheme={initialScheme} initialViewport={initialViewport} />
+        <OnboardingStylePreviewWorkbench
+          key={uiLocale}
+          locale={uiLocale}
+          initialScheme={initialScheme}
+          initialViewport={initialViewport}
+          ownContent={content}
+        />
       )}
     </AppShell>
   )
