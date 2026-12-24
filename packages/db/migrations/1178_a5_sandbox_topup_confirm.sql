@@ -1,4 +1,4 @@
--- 1166_a5_sandbox_topup_confirm.sql
+-- 1178_a5_sandbox_topup_confirm.sql
 -- 沙盒支付确认：把本租户一笔 provider = 'sandbox' 的待支付充值标为已入账。
 -- 应用角色对 topup 只有读和新建（0151），入账是平台的事，所以走这个只认沙盒单据的函数；真实通道的单据它碰不到。
 -- 只有 PENDING 能变成 CREDITED，余额由 0151 的触发器记一条 TOPUP 流水：重复确认、并发确认都只入账一次。

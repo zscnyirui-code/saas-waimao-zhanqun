@@ -1,5 +1,5 @@
 // POST /api/wallet/sandbox-payments/[paymentId]/confirm: completes a SANDBOX test payment of the signed-in workspace.
-// Safe to repeat: the wallet is credited once per payment (migration 1166).
+// Safe to repeat: the wallet is credited once per payment (migration 1178).
 import { jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxEnabled } from '@/server/payment-sandbox'
