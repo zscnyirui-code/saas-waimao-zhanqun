@@ -33,6 +33,7 @@ jobs:
         with:
           node-version: 22
       - run: bash tools/dev/ci-install.sh
+      - run: bash tools/dev/ci-host-load.sh start
       - name: 锁定的测试没被改
         run: |
           for f in .eng/test-locks/*.json; do
@@ -57,6 +58,8 @@ jobs:
               --exclude-rule tools.accept.semgrep-rules.ajinabraham.njsscan.eval.eval_node.eval_nodejs \
               --exclude claude --exclude gpt --exclude gemini --exclude 'Claude outputs' \
               --exclude docs/engineering/reviews --exclude node_modules --exclude '.pnpm-store'
+      - if: always()
+        run: bash tools/dev/ci-host-load.sh show
 
   locked-tests:
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -78,12 +81,15 @@ jobs:
         with:
           node-version: 22
       - run: bash tools/dev/ci-install.sh
+      - run: bash tools/dev/ci-host-load.sh start
       - name: 锁定测试执行核验（分片 ${{ matrix.shard }}/3）
         env:
           ACCEPT_LOCKED_CONCURRENCY: '1'
-          # 16 核、4 个 runner 同时跑：每个作业 4 个测试进程
-          VITEST_MAX_WORKERS: '4'
+          # 4 个 runner 同时跑：每片 4 个测试进程时，机器上的限时测试会超时（首轮实测），降到 2 个
+          VITEST_MAX_WORKERS: '2'
         run: node tools/accept/verify-locked-tests.mjs --skip-tools-node --shard ${{ matrix.shard }}/3
+      - if: always()
+        run: bash tools/dev/ci-host-load.sh show
 
   agents-ci:
     runs-on: ubuntu-latest
