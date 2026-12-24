@@ -138,6 +138,8 @@ export interface ExportStaffAuditCsvResult {
   readonly csv: string
   readonly filename: string
   readonly rowCount: number
+  /** More rows match than the export holds. */
+  readonly truncated: boolean
   readonly exportAction: StaffActionSubmittedRecord
   readonly exportAuditEntry: SanitizedStaffAuditItem
   readonly deduplicated: boolean
@@ -973,6 +975,8 @@ export async function queryStaffAuditLogs(deps: StaffActionAuditDeps | undefined
   }
 }
 
+const EXPORT_ROW_LIMIT = 5000
+
 const CSV_HEADER = 'occurred_at_malaysia,operator_ref,tenant_ref,target_ref,action_type,risk_level,reason,request_id'
 
 /**
@@ -993,6 +997,13 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
   const normalizedFilters = createEmptyAuditFilterState(input.filters)
   const singleTenantUuid = normalizedFilters.tenantId && isValidOpsUuid(normalizedFilters.tenantId) ? normalizedFilters.tenantId : null
 
+  // Binds the idempotency key to this reason and these filters. Digits become letters so the audit scrubber never reads them as a phone number.
+  const requestDigest = createHash('sha256')
+    .update(JSON.stringify([reasonCheck.reason, normalizedFilters]))
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)))
+
   const submitResult = await submitStaffAction(deps, {
     staffId: input.staffId,
     actionType: 'DATA_EXPORT',
@@ -1004,20 +1015,32 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
       hasOperatorFilter: Boolean(normalizedFilters.operatorQuery),
       hasTenantFilter: Boolean(normalizedFilters.tenantId),
       hasTimeWindow: Boolean(normalizedFilters.startTime || normalizedFilters.endTime),
+      requestDigest,
     },
     reason: reasonCheck.reason,
     idempotencyKey: input.idempotencyKey,
     requestId: input.requestId,
   })
 
-  const queried = await queryStaffAuditLogs(deps, {
-    staffId: input.staffId,
-    ...normalizedFilters,
-    limit: 100,
-  })
+  if (submitResult.staffAction.paramsSummary.requestDigest !== requestDigest) {
+    throw new StaffActionError('conflict', 'idempotencyKey was already used with another reason or other filters')
+  }
+
+  const rows: SanitizedStaffAuditItem[] = []
+  let cursor: string | null = null
+  do {
+    const page: QueryStaffAuditLogsResult = await queryStaffAuditLogs(deps, {
+      staffId: input.staffId,
+      ...normalizedFilters,
+      cursor,
+      limit: 100,
+    })
+    rows.push(...page.items)
+    cursor = page.nextCursor
+  } while (cursor && rows.length < EXPORT_ROW_LIMIT)
 
   const lines = [CSV_HEADER]
-  for (const row of queried.items) {
+  for (const row of rows) {
     lines.push(
       [
         escapeCsvCellSafe(row.occurredAtMalaysia),
@@ -1040,7 +1063,8 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
   return {
     csv: `${lines.join('\n')}\n`,
     filename: `ops-staff-audit-${ymd}.csv`,
-    rowCount: queried.items.length,
+    rowCount: rows.length,
+    truncated: cursor !== null,
     exportAction: submitResult.staffAction,
     exportAuditEntry: submitResult.auditEntry,
     deduplicated: submitResult.deduplicated,

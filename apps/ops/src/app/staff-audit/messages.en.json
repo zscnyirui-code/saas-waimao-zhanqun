@@ -71,6 +71,7 @@
     "closeButton": "Close dialog"
   },
   "exportReceipt": {
+    "truncatedNote": "Only the newest 5,000 matching rows were exported. Narrow the filters to export the rest.",
     "title": "Masked Audit CSV Generated & Logged",
     "metaPrefix": "Audit export recorded; exported row count: ",
     "requestRefPrefix": "Correlated request ID: "

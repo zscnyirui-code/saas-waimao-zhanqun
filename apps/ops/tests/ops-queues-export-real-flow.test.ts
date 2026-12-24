@@ -19,6 +19,7 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import SectionPage from '../src/app/[section]/page'
 import ComplianceMapPage from '../src/app/compliance-map/page'
 import ComplianceRegistryPage from '../src/app/compliance-registry/page'
+import { toShortKybRef } from '../src/app/kyb/kyb-review-model'
 import StaffAuditPage from '../src/app/staff-audit/page'
 import { OPS_SESSION_COOKIE, signOpsSession } from '../src/server/staff-session'
 
@@ -259,7 +260,7 @@ describe('/kyb review queue', () => {
       const link = host.querySelector(`table a[href="/kyb/${caseId}"]`)
       expect(link, `${company} has no link in the queue`).not.toBeNull()
       expect(link?.closest('tr')?.textContent).toContain(company)
-      expect(link?.textContent?.trim()).toBeTruthy()
+      expect(link?.textContent?.trim()).toBe(toShortKybRef(caseId ?? ''))
     }
     expect(host.textContent).not.toContain('No KYB or high-risk payout tickets match')
     expect(host.textContent).not.toContain('Queue Draft Lighting')
@@ -275,6 +276,17 @@ describe('/kyb review queue', () => {
     while (card && !numberIn(card)) card = card.parentElement
     expect(numberIn(card)?.textContent?.trim()).toBe('1')
   })
+
+  it('does not call a connected source pending', async () => {
+    const { host } = await mount(SectionPage({ params: Promise.resolve({ section: 'kyb' }) }))
+    expect(host.textContent).not.toContain('pending connection')
+  })
+
+  it('says how many cases there are when only the oldest 20 are listed', async () => {
+    for (let i = 0; i < 19; i += 1) await addSubmittedCase(randomUUID(), `Queue Extra ${i}`, `queue-extra-${i}`)
+    const { host } = await mount(SectionPage({ params: Promise.resolve({ section: 'kyb' }) }))
+    expect(host.textContent).toContain('20 of 21')
+  }, 60_000)
 })
 
 // ---------- 2. Audit export ----------
@@ -333,6 +345,64 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
     for (let i = 0; i < 2; i += 1) expect((await dispatch('POST', post.url, post.body)).status).toBeLessThan(300)
     expect(await exportEntries(reason)).toHaveLength(1)
   })
+
+  it('refuses the same request key with another reason or other filters', async () => {
+    const reason = 'Export whose key is reused'
+    const view = await mount(StaffAuditPage({}))
+    await exportWith(view, reason)
+    const post = view.sent.find((request) => request.method === 'POST')
+    if (!post?.body) throw new Error('the export sent no request to the server')
+    const sentBody = JSON.parse(post.body) as { filters: Record<string, string> }
+    for (const change of [{ reason: 'A different reason' }, { filters: { ...sentBody.filters, actionType: 'TICKET_NOTE' } }]) {
+      const response = await dispatch('POST', post.url, JSON.stringify({ ...sentBody, ...change }))
+      expect(response.status).toBe(409)
+      expect(await response.text()).not.toContain('occurred_at_malaysia')
+    }
+  })
+
+  it('writes the CSV with a UTF-8 byte order mark', async () => {
+    const view = await mount(StaffAuditPage({}))
+    await exportWith(view, 'Export opened in a spreadsheet')
+    const blob = vi.mocked(URL.createObjectURL).mock.calls.at(-1)?.[0] as Blob
+    expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+  })
+
+  it('exports every matching row beyond the first 100, and says when the 5,000 limit cuts it off', async () => {
+    const addRows = (from: number, to: number) =>
+      sql(
+        `INSERT INTO audit_log(actor_type,actor_id,action,target_type,access_reason,request_id,metadata,created_at)
+         SELECT 'STAFF',$1,'TENANT_UNFREEZE','ticket','Bulk row ' || i,'req_bulk_' || i,'{}'::jsonb, now() - i * interval '1 second'
+           FROM generate_series($2::int,$3::int) AS i`,
+        [ADMIN, from, to],
+      )
+    const exportUnfreezes = async (reason: string) => {
+      const view = await mount(StaffAuditPage({ searchParams: Promise.resolve({ actionType: 'TENANT_UNFREEZE' }) }))
+      await act(async () => must<HTMLButtonElement>(view.host, 'button[data-staff-audit-action="open-export"]').click())
+      await act(async () => type(must<HTMLTextAreaElement>(view.host, 'textarea[data-audit-export-reason]'), reason))
+      await act(async () => void submit(must(view.host, 'form[data-audit-export-form]')))
+      await vi.waitFor(() => expect(view.sent.some((request) => request.method === 'POST')).toBe(true), { timeout: 120_000, interval: 200 })
+      await view.settle()
+      const receipt = must(view.host, '[data-audit-export-receipt]').textContent ?? ''
+      const rows = (view.files[0]?.text.trim().split('\n').length ?? 1) - 1
+      const post = view.sent.find((request) => request.method === 'POST')
+      const reply = (await (await dispatch('POST', post?.url ?? '', post?.body ?? null)).json()) as Record<string, unknown>
+      await cleanup?.()
+      cleanup = null
+      return { receipt, rows, reply }
+    }
+
+    await addRows(1, 250)
+    const all = await exportUnfreezes('Export of more than one page')
+    expect(all.rows).toBe(251)
+    expect(all.receipt).not.toContain('5,000')
+    expect(all.reply).toMatchObject({ rowCount: 251, truncated: false })
+
+    await addRows(251, 5005)
+    const cut = await exportUnfreezes('Export beyond the limit')
+    expect(cut.rows).toBe(5000)
+    expect(cut.receipt).toContain('5,000')
+    expect(cut.reply).toMatchObject({ rowCount: 5000, truncated: true })
+  }, 400_000)
 
   it('refuses a read-only role: 403, nothing stored, no file, and the dialog says so', async () => {
     const reason = 'Export by a read-only account'

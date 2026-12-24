@@ -21,8 +21,8 @@ export async function POST(request: Request): Promise<Response> {
         idempotencyKey,
       },
     )
-    const { csv, filename, rowCount, exportAuditEntry } = result
-    return opsJsonOk({ csv, filename, rowCount, exportAuditEntry })
+    const { csv, filename, rowCount, truncated, exportAuditEntry } = result
+    return opsJsonOk({ csv, filename, rowCount, truncated, exportAuditEntry })
   } catch (error) {
     if (isStaffActionError(error)) return Response.json({ code: error.code, error: error.code }, { status: error.status })
     return mapOpsRouteError(error)

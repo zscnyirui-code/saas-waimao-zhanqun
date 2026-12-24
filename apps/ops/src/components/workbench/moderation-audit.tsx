@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { toShortKybRef } from '../../app/kyb/kyb-review-model'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
 import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
 import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
@@ -524,7 +525,7 @@ export function KybWorkbench({
               href={`/kyb/${row.id}`}
               className="ui-interactive inline-flex min-h-11 items-center font-mono text-xs font-semibold text-brand underline"
             >
-              {row.ticketLabel}
+              {toShortKybRef(row.id)}
             </Link>,
             row.subjectLabel.replace(` · ${row.statusCode}`, ''),
             row.oldestIso ? `${row.oldestIso.slice(0, 16).replace('T', ' ')} UTC` : wb.common.emptyDash,
@@ -532,6 +533,10 @@ export function KybWorkbench({
           ],
         }))}
       />
+
+      {kybTotal > kybRows.length && kybRows.length > 0 ? (
+        <p className="text-xs text-ink-muted">{kyb.oldestShown.replace('{shown}', String(kybRows.length)).replace('{total}', String(kybTotal))}</p>
+      ) : null}
 
       <KybConflictResolverPanel
         locale={resolvedLocale}

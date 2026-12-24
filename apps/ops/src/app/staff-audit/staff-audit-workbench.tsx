@@ -21,6 +21,7 @@ export interface StaffAuditExportResultSummary {
   readonly csv: string
   readonly filename: string
   readonly rowCount: number
+  readonly truncated?: boolean
   readonly exportAuditEntry?: SanitizedStaffAuditItem
 }
 
@@ -59,7 +60,7 @@ async function downloadStaffAuditCsv(params: {
   })
   const payload = (await response.json().catch(() => ({}))) as StaffAuditExportResultSummary & { readonly code?: string }
   if (!response.ok) throw Object.assign(new Error('staff audit export refused'), { code: payload.code })
-  const url = URL.createObjectURL(new Blob([payload.csv], { type: 'text/csv;charset=utf-8' }))
+  const url = URL.createObjectURL(new Blob([`\uFEFF${payload.csv}`], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
   link.download = payload.filename
@@ -147,6 +148,7 @@ export function StaffAuditWorkbench({
   const [lastExportReceipt, setLastExportReceipt] = useState<{
     readonly filename: string
     readonly rowCount: number
+    readonly truncated: boolean
     readonly requestId: string | null
   } | null>(null)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
@@ -308,6 +310,7 @@ export function StaffAuditWorkbench({
       setLastExportReceipt({
         filename: exported.filename,
         rowCount: exported.rowCount,
+        truncated: exported.truncated === true,
         requestId: exported.exportAuditEntry?.requestId ?? null,
       })
       setExportDialogOpen(false)
@@ -375,6 +378,7 @@ export function StaffAuditWorkbench({
             {lastExportReceipt.rowCount} ({lastExportReceipt.filename})
             {lastExportReceipt.requestId ? ` · ${copy.exportReceipt.requestRefPrefix}${lastExportReceipt.requestId}` : ''}
           </p>
+          {lastExportReceipt.truncated ? <p className="mt-0.5 font-semibold text-ink">{copy.exportReceipt.truncatedNote}</p> : null}
         </output>
       ) : null}
 

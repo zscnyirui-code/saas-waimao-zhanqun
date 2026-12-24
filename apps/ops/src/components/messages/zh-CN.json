@@ -286,11 +286,11 @@
       "kpis": {
         "pendingKyb": {
           "label": "待审企业验证",
-          "hint": "自动初筛例外与主体核验待接入"
+          "hint": "自动初筛例外与主体核验"
         },
         "highRiskPayout": {
           "label": "高风险收款复核",
-          "hint": "单笔超限与异常收款队列待接入"
+          "hint": "单笔超限与异常收款队列"
         },
         "supplementHeld": {
           "label": "已申请补件 · 未放行",
@@ -327,6 +327,7 @@
         "IN_REVIEW": "审核中",
         "NEEDS_INFO": "待补件"
       },
+      "oldestShown": "仅列出最早的案件：{shown} / {total}。",
       "emptyLive": "当前没有待审核的 KYB 案件。",
       "queueReadFailed": "审核队列读取失败，请刷新页面重试。"
     },

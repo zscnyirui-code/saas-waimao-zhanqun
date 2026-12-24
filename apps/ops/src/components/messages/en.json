@@ -286,11 +286,11 @@
       "kpis": {
         "pendingKyb": {
           "label": "Pending KYB Reviews",
-          "hint": "Automated screening exceptions pending connection"
+          "hint": "Automated screening exceptions and entity verification"
         },
         "highRiskPayout": {
           "label": "High-Risk Payout Reviews",
-          "hint": "Over-limit deposit review queue pending connection"
+          "hint": "Over-limit deposit review queue"
         },
         "supplementHeld": {
           "label": "Supplement Requested · Held",
@@ -327,6 +327,7 @@
         "IN_REVIEW": "In review",
         "NEEDS_INFO": "Supplement requested"
       },
+      "oldestShown": "Showing the oldest cases: {shown} of {total}.",
       "emptyLive": "No KYB cases are waiting for review.",
       "queueReadFailed": "The review queue could not be read. Reload the page to try again."
     },
