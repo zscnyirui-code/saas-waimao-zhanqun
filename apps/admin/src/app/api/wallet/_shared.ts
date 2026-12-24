@@ -56,6 +56,17 @@ export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSessio
   return role
 }
 
+/** Opens the wallet on first use and locks its row. The currency is fixed once the wallet exists. */
+export async function openOrLockWallet(tx: Tx, session: AdminSession, currency: SupportedWalletCurrency): Promise<void> {
+  await tx.query('INSERT INTO wallet (tenant_id, currency, created_by) VALUES ($1::uuid, $2, $3::uuid) ON CONFLICT (tenant_id) DO NOTHING', [
+    session.tenantId,
+    currency,
+    session.userId,
+  ])
+  const res = await tx.query<{ currency: string }>('SELECT currency FROM wallet WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
+  if (res.rows[0]?.currency !== currency) throw new AppError('conflict', `Wallet currency is locked to ${res.rows[0]?.currency}`)
+}
+
 export interface WalletFinancialSnapshot {
   readonly walletOpened: boolean
   readonly currency: SupportedWalletCurrency | null

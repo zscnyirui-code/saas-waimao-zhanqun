@@ -52,6 +52,7 @@ export async function GET(): Promise<Response> {
         `SELECT COALESCE(SUM(amount_minor), 0)::text AS pending_minor
            FROM topup
           WHERE tenant_id = $1::uuid
+            AND method = 'MANUAL'
             AND status = 'PENDING'`,
         [session.tenantId],
       )

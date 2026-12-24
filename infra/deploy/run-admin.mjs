@@ -56,6 +56,9 @@ if (!built.ok) {
 built.env.ACCESS_GATE_PASSWORD = randomUUID()
 if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
 if (!built.env.TURNSTILE_SITE_KEY && secrets.turnstile_site_key) built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
+// Test payments: credits wallets without collecting money. Off unless secrets.json says payment_sandbox_enabled: true.
+if (secrets.payment_sandbox_enabled === true) built.env.PAYMENT_SANDBOX_ENABLED = '1'
+else delete built.env.PAYMENT_SANDBOX_ENABLED
 const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
 try {
   const accessPassword = fs

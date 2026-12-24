@@ -59,6 +59,8 @@ const COPY = {
     ledgerCardTitle: '流水',
     ledgerCaption: '钱包扣费与充值流水',
     ledgerRegionAria: '钱包流水表',
+    ledgerSandboxTopup: '沙盒（SANDBOX）测试支付，未收取真实资金',
+    sandboxTopupCta: '沙盒测试充值',
     ledgerFilterAll: '全部',
     ledgerFilterCharge: '扣费',
     ledgerFilterTopup: '充值',
@@ -134,6 +136,8 @@ const COPY = {
     ledgerCardTitle: 'Ledger',
     ledgerCaption: 'Wallet charges and top-up ledger',
     ledgerRegionAria: 'Wallet ledger table',
+    ledgerSandboxTopup: 'SANDBOX test payment, no real money collected',
+    sandboxTopupCta: 'Sandbox test top-up',
     ledgerFilterAll: 'All',
     ledgerFilterCharge: 'Charges',
     ledgerFilterTopup: 'Top-Ups',
@@ -185,12 +189,45 @@ const COPY = {
   },
 } as const
 
+export interface WalletOverview {
+  readonly currency: string
+  readonly availableMicros: string
+  readonly spentMicros: string
+  readonly entries: readonly {
+    readonly id: string
+    readonly at: string
+    readonly kind: string
+    readonly amountMicros: string
+    readonly balanceMicros: string
+    readonly taskKey: string | null
+    readonly sandbox: boolean
+  }[]
+}
+
+const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
+  TOPUP: ['Top-up', '充值'],
+  USAGE: ['Charge', '扣费'],
+  REFUND: ['Refund', '退款'],
+  COMPENSATION: ['Credit', '补偿'],
+  ADJUSTMENT: ['Adjustment', '调整'],
+}
+
+/** Single charges can be below one cent, so up to four decimals are shown */
+function formatMicros(micros: string, currency: string, locale: EnabledAdminLocale): string {
+  const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 4 }
+  return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
+}
+
 export interface OpsWalletWorkbenchProps {
   locale: EnabledAdminLocale
+  /** The workspace's wallet; without one the page shows zero */
+  overview?: WalletOverview | null
+  /** Online top-up runs as a SANDBOX test payment */
+  sandboxTopup?: boolean
   defaultTab?: WalletTab
 }
 
-export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalletWorkbenchProps) {
+export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview = null, sandboxTopup = false }: OpsWalletWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [tab, setTab] = useState<WalletTab>(defaultTab)
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all')
@@ -201,7 +238,28 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
 
-  const zeroMoney = formatCnyAmount(0)
+  const zeroMoney = overview ? formatMicros('0', overview.currency, locale) : formatCnyAmount(0)
+  const balanceText = overview ? formatMicros(overview.availableMicros, overview.currency, locale) : zeroMoney
+  const spentText = overview ? formatMicros(overview.spentMicros, overview.currency, locale) : zeroMoney
+  const rows = (overview?.entries ?? [])
+    .filter(
+      (e) => (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) && (!ledgerDate || e.at.startsWith(ledgerDate)),
+    )
+    .map((e) => ({
+      ...e,
+      type: LEDGER_KIND_LABEL[e.kind]?.[locale === 'en' ? 0 : 1] ?? e.kind,
+      description: e.sandbox ? t.ledgerSandboxTopup : (e.taskKey ?? ''),
+    }))
+  if (ledgerSort.key && ledgerSort.direction !== 'none') {
+    const key = ledgerSort.key
+    const sign = ledgerSort.direction === 'asc' ? 1 : -1
+    rows.sort((a, b) => {
+      if (key === 'amount') return sign * (Number(a.amountMicros) - Number(b.amountMicros))
+      if (key === 'balance') return sign * (Number(a.balanceMicros) - Number(b.balanceMicros))
+      const pick = (e: typeof a) => (key === 'time' ? e.at : key === 'type' ? e.type : e.description)
+      return sign * pick(a).localeCompare(pick(b))
+    })
+  }
   const toggleLedgerSort = (key: LedgerSortKey) => setLedgerSort((prev) => nextSortState(prev, key))
   const toggleInvoiceSort = (key: InvoiceSortKey) => setInvoiceSort((prev) => nextSortState(prev, key))
 
@@ -288,8 +346,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
         <div className="space-y-5">
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { id: 'balance', label: t.kpiBalance, value: zeroMoney, hint: t.kpiBalanceHint },
-              { id: 'used', label: t.kpiUsed, value: zeroMoney, hint: t.kpiUsedHint },
+              { id: 'balance', label: t.kpiBalance, value: balanceText, hint: t.kpiBalanceHint },
+              { id: 'used', label: t.kpiUsed, value: spentText, hint: t.kpiUsedHint },
               { id: 'auto', label: t.kpiAutoTopup, value: t.kpiAutoTopupValue, hint: t.kpiAutoTopupHint },
               { id: 'invoices', label: t.kpiInvoices, value: t.kpiInvoicesValue, hint: t.kpiInvoicesHint },
             ].map((kpi) => (
@@ -326,7 +384,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                     <div key={cat.id} className="space-y-1.5">
                       <DataRow
                         label={label}
-                        value={<span className="tabular-nums">{zeroMoney}</span>}
+                        value={<span className="tabular-nums">{overview && overview.spentMicros !== '0' ? '—' : zeroMoney}</span>}
                         trailing={<InfoPopover triggerLabel={label} title={label} body={note} />}
                       />
                       <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-[var(--radius-pill)] bg-surface-muted">
@@ -405,11 +463,23 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td colSpan={5} className="px-4 py-12 text-center type-body text-ink-muted">
-                        {t.ledgerEmpty}
-                      </td>
-                    </tr>
+                    {rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-12 text-center type-body text-ink-muted">
+                          {t.ledgerEmpty}
+                        </td>
+                      </tr>
+                    ) : (
+                      rows.map((e) => (
+                        <tr key={e.id} data-ledger-kind={e.kind} className="border-b border-line last:border-b-0">
+                          <td className="px-4 py-3 type-caption text-ink-muted tabular-nums">{e.at.slice(0, 16).replace('T', ' ')} UTC</td>
+                          <td className="px-4 py-3 type-body text-ink">{e.type}</td>
+                          <td className="px-4 py-3 type-body text-ink [overflow-wrap:anywhere]">{e.description}</td>
+                          <td className="px-4 py-3 type-body text-ink tabular-nums">{formatMicros(e.amountMicros, overview?.currency ?? '', locale)}</td>
+                          <td className="px-4 py-3 type-body text-ink tabular-nums">{formatMicros(e.balanceMicros, overview?.currency ?? '', locale)}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </section>
@@ -542,11 +612,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview' }: OpsWalle
               </SheetHeader>
               {drawer !== 'invoice' ? (
                 <div className="mt-2 space-y-3">
-                  <DataRow label={t.drawerCurrentBalanceLabel} value={zeroMoney} />
-                  <DataRow label={t.drawerCurrentSpendLabel} value={zeroMoney} />
+                  <DataRow label={t.drawerCurrentBalanceLabel} value={balanceText} />
+                  <DataRow label={t.drawerCurrentSpendLabel} value={spentText} />
                   <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
                   {drawer === 'topup' || drawer === 'budget' ? (
-                    <div className="pt-2">
+                    <div className="space-y-2 pt-2">
+                      {drawer === 'topup' && sandboxTopup ? (
+                        <Button asChild className="min-h-11 w-full">
+                          <Link href="/wallet/topup">{t.sandboxTopupCta}</Link>
+                        </Button>
+                      ) : null}
                       <Button asChild variant="outline" className="min-h-11 w-full">
                         <Link href="/wallet/transfer">{t.drawerTransferEntryCta}</Link>
                       </Button>

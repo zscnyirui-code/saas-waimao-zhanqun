@@ -53,6 +53,7 @@ export interface WalletTopupRecordInput {
   readonly amountMinor: bigint | number | string
   readonly currency?: WalletCurrency
   readonly status: TopupRecordStatus
+  readonly sandbox?: boolean
   readonly createdAt: string
   readonly remittanceRef?: string
   readonly slipFileName?: string
@@ -66,6 +67,7 @@ export interface NormalizedWalletTopupRecord {
   readonly amountMinor: bigint
   readonly currency: WalletCurrency
   readonly status: TopupRecordStatus
+  readonly sandbox?: boolean
   readonly createdAt: string
   readonly remittanceRef: string
   readonly slipFileName: string
@@ -89,6 +91,8 @@ export interface ComputedWalletTopupBalances {
 export interface WalletTopupSummaryInput {
   readonly apiConnected?: boolean
   readonly pspConnected?: boolean
+  /** Online topup runs as a SANDBOX test payment: nothing is collected */
+  readonly paymentSandbox?: boolean
   readonly role?: WalletActorRole | string
   readonly currency?: WalletCurrency
   readonly availableBalanceMinor?: bigint | number | string
@@ -104,6 +108,7 @@ export interface WalletTopupSummaryInput {
 export interface NormalizedWalletTopupSnapshot {
   readonly apiConnected: boolean
   readonly pspConnected: boolean
+  readonly paymentSandbox?: boolean
   readonly role: WalletActorRole
   readonly canSubmitTopup: boolean
   readonly balances: ComputedWalletTopupBalances | null
@@ -488,6 +493,7 @@ export function normalizeWalletTopupRecord(input: WalletTopupRecordInput, fallba
     amountMinor,
     currency,
     status,
+    ...(input.sandbox ? { sandbox: true } : {}),
     createdAt,
     remittanceRef,
     slipFileName,
@@ -536,6 +542,7 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
   return {
     apiConnected,
     pspConnected,
+    ...(input.paymentSandbox ? { paymentSandbox: true } : {}),
     role,
     canSubmitTopup,
     balances,
@@ -562,7 +569,8 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
   if (!isRecord(raw)) return null
 
   const apiConnected = raw.apiConnected !== false
-  const pspConnected = raw.pspConnected === true
+  const paymentSandbox = raw.paymentSandbox === true
+  const pspConnected = raw.pspConnected === true || paymentSandbox
   const role = typeof raw.role === 'string' ? normalizeActorRole(raw.role) : 'owner'
   const nestedBalance = isRecord(raw.balance) ? raw.balance : null
   const defaultCurrency = 'walletOpened' in raw ? 'USD' : 'CNY'
@@ -589,6 +597,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
         amountMinor: readMinorField(r.amountMinor) ?? 0n,
         currency: typeof r.currency === 'string' ? normalizeWalletCurrency(r.currency) : currency,
         status: r.status === 'succeeded' || r.status === 'failed' || r.status === 'pending_settlement' || r.status === 'scanning' ? r.status : 'scanning',
+        ...(r.sandbox === true ? { sandbox: true } : {}),
         createdAt: typeof r.createdAt === 'string' ? r.createdAt : '2026-12-16 09:00 UTC',
         remittanceRef: typeof r.remittanceRef === 'string' ? r.remittanceRef : undefined,
         slipFileName: typeof r.slipFileName === 'string' ? r.slipFileName : undefined,
@@ -599,6 +608,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
   return normalizeWalletTopupSnapshot({
     apiConnected,
     pspConnected,
+    ...(paymentSandbox ? { paymentSandbox } : {}),
     role,
     currency,
     availableBalanceMinor: availableRaw,

@@ -1,6 +1,7 @@
 // A5 / ADM-WALLET-REFUND-INVOICE-API：只读钱包概览接口 GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串）。
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { paymentSandboxEnabled } from '@/server/payment-sandbox'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -17,6 +18,7 @@ export async function GET(request: Request): Promise<Response> {
       return readWalletFinancialSnapshotInTx(tx, session.tenantId)
     })
 
+    const sandbox = paymentSandboxEnabled() ? { paymentSandbox: true } : {}
     if (!snapshot.walletOpened) {
       return jsonOk({
         walletOpened: false,
@@ -30,6 +32,7 @@ export async function GET(request: Request): Promise<Response> {
         remittanceCode: null,
         autoTopupEnabled: false,
         invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+        ...sandbox,
       })
     }
 
@@ -45,6 +48,7 @@ export async function GET(request: Request): Promise<Response> {
       remittanceCode: snapshot.remittanceCode,
       autoTopupEnabled: snapshot.autoTopupEnabled,
       invoiceCountThisMonth: snapshot.invoiceCountThisMonth,
+      ...sandbox,
     })
   } catch (error) {
     return mapRouteError(error)
