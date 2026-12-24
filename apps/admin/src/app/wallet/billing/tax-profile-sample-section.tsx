@@ -24,6 +24,7 @@ export interface TaxProfileSampleSectionProps {
   readonly copy: WalletBillingMessages
   readonly selectedPeriod: string
   readonly ledgerConnected: boolean
+  readonly currency?: string
   readonly summary: MonthlyBillingSummary
   readonly usageItems: readonly UsageLineItem[]
   readonly adjustments: readonly BillingAdjustmentEntry[]
@@ -42,6 +43,7 @@ export function TaxProfileSampleSection({
   copy,
   selectedPeriod,
   ledgerConnected,
+  currency,
   summary,
   usageItems,
   adjustments,
@@ -80,6 +82,7 @@ export function TaxProfileSampleSection({
     period: selectedPeriod,
     summary,
     ledgerConnected,
+    currency,
     taxProfile: savedTaxProfile,
     usageItems: periodUsageItems,
     adjustments: periodAdjustments,
@@ -320,7 +323,7 @@ export function TaxProfileSampleSection({
           <DataRow label={copy.sample.taxIdLabel} value={savedTaxProfile ? savedTaxProfile.taxId : copy.sample.taxIdFallback} />
           <DataRow
             label={copy.summary.netSettlementLabel}
-            value={ledgerConnected ? formatBillingCents(summary.netSettlementCents, locale) : copy.summary.unconnectedValue}
+            value={ledgerConnected ? formatBillingCents(summary.netSettlementCents, locale, currency) : copy.summary.unconnectedValue}
           />
         </div>
 
@@ -348,7 +351,7 @@ export function TaxProfileSampleSection({
                       {item.taskShortRef}
                     </p>
                   </div>
-                  <span className="whitespace-nowrap type-body-strong text-ink">{formatBillingCents(item.amountCents, locale)}</span>
+                  <span className="whitespace-nowrap type-body-strong text-ink">{formatBillingCents(item.amountCents, locale, currency)}</span>
                 </li>
               ))}
             </ul>
@@ -377,7 +380,7 @@ export function TaxProfileSampleSection({
                       {adj.shortId} · {adj.recordedAt}
                     </p>
                   </div>
-                  <span className="whitespace-nowrap type-body-strong text-ink">{formatBillingCents(adj.deltaCents, locale)}</span>
+                  <span className="whitespace-nowrap type-body-strong text-ink">{formatBillingCents(adj.deltaCents, locale, currency)}</span>
                 </li>
               ))}
             </ul>

@@ -8,7 +8,7 @@
   },
   "notices": {
     "externalBillingTitle": "External Model Metering & Online Payment Settlement Not Connected",
-    "externalBillingBody": "Live external AI model metering gateways and online payment processor deductions are not connected yet; confirming a cap, pausing, or aborting here records platform task budget guard state and releases pre-estimated holds without executing real wallet deductions or external payment settlement.",
+    "externalBillingBody": "Live AI metering and online payment are not connected yet. This page only calculates the 1.5x threshold: confirming a cap, pausing or aborting here is a preview that is not saved, records nothing and charges nothing.",
     "externalBillingCta": "Open Transfer Slip & Monthly Budget Guard",
     "freeCoreTitle": "Circuit-Breaker Holds Never Affect Free Storefront or Buyer Inquiries",
     "freeCoreBody": "Cost-cap circuit breakers apply strictly to metered batch tasks such as bulk multilingual generation; storefront building, global hosting, SSL certificates, product catalogs, and buyer inquiry inboxes remain permanently free and online."
@@ -84,7 +84,7 @@
     "overCapDeltaLabel": "Excess Above 1.5x Line",
     "currentFrozenLabel": "Current Pre-Estimated Hold",
     "honestyNoticeTitle": "Honest Notice: External Billing Unconnected",
-    "honestyNoticeBody": "External model metering and online payment settlement gateways are not connected; confirming release only updates the task cost-cap guard receipt and never triggers real wallet charges or external payment settlement.",
+    "honestyNoticeBody": "This is a preview. Confirming is not saved on the server, starts or stops no task and charges nothing.",
     "adjustedCapLabel": "Approved New Budget Cap (CNY)",
     "adjustedCapHint": "The approved new cap must be at least the current estimated cost; you may raise it further for safety headroom.",
     "presetMatchEstimate": "Match Estimated Cost",
@@ -105,7 +105,7 @@
     "submittingBtn": "Confirming..."
   },
   "receipt": {
-    "title": "Task Cost-Cap Action Honest Receipt",
+    "title": "Preview result (not saved)",
     "receiptRefLabel": "Receipt Reference",
     "jobRefLabel": "Related Task Reference",
     "statusLabel": "Resulting Task Status",
