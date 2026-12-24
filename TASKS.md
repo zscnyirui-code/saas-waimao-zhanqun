@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1825 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1827 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 23 |
+| 就绪（ready） | 25 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 23
+## 就绪（ready）· 25
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -37,6 +37,7 @@
 | TRACK1-TRACK6-REAL-FLOW-FIXES | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | fix | P0 |  | A1 |  |  |  |
 | TRACK1-TRACK6-WHOLE-ITEMS | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | feature | P0 |  | I8 |  |  |  |
 | TRACK2-FIRST-FUND-AND-WALLET-TRANSFER-WIRING | Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence | fix | P0 |  | A5 |  |  |  |
+| TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE | Close Track 2 launch blockers across #098 member invites, #136/#133 metered wallet spend, #065 first-fund, and #138 budget overrun governance | feature | P0 |  | A5 |  |  |  |
 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | Implement real DB member-offboard open-work/offboard APIs (#127) and roles-invite pending invitations/mutations (#128) | fix | P0 |  | A2 |  |  |  |
 | TRACK2-TEAM-USER-ACCOUNT-TABLE | Fix team SSR queries to join real user_account table instead of nonexistent app_user | fix | P0 |  | A2 |  |  |  |
 | TRACK3-OPS-DSAR-REAL-TABLE | Fix ops workbench compliance-dsar queue to query real data_subject_request table and received_at | fix | P0 |  | I5 |  |  |  |
@@ -47,6 +48,7 @@
 | TRACK5-G5-G6-REAL-FLOWS | Track 5: G6 5-dataset exports, Nginx-safe read-only Open API v1, webhook events & G5 indexing diagnostics | feature | P0 |  | G6 |  |  |  |
 | TURNSTILE-LIVE-INQUIRIES | Accept buyer inquiries with a live Turnstile check | fix | P0 |  | D1 |  |  |  |
 | WALLET-SANDBOX-TOPUP | Wallet top-up through a clearly labelled sandbox payment, off by default | feature | P0 |  | A5 |  |  |  |
+| WALLET-USAGE-LEDGER | Usage ledger page loads the workspace's real wallet data | feature | P0 |  | A5 |  |  |  |
 | XR-A3-MARKETS-CHECKPOINT-PG | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | review | P1 |  | A3 |  |  |  |
 | XR-ADM-SETTINGS-COMPANY-NUMBERS | 独立交叉评审 ADM-SETTINGS-COMPANY-NUMBERS（PR #1233） | review | P1 |  | B3 |  |  |  |
 | XR-ADM-SUPPORT-TICKET-PROGRESS | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | review | P1 |  | A7 |  |  |  |

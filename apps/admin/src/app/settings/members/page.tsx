@@ -4,9 +4,12 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { buildDefaultMembersSnapshot } from './members-invite-model'
+import { loadMembersDirectoryApiPayloadFromDb } from '@/server/team-members-pg'
+import { buildDefaultMembersSnapshot, type MembersDirectorySnapshot, normalizeMembersDirectoryPayload } from './members-invite-model'
 import { MembersWorkbench } from './members-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -19,11 +22,38 @@ export default async function SettingsMembersPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  // 绝不向客户端透传原始 36 位会话/租户 UUID，默认诚实呈现待接入基线。
-  const initialSnapshot = buildDefaultMembersSnapshot({
+  // 绝不向客户端透传原始 36 位会话/租户 UUID；未配置真库时保持待接入基线，已连库时直接预加载脱敏名录快照。
+  const defaultSnapshot = buildDefaultMembersSnapshot({
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
   })
+  let initialSnapshot: MembersDirectorySnapshot = defaultSnapshot
+
+  if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    try {
+      const db = await getDb()
+      const payload = await loadMembersDirectoryApiPayloadFromDb(db, session)
+      if (payload) {
+        const normalized = normalizeMembersDirectoryPayload(payload)
+        if (normalized.ok) {
+          initialSnapshot = {
+            workspaceRef: defaultSnapshot.workspaceRef,
+            accountRef: defaultSnapshot.accountRef,
+            backendConnected: true,
+            permissionDenied: false,
+            actorRole: normalized.actorRole,
+            seatLimit: normalized.seatLimit,
+            activeSeats: normalized.activeSeats,
+            members: normalized.members,
+            pendingInvites: normalized.pendingInvites,
+            ...(normalized.serverAssignableRoles ? { serverAssignableRoles: normalized.serverAssignableRoles } : {}),
+          }
+        }
+      }
+    } catch {
+      initialSnapshot = defaultSnapshot
+    }
+  }
 
   return (
     <AppShell current="/settings/members" title={copy.pageTitle}>

@@ -1,10 +1,12 @@
+import { publicUrl } from '@platform/access-gate'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { resendTeamInvitationInDb, verifySameOriginMutationRequest } from '@/server/team-members-pg'
+import { isVerificationMailConfigured, sendMail } from '@/server/verification-mail'
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(request: Request, context: { readonly params: Promise<{ readonly inviteId: string }> }): Promise<Response> {
+export async function POST(request: Request, context: { readonly params: Promise<{ inviteId: string }> }): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
@@ -18,19 +20,32 @@ export async function POST(request: Request, context: { readonly params: Promise
       return Response.json({ code: outcome.code, error: outcome.code }, { status: outcome.status, headers: NO_STORE_HEADERS })
     }
 
-    return jsonOk({
-      created: true,
-      mailSent: false,
-      inviteUrl: outcome.inviteUrl,
-      invite: {
-        id: outcome.invitation.id,
+    let mailSent = false
+    if (isVerificationMailConfigured()) {
+      const absoluteInviteUrl = `${publicUrl(request).origin}${outcome.inviteUrl}`
+      mailSent = await sendMail({
         email: outcome.invitation.email,
-        role: outcome.dbRole,
-        status: 'PENDING',
-        createdAt: new Date().toISOString(),
-        expiresAt: outcome.invitation.expiresAtIso,
+        subject: `Workspace team invitation (${outcome.dbRole})`,
+        text: `Your workspace invitation (${outcome.dbRole}) has been refreshed. Open the link below within 7 days to accept:\n\n${absoluteInviteUrl}`,
+      })
+    }
+
+    return jsonOk(
+      {
+        created: true,
+        mailSent,
+        inviteUrl: outcome.inviteUrl,
+        invite: {
+          id: outcome.invitation.id,
+          email: outcome.invitation.email,
+          role: outcome.dbRole,
+          status: 'PENDING',
+          createdAt: new Date().toISOString(),
+          expiresAt: outcome.invitation.expiresAtIso,
+        },
       },
-    })
+      200,
+    )
   } catch (error) {
     return mapRouteError(error)
   }

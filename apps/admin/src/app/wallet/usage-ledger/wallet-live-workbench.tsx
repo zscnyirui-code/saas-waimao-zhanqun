@@ -642,7 +642,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                 </Link>
               </Button>
             ) : (
-              <Button type="button" variant="outline" data-action="online-topup" disabled className="min-h-11">
+              <Button type="button" variant="outline" data-action="online-topup" disabled className="h-auto min-h-11 max-w-full shrink whitespace-normal py-2">
                 {copy.zeroBalance.onlineTopupDisabledCta}
               </Button>
             )}

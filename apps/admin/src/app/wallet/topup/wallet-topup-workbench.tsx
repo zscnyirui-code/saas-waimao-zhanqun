@@ -331,7 +331,10 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers:
+          typeof window !== 'undefined' && window.location?.origin
+            ? { 'Content-Type': 'application/json', Origin: window.location.origin }
+            : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           method: 'online_qr',
           amountMinor: String(amountMinor),
@@ -464,7 +467,10 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
             method: 'POST',
             mode: 'same-origin',
             cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
+            headers:
+              typeof window !== 'undefined' && window.location?.origin
+                ? { 'Content-Type': 'application/json', Origin: window.location.origin }
+                : { 'Content-Type': 'application/json' },
             body: '{}',
           })
         : await fetch(`/api/wallet/topups/${encodeURIComponent(scanningOrder.rawTrackId)}`, {
@@ -573,7 +579,10 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers:
+          typeof window !== 'undefined' && window.location?.origin
+            ? { 'Content-Type': 'application/json', Origin: window.location.origin }
+            : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           method: 'bank_transfer',
           amountMinor: String(validation.amountMinor),
