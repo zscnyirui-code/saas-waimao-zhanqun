@@ -43,7 +43,8 @@ function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
   }
 }
 
-const upload: NonNullable<Props['onUploadFile']> = async (file, { group }) => {
+const upload = async (file: File, group: LiveAssetGroup, locale: string) => {
+  if (file.type === 'video/mp4') return { ok: false, reason: locale === 'en' ? 'MP4 cannot be stored yet.' : 'MP4 暂时无法入库。' }
   const first = await fetch('/api/merchant/assets/uploads', {
     method: 'POST',
     mode: 'same-origin',
@@ -65,5 +66,11 @@ const upload: NonNullable<Props['onUploadFile']> = async (file, { group }) => {
 
 export function AssetsDesktopLive({ stored, ...props }: Props & { stored: readonly StoredAsset[] }) {
   const [items] = useState(() => (stored.length > 0 ? stored.map(toLive) : undefined))
-  return <AssetsDesktopWorkbench {...props} initialAssets={items} onUploadFile={props.liveStorage ? upload : undefined} />
+  return (
+    <AssetsDesktopWorkbench
+      {...props}
+      initialAssets={items}
+      onUploadFile={props.liveStorage ? (file, { group }) => upload(file, group, props.locale) : undefined}
+    />
+  )
 }
