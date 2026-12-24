@@ -5184,12 +5184,24 @@
       "trigger": "turn_end",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000406": {
+      "commit_requested": false,
+      "id": "CP-000406",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-12-24T15:32:02.067Z",
+      "seq": 12454,
+      "sha256": "cd8dc76f594999123414b0bf662000975a5cd2094ca70b82e0fb014108c725b3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 25,
     "BK": 7,
-    "CP": 405,
+    "CP": 406,
     "TR": 1925
   },
   "db": {
@@ -8039,7 +8051,7 @@
       }
     }
   },
-  "head": "470cbe69b6818d5a935256482aa55ad9576e3dfad0d21cc16b481c5fc71fba64",
+  "head": "122e67b554aa2072ba607b84716352ab302a3c6d81170841ff5a36eb83f3b0d0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22857,7 +22869,7 @@
     }
   },
   "schema": 1,
-  "seq": 12453,
+  "seq": 12454,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
