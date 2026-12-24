@@ -1065,7 +1065,7 @@ export function IntakeParseWorkbench({
                 data-source-key={sourceKey}
                 disabled={readOnlyLocked || busy}
                 onClick={() => handleSelectSameSource(sourceKey)}
-                className="min-h-11"
+                className="h-auto min-h-11 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]"
               >
                 {copy.candidates.selectSameSourcePrefix}
                 {sourceLabel}

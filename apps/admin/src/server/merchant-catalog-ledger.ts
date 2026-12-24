@@ -355,8 +355,9 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     updatedAtIso: row.updated_at.toISOString(),
     ...(row.source_file_name
       ? {
-          // name and position, shown together wherever only the name has a column
-          sourceFileName: [row.source_file_name, row.source_quote?.split(' · ').slice(0, -1).join(' · ')].filter(Boolean).join(' · '),
+          sourceFileName: row.source_file_name,
+          // where in the file: the quote without its last part (the text itself)
+          ...(row.source_quote?.includes(' · ') ? { evidenceDocumentRef: row.source_quote.split(' · ').slice(0, -1).join(' · ') } : {}),
           evidenceSourceFile: row.source_file_name,
           ...(row.source_quote ? { evidenceSnippet: row.source_quote } : {}),
           ...(row.source_page ? { evidencePage: row.source_page } : {}),
