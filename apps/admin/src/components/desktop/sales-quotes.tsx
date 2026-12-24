@@ -1140,7 +1140,7 @@ export function SalesQuotesDesktop({
               className="max-w-full overflow-x-auto"
             >
               {TAB_KEYS.map((key) => (
-                <SegmentedControlItem key={key} value={key} className="whitespace-nowrap">
+                <SegmentedControlItem key={key} value={key} className="shrink-0 whitespace-nowrap">
                   {t.tabs[key]}
                 </SegmentedControlItem>
               ))}
