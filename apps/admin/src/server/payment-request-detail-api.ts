@@ -6,8 +6,10 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { verifyMerchantTotpFactorInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
+import { totpEnv } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
 
@@ -183,6 +185,8 @@ export const markOfflinePaymentSchema = z.strictObject({
     .optional(),
   note: z.string().trim().min(1).max(1000),
   slipId: z.string().refine(isValidUuid).optional(),
+  /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
+  serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
 
 export const createRefundSchema = z.strictObject({
@@ -296,43 +300,40 @@ export async function verifyStepUpCodeOrThrow(db: Db, session: AdminSession, raw
   if (!STEP_UP_TOTP_RE.test(trimmed)) {
     throw new AppError('forbidden', 'valid 6-digit step-up verification code is required')
   }
-
-  if (db.roles.includes('app_auth')) {
-    const factorCheck = await db.asAuth({ userId: session.userId }, async (tx) => {
-      const res = await tx.query<{ id: string; secret_enc: Buffer | null; idp_ref: string | null }>(
-        `SELECT id, secret_enc, idp_ref
-           FROM auth_factor
-          WHERE user_id = app_user_id()
-            AND kind = 'TOTP'
-            AND verified_at IS NOT NULL
-          LIMIT 1`,
-      )
-      const factor = res.rows[0]
-      if (!factor) return { enrolled: false, matched: false }
-      if (!factor.secret_enc || factor.secret_enc.byteLength === 0) {
-        return { enrolled: true, matched: isLocalProfile() }
-      }
-      const nowStep = BigInt(Math.floor(Date.now() / 30_000))
-      const candidates = [nowStep - 1n, nowStep, nowStep + 1n].map((step) => computeRfc6238Totp(factor.secret_enc as Buffer, step))
-      const matched = candidates.includes(trimmed)
-      if (matched) {
-        await tx.query(`UPDATE auth_factor SET last_used_at = now() WHERE id = $1::uuid`, [factor.id])
-      }
-      return { enrolled: true, matched }
-    })
-
-    if (factorCheck.enrolled) {
-      if (!factorCheck.matched) {
-        throw new AppError('forbidden', 'step-up TOTP verification failed')
-      }
-      return trimmed
-    }
-  }
-
-  if (!isLocalProfile()) {
+  const factor = db.roles.includes('app_auth')
+    ? await db.asAuth({ userId: session.userId }, async (tx) => {
+        const res = await tx.query<{ id: string; secret_enc: Buffer | Uint8Array | null }>(
+          `SELECT id, secret_enc
+             FROM auth_factor
+            WHERE user_id = app_user_id()
+              AND kind = 'TOTP'
+              AND verified_at IS NOT NULL
+            LIMIT 1`,
+        )
+        return res.rows[0]
+      })
+    : undefined
+  if (!factor?.secret_enc?.byteLength) {
+    // "Local" is an unset, empty or `local` APP_PROFILE, which the deployed test server uses too: there an account with no
+    // factor has nothing to check against and passes. Every other profile refuses it.
+    if (isLocalProfile()) return trimmed
     throw new AppError('forbidden', 'step-up MFA factor is not enrolled for this account')
   }
 
+  // Enrollment stores the key encrypted (MTF1 envelope): the sign-in verifier decrypts it, locks out guessing and refuses a reused code.
+  const stored = Buffer.from(factor.secret_enc)
+  if (stored.subarray(0, 4).toString('latin1') === 'MTF1') {
+    const check = await verifyMerchantTotpFactorInDb(db, { userId: session.userId, tenantId: session.tenantId, code: trimmed, env: totpEnv() })
+    if (!check.verified) throw new AppError('forbidden', 'step-up TOTP verification failed')
+    return trimmed
+  }
+
+  // Unencrypted seeds are never written by enrollment; only local fixtures hold them.
+  const nowStep = BigInt(Math.floor(Date.now() / 30_000))
+  if (!isLocalProfile() || ![nowStep - 1n, nowStep, nowStep + 1n].some((step) => computeRfc6238Totp(stored, step) === trimmed)) {
+    throw new AppError('forbidden', 'step-up TOTP verification failed')
+  }
+  await db.asAuth({ userId: session.userId }, (tx) => tx.query(`UPDATE auth_factor SET last_used_at = now() WHERE id = $1::uuid`, [factor.id]))
   return trimmed
 }
 
@@ -1262,6 +1263,7 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
     if (input.currency && input.currency !== pr.currency) {
       throw new AppError('invalid_input', 'currency does not match payment request')
     }
+    await input.serialCheck?.(tx, input.bankReference, input.slipId)
 
     const bankRef = input.bankReference.trim().toUpperCase()
     const cleanNote = input.note.trim()
