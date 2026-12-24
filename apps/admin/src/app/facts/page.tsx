@@ -8,6 +8,7 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
+import { type FactReviewDetails, readFactReviewDetails } from '@/server/merchant-fact-review'
 import { requireSession } from '@/server/session'
 import { CompanyStory } from './company-story'
 import { DntInventory } from './dnt-inventory'
@@ -29,12 +30,14 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   const incotermsTitle = (locale === 'en' ? en : zhCN).title
 
   let initialSnapshot: MerchantFactsSnapshotView | null = null
+  let reviewDetails: FactReviewDetails | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session)
     } catch {
       initialSnapshot = null
     }
+    reviewDetails = await readFactReviewDetails(await getDb(), session).catch(() => undefined)
   }
 
   return (
@@ -46,6 +49,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
           initialState={parseCatalogViewState(params.state)}
           liveEnabled={!unprovisionedDemo}
           initialSnapshot={initialSnapshot}
+          reviewDetails={reviewDetails}
         />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

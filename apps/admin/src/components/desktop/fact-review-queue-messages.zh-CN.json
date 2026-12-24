@@ -29,8 +29,9 @@
     "fileLabel": "来源文件",
     "pageLabel": "页码定位",
     "excerptLabel": "原文摘录",
-    "pendingValue": "待接入原始出处接口",
-    "pendingHint": "单条原始文件预览与页码摘录接口接入后，将在此直接展示核对片段。"
+    "pendingValue": "没有来源文件（由团队成员录入）",
+    "pendingHint": "这条事实没有保存原文摘录。",
+    "deletedValue": "原始来源文件已不再保存"
   },
   "certificate": {
     "heading": "证书持证人与声明范围核查",
@@ -38,26 +39,22 @@
     "companyLabel": "当前商户主体",
     "holderMismatchTitle": "第三方持证范围受限",
     "holderMismatchBody": "持证主体与当前商户不一致，禁止扩大为本公司持证声明；受限态仅允许使用「由持证合作工厂生产」类限定措辞。",
-    "holderMatchBody": "请核对证书覆盖型号、标准编号与有效期，切勿超范围套用至未测型号。",
-    "flagButton": "报告证书资料问题",
-    "flagPendingNotice": "证书问题标记与复核请求接口待接入，本次未写入服务端工单。"
+    "holderMatchBody": "请核对证书覆盖型号、标准编号与有效期，切勿超范围套用至未测型号。"
   },
   "expiry": {
     "heading": "到期日与当天自动影响",
     "validUntilLabel": "有效截止（UTC）",
     "impactPagesLabel": "受影响页面数",
-    "impactPending": "待接入页面引用统计接口",
+    "impactPending": "未统计",
     "sameDayImpactTitle": "到期当天自动处置规则",
-    "sameDayImpactBody": "证书或声明到期当天将自动撤下对应展示徽章，并停止相关定时帖文对外投放，已发报价历史快照保持不变。",
-    "renewalButton": "登记待补续期文件",
-    "renewalPendingNotice": "续期跟进工单接口待接入，请在取得新证后重新上传资料核验。"
+    "sameDayImpactBody": "证书或声明到期当天将自动撤下对应展示徽章，并停止相关定时帖文对外投放，已发报价历史快照保持不变。"
   },
   "history": {
     "heading": "复核轨迹与责任人",
     "reviewerLabel": "最近复核人",
     "reviewedAtLabel": "复核时间（UTC）",
     "statusLabel": "当前状态",
-    "pendingNotice": "完整历史复核流水接口待接入；新确认条目实时写入服务端审计记录。"
+    "pendingNotice": "此处显示确认人与确认时间；驳回与修改记录保存在审计日志中。"
   },
   "actions": {
     "confirmTrigger": "核验并确认",
@@ -89,6 +86,14 @@
     },
     "cancel": "取消",
     "submit": "提交驳回原因",
-    "pendingNotice": "服务端驳回记录接口待接入，已记录所选原因供核对，未变更当前条目状态。"
+    "saving": "正在保存驳回…",
+    "failed": "未保存，事实没有变化；请检查权限后重试。"
+  },
+  "editDialog": {
+    "trigger": "修改内容",
+    "title": "修改候选事实",
+    "subtitle": "只有候选事实可以修改，改后仍需人工确认。",
+    "submit": "保存修改",
+    "failed": "未保存。数值字段只能填数字；请检查权限后重试。"
   }
 }

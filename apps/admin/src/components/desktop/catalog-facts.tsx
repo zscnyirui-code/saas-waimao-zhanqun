@@ -15,6 +15,7 @@ import { SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
   CATALOG_COPY,
   type CatalogCopy,
@@ -108,6 +109,8 @@ const LIVE_FACT_COPY = {
     submitting: '正在保存…',
     errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
     errorGeneric: '操作未完成，请核对属性键格式或权限。',
+    awaitingReview: '待人工确认候选事实',
+    expiringCertificates: '30 天内到期证书',
   },
   en: {
     loadLedger: 'Load ledger',
@@ -126,6 +129,8 @@ const LIVE_FACT_COPY = {
     submitting: 'Saving…',
     errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
     errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
+    awaitingReview: 'Awaiting human review',
+    expiringCertificates: 'Certificates expiring within 30 days',
   },
 } as const
 
@@ -135,12 +140,14 @@ export function FactsDesktopWorkbench({
   initialState = 'empty',
   liveEnabled = false,
   initialSnapshot = null,
+  reviewDetails,
 }: {
   locale: string
   incotermsTitle: string
   initialState?: CatalogViewState
   liveEnabled?: boolean
   initialSnapshot?: MerchantFactsSnapshotView | null
+  reviewDetails?: FactReviewDetails | undefined
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -331,6 +338,33 @@ export function FactsDesktopWorkbench({
     } finally {
       setLiveBusy(false)
     }
+  }
+
+  // Reject and edit are stored by the server; read the ledger again so the page shows what was stored.
+  async function mutateFact(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<boolean> {
+    if (!liveEnabled || liveBusy) return false
+    setLiveError(null)
+    try {
+      const res = await fetch(url, {
+        method,
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) return false
+      // an edit also changes the server-loaded source details, so take the whole page again
+      if (method === 'PATCH') window.location.reload()
+      else await handleLoadLedger()
+      return true
+    } catch {
+      return false
+    }
+  }
+  const queueActions = {
+    sources: reviewDetails?.sources,
+    onRejectFact: (id: string, reason: string) => mutateFact(`/api/merchant/facts/${id}/reject`, 'POST', { reason }),
+    onEditFact: (id: string, text: string, validUntil: string | null) => mutateFact(`/api/merchant/facts/${id}`, 'PATCH', { text, validUntil }),
   }
 
   return (
@@ -526,11 +560,11 @@ export function FactsDesktopWorkbench({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-1 type-caption text-warn">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-warn" />
-              {f.auditPendingBadge}
+              {snapshot ? `${lt.awaitingReview}: ${snapshot.counts.pending}` : f.auditPendingBadge}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-1 type-caption text-ink-muted">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-subtle" />
-              {f.auditExpiringBadge}
+              {reviewDetails ? `${lt.expiringCertificates}: ${reviewDetails.expiringCertificates}` : f.auditExpiringBadge}
             </span>
           </div>
         </div>
@@ -550,6 +584,7 @@ export function FactsDesktopWorkbench({
           busy={liveBusy}
           onLoadLedger={handleLoadLedger}
           onConfirmFact={handleConfirmFact}
+          {...queueActions}
         />
       </section>
 
@@ -649,6 +684,7 @@ export function FactsDesktopWorkbench({
               busy={liveBusy}
               onLoadLedger={handleLoadLedger}
               onConfirmFact={handleConfirmFact}
+              {...queueActions}
             />
           ) : null}
         </SheetContent>
