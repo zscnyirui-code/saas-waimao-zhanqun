@@ -169,7 +169,8 @@ nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
 
 if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
   say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
-  bash "$ROOT/infra/deploy/install-timers.sh"
+  # 应用此时已通过全部探测；定时器装不上只告警，不让提交标记停在旧版本
+  bash "$ROOT/infra/deploy/install-timers.sh" || echo "警告：定时任务没有装上，周报与每日汇总不会按时运行" >&2
 fi
 
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
