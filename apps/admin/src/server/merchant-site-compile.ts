@@ -571,6 +571,7 @@ export interface AuthoredSpecPageEntry {
 }
 
 export interface AssembledMerchantSitePayload {
+  readonly redirectMap?: Readonly<Record<string, string>>
   readonly defaultLocale: SiteLocale
   readonly locales: readonly SiteLocale[]
   readonly tenantSlug: string
@@ -1224,6 +1225,12 @@ function deterministicUuid(namespace: string, key: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
+/** The saved "{{pageTitle}} | {{siteName}}" form as the compiler's "%s" one; the built-in template when none fits its 80 characters. */
+function publishedTitleTemplate(saved: string | undefined, siteName: string): string {
+  const tpl = (saved ?? '').replaceAll('{{siteName}}', () => siteName).replaceAll('{{pageTitle}}', '%s')
+  return tpl.length <= 80 && tpl.split('%s').length === 2 && !tpl.includes('{{') ? tpl : `%s · ${siteName}`
+}
+
 function sanitizePlainText(raw: string, maxLen: number): string {
   const collapsed = raw
     .replace(/[\r\n\t]+/g, ' ')
@@ -1493,6 +1500,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        WHERE tenant_id = $1::uuid AND site_id = $2::uuid
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
+    )
+    const redirectRes = await tx.query<{ from_path: string; to_path: string }>(
+      'SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid',
+      [session.tenantId, siteId],
+    )
+    const emailRes = await tx.query<{ email: string }>(
+      `SELECT contacts->'email'->>'value' AS email FROM company_profile
+       WHERE tenant_id = $1::uuid AND contacts->'email'->'public' = 'true'::jsonb`,
+      [session.tenantId],
     )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)
     const utcToday = utcTodayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
@@ -1816,6 +1832,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     return {
       utcToday,
+      redirectMap: Object.fromEntries(redirectRes.rows.map((r) => [r.from_path, r.to_path])),
+      publicEmail: emailRes.rows[0]?.email ?? null,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
@@ -2305,6 +2323,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
   const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
 
+  const savedSeo = snapshot.site?.settings?.seo as Partial<Record<'titleTemplate' | 'defaultDescription', Partial<Record<SiteLocale, string>>>> | undefined
+
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -2333,12 +2353,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       aiNotice: false,
     },
     contact: {
-      email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
+      ...(snapshot.publicEmail ? { email: snapshot.publicEmail } : {}),
     },
     seo: {
-      titleTemplate: buildLocalizedMap(locales, (l) => `%s · ${l.startsWith('zh') ? brandZh : brandEn}`),
-      defaultDescription: buildLocalizedMap(locales, (l) =>
-        l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`,
+      titleTemplate: buildLocalizedMap(locales, (l) => publishedTitleTemplate(savedSeo?.titleTemplate?.[l], l.startsWith('zh') ? brandZh : brandEn)),
+      defaultDescription: buildLocalizedMap(
+        locales,
+        (l) =>
+          savedSeo?.defaultDescription?.[l]?.trim() ||
+          (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
       ),
     },
     analytics: {},
@@ -2707,6 +2730,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     assets,
     binaryFiles,
     buyerPages,
+    redirectMap: snapshot.redirectMap,
   }
 }
 
@@ -2778,7 +2802,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
     releaseId,
     trustLevel: assembled.trustLevel,
     servingState: assembled.servingState,
-    redirectMap: {},
+    redirectMap: assembled.redirectMap ?? {},
     files: releaseFiles,
   })
 
