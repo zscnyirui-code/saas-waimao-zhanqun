@@ -1,0 +1,14 @@
+{
+  "title": "Follow-ups",
+  "sentToday": "Sent through the platform today (UTC): {sent} of {limit}.",
+  "limitReached": "Daily limit reached: replies cannot be sent until tomorrow.",
+  "paused": "Platform sending is paused.",
+  "empty": "No reply is waiting for a follow-up.",
+  "noNews": "has had nothing new for {days} days since your reply of {date}.",
+  "draftSummary": "Suggested follow-up",
+  "useDraft": "Use this draft",
+  "open": "Open inquiry",
+  "dismiss": "Stop reminding",
+  "loadError": "Follow-ups could not be loaded.",
+  "actionError": "That did not work. Nothing was changed."
+}

@@ -19,8 +19,48 @@ export function industryCodeOf(pack: string | null): AutomationIndustryCode | nu
 
 const tenantRef = (id: string) => toShortEntityRef(id, 'TNT')
 
-async function tenantRows(tx: Tx) {
-  return (await tx.query<{ id: string; site_status: string; industry_pack: string | null }>(`SELECT id::text, site_status, industry_pack FROM tenant`)).rows
+export const AUTH_REVOKED_SQL = `(
+  (
+    EXISTS (SELECT 1 FROM autopilot_grant g WHERE g.tenant_id = t.id AND g.status = 'REVOKED')
+    AND NOT EXISTS (SELECT 1 FROM autopilot_grant g WHERE g.tenant_id = t.id AND g.status = 'ACTIVE' AND g.valid_until > now())
+  )
+  OR (
+    EXISTS (SELECT 1 FROM social_account sa WHERE sa.tenant_id = t.id AND sa.status = 'REVOKED')
+    AND NOT EXISTS (SELECT 1 FROM social_account sa WHERE sa.tenant_id = t.id AND sa.status = 'ACTIVE')
+  )
+)`
+
+export const ENFORCEMENT_ACTIVE_SQL = `EXISTS (
+  SELECT 1 FROM enforcement_action e WHERE e.tenant_id = t.id AND e.status = 'ACTIVE'
+)`
+
+interface AutomationTenantRow {
+  readonly id: string
+  readonly site_status: string
+  readonly industry_pack: string | null
+  readonly enforcement_active: boolean
+  readonly auth_revoked: boolean
+}
+
+export function isIneligibleForAutomationResume(tenant: {
+  readonly site_status: string
+  readonly enforcement_active: boolean
+  readonly auth_revoked: boolean
+}): boolean {
+  return tenant.site_status === 'FROZEN' || tenant.enforcement_active || tenant.auth_revoked
+}
+
+async function tenantRows(tx: Tx): Promise<readonly AutomationTenantRow[]> {
+  return (
+    await tx.query<AutomationTenantRow>(
+      `SELECT t.id::text AS id,
+              t.site_status,
+              t.industry_pack,
+              ${ENFORCEMENT_ACTIVE_SQL} AS enforcement_active,
+              ${AUTH_REVOKED_SQL} AS auth_revoked
+         FROM tenant t`,
+    )
+  ).rows
 }
 
 function idempotencyKey(body: Readonly<Record<string, unknown>>): string {
@@ -68,16 +108,20 @@ async function broaderPauseOn(tx: Tx, scope: string, packs: readonly string[]): 
 }
 
 /**
- * True when the resume would switch off a platform-wide or industry pause while leaving out someone it holds.
+ * True when the resume would switch off a platform-wide or industry pause while leaving out an eligible tenant it holds.
  * The tables cannot say "paused except these", and a tenant created later must not slip through, so such a
- * resume has to name every tenant the switch holds (frozen ones cannot be named and get their own pause).
+ * resume has to name every eligible tenant the switch holds (frozen, enforced, or revoked-grant ones cannot be named and get their own pause).
  */
 async function leavesSomeoneHeld(tx: Tx, scope: string, chosen: readonly { id: string; industry_pack: string | null }[]): Promise<boolean> {
   if (scope === 'TENANT') return false
   const { rows } = await tx.query(
     `SELECT 1 FROM platform_automation_switch s
        JOIN tenant t ON s.scope_type = 'ALL' OR t.industry_pack = s.scope_key
-      WHERE s.resumed_at IS NULL AND t.site_status <> 'FROZEN' AND NOT (t.id = ANY($1::uuid[]))
+      WHERE s.resumed_at IS NULL
+        AND t.site_status <> 'FROZEN'
+        AND NOT (${ENFORCEMENT_ACTIVE_SQL})
+        AND NOT ${AUTH_REVOKED_SQL}
+        AND NOT (t.id = ANY($1::uuid[]))
         AND (($2 = 'PLATFORM' AND s.scope_type = 'ALL') OR (s.scope_type = 'INDUSTRY' AND s.scope_key = ANY($3::text[])))
       LIMIT 1`,
     [chosen.map((t) => t.id), scope, chosen.flatMap((t) => t.industry_pack ?? [])],
@@ -147,7 +191,7 @@ export async function scheduleResume({ staff, db, body }: OpsWriteContext) {
     if (effectiveAtMs <= Date.now()) throw new AppError('invalid_input', 'effectiveAt must be in the future')
     const tenants = await tenantRows(tx)
     const chosen = refs.map((ref) => findByRef(tenants, ref, tenantRef))
-    if (chosen.some((tenant) => tenant.site_status === 'FROZEN')) throw new AppError('conflict', 'A frozen tenant cannot be resumed')
+    if (chosen.some(isIneligibleForAutomationResume)) throw new AppError('conflict', 'An ineligible tenant cannot be resumed')
     // Only a resume aimed at one tenant may lift that tenant's own pause, so it must name exactly that tenant
     if (scope === 'TENANT' && (refs.length !== 1 || refs[0] !== target)) throw new AppError('invalid_input', 'Tenant resume names one tenant')
     if (
@@ -194,7 +238,7 @@ async function lockResume(tx: Tx, ref: string) {
  * Lift the pauses the request was about. A platform resume closes the platform-wide and industry switches and an
  * industry resume its industry switches; everyone they covered and who was not chosen gets a tenant-level pause.
  * A pause staff put on one tenant is lifted only by a resume of that tenant. Pauses pressed after the request,
- * frozen tenants, feature switches and the merchants' own pauses stay as they are.
+ * frozen/enforced/revoked-grant tenants, feature switches and the merchants' own pauses stay as they are.
  */
 export async function executeResume({ staff, db }: OpsWriteContext, ref: string) {
   return db.asPlatform({ staffId: staff.staffId, reason: 'ops automation resume execution' }, async (tx) => {
@@ -203,7 +247,7 @@ export async function executeResume({ staff, db }: OpsWriteContext, ref: string)
     if (action.status !== 'PENDING_REVIEW' || !action.due) throw new AppError('conflict', 'Resume is not due or no longer pending')
     const tenants = await tenantRows(tx)
     const refs = new Set(action.tenant_refs ?? [])
-    const chosen = tenants.filter((t) => refs.has(tenantRef(t.id)) && t.site_status !== 'FROZEN')
+    const chosen = tenants.filter((t) => refs.has(tenantRef(t.id)) && !isIneligibleForAutomationResume(t))
     const chosenIds = chosen.map((t) => t.id)
     const chosenPacks = chosen.flatMap((t) => (t.industry_pack ? [t.industry_pack] : []))
     if (await broaderPauseOn(tx, action.scope, chosenPacks)) throw new AppError('conflict', PLATFORM_PAUSE_FIRST)

@@ -58,7 +58,7 @@
     "filterEmptyDescription": "Switch back to All or choose another reconciliation status filter to view other entries.",
     "columns": {
       "dateAndRef": "Timestamp / Transaction Ref",
-      "amount": "Settled Amount",
+      "amount": "Amount",
       "payer": "Redacted Payer Summary",
       "channel": "Channel Source",
       "matchStatus": "Match Status",
@@ -82,6 +82,7 @@
     "matchedReceiptPrefix": "Match Receipt",
     "matchedSerialPrefix": "Slip Serial",
     "quoteRefPrefix": "Quote Ref",
+    "awaitingPayment": "Awaiting payment — not received",
     "refundableLabel": "Refundable",
     "actions": {
       "matchSlipBtn": "Match Bank Slip",

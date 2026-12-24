@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "d73e79896d0494dd4787166ee026783cb0dab1729aad919eb836a5816563085e",
+  "head": "15c66340f6b5fc34f8246de66a51ee04d460dc41375d8876998d454a98900150",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12709,
+  "seq": 12743,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32939,6 +32939,28 @@
       "title": "商户后台：读取本租户生效的询盘未读提醒和未处理升级时限",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-INQUIRY-FOLLOW-UPS": {
+      "accept": "Reminders at 3, 7 and 14 days persist; replies over the daily limit are refused",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:32:39.660Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-FOLLOW-UPS",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:32:39.987Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Follow-up reminders for unanswered replies and a daily send limit",
+      "updated_at": "2026-12-24T23:32:39.987Z"
+    },
     "ADM-INQUIRY-FORM-SAVE-QA": {
       "accept": "完整迁移隔离库中，合成已配置的首页询价表单只修改可编辑文案，实际保存、重读、编译预览，与既有盘点 GET 核对字段、顺序和版本，空可选项及冲突不覆盖。只读预览字符串，不提交买家表单、不发布、不发送，不代表已支持字段编辑。",
       "attempts": 0,
@@ -33342,6 +33364,28 @@
       "status": "ready",
       "title": "Posting plan is stored and the accounts page shows only stored accounts",
       "updated_at": "2026-12-24T22:04:24.551Z"
+    },
+    "ADM-MARKETING-POST-DRAFTS": {
+      "accept": "Drafts and the plan persist and show on the overview; counts match the database",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:32:44.998Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-POST-DRAFTS",
+      "kind": "feature",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:32:45.342Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Marketing overview and post drafts work on stored data",
+      "updated_at": "2026-12-24T23:32:45.342Z"
     },
     "ADM-MARKETING-WRITE-ROLES": {
       "accept": "F6-02, F6-03, F8-02, G5-01, G5-02: writes by SALES or VIEWER without the right answer 403 and change nothing",
@@ -34408,6 +34452,28 @@
       "status": "ready",
       "title": "Batch publish stores the products; the More page opens the help center",
       "updated_at": "2026-12-24T21:28:30.463Z"
+    },
+    "ADM-NO-INVENTED-PRICE-LIST": {
+      "accept": "Without a published list or rate the charge answers 409 and writes nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:47.731Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NO-INVENTED-PRICE-LIST",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:48.207Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Never charge from an invented price list; staff record exchange rates",
+      "updated_at": "2026-12-24T23:11:48.207Z"
     },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
@@ -36922,6 +36988,50 @@
       "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-RELEASE-ROLLBACK-REAL": {
+      "accept": "#122 rollback serves the earlier version publicly; #123 releases pages load and fit 390 px",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:52.775Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RELEASE-ROLLBACK-REAL",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:53.327Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rolling back a release changes the public site, and console publishing keeps redirects",
+      "updated_at": "2026-12-24T23:11:53.327Z"
+    },
+    "ADM-REPLY-TEMPLATES-RECEIPT": {
+      "accept": "Templates persist and fill the buyer name; each stored inquiry gets one confirmation row; repeats send no second webhook",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:11:58.506Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:11:58.882Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reply templates, buyer confirmation email, one webhook per stored inquiry",
+      "updated_at": "2026-12-24T23:11:58.882Z"
+    },
     "ADM-RESPONSE-TIME-WEEKLY-TODOS": {
       "accept": "G2-04 reply-time ranges with win rate match the inquiry rows; G4-02 weekly to-dos match stored counts per role",
       "attempts": 0,
@@ -38032,6 +38142,28 @@
       "status": "ready",
       "title": "Campaign links no longer break referral codes at sign-up",
       "updated_at": "2026-12-24T21:36:03.833Z"
+    },
+    "ADM-SIGNUP-MEMBER-SITE-HOME": {
+      "accept": "#116 a second sign-up creates no second workspace; #119 /site shows the stored address, state and last publish",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:03.425Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SIGNUP-MEMBER-SITE-HOME",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:03.778Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Existing members are sent to sign in, and the site page shows real status",
+      "updated_at": "2026-12-24T23:12:03.778Z"
     },
     "ADM-SIGNUP-VERIFY-TENANT": {
       "accept": "在独占路径 apps/admin/src/app/signup/** 与独立锁定测试 apps/admin/tests/adm-signup-verify-tenant.test.ts 内交付 UI-AU-05b 公开开户邮箱核验、协议逐份确认与建租户工作台：1) 公开开户入口与邀请 Handoff 令牌净化（/signup）：使用 currentSession() 允许未登录访问，严格净化 URL 查询参数中的 handoff 与 invite 参数防止原始 36 位 UUID 或 XSS 注入；2) 开户邮箱 6 位验证码与发信通道诚实守卫：对接 POST /api/signup/email-code 发送与重发 6 位数字验证码、支持过期提示与冷却后重发，生产档位且发信未接入时按钮严格 disabled 并诚实显示“发信通道未接入”，本机开发档位返回 devCode 时清晰标注开发态验证码（绝不伪造真实邮件已送达）；3) 工作区名称必填、子域 slug 严格正则校验（^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$，拦截保留词 admin/api/www/ops 与连续 --）及必签协议版本台账逐份勾选硬门禁（正文未定稿时诚实显示版本号+待定稿说明，未全部勾选时提交按钮严格 disabled 且 0 写请求）；4) 对接 POST /api/signup/complete 展示建租户原子事务进度（role=status + aria-live=polite）与成功后新工作区摘要及 /onboarding 开通向导入口，覆盖风控拒绝脱敏安全态（仅展示中性原因类别与人工复核联系通道，零内部规则编号/阈值/指纹分数泄漏）、同设备 24 小时内第 4 次开户被拒限次拦截、404/501 未接入诚实态与 500 可重试态，符合 Tokens v2、min-h-11（>=44px）、1440/390 单栏响应式零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
@@ -39679,6 +39811,28 @@
       "status": "ready",
       "title": "Weekly report recipients can be removed",
       "updated_at": "2026-12-24T14:59:30.783Z"
+    },
+    "ADM-WEEKLY-SUGGESTIONS": {
+      "accept": "Suggestions match stored rows, disappear when fixed, and are never forced",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:32:50.344Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WEEKLY-SUGGESTIONS",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:32:50.702Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Weekly report gives up to three suggestions with the data behind them",
+      "updated_at": "2026-12-24T23:32:50.702Z"
     },
     "ADM-WORKSPACE-SEARCH-REAL": {
       "accept": "Searching finds the merchant's own products, customers, inquiries and quotes, opens the matching page, and never returns another workspace's records",
@@ -64975,6 +65129,28 @@
       "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "FIX-CI-LOCKED-ONCE": {
+      "accept": "accept-core skips only the files the locked shards run; agents-ci fails on any needed job that is not success",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:08.351Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CI-LOCKED-ONCE",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:08.708Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run each locked test once per commit and fail the final CI gate when a needed job did not succeed",
+      "updated_at": "2026-12-24T23:12:08.708Z"
+    },
     "FIX-CI-SHARDING-AND-POLICY-LEASE": {
       "accept": "1. verify-locked-tests.mjs 支持 --shard i/N 确定性分片且全分片并集覆盖 100% 锁定测试；2. agents-ci.yml 拆分为 accept-core + locked-tests(3 分片并行) + agents-ci 汇总门禁，保持 required check 名与 timeout-minutes >= 110；3. agents-policy 对已有开放 PR 且同分支持有、无人抢占的过期 Git-v2 租约自动放行（XR 仍严守独立性），不再误拦隔夜或重试中的 PR。",
       "attempts": 0,
@@ -67057,6 +67233,72 @@
       "status_reason": "主线已合入交付（commit f6258303d）",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED": {
+      "accept": "An unpaid request shows awaiting payment and cannot be refunded; a matched slip shows the refundable amount",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:32:55.734Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:32:56.087Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Unpaid payment requests are no longer shown as settled or refundable",
+      "updated_at": "2026-12-24T23:32:56.087Z"
+    },
+    "FIX-SCHEDULED-REPORT-TIMERS": {
+      "accept": "The deploy installs both timers; each enabled workspace gets one weekly report",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:29.699Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-SCHEDULED-REPORT-TIMERS",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:30.133Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Run the daily analytics rollup and the Monday report on a schedule",
+      "updated_at": "2026-12-24T22:54:30.133Z"
+    },
+    "FIX-TRACK5-MILESTONE-WALLET-CURRENCY": {
+      "accept": "Milestones outside the plan are refused; a workspace without a wallet chooses its currency first",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:33.974Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-TRACK5-MILESTONE-WALLET-CURRENCY",
+      "kind": "feature",
+      "module": "E5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:34.299Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Offer only planned milestones and ask for the first wallet currency",
+      "updated_at": "2026-12-24T22:54:34.299Z"
     },
     "FIX-UI-PR-POLICY-GATE": {
       "accept": "1. tools/eng/lib/directive.mjs 导出 isUiScopePath 与 isUiOnlyPrChange，精准识别纯 UI/UI 文档 PR（排除服务端 API、server、db-repositories、worker、受保护路径与 XR-*）；2. evaluatePolicyPriorityGate 接收 files 时对纯 UI PR 豁免 P0 硬门禁（不传 files 保持既有契约不变）；3. readGitClaimPolicyWithXr 在 allowUnclaimedNonXr=true 时允许纯 UI 非 XR 任务无租约或他支过期租约放行，仍拦截他支活跃租约与损坏租约；4. tools/eng/github/cli.mjs policy() 接入上述规则并保持写权限、同仓、受保护路径、锁定测试与分片校验全量生效；5. 新增并锁定 tools/eng/tests/fix-ui-pr-policy-gate.test.mjs。",
@@ -78869,6 +79111,28 @@
       "title": "平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-AUTOMATION-QUEUE-SLOTS-REAL": {
+      "accept": "GET /api/ops/automation reads stored social_post slot counts, primary domains, active enforcement and revoked-grant eligibility blocks, and uncapped AUTOMATION_RESUME queue items; scheduleResume and executeResume block enforced or revoked-grant tenants while allowing remaining eligible platform/industry resumes",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:12:13.319Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-AUTOMATION-QUEUE-SLOTS-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:12:13.712Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue",
+      "updated_at": "2026-12-24T23:12:13.712Z"
+    },
     "OPS-BANK-TOPUP-CONFIRM-REAL": {
       "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
       "attempts": 0,
@@ -79284,6 +79548,28 @@
       "title": "运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL": {
+      "accept": "GET /api/ops/enforcement returns schema-aligned queueItems, activeActions, pendingReviews, canWrite, qaTenantIds isolation, and category/keyword filtering, and POST /api/ops/enforcement/{triage,actions,reviews,reviews/revoke,closures} persist to PostgreSQL with RBAC and audit_log",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:33:01.191Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL",
+      "kind": "fix",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:33:01.547Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints",
+      "updated_at": "2026-12-24T23:33:01.547Z"
+    },
     "OPS-FULL-CONSOLE-SLICE": {
       "accept": "对照 Figma 2:6（05 平台运营台）在 apps/ops 落地全部 12 屏真实业务切片（O01 运营总览含 4 张 KPI 卡与五队列工作台、O02/O05 租户筛选与受控临时只读抽屉、O03 信任安全与 O04 企业验证/高风险收款补件不放行复核台、O05 审计日志双事件提示与空态导出、O29 模型网关、O38 计量成本、O41 合规三辖区计时、O42 平台知识库、O44 可观测性及九大开源组件治理、O40 功能开关与行业包灰度、O39 员工权限），双语成对且严禁伪造假数据，保留 ?state=loading|empty|error 原有三态契约与锁测，1440x900 与 390x844 零溢出零页错。",
       "attempts": 0,
@@ -79527,6 +79813,28 @@
       "status": "ready",
       "title": "A second staff member can confirm a company verification decision",
       "updated_at": "2026-12-24T19:38:54.853Z"
+    },
+    "OPS-KYB-SHORTKEY-FILTER-REAL": {
+      "accept": "Opening /kyb/kyb-xxxxxx or KYB-XXXXXX loads single-case snapshots, pending second-person review banners, and decision submissions against PostgreSQL without UUID errors, and /api/ops/kyb/cases honors queueStatus and keyword filters",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:54:38.254Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KYB-SHORTKEY-FILTER-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:54:38.642Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "KYB review routes resolve short case keys and apply queueStatus and keyword filters",
+      "updated_at": "2026-12-24T22:54:38.642Z"
     },
     "OPS-LAUNCH-POLISH": {
       "accept": "真实 Chromium Playwright 1440x900 与 390x844 双视口全路由零 console.error/pageerror/横向溢出；/login 无障碍校验与错误聚焦且保留已填邮箱；全部工作台与详情表单错误聚焦；表格容器支持键盘横滚；全站唯一页面标题；只读抽屉支持遮罩轻触关闭与 Esc 焦点归位；J2-03 锁测与本地门禁全绿。",
@@ -79924,6 +80232,28 @@
       "title": "Operations staff can create and publish price lists",
       "updated_at": "2026-12-24T21:36:08.050Z"
     },
+    "OPS-QUEUES-PAGINATION-REAL": {
+      "accept": "Operations home unified five-queue overview and FiveQueuesPanel paginate open KYB, abuse report, support ticket, dispute, and DSAR queues beyond the 20-row initial slice via /api/ops/queues and /?queue=&page= against PostgreSQL with tenant-scoped QA session isolation",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:33:06.492Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-QUEUES-PAGINATION-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:33:06.845Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables",
+      "updated_at": "2026-12-24T23:33:06.845Z"
+    },
     "OPS-QUEUES-TICKETS-PG": {
       "accept": "提供五队列与工单处置纯状态机模块（apps/ops/src/components/queues/*）：覆盖企业认证队列、举报与风控队列、商户支持工单、拒付争议队列、隐私与合规请求队列真实计数（未连接真库时诚实显示 — / 空队列，绝不造假数）；实现马来西亚吉隆坡工作时间（Asia/Kuala_Lumpur, UTC+8，周一至周五 09:00–18:00）跨夜与跨周末 SLA 剩余工作分钟数及三态计算（正常 / 即将超时 <=60 工作分钟 / 已超时）；实现工单乐观锁并发领取（expectedVersion 不一致或已由他人接手时严格拒绝覆盖并返回 already_claimed_conflict，界面展示“该工单已由 <原处理人> 先行领取，保留原处理人”）；支持回复商户、转交同事（必填接收人 + >=4 字原因）、等待商户补充（waiting_merchant）与结案（resolved 必填 >=4 字处理结果摘要，缺失返回 resolution_required；一旦结案严禁重开或再次回复/转交，返回 ticket_closed_immutable）；外部邮件未配置或发送失败时诚实标注“站内通知已写入，外部邮件未发出”并提供仅重试邮件通知动作；无缝挂载至 OverviewWorkbench 与 TicketDetailWorkbench 且既有锁测 100% 零退化；Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）、中英双语零混排且不泄漏内部代号。",
       "attempts": 0,
@@ -80195,6 +80525,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL": {
+      "accept": "Opening /tenants/[tenantId] by UUID, TNT-XXXXXX, or slug renders stored tenant details and wallet balances with zero raw 36-char UUIDs in HTML and enforces qaTenantIds isolation on /api/ops/tenants/[tenantId]",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:33:11.879Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:33:12.247Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML",
+      "updated_at": "2026-12-24T23:33:12.247Z"
     },
     "OPS-TENANT-DETAIL-STORED-REAL": {
       "accept": "Tenant freeze, approval, unfreeze, takedown and restore survive reload with audit rows; staff audit export downloads a CSV and is recorded",
@@ -80495,6 +80847,28 @@
       "status_reason": "主线已合入交付（commit 61e353a9b）",
       "title": "平台运营台：钱包人工调账、冲正、补偿额度与每日计量对账工作台（UI-OP-13 / O13·O22·O37·O38）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-WALLET-METERING-FEES-FILTER-REAL": {
+      "accept": "GET /api/ops/wallet-metering aggregates real THIRD_PARTY usage_charge and unreversed wallet_ledger rows into monthlyFeeLedger, scopes tenants/ledgerEntries/pendingReviews/monthlyFeeLedger to qaTenantIds, and honors periodMonth and keyword filters",
+      "attempts": 0,
+      "created_at": "2026-12-24T23:33:17.206Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-WALLET-METERING-FEES-FILTER-REAL",
+      "kind": "fix",
+      "module": "I4",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T23:33:17.557Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters",
+      "updated_at": "2026-12-24T23:33:17.557Z"
     },
     "OPS-WALLET-NOTICE-ACTIONS-REAL": {
       "accept": "Wallet adjustments need a second staff member with an authenticator code and post once; notice steps are stored; complaint text stays out of the merchant's audit log",
