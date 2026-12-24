@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { FiveQueuesPanel } from '../queues/five-queues-panel'
 import type { OpsTicketRecord } from '../queues/queues-tickets-model'
 import {
@@ -73,7 +74,19 @@ export function OverviewWorkbench({
       ? ovMetrics
         ? ovMetrics.queueRows[activeQueue].map((row) => ({
             id: row.id,
-            cells: [row.ticketLabel, row.subjectLabel, row.oldestIso, currentQueue.sla, row.ownerLabel ?? wb.common.emptyDash],
+            cells: [
+              row.href ? (
+                <a key={row.id} href={row.href} className="inline-flex min-h-11 items-center font-medium text-brand underline-offset-2 hover:underline">
+                  {row.ticketLabel}
+                </a>
+              ) : (
+                row.ticketLabel
+              ),
+              row.subjectLabel,
+              formatOpsMalaysiaDateTime(row.oldestIso),
+              currentQueue.sla,
+              row.ownerLabel ?? wb.common.emptyDash,
+            ],
           }))
         : activeQueue === 'trust-safety'
           ? openAbuseReports.map((report) => ({
@@ -199,12 +212,14 @@ export function OverviewWorkbench({
               </div>
               <p className="mt-1 text-sm text-ink-muted">{currentQueue.policy}</p>
             </div>
-            <a
-              href={currentQueue.href}
-              className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
-            >
-              {wb.common.openModule}
-            </a>
+            {currentQueue.href.startsWith('/') ? (
+              <a
+                href={currentQueue.href}
+                className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              >
+                {wb.common.openModule}
+              </a>
+            ) : null}
           </div>
 
           <ResponsiveTable

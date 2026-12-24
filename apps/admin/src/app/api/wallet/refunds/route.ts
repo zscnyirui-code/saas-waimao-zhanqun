@@ -1,9 +1,18 @@
 // A5-17 / 决策 88 / ADM-WALLET-REFUND-INVOICE-API：未用余额退款申请 POST /api/wallet/refunds（严格排除不可退运营补偿额度，落盘 REQUESTED refund_request）。
-import { AppError } from '@platform/core'
+// GET 给退款与开票页读本租户的可退额度、用量明细和已开票据。
+import { AppError, money, toMajorString } from '@platform/core'
 import { z } from 'zod'
-import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toIsoString, toShortWalletCode } from '../_shared'
+import {
+  canWriteWalletFinance,
+  microsPerMinorUnit,
+  readWalletFinancialSnapshotInTx,
+  requireActiveWalletMemberRole,
+  toBigIntSafe,
+  toIsoString,
+  toShortWalletCode,
+} from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +23,77 @@ const refundRequestBodySchema = z.strictObject({
     .transform((v) => v.trim())
     .refine((v) => v.length <= 1000)
     .optional(),
+  // 页面上的“备注”字段；与 reason 同义
+  note: z.string().trim().max(1000).optional(),
 })
+
+const display = (micros: bigint, currency: string) => `${currency} ${toMajorString(money(Number(micros / microsPerMinorUnit(currency)), currency))}`
+
+export async function GET(): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+
+    const db = await getDb()
+    const payload = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const canManageWallet = canWriteWalletFinance(await requireActiveWalletMemberRole(tx, session))
+      const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
+      const { currency, refundableMicros, nonRefundableGrantMicros } = snapshot
+      const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; disputed: boolean }>(
+        `SELECT u.id, u.task_key, u.currency, u.amount_micros::text AS amount_micros, u.occurred_at,
+                EXISTS (SELECT 1 FROM ticket k
+                         WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE'
+                           AND k.context->>'usageChargeId' = u.id::text) AS disputed
+           FROM usage_charge u
+          WHERE u.tenant_id = $1::uuid
+          ORDER BY u.occurred_at DESC, u.id
+          LIMIT 50`,
+        [session.tenantId],
+      )
+      const invoices = await tx.query<{ id: string; number: string; currency: string; total_minor: string; issued_at: Date | string }>(
+        `SELECT id, number, currency, total_minor::text AS total_minor, issued_at
+           FROM invoice_ref
+          WHERE tenant_id = $1::uuid AND voided_at IS NULL
+          ORDER BY issued_at DESC, id
+          LIMIT 50`,
+        [session.tenantId],
+      )
+      return {
+        canManageWallet,
+        refundQuote:
+          currency && refundableMicros !== null
+            ? {
+                refundableTopupDisplay: display(refundableMicros, currency),
+                // 通道手续费由收单机构核定，这里没有数据，不填数
+                channelFeeDeductionDisplay: '—',
+                nonRefundableGrantDisplay: display(nonRefundableGrantMicros ?? 0n, currency),
+                estimatedNetRefundDisplay: display(refundableMicros, currency),
+                originalChannelDisplay: '—',
+                canSubmitRefund: canManageWallet && refundableMicros > 0n,
+              }
+            : null,
+        usageItems: usage.rows.map((row) => ({
+          id: row.id,
+          title: row.task_key,
+          occurredAt: toIsoString(row.occurred_at),
+          billedAmountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
+          status: row.disputed ? 'disputed' : 'settled',
+        })),
+        issuedSamples: invoices.rows.map((row) => ({
+          id: row.id,
+          sampleNo: row.number,
+          issuedAt: toIsoString(row.issued_at),
+          invoiceTitle: '',
+          faceAmountDisplay: `${row.currency} ${toMajorString(money(Number(row.total_minor), row.currency))}`,
+        })),
+      }
+    })
+
+    return jsonOk(payload)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -25,7 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const reasonParam = parsed.data.reason && parsed.data.reason.length > 0 ? parsed.data.reason : null
+    const reasonParam = parsed.data.reason || parsed.data.note || null
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {

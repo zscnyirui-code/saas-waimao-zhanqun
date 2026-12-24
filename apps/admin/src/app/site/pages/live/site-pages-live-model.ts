@@ -176,6 +176,8 @@ export interface NormalizedPagesWorkspaceSnapshot {
   readonly access: ActorPagesAccess
   readonly pages: readonly NormalizedSitePageRow[]
   readonly overview: NormalizedSiteOverviewBar
+  /** addresses in the live release; absent when the server did not report them */
+  readonly livePages?: readonly { readonly url: string; readonly path: string }[]
 }
 
 function normalizeRoutePath(rawRoute: unknown): string {
@@ -420,6 +422,13 @@ function normalizeOverviewBar(rawSite: Record<string, unknown> | null, topSiteId
   }
 }
 
+function normalizeLivePages(raw: unknown): readonly { readonly url: string; readonly path: string }[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (p): p is { url: string; path: string } => isRecord(p) && typeof p.path === 'string' && typeof p.url === 'string' && p.url.startsWith('https://'),
+  )
+}
+
 export function normalizePagesWorkspacePayload(payload: unknown, uiLocale: EnabledAdminLocale = 'zh-CN'): NormalizedPagesWorkspaceSnapshot {
   if (Array.isArray(payload)) {
     const pages = payload.map((item, idx) => normalizeSinglePageRow(item, idx)).filter((row): row is NormalizedSitePageRow => row !== null)
@@ -446,6 +455,7 @@ export function normalizePagesWorkspacePayload(payload: unknown, uiLocale: Enabl
     access,
     pages,
     overview: normalizeOverviewBar(rawSite, topSiteId, uiLocale),
+    ...(Array.isArray(root.livePages) ? { livePages: normalizeLivePages(root.livePages) } : {}),
   }
 }
 

@@ -1,16 +1,30 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { listSeoPagesMeta } from '@/app/api/seo/_lib/service'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { requireSession } from '@/server/session'
+import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { SiteMaintenanceWorkbench } from './site-maintenance-workbench'
 
 export const dynamic = 'force-dynamic'
+
+async function loadPageChoices(session: AdminSession) {
+  if (!hasConfiguredDatabaseUrl() || !isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return []
+  try {
+    const { pages } = await listSeoPagesMeta(await getDb(), session)
+    return pages.map((page) => ({ id: page.pageId, label: `${page.pageName} (${page.route})` }))
+  } catch {
+    // no permission or no site: the overview cards say so
+    return []
+  }
+}
 
 export default async function SiteMaintenancePage() {
   const session = await requireSession()
@@ -50,7 +64,7 @@ export default async function SiteMaintenancePage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <SiteMaintenanceWorkbench locale={locale} />}
+        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <SiteMaintenanceWorkbench locale={locale} pages={await loadPageChoices(session)} />}
       </div>
     </AppShell>
   )

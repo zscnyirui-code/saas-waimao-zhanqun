@@ -68,7 +68,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           ? t('aiFallbackGatewayError')
           : proposal.fallbackReason === 'model_not_allowed'
             ? t('aiFallbackModelNotAllowed')
-            : t('aiFallbackMissingKeyMode')
+            : proposal.fallbackReason === 'read_only'
+              ? t('aiFallbackReadOnly')
+              : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
