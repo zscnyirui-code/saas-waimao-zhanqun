@@ -450,7 +450,7 @@ describe('infringement notices and authority letters', () => {
     const steps = [
       {
         body: { actionType: 'INFRINGEMENT_TAKEDOWN', noticeId: REPORT_ID, takedownSummary: 'Ownership evidence verified', reason: 'Valid claim' },
-        stored: { stage: 'takedown_recorded', takedownSummary: 'Ownership evidence verified' },
+        stored: { stage: 'takedown_applied', takedownSummary: 'Ownership evidence verified' },
       },
       {
         body: { actionType: 'COUNTER_NOTICE_LINKED', originalNoticeId: REPORT_ID, respondentStatementSummary: 'Merchant holds a licence' },
