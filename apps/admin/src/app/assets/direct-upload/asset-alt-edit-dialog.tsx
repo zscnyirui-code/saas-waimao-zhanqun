@@ -304,7 +304,7 @@ export function AssetAltEditDialog({ open, asset, copy, viewportMode = 'auto', o
 
       const resPayload = await safeReadJson(res)
       const normalized = normalizeAssetAltPayload(resPayload, activeLocale)
-      const nextVersion = normalized.version ?? (currentEntry.version !== null ? currentEntry.version + 1 : 1)
+      const nextVersion = normalized.version ?? currentEntry.version
 
       setLocaleEntries((prev) => ({
         ...prev,
