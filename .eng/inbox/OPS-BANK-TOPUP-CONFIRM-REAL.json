@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-BANK-TOPUP-CONFIRM-REAL",
+      "title": "Ops staff can confirm a merchant's bank-transfer top-up",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-BANK-TOPUP-CONFIRM-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-BANK-TOPUP-CONFIRM-REAL",
+      "title": "Ops staff can confirm a merchant's bank-transfer top-up",
+      "summary": "Operations staff can now confirm bank-transfer top-ups that merchants submitted."
+    }
+  ]
+}
