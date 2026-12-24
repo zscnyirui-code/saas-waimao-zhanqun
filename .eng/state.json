@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "75243b17396028a83d727b8a1ed1d9e2c610728aa5d4ffb076948c877ac8cd8a",
+  "head": "0c3122bac693a8056173f9015f18124038c4a39b44d386326f44bdfe01690d5f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12440,
+  "seq": 12442,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27108,6 +27108,28 @@
       "status_reason": "主线已合入交付（commit a7fd2b7cd）",
       "title": "锁定商户恢复向导后十一步中英文帮助与单语换版",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ACCOUNT-RECOVERY-REAL": {
+      "accept": "A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded",
+      "attempts": 0,
+      "created_at": "2026-12-24T12:35:21.039Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ACCOUNT-RECOVERY-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T12:35:21.421Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Account recovery request reaches support and alerts the workspace",
+      "updated_at": "2026-12-24T12:35:21.421Z"
     },
     "ADM-ADMIN-PLAYWRIGHT-AUDIT": {
       "attempts": 0,

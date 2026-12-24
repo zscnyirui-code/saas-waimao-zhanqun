@@ -123,6 +123,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
 | ADM-AUDIT-EXPORTS-REAL | P0 | Step-up verified CSV audit log export for merchant workspace owners and admins | Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400. |
 | ADM-MODEL-CONSENT-REAL | P0 | Owners can sign and withdraw the domestic data-processing consent | The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected |
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | P0 | Model overview shows the real consent status | After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected |
@@ -132,7 +133,6 @@
 | ADM-WORKSPACE-SEARCH-REAL | P0 | Workspace search finds the merchant's own records | Searching finds the merchant's own products, customers, inquiries and quotes, opens the matching page, and never returns another workspace's records |
 | D4-07-GOOGLE-VISION-OCR | P0 | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass |
 | I8-01-SANDBOX-FEATURE-DEBIT | P0 | QA-only weekly analytics result with atomic sandbox debit | QA owner only; actual archived analytics receipt and once debit atomic; same-key replay same result; changed action 409; zero refundable, paid-balance and settleable agency share impact; no payment.received for synthetic credit; ordinary 402 guard unchanged. |
-| I8-01-SANDBOX-SPLIT | P0 | Sandbox test charges stay out of the agency commission split | A sandbox test charge adds nothing to the agency statement; a real charge adds its share exactly once; another agency or workspace sees none of it |
 
 ### 恢复指令
 
