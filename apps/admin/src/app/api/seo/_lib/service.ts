@@ -122,9 +122,9 @@ function extractLocalizedMeta(draftData: Record<string, unknown> | null, locale:
   const rootProps = isRecord(rootObj.props) ? rootObj.props : {}
 
   const title = typeof seoObj.title === 'string' ? seoObj.title : typeof rootProps.title === 'string' ? rootProps.title : ''
-  const description = typeof seoObj.description === 'string' ? seoObj.description : ''
+  const description = typeof seoObj.description === 'string' ? seoObj.description : typeof rootProps.description === 'string' ? rootProps.description : ''
   const canonicalPath = typeof seoObj.canonicalPath === 'string' && seoObj.canonicalPath.trim() ? seoObj.canonicalPath.trim() : route
-  const rawNoindex = typeof seoObj.noindex === 'boolean' ? seoObj.noindex : false
+  const rawNoindex = typeof seoObj.noindex === 'boolean' ? seoObj.noindex : rootProps.noindex === true
   const { robots, noindex } = extractRobots(seoObj.robots, rawNoindex)
 
   return { title, description, canonicalPath, robots, noindex }
@@ -179,7 +179,7 @@ function formatRedirectRow(row: RedirectRow): FormattedRedirectRule {
   }
 }
 
-async function resolveMemberAccess(
+export async function resolveMemberAccess(
   tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> },
   session: AdminSession,
   mode: 'read' | 'write',
