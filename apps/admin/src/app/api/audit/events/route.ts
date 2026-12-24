@@ -1,10 +1,9 @@
 // A7 / 设置审计日志查询接口 GET /api/audit/events（直连只增不改 audit_log 表，仅限本租户 ACTIVE 成员读取）。
-import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { isAuditCalendarDate } from '@/app/settings/audit/audit-calendar-date'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 interface AuditEventRow {
   id: string
@@ -33,13 +32,19 @@ export async function GET(request: Request): Promise<Response> {
     if (session instanceof Response) return session
 
     const url = new URL(request.url)
-    const fromParam = url.searchParams.get('from')?.trim() ?? ''
-    const toParam = url.searchParams.get('to')?.trim() ?? ''
+    const fromDate = url.searchParams.get('from')
+    const toDate = url.searchParams.get('to')
+    // Never drop a supplied invalid bound: that would turn a narrow audit read into a broader one.
+    if (
+      url.searchParams.getAll('from').length > 1 ||
+      url.searchParams.getAll('to').length > 1 ||
+      (fromDate !== null && !isAuditCalendarDate(fromDate)) ||
+      (toDate !== null && !isAuditCalendarDate(toDate)) ||
+      (fromDate !== null && toDate !== null && fromDate > toDate)
+    )
+      return jsonFailure('invalid_input')
     const limitParam = Number.parseInt(url.searchParams.get('limit') ?? '100', 10)
     const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, limitParam)) : 100
-
-    const fromDate = ISO_DATE_RE.test(fromParam) ? fromParam : null
-    const toDate = ISO_DATE_RE.test(toParam) ? toParam : null
 
     const db = await getDb()
     const rows = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
