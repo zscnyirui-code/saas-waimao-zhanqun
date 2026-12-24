@@ -46,6 +46,25 @@ export interface StaffAuditWorkbenchProps {
   }) => Promise<StaffAuditExportResultSummary>
 }
 
+/** Asks the server for the export and saves the returned file */
+async function downloadStaffAuditCsv(params: {
+  readonly filters: StaffAuditFilterState
+  readonly reason: string
+  readonly idempotencyKey: string
+}): Promise<StaffAuditExportResultSummary> {
+  const res = await fetch('/api/ops/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) })
+  const json = (await res.json().catch(() => ({}))) as StaffAuditExportResultSummary & { code?: string }
+  if (!res.ok || typeof json.csv !== 'string') throw Object.assign(new Error('export_failed'), { code: json.code })
+  // The byte order mark keeps Chinese reasons readable when the file is opened in a spreadsheet
+  const url = URL.createObjectURL(new Blob(['\uFEFF', json.csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = json.filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+  return json
+}
+
 function riskBadgeClass(level: StaffActionRiskLevel): string {
   if (level === 'HIGH') return 'bg-danger-soft text-danger'
   if (level === 'MEDIUM') return 'bg-warn-soft text-warn'
@@ -86,7 +105,7 @@ export function StaffAuditWorkbench({
   autoFetchOnMount = false,
   viewportMode = 'auto',
   onQueryAudit,
-  onExportCsv,
+  onExportCsv = downloadStaffAuditCsv,
 }: StaffAuditWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const isReadonlyRole = isReadonlyStaffConsoleRole(currentStaffRole)
@@ -273,7 +292,6 @@ export function StaffAuditWorkbench({
   }
 
   async function handleConfirmExport(payload: { readonly reason: string; readonly idempotencyKey: string }) {
-    if (!onExportCsv) return
     setExportSubmitting(true)
     setExportErrorCode(null)
     try {
