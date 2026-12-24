@@ -719,11 +719,13 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
           onUpdateSpecSource={handleUpdateSpecSource}
           onUpdateSpecSourceRef={handleUpdateSpecSourceRef}
           onTogglePublicListing={handleTogglePublicListing}
+          storedOnly={isUsingLive}
         />
 
         <VariantPriceValidityPanel
           contextKey={isUsingLive ? `${activeContextKey}:${priceRevision}` : activeContextKey}
           canEdit={activeStoredPrice?.canEdit ?? true}
+          showProjection={!isUsingLive}
           copy={copy}
           todayIsoDate={todayIsoDate}
           activeVariant={activeVariant}
