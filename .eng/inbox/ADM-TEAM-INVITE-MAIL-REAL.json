@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-TEAM-INVITE-MAIL-REAL",
+      "title": "Invitations from the team roles page reach the invitee",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "On a server with email configured, inviting or resending from Team > Roles emails a working link; when no email goes out the inviter gets the full link"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-TEAM-INVITE-MAIL-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-TEAM-INVITE-MAIL-REAL",
+      "title": "Invitations from the team roles page reach the invitee",
+      "summary": "Invitations sent from the team roles page are now emailed, and the page shows a full link to pass on when no email goes out."
+    }
+  ]
+}

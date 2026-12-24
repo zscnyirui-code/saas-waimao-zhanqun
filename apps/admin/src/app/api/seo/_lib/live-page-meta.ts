@@ -1,6 +1,6 @@
 import { AppError, isSiteLocale, OPEN_SITE_LOCALES } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { pageDocumentSchema, pageRootSchema, plainText } from '@platform/sitespec'
+import { normalizeStoredDocument, pageDocumentSchema, pageRootSchema, plainText } from '@platform/sitespec'
 import { z } from 'zod'
 import { redactRawUuids } from '@/app/site/pages/live/site-pages-live-model'
 import { insertVersion } from '@/server/pages'
@@ -78,7 +78,7 @@ export async function updateLivePageMeta(db: Db, session: AdminSession, pageId: 
     if (page.draft_version !== input.expectedVersion) throw new AppError('conflict', 'The draft changed; reload its current version before saving')
     const locale = page.default_locale
     if (!isSiteLocale(locale) || !page.locales.includes(locale)) throw new AppError('invalid_input', 'Site default language is not enabled')
-    const parsed = pageDocumentSchema.safeParse(page.draft_data)
+    const parsed = pageDocumentSchema.safeParse(normalizeStoredDocument(page.draft_data))
     if (!parsed.success) throw new AppError('invalid_input', 'Current page draft is not a valid editor document')
     const old = parsed.data.locales[locale]
     if (!old) throw new AppError('invalid_input', 'The default-language draft does not exist')

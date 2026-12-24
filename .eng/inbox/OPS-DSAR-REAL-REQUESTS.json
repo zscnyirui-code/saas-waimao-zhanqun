@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DSAR-REAL-REQUESTS",
+      "title": "Ops data requests work on what members actually file",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "A data request a member files in the admin appears in ops; staff take it, record identity verification, generate the member's data file and close it with a reply the member receives; erasure is never recorded as done; every step is audited"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DSAR-REAL-REQUESTS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-DSAR-REAL-REQUESTS",
+      "title": "Ops data requests work on what members actually file",
+      "summary": "The ops data request page lists the requests members file and lets staff take, verify, export and answer them. It never claims that data was erased."
+    }
+  ]
+}

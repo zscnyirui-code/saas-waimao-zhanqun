@@ -1,7 +1,7 @@
 import { publicUrl } from '@platform/access-gate'
 import { AppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
 import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
@@ -229,7 +229,7 @@ async function readPagePublishSnapshotInTx(
     [tenantId, pageId],
   )
   const row = res.rows[0]
-  const page = row?.draft_data?.locales?.[locale]
+  const page = normalizeStoredPage(row?.draft_data?.locales?.[locale])
   if (!row || !page) return null
   return { draftVersion: row.draft_version, page }
 }
