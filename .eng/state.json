@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "6858459bbe3b9bab4d263fce484e739e3489279a63feb2050855820a5bd45226",
+  "head": "7686ab5744290b741527d590d93642202fba57a321266b6a5a1cd1783d2495b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12416,
+  "seq": 12418,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79543,6 +79543,27 @@
       "status": "ready",
       "title": "Wire contact import preview to tenant-scoped dry run",
       "updated_at": "2026-12-24T07:59:46.939Z"
+    },
+    "TRACK2-120-PAGE-META-VERSION": {
+      "accept": "Real tenant page title/meta/version list, versioned save and exact reload, stale and foreign page rejected, durable same-tenant draft/version; no publish.",
+      "attempts": 0,
+      "created_at": "2026-12-24T08:59:07.715Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-120-PAGE-META-VERSION",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Track2 #120 only. Local RED: real stored title/meta/image/version omitted, UI fallback Home/v1 instead of actual v3; valid versioned body rejected by legacy schema. Distinct versioned handler updates canonical default-locale root, validates tenant-owned image reference, locks version, appends real page_version preserving content/other locale; same tenant listing real fields and version including v0. Cross-tenant, viewer, stale, invalid asset/unsafe refs rejected; old SEO contract unchanged. 3 suites/22 tests pass, typecheck, lock and secret scan. No migration/publish/config; live acceptance pending, draft held.",
+          "ts": "2026-12-24T08:59:08.236Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wire live page metadata inventory and versioned draft save",
+      "updated_at": "2026-12-24T08:59:08.236Z"
     },
     "TRACK2-130-AUTOTOPUP-READBACK": {
       "accept": "Two isolated tenants retain exact persisted auto-top-up threshold, amount, cap and monthly credited usage in aggregate GET and reloaded UI; no invented values.",
