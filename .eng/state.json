@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "be3719886314c9eeab617786ba1a39feddbc3a7e5be503b3495067897610f61e",
+  "head": "b8bec0b070b5a379809eb9567de18217e82bbcd022d9956623ecd80241fec983",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12623,
+  "seq": 12627,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32852,6 +32852,28 @@
       "title": "Inquiry replies and resends are really sent",
       "updated_at": "2026-12-24T17:53:57.304Z"
     },
+    "ADM-INQUIRY-RULES-APPLY-REAL": {
+      "accept": "A saved country rule assigns a new website inquiry; manual do-not-send entries can be removed",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:46:51.384Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-RULES-APPLY-REAL",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:46:51.739Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Saved routing rules assign new website inquiries",
+      "updated_at": "2026-12-24T19:46:51.739Z"
+    },
     "ADM-INQUIRY-SPAM-DELIVERY-REAL": {
       "accept": "Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace",
       "attempts": 0,
@@ -32873,6 +32895,28 @@
       "status": "ready",
       "title": "Inquiry quarantine, spam, resend and export work on stored records",
       "updated_at": "2026-12-24T14:59:15.654Z"
+    },
+    "ADM-INVITE-MAIL-PROVIDER-ID": {
+      "accept": "Invite and resend each leave one transactional_mail row with the provider id; other tenants read none",
+      "attempts": 0,
+      "created_at": "2026-12-24T19:46:56.670Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INVITE-MAIL-PROVIDER-ID",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T19:46:57.018Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Invitation mails keep the provider's message id",
+      "updated_at": "2026-12-24T19:46:57.018Z"
     },
     "ADM-KYB-CASE-SCREENS": {
       "accept": "在独占路径 apps/admin/src/app/settings/verification/** 交付 /settings/verification 独立路由（page/loading/error、纯 RSC 领域模型、工作台组件与 zh-CN/en 双语字典）：1) 直连 GET /api/merchant/kyb/status（no-store）覆盖 kybwait（前置条件未满足逐条列出缺项并锁定提审）、kybpending（审核轮次与 nextReviewAt）、kybmore（逐条补件要求）、kybdeny（拒绝原因类别，且仅当 appealUsed=false 时开放申诉调用 POST /api/merchant/kyb/appeals）、appealed（申诉待人工复核）、recheck（定期复核提醒）、trust 与 case:null 无记录态，遵循 matUnknown 原则绝不在前端推断未上报单项材料状态；2) Access/tiers T0/T1/T2 能力分级对照表（自定义域名绑定、自动化社媒发帖、在线收款、单笔限额），桌面端语义化表格、390px 卡片化无溢出；3) UBO 受益人持股十进制基点整数（10000 = 100.00%，零浮点误差）精确求和，合计 !== 10000 时严格禁用提交并实时 role=\"alert\" 提示差额，调用 POST /api/merchant/kyb/submissions 返回回执时明确标注“已进入人工审核队列”（404/501 诚实提示未就绪，绝不伪造自动通过）；36 位 UUID 全量脱敏、min-h-11、Tokens v2 零硬编码色值、双语零混排。",
