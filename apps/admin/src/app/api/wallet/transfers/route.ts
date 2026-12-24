@@ -17,8 +17,10 @@ import {
 export const dynamic = 'force-dynamic'
 
 const transferSubmitSchema = z.strictObject({
+  method: z.literal('bank_transfer').optional(),
   currency: z.enum(WALLET_CURRENCIES),
   amountMinor: z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,15}$/)]),
+  amountMajor: z.string().max(64).optional(),
   remittanceRef: z
     .string()
     .transform((v) => v.trim())
@@ -26,10 +28,13 @@ const transferSubmitSchema = z.strictObject({
   payerAccountName: z
     .string()
     .transform((v) => v.trim())
-    .refine((v) => v.length >= 1 && v.length <= 160),
+    .refine((v) => v.length >= 1 && v.length <= 160)
+    .optional(),
   slipFileName: z.string().max(260).optional(),
   slipFileSize: z.number().int().nonnegative().max(20_000_000).optional(),
+  slipSizeBytes: z.number().int().nonnegative().max(20_000_000).optional(),
   slipMimeType: z.string().max(120).optional(),
+  note: z.string().max(300).optional(),
   lockCurrency: z.boolean().optional(),
 })
 
@@ -46,7 +51,8 @@ export async function POST(request: Request): Promise<Response> {
     const amountMinorBig = BigInt(String(parsed.data.amountMinor))
     if (amountMinorBig <= 0n) return jsonFailure('invalid_input')
 
-    const rawNote = `${parsed.data.remittanceRef} | ${parsed.data.payerAccountName}`.slice(0, 500)
+    const trailingNote = parsed.data.payerAccountName ?? parsed.data.note?.trim() ?? ''
+    const rawNote = (trailingNote ? `${parsed.data.remittanceRef} | ${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
     // Dot5 #1858: JSON metadata-only submission carries zero uploaded bytes; never persist a synthetic pending-slip/ storage key without verified object bytes.
     const slipStorageKey: string | null = null
 

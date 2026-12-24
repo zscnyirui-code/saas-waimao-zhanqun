@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server'
-import { hasConfiguredDatabaseUrl, mapRouteError, NO_STORE_HEADERS } from '@/server/api-http'
+import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
-import { loadMembersDirectoryApiPayloadFromDb } from '@/server/team-members-pg'
+import {
+  createTeamInvitationInDb,
+  loadMembersDirectoryApiPayloadFromDb,
+  readOptionalJsonObject,
+  verifySameOriginMutationRequest,
+} from '@/server/team-members-pg'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +24,45 @@ export async function GET(): Promise<Response> {
     }
 
     return NextResponse.json({ invites: payload.invites }, { headers: NO_STORE_HEADERS })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (!verifySameOriginMutationRequest(request)) return jsonFailure('forbidden')
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+
+    const body = await readOptionalJsonObject(request)
+    if (body instanceof Response) return body
+    if (!body) return jsonFailure('invalid_input')
+
+    const db = await getDb()
+    const outcome = await createTeamInvitationInDb(db, session, body)
+    if (!outcome.ok) {
+      const httpStatus = outcome.code === 'SEAT_LIMIT_REACHED' ? 412 : outcome.status
+      return Response.json({ code: outcome.code, error: outcome.code }, { status: httpStatus, headers: NO_STORE_HEADERS })
+    }
+
+    return jsonOk(
+      {
+        created: outcome.status === 201,
+        mailSent: false,
+        inviteUrl: outcome.inviteUrl,
+        invite: {
+          id: outcome.invitation.id,
+          email: outcome.invitation.email,
+          role: outcome.dbRole,
+          status: 'PENDING',
+          createdAt: new Date().toISOString(),
+          expiresAt: outcome.invitation.expiresAtIso,
+        },
+      },
+      outcome.status,
+    )
   } catch (error) {
     return mapRouteError(error)
   }

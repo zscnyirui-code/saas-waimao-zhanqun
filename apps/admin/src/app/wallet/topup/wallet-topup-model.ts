@@ -565,12 +565,22 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
   const pspConnected = raw.pspConnected === true
   const role = typeof raw.role === 'string' ? normalizeActorRole(raw.role) : 'owner'
   const nestedBalance = isRecord(raw.balance) ? raw.balance : null
-  const currencyRaw = typeof raw.currency === 'string' ? raw.currency : typeof nestedBalance?.currency === 'string' ? nestedBalance.currency : 'CNY'
+  const defaultCurrency = 'walletOpened' in raw ? 'USD' : 'CNY'
+  const currencyRaw = typeof raw.currency === 'string' ? raw.currency : typeof nestedBalance?.currency === 'string' ? nestedBalance.currency : defaultCurrency
   const currency = normalizeWalletCurrency(currencyRaw)
+  const microsScale = pow10BigInt(Math.max(0, 6 - currencyExponent(currency)))
+  const microsToMinor = (val: unknown): bigint | undefined => {
+    if (typeof val === 'string' && /^-?\d+$/.test(val.trim())) {
+      const parsed = BigInt(val.trim())
+      return parsed > 0n ? parsed / microsScale : 0n
+    }
+    return undefined
+  }
 
-  const availableRaw = readMinorField(raw.availableBalanceMinor) ?? readMinorField(nestedBalance?.availableBalanceMinor) ?? 0n
+  const availableRaw =
+    readMinorField(raw.availableBalanceMinor) ?? readMinorField(nestedBalance?.availableBalanceMinor) ?? microsToMinor(raw.availableMicros) ?? 0n
   const pendingRaw = readMinorField(raw.pendingAmountMinor) ?? readMinorField(nestedBalance?.pendingAmountMinor) ?? 0n
-  const frozenRaw = readMinorField(raw.frozenHoldMinor) ?? readMinorField(nestedBalance?.frozenHoldMinor) ?? 0n
+  const frozenRaw = readMinorField(raw.frozenHoldMinor) ?? readMinorField(nestedBalance?.frozenHoldMinor) ?? microsToMinor(raw.heldMicros) ?? 0n
 
   const records: WalletTopupRecordInput[] = Array.isArray(raw.records)
     ? raw.records.filter(isRecord).map((r, idx) => ({
