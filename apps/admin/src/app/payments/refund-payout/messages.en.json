@@ -1,11 +1,12 @@
 {
   "pageTitle": "Payment Refunds, Slip Reconciliation & Payout Accounts",
-  "pageSubtitle": "Validate online refunds in exact minor currency units, reconcile offline bank wire slips, and enforce 24-hour payout account cooling-off locks.",
+  "pageSubtitle": "Record refunds of online payments, confirm bank transfer slips against your statement, and view your collection accounts.",
   "nav": {
     "backToPayments": "Back to Payment Requests",
     "openQuotes": "Quotes & Proforma Invoices",
     "openDisputes": "Chargebacks & Disputes",
-    "createPayoutRequest": "Create Payment / Payout Request"
+    "createPayoutRequest": "Create Payment / Payout Request",
+    "requestBuyerPayment": "Request a payment from a buyer"
   },
   "states": {
     "loadingTitle": "Loading payment refunds and settlement accounts",
@@ -18,19 +19,19 @@
     "backHome": "Back to Payments",
     "forbiddenBadge": "Access Restricted",
     "forbiddenTitle": "You do not have permission to manage refunds or settlement accounts",
-    "forbiddenDescription": "Issuing refunds, reconciling bank wire slips, and editing payout bank accounts require Workspace Owner or Finance Admin permissions."
+    "forbiddenDescription": "Refunds, bank slip reconciliation and collection accounts require Workspace Owner or Finance Admin permissions."
   },
   "channelBanner": {
     "modes": {
       "PSP_LIVE": {
         "badge": "Online PSP Connected (Live Settlement)",
-        "title": "Online original-route refunds and manual bank-slip reconciliation are ready",
-        "description": "Settled online payments can be refunded up to their remaining refundable cap; wire transfers are settled via manual bank-slip verification."
+        "title": "Refunds can be recorded here; they are not yet sent to the provider",
+        "description": "A recorded refund reduces the refundable balance. It does not move money: issue it in your payment provider account. Bank transfers are confirmed with their slips below."
       },
       "PSP_SANDBOX": {
         "badge": "PSP Sandbox Mode (No Real Fund Settlement)",
-        "title": "Running in payment sandbox environment — transactions do not move real funds",
-        "description": "Before switching to live settlement, verify webhook signature validation, test capture, and test refund callback receipts."
+        "title": "Payment sandbox connection — refunds are recorded here, not sent to the provider",
+        "description": "No real funds move. A recorded refund reduces the refundable balance; sending it to the provider is not available yet."
       },
       "OFFLINE_MANUAL": {
         "badge": "Offline Wire Manual Reconciliation Mode",
@@ -100,19 +101,21 @@
       "SUCCEEDED": "Settled",
       "PARTIALLY_REFUNDED": "Partially Refunded",
       "REFUNDED": "Fully Refunded",
-      "PENDING": "Pending"
+      "PENDING": "Pending",
+      "REFUND_RECORDED": "Refund Recorded"
     },
-    "refundBtn": "Issue Refund",
+    "refundBtn": "Record Refund",
     "refundDisabledUnconnected": "PSP Not Connected",
     "refundDisabledOffline": "Unavailable in Offline Mode",
     "refundDisabledExhausted": "No Refundable Balance",
-    "receiptTitle": "Original-Route Refund Submitted",
+    "receiptTitle": "Refund recorded, not yet sent to the provider",
     "receiptRefLabel": "Refund Receipt Ref",
-    "receiptAmountLabel": "Refunded Amount",
-    "receiptRemainingLabel": "Remaining Refundable Cap"
+    "receiptAmountLabel": "Recorded Amount",
+    "receiptRemainingLabel": "Remaining Refundable Cap",
+    "pendingRefundTemplate": "Refund of {amount} recorded, not yet sent to the provider."
   },
   "refundDialog": {
-    "title": "Issue Original-Route Payment Refund",
+    "title": "Record a Payment Refund",
     "description": "Enter an exact refund amount greater than zero and within the remaining refundable cap. A 6-digit authenticator check is required next.",
     "closeLabel": "Close refund dialog",
     "paymentRefLabel": "Target Payment",
@@ -162,7 +165,24 @@
     "actions": {
       "REFUND": "Original-Route Refund Submission",
       "ACCOUNT_UPDATE": "Payout Bank Account Update"
-    }
+    },
+    "setUpTwoFactor": "Set up two-factor authentication",
+    "rejected": {
+      "CONFLICT": {
+        "title": "Refund not recorded",
+        "description": "This attempt was already recorded, the amount is more than what is left to refund, or the payment can no longer be refunded. Close this window and check the balance."
+      },
+      "INVALID": {
+        "title": "Refund details not accepted",
+        "description": "Close this window and check the amount, currency and reason."
+      },
+      "FAILED": {
+        "title": "The refund could not be confirmed",
+        "description": "Reload the page and check the balance before trying again."
+      }
+    },
+    "notEnrolledTitle": "Two-step verification is not set up",
+    "notEnrolledDescription": "Nothing was sent. Set up an authenticator app first, then record the refund."
   },
   "bankSlips": {
     "sectionTitle": "Offline Bank Wire Slip Manual Reconciliation Queue",
@@ -211,7 +231,8 @@
       "AMOUNT_INVALID_FORMAT": "Invalid received amount format or decimal precision mismatch.",
       "AMOUNT_MISMATCH": "Received amount does not match the expected collection amount; handle short/over-payments separately.",
       "FINAL_CONFIRM_REQUIRED": "Check the final secondary confirmation box before booking.",
-      "SUBMIT_FAILED": "Bank slip reconciliation could not be completed. Retry shortly."
+      "SUBMIT_FAILED": "Bank slip reconciliation could not be completed. Retry shortly.",
+      "DETAILS_REJECTED": "The serial, currency or amount does not match this slip. Check your bank statement."
     }
   },
   "payoutAccounts": {
@@ -227,7 +248,11 @@
     "receiptTitle": "Payment / Payout Request Created",
     "receiptRefLabel": "Request Receipt Ref",
     "receiptAccountLabel": "Target Settlement Account",
-    "receiptAmountLabel": "Requested Amount"
+    "receiptAmountLabel": "Requested Amount",
+    "readOnlyTitle": "Collection Bank Accounts",
+    "readOnlySubtitle": "Read-only. Changing a collection account is not offered on this page.",
+    "payoutNotOffered": "Payout requests are not offered: the platform never holds your money. Buyers pay you directly.",
+    "empty": "No collection account is stored."
   },
   "updateAccountDialog": {
     "title": "Edit Payout Bank Account (Triggers 24-Hour Cooling-Off)",
