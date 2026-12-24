@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SUPPORT-ACCESS-CONSENT-REAL",
+      "title": "Support access requests need the workspace owner's consent",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Request, approve, refuse, end and expiry persist and are audited; only OWNER decides"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SUPPORT-ACCESS-CONSENT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SUPPORT-ACCESS-CONSENT-REAL",
+      "title": "Support access requests need the workspace owner's consent",
+      "summary": "Support access requests need the owner's consent and expire"
+    }
+  ]
+}
