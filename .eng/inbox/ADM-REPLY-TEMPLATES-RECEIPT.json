@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "title": "Reply templates, buyer confirmation email, one webhook per stored inquiry",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "Templates persist and fill the buyer name; each stored inquiry gets one confirmation row; repeats send no second webhook"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-REPLY-TEMPLATES-RECEIPT",
+      "title": "Reply templates, buyer confirmation email, one webhook per stored inquiry",
+      "summary": "Reply templates and buyer confirmation email (D3-07, D1-08, D1-06)"
+    }
+  ]
+}

@@ -42,6 +42,7 @@ import {
 } from './inquiry-studio-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { TemplatePicker } from './template-picker'
 
 export interface InquiryStudioWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -1604,6 +1605,18 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       <option value="FOLLOW_UP">{copy.draftEditor.tones.FOLLOW_UP}</option>
                     </select>
                   </div>
+
+                  <TemplatePicker
+                    key={selectedInquiry.id}
+                    locale={locale}
+                    buyerName={selectedInquiry.piiRedacted || selectedInquiry.buyerName === selectedInquiry.shortRef ? null : selectedInquiry.buyerName}
+                    buyerCompany={selectedInquiry.piiRedacted || selectedInquiry.buyerCompany === '—' ? null : selectedInquiry.buyerCompany}
+                    onInsert={(subject, body) => {
+                      if (subject) setDraftSubject(subject)
+                      setDraftBody(body)
+                      setDraftValidationCode(null)
+                    }}
+                  />
 
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor={draftSubjectId} className="type-caption font-medium text-ink">
