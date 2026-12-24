@@ -165,7 +165,7 @@ export function parseKillSwitchActorRole(raw: unknown): KillSwitchActorRole {
 }
 
 export function canManageKillSwitch(role: KillSwitchActorRole): boolean {
-  return role !== 'viewer'
+  return role === 'owner' || role === 'admin'
 }
 
 export function buildKillSwitchAccountSummary(input: {
@@ -252,7 +252,8 @@ function extractSanitizedReasons(payload: unknown): string[] {
     for (const item of payload.errors) pushCandidate(item)
   }
   pushCandidate(payload.reason)
-  pushCandidate(payload.error)
+  // `error` that only repeats the failure code ("conflict") is not a reason a person can read.
+  if (payload.error !== payload.code) pushCandidate(payload.error)
   pushCandidate(payload.message)
 
   return collected
