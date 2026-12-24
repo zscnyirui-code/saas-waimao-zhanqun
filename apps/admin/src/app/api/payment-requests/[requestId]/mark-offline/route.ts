@@ -1,6 +1,7 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { markMerchantPaymentRequestOffline, markOfflinePaymentSchema } from '@/server/payment-request-detail-api'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     if (!isValidUuid(requestId)) return jsonFailure('not_found')
     const parsed = markOfflinePaymentSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const result = await markMerchantPaymentRequestOffline(await getDb(), auth.session, requestId, parsed.data)
+    const db = await getDb()
+    const result = await markMerchantPaymentRequestOffline(db, auth.session, requestId, parsed.data)
+    fireAndForgetTenantWebhookEvent({
+      db,
+      session: auth.session,
+      eventType: 'payment.received',
+      payload: {
+        source: 'OFFLINE_RECONCILED',
+        paymentRequestId: requestId,
+        bankReference: parsed.data.bankReference,
+        currency: result.paymentRequest.currency,
+        amountMinor: result.paymentRequest.amountMinor,
+        status: result.paymentRequest.status,
+      },
+    })
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)

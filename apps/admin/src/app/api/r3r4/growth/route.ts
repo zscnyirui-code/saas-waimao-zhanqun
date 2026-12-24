@@ -1,5 +1,4 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { isIP } from 'node:net'
 import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
@@ -15,25 +14,32 @@ import {
   type ExportDataset,
   exportDatasetWithOpenApiKey,
   extractOpenApiKeyFromHeaders,
-  type G5LiveReleasePageItem,
+  formatLocalizedG5Advice,
   type IndexingStatus,
   MEMBER_DATASET_SQL,
+  matchG5TargetRoute,
   normalizeDatasetJsonItems,
-  queryTenantLiveReleasePages,
+  normalizeG5IndexingStatusInput,
+  normalizeG5PagePathInput,
+  queryTenantG5RouteCatalog,
   type WebhookEventType,
 } from '@/server/r3r4-growth-store'
 import { currentSession } from '@/server/session'
+import {
+  dispatchMemberWebhookEvent,
+  encodeOneTimeWebhookReceiptCookie,
+  isSyntacticallySafePublicHttpsWebhookUrl,
+  ONE_TIME_WEBHOOK_RECEIPT_COOKIE,
+} from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// CARD_OCR stays out on this legacy endpoint; dedicated multi-card batch OCR lives on /api/r3r4/d6-f7
 const ALLOWED_LEAD_SOURCES = ['BOOTH_QR', 'MANUAL_IMPORT'] as const
 const ALLOWED_AUDIENCE_SOURCES = ['EXISTING_BUYERS', 'TRADE_SHOW_OPTIN', 'GATED_WHITEPAPER_LEADS'] as const
 const ALLOWED_SEQUENCE_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED'] as const
 const ALLOWED_SEARCH_ENGINES = ['GOOGLE', 'BING'] as const
-// Provider-verified provenance needs a provider import; a form can only record manual data
 const ALLOWED_TELEMETRY_PROVENANCES = ['MANUAL_UNVERIFIED', 'MANUAL_IMPORT_CSV'] as const
 
 function escapeHtml(raw: string): string {
@@ -45,94 +51,6 @@ function parseTruthyFlag(raw: FormDataEntryValue | null): boolean {
     .trim()
     .toLowerCase()
   return val === 'true' || val === '1' || val === 'on'
-}
-
-function isSafePublicHttpsWebhookUrl(rawUrl: string): boolean {
-  let parsed: URL
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    return false
-  }
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false
-  const host = parsed.hostname
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '')
-  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
-    return false
-  }
-  if (isIP(host) === 4) {
-    const parts = host.split('.').map((p) => Number(p))
-    const a = parts[0] ?? 0
-    const b = parts[1] ?? 0
-    if (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    ) {
-      return false
-    }
-  } else if (isIP(host) === 6) {
-    if (host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80')) {
-      return false
-    }
-  }
-  return host.includes('.')
-}
-
-function normalizePagePath(rawPath: string): string {
-  const trimmed = rawPath.trim()
-  return trimmed.length > 1 && trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed
-}
-
-function findMatchingLivePage(livePages: readonly G5LiveReleasePageItem[], normalizedInput: string): G5LiveReleasePageItem | undefined {
-  return livePages.find((p) => normalizedInput === p.route || normalizedInput === p.localizedPath)
-}
-
-function buildG5OptimizationHint(params: {
-  readonly route: string
-  readonly pageType: string
-  readonly impressions: number
-  readonly clicks: number
-  readonly avgPositionTenths: number | null
-  readonly indexingStatus: IndexingStatus
-}): string {
-  const { route, pageType, impressions, clicks, avgPositionTenths, indexingStatus } = params
-  const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0
-  const rankLabel = avgPositionTenths === null ? 'Unknown' : `#${(avgPositionTenths / 10).toFixed(1)}`
-  const prefix = `Live page ${route} (${pageType}) · Status ${indexingStatus} · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}`
-
-  const advice: string[] = []
-  if (indexingStatus === 'BLOCKED_NOINDEX') {
-    advice.push('Indexing anomaly (BLOCKED_NOINDEX): check page noindex/robots meta settings in /seo and republish if this page should be indexed.')
-  } else if (indexingStatus === 'NOT_FOUND_404') {
-    advice.push('Indexing anomaly (NOT_FOUND_404): configure a 301 redirect in /seo/redirects or restore the target route and republish.')
-  } else if (indexingStatus === 'CANONICAL_MISMATCH') {
-    advice.push(
-      `Indexing anomaly (CANONICAL_MISMATCH): align canonical URL path in /seo with live route ${route} so search engines index the authoritative page.`,
-    )
-  } else if (indexingStatus === 'CRAWLED_NOT_INDEXED' || indexingStatus === 'DISCOVERED_NOT_INDEXED') {
-    advice.push(
-      `Indexing anomaly (${indexingStatus}): enrich ${route} in /editor with confirmed product specifications and factory facts from the fact ledger.`,
-    )
-  }
-
-  if (impressions > 0 && ctr < 4) {
-    advice.push(
-      'Low CTR (<4.0%): refine page meta title and summary strictly with confirmed tenant facts (MOQ, lead time, verified specs; no unverified certifications).',
-    )
-  }
-
-  if (advice.length === 0) {
-    advice.push('maintain factual meta summary aligned with published specifications.')
-  }
-
-  return `${prefix}: ${advice.join(' ')}`
 }
 
 function parseCsvRowFields(line: string): string[] {
@@ -165,25 +83,233 @@ function parseCsvRowFields(line: string): string[] {
   return fields
 }
 
-function buildCanonicalWebhookEnvelope(params: {
+interface RawSearchImportRecord {
+  readonly lineNumber: number
+  readonly rawQuery: string
+  readonly rawPage: string
+  readonly rawImpressions: string
+  readonly rawClicks: string
+  readonly rawPosition: string
+  readonly rawIndexingStatus: string
+  readonly urlOnlyIndexingRow: boolean
+}
+
+const HEADER_ALIASES = {
+  query: new Set(['query', 'queries', 'top queries', 'search query', 'keyword', '查询词', '热门查询', '搜索词']),
+  page: new Set(['page_path', 'page', 'pages', 'top pages', 'url', 'landing page', '网址', '网页', '页面', '页面路径']),
+  impressions: new Set(['impressions', 'impr', '展示次数', '曝光量', '展示量']),
+  clicks: new Set(['clicks', 'click', '点击次数', '点击量']),
+  ctr: new Set(['ctr', '点击率']),
+  position: new Set(['avg_position', 'avgposition', 'position', 'average position', 'pos', '排名', '平均排名']),
+  status: new Set(['indexing_status', 'indexingstatus', 'indexing status', 'status', 'reason', 'coverage state', '收录状态', '状态', '原因']),
+} as const
+
+function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly string[]): string {
+  const entries = Object.entries(obj)
+  for (const cand of candidates) {
+    const target = cand.toLowerCase()
+    const hit = entries.find(([k]) => k.trim().toLowerCase() === target)
+    if (hit && hit[1] !== undefined && hit[1] !== null) {
+      return String(hit[1]).trim()
+    }
+  }
+  return ''
+}
+
+function parseSearchImportPayload(
+  rawText: string,
+): { readonly ok: true; readonly rows: readonly RawSearchImportRecord[] } | { readonly ok: false; readonly code: string; readonly lineNumber?: number } {
+  const cleaned = rawText.replace(/^\uFEFF/, '').trim()
+  if (!cleaned) {
+    return { ok: false, code: 'empty_search_csv' }
+  }
+
+  // 1. JSON payload (array or { rows / queries / pages: [...] }, including GSC Search Analytics API rows)
+  if (cleaned.startsWith('[') || cleaned.startsWith('{')) {
+    let parsedJson: unknown
+    try {
+      parsedJson = JSON.parse(cleaned)
+    } catch {
+      return { ok: false, code: 'invalid_search_json' }
+    }
+    let items: unknown[] | null = null
+    if (Array.isArray(parsedJson)) {
+      items = parsedJson
+    } else if (parsedJson && typeof parsedJson === 'object') {
+      const rec = parsedJson as Record<string, unknown>
+      if (Array.isArray(rec.rows)) items = rec.rows
+      else if (Array.isArray(rec.queries)) items = rec.queries
+      else if (Array.isArray(rec.pages)) items = rec.pages
+    }
+    if (!items || items.length === 0) {
+      return { ok: false, code: 'empty_search_csv' }
+    }
+    if (items.length > 200) {
+      return { ok: false, code: 'search_csv_batch_too_large' }
+    }
+
+    const out: RawSearchImportRecord[] = []
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx]
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return { ok: false, code: 'invalid_search_json_row', lineNumber: idx + 1 }
+      }
+      const obj = item as Record<string, unknown>
+      const keysArr = Array.isArray(obj.keys) ? obj.keys.map((x) => String(x ?? '').trim()) : null
+      let rawQuery = readFirstObjectProp(obj, ['query', 'queryText', 'query_text', 'Top queries', 'keyword', '查询词', '热门查询'])
+      let rawPage = readFirstObjectProp(obj, ['page', 'page_path', 'pagePath', 'url', 'Top pages', '网址', '网页'])
+      if (keysArr && keysArr.length > 0) {
+        if (!rawQuery && !rawPage) {
+          if (keysArr.length >= 2) {
+            const firstLooksUrl = keysArr[0]?.startsWith('/') || /^https?:\/\//i.test(keysArr[0] ?? '')
+            rawQuery = firstLooksUrl ? (keysArr[1] ?? '') : (keysArr[0] ?? '')
+            rawPage = firstLooksUrl ? (keysArr[0] ?? '') : (keysArr[1] ?? '')
+          } else {
+            const only = keysArr[0] ?? ''
+            if (only.startsWith('/') || /^https?:\/\//i.test(only)) rawPage = only
+            else rawQuery = only
+          }
+        }
+      }
+      const rawImpressions = readFirstObjectProp(obj, ['impressions', 'impr', '展示次数', '曝光量'])
+      const rawClicks = readFirstObjectProp(obj, ['clicks', '点击次数', '点击量'])
+      const rawPosition = readFirstObjectProp(obj, ['avg_position', 'avgPosition', 'position', 'Average position', '排名', '平均排名'])
+      const rawIndexingStatus = readFirstObjectProp(obj, [
+        'indexing_status',
+        'indexingStatus',
+        'Indexing status',
+        'status',
+        'reason',
+        'Coverage state',
+        '收录状态',
+        '原因',
+      ])
+      const urlOnly = !rawQuery && Boolean(rawPage)
+      out.push({
+        lineNumber: idx + 1,
+        rawQuery: urlOnly ? '(page indexing)' : rawQuery,
+        rawPage,
+        rawImpressions: rawImpressions === '' && urlOnly ? '0' : rawImpressions,
+        rawClicks: rawClicks === '' && urlOnly ? '0' : rawClicks,
+        rawPosition,
+        rawIndexingStatus,
+        urlOnlyIndexingRow: urlOnly,
+      })
+    }
+    return { ok: true, rows: out }
+  }
+
+  // 2. CSV payload (header-based GSC / Bing export OR positional CSV)
+  const lines = cleaned
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+  if (lines.length === 0) {
+    return { ok: false, code: 'empty_search_csv' }
+  }
+
+  const firstCols = parseCsvRowFields(lines[0] ?? '').map((c) =>
+    c
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .toLowerCase(),
+  )
+  const colIdx = {
+    query: firstCols.findIndex((c) => HEADER_ALIASES.query.has(c)),
+    page: firstCols.findIndex((c) => HEADER_ALIASES.page.has(c)),
+    impressions: firstCols.findIndex((c) => HEADER_ALIASES.impressions.has(c)),
+    clicks: firstCols.findIndex((c) => HEADER_ALIASES.clicks.has(c)),
+    ctr: firstCols.findIndex((c) => HEADER_ALIASES.ctr.has(c)),
+    position: firstCols.findIndex((c) => HEADER_ALIASES.position.has(c)),
+    status: firstCols.findIndex((c) => HEADER_ALIASES.status.has(c)),
+  }
+
+  const hasRecognizedHeader = colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0)
+  const dataLines = hasRecognizedHeader ? lines.slice(1) : lines
+  if (dataLines.length === 0) {
+    return { ok: false, code: 'empty_search_csv' }
+  }
+  if (dataLines.length > 200) {
+    return { ok: false, code: 'search_csv_batch_too_large' }
+  }
+
+  const out: RawSearchImportRecord[] = []
+  for (let idx = 0; idx < dataLines.length; idx++) {
+    const lineNo = hasRecognizedHeader ? idx + 2 : idx + 1
+    const cols = parseCsvRowFields(dataLines[idx] ?? '')
+
+    if (hasRecognizedHeader) {
+      const rawQuery = colIdx.query >= 0 ? (cols[colIdx.query] ?? '').trim() : ''
+      const rawPage = colIdx.page >= 0 ? (cols[colIdx.page] ?? '').trim() : ''
+      const rawImpressions = colIdx.impressions >= 0 ? (cols[colIdx.impressions] ?? '').trim() : ''
+      const rawClicks = colIdx.clicks >= 0 ? (cols[colIdx.clicks] ?? '').trim() : ''
+      const rawPosition = colIdx.position >= 0 ? (cols[colIdx.position] ?? '').trim() : ''
+      const rawIndexingStatus = colIdx.status >= 0 ? (cols[colIdx.status] ?? '').trim() : ''
+      const urlOnly = colIdx.query < 0 || (!rawQuery && Boolean(rawPage))
+      out.push({
+        lineNumber: lineNo,
+        rawQuery: urlOnly && !rawQuery ? '(page indexing)' : rawQuery,
+        rawPage,
+        rawImpressions: rawImpressions === '' && (colIdx.impressions < 0 || urlOnly) ? '0' : rawImpressions,
+        rawClicks: rawClicks === '' && (colIdx.clicks < 0 || urlOnly) ? '0' : rawClicks,
+        rawPosition,
+        rawIndexingStatus,
+        urlOnlyIndexingRow: urlOnly,
+      })
+    } else {
+      // Positional CSV: either URL-only 2-column (url,indexing_status) or 4..6-column (query,page_path,impressions,clicks,avg_position,indexing_status)
+      if (cols.length === 2 && ((cols[0] ?? '').startsWith('/') || /^https?:\/\//i.test(cols[0] ?? ''))) {
+        out.push({
+          lineNumber: lineNo,
+          rawQuery: '(page indexing)',
+          rawPage: cols[0] ?? '',
+          rawImpressions: '0',
+          rawClicks: '0',
+          rawPosition: '',
+          rawIndexingStatus: cols[1] ?? '',
+          urlOnlyIndexingRow: true,
+        })
+        continue
+      }
+      if (cols.length < 4 || cols.length > 6) {
+        return { ok: false, code: 'invalid_search_csv_columns', lineNumber: lineNo }
+      }
+      out.push({
+        lineNumber: lineNo,
+        rawQuery: cols[0] ?? '',
+        rawPage: cols[1] ?? '',
+        rawImpressions: cols[2] ?? '',
+        rawClicks: cols[3] ?? '',
+        rawPosition: cols[4] ?? '',
+        rawIndexingStatus: cols[5] ?? '',
+        urlOnlyIndexingRow: false,
+      })
+    }
+  }
+
+  return { ok: true, rows: out }
+}
+
+function parseCleanCount(raw: string): number {
+  const normalized = raw.replace(/,/g, '').trim()
+  if (normalized === '') return Number.NaN
+  return Number(normalized)
+}
+
+function buildCanonicalDryRunEnvelope(params: {
   readonly event: WebhookEventType
   readonly dryRun: boolean
-  readonly summary?: string
   readonly tenantId: string
   readonly timestamp: number
   readonly webhookId: string
 }): { readonly payload: Record<string, unknown>; readonly serialized: string } {
-  // Keys ordered by UTF-8 byte length ascending, then ASCII codepoint, matching PostgreSQL jsonb canonical key ordering
   const payload: Record<string, unknown> = {
     event: params.event,
     dryRun: params.dryRun,
+    tenantId: params.tenantId,
+    timestamp: params.timestamp,
+    webhookId: params.webhookId,
   }
-  if (params.summary && params.summary.trim().length > 0) {
-    payload.summary = params.summary.trim().slice(0, 400)
-  }
-  payload.tenantId = params.tenantId
-  payload.timestamp = params.timestamp
-  payload.webhookId = params.webhookId
   return { payload, serialized: JSON.stringify(payload) }
 }
 
@@ -239,7 +365,6 @@ export async function GET(request: Request): Promise<Response> {
 
   const db = await getDb()
 
-  // G6-02: Scoped Open API Key authentication (Nginx-safe X-API-Key / x-open-api-key OR Authorization: Bearer <key>)
   const extractedKey = extractOpenApiKeyFromHeaders(request.headers)
   if (extractedKey.kind === 'invalid') {
     return NextResponse.json({ code: 'invalid_or_revoked_api_key' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
@@ -294,15 +419,18 @@ export async function POST(request: Request): Promise<Response> {
 
   const form = await request.formData()
   const action = String(form.get('action') ?? '').trim()
+  const hasExplicitReturnTo = form.has('returnTo')
   const returnTo = String(form.get('returnTo') ?? '/')
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/'
+  const accept = request.headers.get('accept') ?? ''
+  const wantsJson = accept.includes('application/json')
+  const isBrowserHtmlForm = accept.includes('text/html') && !wantsJson && hasExplicitReturnTo
 
-  // Pre-read optional CSV upload file outside the DB transaction if provided
-  let uploadedCsvText = ''
-  if (action === 'import_search_csv') {
-    const csvFile = form.get('csvFile')
+  let uploadedImportText = ''
+  if (action === 'import_search_csv' || action === 'import_search_data') {
+    const csvFile = form.get('csvFile') ?? form.get('importFile')
     if (csvFile && typeof csvFile === 'object' && 'text' in csvFile && typeof csvFile.text === 'function') {
-      uploadedCsvText = await csvFile.text()
+      uploadedImportText = await csvFile.text()
     }
   }
 
@@ -315,6 +443,13 @@ export async function POST(request: Request): Promise<Response> {
     readonly htmlSecretLabel?: string
     readonly htmlSecretValue?: string
     readonly htmlNote?: string
+  } | null = null
+  let pendingWebhookReceiptCookie: string | null = null
+  let createdWebhookJson: Record<string, unknown> | null = null
+  let pendingLiveWebhookDispatch: {
+    readonly eventType: WebhookEventType
+    readonly webhookId?: string
+    readonly summary: string
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -593,23 +728,29 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
     } else if (action === 'seed_search_queries') {
-      const queryText = String(form.get('queryText') ?? '').trim()
-      const pagePath = String(form.get('pagePath') ?? '').trim()
+      const rawQueryText = String(form.get('queryText') ?? '').trim()
+      const rawPageInput = String(form.get('pagePath') ?? '').trim()
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
         .trim()
         .toUpperCase()
       const telemetryProvenance = String(form.get('telemetryProvenance') ?? 'MANUAL_UNVERIFIED')
         .trim()
         .toUpperCase()
-      const rawIndexingStatus =
-        String(form.get('indexingStatus') ?? 'INDEXED')
-          .trim()
-          .toUpperCase() || 'INDEXED'
+      const rawIndexingInput = String(form.get('indexingStatus') ?? 'INDEXED').trim()
+      const indexingStatus = normalizeG5IndexingStatusInput(rawIndexingInput)
       const rawImpressions = String(form.get('impressions') ?? '').trim()
       const rawClicks = String(form.get('clicks') ?? '').trim()
       const rawAvgPos = String(form.get('avgPosition') ?? '').trim()
 
-      if (queryText.length < 2 || queryText.length > 240 || !pagePath.startsWith('/') || pagePath.length > 500) {
+      if (!indexingStatus) {
+        errorResp = { status: 400, body: { code: 'invalid_indexing_status', allowed: ALLOWED_INDEXING_STATUSES } }
+        return
+      }
+
+      const normalizedPath = normalizeG5PagePathInput(rawPageInput)
+      const queryText = rawQueryText === '' && indexingStatus !== 'INDEXED' ? '(page indexing)' : rawQueryText
+
+      if (queryText.length < 2 || queryText.length > 240 || !normalizedPath) {
         errorResp = { status: 400, body: { code: 'invalid_search_query_input' } }
         return
       }
@@ -621,23 +762,22 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_telemetry_provenance' } }
         return
       }
-      if (!(ALLOWED_INDEXING_STATUSES as readonly string[]).includes(rawIndexingStatus)) {
-        errorResp = { status: 400, body: { code: 'invalid_indexing_status', allowed: ALLOWED_INDEXING_STATUSES } }
-        return
-      }
-      if (rawImpressions === '' || rawClicks === '') {
+
+      const effectiveRawImpr = rawImpressions === '' && indexingStatus !== 'INDEXED' ? '0' : rawImpressions
+      const effectiveRawClicks = rawClicks === '' && indexingStatus !== 'INDEXED' ? '0' : rawClicks
+      if (effectiveRawImpr === '' || effectiveRawClicks === '') {
         errorResp = { status: 400, body: { code: 'missing_impressions_or_clicks' } }
         return
       }
-      const impressions = Number(rawImpressions)
-      const clicks = Number(rawClicks)
+      const impressions = parseCleanCount(effectiveRawImpr)
+      const clicks = parseCleanCount(effectiveRawClicks)
       if (!Number.isInteger(impressions) || impressions < 0 || !Number.isInteger(clicks) || clicks < 0 || clicks > impressions) {
         errorResp = { status: 400, body: { code: 'invalid_impressions_or_clicks' } }
         return
       }
 
       let avgPositionTenths: number | null = null
-      if (rawAvgPos !== '') {
+      if (rawAvgPos !== '' && rawAvgPos.toLowerCase() !== 'unknown' && rawAvgPos !== '-') {
         const parsedPos = Number(rawAvgPos)
         if (!Number.isFinite(parsedPos) || parsedPos < 1 || parsedPos > 1000) {
           errorResp = { status: 400, body: { code: 'invalid_avg_position' } }
@@ -646,23 +786,25 @@ export async function POST(request: Request): Promise<Response> {
         avgPositionTenths = Math.round(parsedPos * 10)
       }
 
-      const livePages = await queryTenantLiveReleasePages(tx, session.tenantId)
-      const normalizedInput = normalizePagePath(pagePath)
-      const matchedPage = findMatchingLivePage(livePages, normalizedInput)
-      if (!matchedPage) {
-        errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath } }
+      const catalog = await queryTenantG5RouteCatalog(tx, session.tenantId)
+      const matched = matchG5TargetRoute(catalog, normalizedPath, indexingStatus)
+      if (!matched) {
+        errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath: rawPageInput } }
         return
       }
 
-      const indexingStatus = rawIndexingStatus as IndexingStatus
-      const hint = buildG5OptimizationHint({
-        route: matchedPage.route,
-        pageType: matchedPage.pageType,
-        impressions,
-        clicks,
-        avgPositionTenths,
-        indexingStatus,
-      })
+      const hint = formatLocalizedG5Advice(
+        {
+          pagePath: normalizedPath,
+          boundPageRoute: matched.route,
+          boundPageType: matched.pageType,
+          indexingStatus,
+          impressions,
+          clicks,
+          avgPositionTenths,
+        },
+        true,
+      )
 
       await tx.query(
         `INSERT INTO search_query_metric (
@@ -674,8 +816,8 @@ export async function POST(request: Request): Promise<Response> {
           session.tenantId,
           searchEngine,
           queryText,
-          normalizedInput,
-          matchedPage.id,
+          normalizedPath,
+          matched.boundPageId,
           indexingStatus,
           telemetryProvenance,
           impressions,
@@ -684,7 +826,7 @@ export async function POST(request: Request): Promise<Response> {
           hint,
         ],
       )
-    } else if (action === 'import_search_csv') {
+    } else if (action === 'import_search_csv' || action === 'import_search_data') {
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
         .trim()
         .toUpperCase()
@@ -693,36 +835,25 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const inlineCsvText = String(form.get('csvText') ?? '')
-      const combinedRaw = [uploadedCsvText, inlineCsvText].filter((s) => s.trim().length > 0).join('\n')
-      const lines = combinedRaw
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter((l) => l.length > 0)
-
-      if (lines.length === 0) {
-        errorResp = { status: 400, body: { code: 'empty_search_csv' } }
+      const inlineText = String(form.get('csvText') ?? form.get('importText') ?? '')
+      const combinedRaw = uploadedImportText.trim().length > 0 ? uploadedImportText : inlineText
+      const parsedPayload = parseSearchImportPayload(combinedRaw)
+      if (!parsedPayload.ok) {
+        errorResp = {
+          status: 400,
+          body: {
+            code: parsedPayload.code,
+            ...(parsedPayload.lineNumber !== undefined ? { lineNumber: parsedPayload.lineNumber } : {}),
+          },
+        }
         return
       }
 
-      const firstFields = parseCsvRowFields(lines[0] ?? '')
-      const hasHeader = firstFields[0]?.toLowerCase() === 'query' && (firstFields[1]?.toLowerCase() === 'page_path' || firstFields[1]?.toLowerCase() === 'page')
-      const dataLines = hasHeader ? lines.slice(1) : lines
-
-      if (dataLines.length === 0) {
-        errorResp = { status: 400, body: { code: 'empty_search_csv' } }
-        return
-      }
-      if (dataLines.length > 200) {
-        errorResp = { status: 400, body: { code: 'search_csv_batch_too_large', maxRows: 200 } }
-        return
-      }
-
-      const livePages = await queryTenantLiveReleasePages(tx, session.tenantId)
-      const parsedRows: {
+      const catalog = await queryTenantG5RouteCatalog(tx, session.tenantId)
+      const validatedRows: {
         readonly queryText: string
         readonly normalizedPath: string
-        readonly boundPageId: string
+        readonly boundPageId: string | null
         readonly impressions: number
         readonly clicks: number
         readonly avgPositionTenths: number | null
@@ -730,78 +861,78 @@ export async function POST(request: Request): Promise<Response> {
         readonly hint: string
       }[] = []
 
-      for (let idx = 0; idx < dataLines.length; idx++) {
-        const lineNo = hasHeader ? idx + 2 : idx + 1
-        const cols = parseCsvRowFields(dataLines[idx] ?? '')
-        if (cols.length < 4 || cols.length > 6) {
-          errorResp = { status: 400, body: { code: 'invalid_search_csv_columns', lineNumber: lineNo } }
+      for (const rec of parsedPayload.rows) {
+        const indexingStatus = normalizeG5IndexingStatusInput(rec.rawIndexingStatus)
+        if (!indexingStatus) {
+          errorResp = {
+            status: 400,
+            body: { code: 'invalid_indexing_status', lineNumber: rec.lineNumber, allowed: ALLOWED_INDEXING_STATUSES },
+          }
           return
         }
-        const queryText = (cols[0] ?? '').trim()
-        const rawPath = (cols[1] ?? '').trim()
-        const rawImpr = (cols[2] ?? '').trim()
-        const rawClk = (cols[3] ?? '').trim()
-        const rawPos = (cols[4] ?? '').trim()
-        const rawStatus = (cols[5] ?? '').trim().toUpperCase() || 'INDEXED'
 
-        if (queryText.length < 2 || queryText.length > 240 || !rawPath.startsWith('/') || rawPath.length > 500) {
-          errorResp = { status: 400, body: { code: 'invalid_search_query_input', lineNumber: lineNo } }
+        const normalizedPath = normalizeG5PagePathInput(rec.rawPage)
+        const queryText = rec.rawQuery.trim()
+        if (queryText.length < 2 || queryText.length > 240 || !normalizedPath) {
+          errorResp = { status: 400, body: { code: 'invalid_search_query_input', lineNumber: rec.lineNumber } }
           return
         }
-        if (rawImpr === '' || rawClk === '') {
-          errorResp = { status: 400, body: { code: 'missing_impressions_or_clicks', lineNumber: lineNo } }
+
+        if (rec.rawImpressions === '' || rec.rawClicks === '') {
+          errorResp = { status: 400, body: { code: 'missing_impressions_or_clicks', lineNumber: rec.lineNumber } }
           return
         }
-        const impressions = Number(rawImpr)
-        const clicks = Number(rawClk)
+        const impressions = parseCleanCount(rec.rawImpressions)
+        const clicks = parseCleanCount(rec.rawClicks)
         if (!Number.isInteger(impressions) || impressions < 0 || !Number.isInteger(clicks) || clicks < 0 || clicks > impressions) {
-          errorResp = { status: 400, body: { code: 'invalid_impressions_or_clicks', lineNumber: lineNo } }
+          errorResp = { status: 400, body: { code: 'invalid_impressions_or_clicks', lineNumber: rec.lineNumber } }
           return
         }
 
         let avgPositionTenths: number | null = null
-        if (rawPos !== '' && rawPos.toLowerCase() !== 'unknown' && rawPos !== '-') {
-          const parsedPos = Number(rawPos)
+        const rawPos = rec.rawPosition.trim()
+        if (rawPos !== '' && rawPos.toLowerCase() !== 'unknown' && rawPos !== '-' && rawPos !== '0') {
+          const parsedPos = Number(rawPos.replace(/,/g, ''))
           if (!Number.isFinite(parsedPos) || parsedPos < 1 || parsedPos > 1000) {
-            errorResp = { status: 400, body: { code: 'invalid_avg_position', lineNumber: lineNo } }
+            errorResp = { status: 400, body: { code: 'invalid_avg_position', lineNumber: rec.lineNumber } }
             return
           }
           avgPositionTenths = Math.round(parsedPos * 10)
         }
 
-        if (!(ALLOWED_INDEXING_STATUSES as readonly string[]).includes(rawStatus)) {
-          errorResp = { status: 400, body: { code: 'invalid_indexing_status', lineNumber: lineNo, allowed: ALLOWED_INDEXING_STATUSES } }
+        const matched = matchG5TargetRoute(catalog, normalizedPath, indexingStatus)
+        if (!matched) {
+          errorResp = {
+            status: 422,
+            body: { code: 'unverified_page_path', pagePath: rec.rawPage, lineNumber: rec.lineNumber },
+          }
           return
         }
 
-        const normalizedPath = normalizePagePath(rawPath)
-        const matchedPage = findMatchingLivePage(livePages, normalizedPath)
-        if (!matchedPage) {
-          errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath: rawPath, lineNumber: lineNo } }
-          return
-        }
-
-        const indexingStatus = rawStatus as IndexingStatus
-        parsedRows.push({
+        validatedRows.push({
           queryText,
           normalizedPath,
-          boundPageId: matchedPage.id,
+          boundPageId: matched.boundPageId,
           impressions,
           clicks,
           avgPositionTenths,
           indexingStatus,
-          hint: buildG5OptimizationHint({
-            route: matchedPage.route,
-            pageType: matchedPage.pageType,
-            impressions,
-            clicks,
-            avgPositionTenths,
-            indexingStatus,
-          }),
+          hint: formatLocalizedG5Advice(
+            {
+              pagePath: normalizedPath,
+              boundPageRoute: matched.route,
+              boundPageType: matched.pageType,
+              indexingStatus,
+              impressions,
+              clicks,
+              avgPositionTenths,
+            },
+            true,
+          ),
         })
       }
 
-      for (const item of parsedRows) {
+      for (const item of validatedRows) {
         await tx.query(
           `INSERT INTO search_query_metric (
              tenant_id, search_engine, query_text, page_path, bound_page_id,
@@ -887,7 +1018,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       const targetUrl = String(form.get('targetUrl') ?? '').trim()
-      if (!isSafePublicHttpsWebhookUrl(targetUrl) || targetUrl.length > 1024) {
+      if (!isSyntacticallySafePublicHttpsWebhookUrl(targetUrl) || targetUrl.length > 1024) {
         errorResp = { status: 400, body: { code: 'invalid_or_private_webhook_url' } }
         return
       }
@@ -906,12 +1037,29 @@ export async function POST(request: Request): Promise<Response> {
       }
       const subscribedEvents = requestedEvents.length > 0 ? requestedEvents : [...DEFAULT_WEBHOOK_EVENTS]
 
-      const sigRef = ['tphook', randomBytes(12).toString('hex')].join('_')
-      await tx.query(
+      const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      const insertedHook = await tx.query<{ id: string }>(
         `INSERT INTO tenant_webhook_endpoint (tenant_id, target_url, subscribed_events, signing_secret_ref, delivery_verified)
-         VALUES ($1::uuid, $2, $3::text[], $4, false)`,
+         VALUES ($1::uuid, $2, $3::text[], $4, false)
+         RETURNING id::text AS id`,
         [session.tenantId, targetUrl, subscribedEvents, sigRef],
       )
+      const webhookId = insertedHook.rows[0]?.id ?? ''
+
+      pendingWebhookReceiptCookie = encodeOneTimeWebhookReceiptCookie({
+        tenantId: session.tenantId,
+        userId: session.userId,
+        webhookId,
+        targetUrl,
+        issuedCredential: sigRef,
+      })
+      createdWebhookJson = {
+        issued: true,
+        webhookId,
+        targetUrl,
+        subscribedEvents,
+        signingSecretOnce: sigRef,
+      }
     } else if (action === 'toggle_webhook') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
         errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
@@ -982,7 +1130,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const timestampSec = Math.floor(Date.now() / 1000)
-      const { payload, serialized } = buildCanonicalWebhookEnvelope({
+      const { payload, serialized } = buildCanonicalDryRunEnvelope({
         event: eventType,
         dryRun: true,
         tenantId: session.tenantId,
@@ -1022,27 +1170,14 @@ export async function POST(request: Request): Promise<Response> {
         htmlSecretValue: sigHeader,
         htmlNote: '这是在本机计算的签名示例，没有向该地址发送任何请求，也不代表投递成功。',
       }
-    } else if (action === 'enqueue_webhook_event') {
+    } else if (action === 'enqueue_webhook_event' || action === 'test_webhook') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
         errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
         return
       }
-      const rawEventType = String(form.get('eventType') ?? '').trim()
-      if (!(ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(rawEventType)) {
-        errorResp = { status: 400, body: { code: 'invalid_webhook_event_type', allowed: ALLOWED_WEBHOOK_EVENTS } }
-        return
-      }
-      const eventType = rawEventType as WebhookEventType
       const rawWebhookId = String(form.get('webhookId') ?? '').trim()
+      const rawEventType = String(form.get('eventType') ?? '').trim()
       const eventSummary = String(form.get('eventSummary') ?? '').trim()
-
-      let targetHooks: {
-        id: string
-        target_url: string
-        signing_secret_ref: string
-        active: boolean
-        subscribed_events: string[]
-      }[] = []
 
       if (rawWebhookId !== '') {
         if (!UUID_RE.test(rawWebhookId)) {
@@ -1051,17 +1186,12 @@ export async function POST(request: Request): Promise<Response> {
         }
         const singleRes = await tx.query<{
           id: string
-          target_url: string
-          signing_secret_ref: string
           active: boolean
           subscribed_events: string[]
-        }>(
-          `SELECT id::text AS id, target_url, signing_secret_ref, active, subscribed_events
-             FROM tenant_webhook_endpoint
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            FOR UPDATE`,
-          [session.tenantId, rawWebhookId],
-        )
+        }>('SELECT id::text AS id, active, subscribed_events FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+          session.tenantId,
+          rawWebhookId,
+        ])
         const hook = singleRes.rows[0]
         if (!hook) {
           errorResp = { status: 404, body: { code: 'webhook_not_found' } }
@@ -1071,60 +1201,42 @@ export async function POST(request: Request): Promise<Response> {
           errorResp = { status: 409, body: { code: 'webhook_inactive' } }
           return
         }
-        if (!hook.subscribed_events.includes(eventType)) {
+        const chosenEvent = rawEventType || hook.subscribed_events[0] || 'inquiry.created'
+        if (!(ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(chosenEvent)) {
+          errorResp = { status: 400, body: { code: 'invalid_webhook_event_type', allowed: ALLOWED_WEBHOOK_EVENTS } }
+          return
+        }
+        if (!hook.subscribed_events.includes(chosenEvent)) {
           errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook', subscribedEvents: hook.subscribed_events } }
           return
         }
-        targetHooks = [hook]
+        pendingLiveWebhookDispatch = {
+          eventType: chosenEvent as WebhookEventType,
+          webhookId: hook.id,
+          summary: eventSummary || `Manual HTTPS webhook delivery test (${chosenEvent})`,
+        }
       } else {
-        const matchingRes = await tx.query<{
-          id: string
-          target_url: string
-          signing_secret_ref: string
-          active: boolean
-          subscribed_events: string[]
-        }>(
-          `SELECT id::text AS id, target_url, signing_secret_ref, active, subscribed_events
+        if (!(ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(rawEventType)) {
+          errorResp = { status: 400, body: { code: 'invalid_webhook_event_type', allowed: ALLOWED_WEBHOOK_EVENTS } }
+          return
+        }
+        const matchingRes = await tx.query<{ id: string }>(
+          `SELECT id::text AS id
              FROM tenant_webhook_endpoint
             WHERE tenant_id = $1::uuid
               AND active = true
               AND $2 = ANY (subscribed_events)
-            ORDER BY created_at DESC
-            FOR UPDATE`,
-          [session.tenantId, eventType],
+            LIMIT 1`,
+          [session.tenantId, rawEventType],
         )
         if (matchingRes.rows.length === 0) {
-          errorResp = { status: 409, body: { code: 'no_active_subscribed_webhooks', eventType } }
+          errorResp = { status: 409, body: { code: 'no_active_subscribed_webhooks', eventType: rawEventType } }
           return
         }
-        targetHooks = matchingRes.rows
-      }
-
-      const timestampSec = Math.floor(Date.now() / 1000)
-      for (const hook of targetHooks) {
-        const { payload, serialized } = buildCanonicalWebhookEnvelope({
-          event: eventType,
-          dryRun: false,
-          summary: eventSummary || `Signed ${eventType} event queued for merchant webhook`,
-          tenantId: session.tenantId,
-          timestamp: timestampSec,
-          webhookId: hook.id,
-        })
-        const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
-        const sigHeader = `t=${timestampSec},v1=${hmac}`
-
-        await tx.query(
-          `UPDATE tenant_webhook_endpoint
-              SET last_dry_run_at = now(),
-                  last_dry_run_signature = $3
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-          [session.tenantId, hook.id, sigHeader],
-        )
-        await tx.query(
-          `INSERT INTO tenant_webhook_delivery (tenant_id, webhook_id, event_type, payload, signature_header, delivery_status)
-           VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, $5, 'SIGNED_OUTBOX_QUEUED')`,
-          [session.tenantId, hook.id, eventType, JSON.stringify(payload), sigHeader],
-        )
+        pendingLiveWebhookDispatch = {
+          eventType: rawEventType as WebhookEventType,
+          summary: eventSummary || `Signed ${rawEventType} HTTPS webhook dispatch`,
+        }
       }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
@@ -1133,7 +1245,47 @@ export async function POST(request: Request): Promise<Response> {
 
   if (errorResp) {
     const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp
+    if (isBrowserHtmlForm) {
+      const redirectUrl = new URL(safeReturn, url.origin)
+      redirectUrl.searchParams.set('error', String(err.body.code ?? 'invalid_input'))
+      return NextResponse.redirect(redirectUrl, 303)
+    }
     return NextResponse.json(err.body, { status: err.status, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+
+  if (pendingLiveWebhookDispatch) {
+    const dispatchSpec: {
+      readonly eventType: WebhookEventType
+      readonly webhookId?: string
+      readonly summary: string
+    } = pendingLiveWebhookDispatch
+    const outcomes = await dispatchMemberWebhookEvent({
+      db,
+      session,
+      eventType: dispatchSpec.eventType,
+      webhookId: dispatchSpec.webhookId,
+      payload: {
+        summary: dispatchSpec.summary,
+        triggeredBy: session.userId,
+      },
+    })
+    if (wantsJson) {
+      return NextResponse.json(
+        {
+          ok: true,
+          dispatched: outcomes.length,
+          outcomes,
+        },
+        { status: 200, headers: { 'Cache-Control': 'private, no-store' } },
+      )
+    }
+  }
+
+  if (createdWebhookJson && wantsJson) {
+    return NextResponse.json(createdWebhookJson, {
+      status: 201,
+      headers: { 'Cache-Control': 'private, no-store' },
+    })
   }
 
   if (directReceipt) {
@@ -1145,8 +1297,7 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlSecretValue?: string
       readonly htmlNote?: string
     } = directReceipt
-    const accept = request.headers.get('accept') ?? ''
-    if (accept.includes('text/html') && !accept.includes('application/json')) {
+    if (accept.includes('text/html') && !wantsJson) {
       const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
@@ -1162,5 +1313,15 @@ export async function POST(request: Request): Promise<Response> {
     })
   }
 
-  return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+  const redirectRes = NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+  if (pendingWebhookReceiptCookie) {
+    redirectRes.cookies.set(ONE_TIME_WEBHOOK_RECEIPT_COOKIE, pendingWebhookReceiptCookie, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: url.protocol === 'https:',
+      path: '/settings/data-api',
+      maxAge: 90,
+    })
+  }
+  return redirectRes
 }

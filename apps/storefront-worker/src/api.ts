@@ -8,6 +8,11 @@ import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
+import {
+  dispatchTenantWebhooksForEvent,
+  extractUtmFromSearchParams,
+  recordPublicStorefrontPageviewInDb,
+} from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
@@ -438,6 +443,58 @@ function extractSafeSameOriginLandingPath(landingPath: string | undefined, reque
   }
 }
 
+function resolvePublicInquiryAttribution(params: {
+  readonly explicitLandingPath: string | undefined
+  readonly explicitUtmFields?: Readonly<Record<string, string | undefined>>
+  readonly request: Request
+  readonly expectedHostname: string
+  readonly canonicalSiteUrl: string
+}): {
+  readonly safeLandingPath: string | undefined
+  readonly landingUrl: string | null
+  readonly utm: PublicInquirySubmission['utm']
+} {
+  const safeLandingPath = extractSafeSameOriginLandingPath(params.explicitLandingPath, params.request, params.expectedHostname)
+  const landingUrl =
+    buildLandingUrl(
+      params.canonicalSiteUrl,
+      params.explicitLandingPath !== undefined ? normalizeSafeLandingPathname(params.explicitLandingPath) : safeLandingPath,
+    ) ?? null
+
+  const mergedUtm: Record<string, string> = {}
+
+  // 1. Lowest priority: same-origin Referer query string
+  const refererRaw = params.request.headers.get('referer')?.trim()
+  if (refererRaw) {
+    try {
+      const parsedRef = new URL(refererRaw)
+      if (normalizeHostname(parsedRef.hostname) === normalizeHostname(params.expectedHostname)) {
+        Object.assign(mergedUtm, extractUtmFromSearchParams(parsedRef.searchParams))
+      }
+    } catch {
+      // ignore malformed referer
+    }
+  }
+
+  // 2. Medium priority: query string on explicitLandingPath (e.g. /lp/spring?utm_campaign=spring)
+  if (params.explicitLandingPath?.startsWith('/') && !params.explicitLandingPath.startsWith('//') && params.explicitLandingPath.includes('?')) {
+    try {
+      const parsedLanding = new URL(params.explicitLandingPath, 'https://local.invalid')
+      Object.assign(mergedUtm, extractUtmFromSearchParams(parsedLanding.searchParams))
+    } catch {
+      // ignore malformed landingPath query
+    }
+  }
+
+  // 3. Highest priority: explicit form / JSON UTM fields
+  if (params.explicitUtmFields) {
+    Object.assign(mergedUtm, extractUtmFromSearchParams(params.explicitUtmFields))
+  }
+
+  const utm = Object.keys(mergedUtm).length > 0 ? (mergedUtm as PublicInquirySubmission['utm']) : undefined
+  return { safeLandingPath, landingUrl, utm }
+}
+
 /**
  * 基于 (tenantId, siteId, idempotencyKey) 计算非识别性、跨重试确定、授权商户可对应的耐久回执凭据。
  * 绝不暴露内部询盘 ID、租户 ID、联系人信息或重复提交身份。
@@ -635,7 +692,11 @@ async function handleFormInquiry(
   const companyName = optionalFormString(fields, 'company')
   const honeypotValue = optionalFormString(fields, 'honeypot') ?? optionalFormString(fields, 'honeypotValue')
   const landingPath = optionalFormString(fields, 'landingPath')
-  const utmSource = optionalFormString(fields, 'utmSource')
+  const utmSource = optionalFormString(fields, 'utmSource') ?? optionalFormString(fields, 'utm_source')
+  const utmMedium = optionalFormString(fields, 'utmMedium') ?? optionalFormString(fields, 'utm_medium')
+  const utmCampaign = optionalFormString(fields, 'utmCampaign') ?? optionalFormString(fields, 'utm_campaign')
+  const utmTerm = optionalFormString(fields, 'utmTerm') ?? optionalFormString(fields, 'utm_term')
+  const utmContent = optionalFormString(fields, 'utmContent') ?? optionalFormString(fields, 'utm_content')
   const idempotencyKey = optionalFormString(fields, 'idempotencyKey') ?? `form-${randomUUID()}`
 
   let requestedQuantity: number | undefined
@@ -676,7 +737,20 @@ async function handleFormInquiry(
     }
     const rawCountry = extractCountryCode(request)
     const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
-    const safeLandingPath = extractSafeSameOriginLandingPath(landingPath, request, expectedHostname)
+    const attribution = resolvePublicInquiryAttribution({
+      explicitLandingPath: landingPath,
+      explicitUtmFields: {
+        utm_source: utmSource,
+        utm_medium: utmMedium,
+        utm_campaign: utmCampaign,
+        utm_term: utmTerm,
+        utm_content: utmContent,
+      },
+      request,
+      expectedHostname,
+      canonicalSiteUrl: pgTarget.site.canonicalSiteUrl,
+    })
+    const safeLandingPath = attribution.safeLandingPath
     let resolvedViewedProductIds: readonly string[] | undefined
     if (pgTarget.pgEdge.resolveProductContext && safeLandingPath) {
       const resolvedProduct = await pgTarget.pgEdge.resolveProductContext({
@@ -699,8 +773,8 @@ async function handleFormInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
-      landingUrl: buildLandingUrl(pgTarget.site.canonicalSiteUrl, landingPath) ?? null,
-      utm: utmSource ? { source: utmSource } : undefined,
+      landingUrl: attribution.landingUrl,
+      utm: attribution.utm,
       ...(resolvedViewedProductIds ? { viewedProductIds: resolvedViewedProductIds } : {}),
       intakeSignals:
         requestedQuantity !== undefined
@@ -708,6 +782,22 @@ async function handleFormInquiry(
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
     const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
+    void dispatchTenantWebhooksForEvent({
+      db: pgTarget.pgEdge.edgeDb,
+      actorMode: 'public',
+      tenantId: pgTarget.site.tenantId,
+      eventType: 'inquiry.created',
+      payload: {
+        channel: 'WEB_FORM',
+        buyerName,
+        buyerEmail,
+        buyerCompany: companyName ?? null,
+        buyerCountry,
+        subject: subject ?? null,
+        landingUrl: attribution.landingUrl,
+        utm: attribution.utm ?? {},
+      },
+    }).catch(() => {})
     return jsonResponse(202, receipt, { noindex: true })
   }
 
@@ -830,7 +920,16 @@ async function handleInquiry(
   const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
   const message = requireStringField(body, 'message')
   const honeypotValue = optionalStringField(body, 'honeypotValue') ?? optionalStringField(body, 'honeypot')
-  const utmSource = optionalStringField(body, 'utmSource')
+  const utmObj = body.utm !== null && typeof body.utm === 'object' && !Array.isArray(body.utm) ? (body.utm as Record<string, unknown>) : undefined
+  const utmSource =
+    optionalStringField(body, 'utmSource') ?? optionalStringField(body, 'utm_source') ?? (utmObj ? optionalStringField(utmObj, 'source') : undefined)
+  const utmMedium =
+    optionalStringField(body, 'utmMedium') ?? optionalStringField(body, 'utm_medium') ?? (utmObj ? optionalStringField(utmObj, 'medium') : undefined)
+  const utmCampaign =
+    optionalStringField(body, 'utmCampaign') ?? optionalStringField(body, 'utm_campaign') ?? (utmObj ? optionalStringField(utmObj, 'campaign') : undefined)
+  const utmTerm = optionalStringField(body, 'utmTerm') ?? optionalStringField(body, 'utm_term') ?? (utmObj ? optionalStringField(utmObj, 'term') : undefined)
+  const utmContent =
+    optionalStringField(body, 'utmContent') ?? optionalStringField(body, 'utm_content') ?? (utmObj ? optionalStringField(utmObj, 'content') : undefined)
   const sourceSocialPostId = optionalStringField(body, 'sourceSocialPostId')
   const landingPath = optionalStringField(body, 'landingPath')
   const subject = optionalStringField(body, 'subject')
@@ -904,6 +1003,31 @@ async function handleInquiry(
     }
     const rawCountry = extractCountryCode(request)
     const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const attribution = resolvePublicInquiryAttribution({
+      explicitLandingPath: landingPath,
+      explicitUtmFields: {
+        utm_source: utmSource,
+        utm_medium: utmMedium,
+        utm_campaign: utmCampaign,
+        utm_term: utmTerm,
+        utm_content: utmContent,
+      },
+      request,
+      expectedHostname: hostname,
+      canonicalSiteUrl: resolvedSite.canonicalSiteUrl,
+    })
+    let effectiveProductIds = productIds
+    if (!effectiveProductIds && pgEdge.resolveProductContext && attribution.safeLandingPath) {
+      const resolvedProduct = await pgEdge.resolveProductContext({
+        tenantId: resolvedSite.tenantId,
+        siteId: resolvedSite.siteId ?? null,
+        releaseId: resolvedSite.releaseId,
+        landingPath: attribution.safeLandingPath,
+      })
+      if (resolvedProduct && typeof resolvedProduct.productId === 'string' && UUID_RE.test(resolvedProduct.productId)) {
+        effectiveProductIds = [resolvedProduct.productId.toLowerCase()]
+      }
+    }
     const submission: PublicInquirySubmission = {
       idempotencyKey,
       message,
@@ -914,9 +1038,9 @@ async function handleInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
-      landingUrl: buildLandingUrl(resolvedSite.canonicalSiteUrl, landingPath) ?? null,
-      utm: utmSource ? { source: utmSource } : undefined,
-      viewedProductIds: productIds,
+      landingUrl: attribution.landingUrl,
+      utm: attribution.utm,
+      viewedProductIds: effectiveProductIds,
       sourcePostId: sourceSocialPostId ?? null,
       isTest: false,
       intakeSignals:
@@ -925,6 +1049,23 @@ async function handleInquiry(
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
+    void dispatchTenantWebhooksForEvent({
+      db: pgEdge.edgeDb,
+      actorMode: 'public',
+      tenantId: resolvedSite.tenantId,
+      eventType: 'inquiry.created',
+      payload: {
+        channel: 'WEB_FORM',
+        entryKind,
+        buyerName,
+        buyerEmail,
+        buyerCompany: companyName ?? null,
+        buyerCountry,
+        subject: subject ?? null,
+        landingUrl: attribution.landingUrl,
+        utm: attribution.utm ?? {},
+      },
+    }).catch(() => {})
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({
         tenantId: resolvedSite.tenantId,
@@ -1236,6 +1377,14 @@ async function handleSubscribe(
   const rawCountry = extractCountryCode(request)
   const buyerCountry = rawCountry && ISO2_COUNTRY_RE.test(rawCountry) ? rawCountry : null
 
+  const subAttribution = resolvePublicInquiryAttribution({
+    explicitLandingPath: landingPath,
+    explicitUtmFields: { utm_source: utmSource },
+    request,
+    expectedHostname: hostname,
+    canonicalSiteUrl: site.canonicalSiteUrl,
+  })
+
   const submission: PublicInquirySubmission = {
     idempotencyKey,
     message: 'Newsletter subscription request',
@@ -1244,8 +1393,8 @@ async function handleSubscribe(
     buyerEmail: email,
     buyerCountry,
     subject: 'Newsletter Subscription',
-    landingUrl: buildLandingUrl(site.canonicalSiteUrl, landingPath) ?? null,
-    utm: utmSource ? { source: utmSource } : undefined,
+    landingUrl: subAttribution.landingUrl,
+    utm: subAttribution.utm,
     intakeSignals: { entryKind: 'SUBSCRIBE', marketingConsent: true, releaseId: site.releaseId },
   }
 
@@ -1416,13 +1565,21 @@ async function handleWireSlipSubmission(
   return jsonResponse(202, { accepted: true }, { noindex: true })
 }
 
-async function handlePageview(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
+async function handlePageview(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
   const tenantId = await resolveTenantIdByHost(runtime, hostname)
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   const pathname = optionalStringField(body, 'pathname') ?? '/'
   const referrerHost = optionalStringField(body, 'referrerHost')
-  const utmCampaign = optionalStringField(body, 'utmCampaign')
+  const utmSource = optionalStringField(body, 'utmSource') ?? optionalStringField(body, 'utm_source')
+  const utmMedium = optionalStringField(body, 'utmMedium') ?? optionalStringField(body, 'utm_medium')
+  const utmCampaign = optionalStringField(body, 'utmCampaign') ?? optionalStringField(body, 'utm_campaign')
   const socialPostId = optionalStringField(body, 'socialPostId')
   const countryCode = optionalStringField(body, 'countryCode') ?? extractCountryCode(request) ?? undefined
 
@@ -1435,6 +1592,20 @@ async function handlePageview(request: Request, hostname: string, runtime: Platf
     socialPostId,
     countryCode,
   })
+
+  if (pgEdge && visitResult.counted) {
+    void recordPublicStorefrontPageviewInDb(pgEdge.edgeDb, {
+      tenantId,
+      siteId: null,
+      pagePath: pathname,
+      referrer: referrerHost ?? request.headers.get('referer'),
+      searchParams: {
+        utm_source: utmSource,
+        utm_medium: utmMedium,
+        utm_campaign: utmCampaign,
+      },
+    }).catch(() => {})
+  }
 
   return jsonResponse(
     200,
@@ -1618,7 +1789,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handlePageview(request, hostname, runtime, maxJsonBodyBytes)
+    return handlePageview(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
   }
 
   if (pathname === '/_api/chat') {

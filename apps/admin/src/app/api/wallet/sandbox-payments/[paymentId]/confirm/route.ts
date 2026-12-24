@@ -1,8 +1,9 @@
 // POST /api/wallet/sandbox-payments/[paymentId]/confirm: completes a SANDBOX test payment of the signed-in workspace.
-// Safe to repeat: the wallet is credited once per payment (migration 1178).
+// Safe to repeat: the wallet is credited once per payment (migration 1178). PAYMENT_SANDBOX_ENABLED stays OFF by default.
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, paymentUnavailable } from '@/server/payment-sandbox'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -43,7 +44,22 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
       }
     })
     if (result === 'unavailable') return paymentUnavailable()
-    return result ? jsonOk(result) : jsonFailure('not_found')
+    if (!result) return jsonFailure('not_found')
+    if (!result.alreadyConfirmed && result.status === 'succeeded') {
+      fireAndForgetTenantWebhookEvent({
+        db,
+        session,
+        eventType: 'payment.received',
+        payload: {
+          source: 'WALLET_SANDBOX_TOPUP',
+          paymentId,
+          topupId: result.topupId,
+          status: result.status,
+          settledAt: result.settledAt,
+        },
+      })
+    }
+    return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)
   }

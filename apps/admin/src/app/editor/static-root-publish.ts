@@ -345,6 +345,26 @@ export async function executeEditorAtomicPublish(
     await refreshPublishedBrandSites().catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
   }
 
+  void import('@/server/session')
+    .then((m) => m.currentSession())
+    .then((session) => {
+      if (!session) return
+      return import('@/server/tenant-webhooks').then(({ fireAndForgetTenantWebhookEvent }) => {
+        fireAndForgetTenantWebhookEvent({
+          session,
+          eventType: 'site.published',
+          payload: {
+            releaseId: outcome.releaseId,
+            versionNumber: outcome.version,
+            artifactMode,
+            hostname: allocatedHostname,
+            artifactFileCount: fileCount,
+          },
+        })
+      })
+    })
+    .catch(() => {})
+
   return {
     ...outcome,
     artifactMode,
