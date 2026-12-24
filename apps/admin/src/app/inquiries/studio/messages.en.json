@@ -225,6 +225,8 @@
     "handedOffToHuman": "Escalated inquiry to manual supervisor review.",
     "quoteCreated": "Created linked quote draft {quoteRef}. Opening Quote Workbench.",
     "deliveryRetryQueued": "Submitted channel delivery retry request.",
+    "deliveryRetrySent": "The email provider accepted the message.",
+    "deliveryRetryFailed": "The email provider refused the message. It is listed as failed; you can retry it.",
     "pendingCleared": "Marked pending commercial terms verified. You may now save or approve sending.",
     "actionError": "Unable to complete action right now. Check your connection and retry.",
     "retryRefused": {
@@ -233,6 +235,7 @@
       "auto_mail": "Automatic receipts and forwards cannot be resent by hand.",
       "channel_unsupported": "Only email deliveries can be retried here.",
       "already_resent": "This delivery was already resent and that copy failed too. Reload and retry the newer entry.",
+      "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace."
     }
   },
