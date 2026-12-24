@@ -529,8 +529,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         return
       }
 
-      if (!res.ok || statusUpper === 'FAILED') {
-        const rawFail = String(payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
+      const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
+      if (!res.ok || statusUpper === 'FAILED' || outboundObj?.status === 'FAILED') {
+        const rawFail = String(outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
         updateInquiryById(selectedInquiry.id, (prev) => ({
           ...prev,
           subState: 'send_failed_retry',
@@ -553,7 +554,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         return
       }
 
-      const outboundObj = (payload?.outboundMessage as { deliveryEnvironment?: string; status?: string } | undefined) ?? undefined
       const isLiveSent =
         Boolean(payload?.channelConfigured ?? channelConfigured) &&
         String(outboundObj?.deliveryEnvironment ?? '').toUpperCase() === 'LIVE' &&
@@ -777,7 +777,12 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           deliveries: (prev.deliveries ?? []).map((d) => (d.id === delivery.id ? normalizedUpdated : d)),
         }))
       }
-      setFeedback({ kind: 'success', message: copy.feedback.deliveryRetryQueued })
+      const outcome = String(normalizedUpdated?.status ?? '')
+      setFeedback(
+        outcome === 'failed' || outcome === 'bounced'
+          ? { kind: 'error', message: copy.feedback.deliveryRetryFailed }
+          : { kind: 'success', message: outcome === 'delivered' ? copy.feedback.deliveryRetrySent : copy.feedback.deliveryRetryQueued },
+      )
     } catch {
       setFeedback({ kind: 'error', message: copy.feedback.actionError })
     } finally {

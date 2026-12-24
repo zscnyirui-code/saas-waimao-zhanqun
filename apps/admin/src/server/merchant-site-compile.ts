@@ -30,7 +30,9 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { readLogoImage } from './brand-store.ts'
 
 export interface StorefrontPublishTarget {
   readonly siteEngine: {
@@ -364,6 +366,24 @@ export interface ResolvedMerchantBuyerQuoteLinks {
 
 const VALID_ACTIVE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
+/** 线上版本里真的有这个语种的报价页吗：按边缘路由指向的发布目录查文件。查不到一律算没有（不带前缀的链接总是可用） */
+export async function hasPublishedQuoteLocale(params: {
+  readonly tenantId: string
+  readonly hostnames: readonly string[]
+  readonly locale: string
+  readonly target?: StorefrontPublishTarget | null
+}): Promise<boolean> {
+  const target = resolveEffectiveStorefrontPublishTarget(params.target)
+  if (!target?.storage || !target.edgeKv?.resolveHost || !isSiteLocale(params.locale)) return false
+  for (const hostname of params.hostnames) {
+    const route = await target.edgeKv.resolveHost(hostname)
+    if (route?.tenantId !== params.tenantId) continue
+    const page = `${route.storagePrefix.replace(/\/+$/, '')}/${params.locale}/quote/index.html`
+    return (await target.storage.getObject({ tenantId: params.tenantId, path: page })) !== null
+  }
+  return false
+}
+
 export function buildMerchantBuyerQuoteLinks(params: {
   readonly tenantId: string
   readonly tenantSlug: string
@@ -583,6 +603,8 @@ export interface AssembledMerchantSitePayload {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
+  /** Saved in the form designer; absent when the merchant never configured the form */
+  readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1494,6 +1516,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
     )
+    const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
+      `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
+       WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
+      [session.tenantId],
+    )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)
     const utcToday = utcTodayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
 
@@ -1839,6 +1866,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       activeCertificates,
       publicSourceFiles,
       assets: assetRows,
+      brandLogo: brandLogoRes.rows[0],
     }
   })
 
@@ -2305,6 +2333,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
   const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
 
+  // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
+  const logoObject = snapshot.brandLogo ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
+  const logoImage = logoObject ? readLogoImage(logoObject.body) : null
+
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -2314,7 +2346,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
-      logo: null,
+      logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
       nav: defaultNav,
       languageSwitcher: locales.length > 1,
       inquiryButton: {
@@ -2366,6 +2398,21 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height: 900,
       altText: brandEn,
       contentSha256: a.sha256,
+    })
+  }
+
+  if (snapshot.brandLogo && logoImage) {
+    const contentSha256 = createHash('sha256').update(logoImage.bytes).digest('hex')
+    const logoPath = `assets/brand/logo.${contentSha256}.${logoImage.ext}`
+    const height = Math.min(48, logoImage.height)
+    binaryFiles[logoPath] = { content: logoImage.bytes, contentType: logoImage.mime }
+    assets.set(snapshot.brandLogo.id, {
+      id: snapshot.brandLogo.id,
+      publicPath: `/${logoPath}`,
+      width: Math.round((logoImage.width * height) / logoImage.height),
+      height,
+      altText: brandEn,
+      contentSha256,
     })
   }
 
@@ -2701,12 +2748,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     trustLevel: asTrustLevel(snapshot.tenant?.trust_level),
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
-    siteSpec: { settings, pages },
+    siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
     authoredSpecPages,
     generatedCatalogPages,
     assets,
     binaryFiles,
     buyerPages,
+    inquiryForm: savedInquiryForm(snapshot.site?.settings),
   }
 }
 
@@ -2761,6 +2809,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       confirmedFacts,
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
+      inquiryForm: assembled.inquiryForm,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,

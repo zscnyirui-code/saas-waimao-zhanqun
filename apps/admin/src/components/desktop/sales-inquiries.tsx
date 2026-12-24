@@ -178,6 +178,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
+    sentReceipt: '邮件服务已接收，回复已发给买家。',
+    failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
     followupTitle: '询盘跟进状态流转与转报价交接',
     currentStatusLabel: '当前跟进状态：',
@@ -191,6 +193,11 @@ const LIVE_INQ_COPY = {
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    statusSaved: '跟进状态已保存。',
+    statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
+    statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
+    exportNote: '导出需要导出权限和两步验证码，每次导出都会记入审计日志。',
+    openExport: '前往安全导出',
     quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
     quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
     quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
@@ -209,6 +216,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
+    sentReceipt: 'The mail service accepted your reply to the buyer.',
+    failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
     errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
     followupTitle: 'Follow-up Status Transitions & Quote Handoff',
     currentStatusLabel: 'Current status:',
@@ -222,6 +231,11 @@ const LIVE_INQ_COPY = {
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    statusSaved: 'Status saved.',
+    statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
+    statusFailed: 'Status not saved. Check your permissions or try again later.',
+    exportNote: 'Exporting needs the export permission and your two-factor code. Every export is recorded in the audit log.',
+    openExport: 'Go to secure export',
     quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
     quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
     quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
@@ -245,7 +259,7 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
-  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'local_stage' }) => void
+  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
 
@@ -313,6 +327,7 @@ export function SalesInquiriesDesktop({
   const [draftTranslation, setDraftTranslation] = useState('')
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
+  const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
@@ -365,6 +380,7 @@ export function SalesInquiriesDesktop({
       if (!res.ok) return
       const data = (await res.json()) as { items: LiveInquiryListItem[] }
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
+      setStatusOverrides({})
       setLiveItems(mapped)
       if (mapped[0]) setSelectedId(mapped[0].id)
     } finally {
@@ -422,7 +438,7 @@ export function SalesInquiriesDesktop({
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ deliveryEnvironment: string }>
+        outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
       }
       setFullMessage(data.inquiry.message)
       if (data.draft) {
@@ -440,6 +456,7 @@ export function SalesInquiriesDesktop({
       }
       if (data.outboundMessages[0]) {
         setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
+        setDeliveryStatus(data.outboundMessages[0].status ?? null)
       }
     } finally {
       setStudioBusy(false)
@@ -510,8 +527,9 @@ export function SalesInquiriesDesktop({
         setStudioError(lt.errorGeneric)
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string } }
+      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
+      setDeliveryStatus(sent.outboundMessage.status ?? null)
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -548,6 +566,34 @@ export function SalesInquiriesDesktop({
         onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
       } catch {
         setFollowupError(lt.assignFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    // "negotiating" stays a session-only mark: a locked test forbids writing it from here.
+    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    if (stored && liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}`, {
+          method: 'PATCH',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: stored }),
+        })
+        if (!res.ok) {
+          setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
+          return
+        }
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
+      } catch {
+        setFollowupError(lt.statusFailed)
       } finally {
         setFollowupBusy(false)
       }
@@ -655,7 +701,7 @@ export function SalesInquiriesDesktop({
 
   const infoContent =
     infoMode === 'export'
-      ? { title: t.infoSheet.exportTitle, body: effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
+      ? { title: t.infoSheet.exportTitle, body: liveEnabled ? lt.exportNote : effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
       : infoMode === 'manual'
         ? { title: t.infoSheet.manualTitle, body: t.infoSheet.manualBody }
         : infoMode === 'sources'
@@ -1071,7 +1117,7 @@ export function SalesInquiriesDesktop({
                       data-inquiry-delivery-receipt={deliveryEnv}
                       className="rounded-[var(--radius-control)] border border-ok bg-ok-soft px-3 py-2 text-xs font-medium text-ok"
                     >
-                      {lt.sandboxReceipt}
+                      {deliveryEnv !== 'LIVE' ? lt.sandboxReceipt : deliveryStatus === 'FAILED' ? lt.failedReceipt : lt.sentReceipt}
                     </p>
                   ) : null}
 
@@ -1273,7 +1319,12 @@ export function SalesInquiriesDesktop({
                 <SheetTitle className="type-h2 text-ink">{infoContent.title}</SheetTitle>
                 <SheetDescription className="type-body text-ink-muted">{infoContent.body}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 flex justify-end">
+              <div className="mt-2 flex flex-wrap justify-end gap-2">
+                {infoMode === 'export' && liveEnabled ? (
+                  <Button asChild>
+                    <Link href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS">{lt.openExport}</Link>
+                  </Button>
+                ) : null}
                 <Button type="button" variant="outline" onClick={() => setInfoMode(null)}>
                   {copy.common.close}
                 </Button>

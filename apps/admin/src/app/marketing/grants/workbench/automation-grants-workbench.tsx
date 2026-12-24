@@ -672,107 +672,110 @@ export function AutomationGrantsWorkbench({
         </ol>
 
         {/* 自主度升级建议卡（附真实依据指标，未达门槛明确禁用并说明缺失指标） */}
-        <article
-          data-testid="autonomy-upgrade-card"
-          className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    autonomy.eligible ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn',
-                  )}
-                >
-                  {copy.autonomy.upgradeCard.badge}
-                </span>
-                {autonomy.recommendedTier !== null ? (
-                  <span className="type-caption text-ink-muted">
-                    {applyTemplate(copy.autonomy.upgradeCard.targetTierText, { tier: autonomy.recommendedTier })}
+        {grantsSnap.recommendationAvailable === false ? null : (
+          <article
+            data-testid="autonomy-upgrade-card"
+            className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
+                      autonomy.eligible ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn',
+                    )}
+                  >
+                    {copy.autonomy.upgradeCard.badge}
                   </span>
-                ) : null}
+                  {autonomy.recommendedTier !== null ? (
+                    <span className="type-caption text-ink-muted">
+                      {applyTemplate(copy.autonomy.upgradeCard.targetTierText, { tier: autonomy.recommendedTier })}
+                    </span>
+                  ) : null}
+                </div>
+                <h3 className="type-h3 text-ink">
+                  {autonomy.recommendedTier === null
+                    ? copy.autonomy.upgradeCard.maxTierReached
+                    : autonomy.eligible
+                      ? copy.autonomy.upgradeCard.titleEligible
+                      : copy.autonomy.upgradeCard.titleBlocked}
+                </h3>
+                <p className="type-caption text-ink-muted">
+                  {copy.autonomy.upgradeCard.recommendedScopeLabel}:{' '}
+                  <strong className="text-ink">{copy.grantsSection.scopes[autonomy.recommendedScope]}</strong>
+                </p>
               </div>
-              <h3 className="type-h3 text-ink">
-                {autonomy.recommendedTier === null
-                  ? copy.autonomy.upgradeCard.maxTierReached
-                  : autonomy.eligible
-                    ? copy.autonomy.upgradeCard.titleEligible
-                    : copy.autonomy.upgradeCard.titleBlocked}
-              </h3>
-              <p className="type-caption text-ink-muted">
-                {copy.autonomy.upgradeCard.recommendedScopeLabel}: <strong className="text-ink">{copy.grantsSection.scopes[autonomy.recommendedScope]}</strong>
-              </p>
+
+              {canSign && autonomy.recommendedTier !== null ? (
+                <Button
+                  type="button"
+                  variant={autonomy.eligible ? 'default' : 'outline'}
+                  disabled={!autonomy.eligible}
+                  aria-describedby={!autonomy.eligible ? missingMetricsId : undefined}
+                  data-action="upgrade-autonomy"
+                  onClick={() => {
+                    if (autonomy.eligible) handleOpenSignDialog(autonomy.recommendedScope)
+                  }}
+                  className={cn('min-h-11', autonomy.eligible ? 'ui-press-primary' : 'ui-press-outline')}
+                >
+                  {autonomy.eligible ? copy.autonomy.upgradeCard.ctaUpgrade : copy.autonomy.upgradeCard.ctaDisabled}
+                </Button>
+              ) : null}
             </div>
 
-            {canSign && autonomy.recommendedTier !== null ? (
-              <Button
-                type="button"
-                variant={autonomy.eligible ? 'default' : 'outline'}
-                disabled={!autonomy.eligible}
-                aria-describedby={!autonomy.eligible ? missingMetricsId : undefined}
-                data-action="upgrade-autonomy"
-                onClick={() => {
-                  if (autonomy.eligible) handleOpenSignDialog(autonomy.recommendedScope)
-                }}
-                className={cn('min-h-11', autonomy.eligible ? 'ui-press-primary' : 'ui-press-outline')}
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div data-metric="approval-rate" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.approvalRateLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.consecutiveApprovalRatePct !== null ? `${autonomy.consecutiveApprovalRatePct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.approvalRateTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minApprovalRatePct })}
+                </p>
+              </div>
+
+              <div data-metric="zero-interception-days" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.zeroInterceptionLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.zeroInterceptionDays !== null
+                    ? applyTemplate(copy.autonomy.upgradeCard.metrics.daysValue, { days: autonomy.zeroInterceptionDays })
+                    : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.zeroInterceptionTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minZeroInterceptionDays })}
+                </p>
+              </div>
+
+              <div data-metric="budget-headroom" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.budgetHeadroomLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.budgetHeadroomPct !== null ? `${autonomy.budgetHeadroomPct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.budgetHeadroomTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minBudgetHeadroomPct })}
+                </p>
+              </div>
+            </dl>
+
+            {!autonomy.eligible && autonomy.missingMetrics.length > 0 ? (
+              <div
+                id={missingMetricsId}
+                data-testid="autonomy-missing-metrics"
+                className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
               >
-                {autonomy.eligible ? copy.autonomy.upgradeCard.ctaUpgrade : copy.autonomy.upgradeCard.ctaDisabled}
-              </Button>
+                <p className="type-caption font-semibold text-warn">{copy.autonomy.upgradeCard.missingTitle}</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-ink">
+                  {autonomy.missingMetrics.map((code) => (
+                    <li key={code} className="[overflow-wrap:anywhere]">
+                      {copy.autonomy.upgradeCard.missingReasons[code]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
-          </div>
-
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div data-metric="approval-rate" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.approvalRateLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.consecutiveApprovalRatePct !== null ? `${autonomy.consecutiveApprovalRatePct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.approvalRateTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minApprovalRatePct })}
-              </p>
-            </div>
-
-            <div data-metric="zero-interception-days" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.zeroInterceptionLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.zeroInterceptionDays !== null
-                  ? applyTemplate(copy.autonomy.upgradeCard.metrics.daysValue, { days: autonomy.zeroInterceptionDays })
-                  : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.zeroInterceptionTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minZeroInterceptionDays })}
-              </p>
-            </div>
-
-            <div data-metric="budget-headroom" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.budgetHeadroomLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.budgetHeadroomPct !== null ? `${autonomy.budgetHeadroomPct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.budgetHeadroomTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minBudgetHeadroomPct })}
-              </p>
-            </div>
-          </dl>
-
-          {!autonomy.eligible && autonomy.missingMetrics.length > 0 ? (
-            <div
-              id={missingMetricsId}
-              data-testid="autonomy-missing-metrics"
-              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
-            >
-              <p className="type-caption font-semibold text-warn">{copy.autonomy.upgradeCard.missingTitle}</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-ink">
-                {autonomy.missingMetrics.map((code) => (
-                  <li key={code} className="[overflow-wrap:anywhere]">
-                    {copy.autonomy.upgradeCard.missingReasons[code]}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </article>
+          </article>
+        )}
       </section>
 
       {/* 分区 2：常设授权清单（签署向导、到期续签、撤销二次验证） */}

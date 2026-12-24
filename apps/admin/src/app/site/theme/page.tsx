@@ -2,16 +2,20 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { loadSiteStyle } from '@/server/site-style'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { SiteStyleForm } from './site-style-form'
 import { ThemeCatalog } from './theme-catalog'
 
 export const dynamic = 'force-dynamic'
 
-export default async function SiteThemePage() {
-  await requireSession()
-  const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
+export default async function SiteThemePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const session = await requireSession()
+  const [locale, navT, params] = await Promise.all([getLocale(), getTranslations('nav'), searchParams])
+  const style = await loadSiteStyle(await getDb(), session)
   const uiLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = (uiLocale === 'en' ? en : zhCN).theme
   const title = navT('siteTheme')
@@ -33,6 +37,8 @@ export default async function SiteThemePage() {
             </Button>
           </div>
         </header>
+
+        <SiteStyleForm style={style} locale={uiLocale} saved={params.saved === '1'} error={params.error} />
 
         <ThemeCatalog locale={uiLocale} openEditorLabel={copy.openEditor} />
 

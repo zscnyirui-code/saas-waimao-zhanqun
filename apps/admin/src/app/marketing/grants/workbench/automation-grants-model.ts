@@ -98,6 +98,8 @@ export interface NormalizedGrantsSnapshot {
   readonly access: ActorAutomationAccess
   readonly grants: readonly NormalizedStandingGrant[]
   readonly autonomy: NormalizedAutonomyUpgradeEvaluation
+  /** False when the server computes no promotion metrics, so there is no recommendation to show */
+  readonly recommendationAvailable?: boolean
   readonly firstReplyPolicy: NormalizedFirstReplyWindowPolicy
   readonly signingAvailable: boolean
   /** The FAQ auto-reply authorization can be signed now */
@@ -522,6 +524,7 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
     access,
     grants,
     autonomy,
+    recommendationAvailable: rawAutonomy.recommendationAvailable !== false,
     firstReplyPolicy,
     signingAvailable: payload.signingAvailable !== false,
     faqSignable: payload.faqSignable === true,
