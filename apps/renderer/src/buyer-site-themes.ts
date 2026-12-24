@@ -649,7 +649,7 @@ export function buildBuyerThemeCss(presetId: BuyerThemePresetId, options?: { rea
       `}`,
       `@media (max-width: 48rem) {`,
       `  body { padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }`,
-      `  .bt-table th { white-space: normal; }`,
+      `  .bt-table th { white-space: normal; overflow-wrap: normal; }`,
       `  .bt-mobile-sticky-bar {`,
       `    display: flex;`,
       `    align-items: center;`,

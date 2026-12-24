@@ -68,6 +68,10 @@ export interface BuyerPagesCompileInput {
   readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
   readonly quotes?: readonly BuyerQuoteBundleInput[]
   readonly quoteCheckoutEntry?: BuyerQuoteCheckoutEntryConfig
+  /** 平台固定的流程文案在其他语言下的版本（质检环节、打样流程），按语言覆盖 factory / oemOdm 里的同名字段 */
+  readonly localized?: Readonly<
+    Partial<Record<SiteLocale, { qcStages?: FactoryCapabilitiesPageInput['qcStages']; processSteps?: OemOdmEngineeringPageInput['processSteps'] }>>
+  >
 }
 
 export interface AppendBuyerTemplatePagesParams {
@@ -245,6 +249,7 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
         renderFactoryCapabilitiesPage({
           ...shell,
           ...factory,
+          qcStages: buyerPages.localized?.[shell.locale]?.qcStages ?? factory.qcStages,
         }).html,
     })
   }
@@ -258,6 +263,7 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
         renderOemOdmEngineeringPage({
           ...shell,
           ...oemOdm,
+          processSteps: buyerPages.localized?.[shell.locale]?.processSteps ?? oemOdm.processSteps,
           formAction: oemOdm.formAction ?? '/_api/inquiry',
         }).html,
     })

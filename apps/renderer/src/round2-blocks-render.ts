@@ -8,6 +8,7 @@ import type { ComponentData, Link } from '@platform/sitespec'
 
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
+  readonly viewDetailsLabel: string
   readonly sanitizeHref: (raw: string) => string
   readonly resolveVariant: (type: string, props: Record<string, unknown>) => string
   readonly resolveLinkHref: (link: Link | undefined) => { href: string; external: boolean }
@@ -273,7 +274,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
         const link = item.link && typeof item.link === 'object' ? h.resolveLinkHref(item.link as Link) : null
-        return `<article class="card catalog-list-item">${img}<div class="catalog-list-body"><h3>${h.escapeHtml(asString(item.name))}</h3>${item.specSummary ? `<p>${h.escapeHtml(asString(item.specSummary))}</p>` : ''}${item.priceHint ? `<p class="catalog-price">${h.escapeHtml(asString(item.priceHint))}</p>` : ''}${link ? `<a class="btn btn-secondary" href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>View details</a>` : ''}</div></article>`
+        return `<article class="card catalog-list-item">${img}<div class="catalog-list-body"><h3>${h.escapeHtml(asString(item.name))}</h3>${item.specSummary ? `<p>${h.escapeHtml(asString(item.specSummary))}</p>` : ''}${item.priceHint ? `<p class="catalog-price">${h.escapeHtml(asString(item.priceHint))}</p>` : ''}${link ? `<a class="btn btn-secondary" href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${h.escapeHtml(h.viewDetailsLabel)}</a>` : ''}</div></article>`
       })
       .join('')
     body = `<div class="catalog-list">${rows}</div>`

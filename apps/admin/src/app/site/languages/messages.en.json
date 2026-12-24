@@ -1,0 +1,18 @@
+{
+  "title": "Site languages",
+  "intro": "Add a second language to your website. You type the translations yourself; nothing is machine-translated. Product names and specifications stay as entered in your catalogue.",
+  "second": "Second language (default: {default})",
+  "none": "None",
+  "apply": "Apply",
+  "noHome": "Create and save your home page first.",
+  "openEditor": "Open the editor",
+  "types": { "HOME": "Home", "CONTACT": "Contact", "PRIVACY": "Privacy policy", "TERMS": "Terms", "NOT_FOUND": "Page not found", "CUSTOM": "Page" },
+  "untranslated": "{count} left to translate",
+  "translated": "Translated",
+  "save": "Save this page",
+  "publish": "Publish both languages",
+  "publishBlocked": "{count} texts still need a translation before you can publish.",
+  "publishNote": "Publishes the saved home page in your default language, then the translation.",
+  "missing": "Some texts are still empty. Fill in every field on the page.",
+  "done": { "language": "Site language updated.", "saved": "Translation saved.", "published": "Both languages are published." }
+}

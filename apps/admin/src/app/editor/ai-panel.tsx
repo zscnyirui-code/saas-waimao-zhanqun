@@ -2,9 +2,10 @@
 // AI 一句话修改面板（C3-14 / C3-PUCK-D，对齐 Figma 116:976）：
 // 提议与审查在服务端（真实 ai-gateway 结构化输出 + 租户计量；无凭据或故障优雅降级沙盒）；客户端保留完整多步撤销栈。
 import type { Data } from '@puckeditor/core'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 import { popUndoState, pushUndoState } from '@/editor/ai-edit'
+import { HoldToTalk } from '@/editor/hold-to-talk'
 import { deepEqual } from '@/editor/tree'
 import { type AiProposeResult, aiProposeAction } from './actions'
 import type { EditorLocale } from './demo-page'
@@ -18,6 +19,7 @@ type Note = { kind: 'ok' | 'info'; text: string } | null
 
 export function AiPanel({ data, locale, onReplace }: { data: Data; locale: EditorLocale; onReplace: (next: Data) => void }) {
   const t = useTranslations('editor')
+  const uiLocale = useLocale()
   const [instruction, setInstruction] = useState('')
   const [submittedInstruction, setSubmittedInstruction] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -107,6 +109,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             onChange={(e) => setInstruction(e.target.value)}
           />
         </div>
+        <HoldToTalk uiLocale={uiLocale} onText={(heard) => setInstruction((prev) => (prev.trim() ? `${prev.trim()} ${heard}` : heard).slice(0, 500))} />
         <button type="submit" className={BTN_PRIMARY} disabled={busy || instruction.trim() === ''}>
           {t('aiSubmit')}
         </button>

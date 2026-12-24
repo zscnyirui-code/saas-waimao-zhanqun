@@ -141,7 +141,40 @@ const ZH_TW_COPY: InquiryFlowCopy = {
   emptyValue: '—',
 }
 
+const AR_COPY: InquiryFlowCopy = {
+  pageTitle: 'راجع استفسارك',
+  pageDescription: 'املأ استفسار الشراء وراجعه وأرسله إلى فريق التصدير لدينا.',
+  step1Label: 'راجع استفسارك',
+  step2Label: 'مراجعة الاستفسار',
+  step3Label: 'تم إرسال الاستفسار',
+  editHeading: 'راجع استفسارك',
+  editIntro: 'أدخل بيانات الاتصال ومتطلبات المشروع، ثم راجع رسالتك قبل إرسالها.',
+  nameLabel: 'الاسم الكامل',
+  emailLabel: 'البريد الإلكتروني للعمل',
+  companyLabel: 'الشركة (اختياري)',
+  countryLabel: 'البلد / المنطقة (اختياري)',
+  messageLabel: 'متطلبات المشروع',
+  consentLabel: 'أوافق على معالجة بيانات الاتصال الخاصة بعملي للرد على هذا الاستفسار.',
+  toReviewButton: 'مراجعة الاستفسار',
+  reviewHeading: 'مراجعة الاستفسار',
+  reviewIntro: 'تأكد من التفاصيل أدناه قبل إرسال استفسارك.',
+  editButton: 'تعديل الاستفسار',
+  sendButton: 'إرسال الاستفسار',
+  sentHeading: 'تم إرسال الاستفسار',
+  sentIntro: 'سجّل المورّد استفسارك. احتفظ بالرقم المرجعي أدناه للمتابعة.',
+  referenceLabel: 'الرقم المرجعي',
+  returnHomeLabel: 'العودة إلى الصفحة الرئيسية',
+  sendingStatus: 'جارٍ إرسال استفسارك…',
+  validationError: 'يرجى تعبئة جميع الحقول المطلوبة وتحديد مربع الموافقة.',
+  submitError: 'تعذّر إرسال استفسارك الآن. تحقق من البيانات وحاول مرة أخرى.',
+  networkError: 'حدث خطأ في الشبكة أثناء إرسال استفسارك. حاول مرة أخرى.',
+  unconfirmedReceiptError: 'تعذّر تأكيد الاستلام لعدم وصول رقم مرجعي صالح. بياناتك محفوظة، يرجى عدم تكرار الإرسال.',
+  unconfirmedNetworkError: 'انقطع الاتصال وتعذّر تأكيد التسليم. بياناتك محفوظة، يرجى عدم تكرار الإرسال.',
+  emptyValue: '—',
+}
+
 function getInquiryFlowCopy(locale: SiteLocale): InquiryFlowCopy {
+  if (locale === 'ar') return AR_COPY
   if (locale === 'zh-CN') return ZH_CN_COPY
   if (locale === 'zh-TW') return ZH_TW_COPY
   return EN_COPY
