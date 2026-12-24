@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import { requireSession } from '@/server/session'
@@ -19,18 +20,31 @@ export default async function QuotesPage() {
   const title = t('nav.quotes')
 
   let initialSnapshot: MerchantQuotesSnapshotView | null = null
+  let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listMerchantQuotesAndPayments(await getDb(), session)
     } catch {
       initialSnapshot = null
     }
+    try {
+      workspaceIncoterms = (await readIncoterms(await getDb(), session)).incoterms
+    } catch {
+      // No company profile or no right to read it: the form keeps the full list.
+    }
   }
 
   return (
     <AppShell current="/quotes" title={title}>
       <div className="space-y-6">
-        <SalesQuotesDesktop locale={locale} title={title} showBreadcrumb={false} liveEnabled={true} initialSnapshot={initialSnapshot} />
+        <SalesQuotesDesktop
+          locale={locale}
+          title={title}
+          showBreadcrumb={false}
+          liveEnabled={true}
+          initialSnapshot={initialSnapshot}
+          workspaceIncoterms={workspaceIncoterms}
+        />
         <section
           data-dispute-evidence-section=""
           className="mx-auto max-w-[1128px] rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"

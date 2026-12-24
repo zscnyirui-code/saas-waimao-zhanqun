@@ -93,6 +93,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
   const [rcState, setRcState] = useState<RecipientsState>('loading')
   const [rcReloadKey, setRcReloadKey] = useState(0)
   const [userIdInput, setUserIdInput] = useState('')
+  const [candidates, setCandidates] = useState<ReadonlyArray<{ userId: string; name: string | null; email: string | null }>>([])
   const [recipientError, setRecipientError] = useState<string | null>(null)
   const [fieldInvalid, setFieldInvalid] = useState(false)
   const [recipientStatus, setRecipientStatus] = useState<string | null>(null)
@@ -148,6 +149,23 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
     )
     return () => controller.abort()
   }, [rcReloadKey])
+
+  // Without this list (not the owner, or it cannot be read) the ID field below stays open.
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/reports/weekly/candidates', { cache: 'no-store', signal: controller.signal })
+      .then(async (res) => (res.ok ? ((await res.json()) as { items?: typeof candidates }) : null))
+      .then((body) => {
+        if (!controller.signal.aborted && Array.isArray(body?.items)) setCandidates(body.items)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  const memberLabel = (userId: string) => {
+    const member = candidates.find((item) => item.userId === userId)
+    return member ? [member.name, member.email].filter(Boolean).join(' · ') : userId
+  }
 
   const handleSelectPeriod = (next: WeeklyPeriod) => {
     setPeriod(next)
@@ -552,16 +570,40 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
             onSubmit={handleAddRecipient}
             className="mt-4 space-y-2.5"
           >
-            <div className="space-y-1">
-              <label htmlFor="weekly-recipient-user-id" className="block text-sm font-medium text-ink">
+            {candidates.length > 0 ? (
+              <div className="space-y-1">
+                <label htmlFor="weekly-recipient-member" className="block text-sm font-medium text-ink">
+                  {copy.recipients.memberLabel}
+                </label>
+                <select
+                  id="weekly-recipient-member"
+                  data-weekly-field="recipient-member"
+                  value={candidates.some((item) => item.userId === userIdInput) ? userIdInput : ''}
+                  onChange={(e) => {
+                    setUserIdInput(e.target.value)
+                    setFieldInvalid(false)
+                    setRecipientError(null)
+                  }}
+                  className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                >
+                  <option value="">{copy.recipients.memberPlaceholder}</option>
+                  {candidates.map((item) => (
+                    <option key={item.userId} value={item.userId}>
+                      {memberLabel(item.userId)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <details open={candidates.length === 0}>
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-ink">{copy.recipients.fieldLabel}</summary>
+              <label htmlFor="weekly-recipient-user-id" className="sr-only">
                 {copy.recipients.fieldLabel}
               </label>
-              <p id="weekly-recipient-hint" className="type-caption text-ink-muted">
+              <p id="weekly-recipient-hint" className="type-caption mb-2 text-ink-muted">
                 {copy.recipients.fieldHint}
               </p>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 ref={inputRef}
                 id="weekly-recipient-user-id"
@@ -583,18 +625,19 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                 spellCheck={false}
                 aria-invalid={fieldInvalid ? 'true' : 'false'}
                 aria-describedby={recipientError ? 'weekly-recipient-hint weekly-recipient-error' : 'weekly-recipient-hint'}
-                className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
+                className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
               />
-              <Button
-                type="submit"
-                data-weekly-action="add-recipient"
-                disabled={isAdding}
-                aria-busy={isAdding ? 'true' : undefined}
-                className="ui-press-primary min-h-11"
-              >
-                {isAdding ? copy.recipients.addingButton : copy.recipients.addButton}
-              </Button>
-            </div>
+            </details>
+
+            <Button
+              type="submit"
+              data-weekly-action="add-recipient"
+              disabled={isAdding}
+              aria-busy={isAdding ? 'true' : undefined}
+              className="ui-press-primary min-h-11"
+            >
+              {isAdding ? copy.recipients.addingButton : copy.recipients.addButton}
+            </Button>
 
             {recipientError ? (
               <p
@@ -639,7 +682,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                     const isRemoving = removingId === item.userId
                     return (
                       <li key={item.userId} data-weekly-recipient-row={item.userId} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5">
-                        <span className="min-w-0 flex-1 font-mono text-xs text-ink [overflow-wrap:anywhere] sm:text-sm">{item.userId}</span>
+                        <span className="min-w-0 flex-1 text-sm text-ink [overflow-wrap:anywhere]">{memberLabel(item.userId)}</span>
                         <Button
                           type="button"
                           variant="outline"
@@ -647,7 +690,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                           data-weekly-remove={item.userId}
                           disabled={isRemoving}
                           aria-busy={isRemoving ? 'true' : undefined}
-                          aria-label={`${copy.recipients.removeButton} ${item.userId}`}
+                          aria-label={`${copy.recipients.removeButton} ${memberLabel(item.userId)}`}
                           onClick={() => handleRemoveRecipient(item.userId)}
                           className="min-h-11 text-danger hover:text-danger"
                         >

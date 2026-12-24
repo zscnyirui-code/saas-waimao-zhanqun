@@ -28,11 +28,11 @@ export const templateSwitchSchema = z.strictObject({
 })
 
 const accentPreset = (overrides: ThemeOverrides) => Object.entries(ACCENTS).find(([, hex]) => hex === overrides.color?.accent)?.[0]
-const REVISION = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+export const REVISION = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
 
 // Publishing reads only settings.theme and falls back to the industry's first theme, so a site that has never saved
 // settings is switchable too.
-function storedTheme(settings: unknown, industryPack: string) {
+export function storedTheme(settings: unknown, industryPack: string) {
   const theme = (settings as { theme?: { id?: unknown; overrides?: unknown } } | null)?.theme
   const industry = industryPack === 'small_appliance' ? 'small-appliance' : 'lighting'
   const base = getBuiltinThemeById(String(theme?.id)) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]

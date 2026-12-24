@@ -100,7 +100,9 @@ function SourceEntryCard({
                     ? `${scrubUuidText(fact.sourceFileName)}${
                         typeof fact.sourcePage === 'number' ? ` (${copy.comparison.sourcePageUnit.replace('{page}', String(fact.sourcePage))})` : ''
                       }`
-                    : resolveStatusLabel(fact.status, copy)}
+                    : fact.origin
+                      ? (copy.origin[fact.origin as keyof typeof copy.origin] ?? fact.origin)
+                      : resolveStatusLabel(fact.status, copy)}
                 </dd>
               </div>
             </dl>
