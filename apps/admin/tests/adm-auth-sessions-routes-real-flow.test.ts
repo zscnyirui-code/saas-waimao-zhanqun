@@ -20,7 +20,7 @@ vi.mock('next/headers', () => ({
 }))
 
 import { GET as passkeys } from '@/app/api/auth/passkeys/route'
-import { DELETE as signOutOne } from '@/app/api/auth/sessions/[id]/route'
+import { DELETE as signOutOne } from '@/app/api/auth/sessions/[sessionId]/route'
 import { DELETE as signOutSelf } from '@/app/api/auth/sessions/current/route'
 import { GET as listSessions, DELETE as signOutOthers } from '@/app/api/auth/sessions/route'
 import { requestCode, verifyCode } from '@/app/login/actions'
@@ -64,7 +64,7 @@ describe('device sessions behind the settings pages', () => {
     return parsed.sessions
   }
   const del = (path: string, origin = ORIGIN) => new Request(`${ORIGIN}${path}`, { method: 'DELETE', headers: { origin } })
-  const one = (id: string, origin?: string) => signOutOne(del(`/api/auth/sessions/${id}`, origin), { params: Promise.resolve({ id }) })
+  const one = (id: string, origin?: string) => signOutOne(del(`/api/auth/sessions/${id}`, origin), { params: Promise.resolve({ sessionId: id }) })
   const others = () => signOutOthers(del('/api/auth/sessions?scope=others'))
   const signedIn = async (device: Device) => {
     use(device)

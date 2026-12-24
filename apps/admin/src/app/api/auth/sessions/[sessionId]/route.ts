@@ -5,13 +5,13 @@ import { verifySameOriginMutationRequest } from '@/server/team-members-pg'
 
 export const dynamic = 'force-dynamic'
 
-export async function DELETE(request: Request, context: { readonly params: Promise<{ readonly id: string }> }): Promise<Response> {
+export async function DELETE(request: Request, context: { readonly params: Promise<{ readonly sessionId: string }> }): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
     if (!verifySameOriginMutationRequest(request)) return jsonFailure('forbidden')
     if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
-    const { id } = await context.params
+    const { sessionId: id } = await context.params
     if (!isValidUuid(id) || !(await signOutAccountSessionInDb(await getDb(), session, id))) return jsonFailure('not_found')
     return jsonOk({ revoked: true })
   } catch (error) {
