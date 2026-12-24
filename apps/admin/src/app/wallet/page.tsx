@@ -1,6 +1,8 @@
 import { getLocale, getTranslations } from 'next-intl/server'
+import { canWriteWalletFinance } from '@/app/api/wallet/_shared'
 import { AppShell } from '@/components/app-shell'
 import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
+import { loadWalletRole } from '@/server/payment-sandbox'
 import { requireSession } from '@/server/session'
 import { loadPaymentSandbox, loadWalletOverview } from '@/server/wallet-overview'
 import { SandboxChargeButton } from './sandbox-charge-button'
@@ -16,17 +18,20 @@ export default async function WalletPage() {
   const locale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const sandbox = (locale === 'en' ? topupEn : topupZh).sandbox
   const sandboxAllowed = await loadPaymentSandbox(session)
+  // The server refuses test payments from other roles and the report from anyone but the owner: do not offer them
+  const role = sandboxAllowed ? await loadWalletRole(session) : ''
+  const canPay = canWriteWalletFinance(role)
   return (
     <AppShell current="/wallet" title={title}>
       {sandboxAllowed ? (
         <div data-notice="payment-sandbox" className="mb-4 space-y-1 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
           <p className="type-h3 text-ink">{sandbox.noticeTitle}</p>
           <p className="type-caption text-ink">{sandbox.noticeBody}</p>
-          <SandboxChargeButton copy={sandbox} locale={locale} />
-          <SandboxWeeklyReportButton locale={locale} scope={`${session.tenantId}:${session.userId}`} />
+          {canPay ? <SandboxChargeButton copy={sandbox} locale={locale} /> : null}
+          {role === 'OWNER' ? <SandboxWeeklyReportButton locale={locale} scope={`${session.tenantId}:${session.userId}`} /> : null}
         </div>
       ) : null}
-      <OpsWalletWorkbench locale={locale} defaultTab="overview" overview={await loadWalletOverview(session)} sandboxTopup={sandboxAllowed} />
+      <OpsWalletWorkbench locale={locale} defaultTab="overview" overview={await loadWalletOverview(session)} sandboxTopup={canPay} />
     </AppShell>
   )
 }
