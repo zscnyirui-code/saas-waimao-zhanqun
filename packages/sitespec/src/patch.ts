@@ -109,7 +109,9 @@ function boundedBytes(value: unknown, budget: number, inArray = false): number {
     } else if (typeof v === 'object') {
       total += 2
       let first = true
-      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      // 不用 Object.entries：每个成员多分配一个二元组，几十万成员的值会慢一倍多
+      for (const k of Object.keys(v as object)) {
+        const x = (v as Record<string, unknown>)[k]
         if (!emits(x)) continue
         if (!first) total += 1
         first = false
@@ -124,8 +126,10 @@ function boundedBytes(value: unknown, budget: number, inArray = false): number {
 
 /** 对象成员里这个值会不会被 JSON.stringify 写出来（undefined、函数、symbol 会整个省略） */
 const emits = (v: unknown): boolean => v !== undefined && typeof v !== 'function' && typeof v !== 'symbol'
+/** 这些字符序列化时不转义、各占一字节 */
+const PLAIN_KEY = /^[A-Za-z0-9_$-]*$/
 /** 键名序列化后的字节数（含两侧引号，不含冒号） */
-const keyBytes = (k: string): number => Buffer.byteLength(JSON.stringify(k), 'utf8')
+const keyBytes = (k: string): number => (PLAIN_KEY.test(k) ? k.length + 2 : Buffer.byteLength(JSON.stringify(k), 'utf8'))
 
 /** 对象里除 key 之外还有没有会被写出来的成员：决定增删成员时那个逗号算不算。通常第一个键就返回，不遍历全部。 */
 function hasOtherEmitted(obj: Record<string, unknown>, key: string): boolean {
@@ -133,18 +137,51 @@ function hasOtherEmitted(obj: Record<string, unknown>, key: string): boolean {
   return false
 }
 
-/** 迭代（非递归）检查：value 的嵌套层数（对象、数组各算一层，标量 0 层）是否超过 limit */
+/** value 的嵌套层数（对象、数组各算一层，标量 0 层）是否超过 limit。递归最多 limit + 1 层，再深或成环都在这里返回 */
 function exceedsDepth(value: unknown, limit: number): boolean {
   if (limit < 0) return true
   if (value === null || typeof value !== 'object') return false
-  const stack: [object, number][] = [[value, 1]]
-  while (stack.length > 0) {
-    const [node, level] = stack.pop() as [object, number]
-    if (level > limit) return true
-    const children: Iterable<unknown> = Array.isArray(node) ? node : Object.values(node)
-    for (const child of children) if (child !== null && typeof child === 'object') stack.push([child, level + 1])
+  if (limit === 0) return true
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) if (exceedsDepth(value[i], limit - 1)) return true
+    return false
   }
+  for (const k of Object.keys(value)) if (exceedsDepth((value as Record<string, unknown>)[k], limit - 1)) return true
   return false
+}
+
+const NOT_PLAIN = Symbol('not plain JSON')
+
+function copyPlain(v: unknown): unknown {
+  if (typeof v !== 'object') {
+    if (typeof v === 'function' || typeof v === 'symbol') throw NOT_PLAIN
+    return v
+  }
+  if (v === null) return v
+  if (Array.isArray(v)) {
+    if (Object.keys(v).length !== v.length) throw NOT_PLAIN
+    const list: unknown[] = []
+    for (let i = 0; i < v.length; i++) list.push(copyPlain(v[i]))
+    return list
+  }
+  const proto = Object.getPrototypeOf(v)
+  if (proto !== Object.prototype && proto !== null) throw NOT_PLAIN
+  const out: Record<string, unknown> = {}
+  for (const k of Object.keys(v)) {
+    if (k === '__proto__') throw NOT_PLAIN
+    out[k] = copyPlain((v as Record<string, unknown>)[k])
+  }
+  return out
+}
+
+/** 深拷贝补丁里的值：普通 JSON 数据手工拷（比 structuredClone 快数倍），别的交给 structuredClone。调用前必须先过深度检查 */
+function cloneValue(value: unknown): unknown {
+  try {
+    return copyPlain(value)
+  } catch (e) {
+    if (e !== NOT_PLAIN) throw e
+    return structuredClone(value)
+  }
 }
 
 const tooLarge = (index: number, limit: 'maxSerializedBytes' | 'maxBlocks', max: number): never => {
@@ -243,7 +280,7 @@ function applyPatchWith<T>(document: T, ops: unknown, options: ApplyOptions): T 
       if (vb === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
       return vb
     }
-    const fresh = (): unknown => (clone ? structuredClone(value) : value)
+    const fresh = (): unknown => (clone ? cloneValue(value) : value)
     if (tokens.length === 0) {
       const vb = bytesOf(false, maxBytes)
       doc = fresh()

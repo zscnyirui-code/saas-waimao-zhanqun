@@ -50,7 +50,9 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const CACHE_DIR = join(HERE, '..', 'node_modules', '.cache', 'platform-db')
 /** 夹具的准备方式变了就加一：旧快照自动作废 */
 const FIXTURE_VERSION = 3
-const PGLITE_VERSION: string = (JSON.parse(readFileSync(join(HERE, '..', 'node_modules', '@electric-sql', 'pglite', 'package.json'), 'utf8')) as { version: string }).version
+const PGLITE_VERSION: string = (
+  JSON.parse(readFileSync(join(HERE, '..', 'node_modules', '@electric-sql', 'pglite', 'package.json'), 'utf8')) as { version: string }
+).version
 
 /** 超级用户做的准备：和 tools/dev/stack.mjs 在全新集群上做的一样 */
 const BOOTSTRAP_SQL = `
@@ -65,11 +67,46 @@ const AS_APP_LOGIN = 'SET LOCAL SESSION AUTHORIZATION app_login'
 
 function fingerprint(files: MigrationFile[]): string {
   const h = createHash('sha256').update(`pglite ${PGLITE_VERSION} fixture ${FIXTURE_VERSION}\0`)
-  for (const f of files) h.update(f.name).update('\0').update(f.sha256).update('\0')
+  // 按 SQL 原文算：调用方传入的文件就算改过内容、沿用旧的 sha256，也不会拿到别人的快照
+  for (const f of files) h.update(f.name).update('\0').update(f.sql).update('\0')
   return h.digest('hex').slice(0, 24)
 }
 
 const newPgliteInstance = (loadDataDir?: Blob): PGlite => new PGlite({ extensions: { vector }, ...pgliteTypeOptions, ...(loadDataDir ? { loadDataDir } : {}) })
+
+/** 只做过 BOOTSTRAP_SQL 的空库。初始化数据目录约占从零建库的三分之一，所以存一份空库快照；里面没有任何迁移，迁移照样逐个执行 */
+async function emptyPglite(): Promise<PGlite> {
+  const key = createHash('sha256').update(`pglite ${PGLITE_VERSION} fixture ${FIXTURE_VERSION}\0${BOOTSTRAP_SQL}`).digest('hex').slice(0, 24)
+  const snap = join(CACHE_DIR, `empty-${key}.tar`)
+  if (existsSync(snap)) {
+    try {
+      const pg = newPgliteInstance(new Blob([readFileSync(snap)]))
+      await pg.waitReady
+      return pg
+    } catch {
+      // 快照坏了就当它不存在
+    }
+  }
+  const pg = newPgliteInstance()
+  await pg.waitReady
+  await pg.exec(BOOTSTRAP_SQL)
+  await saveSnapshot(pg, snap)
+  return pg
+}
+
+/** 先写临时文件再改名：几个测试进程同时写也不会读到半份。缓存只是加速，写不了不影响测试 */
+async function saveSnapshot(pg: PGlite, snap: string): Promise<boolean> {
+  try {
+    mkdirSync(CACHE_DIR, { recursive: true })
+    const dump = await pg.dumpDataDir('none')
+    const tmp = `${snap}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+    writeFileSync(tmp, Buffer.from(await dump.arrayBuffer()))
+    renameSync(tmp, snap)
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** 一个迁移好的 PGlite，会话身份是库所有者 */
 async function migratedPglite(files: MigrationFile[], useCache: boolean): Promise<PGlite> {
@@ -84,21 +121,14 @@ async function migratedPglite(files: MigrationFile[], useCache: boolean): Promis
       // 快照坏了就当它不存在，重新迁移
     }
   }
-  const pg = newPgliteInstance()
-  await pg.waitReady
-  await pg.exec(BOOTSTRAP_SQL)
+  const pg = await emptyPglite()
   await pg.exec(AS_OWNER)
   await migrateUp(pgliteDriver(pg), { files, allowMissing: true })
-  if (useCache) {
+  if (useCache && (await saveSnapshot(pg, snap))) {
     try {
-      mkdirSync(CACHE_DIR, { recursive: true })
-      const dump = await pg.dumpDataDir('none')
-      const tmp = `${snap}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
-      writeFileSync(tmp, Buffer.from(await dump.arrayBuffer()))
-      renameSync(tmp, snap)
       pruneCache(snap)
     } catch {
-      // 缓存只是加速，写不了不影响测试
+      // 清不掉旧快照不影响测试
     }
   }
   return pg
@@ -117,9 +147,7 @@ function pruneCache(keep: string): void {
   const entries = readdirSync(CACHE_DIR)
     .filter((n) => n.startsWith('migrated-'))
     .map((n) => join(CACHE_DIR, n))
-  const others = entries
-    .filter((p) => p.endsWith('.tar') && p !== keep)
-    .sort((a, b) => mtime(b) - mtime(a))
+  const others = entries.filter((p) => p.endsWith('.tar') && p !== keep).sort((a, b) => mtime(b) - mtime(a))
   for (const p of others.slice(KEEP - 1)) rmSync(p, { force: true })
   // 一小时以前留下的临时文件是写到一半被打断的
   for (const p of entries.filter((e) => e.endsWith('.tmp'))) if (Date.now() - mtime(p) > 3_600_000) rmSync(p, { force: true })
@@ -240,6 +268,7 @@ function settleAfterError(driver: Driver, bridge: Bridge): Driver {
 
 export interface CreateTestDbOptions {
   files?: MigrationFile[]
+  /** PGlite 迁移快照，默认开；要让迁移真的再跑一遍时传 false（仍从空库快照起步） */
   cache?: boolean
   engine?: TestEngine
 }
@@ -249,7 +278,7 @@ export async function createTestDb(opts: CreateTestDbOptions = {}): Promise<Test
   const engine = opts.engine ?? testEngine()
   if (engine === 'real') return createRealTestDb(files)
 
-  const pglite = await migratedPglite(files, opts.cache ?? !opts.files)
+  const pglite = await migratedPglite(files, opts.cache ?? true)
   // 所有者和应用入口共用同一个会话，必须排同一条队
   const queue = createSerialQueue()
   const admin = pgliteDriver(pglite, { queue })
@@ -322,9 +351,12 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 async function settleWithin(p: Promise<unknown>, ms: number): Promise<void> {
   let timer: NodeJS.Timeout | undefined
   try {
-    await Promise.race([p.then(noop, noop), new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, ms)
-    })])
+    await Promise.race([
+      p.then(noop, noop),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms)
+      }),
+    ])
   } finally {
     clearTimeout(timer)
   }
@@ -383,7 +415,9 @@ async function dropDatabase(c: Sql, db: string): Promise<void> {
   const left = await drainSessions(c, db)
   if (left.length > 0) {
     await c.query(`DROP DATABASE IF EXISTS ${ident(db)} WITH (FORCE)`).catch(() => {})
-    throw new Error(`测试库 ${db} 上还有 ${left.length} 个会话，等了 ${SESSION_DRAIN_MS / 1000} 秒也没退出：${describeSessions(left)}。多半是有连接借出后没有归还`)
+    throw new Error(
+      `测试库 ${db} 上还有 ${left.length} 个会话，等了 ${SESSION_DRAIN_MS / 1000} 秒也没退出：${describeSessions(left)}。多半是有连接借出后没有归还`,
+    )
   }
   await c.query(`DROP DATABASE IF EXISTS ${ident(db)}`)
 }
@@ -410,11 +444,15 @@ async function buildRealTemplate(c: pg.PoolClient, ownerUrl: string, files: Migr
 
 /** 删掉本工具留下的旧模板（迁移文件变了）和建到一半的残骸；只认本工具的前缀。调用方持排他锁，删不掉的（有人连着）跳过 */
 async function dropStaleTemplates(c: pg.PoolClient, keep: string): Promise<void> {
-  const r = await c.query<{ datname: string }>('SELECT datname::text AS datname FROM pg_catalog.pg_database WHERE starts_with(datname, $1) AND datname <> $2', [REAL_TEMPLATE_PREFIX, keep])
+  const r = await c.query<{ datname: string }>('SELECT datname::text AS datname FROM pg_catalog.pg_database WHERE starts_with(datname, $1) AND datname <> $2', [
+    REAL_TEMPLATE_PREFIX,
+    keep,
+  ])
   for (const { datname } of r.rows) await c.query(`DROP DATABASE IF EXISTS ${ident(datname)}`).catch(() => {})
 }
 
-const databaseExists = async (c: pg.PoolClient, db: string): Promise<boolean> => ((await c.query('SELECT 1 FROM pg_catalog.pg_database WHERE datname = $1', [db])).rowCount ?? 0) > 0
+const databaseExists = async (c: pg.PoolClient, db: string): Promise<boolean> =>
+  ((await c.query('SELECT 1 FROM pg_catalog.pg_database WHERE datname = $1', [db])).rowCount ?? 0) > 0
 
 /** 从这组迁移对应的模板克隆出测试库 name；模板不存在就先建（建的同时删掉旧模板） */
 async function cloneRealTestDb(maintenance: pg.Pool, ownerUrl: string, files: MigrationFile[], name: string): Promise<void> {
@@ -464,7 +502,9 @@ async function createRealTestDb(files: MigrationFile[]): Promise<TestDb> {
   const ownerUrl = process.env.TEST_DATABASE_URL
   const appUrl = process.env.TEST_APP_DATABASE_URL
   if (!ownerUrl || !appUrl) {
-    throw new Error('TEST_DB=real 时必须设置 TEST_DATABASE_URL（库所有者 app_owner）和 TEST_APP_DATABASE_URL（应用登录角色 app_login）；用 node tools/dev/with-db-env.mjs --real -- <命令>')
+    throw new Error(
+      'TEST_DB=real 时必须设置 TEST_DATABASE_URL（库所有者 app_owner）和 TEST_APP_DATABASE_URL（应用登录角色 app_login）；用 node tools/dev/with-db-env.mjs --real -- <命令>',
+    )
   }
   const name = `test_${Date.now().toString(36)}_${randomBytes(4).toString('hex')}`
   const maintenance = createPgPool({ connectionString: ownerUrl, max: 1 })

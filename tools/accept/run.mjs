@@ -221,7 +221,9 @@ for (const s of selected) {
   else status = 'failed'
   const extra = s.outcome ? s.outcome(r) : {}
   if (extra.advisory) advisory.push(extra.advisory)
-  results.push({ name: s.name, kind: s.kind, required: s.required, status, exit: r.status, ms, tail: extra.tail ?? (status === 'passed' ? tail(output, 6) : tail(output)) })
+  // node --test 的失败用例名常在最后 40 行之前，单独列在前面，日志里才看得出是哪一个没过
+  const notOk = status === 'passed' ? [] : output.split('\n').filter((l) => /^\s*not ok /.test(l)).slice(0, 20)
+  results.push({ name: s.name, kind: s.kind, required: s.required, status, exit: r.status, ms, tail: extra.tail ?? (status === 'passed' ? tail(output, 6) : [...notOk, tail(output)].join('\n')) })
   const mark = status === 'passed' ? '✓' : status === 'unverified' ? '?' : '✗'
   log(`  ${mark} ${s.name}  ${status}  ${(ms / 1000).toFixed(1)}s`)
 }
