@@ -1,6 +1,6 @@
 // Verification-code email for sign-in and signup. Resend is the only sender implemented; without its key nothing can be sent.
 
-function resendConfig(): { readonly apiKey: string; readonly from: string } | null {
+export function resendConfig(): { readonly apiKey: string; readonly from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim()
   if (!apiKey) return null
   return { apiKey, from: process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com' }

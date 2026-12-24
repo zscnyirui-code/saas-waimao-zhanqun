@@ -7,6 +7,7 @@ import { AppError, canTransition, inquiryMachine, type Role } from '@platform/co
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
+import { resendConfig } from '@/server/verification-mail'
 
 export type CanonicalInquiryStatus = (typeof inquiryMachine.states)[number]
 
@@ -508,7 +509,12 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       [inquiryId],
     )
 
-    const outboundMessages = outRes.rows.map((o) => {
+    // With mail configured a row still QUEUED after 2 minutes was never sent: show it as failed so it can be resent.
+    const stuck = (status: string, createdAt: Date | string) =>
+      status === 'QUEUED' && resendConfig() !== null && Date.now() - new Date(createdAt).getTime() > 120_000
+
+    const outboundMessages = outRes.rows.map((row) => {
+      const o = stuck(row.status, row.created_at) ? { ...row, status: 'FAILED', failure_reason: 'not_sent' } : row
       const env: 'SANDBOX_QUEUE' | 'LIVE_PROVIDER' = o.provider ? 'LIVE_PROVIDER' : 'SANDBOX_QUEUE'
       return {
         id: o.id,
@@ -559,25 +565,27 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
         deliveredAtIso: o.status === 'DELIVERED' ? o.sentAtIso : null,
         failedAtIso: o.status === 'FAILED' || o.status === 'BOUNCED' || o.status === 'SUPPRESSED' ? o.createdAtIso : null,
       })),
-      ...notifRes.rows.map((d) => ({
-        id: d.id,
-        source: 'MEMBER_NOTIFICATION' as const,
-        idempotencyKey: null,
-        channel: d.channel,
-        kind: d.event_type ?? d.template_key,
-        status: d.status,
-        recipient: null,
-        subject: null,
-        attempts: d.attempts,
-        fallbackOfId: d.fallback_of_id,
-        skipReason: d.skip_reason,
-        failureReason: null,
-        deliveryEnvironment: 'SANDBOX_QUEUE' as const,
-        createdAtIso: new Date(d.created_at).toISOString(),
-        sentAtIso: toIsoOrNull(d.sent_at),
-        deliveredAtIso: toIsoOrNull(d.delivered_at),
-        failedAtIso: toIsoOrNull(d.failed_at),
-      })),
+      ...notifRes.rows
+        .map((row) => (row.channel === 'EMAIL' && stuck(row.status, row.created_at) ? { ...row, status: 'FAILED' } : row))
+        .map((d) => ({
+          id: d.id,
+          source: 'MEMBER_NOTIFICATION' as const,
+          idempotencyKey: null,
+          channel: d.channel,
+          kind: d.event_type ?? d.template_key,
+          status: d.status,
+          recipient: null,
+          subject: null,
+          attempts: d.attempts,
+          fallbackOfId: d.fallback_of_id,
+          skipReason: d.skip_reason,
+          failureReason: null,
+          deliveryEnvironment: 'SANDBOX_QUEUE' as const,
+          createdAtIso: new Date(d.created_at).toISOString(),
+          sentAtIso: toIsoOrNull(d.sent_at),
+          deliveredAtIso: toIsoOrNull(d.delivered_at),
+          failedAtIso: toIsoOrNull(d.failed_at),
+        })),
     ].sort((a, b) => {
       const cmp = b.createdAtIso.localeCompare(a.createdAtIso)
       return cmp !== 0 ? cmp : b.id.localeCompare(a.id)
