@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DataRow } from '@/components/ui/data-row'
 import { DatePicker } from '@/components/ui/date-picker'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
@@ -54,6 +55,10 @@ export interface MerchantQuoteSummaryView {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  /** 只有列表读取才带：关联询盘或联系人的买家 */
+  readonly customerName?: string | null
+  /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
+  readonly displayStatus?: string
 }
 
 export interface MerchantPaymentRequestSummaryView {
@@ -167,6 +172,22 @@ const LIVE_QUOTES_COPY = {
   'zh-CN': {
     // 避开 刷新/重新加载/重试 等锁测敏感字面量
     syncQuotes: '同步报价账本',
+    searchLabel: '搜索编号、客户或金额',
+    statusFilterLabel: '状态',
+    statusAll: '全部状态',
+    statusNames: { draft: '草稿', sent: '已发送', viewed: '已查看', accepted: '已接受', expired: '已过期', superseded: '已被新版替代', withdrawn: '已撤回' },
+    noCustomer: '未关联客户',
+    noMatchTitle: '没有符合条件的报价单',
+    noMatchBody: '换一个关键词、状态或日期再试。',
+    clearFilters: '清除筛选',
+    duplicate: '复制',
+    withdraw: '撤回',
+    deleteDraft: '删除草稿',
+    withdrawTitle: '撤回这份报价单？',
+    withdrawBody: '买家链接立即失效，单据与编号保留。',
+    deleteTitle: '删除这份草稿？',
+    deleteBody: '草稿和它的明细行会被永久删除。',
+    actionFailed: '操作没有完成：单据状态可能已经变化，或当前账号没有权限。请同步后再试。',
     loadCompanyTerms: '读取企业贸易条款',
     loadingCompanyTerms: '正在读取企业条款…',
     archiveLoadedNotice: '已从企业贸易条款档案填入默认值，可按本单调整。',
@@ -254,6 +275,30 @@ const LIVE_QUOTES_COPY = {
   },
   en: {
     syncQuotes: 'Sync quote ledger',
+    searchLabel: 'Search number, customer or amount',
+    statusFilterLabel: 'Status',
+    statusAll: 'All statuses',
+    statusNames: {
+      draft: 'Draft',
+      sent: 'Sent',
+      viewed: 'Viewed',
+      accepted: 'Accepted',
+      expired: 'Expired',
+      superseded: 'Superseded',
+      withdrawn: 'Withdrawn',
+    },
+    noCustomer: 'No customer linked',
+    noMatchTitle: 'No matching quotes',
+    noMatchBody: 'Try another keyword, status or date.',
+    clearFilters: 'Clear filters',
+    duplicate: 'Duplicate',
+    withdraw: 'Withdraw',
+    deleteDraft: 'Delete draft',
+    withdrawTitle: 'Withdraw this quote?',
+    withdrawBody: 'The buyer link stops working immediately. The document and its number are kept.',
+    deleteTitle: 'Delete this draft?',
+    deleteBody: 'The draft and its lines are permanently deleted.',
+    actionFailed: 'That did not complete: the quote may have changed, or you lack permission. Sync and try again.',
     loadCompanyTerms: 'Load company trade terms',
     loadingCompanyTerms: 'Loading company terms…',
     archiveLoadedNotice: 'Loaded defaults from your company trade terms archive. Adjust for this quote as needed.',
@@ -376,6 +421,10 @@ export function SalesQuotesDesktop({
   const [draftIncotermPlace, setDraftIncotermPlace] = useState<string>('')
   const [draftPaymentTerms, setDraftPaymentTerms] = useState<string>('')
   const [draftLeadTime, setDraftLeadTime] = useState<string>('')
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
   const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   const [editorOpen, setEditorOpen] = useState(false)
   const [providerOpen, setProviderOpen] = useState(false)
@@ -482,11 +531,11 @@ export function SalesQuotesDesktop({
         id: q.id,
         tab,
         code: q.number ?? `DRAFT-${q.id.slice(0, 6)}`,
-        buyer: q.incoterm ? `${q.incoterm}${q.incotermPlace ? ` ${q.incotermPlace}` : ''}` : 'Export Buyer',
+        buyer: q.customerName ?? lt.noCustomer,
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),
         validUntil: q.validUntilIso ? q.validUntilIso.slice(0, 10) : '—',
-        status: mapQuoteStatus(q.status),
+        status: (q.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(q.status),
         paymentStatus: paymentLabel,
       }
     })
@@ -502,15 +551,24 @@ export function SalesQuotesDesktop({
       paymentStatus: `${pr.status} (${pr.settlementEnvironment})`,
     }))
     return [...quoteRows, ...paymentRows]
-  }, [snapshot, items])
+  }, [snapshot, items, lt])
 
   const filtered = useMemo(() => {
     return mergedRows.filter((row) => {
       if (row.tab !== activeTab) return false
       if (validFilterDate && row.validUntil < validFilterDate) return false
-      return true
+      if (statusFilter && row.status !== statusFilter) return false
+      const needle = search.trim().toLowerCase()
+      return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
     })
-  }, [mergedRows, activeTab, validFilterDate])
+  }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
+  const hiddenByFilters = filtered.length === 0 && mergedRows.some((row) => row.tab === activeTab)
+
+  function clearFilters() {
+    setSearch('')
+    setStatusFilter('')
+    setValidFilterDate('')
+  }
 
   const sortedRows = useMemo(() => sortQuoteRows(filtered, sort), [filtered, sort])
 
@@ -605,6 +663,29 @@ export function SalesQuotesDesktop({
       if (!res.ok) return
       const data = (await res.json()) as MerchantQuotesSnapshotView
       setSnapshot(data)
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  async function runListAction(quoteId: string, action: 'duplicate' | 'withdraw') {
+    if (liveBusy) return
+    setLiveBusy(true)
+    setListError(null)
+    try {
+      const res = await fetch(`/api/merchant/quotes/${quoteId}/${action}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (!res.ok) setListError(lt.actionFailed)
+      const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
+      if (res.ok && action === 'duplicate') clearFilters()
+    } catch {
+      setListError(lt.actionFailed)
     } finally {
       setLiveBusy(false)
     }
@@ -854,6 +935,62 @@ export function SalesQuotesDesktop({
     }
   }
 
+  function renderRowActions(row: DesktopQuoteRow) {
+    const quote = snapshot?.quotes.find((q) => q.id === row.id)
+    // 已存草稿只走完整编辑器：抽屉只带一行空白明细，保存会覆盖原有行
+    const view =
+      quote?.status === 'DRAFT' ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11"
+          onClick={() => {
+            hydrateDraftFormFromQuote(quote ?? null, row)
+            setEditorOpen(true)
+          }}
+        >
+          {copy.common.view}
+        </Button>
+      )
+    if (!quote) return view
+    const canWithdraw = row.status === 'draft' || quote.status === 'SENT' || quote.status === 'VIEWED'
+    return (
+      <>
+        {view}
+        <Button asChild variant="ghost" size="sm" className="min-h-11">
+          <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
+        </Button>
+        {liveEnabled ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            data-quote-row-action="duplicate"
+            disabled={liveBusy}
+            onClick={() => void runListAction(row.id, 'duplicate')}
+          >
+            {lt.duplicate}
+          </Button>
+        ) : null}
+        {liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 text-danger"
+            data-quote-row-action="withdraw"
+            disabled={liveBusy}
+            onClick={() => setPendingWithdraw(quote)}
+          >
+            {quote.status === 'DRAFT' ? lt.deleteDraft : lt.withdraw}
+          </Button>
+        ) : null}
+      </>
+    )
+  }
+
   const sortAnnouncement =
     sort.direction === 'none'
       ? ''
@@ -1006,7 +1143,7 @@ export function SalesQuotesDesktop({
               className="max-w-full overflow-x-auto"
             >
               {TAB_KEYS.map((key) => (
-                <SegmentedControlItem key={key} value={key} className="whitespace-nowrap">
+                <SegmentedControlItem key={key} value={key} className="shrink-0 whitespace-nowrap">
                   {t.tabs[key]}
                 </SegmentedControlItem>
               ))}
@@ -1023,6 +1160,43 @@ export function SalesQuotesDesktop({
               />
             </div>
           </div>
+
+          {liveEnabled ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-w-0 flex-1 basis-60 flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.searchLabel}</span>
+                <input
+                  type="search"
+                  data-quote-filter="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-base text-ink sm:text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.statusFilterLabel}</span>
+                <select
+                  data-quote-filter="status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="">{lt.statusAll}</option>
+                  {Object.entries(lt.statusNames).map(([key, name]) => (
+                    <option key={key} value={key}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
+
+          {listError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {listError}
+            </p>
+          ) : null}
 
           <div role={sortAnnouncement ? 'status' : undefined} aria-live="polite" aria-atomic="true" className="sr-only">
             {sortAnnouncement}
@@ -1079,8 +1253,13 @@ export function SalesQuotesDesktop({
                       <tr>
                         <td colSpan={7} className="px-6 py-14 text-center">
                           <div className="mx-auto flex max-w-md flex-col items-center gap-2">
-                            <h2 className="type-h3 text-ink">{t.emptyTitle}</h2>
-                            <p className="type-body text-ink-muted">{t.emptyBody}</p>
+                            <h2 className="type-h3 text-ink">{hiddenByFilters ? lt.noMatchTitle : t.emptyTitle}</h2>
+                            <p className="type-body text-ink-muted">{hiddenByFilters ? lt.noMatchBody : t.emptyBody}</p>
+                            {hiddenByFilters ? (
+                              <Button type="button" variant="outline" className="min-h-11" onClick={clearFilters}>
+                                {lt.clearFilters}
+                              </Button>
+                            ) : null}
                             <Button
                               type="button"
                               variant="default"
@@ -1107,29 +1286,11 @@ export function SalesQuotesDesktop({
                           <td className="type-body px-3 py-3 tabular-nums text-ink-muted">{row.validUntil}</td>
                           <td className="px-3 py-3">
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
-                              {row.status}
+                              {lt.statusNames[row.status]}
                             </span>
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">{row.paymentStatus || copy.common.dash}</td>
-                          <td className="px-3 py-3 text-right">
-                            {snapshot?.quotes.some((q) => q.id === row.id) ? (
-                              <Button asChild variant="ghost" size="sm">
-                                <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
-                              </Button>
-                            ) : null}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                const found = snapshot?.quotes.find((q) => q.id === row.id) ?? null
-                                hydrateDraftFormFromQuote(found, row)
-                                setEditorOpen(true)
-                              }}
-                            >
-                              {copy.common.view}
-                            </Button>
-                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right">{renderRowActions(row)}</td>
                         </tr>
                       ))
                     )}
@@ -1139,6 +1300,21 @@ export function SalesQuotesDesktop({
             </section>
           )}
         </>
+      ) : null}
+
+      {pendingWithdraw ? (
+        <ConfirmDialog
+          open
+          locale={locale}
+          tone="danger"
+          title={pendingWithdraw.status === 'DRAFT' ? lt.deleteTitle : lt.withdrawTitle}
+          description={pendingWithdraw.status === 'DRAFT' ? lt.deleteBody : lt.withdrawBody}
+          confirmLabel={pendingWithdraw.status === 'DRAFT' ? lt.deleteDraft : lt.withdraw}
+          onOpenChange={(open) => {
+            if (!open) setPendingWithdraw(null)
+          }}
+          onConfirm={() => runListAction(pendingWithdraw.id, 'withdraw')}
+        />
       ) : null}
 
       {/* D23 报价单编辑抽屉（11:1849） */}

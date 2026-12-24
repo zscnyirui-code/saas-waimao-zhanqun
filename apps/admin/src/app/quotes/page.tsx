@@ -5,7 +5,7 @@ import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/component
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
-import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
+import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
 import { DisputeEvidence } from './dispute-evidence'
 import en from './messages/en.json'
@@ -23,7 +23,7 @@ export default async function QuotesPage() {
   let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPayments(await getDb(), session)
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session)
     } catch {
       initialSnapshot = null
     }
