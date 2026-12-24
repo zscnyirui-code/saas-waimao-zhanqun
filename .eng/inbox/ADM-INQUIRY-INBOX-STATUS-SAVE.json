@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-INBOX-STATUS-SAVE",
+      "title": "Inbox status changes are saved and lead to the secure export",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "On /inquiries spam, quoted and won hold after a reload; Export CSV opens the secure export with inquiries preselected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-INBOX-STATUS-SAVE",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-INBOX-STATUS-SAVE",
+      "title": "Inbox status changes are saved and lead to the secure export",
+      "summary": "Inbox status changes persist and export is linked"
+    }
+  ]
+}

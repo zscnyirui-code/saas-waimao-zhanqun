@@ -51,6 +51,8 @@
     "title": "Weekly Report Recipients",
     "scope": "Manage additional active team members who receive weekly performance reports alongside the store owner.",
     "deliveryNotice": "The store owner receives weekly reports by default. Recipient list changes are saved persistently, and external email delivery activates automatically once the mail channel is enabled.",
+    "memberLabel": "Team member",
+    "memberPlaceholder": "Choose a team member",
     "fieldLabel": "Team member user ID (UUID)",
     "fieldHint": "Enter the 36-character standard UUID of an active member in this workspace (8-4-4-4-12 hexadecimal format).",
     "fieldPlaceholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",

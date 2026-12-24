@@ -31,8 +31,8 @@
     "assignDesc": "Reassign this inquiry to another team member",
     "copyLink": "Copy inquiry link",
     "copyLinkDesc": "Copy direct URL to share internally",
-    "export": "Export inquiry record",
-    "exportDesc": "Export inquiry details and communication summary",
+    "export": "Export inquiries",
+    "exportDesc": "Open data export (all inquiries); a two-step code is required",
     "markSpam": "Mark as spam",
     "markSpamDesc": "Classify as spam and remove from the active queue"
   }

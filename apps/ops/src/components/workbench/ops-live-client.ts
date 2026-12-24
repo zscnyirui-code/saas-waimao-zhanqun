@@ -1,3 +1,4 @@
+import type { OpsSectionFigures } from '@/server/ops-section-figures'
 // 运营台前后端共享的真库快照数据结构与同源 JSON 变更请求客户端（不加 'use client' 以严格满足 RSC 边界契约）。
 
 import type { StaffRole } from '@platform/core'
@@ -81,6 +82,7 @@ export interface OpsLiveSectionData {
   readonly auditLogs?: readonly OpsAuditLogRecord[]
   readonly staffDirectory?: readonly OpsStaffDirectoryEntry[]
   readonly overviewMetrics?: OpsOverviewLiveMetrics
+  readonly figures?: OpsSectionFigures
 }
 
 export interface OpsLiveTenantDetailData {

@@ -1,0 +1,58 @@
+// G1: 从已落库的记录现算经营数字。浏览量取 analytics_event 的 PAGE_VIEW（不用 cookie 或访客标识），含今天。
+
+import { getDb } from '@/server/db'
+import type { AdminSession } from '@/server/session'
+
+export type OverviewRange = '7d' | '30d' | '90d'
+
+export interface OverviewFigures {
+  readonly visits: number
+  readonly inquiries: number
+  readonly quotes: number
+  readonly deals: number
+  readonly wonDeals: number
+}
+
+export async function readOverviewFigures(session: AdminSession): Promise<Record<OverviewRange, OverviewFigures>> {
+  const db = await getDb()
+  const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<OverviewFigures & { days: number }>(
+      `SELECT p.days,
+              (SELECT count(*)::int FROM analytics_event e
+                WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.occurred_at >= p.since) AS visits,
+              (SELECT count(*)::int FROM inquiry i
+                WHERE i.tenant_id = $1::uuid AND i.created_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM') AS inquiries,
+              (SELECT count(*)::int FROM quote q WHERE q.tenant_id = $1::uuid AND q.created_at >= p.since) AS quotes,
+              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.created_at >= p.since) AS deals,
+              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND d.closed_at >= p.since) AS "wonDeals"
+         FROM (SELECT days, now() - make_interval(days => days) AS since FROM unnest(ARRAY[7, 30, 90]) AS days) p`,
+      [session.tenantId],
+    ),
+  )
+  const of = (days: number): OverviewFigures => {
+    const row = rows.find((r) => r.days === days)
+    if (!row) throw new Error('missing period')
+    return row
+  }
+  return { '7d': of(7), '30d': of(30), '90d': of(90) }
+}
+
+// 最近 30 个 UTC 日（含今天）每天记录到的浏览量；没有记录的日期不补零。非店主返回 null，由接口给出无权限。
+export async function readDailyPageviews(session: AdminSession): Promise<{ day: string; pageviews: string }[] | null> {
+  const db = await getDb()
+  const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ day: string | null; pageviews: string | null }>(
+      `SELECT c.day, c.pageviews
+         FROM (SELECT WHERE app_member_role($1::uuid, $2::uuid) = 'OWNER') owner
+         LEFT JOIN (SELECT to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::text AS pageviews
+                      FROM analytics_event
+                     WHERE tenant_id = $1::uuid AND event_type = 'PAGE_VIEW'
+                       AND occurred_at >= ((app_utc_date(statement_timestamp()) - 29)::timestamp AT TIME ZONE 'UTC')
+                     GROUP BY 1) c ON true
+        ORDER BY c.day DESC`,
+      [session.tenantId, session.userId],
+    ),
+  )
+  if (!rows.length) return null
+  return rows.filter((row): row is { day: string; pageviews: string } => row.day !== null)
+}

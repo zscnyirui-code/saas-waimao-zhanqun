@@ -1,31 +1,34 @@
 {
   "title": "内容工作台",
   "subtitle": "集中进入产品目录、品牌与站点主题档案、素材库与页面编辑器，所有待办计数均按真实接口诚实呈现。",
-  "summaryNotice": "内容汇总统计接口尚未接入；各模块待办计数当前显示“— · 未读取”，不会以默认零值替代真实待处理数量。",
+  "summaryNotice": "读不到的数量（无权限或数据暂不可用）显示“—”，不显示为 0。",
   "notConnectedBadge": "未读取",
-  "pendingCountLabel": "待处理项",
   "cards": {
     "products": {
       "title": "产品目录",
       "description": "维护产品型号、技术参数、包装字段与多语种商品文案，支持进入完整产品管理工作台。",
-      "action": "进入产品目录"
+      "action": "进入产品目录",
+      "countLabel": "草稿产品"
     },
     "brand": {
       "title": "品牌与站点主题档案",
       "description": "核对企业品牌色板、字体方案与公开站点视觉基线，并联动已确认的企业事实资料。",
       "action": "进入品牌与主题",
-      "secondaryAction": "查看企业事实"
+      "secondaryAction": "查看企业事实",
+      "countLabel": "待确认事实"
     },
     "assets": {
       "title": "素材库",
       "description": "统一归档工厂实拍图、产品高清图、认证 PDF 与多语种替代文本（Alt）。",
-      "action": "进入素材库"
+      "action": "进入素材库",
+      "countLabel": "缺少替代文本的图片"
     },
     "editor": {
       "title": "页面草稿与可视化编辑器",
       "description": "在可视化画布中编排首页、产品页与落地页区块草稿，核对无误后再进入发布质检。",
       "action": "打开编辑器",
-      "secondaryAction": "查看页面清单"
+      "secondaryAction": "查看页面清单",
+      "countLabel": "页面数"
     }
   },
   "loadingLabel": "正在加载内容工作台",
