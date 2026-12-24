@@ -50,6 +50,16 @@ export function flattenNavCommands(items: readonly NavItem[], locale: string): C
   return entries
 }
 
+/** Not in the sidebar, but every member of more than one workspace needs a way in. */
+function switchWorkspaceCommand(locale: string): CommandRouteEntry {
+  return {
+    key: 'switchWorkspace',
+    href: '/settings/switch-org',
+    label: (locale === 'en' ? enCopy : zhCopy).cmdSwitchWorkspace,
+    keywords: [zhCopy.cmdSwitchWorkspace, enCopy.cmdSwitchWorkspace],
+  }
+}
+
 /** 按空格分词进行大小写不敏感匹配，支持中文名称、英文名称与路由路径检索。 */
 export function filterNavCommands(entries: readonly CommandRouteEntry[], query: string): CommandRouteEntry[] {
   const trimmed = query.trim().toLowerCase()
@@ -100,7 +110,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const allEntries = useMemo(() => flattenNavCommands(items, locale), [items, locale])
+  const allEntries = useMemo(() => [...flattenNavCommands(items, locale), switchWorkspaceCommand(locale)], [items, locale])
   const filteredEntries = useMemo(() => filterNavCommands(allEntries, query), [allEntries, query])
 
   const clampedIndex = filteredEntries.length === 0 ? -1 : Math.min(activeIndex, filteredEntries.length - 1)
