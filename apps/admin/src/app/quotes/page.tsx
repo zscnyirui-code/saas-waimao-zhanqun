@@ -4,7 +4,7 @@ import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
+import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
 import { DisputeEvidence } from './dispute-evidence'
 import en from './messages/en.json'
@@ -21,7 +21,7 @@ export default async function QuotesPage() {
   let initialSnapshot: MerchantQuotesSnapshotView | null = null
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPayments(await getDb(), session)
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session)
     } catch {
       initialSnapshot = null
     }
