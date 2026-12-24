@@ -5,9 +5,12 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readMemberRole } from '@/server/merchant-search'
 import { requireSession } from '@/server/session'
-import { buildSearchWorkspaceSummary } from './command-palette-model'
+import { buildSearchWorkspaceSummary, parseMerchantRole } from './command-palette-model'
 import { CommandPaletteWorkbench } from './command-palette-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -26,10 +29,11 @@ export default async function SearchCommandPalettePage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
 
+  const role = !unprovisionedDemo && hasConfiguredDatabaseUrl() ? parseMerchantRole(await readMemberRole(await getDb(), session)) : 'OWNER'
   const workspaceSummary = buildSearchWorkspaceSummary({
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
-    role: 'OWNER',
+    role,
     locale,
   })
 

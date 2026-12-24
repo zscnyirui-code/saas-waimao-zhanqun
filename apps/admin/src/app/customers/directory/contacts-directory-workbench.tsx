@@ -53,6 +53,8 @@ export interface ContactsDirectoryWorkbenchProps {
   readonly activeTenantId: string
   readonly actorRole?: DirectoryActorRole
   readonly initialImportJobId?: string | null
+  /** Company or contact name to filter by on arrival */
+  readonly initialCompany?: string
   readonly pageSize?: number
   readonly failurePageSize?: number
   readonly onCsvDownload?: (csvText: string, filename: string) => void
@@ -63,6 +65,7 @@ export function ContactsDirectoryWorkbench({
   activeTenantId,
   actorRole: propActorRole,
   initialImportJobId = null,
+  initialCompany = '',
   pageSize = 20,
   failurePageSize = 10,
   onCsvDownload,
@@ -77,8 +80,8 @@ export function ContactsDirectoryWorkbench({
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
-  const [draftFilters, setDraftFilters] = useState<FilterState>(EMPTY_FILTERS)
-  const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS)
+  const [draftFilters, setDraftFilters] = useState<FilterState>({ ...EMPTY_FILTERS, company: initialCompany })
+  const [appliedFilters, setAppliedFilters] = useState<FilterState>({ ...EMPTY_FILTERS, company: initialCompany })
   const [reloadNonce, setReloadNonce] = useState(0)
 
   const [serverRole, setServerRole] = useState<DirectoryActorRole | null>(null)

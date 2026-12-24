@@ -768,7 +768,7 @@ export function ProductsCatalogWorkbench({
                   </tr>
                 ) : (
                   visibleProducts.map((row) => (
-                    <tr key={row.id} className="hover:bg-surface-hover">
+                    <tr key={row.id} id={`product-${row.id.replaceAll('-', '')}`} className="scroll-mt-24 target:bg-brand-soft hover:bg-surface-hover">
                       <td className="px-3 py-3 text-sm font-medium text-ink">{row.nameZh}</td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.sku ?? row.modelNo ?? '—'}</td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.categoryNameZh ?? '—'}</td>

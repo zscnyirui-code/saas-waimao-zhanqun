@@ -96,7 +96,10 @@ export function CommandPaletteWorkbench({
     if (remoteStatus === 'loading' || remoteStatus === 'error') {
       return []
     }
-    if (remoteStatus === 'ready' || remoteStatus === 'fallback_local') {
+    if (remoteStatus === 'ready') {
+      return [...filterCommandCatalog(roleScopedCatalog, trimmedQuery), ...filterCommandsByRole(remoteItems, role)]
+    }
+    if (remoteStatus === 'fallback_local') {
       return filterCommandsByRole(remoteItems, role)
     }
     return filterCommandCatalog(roleScopedCatalog, trimmedQuery)
