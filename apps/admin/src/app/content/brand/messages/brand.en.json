@@ -51,7 +51,7 @@
       "factoryAddress": "Factory & office address",
       "brandIdentity": "Brand logo & primary color"
     },
-    "previewOnly": "Preview only: this choice is not saved yet."
+    "previewOnly": "Your choice is saved. The published site does not show this item yet."
   },
   "contrast": {
     "heading": "Brand Color Accessibility Contrast Check",

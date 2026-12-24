@@ -366,6 +366,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       instruction: instruction.instruction,
       locale,
       uiLocale: await uiLocaleOf(),
+      bill: true,
     })
     if (!proposed.ok) return proposed
 

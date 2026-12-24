@@ -473,7 +473,8 @@ export async function listSiteRedirects(db: Db, session: AdminSession, siteIdOrC
   })
 }
 
-export async function createSiteRedirect(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, rule: NormalizedRedirectInput) {
+/** Adds one or many rules in one transaction: either all of a pasted batch is saved, or none. */
+export async function createSiteRedirects(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, rules: readonly NormalizedRedirectInput[]) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await resolveMemberAccess(tx, session, 'write')
     const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
@@ -483,24 +484,33 @@ export async function createSiteRedirect(db: Db, session: AdminSession, siteIdOr
       [session.tenantId, site.id],
     )
 
-    const candidateGraph = [...existing.map((r) => ({ from: r.from_path, to: r.to_path })), { from: rule.from, to: rule.to }]
+    const candidateGraph = [...existing.map((r) => ({ from: r.from_path, to: r.to_path })), ...rules.map((r) => ({ from: r.from, to: r.to }))]
     const cycleCheck = detectRedirectCycleOrDuplicate(candidateGraph)
     if (!cycleCheck.ok) {
       throw new AppError('invalid_input', cycleCheck.errorCode)
     }
 
-    const { rows: inserted } = await tx.query<RedirectRow>(
-      `INSERT INTO redirect(tenant_id, site_id, from_path, to_path, source, page_id, created_by)
-       VALUES ($1, $2, $3, $4, 'MANUAL', $5, $6)
-       RETURNING id, site_id, from_path, to_path, source, page_id, created_at, updated_at`,
-      [session.tenantId, site.id, rule.from, rule.to, rule.pageId ?? null, session.userId],
-    )
-
-    const insertedRow = inserted[0]
-    if (!insertedRow) throw new AppError('internal', '创建重定向规则失败')
-    const formatted = formatRedirectRow(insertedRow)
-    return { ok: true, siteId: site.id, redirect: formatted, rule: formatted }
+    const created = []
+    for (const rule of rules) {
+      const { rows: inserted } = await tx.query<RedirectRow>(
+        `INSERT INTO redirect(tenant_id, site_id, from_path, to_path, source, page_id, created_by)
+         VALUES ($1, $2, $3, $4, 'MANUAL', $5, $6)
+         RETURNING id, site_id, from_path, to_path, source, page_id, created_at, updated_at`,
+        [session.tenantId, site.id, rule.from, rule.to, rule.pageId ?? null, session.userId],
+      )
+      const insertedRow = inserted[0]
+      if (!insertedRow) throw new AppError('internal', '创建重定向规则失败')
+      created.push(formatRedirectRow(insertedRow))
+    }
+    return { siteId: site.id, created }
   })
+}
+
+export async function createSiteRedirect(db: Db, session: AdminSession, siteIdOrCurrent: string | undefined, rule: NormalizedRedirectInput) {
+  const { siteId, created } = await createSiteRedirects(db, session, siteIdOrCurrent, [rule])
+  const formatted = created[0]
+  if (!formatted) throw new AppError('internal', '创建重定向规则失败')
+  return { ok: true, siteId, redirect: formatted, rule: formatted }
 }
 
 export async function updateSiteRedirect(

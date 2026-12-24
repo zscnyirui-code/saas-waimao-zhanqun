@@ -286,16 +286,13 @@ describe('inquiry quarantine, spam, delivery resend and export', () => {
       expect(await suppressed(inq.email)).toHaveLength(1)
     })
 
-    it('says domain blocking is unavailable and changes nothing, because only single addresses can be stored', async () => {
+    it('blocking a domain adds nothing to the do-not-send list, which holds single addresses', async () => {
       const inq = await inquiry(A.owner)
-      const res = await spam(A.owner, inq.id, {
-        mode: 'BLOCK_SENDER_DOMAIN',
-        reasonCode: 'PHISHING_SCAM',
-        blockTarget: 'lumen-trade.example',
-        note: '',
-      })
-      expect(res).toMatchObject({ status: 501, body: { code: 'external_unavailable' } })
-      expect(await statusOf(inq.id)).toBe('NEW')
+      const res = await spam(A.owner, inq.id, { mode: 'BLOCK_SENDER_DOMAIN', reasonCode: 'PHISHING_SCAM', blockTarget: 'lumen-trade.example', note: '' })
+      expect(res.status).toBe(200)
+      expect(await statusOf(inq.id)).toBe('SPAM')
+      expect(await suppressed(inq.email)).toEqual([])
+      expect((await undoSpam(A.owner, inq.id)).status).toBe(200)
     })
 
     it('confirming spam in the quarantine box clears it from the box and can suppress the sender', async () => {

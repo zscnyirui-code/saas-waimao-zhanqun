@@ -9,7 +9,7 @@ export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
   transferSlips: '/api/wallet/transfer-slips',
 } as const
 
-export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'EUR'] as const
+export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'MYR', 'SGD'] as const
 export type WalletCurrency = (typeof SUPPORTED_WALLET_CURRENCIES)[number]
 
 export type WalletActorRole = 'owner' | 'finance' | 'admin' | 'editor' | 'sales' | 'viewer'
@@ -192,7 +192,7 @@ export function redactRawUuids(value: string, prefix: WalletRefPrefix = 'REF'): 
 export function parseWalletCurrency(raw: unknown, fallback: WalletCurrency = 'CNY'): WalletCurrency {
   if (typeof raw !== 'string') return fallback
   const upper = raw.trim().toUpperCase()
-  if (upper === 'CNY' || upper === 'USD' || upper === 'EUR') return upper
+  if (upper === 'CNY' || upper === 'USD' || upper === 'MYR' || upper === 'SGD') return upper
   return fallback
 }
 

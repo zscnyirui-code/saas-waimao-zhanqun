@@ -8,10 +8,11 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
+import { chargeModelCall, refuseModelCall } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
-export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'insufficient_balance' | 'model_not_allowed'
+export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'insufficient_balance' | 'model_not_allowed' | 'read_only'
 
 export type ProposeEditorAiResult =
   | {
@@ -42,6 +43,8 @@ export interface ProposeEditorAiInput {
   uiLocale?: EnabledAdminLocale
   /** 测试或上层注入的 ai-gateway 实例；未传时读取环境变量构造真实网关客户端 */
   gateway?: ModelGateway | null
+  /** Check and spend the workspace's wallet credits for this call */
+  bill?: boolean
   /** 可覆盖的环境变量（便于单测隔离无凭据场景） */
   env?: Readonly<Record<string, string | undefined>>
   idempotencyKey?: string
@@ -135,18 +138,20 @@ async function recordTenantAiCall(
     idempotencyKey: string
     callId: string
   },
+  bill: boolean,
 ): Promise<void> {
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const ep = await tx.query<{ id: string }>(`SELECT id FROM model_endpoint WHERE key = $1 LIMIT 1`, [info.endpointKey])
     const endpointId = ep.rows[0]?.id
+    let modelCallId: string | null = null
     if (endpointId) {
-      await tx.query(
+      const call = await tx.query<{ id: string }>(
         `INSERT INTO model_call (
            tenant_id, endpoint_id, task_key, data_level, prompt_version,
            input_tokens, output_tokens, cached_input_tokens, cost_micros,
            latency_ms, status, idempotency_key
          ) VALUES ($1, $2, 'site.patch', 'INTERNAL', $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`,
+         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id`,
         [
           session.tenantId,
           endpointId,
@@ -160,7 +165,9 @@ async function recordTenantAiCall(
           info.idempotencyKey,
         ],
       )
+      modelCallId = call.rows[0]?.id ?? null
     }
+    if (bill) await chargeModelCall(tx, session, { ...info, modelCallId })
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
        VALUES ($1, 'USER', $2, 'editor.ai_patch_proposed', 'site_page', $1, $3::jsonb)`,
@@ -195,6 +202,21 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     const resolved = await resolveModels(input.db, input.session, 'assistant', input.env)
     gateway = resolved.ok ? createModelGateway(resolved) : null
     if (!resolved.ok && resolved.reason !== 'no_credentials') unavailable = 'model_not_allowed'
+    if (resolved.ok && input.bill && input.db) {
+      // One token per character is an upper bound; 1200 is the output limit, 1000 covers the system prompt and schema
+      const worstCase = {
+        inputTokens: JSON.stringify([input.page, checked.instruction]).length + 1000,
+        outputTokens: 1200,
+        cachedTokens: 0,
+      }
+      const refused = await input.db.asTenant({ tenantId: input.session.tenantId, userId: input.session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+        refuseModelCall(tx, input.session, resolved.candidates[0]?.endpointKey ?? '', worstCase),
+      )
+      if (refused) {
+        gateway = null
+        unavailable = refused
+      }
+    }
   }
   if (!gateway) {
     const proposal = await createSandboxProposer().propose({ page: input.page, instruction: checked.instruction, locale: input.locale })
@@ -238,14 +260,19 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       usedFallback: false,
     }
     if (input.db) {
-      await recordTenantAiCall(input.db, input.session, {
-        ...m,
-        inputTokens: m.usage.inputTokens,
-        outputTokens: m.usage.outputTokens,
-        cachedTokens: m.usage.cachedTokens,
-        latencyMs: Date.now() - startedAt,
-        idempotencyKey,
-      })
+      await recordTenantAiCall(
+        input.db,
+        input.session,
+        {
+          ...m,
+          inputTokens: m.usage.inputTokens,
+          outputTokens: m.usage.outputTokens,
+          cachedTokens: m.usage.cachedTokens,
+          latencyMs: Date.now() - startedAt,
+          idempotencyKey,
+        },
+        input.bill === true,
+      )
     }
     return {
       ok: true,
@@ -259,8 +286,11 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     }
   } catch (err) {
     const appErr = err instanceof AppError ? err : null
+    // 23514: the wallet would go below zero when charging
     const fallbackReason: AiFallbackReason =
-      appErr?.code === 'insufficient_balance' || appErr?.code === 'budget_exceeded' ? 'insufficient_balance' : 'gateway_error'
+      appErr?.code === 'insufficient_balance' || appErr?.code === 'budget_exceeded' || (err as { code?: unknown }).code === '23514'
+        ? 'insufficient_balance'
+        : 'gateway_error'
     const proposal = await createSandboxProposer().propose({ page: input.page, instruction: checked.instruction, locale: input.locale })
     return {
       ok: true,
