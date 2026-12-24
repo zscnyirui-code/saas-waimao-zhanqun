@@ -416,6 +416,12 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
     throw new AppError('invalid_input', 'COMPANY facts require subjectId=null; entity facts require subjectId')
   }
 
+  // Row security only separates tenants here; who may write the fact ledger is checked before inserting.
+  await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to write the fact ledger')
+  })
+
   const repos = createPgDatabaseRepositories(db)
   const created = await repos.createDraftFactInDb({
     tenantId: session.tenantId,
