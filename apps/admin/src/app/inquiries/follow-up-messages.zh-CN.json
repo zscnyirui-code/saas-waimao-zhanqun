@@ -1,0 +1,14 @@
+{
+  "title": "跟进提醒",
+  "sentToday": "今天（UTC）经平台代发：{sent} / {limit}。",
+  "limitReached": "已达每日上限，明天之前不能再经平台发送回复。",
+  "paused": "平台代发已暂停。",
+  "empty": "没有等待跟进的回复。",
+  "noNews": "：{date} 回复后已 {days} 天没有后续。",
+  "draftSummary": "跟进草稿",
+  "useDraft": "使用这份草稿",
+  "open": "打开询盘",
+  "dismiss": "不再提醒",
+  "loadError": "跟进提醒加载失败。",
+  "actionError": "操作没有成功，未做任何修改。"
+}
