@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-PERSIST-REAL",
+      "title": "Save every onboarding step and estimate from published prices",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Every wizard input survives a reload, ends in draft pages, and the estimate invents no price."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-PERSIST-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ONBOARDING-PERSIST-REAL",
+      "title": "Save every onboarding step and estimate from published prices",
+      "summary": "The onboarding wizard stores each step; the estimate uses only published prices."
+    }
+  ]
+}
