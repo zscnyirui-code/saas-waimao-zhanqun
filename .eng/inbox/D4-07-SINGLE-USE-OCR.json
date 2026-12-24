@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-07-SINGLE-USE-OCR",
+      "title": "Consume single-use photo OCR receipt atomically with contact save",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "D4",
+      "accept": "Tenant/user scoped unique OCR receipt; first valid save consumes atomically, exact normalized replay returns same contact, changed replay 409 without writes; manual honest. Live PASS only after merged exact deployment and actual Vision photo extraction, review, save/reload, replay and tenant isolation."
+    },
+    {
+      "op": "task_note",
+      "id": "D4-07-SINGLE-USE-OCR",
+      "text": "Track6 D4-07; compliant held/mine lease. Unique V2 nonce; tenant/user proof lock and append-only opaque audit receipt share contact transaction. Existing dedupe consumes receipt without relabeling or false creation audit. New locked actual-handler/DB session baseline 2/2 red (changed replay HTTP200; identical same-ms proofs); fixture slug/type corrections only before PR. Unlocked old fixture changed-name expectation replaced with exact replay 200 and changed replay 409; other assertions retained. Noncanonical signed MAC/timestamp aliases 2 red then fixed; first lock hash retained. Isolated exact-base PGlite/fixture adapter 3 files/9 tests, extra temporary probe identical concurrent saves, separate same-ms scans, opaque metadata and deleted target; admin typecheck, Biome/lock. No live provider, sandbox, or merges. D4-07 remains FAIL until owner config and merged exact deployed live retest."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "D4-07-SINGLE-USE-OCR",
+      "title": "Single-use card OCR receipts",
+      "summary": "One photo proof permits one normalized reviewed save; exact retry reuses contact, changed payload rejects before writes."
+    }
+  ]
+}

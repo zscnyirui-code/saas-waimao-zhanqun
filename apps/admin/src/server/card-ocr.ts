@@ -1,12 +1,12 @@
 // D4-07 名片识别适配器：调用 Google Cloud Vision REST API（DOCUMENT_TEXT_DETECTION）按块/段落还原多栏名片文字行，不落盘图片。
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const CARD_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export const VISION_TIMEOUT_MS = 10_000
 export const CARD_OCR_PROOF_TTL_MS = 30 * 60 * 1000
 
 const VISION_ANNOTATE_ENDPOINT = 'https://vision.googleapis.com/v1/images:annotate'
-const PROOF_TOKEN_RE = /^v1\.(\d{1,15})\.([A-Za-z0-9_-]{43})$/
+const PROOF_TOKEN_RE = /^v2\.(\d{1,15})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/
 
 export type VisionOcrResult =
   | { readonly ok: false; readonly reason: 'unconfigured' }
@@ -200,8 +200,10 @@ export function signCardOcrProof(claims: { tenantId: string; userId: string; now
     throw new Error('card_ocr_proof_secret_unconfigured')
   }
   const issuedAt = Math.trunc(claims.nowMs ?? Date.now())
-  const mac = createHmac('sha256', secret).update(`card-ocr-v1:${claims.tenantId}:${claims.userId}:${issuedAt}`).digest('base64url')
-  return `v1.${issuedAt}.${mac}`
+  // Every successful scan gets its own receipt, including scans in the same millisecond.
+  const nonce = randomBytes(16).toString('base64url')
+  const mac = createHmac('sha256', secret).update(`card-ocr-v2:${claims.tenantId}:${claims.userId}:${issuedAt}:${nonce}`).digest('base64url')
+  return `v2.${issuedAt}.${nonce}.${mac}`
 }
 
 export function verifyCardOcrProof(
@@ -214,15 +216,17 @@ export function verifyCardOcrProof(
   if (!secret) return false
 
   const match = PROOF_TOKEN_RE.exec(token)
-  if (!match?.[1] || !match[2]) return false
+  if (!match?.[1] || !match[2] || !match[3] || match[0] !== token) return false
 
   const issuedAt = Number(match[1])
   const currentMs = Math.trunc(claims.nowMs ?? Date.now())
-  if (!Number.isFinite(issuedAt) || currentMs < issuedAt - 5_000 || currentMs - issuedAt > CARD_OCR_PROOF_TTL_MS) {
+  if (String(issuedAt) !== match[1] || !Number.isFinite(issuedAt) || currentMs < issuedAt - 5_000 || currentMs - issuedAt > CARD_OCR_PROOF_TTL_MS) {
     return false
   }
 
-  const expected = createHmac('sha256', secret).update(`card-ocr-v1:${claims.tenantId}:${claims.userId}:${issuedAt}`).digest()
-  const actual = Buffer.from(match[2], 'base64url')
-  return actual.byteLength === expected.byteLength && timingSafeEqual(actual, expected)
+  const expected = createHmac('sha256', secret).update(`card-ocr-v2:${claims.tenantId}:${claims.userId}:${issuedAt}:${match[2]}`).digest()
+  const actual = Buffer.from(match[3], 'base64url')
+  // The raw signed token is the durable receipt key. Accept only its canonical
+  // wire representation: base64url decoders accept unused final-bit aliases.
+  return actual.toString('base64url') === match[3] && actual.byteLength === expected.byteLength && timingSafeEqual(actual, expected)
 }

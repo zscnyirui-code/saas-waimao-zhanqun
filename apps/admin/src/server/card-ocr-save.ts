@@ -1,5 +1,6 @@
 // D4-07：商户核对过的名片内容落到 D4 的 company / contact 表。
 // 仅当 Google Cloud Vision OCR 真实跑通且本租户会话签名凭证校验通过时记为 CARD_OCR；手工录入一律记为 MANUAL。
+import { createHash, createHmac } from 'node:crypto'
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
 import type { Db } from '@platform/db'
 import { isGoogleVisionConfigured, verifyCardOcrProof } from './card-ocr'
@@ -51,15 +52,23 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
   if (!(await canAddContact(db, session))) return { status: 'forbidden' }
 
   const fromPhoto = input.fromPhoto === true
-  if (fromPhoto) {
-    if (!isGoogleVisionConfigured() || !verifyCardOcrProof(input.ocrToken, { tenantId: session.tenantId, userId: session.userId })) {
-      return { status: 'ocr_unverified' }
-    }
+  const proof = typeof input.ocrToken === 'string' ? input.ocrToken : ''
+  if (fromPhoto && (!isGoogleVisionConfigured() || !verifyCardOcrProof(proof, { tenantId: session.tenantId, userId: session.userId }))) {
+    return { status: 'ocr_unverified' }
   }
 
   const f = clean(input)
   if ('field' in f) return { status: 'invalid', field: f.field }
 
+  // Only opaque digests are recorded in the immutable audit receipt. The request
+  // MAC is keyed by the signed proof so the reviewed contact fields are not stored
+  // in audit metadata or exposed via a plain hash of personal information.
+  const receipt = fromPhoto
+    ? {
+        ocr_receipt_sha256: createHash('sha256').update(proof).digest('hex'),
+        ocr_request_mac: createHmac('sha256', proof).update(JSON.stringify(f)).digest('hex'),
+      }
+    : null
   const source = fromPhoto ? 'CARD_OCR' : 'MANUAL'
   const dataSource = null
   const auditAction = fromPhoto ? 'contact.card_ocr' : 'contact.manual_add'
@@ -67,8 +76,45 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx): Promise<SaveResult> => {
     const first = async (sql: string, params: unknown[]) => (await tx.query<{ id: string }>(sql, params)).rows[0]?.id
     const byEmail = () => first('SELECT id FROM contact WHERE tenant_id=$1 AND email=$2', [session.tenantId, f.email])
+    const appendReceipt = async (contactId: string, action: string) => {
+      await tx.query(
+        `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
+         VALUES($1,'USER',$2,$3,'contact',$4,$5::jsonb)`,
+        [session.tenantId, session.userId, action, contactId, JSON.stringify(receipt ?? {})],
+      )
+    }
+
+    if (receipt) {
+      // Serialize the *proof*, not the submitted email: a competing submit may
+      // supply an entirely different email/company. The tenant-scoped audit log
+      // is append-only and retained well beyond the proof TTL. Its consumption
+      // record is written within this same contact transaction, so a commit (or
+      // rollback) covers both the contact result and the proof.
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [session.tenantId, `d4_card_ocr:${receipt.ocr_receipt_sha256}`])
+      const { rows } = await tx.query<{ contact_id: string | null; request_mac: string | null }>(
+        `SELECT target_id::text AS contact_id, metadata->>'ocr_request_mac' AS request_mac
+           FROM audit_log
+          WHERE tenant_id=$1 AND actor_type='USER' AND actor_id=$2 AND target_type='contact'
+            AND action IN ('contact.card_ocr','contact.card_ocr.receipt') AND metadata->>'ocr_receipt_sha256'=$3
+          LIMIT 2`,
+        [session.tenantId, session.userId, receipt.ocr_receipt_sha256],
+      )
+      const prior = rows[0]
+      if (prior) {
+        if (rows.length !== 1 || prior.request_mac !== receipt.ocr_request_mac || !prior.contact_id) return { status: 'ocr_unverified' }
+        const contactId = await first('SELECT id FROM contact WHERE tenant_id=$1 AND id=$2', [session.tenantId, prior.contact_id])
+        return contactId ? { status: 'exists', contactId } : { status: 'ocr_unverified' }
+      }
+    }
+
+    const existingResult = async (contactId: string): Promise<SaveResult> => {
+      // A valid new scan can find a contact that already existed. Consume that
+      // receipt too, without relabeling the contact as OCR or logging a creation.
+      if (receipt) await appendReceipt(contactId, 'contact.card_ocr.receipt')
+      return { status: 'exists', contactId }
+    }
     const existing = f.email ? await byEmail() : undefined
-    if (existing) return { status: 'exists', contactId: existing }
+    if (existing) return existingResult(existing)
 
     let companyId: string | null = null
     if (f.company) {
@@ -106,12 +152,12 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
         session.userId,
       ],
     )
-    if (!created) return { status: 'exists', contactId: (await byEmail()) as string }
-    await tx.query(
-      `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
-       VALUES($1,'USER',$2,$3,'contact',$4,'{}'::jsonb)`,
-      [session.tenantId, session.userId, auditAction, created],
-    )
+    if (!created) {
+      const winner = f.email ? await byEmail() : undefined
+      if (!winner) throw new Error('contact_save_missing_winner')
+      return existingResult(winner)
+    }
+    await appendReceipt(created, auditAction)
     return { status: 'created', contactId: created }
   })
 }
