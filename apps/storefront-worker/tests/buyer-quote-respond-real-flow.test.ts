@@ -102,7 +102,13 @@ async function notes(quote: SentQuote): Promise<readonly string[]> {
 async function expire(quote: SentQuote): Promise<void> {
   await fx.admin.transaction(async (tx) => {
     await tx.query('ALTER TABLE quote DISABLE TRIGGER quote_guard')
-    await tx.query(`UPDATE quote SET valid_until = now() - interval '1 minute' WHERE id = $1::uuid`, [quote.id])
+    // Forced RLS hides every quote from the table owner, so the update runs as the platform role.
+    await tx.query('SET LOCAL ROLE app_platform')
+    const moved = await tx.query<{ id: string }>(`UPDATE quote SET valid_until = now() - interval '1 minute' WHERE id = $1::uuid RETURNING id::text AS id`, [
+      quote.id,
+    ])
+    expect(moved.rows, 'the fixture must expire exactly this quote').toEqual([{ id: quote.id }])
+    await tx.query('RESET ROLE')
     await tx.query('ALTER TABLE quote ENABLE TRIGGER quote_guard')
   })
 }
