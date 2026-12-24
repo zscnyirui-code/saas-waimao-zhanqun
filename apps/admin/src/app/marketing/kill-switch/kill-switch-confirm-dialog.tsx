@@ -5,9 +5,8 @@ import { useEffect, useId, useRef } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { killSwitchCopy } from './kill-switch-copy'
 import type { KillSwitchScope, PauseImpactPreview } from './kill-switch-model'
-import enMessages from './messages.en.json'
-import zhMessages from './messages.zh-CN.json'
 
 function useModalDialogLifecycle(options: { readonly open: boolean; readonly submitting: boolean; readonly onClose: () => void }) {
   const { open, submitting, onClose } = options
@@ -121,6 +120,8 @@ function resolveDialogClasses(viewportMode: 'auto' | 'desktop' | 'mobile') {
 }
 
 export interface KillSwitchPauseConfirmDialogProps {
+  /** Server-backed page: name and count only what the switch stops. */
+  readonly live?: boolean
   readonly open: boolean
   readonly locale: EnabledAdminLocale
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
@@ -134,12 +135,13 @@ export function KillSwitchPauseConfirmDialog({
   open,
   locale,
   viewportMode = 'auto',
+  live = false,
   impact,
   submitting,
   onClose,
   onConfirmPause,
 }: KillSwitchPauseConfirmDialogProps) {
-  const copy = locale === 'en' ? enMessages : zhMessages
+  const copy = killSwitchCopy(locale, live)
   const uid = useId()
   const titleId = `ks-pause-dialog-title-${uid}`
   const descId = `ks-pause-dialog-desc-${uid}`
@@ -197,18 +199,22 @@ export function KillSwitchPauseConfirmDialog({
                   {impact.affectedSocialCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
                 </dd>
               </div>
-              <div data-dialog-metric="follow-up" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5">
-                <dt className="text-xs text-ink-muted">{copy.pauseDialog.followUpCountLabel}</dt>
-                <dd className="mt-1 text-lg font-semibold text-ink">
-                  {impact.affectedFollowUpCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
-                </dd>
-              </div>
-              <div data-dialog-metric="weekly-report" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5">
-                <dt className="text-xs text-ink-muted">{copy.pauseDialog.weeklyReportCountLabel}</dt>
-                <dd className="mt-1 text-lg font-semibold text-ink">
-                  {impact.affectedWeeklyReportCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
-                </dd>
-              </div>
+              {live ? null : (
+                <div data-dialog-metric="follow-up" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5">
+                  <dt className="text-xs text-ink-muted">{copy.pauseDialog.followUpCountLabel}</dt>
+                  <dd className="mt-1 text-lg font-semibold text-ink">
+                    {impact.affectedFollowUpCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
+                  </dd>
+                </div>
+              )}
+              {live ? null : (
+                <div data-dialog-metric="weekly-report" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5">
+                  <dt className="text-xs text-ink-muted">{copy.pauseDialog.weeklyReportCountLabel}</dt>
+                  <dd className="mt-1 text-lg font-semibold text-ink">
+                    {impact.affectedWeeklyReportCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
+                  </dd>
+                </div>
+              )}
               <div data-dialog-metric="total" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5">
                 <dt className="text-xs font-medium text-danger">{copy.pauseDialog.totalCountLabel}</dt>
                 <dd className="mt-1 text-lg font-semibold text-danger">
@@ -245,6 +251,8 @@ export function KillSwitchPauseConfirmDialog({
 }
 
 export interface KillSwitchResumeConfirmDialogProps {
+  /** Server-backed page: name and count only what the switch stops. */
+  readonly live?: boolean
   readonly open: boolean
   readonly locale: EnabledAdminLocale
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
@@ -260,6 +268,7 @@ export function KillSwitchResumeConfirmDialog({
   open,
   locale,
   viewportMode = 'auto',
+  live = false,
   activeScope,
   resumableCount,
   withdrawnCount,
@@ -267,7 +276,7 @@ export function KillSwitchResumeConfirmDialog({
   onClose,
   onConfirmResume,
 }: KillSwitchResumeConfirmDialogProps) {
-  const copy = locale === 'en' ? enMessages : zhMessages
+  const copy = killSwitchCopy(locale, live)
   const uid = useId()
   const titleId = `ks-resume-dialog-title-${uid}`
   const descId = `ks-resume-dialog-desc-${uid}`

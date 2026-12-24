@@ -6,10 +6,9 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { killSwitchCopy } from './kill-switch-copy'
 import { buildKillSwitchAccountSummary } from './kill-switch-model'
 import { KillSwitchWorkbench } from './kill-switch-workbench'
-import enMessages from './messages.en.json'
-import zhMessages from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +16,7 @@ export default async function MarketingKillSwitchPage() {
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
-  const copy = locale === 'en' ? enMessages : zhMessages
+  const copy = killSwitchCopy(locale, true)
 
   // 绝不向客户端组件透传原始 36 位租户或用户 UUID
   const accountSummary = buildKillSwitchAccountSummary({
@@ -53,7 +52,7 @@ export default async function MarketingKillSwitchPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <KillSwitchWorkbench key={accountSummary.scopeKey} locale={locale} accountSummary={accountSummary} autoFetch />
+          <KillSwitchWorkbench key={accountSummary.scopeKey} locale={locale} accountSummary={accountSummary} autoFetch live />
         )}
       </div>
     ),

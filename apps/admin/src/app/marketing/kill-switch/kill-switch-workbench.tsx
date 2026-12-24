@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { KillSwitchStatusBanner } from './kill-switch-banner'
 import { KillSwitchPauseConfirmDialog, KillSwitchResumeConfirmDialog } from './kill-switch-confirm-dialog'
+import { killSwitchCopy } from './kill-switch-copy'
 import {
   AUTOMATION_KILL_SWITCH_API_ENDPOINTS,
   canManageKillSwitch,
@@ -22,10 +23,10 @@ import {
   parsePauseMutationResponse,
   parseResumeMutationResponse,
 } from './kill-switch-model'
-import enMessages from './messages.en.json'
-import zhMessages from './messages.zh-CN.json'
 
 export interface KillSwitchWorkbenchProps {
+  /** Server-backed page: name and count only what the switch stops. */
+  readonly live?: boolean
   readonly locale: EnabledAdminLocale
   readonly accountSummary: KillSwitchAccountSummary
   readonly initialSnapshot?: KillSwitchStatusSnapshot
@@ -54,8 +55,21 @@ function makeDefaultSnapshot(accountSummary: KillSwitchAccountSummary): KillSwit
   }
 }
 
-export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, autoFetch = true, viewportMode = 'auto' }: KillSwitchWorkbenchProps) {
-  const copy = locale === 'en' ? enMessages : zhMessages
+/** The bare error code is not a reason a merchant can read. */
+function readableReasons(reasons: readonly string[], fallback: string): string[] {
+  const readable = reasons.filter((reason) => reason !== 'conflict')
+  return readable.length > 0 ? readable : [fallback]
+}
+
+export function KillSwitchWorkbench({
+  locale,
+  accountSummary,
+  initialSnapshot,
+  autoFetch = true,
+  viewportMode = 'auto',
+  live = false,
+}: KillSwitchWorkbenchProps) {
+  const copy = killSwitchCopy(locale, live)
   const scopeSectionHeadingId = useId()
   const previewSectionHeadingId = useId()
 
@@ -163,7 +177,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
             activeReceipt: null,
           }))
           setPauseFailure({
-            reasons: outcome.reasons.length > 0 ? outcome.reasons : [copy.pauseFailure.defaultReason],
+            reasons: readableReasons(outcome.reasons, copy.pauseFailure.defaultReason),
           })
           return
         }
@@ -244,7 +258,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
       if (outcome.outcome === 'not_resumed') {
         // 恢复失败时严格保留已暂停原状态与顶栏横幅，展示具体失败原因
         setResumeFailure({
-          reasons: outcome.reasons.length > 0 ? outcome.reasons : [copy.resumeFailure.defaultReason],
+          reasons: readableReasons(outcome.reasons, copy.resumeFailure.defaultReason),
         })
         return
       }
@@ -292,6 +306,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
     <div data-kill-switch-workbench="true" data-viewport-mode={viewportMode} className="w-full min-w-0 space-y-5">
       {/* 顶栏常驻「自动化已暂停」横幅：仅服务端权威已暂停时挂载 */}
       <KillSwitchStatusBanner
+        live={live}
         locale={locale}
         paused={isAuthoritativelyPaused}
         activeScope={snapshot.activeScope}
@@ -630,18 +645,22 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
                   {impactPreview.affectedSocialCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
                 </dd>
               </div>
-              <div data-impact-metric="follow-up" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
-                <dt className="text-xs text-ink-muted">{copy.previewSection.metrics.followUpLabel}</dt>
-                <dd className="mt-1 text-xl font-semibold text-ink">
-                  {impactPreview.affectedFollowUpCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
-                </dd>
-              </div>
-              <div data-impact-metric="weekly-report" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
-                <dt className="text-xs text-ink-muted">{copy.previewSection.metrics.weeklyReportLabel}</dt>
-                <dd className="mt-1 text-xl font-semibold text-ink">
-                  {impactPreview.affectedWeeklyReportCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
-                </dd>
-              </div>
+              {live ? null : (
+                <div data-impact-metric="follow-up" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
+                  <dt className="text-xs text-ink-muted">{copy.previewSection.metrics.followUpLabel}</dt>
+                  <dd className="mt-1 text-xl font-semibold text-ink">
+                    {impactPreview.affectedFollowUpCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
+                  </dd>
+                </div>
+              )}
+              {live ? null : (
+                <div data-impact-metric="weekly-report" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
+                  <dt className="text-xs text-ink-muted">{copy.previewSection.metrics.weeklyReportLabel}</dt>
+                  <dd className="mt-1 text-xl font-semibold text-ink">
+                    {impactPreview.affectedWeeklyReportCount} <span className="text-xs font-normal text-ink-muted">{copy.previewSection.metrics.unit}</span>
+                  </dd>
+                </div>
+              )}
               <div data-impact-metric="total" className="rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-3.5 py-3">
                 <dt className="text-xs font-medium text-warn">{copy.previewSection.metrics.totalLabel}</dt>
                 <dd className="mt-1 text-xl font-semibold text-ink">
@@ -693,6 +712,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
 
       {/* 暂停二次确认原生 <dialog> */}
       <KillSwitchPauseConfirmDialog
+        live={live}
         open={pauseDialogOpen}
         locale={locale}
         viewportMode={viewportMode}
@@ -704,6 +724,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
 
       {/* 恢复二次确认原生 <dialog>（严禁跳过弹窗直发恢复请求） */}
       <KillSwitchResumeConfirmDialog
+        live={live}
         open={resumeDialogOpen}
         locale={locale}
         viewportMode={viewportMode}

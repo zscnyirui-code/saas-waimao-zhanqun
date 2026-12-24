@@ -141,5 +141,26 @@
     "cancelBtn": "Stay Paused",
     "confirmBtn": "Confirm Resume Execution",
     "submittingBtn": "Submitting Resume Command..."
+  },
+  "live": {
+    "pageSubtitle": "Stop automated social replies and scheduled social publishing while storefront buyer inquiries keep being saved.",
+    "scopeSection": {
+      "options": {
+        "social_dispatch": {
+          "badge": "Social",
+          "title": "Pause social automation",
+          "summary": "Holds scheduled social posts and automated social replies."
+        },
+        "all_automation": {
+          "badge": "Whole workspace",
+          "title": "Pause all covered automation",
+          "summary": "Holds scheduled social posts and automated social replies. Nothing else is controlled by this switch today."
+        }
+      }
+    },
+    "resumeFailure": {
+      "description": "Automation is still paused. A pause set by the platform or its staff can only be lifted by them.",
+      "defaultReason": "Nothing was resumed. Refresh the status and try again."
+    }
   }
 }

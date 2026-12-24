@@ -3,11 +3,12 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { killSwitchCopy } from './kill-switch-copy'
 import type { KillSwitchScope } from './kill-switch-model'
-import enMessages from './messages.en.json'
-import zhMessages from './messages.zh-CN.json'
 
 export interface KillSwitchStatusBannerProps {
+  /** Server-backed page: name and count only what the switch stops. */
+  readonly live?: boolean
   readonly locale: EnabledAdminLocale
   readonly paused: boolean
   readonly activeScope: KillSwitchScope | null
@@ -25,6 +26,7 @@ export interface KillSwitchStatusBannerProps {
  * - 只读成员（viewer / 403）隐藏恢复写操作按钮，展示只读标识。
  */
 export function KillSwitchStatusBanner({
+  live = false,
   locale,
   paused,
   activeScope,
@@ -38,7 +40,7 @@ export function KillSwitchStatusBanner({
     return null
   }
 
-  const copy = locale === 'en' ? enMessages : zhMessages
+  const copy = killSwitchCopy(locale, live)
   const scopeTitle = copy.scopeSection.options[activeScope].title
 
   return (
