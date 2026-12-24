@@ -3,7 +3,7 @@
 // app.buyer_token so 0610/0620 RLS policies strictly enforce tenant binding, SHA-256 token match,
 // active status / validity window, and zero PII / private storage key leakage.
 import { AppError, toAppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { assertUuidInput, toIsoTimestamp } from './helpers.ts'
 
 const MIN_BUYER_TOKEN_LEN = 20
@@ -119,7 +119,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function normalizeOptionalHostname(raw: string | null | undefined): string | null {
+export function normalizeOptionalHostname(raw: string | null | undefined): string | null {
   if (raw === undefined || raw === null) return null
   if (typeof raw !== 'string') {
     throw new AppError('invalid_input', 'hostname must be a string')
@@ -200,6 +200,42 @@ function parseFrozenDocument(doc: unknown) {
   }
 }
 
+/** Refuses a host whose published route belongs to another tenant or site, or is not live. */
+export async function assertQuoteRouteInTx(
+  tx: Tx,
+  target: { readonly tenantId: string; readonly siteId: string | null; readonly hostname: string | null; readonly requireLiveEdgeRoute?: boolean },
+): Promise<void> {
+  if (target.hostname === null) return
+  const routeRes = await tx.query<EdgeRouteBindingRow>(
+    `SELECT tenant_id, site_id, release_id, site_status
+       FROM public.edge_route
+      WHERE hostname = $1`,
+    [target.hostname],
+  )
+  const routeRow = routeRes.rows[0]
+  if (!routeRow) {
+    if (target.requireLiveEdgeRoute) throw new AppError('not_found', 'Published storefront route not found')
+    return
+  }
+  if (
+    routeRow.tenant_id.toLowerCase() !== target.tenantId ||
+    (target.siteId !== null && routeRow.site_id.toLowerCase() !== target.siteId) ||
+    routeRow.site_status === 'FROZEN' ||
+    routeRow.site_status === 'OFFLINE' ||
+    !routeRow.release_id
+  ) {
+    throw new AppError('not_found', 'Quote not found for this storefront')
+  }
+}
+
+export function normalizeBuyerQuoteToken(buyerToken: unknown): string {
+  const token = typeof buyerToken === 'string' ? buyerToken.trim() : ''
+  if (token.length < MIN_BUYER_TOKEN_LEN || token.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(token)) {
+    throw new AppError('not_found', 'Quote not found')
+  }
+  return token
+}
+
 /**
  * Public read-only buyer quote & active payment request reader (`app_public` / edge entry).
  * Verifies tenant & optional edge_route site binding and sets transaction-local `app.buyer_token`
@@ -219,41 +255,14 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
   const hostname = normalizeOptionalHostname(target.hostname)
   const requireLiveEdgeRoute = target.requireLiveEdgeRoute === true
 
-  if (typeof buyerToken !== 'string') {
-    throw new AppError('not_found', 'Quote not found')
-  }
-  const normalizedToken = buyerToken.trim()
-  if (normalizedToken.length < MIN_BUYER_TOKEN_LEN || normalizedToken.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(normalizedToken)) {
-    throw new AppError('not_found', 'Quote not found')
-  }
+  const normalizedToken = normalizeBuyerQuoteToken(buyerToken)
 
   try {
     return await db.asPublic({ tenantId }, async (tx) => {
       await tx.query('SET TRANSACTION READ ONLY')
       await tx.query("SELECT set_config('app.buyer_token', $1, true)", [normalizedToken])
 
-      if (hostname !== null) {
-        const routeRes = await tx.query<EdgeRouteBindingRow>(
-          `SELECT tenant_id, site_id, release_id, site_status
-             FROM public.edge_route
-            WHERE hostname = $1`,
-          [hostname],
-        )
-        const routeRow = routeRes.rows[0]
-        if (routeRow) {
-          if (
-            routeRow.tenant_id.toLowerCase() !== tenantId ||
-            (siteId !== null && routeRow.site_id.toLowerCase() !== siteId) ||
-            routeRow.site_status === 'FROZEN' ||
-            routeRow.site_status === 'OFFLINE' ||
-            !routeRow.release_id
-          ) {
-            throw new AppError('not_found', 'Quote not found for this storefront')
-          }
-        } else if (requireLiveEdgeRoute) {
-          throw new AppError('not_found', 'Published storefront route not found')
-        }
-      }
+      await assertQuoteRouteInTx(tx, { tenantId, siteId, hostname, requireLiveEdgeRoute })
 
       const quoteRes = await tx.query<QuoteJoinRow>(
         `SELECT q.id AS quote_id,
