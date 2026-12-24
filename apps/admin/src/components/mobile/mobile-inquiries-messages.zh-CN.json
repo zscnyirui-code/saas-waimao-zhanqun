@@ -93,7 +93,7 @@
     "validationSubjectRequired": "请先填写回复邮件主题。",
     "validationBodyRequired": "请先填写回复正文内容。",
     "errorReplyForbidden": "你当前没有回复或发送此询盘的权限，已保留草稿内容。",
-    "errorReplyBlocked": "发送被拦截：可能存在未清零的商业条款、重复提交或收件人位于不再发送名单。草稿内容已完整保留。",
+    "errorReplyBlocked": "发送被拦截：可能存在未清零的商业条款、重复提交收件人位于不再发送名单，或已达每日代发上限。草稿内容已完整保留。",
     "errorReplyGeneric": "回复未能完成，请稍后重试。你已输入的草稿内容已完整保留。",
     "errorAssignGeneric": "认领操作未完成，请确认权限后重试。",
     "sheetTitle": "询盘操作与转交",
