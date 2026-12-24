@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-WALLET-REFERRALS-REAL",
+      "title": "Ops referrals and wallet-metering enforce PostgreSQL staff roles, merchant filtering, referrer payout FX versions, and live top-up sync",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "OPS:/referrals verifies staff_account role in PostgreSQL, blocks QA tenant sessions, filters by merchant, and renders per-referrer accrued/paid/pending USD micros and wallet currency plus payout FX rate versions; OPS:/wallet-metering passes authoritative staffRole and URL filters, localizes bank top-up merchant names without CJK leakage in English, and refreshes live workbench balances after top-up confirmation"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-WALLET-REFERRALS-REAL",
+      "text": "Upgrades Track 3 items OPS:/wallet-metering and OPS:/referrals. No migration and zero locked-test edits."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-WALLET-REFERRALS-REAL",
+      "title": "Ops referrals and wallet-metering PostgreSQL RBAC, merchant filter, referrer payout FX versions, and live top-up sync",
+      "summary": "Verify PostgreSQL staff roles and QA isolation on /referrals with merchant filter, per-referrer pending/wallet totals, and payout FX rate versions; fix /wallet-metering staffRole propagation, URL filter hydration, locale-aware bank top-up merchant names, and live balance reload"
+    }
+  ]
+}
