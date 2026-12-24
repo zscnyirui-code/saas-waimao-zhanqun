@@ -754,9 +754,9 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
         f.set('action', 'send_approved_outreach')
         f.set('sequenceId', seqId)
       })
-      expect(nextBatch.status).toBe(200)
-      expect(nextBatch.body.deliveredCount).toBe(1) // Only Claire (FR) remains!
-      expect(sentPayloads.map((p) => p.to[0])).toEqual(['claire.optin@lyon-fluid.example'])
+      expect(nextBatch.status).toBe(409) // Only Claire (FR) remains, and she already has this mail
+      expect(nextBatch.body.code).toBe('outreach_all_recipients_mailed')
+      expect(sentPayloads).toEqual([])
 
       // 6. Draft revision clears first_message_approved_at & pauses active sequence; bounce/complaint threshold auto-pauses & blocks reactivation
       const edited = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
