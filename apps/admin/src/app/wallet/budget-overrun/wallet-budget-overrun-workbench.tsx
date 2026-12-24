@@ -46,6 +46,7 @@ export interface WalletBudgetOverrunWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly scopeKey?: string
   readonly showAutoTopup?: boolean
+  readonly showEstimatePreview?: boolean
   readonly initialEstimateState?: TaskEstimateState
   readonly initialBudgets?: WalletBudgetsSnapshot
   readonly initialHolds?: readonly OverrunHoldItem[]
@@ -72,6 +73,7 @@ export function WalletBudgetOverrunWorkbench({
   locale,
   scopeKey = 'default',
   showAutoTopup = true,
+  showEstimatePreview = true,
   initialEstimateState = 'ready_to_freeze',
   initialBudgets,
   initialHolds,
@@ -776,25 +778,27 @@ export function WalletBudgetOverrunWorkbench({
       </section>
 
       {/* 3. 任务开始前八态估价卡 */}
-      <WalletTaskEstimateCard
-        copy={copy}
-        estimate={currentEstimateView}
-        launched={taskLaunched}
-        onSelectState={(nextState) => {
-          setEstimateState(nextState)
-          setSwitchedToEconomy(false)
-          setTaskLaunched(false)
-        }}
-        onSwitchToEconomy={() => {
-          setSwitchedToEconomy(true)
-          setTaskLaunched(false)
-        }}
-        onLaunchTask={() => {
-          if (currentEstimateView.canLaunch) {
-            setTaskLaunched(true)
-          }
-        }}
-      />
+      {showEstimatePreview ? (
+        <WalletTaskEstimateCard
+          copy={copy}
+          estimate={currentEstimateView}
+          launched={taskLaunched}
+          onSelectState={(nextState) => {
+            setEstimateState(nextState)
+            setSwitchedToEconomy(false)
+            setTaskLaunched(false)
+          }}
+          onSwitchToEconomy={() => {
+            setSwitchedToEconomy(true)
+            setTaskLaunched(false)
+          }}
+          onLaunchTask={() => {
+            if (currentEstimateView.canLaunch) {
+              setTaskLaunched(true)
+            }
+          }}
+        />
+      ) : null}
 
       {/* 4. 自动充值阈值与月度上限（支持按 showAutoTopup 隐藏，未接扣款通道诚实降级） */}
       {showAutoTopup ? (
