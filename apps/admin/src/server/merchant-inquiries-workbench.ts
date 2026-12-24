@@ -83,6 +83,7 @@ export interface MerchantInquiryDetailView {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly contactId: string | null
     readonly message: string
     readonly internalNote: string | null
     readonly notes: readonly MerchantInquiryNoteSummary[]
@@ -210,6 +211,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       channel: string
       status: string
       assignee_id: string | null
+      contact_id: string | null
       message: string
       received_at: Date
       updated_at: Date
@@ -226,6 +228,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               channel,
               status,
               assignee_id,
+              contact_id,
               message,
               received_at,
               updated_at,
@@ -316,6 +319,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
+        contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
         internalNote: notes[0]?.body ?? null,
         notes,

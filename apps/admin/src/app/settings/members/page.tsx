@@ -13,6 +13,7 @@ import { buildDefaultMembersSnapshot, type MembersDirectorySnapshot, normalizeMe
 import { MembersWorkbench } from './members-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { SalesVisibilityPanel } from './sales-visibility-panel'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,7 +71,14 @@ export default async function SettingsMembersPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <MembersWorkbench locale={locale} initialSnapshot={initialSnapshot} autoFetch />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <>
+            <MembersWorkbench locale={locale} initialSnapshot={initialSnapshot} autoFetch />
+            <SalesVisibilityPanel copy={copy.salesVisibility} />
+          </>
+        )}
       </div>
     </AppShell>
   )

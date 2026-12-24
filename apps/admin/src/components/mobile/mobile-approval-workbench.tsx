@@ -417,9 +417,17 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
         markSessionExpired()
         return
       }
-      const payload = (await res.json().catch(() => null)) as { quote?: { number?: string | null } } | null
+      const payload = (await res.json().catch(() => null)) as { quote?: { number?: string | null }; code?: string; reason?: string } | null
       if (!res.ok) {
-        setQuoteErrors((prev) => ({ ...prev, [quote.id]: copy.quotes.actionError }))
+        const message =
+          payload?.reason === 'unpriced_lines'
+            ? copy.quotes.unpricedError
+            : payload?.code === 'forbidden'
+              ? copy.quotes.forbiddenError
+              : payload?.code === 'conflict'
+                ? copy.quotes.changedError
+                : copy.quotes.actionError
+        setQuoteErrors((prev) => ({ ...prev, [quote.id]: message }))
         return
       }
       const assignedNumber = typeof payload?.quote?.number === 'string' && payload.quote.number.trim() ? payload.quote.number : quote.id

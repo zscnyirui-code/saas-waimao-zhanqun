@@ -31,8 +31,8 @@
     "assignDesc": "将此询盘移交或指派给团队内其他跟进成员",
     "copyLink": "复制询盘链接",
     "copyLinkDesc": "复制本条询盘直达地址以便内部协作",
-    "export": "导出询盘记录",
-    "exportDesc": "导出当前询盘详情与沟通摘要",
+    "export": "导出询盘",
+    "exportDesc": "打开数据导出（全部询盘），需两步验证码",
     "markSpam": "标为垃圾询盘",
     "markSpamDesc": "归类为垃圾广告并移出正常跟进队列"
   }
