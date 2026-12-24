@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CUSTOMER-LIST-REAL",
+      "title": "The customers page lists saved contacts and adds new ones",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D4",
+      "deps": [],
+      "accept": "Saved contacts are listed on /customers and Add customer stores a contact"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CUSTOMER-LIST-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-CUSTOMER-LIST-REAL",
+      "title": "The customers page lists saved contacts and adds new ones",
+      "summary": "Customers page lists and adds real contacts"
+    }
+  ]
+}
