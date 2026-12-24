@@ -1,168 +1,493 @@
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { loadF7OutreachWorkspace } from '@/server/r3r4-growth-store'
+import { loadF7CompliantOutreachWorkspace } from '@/server/d6-f7-operations-pg'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CompliantOutreachPage() {
   const session = await requireSession()
-  const [locale, sequences] = await Promise.all([getLocale(), loadF7OutreachWorkspace(session)])
+  const [locale, workspace] = await Promise.all([getLocale(), loadF7CompliantOutreachWorkspace(session)])
   const isEn = locale === 'en'
+  const { sequences, declaredContacts, countryBreakdown, suppressedTotalCount } = workspace
 
   return (
     <AppShell current="/marketing" title={isEn ? 'Compliant Outbound Sequences' : '合规主动开发与老客激活'}>
       <div className="space-y-6">
         <header>
           <p className="text-xs font-medium text-brand">
-            {isEn ? 'Draft-First · Human First-Message Approval & Verified Country/Consent Gate' : '默认保存草稿 · 强制首封人工审批与买家国别/授权资格核验'}
+            {isEn
+              ? 'Merchant Own-List Provenance · Per-Country GDPR/CAN-SPAM Gate · Domain Warmup & Human 1st-Email Approval'
+              : '仅限商户自有名单声明来源 · 逐国合规与声明规则 · 发信域预热/退信投诉熔断 · 首封人工确认'}
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Compliant Outbound & Reactivation Sequences' : '合规的主动开发与老客激活序列'}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {isEn
-              ? 'New sequences start in DRAFT with 0 enrolled contacts. Activation requires human approval of the first message and at least 1 recipient with verified country & opt-in provenance (outbound dispatch remains disabled).'
-              : '新建序列一律保存为 DRAFT 草稿（0 入组、0 外发）；启用前必须完成首封邮件人工审批且存在已核实国别与明确许可的合格联系人（当前环境外部发信已关闭）。'}
+              ? 'Only merchant-owned lists with declared provenance are supported (no email scraping, no buyer data sales). Delivery eligibility and legal footers are evaluated per recipient country, capped by domain warmup stage, auto-paused on bounce (>=5%) or complaint (>=0.1%), and gated by human approval of every first email.'
+              : '平台只支持导入商户自己的名单并声明来源（绝不提供邮箱抓取、绝不出售买家数据）；按收件人所在国法律决定能否发送及必带声明，受发信域预热日限额与退订/退信（>=5%）/投诉（>=0.1%）自动暂停保护，每个活动首封邮件须人工确认（修改正文自动重审）。'}
           </p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Follow-Up Sequences & Review Controls' : '跟进序列与首封人工审批门禁'}</h2>
-            {sequences.length > 0 ? (
-              <ul className="mt-4 divide-y divide-line">
-                {sequences.map((seq) => (
-                  <li key={seq.id} className="space-y-3 py-4 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-6">
+            <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-ink">
+                  {isEn ? 'Sequences, Warmup Protection & First-Email Human Approval (F7-03 / F7-04)' : '主动开发序列、发信保护与首封人工确认（F7-03 / F7-04）'}
+                </h2>
+                <span className="rounded-full bg-canvas px-3 py-1 text-xs font-medium text-ink-muted">
+                  {isEn ? 'Tenant Suppression List' : '全局退订/抑制名单'}: {suppressedTotalCount}
+                </span>
+              </div>
+
+              {sequences.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line">
+                  {sequences.map((seq) => (
+                    <li key={seq.id} className="space-y-3 py-4 text-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <p className="font-semibold text-ink">{seq.sequenceName}</p>
+                          <p className="text-xs text-ink-muted">
+                            {seq.audienceSource} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} (
+                            {isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/day; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/day)
+                          </p>
+                          <p className="text-xs text-ink-muted">
+                            {isEn ? 'Country-Eligible' : '逐国核验合格'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
+                            {isEn ? 'Samples' : '监控样本'} {seq.sentSampleCount} · {isEn ? 'Bounces' : '退信'} {seq.bounceCount} ·{' '}
+                            {isEn ? 'Complaints' : '投诉'} {seq.complaintCount} · {isEn ? 'Unsubscribed' : '退订'} {seq.unsubscribedCount}
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            seq.protectionPausedReason
+                              ? 'bg-danger-soft text-danger'
+                              : seq.status === 'ACTIVE'
+                                ? 'bg-ok-soft text-ok'
+                                : 'bg-canvas text-ink-muted'
+                          }`}
+                        >
+                          {seq.status}
+                          {seq.firstMessageApprovedAt
+                            ? isEn
+                              ? ' · 1st Email Approved'
+                              : ' · 首封已人工确认'
+                            : isEn
+                              ? ' · Needs Human Confirm'
+                              : ' · 待人工确认首封'}
+                        </span>
+                      </div>
+
+                      {seq.protectionPausedReason ? (
+                        <div role="alert" className="space-y-2 rounded-[var(--radius-control)] border border-line bg-danger-soft p-3 text-xs text-danger">
+                          <p className="font-semibold">
+                            {isEn ? 'Auto-Paused by Sender Protection: ' : '发信保护已自动熔断暂停：'}
+                            {seq.protectionPausedReason}
+                          </p>
+                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="action" value="resolve_sender_protection" />
+                            <input type="hidden" name="sequenceId" value={seq.id} />
+                            <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                            <input
+                              name="resolutionNote"
+                              required
+                              minLength={5}
+                              placeholder={isEn ? 'Remediation note (e.g. cleaned bounced addresses)' : '填写整改说明（如已剔除退信地址并核验域名）'}
+                              className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                            />
+                            <label className="flex items-center gap-1.5 text-xs text-ink">
+                              <input type="checkbox" name="confirmProtectionResolved" value="true" required className="h-4 w-4" />
+                              <span>{isEn ? 'Confirm remediated' : '确认已整改'}</span>
+                            </label>
+                            <button
+                              type="submit"
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                            >
+                              {isEn ? 'Clear Protection Hold' : '解除发信保护熔断'}
+                            </button>
+                          </form>
+                        </div>
+                      ) : null}
+
+                      <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                        <form method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
+                          <input type="hidden" name="action" value="approve_sequence_first_message" />
+                          <input type="hidden" name="sequenceId" value={seq.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                          <label className="block text-xs font-medium text-ink">
+                            {isEn
+                              ? 'First Email Body (Human Confirmation Required; Editing Clears Existing Approval)'
+                              : '活动首封邮件正文（须由人工核验确认；确认后若修改正文将自动清除审批并暂停）'}
+                            <textarea
+                              name="firstMessageDraft"
+                              rows={2}
+                              defaultValue={seq.firstMessageDraft ?? ''}
+                              placeholder={
+                                isEn
+                                  ? 'Enter factual first-message copy (country legal declaration & 1-click unsubscribe footer are appended automatically)...'
+                                  : '填写基于真实事实的首封邮件正文（系统按收件人国别自动附加合规声明与一键退订页脚）...'
+                              }
+                              className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs font-normal text-ink"
+                            />
+                          </label>
+                          <details className="text-xs text-ink-muted">
+                            <summary className="cursor-pointer font-medium text-ink">
+                              {isEn
+                                ? 'Preview First Email with Auto-Appended Country Declaration & Unsubscribe Footer'
+                                : '预览带自动附加国别合规声明与退订页脚的首封邮件'}
+                            </summary>
+                            <pre className="mt-2 whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink">
+                              {seq.firstEmailPreviewWithFooter}
+                            </pre>
+                          </details>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <label className="flex items-center gap-2 text-xs text-ink">
+                              <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
+                              <span>
+                                {isEn ? 'I confirm first-email facts, country declarations & opt-in scope' : '我已人工核对首封事实、国别声明与收件人许可范围'}
+                              </span>
+                            </label>
+                            <button
+                              type="submit"
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                            >
+                              {isEn ? 'Confirm & Approve First Email' : '人工确认并保存首封回执'}
+                            </button>
+                          </div>
+                        </form>
+
+                        {seq.firstMessageApprovedAt ? (
+                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                            <input type="hidden" name="action" value="update_first_message_draft" />
+                            <input type="hidden" name="sequenceId" value={seq.id} />
+                            <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                            <input
+                              name="firstMessageDraft"
+                              required
+                              minLength={10}
+                              defaultValue={seq.firstMessageDraft ?? ''}
+                              className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                            />
+                            <button
+                              type="submit"
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                            >
+                              {isEn ? 'Revise Draft (Resets Approval)' : '修订首封草稿（需重新确认）'}
+                            </button>
+                          </form>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {seq.status !== 'ACTIVE' ? (
+                          <form method="POST" action="/api/r3r4/d6-f7">
+                            <input type="hidden" name="action" value="toggle_sequence" />
+                            <input type="hidden" name="sequenceId" value={seq.id} />
+                            <input type="hidden" name="status" value="ACTIVE" />
+                            <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                            <button
+                              type="submit"
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                            >
+                              {isEn ? 'Activate Sequence (Checks Approval, Country Rules & Protection)' : '启用序列（校验首封确认、逐国规则与发信保护）'}
+                            </button>
+                          </form>
+                        ) : (
+                          <form method="POST" action="/api/r3r4/d6-f7">
+                            <input type="hidden" name="action" value="toggle_sequence" />
+                            <input type="hidden" name="sequenceId" value={seq.id} />
+                            <input type="hidden" name="status" value="PAUSED" />
+                            <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                            <button
+                              type="submit"
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover"
+                            >
+                              {isEn ? 'Pause Sequence' : '暂停序列'}
+                            </button>
+                          </form>
+                        )}
+
+                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                          <input type="hidden" name="action" value="update_warmup_stage" />
+                          <input type="hidden" name="sequenceId" value={seq.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                          <select
+                            name="warmupStage"
+                            defaultValue={String(seq.warmupStage)}
+                            aria-label={isEn ? 'Domain warmup stage' : '发信域预热阶段'}
+                            className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
+                          >
+                            <option value="1">Stage 1 (≤20/day)</option>
+                            <option value="2">Stage 2 (≤50/day)</option>
+                            <option value="3">Stage 3 (≤100/day)</option>
+                            <option value="4">Stage 4 (≤200/day)</option>
+                          </select>
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Set Warmup' : '更新预热档位'}
+                          </button>
+                        </form>
+
+                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                          <input type="hidden" name="action" value="record_bounce_or_complaint" />
+                          <input type="hidden" name="sequenceId" value={seq.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                          <select
+                            name="signalType"
+                            aria-label={isEn ? 'Bounce or complaint signal' : '退信或投诉信号'}
+                            className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
+                          >
+                            <option value="BOUNCE">{isEn ? 'Record Hard Bounce' : '登记退信'}</option>
+                            <option value="COMPLAINT">{isEn ? 'Record Abuse Complaint' : '登记投诉'}</option>
+                          </select>
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Log Signal' : '记录信号'}
+                          </button>
+                        </form>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-ink-muted">
+                  {isEn
+                    ? 'No outreach sequences configured yet. Import your own declared contact list and save a sequence draft on the right.'
+                    : '当前尚未创建主动开发序列；请先导入声明合法来源的自有名单，并在右侧保存序列草稿、完成首封人工确认后启用。'}
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-semibold text-ink">
+                {isEn ? 'Per-Country Compliance Matrix & Required Legal Declarations (F7-02)' : '逐国发送准入规则与必带法律声明矩阵（F7-02）'}
+              </h2>
+              <p className="mt-1 text-xs text-ink-muted">
+                {isEn
+                  ? 'Strict prior-opt-in jurisdictions (GDPR / UK-GDPR / CASL / PDPA: DE, FR, GB, CA, SG, JP, VN, etc.) block non-opt-in contacts; US CAN-SPAM requires verified country, clear commercial sender identity, physical postal address, and 1-click opt-out.'
+                  : '严格事前许可国家（欧盟 GDPR / 英国 / 加拿大 CASL / 新加坡及东南亚 PDPA 等）自动拦截无明确 opt-in 联系人；美国 CAN-SPAM 要求核实国别、商业发件主体身份、实体通信地址及一键退订声明。'}
+              </p>
+              {countryBreakdown.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line text-xs">
+                  {countryBreakdown.map((row) => (
+                    <li key={row.country} className="space-y-1 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-ink">
+                          {row.country} · {row.regime}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-ok-soft px-2.5 py-0.5 font-medium text-ok">
+                            {isEn ? 'Sendable' : '可发'}: {row.eligibleCount}
+                          </span>
+                          <span className="rounded-full bg-warn-soft px-2.5 py-0.5 font-medium text-warn">
+                            {isEn ? 'Blocked by Rule' : '被国别规则拦截'}: {row.blockedCount}
+                          </span>
+                          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-ink-muted">
+                            {isEn ? 'Suppressed' : '已退订抑制'}: {row.suppressedCount}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-ink-muted">{row.requiredDeclaration}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-ink-muted">
+                  {isEn
+                    ? 'Import declared contacts or capture verified booth leads to see per-country compliance breakdown.'
+                    : '导入自有名单或录入已核实国别的展会线索后，此处自动展示逐国准入统计与必带声明。'}
+                </p>
+              )}
+            </section>
+          </div>
+
+          <div className="space-y-6">
+            <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-semibold text-ink">
+                {isEn ? 'Import Merchant Own List with Source Declaration (F7-01)' : '导入商户自有名单并声明合法来源（F7-01）'}
+              </h2>
+              <p className="mt-1 text-xs text-ink-muted">
+                {isEn
+                  ? 'Platform policy: no email scraping tools and no third-party buyer data sales. Scraped or purchased lists are rejected.'
+                  : '合规红线：只接受商户自有客户/订阅者/展会名单，严禁抓取或购买第三方买家数据。'}
+              </p>
+              <form method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
+                <input type="hidden" name="action" value="import_declared_contacts" />
+                <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                <label className="block space-y-1 text-xs font-medium text-ink">
+                  <span>{isEn ? 'Declared Own-List Provenance' : '自有名单合法来源类型'}</span>
+                  <select
+                    name="declaredSource"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
+                  >
+                    <option value="OWN_TRADE_SHOW_LIST">{isEn ? 'Own Exhibition / Booth Contact List' : '商户自有参展签到/名片名单'}</option>
+                    <option value="OWN_PAST_CUSTOMERS">{isEn ? 'Own Historical Quoted / Invoiced Buyers' : '商户自有历史报价/成交老客户'}</option>
+                    <option value="OWN_WEBSITE_SUBSCRIBERS">{isEn ? 'Own Website Opt-In Subscribers' : '商户官网主动留资订阅名单'}</option>
+                  </select>
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-ink">
+                  <span>{isEn ? 'Provenance Statement (Required, >= 5 chars)' : '名单来源书面声明（必填，至少 5 个字符）'}</span>
+                  <input
+                    name="sourceStatement"
+                    required
+                    minLength={5}
+                    placeholder={isEn ? 'e.g. 2025 ERP invoiced valve customers & signed booth cards' : '例如：2025 年度本公司 ERP 已成交老客户导出'}
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-ink">
+                  <span>{isEn ? 'Consent Level Recorded on List' : '名单授权级别确认'}</span>
+                  <select
+                    name="explicitOptIn"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
+                  >
+                    <option value="true">
+                      {isEn ? 'Explicit outreach opt-in recorded (GDPR / CASL / PDPA eligible)' : '已取得明确邮件接收授权（可发 GDPR/PDPA 等严格国家）'}
+                    </option>
+                    <option value="false">
+                      {isEn
+                        ? 'B2B commercial contact without prior opt-in (blocked in GDPR/PDPA countries)'
+                        : '无事前 opt-in 的自有 B2B 名单（严格许可国将自动拦截）'}
+                    </option>
+                  </select>
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-ink">
+                  <span>{isEn ? 'Upload Own CSV File (optional)' : '上传自有 CSV 名单文件（可选）'}</span>
+                  <input
+                    type="file"
+                    name="contactsFile"
+                    accept=".csv,.txt"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-xs font-normal text-ink"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-ink">
+                  <span>{isEn ? 'Contacts (email, name, company, ISO-2 country)' : '联系人明细（邮箱, 姓名, 公司, 二位国家码 ISO-2）'}</span>
+                  <textarea
+                    name="contactsText"
+                    rows={3}
+                    placeholder="claire@lyon-fluid.example, Claire Dubois, Lyon Fluid SAS, FR"
+                    className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2.5 text-xs font-normal text-ink"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                >
+                  {isEn ? 'Declare Provenance & Import Own Contacts' : '提交来源声明并导入自有名单'}
+                </button>
+              </form>
+
+              {declaredContacts.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line text-xs">
+                  {declaredContacts.slice(0, 8).map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div>
-                        <p className="font-medium text-ink">{seq.sequenceName}</p>
-                        <p className="text-xs text-ink-muted">
-                          {seq.audienceSource} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Daily cap' : '日上限'} {seq.dailySendCap} ·{' '}
-                          {isEn ? 'Eligible' : '合格受众'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
-                          {isEn ? 'Dispatched' : '实际外发'} {seq.queuedDispatchCount}
+                        <p className="font-medium text-ink">
+                          {c.buyerName} ({c.buyerCountry}) · {c.buyerEmailNorm}
+                        </p>
+                        <p className="text-ink-muted">
+                          {c.declaredSource} · {c.explicitOptIn ? 'Opt-In' : 'No Prior Opt-In'} · {c.sourceStatement}
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          seq.status === 'ACTIVE' ? 'bg-ok-soft text-ok' : 'bg-canvas text-ink-muted'
+                        className={`rounded-full px-2 py-0.5 font-medium ${
+                          c.suppressed ? 'bg-danger-soft text-danger' : c.canSendByCountryRule ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'
                         }`}
                       >
-                        {seq.status}
-                        {seq.firstMessageApprovedAt ? (isEn ? ' · 1st Msg Approved' : ' · 首封已审') : isEn ? ' · Pending Review' : ' · 待审首封'}
+                        {c.suppressed ? (isEn ? 'Suppressed' : '已退订') : c.canSendByCountryRule ? (isEn ? 'Allowed' : '准入') : isEn ? 'Blocked' : '拦截'}
                       </span>
-                    </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
 
-                    <form method="POST" action="/api/r3r4/growth" className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                      <input type="hidden" name="action" value="approve_sequence_first_message" />
-                      <input type="hidden" name="sequenceId" value={seq.id} />
-                      <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                      <label className="block text-xs font-medium text-ink">
-                        {isEn ? 'First Message Draft (Human Review Required)' : '首封触达邮件正文（启用前须人工核验批准）'}
-                        <textarea
-                          name="firstMessageDraft"
-                          rows={2}
-                          defaultValue={seq.firstMessageDraft ?? ''}
-                          placeholder={
-                            isEn
-                              ? 'Enter factual first-message copy with 1-click unsubscribe notice...'
-                              : '填写经核实的首封跟进正文（系统自动附带一键退订页脚）...'
-                          }
-                          className="mt-1 block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs text-ink"
-                        />
-                      </label>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="flex items-center gap-2 text-xs text-ink">
-                          <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
-                          <span>{isEn ? 'Approve first message facts & opt-in scope' : '我已核对首封事实与受众许可范围'}</span>
-                        </label>
-                        <button
-                          type="submit"
-                          className="ui-interactive inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                        >
-                          {isEn ? 'Record Approval Receipt' : '保存首封审批回执'}
-                        </button>
-                      </div>
-                    </form>
+            <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-semibold text-ink">{isEn ? 'Create Sequence Draft' : '新建合规跟进序列草稿'}</h2>
+              <form method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
+                <input type="hidden" name="action" value="create_sequence" />
+                <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                <input
+                  name="sequenceName"
+                  required
+                  placeholder={isEn ? 'Sequence name' : '序列名称'}
+                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+                <select
+                  name="audienceSource"
+                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="TRADE_SHOW_OPTIN">{isEn ? 'Own Trade Show & Booth Leads' : '自有展会名单与展位核实线索'}</option>
+                  <option value="EXISTING_BUYERS">{isEn ? 'Own Historical / Quoted Buyers' : '自有历史报价与成交老客名单'}</option>
+                  <option value="GATED_WHITEPAPER_LEADS">{isEn ? 'Own Website / Whitepaper Subscribers' : '自有官网订阅与白皮书留资客户'}</option>
+                </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1 text-xs font-medium text-ink">
+                    <span>{isEn ? 'Target Daily Cap' : '目标日上限'}</span>
+                    <input
+                      name="dailySendCap"
+                      type="number"
+                      min="1"
+                      max="200"
+                      defaultValue="40"
+                      className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs font-medium text-ink">
+                    <span>{isEn ? 'Domain Warmup Stage' : '发信域预热档位'}</span>
+                    <select
+                      name="warmupStage"
+                      defaultValue="1"
+                      className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
+                    >
+                      <option value="1">Stage 1 (max 20/day)</option>
+                      <option value="2">Stage 2 (max 50/day)</option>
+                      <option value="3">Stage 3 (max 100/day)</option>
+                      <option value="4">Stage 4 (max 200/day)</option>
+                    </select>
+                  </label>
+                </div>
+                <textarea
+                  name="firstMessageDraft"
+                  rows={3}
+                  placeholder={
+                    isEn ? 'Initial first-email draft (remains DRAFT until human approval)' : '填写首封邮件草稿（保存后仍为 DRAFT，须人工确认后方可启用）'
+                  }
+                  className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
+                />
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                >
+                  {isEn ? 'Save as Draft (Requires Human Confirmation)' : '保存为草稿（需首封人工确认后启用）'}
+                </button>
+              </form>
+            </section>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {seq.status !== 'ACTIVE' ? (
-                        <form method="POST" action="/api/r3r4/growth">
-                          <input type="hidden" name="action" value="toggle_sequence" />
-                          <input type="hidden" name="sequenceId" value={seq.id} />
-                          <input type="hidden" name="status" value="ACTIVE" />
-                          <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                          <button
-                            type="submit"
-                            className="ui-interactive inline-flex min-h-9 items-center rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                          >
-                            {isEn ? 'Activate Sequence (Requires Approval & Eligible Contacts)' : '申请启用序列（校验首封回执与合格受众）'}
-                          </button>
-                        </form>
-                      ) : (
-                        <form method="POST" action="/api/r3r4/growth">
-                          <input type="hidden" name="action" value="toggle_sequence" />
-                          <input type="hidden" name="sequenceId" value={seq.id} />
-                          <input type="hidden" name="status" value="PAUSED" />
-                          <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                          <button
-                            type="submit"
-                            className="ui-interactive inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                          >
-                            {isEn ? 'Pause Sequence' : '暂停序列'}
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 text-sm text-ink-muted">
-                {isEn ? 'No outreach sequences configured yet.' : '当前尚未创建跟进序列，可在右侧先保存一条合规草稿，完成首封审批后再启用。'}
-              </p>
-            )}
-          </section>
-
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">{isEn ? 'Create Sequence Draft' : '新建合规跟进序列草稿'}</h2>
-            <form method="POST" action="/api/r3r4/growth" className="mt-4 space-y-3">
-              <input type="hidden" name="action" value="create_sequence" />
-              <input type="hidden" name="returnTo" value="/marketing/outreach" />
-              <input
-                name="sequenceName"
-                required
-                placeholder={isEn ? 'Sequence name' : '序列名称'}
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-              <select
-                name="audienceSource"
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              >
-                <option value="TRADE_SHOW_OPTIN">{isEn ? 'Trade Show Booth Opt-In Leads' : '展会已授权且国别已核实客户'}</option>
-                <option value="EXISTING_BUYERS">{isEn ? 'Historical Quoted / Past Buyers' : '历史已报价且国别已核实老客'}</option>
-                <option value="GATED_WHITEPAPER_LEADS">{isEn ? 'Whitepaper Opt-In Subscribers' : '白皮书主动留资且国别已核实客户'}</option>
-              </select>
-              <input
-                name="dailySendCap"
-                type="number"
-                min="1"
-                max="200"
-                defaultValue="40"
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-              <textarea
-                name="firstMessageDraft"
-                rows={3}
-                placeholder={isEn ? 'Optional initial first-message draft (remains DRAFT until approved)' : '可选填写首封邮件草稿（保存后仍为 DRAFT 待审状态）'}
-                className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-sm text-ink"
-              />
-              <button
-                type="submit"
-                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-              >
-                {isEn ? 'Save as Draft (Requires Human Review)' : '保存为草稿（需首封人工审批后启用）'}
-              </button>
-            </form>
-          </section>
+            <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="text-base font-semibold text-ink">{isEn ? 'Immediate Unsubscribe Suppression (F7-03)' : '退订即时全局抑制登记（F7-03）'}</h2>
+              <form method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
+                <input type="hidden" name="action" value="record_unsubscribe" />
+                <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  placeholder="recipient@buyer.example"
+                  className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover"
+                >
+                  {isEn ? 'Suppress Email' : '立即加入退订抑制'}
+                </button>
+              </form>
+            </section>
+          </div>
         </div>
       </div>
     </AppShell>
