@@ -41,12 +41,12 @@ export interface OpsOverviewLiveMetrics {
   readonly inquiriesTodayCount: number
   readonly modelCostTodayUsd: string
   readonly siteAvailabilityText: string
-  readonly sreHealthy: boolean
+  readonly sreHealthy: boolean | null
   readonly kpiReadStates?: {
     readonly activeTenants: OpsLiveReadState
     readonly inquiriesToday: OpsLiveReadState
     readonly modelCostToday: OpsLiveReadState
-    readonly siteAvailability: OpsLiveReadState
+    readonly siteAvailability: OpsLiveReadState | 'unmeasured'
   }
   readonly queueReadStates?: {
     readonly kyb: OpsLiveReadState

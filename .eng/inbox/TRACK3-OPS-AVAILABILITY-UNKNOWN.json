@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "TRACK3-OPS-AVAILABILITY-UNKNOWN",
+      "title": "Track 3 #14 show unmeasured availability and P0 health honestly",
+      "kind": "fix",
+      "priority": "P0",
+      "accept": "Authenticated deployed Ops home shows real verified data counts, explicit Unknown for unmeasured storefront probes and P0 alert/rule health; no fabricated 100% or healthy zero. Independent live retest required."
+    },
+    {
+      "op": "task_note",
+      "id": "TRACK3-OPS-AVAILABILITY-UNKNOWN",
+      "text": "Isolated real migrated database with two sites (zero releases) reproduced 100% (0/2) and green alert claims. Three locked regressions pass after the change, including English and Chinese actual page render. Candidate only; held draft pending review, deployment and live verification."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "TRACK3-OPS-AVAILABILITY-UNKNOWN",
+      "title": "Honest unavailable Ops health metrics",
+      "summary": "Separate live database counts from unmeasured storefront availability and P0 telemetry; render Unknown rather than invented results, preserve real queue read states."
+    }
+  ]
+}
