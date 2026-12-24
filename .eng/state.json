@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "d117d7926487d53cc948b420f7a7b9e8c9bed2f09e2e8cfa58165cbd271fa498",
+  "head": "49b1bfbcb90a44756d94a4aa2a662857512e09aaa2818bc95e6df50e27e23892",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12364,
+  "seq": 12366,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79171,6 +79171,28 @@
       "status_reason": "主线已合入交付（commit 79744b0f0）",
       "title": "站点 301 重定向规则服务端读写持久化、成环双向阻断、失败保稿重试与只读结构化数据规则专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "SIGNUP-LEGAL-LINKS": {
+      "accept": "apps/admin/tests/signup-legal-links.test.ts passes; live signup page links all four agreements",
+      "attempts": 0,
+      "created_at": "2026-12-24T00:01:23.518Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SIGNUP-LEGAL-LINKS",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Seen live on 2026-12-23: signup labelled all four agreements as pending legal finalization with no links until a code was requested. The page now loads the published versions when it opens.",
+          "ts": "2026-12-24T00:01:23.793Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Signup page links the published agreements from the start",
+      "updated_at": "2026-12-24T00:01:23.793Z"
     },
     "SITE-DELIVERY-SCHEDULE-UI": {
       "attempts": 0,
