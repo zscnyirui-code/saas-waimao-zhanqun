@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { listOwnTicketSummaries } from '@/server/support-ticket-thread'
 import type { HelpWorkbenchLocale } from './help-changelog-support-model'
 import { HelpChangelogSupportWorkbench } from './help-workbench'
 import enMessages from './messages.en.json'
@@ -21,10 +23,14 @@ export default async function HelpCenterPage() {
   const uiLocale: HelpWorkbenchLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? enMessages : zhMessages
   const scopeKey = session ? `${session.tenantId}:${session.userId}:${uiLocale}` : uiLocale
+  // 只用于补标题：读不到时列表照常按进度字段显示
+  const summaries = await getDb()
+    .then((db) => listOwnTicketSummaries(db, session))
+    .catch(() => ({}))
 
   return (
     <AppShell current="/help" title={copy.pageTitle}>
-      <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} />
+      <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} />
     </AppShell>
   )
 }

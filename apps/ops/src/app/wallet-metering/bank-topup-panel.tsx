@@ -1,0 +1,189 @@
+'use client'
+
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { postOpsJson } from '@/components/ops-post'
+import { currencyDecimals, formatMinorCurrency, formatMinorToMajorInput, parseMajorDecimalToMinorBigInt, type WalletCurrency } from './wallet-metering-model'
+
+const COPY = {
+  en: {
+    title: 'Bank transfers awaiting verification',
+    subtitle: 'Check each one against the bank statement. The money becomes spendable only after you confirm it.',
+    loading: 'Loading transfers…',
+    loadFailed: 'Could not load the transfers.',
+    retry: 'Retry',
+    empty: 'No bank transfers are waiting.',
+    remittanceCode: 'Remittance code',
+    note: 'Merchant note',
+    submittedAt: 'Submitted (UTC)',
+    bankReference: 'Bank statement reference',
+    amount: 'Amount received',
+    reason: 'Verification note (4-500 characters)',
+    confirm: 'Confirm money received',
+    invalid: 'Enter the bank reference, the amount received and a note of at least 4 characters.',
+    duplicate: 'This bank reference has already been used.',
+    failed: 'The transfer was not credited. Reload the page and check its state.',
+  },
+  'zh-CN': {
+    title: '待核对的银行转账充值',
+    subtitle: '逐笔对照银行流水。确认之后这笔钱才可以使用。',
+    loading: '正在读取转账…',
+    loadFailed: '转账读取失败。',
+    retry: '重试',
+    empty: '没有待核对的转账。',
+    remittanceCode: '转账附言码',
+    note: '商户备注',
+    submittedAt: '提交时间（UTC）',
+    bankReference: '银行流水号',
+    amount: '实际到账金额',
+    reason: '核对说明（4 至 500 字）',
+    confirm: '确认到账并入账',
+    invalid: '请填写银行流水号、到账金额，以及不少于 4 字的核对说明。',
+    duplicate: '这个银行流水号已经用过。',
+    failed: '没有入账。请刷新页面查看这笔充值的状态。',
+  },
+} as const
+
+interface PendingTopup {
+  readonly topupRef: string
+  readonly tenantId: string
+  readonly tenantName: string
+  readonly currency: WalletCurrency
+  readonly amountMinor: string
+  readonly note: string | null
+  readonly remittanceCode: string
+  readonly createdAt: string
+}
+
+const FIELD = 'ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink'
+
+function TopupForm({ copy, item, canWrite }: { copy: (typeof COPY)[keyof typeof COPY]; item: PendingTopup; canWrite: boolean }) {
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    const form = new FormData(event.currentTarget)
+    const bankReference = String(form.get('bankReference')).trim()
+    const reason = String(form.get('reason')).trim()
+    const amount = parseMajorDecimalToMinorBigInt(String(form.get('amount')), currencyDecimals(item.currency))
+    if (!bankReference || reason.length < 4 || !amount.ok) {
+      setError(copy.invalid)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    const result = await postOpsJson(`/api/ops/wallet-metering/topups/${item.topupRef}/confirm`, {
+      tenantId: item.tenantId,
+      bankReference,
+      amountMinor: amount.minor.toString(),
+      reason,
+    })
+    // 整页重读，下方的余额与流水一起更新
+    if (result.ok) window.location.reload()
+    else {
+      setError(result.detailCode === 'DUPLICATE_EXTERNAL_REFERENCE' ? copy.duplicate : copy.failed)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <article data-bank-topup={item.topupRef} className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{item.tenantName}</h3>
+        <span className="font-medium tabular-nums text-ink">{formatMinorCurrency(BigInt(item.amountMinor), item.currency)}</span>
+      </div>
+      <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+        {[
+          [copy.remittanceCode, item.remittanceCode],
+          [copy.note, item.note ?? '—'],
+          [copy.submittedAt, item.createdAt.slice(0, 16).replace('T', ' ')],
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="font-medium text-ink [overflow-wrap:anywhere]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {canWrite ? (
+        <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
+            {copy.bankReference}
+            <input name="bankReference" type="text" maxLength={100} autoComplete="off" spellCheck={false} className={FIELD} />
+          </label>
+          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
+            {`${copy.amount} (${item.currency})`}
+            <input
+              name="amount"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={formatMinorToMajorInput(BigInt(item.amountMinor), item.currency)}
+              className={FIELD}
+            />
+          </label>
+          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
+            {copy.reason}
+            <input name="reason" type="text" maxLength={500} autoComplete="off" className={FIELD} />
+          </label>
+          {error ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger md:col-span-3">
+              {error}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={saving}
+            className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50 md:col-start-3"
+          >
+            {copy.confirm}
+          </button>
+        </form>
+      ) : null}
+    </article>
+  )
+}
+
+export function BankTopupPanel({ locale }: { readonly locale: string }) {
+  const copy = locale === 'en' ? COPY.en : COPY['zh-CN']
+  const [data, setData] = useState<{ canWrite: boolean; topups: PendingTopup[] } | 'loading' | 'error'>('loading')
+
+  const load = useCallback(async () => {
+    setData('loading')
+    try {
+      const response = await fetch('/api/ops/wallet-metering/topups', { headers: { Accept: 'application/json' } })
+      const body = response.ok ? await response.json() : null
+      setData(Array.isArray(body?.topups) ? body : 'error')
+    } catch {
+      setData('error')
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <section data-bank-topup-panel="" className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div className="min-w-0 space-y-1">
+        <h2 className="type-h2 text-ink">{copy.title}</h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.subtitle}</p>
+      </div>
+      {data === 'loading' ? <p className="text-xs text-ink-muted">{copy.loading}</p> : null}
+      {data === 'error' ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-xs text-danger">
+          {copy.loadFailed}
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink"
+          >
+            {copy.retry}
+          </button>
+        </div>
+      ) : null}
+      {typeof data === 'object' && data.topups.length === 0 ? <p className="text-xs text-ink-muted">{copy.empty}</p> : null}
+      {typeof data === 'object' ? data.topups.map((item) => <TopupForm key={item.topupRef} copy={copy} item={item} canWrite={data.canWrite} />) : null}
+    </section>
+  )
+}

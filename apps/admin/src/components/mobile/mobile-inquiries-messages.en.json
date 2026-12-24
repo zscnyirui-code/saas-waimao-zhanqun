@@ -106,6 +106,8 @@
     "defaultDraftSubject": "Re: Inquiry from {buyer}",
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "Merchant reference: project requirements reviewed; pricing and lead time pending confirmation.",
-    "defaultPendingPriceLabel": "Unit price & MOQ confirmation"
+    "defaultPendingPriceLabel": "Unit price & MOQ confirmation",
+    "sentReceipt": "The mail service accepted your reply to the buyer.",
+    "sendFailedReceipt": "The reply was not sent: the mail service did not accept it."
   }
 }
