@@ -244,6 +244,7 @@ export async function verifyOpsPlatformStaffInDb(
   input: {
     readonly staffId: string
     readonly email?: string | null
+    readonly sessionId?: string
     readonly reason?: string
     readonly allowedRoles?: readonly StaffRole[]
   },
@@ -286,6 +287,7 @@ export async function verifyOpsPlatformStaffInDb(
            SELECT 1 FROM session sess
            WHERE sess.user_id = s.user_id
              AND sess.app = 'OPS'
+             AND ($2::uuid IS NULL OR sess.id = $2::uuid)
              AND sess.revoked_at IS NULL
              AND sess.mfa_verified_at IS NOT NULL
              AND sess.expires_at > now()
@@ -294,7 +296,7 @@ export async function verifyOpsPlatformStaffInDb(
        FROM staff_account s
        JOIN user_account u ON u.id = s.user_id
        WHERE s.user_id = $1::uuid`,
-      [staffId],
+      [staffId, input.sessionId ? assertOpsUuid(input.sessionId, 'sessionId') : null],
     )
     const row = res.rows[0]
     if (!row || !isStaffRole(row.role)) {
@@ -309,7 +311,7 @@ export async function verifyOpsPlatformStaffInDb(
         throw new AppError('unauthenticated', 'Staff session email does not match database account')
       }
     }
-    if (row.has_ops_sessions && !row.has_active_ops_session) {
+    if ((input.sessionId || row.has_ops_sessions) && !row.has_active_ops_session) {
       throw new AppError('unauthenticated', 'All OPS sessions for this staff member have expired or been revoked')
     }
     if (input.allowedRoles && input.allowedRoles.length > 0 && !input.allowedRoles.includes(row.role)) {
@@ -601,6 +603,7 @@ export async function listOpsTenantsFromDb(
   input: {
     readonly staffId: string
     readonly search?: string
+    readonly tenantIds?: readonly string[]
     readonly status?: string
     readonly siteStatus?: string
     readonly trustLevel?: string
@@ -614,6 +617,11 @@ export async function listOpsTenantsFromDb(
 
   const clauses: string[] = []
   const params: unknown[] = []
+
+  if (input.tenantIds) {
+    params.push(input.tenantIds.map((id) => assertOpsUuid(id, 'tenantId')))
+    clauses.push(`t.id = ANY($${params.length}::uuid[])`)
+  }
 
   const search = input.search?.trim()
   if (search) {

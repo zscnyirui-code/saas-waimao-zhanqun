@@ -1,3 +1,4 @@
+import { isOpsQaSessionAllowed } from '@/server/qa-session-policy'
 // 平台运营台（apps/ops）同源 HTTP JSON 路由守卫：
 // 统一强制 Cache-Control: private, no-store、2FA Cookie + PostgreSQL 真库 UUID 平台员工校验、
 // 同源 Origin 防 CSRF、application/json 检查、32KB 请求体边界、原型污染拦截与伪造 staffId 拒绝。
@@ -55,12 +56,26 @@ export async function currentOpsCookieSession(): Promise<OpsStaffSession | null>
   if (!secret) return null
   const store = await cookies()
   const rawToken = store.get(OPS_SESSION_COOKIE)?.value
-  return verifyOpsSession(rawToken, secret)
+  const session = await verifyOpsSession(rawToken, secret)
+  if (!session || !isOpsQaSessionAllowed(session)) return null
+  if (session.qaTenantIds) {
+    try {
+      await verifyOpsPlatformStaffInDb(await getOpsDb(), {
+        staffId: session.staffId,
+        email: session.email,
+        sessionId: session.sessionId,
+        allowedRoles: ['REVIEWER', 'SUPPORT'],
+      })
+    } catch {
+      return null
+    }
+  }
+  return session
 }
 
 export async function requireOpsApiStaff(
   reason?: string,
-): Promise<{ readonly staff: OpsVerifiedStaff; readonly db: Awaited<ReturnType<typeof getOpsDb>> } | Response> {
+): Promise<{ readonly staff: OpsVerifiedStaff; readonly db: Awaited<ReturnType<typeof getOpsDb>>; readonly qaTenantIds?: readonly string[] } | Response> {
   const cookieSession = await currentOpsCookieSession()
   if (!cookieSession) return opsJsonFailure('unauthenticated')
   const db = await getOpsDb()
@@ -69,7 +84,8 @@ export async function requireOpsApiStaff(
     email: cookieSession.email,
     reason,
   })
-  return { staff, db }
+  if (cookieSession.qaTenantIds && staff.staffRole !== 'REVIEWER' && staff.staffRole !== 'SUPPORT') return opsJsonFailure('forbidden')
+  return { staff, db, qaTenantIds: cookieSession.qaTenantIds }
 }
 
 export async function requireOpsJsonMutation(
@@ -88,6 +104,7 @@ export async function requireOpsJsonMutation(
 
   const auth = await requireOpsApiStaff(options?.reason)
   if (auth instanceof Response) return auth
+  if (auth.qaTenantIds) return opsJsonFailure('forbidden')
 
   const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() ?? ''
   if (mediaType !== 'application/json') {
