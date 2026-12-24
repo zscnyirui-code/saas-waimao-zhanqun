@@ -702,7 +702,7 @@ export function PaymentRefundPayoutWorkbench({
         className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-2">
+          <div className="min-w-0 flex-1 basis-64 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn('inline-flex rounded-[var(--radius-pill)] border px-3 py-1 type-caption font-medium', bannerToneClass)}>
                 {channelCopy.badge}
