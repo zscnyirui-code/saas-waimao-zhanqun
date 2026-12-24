@@ -1755,9 +1755,52 @@ async function handleQuoteView(pathname: string, hostname: string, runtime: Plat
   return jsonResponse(200, quote, { noindex: true })
 }
 
-async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const qrCode = decodeSingleSegment(pathname, '/_api/invoice-verify/')
-  await resolveTenantIdByHost(runtime, hostname)
+  if (pgEdge) {
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+    try {
+      const quote = await readPublicQuoteByTokenInDb(
+        pgEdge.edgeDb,
+        {
+          tenantId: site.tenantId,
+          siteId: site.siteId,
+          hostname,
+        },
+        qrCode,
+      )
+      const bankTransferReq = quote.paymentRequests.find((pr) => pr.method === 'BANK_TRANSFER' && pr.transferReference)
+      return jsonResponse(
+        200,
+        {
+          valid: true,
+          quoteNumber: quote.quoteNumber,
+          beneficiaryName: quote.sellerLegalName ?? undefined,
+          maskedAccountDisplay: bankTransferReq?.transferReference ?? undefined,
+          currency: quote.currency,
+          totalMinor: quote.totalMinor,
+          contentSha256: quote.contentSha256,
+        },
+        { noindex: true },
+      )
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'not_found') {
+        return jsonResponse(200, { valid: false }, { noindex: true })
+      }
+      throw err
+    }
+  }
+  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const probeQuote = (() => {
+    try {
+      return runtime.tradePayments.viewQuoteByBuyerToken(qrCode)
+    } catch {
+      return null
+    }
+  })()
+  if (probeQuote && probeQuote.tenantId !== tenantId) {
+    return jsonResponse(200, { valid: false }, { noindex: true })
+  }
   const result = runtime.tradePayments.verifyInvoiceQrToken(qrCode)
   return jsonResponse(200, result, { noindex: true })
 }
@@ -1866,7 +1909,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInvoiceVerify(pathname, hostname, runtime)
+    return handleInvoiceVerify(pathname, hostname, runtime, pgEdge)
   }
 
   return jsonResponse(404, { code: 'not_found', message: 'API route not found' }, { noindex: true })

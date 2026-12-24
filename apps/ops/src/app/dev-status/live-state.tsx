@@ -1,5 +1,6 @@
 // 服务与设置现状（纯服务端渲染）。只有成功的健康检查才用绿色。
 import type { ServiceState, SettingState } from '@/server/ops-dev-status'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 
 const COPY = {
   en: {
@@ -129,7 +130,7 @@ export function LiveState({
   return (
     <div className="space-y-3">
       <p className="text-xs text-ink-muted">
-        {copy.checkedAt} {checkedAtIso.slice(0, 19).replace('T', ' ')} UTC
+        {copy.checkedAt} {formatOpsMalaysiaDateTime(checkedAtIso)}
       </p>
       <div className="grid gap-3 lg:grid-cols-3">
         <Card
