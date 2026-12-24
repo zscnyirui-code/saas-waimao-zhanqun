@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { isOpsQaSessionAllowed } from '@/server/qa-session-policy'
 // 平台运营台（apps/ops）同源 HTTP JSON 路由守卫：
 // 统一强制 Cache-Control: private, no-store、2FA Cookie + PostgreSQL 真库 UUID 平台员工校验、
@@ -94,7 +95,8 @@ export async function requireOpsJsonMutation(
 ): Promise<
   { readonly staff: OpsVerifiedStaff; readonly db: Awaited<ReturnType<typeof getOpsDb>>; readonly body: Readonly<Record<string, unknown>> } | Response
 > {
-  const url = new URL(request.url)
+  // request.url carries the server's own host name behind `next start` or a proxy; compare with the public one
+  const url = publicUrl(request)
   if (request.headers.get('origin') !== url.origin) {
     return opsJsonFailure('forbidden')
   }

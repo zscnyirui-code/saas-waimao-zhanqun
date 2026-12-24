@@ -1,7 +1,7 @@
 // 平台运营台钱包人工调账与计量对账纯领域模型（纯净 RSC 边界，严禁添加 use client）：
 // - 全链路无损 BigInt 整数最小货币单位与配额计算（零浮点误差）；
 // - 外部银行/支付流水号幂等防重拦截、冲正原流水关联与剩余可冲正余额校验；
-// - 操作与复核原因 4–2000 字强校验、双人复核自审拦截与 6 位 TOTP Step-up 核验；
+// - 操作与复核原因 4–500 字强校验、双人复核自审拦截与 6 位 TOTP Step-up 核验；
 // - 每日计量对账 |delta| > 1%（>100 bps）无截断交叉乘法告警、供应商报告未接入诚实态与第三方费用月表净额汇总；
 // - 36 位内部 UUID 确定性脱敏与马来西亚时区（Asia/Kuala_Lumpur UTC+8）时间格式化。
 
@@ -15,7 +15,7 @@ export const WALLET_ADJUSTMENTS_ENDPOINT = '/api/ops/wallet-metering/adjustments
 export const WALLET_ADJUSTMENT_ACTIONS = ['MANUAL_CREDIT', 'REVERSAL', 'COMPENSATION_GRANT', 'FREE_QUOTA_CAP_ADJUST'] as const
 export type WalletAdjustmentActionType = (typeof WALLET_ADJUSTMENT_ACTIONS)[number]
 
-export type WalletCurrency = 'USD' | 'MYR'
+export type WalletCurrency = 'USD' | 'MYR' | 'SGD' | 'VND' | 'CNY'
 export type LedgerEntryType = 'MANUAL_CREDIT' | 'USAGE_DEBIT' | 'COMPENSATION_GRANT' | 'REVERSAL'
 export type OpsViewModeState = 'loading' | 'empty' | 'error' | 'not_connected' | 'forbidden'
 export type RateLimitCalibrationStatus = 'CALIBRATED' | 'THROTTLED' | 'RECALIBRATION_NEEDED'
@@ -42,10 +42,13 @@ export type WalletValidationErrorCode =
   | 'INVALID_TOTP_FORMAT'
   | 'TOTP_MISMATCH'
   | 'WRITE_REQUEST_FAILED'
+  | 'CONFLICT'
+  | 'INSUFFICIENT_BALANCE'
+  | 'PARTIAL_REVERSAL_NOT_SUPPORTED'
 
 export const VARIANCE_ALERT_THRESHOLD_BPS = 100n
 export const MIN_OPERATION_REASON_LENGTH = 4
-export const MAX_OPERATION_REASON_LENGTH = 2000
+export const MAX_OPERATION_REASON_LENGTH = 500
 export const KUALA_LUMPUR_OFFSET_MS = 8 * 60 * 60 * 1000
 
 const RAW_UUID_SINGLE_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i
@@ -85,6 +88,8 @@ export interface PostedLedgerEntry {
 
 export interface PendingWalletReviewItem {
   readonly reviewId: string
+  /** 服务端待复核项的编号；只用于请求体，不显示。 */
+  readonly rawReviewId?: string
   readonly auditRef: string
   readonly actionType: WalletAdjustmentActionType
   readonly tenantSafeKey: string
@@ -126,6 +131,8 @@ export interface MeteringReconciliationItem {
   readonly tenantSafeKey: string
   readonly tenantShortRef: string
   readonly tenantName: string
+  /** 供应商报告不分租户时为 true，没有可调账的对象。 */
+  readonly platformWide?: boolean
   readonly providerCode: string
   readonly currency: WalletCurrency
   readonly costDailyMinor: bigint
@@ -231,7 +238,7 @@ export function formatMalaysiaDateTime(isoOrMs: string | number): string {
   return `${datePart} ${timePart} UTC+8`
 }
 
-const READONLY_ROLES = new Set<string>(['OPS_READONLY', 'REVIEWER', 'OPS_SUPPORT', 'SUPPORT', 'VIEWER'])
+const READONLY_ROLES = new Set<string>(['OPS_READONLY', 'REVIEWER', 'OPS_SUPPORT', 'SUPPORT', 'FINANCE_OPS', 'VIEWER'])
 
 export function canRoleMutateWalletMetering(role: string): boolean {
   const normalized = role.trim().toUpperCase()
@@ -251,6 +258,10 @@ export function parseExplicitWalletMeteringViewState(raw?: string | string[]): O
     return val
   }
   return null
+}
+
+export function currencyDecimals(currency: WalletCurrency): number {
+  return currency === 'VND' ? 0 : 2
 }
 
 /**
@@ -307,14 +318,16 @@ export function formatIntegerBigInt(value: bigint): string {
 export function formatMinorCurrency(minor: bigint, currency: WalletCurrency): string {
   const isNeg = minor < 0n
   const abs = isNeg ? -minor : minor
+  const prefix = isNeg ? '-' : ''
+  if (currencyDecimals(currency) === 0) return `${prefix}${currency} ${formatIntegerBigInt(abs)}`
   const whole = abs / 100n
   const cents = abs % 100n
-  const prefix = isNeg ? '-' : ''
   return `${prefix}${currency} ${formatIntegerBigInt(whole)}.${cents.toString().padStart(2, '0')}`
 }
 
-export function formatMinorToMajorInput(minor: bigint): string {
+export function formatMinorToMajorInput(minor: bigint, currency: WalletCurrency = 'USD'): string {
   const abs = minor < 0n ? -minor : minor
+  if (currencyDecimals(currency) === 0) return abs.toString()
   const whole = abs / 100n
   const cents = abs % 100n
   return `${whole.toString()}.${cents.toString().padStart(2, '0')}`
@@ -467,7 +480,7 @@ export function validateWalletAdjustmentDraft(
     }
     quotaCapUnits = parsedQuota.value
   } else {
-    const parsedAmt = parseMajorDecimalToMinorBigInt(input.amountMajor)
+    const parsedAmt = parseMajorDecimalToMinorBigInt(input.amountMajor, currencyDecimals(tenant.currency))
     if (!parsedAmt.ok) {
       return { ok: false, errorCode: parsedAmt.errorCode, field: 'amount' }
     }
@@ -537,6 +550,8 @@ export function approveAndApplyWalletReview(params: {
   readonly reviewReason: string
   readonly quotaUnitsSuffix: string
   readonly nowMs?: number
+  /** 服务端模式下用待复核项推出的回执号，不另造一个。 */
+  readonly receiptRef?: string
 }):
   | { readonly ok: true; readonly nextSnapshot: WalletMeteringSnapshot; readonly receipt: WalletExecutionReceipt }
   | { readonly ok: false; readonly errorCode: WalletValidationErrorCode; readonly field: 'totp' | 'reviewReason' | 'role' } {
@@ -574,7 +589,7 @@ export function approveAndApplyWalletReview(params: {
   const nowMs = params.nowMs ?? Date.now()
   const effectiveAtUtc8 = formatMalaysiaDateTime(nowMs)
   const reviewerLabel = toShortEntityRef(params.reviewerStaffId, 'STF')
-  const receiptRef = nextDailyRef('WLT', nowMs)
+  const receiptRef = params.receiptRef ?? nextDailyRef('WLT', nowMs)
 
   let updatedBalanceDisplay = ''
   let amountDisplay = ''
@@ -795,7 +810,7 @@ function parseBigIntField(raw: unknown): bigint | null {
 }
 
 function parseCurrency(raw: unknown): WalletCurrency {
-  return raw === 'MYR' ? 'MYR' : 'USD'
+  return raw === 'MYR' || raw === 'SGD' || raw === 'VND' || raw === 'CNY' ? raw : 'USD'
 }
 
 export function parseWalletMeteringSnapshotPayload(
@@ -854,7 +869,9 @@ export function parseWalletMeteringSnapshotPayload(
     const linkedOriginalShortRef =
       typeof rec.linkedOriginalShortRef === 'string' && rec.linkedOriginalShortRef.trim() !== ''
         ? scrubRawUuids(rec.linkedOriginalShortRef.trim(), 'LDG')
-        : null
+        : typeof rec.originalEntryId === 'string'
+          ? toShortEntityRef(rec.originalEntryId, 'LDG')
+          : null
     const auditRef =
       typeof rec.auditRef === 'string' && rec.auditRef.trim() !== '' ? scrubRawUuids(rec.auditRef.trim(), 'AUD') : toShortEntityRef(rawEntryId, 'AUD')
     const createdAtRaw = typeof rec.createdAt === 'string' ? rec.createdAt : ''
@@ -882,13 +899,14 @@ export function parseWalletMeteringSnapshotPayload(
     if (!item || typeof item !== 'object') continue
     const rec = item as Record<string, unknown>
     const rawId = typeof rec.id === 'string' ? rec.id.trim() : ''
+    const platformWide = rec.scope === 'PLATFORM'
     const rawTenantId = typeof rec.tenantId === 'string' ? rec.tenantId.trim() : ''
     const tenantName = typeof rec.tenantName === 'string' ? scrubRawUuids(rec.tenantName.trim(), 'TNT') : ''
     const billingDate = typeof rec.billingDate === 'string' ? rec.billingDate.trim() : ''
     const periodMonth = typeof rec.periodMonth === 'string' ? rec.periodMonth.trim() : billingDate.slice(0, 7)
     const providerCode = typeof rec.providerCode === 'string' ? rec.providerCode.trim() : 'UPSTREAM_GATEWAY'
     const costDailyMinor = parseBigIntField(rec.costDailyMinor)
-    if (!rawId || !rawTenantId || !tenantName || !billingDate || costDailyMinor === null) continue
+    if (!rawId || (!platformWide && (!rawTenantId || !tenantName)) || !billingDate || costDailyMinor === null) continue
 
     const itemConnected = providerConnected && Boolean(rec.providerConnected ?? true) && rec.providerUsageDailyMinor !== null
     const providerUsageDailyMinor = itemConnected ? parseBigIntField(rec.providerUsageDailyMinor) : null
@@ -904,9 +922,10 @@ export function parseWalletMeteringSnapshotPayload(
       shortRef: toShortEntityRef(rawId, 'REC'),
       billingDate,
       periodMonth,
-      tenantSafeKey: toDomSafeKey(rawTenantId, 'tnt'),
-      tenantShortRef: toShortEntityRef(rawTenantId, 'TNT'),
+      tenantSafeKey: platformWide ? '' : toDomSafeKey(rawTenantId, 'tnt'),
+      tenantShortRef: platformWide ? '' : toShortEntityRef(rawTenantId, 'TNT'),
       tenantName,
+      platformWide,
       providerCode,
       currency: parseCurrency(rec.currency),
       costDailyMinor,
@@ -915,11 +934,11 @@ export function parseWalletMeteringSnapshotPayload(
       deltaMinor: variance.deltaMinor,
       varianceBps: variance.varianceBps,
       isVarianceAlert: variance.isVarianceAlert,
-      status: variance.status,
-      ackAuditRef: null,
-      ackReason: null,
-      acknowledgedByLabel: null,
-      acknowledgedAtUtc8: null,
+      status: rec.status === 'VARIANCE_ACKNOWLEDGED_NO_ADJUST' ? 'VARIANCE_ACKNOWLEDGED_NO_ADJUST' : variance.status,
+      ackAuditRef: typeof rec.ackAuditRef === 'string' ? toShortEntityRef(rec.ackAuditRef, 'ACK') : null,
+      ackReason: typeof rec.ackReason === 'string' ? scrubRawUuids(rec.ackReason, 'ACK') : null,
+      acknowledgedByLabel: typeof rec.acknowledgedBy === 'string' ? toShortEntityRef(rec.acknowledgedBy, 'STF') : null,
+      acknowledgedAtUtc8: typeof rec.acknowledgedAt === 'string' ? formatMalaysiaDateTime(rec.acknowledgedAt) : null,
     })
   }
 
@@ -952,6 +971,35 @@ export function parseWalletMeteringSnapshotPayload(
     })
   }
 
+  const pendingReviews: PendingWalletReviewItem[] = []
+  for (const item of Array.isArray(obj.pendingReviews) ? obj.pendingReviews : []) {
+    if (!item || typeof item !== 'object') continue
+    const rec = item as Record<string, unknown>
+    const actionType = WALLET_ADJUSTMENT_ACTIONS.find((action) => action === rec.actionType)
+    const { reviewId, tenantId, initiatorStaffId } = rec
+    if (!actionType || typeof reviewId !== 'string' || typeof tenantId !== 'string' || typeof initiatorStaffId !== 'string') continue
+    const original = typeof rec.originalEntryId === 'string' ? rec.originalEntryId : null
+    pendingReviews.push({
+      reviewId: toShortEntityRef(reviewId, 'REV'),
+      rawReviewId: reviewId,
+      auditRef: toShortEntityRef(reviewId, 'AUD'),
+      actionType,
+      tenantSafeKey: toDomSafeKey(tenantId, 'tnt'),
+      tenantShortRef: toShortEntityRef(tenantId, 'TNT'),
+      tenantName: scrubRawUuids(typeof rec.tenantName === 'string' ? rec.tenantName : '', 'TNT'),
+      currency: parseCurrency(rec.currency ?? tenants.find((t) => t.rawTenantId === tenantId)?.currency),
+      amountMinor: parseBigIntField(rec.amountMinor) ?? 0n,
+      quotaCapUnits: parseBigIntField(rec.quotaCapUnits),
+      externalReferenceId: typeof rec.externalReferenceId === 'string' ? scrubRawUuids(rec.externalReferenceId, 'LDG') : null,
+      originalEntrySafeKey: original ? toDomSafeKey(original, 'ldg') : null,
+      originalEntryShortRef: original ? toShortEntityRef(original, 'LDG') : null,
+      initiatorStaffId,
+      initiatorLabel: toShortEntityRef(initiatorStaffId, 'STF'),
+      reason: scrubRawUuids(typeof rec.reason === 'string' ? rec.reason : '', 'REV'),
+      requestedAtUtc8: formatMalaysiaDateTime(typeof rec.requestedAt === 'string' ? rec.requestedAt : ''),
+    })
+  }
+
   return {
     ok: true,
     snapshot: {
@@ -959,7 +1007,7 @@ export function parseWalletMeteringSnapshotPayload(
       providerConnected,
       tenants,
       ledgerEntries,
-      pendingReviews: [],
+      pendingReviews,
       reconciliationItems,
       monthlyFeeLedger,
     },

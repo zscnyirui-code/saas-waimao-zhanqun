@@ -65,7 +65,7 @@
     "minorPreviewPrefix": "Exact minor integer units:",
     "quotaCapLabel": "New free quota cap (non-negative integer units)",
     "quotaCapPlaceholder": "e.g. 200000",
-    "reasonLabel": "Operation reason & voucher summary (4–2000 characters required)",
+    "reasonLabel": "Operation reason & voucher summary (4–500 characters required)",
     "reasonPlaceholder": "Document bank remittance verification, chargeback voucher, or incident compensation approval",
     "submitForReview": "Submit for dual review",
     "ledgerTableCaption": "Recent posted ledger entries and remaining reversible balances",
@@ -88,7 +88,7 @@
       "closeLabel": "Close review dialog",
       "totpLabel": "6-digit one-time passcode",
       "totpPlaceholder": "Enter 6-digit numeric code",
-      "reviewReasonLabel": "Independent review verification note (4–2000 characters required)",
+      "reviewReasonLabel": "Independent review verification note (4–500 characters required)",
       "reviewReasonPlaceholder": "Record independent verification of bank remittance, original ledger entry, or quota approval",
       "cancelButton": "Cancel",
       "confirmButton": "Approve & commit ledger change"
@@ -116,14 +116,18 @@
       "QUOTA_REQUIRED": "Enter a free quota cap value.",
       "QUOTA_INVALID_FORMAT": "Free quota cap must be a non-negative integer.",
       "REASON_TOO_SHORT": "Operation or review reason must contain at least 4 characters.",
-      "REASON_TOO_LONG": "Operation or review reason cannot exceed 2000 characters.",
+      "REASON_TOO_LONG": "Operation or review reason cannot exceed 500 characters.",
       "RAW_UUID_FORBIDDEN": "Do not paste raw 36-character internal identifiers in notes; use short entity references instead.",
       "FORBIDDEN_READONLY_ROLE": "Your current staff role is read-only and cannot submit or approve ledger mutations.",
       "SELF_REVIEW_FORBIDDEN": "Initiators cannot review their own financial adjustments. A second authorized reviewer is required.",
       "INVALID_TOTP_FORMAT": "Enter a complete 6-digit numeric one-time passcode.",
       "TOTP_MISMATCH": "One-time passcode verification failed. Zero write requests were sent; check your authenticator and retry.",
-      "WRITE_REQUEST_FAILED": "Ledger mutation request failed. Local balances remain unchanged; please retry shortly."
-    }
+      "WRITE_REQUEST_FAILED": "Ledger mutation request failed. Local balances remain unchanged; please retry shortly.",
+      "CONFLICT": "This item changed or conflicts with an existing record. Reload and try again.",
+      "INSUFFICIENT_BALANCE": "Not enough available balance to post this.",
+      "PARTIAL_REVERSAL_NOT_SUPPORTED": "Only a full reversal is supported; the amount must equal the original entry."
+    },
+    "fullReversalOnly": "Only a full reversal is possible: the amount is fixed to the whole original entry."
   },
   "metering": {
     "sectionTitle": "Daily Metering Reconciliation & Monthly Third-Party Fee Recovery",
@@ -156,7 +160,7 @@
       "title": "Acknowledge Variance Without Adjustment",
       "description": "Confirm that this >1% variance has a verified root cause (such as UTC cut-off timing or upstream rounding) and requires no tenant wallet adjustment.",
       "closeLabel": "Close variance dialog",
-      "noteLabel": "Variance investigation note & no-adjustment rationale (4–2000 characters required)",
+      "noteLabel": "Variance investigation note & no-adjustment rationale (4–500 characters required)",
       "notePlaceholder": "Document upstream invoice check, billing window explanation, and why no adjustment is needed",
       "cancelButton": "Cancel",
       "confirmButton": "Acknowledge variance & record trail"
@@ -178,7 +182,9 @@
       "CALIBRATED": "Rate limits calibrated",
       "THROTTLED": "Protective throttling active",
       "RECALIBRATION_NEEDED": "Recalibration required"
-    }
+    },
+    "platformWideLabel": "All tenants (platform-wide)",
+    "monthlyFeesEmpty": "No data source yet: the third-party fee ledger is not connected."
   },
   "liveAnnouncer": {
     "filterApplied": "Updated metering reconciliation filters",

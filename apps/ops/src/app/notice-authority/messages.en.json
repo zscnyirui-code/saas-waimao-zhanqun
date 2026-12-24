@@ -50,7 +50,9 @@
   "claimTypes": {
     "COPYRIGHT": "Copyright & media claim",
     "TRADEMARK": "Registered trademark claim",
-    "DESIGN_PATENT": "Design patent claim"
+    "DESIGN_PATENT": "Design patent claim",
+    "COUNTERFEIT": "Counterfeit goods",
+    "IMPERSONATION": "Impersonation"
   },
   "authorityStatuses": {
     "pending_verification": "Pending source & scope verification",
@@ -106,7 +108,8 @@
     "decisionOutcomeLabel": "Final review outcome *",
     "decisionSummaryLabel": "Final review rationale summary *",
     "decisionSummaryPlaceholder": "Record legal review outcome, statutory window expiry check, or court order reference...",
-    "decisionSubmitButton": "Record final review decision"
+    "decisionSubmitButton": "Record final review decision",
+    "recordOnlyHint": "This only records the decision. It does not take down, restore or change any page."
   },
   "authority": {
     "sectionTitle": "Official Authority Letter Source & Scope Verification and Restricted Confidential Disclosure",
@@ -135,7 +138,8 @@
     "verificationNoteLabel": "Verification basis or rejection reason note (at least 4 characters) *",
     "verificationNotePlaceholder": "Document official verification channel, minimal-scope rationale, or specific rejection basis...",
     "verifySubmitButton": "Submit source & scope verification",
-    "openDisclosureButton": "Open high-risk restricted disclosure"
+    "openDisclosureButton": "Open high-risk restricted disclosure",
+    "requestedNotRecorded": "not recorded"
   },
   "disclosureDialog": {
     "title": "High-Risk Confirmation: Restricted Authority Disclosure Registration",
@@ -190,10 +194,21 @@
     "scope_exceeds_approved_limit": "Selected data scopes exceed the approved minimal permitted boundary and were blocked.",
     "dual_review_required": "High-risk restricted disclosure requires a second co-reviewer staff identifier.",
     "dual_review_self_forbidden": "Initiator self-review is prohibited for high-risk disclosures; specify a different reviewer.",
-    "case_registration_required": "Enter a valid legal restricted disclosure registration number."
+    "case_registration_required": "Enter a valid legal restricted disclosure registration number.",
+    "conflict": "This record changed or does not allow that step. Refreshed data is shown.",
+    "invalid_input": "The server rejected the input. Check the fields and try again.",
+    "write_failed": "Nothing was saved: the server could not complete the request."
   },
   "liveAnnouncer": {
     "filterApplied": "Case filter criteria updated",
     "mutationSaved": "Compliance workflow status and audit ledger updated"
+  },
+  "pendingDisclosure": {
+    "title": "Restricted disclosure awaiting second-person review",
+    "selfBlocked": "You submitted this. A different staff member must approve it.",
+    "reviewReasonLabel": "Review note (4-500 characters)",
+    "approveButton": "Approve and record disclosure",
+    "secondPersonHint": "Submitting does not record the disclosure. A different staff member must approve it.",
+    "submitButton": "Submit for second-person review"
   }
 }

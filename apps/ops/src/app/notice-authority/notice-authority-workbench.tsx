@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type OpsPostResult, postOpsJson } from '@/components/ops-post'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { NoticeAuthorityDialog } from './notice-authority-dialog'
@@ -44,6 +45,8 @@ export interface NoticeAuthorityWorkbenchProps {
   readonly initialFilters?: Partial<NoticeAuthorityFilterParams>
   readonly autoFetchOnMount?: boolean
   readonly syncMutationsToApi?: boolean
+  /** 页面用：数据全部来自服务端，五类写操作都走接口。 */
+  readonly liveData?: boolean
   readonly nowProvider?: () => number
   readonly onSnapshotUpdate?: (next: NoticeAuthoritySnapshot) => void
 }
@@ -68,6 +71,7 @@ export function NoticeAuthorityWorkbench({
   initialFilters,
   autoFetchOnMount = false,
   syncMutationsToApi = false,
+  liveData = false,
   nowProvider,
   onSnapshotUpdate,
 }: NoticeAuthorityWorkbenchProps) {
@@ -80,6 +84,14 @@ export function NoticeAuthorityWorkbench({
   const decisionErrorId = useId()
   const verifyErrorId = useId()
   const disclosureErrorId = useId()
+  const serverBacked = autoFetchOnMount || liveData
+  const [firstLoadPending, setFirstLoadPending] = useState(liveData && !initialSnapshot && !viewState)
+  const writingRef = useRef(false)
+  const [writing, setWriting] = useState(false)
+  // 同一份内容重试时沿用同一个幂等键。
+  const disclosureKeyRef = useRef<{ signature: string; key: string } | null>(null)
+  const [reviewReasons, setReviewReasons] = useState<Readonly<Record<string, string>>>({})
+  const [reviewError, setReviewError] = useState<{ readonly reviewId: string; readonly code: NoticeAuthorityErrorCode } | null>(null)
 
   const [activeFilters, setActiveFilters] = useState<NoticeAuthorityFilterParams>(() => ({
     category: initialFilters?.category ?? 'ALL',
@@ -98,10 +110,13 @@ export function NoticeAuthorityWorkbench({
   const [snapshot, setSnapshot] = useState<NoticeAuthoritySnapshot>(
     () =>
       initialSnapshot ??
-      createDefaultNoticeAuthoritySnapshot({
-        currentRole: currentStaffRole,
-        nowMs: nowProvider?.(),
-      }),
+      (serverBacked
+        ? // 读取服务端数据的页面在拿到结果前不放任何示例公司。
+          { canWrite: false, legalTemplatesConfigured: false, notices: [], authorityLetters: [], auditEntries: [], generatedAtIso: new Date(0).toISOString() }
+        : createDefaultNoticeAuthoritySnapshot({
+            currentRole: currentStaffRole,
+            nowMs: nowProvider?.(),
+          })),
   )
 
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
@@ -171,8 +186,8 @@ export function NoticeAuthorityWorkbench({
   )
 
   const loadSnapshotFromApi = useCallback(
-    async (filtersToFetch: NoticeAuthorityFilterParams) => {
-      setRuntimeState('loading')
+    async (filtersToFetch: NoticeAuthorityFilterParams, background = false) => {
+      if (!background) setRuntimeState('loading')
       try {
         const resp = await fetch(buildNoticeSnapshotUrlWithFilters(filtersToFetch), {
           method: 'GET',
@@ -195,17 +210,19 @@ export function NoticeAuthorityWorkbench({
         setRuntimeState(isNoticeAuthoritySnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
       } catch {
         setRuntimeState('error')
+      } finally {
+        setFirstLoadPending(false)
       }
     },
     [currentStaffRole, onSnapshotUpdate],
   )
 
   useEffect(() => {
-    if (!autoFetchOnMount || viewState || initialSnapshot) return
+    if (!serverBacked || viewState || initialSnapshot) return
     if (initialMountFetchedRef.current) return
     initialMountFetchedRef.current = true
-    void loadSnapshotFromApi(initialFiltersRef.current)
-  }, [autoFetchOnMount, initialSnapshot, loadSnapshotFromApi, viewState])
+    void loadSnapshotFromApi(initialFiltersRef.current, liveData)
+  }, [serverBacked, liveData, initialSnapshot, loadSnapshotFromApi, viewState])
 
   useEffect(() => {
     if (!pendingNotices.some((n) => n.noticeId === takedownNoticeId)) {
@@ -236,7 +253,7 @@ export function NoticeAuthorityWorkbench({
     }
     setActiveFilters(next)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (serverBacked) {
       void loadSnapshotFromApi(next)
     }
   }
@@ -247,10 +264,38 @@ export function NoticeAuthorityWorkbench({
     setDraftKeyword('')
     setActiveFilters(reset)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (serverBacked) {
       void loadSnapshotFromApi(reset)
     }
   }
+
+  function writeErrorCode(result: OpsPostResult): NoticeAuthorityErrorCode {
+    if (result.detailCode === 'SELF_REVIEW_FORBIDDEN') return 'dual_review_self_forbidden'
+    if (result.status === 401 || result.status === 403) return 'forbidden_role'
+    if (result.status === 409) return 'conflict'
+    if (result.status === 400) return 'invalid_input'
+    return 'write_failed'
+  }
+
+  /** 服务端模式的写入：只有接口成功才清表单，并重新读取服务端数据。 */
+  async function sendMutation(body: Readonly<Record<string, unknown>>, onError: (code: NoticeAuthorityErrorCode) => void, onDone: () => void) {
+    if (writingRef.current) return
+    writingRef.current = true
+    setWriting(true)
+    const result = await postOpsJson(NOTICE_AUTHORITY_MUTATION_ENDPOINT, body)
+    if (result.ok) {
+      onDone()
+      await loadSnapshotFromApi(activeFilters, true)
+      setLiveAnnouncement(copy.liveAnnouncer.mutationSaved)
+    } else {
+      onError(writeErrorCode(result))
+      if (result.status === 409) await loadSnapshotFromApi(activeFilters, true)
+    }
+    writingRef.current = false
+    setWriting(false)
+  }
+
+  const rawNoticeId = (noticeId: string) => snapshot.notices.find((n) => n.noticeId === noticeId)?.rawNoticeId
 
   function handleTakedownSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -269,8 +314,19 @@ export function NoticeAuthorityWorkbench({
       return
     }
     setTakedownError(null)
-    setTakedownSummary('')
-    setTakedownReason('')
+    const clear = () => {
+      setTakedownSummary('')
+      setTakedownReason('')
+    }
+    if (serverBacked) {
+      void sendMutation(
+        { actionType: 'INFRINGEMENT_TAKEDOWN', noticeId: rawNoticeId(takedownNoticeId), takedownSummary, reason: takedownReason },
+        setTakedownError,
+        clear,
+      )
+      return
+    }
+    clear()
     commitSnapshot(res.snapshot)
   }
 
@@ -294,9 +350,17 @@ export function NoticeAuthorityWorkbench({
       return
     }
     setCounterError(null)
-    setOriginalNoticeId('')
-    setExpectedTenantCode('')
-    setRespondentStatementSummary('')
+    const clear = () => {
+      setOriginalNoticeId('')
+      setExpectedTenantCode('')
+      setRespondentStatementSummary('')
+    }
+    if (serverBacked) {
+      const linked = res.snapshot.notices.find((notice, index) => notice !== snapshot.notices[index])
+      void sendMutation({ actionType: 'COUNTER_NOTICE_LINKED', originalNoticeId: linked?.rawNoticeId, respondentStatementSummary }, setCounterError, clear)
+      return
+    }
+    clear()
     commitSnapshot(res.snapshot)
   }
 
@@ -316,6 +380,14 @@ export function NoticeAuthorityWorkbench({
       return
     }
     setDecisionError(null)
+    if (serverBacked) {
+      void sendMutation(
+        { actionType: 'INFRINGEMENT_DECISION_RECORDED', noticeId: rawNoticeId(decisionNoticeId), outcome: decisionOutcome, decisionSummary },
+        setDecisionError,
+        () => setDecisionSummary(''),
+      )
+      return
+    }
     setDecisionSummary('')
     commitSnapshot(res.snapshot)
   }
@@ -345,6 +417,21 @@ export function NoticeAuthorityWorkbench({
       return
     }
     setVerifyError(null)
+    if (serverBacked) {
+      void sendMutation(
+        {
+          actionType: 'AUTHORITY_VERIFICATION',
+          letterId: snapshot.authorityLetters.find((l) => l.letterId === verifyLetterId)?.rawLetterId,
+          sourceAuthentic,
+          jurisdictionValid,
+          approvedMinimalScopes: verifyApprovedScopes,
+          verificationNote,
+        },
+        setVerifyError,
+        () => setVerificationNote(''),
+      )
+      return
+    }
     setVerificationNote('')
     commitSnapshot(res.snapshot)
   }
@@ -382,7 +469,8 @@ export function NoticeAuthorityWorkbench({
       confidential: confidentialOrder,
       actorStaffId: currentStaffId,
       actorRole: currentStaffRole,
-      reviewerStaffId,
+      // 服务端模式下第二人稍后在待复核区批准，这里只做表单校验。
+      reviewerStaffId: serverBacked ? 'second-reviewer' : reviewerStaffId,
       nowMs: getNowMs(),
     })
 
@@ -396,6 +484,25 @@ export function NoticeAuthorityWorkbench({
     }
 
     setDisclosureError(null)
+
+    if (serverBacked) {
+      const content = {
+        actionType: 'AUTHORITY_DISCLOSURE',
+        letterId: snapshot.authorityLetters.find((l) => l.letterId === disclosureLetterId)?.rawLetterId,
+        caseRegistrationNo: caseRegistrationNo.trim(),
+        permittedScopes: disclosedScopes,
+        handlingSummary,
+        reason: disclosureReason,
+        confidential: confidentialOrder,
+      }
+      const signature = JSON.stringify(content)
+      if (disclosureKeyRef.current?.signature !== signature) disclosureKeyRef.current = { signature, key: crypto.randomUUID() }
+      await sendMutation({ ...content, idempotencyKey: disclosureKeyRef.current.key }, setDisclosureError, () => {
+        disclosureKeyRef.current = null
+        setDisclosureLetterId(null)
+      })
+      return
+    }
 
     if (syncMutationsToApi) {
       disclosureInFlightRef.current = true
@@ -577,7 +684,14 @@ export function NoticeAuthorityWorkbench({
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
       {/* 只读角色权限门禁横幅 */}
-      {!canWrite ? (
+      {firstLoadPending ? (
+        <div aria-busy="true" className="flex items-center gap-3 text-xs text-ink-muted">
+          <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />
+          <span>{copy.states.loadingTitle}</span>
+        </div>
+      ) : null}
+
+      {!canWrite && !firstLoadPending ? (
         <section data-notice-readonly-banner="true" className="min-w-0 rounded-[var(--radius-card)] border border-line-strong bg-warn-soft px-5 py-4 text-warn">
           <h2 className="type-h3 font-semibold">{copy.states.readonlyBannerTitle}</h2>
           <p className="mt-1 text-xs [overflow-wrap:anywhere]">{copy.states.readonlyBannerBody}</p>
@@ -793,6 +907,9 @@ export function NoticeAuthorityWorkbench({
               className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-4"
             >
               <h3 className="type-h3 font-semibold text-ink">{copy.infringement.takedownFormTitle}</h3>
+              <p data-notice-record-only="true" className="text-xs font-medium text-warn">
+                {copy.infringement.recordOnlyHint}
+              </p>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-ink">
                   {copy.infringement.takedownTargetLabel}
@@ -817,6 +934,7 @@ export function NoticeAuthorityWorkbench({
                     ref={takedownSummaryRef}
                     type="text"
                     name="takedownSummary"
+                    maxLength={500}
                     value={takedownSummary}
                     aria-invalid={takedownError === 'summary_required' ? 'true' : 'false'}
                     aria-describedby={takedownError ? takedownErrorId : undefined}
@@ -832,6 +950,7 @@ export function NoticeAuthorityWorkbench({
                   <textarea
                     ref={takedownReasonRef}
                     name="takedownReason"
+                    maxLength={500}
                     rows={2}
                     value={takedownReason}
                     aria-invalid={takedownError === 'reason_too_short' ? 'true' : 'false'}
@@ -904,6 +1023,7 @@ export function NoticeAuthorityWorkbench({
                   <textarea
                     ref={statementSummaryRef}
                     name="respondentStatementSummary"
+                    maxLength={500}
                     rows={2}
                     value={respondentStatementSummary}
                     aria-invalid={counterError === 'summary_required' ? 'true' : 'false'}
@@ -941,6 +1061,7 @@ export function NoticeAuthorityWorkbench({
               className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-4"
             >
               <h3 className="type-h3 font-semibold text-ink">{copy.infringement.decisionFormTitle}</h3>
+              <p className="text-xs font-medium text-warn">{copy.infringement.recordOnlyHint}</p>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-ink">
                   {copy.infringement.decisionTargetLabel}
@@ -981,6 +1102,7 @@ export function NoticeAuthorityWorkbench({
                   <textarea
                     ref={decisionSummaryRef}
                     name="decisionSummary"
+                    maxLength={500}
                     rows={2}
                     value={decisionSummary}
                     aria-invalid={decisionError === 'summary_required' ? 'true' : 'false'}
@@ -1077,7 +1199,10 @@ export function NoticeAuthorityWorkbench({
                     </td>
                     <td className="max-w-xs px-4 py-3 text-xs">
                       <div className="text-ink-muted">
-                        {copy.authority.requestedPrefix}: {letter.requestedDataScopes.map((sc) => copy.dataScopes[sc]).join(', ')}
+                        {copy.authority.requestedPrefix}:{' '}
+                        {letter.requestedDataScopes.length > 0
+                          ? letter.requestedDataScopes.map((sc) => copy.dataScopes[sc]).join(', ')
+                          : copy.authority.requestedNotRecorded}
                       </div>
                       <div className="mt-1 font-medium text-ink">
                         {letter.approvedDataScopes.length > 0
@@ -1128,7 +1253,7 @@ export function NoticeAuthorityWorkbench({
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      {canWrite && letter.status === 'verified_scope_approved' ? (
+                      {canWrite && letter.status === 'verified_scope_approved' && !letter.pendingDisclosure ? (
                         <button
                           type="button"
                           data-notice-action="open-disclosure-dialog"
@@ -1163,9 +1288,93 @@ export function NoticeAuthorityWorkbench({
                 {letter.externalReferenceNo} · {letter.tenantCode} · {letter.jurisdictionCode}
               </p>
               <p className="text-xs text-ink-subtle">{formatKualaLumpurDateTime(letter.updatedAtIso)}</p>
+              {serverBacked && canWrite && letter.status === 'verified_scope_approved' && !letter.pendingDisclosure ? (
+                <button
+                  type="button"
+                  data-notice-action="open-disclosure-dialog"
+                  data-letter-id={letter.letterId}
+                  onClick={() => openDisclosureModal(letter.letterId)}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs font-semibold text-danger"
+                >
+                  {copy.authority.openDisclosureButton}
+                </button>
+              ) : null}
             </article>
           ))}
         </div>
+
+        {/* 待第二人复核的受限披露 */}
+        {snapshot.authorityLetters.map((letter) => {
+          const pending = letter.pendingDisclosure
+          if (!pending) return null
+          const own = pending.initiatorStaffId === currentStaffId
+          return (
+            <article
+              key={letter.letterId}
+              data-notice-pending-disclosure={letter.letterId}
+              className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-4"
+            >
+              <h3 className="type-h3 font-semibold text-ink">
+                {copy.pendingDisclosure.title} · {letter.externalReferenceNo}
+              </h3>
+              <p className="text-xs text-ink [overflow-wrap:anywhere]">
+                {pending.caseRegistrationNo} · {pending.permittedScopes.map((scope) => copy.dataScopes[scope]).join(' / ')}
+              </p>
+              <p className="text-xs text-ink [overflow-wrap:anywhere]">{pending.handlingSummary}</p>
+              <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{pending.reason}</p>
+              {own ? (
+                <p data-self-review-blocked="true" className="text-xs font-medium text-warn">
+                  {copy.pendingDisclosure.selfBlocked}
+                </p>
+              ) : canWrite ? (
+                <form
+                  data-notice-form="disclosure-review"
+                  noValidate
+                  className="space-y-2"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    const reviewId = pending.rawReviewId
+                    const reviewReason = reviewReasons[reviewId] ?? ''
+                    if (reviewReason.trim().length < 4) {
+                      setReviewError({ reviewId, code: 'reason_too_short' })
+                      return
+                    }
+                    setReviewError(null)
+                    void sendMutation(
+                      { actionType: 'AUTHORITY_DISCLOSURE_REVIEW', reviewId, reviewReason },
+                      (code) => setReviewError({ reviewId, code }),
+                      () => setReviewReasons((prev) => ({ ...prev, [reviewId]: '' })),
+                    )
+                  }}
+                >
+                  <label className="block text-xs font-medium text-ink">
+                    {copy.pendingDisclosure.reviewReasonLabel}
+                    <textarea
+                      name="reviewReason"
+                      rows={2}
+                      maxLength={500}
+                      value={reviewReasons[pending.rawReviewId] ?? ''}
+                      onChange={(e) => setReviewReasons((prev) => ({ ...prev, [pending.rawReviewId]: e.target.value }))}
+                      className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
+                    />
+                  </label>
+                  {reviewError?.reviewId === pending.rawReviewId ? (
+                    <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                      {copy.errors[reviewError.code]}
+                    </p>
+                  ) : null}
+                  <button
+                    type="submit"
+                    disabled={writing}
+                    className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 py-2 text-xs font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+                  >
+                    {copy.pendingDisclosure.approveButton}
+                  </button>
+                </form>
+              ) : null}
+            </article>
+          )
+        })}
 
         {/* 官方来函来源真实性与法定管辖范围核验表单 */}
         {canWrite ? (
@@ -1243,6 +1452,7 @@ export function NoticeAuthorityWorkbench({
                 <textarea
                   ref={verificationNoteRef}
                   name="verificationNote"
+                  maxLength={500}
                   rows={2}
                   value={verificationNote}
                   aria-invalid={verifyError === 'reason_too_short' ? 'true' : 'false'}
@@ -1508,22 +1718,26 @@ export function NoticeAuthorityWorkbench({
               <span>{copy.disclosureDialog.confidentialLabel}</span>
             </label>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-ink">
-                {copy.disclosureDialog.reviewerStaffIdLabel}
-                <input
-                  ref={reviewerStaffIdRef}
-                  type="text"
-                  name="reviewerStaffId"
-                  value={reviewerStaffId}
-                  aria-invalid={disclosureError === 'dual_review_required' || disclosureError === 'dual_review_self_forbidden' ? 'true' : 'false'}
-                  aria-describedby={disclosureError ? disclosureErrorId : undefined}
-                  onChange={(e) => setReviewerStaffId(e.target.value)}
-                  placeholder={copy.disclosureDialog.reviewerStaffIdPlaceholder}
-                  className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
-                />
-              </label>
-            </div>
+            {serverBacked ? (
+              <p className="text-xs font-medium text-warn">{copy.pendingDisclosure.secondPersonHint}</p>
+            ) : (
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-ink">
+                  {copy.disclosureDialog.reviewerStaffIdLabel}
+                  <input
+                    ref={reviewerStaffIdRef}
+                    type="text"
+                    name="reviewerStaffId"
+                    value={reviewerStaffId}
+                    aria-invalid={disclosureError === 'dual_review_required' || disclosureError === 'dual_review_self_forbidden' ? 'true' : 'false'}
+                    aria-describedby={disclosureError ? disclosureErrorId : undefined}
+                    onChange={(e) => setReviewerStaffId(e.target.value)}
+                    placeholder={copy.disclosureDialog.reviewerStaffIdPlaceholder}
+                    className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+                  />
+                </label>
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-ink">
@@ -1531,6 +1745,7 @@ export function NoticeAuthorityWorkbench({
                 <textarea
                   ref={handlingSummaryRef}
                   name="handlingSummary"
+                  maxLength={500}
                   rows={2}
                   value={handlingSummary}
                   aria-invalid={disclosureError === 'summary_required' ? 'true' : 'false'}
@@ -1548,6 +1763,7 @@ export function NoticeAuthorityWorkbench({
                 <textarea
                   ref={disclosureReasonRef}
                   name="disclosureReason"
+                  maxLength={500}
                   rows={2}
                   value={disclosureReason}
                   aria-invalid={disclosureError === 'reason_too_short' ? 'true' : 'false'}
@@ -1588,7 +1804,11 @@ export function NoticeAuthorityWorkbench({
                 disabled={isDisclosureSubmitting}
                 className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 py-2 text-sm font-medium text-on-brand hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isDisclosureSubmitting ? copy.disclosureDialog.submittingButton : copy.disclosureDialog.confirmButton}
+                {isDisclosureSubmitting
+                  ? copy.disclosureDialog.submittingButton
+                  : serverBacked
+                    ? copy.pendingDisclosure.submitButton
+                    : copy.disclosureDialog.confirmButton}
               </button>
             </div>
           </form>
