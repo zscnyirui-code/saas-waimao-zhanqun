@@ -8,7 +8,7 @@
       "title": "Ops tickets, chargebacks and enforcement work on stored records",
       "kind": "feature",
       "priority": "P0",
-      "module": "OPS",
+      "module": "I1",
       "deps": [],
       "accept": "Staff claim and answer real tickets, record chargeback evidence, warn a merchant and freeze or restore a site with a second approver; everything survives a reload and is audited; a reviewer role gets no write controls it is not entitled to"
     },
