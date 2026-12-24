@@ -248,43 +248,5 @@
       "generatedAtLabel": "Generated At (UTC+8)",
       "summaryStatsFormat": "{total} entries · {overdue} overdue · {dueSoon} due soon"
     }
-  },
-  "stored": {
-    "subtitle": "Records stored in the platform database. Nothing on this page is sample data.",
-    "noticesHeading": "Copyright and trademark reports",
-    "handleLink": "Handle in Trust & Safety",
-    "noticesCaption": "Stored copyright and trademark reports",
-    "noticesEmpty": "No copyright or trademark reports are stored.",
-    "received": "Received (UTC+8)",
-    "category": "Category",
-    "tenant": "Tenant",
-    "url": "Reported URL",
-    "reporter": "Reporter",
-    "status": "Status",
-    "categories": {
-      "COPYRIGHT": "Copyright",
-      "TRADEMARK": "Trademark"
-    },
-    "statuses": {
-      "NEW": "New",
-      "IN_REVIEW": "In review",
-      "ACTIONED": "Actioned",
-      "DISMISSED": "Dismissed"
-    },
-    "registryHeading": "Data processing and subprocessors",
-    "registryLink": "Open compliance registry",
-    "activitiesCaption": "Processing activities (latest version)",
-    "activitiesEmpty": "No processing activities are stored.",
-    "activity": "Activity",
-    "purpose": "Purpose",
-    "legalBasis": "Legal basis",
-    "dataCategories": "Data categories",
-    "locations": "Countries",
-    "effective": "Effective (UTC+8)",
-    "subprocessorsCaption": "Subprocessors (latest version)",
-    "subprocessorsEmpty": "No subprocessors are stored.",
-    "vendor": "Subprocessor",
-    "noAccess": "Your role cannot view these records.",
-    "notRecorded": "Jurisdiction notes, policy versions and compliance contacts are not recorded on this page yet."
   }
 }

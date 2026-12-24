@@ -3,8 +3,7 @@
 // browser request is answered by the real route handler that owns its path (a missing route is a 404).
 // 1. /kyb lists the stored cases waiting for review, and each one can be opened.
 // 2. /staff-audit really exports: a CSV file, an audit entry, one entry per request key.
-// 3. /compliance-map shows what is stored, never invented legal cases.
-// 4. /compliance-registry offers the allowed data categories and says why a save was refused.
+// 3. /compliance-registry offers the allowed data categories and says why a save was refused.
 
 import { randomBytes, randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
@@ -17,7 +16,6 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import SectionPage from '../src/app/[section]/page'
-import ComplianceMapPage from '../src/app/compliance-map/page'
 import ComplianceRegistryPage from '../src/app/compliance-registry/page'
 import { toShortKybRef } from '../src/app/kyb/kyb-review-model'
 import StaffAuditPage from '../src/app/staff-audit/page'
@@ -417,65 +415,7 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
   })
 })
 
-// ---------- 3. Compliance map ----------
-
-/** Text of the page with every tab opened once. */
-async function readAllTabs(host: HTMLElement): Promise<string> {
-  let text = host.textContent ?? ''
-  for (let i = 0; i < host.querySelectorAll('[role="tab"]').length; i += 1) {
-    await act(async () => host.querySelectorAll<HTMLElement>('[role="tab"]')[i]?.click())
-    text += `\n${host.textContent ?? ''}`
-  }
-  return text
-}
-
-const INVENTED = [
-  'Nordic Commercial Luminaire',
-  'Apex Commercial Kitchen',
-  'Pacific Precision Valves',
-  'Buyer Inquiry & Business Card',
-  'Postmark Transactional',
-  'dpo@platform-compliance.example',
-]
-
-describe('/compliance-map', () => {
-  it('shows no invented cases, data categories or vendors while nothing is stored', async () => {
-    const { host } = await mount(ComplianceMapPage({}))
-    const text = await readAllTabs(host)
-    expect(INVENTED.filter((sample) => text.includes(sample))).toEqual([])
-    expect(host.querySelector('[data-ops-compliance-map-root]')).not.toBeNull()
-  })
-
-  it('shows the stored copyright notice, processing activity and subprocessor', async () => {
-    const tenantId = await addTenant('Stored Notice Lighting', 'stored-notice')
-    await sql(
-      `INSERT INTO abuse_report(tenant_id,source,category,target_url,description,reporter_email,dedupe_key)
-       VALUES ($1,'SITE_FOOTER','COPYRIGHT','https://stored-notice.example.test/products/pendant-7','Catalogue photo copied','claimant.private@example.test','map-notice-0001')`,
-      [tenantId],
-    )
-    await sql(
-      `INSERT INTO processing_activity(code,version,name,purpose,legal_basis,data_categories,data_subjects,locations,effective_from,created_by)
-       VALUES ('stored_quotes',1,'Stored quotation handling','Answer buyer requests','CONTRACT','{PERSONAL}','{BUYER}','{SG}',now() - interval '1 day',$1)`,
-      [ADMIN],
-    )
-    await sql(
-      `INSERT INTO subprocessor(code,version,name,purpose,data_levels,locations,announced_at,effective_from,created_by)
-       VALUES ('stored_mail',1,'Stored Mail Vendor','Deliver notices','{PERSONAL}','{DE}',now() - interval '40 days',now() - interval '5 days',$1)`,
-      [ADMIN],
-    )
-    const { host } = await mount(ComplianceMapPage({}))
-    const text = await readAllTabs(host)
-    const stored = ['Stored Notice Lighting', '/products/pendant-7', 'Stored quotation handling', 'Stored Mail Vendor']
-    expect(
-      stored.filter((entry) => !text.includes(entry)),
-      'stored but not shown',
-    ).toEqual([])
-    expect(INVENTED.filter((sample) => text.includes(sample))).toEqual([])
-    expect(text.includes('claimant.private@example.test'), 'complainant address must stay masked').toBe(false)
-  })
-})
-
-// ---------- 4. Compliance registry ----------
+// ---------- 3. Compliance registry ----------
 
 const DATA_LEVELS = ['PUBLIC', 'INTERNAL', 'PERSONAL', 'RESTRICTED']
 

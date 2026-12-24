@@ -248,43 +248,5 @@
       "generatedAtLabel": "生成时刻（UTC+8）",
       "summaryStatsFormat": "共 {total} 项登记 · 逾期 {overdue} 项 · 临期 {dueSoon} 项"
     }
-  },
-  "stored": {
-    "subtitle": "以下为平台数据库中已登记的记录，本页不含任何样例数据。",
-    "noticesHeading": "版权与商标举报",
-    "handleLink": "到信任与安全处置",
-    "noticesCaption": "已登记的版权与商标举报",
-    "noticesEmpty": "暂无版权或商标举报。",
-    "received": "受理时间（UTC+8）",
-    "category": "类别",
-    "tenant": "租户",
-    "url": "被举报网址",
-    "reporter": "举报人",
-    "status": "状态",
-    "categories": {
-      "COPYRIGHT": "版权",
-      "TRADEMARK": "商标"
-    },
-    "statuses": {
-      "NEW": "新举报",
-      "IN_REVIEW": "处理中",
-      "ACTIONED": "已处置",
-      "DISMISSED": "已驳回"
-    },
-    "registryHeading": "数据处理与子处理方",
-    "registryLink": "打开合规登记册",
-    "activitiesCaption": "数据处理活动（最新版本）",
-    "activitiesEmpty": "暂无已登记的处理活动。",
-    "activity": "处理活动",
-    "purpose": "处理用途",
-    "legalBasis": "合法依据",
-    "dataCategories": "数据分类",
-    "locations": "国家",
-    "effective": "生效时间（UTC+8）",
-    "subprocessorsCaption": "子处理方（最新版本）",
-    "subprocessorsEmpty": "暂无已登记的子处理方。",
-    "vendor": "子处理方",
-    "noAccess": "当前角色无权查看这些记录。",
-    "notRecorded": "司法辖区说明、条款版本和合规联系方式尚未在本页登记。"
   }
 }
