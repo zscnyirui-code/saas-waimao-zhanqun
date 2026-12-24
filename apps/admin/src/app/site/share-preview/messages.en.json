@@ -14,7 +14,7 @@
   "readOnlyBanner": {
     "badge": "Read-Only Access",
     "title": "Your current role can view preview links and weekly report settings only",
-    "description": "Generating or revoking preview links, editing weekly report recipients, and triggering test reports require Editor or Admin permissions."
+    "description": "Generating or revoking preview links, editing weekly report recipients, and triggering test reports require Owner or Admin permissions."
   },
   "previewPanel": {
     "badge": "Controlled Site Sharing",
@@ -43,7 +43,7 @@
     "loadErrorTitle": "Preview link request did not complete",
     "actionErrorDescription": "The service is temporarily busy. Your selected validity period and note draft are preserved so you can retry right away.",
     "retryButton": "Retry Now",
-    "unconnectedHint": "The preview link storage endpoint has not returned saved records yet; you can still configure options and verify generation.",
+    "unconnectedHint": "Preview links are not available yet, so no link can be generated or saved.",
     "listHeading": "Active & Recent Preview Links",
     "emptyTitle": "No preview links available",
     "emptyDescription": "Choose a site version and validity window above to generate a watermarked temporary preview link.",
@@ -78,17 +78,17 @@
   "weeklyPanel": {
     "badge": "Monday Automated Digest",
     "title": "Weekly Business Report Recipients & Delivery",
-    "scheduleSummary": "Automatically summarizes the last 7 days of inquiries, visitors, and quote conversions every Monday in your selected language.",
+    "scheduleSummary": "Automatic Monday delivery is not running yet; your settings are saved. A test report summarizes the last 7 days of inquiries, visitors, and accepted quotes.",
     "enableLabel": "Enable automated Monday weekly report",
     "enableStateOn": "Automated digest enabled",
     "enableStateOff": "Automated digest paused",
-    "localeLabel": "Report Language",
+    "localeLabel": "Language of test reports",
     "locales": {
       "zh-CN": "Simplified Chinese (zh-CN)",
       "en": "English (en)"
     },
     "recipientsHeading": "Recipient Email List",
-    "recipientsLimitHint": "Add single addresses or comma/semicolon-separated batches. Addresses are normalized to lowercase, deduplicated, and capped at 10 recipients.",
+    "recipientsLimitHint": "Recipients must be sign-in emails of workspace members; owners always receive the report. Add single addresses or comma/semicolon-separated batches. Addresses are normalized to lowercase, deduplicated, and capped at 10 recipients.",
     "recipientInputLabel": "Add Recipient Email",
     "recipientInputPlaceholder": "Enter email, e.g. director@company.com",
     "addRecipientButton": "Add Recipient",
@@ -101,6 +101,7 @@
       "limitExceeded": "Recipient limit of 10 reached. Remove an existing address before adding another.",
       "requireRecipientForTest": "Please add at least 1 valid recipient email before sending a test weekly report."
     },
+    "notMember": "Only sign-in emails of members of this workspace can receive the report. Invite the person first, or remove the address.",
     "saveButton": "Save Report Settings",
     "savingButton": "Saving...",
     "savedReceipt": "Weekly business report recipients and preferences updated.",

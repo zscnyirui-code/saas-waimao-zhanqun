@@ -181,12 +181,12 @@ export async function finishPasskeySignIn(
   const challenge = takeChallenge(input.challengeId, null)
   const userId = userIdFromHandle(input.credential.userHandle)
   if (!userId) return null
-  const credentialId = fromBase64Url(input.credential.id)
+  const rawId = fromBase64Url(input.credential.id)
   const found = await db.asAuth({ userId }, async (tx) => {
     const res = await tx.query<{ id: string; public_key: Uint8Array; sign_count: string | number; email: string }>(
       `SELECT f.id::text AS id, f.public_key, f.sign_count, u.email FROM auth_factor f JOIN user_account u ON u.id = f.user_id
         WHERE f.user_id = app_user_id() AND f.kind = 'PASSKEY' AND f.verified_at IS NOT NULL AND f.credential_id = $1`,
-      [credentialId],
+      [rawId],
     )
     return res.rows[0]
   })

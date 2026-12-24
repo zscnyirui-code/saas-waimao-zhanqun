@@ -1,6 +1,23 @@
-// D4：联系人名录（客户目录页与手机端联系人列表读这里）。
-import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+// D4：联系人名录（客户目录页与手机端联系人列表读这里，附带同租户活跃成员列表、当前负责人、商机阶段与跟进移交过滤）。
+import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+
+export const dynamic = 'force-dynamic'
+
+function mapDealStageToDirectoryStage(stage: string | null): 'qualified' | 'proposal' | 'negotiation' | 'won' | 'archived' {
+  switch (stage) {
+    case 'QUOTED':
+      return 'proposal'
+    case 'NEGOTIATING':
+      return 'negotiation'
+    case 'WON':
+      return 'won'
+    case 'LOST':
+      return 'archived'
+    default:
+      return 'qualified'
+  }
+}
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -16,12 +33,16 @@ export async function GET(request: Request): Promise<Response> {
         ?.trim()
         .slice(0, 200)
         .replace(/[\\%_]/g, '\\$&') || null
+    const rawHandoffFrom = query.get('handoffFrom')?.trim() || null
+    const handoffFromFilter = rawHandoffFrom && isValidUuid(rawHandoffFrom) ? rawHandoffFrom : rawHandoffFrom ? '__invalid__' : null
 
     const db = await getDb()
-    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const me = (
-        await tx.query<{ allowed: boolean; role: string; own_only: boolean }>(
-          `SELECT app_member_can($1,'inquiry.view','read') AS allowed, m.role,
+        await tx.query<{ allowed: boolean; can_write: boolean; role: string; own_only: boolean }>(
+          `SELECT app_member_can($1,'inquiry.view','read') AS allowed,
+                  app_member_can($1,'inquiry.reply','write') AS can_write,
+                  m.role,
                   (m.role='SALES' AND t.sales_sees_own_inquiries_only) AS own_only
            FROM membership m JOIN tenant t ON t.id=m.tenant_id WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE'`,
           [session.tenantId, session.userId],
@@ -29,22 +50,122 @@ export async function GET(request: Request): Promise<Response> {
       ).rows[0]
       if (!me?.allowed) return jsonFailure('forbidden')
 
-      // 只看自己的业务员：自己录的联系人，加上分配给自己的询盘的联系人
-      const { rows } = await tx.query<Record<string, unknown> & { total: number }>(
-        `SELECT c.id, coalesce(co.name,'—') AS company, c.name AS "contactName", c.job_title AS "jobTitle", c.email, c.phone,
-                c.country, coalesce(c.data_source, c.source) AS source, c.updated_at AS "updatedAtIso", count(*) OVER ()::int AS total
-         FROM contact c LEFT JOIN company co ON co.tenant_id=c.tenant_id AND co.id=c.company_id
-         WHERE c.tenant_id=$1
-           AND (NOT $2::boolean OR c.created_by=$3
-                OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id=c.tenant_id AND i.contact_id=c.id AND i.assignee_id=$3))
-           AND ($4::text IS NULL OR co.name ILIKE '%'||$4||'%' OR c.name ILIKE '%'||$4||'%')
-           AND ($5::text IS NULL OR c.country ILIKE $5)
-           AND ($6::text IS NULL OR coalesce(c.data_source, c.source) ILIKE '%'||$6||'%')
-         ORDER BY c.created_at DESC, c.id LIMIT $7 OFFSET $8`,
-        [session.tenantId, me.own_only, session.userId, like('company'), like('country'), like('source'), pageSize, (page - 1) * pageSize],
+      const membersRes = await tx.query<{ id: string; display_name: string; email: string | null; role: string }>(
+        `SELECT u.id::text AS id,
+                u.display_name,
+                u.email,
+                m.role
+           FROM membership m
+           JOIN user_account u ON u.id = m.user_id
+          WHERE m.tenant_id = $1::uuid
+            AND m.status = 'ACTIVE'
+            AND m.role <> 'VIEWER'
+          ORDER BY CASE m.role WHEN 'OWNER' THEN 0 WHEN 'ADMIN' THEN 1 ELSE 2 END, m.created_at ASC`,
+        [session.tenantId],
       )
-      const items = rows.map(({ total: _, updatedAtIso, ...row }) => ({ ...row, updatedAtIso: new Date(updatedAtIso as string).toISOString() }))
-      return jsonOk({ items, page, pageSize, total: rows[0]?.total ?? 0, actorRole: me.role.toLowerCase() })
+      const teamMembers = membersRes.rows.map((m) => ({
+        id: m.id,
+        displayName: m.display_name,
+        email: m.email ?? '',
+        role: m.role.toLowerCase(),
+      }))
+
+      if (handoffFromFilter === '__invalid__') {
+        return jsonOk({
+          items: [],
+          page,
+          pageSize,
+          total: 0,
+          actorRole: me.role.toLowerCase(),
+          readOnly: !me.can_write || me.role === 'VIEWER',
+          teamMembers,
+        })
+      }
+
+      const { rows } = await tx.query<
+        Record<string, unknown> & {
+          total: number
+          deal_stage: string | null
+          next_follow_up_on: string | null
+        }
+      >(
+        `SELECT c.id::text AS id,
+                coalesce(co.name,'—') AS company,
+                c.name AS "contactName",
+                c.job_title AS "jobTitle",
+                c.email,
+                c.phone,
+                c.country,
+                coalesce(c.data_source, c.source) AS source,
+                coalesce(h.to_user_id, d.owner_user_id, inq_owner.assignee_id, c.created_by)::text AS "ownerId",
+                coalesce(u_owner.display_name, '') AS "ownerName",
+                h.from_user_id::text AS "handoffFrom",
+                h.from_user_name AS "handoffFromName",
+                d.stage AS deal_stage,
+                to_char(d.next_follow_up_on, 'YYYY-MM-DD') AS next_follow_up_on,
+                c.updated_at AS "updatedAtIso",
+                count(*) OVER ()::int AS total
+           FROM contact c
+           LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+           LEFT JOIN LATERAL (
+             SELECT dm.user_id AS owner_user_id, dl.stage, dl.next_follow_up_on
+               FROM deal dl
+               LEFT JOIN membership dm ON dm.tenant_id = dl.tenant_id AND dm.id = dl.owner_membership_id
+              WHERE dl.tenant_id = c.tenant_id AND dl.contact_id = c.id
+              ORDER BY dl.updated_at DESC, dl.id DESC
+              LIMIT 1
+           ) d ON true
+           LEFT JOIN LATERAL (
+             SELECT i.assignee_id
+               FROM inquiry i
+              WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id IS NOT NULL
+              ORDER BY i.received_at DESC, i.id DESC
+              LIMIT 1
+           ) inq_owner ON true
+           LEFT JOIN LATERAL (
+             SELECT NULLIF(al.metadata->>'fromMemberId', '')::uuid AS from_user_id,
+                    NULLIF(al.metadata->>'toMemberId', '')::uuid AS to_user_id,
+                    uf.display_name AS from_user_name
+               FROM audit_log al
+               LEFT JOIN user_account uf ON uf.id = NULLIF(al.metadata->>'fromMemberId', '')::uuid
+              WHERE al.tenant_id = c.tenant_id
+                AND al.action = 'contact.handoff'
+                AND al.target_type = 'contact'
+                AND al.target_id = c.id
+              ORDER BY al.created_at DESC, al.id DESC
+              LIMIT 1
+           ) h ON true
+           LEFT JOIN user_account u_owner ON u_owner.id = coalesce(h.to_user_id, d.owner_user_id, inq_owner.assignee_id, c.created_by)
+          WHERE c.tenant_id = $1::uuid
+            AND (NOT $2::boolean
+                 OR c.created_by = $3::uuid
+                 OR h.to_user_id = $3::uuid
+                 OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id = $3::uuid))
+            AND ($4::text IS NULL OR co.name ILIKE '%'||$4||'%' OR c.name ILIKE '%'||$4||'%')
+            AND ($5::text IS NULL OR c.country ILIKE $5)
+            AND ($6::text IS NULL OR coalesce(c.data_source, c.source) ILIKE '%'||$6||'%')
+            AND ($7::uuid IS NULL OR h.from_user_id = $7::uuid)
+          ORDER BY c.created_at DESC, c.id
+          LIMIT $8 OFFSET $9`,
+        [session.tenantId, me.own_only, session.userId, like('company'), like('country'), like('source'), handoffFromFilter, pageSize, (page - 1) * pageSize],
+      )
+
+      const items = rows.map(({ total: _, updatedAtIso, deal_stage, next_follow_up_on, ...row }) => ({
+        ...row,
+        stage: mapDealStageToDirectoryStage(deal_stage),
+        nextFollowUpOn: next_follow_up_on,
+        updatedAtIso: new Date(updatedAtIso as string).toISOString(),
+      }))
+
+      return jsonOk({
+        items,
+        page,
+        pageSize,
+        total: rows[0]?.total ?? 0,
+        actorRole: me.role.toLowerCase(),
+        readOnly: !me.can_write || me.role === 'VIEWER',
+        teamMembers,
+      })
     })
   } catch (error) {
     return mapRouteError(error)

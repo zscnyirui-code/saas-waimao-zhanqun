@@ -234,6 +234,7 @@ export function NotificationPrefsCard({
         body: JSON.stringify({
           startHour: quietHours.startHour,
           endHour: quietHours.endHour,
+          timeZone: quietHours.timeZone,
         }),
       })
 
@@ -378,7 +379,8 @@ export function NotificationPrefsCard({
                   </th>
                   {PROFILE_NOTIFY_CHANNELS.map((channel) => {
                     const boxId = `${uid}-chk-${row.eventType}-${channel}`
-                    const checked = channel === 'IN_APP' ? row.inApp : channel === 'WEB_PUSH' ? row.webPush : row.email
+                    // In-app delivery is always on and is not a stored choice.
+                    const checked = channel === 'IN_APP' ? true : channel === 'WEB_PUSH' ? row.webPush : row.email
                     return (
                       <td key={channel} className="px-2 py-1.5">
                         <div className="inline-flex min-h-11 items-center gap-2">
@@ -388,6 +390,7 @@ export function NotificationPrefsCard({
                             type="checkbox"
                             data-matrix-checkbox={`${row.eventType}:${channel}`}
                             checked={checked}
+                            disabled={channel === 'IN_APP'}
                             onChange={() => handleToggleChannel(row.eventType, channel)}
                             className="size-4 shrink-0 rounded border-line-strong"
                           />

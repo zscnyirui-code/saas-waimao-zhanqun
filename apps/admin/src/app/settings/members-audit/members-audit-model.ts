@@ -116,6 +116,10 @@ export interface NormalizedMembersAuditSnapshot {
   readonly members: readonly NormalizedWorkspaceMember[]
   readonly kyb: NormalizedKybRecord
   readonly auditEvents: readonly NormalizedAuditLogEntry[]
+  /** false for an account without two-factor: there is no code to ask for */
+  readonly stepUpRequired: boolean
+  readonly kybVisible: boolean
+  readonly kybSubmissionAvailable: boolean
 }
 
 export interface NormalizedAuditExportReceipt {
@@ -358,7 +362,8 @@ export function isRoleSelectLocked(params: {
   readonly activeOwnerCount: number
 }): { readonly locked: boolean; readonly reason: 'READONLY_ACTOR' | 'LAST_OWNER_PROTECTED' | 'ADMIN_CANNOT_MUTATE_OWNER' | null } {
   const perms = evaluateActorPermissions(params.actorRole, params.forcedReadOnly)
-  if (perms.isReadOnly) return { locked: true, reason: 'READONLY_ACTOR' }
+  // A pending invitation has no membership to change yet
+  if (perms.isReadOnly || params.target.status === 'invited') return { locked: true, reason: 'READONLY_ACTOR' }
   if (params.target.role === 'owner' && params.activeOwnerCount <= 1) {
     return { locked: true, reason: 'LAST_OWNER_PROTECTED' }
   }
@@ -542,6 +547,9 @@ export function normalizeMembersAuditSnapshot(payload: unknown, fallbackContext?
     members: rawMembers.map((item, idx) => normalizeSingleMember(item, currentOperatorId, idx)),
     kyb: normalizeKybRecord(record.kyb),
     auditEvents: rawEvents.map((item, idx) => normalizeAuditLogEntry(item, idx)),
+    stepUpRequired: record.stepUpRequired !== false,
+    kybVisible: record.kybVisible !== false,
+    kybSubmissionAvailable: record.kybSubmissionAvailable !== false,
   }
 }
 

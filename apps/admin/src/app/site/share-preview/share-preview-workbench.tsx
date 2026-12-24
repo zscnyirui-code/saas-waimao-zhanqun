@@ -110,6 +110,7 @@ export function SharePreviewWorkbench({
   const [weeklyActionInFlight, setWeeklyActionInFlight] = useState<'save' | 'send-test' | null>(null)
   const [lastFailedWeeklyAction, setLastFailedWeeklyAction] = useState<'save' | 'send-test' | null>(null)
   const [weeklyError, setWeeklyError] = useState(false)
+  const [notMemberError, setNotMemberError] = useState(false)
   const [saveReceiptKind, setSaveReceiptKind] = useState<'saved' | 'unconnected' | null>(null)
   const [testSendOutcome, setTestSendOutcome] = useState<Extract<WeeklyTestSendOutcome, { kind: 'sent' | 'unconnected_preview' }> | null>(null)
 
@@ -211,6 +212,10 @@ export function SharePreviewWorkbench({
 
       if (response.status === 403) {
         setReadOnlyLocked(true)
+        return
+      }
+      if (response.status === 404 || response.status === 501) {
+        setPreviewStorageUnconnected(true)
         return
       }
       if (!response.ok) {
@@ -319,6 +324,7 @@ export function SharePreviewWorkbench({
     setWeeklyActionInFlight('save')
     setWeeklyError(false)
     setSaveReceiptKind(null)
+    setNotMemberError(false)
 
     try {
       const response = await fetch(SHARE_PREVIEW_API_ENDPOINTS.weeklyReportConfig, {
@@ -338,6 +344,10 @@ export function SharePreviewWorkbench({
       if (response.status === 404 || response.status === 501 || response.status === 503) {
         setSaveReceiptKind('unconnected')
         setLastFailedWeeklyAction(null)
+        return
+      }
+      if (response.status === 422) {
+        setNotMemberError(true)
         return
       }
       if (!response.ok) {
@@ -368,6 +378,7 @@ export function SharePreviewWorkbench({
     setWeeklyActionInFlight('send-test')
     setWeeklyError(false)
     setRecipientErrorCode(null)
+    setNotMemberError(false)
 
     try {
       const response = await fetch(SHARE_PREVIEW_API_ENDPOINTS.weeklyReportSendTest, {
@@ -380,6 +391,11 @@ export function SharePreviewWorkbench({
         }),
       })
 
+      if (response.status === 422) {
+        setNotMemberError(true)
+        setTestSendOutcome(null)
+        return
+      }
       const payload = await response.json().catch(() => null)
       const outcome = resolveWeeklyTestSendOutcome(response.status, payload)
 
@@ -953,6 +969,12 @@ export function SharePreviewWorkbench({
                   {copy.weeklyPanel.retryButton}
                 </Button>
               </div>
+            ) : null}
+
+            {notMemberError ? (
+              <p role="alert" data-weekly-not-member="true" className="type-body text-danger [overflow-wrap:anywhere]">
+                {copy.weeklyPanel.notMember}
+              </p>
             ) : null}
 
             {/* 测试周报发送回执：发信未接通（404/501/503 或未配置）诚实降级 vs 已接通真实回执 */}
