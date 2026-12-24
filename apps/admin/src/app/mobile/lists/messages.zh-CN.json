@@ -56,11 +56,6 @@
       "WON": "已成交",
       "DORMANT": "休眠",
       "BLOCKED": "已停用"
-    },
-    "defaultMembers": {
-      "salesLead": "外贸销售主管",
-      "keyAccount": "大客户跟进专员",
-      "regionalRep": "区域业务代表"
     }
   },
   "products": {

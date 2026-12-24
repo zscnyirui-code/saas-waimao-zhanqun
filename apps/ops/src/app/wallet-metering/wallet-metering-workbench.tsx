@@ -27,6 +27,8 @@ export interface WalletMeteringWorkbenchProps {
   readonly initialSnapshot?: WalletMeteringSnapshot
   readonly initialFilters?: Partial<WalletMeteringFilterParams>
   readonly autoFetchOnMount?: boolean
+  /** 页面用：数据全部来自服务端。首屏先渲染空壳，挂载后读取。 */
+  readonly liveData?: boolean
   readonly expectedTotpCode?: string
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowProvider?: () => number
@@ -41,11 +43,14 @@ export function WalletMeteringWorkbench({
   initialSnapshot,
   initialFilters,
   autoFetchOnMount = false,
+  liveData = false,
   expectedTotpCode,
   viewportMode = 'auto',
   nowProvider,
 }: WalletMeteringWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
+  const serverBacked = autoFetchOnMount || liveData
+  const [firstLoadPending, setFirstLoadPending] = useState(liveData && !initialSnapshot && !viewState)
   const filterHeadingId = useId()
   const keywordInputId = useId()
   const periodSelectId = useId()
@@ -67,10 +72,13 @@ export function WalletMeteringWorkbench({
   const [snapshot, setSnapshot] = useState<WalletMeteringSnapshot>(
     () =>
       initialSnapshot ??
-      createDefaultWalletMeteringSnapshot({
-        currentRole: currentStaffRole,
-        providerConnected,
-      }),
+      (serverBacked
+        ? // 读取服务端数据的页面在拿到结果前不放任何示例公司。
+          { canWrite: false, providerConnected: false, tenants: [], ledgerEntries: [], pendingReviews: [], reconciliationItems: [], monthlyFeeLedger: [] }
+        : createDefaultWalletMeteringSnapshot({
+            currentRole: currentStaffRole,
+            providerConnected,
+          })),
   )
 
   const [prefillContext, setPrefillContext] = useState<PrefillAdjustmentContext | null>(null)
@@ -80,8 +88,9 @@ export function WalletMeteringWorkbench({
   const initialFiltersRef = useRef(activeFilters)
 
   const loadSnapshotFromApi = useCallback(
-    async (filtersToFetch: WalletMeteringFilterParams) => {
-      setRuntimeState('loading')
+    async (filtersToFetch: WalletMeteringFilterParams, background = false) => {
+      // 写入后的后台重读不卸载面板，回执与弹窗状态得以保留。
+      if (!background) setRuntimeState('loading')
       try {
         const resp = await fetch(buildSnapshotUrlWithFilters(filtersToFetch), {
           method: 'GET',
@@ -104,18 +113,21 @@ export function WalletMeteringWorkbench({
         setRuntimeState(isSnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
       } catch {
         setRuntimeState('error')
+      } finally {
+        setFirstLoadPending(false)
       }
     },
     [currentStaffRole, providerConnected],
   )
 
   useEffect(() => {
-    if (!autoFetchOnMount || viewState || initialSnapshot) return
+    if (!serverBacked || viewState || initialSnapshot) return
     if (initialMountFetchedRef.current) return
     initialMountFetchedRef.current = true
-    void loadSnapshotFromApi(initialFiltersRef.current)
-  }, [autoFetchOnMount, viewState, initialSnapshot, loadSnapshotFromApi])
+    void loadSnapshotFromApi(initialFiltersRef.current, liveData)
+  }, [serverBacked, liveData, viewState, initialSnapshot, loadSnapshotFromApi])
 
+  const onReload = serverBacked ? () => loadSnapshotFromApi(activeFilters, true) : undefined
   const effectiveState = viewState ?? runtimeState
   const canWrite = canRoleMutateWalletMetering(currentStaffRole) && snapshot.canWrite
 
@@ -127,7 +139,7 @@ export function WalletMeteringWorkbench({
     }
     setActiveFilters(nextFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (serverBacked) {
       void loadSnapshotFromApi(nextFilters)
     }
   }
@@ -138,7 +150,7 @@ export function WalletMeteringWorkbench({
     setDraftKeyword('')
     setActiveFilters(resetFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (serverBacked) {
       void loadSnapshotFromApi(resetFilters)
     }
   }
@@ -271,7 +283,14 @@ export function WalletMeteringWorkbench({
 
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
-      {!canWrite ? (
+      {firstLoadPending ? (
+        <div aria-busy="true" className="flex items-center gap-3 text-xs text-ink-muted">
+          <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />
+          <span>{copy.states.loadingTitle}</span>
+        </div>
+      ) : null}
+
+      {!canWrite && !firstLoadPending ? (
         <section
           data-readonly-guard="true"
           aria-label={copy.states.readonlyBannerTitle}
@@ -357,6 +376,7 @@ export function WalletMeteringWorkbench({
         nowProvider={nowProvider}
         onSnapshotChange={setSnapshot}
         onAnnounce={setLiveAnnouncement}
+        onReload={onReload}
       />
 
       <MeteringReconciliationPanel
@@ -379,6 +399,7 @@ export function WalletMeteringWorkbench({
           })
         }}
         onAnnounce={setLiveAnnouncement}
+        onReload={onReload}
       />
     </div>
   )

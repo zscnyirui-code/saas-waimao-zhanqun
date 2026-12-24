@@ -75,7 +75,7 @@ export function ActiveSessionsPanel({
       ? [
           { label: t.confirmSingleSummaryDevice, value: `${resolveDisplayLabel(pendingConfirm.session)} (${pendingConfirm.session.code})` },
           { label: t.confirmSingleSummaryClient, value: `${pendingConfirm.session.browser || t.unknownBrowser} · ${pendingConfirm.session.os || t.unknownOs}` },
-          { label: t.confirmSingleSummaryRegion, value: pendingConfirm.session.region || t.regionCurrentBrowser },
+          { label: t.confirmSingleSummaryRegion, value: pendingConfirm.session.region || t.regionUnknown },
           {
             label: t.confirmSingleSummaryLastActive,
             value: formatSessionTimestamp(pendingConfirm.session.lastActiveAt, locale, t.lastActiveJustNow),
@@ -102,7 +102,7 @@ export function ActiveSessionsPanel({
       className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 grow basis-64 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="active-sessions-heading" className="type-h2 text-ink">
               {t.heading}
@@ -175,7 +175,7 @@ export function ActiveSessionsPanel({
           const formattedTime = formatSessionTimestamp(session.lastActiveAt, locale, t.lastActiveJustNow)
           const browserText = session.browser || t.unknownBrowser
           const osText = session.os || t.unknownOs
-          const regionText = session.region || t.regionCurrentBrowser
+          const regionText = session.region || (session.isCurrent ? t.regionCurrentBrowser : t.regionUnknown)
 
           return (
             <li
