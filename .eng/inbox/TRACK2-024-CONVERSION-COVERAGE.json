@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "actor": "codex:dot3",
-  "operations": [
-    {"op":"task_add","id":"TRACK2-024-CONVERSION-COVERAGE","title":"Require complete UTC-day coverage for dashboard conversion","kind":"fix","priority":"P0","module":"G1","accept":"Dashboard primary and fallback report a conversion ratio only when every completed UTC day is paired; missing days null, explicit zero distinct, session tenant only."},
-    {"op":"task_note","id":"TRACK2-024-CONVERSION-COVERAGE","text":"Track 2 #024 only. Real schema red: one recorded pair of seven reported COMPLETE 20%. Shared tenant-scoped daily read now has explicit complete-window coverage used by dashboard primary and fallback; legacy observed-series response explicitly labeled and existing frozen assertions unchanged. Real schema tests cover 1/7 null, 7/7 zero or 20%, zero denominator, missing/unpaired days, UTC bounds, B isolation and unchanged rows, foreign/anonymous denied. Four suites 27 tests plus admin typecheck green. No migration or live credit. Draft for coordinator."},
-    {"op":"changelog","date":"2026-12-24","task":"TRACK2-024-CONVERSION-COVERAGE","title":"Dashboard uses complete conversion windows","summary":"Display only measured seven-day ratios, preserving unknown versus real zero; explicit paired-day API coverage and tenant-scoped reads."}
-  ]
-}

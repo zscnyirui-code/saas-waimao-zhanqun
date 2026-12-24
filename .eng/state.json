@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "f98a26a620a1652c1426379fc727d686e653b19b410066323acdd461df2a5ed3",
+  "head": "96d9019037bb8a36792c89ce5b6b5d71f1bd0069a07afdb22fb0ce0c0b187b55",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12428,
+  "seq": 12430,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79609,6 +79609,28 @@
       "status": "ready",
       "title": "Wire contact import preview to tenant-scoped dry run",
       "updated_at": "2026-12-24T07:59:46.939Z"
+    },
+    "TRACK2-024-CONVERSION-COVERAGE": {
+      "accept": "Dashboard primary and fallback report a conversion ratio only when every completed UTC day is paired; missing days null, explicit zero distinct, session tenant only.",
+      "attempts": 0,
+      "created_at": "2026-12-24T09:40:20.237Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-024-CONVERSION-COVERAGE",
+      "kind": "fix",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Track 2 #024 only. Real schema red: one recorded pair of seven reported COMPLETE 20%. Shared tenant-scoped daily read now has explicit complete-window coverage used by dashboard primary and fallback; legacy observed-series response explicitly labeled and existing frozen assertions unchanged. Real schema tests cover 1/7 null, 7/7 zero or 20%, zero denominator, missing/unpaired days, UTC bounds, B isolation and unchanged rows, foreign/anonymous denied. Four suites 27 tests plus admin typecheck green. No migration or live credit. Draft for coordinator.",
+          "ts": "2026-12-24T09:40:20.489Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Require complete UTC-day coverage for dashboard conversion",
+      "updated_at": "2026-12-24T09:40:20.489Z"
     },
     "TRACK2-094-AUDIT-DATE-VALIDATION": {
       "accept": "Real UTC inclusive audit date filter; invalid, impossible, malformed, repeated or reversed dates return 400, without broadening reads or mutating audit data.",
