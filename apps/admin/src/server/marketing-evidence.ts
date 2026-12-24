@@ -476,6 +476,67 @@ export async function findArticleLiveReleaseId(
   return showsReviewedArticle(live.document, reviewed) ? live.releaseId : null
 }
 
+export interface TenantStorefrontInfo {
+  readonly siteId: string | null
+  readonly defaultLocale: SiteLocale
+  readonly locales: readonly SiteLocale[]
+  readonly enabledContentLocales: readonly ('en' | 'zh-CN')[]
+  readonly hostname: string
+  readonly siteBaseUrl: string
+}
+
+export async function readTenantStorefrontInfo(tx: Tx, tenantId: string): Promise<TenantStorefrontInfo> {
+  const [tenantRes, site] = await Promise.all([
+    tx.query<{ slug: string; active_hostname: string | null }>(
+      `SELECT t.slug,
+              (SELECT d.hostname FROM site_domain d
+                WHERE d.tenant_id = t.id AND d.status = 'ACTIVE'
+                ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname
+         FROM tenant t
+        WHERE t.id = $1::uuid`,
+      [tenantId],
+    ),
+    readTenantSite(tx, tenantId),
+  ])
+  const tRow = tenantRes.rows[0]
+  const activeHost = (tRow?.active_hostname ?? '').trim().toLowerCase()
+  const cleanSlug = (tRow?.slug ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '')
+  const rootDomain =
+    (process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com')
+      .trim()
+      .toLowerCase()
+      .replace(/^\.+|\.+$/g, '') || 'residential-agent.com'
+  const hostname = activeHost && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(activeHost) ? activeHost : `${cleanSlug || 'merchant-site'}.${rootDomain}`
+
+  const defaultLocale: SiteLocale = site?.defaultLocale ?? 'en'
+  const locales: readonly SiteLocale[] = (site?.locales as readonly SiteLocale[] | undefined) ?? [defaultLocale]
+  const filteredContentLocales = locales.filter((loc): loc is 'en' | 'zh-CN' => loc === 'en' || loc === 'zh-CN')
+  const enabledContentLocales: readonly ('en' | 'zh-CN')[] =
+    filteredContentLocales.length > 0 ? filteredContentLocales : [defaultLocale === 'zh-CN' ? 'zh-CN' : 'en']
+
+  return {
+    siteId: site?.siteId ?? null,
+    defaultLocale,
+    locales,
+    enabledContentLocales,
+    hostname,
+    siteBaseUrl: `https://${hostname}`,
+  }
+}
+
+/** 对齐 apps/renderer/src/compiler.ts 的 localizedRoute：默认语种不加 /en 前缀（否则买家端 404） */
+export function buildArticleStorefrontPath(slug: string, locale: string, defaultLocale = 'en'): string {
+  const cleanRoute = `/resources/${slug}`
+  return locale === defaultLocale ? cleanRoute : `/${locale}${cleanRoute}`
+}
+
+export function buildArticleStorefrontUrl(siteBaseUrl: string, slug: string, locale: string, defaultLocale = 'en'): string {
+  return `${siteBaseUrl.replace(/\/+$/, '')}${buildArticleStorefrontPath(slug, locale, defaultLocale)}`
+}
+
 export async function readTenantSite(
   tx: Tx,
   tenantId: string,
@@ -493,40 +554,52 @@ export async function readTenantIndustryPack(tx: Tx, tenantId: string): Promise<
   return res.rows[0]?.industry_pack ?? null
 }
 
-/** F6-06 将一篇长文拆解成 LinkedIn / Facebook / X 三条平台定制化社媒草稿 */
-export function splitArticleIntoSocialPosts(article: {
-  readonly title: string
-  readonly summary: string
-  readonly bodyMarkdown: string
-  readonly slug: string
-  readonly locale: string
-  readonly contentKind: string
-}): readonly { readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'; readonly postCopy: string }[] {
+/** F6-06 将一篇长文拆解成 LinkedIn / Facebook / X 三条平台定制化社媒草稿（携带完整可访问买家站点 URL） */
+export function splitArticleIntoSocialPosts(
+  article: {
+    readonly title: string
+    readonly summary: string
+    readonly bodyMarkdown: string
+    readonly slug: string
+    readonly locale: string
+    readonly contentKind: string
+  },
+  options?: {
+    readonly siteBaseUrl?: string | null
+    readonly defaultLocale?: string | null
+  },
+): readonly { readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'; readonly postCopy: string }[] {
   const lines = article.bodyMarkdown
     .split(/\r?\n/)
     .map((line) => line.replace(/^#{1,6}\s+|^[-*]\s+/, '').trim())
     .filter((line) => line.length >= 12 && line !== article.summary.trim())
   const keyPoint = lines[0] ?? article.summary.trim()
   const secondPoint = lines[1] ?? ''
-  const path = `/${article.locale}/resources/${article.slug}`
+  const defaultLocale = options?.defaultLocale ?? 'en'
+  const canonicalPath = buildArticleStorefrontPath(article.slug, article.locale, defaultLocale)
+  const baseHref = options?.siteBaseUrl ? `${options.siteBaseUrl.replace(/\/+$/, '')}${canonicalPath}` : canonicalPath
+  const linkedinHref = `${baseHref}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
+  const facebookHref = `${baseHref}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`
+  const xHref = `${baseHref}?utm_source=x&utm_medium=social&utm_campaign=content-hub`
   const isZh = article.locale === 'zh-CN'
 
   const linkedinCopy = isZh
-    ? `【工程选型洞察】${article.title}\n\n${article.summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${path}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
-    : `[B2B Engineering Guide] ${article.title}\n\n${article.summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${path}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
+    ? `【工程选型洞察】${article.title}\n\n${article.summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${linkedinHref}`
+    : `[B2B Engineering Guide] ${article.title}\n\n${article.summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${linkedinHref}`
 
   const facebookCopy = isZh
-    ? `${article.title}\n\n${article.summary}\n了解项目选型要点与标准依据：${path}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`
-    : `${article.title}\n\n${article.summary}\nExplore practical specification criteria and project guidance: ${path}?utm_source=facebook&utm_medium=social&utm_campaign=content-hub`
+    ? `${article.title}\n\n${article.summary}\n了解项目选型要点与标准依据：${facebookHref}`
+    : `${article.title}\n\n${article.summary}\nExplore practical specification criteria and project guidance: ${facebookHref}`
 
-  // F2-06（决策 51）：X 帖子不带外链，专注提炼高密度观点
-  const rawX = isZh ? `${article.title} — ${keyPoint} #外贸制造 #工程选型` : `${article.title} — ${keyPoint} #B2BManufacturing #EngineeringSpecs`
-  const xCopy = rawX.length > 275 ? `${rawX.slice(0, 272)}...` : rawX
+  const xLeadRaw = isZh ? `${article.title} — ${keyPoint}` : `${article.title} — ${keyPoint}`
+  const xTags = isZh ? '#外贸制造 #工程选型' : '#B2BManufacturing #EngineeringSpecs'
+  const xLead = xLeadRaw.length > 160 ? `${xLeadRaw.slice(0, 157)}...` : xLeadRaw
+  const xCopy = `${xLead} ${xTags}\n${xHref}`
 
   return [
     { platform: 'LINKEDIN', postCopy: linkedinCopy.slice(0, 3000) },
     { platform: 'FACEBOOK', postCopy: facebookCopy.slice(0, 2000) },
-    { platform: 'X', postCopy: xCopy },
+    { platform: 'X', postCopy: xCopy.slice(0, 1000) },
   ]
 }
 
@@ -541,13 +614,15 @@ export function buildCampaignTrackingUrl(params: {
   readonly utmSource: string
   readonly utmMedium: string
   readonly utmCampaign: string
+  readonly siteBaseUrl?: string | null
 }): string {
   const qs = new URLSearchParams({
     utm_source: params.utmSource,
     utm_medium: params.utmMedium,
     utm_campaign: params.utmCampaign,
   })
-  return `/lp/${params.landingSlug}?${qs.toString()}`
+  const rel = `/lp/${params.landingSlug}?${qs.toString()}`
+  return params.siteBaseUrl ? `${params.siteBaseUrl.replace(/\/+$/, '')}${rel}` : rel
 }
 
 /** F8-02 按活动模板构建专属落地页（严格采用 coreRegistry 标准区块，无硬编码未证实数值/证书） */
@@ -749,7 +824,7 @@ export function buildCampaignLandingPage(params: {
   } as unknown as PageData
 }
 
-/** F8-02 生成与活动落地页配套的一组社媒帖子（含统一 UTM 追踪参数；X 遵照决策 51 为纯文案） */
+/** F8-02 生成与活动落地页配套的一组社媒帖子（含完整买家站点统一 UTM 追踪参数 URL） */
 export function buildCampaignSocialBundle(params: {
   readonly campaignName: string
   readonly campaignType: string
@@ -761,24 +836,28 @@ export function buildCampaignSocialBundle(params: {
   readonly utmCampaign: string
   readonly startDate: string
   readonly endDate: string
+  readonly siteBaseUrl?: string | null
 }): readonly CampaignSocialPostItem[] {
-  const canonicalUrl = buildCampaignTrackingUrl({
-    landingSlug: params.landingSlug,
-    utmSource: params.utmSource,
-    utmMedium: params.utmMedium,
-    utmCampaign: params.utmCampaign,
-  })
   const linkedinUrl = buildCampaignTrackingUrl({
     landingSlug: params.landingSlug,
     utmSource: 'linkedin',
     utmMedium: params.utmMedium,
     utmCampaign: params.utmCampaign,
+    siteBaseUrl: params.siteBaseUrl,
   })
   const facebookUrl = buildCampaignTrackingUrl({
     landingSlug: params.landingSlug,
     utmSource: 'facebook',
     utmMedium: params.utmMedium,
     utmCampaign: params.utmCampaign,
+    siteBaseUrl: params.siteBaseUrl,
+  })
+  const xUrl = buildCampaignTrackingUrl({
+    landingSlug: params.landingSlug,
+    utmSource: 'x',
+    utmMedium: params.utmMedium,
+    utmCampaign: params.utmCampaign,
+    siteBaseUrl: params.siteBaseUrl,
   })
 
   const tagLabel =
@@ -787,6 +866,9 @@ export function buildCampaignSocialBundle(params: {
       : params.campaignType === 'PROMOTION' || params.templateKey === 'SEASONAL_PROMO'
         ? 'Seasonal Procurement Window'
         : 'New Product Launch'
+
+  const xLead = `${params.headline} | ${params.campaignName} (${params.startDate} → ${params.endDate}) #B2BSourcing`
+  const clampedXLead = xLead.length > 170 ? `${xLead.slice(0, 167)}...` : xLead
 
   return [
     {
@@ -801,8 +883,8 @@ export function buildCampaignSocialBundle(params: {
     },
     {
       platform: 'X',
-      trackingUrl: canonicalUrl,
-      copy: `${params.headline} | ${params.campaignName} (${params.startDate} → ${params.endDate}) #B2BSourcing #DirectManufacturer`.slice(0, 275),
+      trackingUrl: xUrl,
+      copy: `${clampedXLead}\n${xUrl}`,
     },
   ]
 }

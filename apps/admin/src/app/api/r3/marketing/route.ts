@@ -11,8 +11,11 @@ import {
   type ArticleContent,
   articleContentSha256,
   buildArticlePage,
+  buildArticleStorefrontPath,
+  buildArticleStorefrontUrl,
   buildCampaignLandingPage,
   buildCampaignSocialBundle,
+  buildCampaignTrackingUrl,
   type CampaignTemplateKey,
   CROSS_SITE_SIMILARITY_LIMIT,
   checkCrossSiteUniqueness,
@@ -24,6 +27,7 @@ import {
   loadUsableFacts,
   readTenantIndustryPack,
   readTenantSite,
+  readTenantStorefrontInfo,
   resolveIndustryKbEntries,
   splitArticleIntoSocialPosts,
   toCitedKbSnapshot,
@@ -249,6 +253,7 @@ type PendingPublishJob =
       readonly draftVersion: number
       readonly locale: SiteLocale
       readonly puckData: unknown
+      readonly holdAsDraftOnFailure: boolean
     }
 
 export async function GET(): Promise<Response> {
@@ -259,7 +264,7 @@ export async function GET(): Promise<Response> {
 
   const db = await getDb()
   const payload = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const [interactions, rules, articles, campaigns, kbCitations, articleFacts, articleSocialPosts, policy, industryPack] = await Promise.all([
+    const [interactions, rules, articles, campaigns, kbCitations, articleFacts, articleSocialPosts, policy, industryPack, storefront] = await Promise.all([
       tx.query<Record<string, unknown>>(
         `SELECT id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
                 intent_tier, status, ai_reply_draft, matched_rule_id, converted_inquiry_id, approved_at, delivery_receipt_ref, delivered_at, received_at, updated_at
@@ -311,14 +316,35 @@ export async function GET(): Promise<Response> {
       ),
       readContentPolicyInTx(tx, session.tenantId),
       readTenantIndustryPack(tx, session.tenantId),
+      readTenantStorefrontInfo(tx, session.tenantId),
     ])
 
     return {
       outboundDeliveryEnabled: false,
+      siteBaseUrl: storefront.siteBaseUrl,
+      siteDefaultLocale: storefront.defaultLocale,
+      enabledContentLocales: storefront.enabledContentLocales,
       interactions: interactions.rows,
       rules: rules.rows,
-      articles: articles.rows,
-      campaigns: campaigns.rows,
+      articles: articles.rows.map((r) => {
+        const slug = String(r.slug ?? '')
+        const loc = String(r.locale ?? storefront.defaultLocale)
+        return {
+          ...r,
+          public_path: buildArticleStorefrontPath(slug, loc, storefront.defaultLocale),
+          public_url: buildArticleStorefrontUrl(storefront.siteBaseUrl, slug, loc, storefront.defaultLocale),
+        }
+      }),
+      campaigns: campaigns.rows.map((c) => ({
+        ...c,
+        tracking_url: buildCampaignTrackingUrl({
+          landingSlug: String(c.landing_slug ?? ''),
+          utmSource: String(c.utm_source ?? 'google'),
+          utmMedium: String(c.utm_medium ?? 'cpc'),
+          utmCampaign: String(c.utm_campaign ?? ''),
+          siteBaseUrl: storefront.siteBaseUrl,
+        }),
+      })),
       articleKbCitations: kbCitations.rows,
       articleFacts: articleFacts.rows,
       articleSocialPosts: articleSocialPosts.rows,
@@ -347,10 +373,23 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.redirect(new URL('/login', url.origin), 303)
   }
 
+  const acceptHeader = request.headers.get('accept') ?? ''
+  const wantsHtmlNavigation =
+    !acceptHeader.includes('application/json') && (acceptHeader.includes('text/html') || request.headers.get('sec-fetch-mode') === 'navigate')
+
   const form = await request.formData()
   const action = String(form.get('action') ?? '').trim()
   const returnTo = String(form.get('returnTo') ?? '/marketing')
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/marketing'
+
+  const respondError = (status: number, body: Record<string, unknown>): Response => {
+    if (wantsHtmlNavigation) {
+      const target = new URL(safeReturn, url.origin)
+      target.searchParams.set('error', String(body.code ?? 'action_failed'))
+      return NextResponse.redirect(target, 303)
+    }
+    return NextResponse.json(body, { status })
+  }
 
   const db = await getDb()
   let errorResp = null as { readonly status: number; readonly body: Record<string, unknown> } | null
@@ -998,14 +1037,21 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'article_not_found' } }
         return
       }
-      const drafts = splitArticleIntoSocialPosts({
-        title: row.title,
-        summary: row.summary,
-        bodyMarkdown: row.body_markdown,
-        slug: row.slug,
-        locale: row.locale,
-        contentKind: row.content_kind,
-      })
+      const storefront = await readTenantStorefrontInfo(tx, session.tenantId)
+      const drafts = splitArticleIntoSocialPosts(
+        {
+          title: row.title,
+          summary: row.summary,
+          bodyMarkdown: row.body_markdown,
+          slug: row.slug,
+          locale: row.locale,
+          contentKind: row.content_kind,
+        },
+        {
+          siteBaseUrl: storefront.siteBaseUrl,
+          defaultLocale: storefront.defaultLocale,
+        },
+      )
       for (const draft of drafts) {
         await tx.query(
           `INSERT INTO content_article_social_post (tenant_id, article_id, platform, post_copy, status)
@@ -1186,6 +1232,7 @@ export async function POST(request: Request): Promise<Response> {
           .replace(/^-+|-+$/g, '') || 'export-launch'
       const landingSlug = `lp-${cleanUtmSlug}-${Date.now().toString(36).slice(-4)}`.toLowerCase()
 
+      const storefront = await readTenantStorefrontInfo(tx, session.tenantId)
       const socialBundle = buildCampaignSocialBundle({
         campaignName,
         campaignType,
@@ -1197,19 +1244,21 @@ export async function POST(request: Request): Promise<Response> {
         utmCampaign,
         startDate,
         endDate,
+        siteBaseUrl: storefront.siteBaseUrl,
       })
 
       const autoLandingRaw = String(form.get('autoCreateLanding') ?? '')
         .trim()
         .toLowerCase()
       let landingPageId: string | null = null
+      let targetSite: NonNullable<Awaited<ReturnType<typeof readTenantSite>>> | null = null
       if (autoLandingRaw === 'true' || autoLandingRaw === 'on' || autoLandingRaw === '1') {
-        const site = await readTenantSite(tx, session.tenantId)
-        if (site) {
+        targetSite = await readTenantSite(tx, session.tenantId)
+        if (targetSite) {
           const created = await createSitePageInTx(tx, session, {
             route: `/lp/${landingSlug}`,
             pageType: 'CUSTOM',
-            locale: site.defaultLocale,
+            locale: targetSite.defaultLocale,
             title: headline,
             templatePage: buildCampaignLandingPage({ templateKey, headline, campaignName, offerCta }),
           })
@@ -1217,7 +1266,7 @@ export async function POST(request: Request): Promise<Response> {
         }
       }
 
-      await tx.query(
+      const insertedCamp = await tx.query<{ id: string }>(
         `INSERT INTO marketing_campaign (
            tenant_id, campaign_name, channel, landing_slug, headline, offer_cta,
            utm_source, utm_medium, utm_campaign, budget_minor, start_date, end_date,
@@ -1227,7 +1276,8 @@ export async function POST(request: Request): Promise<Response> {
            $1::uuid, $2, $3, $4, $5, $6,
            $7, $8, $9, $10, $11::date, $12::date,
            $13, $14, $15, $16, $17::jsonb, $18::uuid, 'DRAFT'
-         )`,
+         )
+         RETURNING id::text AS id`,
         [
           session.tenantId,
           campaignName,
@@ -1249,6 +1299,24 @@ export async function POST(request: Request): Promise<Response> {
           landingPageId,
         ],
       )
+
+      const newCampaignId = insertedCamp.rows[0]?.id
+      if (newCampaignId && landingPageId && targetSite && (await canPublishSite(tx, session.tenantId))) {
+        await ensureHomeDraftForPublishInTx(tx, session, targetSite, targetSite.defaultLocale)
+        const snap = await readPagePublishSnapshotInTx(tx, session.tenantId, landingPageId, targetSite.defaultLocale)
+        if (snap) {
+          pendingPublishJob = {
+            kind: 'campaign',
+            campaignId: newCampaignId,
+            siteId: targetSite.siteId,
+            pageId: landingPageId,
+            draftVersion: snap.draftVersion,
+            locale: targetSite.defaultLocale,
+            puckData: toPuckData(snap.page),
+            holdAsDraftOnFailure: true,
+          }
+        }
+      }
     } else if (action === 'create_campaign_landing') {
       const campaignId = String(form.get('campaignId') ?? '').trim()
       if (!UUID_RE.test(campaignId)) {
@@ -1388,6 +1456,7 @@ export async function POST(request: Request): Promise<Response> {
         draftVersion: snap.draftVersion,
         locale: site.defaultLocale,
         puckData: toPuckData(snap.page),
+        holdAsDraftOnFailure: false,
       }
     } else if (action === 'update_campaign_status') {
       const campaignId = String(form.get('campaignId') ?? '').trim()
@@ -1439,43 +1508,64 @@ export async function POST(request: Request): Promise<Response> {
   try {
     await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, run)
   } catch (e) {
-    if (e instanceof AppError) return NextResponse.json({ code: e.code, message: e.message }, { status: e.status })
+    if (e instanceof AppError) return respondError(e.status, { code: e.code, message: e.message })
     // 同事正开着这个页面的编辑锁
-    if ((e as { code?: string } | null)?.code === '55P03') return NextResponse.json({ code: 'page_locked' }, { status: 409 })
+    if ((e as { code?: string } | null)?.code === '55P03') return respondError(409, { code: 'page_locked' })
     throw e
   }
 
   if (errorResp) {
     const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp
-    return NextResponse.json(err.body, { status: err.status })
+    return respondError(err.status, err.body)
   }
 
   if (pendingPublishJob) {
     const job: PendingPublishJob = pendingPublishJob
-    const pub = await runPublishRelease(job.puckData, job.locale, {
-      hasExplicitTarget: true,
-      target: { siteId: job.siteId, pageId: job.pageId, expectedDraftVersion: job.draftVersion },
-    })
+    let pub: Awaited<ReturnType<typeof runPublishRelease>>
+    try {
+      pub = await runPublishRelease(job.puckData, job.locale, {
+        hasExplicitTarget: true,
+        target: { siteId: job.siteId, pageId: job.pageId, expectedDraftVersion: job.draftVersion },
+      })
+    } catch (err) {
+      if (job.holdAsDraftOnFailure) {
+        if (job.kind === 'article') {
+          await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+            await tx.query(
+              `UPDATE content_hub_article
+                  SET auto_publish_blocked_reason = 'site_publish_failed', updated_at = now()
+                WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+              [session.tenantId, job.articleId],
+            )
+          })
+        }
+        const target = new URL(safeReturn, url.origin)
+        if (wantsHtmlNavigation && job.kind === 'campaign') target.searchParams.set('notice', 'draft_saved_publish_pending')
+        return NextResponse.redirect(target, 303)
+      }
+      throw err
+    }
 
     if (!pub.ok) {
-      if (job.kind === 'article' && job.holdAsDraftOnFailure) {
-        await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-          await tx.query(
-            `UPDATE content_hub_article
-                SET auto_publish_blocked_reason = $3, updated_at = now()
-              WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-            [session.tenantId, job.articleId, `site_publish_${pub.code}`],
-          )
-        })
-        return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+      if (job.holdAsDraftOnFailure) {
+        if (job.kind === 'article') {
+          await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+            await tx.query(
+              `UPDATE content_hub_article
+                  SET auto_publish_blocked_reason = $3, updated_at = now()
+                WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+              [session.tenantId, job.articleId, `site_publish_${pub.code}`],
+            )
+          })
+        }
+        const target = new URL(safeReturn, url.origin)
+        if (wantsHtmlNavigation && job.kind === 'campaign') target.searchParams.set('notice', 'draft_saved_publish_pending')
+        return NextResponse.redirect(target, 303)
       }
-      return NextResponse.json(
-        {
-          code: pub.code === 'legal_reconsent_required' ? 'legal_reconsent_required' : 'site_publish_failed',
-          publishResult: pub,
-        },
-        { status: 409 },
-      )
+      return respondError(409, {
+        code: pub.code === 'legal_reconsent_required' ? 'legal_reconsent_required' : 'site_publish_failed',
+        publishResult: pub,
+      })
     }
 
     await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -1517,6 +1607,7 @@ export async function POST(request: Request): Promise<Response> {
       } else {
         const live = await findLiveReleasePage(tx, session.tenantId, job.pageId)
         if (!live) {
+          if (job.holdAsDraftOnFailure) return
           errorResp = { status: 409, body: { code: 'landing_release_required' } }
           return
         }
@@ -1531,7 +1622,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (errorResp) {
       const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp
-      return NextResponse.json(err.body, { status: err.status })
+      return respondError(err.status, err.body)
     }
   }
 
