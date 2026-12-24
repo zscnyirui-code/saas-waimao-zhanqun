@@ -94,87 +94,95 @@ export default async function PartnersAndMultiBrandPage({ searchParams }: { sear
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{isEn ? 'Authorize Agency / Partner Workspace' : '授权代运营服务商（默认禁止触碰收款账户）'}</h2>
-            <form method="POST" action="/api/r4/partners" className="mt-4 space-y-3">
-              <input type="hidden" name="action" value="authorize_partner" />
-              <input type="hidden" name="returnTo" value="/partners" />
-              <input
-                name="agencyName"
-                required
-                placeholder={isEn ? 'Partner agency name' : '代运营机构名称'}
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-              <input
-                name="agencyContactEmail"
-                type="email"
-                required
-                placeholder="ops@partner-agency.example"
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-              <select
-                name="accessScope"
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              >
-                <option value="OPERATE_NO_PAYOUT">{scopeLabel('OPERATE_NO_PAYOUT', isEn)}</option>
-                <option value="CONTENT_ONLY">{scopeLabel('CONTENT_ONLY', isEn)}</option>
-              </select>
-              <label className="block text-sm text-ink">
-                {isEn ? 'Revenue share % of your wallet usage charges (0 to 50)' : '分润比例 %（按你的钱包用量扣费计，0 到 50）'}
-                <input
-                  name="revenueSharePct"
-                  type="number"
-                  min={0}
-                  max={50}
-                  step={0.01}
-                  defaultValue={0}
-                  required
-                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                />
-              </label>
-              <button
-                type="submit"
-                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-              >
-                {isEn ? 'Grant Scoped Partner Access' : '签发受限代运营授权'}
-              </button>
-            </form>
-            <p className="mt-3 text-xs text-ink-muted">
-              {isEn
-                ? 'No access is given until the agency signs in with exactly this email and accepts on the Agency page (/agency). If they have no account yet, they sign up with it first. The system does not email them, so tell them. They will see the monthly usage total the share is based on. Revoking removes their access immediately.'
-                : '对方用这个邮箱登录并在“代理商工作台”（/agency）接受后才有访问权。对方还没有账号的，先用该邮箱注册。系统不会发邮件通知，请你告知对方。对方能看到作为分润基数的当月用量总额。撤销后访问权立即取消。'}
-            </p>
-            {data.partners.length > 0 ? (
-              <ul className="mt-4 divide-y divide-line text-sm">
-                {data.partners.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                    <div className="min-w-0 [overflow-wrap:anywhere]">
-                      <p className="font-medium text-ink">{p.agencyName}</p>
-                      <p className="text-xs text-ink-muted">
-                        {p.agencyContactEmail} · {scopeLabel(p.accessScope, isEn)} · {isEn ? 'Revenue share' : '分润'} {p.revenueShareBps / 100}%
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs ${p.status === 'REVOKED' ? 'bg-canvas text-ink-muted' : 'bg-ok-soft text-ok'}`}>
-                        {statusLabel(p.id, p.status)}
-                      </span>
-                      {p.status !== 'REVOKED' ? (
-                        <form method="POST" action="/api/r4/partners">
-                          <input type="hidden" name="action" value="revoke_partner" />
-                          <input type="hidden" name="linkId" value={p.id} />
-                          <input type="hidden" name="returnTo" value="/partners" />
-                          <button
-                            type="submit"
-                            aria-label={isEn ? `Revoke ${p.agencyName}` : `撤销 ${p.agencyName} 的授权`}
-                            className="ui-interactive inline-flex min-h-11 whitespace-nowrap items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                          >
-                            {isEn ? 'Revoke' : '撤销授权'}
-                          </button>
-                        </form>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {!data.canManagePartners ? (
+              <p className="mt-4 text-sm text-ink-muted">
+                {isEn ? 'Only the owner or an admin can see and change agency access.' : '只有所有者或管理员可以查看和更改代理商授权。'}
+              </p>
+            ) : (
+              <>
+                <form method="POST" action="/api/r4/partners" className="mt-4 space-y-3">
+                  <input type="hidden" name="action" value="authorize_partner" />
+                  <input type="hidden" name="returnTo" value="/partners" />
+                  <input
+                    name="agencyName"
+                    required
+                    placeholder={isEn ? 'Partner agency name' : '代运营机构名称'}
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                  <input
+                    name="agencyContactEmail"
+                    type="email"
+                    required
+                    placeholder="ops@partner-agency.example"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                  <select
+                    name="accessScope"
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="OPERATE_NO_PAYOUT">{scopeLabel('OPERATE_NO_PAYOUT', isEn)}</option>
+                    <option value="CONTENT_ONLY">{scopeLabel('CONTENT_ONLY', isEn)}</option>
+                  </select>
+                  <label className="block text-sm text-ink">
+                    {isEn ? 'Revenue share % of your wallet usage charges (0 to 50)' : '分润比例 %（按你的钱包用量扣费计，0 到 50）'}
+                    <input
+                      name="revenueSharePct"
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={0.01}
+                      defaultValue={0}
+                      required
+                      className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                  >
+                    {isEn ? 'Grant Scoped Partner Access' : '签发受限代运营授权'}
+                  </button>
+                </form>
+                <p className="mt-3 text-xs text-ink-muted">
+                  {isEn
+                    ? 'No access is given until the agency signs in with exactly this email and accepts on the Agency page (/agency). If they have no account yet, they sign up with it first. The system does not email them, so tell them. They will see the monthly usage total the share is based on. Revoking removes their access immediately.'
+                    : '对方用这个邮箱登录并在“代理商工作台”（/agency）接受后才有访问权。对方还没有账号的，先用该邮箱注册。系统不会发邮件通知，请你告知对方。对方能看到作为分润基数的当月用量总额。撤销后访问权立即取消。'}
+                </p>
+                {data.partners.length > 0 ? (
+                  <ul className="mt-4 divide-y divide-line text-sm">
+                    {data.partners.map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                          <p className="font-medium text-ink">{p.agencyName}</p>
+                          <p className="text-xs text-ink-muted">
+                            {p.agencyContactEmail} · {scopeLabel(p.accessScope, isEn)} · {isEn ? 'Revenue share' : '分润'} {p.revenueShareBps / 100}%
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs ${p.status === 'REVOKED' ? 'bg-canvas text-ink-muted' : 'bg-ok-soft text-ok'}`}>
+                            {statusLabel(p.id, p.status)}
+                          </span>
+                          {p.status !== 'REVOKED' ? (
+                            <form method="POST" action="/api/r4/partners">
+                              <input type="hidden" name="action" value="revoke_partner" />
+                              <input type="hidden" name="linkId" value={p.id} />
+                              <input type="hidden" name="returnTo" value="/partners" />
+                              <button
+                                type="submit"
+                                aria-label={isEn ? `Revoke ${p.agencyName}` : `撤销 ${p.agencyName} 的授权`}
+                                className="ui-interactive inline-flex min-h-11 whitespace-nowrap items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                              >
+                                {isEn ? 'Revoke' : '撤销授权'}
+                              </button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            )}
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

@@ -2,12 +2,14 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
-import { hasConfiguredOpsDatabase } from '@/server/db'
+import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
+import { readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
 import { containsRawUuid, parseExplicitKybViewState, parseKybQueueStatusFilter, scrubRawUuids, toShortKybRef } from '../kyb-review-model'
 import { KybReviewWorkbench } from '../kyb-review-workbench'
 import enCopy from '../messages.en.json'
 import zhCopy from '../messages.zh-CN.json'
 import { requireKybReviewOpsSession } from '../ops-route-session'
+import { KybPendingReview } from './pending-review'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +65,14 @@ export default async function OpsKybCaseReviewPage({
   const staffStatusLabel = `${session.email} · ${session.role}`
   const serverMode = hasConfiguredOpsDatabase() || process.env.APP_PROFILE !== 'local'
 
+  // 读不到时页面其余部分照常显示；受限测试会话不看
+  const pending =
+    hasConfiguredOpsDatabase() && !session.qaTenantIds && containsRawUuid(decodedCaseId)
+      ? await getOpsDb()
+          .then((db) => readPendingOpsKybReview(db, { staffId: session.staffId, caseId: decodedCaseId }))
+          .catch(() => null)
+      : null
+
   return (
     <OpsShell
       current="/kyb"
@@ -72,6 +82,7 @@ export default async function OpsKybCaseReviewPage({
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
+      {pending ? <KybPendingReview locale={locale} {...pending} /> : null}
       <KybReviewWorkbench
         locale={locale}
         activeCaseParam={decodedCaseId}

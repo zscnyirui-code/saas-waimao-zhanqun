@@ -1,5 +1,6 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { withFactSources } from '@/server/fact-adjudication'
 import { createFactDraftSchema, createMerchantDraftFact, listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 
 export const dynamic = 'force-dynamic'
@@ -12,8 +13,9 @@ export async function GET(request: Request): Promise<Response> {
     const subjectType = url.searchParams.get('subjectType') ?? undefined
     const subjectId = url.searchParams.get('subjectId') ?? undefined
     if (subjectId !== undefined && !isValidUuid(subjectId)) return jsonFailure('invalid_input')
-    const snapshot = await listMerchantFactsSnapshot(await getDb(), session, { subjectType, subjectId })
-    return jsonOk(snapshot)
+    const db = await getDb()
+    const snapshot = await listMerchantFactsSnapshot(db, session, { subjectType, subjectId })
+    return jsonOk(await withFactSources(db, session, snapshot))
   } catch (error) {
     return mapRouteError(error)
   }

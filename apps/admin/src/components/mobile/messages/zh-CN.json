@@ -108,13 +108,12 @@
     "notMeasured": "未统计",
     "noReplies": "还没有回复",
     "noQuotes": "还没有发出报价",
-    "noViews": "还没有数据",
     "minutes": "{n} 分钟",
     "hours": "{n} 小时",
     "funnelViews": "页面浏览",
     "funnelInquiries": "询盘",
     "funnelQuotes": "已发报价",
-    "viewsNote": "页面浏览只计已结束的日期（UTC）。不统计独立访客。",
+    "viewsNote": "页面浏览包含今天。不统计独立访客。",
     "ownerOnly": "只有工作区所有者能看这些数字。"
   }
 }
