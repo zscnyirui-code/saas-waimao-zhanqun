@@ -11,6 +11,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => env.session }))
 import { POST } from '@/app/api/onboarding/generate/route'
 import { classifyGenerateDraftResponse } from '@/app/onboarding/style-preview/style-preview-model'
 import { assembleMerchantSiteSpecFromDb } from '@/server/merchant-site-compile'
+import { readStylePreviewContent } from '@/server/onboarding-generate'
 import { loadSiteTheme } from '@/server/site-theme'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -92,5 +93,21 @@ describe('#70 onboarding draft generation', () => {
 
     env.session = who['acme:SALES'] ?? null
     expect((await generate('A', 'lighting-industrial')).status).toBe(403)
+  })
+
+  it("fills the preview with the workspace's own name and products only", async () => {
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const owner = who['acme:OWNER']
+    const other = who['other:OWNER']
+    if (!owner || !other) throw new Error('seed')
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query("INSERT INTO product (tenant_id, name_zh, model_no, slug) VALUES ($1, 'Acme High Bay', 'HB-150', 'high-bay')", [owner.tenantId])
+    })
+    expect(await readStylePreviewContent(db, owner, 'en')).toEqual({
+      companyName: 'acme Lighting Sdn Bhd',
+      products: [{ name: 'Acme High Bay', model: 'HB-150' }],
+    })
+    expect(await readStylePreviewContent(db, other, 'en')).toEqual({ companyName: 'other Lighting Sdn Bhd', products: [] })
   })
 })

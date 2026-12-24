@@ -16,5 +16,30 @@
   "submitAction": "确认保存发布草稿",
   "savedStatus": "已保存手机简易发布草稿（本地预览态，未触发对外自动发布）。",
   "openEditor": "打开简易编辑器",
-  "openSeo": "检查 SEO 体检"
+  "openSeo": "检查 SEO 体检",
+  "list": {
+    "back": "更多",
+    "title": "产品",
+    "desktop": "桌面版",
+    "search": "搜索名称、型号或 SKU",
+    "filter": "按状态筛选",
+    "all": "全部",
+    "noMatch": "没有匹配的产品。",
+    "edit": "快速修改",
+    "cancel": "收起",
+    "name": "产品名称",
+    "model": "型号",
+    "statusLabel": "状态",
+    "save": "保存",
+    "saving": "保存中…",
+    "saved": "已保存。",
+    "saveFailed": "未保存，请检查填写内容后重试。",
+    "saveForbidden": "未保存：当前角色无权修改产品。",
+    "forbidden": "当前角色无权查看本工作区的产品。",
+    "status": {
+      "DRAFT": "草稿",
+      "ACTIVE": "在售",
+      "DISCONTINUED": "已停产"
+    }
+  }
 }

@@ -51,7 +51,7 @@
       "factoryAddress": "工厂与办公地址",
       "brandIdentity": "品牌标志与主色"
     },
-    "previewOnly": "仅影响预览：这一项暂不保存。"
+    "previewOnly": "选择会保存；已发布的网站目前还不展示这一项。"
   },
   "contrast": {
     "heading": "品牌主色无障碍对比度校验",

@@ -3,6 +3,7 @@
 //   - staging / production 或 live 模式下严禁回退内置演示站点；未提供 STOREFRONT_STATIC_ROOT（或显式 runtime）与合规签名密钥时直接失败关闭；
 //   - 按请求真实 Host 头（剥离端口，拒绝伪造转发头与非法 Host）经 site-engine 动态读取磁盘路由指针与静态版本产物，热发版无需重启进程。
 
+import { createHash, randomBytes } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -331,6 +332,21 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   })
 }
 
+// G1-02：访客种子 = SHA-256(当日随机盐 + 来源地址 + 浏览器标识)。盐只在内存里、按 UTC 日更换；地址与标识不落盘、不写日志。
+let visitorSalt = { day: '', value: Buffer.alloc(0) }
+
+function dailyVisitorSeed(req: IncomingMessage): string {
+  const day = new Date().toISOString().slice(0, 10)
+  if (visitorSalt.day !== day) visitorSalt = { day, value: randomBytes(32) }
+  const remote = req.socket.remoteAddress ?? ''
+  // 经本机 nginx 转发时真实地址在 X-Real-IP；直连请求自带的这个头不采信。
+  const forwarded = /^(::1|(::ffff:)?127\.)/.test(remote) ? req.headers['x-real-ip'] : undefined
+  return createHash('sha256')
+    .update(visitorSalt.value)
+    .update(`${typeof forwarded === 'string' ? forwarded : remote}\n${req.headers['user-agent'] ?? ''}`)
+    .digest('hex')
+}
+
 async function writeNodeResponse(res: ServerResponse, response: Response): Promise<void> {
   res.statusCode = response.status
   response.headers.forEach((value, key) => {
@@ -482,6 +498,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html')
         ) {
           const capturedReq = liveReq
+          const visitorSeed = dailyVisitorSeed(req)
           const edgeRef = pgEdge
           const reqUrl = new URL(capturedReq.url)
           const pathname = reqUrl.pathname
@@ -506,6 +523,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
                     pagePath: pathname,
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
+                    visitorSeed,
                   })
                 })
                 .catch(() => {})

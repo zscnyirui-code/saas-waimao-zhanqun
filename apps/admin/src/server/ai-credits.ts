@@ -1,0 +1,107 @@
+// Wallet credits for the editor AI (A5-03, A5-08, A5-14): no model call without enough credits, and every call is charged
+// at the published price. Sandbox test credit never pays for a model (migration 1178).
+import type { Tx } from '@platform/db'
+import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
+import type { PageSession } from './pages.ts'
+
+export interface Tokens {
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly cachedTokens: number
+}
+
+interface Quote {
+  price_list_id: string
+  price_item_id: string
+  markup_bps: number
+  currency: string
+  fx_rate_id: string | null
+  fx_rate: string | null
+  cost: string
+  price: string
+  amount: string
+}
+
+/** The charge for these tokens in the wallet currency; undefined while no price (or exchange rate) is published */
+async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): Promise<Quote | undefined> {
+  // cached tokens are part of the provider's prompt token count
+  const fresh = Math.max(0, t.inputTokens - t.cachedTokens)
+  const res = await tx.query<Quote>(
+    `SELECT c.price_list_id, c.price_item_id, c.markup_bps, c.currency, c.fx_rate_id, c.fx_rate, c.cost::text AS cost,
+            ((c.cost * (10000 + c.markup_bps) + 9999) / 10000)::text AS price,
+            (CASE WHEN c.currency = 'USD' THEN (c.cost * (10000 + c.markup_bps) + 9999) / 10000
+                  ELSE ceil(((c.cost * (10000 + c.markup_bps) + 9999) / 10000) * c.fx_rate::numeric) END)::bigint::text AS amount
+       FROM (SELECT i.price_list_id::text AS price_list_id, i.id::text AS price_item_id, l.markup_bps, w.currency,
+                    f.id::text AS fx_rate_id, f.rate::text AS fx_rate,
+                    (($3::bigint * i.input_cost_per_mtok_micros + $4::bigint * i.output_cost_per_mtok_micros
+                      + $5::bigint * coalesce(i.cached_cost_per_mtok_micros, i.input_cost_per_mtok_micros) + 999999) / 1000000) AS cost
+               FROM wallet w
+               JOIN price_list l ON l.id = a5_price_list_in_effect(now())
+               JOIN price_item i ON i.price_list_id = l.id AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
+               LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
+               LEFT JOIN LATERAL (
+                 SELECT r.id, r.rate FROM fx_rate r WHERE r.quote_currency = w.currency AND r.effective_date <= current_date
+                  ORDER BY r.effective_date DESC LIMIT 1
+               ) f ON w.currency <> 'USD'
+              WHERE w.tenant_id = $1::uuid AND (e.key = $2 OR i.code = 'platform-text-v1') AND (w.currency = 'USD' OR f.id IS NOT NULL)
+              ORDER BY (e.key = $2) DESC NULLS LAST LIMIT 1) c
+      WHERE c.cost > 0`,
+    [tenantId, endpointKey, fresh, t.outputTokens, t.cachedTokens],
+  )
+  return res.rows[0]
+}
+
+/** Why this member may not start a model call now, or null. `worstCase` bounds the tokens the call can use. */
+export async function refuseModelCall(
+  tx: Tx,
+  session: PageSession,
+  endpointKey: string,
+  worstCase: Tokens,
+): Promise<'read_only' | 'insufficient_balance' | null> {
+  const member = await tx.query<{ role: string | null }>('SELECT app_member_role($1::uuid, $2::uuid) AS role', [session.tenantId, session.userId])
+  const role = member.rows[0]?.role
+  if (!role || role === 'VIEWER') return 'read_only'
+  const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
+  const sandbox = wallet.sandboxMicros ?? 0n
+  const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
+  if (credits <= 0n) return 'insufficient_balance'
+  const worst = await quote(tx, session.tenantId, endpointKey, worstCase)
+  return worst && credits < BigInt(worst.amount) ? 'insufficient_balance' : null
+}
+
+/** One usage_charge per call; its trigger writes the wallet ledger entry */
+export async function chargeModelCall(
+  tx: Tx,
+  session: PageSession,
+  call: Tokens & { endpointKey: string; idempotencyKey: string; modelCallId: string | null },
+): Promise<void> {
+  await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
+  const q = await quote(tx, session.tenantId, call.endpointKey, call)
+  if (!q) return
+  await tx.query(
+    `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
+                               price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
+                               fx_rate_id, fx_rate, amount_micros)
+     VALUES ($1::uuid, $2, $3, 'MODEL', 'site.patch', $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
+             $13::bigint, $14::uuid, $15::numeric, $16::bigint)
+     ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`,
+    [
+      session.tenantId,
+      q.currency,
+      call.idempotencyKey,
+      session.userId,
+      call.modelCallId,
+      q.price_list_id,
+      q.price_item_id,
+      Math.max(0, call.inputTokens - call.cachedTokens),
+      call.outputTokens,
+      call.cachedTokens,
+      q.cost,
+      q.markup_bps,
+      q.price,
+      q.fx_rate_id,
+      q.fx_rate,
+      q.amount,
+    ],
+  )
+}
