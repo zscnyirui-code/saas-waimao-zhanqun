@@ -1507,6 +1507,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        FROM tenant WHERE id = $1::uuid`,
       [session.tenantId],
     )
+    // B3-03: only a contact the merchant marked public may appear on the site
+    const emailRes = await tx.query<{ email: string }>(
+      `SELECT contacts->'email'->>'value' AS email FROM company_profile WHERE tenant_id = $1::uuid AND contacts->'email'->>'public' = 'true'`,
+      [session.tenantId],
+    )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
       siteId,
       session.tenantId,
@@ -1846,6 +1851,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return {
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
+      companyEmail: emailRes.rows[0]?.email ?? null,
       site: siteRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
@@ -2380,9 +2386,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       social: [],
       aiNotice: false,
     },
-    contact: {
-      email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
-    },
+    contact: snapshot.companyEmail && snapshot.companyEmail.length <= 200 ? { email: snapshot.companyEmail } : {},
     seo: {
       titleTemplate: buildLocalizedMap(locales, titleTemplateFor),
       defaultDescription: buildLocalizedMap(
