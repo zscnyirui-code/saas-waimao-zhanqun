@@ -32,6 +32,7 @@ import {
 } from '@platform/sitespec'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
 
 export interface StorefrontPublishTarget {
@@ -451,6 +452,11 @@ interface TenantRow {
   industry_pack: string
   trust_level: string | null
   site_status: string | null
+}
+
+interface CompanyProfileRow {
+  readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
+  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
 
 interface SiteRow {
@@ -1505,6 +1511,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        FROM tenant WHERE id = $1::uuid`,
       [session.tenantId],
     )
+    const profileRes = await tx.query<CompanyProfileRow>(
+      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
+      [session.tenantId],
+    )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
       siteId,
       session.tenantId,
@@ -1845,6 +1855,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
+      profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
         ? pageRes.rows.flatMap((row) => {
@@ -2330,11 +2341,22 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
 
-  const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
-  const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
+  // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
+  const hidden = snapshot.profile?.fieldVisibility ?? {}
+  const contacts = snapshot.profile?.contacts ?? {}
+  const shownName = hidden.companyName !== 'private'
+  const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
+  const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
+  // 还没填过邮箱时沿用占位地址；填了但设为不公开时不放任何邮箱
+  const contactEmail = contacts.email
+    ? contacts.email.public
+      ? contacts.email.value
+      : undefined
+    : `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`
 
   // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
-  const logoObject = snapshot.brandLogo ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
+  const logoObject =
+    snapshot.brandLogo && hidden.brandIdentity !== 'private' ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
   const logoImage = logoObject ? readLogoImage(logoObject.body) : null
 
   const settings: SiteSettings = {
@@ -2365,7 +2387,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       aiNotice: false,
     },
     contact: {
-      email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
+      ...(contactEmail ? { email: contactEmail } : {}),
+      ...(contacts.phone?.public ? { phone: contacts.phone.value } : {}),
+      ...(contacts.address?.public ? { address: contacts.address.value } : {}),
     },
     seo: {
       titleTemplate: buildLocalizedMap(locales, (l) => `%s · ${l.startsWith('zh') ? brandZh : brandEn}`),
@@ -2674,7 +2698,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const buyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
-    legalEntityName: brandEn,
+    // 法律页面必须写明登记主体名称，不受展示开关影响
+    legalEntityName: sanitizePlainText(snapshot.tenant?.legal_name || brandEn, 60),
     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
     defaultLocale,
     utcToday: snapshot.utcToday,
@@ -2704,7 +2729,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         detailHref: detailRouteByProduct.get(product.id) ?? `/products/${sanitizeSlugSegment(product.slug, product.id)}`,
       }
     }),
-    facts: snapshot.confirmedFacts.map((f) => ({
+    facts: (hidden.numericFacts === 'private'
+      ? snapshot.confirmedFacts.filter((f) => !(NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key))
+      : snapshot.confirmedFacts
+    ).map((f) => ({
       id: f.id,
       subjectType: f.subject_type,
       subjectId: f.subject_id,
