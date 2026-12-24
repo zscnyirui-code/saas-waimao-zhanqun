@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-SPAM-DELIVERY-REAL",
+      "title": "Inquiry quarantine, spam, resend and export work on stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-SPAM-DELIVERY-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-SPAM-DELIVERY-REAL",
+      "title": "Inquiry quarantine, spam, resend and export work on stored records",
+      "summary": "Quarantined inquiries can be released or confirmed as spam, failed deliveries resent, and inquiries exported after a two-factor code."
+    }
+  ]
+}
