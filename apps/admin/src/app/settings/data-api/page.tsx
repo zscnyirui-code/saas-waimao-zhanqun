@@ -143,7 +143,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-open-api-heading" className="text-base font-semibold text-ink">
               {isEn ? 'Read-Only Open API v1 Keys (One-Time Receipt)' : '只读开放接口密钥（Open API v1 · 一次性明文回执）'}
             </h2>
@@ -232,7 +232,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
             ) : null}
           </section>
 
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-webhooks-heading" className="text-base font-semibold text-ink">
               {isEn ? 'HTTPS Webhook Event Subscriptions (Live Signed Delivery)' : 'HTTPS Webhook 事件订阅（实时签名推送）'}
             </h2>
