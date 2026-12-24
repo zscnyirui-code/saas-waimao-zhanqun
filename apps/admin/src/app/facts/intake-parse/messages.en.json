@@ -59,7 +59,9 @@
       "TIMEOUT": "Parse execution timed out before completion; click retry to re-queue.",
       "SCAN_REJECTED": "Security verification failed; file ingestion is blocked.",
       "DEFAULT": "Structural parse failure prevented candidate fact generation."
-    }
+    },
+    "notScannedLabel": "Not virus-scanned",
+    "notScannedHint": "This file has not been virus-scanned, so it cannot be re-queued. Upload a corrected copy."
   },
   "mapping": {
     "heading": "Spreadsheet Parse Preview & Standard Field Mapping",
