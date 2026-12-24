@@ -40,6 +40,18 @@ export interface PspOnboardingWorkbenchProps {
 
 type WorkbenchLoadState = 'loading' | 'ready' | 'error' | 'forbidden'
 
+/** What the server asked for before it will store the credentials (R-125) */
+type StepUpState = 'required' | 'failed' | 'locked' | 'setup'
+const STEP_UP_REASONS: Readonly<Record<string, StepUpState>> = {
+  step_up_required: 'required',
+  step_up_failed: 'failed',
+  step_up_locked: 'locked',
+  two_factor_required: 'setup',
+}
+
+/** The only channel whose credentials can be stored today; the server refuses the others */
+const isAvailableProvider = (code: PspProviderCode) => code === 'AIRWALLEX'
+
 interface LiveCutoverReceipt {
   readonly receiptShortRef: string
   readonly providerCode: PspProviderCode
@@ -72,6 +84,13 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
   const [formErrors, setFormErrors] = useState<Partial<Record<CredentialErrorField | 'submit', CredentialValidationErrorCode>>>({})
   const [savingCredentials, setSavingCredentials] = useState(false)
   const [saveFeedbackMode, setSaveFeedbackMode] = useState<'saved' | 'draft' | null>(null)
+  const [stepUp, setStepUp] = useState<StepUpState | null>(null)
+  const [saveCode, setSaveCode] = useState('')
+  const saveCodeRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (stepUp === 'required' || stepUp === 'failed') saveCodeRef.current?.focus()
+  }, [stepUp])
 
   const [sandboxTesting, setSandboxTesting] = useState(false)
   const [sandboxRequestError, setSandboxRequestError] = useState(false)
@@ -165,6 +184,8 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
     setWireAccountInput('')
     setFormErrors({})
     setSaveFeedbackMode(null)
+    setStepUp(null)
+    setSaveCode('')
   }
 
   const clearPlaintextInputs = () => {
@@ -177,13 +198,17 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
     event.preventDefault()
     if (savingCredentials) return
 
+    // Stored keys can only be kept for the same channel and the same client ID
+    const keepsStoredKeys =
+      snapshot.provider === provider && snapshot.backendConnected && (snapshot.publicClientId === '' || snapshot.publicClientId === publicClientId.trim())
+
     const validation = validatePspCredentialDraft({
       provider,
       publicClientId,
       apiSecretInput,
-      existingApiSecretMask: snapshot.provider === provider ? snapshot.apiSecretMask : null,
+      existingApiSecretMask: keepsStoredKeys ? snapshot.apiSecretMask : null,
       webhookSecretInput,
-      existingWebhookSecretMask: snapshot.provider === provider ? snapshot.webhookSecretMask : null,
+      existingWebhookSecretMask: keepsStoredKeys ? snapshot.webhookSecretMask : null,
       returnUrlInput,
       beneficiaryBankName,
       accountHolder,
@@ -203,30 +228,28 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
     setSavingCredentials(true)
     setSaveFeedbackMode(null)
 
+    // Secrets and account numbers leave the browser only for a channel that can actually store them
     const payload: Record<string, unknown> = {
       provider: validation.provider,
       returnUrl: validation.normalizedReturnUrl,
     }
-    if (validation.provider !== 'OFFLINE_WIRE') {
-      payload.publicClientId = validation.cleanClientId
+    if (validation.provider !== 'OFFLINE_WIRE') payload.publicClientId = validation.cleanClientId
+    if (isAvailableProvider(validation.provider)) {
       if (apiSecretInput.trim().length > 0) payload.apiSecret = apiSecretInput.trim()
       if (webhookSecretInput.trim().length > 0) payload.webhookSecret = webhookSecretInput.trim()
-    } else {
-      payload.beneficiaryBankName = validation.cleanBankName
-      payload.accountHolder = validation.cleanAccountHolder
-      payload.swiftBic = validation.cleanSwiftBic
-      payload.currency = validation.cleanCurrency
-      if (wireAccountInput.trim().length > 0) payload.wireAccount = wireAccountInput.trim()
     }
+    const code = saveCode.trim()
+    setSaveCode('')
 
     try {
       const res = await fetch('/api/merchant/psp/connections', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(code ? { 'X-Step-Up-Code': code } : {}) },
         body: JSON.stringify(payload),
       })
 
       if (res.status === 404 || res.status === 501 || res.status === 503) {
+        setStepUp(null)
         clearPlaintextInputs()
         setPublicClientId(validation.cleanClientId)
         setBeneficiaryBankName(validation.cleanBankName)
@@ -259,10 +282,14 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
       }
 
       if (!res.ok) {
-        setFormErrors({ submit: 'SAVE_FAILED' })
+        const refusal = (await res.json().catch(() => ({}))) as { reason?: string }
+        const asked = STEP_UP_REASONS[refusal.reason ?? '']
+        setStepUp(asked ?? null)
+        if (!asked) setFormErrors({ submit: refusal.reason === 'provider_not_available' ? 'PROVIDER_NOT_AVAILABLE' : 'SAVE_FAILED' })
         return
       }
 
+      setStepUp(null)
       const body = (await res.json().catch(() => ({}))) as { connection?: PspOnboardingSnapshotInput } & PspOnboardingSnapshotInput
       const rawConn = body.connection ?? body
       const nextNormalized = normalizePspOnboardingSnapshot({
@@ -468,6 +495,8 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
   const returnUrlInputId = `${baseId}-return-url`
   const returnUrlHintId = `${baseId}-return-url-hint`
   const returnUrlErrorId = `${baseId}-return-url-err`
+  const saveCodeInputId = `${baseId}-save-totp`
+  const saveCodeHintId = `${baseId}-save-totp-hint`
   const b007PendingNoticeId = `${baseId}-b007-pending-reason`
   const termsCheckboxId = `${baseId}-compliance-terms`
   const goLiveBlockerId = `${baseId}-go-live-blockers`
@@ -534,6 +563,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
   const activeWebhookMask = snapshot.provider === provider ? snapshot.webhookSecretMask : null
   const activeWireMask = snapshot.provider === provider ? snapshot.wireAccountMask : null
   const isLive = snapshot.environment === 'LIVE'
+  const maskPrefix = snapshot.backendConnected ? copy.formSection.savedMaskPrefix : copy.formSection.unsavedMaskPrefix
 
   const describeWebhookEvent = (eventCode: string): string => {
     const map = copy.sandboxSection.webhookDescriptions as Record<string, string | undefined>
@@ -645,6 +675,14 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                           <span className="inline-flex rounded-[var(--radius-pill)] border border-line bg-surface px-2 py-0.5 type-caption text-ink-muted">
                             {providerCopy.badge}
                           </span>
+                          {!isAvailableProvider(code) ? (
+                            <span
+                              data-provider-unavailable=""
+                              className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2 py-0.5 type-caption font-semibold text-warn"
+                            >
+                              {copy.formSection.notAvailableBadge}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="block type-caption text-ink-muted [overflow-wrap:anywhere]">{providerCopy.summary}</span>
                       </label>
@@ -654,6 +692,16 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
               })}
             </div>
           </fieldset>
+
+          {!isAvailableProvider(provider) ? (
+            <p
+              role="status"
+              data-slot="provider-not-available"
+              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 type-caption text-ink"
+            >
+              {copy.formSection.notAvailableNotice}
+            </p>
+          ) : null}
 
           {!isWireChannel ? (
             <div className="grid grid-cols-1 gap-4">
@@ -695,7 +743,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                       data-secret-mask="api-secret"
                       className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-0.5 font-mono type-caption text-ink-muted"
                     >
-                      {activeApiMask ? `${copy.formSection.savedMaskPrefix} ${activeApiMask}` : copy.formSection.unconfiguredMaskText}
+                      {activeApiMask ? `${maskPrefix} ${activeApiMask}` : copy.formSection.unconfiguredMaskText}
                     </span>
                   </div>
                   <input
@@ -734,7 +782,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                       data-secret-mask="webhook-secret"
                       className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-0.5 font-mono type-caption text-ink-muted"
                     >
-                      {activeWebhookMask ? `${copy.formSection.savedMaskPrefix} ${activeWebhookMask}` : copy.formSection.unconfiguredMaskText}
+                      {activeWebhookMask ? `${maskPrefix} ${activeWebhookMask}` : copy.formSection.unconfiguredMaskText}
                     </span>
                   </div>
                   <input
@@ -876,7 +924,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                     data-secret-mask="wire-account"
                     className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-0.5 font-mono type-caption text-ink-muted"
                   >
-                    {activeWireMask ? `${copy.formSection.savedMaskPrefix} ${activeWireMask}` : copy.formSection.unconfiguredMaskText}
+                    {activeWireMask ? `${maskPrefix} ${activeWireMask}` : copy.formSection.unconfiguredMaskText}
                   </span>
                 </div>
                 <input
@@ -940,6 +988,54 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
             ) : null}
           </div>
 
+          {stepUp === 'required' || stepUp === 'failed' ? (
+            <div className="min-w-0 space-y-1.5">
+              <label htmlFor={saveCodeInputId} className="block type-body-strong text-ink">
+                {copy.stepUpDialog.totpFieldLabel}
+              </label>
+              <input
+                ref={saveCodeRef}
+                id={saveCodeInputId}
+                name="saveStepUpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                spellCheck={false}
+                maxLength={6}
+                data-input="save-totp"
+                value={saveCode}
+                aria-invalid={stepUp === 'failed' ? 'true' : 'false'}
+                aria-describedby={saveCodeHintId}
+                onChange={(e) => setSaveCode(e.target.value)}
+                className="min-h-11 w-full max-w-56 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
+              />
+              <p
+                id={saveCodeHintId}
+                role="alert"
+                className={cn('type-caption [overflow-wrap:anywhere]', stepUp === 'failed' ? 'font-medium text-danger' : 'text-ink-muted')}
+              >
+                {stepUp === 'failed' ? copy.formSection.stepUpFailed : copy.formSection.stepUpRequired}
+              </p>
+            </div>
+          ) : null}
+
+          {stepUp === 'locked' ? (
+            <p role="alert" className="type-caption font-medium text-danger">
+              {copy.formSection.stepUpLocked}
+            </p>
+          ) : null}
+
+          {stepUp === 'setup' ? (
+            <div role="alert" data-slot="two-factor-required" className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5">
+              <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.formSection.twoFactorRequired}</p>
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/settings/two-factor" className="min-h-11">
+                  {copy.formSection.twoFactorLink}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+
           {formErrors.submit ? (
             <p role="alert" className="type-caption font-medium text-danger">
               {copy.formSection.errors[formErrors.submit]}
@@ -963,19 +1059,19 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
               data-slot="credentials-draft-notice"
               className="space-y-1 rounded-[var(--radius-control)] border border-info/30 bg-info-soft p-3.5 text-ink"
             >
-              <p className="type-body-strong text-info [overflow-wrap:anywhere]">{copy.formSection.draftSavedNoticeTitle}</p>
-              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.formSection.draftSavedNoticeBody}</p>
+              <p className="type-body-strong text-info [overflow-wrap:anywhere]">
+                {snapshot.backendConnected ? copy.formSection.draftSavedNoticeTitle : copy.formSection.notSavedNoticeTitle}
+              </p>
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                {snapshot.backendConnected ? copy.formSection.draftSavedNoticeBody : copy.formSection.notSavedNoticeBody}
+              </p>
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="min-w-0 flex-1 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.formSection.writeOnlySecurityNote}</p>
             <Button type="submit" data-action="save-credentials" disabled={savingCredentials} className="ui-press-primary min-h-11">
-              {savingCredentials
-                ? copy.formSection.savingBtn
-                : !snapshot.backendConnected || !snapshot.b007SandboxAvailable
-                  ? copy.formSection.saveDraftBtn
-                  : copy.formSection.saveBtn}
+              {savingCredentials ? copy.formSection.savingBtn : copy.formSection.saveBtn}
             </Button>
           </div>
         </form>

@@ -1,5 +1,6 @@
-import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { listQuarantine } from '@/server/inquiry-actions'
 import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -10,7 +11,8 @@ export async function GET(request: Request): Promise<Response> {
     if (session instanceof Response) return session
     const box = new URL(request.url).searchParams.get('box')?.trim().toLowerCase()
     if (box === 'quarantine') {
-      return jsonFailure('external_unavailable', 501)
+      if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 501)
+      return jsonOk(await listQuarantine(await getDb(), session))
     }
     const result = await listMerchantInboxInquiries(await getDb(), session)
     return jsonOk(result)

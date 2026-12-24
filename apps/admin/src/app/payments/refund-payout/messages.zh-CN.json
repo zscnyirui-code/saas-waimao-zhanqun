@@ -1,11 +1,12 @@
 {
   "pageTitle": "收款退款、水单核销与提现账户工作台",
-  "pageSubtitle": "基于最小货币单位精确校验线上原路退款、线下银行水单人工对账及收款账户 24 小时防诈冷静期保护。",
+  "pageSubtitle": "登记线上收款的退款，对照银行流水核销转账水单，查看收款账户。",
   "nav": {
     "backToPayments": "返回收款请求",
     "openQuotes": "报价与形式发票",
     "openDisputes": "拒付举证与争议",
-    "createPayoutRequest": "发起收款/提现请求"
+    "createPayoutRequest": "发起收款/提现请求",
+    "requestBuyerPayment": "向买家发起收款"
   },
   "states": {
     "loadingTitle": "正在加载收款退款与结算账户状态",
@@ -18,19 +19,19 @@
     "backHome": "返回收款总览",
     "forbiddenBadge": "权限受限",
     "forbiddenTitle": "当前账号无权操作退款与结算账户",
-    "forbiddenDescription": "原路退款、水单人工核销与收款银行账户变更仅限工作区所有者或财务管理员执行。"
+    "forbiddenDescription": "退款、水单核销与收款账户仅限工作区所有者或财务管理员。"
   },
   "channelBanner": {
     "modes": {
       "PSP_LIVE": {
         "badge": "线上支付通道已接通（正式清算）",
-        "title": "线上原路退款与银行水单人工对账均已就绪",
-        "description": "线上支付款项支持在剩余可退额度内发起原路退回；线下电汇款项通过水单凭证人工核对入账。"
+        "title": "可在此登记退款；退款尚未发送给支付服务商",
+        "description": "登记的退款会扣减可退余额，但不划转资金：请在支付服务商账户中实际办理。银行转账在下方按水单核销。"
       },
       "PSP_SANDBOX": {
         "badge": "支付机构沙箱模式（无真实资金交割）",
-        "title": "当前处于支付沙箱测试环境，所有交易均不产生真实资金清算",
-        "description": "切换至正式收款前，必须完成回调签名、测试扣款与测试退款三项沙箱回执检查。"
+        "title": "支付沙箱连接：退款仅在此登记，不会发送给服务商",
+        "description": "不发生真实资金划转。登记的退款会扣减可退余额；发送给服务商的功能尚未提供。"
       },
       "OFFLINE_MANUAL": {
         "badge": "线下电汇人工对账模式",
@@ -100,19 +101,21 @@
       "SUCCEEDED": "已收款入账",
       "PARTIALLY_REFUNDED": "部分已退款",
       "REFUNDED": "已全额退款",
-      "PENDING": "待入账"
+      "PENDING": "待入账",
+      "REFUND_RECORDED": "已登记退款"
     },
-    "refundBtn": "发起退款",
+    "refundBtn": "登记退款",
     "refundDisabledUnconnected": "线上通道未接入",
     "refundDisabledOffline": "线下模式不支持自动退回",
     "refundDisabledExhausted": "无可退余额",
-    "receiptTitle": "原路退款指令已受理",
+    "receiptTitle": "退款已登记，尚未发送给支付服务商",
     "receiptRefLabel": "退款回执号",
-    "receiptAmountLabel": "本次退款金额",
-    "receiptRemainingLabel": "剩余可退额度"
+    "receiptAmountLabel": "登记金额",
+    "receiptRemainingLabel": "剩余可退额度",
+    "pendingRefundTemplate": "已登记退款 {amount}，尚未发送给支付服务商。"
   },
   "refundDialog": {
-    "title": "发起收款原路退款",
+    "title": "登记收款退款",
     "description": "退款金额必须大于零且不超过当前收款单剩余可退上限，下一步须完成 6 位动态码本人验证。",
     "closeLabel": "关闭退款弹窗",
     "paymentRefLabel": "目标收款单",
@@ -162,14 +165,31 @@
     "actions": {
       "REFUND": "原路退款提交",
       "ACCOUNT_UPDATE": "收款银行账户变更"
-    }
+    },
+    "setUpTwoFactor": "开启两步验证",
+    "rejected": {
+      "CONFLICT": {
+        "title": "退款未登记",
+        "description": "本次操作已登记过、金额超过剩余可退额，或该收款已不可退款。请关闭窗口后核对余额。"
+      },
+      "INVALID": {
+        "title": "退款信息未被接受",
+        "description": "请关闭窗口后核对金额、币种与原因。"
+      },
+      "FAILED": {
+        "title": "无法确认退款结果",
+        "description": "请刷新页面核对余额后再试。"
+      }
+    },
+    "notEnrolledTitle": "尚未开启两步验证",
+    "notEnrolledDescription": "未发送任何请求。请先绑定身份验证器，再登记退款。"
   },
   "bankSlips": {
     "sectionTitle": "线下银行水单人工对账队列",
     "sectionSubtitle": "逐笔核对电汇水单原件、到账币种、精确金额与银行流水号，经二次确认后登记入账。",
     "emptyHonest": "当前暂无待人工核对的线下银行电汇水单。",
     "payerLabel": "汇款方与开户行",
-    "expectedAmountLabel": "应收币种与金额",
+    "expectedAmountLabel": "水单金额",
     "voucherLabel": "水单凭证文件",
     "uploadedSerialLabel": "买方填报流水号",
     "statusPending": "待人工核对",
@@ -179,7 +199,9 @@
     "receiptTitle": "线下银行水单已完成人工对账入账",
     "receiptRefLabel": "核销回执号",
     "receiptSerialLabel": "核定银行流水号",
-    "receiptAmountLabel": "核定入账金额"
+    "receiptAmountLabel": "核定入账金额",
+    "stillDueTemplate": "仍欠 {amount}，该收款单保持待付。",
+    "shortSlipTemplate": "应收 {due}；本水单 {slip}；差额 {shortfall}。"
   },
   "reconcileDialog": {
     "title": "财务银行水单人工核销确认",
@@ -187,7 +209,7 @@
     "closeLabel": "关闭水单核销弹窗",
     "step1Badge": "第 1 步 / 共 2 步：凭证与要素核对",
     "step2Badge": "第 2 步 / 共 2 步：防误触最终入账确认",
-    "expectedSummaryLabel": "应收单据基准",
+    "expectedSummaryLabel": "本水单",
     "voucherFileLabel": "水单凭证附件",
     "serialLabel": "网银实际到账流水号",
     "serialHint": "请输入 5 至 64 位银行电汇参考号或报文流水号（字母、数字、连字符）。",
@@ -211,8 +233,11 @@
       "AMOUNT_INVALID_FORMAT": "实收金额格式无效或小数精度不匹配。",
       "AMOUNT_MISMATCH": "实收金额与收款单应收金额不完全一致，请走差额异常处理而非直接全额核销。",
       "FINAL_CONFIRM_REQUIRED": "请勾选最终二次复核确认框后再提交入账。",
-      "SUBMIT_FAILED": "水单核销请求未能完成，请稍后重试。"
-    }
+      "SUBMIT_FAILED": "水单核销请求未能完成，请稍后重试。",
+      "DETAILS_REJECTED": "流水号、币种或金额与该水单不符，请核对银行流水。",
+      "SERIAL_RECORDED": "该银行流水号已记录在另一张水单或收款上。一笔转账只能记一次。"
+    },
+    "finalWarningPartialBody": "本水单金额小于应收金额。确认后仅记录这笔款项，收款单保持待付，且无法在此撤销。"
   },
   "payoutAccounts": {
     "sectionTitle": "收款与提现银行账户（24 小时防诈冷静期保护）",
@@ -227,7 +252,11 @@
     "receiptTitle": "收款/提现请求已创建",
     "receiptRefLabel": "请求回执号",
     "receiptAccountLabel": "目标结算账户",
-    "receiptAmountLabel": "请求金额"
+    "receiptAmountLabel": "请求金额",
+    "readOnlyTitle": "收款银行账户",
+    "readOnlySubtitle": "仅供查看。本页不提供修改收款账户。",
+    "payoutNotOffered": "不提供提现申请：平台不持有您的资金，买家直接向您付款。",
+    "empty": "尚未保存收款账户。"
   },
   "updateAccountDialog": {
     "title": "修改收款银行账户（触发 24 小时冷静期）",
