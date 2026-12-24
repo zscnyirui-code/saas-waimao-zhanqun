@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SEO-SAVE-PUBLISH-REAL",
+      "title": "Saving search text no longer blocks publishing",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B7",
+      "deps": [],
+      "accept": "Search title, description and noindex saved on the SEO page are stored in the page format, publish to the live page, and pages saved the old way publish again"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-SAVE-PUBLISH-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SEO-SAVE-PUBLISH-REAL",
+      "title": "Saving search text no longer blocks publishing",
+      "summary": "Saving a page's search text no longer stops the page from being published."
+    }
+  ]
+}
