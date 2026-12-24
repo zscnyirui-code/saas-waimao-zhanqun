@@ -7,6 +7,9 @@ export const OPS_WRITER_ROLES: ReadonlySet<string> = new Set(['PLATFORM_ADMIN', 
 /** A narrower resume was asked for while a platform-wide or industry pause is on. */
 export const PLATFORM_PAUSE_FIRST = 'platform_pause_first'
 
+/** A platform or industry resume did not name every tenant the pause holds. */
+export const RESUME_ALL_HELD = 'resume_all_held'
+
 export type OpsWriteContext = Exclude<Awaited<ReturnType<typeof requireOpsJsonMutation>>, Response>
 
 export async function handleOpsWrite(request: Request, reason: string, run: (ctx: OpsWriteContext) => Promise<Record<string, unknown>>): Promise<Response> {
@@ -16,7 +19,9 @@ export async function handleOpsWrite(request: Request, reason: string, run: (ctx
     if (!OPS_WRITER_ROLES.has(auth.staff.staffRole)) return opsJsonFailure('forbidden')
     return opsJsonOk({ ok: true, ...(await run(auth)) })
   } catch (error) {
-    if (isAppError(error) && error.message === PLATFORM_PAUSE_FIRST) return opsJsonFailure('conflict', 409, { reason: PLATFORM_PAUSE_FIRST })
+    if (isAppError(error) && (error.message === PLATFORM_PAUSE_FIRST || error.message === RESUME_ALL_HELD)) {
+      return opsJsonFailure('conflict', 409, { reason: error.message })
+    }
     return mapOpsRouteError(error)
   }
 }

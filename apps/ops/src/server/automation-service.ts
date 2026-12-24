@@ -2,7 +2,7 @@
 // app_automation_paused_by() reads; every command is also a staff_action, whose triggers write the audit log.
 import { AppError } from '@platform/core'
 import { AUTOMATION_INDUSTRY_CODES, type AutomationIndustryCode, toShortEntityRef } from '@/app/automation-control/automation-control-model'
-import { findByRef, type OpsWriteContext, PLATFORM_PAUSE_FIRST, textField } from '@/server/ops-write'
+import { findByRef, type OpsWriteContext, PLATFORM_PAUSE_FIRST, RESUME_ALL_HELD, textField } from '@/server/ops-write'
 import type { Tx } from '../../../../packages/db/src/client.ts'
 
 /** Console industry code to the industry pack codes tenants really carry. */
@@ -63,6 +63,24 @@ async function broaderPauseOn(tx: Tx, scope: string, packs: readonly string[]): 
     `SELECT 1 FROM platform_automation_switch
       WHERE resumed_at IS NULL AND (scope_type = 'ALL' OR ($1 = 'TENANT' AND scope_type = 'INDUSTRY' AND scope_key = ANY($2::text[])))`,
     [scope, packs],
+  )
+  return rows.length > 0
+}
+
+/**
+ * True when the resume would switch off a platform-wide or industry pause while leaving out someone it holds.
+ * The tables cannot say "paused except these", and a tenant created later must not slip through, so such a
+ * resume has to name every tenant the switch holds (frozen ones cannot be named and get their own pause).
+ */
+async function leavesSomeoneHeld(tx: Tx, scope: string, chosen: readonly { id: string; industry_pack: string | null }[]): Promise<boolean> {
+  if (scope === 'TENANT') return false
+  const { rows } = await tx.query(
+    `SELECT 1 FROM platform_automation_switch s
+       JOIN tenant t ON s.scope_type = 'ALL' OR t.industry_pack = s.scope_key
+      WHERE s.resumed_at IS NULL AND t.site_status <> 'FROZEN' AND NOT (t.id = ANY($1::uuid[]))
+        AND (($2 = 'PLATFORM' AND s.scope_type = 'ALL') OR (s.scope_type = 'INDUSTRY' AND s.scope_key = ANY($3::text[])))
+      LIMIT 1`,
+    [chosen.map((t) => t.id), scope, chosen.flatMap((t) => t.industry_pack ?? [])],
   )
   return rows.length > 0
 }
@@ -140,6 +158,7 @@ export async function scheduleResume({ staff, db, body }: OpsWriteContext) {
       )
     )
       throw new AppError('conflict', PLATFORM_PAUSE_FIRST)
+    if (await leavesSomeoneHeld(tx, scope, chosen)) throw new AppError('conflict', RESUME_ALL_HELD)
     if (params.length > 7900) throw new AppError('invalid_input', 'Too many tenants for one resume')
     await tx.query(
       `INSERT INTO staff_action (staff_id, action_type, reason, params, review_mode, effective_at, idempotency_key)
@@ -188,6 +207,7 @@ export async function executeResume({ staff, db }: OpsWriteContext, ref: string)
     const chosenIds = chosen.map((t) => t.id)
     const chosenPacks = chosen.flatMap((t) => (t.industry_pack ? [t.industry_pack] : []))
     if (await broaderPauseOn(tx, action.scope, chosenPacks)) throw new AppError('conflict', PLATFORM_PAUSE_FIRST)
+    if (await leavesSomeoneHeld(tx, action.scope, chosen)) throw new AppError('conflict', RESUME_ALL_HELD)
     await tx.query(`UPDATE staff_action SET status = 'EFFECTIVE' WHERE id = $1::uuid`, [action.id])
     if (chosen.length === 0) return {}
 

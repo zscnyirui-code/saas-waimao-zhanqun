@@ -178,6 +178,7 @@
     "EFFECTIVE_TIME_NOT_REACHED": "The planned effective timestamp has not been reached yet; countdown remains pending.",
     "POST_REVIEW_NOT_APPLICABLE": "Post-execution review applies only to matured schedules awaiting post-review.",
     "SELF_REVIEW_FORBIDDEN": "Self-review forbidden: initiators cannot complete post-review on their own delayed resume action.",
+    "RESUME_ALL_HELD": "A platform or industry pause can only be lifted for every tenant it holds at once. Select all of them; if a tenant has joined since scheduling, cancel and schedule again.",
     "PLATFORM_PAUSE_FIRST": "A platform-wide or industry pause is still on, so one part of it cannot be resumed on its own. Resume the platform pause first.",
     "WRITE_REQUEST_FAILED": "Control mutation request failed. Local ledger state remains unchanged; please retry shortly."
   },

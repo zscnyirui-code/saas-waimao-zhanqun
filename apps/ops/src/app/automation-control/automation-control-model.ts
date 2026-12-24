@@ -66,6 +66,7 @@ export type AutomationValidationErrorCode =
   | 'POST_REVIEW_NOT_APPLICABLE'
   | 'SELF_REVIEW_FORBIDDEN'
   | 'PLATFORM_PAUSE_FIRST'
+  | 'RESUME_ALL_HELD'
   | 'WRITE_REQUEST_FAILED'
 
 export const MIN_PAUSE_REASON_LENGTH = 10

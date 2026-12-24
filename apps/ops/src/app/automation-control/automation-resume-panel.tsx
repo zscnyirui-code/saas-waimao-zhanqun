@@ -42,6 +42,7 @@ export interface AutomationResumePanelProps {
 
 async function writeFailureCode(resp: Response): Promise<AutomationValidationErrorCode> {
   const body = (await resp.json().catch(() => null)) as { reason?: unknown } | null
+  if (body?.reason === 'resume_all_held') return 'RESUME_ALL_HELD'
   return body?.reason === 'platform_pause_first' ? 'PLATFORM_PAUSE_FIRST' : 'WRITE_REQUEST_FAILED'
 }
 
