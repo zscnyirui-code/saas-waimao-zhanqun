@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-VARIANT-WRITE-REAL",
+      "title": "Merchants can add, edit and delete product variants",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B2",
+      "deps": [],
+      "accept": "Variants added, edited or deleted on /products/variants persist; SALES 403; other tenant 404"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-VARIANT-WRITE-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-VARIANT-WRITE-REAL",
+      "title": "Merchants can add, edit and delete product variants",
+      "summary": "Product variants can be added, edited and deleted"
+    }
+  ]
+}

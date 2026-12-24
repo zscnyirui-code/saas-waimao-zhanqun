@@ -100,7 +100,8 @@
     "publicListedActive": "Status: Approved for public listing",
     "publicListedHeld": "Status: Held in internal draft",
     "publishAction": "Enable Public Listing for SKU",
-    "unpublishAction": "Move SKU Back to Internal Draft"
+    "unpublishAction": "Move SKU Back to Internal Draft",
+    "storedNotice": "These option values are for internal checking: sources per parameter and per-variant listing are not stored. Public parameters come from confirmed facts in the fact ledger."
   },
   "pricing": {
     "panelTitle": "Public Price Validity & Automatic RFQ Fallback",
