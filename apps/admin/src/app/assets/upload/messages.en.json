@@ -1,4 +1,6 @@
 {
+  "uploadNotAvailable": "Uploading from this folder page is not available yet, and folders are not saved. Videos and files over 20 MB cannot be stored.",
+  "openDirectUpload": "Use direct upload",
   "pageTitle": "Asset Upload, Deduplication & Folder Workbench",
   "pageSubtitle": "Monitor direct-transfer progress, intercept duplicate files by content digest for one-click reuse, retry failed items individually, organize folders, and verify asset provenance.",
   "workspaceRefLabel": "Workspace ref",
@@ -40,7 +42,7 @@
     "uncategorizedOption": "Uncategorized root",
     "provenanceLabel": "Default provenance badge",
     "dropzoneTitle": "Drop photos, certificate scans, or videos here, or click to browse",
-    "dropzoneHint": "Supports JPG / PNG / WebP / PDF / MP4 up to 50 MB per file; private photo location metadata is stripped automatically.",
+    "dropzoneHint": "Supports JPG / PNG / WebP / PDF / MP4 up to 50 MB per file; files are not scrubbed, so remove photo location metadata before uploading.",
     "dropzoneInputAria": "Select asset files for transfer"
   },
   "queue": {

@@ -960,8 +960,8 @@ export async function loadG5SearchWorkspace(session: AdminSession): Promise<read
              FROM search_query_metric m
              LEFT JOIN page p ON p.tenant_id = m.tenant_id AND p.id = m.bound_page_id
             WHERE m.tenant_id = $1::uuid
-            ORDER BY m.impressions DESC, m.created_at DESC
-            LIMIT 50`,
+            ORDER BY (m.indexing_status <> 'INDEXED') DESC, m.impressions DESC, m.created_at DESC
+            LIMIT 200`,
           [session.tenantId],
         ),
       ])
@@ -997,6 +997,22 @@ export async function loadG5SearchWorkspace(session: AdminSession): Promise<read
   } catch {
     return []
   }
+}
+
+/** Counts over every recorded row; the list above only shows the first 200. */
+export async function loadG5SearchTotals(session: AdminSession): Promise<{ readonly queries: number; readonly anomalies: number; readonly lowCtr: number }> {
+  const db = await getDb()
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ queries: number; anomalies: number; low_ctr: number }>(
+      `SELECT count(*)::int AS queries,
+              (count(*) FILTER (WHERE indexing_status <> 'INDEXED'))::int AS anomalies,
+              (count(*) FILTER (WHERE impressions >= $2 AND clicks * 100 < impressions * $3))::int AS low_ctr
+         FROM search_query_metric WHERE tenant_id = $1::uuid`,
+      [session.tenantId, G5_LOW_CTR_MIN_IMPRESSIONS, G5_LOW_CTR_THRESHOLD_PERCENT],
+    )
+    const r = res.rows[0]
+    return { queries: r?.queries ?? 0, anomalies: r?.anomalies ?? 0, lowCtr: r?.low_ctr ?? 0 }
+  })
 }
 
 export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<OpenApiWorkspaceData> {

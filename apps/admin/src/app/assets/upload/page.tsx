@@ -62,6 +62,13 @@ export default async function AssetUploadFoldersPage() {
           </div>
         </header>
 
+        <p role="note" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-sm text-ink [overflow-wrap:anywhere]">
+          {copy.uploadNotAvailable}{' '}
+          <Link href="/assets/direct-upload" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+            {copy.openDirectUpload}
+          </Link>
+        </p>
+
         {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <AssetUploadWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
       </div>
     </AppShell>
