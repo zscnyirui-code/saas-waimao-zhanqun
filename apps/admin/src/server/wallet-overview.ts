@@ -1,39 +1,113 @@
-// Real wallet figures for the wallet home page: balance, spend this month and the latest ledger entries of the workspace.
+// Real wallet figures for the wallet home page: balance, spend this month, category breakdown, budget cap, and latest ledger entries.
 
-import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toIsoString } from '@/app/api/wallet/_shared'
-import type { WalletOverview } from '@/components/desktop/ops-wallet-workbench'
+import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
+import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { SANDBOX_PROVIDER } from '@/server/payment-sandbox'
+import { SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
 import type { AdminSession } from '@/server/session'
+
+export function classifyUsageCategory(taskKey: string | null, chargeKind: string | null, budgetScope: string | null): WalletUsageCategoryId {
+  const task = (taskKey ?? '').trim().toLowerCase()
+  const kind = (chargeKind ?? '').trim().toUpperCase()
+  const scope = (budgetScope ?? '').trim().toUpperCase()
+
+  if (kind === 'THIRD_PARTY') {
+    if (scope === 'SOCIAL' || task.includes('publish') || task.includes('post') || task.includes('aggregator')) {
+      return 'publish'
+    }
+    return 'messaging'
+  }
+  if (task.includes('translate') || task.includes('translation')) {
+    return 'translation'
+  }
+  if (task.includes('image') || task.includes('video') || task.includes('media')) {
+    return 'media'
+  }
+  return 'copy'
+}
 
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
   if (!hasConfiguredDatabaseUrl()) return null
   const db = await getDb()
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    await requireActiveWalletMemberRole(tx, session)
+    const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
     if (!wallet.currency) return null
-    const rows = await tx.query<{
-      id: string
-      created_at: Date | string
-      kind: string
-      amount: string
-      balance: string
-      task_key: string | null
-      provider: string | null
-    }>(
-      `SELECT l.id::text AS id, l.created_at, l.kind, l.amount_micros::text AS amount, l.balance_after_micros::text AS balance, u.task_key, t.provider
-         FROM wallet_ledger l
-         LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
-         LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
-        WHERE l.tenant_id = $1::uuid ORDER BY l.seq DESC LIMIT 50`,
-      [session.tenantId],
-    )
+
+    const [rows, monthUsageRows, budgetRes] = await Promise.all([
+      tx.query<{
+        id: string
+        created_at: Date | string
+        kind: string
+        amount: string
+        balance: string
+        task_key: string | null
+        provider: string | null
+      }>(
+        `SELECT l.id::text AS id, l.created_at, l.kind, l.amount_micros::text AS amount, l.balance_after_micros::text AS balance, u.task_key, t.provider
+           FROM wallet_ledger l
+           LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
+           LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
+          WHERE l.tenant_id = $1::uuid ORDER BY l.seq DESC LIMIT 50`,
+        [session.tenantId],
+      ),
+      tx.query<{
+        task_key: string | null
+        charge_kind: string | null
+        budget_scope: string | null
+        amount_micros: string
+      }>(
+        `SELECT u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
+           FROM wallet_ledger l
+           JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
+          WHERE l.tenant_id = $1::uuid
+            AND l.kind = 'USAGE'
+            AND l.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+            AND NOT EXISTS (
+              SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id
+            )`,
+        [session.tenantId],
+      ),
+      tx.query<{ limit_micros: string }>(
+        `SELECT limit_micros::text AS limit_micros
+           FROM budget
+          WHERE tenant_id = $1::uuid
+            AND scope = 'TOTAL'
+            AND period = 'MONTHLY'
+          LIMIT 1`,
+        [session.tenantId],
+      ),
+    ])
+
+    const bucketTotals: Record<WalletUsageCategoryId, bigint> = {
+      copy: 0n,
+      translation: 0n,
+      media: 0n,
+      publish: 0n,
+      messaging: 0n,
+    }
+
+    for (const uRow of monthUsageRows.rows) {
+      const cat = classifyUsageCategory(uRow.task_key, uRow.charge_kind, uRow.budget_scope)
+      bucketTotals[cat] += toBigIntSafe(uRow.amount_micros)
+    }
+
+    const capMicros = toBigIntSafe(budgetRes.rows[0]?.limit_micros)
+
     return {
       currency: wallet.currency,
       availableMicros: String(wallet.availableMicros ?? 0n),
       spentMicros: String(wallet.monthlySpendMicros ?? 0n),
+      monthlyCapMicros: capMicros > 0n ? String(capMicros) : null,
+      canExecuteUsage: role !== 'VIEWER',
+      categoryMicros: {
+        copy: String(bucketTotals.copy),
+        translation: String(bucketTotals.translation),
+        media: String(bucketTotals.media),
+        publish: String(bucketTotals.publish),
+        messaging: String(bucketTotals.messaging),
+      },
       entries: rows.rows.map((r) => ({
         id: r.id,
         at: toIsoString(r.created_at),
@@ -41,7 +115,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         amountMicros: r.amount,
         balanceMicros: r.balance,
         taskKey: r.task_key,
-        sandbox: r.provider === SANDBOX_PROVIDER,
+        sandbox: r.provider === SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
       })),
     }
   })

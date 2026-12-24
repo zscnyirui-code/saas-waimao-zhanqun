@@ -78,6 +78,8 @@ export interface WalletFinancialSnapshot {
   readonly monthlySpendMicros: bigint | null
   readonly nonRefundableGrantMicros: bigint | null
   readonly refundableMicros: bigint | null
+  /** Sandbox credit still unspent: test top-ups minus test charges */
+  readonly sandboxMicros: bigint | null
   readonly invoiceCountThisMonth: number
 }
 
@@ -127,23 +129,33 @@ export async function readWalletFinancialSnapshotInTx(tx: Tx, tenantId: string):
       monthlySpendMicros: null,
       nonRefundableGrantMicros: null,
       refundableMicros: null,
+      sandboxMicros: null,
       invoiceCountThisMonth,
     }
   }
 
   const ledgerAgg = await tx.query<{
     topped_up_micros: string
+    sandbox_micros: string
     refunded_micros: string
     monthly_spend_micros: string
   }>(
     `SELECT
-       COALESCE(sum(l.amount_micros) FILTER (WHERE l.kind = 'TOPUP'), 0)::text AS topped_up_micros,
+       COALESCE(sum(l.amount_micros) FILTER (WHERE l.kind = 'TOPUP' AND NOT s.sandbox), 0)::text AS topped_up_micros,
+       COALESCE(sum(l.amount_micros) FILTER (WHERE s.sandbox), 0)::text AS sandbox_micros,
        COALESCE(-sum(l.amount_micros) FILTER (WHERE l.kind = 'REFUND'), 0)::text AS refunded_micros,
        COALESCE(-sum(l.amount_micros) FILTER (
          WHERE l.kind = 'USAGE'
            AND l.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
        ), 0)::text AS monthly_spend_micros
        FROM wallet_ledger l
+       CROSS JOIN LATERAL (
+         SELECT EXISTS (
+           SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider = 'sandbox'
+         ) OR EXISTS (
+           SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'
+         ) AS sandbox
+       ) s
       WHERE l.tenant_id = $1::uuid
         AND l.kind IN ('TOPUP', 'REFUND', 'USAGE')
         AND NOT EXISTS (
@@ -181,7 +193,10 @@ export async function readWalletFinancialSnapshotInTx(tx: Tx, tenantId: string):
   const openRequestedMicros = toBigIntSafe(openRefundRes.rows[0]?.pending_refund_micros)
   const netTopupCeiling = toppedUpMicros - refundedMicros - openRequestedMicros
   const clampedNetTopup = netTopupCeiling > 0n ? netTopupCeiling : 0n
-  const clampedAvailable = availableMicros > 0n ? availableMicros : 0n
+  // Sandbox credit was never paid for: leave it out of both sides so it cannot raise the refundable amount.
+  const sandboxMicros = toBigIntSafe(ledgerAgg.rows[0]?.sandbox_micros)
+  const paidAvailable = availableMicros - sandboxMicros
+  const clampedAvailable = paidAvailable > 0n ? paidAvailable : 0n
   const refundableMicros = clampedAvailable < clampedNetTopup ? clampedAvailable : clampedNetTopup
 
   return {
@@ -195,6 +210,7 @@ export async function readWalletFinancialSnapshotInTx(tx: Tx, tenantId: string):
     monthlySpendMicros,
     nonRefundableGrantMicros,
     refundableMicros,
+    sandboxMicros,
     invoiceCountThisMonth,
   }
 }

@@ -1,0 +1,204 @@
+import { z } from 'zod'
+import {
+  hasConfiguredDatabaseUrl,
+  jsonFailure,
+  jsonOk,
+  mapRouteError,
+  NO_STORE_HEADERS,
+  requireApiSession,
+  requireJsonMutationSession,
+} from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { loadWalletOverview } from '@/server/wallet-overview'
+import { requireActiveWalletMemberRole, toShortWalletCode } from '../../_shared'
+
+export const dynamic = 'force-dynamic'
+
+export const METERED_WALLET_TASKS = [
+  {
+    taskKey: 'inquiry.ai_reply_draft',
+    chargeKind: 'MODEL',
+    category: 'copy',
+  },
+  {
+    taskKey: 'catalog.multilingual_translate',
+    chargeKind: 'MODEL',
+    category: 'translation',
+  },
+  {
+    taskKey: 'weekly_report.ai_summary',
+    chargeKind: 'MODEL',
+    category: 'copy',
+  },
+  {
+    taskKey: 'social.aggregator_publish',
+    chargeKind: 'THIRD_PARTY',
+    category: 'publish',
+  },
+  {
+    taskKey: 'kyb.entity_check',
+    chargeKind: 'THIRD_PARTY',
+    category: 'messaging',
+  },
+] as const
+
+const ExecuteUsageChargeSchema = z.object({
+  taskKey: z.enum(['inquiry.ai_reply_draft', 'catalog.multilingual_translate', 'weekly_report.ai_summary', 'social.aggregator_publish', 'kyb.entity_check']),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(4)
+    .max(180)
+    .regex(/^[A-Za-z0-9._:-]+$/),
+  units: z.number().int().min(1).max(100).default(1),
+})
+
+interface RawRpcChargeOutcome {
+  readonly ok?: boolean
+  readonly code?: string
+  readonly deduplicated?: boolean
+  readonly usageChargeId?: string
+  readonly ledgerEntryId?: string
+  readonly taskKey?: string
+  readonly chargeKind?: string
+  readonly currency?: string
+  readonly costMicros?: string
+  readonly priceMicros?: string
+  readonly amountMicros?: string
+  readonly availableMicros?: string
+  readonly requiredMicros?: string
+  readonly monthlySpendMicros?: string
+  readonly monthlyCapMicros?: string
+  readonly monthlySpentMicros?: string
+  readonly shortfallMicros?: string
+  readonly consumedOverrunGrantId?: string | null
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (new URL(request.url).search) return jsonFailure('invalid_input')
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+
+    const overview = await loadWalletOverview(session)
+    return jsonOk({
+      tasks: METERED_WALLET_TASKS,
+      overview,
+    })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+
+    const parsed = ExecuteUsageChargeSchema.safeParse(gated.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+
+    const { session } = gated
+    const { taskKey, idempotencyKey, units } = parsed.data
+    const db = await getDb()
+
+    const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const role = await requireActiveWalletMemberRole(tx, session)
+      if (role === 'VIEWER') {
+        return { ok: false, code: 'forbidden_viewer' } as const
+      }
+
+      const rpcRes = await tx.query<{ payload: RawRpcChargeOutcome }>('SELECT a5_execute_metered_usage_charge($1, $2, $3::int) AS payload', [
+        taskKey,
+        idempotencyKey,
+        units,
+      ])
+      const payload = rpcRes.rows[0]?.payload
+      if (!payload) {
+        return { ok: false, code: 'tariff_unavailable' } as const
+      }
+
+      if (payload.ok && !payload.deduplicated && payload.usageChargeId) {
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES ($1::uuid, 'USER', $2::uuid, 'wallet.metered_task_executed', 'usage_charge', $3::uuid, $4::jsonb)`,
+          [
+            session.tenantId,
+            session.userId,
+            payload.usageChargeId,
+            JSON.stringify({
+              taskKey,
+              chargeKind: payload.chargeKind ?? null,
+              units,
+              amountMicros: payload.amountMicros ?? '0',
+            }),
+          ],
+        )
+      }
+
+      return payload
+    })
+
+    if (!outcome.ok) {
+      if (outcome.code === 'forbidden_viewer') {
+        return jsonFailure('forbidden')
+      }
+      if (outcome.code === 'wallet_not_opened') {
+        return Response.json({ code: 'wallet_not_opened', error: 'wallet_not_opened' }, { status: 409, headers: NO_STORE_HEADERS })
+      }
+      if (outcome.code === 'insufficient_balance') {
+        return Response.json(
+          {
+            code: 'insufficient_balance',
+            error: 'insufficient_balance',
+            currency: outcome.currency ?? null,
+            availableMicros: outcome.availableMicros ?? '0',
+            requiredMicros: outcome.requiredMicros ?? '0',
+          },
+          { status: 402, headers: NO_STORE_HEADERS },
+        )
+      }
+      if (outcome.code === 'budget_frozen') {
+        return Response.json(
+          {
+            code: 'budget_frozen',
+            error: 'budget_frozen',
+            currency: outcome.currency ?? null,
+            monthlyCapMicros: outcome.monthlyCapMicros ?? '0',
+            monthlySpentMicros: outcome.monthlySpentMicros ?? '0',
+            requiredMicros: outcome.requiredMicros ?? '0',
+            shortfallMicros: outcome.shortfallMicros ?? '0',
+          },
+          { status: 409, headers: NO_STORE_HEADERS },
+        )
+      }
+      return jsonFailure('external_unavailable', 503)
+    }
+
+    const overview = await loadWalletOverview(session)
+
+    return jsonOk(
+      {
+        ok: true,
+        deduplicated: Boolean(outcome.deduplicated),
+        chargeRef: outcome.usageChargeId ? toShortWalletCode(outcome.usageChargeId, 'CHG') : 'CHG-00000000',
+        ledgerRef: outcome.ledgerEntryId ? toShortWalletCode(outcome.ledgerEntryId, 'LED') : 'LED-00000000',
+        taskKey: outcome.taskKey ?? taskKey,
+        chargeKind: outcome.chargeKind ?? 'MODEL',
+        currency: outcome.currency ?? overview?.currency ?? 'USD',
+        costMicros: outcome.costMicros ?? '0',
+        priceMicros: outcome.priceMicros ?? '0',
+        amountMicros: outcome.amountMicros ?? '0',
+        availableMicros: outcome.availableMicros ?? overview?.availableMicros ?? '0',
+        monthlySpendMicros: outcome.monthlySpendMicros ?? overview?.spentMicros ?? '0',
+        consumedOverrunGrant: Boolean(outcome.consumedOverrunGrantId),
+        overview,
+      },
+      outcome.deduplicated ? 200 : 201,
+    )
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}

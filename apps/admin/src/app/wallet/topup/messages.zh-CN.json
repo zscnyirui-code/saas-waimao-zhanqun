@@ -196,6 +196,13 @@
     "creditedLabel": "本次测试金额",
     "recordNote": "沙盒（SANDBOX）测试支付，未收取真实资金",
     "recordPending": "待确认测试支付",
-    "recordCredited": "测试余额已增加"
+    "recordCredited": "测试余额已增加",
+    "chargeBtn": "沙盒（SANDBOX）：测试扣费",
+    "chargingBtn": "正在测试扣费…",
+    "chargeHint": "从测试余额中扣一小笔，不会花费真实资金。",
+    "chargeDone": "沙盒（SANDBOX）测试扣费完成：{charged}，当前余额 {balance}。未花费真实资金。",
+    "chargeNoCredit": "测试余额不足，请先做一笔沙盒测试充值。",
+    "chargeForbidden": "只有所有者、管理员或财务成员可以测试扣费。",
+    "chargeFailed": "测试扣费没有成功，请重试。"
   }
 }

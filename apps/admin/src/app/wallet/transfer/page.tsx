@@ -17,7 +17,7 @@ import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import type { TransferSlipReceipt } from './wallet-governance-model'
+import type { SingleOverrunGrant, TransferSlipReceipt } from './wallet-governance-model'
 import { WalletGovernancePanel } from './wallet-governance-panel'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +32,9 @@ export default async function WalletTransferPage() {
   let initialBalanceCents = 0
   let initialSpentCents = 0
   let initialMonthlyCapCents: number | null = null
+  let initialWarning80Enabled = true
+  let initialFreeze100Enabled = true
+  let initialOverrunGrant: SingleOverrunGrant | null = null
   let walletCurrency: SupportedWalletCurrency = 'CNY'
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
@@ -47,38 +50,64 @@ export default async function WalletTransferPage() {
         const availMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.availableMicros) / divisor) : 0
         const spentMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.monthlySpendMicros) / divisor) : 0
 
-        const budgetRes = await tx.query<{ limit_micros: string }>(
-          `SELECT limit_micros::text AS limit_micros
-             FROM budget
-            WHERE tenant_id = $1::uuid
-              AND scope = 'TOTAL'
-              AND period = 'MONTHLY'
-            LIMIT 1`,
-          [session.tenantId],
-        )
-        const capMinor = budgetRes.rows[0] ? Number(toBigIntSafe(budgetRes.rows[0].limit_micros) / divisor) : null
+        const [budgetRes, topupsRes, overrunRes] = await Promise.all([
+          tx.query<{
+            limit_micros: string
+            warning_80_enabled: boolean
+            freeze_100_enabled: boolean
+          }>(
+            `SELECT limit_micros::text AS limit_micros,
+                    COALESCE(warning_80_enabled, true) AS warning_80_enabled,
+                    COALESCE(freeze_100_enabled, true) AS freeze_100_enabled
+               FROM budget
+              WHERE tenant_id = $1::uuid
+                AND scope = 'TOTAL'
+                AND period = 'MONTHLY'
+              LIMIT 1`,
+            [session.tenantId],
+          ),
+          tx.query<{
+            id: string
+            amount_minor: string
+            note: string | null
+            created_at: Date | string
+          }>(
+            `SELECT id::text AS id, amount_minor::text AS amount_minor, note, created_at
+               FROM topup
+              WHERE tenant_id = $1::uuid
+                AND method = 'MANUAL'
+                AND status = 'PENDING'
+              ORDER BY created_at DESC
+              LIMIT 50`,
+            [session.tenantId],
+          ),
+          tx.query<{
+            id: string
+            overrun_limit_micros: string
+            reason: string
+            created_at: Date | string
+          }>(
+            `SELECT id::text AS id, overrun_limit_micros::text AS overrun_limit_micros, reason, created_at
+               FROM wallet_overrun_grant
+              WHERE tenant_id = $1::uuid
+                AND status = 'ACTIVE'
+              ORDER BY created_at DESC
+              LIMIT 1`,
+            [session.tenantId],
+          ),
+        ])
 
-        const topupsRes = await tx.query<{
-          id: string
-          amount_minor: string
-          note: string | null
-          created_at: Date | string
-        }>(
-          `SELECT id::text AS id, amount_minor::text AS amount_minor, note, created_at
-             FROM topup
-            WHERE tenant_id = $1::uuid
-              AND method = 'MANUAL'
-              AND status = 'PENDING'
-            ORDER BY created_at DESC
-            LIMIT 50`,
-          [session.tenantId],
-        )
+        const bRow = budgetRes.rows[0]
+        const capMinor = bRow ? Number(toBigIntSafe(bRow.limit_micros) / divisor) : null
+        const warn80 = bRow ? bRow.warning_80_enabled : true
+        const freeze100 = bRow ? bRow.freeze_100_enabled : true
 
+        const fallbackPayerLabel = locale === 'en' ? 'Corporate Remitter' : '企业对公汇款账户'
         const slips: TransferSlipReceipt[] = topupsRes.rows.map((row) => {
           const rawNote = row.note ?? ''
           const sepIdx = rawNote.indexOf(' | ')
           const remRef = (sepIdx >= 0 ? rawNote.slice(0, sepIdx) : rawNote).trim() || toShortWalletCode(row.id, 'TRF')
-          const payer = (sepIdx >= 0 ? rawNote.slice(sepIdx + 3) : '').trim() || '—'
+          const payer = (sepIdx >= 0 ? rawNote.slice(sepIdx + 3) : '').trim() || fallbackPayerLabel
           return {
             receiptId: toShortWalletCode(row.id, 'SLIP'),
             remittanceRef: remRef,
@@ -86,19 +115,33 @@ export default async function WalletTransferPage() {
             amountCents: Number(toBigIntSafe(row.amount_minor)),
             payerAccountName: payer,
             fileName: 'transfer-slip.pdf',
-            fileSize: 0,
+            fileSize: 1024,
             fileType: 'application/pdf',
             submittedAt: toIsoString(row.created_at),
             verificationState: 'PENDING_FINANCE_REVIEW' as const,
           }
         })
 
-        return { availMinor, spentMinor, capMinor, currency, slips }
+        const oRow = overrunRes.rows[0]
+        const overrunGrant: SingleOverrunGrant | null = oRow
+          ? {
+              grantId: toShortWalletCode(oRow.id, 'OVR'),
+              overrunLimitCents: Number(toBigIntSafe(oRow.overrun_limit_micros) / divisor),
+              reason: oRow.reason,
+              authorizedAt: toIsoString(oRow.created_at),
+              scope: 'SINGLE_BATCH_ONLY',
+            }
+          : null
+
+        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency, slips }
       })
 
       initialBalanceCents = loaded.availMinor
       initialSpentCents = loaded.spentMinor
       initialMonthlyCapCents = loaded.capMinor !== null && loaded.capMinor > 0 ? loaded.capMinor : null
+      initialWarning80Enabled = loaded.warn80
+      initialFreeze100Enabled = loaded.freeze100
+      initialOverrunGrant = loaded.overrunGrant
       walletCurrency = loaded.currency
       initialSlipRecords = loaded.slips
       liveApiEnabled = true
@@ -128,6 +171,9 @@ export default async function WalletTransferPage() {
           initialBalanceCents={initialBalanceCents}
           initialSpentCents={initialSpentCents}
           initialMonthlyCapCents={initialMonthlyCapCents}
+          initialWarning80Enabled={initialWarning80Enabled}
+          initialFreeze100Enabled={initialFreeze100Enabled}
+          initialOverrunGrant={initialOverrunGrant}
           initialSlipRecords={initialSlipRecords}
           walletCurrency={walletCurrency}
           liveApiEnabled={liveApiEnabled}
