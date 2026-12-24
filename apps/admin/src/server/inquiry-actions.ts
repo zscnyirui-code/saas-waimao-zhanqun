@@ -92,7 +92,10 @@ async function changeStatus(tx: Tx, inquiryId: string, from: string, to: 'NEW' |
   return addEvent(tx, inquiryId, 'STATUS_CHANGE', { from, to, ...extra })
 }
 
-/** Returns the id of the entry this call added, or null when the address was already listed. */
+/**
+ * Returns the id of the entry this block relies on: the one added now, or one an earlier spam mark added.
+ * Null when the merchant listed the address some other way, so that no undo removes it.
+ */
 async function suppress(tx: Tx, email: string): Promise<string | null> {
   const res = await tx.query<{ id: string }>(
     `INSERT INTO suppression_list (tenant_id, email, reason, created_by)
@@ -100,7 +103,14 @@ async function suppress(tx: Tx, email: string): Promise<string | null> {
      ON CONFLICT (tenant_id, email) DO NOTHING RETURNING id`,
     [email],
   )
-  return res.rows[0]?.id ?? null
+  if (res.rows[0]) return res.rows[0].id
+  const shared = await tx.query<{ id: string }>(
+    `SELECT s.id FROM suppression_list s
+      WHERE s.tenant_id = app_tenant_id() AND s.email = $1
+        AND EXISTS (SELECT 1 FROM inquiry_event e WHERE e.tenant_id = s.tenant_id AND e.payload->>'suppressionId' = s.id::text)`,
+    [email],
+  )
+  return shared.rows[0]?.id ?? null
 }
 
 // ---------------------------------------------------------------- quarantine
@@ -247,7 +257,11 @@ export function markSpam(
     let id: string
     if (inquiry.status === 'SPAM') {
       id = (await spamMark(tx, inquiryId))?.id ?? inquiryId
-      if (suppressionId) await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.sender_blocked', suppressionId })
+      const recorded = await tx.query(
+        "SELECT 1 FROM inquiry_event WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND payload->>'suppressionId' = $2",
+        [inquiryId, suppressionId],
+      )
+      if (suppressionId && !recorded.rows.length) await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.sender_blocked', suppressionId })
     } else {
       id = await changeStatus(tx, inquiryId, inquiry.status, 'SPAM', details)
     }
@@ -260,10 +274,18 @@ export function undoSpam(db: Db, session: AdminSession, inquiryId: string) {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not marked as spam')
     const mark = await spamMark(tx, inquiryId)
     if (mark) {
-      // only the entries added while marking this inquiry; the RLS policy limits deletion to manual ones
+      // only the entries this mark relied on and no other inquiry still marked as spam relies on;
+      // the RLS policy limits deletion to manual ones
       await tx.query(
-        `DELETE FROM suppression_list
-          WHERE tenant_id = app_tenant_id() AND id::text IN (
+        `DELETE FROM suppression_list s
+          WHERE s.tenant_id = app_tenant_id()
+            AND NOT EXISTS (
+              SELECT 1 FROM inquiry_event o
+                JOIN inquiry i ON i.tenant_id = o.tenant_id AND i.id = o.inquiry_id AND i.status = 'SPAM'
+               WHERE o.tenant_id = s.tenant_id AND o.inquiry_id <> $1::uuid AND o.payload->>'suppressionId' = s.id::text
+                 AND o.created_at >= coalesce((SELECT max(c.created_at) FROM inquiry_event c
+                       WHERE c.tenant_id = o.tenant_id AND c.inquiry_id = o.inquiry_id AND c.type = 'STATUS_CHANGE' AND c.payload->>'to' = 'SPAM'), i.received_at))
+            AND s.id::text IN (
             SELECT e.payload->>'suppressionId' FROM inquiry_event e, inquiry_event m
              WHERE m.id = $2::uuid AND e.tenant_id = app_tenant_id() AND e.inquiry_id = $1::uuid AND e.created_at >= m.created_at)`,
         [inquiryId, mark.id],

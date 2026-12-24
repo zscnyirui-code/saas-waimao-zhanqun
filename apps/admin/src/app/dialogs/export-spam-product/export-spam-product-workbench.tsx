@@ -657,7 +657,9 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
     )
   }
 
-  const activeDataset = snapshot.datasets.find((d) => d.scope === exportScope) ?? snapshot.datasets[0]
+  // the server gives no export counts or samples, so only a caller-supplied dataset summary is shown
+  const hasDatasetFigures = Boolean(initialSnapshot?.datasets?.length)
+  const activeDataset = hasDatasetFigures ? (snapshot.datasets.find((d) => d.scope === exportScope) ?? snapshot.datasets[0]) : undefined
   const currentLifecycleEval = lifecycleTarget ? evaluateProductLifecycleTransition(lifecycleTarget.product, lifecycleTarget.action) : null
   const isLifecycleReadyToSubmit = lifecycleTarget
     ? validateProductLifecycleConfirmInput({
@@ -731,12 +733,16 @@ export function ExportSpamProductWorkbench({ locale, autoFetch, viewportMode = '
           {snapshot.datasets.map((dataset) => (
             <div key={dataset.scope} className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.exportSection.scopes[dataset.scope]}</p>
-              <p className="type-caption text-ink-muted">
-                {copy.exportSection.recordCountLabel}: <span className="font-medium text-ink">{dataset.recordCount}</span>
-              </p>
-              <p className="type-caption text-ink-muted">
-                {copy.exportSection.piiFieldsLabel}: <span className="font-medium text-ink">{dataset.piiFieldCount}</span>
-              </p>
+              {hasDatasetFigures ? (
+                <>
+                  <p className="type-caption text-ink-muted">
+                    {copy.exportSection.recordCountLabel}: <span className="font-medium text-ink">{dataset.recordCount}</span>
+                  </p>
+                  <p className="type-caption text-ink-muted">
+                    {copy.exportSection.piiFieldsLabel}: <span className="font-medium text-ink">{dataset.piiFieldCount}</span>
+                  </p>
+                </>
+              ) : null}
             </div>
           ))}
         </div>
