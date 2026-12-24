@@ -13,10 +13,12 @@ import {
   computeRemainingMs,
   expireSupportGrantIfNeeded,
   formatCountdown,
+  formatUtcTimestamp,
   normalizeMembersCandidatesPayload,
   normalizeOwnershipStatePayload,
   normalizeSupportGrantsPayload,
   type OwnershipSupportSnapshot,
+  redactRawUuid,
   SUPPORT_ACCESS_SCOPE,
   type TransferCandidateMember,
 } from './ownership-support-model'
@@ -39,6 +41,7 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     expireSupportGrantIfNeeded(initialSnapshot ?? buildDefaultOwnershipSupportSnapshot(), Date.now()),
   )
 
+  const [incoming, setIncoming] = useState<{ transferId: string; status: string; ownerName: string; until: string } | null>(null)
   const [ownershipLoading, setOwnershipLoading] = useState(false)
   const [ownershipLoadError, setOwnershipLoadError] = useState(false)
   const [ownershipReceipt, setOwnershipReceipt] = useState<string | null>(null)
@@ -136,13 +139,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         return
       }
 
-      const parsed = normalizeOwnershipStatePayload(await res.json(), new Date().toISOString())
+      const body = await res.json()
+      const parsed = normalizeOwnershipStatePayload(body, new Date().toISOString())
       if (seq !== ownershipReqSeqRef.current) return
       if (!parsed.ok) {
         setOwnershipLoadError(true)
         return
       }
 
+      const offer = (body as { incoming?: { id: string; status: string; ownerName: string; coolingOffUntil: string | null } | null }).incoming
+      setIncoming(
+        offer ? { transferId: offer.id, status: offer.status, ownerName: redactRawUuid(offer.ownerName, 'MBR'), until: offer.coolingOffUntil ?? '' } : null,
+      )
       setNowMs(Date.now())
       setSnapshot((prev) => ({
         ...prev,
@@ -318,6 +326,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     [copy.ownership.actionPendingNotice, copy.ownership.cancelledReceipt, copy.ownership.errorActionFailed, pushToast],
   )
 
+  const answerIncoming = async (method: 'PUT' | 'DELETE', transferId: string) => {
+    setOwnershipActionError(null)
+    const res = await fetch('/api/ownership-transfers', {
+      method,
+      headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+      body: JSON.stringify({ transferId }),
+      cache: 'no-store',
+    }).catch(() => null)
+    if (!res?.ok) setOwnershipActionError(copy.ownership.errorActionFailed)
+    await loadOwnershipState()
+  }
+
   const handleGrantSupportAccess = useCallback(
     async (input: { durationMinutes: number; accessMode: 'READ_ONLY'; ticketRef: string | null }) => {
       setSupportActionError(null)
@@ -487,6 +507,36 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
             </Button>
           </div>
         </div>
+      ) : null}
+
+      {incoming ? (
+        <section
+          data-slot="ownership-incoming"
+          className="space-y-3 rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]"
+        >
+          <h2 className="type-h3 text-ink">{copy.ownership.incomingTitle}</h2>
+          <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">
+            {(incoming.status === 'PENDING' ? copy.ownership.incomingPending : copy.ownership.incomingCooling)
+              .replace('{owner}', incoming.ownerName)
+              .replace('{until}', formatUtcTimestamp(incoming.until, locale, incoming.until))}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {incoming.status === 'PENDING' ? (
+              <Button type="button" data-action="accept-ownership" onClick={() => void answerIncoming('PUT', incoming.transferId)} className="min-h-11">
+                {copy.ownership.acceptButton}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              data-action="decline-ownership"
+              onClick={() => void answerIncoming('DELETE', incoming.transferId)}
+              className="min-h-11"
+            >
+              {copy.ownership.declineButton}
+            </Button>
+          </div>
+        </section>
       ) : null}
 
       <OwnershipTransferPanel

@@ -1,4 +1,4 @@
-// A7 / 设置审计日志查询接口 GET /api/audit/events（直连只增不改 audit_log 表，仅限本租户 ACTIVE 成员读取）。
+// A7 / 设置审计日志查询接口 GET /api/audit/events（直连只增不改 audit_log 表，仅限本租户有 audit.view 权限的成员读取）。
 import { isAuditCalendarDate } from '@/app/settings/audit/audit-calendar-date'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -48,6 +48,8 @@ export async function GET(request: Request): Promise<Response> {
 
     const db = await getDb()
     const rows = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const access = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'audit.view', 'read') AS allowed`, [session.tenantId])
+      if (!access.rows[0]?.allowed) return null
       const params: unknown[] = [session.tenantId]
       const whereParts: string[] = ['a.tenant_id = $1::uuid']
 
@@ -84,6 +86,7 @@ export async function GET(request: Request): Promise<Response> {
       )
       return res.rows
     })
+    if (!rows) return jsonFailure('forbidden')
 
     const events = rows.map((row) => {
       const summary =
