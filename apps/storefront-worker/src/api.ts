@@ -798,6 +798,10 @@ async function handleFormInquiry(
         utm: attribution.utm ?? {},
       },
     }).catch(() => {})
+    if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
+      const receiptRef = computeDurableInquiryReceiptRef({ tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId, idempotencyKey })
+      return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
+    }
     return jsonResponse(202, receipt, { noindex: true })
   }
 
