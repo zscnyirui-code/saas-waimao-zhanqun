@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "cda9e299386400edfadecb2a6b55df4a9694a85435214470e3dfa1600cd35c21",
+  "head": "0a9636fe1f071c37b5d7e6ac47fd310ffcb4e010020339094496c0cbb65aaf27",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12695,
+  "seq": 12697,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36921,6 +36921,28 @@
       "status_reason": "主线已合入交付（commit 75b250897）",
       "title": "商户后台版本质检四维差距检视与原生 <dialog> 安全回滚工作台（UI-DK-09 + UI-OV-12 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-RESPONSE-TIME-WEEKLY-TODOS": {
+      "accept": "G2-04 reply-time ranges with win rate match the inquiry rows; G4-02 weekly to-dos match stored counts per role",
+      "attempts": 0,
+      "created_at": "2026-12-24T22:07:06.988Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RESPONSE-TIME-WEEKLY-TODOS",
+      "kind": "feature",
+      "module": "G2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T22:07:07.408Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Response times against win rate, and to-dos in the weekly report",
+      "updated_at": "2026-12-24T22:07:07.408Z"
     },
     "ADM-ROLES-DEVICES-UI": {
       "accept": "独占路径交付 apps/admin/src/app/settings/security/**：1) 独立路由 /settings/security（含 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 roles-devices-model.ts、可复用无权说明组件 ForbiddenStateCard、三模块主工作台及 zh-CN/en 双语字典）；2) 权限矩阵（Access/roles）优先读取 GET /api/permissions/matrix，未接通 404/501 时诚实回退展示 @platform/core 二十二项×六角色权威静态权限矩阵并标注来源，审批人配置（A2-07）严格标注“R2 开放 / Available in R2”只读占位且零假保存；3) ForbiddenStateCard（Access/forbidden）支持页面级与动作级复用，清晰指明缺失权限、当前角色、应联系管理员类型（OWNER_ONLY vs OWNER_OR_ADMIN）与防开放重定向安全返回入口；4) 移除成员与会话吊销（Access/manage & removed）非管理员或 403 隐藏移除按钮并渲染 ForbiddenStateCard，移除经原生 <dialog> 二次确认警告立即吊销全部活动会话，DELETE /api/members/[id] 成功后展示诚实 removed 回执；5) 本人设备会话与最近 20 条登录事件（Access/devices & deviceout）读取 GET /api/account/sessions 过滤他人会话、保护当前设备，支持单台与全部其他设备经原生 <dialog> 确认调用 DELETE /api/account/sessions/[id] 退出并展示回执，登录事件严格截断最多 20 条并脱敏 IP 与 36 位 UUID；全量遵守 Tokens v2、min-h-11、390px 卡片化零横向溢出与中英零混排。",
