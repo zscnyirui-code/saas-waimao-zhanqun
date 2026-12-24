@@ -412,6 +412,14 @@ export function ProductsCatalogWorkbench({
     return list
   }, [products, selectedCategories, filter, sortColumn, sortDir])
 
+  // 词条里的占位 0 换成本租户的实际条数（筛选页签与当前视图）
+  const tabCounts: Record<ProductFilterKey, number> = {
+    all: products.length,
+    incomplete: products.filter((item) => item.confirmedFactCount === 0 || item.localesWithCopy.length === 0).length,
+    expiring: products.filter((item) => item.expiredFactCount > 0).length,
+  }
+  const withCount = (label: string, count: number) => label.replace(/\b0\b/, String(count))
+
   const handleSort = (column: ProductSortKey) => {
     if (sortColumn !== column) {
       setSortColumn(column)
@@ -703,7 +711,7 @@ export function ProductsCatalogWorkbench({
         <SegmentedControl value={filter} onValueChange={(next) => setFilter(next as ProductFilterKey)} aria-label={p.filtersLabel}>
           {PRODUCT_FILTER_KEYS.map((key) => (
             <SegmentedControlItem key={key} value={key}>
-              {p.filterTabs[key]}
+              {withCount(p.filterTabs[key], tabCounts[key])}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -719,7 +727,7 @@ export function ProductsCatalogWorkbench({
           className="w-full sm:w-72"
         />
 
-        <span className="ml-auto type-caption text-ink-muted">{p.summaryTemplate}</span>
+        <span className="ml-auto type-caption text-ink-muted">{withCount(p.summaryTemplate, visibleProducts.length)}</span>
       </div>
 
       {/* D09 主表卡 (8:837) — loading / error / empty-or-rows */}
