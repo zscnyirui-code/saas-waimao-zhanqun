@@ -1,6 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -16,10 +17,13 @@ import {
   type AiRoutingWorkbenchSnapshot,
   type AiTaskRouteDraft,
   buildDefaultAiRoutingSnapshot,
+  canBudget,
+  canRoute,
   computeUsagePercentDisplay,
   createDraftsFromSnapshot,
+  currencyDecimals,
   findNewlyHardBlockedTasks,
-  formatCnyAmount,
+  formatBudgetAmount,
   getSupportedOverCapActions,
   isDraftListDirty,
   mergeRemoteRoutingAndBudgets,
@@ -40,7 +44,8 @@ export interface RoutingPrefsWorkbenchProps {
 }
 
 type RemoteConnectionState = 'ready' | 'unconnected' | 'forbidden' | 'load_error'
-type SaveErrorKind = 'unconnected' | 'generic' | null
+type RefusalReason = keyof (typeof enMessages)['banners']['refused']
+type SaveErrorKind = 'unconnected' | 'generic' | RefusalReason | null
 
 function routeStateBadgeClasses(state: AiRouteState): string {
   switch (state) {
@@ -97,6 +102,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
     initialSnapshot && !initialSnapshot.canManageRoutes ? 'forbidden' : 'ready',
   )
   const [loadingRemote, setLoadingRemote] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [saveError, setSaveError] = useState<SaveErrorKind>(null)
@@ -162,7 +168,14 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         return
       }
       const budgetsJson = budgetsRes?.ok ? await readSafeJsonObject(budgetsRes) : null
+      // Without the budgets there is nothing true to show in the cap and usage columns.
+      const needsBudgets = Array.isArray(routesJson.routes) && routesJson.routes.some((r) => typeof r?.budgetSupported === 'boolean')
+      if (needsBudgets && !budgetsJson) {
+        setConnectionState('load_error')
+        return
+      }
 
+      setLoaded(true)
       setSnapshot((prev) => {
         const merged = mergeRemoteRoutingAndBudgets(routesJson, budgetsJson ?? routesJson, prev)
         setDrafts(createDraftsFromSnapshot(merged))
@@ -220,15 +233,22 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
   const isReadOnly = connectionState === 'forbidden' || !snapshot.canManageRoutes
   const controlsDisabled = isReadOnly || saving
 
+  // Nothing is shown in place of settings that have not been read.
+  const showData = !autoFetch || initialSnapshot !== undefined || loaded || connectionState === 'forbidden'
+  // True once the server has said what it can store
+  const serverDescribesSupport = snapshot.tasks.some((row) => row.routingSupported !== undefined)
+  const decimals = currencyDecimals(snapshot.currency)
+  const money = (minor: bigint) => formatBudgetAmount(minor, snapshot.currency)
+
   const totalMonthlyCapFen = useMemo(() => {
     let total = 0n
     for (const row of snapshot.tasks) {
       const draft = drafts.find((d) => d.taskKey === row.taskKey)
-      const parsed = draft ? parseCnyInputToFen(draft.monthlyCapInput) : null
+      const parsed = draft ? parseCnyInputToFen(draft.monthlyCapInput, decimals) : null
       total += parsed?.ok ? parsed.fen : row.monthlyCapFen
     }
     return total
-  }, [snapshot.tasks, drafts])
+  }, [snapshot.tasks, drafts, decimals])
 
   const totalUsedFen = useMemo(() => {
     let used = 0n
@@ -308,7 +328,8 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
       }
 
       if (!putRes.ok) {
-        setSaveError('generic')
+        const reason = (await readSafeJsonObject(putRes))?.reason
+        setSaveError(typeof reason === 'string' && Object.hasOwn(copy.banners.refused, reason) ? (reason as RefusalReason) : 'generic')
         setConfirmDialogOpen(false)
         return
       }
@@ -374,7 +395,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
   return (
     <div className="min-w-0 space-y-6">
       {/* 平台直连密钥未开通诚实提示横幅（温和 role="note"，不阻断商户保存偏好与月预算） */}
-      {!snapshot.providerKeysConfigured ? (
+      {showData && !snapshot.providerKeysConfigured && !serverDescribesSupport ? (
         <div
           role="note"
           data-testid="provider-keys-unactivated-banner"
@@ -392,6 +413,31 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
             </div>
             <p className="type-body text-ink-muted">{copy.banners.providerKeysUnactivatedDesc}</p>
           </div>
+        </div>
+      ) : null}
+
+      {!showData && loadingRemote ? (
+        <p role="status" className="type-body text-ink-muted">
+          {copy.banners.loading}
+        </p>
+      ) : null}
+
+      {showData ? (
+        <div
+          role="note"
+          data-testid="enforcement-note"
+          className="space-y-1 rounded-[var(--radius-card)] border border-info/30 bg-info-soft p-4 [overflow-wrap:anywhere]"
+        >
+          <p className="type-body-strong text-ink">{copy.banners.enforcementTitle}</p>
+          <p className="type-body text-ink-muted">{copy.banners.enforcementDesc}</p>
+          {snapshot.walletOpened === false ? (
+            <p className="type-body text-ink">
+              {copy.banners.walletNotOpened}{' '}
+              <Link href="/wallet" className="font-semibold text-brand underline">
+                {copy.banners.openWallet}
+              </Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -483,7 +529,13 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         >
           <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
             <p className="type-body-strong text-danger">{copy.banners.saveErrorTitle}</p>
-            <p className="type-body text-ink">{saveError === 'unconnected' ? copy.banners.saveErrorUnconnected : copy.banners.saveErrorGeneric}</p>
+            <p className="type-body text-ink">
+              {saveError === 'unconnected'
+                ? copy.banners.saveErrorUnconnected
+                : saveError === 'generic'
+                  ? copy.banners.saveErrorGeneric
+                  : copy.banners.refused[saveError]}
+            </p>
           </div>
           <Button
             type="button"
@@ -498,342 +550,388 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         </div>
       ) : null}
 
-      {/* 周期预算与状态概览指标卡 */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="type-caption text-ink-muted">{copy.summary.billingCycleLabel}</p>
-          <p className="mt-1 font-mono text-base font-semibold text-ink">{snapshot.billingCycle}</p>
-          {workspaceSummary ? (
-            <p className="mt-1 font-mono text-xs text-ink-subtle">
-              {copy.summary.workspaceRefLabel}: {workspaceSummary.workspaceRef}
-            </p>
-          ) : null}
-        </div>
-        <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="type-caption text-ink-muted">{copy.summary.totalMonthlyCapLabel}</p>
-          <p className="mt-1 font-mono text-base font-semibold text-ink">{formatCnyAmount(totalMonthlyCapFen)}</p>
-        </div>
-        <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="type-caption text-ink-muted">{copy.summary.totalUsedLabel}</p>
-          <p className="mt-1 font-mono text-base font-semibold text-ink">{formatCnyAmount(totalUsedFen)}</p>
-        </div>
-        <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-          <p className="type-caption text-ink-muted">{copy.summary.attentionTasksLabel}</p>
-          <p className="mt-1 font-mono text-base font-semibold text-ink">{attentionCount}</p>
-          {snapshot.receiptRef ? (
-            <p className="mt-1 font-mono text-xs text-ink-subtle">
-              {copy.summary.receiptRefLabel}: {snapshot.receiptRef}
-            </p>
-          ) : null}
-        </div>
-      </section>
+      {showData ? (
+        <>
+          {/* 周期预算与状态概览指标卡 */}
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <p className="type-caption text-ink-muted">{copy.summary.billingCycleLabel}</p>
+              <p className="mt-1 font-mono text-base font-semibold text-ink">{snapshot.billingCycle}</p>
+              {workspaceSummary ? (
+                <p className="mt-1 font-mono text-xs text-ink-subtle">
+                  {copy.summary.workspaceRefLabel}: {workspaceSummary.workspaceRef}
+                </p>
+              ) : null}
+            </div>
+            <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <p className="type-caption text-ink-muted">{copy.summary.totalMonthlyCapLabel}</p>
+              <p className="mt-1 font-mono text-base font-semibold text-ink">{snapshot.walletOpened === false ? '—' : money(totalMonthlyCapFen)}</p>
+            </div>
+            <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <p className="type-caption text-ink-muted">{copy.summary.totalUsedLabel}</p>
+              <p className="mt-1 font-mono text-base font-semibold text-ink">{snapshot.walletOpened === false ? '—' : money(totalUsedFen)}</p>
+            </div>
+            <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <p className="type-caption text-ink-muted">{copy.summary.attentionTasksLabel}</p>
+              <p className="mt-1 font-mono text-base font-semibold text-ink">{attentionCount}</p>
+              {snapshot.receiptRef ? (
+                <p className="mt-1 font-mono text-xs text-ink-subtle">
+                  {copy.summary.receiptRefLabel}: {snapshot.receiptRef}
+                </p>
+              ) : null}
+            </div>
+          </section>
 
-      {/* 统一任务路由偏好与单任务月预算矩阵 */}
-      <section
-        aria-labelledby={`${baseId}-matrix-heading`}
-        className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
-      >
-        <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-          <h2 id={`${baseId}-matrix-heading`} className="type-h2 text-ink">
-            {copy.matrix.sectionTitle}
-          </h2>
-          <p className="type-body text-ink-muted">{copy.matrix.sectionSubtitle}</p>
-        </div>
+          {/* 统一任务路由偏好与单任务月预算矩阵 */}
+          <section
+            aria-labelledby={`${baseId}-matrix-heading`}
+            className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
+          >
+            <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+              <h2 id={`${baseId}-matrix-heading`} className="type-h2 text-ink">
+                {copy.matrix.sectionTitle}
+              </h2>
+              <p className="type-body text-ink-muted">{copy.matrix.sectionSubtitle}</p>
+            </div>
 
-        <section
-          aria-labelledby={captionId}
-          className="w-full min-w-0 max-w-full overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface"
-        >
-          <table className="w-full min-w-0 border-collapse text-left text-sm max-md:block">
-            <caption id={captionId} className="sr-only">
-              {copy.matrix.tableCaption}
-            </caption>
-            <thead className="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted max-md:sr-only">
-              <tr>
-                <th scope="col" className="px-3.5 py-3">
-                  {copy.matrix.columns.task}
-                </th>
-                <th scope="col" className="px-3.5 py-3">
-                  {copy.matrix.columns.effectiveRoute}
-                </th>
-                <th scope="col" className="px-3.5 py-3">
-                  {copy.matrix.columns.preference}
-                </th>
-                <th scope="col" className="px-3.5 py-3">
-                  {copy.matrix.columns.monthlyCap}
-                </th>
-                <th scope="col" className="px-3.5 py-3">
-                  {copy.matrix.columns.overCapAction}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line max-md:block">
-              {snapshot.tasks.map((row) => {
-                const draft = drafts.find((d) => d.taskKey === row.taskKey) ?? {
-                  taskKey: row.taskKey,
-                  preference: row.preference,
-                  pinnedModelId: row.pinnedModelId ?? PINNED_MODEL_CATALOG[2]?.id ?? 'qwen-plus-intl-sg',
-                  monthlyCapInput: '0.00',
-                  overCapAction: row.overCapAction,
-                }
-                const taskCopy = copy.matrix.tasks[row.taskKey]
-                const capParse = parseCnyInputToFen(draft.monthlyCapInput)
-                const showCapError = !capParse.ok && (touchedCaps.has(row.taskKey) || submitAttempted)
-                const previewCapFen = capParse.ok ? capParse.fen : row.monthlyCapFen
-                const usagePct = computeUsagePercentDisplay(row.usedThisMonthFen, previewCapFen)
-                const clampedBarPct = Math.min(100, Math.max(0, usagePct))
-                const appliedActionKey = resolveAppliedActionCopyKey(row, snapshot.providerKeysConfigured)
-                const supportedActions = getSupportedOverCapActions(row.taskKey, row.allowHardBlock)
-
-                const prefSelectId = `${baseId}-${row.taskKey}-pref`
-                const pinnedSelectId = `${baseId}-${row.taskKey}-pinned`
-                const capInputId = `${baseId}-${row.taskKey}-cap`
-                const capUsageId = `${baseId}-${row.taskKey}-cap-usage`
-                const capErrorId = `${baseId}-${row.taskKey}-cap-err`
-                const actionSelectId = `${baseId}-${row.taskKey}-action`
-
-                const validationMessage = !capParse.ok
-                  ? capParse.reason === 'EMPTY'
-                    ? copy.matrix.validation.empty
-                    : capParse.reason === 'NEGATIVE'
-                      ? copy.matrix.validation.negative
-                      : capParse.reason === 'OVER_MAX'
-                        ? copy.matrix.validation.overMax
-                        : copy.matrix.validation.invalidFormat
-                  : null
-
-                const effectiveRouteText = snapshot.providerKeysConfigured
-                  ? (row.effectiveModelLabel ?? copy.matrix.platformDefaultUnactivated)
-                  : copy.matrix.platformDefaultUnactivated
-
-                return (
-                  <tr
-                    key={row.taskKey}
-                    data-task-key={row.taskKey}
-                    data-route-state={row.routeState}
-                    className={`align-top transition-colors max-md:block max-md:space-y-3 max-md:p-4 ${
-                      row.routeState === 'blocked' ? 'bg-danger-soft/30' : 'hover:bg-surface-hover'
-                    }`}
-                  >
-                    <th scope="row" className="min-w-0 px-3.5 py-3.5 font-medium text-ink max-md:block max-md:p-0">
-                      <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-                        <p className="type-body-strong text-ink">{taskCopy.name}</p>
-                        <p className="type-caption font-normal text-ink-muted">{taskCopy.desc}</p>
-                        {!row.allowHardBlock ? (
-                          <div data-policy-no-hard-block="true" className="space-y-1 pt-1">
-                            <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
-                              {copy.matrix.siteNoHardBlockBadge}
-                            </span>
-                            <p className="type-caption font-normal text-ink-muted">{copy.matrix.siteNoHardBlockHint}</p>
-                          </div>
-                        ) : null}
-                      </div>
+            <section
+              aria-labelledby={captionId}
+              className="w-full min-w-0 max-w-full overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface"
+            >
+              <table className="w-full min-w-0 border-collapse text-left text-sm max-md:block">
+                <caption id={captionId} className="sr-only">
+                  {copy.matrix.tableCaption}
+                </caption>
+                <thead className="border-b border-line bg-surface-muted text-xs font-semibold text-ink-muted max-md:sr-only">
+                  <tr>
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.matrix.columns.task}
                     </th>
-
-                    <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
-                      <div className="min-w-0 space-y-1.5 [overflow-wrap:anywhere]">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span data-testid={`effective-route-${row.taskKey}`} className="font-mono text-xs font-semibold text-ink">
-                            {effectiveRouteText}
-                          </span>
-                          <span
-                            data-route-state-badge={row.routeState}
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${routeStateBadgeClasses(row.routeState)}`}
-                          >
-                            {copy.matrix.routeStates[row.routeState]}
-                          </span>
-                        </div>
-                        <p
-                          data-testid={`applied-action-${row.taskKey}`}
-                          className={`text-xs leading-5 ${row.routeState === 'blocked' ? 'font-medium text-danger' : 'text-ink-muted'}`}
-                        >
-                          {copy.matrix.appliedActions[appliedActionKey]}
-                        </p>
-                        {snapshot.providerKeysConfigured && row.fallbackModelLabel ? (
-                          <p className="type-caption text-ink-subtle">
-                            {copy.matrix.fallbackPrefix}
-                            <span className="font-mono">{row.fallbackModelLabel}</span>
-                          </p>
-                        ) : null}
-                      </div>
-                    </td>
-
-                    <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
-                      <div className="min-w-0 space-y-2">
-                        <label htmlFor={prefSelectId} className="sr-only">
-                          {copy.matrix.preferenceLabelPrefix}
-                          {taskCopy.name}
-                        </label>
-                        <select
-                          id={prefSelectId}
-                          data-field="preference"
-                          data-task={row.taskKey}
-                          value={draft.preference}
-                          disabled={controlsDisabled}
-                          onChange={(event) =>
-                            updateDraft(row.taskKey, {
-                              preference: event.target.value as AiRoutingPreference,
-                            })
-                          }
-                          className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {AI_ROUTING_PREFS.map((prefKey) => (
-                            <option key={prefKey} value={prefKey}>
-                              {copy.matrix.preferences[prefKey]}
-                            </option>
-                          ))}
-                        </select>
-
-                        {draft.preference === 'pinned_model' ? (
-                          <div className="space-y-1">
-                            <label htmlFor={pinnedSelectId} className="block text-xs font-medium text-ink-muted">
-                              {copy.matrix.pinnedModelLabelPrefix}
-                              <span className="sr-only">{taskCopy.name}</span>
-                            </label>
-                            <select
-                              id={pinnedSelectId}
-                              data-field="pinned-model"
-                              data-task={row.taskKey}
-                              value={draft.pinnedModelId}
-                              disabled={controlsDisabled}
-                              onChange={(event) =>
-                                updateDraft(row.taskKey, {
-                                  pinnedModelId: event.target.value,
-                                })
-                              }
-                              className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {PINNED_MODEL_CATALOG.map((modelOption) => (
-                                <option key={modelOption.id} value={modelOption.id}>
-                                  {modelOption.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.matrix.preferenceHints[draft.preference]}</p>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
-                      <div className="min-w-0 space-y-1.5">
-                        <label htmlFor={capInputId} className="sr-only">
-                          {copy.matrix.monthlyCapLabelPrefix}
-                          {taskCopy.name}
-                        </label>
-                        <input
-                          ref={(el) => {
-                            if (!el) return
-                            el.onblur = () => markCapTouched(row.taskKey)
-                          }}
-                          id={capInputId}
-                          type="text"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          data-field="monthly-cap"
-                          data-task={row.taskKey}
-                          value={draft.monthlyCapInput}
-                          disabled={controlsDisabled}
-                          aria-invalid={showCapError ? 'true' : undefined}
-                          aria-describedby={showCapError ? `${capUsageId} ${capErrorId}` : capUsageId}
-                          onChange={(event) =>
-                            updateDraft(row.taskKey, {
-                              monthlyCapInput: event.target.value,
-                            })
-                          }
-                          onBlur={() => markCapTouched(row.taskKey)}
-                          className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-ink aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60"
-                        />
-
-                        <div id={capUsageId} className="space-y-1 text-xs text-ink-muted">
-                          <div className="flex flex-wrap items-center justify-between gap-1 font-mono">
-                            <span>
-                              {copy.matrix.usedOfCapPrefix} {formatCnyAmount(row.usedThisMonthFen)} / {formatCnyAmount(previewCapFen)}
-                            </span>
-                            <span>
-                              {usagePct}% {copy.matrix.usagePercentSuffix}
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                            <div
-                              aria-hidden="true"
-                              style={{ width: `${clampedBarPct}%` }}
-                              className={`h-full rounded-full transition-all motion-reduce:transition-none ${usageMeterBarClasses(row.routeState)}`}
-                            />
-                          </div>
-                        </div>
-
-                        {showCapError && validationMessage ? (
-                          <p id={capErrorId} role="alert" className="text-xs font-medium text-danger [overflow-wrap:anywhere]">
-                            {validationMessage}
-                          </p>
-                        ) : null}
-                      </div>
-                    </td>
-
-                    <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
-                      <div className="min-w-0 space-y-1.5">
-                        <label htmlFor={actionSelectId} className="sr-only">
-                          {copy.matrix.overCapActionLabelPrefix}
-                          {taskCopy.name}
-                        </label>
-                        <select
-                          id={actionSelectId}
-                          data-field="over-cap-action"
-                          data-task={row.taskKey}
-                          value={row.allowHardBlock ? draft.overCapAction : 'downgrade'}
-                          disabled={controlsDisabled || !row.allowHardBlock}
-                          onChange={(event) =>
-                            updateDraft(row.taskKey, {
-                              overCapAction: event.target.value as AiOverCapAction,
-                            })
-                          }
-                          className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {supportedActions.map((actKey) => (
-                            <option key={actKey} value={actKey}>
-                              {copy.matrix.overCapActions[actKey]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </td>
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.matrix.columns.effectiveRoute}
+                    </th>
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.matrix.columns.preference}
+                    </th>
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.matrix.columns.monthlyCap}
+                    </th>
+                    <th scope="col" className="px-3.5 py-3">
+                      {copy.matrix.columns.overCapAction}
+                    </th>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </section>
+                </thead>
+                <tbody className="divide-y divide-line max-md:block">
+                  {snapshot.tasks.map((row) => {
+                    const draft = drafts.find((d) => d.taskKey === row.taskKey) ?? {
+                      taskKey: row.taskKey,
+                      preference: row.preference,
+                      pinnedModelId: row.pinnedModelId ?? '',
+                      monthlyCapInput: '0.00',
+                      overCapAction: row.overCapAction,
+                    }
+                    const taskCopy = copy.matrix.tasks[row.taskKey]
+                    const capParse = parseCnyInputToFen(draft.monthlyCapInput, decimals)
+                    const routable = canRoute(row)
+                    const budgetable = canBudget(snapshot, row)
+                    const showCapError = !capParse.ok && (touchedCaps.has(row.taskKey) || submitAttempted)
+                    const previewCapFen = capParse.ok ? capParse.fen : row.monthlyCapFen
+                    const usagePct = computeUsagePercentDisplay(row.usedThisMonthFen, previewCapFen)
+                    const clampedBarPct = Math.min(100, Math.max(0, usagePct))
+                    const appliedActionKey =
+                      row.budgetSupported === false
+                        ? 'noBudget'
+                        : row.budgetSupported === true && row.monthlyCapFen === 0n
+                          ? 'noCap'
+                          : resolveAppliedActionCopyKey(row, snapshot.providerKeysConfigured || serverDescribesSupport)
+                    const models: readonly { readonly id: string; readonly label: string }[] = row.pinnableModels ?? PINNED_MODEL_CATALOG
+                    const supportedActions = getSupportedOverCapActions(row.taskKey, row.allowHardBlock)
 
-        {/* 底部保存与草稿重置操作栏 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{isDirty ? copy.footer.dirtyHint : copy.footer.cleanHint}</p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              data-action="reset-draft"
-              disabled={!isDirty || controlsDisabled}
-              onClick={handleResetDraft}
-              className="min-h-11"
-            >
-              {copy.footer.resetDraft}
-            </Button>
-            <Button
-              ref={saveTriggerRef}
-              type="button"
-              data-action="save-routes"
-              disabled={controlsDisabled}
-              aria-busy={saving ? 'true' : undefined}
-              onClick={handleSaveIntent}
-              className="min-h-11"
-            >
-              {saving ? copy.footer.savingRoutes : copy.footer.saveRoutes}
-            </Button>
-          </div>
-        </div>
-      </section>
+                    const prefSelectId = `${baseId}-${row.taskKey}-pref`
+                    const pinnedSelectId = `${baseId}-${row.taskKey}-pinned`
+                    const capInputId = `${baseId}-${row.taskKey}-cap`
+                    const capUsageId = `${baseId}-${row.taskKey}-cap-usage`
+                    const capErrorId = `${baseId}-${row.taskKey}-cap-err`
+                    const actionSelectId = `${baseId}-${row.taskKey}-action`
+
+                    const validationMessage = !capParse.ok
+                      ? capParse.reason === 'EMPTY'
+                        ? copy.matrix.validation.empty
+                        : capParse.reason === 'NEGATIVE'
+                          ? copy.matrix.validation.negative
+                          : capParse.reason === 'OVER_MAX'
+                            ? copy.matrix.validation.overMax
+                            : copy.matrix.validation.invalidFormat
+                      : null
+
+                    const effectiveRouteText =
+                      row.routingSupported !== undefined
+                        ? !routable
+                          ? copy.matrix.notAvailable
+                          : row.preference === 'pinned_model'
+                            ? (models.find((m) => m.id === row.pinnedModelId)?.label ?? copy.matrix.preferences.pinned_model)
+                            : copy.matrix.routeNames[row.preference]
+                        : snapshot.providerKeysConfigured
+                          ? (row.effectiveModelLabel ?? copy.matrix.platformDefaultUnactivated)
+                          : copy.matrix.platformDefaultUnactivated
+
+                    return (
+                      <tr
+                        key={row.taskKey}
+                        data-task-key={row.taskKey}
+                        data-route-state={row.routeState}
+                        className={`align-top transition-colors max-md:block max-md:space-y-3 max-md:p-4 ${
+                          row.routeState === 'blocked' ? 'bg-danger-soft/30' : 'hover:bg-surface-hover'
+                        }`}
+                      >
+                        <th scope="row" className="min-w-0 px-3.5 py-3.5 font-medium text-ink max-md:block max-md:p-0">
+                          <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                            <p className="type-body-strong text-ink">{taskCopy.name}</p>
+                            <p className="type-caption font-normal text-ink-muted">{taskCopy.desc}</p>
+                            {!row.allowHardBlock && row.budgetSupported !== false ? (
+                              <div data-policy-no-hard-block="true" className="space-y-1 pt-1">
+                                <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
+                                  {copy.matrix.siteNoHardBlockBadge}
+                                </span>
+                                <p className="type-caption font-normal text-ink-muted">{copy.matrix.siteNoHardBlockHint}</p>
+                              </div>
+                            ) : null}
+                          </div>
+                        </th>
+
+                        <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
+                          <div className="min-w-0 space-y-1.5 [overflow-wrap:anywhere]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span data-testid={`effective-route-${row.taskKey}`} className="font-mono text-xs font-semibold text-ink">
+                                {effectiveRouteText}
+                              </span>
+                              {row.budgetSupported !== false ? (
+                                <span
+                                  data-route-state-badge={row.routeState}
+                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${routeStateBadgeClasses(row.routeState)}`}
+                                >
+                                  {copy.matrix.routeStates[row.routeState]}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p
+                              data-testid={`applied-action-${row.taskKey}`}
+                              className={`text-xs leading-5 ${row.routeState === 'blocked' ? 'font-medium text-danger' : 'text-ink-muted'}`}
+                            >
+                              {copy.matrix.appliedActions[appliedActionKey]}
+                            </p>
+                            {snapshot.providerKeysConfigured && row.fallbackModelLabel ? (
+                              <p className="type-caption text-ink-subtle">
+                                {copy.matrix.fallbackPrefix}
+                                <span className="font-mono">{row.fallbackModelLabel}</span>
+                              </p>
+                            ) : null}
+                          </div>
+                        </td>
+
+                        <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
+                          {!routable ? (
+                            <p data-testid={`routing-unavailable-${row.taskKey}`} className="type-caption text-ink-muted">
+                              <span className="font-semibold md:sr-only">{copy.matrix.columns.preference}: </span>
+                              {copy.matrix.notAvailable}
+                            </p>
+                          ) : (
+                            <div className="min-w-0 space-y-2">
+                              <label htmlFor={prefSelectId} className="sr-only">
+                                {copy.matrix.preferenceLabelPrefix}
+                                {taskCopy.name}
+                              </label>
+                              <select
+                                id={prefSelectId}
+                                data-field="preference"
+                                data-task={row.taskKey}
+                                value={draft.preference}
+                                disabled={controlsDisabled}
+                                onChange={(event) =>
+                                  updateDraft(row.taskKey, {
+                                    preference: event.target.value as AiRoutingPreference,
+                                  })
+                                }
+                                className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                {AI_ROUTING_PREFS.map((prefKey) => {
+                                  const unavailable =
+                                    prefKey !== row.preference &&
+                                    (row.unavailablePreferences?.includes(prefKey) || (prefKey === 'pinned_model' && models.length === 0))
+                                  return (
+                                    <option key={prefKey} value={prefKey} disabled={unavailable}>
+                                      {copy.matrix.preferences[prefKey]}
+                                      {unavailable ? ` (${copy.matrix.notAvailable})` : ''}
+                                    </option>
+                                  )
+                                })}
+                              </select>
+
+                              {draft.preference === 'pinned_model' ? (
+                                <div className="space-y-1">
+                                  <label htmlFor={pinnedSelectId} className="block text-xs font-medium text-ink-muted">
+                                    {copy.matrix.pinnedModelLabelPrefix}
+                                    <span className="sr-only">{taskCopy.name}</span>
+                                  </label>
+                                  <select
+                                    id={pinnedSelectId}
+                                    data-field="pinned-model"
+                                    data-task={row.taskKey}
+                                    value={draft.pinnedModelId}
+                                    disabled={controlsDisabled}
+                                    onChange={(event) =>
+                                      updateDraft(row.taskKey, {
+                                        pinnedModelId: event.target.value,
+                                      })
+                                    }
+                                    className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-xs text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                                  >
+                                    {models.map((modelOption) => (
+                                      <option key={modelOption.id} value={modelOption.id}>
+                                        {modelOption.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.matrix.preferenceHints[draft.preference]}</p>
+                              )}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
+                          {!budgetable ? (
+                            <p data-testid={`budget-unavailable-${row.taskKey}`} className="type-caption text-ink-muted">
+                              <span className="font-semibold md:sr-only">{copy.matrix.columns.monthlyCap}: </span>
+                              {row.budgetSupported === false ? copy.matrix.notAvailable : copy.matrix.walletNeeded}
+                            </p>
+                          ) : (
+                            <div className="min-w-0 space-y-1.5">
+                              <label htmlFor={capInputId} className="sr-only">
+                                {copy.matrix.monthlyCapLabelPrefix}
+                                {taskCopy.name}
+                                {snapshot.currency ? ` (${snapshot.currency})` : ''}
+                              </label>
+                              <input
+                                ref={(el) => {
+                                  if (!el) return
+                                  el.onblur = () => markCapTouched(row.taskKey)
+                                }}
+                                id={capInputId}
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                data-field="monthly-cap"
+                                data-task={row.taskKey}
+                                value={draft.monthlyCapInput}
+                                disabled={controlsDisabled}
+                                aria-invalid={showCapError ? 'true' : undefined}
+                                aria-describedby={showCapError ? `${capUsageId} ${capErrorId}` : capUsageId}
+                                onChange={(event) =>
+                                  updateDraft(row.taskKey, {
+                                    monthlyCapInput: event.target.value,
+                                  })
+                                }
+                                onBlur={() => markCapTouched(row.taskKey)}
+                                className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-ink aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60"
+                              />
+
+                              <div id={capUsageId} className="space-y-1 text-xs text-ink-muted">
+                                <div className="flex flex-wrap items-center justify-between gap-1 font-mono">
+                                  <span>
+                                    {copy.matrix.usedOfCapPrefix} {money(row.usedThisMonthFen)} / {money(previewCapFen)}
+                                  </span>
+                                  <span>
+                                    {usagePct}% {copy.matrix.usagePercentSuffix}
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                                  <div
+                                    aria-hidden="true"
+                                    style={{ width: `${clampedBarPct}%` }}
+                                    className={`h-full rounded-full transition-all motion-reduce:transition-none ${usageMeterBarClasses(row.routeState)}`}
+                                  />
+                                </div>
+                              </div>
+
+                              {showCapError && validationMessage ? (
+                                <p id={capErrorId} role="alert" className="text-xs font-medium text-danger [overflow-wrap:anywhere]">
+                                  {validationMessage}
+                                </p>
+                              ) : null}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="min-w-0 px-3.5 py-3.5 max-md:block max-md:p-0">
+                          {!budgetable ? (
+                            <p className="type-caption text-ink-muted max-md:hidden">—</p>
+                          ) : (
+                            <div className="min-w-0 space-y-1.5">
+                              <label htmlFor={actionSelectId} className="sr-only">
+                                {copy.matrix.overCapActionLabelPrefix}
+                                {taskCopy.name}
+                              </label>
+                              <select
+                                id={actionSelectId}
+                                data-field="over-cap-action"
+                                data-task={row.taskKey}
+                                value={row.allowHardBlock ? draft.overCapAction : 'downgrade'}
+                                disabled={controlsDisabled || !row.allowHardBlock}
+                                onChange={(event) =>
+                                  updateDraft(row.taskKey, {
+                                    overCapAction: event.target.value as AiOverCapAction,
+                                  })
+                                }
+                                className="ui-interactive block min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                {supportedActions.map((actKey) => (
+                                  <option key={actKey} value={actKey}>
+                                    {copy.matrix.overCapActions[actKey]}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </section>
+
+            {/* 底部保存与草稿重置操作栏 */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{isDirty ? copy.footer.dirtyHint : copy.footer.cleanHint}</p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-action="reset-draft"
+                  disabled={!isDirty || controlsDisabled}
+                  onClick={handleResetDraft}
+                  className="min-h-11"
+                >
+                  {copy.footer.resetDraft}
+                </Button>
+                <Button
+                  ref={saveTriggerRef}
+                  type="button"
+                  data-action="save-routes"
+                  disabled={controlsDisabled || (serverDescribesSupport && !isDirty)}
+                  aria-busy={saving ? 'true' : undefined}
+                  onClick={handleSaveIntent}
+                  className="min-h-11"
+                >
+                  {saving ? copy.footer.savingRoutes : copy.footer.saveRoutes}
+                </Button>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
 
       {/* 原生 <dialog> 高危超限硬拦截确认对话框（使用 showModal() + aria-labelledby，零冗余 role="dialog" 或 aria-modal） */}
       <dialog
@@ -874,8 +972,8 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
               <ul className="mt-2 space-y-1.5 text-sm font-medium text-ink">
                 {newlyHardBlockedTasks.map((taskKey) => {
                   const draft = drafts.find((d) => d.taskKey === taskKey)
-                  const parsed = draft ? parseCnyInputToFen(draft.monthlyCapInput) : null
-                  const formattedCap = parsed?.ok ? formatCnyAmount(parsed.fen) : ''
+                  const parsed = draft ? parseCnyInputToFen(draft.monthlyCapInput, decimals) : null
+                  const formattedCap = parsed?.ok ? money(parsed.fen) : ''
                   return (
                     <li key={taskKey} className="flex flex-wrap items-baseline justify-between gap-2">
                       <span>{copy.matrix.tasks[taskKey].name}</span>
