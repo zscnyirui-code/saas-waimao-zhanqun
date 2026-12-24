@@ -178,6 +178,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
+    sentReceipt: '邮件服务已接收，回复已发给买家。',
+    failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
     followupTitle: '询盘跟进状态流转与转报价交接',
     currentStatusLabel: '当前跟进状态：',
@@ -209,6 +211,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
+    sentReceipt: 'The mail service accepted your reply to the buyer.',
+    failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
     errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
     followupTitle: 'Follow-up Status Transitions & Quote Handoff',
     currentStatusLabel: 'Current status:',
@@ -313,6 +317,7 @@ export function SalesInquiriesDesktop({
   const [draftTranslation, setDraftTranslation] = useState('')
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
+  const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
@@ -422,7 +427,7 @@ export function SalesInquiriesDesktop({
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ deliveryEnvironment: string }>
+        outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
       }
       setFullMessage(data.inquiry.message)
       if (data.draft) {
@@ -440,6 +445,7 @@ export function SalesInquiriesDesktop({
       }
       if (data.outboundMessages[0]) {
         setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
+        setDeliveryStatus(data.outboundMessages[0].status ?? null)
       }
     } finally {
       setStudioBusy(false)
@@ -510,8 +516,9 @@ export function SalesInquiriesDesktop({
         setStudioError(lt.errorGeneric)
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string } }
+      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
+      setDeliveryStatus(sent.outboundMessage.status ?? null)
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -1071,7 +1078,7 @@ export function SalesInquiriesDesktop({
                       data-inquiry-delivery-receipt={deliveryEnv}
                       className="rounded-[var(--radius-control)] border border-ok bg-ok-soft px-3 py-2 text-xs font-medium text-ok"
                     >
-                      {lt.sandboxReceipt}
+                      {deliveryEnv !== 'LIVE' ? lt.sandboxReceipt : deliveryStatus === 'FAILED' ? lt.failedReceipt : lt.sentReceipt}
                     </p>
                   ) : null}
 

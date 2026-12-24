@@ -1,7 +1,8 @@
 import { ROUTING_TASK_KEYS, type RoutingTaskKey } from '@/app/settings/model/routing/task-routing-matrix-model'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { RouteRefusedError, saveModelChoice } from '@/server/model-routing-pg'
+import { RouteRefusedError } from '@/server/model-routing-pg'
+import { saveCallableChoice } from '@/server/platform-model-routing'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export async function PUT(request: Request, context: { params: Promise<{ task: s
     if (typeof body.primaryEndpointKey !== 'string' || !body.primaryEndpointKey || (fallback !== null && typeof fallback !== 'string')) {
       return jsonFailure('invalid_input')
     }
-    return jsonOk(await saveModelChoice(await getDb(), input.session, task as RoutingTaskKey, body.primaryEndpointKey, fallback || null))
+    return jsonOk(await saveCallableChoice(await getDb(), input.session, task as RoutingTaskKey, body.primaryEndpointKey, fallback || null))
   } catch (error) {
     if (error instanceof RouteRefusedError) return jsonFailure('precondition_failed', 409, { reason: error.reason })
     return mapRouteError(error)
