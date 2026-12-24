@@ -5,6 +5,7 @@ import { isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { listOwnDueDealFollowUpsInDb } from '@platform/db-repositories/own-deal-followup-due'
 import { listSiteReleasesForRollbackFromDb } from '@platform/db-repositories/site-domain-rollback'
+import { readConversionSummary } from '@/app/api/analytics/conversion-summary/conversion-coverage'
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
@@ -56,10 +57,12 @@ export async function GET(_request: Request): Promise<Response> {
     const windowStartMs = now.getTime() - SEVEN_DAYS_MS
     const errors: Record<string, SafeMetricError> = {}
 
-    const [inquiriesResult, factsResult, releasesResult, dueDealsResult] = await Promise.all([
+    const [inquiriesResult, factsResult, releasesResult, conversionResult, dueDealsResult] = await Promise.all([
       safeRead(() => listMerchantInboxInquiries(db, session), 'ERR-INQ', errors, ['unrepliedInquiries', 'inquiriesTotal']),
       safeRead(() => listMerchantFactsSnapshot(db, session), 'ERR-FCT', errors, ['factsToConfirm']),
       safeRead(() => listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }), 'ERR-QAF', errors, ['qaFailures']),
+      // Analytics unavailability is reported as unknown, never a fabricated ratio.
+      readConversionSummary(db, session, 7, 'complete').catch(() => null),
       safeRead(() => listOwnDueDealFollowUpsInDb(db, session.tenantId, session.userId, utcToday), 'ERR-EXP', errors, ['expiring']),
     ])
 
@@ -89,10 +92,19 @@ export async function GET(_request: Request): Promise<Response> {
       },
       stats: {
         inquiriesTotal,
-        conversionRate: null,
+        conversionRate: conversionResult?.rate ?? null,
         quotesSent: null,
         uniqueVisitors: null,
       },
+      ...(conversionResult
+        ? {
+            conversionCoverage: {
+              windowDays: conversionResult.windowDays,
+              pairedDaysCount: conversionResult.pairedDaysCount,
+              seriesStatus: conversionResult.seriesStatus,
+            },
+          }
+        : {}),
       ...(hasErrors ? { errors } : {}),
       updatedAt: now.toISOString(),
     })
