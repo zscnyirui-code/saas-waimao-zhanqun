@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "261d2b7421938e187787762eecce53c3705d4ff138cb6a91e20ab770194680ac",
+  "head": "16a40446ba42f85011249aa4d77bf5eee37265feadf9e73ffcd444abd067b10d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12525,
+  "seq": 12527,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52976,6 +52976,28 @@
       "status_reason": "主线已合入交付（commit 54721db11）",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "CI-WORKFLOW-APPROVAL-DROP": {
+      "accept": "CODEOWNERS names no owner for .github/workflows/; agents-policy and agents-ci still required; locked tests unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:44:29.559Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "CI-WORKFLOW-APPROVAL-DROP",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:44:29.953Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Workflow changes no longer need the owner's personal approval",
+      "updated_at": "2026-12-24T16:44:29.953Z"
     },
     "COMPILE-MERCHANT-FACTS-FULL-INPUT": {
       "accept": "【赛道 Track-1 · 独占路径边界：apps/admin/src/lib/merchant-site-compile.ts、apps/admin/tests/compile-merchant-facts-full-input.test.ts】消除 buildMerchantBuyerPagesInput 中 categories/certs/downloads/faqs 的空数组退化，仅将人类已确认（confirmed）的证书与事实喂入静态编译器，未确认事实严禁外发，含 PGlite J2-03 锁测。",
