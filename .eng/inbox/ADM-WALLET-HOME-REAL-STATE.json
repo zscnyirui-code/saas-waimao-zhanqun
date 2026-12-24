@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-HOME-REAL-STATE",
+      "title": "Wallet and top-up pages show the real state to every role",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Owner and sales see true figures and only the controls they may use on /wallet and /wallet/topup; usage export downloads; nothing claims a slip was uploaded"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-HOME-REAL-STATE",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-WALLET-HOME-REAL-STATE",
+      "title": "Wallet and top-up pages show the real state to every role",
+      "summary": "The wallet pages now show the real auto top-up setting and invoice count, export usage, and give sales members a read-only top-up page."
+    }
+  ]
+}
