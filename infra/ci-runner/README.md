@@ -4,6 +4,8 @@ These files install GitHub Actions runners on the **test** server (not productio
 
 ## Before you install
 
+**Is a set already installed?** Look under Settings → Actions → Runners. On 2026-12-24 four runners named `waimao-ci-1` to `waimao-ci-4` were online that this script did not set up. Remove those first, the way they were installed; two sets on one server would share the same cores.
+
 The repository is public, so anyone can open a pull request from a fork, and CI runs the code in the pull request. Two settings keep fork code off this server:
 
 1. **In the workflow:** pull requests from forks must use `ubuntu-latest`. For example:
