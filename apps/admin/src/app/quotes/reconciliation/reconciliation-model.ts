@@ -59,6 +59,7 @@ export interface LedgerTransactionInput {
   readonly currency: string
   readonly amountMinor: bigint | number | string
   readonly refundedMinor?: bigint | number | string
+  readonly awaitingPayment?: boolean
   readonly payerName: string
   readonly payerAccountTail?: string | null
   readonly channelSource: LedgerChannelSource
@@ -82,6 +83,8 @@ export interface NormalizedLedgerTransaction {
   readonly amountMinor: bigint
   readonly refundedMinor: bigint
   readonly refundableMinor: bigint
+  /** Set while the buyer has not paid: the amount is the amount due, and nothing can be refunded. */
+  readonly awaitingPayment?: true
   readonly payerMaskedSummary: string
   readonly channelSource: LedgerChannelSource
   readonly providerDisplay: string
@@ -372,7 +375,8 @@ export function normalizeLedgerTransaction(input: LedgerTransactionInput): Norma
   const currency = normalizeCurrencyCode(input.currency)
   const amountMinor = toMinorBigInt(input.amountMinor)
   const refundedMinor = clampBigIntUpper(toMinorBigInt(input.refundedMinor), amountMinor)
-  const refundableMinor = amountMinor > refundedMinor ? amountMinor - refundedMinor : 0n
+  const awaitingPayment = input.awaitingPayment === true
+  const refundableMinor = !awaitingPayment && amountMinor > refundedMinor ? amountMinor - refundedMinor : 0n
   const channelSource: LedgerChannelSource = (LEDGER_CHANNEL_SOURCES as readonly string[]).includes(input.channelSource) ? input.channelSource : 'OFFLINE_WIRE'
 
   const matchStatus: LedgerMatchStatus = input.matchStatus === 'MATCHED' || input.matchStatus === 'AUTO_LOCKED' ? input.matchStatus : 'UNMATCHED'
@@ -398,6 +402,7 @@ export function normalizeLedgerTransaction(input: LedgerTransactionInput): Norma
     amountMinor,
     refundedMinor,
     refundableMinor,
+    ...(awaitingPayment ? { awaitingPayment: true as const } : {}),
     payerMaskedSummary: maskPayerSummary(input.payerName, input.payerAccountTail),
     channelSource,
     providerDisplay: redactRawUuids((input.providerLabel ?? '').trim(), 'PSP'),
