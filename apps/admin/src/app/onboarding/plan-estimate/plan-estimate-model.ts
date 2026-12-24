@@ -217,7 +217,7 @@ export function buildWizardSummaryViewModel(input: {
   }
 }
 
-// 平台公布标准价目表基准（每个页面按单语种基础 Token 区间 + 事实规模增量；标准公布综合费率按每 1,000 Tokens 1.2 - 1.6 美分透明折算）
+// 每个页面按单语种基础 Token 区间 + 事实规模增量规划用量；金额只按已发布价目表计算
 const PAGE_BASE_TOKENS: Readonly<Record<PlannedSitePageKey, { readonly min: number; readonly max: number }>> = {
   home: { min: 2_400, max: 3_600 },
   products: { min: 4_200, max: 6_800 },
@@ -252,6 +252,8 @@ export function computeStandardRateEstimate(input: {
   readonly localeCount: number
   readonly confirmedFactCount: number
   readonly pendingFactCount: number
+  /** merchant price from the published price list; the amounts below are only shown when this is given */
+  readonly price?: { readonly inputUsdMicrosPerMtok: number; readonly outputUsdMicrosPerMtok: number } | null | undefined
 }): StandardRateEstimateSummary {
   const effectiveLocaleCount = Math.max(1, Math.min(20, Math.trunc(input.localeCount || 1)))
   const factVolume = Math.max(0, Math.min(500, Math.trunc((input.confirmedFactCount || 0) + (input.pendingFactCount || 0))))
@@ -272,9 +274,11 @@ export function computeStandardRateEstimate(input: {
     return { key, minTokens, maxTokens }
   })
 
-  // 标准公布价目表费率区间（保底 15 美分起，透明无隐藏加价）
-  const minUsdCents = Math.max(15, Math.ceil((totalMinTokens / 1_000) * 1.2))
-  const maxUsdCents = Math.max(minUsdCents + 10, Math.ceil((totalMaxTokens / 1_000) * 1.6))
+  // 页面 token 不分输入输出：下限全按较低单价、上限全按较高单价；单价是美元 micros / 百万 token，换成美分向上取整
+  // 没有已发布价目表时页面不显示金额；此时的数值只是规划用的参考区间
+  const rates = input.price ? [input.price.inputUsdMicrosPerMtok, input.price.outputUsdMicrosPerMtok] : [12_000_000, 16_000_000]
+  const minUsdCents = Math.ceil((totalMinTokens * Math.min(...rates)) / 10_000_000_000)
+  const maxUsdCents = Math.ceil((totalMaxTokens * Math.max(...rates)) / 10_000_000_000)
 
   return {
     pages,

@@ -1,0 +1,13 @@
+{
+  "form": "New customer",
+  "name": "Name",
+  "email": "Email",
+  "save": "Save customer",
+  "saving": "Saving…",
+  "source": "Added by hand on the Customers page",
+  "exists": "A customer with this email already exists.",
+  "invalid": "Check the name and email address, then save again.",
+  "login": "Your session expired. Sign in again.",
+  "forbidden": "You do not have permission to add customers.",
+  "failed": "The customer was not saved. Try again."
+}
