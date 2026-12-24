@@ -9,11 +9,19 @@ import {
   DIRECT_ASSET_ORIGIN_KINDS,
   validateDirectUploadFile,
 } from '@/app/assets/direct-upload/asset-direct-upload-model'
+import { ASSET_FOLDER_NAME_MAX_LENGTH, ASSET_PROVENANCE_TAGS } from '@/app/assets/upload/asset-upload-model'
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export const MAX_UPLOAD_BYTES = DEFAULT_DIRECT_UPLOAD_MAX_BYTES
+
+export const folderNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(ASSET_FOLDER_NAME_MAX_LENGTH)
+  .refine((v) => !/[\p{Cc}/\\]/u.test(v))
 
 export const uploadMetaSchema = z.strictObject({
   fileName: z
@@ -26,6 +34,9 @@ export const uploadMetaSchema = z.strictObject({
   sizeBytes: z.number().int().positive(),
   group: z.enum(DIRECT_ASSET_GROUPS),
   originKind: z.enum(DIRECT_ASSET_ORIGIN_KINDS),
+  // 分组上传页另带的两项，随素材存在 tags 里
+  folderName: folderNameSchema.optional(),
+  provenanceTag: z.enum(ASSET_PROVENANCE_TAGS).optional(),
 })
 export type UploadMeta = z.infer<typeof uploadMetaSchema>
 
@@ -115,7 +126,7 @@ export async function storeUpload(
     const origin = ORIGIN[meta.originKind]
     await tx.query(
       `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height, ai_model, tags, source_file_id)
-       VALUES (app_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, ARRAY[$10::text], $11::uuid)`,
+       VALUES (app_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text[], $11::uuid)`,
       [
         meta.mimeType === 'application/pdf' ? 'DOCUMENT' : 'IMAGE',
         origin,
@@ -127,10 +138,24 @@ export async function storeUpload(
         file.height,
         // 页面不问模型名，表要求 AI 素材写明：如实记“未说明”
         origin === 'AI_GENERATED' ? 'not stated' : null,
-        meta.group,
+        [meta.group, meta.folderName && `folder:${meta.folderName}`, meta.provenanceTag && `provenance:${meta.provenanceTag}`].filter(Boolean),
         sourceId,
       ],
     )
     return { duplicate: false }
+  })
+}
+
+/** 改素材的分组；null 表示移出分组。按内容摘要找，页面手里没有素材 id。 */
+export async function moveAsset(db: Db, session: AdminSession, sha256: string, folderName: string | null): Promise<void> {
+  await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to organise assets')
+    const res = await tx.query(
+      `UPDATE asset SET tags = ARRAY(SELECT t FROM unnest(tags) t WHERE t NOT LIKE 'folder:%')
+                              || CASE WHEN $2::text IS NULL THEN '{}'::text[] ELSE ARRAY[$2::text] END
+        WHERE tenant_id = app_tenant_id() AND sha256 = $1 RETURNING id`,
+      [sha256, folderName && `folder:${folderName}`],
+    )
+    if (!res.rows.length) throw new AppError('not_found', 'no such asset')
   })
 }

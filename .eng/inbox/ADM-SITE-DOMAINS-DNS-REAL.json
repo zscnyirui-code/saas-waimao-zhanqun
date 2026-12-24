@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-DOMAINS-DNS-REAL",
+      "title": "Show the platform address and check DNS records for custom domains",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C8",
+      "deps": [],
+      "accept": "Verify reports what a real DNS lookup found and never marks a domain active without it."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-DOMAINS-DNS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SITE-DOMAINS-DNS-REAL",
+      "title": "Show the platform address and check DNS records for custom domains",
+      "summary": "The domain page shows the platform subdomain and does a real read-only DNS check."
+    }
+  ]
+}
