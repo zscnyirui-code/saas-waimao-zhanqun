@@ -8,7 +8,6 @@ import type { OpsReferralItem, ReferralShareConfigItem } from '../../../../../pa
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import {
-  filterReferralsByMerchant,
   formatBpsAsPercent,
   formatExactMicrosCount,
   formatPayoutFxVersion,
@@ -92,7 +91,6 @@ export function ReferralsOpsView({
   const current = config.find((c) => c.effectiveFromIso <= nowIso) ?? null
   const latest = config[0] ?? null
   const trimmedMerchant = merchantQuery.trim()
-  const visibleReferrals = trimmedMerchant ? filterReferralsByMerchant(referrals, trimmedMerchant) : referrals
   const statusText =
     status === 'saved'
       ? copy.statusSaved
@@ -293,7 +291,7 @@ export function ReferralsOpsView({
           </search>
         ) : null}
 
-        {visibleReferrals.length === 0 ? (
+        {referrals.length === 0 ? (
           <p className="type-body mt-3 text-ink-muted">{trimmedMerchant ? copy.emptyFilteredReferrals : copy.emptyReferrals}</p>
         ) : (
           <TableFrame labelledBy="referral-list-heading">
@@ -322,7 +320,7 @@ export function ReferralsOpsView({
                 </tr>
               </thead>
               <tbody>
-                {visibleReferrals.map((r) => (
+                {referrals.map((r) => (
                   <tr key={r.referralId} className="border-t border-line">
                     <td className={tdClass}>{r.referrerName}</td>
                     <td className={tdClass}>{r.referredName}</td>

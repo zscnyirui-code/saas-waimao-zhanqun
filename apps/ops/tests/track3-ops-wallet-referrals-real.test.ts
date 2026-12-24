@@ -304,6 +304,11 @@ describe('Track 3 · OPS:/referrals real PostgreSQL RBAC, merchant filter, refer
     expect(htmlFiltered).not.toContain('Johor Marine Optics Co., Ltd.')
     expect(htmlFiltered).not.toContain('Melaka Solar Cables Sdn Bhd')
     expect(htmlFiltered).toContain('href="/referrals"')
+
+    // slug 不在页面显示的商户名里：服务端按 slug 筛出的推荐关系必须照样列出
+    const htmlBySlug = renderToStaticMarkup(await OpsReferralsPage({ searchParams: Promise.resolve({ merchant: 'selangor-valves' }) }))
+    expect(htmlBySlug).toContain('Selangor Valve Works Sdn Bhd')
+    expect(htmlBySlug).not.toContain('No referral relationships match')
   })
 })
 

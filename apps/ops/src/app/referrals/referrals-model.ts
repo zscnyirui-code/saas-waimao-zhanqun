@@ -156,21 +156,6 @@ export function formatPayoutFxVersion(input: {
   return `${datePrefix}1 USD = ${cleanRate} ${code}${sourceSuffix}`
 }
 
-/** 纯函数按商户名或推荐码筛选推荐关系 */
-export function filterReferralsByMerchant<
-  T extends {
-    readonly referrerName: string
-    readonly referredName: string
-    readonly code: string
-  },
->(items: readonly T[], merchantQuery: string): T[] {
-  const q = merchantQuery.trim().toLowerCase()
-  if (!q) return [...items]
-  return items.filter(
-    (item) => item.referrerName.toLowerCase().includes(q) || item.referredName.toLowerCase().includes(q) || item.code.toLowerCase().includes(q),
-  )
-}
-
 /** 万分比 → 百分比文本（去掉多余小数） */
 export function formatBpsAsPercent(bps: number): string {
   const whole = Math.trunc(bps / 100)
