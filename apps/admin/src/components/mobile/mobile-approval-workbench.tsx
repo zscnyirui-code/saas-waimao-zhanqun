@@ -507,12 +507,45 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
     }
   }
 
-  function handleSubmitFactReject() {
+  async function handleSubmitFactReject() {
     if (!factRejectTargetId || !factRejectReason) return
-    setFlaggedFactIds((prev) => ({ ...prev, [factRejectTargetId]: true }))
-    setFactRejectTargetId(null)
-    setFactRejectReason(null)
-    setFactRejectedReceipt(copy.facts.rejectedReceipt)
+    const targetId = factRejectTargetId
+    const lockKey = `fact-reject:${targetId}`
+    if (!acquireLock(lockKey)) return
+    setFactErrors((prev) => {
+      const next = { ...prev }
+      delete next[targetId]
+      return next
+    })
+    try {
+      const res = await fetch(`/api/merchant/facts/${targetId}/reject`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: factRejectReason }),
+      })
+      if (res.status === 401) {
+        markSessionExpired()
+        return
+      }
+      setFactRejectTargetId(null)
+      setFactRejectReason(null)
+      if (res.ok) {
+        setFactsState((prev) => (prev.status === 'ready' ? { status: 'ready', data: prev.data.filter((item) => item.id !== targetId) } : prev))
+        setFactRejectedReceipt(copy.facts.rejectedSavedReceipt)
+      } else if (res.status === 404) {
+        // Nothing was stored: keep the card, marked for this visit only.
+        setFlaggedFactIds((prev) => ({ ...prev, [targetId]: true }))
+        setFactRejectedReceipt(copy.facts.rejectedReceipt)
+      } else {
+        setFactErrors((prev) => ({ ...prev, [targetId]: copy.facts.actionError }))
+      }
+    } catch {
+      setFactErrors((prev) => ({ ...prev, [targetId]: copy.facts.actionError }))
+    } finally {
+      releaseLock(lockKey)
+    }
   }
 
   async function handleSitePreflight(releaseId: string) {
