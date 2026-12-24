@@ -3,7 +3,7 @@
 import { AppError, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { coreRegistry, isValidRoute, type PageData, type PageType } from '@platform/sitespec'
+import { coreRegistry, isValidRoute, normalizeStoredDocument, type PageData, type PageType } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { type AnyBlock, deepEqual, walkAll } from '@/editor/tree'
 import type { PageSession } from './pages.ts'
@@ -451,7 +451,7 @@ export async function duplicateSitePage(
       const row = src.rows[0]
       if (!row) throw new AppError('not_found', 'source page not found')
 
-      const doc = structuredClone(row.draft_data)
+      const doc = structuredClone(normalizeStoredDocument(row.draft_data))
       if (input.title) {
         for (const page of Object.values(doc.locales ?? {})) {
           if (page?.root?.props) (page.root.props as Record<string, unknown>).title = input.title

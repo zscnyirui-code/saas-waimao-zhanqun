@@ -380,7 +380,8 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     )
     expect(html).not.toContain('—')
     expect(html).toContain('沙盒（SANDBOX）测试支付，未收取真实资金')
-    expect(html).toContain('data-section="metered-task-runner"')
+    expect(html).toContain('data-section="wallet-task-prices"')
+    expect(html).not.toContain('data-action="execute-metered-task"')
 
     // 3) Budget governance & single-batch overrun grant (#138): set tight cap (1 cent = 10,000 micros, already below spentMicros)
     const saveBudgetRes = await putWalletBudget(

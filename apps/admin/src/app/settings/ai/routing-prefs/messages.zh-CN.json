@@ -1,6 +1,6 @@
 {
   "pageTitle": "模型路由偏好与单任务月预算",
-  "pageSubtitle": "按核心业务任务配置模型路由档位、单任务月预算上限及超预算处置策略，实时查看生效路由与拦截或降级状态。",
+  "pageSubtitle": "为各项 AI 任务选择模型、记录月预算。暂时无法保存的项目会标明。",
   "nav": {
     "openModelOverview": "模型路由总览",
     "openAiConsent": "数据处理授权",
@@ -13,49 +13,64 @@
     "readonlyRoleTitle": "当前账号角色仅支持查看路由与预算配置",
     "readonlyRoleDesc": "修改模型路由偏好或单任务月预算上限需要工作区所有者或管理员权限。当前页面已切换为只读视图。",
     "unconnectedTitle": "模型路由与预算配置服务暂未接入或维护中",
-    "unconnectedDesc": "当前环境尚未连通实时模型路由存储接口，下方显示本地基准配置预览；您可以稍后重试同步。",
+    "unconnectedDesc": "读取成功前不显示任何设置，请稍后重试。",
     "loadErrorTitle": "读取模型路由与月预算数据失败",
     "loadErrorDesc": "网络请求异常或服务暂时繁忙，请点击重试重新拉取最新配置。",
     "retryLoad": "重新加载",
-    "saveSuccessTitle": "路由偏好与单任务月预算已保存并完成回读核验",
-    "saveErrorTitle": "保存未完成，已为您完整保留当前未提交的修改草稿",
+    "saveSuccessTitle": "已保存",
+    "saveErrorTitle": "没有保存任何内容；你的改动仍留在本页",
     "saveErrorUnconnected": "目标路由保存接口暂不可用，未修改服务端生效记录。请保留草稿稍后重试。",
     "saveErrorGeneric": "提交路由与预算配置时发生异常，您可以直接点击右侧按钮重试保存。",
-    "retrySave": "重试保存"
+    "retrySave": "重试保存",
+    "loading": "正在读取你的设置…",
+    "enforcementTitle": "目前只有钱包里的总预算会生效",
+    "enforcementDesc": "单项上限和超限处理会保存，但暂时不会拦截调用，系统也不会自动降级模型。",
+    "walletNotOpened": "设置单项预算前需要先开通钱包；模型偏好不开通钱包也能保存。",
+    "openWallet": "前往钱包",
+    "refused": {
+      "task_not_routable": "其中有任务暂时不能选择模型。",
+      "task_has_no_budget": "其中有任务暂时没有单项预算。",
+      "wallet_not_opened": "请先开通钱包再设置预算。",
+      "preset_unavailable": "平台还没有这个任务对应偏好的预设。",
+      "endpoint_unavailable": "该模型当前不可用，请换一个。",
+      "consent_required": "该模型在中国境内处理数据，请先签署数据处理同意书（见上方“数据处理同意”入口）。",
+      "eligibility_required": "你的工作区尚未通过该供应商的使用资格核验。"
+    },
+    "choiceNotYetUsed": "模型选择会保存到本企业空间。AI 功能目前还不读取它，因此现在实际调用的模型不会改变。"
   },
   "summary": {
     "billingCycleLabel": "当前计费周期",
     "totalMonthlyCapLabel": "单任务月预算合计",
-    "totalUsedLabel": "本月累计消耗",
+    "totalUsedLabel": "本月消耗（仅本页有单项预算的任务）",
     "attentionTasksLabel": "需关注任务数",
     "workspaceRefLabel": "工作区标识",
     "receiptRefLabel": "最近确认凭据"
   },
   "matrix": {
-    "sectionTitle": "核心任务路由偏好与月预算矩阵",
-    "sectionSubtitle": "支持按任务独立设置质量/均衡/省钱/指定模型四档偏好与无损分值月预算；建站核心任务受连续性保护仅支持超限自动降级。",
-    "tableCaption": "七类核心智能任务的生效路由、运行状态、路由偏好档位、单任务月预算上限与超出上限处置动作配置表",
+    "sectionTitle": "各任务的模型偏好与月预算",
+    "sectionSubtitle": "选择偏好或指定模型，并按钱包币种记录月度上限。",
+    "tableCaption": "七项任务已保存的模型选择、月预算上限与超限处理",
     "columns": {
       "task": "业务任务与策略边界",
-      "effectiveRoute": "实际生效路由与运行状态",
+      "effectiveRoute": "已保存的选择与预算状态",
       "preference": "路由偏好档位",
-      "monthlyCap": "单任务月预算上限（元）",
+      "monthlyCap": "月预算上限",
       "overCapAction": "超出上限动作"
     },
     "platformDefaultUnactivated": "平台默认（未开通）",
     "fallbackPrefix": "备用回退：",
     "siteNoHardBlockBadge": "连续性保护：禁止硬拦截",
-    "siteNoHardBlockHint": "建站核心任务策略不允许硬拦截，超出月预算后仅支持自动降级至经济档模型。",
+    "siteNoHardBlockHint": "建站任务不会设为超限拦截。",
     "usedOfCapPrefix": "本月已用",
     "usagePercentSuffix": "已用",
     "preferenceLabelPrefix": "路由偏好：",
     "pinnedModelLabelPrefix": "指定模型：",
-    "monthlyCapLabelPrefix": "月预算上限（元）：",
+    "monthlyCapLabelPrefix": "月预算上限：",
     "overCapActionLabelPrefix": "超限处置动作：",
     "validation": {
-      "empty": "请输入有效的月预算金额（元），最多保留两位小数。",
+      "empty": "请输入月预算上限，0 表示不设上限。",
       "negative": "月预算上限不能为负数，请输入大于或等于 0 的金额。",
-      "invalidFormat": "金额格式不正确，请输入数字且最多保留两位小数（如 500.00）。",
+      "invalidFormat": "只能输入数字，最多两位小数（VND 不带小数）。",
       "overMax": "输入的月预算金额超出系统单任务上限，请调低后重试。"
     },
     "preferences": {
@@ -65,28 +80,30 @@
       "pinned_model": "指定模型"
     },
     "preferenceHints": {
-      "quality": "优先调度高推理与多语精修旗舰档模型",
-      "balanced": "兼顾响应时延、生成质量与调用单价",
-      "cost_saver": "优先调度高吞吐经济档模型降低日常成本",
-      "pinned_model": "固定使用所选兼容模型，故障时自动回退备用端点"
+      "quality": "保存为平台的高质量预设",
+      "balanced": "保存为平台的标准预设",
+      "cost_saver": "成本较低的模型",
+      "pinned_model": "保存你指定的模型"
     },
     "routeStates": {
       "normal": "正常",
       "nearing_cap": "预算将尽",
-      "blocked": "超预算拦截",
+      "blocked": "已超上限",
       "fallback_unavailable": "模型不可用回退"
     },
     "appliedActions": {
-      "blocked": "当前动作：已暂停高成本调用并拦截新请求，待上调月预算或下个账期自动恢复。",
-      "autoDowngraded": "当前动作：本月用量已达预算上限，已自动降级至经济档模型继续服务。",
-      "nearingCap": "当前动作：本月预算使用率已达预警线，按所选路由运行并持续监控消耗。",
-      "fallbackUnavailable": "当前动作：目标主模型暂不可用，已自动回退至同区域备用模型保障可用性。",
+      "blocked": "已超过上限。单项暂时不会暂停或拦截调用，只有总预算能停止消费。",
+      "autoDowngraded": "已超过上限。目前不会自动降级到经济模型，只有总预算能停止消费。",
+      "nearingCap": "接近或超过你记录的上限。该上限暂时不会强制执行。",
+      "fallbackUnavailable": "主模型不可用。只有在模型路由页设置了备用模型时才会使用备用模型。",
       "normalPlatformDefault": "当前动作：按平台默认托管通道执行；已保存的偏好与预算将在密钥开通后自动生效。",
-      "normalActive": "当前动作：预算余量充足，按当前路由偏好正常运行。"
+      "normalActive": "在你记录的上限以内。",
+      "noCap": "未设上限。",
+      "noBudget": "该任务暂时没有单项预算。"
     },
     "overCapActions": {
-      "downgrade": "超出后自动降级",
-      "block": "超出后拦截"
+      "downgrade": "超限后继续运行",
+      "block": "超限拦截（暂未生效）"
     },
     "tasks": {
       "inquiry_reply": {
@@ -117,21 +134,28 @@
         "name": "经营周报",
         "desc": "流量转化、询盘质量与内容投放表现的周期汇总简报。"
       }
+    },
+    "notAvailable": "暂未开放",
+    "walletNeeded": "请先开通钱包",
+    "routeNames": {
+      "balanced": "平台标准预设",
+      "quality": "平台高质量预设",
+      "cost_saver": "成本优先"
     }
   },
   "footer": {
     "dirtyHint": "您有尚未保存的路由或月预算修改，点击保存后立即同步。",
-    "cleanHint": "当前表单与最近一次加载或保存的配置保持一致。",
+    "cleanHint": "没有未保存的改动。",
     "resetDraft": "还原未保存修改",
     "saveRoutes": "保存偏好与月预算",
     "savingRoutes": "正在保存…"
   },
   "hardBlockDialog": {
-    "title": "确认启用超预算硬拦截策略",
-    "description": "以下任务已被切换为“超出后拦截”。当单月消耗达到设定上限后，系统将立即暂停对应任务的新增调用请求：",
-    "affectedTasksHeading": "即将启用超预算硬拦截的任务",
-    "consequencePause": "达到单任务月预算上限后，新发起的调用将被直接拦截，直至上调上限或进入下个自然月账期。",
-    "consequenceAlternative": "若希望超限后不中断业务，可取消并将动作保留为“超出后自动降级”。",
+    "title": "记录“超限拦截”？",
+    "description": "以下任务将设为超限拦截。该选择会保存，但单项拦截暂时不会生效：",
+    "affectedTasksHeading": "设为拦截的任务",
+    "consequencePause": "目前这些任务超过上限后仍会继续调用，只有钱包里的总预算能停止消费。",
+    "consequenceAlternative": "如需现在就控制支出，请在钱包中设置总预算。",
     "closeLabel": "关闭确认窗口",
     "cancel": "返回修改",
     "confirm": "确认并保存",
