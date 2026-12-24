@@ -1,7 +1,7 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { getDb } from './db'
-import { factLabel, factText, loadUsableFacts, type UsableFact } from './marketing-evidence'
+import { factLabel, factText } from './marketing-evidence'
 import type { AdminSession } from './session'
 
 export const AGGREGATOR_SUPPORTED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
@@ -24,9 +24,11 @@ export const AGGREGATOR_BOUNDARY_NOTE =
 export const RESTRICTED_DM_POLICY_NOTE = 'Platform DM automation restricted — held as draft for human confirmation'
 export const EXPIRED_DM_WINDOW_NOTE = 'Outside 24h customer-initiated DM window — held as draft for human confirmation'
 export const ALLOWED_DM_WINDOW_NOTE = 'Within 24h customer-initiated DM window: FAQ auto-reply queued'
+export const KILL_SWITCH_PAUSED_NOTE = 'Automation paused via kill-switch — held as draft for human confirmation'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const CONTAINS_CHINESE_RE = /[\u4e00-\u9fff]/
 
 const RESTRICTED_DM_PLATFORMS = new Set<string>(['LINKEDIN', 'TIKTOK', 'YOUTUBE'])
 const WINDOW_24H_DM_PLATFORMS = new Set<string>(['FACEBOOK', 'INSTAGRAM', 'X'])
@@ -39,10 +41,12 @@ const COMPLEX_RFQ_EN_RE =
   /\b(prices?|pricing|quotes?|quotations?|fob|cif|custom\s+(?:oem|odm|tooling|mold)|bespoke|formal\s+quotation|unit\s+price|target\s+price|tender)\b/gi
 const COMPLEX_RFQ_ZH_RE = /(报价|询价|价格|单价|定制开模|正式报价|招投标)/g
 
-const NEUTRAL_CLARIFICATION_HIGH_INTENT =
+const NEUTRAL_CLARIFICATION_HIGH_INTENT_EN =
   'Thank you for reaching out! Could you share your target quantity, required specifications and destination port so our team can prepare an accurate quotation?'
-const NEUTRAL_CLARIFICATION_GENERAL =
+const NEUTRAL_CLARIFICATION_GENERAL_EN =
   'Thank you for your message! Could you share the specific model or project requirements you have in mind so our team can assist you accurately?'
+const NEUTRAL_CLARIFICATION_HIGH_INTENT_ZH = '您好！感谢您的询价关注。请问您的目标采购数量、具体规格要求及目的港是什么？以便我们团队为您准备准确报价。'
+const NEUTRAL_CLARIFICATION_GENERAL_ZH = '您好！感谢您的留言。请问您关注的具体产品型号或项目需求是什么？以便我们团队为您提供准确解答。'
 
 export interface F5InboxFilter {
   readonly platform: 'ALL' | AggregatorPlatform
@@ -107,6 +111,9 @@ export interface F5InteractionsWorkspace {
   readonly outboundDeliveryEnabled: false
   readonly aggregatorSupportedPlatforms: readonly AggregatorPlatform[]
   readonly aggregatorBoundaryNote: string
+  readonly canOperateInbox: boolean
+  readonly canManageAutoreplyGrant: boolean
+  readonly automationPausedBy: 'PLATFORM' | 'TENANT' | null
   readonly filter: F5InboxFilter
   readonly summary: F5InboxSummary
   readonly autoreplyGrant: F5AutoreplyGrantState
@@ -114,7 +121,27 @@ export interface F5InteractionsWorkspace {
   readonly rules: readonly F5SocialInteractionRuleItem[]
 }
 
-export type F5MutationResult = { readonly ok: true } | { readonly ok: false; readonly status: number; readonly body: Record<string, unknown> }
+export type F5MutationResult =
+  | { readonly ok: true; readonly data: Record<string, unknown> }
+  | { readonly ok: false; readonly status: number; readonly body: Record<string, unknown> }
+
+interface ScopedConfirmedFact {
+  readonly id: string
+  readonly subjectType: string
+  readonly subjectId: string | null
+  readonly attributeKey: string
+  readonly value: unknown
+  readonly unit: string | null
+}
+
+interface ActiveTenantProduct {
+  readonly id: string
+  readonly sku: string | null
+  readonly modelNo: string | null
+  readonly nameZh: string
+  readonly slug: string
+  readonly titlesByLocale: Readonly<Record<string, string>>
+}
 
 function firstParam(val: string | string[] | null | undefined): string {
   if (Array.isArray(val)) return String(val[0] ?? '').trim()
@@ -235,6 +262,31 @@ const TOPIC_MATCHERS: readonly {
     askZh: /(样品|拿样|寄样)/,
     attrKey: /(^|_)(sample)(_|$)/i,
   },
+  {
+    askEn: /\b(power|watts?|wattage)\b/i,
+    askZh: /(功率|瓦数)/,
+    attrKey: /(^|_)(power|watt|wattage)(_|$)/i,
+  },
+  {
+    askEn: /\b(ip\d{2}|ip\s*rating|waterproof|ingress)\b/i,
+    askZh: /(防水|防护等级)/,
+    attrKey: /(^|_)(ip|ip_rating|ingress|waterproof|protection)(_|$)/i,
+  },
+  {
+    askEn: /\b(lumens?|luminous|efficacy)\b/i,
+    askZh: /(光通量|流明|光效)/,
+    attrKey: /(^|_)(lumen|luminous|efficacy)(_|$)/i,
+  },
+  {
+    askEn: /\b(voltage|volts?)\b/i,
+    askZh: /(电压)/,
+    attrKey: /(^|_)(voltage|volt)(_|$)/i,
+  },
+  {
+    askEn: /\b(cct|cri|kelvin|color\s+temp)/i,
+    askZh: /(色温|显指)/,
+    attrKey: /(^|_)(cct|cri|color_temp|kelvin)(_|$)/i,
+  },
 ]
 
 const GENERIC_FACT_KEY_STOPWORDS = new Set([
@@ -255,14 +307,160 @@ const GENERIC_FACT_KEY_STOPWORDS = new Set([
   'type',
 ])
 
-function matchConfirmedFactsForMessage(bodyText: string, usableFacts: readonly UsableFact[]): UsableFact[] {
-  const matched: UsableFact[] = []
+function escapeRegExp(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function factLabelZh(attributeKey: string): string {
+  if (/(^|_)(moq|min_order|minimum_order)(_|$)/i.test(attributeKey)) return '起订量'
+  if (/(^|_)(warranty|guarantee)(_|$)/i.test(attributeKey)) return '质保期'
+  if (/(^|_)(lead_time|delivery_time|delivery_days|production_days)(_|$)/i.test(attributeKey)) return '交期'
+  if (/(^|_)(employee_count)(_|$)/i.test(attributeKey)) return '团队规模'
+  if (/(^|_)(production_lines)(_|$)/i.test(attributeKey)) return '产线数量'
+  if (/(^|_)(ip|ip_rating|ingress)(_|$)/i.test(attributeKey)) return '防护等级'
+  if (/(^|_)(power|watt|wattage)(_|$)/i.test(attributeKey)) return '功率'
+  if (/(^|_)(lumen|luminous)(_|$)/i.test(attributeKey)) return '光通量'
+  if (/(^|_)(voltage)(_|$)/i.test(attributeKey)) return '电压'
+  return factLabel(attributeKey)
+}
+
+function formatProductDisplay(prod: ActiveTenantProduct, lang: 'en' | 'zh-CN'): string {
+  const code = prod.modelNo || prod.sku
+  const firstLocaleTitle = Object.values(prod.titlesByLocale)[0]
+  const baseTitle =
+    lang === 'zh-CN'
+      ? prod.titlesByLocale['zh-CN'] || prod.nameZh || prod.titlesByLocale.en || firstLocaleTitle || code || prod.slug
+      : prod.titlesByLocale.en || firstLocaleTitle || code || prod.nameZh
+  if (code && !baseTitle.toLowerCase().includes(code.toLowerCase())) {
+    return `${baseTitle} [${code}]`
+  }
+  return baseTitle
+}
+
+function isProductMentionedInMessage(prod: ActiveTenantProduct, bodyText: string): boolean {
+  const lower = bodyText.toLowerCase()
+  for (const code of [prod.sku, prod.modelNo]) {
+    const trimmed = code?.trim()
+    if (!trimmed || trimmed.length < 2) continue
+    if (CONTAINS_CHINESE_RE.test(trimmed)) {
+      if (bodyText.includes(trimmed)) return true
+    } else {
+      const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(trimmed)}([^a-z0-9]|$)`, 'i')
+      if (re.test(bodyText)) return true
+    }
+  }
+  const names = [prod.nameZh, ...Object.values(prod.titlesByLocale)].map((n) => n?.trim()).filter((n): n is string => Boolean(n && n.length >= 3))
+  return names.some((n) => lower.includes(n.toLowerCase()))
+}
+
+async function loadActiveProductsAndConfirmedFacts(
+  tx: Tx,
+  tenantId: string,
+): Promise<{
+  readonly activeProductsById: ReadonlyMap<string, ActiveTenantProduct>
+  readonly facts: readonly ScopedConfirmedFact[]
+}> {
+  const [prodRes, factRes] = await Promise.all([
+    tx.query<{
+      id: string
+      sku: string | null
+      model_no: string | null
+      name_zh: string
+      slug: string
+      titles_by_locale: Record<string, string> | null
+    }>(
+      `SELECT p.id::text AS id,
+              p.sku,
+              p.model_no,
+              p.name_zh,
+              p.slug,
+              COALESCE(
+                (SELECT jsonb_object_agg(pc.locale, pc.title)
+                   FROM product_copy pc
+                  WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id),
+                '{}'::jsonb
+              ) AS titles_by_locale
+         FROM product p
+        WHERE p.tenant_id = $1::uuid
+          AND p.status = 'ACTIVE'
+        ORDER BY p.sort_order ASC, p.created_at DESC
+        LIMIT 100`,
+      [tenantId],
+    ),
+    tx.query<{
+      id: string
+      subject_type: string
+      subject_id: string | null
+      attribute_key: string
+      value: unknown
+      unit: string | null
+    }>(
+      `SELECT id::text AS id, subject_type, subject_id::text AS subject_id, attribute_key, value, unit
+         FROM fact
+        WHERE tenant_id = $1::uuid
+          AND status = 'CONFIRMED'
+          AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+        ORDER BY confirmed_at DESC, id
+        LIMIT 200`,
+      [tenantId],
+    ),
+  ])
+
+  const activeProductsById = new Map<string, ActiveTenantProduct>()
+  for (const r of prodRes.rows) {
+    activeProductsById.set(r.id, {
+      id: r.id,
+      sku: r.sku,
+      modelNo: r.model_no,
+      nameZh: r.name_zh,
+      slug: r.slug,
+      titlesByLocale: r.titles_by_locale ?? {},
+    })
+  }
+
+  return {
+    activeProductsById,
+    facts: factRes.rows.map((f) => ({
+      id: f.id,
+      subjectType: f.subject_type,
+      subjectId: f.subject_id,
+      attributeKey: f.attribute_key,
+      value: f.value,
+      unit: f.unit,
+    })),
+  }
+}
+
+function matchScopedFactsForMessage(
+  bodyText: string,
+  activeProductsById: ReadonlyMap<string, ActiveTenantProduct>,
+  allConfirmedFacts: readonly ScopedConfirmedFact[],
+): ScopedConfirmedFact[] {
+  const mentionedProductIds = new Set<string>()
+  for (const prod of activeProductsById.values()) {
+    if (isProductMentionedInMessage(prod, bodyText)) {
+      mentionedProductIds.add(prod.id)
+    }
+  }
+
+  // Strictly keep COMPANY facts + ACTIVE PRODUCT facts (filtered to mentioned ACTIVE products when specified)
+  const eligibleFacts = allConfirmedFacts.filter((f) => {
+    if (f.subjectType === 'COMPANY') return true
+    if (f.subjectType === 'PRODUCT') {
+      if (!f.subjectId || !activeProductsById.has(f.subjectId)) return false
+      if (mentionedProductIds.size > 0 && !mentionedProductIds.has(f.subjectId)) return false
+      return true
+    }
+    return false
+  })
+
+  const matched: ScopedConfirmedFact[] = []
   const seen = new Set<string>()
   const lower = bodyText.toLowerCase()
 
   for (const topic of TOPIC_MATCHERS) {
     if (!topic.askEn.test(bodyText) && !topic.askZh.test(bodyText)) continue
-    for (const f of usableFacts) {
+    for (const f of eligibleFacts) {
       if (!seen.has(f.id) && topic.attrKey.test(f.attributeKey)) {
         seen.add(f.id)
         matched.push(f)
@@ -270,17 +468,27 @@ function matchConfirmedFactsForMessage(bodyText: string, usableFacts: readonly U
     }
   }
 
-  for (const f of usableFacts) {
+  for (const f of eligibleFacts) {
     if (seen.has(f.id)) continue
     const tokens = f.attributeKey
       .toLowerCase()
       .split('_')
       .filter((tok) => tok.length >= 4 && !GENERIC_FACT_KEY_STOPWORDS.has(tok))
     if (tokens.length === 0) continue
-    const hasWord = tokens.some((tok) => new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?\\b`, 'i').test(lower))
+    const hasWord = tokens.some((tok) => new RegExp(`\\b${escapeRegExp(tok)}s?\\b`, 'i').test(lower))
     if (hasWord) {
       seen.add(f.id)
       matched.push(f)
+    }
+  }
+
+  // If buyer explicitly mentioned an ACTIVE product by SKU/model/title and no specific topic keyword matched, cite up to 2 facts of that product
+  if (matched.length === 0 && mentionedProductIds.size > 0) {
+    for (const f of eligibleFacts) {
+      if (f.subjectType === 'PRODUCT' && f.subjectId && mentionedProductIds.has(f.subjectId)) {
+        matched.push(f)
+        if (matched.length >= 2) break
+      }
     }
   }
 
@@ -288,12 +496,33 @@ function matchConfirmedFactsForMessage(bodyText: string, usableFacts: readonly U
 }
 
 export async function draftContextAwareReply(tx: Tx, tenantId: string, senderDisplayName: string, bodyText: string, highIntent: boolean): Promise<string> {
-  const usableFacts = await loadUsableFacts(tx, tenantId, null)
-  const matched = matchConfirmedFactsForMessage(bodyText, usableFacts)
+  const isZh = CONTAINS_CHINESE_RE.test(bodyText)
+  const lang: 'en' | 'zh-CN' = isZh ? 'zh-CN' : 'en'
+  const { activeProductsById, facts } = await loadActiveProductsAndConfirmedFacts(tx, tenantId)
+  const matched = matchScopedFactsForMessage(bodyText, activeProductsById, facts)
+
   if (matched.length === 0) {
-    return highIntent ? NEUTRAL_CLARIFICATION_HIGH_INTENT : NEUTRAL_CLARIFICATION_GENERAL
+    if (isZh) {
+      return highIntent ? NEUTRAL_CLARIFICATION_HIGH_INTENT_ZH : NEUTRAL_CLARIFICATION_GENERAL_ZH
+    }
+    return highIntent ? NEUTRAL_CLARIFICATION_HIGH_INTENT_EN : NEUTRAL_CLARIFICATION_GENERAL_EN
   }
-  const citations = matched.map((f) => `${factLabel(f.attributeKey)}: ${factText(f)}`)
+
+  const citations = matched.map((f) => {
+    const val = factText(f)
+    if (f.subjectType === 'PRODUCT' && f.subjectId) {
+      const prod = activeProductsById.get(f.subjectId)
+      if (prod) {
+        const prodTitle = formatProductDisplay(prod, lang)
+        return isZh ? `${prodTitle}（${factLabelZh(f.attributeKey)}：${val}）` : `${prodTitle} (${factLabel(f.attributeKey)}: ${val})`
+      }
+    }
+    return isZh ? `${factLabelZh(f.attributeKey)}：${val}` : `${factLabel(f.attributeKey)}: ${val}`
+  })
+
+  if (isZh) {
+    return `您好 ${senderDisplayName}，感谢您的留言！根据我司当前产品与企业记录：${citations.join('；')}。欢迎告知您的目标采购数量与目的港，我们的外贸团队将为您进一步跟进。`
+  }
   return `Thank you for reaching out, ${senderDisplayName}! Based on our current product and company records: ${citations.join('; ')}. Could you share your target quantity and destination port so our team can assist further?`
 }
 
@@ -304,6 +533,44 @@ function hasUncoveredComplexRfqSignals(bodyText: string, ruleKeywordPattern: str
   const allSignals = [...enMatches, ...zhMatches]
   if (allSignals.length === 0) return false
   return allSignals.some((sig) => !lowerPattern.includes(sig))
+}
+
+async function checkAutomationPausedBy(tx: Tx, tenantId: string): Promise<'PLATFORM' | 'TENANT' | null> {
+  const res = await tx.query<{ paused_by: 'PLATFORM' | 'TENANT' | null }>(
+    `SELECT CASE
+       WHEN EXISTS (
+              SELECT 1
+                FROM platform_automation_switch ps
+               WHERE ps.resumed_at IS NULL
+                 AND (
+                   ps.scope_type = 'ALL'
+                   OR (ps.scope_type = 'FEATURE' AND ps.scope_key IN ('social.reply_comment', 'social.post'))
+                   OR (ps.scope_type = 'INDUSTRY' AND ps.scope_key = (SELECT t.industry_pack FROM tenant t WHERE t.id = $1::uuid))
+                 )
+            )
+         OR EXISTS (
+              SELECT 1
+                FROM automation_switch ts
+               WHERE ts.tenant_id = $1::uuid
+                 AND ts.resumed_at IS NULL
+                 AND ts.paused_by_type = 'PLATFORM'
+                 AND ts.scope IN ('ALL', 'social.reply_comment', 'social.post')
+            )
+         THEN 'PLATFORM'
+       WHEN EXISTS (
+              SELECT 1
+                FROM automation_switch ts
+               WHERE ts.tenant_id = $1::uuid
+                 AND ts.resumed_at IS NULL
+                 AND ts.paused_by_type = 'TENANT'
+                 AND ts.scope IN ('ALL', 'social.reply_comment', 'social.post')
+            )
+         THEN 'TENANT'
+       ELSE NULL
+     END AS paused_by`,
+    [tenantId],
+  )
+  return res.rows[0]?.paused_by ?? null
 }
 
 function toIsoOrNull(val: unknown): string | null {
@@ -337,6 +604,19 @@ function mapInteractionRow(r: Record<string, unknown>): F5SocialInteractionItem 
   }
 }
 
+async function canOperateInbox(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ allowed: boolean }>(
+    `SELECT (app_member_can($1::uuid, 'inquiry.reply', 'write') OR app_member_can($1::uuid, 'content_plan.manage', 'write')) AS allowed`,
+    [tenantId],
+  )
+  return res.rows[0]?.allowed === true
+}
+
+async function canManageAutoreplyGrant(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'autopilot.grant', 'write') AS allowed`, [tenantId])
+  return res.rows[0]?.allowed === true
+}
+
 export async function loadF5InteractionsWorkspace(
   session: AdminSession,
   filter: F5InboxFilter = { platform: 'ALL', kind: 'ALL', view: 'ACTIVE' },
@@ -355,7 +635,7 @@ export async function loadF5InteractionsWorkspace(
     const platformParam = filter.platform === 'ALL' ? null : filter.platform
     const kindParam = filter.kind === 'ALL' ? null : filter.kind
 
-    const [rows, summaryRes, rulesRes, grantRes] = await Promise.all([
+    const [rows, summaryRes, rulesRes, grantRes, operateAllowed, grantAllowed, pausedBy] = await Promise.all([
       tx.query<Record<string, unknown>>(
         `SELECT id::text AS id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
                 intent_tier, status, ai_reply_draft, matched_rule_id::text AS matched_rule_id,
@@ -395,6 +675,9 @@ export async function loadF5InteractionsWorkspace(
           LIMIT 1`,
         [session.tenantId],
       ),
+      canOperateInbox(tx, session.tenantId),
+      canManageAutoreplyGrant(tx, session.tenantId),
+      checkAutomationPausedBy(tx, session.tenantId),
     ])
 
     const sumRow = summaryRes.rows[0] ?? {}
@@ -404,6 +687,9 @@ export async function loadF5InteractionsWorkspace(
       outboundDeliveryEnabled: false,
       aggregatorSupportedPlatforms: AGGREGATOR_SUPPORTED_PLATFORMS,
       aggregatorBoundaryNote: AGGREGATOR_BOUNDARY_NOTE,
+      canOperateInbox: operateAllowed,
+      canManageAutoreplyGrant: grantAllowed,
+      automationPausedBy: pausedBy,
       filter,
       summary: {
         activeCount: Number(sumRow.active_count ?? 0),
@@ -432,25 +718,13 @@ export async function loadF5InteractionsWorkspace(
   })
 }
 
-async function canOperateInbox(tx: Tx, tenantId: string): Promise<boolean> {
-  const res = await tx.query<{ allowed: boolean }>(
-    `SELECT (app_member_can($1::uuid, 'inquiry.reply', 'write') OR app_member_can($1::uuid, 'content_plan.manage', 'write')) AS allowed`,
-    [tenantId],
-  )
-  return res.rows[0]?.allowed === true
-}
-
-async function canManageAutoreplyGrant(tx: Tx, tenantId: string): Promise<boolean> {
-  const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'autopilot.grant', 'write') AS allowed`, [tenantId])
-  return res.rows[0]?.allowed === true
-}
-
 export async function executeF5InteractionAction(session: AdminSession, fields: ReadonlyMap<string, string>): Promise<F5MutationResult> {
   const read = (key: string, fallback = ''): string => (fields.get(key) ?? fallback).trim()
   const action = read('action')
 
   const db = await getDb()
   let failure: { readonly status: number; readonly body: Record<string, unknown> } | null = null
+  let okData: Record<string, unknown> = { action }
 
   const run = async (tx: Tx): Promise<void> => {
     if (action === 'update_autoreply_grant') {
@@ -460,17 +734,31 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       }
       const rawVal = read('standingGrantActive').toLowerCase()
       const active = rawVal === 'true' || rawVal === 'on' || rawVal === '1'
-      await tx.query(
+      const upserted = await tx.query<{ id: string }>(
         `INSERT INTO social_autoreply_grant (tenant_id, standing_grant_active, granted_by, granted_at, faq_only, updated_at)
-           VALUES ($1::uuid, $2, CASE WHEN $2 THEN $3::uuid ELSE NULL END, CASE WHEN $2 THEN now() ELSE NULL END, true, now())
-           ON CONFLICT (tenant_id) DO UPDATE
-              SET standing_grant_active = EXCLUDED.standing_grant_active,
-                  granted_by = CASE WHEN EXCLUDED.standing_grant_active THEN $3::uuid ELSE social_autoreply_grant.granted_by END,
-                  granted_at = CASE WHEN EXCLUDED.standing_grant_active THEN now() ELSE social_autoreply_grant.granted_at END,
-                  faq_only = true,
-                  updated_at = now()`,
+         VALUES ($1::uuid, $2, CASE WHEN $2 THEN $3::uuid ELSE NULL END, CASE WHEN $2 THEN now() ELSE NULL END, true, now())
+         ON CONFLICT (tenant_id) DO UPDATE
+            SET standing_grant_active = EXCLUDED.standing_grant_active,
+                granted_by = CASE WHEN EXCLUDED.standing_grant_active THEN $3::uuid ELSE social_autoreply_grant.granted_by END,
+                granted_at = CASE WHEN EXCLUDED.standing_grant_active THEN now() ELSE social_autoreply_grant.granted_at END,
+                faq_only = true,
+                updated_at = now()
+         RETURNING id::text AS id`,
         [session.tenantId, active, session.userId],
       )
+      const grantId = upserted.rows[0]?.id ?? null
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES ($1::uuid, 'USER', $2::uuid, $3, 'social_autoreply_grant', $4::uuid, $5::jsonb)`,
+        [
+          session.tenantId,
+          session.userId,
+          active ? 'social.autoreply_grant.enable' : 'social.autoreply_grant.revoke',
+          grantId,
+          JSON.stringify({ standingGrantActive: active, faqOnly: true }),
+        ],
+      )
+      okData = { action, standingGrantActive: active, grantId }
       return
     }
 
@@ -502,6 +790,16 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         failure = { status: 400, body: { code: 'invalid_interaction_kind' } }
         return
       }
+      if (platform === 'YOUTUBE' && kind === 'DIRECT_MESSAGE') {
+        failure = {
+          status: 400,
+          body: {
+            code: 'youtube_dm_not_supported',
+            message: 'YouTube does not support Direct Messages; only public comments are supported on YouTube.',
+          },
+        }
+        return
+      }
       if (sender.length < 1 || sender.length > 200) {
         failure = { status: 400, body: { code: 'invalid_sender_name' } }
         return
@@ -521,21 +819,21 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         dmWindowHours = parsed
       }
 
-      // 1. F5-04 built-in malicious/phishing/scam filter
       const builtInSpamReason = detectBuiltInMaliciousSpam(bodyText)
       if (builtInSpamReason) {
-        await tx.query(
+        const insSpam = await tx.query<{ id: string }>(
           `INSERT INTO social_interaction (
-               tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
-               intent_tier, status, ai_reply_draft, matched_rule_id, spam_reason, auto_replied, dm_policy_note
-             )
-             VALUES ($1::uuid, $2, $3, $4, $5, $6, 'SPAM', 'HIDDEN', NULL, NULL, $7, false, NULL)`,
+             tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
+             intent_tier, status, ai_reply_draft, matched_rule_id, spam_reason, auto_replied, dm_policy_note
+           )
+           VALUES ($1::uuid, $2, $3, $4, $5, $6, 'SPAM', 'HIDDEN', NULL, NULL, $7, false, NULL)
+           RETURNING id::text AS id`,
           [session.tenantId, platform, kind, handle.slice(0, 120), sender, bodyText, builtInSpamReason],
         )
+        okData = { action, interactionId: insSpam.rows[0]?.id ?? null, status: 'HIDDEN', intentTier: 'SPAM' }
         return
       }
 
-      // 2. Match tenant rules ordered by HIDE_SPAM -> FLAG_HIGH_INTENT -> AUTO_REPLY_FAQ -> DRAFT_REPLY under daily_cap lock
       const rulesRes = await tx.query<{
         id: string
         rule_name: string
@@ -544,16 +842,16 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         reply_template: string | null
       }>(
         `SELECT id::text AS id, rule_name, keyword_pattern, action_kind, reply_template
-             FROM social_interaction_rule
-            WHERE tenant_id = $1::uuid AND enabled = true
-            ORDER BY CASE action_kind
-                       WHEN 'HIDE_SPAM' THEN 1
-                       WHEN 'FLAG_HIGH_INTENT' THEN 2
-                       WHEN 'AUTO_REPLY_FAQ' THEN 3
-                       ELSE 4
-                     END,
-                     created_at DESC
-            LIMIT 30`,
+           FROM social_interaction_rule
+          WHERE tenant_id = $1::uuid AND enabled = true
+          ORDER BY CASE action_kind
+                     WHEN 'HIDE_SPAM' THEN 1
+                     WHEN 'FLAG_HIGH_INTENT' THEN 2
+                     WHEN 'AUTO_REPLY_FAQ' THEN 3
+                     ELSE 4
+                   END,
+                   created_at DESC
+          LIMIT 30`,
         [session.tenantId],
       )
 
@@ -579,9 +877,9 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         )
         const used = await tx.query<{ n: number }>(
           `SELECT count(*)::int AS n
-               FROM social_interaction
-              WHERE tenant_id = $1::uuid AND matched_rule_id = $2::uuid
-                AND received_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+             FROM social_interaction
+            WHERE tenant_id = $1::uuid AND matched_rule_id = $2::uuid
+              AND received_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
           [session.tenantId, rule.id],
         )
         if ((used.rows[0]?.n ?? 0) < (cap.rows[0]?.daily_cap ?? 0)) {
@@ -597,21 +895,22 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       }
 
       if (matched?.actionKind === 'HIDE_SPAM') {
-        await tx.query(
+        const insRuleSpam = await tx.query<{ id: string }>(
           `INSERT INTO social_interaction (
-               tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
-               intent_tier, status, ai_reply_draft, matched_rule_id, spam_reason, auto_replied, dm_policy_note
-             )
-             VALUES ($1::uuid, $2, $3, $4, $5, $6, 'SPAM', 'HIDDEN', NULL, $7::uuid, $8, false, NULL)`,
+             tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
+             intent_tier, status, ai_reply_draft, matched_rule_id, spam_reason, auto_replied, dm_policy_note
+           )
+           VALUES ($1::uuid, $2, $3, $4, $5, $6, 'SPAM', 'HIDDEN', NULL, $7::uuid, $8, false, NULL)
+           RETURNING id::text AS id`,
           [session.tenantId, platform, kind, handle.slice(0, 120), sender, bodyText, matched.id, `Matched spam filter rule: ${matched.ruleName}`],
         )
+        okData = { action, interactionId: insRuleSpam.rows[0]?.id ?? null, status: 'HIDDEN', intentTier: 'SPAM' }
         return
       }
 
       const highIntent = matched?.actionKind === 'FLAG_HIGH_INTENT' || isBuyingRfqIntent(bodyText)
       const intentTier = highIntent ? 'HIGH_INTENT' : 'QUESTION'
 
-      // 3. F5-05 FAQ-only auto-reply evaluation + standing authorization + per-platform DM automation restrictions
       const isFaqCandidate =
         matched !== null &&
         matched.actionKind === 'AUTO_REPLY_FAQ' &&
@@ -627,17 +926,24 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       if (isFaqCandidate && matched?.replyTemplate) {
         replyDraft = matched.replyTemplate
 
-        const grantRes = await tx.query<{ standing_grant_active: boolean; granted_by: string | null }>(
-          `SELECT standing_grant_active, granted_by::text AS granted_by
+        const [grantRes, pausedBy] = await Promise.all([
+          tx.query<{ standing_grant_active: boolean; granted_by: string | null }>(
+            `SELECT standing_grant_active, granted_by::text AS granted_by
                FROM social_autoreply_grant
               WHERE tenant_id = $1::uuid AND faq_only = true
               LIMIT 1`,
-          [session.tenantId],
-        )
+            [session.tenantId],
+          ),
+          checkAutomationPausedBy(tx, session.tenantId),
+        ])
         const grant = grantRes.rows[0]
         const grantActive = grant?.standing_grant_active === true
 
-        if (kind === 'DIRECT_MESSAGE') {
+        if (pausedBy !== null) {
+          dmPolicyNote = KILL_SWITCH_PAUSED_NOTE
+          status = 'DRAFTED'
+          autoReplied = false
+        } else if (kind === 'DIRECT_MESSAGE') {
           if (RESTRICTED_DM_PLATFORMS.has(platform)) {
             dmPolicyNote = RESTRICTED_DM_POLICY_NOTE
             status = 'DRAFTED'
@@ -665,19 +971,20 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         replyDraft = await draftContextAwareReply(tx, session.tenantId, sender, bodyText, highIntent)
       }
 
-      await tx.query(
+      const ins = await tx.query<{ id: string }>(
         `INSERT INTO social_interaction (
-             tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
-             intent_tier, status, ai_reply_draft, matched_rule_id,
-             approved_at, approved_by, spam_reason, auto_replied, dm_policy_note
-           )
-           VALUES (
-             $1::uuid, $2, $3, $4, $5, $6,
-             $7, $8, $9, $10::uuid,
-             CASE WHEN $8 = 'APPROVED' THEN now() ELSE NULL END,
-             $11::uuid,
-             NULL, $12, $13
-           )`,
+           tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text,
+           intent_tier, status, ai_reply_draft, matched_rule_id,
+           approved_at, approved_by, spam_reason, auto_replied, dm_policy_note
+         )
+         VALUES (
+           $1::uuid, $2, $3, $4, $5, $6,
+           $7, $8, $9, $10::uuid,
+           CASE WHEN $8 = 'APPROVED' THEN now() ELSE NULL END,
+           $11::uuid,
+           NULL, $12, $13
+         )
+         RETURNING id::text AS id`,
         [
           session.tenantId,
           platform,
@@ -694,6 +1001,43 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
           dmPolicyNote,
         ],
       )
+      okData = { action, interactionId: ins.rows[0]?.id ?? null, status, intentTier, autoReplied }
+    } else if (action === 'generate_draft') {
+      const interactionId = read('interactionId')
+      if (!UUID_RE.test(interactionId)) {
+        failure = { status: 400, body: { code: 'invalid_interaction_id' } }
+        return
+      }
+
+      const existing = await tx.query<{ sender_display_name: string; body_text: string; status: string; intent_tier: string }>(
+        `SELECT sender_display_name, body_text, status, intent_tier
+           FROM social_interaction
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          FOR UPDATE`,
+        [session.tenantId, interactionId],
+      )
+      const item = existing.rows[0]
+      if (!item) {
+        failure = { status: 404, body: { code: 'interaction_not_found' } }
+        return
+      }
+      if (item.status === 'HIDDEN' || item.intent_tier === 'SPAM') {
+        failure = { status: 409, body: { code: 'interaction_hidden_spam' } }
+        return
+      }
+
+      const highIntent = item.intent_tier === 'HIGH_INTENT' || isBuyingRfqIntent(item.body_text)
+      const draft = await draftContextAwareReply(tx, session.tenantId, item.sender_display_name, item.body_text, highIntent)
+      await tx.query(
+        `UPDATE social_interaction
+            SET ai_reply_draft = $3,
+                status = CASE WHEN status = 'UNREAD' THEN 'DRAFTED' ELSE status END,
+                intent_tier = CASE WHEN intent_tier = 'GENERAL' AND $4::boolean THEN 'HIGH_INTENT' ELSE intent_tier END,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, interactionId, draft, highIntent],
+      )
+      okData = { action, interactionId, aiReplyDraft: draft }
     } else if (action === 'approve_reply') {
       const interactionId = read('interactionId')
       const submittedDraft = read('replyDraft')
@@ -704,9 +1048,9 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       const existing = await tx.query<{ status: string; intent_tier: string; ai_reply_draft: string | null }>(
         `SELECT status, intent_tier, ai_reply_draft
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            FOR UPDATE`,
+           FROM social_interaction
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          FOR UPDATE`,
         [session.tenantId, interactionId],
       )
       const item = existing.rows[0]
@@ -727,15 +1071,16 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       await tx.query(
         `UPDATE social_interaction
-              SET status = CASE WHEN status = 'CONVERTED_INQUIRY' THEN status ELSE 'APPROVED' END,
-                  ai_reply_draft = $3,
-                  approved_at = now(),
-                  approved_by = $4::uuid,
-                  auto_replied = false,
-                  updated_at = now()
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+            SET status = CASE WHEN status = 'CONVERTED_INQUIRY' THEN status ELSE 'APPROVED' END,
+                ai_reply_draft = $3,
+                approved_at = now(),
+                approved_by = $4::uuid,
+                auto_replied = false,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, interactionId, finalDraft, session.userId],
       )
+      okData = { action, interactionId, status: 'APPROVED' }
     } else if (action === 'convert_to_inquiry') {
       const interactionId = read('interactionId')
       const rawEmail = read('buyerEmail').toLowerCase()
@@ -757,9 +1102,9 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         converted_inquiry_id: string | null
       }>(
         `SELECT sender_display_name, body_text, platform, status, intent_tier, converted_inquiry_id::text AS converted_inquiry_id
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            FOR UPDATE`,
+           FROM social_interaction
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          FOR UPDATE`,
         [session.tenantId, interactionId],
       )
       const item = row.rows[0]
@@ -776,28 +1121,70 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
         return
       }
 
-      const inq = await tx.query<{ id: string }>(
-        `INSERT INTO inquiry (tenant_id, channel, external_ref, buyer_name, buyer_email, subject, message)
-           VALUES ($1::uuid, 'MANUAL', $2, $3, $4, $5, $6)
+      const contactName = item.sender_display_name.trim().slice(0, 200) || 'Social Lead'
+      let contactId: string | null = null
+
+      if (rawEmail !== '') {
+        const contactRes = await tx.query<{ id: string }>(
+          `INSERT INTO contact (tenant_id, name, email, source, created_by)
+           VALUES ($1::uuid, $2, $3, 'MANUAL', $4::uuid)
+           ON CONFLICT (tenant_id, email) DO UPDATE
+              SET name = COALESCE(contact.name, EXCLUDED.name),
+                  updated_at = now()
            RETURNING id::text AS id`,
+          [session.tenantId, contactName, rawEmail, session.userId],
+        )
+        contactId = contactRes.rows[0]?.id ?? null
+      } else {
+        const existingNoEmail = await tx.query<{ id: string }>(
+          `SELECT id::text AS id
+             FROM contact
+            WHERE tenant_id = $1::uuid
+              AND email IS NULL
+              AND lower(btrim(name)) = lower(btrim($2))
+            ORDER BY created_at DESC
+            LIMIT 1`,
+          [session.tenantId, contactName],
+        )
+        if (existingNoEmail.rows[0]?.id) {
+          contactId = existingNoEmail.rows[0].id
+        } else {
+          const insContact = await tx.query<{ id: string }>(
+            `INSERT INTO contact (tenant_id, name, source, created_by)
+             VALUES ($1::uuid, $2, 'MANUAL', $3::uuid)
+             RETURNING id::text AS id`,
+            [session.tenantId, contactName, session.userId],
+          )
+          contactId = insContact.rows[0]?.id ?? null
+        }
+      }
+
+      const inq = await tx.query<{ id: string }>(
+        `INSERT INTO inquiry (tenant_id, channel, external_ref, contact_id, assignee_id, buyer_name, buyer_email, subject, message)
+         VALUES ($1::uuid, 'MANUAL', $2, $3::uuid, $4::uuid, $5, $6, $7, $8)
+         RETURNING id::text AS id`,
         [
           session.tenantId,
           `social_interaction:${interactionId}`,
-          item.sender_display_name.slice(0, 200),
+          contactId,
+          session.userId,
+          contactName,
           rawEmail || null,
           `[${item.platform}] Social Lead Conversion`.slice(0, 500),
           item.body_text.slice(0, 20000),
         ],
       )
+      const inquiryId = inq.rows[0]?.id ?? null
 
       await tx.query(
         `UPDATE social_interaction
-              SET status = 'CONVERTED_INQUIRY',
-                  converted_inquiry_id = $3::uuid,
-                  updated_at = now()
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-        [session.tenantId, interactionId, inq.rows[0]?.id ?? null],
+            SET status = 'CONVERTED_INQUIRY',
+                converted_inquiry_id = $3::uuid,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, interactionId, inquiryId],
       )
+      okData = { action, interactionId, inquiryId, contactId }
     } else if (action === 'hide_spam') {
       const interactionId = read('interactionId')
       const spamReason = (read('spamReason') || 'Manually flagged and hidden by merchant').slice(0, 500)
@@ -808,9 +1195,9 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       const existing = await tx.query<{ converted_inquiry_id: string | null; status: string }>(
         `SELECT converted_inquiry_id::text AS converted_inquiry_id, status
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            FOR UPDATE`,
+           FROM social_interaction
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          FOR UPDATE`,
         [session.tenantId, interactionId],
       )
       const item = existing.rows[0]
@@ -825,14 +1212,15 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       await tx.query(
         `UPDATE social_interaction
-              SET intent_tier = 'SPAM',
-                  status = 'HIDDEN',
-                  spam_reason = $3,
-                  auto_replied = false,
-                  updated_at = now()
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+            SET intent_tier = 'SPAM',
+                status = 'HIDDEN',
+                spam_reason = $3,
+                auto_replied = false,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, interactionId, spamReason],
       )
+      okData = { action, interactionId, status: 'HIDDEN' }
     } else if (action === 'restore_interaction') {
       const interactionId = read('interactionId')
       if (!UUID_RE.test(interactionId)) {
@@ -842,9 +1230,9 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       const existing = await tx.query<{ sender_display_name: string; body_text: string; ai_reply_draft: string | null }>(
         `SELECT sender_display_name, body_text, ai_reply_draft
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            FOR UPDATE`,
+           FROM social_interaction
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          FOR UPDATE`,
         [session.tenantId, interactionId],
       )
       const item = existing.rows[0]
@@ -862,15 +1250,16 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
 
       await tx.query(
         `UPDATE social_interaction
-              SET status = 'DRAFTED',
-                  intent_tier = $3,
-                  spam_reason = NULL,
-                  ai_reply_draft = $4,
-                  auto_replied = false,
-                  updated_at = now()
-            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+            SET status = 'DRAFTED',
+                intent_tier = $3,
+                spam_reason = NULL,
+                ai_reply_draft = $4,
+                auto_replied = false,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, interactionId, restoredTier, draft],
       )
+      okData = { action, interactionId, status: 'DRAFTED', intentTier: restoredTier }
     } else if (action === 'create_rule') {
       const ruleName = read('ruleName')
       const keywordPattern = read('keywordPattern')
@@ -908,11 +1297,13 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
             : 'GENERAL_FAQ'
           : null
 
-      await tx.query(
+      const insRule = await tx.query<{ id: string }>(
         `INSERT INTO social_interaction_rule (tenant_id, rule_name, keyword_pattern, action_kind, reply_template, faq_category, daily_cap)
-           VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)`,
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
+         RETURNING id::text AS id`,
         [session.tenantId, ruleName, keywordPattern, actionKind, replyTemplate.length > 0 ? replyTemplate : null, faqCategory, dailyCap],
       )
+      okData = { action, ruleId: insRule.rows[0]?.id ?? null }
     } else if (action === 'toggle_rule') {
       const ruleId = read('ruleId')
       const nextEnabled = read('enabled', 'false') === 'true'
@@ -922,15 +1313,16 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       }
       const updated = await tx.query<{ id: string }>(
         `UPDATE social_interaction_rule
-              SET enabled = $3
-            WHERE tenant_id = $1::uuid AND id = $2::uuid
-            RETURNING id::text AS id`,
+            SET enabled = $3
+          WHERE tenant_id = $1::uuid AND id = $2::uuid
+          RETURNING id::text AS id`,
         [session.tenantId, ruleId, nextEnabled],
       )
       if (updated.rows.length === 0) {
         failure = { status: 404, body: { code: 'rule_not_found' } }
         return
       }
+      okData = { action, ruleId, enabled: nextEnabled }
     } else {
       failure = { status: 400, body: { code: 'unknown_interaction_action' } }
     }
@@ -949,5 +1341,5 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
     const err: { readonly status: number; readonly body: Record<string, unknown> } = failure
     return { ok: false, status: err.status, body: err.body }
   }
-  return { ok: true }
+  return { ok: true, data: okData }
 }
