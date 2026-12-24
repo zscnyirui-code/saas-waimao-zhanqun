@@ -32,10 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # 这台机器到 npm 的线路慢：下载好的包留在本 runner 的目录里给下一次用（pnpm 按锁文件的校验值核对），单个包最多等 10 分钟
-      - run: >-
-          pnpm install --frozen-lockfile --store-dir "$RUNNER_TOOL_CACHE/pnpm-store" --cache-dir "$RUNNER_TOOL_CACHE/pnpm-cache"
-          --fetch-timeout 600000 --fetch-retries 5
+      - run: bash tools/dev/ci-install.sh
       - name: 锁定的测试没被改
         run: |
           for f in .eng/test-locks/*.json; do
@@ -80,10 +77,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # 这台机器到 npm 的线路慢：下载好的包留在本 runner 的目录里给下一次用（pnpm 按锁文件的校验值核对），单个包最多等 10 分钟
-      - run: >-
-          pnpm install --frozen-lockfile --store-dir "$RUNNER_TOOL_CACHE/pnpm-store" --cache-dir "$RUNNER_TOOL_CACHE/pnpm-cache"
-          --fetch-timeout 600000 --fetch-retries 5
+      - run: bash tools/dev/ci-install.sh
       - name: 锁定测试执行核验（分片 ${{ matrix.shard }}/3）
         env:
           ACCEPT_LOCKED_CONCURRENCY: '1'
