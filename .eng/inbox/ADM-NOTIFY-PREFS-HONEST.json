@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-NOTIFY-PREFS-HONEST",
+      "title": "Fix the notification settings page error and saved message",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6",
+      "deps": [],
+      "accept": "The page loads without a hydration error and never reports the urgent switch as stored."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-NOTIFY-PREFS-HONEST",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-NOTIFY-PREFS-HONEST",
+      "title": "Fix the notification settings page error and saved message",
+      "summary": "Notification settings load cleanly and say which choice is not stored."
+    }
+  ]
+}
