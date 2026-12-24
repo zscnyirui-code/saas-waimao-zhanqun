@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1967 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1971 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 165 |
+| 就绪（ready） | 169 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 165
+## 就绪（ready）· 169
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | Stop switch, marketing grants and fact rejection work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-BANK-TRANSFER-REQUEST-REAL | Bank transfer payment requests can be created from a sent quote | feature | P0 |  | E1 |  |  |  |
+| ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | Campaigns and content hub fit a phone screen | feature | P0 |  | F8 |  |  |  |
 | ADM-COMPANY-TERMS-REAL | Company minimum order and lead time are stored; report recipients are picked by name | feature | P0 |  | B3 |  |  |  |
 | ADM-CONTENT-BRAND-PERSIST-REAL | Brand profile and brand archive saves persist | feature | P0 |  | B3 |  |  |  |
@@ -47,6 +48,7 @@
 | ADM-CUSTOMER-LIST-REAL | The customers page lists saved contacts and adds new ones | feature | P0 |  | D4 |  |  |  |
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
+| ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
 | ADM-FACT-CHOICE-TERMS-REAL | Fact choices are stored and quotes offer the workspace's trade terms | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-EDIT-REJECT-REAL | Owners can edit and reject extracted facts and see their source | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-REJECT-REAL | Rejecting an extraction on the comparison page is stored | feature | P0 |  | B3 |  |  |  |
@@ -74,6 +76,7 @@
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | Model overview shows the real consent status | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
+| ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
@@ -110,6 +113,7 @@
 | ADM-WALLET-BILLING-REAL | Wallet billing shows the real ledger and budget pages stay honest | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-HOME-REAL-STATE | Wallet and top-up pages show the real state to every role | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-PRICES-REAL | Wallet pages charge nothing by themselves and show real prices | feature | P0 |  | A5 |  |  |  |
+| ADM-WALLET-REFUND-SLIP-REAL | Refund, invoice and transfer slip pages use stored wallet data | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-SANDBOX-ROLE-CONTROLS | Wallet sandbox controls match what each role may do | feature | P0 |  | G4 |  |  |  |
 | ADM-WEEKLY-RECIPIENT-REMOVE-REAL | Weekly report recipients can be removed | feature | P0 |  | G4 |  |  |  |
 | ADM-WORKSPACE-SEARCH-REAL | Workspace search finds the merchant's own records | feature | P0 |  | A1 |  |  |  |

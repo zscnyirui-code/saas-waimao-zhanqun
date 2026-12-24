@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "b6b51ac5703e11f38e18988a4c107065c1dcfd511162c89946adf8f012fb00b8",
+  "head": "f66deef12c15af4a17b307e119ca98c50633392986a7dd013e03126f942da7fa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12665,
+  "seq": 12673,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28288,6 +28288,28 @@
       "title": "Bank transfer payment requests can be created from a sent quote",
       "updated_at": "2026-12-24T16:11:05.460Z"
     },
+    "ADM-BRAND-VISIBILITY-REAL": {
+      "accept": "Every show-on-website choice survives a reload and the published site shows only public fields",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:28:19.364Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BRAND-VISIBILITY-REAL",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:28:19.731Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Brand page visibility choices are stored and followed on publish",
+      "updated_at": "2026-12-24T21:28:19.731Z"
+    },
     "ADM-BUTTON-SM-TOUCH-TARGET": {
       "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。",
       "attempts": 0,
@@ -29491,6 +29513,28 @@
       "status_reason": "主线已合入交付（commit dc0207594）",
       "title": "客户数据导出隐私脱敏、垃圾询盘归档/永久拉黑、新建产品与商品上下架/归档/删除生命周期确认工作台（UI-OV-09a）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-DIALOGS-SENDER-BLOCK-REAL": {
+      "accept": "A blocked address or domain is stored per workspace and its later inquiries arrive as spam there only",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:28:24.643Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DIALOGS-SENDER-BLOCK-REAL",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:28:25.027Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Blocked senders and domains go straight to Spam in that workspace",
+      "updated_at": "2026-12-24T21:28:25.027Z"
     },
     "ADM-DISPUTE-BANKSLIP": {
       "accept": "在独占路径 apps/admin/src/app/finance/disputes/** 与 apps/admin/tests/adm-dispute-bankslip.test.ts 内交付 /finance/disputes 工作台（UI-MB-13b）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 dispute-bankslip-model.ts、原生 <dialog> 退款二次确认组件 refund-confirm-dialog.tsx、主工作台 dispute-bankslip-workbench.tsx 与对称中英字典；2）落实财务/所有者角色守卫与 HTTP 403 无权态，非财务/所有者角色或接口 403 时渲染明确无权提示并隐藏全部举证、水单核销与退款写入按钮；3）拒付举证面板接通 GET /api/merchant/disputes/evidence-queue，支持补传签收证明与举证摘要，已过机构截止时间（deadline_passed）强拦截禁用提交并提示截止已过，完整呈现裁决状态（支持商户 won / 维持拒付 lost / 人工录入审核中 under_review），B-007 未接通时诚实说明“裁决状态仅展示人工录入结果”；4）水单与流水匹配面板接通 GET/POST /api/finance/bank-slips，采用单一语义化响应式表格（390px 卡片化折行）与 BigInt 分位金额精确比对，区分可手工核销态与不可手工核销态（金额不符、币种不符、已核销、渠道托管单、流水未到账），禁用按钮并说明阻断原因；5）退款金额与授权检查全程采用 BigInt 整数分位（结合 @platform/core currencyExponent 支持多币种精度），严格校验 > 0n 且 <= 可退余额上限（超额实时 role=\"alert\" 拦截），提交前经原生 <dialog> 二次确认，200 成功后进入 awaiting_issuer_receipt（等待机构退款回执）诚实态，404/501 诚实告知后端未接通且绝不伪造已退款到账；6）全 DOM 36 位原始 UUID 脱敏、全交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值、中英零混排与 J2-03 测试先行一次锁定。",
@@ -34232,6 +34276,28 @@
       "status_reason": "主线已合入交付（commit d0c3f8c2d）",
       "title": "商户后台 /settings/model/routing 七类任务模型路由编辑矩阵（UI-DX-06b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-MORE-HELP-BATCH-PRODUCTS": {
+      "accept": "#63 and B4-09: Help opens /help with no console error; qualified batch rows are stored, 403 for SALES and VIEWER, isolated per tenant",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:28:29.917Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MORE-HELP-BATCH-PRODUCTS",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:28:30.463Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Batch publish stores the products; the More page opens the help center",
+      "updated_at": "2026-12-24T21:28:30.463Z"
     },
     "ADM-NOTIFICATION-DRAWER": {
       "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
@@ -39189,6 +39255,28 @@
       "status_reason": "主线已合入交付（commit dcec165f7）",
       "title": "未用余额退款、单笔消耗争议回执、开票申请与已开具样票安全预览工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-REFUND-SLIP-REAL": {
+      "accept": "The refund and invoice page loads and a transfer slip is stored once per bank reference",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:28:35.418Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-REFUND-SLIP-REAL",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:28:35.786Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Refund, invoice and transfer slip pages use stored wallet data",
+      "updated_at": "2026-12-24T21:28:35.786Z"
     },
     "ADM-WALLET-SANDBOX-ROLE-CONTROLS": {
       "accept": "With the sandbox on for a workspace, the test charge and test top-up show for owner, admin and finance only and the weekly report for the owner only; with it off nothing sandbox-related shows",
