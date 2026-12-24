@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-QUOTE-EDITOR-REAL",
+      "title": "Quote editor saves, sends and prints the stored quote",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "A draft quote edited on /quotes/editor survives reload, sales without permission cannot send, an owner sends it and gets a buyer link, both PDFs download, another workspace gets nothing"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-QUOTE-EDITOR-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-QUOTE-EDITOR-REAL",
+      "title": "Quote editor saves, sends and prints the stored quote",
+      "summary": "The quote editor now saves, sends and prints the real quote instead of failing on save."
+    }
+  ]
+}

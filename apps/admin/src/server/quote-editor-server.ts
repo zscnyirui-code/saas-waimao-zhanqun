@@ -1,0 +1,96 @@
+// /quotes/editor/[quoteId] 的读取面：在成员事务里把已存报价整理成编辑器快照。
+// 运费就是一条已定价、数量为 1 的 SHIPPING 行；库里没有税费、折扣、SKU 字段，编辑器据 storedQuote 隐藏它们。
+import { AppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import type { AdminSession } from '@/server/session'
+
+/** `100.000` -> `100` */
+export const trimQuantity = (value: string): string => (value.includes('.') ? value.replace(/\.?0+$/, '') : value)
+
+export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSession, quoteId: string) {
+  const detail = await readMerchantQuoteDetail(db, session, quoteId)
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const meta = (
+      await tx.query<{
+        role: string
+        can_send: boolean
+        revision: number
+        notes: string | null
+        updated_at: Date
+      }>(
+        `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
+                app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
+                revision, notes, updated_at
+           FROM quote
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+        [quoteId],
+      )
+    ).rows[0]
+    if (!meta) throw new AppError('not_found', 'quote not found')
+
+    const family = (
+      await tx.query<{
+        id: string
+        revision: number
+        number: string
+        status: string
+        currency: string
+        total_minor: string
+        updated_at: Date
+      }>(
+        `SELECT v.id, v.revision, v.number, v.status, v.currency, v.total_minor::text AS total_minor, v.updated_at
+           FROM quote q
+           JOIN quote v ON v.tenant_id = q.tenant_id AND v.kind = q.kind AND v.number_year = q.number_year AND v.number_seq = q.number_seq
+          WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
+          ORDER BY v.revision`,
+        [quoteId],
+      )
+    ).rows
+    const newer = family.filter((v) => v.revision > meta.revision).at(-1)
+
+    const shipping = detail.lines.filter((l) => l.kind === 'SHIPPING')
+    const first = shipping[0]
+    const freight = shipping.length === 1 && first?.unitPriceMinor != null && trimQuantity(first.quantity) === '1' ? first : null
+
+    return {
+      ...detail,
+      actorRole: meta.role,
+      canDirectSend: meta.can_send,
+      storedQuote: true,
+      // 本页的发送只生成买家链接，不发邮件
+      emailConfigured: false,
+      quote: {
+        ...detail.quote,
+        version: meta.revision,
+        updatedAtIso: meta.updated_at.toISOString(),
+        notes: meta.notes,
+        freightMinor: freight?.unitPriceMinor ?? '0',
+        freightLabel: freight?.description ?? null,
+        supersededByQuoteId: newer?.id ?? null,
+        supersededByVersion: newer?.revision ?? null,
+        lines: detail.lines
+          .filter((l) => l !== freight)
+          .map((l) => ({
+            id: l.id,
+            kind: l.kind,
+            productId: l.productId,
+            description: l.description,
+            quantity: trimQuantity(l.quantity),
+            unit: l.unit,
+            unitPriceMinor: l.unitPriceMinor,
+          })),
+      },
+      revisions: family.map((v) => ({
+        id: v.id,
+        quoteId: v.id,
+        version: v.revision,
+        number: v.number,
+        status: v.status,
+        currency: v.currency,
+        totalMinor: v.total_minor,
+        updatedAtIso: v.updated_at.toISOString(),
+      })),
+    }
+  })
+}
