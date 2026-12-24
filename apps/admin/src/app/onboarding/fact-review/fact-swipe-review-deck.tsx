@@ -8,7 +8,7 @@ import type enMessages from './messages.en.json'
 
 type Messages = typeof enMessages
 
-export type FactConfirmErrorReason = 'evidence_blocked' | 'conflict' | 'forbidden' | 'login' | 'failed'
+export type FactConfirmErrorReason = 'evidence_blocked' | 'conflict' | 'forbidden' | 'login' | 'failed' | 'invalid_value' | 'locked_value' | 'change_failed'
 
 export interface FactSwipeConfirmError {
   readonly displayRef: string
@@ -30,6 +30,8 @@ export interface FactSwipeReviewDeckProps {
   readonly onSkipCard: (card: FactSwipeCardViewModel) => void
   readonly onPreviousCard: () => void
   readonly onRetryLoad: () => void
+  readonly onRejectCard: (card: FactSwipeCardViewModel) => void
+  readonly onEditCard: (card: FactSwipeCardViewModel, valueText: string) => Promise<boolean>
 }
 
 interface GestureState {
@@ -42,7 +44,7 @@ interface GestureState {
 
 function isInteractiveChild(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
-  return Boolean(target.closest('button, a'))
+  return Boolean(target.closest('button, a, input'))
 }
 
 export function FactSwipeReviewDeck({
@@ -60,7 +62,13 @@ export function FactSwipeReviewDeck({
   onSkipCard,
   onPreviousCard,
   onRetryLoad,
+  onRejectCard,
+  onEditCard,
 }: FactSwipeReviewDeckProps) {
+  // which card has its edit field or reject question open
+  const [open, setOpen] = useState<{ ref: string; mode: 'edit' | 'reject' } | null>(null)
+  const [draftValue, setDraftValue] = useState('')
+  const editInputId = useId()
   const deckHeadingId = useId()
   const cardTitleId = useId()
   const shortcutHintId = useId()
@@ -164,6 +172,7 @@ export function FactSwipeReviewDeck({
   function handleDeckKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || confirmBusy || !activeCard) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.target instanceof HTMLInputElement) return
     if (event.key === 'ArrowRight') {
       event.preventDefault()
       onConfirmCard(activeCard)
@@ -456,6 +465,63 @@ export function FactSwipeReviewDeck({
             </p>
           </article>
 
+          {open?.ref === activeCard.displayRef && open.mode === 'edit' ? (
+            <form
+              data-fact-edit-form=""
+              className="flex flex-wrap items-end gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5"
+              onSubmit={async (event) => {
+                event.preventDefault()
+                if (await onEditCard(activeCard, draftValue)) setOpen(null)
+              }}
+            >
+              <div className="min-w-0 flex-1 basis-56 space-y-1">
+                <label htmlFor={editInputId} className="block text-xs font-medium text-ink-muted">
+                  {d.editValueLabel}
+                </label>
+                <input
+                  id={editInputId}
+                  name="valueText"
+                  required
+                  maxLength={4000}
+                  value={draftValue}
+                  onChange={(event) => setDraftValue(event.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+                />
+              </div>
+              <Button type="submit" data-deck-action="save-edit" disabled={confirmBusy} className="min-h-11">
+                {d.actions.saveEdit}
+              </Button>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => setOpen(null)}>
+                {d.actions.cancel}
+              </Button>
+            </form>
+          ) : null}
+
+          {open?.ref === activeCard.displayRef && open.mode === 'reject' ? (
+            <div
+              data-fact-reject-question=""
+              className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5"
+            >
+              <p className="min-w-0 flex-1 basis-56 text-sm text-ink">{d.rejectQuestion}</p>
+              <Button
+                type="button"
+                variant="outline"
+                data-deck-action="confirm-reject"
+                disabled={confirmBusy}
+                className="min-h-11"
+                onClick={() => {
+                  setOpen(null)
+                  onRejectCard(activeCard)
+                }}
+              >
+                {d.actions.confirmReject}
+              </Button>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => setOpen(null)}>
+                {d.actions.cancel}
+              </Button>
+            </div>
+          ) : null}
+
           {/* 1:1 显式键盘/点击等价操作栏（全部控件 min-h-11 >=44px） */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
             <Button
@@ -470,6 +536,31 @@ export function FactSwipeReviewDeck({
             </Button>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                data-deck-action="edit"
+                disabled={confirmBusy}
+                className="min-h-11"
+                onClick={() => {
+                  setDraftValue(activeCard.valueText)
+                  setOpen({ ref: activeCard.displayRef, mode: 'edit' })
+                }}
+              >
+                {d.actions.edit}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                data-deck-action="reject"
+                disabled={confirmBusy}
+                className="min-h-11"
+                onClick={() => setOpen({ ref: activeCard.displayRef, mode: 'reject' })}
+              >
+                {d.actions.reject}
+              </Button>
+
               <Button
                 type="button"
                 variant="outline"

@@ -11,6 +11,7 @@ import {
   isValidFactUuid,
   parseConfirmFactSwipeResponse,
   parseMerchantFactsSwipeResponse,
+  type RawMerchantFactSwipeItem,
   type RawMerchantFactsSwipeSnapshot,
 } from './fact-swipe-model'
 import { type FactSwipeConfirmError, FactSwipeReviewDeck } from './fact-swipe-review-deck'
@@ -32,6 +33,8 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
   const [confirmBusy, setConfirmBusy] = useState(false)
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(null)
   const [confirmError, setConfirmError] = useState<FactSwipeConfirmError | null>(null)
+
+  const [forbidden, setForbidden] = useState(false)
 
   const loadAbortRef = useRef<AbortController | null>(null)
   const confirmAbortRef = useRef<AbortController | null>(null)
@@ -55,6 +58,7 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         signal: controller.signal,
       })
       if (controller.signal.aborted || seq !== loadSeqRef.current) return
+      if (res.status === 403) setForbidden(true)
       if (!res.ok) {
         setPhase('error')
         setSnapshot(null)
@@ -164,6 +168,35 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
     }
   }
 
+  /** Edit and reject: the list changes only after the server stored the change. */
+  async function changeCard(card: FactSwipeCardViewModel, url: string, init: RequestInit, change: Partial<RawMerchantFactSwipeItem>, done: string) {
+    if (confirmBusy || !isValidFactUuid(card.factId)) return false
+    setConfirmBusy(true)
+    setConfirmError(null)
+    setStatusAnnouncement(null)
+    const fail = (reason: FactSwipeConfirmError['reason']) => {
+      setConfirmError({ displayRef: card.displayRef, reason })
+      return false
+    }
+    try {
+      const res = await fetch(url, { mode: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...init })
+      if (res.status === 401) return fail('login')
+      if (res.status === 403) return fail('forbidden')
+      if (res.status === 400) return fail('invalid_value')
+      if (res.status === 409) return fail('locked_value')
+      if (!res.ok) return fail('change_failed')
+      const body = (await res.json().catch(() => null)) as { valueDisplay?: string } | null
+      const patch = body?.valueDisplay === undefined ? change : { ...change, valueDisplay: body.valueDisplay }
+      setSnapshot((prev) => (prev ? { ...prev, items: prev.items.map((item) => (item.id === card.factId ? { ...item, ...patch } : item)) } : prev))
+      setStatusAnnouncement(done)
+      return true
+    } catch {
+      return fail('change_failed')
+    } finally {
+      setConfirmBusy(false)
+    }
+  }
+
   function handleSkipCard(card: FactSwipeCardViewModel) {
     if (confirmBusy || pendingCards.length === 0) return
     setConfirmError(null)
@@ -176,6 +209,14 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
     if (confirmBusy) return
     setConfirmError(null)
     setActiveIndex((prev) => Math.max(0, prev - 1))
+  }
+
+  if (forbidden) {
+    return (
+      <p role="alert" data-fact-review-forbidden="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm text-ink">
+        {copy.forbidden}
+      </p>
+    )
   }
 
   return (
@@ -196,6 +237,24 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         onConfirmCard={(card) => void handleConfirmCard(card)}
         onSkipCard={handleSkipCard}
         onPreviousCard={handlePreviousCard}
+        onRejectCard={(card) =>
+          void changeCard(
+            card,
+            `/api/merchant/facts/${encodeURIComponent(card.factId)}/reject`,
+            { method: 'POST', body: JSON.stringify({}) },
+            { status: 'REJECTED', effectiveStatus: 'rejected' },
+            copy.deck.liveAnnouncements.rejected,
+          )
+        }
+        onEditCard={(card, valueText) =>
+          changeCard(
+            card,
+            `/api/merchant/facts/${encodeURIComponent(card.factId)}`,
+            { method: 'PATCH', body: JSON.stringify({ valueText }) },
+            {},
+            copy.deck.liveAnnouncements.edited,
+          )
+        }
         onRetryLoad={() => void loadFacts()}
       />
 

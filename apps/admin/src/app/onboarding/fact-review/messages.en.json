@@ -42,8 +42,8 @@
     "retryBtn": "Reload Fact Cards",
     "emptyTitle": "No candidate facts in ledger yet",
     "emptyDescription": "No candidate facts have been extracted or drafted yet. Return to the onboarding wizard to upload catalogs or open the fact ledger to add drafts.",
-    "allConfirmedTitle": "All pending candidate facts confirmed",
-    "allConfirmedDescription": "Every pending candidate fact has been authoritatively confirmed on the server. You can proceed to site planning and cost estimation.",
+    "allConfirmedTitle": "No candidate facts left to review",
+    "allConfirmedDescription": "Every candidate fact has been confirmed or rejected on the server. Only confirmed facts are used; you can proceed to site planning and cost estimation.",
     "counts": {
       "pending": "Pending",
       "confirmed": "Confirmed",
@@ -74,18 +74,28 @@
       "previous": "Previous",
       "skip": "Skip & Flag",
       "confirm": "Confirm Fact",
-      "confirming": "Confirming..."
+      "confirming": "Confirming...",
+      "edit": "Edit value",
+      "saveEdit": "Save value",
+      "reject": "Reject",
+      "confirmReject": "Reject this fact",
+      "cancel": "Cancel"
     },
     "liveAnnouncements": {
       "confirmed": "Confirmed 1 candidate fact. Pending count decreased by 1.",
-      "skipped": "Skipped current card and flagged for supplemental material."
+      "skipped": "Skipped current card and flagged for supplemental material.",
+      "rejected": "Rejected 1 candidate fact.",
+      "edited": "Value saved. It is still unconfirmed."
     },
     "errors": {
       "evidence_blocked": "Confirmation is blocked because required supporting evidence is missing. Upload supporting documents in the Fact Ledger or click Skip & Flag to continue.",
       "conflict": "Server verification rejected confirmation (missing verified evidence on high-risk claim or expired validity date). Pending count is unchanged.",
       "forbidden": "Your account does not have permission to confirm fact ledger entries. Contact a workspace owner or admin.",
       "login": "Your session has expired. Sign in again to continue confirming candidate facts.",
-      "failed": "Fact confirmation request did not complete. This card remains pending; please try again."
+      "failed": "Fact confirmation request did not complete. This card remains pending; please try again.",
+      "invalid_value": "The value does not fit this field (for a number enter digits only). Nothing was saved.",
+      "locked_value": "This draft has checked evidence, so its value cannot be changed. Add a new fact in the Fact Ledger.",
+      "change_failed": "Nothing was saved. Please try again."
     },
     "riskBadges": {
       "HIGH": "High Risk - Evidence Required",
@@ -98,7 +108,9 @@
       "BRAND": "Brand Profile",
       "FACTORY": "Factory & Line",
       "OTHER": "Other Subject"
-    }
+    },
+    "editValueLabel": "Corrected value",
+    "rejectQuestion": "Reject this candidate fact? It will not be published and this cannot be undone."
   },
   "attributeLabels": {
     "moq_pieces": "Minimum Order Quantity (MOQ)",
@@ -112,5 +124,6 @@
     "port_of_loading": "Port of Loading",
     "warranty_years": "Warranty Period",
     "ip_rating": "Ingress Protection Rating"
-  }
+  },
+  "forbidden": "Your role cannot view or confirm facts. Ask the workspace owner or an admin."
 }
