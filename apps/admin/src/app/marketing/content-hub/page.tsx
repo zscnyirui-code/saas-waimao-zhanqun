@@ -30,8 +30,8 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     en: 'The article contains certification or numeric claims not backed by the selected merchant facts or Industry KB entries.',
   },
   cross_site_uniqueness_failed: {
-    zh: '跨站独特性检查未通过（与平台内其他站点文章相似度 ≥ 70%），请补充贵司独有工程细节后再发布。',
-    en: 'Cross-site uniqueness check blocked publishing (similarity >= 70% with another site). Add merchant-specific engineering details.',
+    zh: '独特性检查未通过（与平台内其他站点或本站已发布文章相似度 ≥ 70%），请补充独有工程细节后再发布，只换关键词的页面不会上线。',
+    en: 'Uniqueness check blocked publishing (similarity >= 70% with another site or one of your published articles). Add distinct engineering details; keyword-swapped copies are not published.',
   },
   monthly_article_cap_reached: {
     zh: '已达到本月文章发布上限，可在上方策略卡片调整每月发布上限后继续。',
@@ -279,8 +279,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                               }`}
                             >
                               {isEn
-                                ? `Cross-site similarity: ${a.uniquenessSimilarity}%`
-                                : `跨站相似度：${a.uniquenessSimilarity}%${uniquenessFailed ? '（未过独特性门槛）' : '（独特性通过）'}`}
+                                ? `Highest similarity: ${a.uniquenessSimilarity}%`
+                                : `最高相似度：${a.uniquenessSimilarity}%${uniquenessFailed ? '（未过独特性门槛）' : '（独特性通过）'}`}
                             </span>
                           ) : null}
                         </div>
