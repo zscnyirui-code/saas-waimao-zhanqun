@@ -27,7 +27,7 @@
     "readonlyTitle": "当前为只读权限视图",
     "readonlyDescription": "你当前的组织角色仅具备名录与权限矩阵查阅权限，角色变更、移除成员与发送邀请入口已自动隐藏并由服务端同步拦截。",
     "lastOwnerTitle": "最后一位所有者防锁定保护已生效",
-    "lastOwnerDescription": "组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "lastOwnerDescription": "组织至少需保留一位所有者，请先委任其他成员为所有者（在“设置 · 所有权”发起转让）。",
     "cooldownTitle": "操作过于频繁，已进入保护冷却",
     "cooldownDescription": "请在 {seconds} 秒冷却结束后再提交团队变更或邀请请求。",
     "emailUnconfiguredBadge": "系统发信未接入",
@@ -133,7 +133,7 @@
     "versionBadge": "版本 v{version}",
     "roleSelectLabel": "变更 {name} 的角色",
     "removeButton": "移除成员",
-    "soleOwnerLockNote": "唯一活跃所有者受防锁定保护：组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "soleOwnerLockNote": "唯一活跃所有者受防锁定保护：组织至少需保留一位所有者，请先委任其他成员为所有者（在“设置 · 所有权”发起转让）。",
     "adminCannotEditOwnerNote": "管理员不可修改或移除所有者账号。"
   },
   "invite": {

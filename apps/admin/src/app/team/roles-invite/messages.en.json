@@ -27,7 +27,7 @@
     "readonlyTitle": "Read-only permission view active",
     "readonlyDescription": "Your current organization role can view the capability matrix and directory only. Role edits, removals, and invitations are hidden and enforced on the server.",
     "lastOwnerTitle": "Last-owner lockout protection active",
-    "lastOwnerDescription": "At least one active owner is required in the organization. Please appoint another member as owner first.",
+    "lastOwnerDescription": "At least one active owner is required in the organization. Transfer ownership first, under Settings, Ownership.",
     "cooldownTitle": "Rate limit cooldown active",
     "cooldownDescription": "Too many requests in a short window. Please wait {seconds} seconds before submitting another team change.",
     "emailUnconfiguredBadge": "Outbound email not connected",
@@ -133,7 +133,7 @@
     "versionBadge": "Version v{version}",
     "roleSelectLabel": "Change role for {name}",
     "removeButton": "Remove member",
-    "soleOwnerLockNote": "Protected as the sole active owner: appoint another member as owner before demoting or removing this account.",
+    "soleOwnerLockNote": "Protected as the sole active owner: transfer ownership (Settings, Ownership) before demoting or removing this account.",
     "adminCannotEditOwnerNote": "Admins cannot modify or remove owner accounts."
   },
   "invite": {

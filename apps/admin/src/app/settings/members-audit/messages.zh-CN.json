@@ -39,7 +39,7 @@
     "roleSelectAria": "变更成员角色",
     "removeButton": "移除成员",
     "cannotRemoveSelfReason": "安全保护：严禁移除当前登录操作者本人账号。",
-    "lastOwnerProtectedReason": "防锁定保护：工作区至少需保留一位活跃所有者，请先委任其他所有者。",
+    "lastOwnerProtectedReason": "防锁定保护：工作区至少需保留一位活跃所有者，请先在“设置 · 所有权”转让所有权。",
     "adminCannotMutateOwnerReason": "权限限制：管理员不可修改或移除所有者账号。",
     "roleUpdatedToast": "成员角色权限已更新。",
     "memberRemovedToast": "已通过二次验证并移除指定成员。",

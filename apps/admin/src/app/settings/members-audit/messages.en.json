@@ -39,7 +39,7 @@
     "roleSelectAria": "Change member role",
     "removeButton": "Remove Member",
     "cannotRemoveSelfReason": "Safety guard: you cannot remove your own signed-in operator account.",
-    "lastOwnerProtectedReason": "Lockout guard: at least one active owner must remain in the workspace. Assign another owner first.",
+    "lastOwnerProtectedReason": "Lockout guard: at least one active owner must remain in the workspace. Transfer ownership first, under Settings, Ownership.",
     "adminCannotMutateOwnerReason": "Permission rule: administrators cannot modify or remove owner accounts.",
     "roleUpdatedToast": "Member role updated.",
     "memberRemovedToast": "Member verified and removed from workspace.",
