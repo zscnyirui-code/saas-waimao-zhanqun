@@ -8,26 +8,22 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
 import { useLiveGrants } from '@/components/desktop/ops-live-grants'
+import { PlanOverview, PostsOverview, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
 import {
   AUTONOMY_LEVELS,
   getColumnSort,
   MARKETING_GATES,
   MARKETING_PLATFORMS,
-  MARKETING_POST_STATUSES,
   MARKETING_TABS,
   type MarketingTab,
   nextSortState,
-  PLAN_CHANNELS,
-  type PlanChannelFilter,
-  type PostStatusKey,
   pickText,
   type SortState,
-  WEEKDAY_HEADERS,
+  sortByAccessor,
 } from '@/components/desktop/ops-model'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
-import { DatePicker } from '@/components/ui/date-picker'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SortableHeader } from '@/components/ui/sortable-header'
@@ -35,7 +31,6 @@ import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
 
 type GrantSortKey = 'scope' | 'channel' | 'limits' | 'signer' | 'expires' | 'status'
-type MarketingDrawerKind = 'grant' | 'stopAll' | null
 
 const COPY = {
   'zh-CN': {
@@ -47,27 +42,18 @@ const COPY = {
     openPlans: '编辑内容计划',
     openPosts: '写帖子草稿',
     notConnectedBadge: '未连接',
+    connectedBadge: '已连接',
+    accountsForbidden: '你的角色不能查看社媒账号。请联系工作区所有者或管理员。',
     plansHeading: '内容计划',
-    plansSubtitle: '四周滚动日历：根据在售产品和季节自动排期，14 天内不重复，促销内容不超过 30%。',
-    weekPickerAria: '选择计划起始日期',
-    weekPickerPlaceholder: '选择起始日期',
-    allChannels: '全部渠道',
-    calendarCaption: '每周内容排期日历',
-    calendarRegionAria: '内容计划七日周历',
-    calendarEmptyTitle: '当前筛选下暂无排期内容',
-    calendarEmptyDesc: '连接社媒账号并确认在售产品事实后，可生成四周滚动内容计划。',
+    plansSubtitle: '这里显示已保存的发帖计划和草稿的计划日期。目前不会自动排期或发布；接入发帖服务商后，排期规则为同一产品 14 天内不重复、促销内容不超过 30%。',
     postsHeading: '帖子',
     postsSubtitle: '每条帖子发布前都要过检查闸门：事实引用、敏感词、版权音乐、平台规则。',
     pauseAutoPublish: '暂停全部自动发布',
-    postStatusTabsAria: '帖子状态筛选',
-    postsEmptyTitle: '当前状态下暂无帖子',
-    postsEmptyDesc: '新建帖子或由内容计划生成草稿后，将在此逐项通过 4 道发布前检查闸门。',
     gatesHeading: '发布前检查闸门',
     gateInfoTrigger: '查看闸门规则说明',
     grantsHeading: '自动化授权',
     grantsSubtitle: '全自动必须先签书面授权；授权有期限、有范围，可随时一键撤销。',
     stopAllAuto: '一键停止全部自动化',
-    signNewGrant: '签署新授权',
     autonomyHeading: '当前自主等级',
     autonomyStepperAria: '自主等级进度',
     autonomyDefaultNote: '尚未签署常设授权，当前默认处于 L1 人确认模式，所有对外动作均由人工确认后执行。',
@@ -82,14 +68,8 @@ const COPY = {
     colStatus: '状态',
     colAction: '操作',
     grantsEmpty: '暂无已签署的自动化授权。全自动执行前须由所有者或管理员签署书面授权。',
-    drawerGrantTitle: '签署常设自动化授权',
-    drawerGrantDesc: '仅所有者或管理员可签署 L2 授权，必须限定渠道、频次与有效期，并可随时撤销。',
     drawerStopTitle: '一键停止全部自动化',
-    drawerStopDesc: '当前生效的自动化授权为 0 条。若后续存在生效授权，此操作将立即终止所有自动发布任务。',
-    drawerStatusLabel: '当前状态',
-    drawerStatusValue: '等待外部聚合商凭证与授权通道接入',
-    drawerAuditLabel: '合规要求',
-    drawerAuditValue: '所有授权、连接与撤销动作均写入 24 个月审计日志',
+    drawerStopDesc: '暂停后，自动社媒回复和已排期的帖子都会停下。',
   },
   en: {
     rootCrumb: 'Marketing',
@@ -101,27 +81,19 @@ const COPY = {
     openPlans: 'Edit the content plan',
     openPosts: 'Write post drafts',
     notConnectedBadge: 'Not connected',
+    connectedBadge: 'Connected',
+    accountsForbidden: 'Your role cannot view social accounts. Ask a workspace owner or admin.',
     plansHeading: 'Content Plan',
-    plansSubtitle: '4-week rolling calendar scheduled from active products and seasons: no repeats within 14 days, promotions capped at 30%.',
-    weekPickerAria: 'Select plan start date',
-    weekPickerPlaceholder: 'Select start date',
-    allChannels: 'All Channels',
-    calendarCaption: 'Weekly content schedule calendar',
-    calendarRegionAria: 'Seven-day content plan calendar',
-    calendarEmptyTitle: 'No scheduled items for this filter',
-    calendarEmptyDesc: 'Connect a social account and confirm product facts to build a 4-week rolling content plan.',
+    plansSubtitle:
+      'The saved posting plan and planned draft dates. Nothing is scheduled or published yet; once a publishing provider is connected, a product will not repeat within 14 days and promotions stay within 30%.',
     postsHeading: 'Posts',
     postsSubtitle: 'Every post must pass pre-publish gates before going live: fact citations, sensitive terms, licensed audio, and platform policy.',
     pauseAutoPublish: 'Pause All Auto-Publishing',
-    postStatusTabsAria: 'Post status filter',
-    postsEmptyTitle: 'No posts in this status',
-    postsEmptyDesc: 'Drafts created manually or from the content plan will appear here after running all 4 publishing gates.',
     gatesHeading: 'Pre-Publish Gates',
     gateInfoTrigger: 'View gate policy details',
     grantsHeading: 'Automation Grants',
     grantsSubtitle: 'Full automation requires a written grant with explicit scope and expiry, revocable in one click at any time.',
     stopAllAuto: 'Stop All Automation',
-    signNewGrant: 'Sign New Grant',
     autonomyHeading: 'Current Autonomy Level',
     autonomyStepperAria: 'Autonomy level progression',
     autonomyDefaultNote: 'No standing grants are signed yet. Defaulting safely to L1 Human Approval so every outbound action requires sign-off.',
@@ -136,14 +108,8 @@ const COPY = {
     colStatus: 'Status',
     colAction: 'Action',
     grantsEmpty: 'No signed automation grants yet. Owners or admins must sign a written grant before L2 automation runs.',
-    drawerGrantTitle: 'Sign Automation Grant',
-    drawerGrantDesc: 'Only Owners or Admins may sign L2 grants with explicit channel, frequency cap, and expiration date.',
     drawerStopTitle: 'Stop All Automation',
-    drawerStopDesc: 'There are currently 0 active automation grants. Once active grants exist, this control halts all automated publishing immediately.',
-    drawerStatusLabel: 'Current Status',
-    drawerStatusValue: 'Waiting for social aggregator credentials and OAuth connection',
-    drawerAuditLabel: 'Compliance Rule',
-    drawerAuditValue: 'Every connect, grant, and revoke action is written to the 24-month audit log',
+    drawerStopDesc: 'Pausing stops automatic social replies and scheduled posts.',
   },
 } as const
 
@@ -160,13 +126,16 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   useEffect(() => {
     setTab(defaultTab)
   }, [defaultTab])
-  const [planDate, setPlanDate] = useState<string>('')
-  const [planChannel, setPlanChannel] = useState<PlanChannelFilter>('all')
-  const [postStatus, setPostStatus] = useState<PostStatusKey>('pending')
   const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
-  const [drawer, setDrawer] = useState<{ kind: MarketingDrawerKind }>({ kind: null })
+  const [stopOpen, setStopOpen] = useState(false)
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
+  const accounts = useStoredAccounts(live && tab === 'accounts')
+  const grantRows = sortByAccessor(grants.rows, grantSort.direction, (row) => {
+    if (grantSort.key === 'channel') return row.channels.join(', ')
+    if (grantSort.key === 'status') return row.statusText
+    return grantSort.key === 'scope' || !grantSort.key ? row.scopeText : row[grantSort.key]
+  })
 
   const current = grants.level
   const levels = current
@@ -178,17 +147,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   const activeTabMeta = MARKETING_TABS.find((item) => item.id === tab) ?? MARKETING_TABS[0]
   const toggleGrantSort = (key: GrantSortKey) => setGrantSort((prev) => nextSortState(prev, key))
 
-  const drawerContent = (() => {
-    switch (drawer.kind) {
-      case 'grant':
-        return { title: t.drawerGrantTitle, desc: t.drawerGrantDesc }
-      case 'stopAll':
-        return { title: t.drawerStopTitle, desc: t.drawerStopDesc }
-      default:
-        return null
-    }
-  })()
-
   return (
     <div className="space-y-5">
       {automationPaused ? (
@@ -197,16 +155,8 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
           data-marketing-automation-paused=""
           className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-4 py-2.5 text-xs font-medium text-warn"
         >
-          <span>
-            {live
-              ? locale === 'en'
-                ? 'Automations paused'
-                : '自动化已暂停'
-              : locale === 'en'
-                ? 'Automations paused (local preview · API pending)'
-                : '自动化已暂停（本机预览 · 待接后端接口）'}
-          </span>
-          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setDrawer({ kind: 'stopAll' })}>
+          <span>{locale === 'en' ? 'Automations paused' : '自动化已暂停'}</span>
+          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setStopOpen(true)}>
             {locale === 'en' ? 'Manage kill switch' : '管理总开关'}
           </Button>
         </div>
@@ -252,9 +202,16 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
             </div>
           </header>
 
+          {accounts.refused ? (
+            <p role="alert" className="type-body text-ink-muted">
+              {t.accountsForbidden}
+            </p>
+          ) : null}
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {MARKETING_PLATFORMS.map((platform) => {
+            {(accounts.refused ? [] : MARKETING_PLATFORMS).map((platform) => {
               const name = pickText(platform.name, locale)
+              const stored = (accounts.data?.accounts ?? []).filter((a) => a.platform === platform.id.toUpperCase() && a.status !== 'DISCONNECTED')
+              const connected = stored.some((a) => a.status === 'ACTIVE')
               return (
                 <li
                   key={platform.id}
@@ -265,10 +222,10 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                       <h2 className="type-h3 text-ink">{name}</h2>
                       <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">
                         <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-subtle" />
-                        {t.notConnectedBadge}
+                        {connected ? t.connectedBadge : t.notConnectedBadge}
                       </span>
                     </div>
-                    <p className="type-body text-ink-subtle">—</p>
+                    <p className="type-body break-words text-ink-subtle">{stored.map((a) => a.displayName ?? '—').join(', ') || '—'}</p>
                     <p className="type-caption text-ink-muted">{pickText(platform.purpose, locale)}</p>
                   </div>
                 </li>
@@ -293,64 +250,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
             </div>
           </header>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <DatePicker
-              value={planDate}
-              onChange={setPlanDate}
-              aria-label={t.weekPickerAria}
-              placeholder={t.weekPickerPlaceholder}
-              weekdays={locale === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['一', '二', '三', '四', '五', '六', '日']}
-              formatMonthTitle={locale === 'en' ? (y, m) => `${y}-${String(m).padStart(2, '0')}` : (y, m) => `${y} 年 ${m} 月`}
-              prevMonthLabel={locale === 'en' ? 'Previous month' : '上个月'}
-              nextMonthLabel={locale === 'en' ? 'Next month' : '下个月'}
-            />
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PLAN_CHANNELS.map((ch) => {
-                const selected = planChannel === ch
-                const label = ch === 'all' ? t.allChannels : ch
-                return (
-                  <button
-                    key={ch}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setPlanChannel(ch)}
-                    className={
-                      selected
-                        ? 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-ink bg-ink px-3 py-1 type-caption text-on-brand'
-                        : 'ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-pill)] border border-line-strong bg-surface px-3 py-1 type-caption text-ink hover:bg-surface-hover'
-                    }
-                  >
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]">
-            <section aria-label={t.calendarRegionAria} className="overflow-x-auto">
-              <table className="w-full min-w-[700px] border-collapse text-left">
-                <caption className="sr-only">{t.calendarCaption}</caption>
-                <thead>
-                  <tr className="border-b border-line bg-surface-muted">
-                    {WEEKDAY_HEADERS.map((day) => (
-                      <th key={day.en} scope="col" className="border-r border-line px-3 py-2.5 type-caption text-ink-muted last:border-r-0">
-                        {pickText(day, locale)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center">
-                      <p className="type-body-strong text-ink">{t.calendarEmptyTitle}</p>
-                      <p className="mt-1 type-body text-ink-muted">{t.calendarEmptyDesc}</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-          </div>
+          <PlanOverview locale={locale} live={live} />
         </div>
       ) : null}
 
@@ -363,7 +263,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.postsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => setDrawer({ kind: 'stopAll' })}>
+              <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
                 {t.pauseAutoPublish}
               </Button>
               <Button asChild>
@@ -372,33 +272,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
             </div>
           </header>
 
-          <div role="tablist" aria-label={t.postStatusTabsAria} className="flex flex-wrap items-center gap-6 border-b border-line">
-            {MARKETING_POST_STATUSES.map((status) => {
-              const active = postStatus === status.id
-              return (
-                <button
-                  key={status.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setPostStatus(status.id)}
-                  className={
-                    active
-                      ? 'ui-interactive -mb-px inline-flex min-h-9 items-center gap-1.5 border-b-2 border-brand pb-2.5 type-body-strong text-brand'
-                      : 'ui-interactive -mb-px inline-flex min-h-9 items-center gap-1.5 border-b-2 border-transparent pb-2.5 type-body text-ink-muted hover:text-ink'
-                  }
-                >
-                  <span>{pickText(status.label, locale)}</span>
-                  <span className="tabular-nums type-caption">0</span>
-                </button>
-              )
-            })}
-          </div>
-
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-[var(--shadow-card)]">
-            <p className="type-body-strong text-ink">{t.postsEmptyTitle}</p>
-            <p className="mt-1 type-body text-ink-muted">{t.postsEmptyDesc}</p>
-          </section>
+          <PostsOverview locale={locale} live={live} />
 
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="type-h3 text-ink">{t.gatesHeading}</h2>
@@ -429,21 +303,17 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.grantsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="danger" onClick={() => setDrawer({ kind: 'stopAll' })}>
+              <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
                 {t.stopAllAuto}
               </Button>
-              {grants.signButton ?? (
-                <Button type="button" onClick={() => setDrawer({ kind: 'grant' })}>
-                  {t.signNewGrant}
-                </Button>
-              )}
+              {grants.signButton}
             </div>
           </header>
 
           <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="type-h3 text-ink">{t.autonomyHeading}</h2>
-              {grants.rows.length === 0 ? <p className="type-caption text-ink-muted">{t.autonomyDefaultNote}</p> : null}
+              {grants.level !== 'L2' && grants.rows.length === 0 ? <p className="type-caption text-ink-muted">{t.autonomyDefaultNote}</p> : null}
             </div>
             <Stepper aria-label={t.autonomyStepperAria}>
               {levels.map((lvl) => (
@@ -504,7 +374,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 </thead>
                 <tbody>
                   {grants.rows.length ? (
-                    grants.rows.map((grant) => (
+                    grantRows.map((grant) => (
                       <tr key={grant.id} data-grant-status={grant.status} className="border-b border-line last:border-b-0">
                         <td className="px-3 py-2 type-body text-ink">{grant.scopeText}</td>
                         <td className="px-3 py-2 type-body text-ink-muted">{grant.channels.join(', ')}</td>
@@ -531,26 +401,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
 
       {grants.dialogs}
 
-      <Sheet open={drawer.kind !== null} onOpenChange={(open) => !open && setDrawer({ kind: null })}>
+      <Sheet open={stopOpen} onOpenChange={setStopOpen}>
         <SheetContent side="right" closeLabel={t.closeDrawer}>
-          {drawerContent ? (
-            <>
-              <SheetHeader>
-                <SheetTitle>{drawerContent.title}</SheetTitle>
-                <SheetDescription>{drawerContent.desc}</SheetDescription>
-              </SheetHeader>
-              {drawer.kind === 'stopAll' ? (
-                <div className="mt-2">
-                  <AutomationKillSwitchCard locale={locale} onPausedChange={setAutomationPaused} live={live} />
-                </div>
-              ) : (
-                <div className="mt-2 space-y-3">
-                  <DataRow label={t.drawerStatusLabel} value={t.drawerStatusValue} />
-                  <DataRow label={t.drawerAuditLabel} value={t.drawerAuditValue} />
-                </div>
-              )}
-            </>
-          ) : null}
+          <SheetHeader>
+            <SheetTitle>{t.drawerStopTitle}</SheetTitle>
+            <SheetDescription>{t.drawerStopDesc}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-2">
+            <AutomationKillSwitchCard locale={locale} onPausedChange={setAutomationPaused} live={live} />
+          </div>
         </SheetContent>
       </Sheet>
     </div>
