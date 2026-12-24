@@ -21,6 +21,7 @@ import {
   refusalFor,
   writeModelChoice,
 } from './model-routing-pg'
+import { callableKeys } from './platform-model-routing'
 import type { AdminSession } from './session'
 
 type Db = Awaited<ReturnType<typeof getDb>>
@@ -62,14 +63,17 @@ interface ModelState {
   readonly endpoints: readonly EndpointRow[]
   readonly choices: readonly PickRow[]
   readonly quality: readonly PickRow[]
+  readonly callable: ReadonlySet<string>
 }
 
 async function readModelState(tx: Tx): Promise<ModelState> {
   const endpoints = await readEndpoints(tx)
   const choices = await tx.query<PickRow>('SELECT task_category, primary_endpoint_id, fallback_endpoint_id FROM model_choice WHERE tenant_id = app_tenant_id()')
   const quality = await tx.query<PickRow>("SELECT task_category, primary_endpoint_id, fallback_endpoint_id FROM model_preset WHERE preset_key = 'HIGH_QUALITY'")
-  return { endpoints, choices: choices.rows, quality: quality.rows }
+  return { endpoints, choices: choices.rows, quality: quality.rows, callable: await callableKeys(tx) }
 }
+
+const isCallable = (state: ModelState, id: string | null | undefined) => state.endpoints.some((e) => e.id === id && state.callable.has(e.key))
 
 const samePick = (a: PickRow, b: PickRow) => a.primary_endpoint_id === b.primary_endpoint_id && a.fallback_endpoint_id === b.fallback_endpoint_id
 
@@ -128,9 +132,11 @@ async function readRoutes(tx: Tx, role: string, budgets: Awaited<ReturnType<type
     routes: AI_ROUTING_TASK_KEYS.map((taskKey) => {
       const task = ROUTING[taskKey]
       const current = task ? currentPick(state, task) : null
-      const pinnable = task
-        ? state.endpoints.filter((e) => (e.enabled && e.modalities.includes(ROUTE_TASKS[task].modality)) || e.id === current?.pinned?.id)
-        : []
+      const callable = task ? state.endpoints.filter((e) => state.callable.has(e.key) && e.enabled && e.modalities.includes(ROUTE_TASKS[task].modality)) : []
+      // The stored pin stays visible even when it can no longer be called
+      const stale = current?.pinned && !callable.some((e) => e.id === current.pinned?.id) ? current.pinned : null
+      const pinnable = stale ? [...callable, stale] : callable
+      const modelNotice = !task ? null : stale ? 'pinned_not_callable' : callable.length === 0 ? 'none_callable' : null
       return {
         taskKey,
         preference: current?.preference ?? ('balanced' as const),
@@ -139,7 +145,8 @@ async function readRoutes(tx: Tx, role: string, budgets: Awaited<ReturnType<type
         budgetSupported: BUDGET_SCOPE[taskKey] !== undefined,
         pinnableModels: pinnable.map((e) => ({ id: e.key, label: labelOf(e) })),
         // No cost saver preset exists; quality needs a HIGH_QUALITY preset for the task
-        unavailablePreferences: current?.quality ? ['cost_saver'] : ['quality', 'cost_saver'],
+        unavailablePreferences: isCallable(state, current?.quality?.primary_endpoint_id) ? ['cost_saver'] : ['quality', 'cost_saver'],
+        modelNotice,
         overCapAction: budgets.budgets.find((b) => b.taskKey === taskKey)?.overCapAction ?? 'block',
       }
     }),
@@ -164,7 +171,7 @@ async function saveChoice(tx: Tx, state: ModelState, task: RoutingTaskKey, prefe
   const { choice, quality, preference: was, pinned } = currentPick(state, task)
   const usable = (id: string): EndpointRow => {
     const e = state.endpoints.find((x) => x.id === id)
-    if (!e) throw new RouteRefusedError('endpoint_unavailable')
+    if (!e || !state.callable.has(e.key)) throw new RouteRefusedError('endpoint_unavailable')
     const refusal = refusalFor(e, task)
     if (refusal) throw new RouteRefusedError(refusal)
     return e
@@ -182,7 +189,7 @@ async function saveChoice(tx: Tx, state: ModelState, task: RoutingTaskKey, prefe
   } else if (preference === 'quality') {
     if (!quality) throw new PrefsRefusedError('preset_unavailable')
     if (choice && was === 'quality') return
-    const fallback = quality.fallback_endpoint_id ? usable(quality.fallback_endpoint_id) : null
+    const fallback = isCallable(state, quality.fallback_endpoint_id) ? usable(quality.fallback_endpoint_id as string) : null
     await writeModelChoice(tx, task, usable(quality.primary_endpoint_id), fallback)
   } else if (preference === 'pinned_model') {
     // Saving the same pin again must not drop the backup model chosen on the routing page
@@ -190,7 +197,8 @@ async function saveChoice(tx: Tx, state: ModelState, task: RoutingTaskKey, prefe
     const found = state.endpoints.find((e) => e.key === pinnedKey)
     if (!found) throw new RouteRefusedError('endpoint_unavailable')
     const primary = usable(found.id)
-    let fallback = state.endpoints.find((e) => e.id === choice?.fallback_endpoint_id && e.id !== primary.id && !refusalFor(e, task)) ?? null
+    let fallback =
+      state.endpoints.find((e) => e.id === choice?.fallback_endpoint_id && e.id !== primary.id && state.callable.has(e.key) && !refusalFor(e, task)) ?? null
     // A backup that would make this pin read as the quality preset is dropped
     if (fallback && quality && quality.primary_endpoint_id === primary.id && quality.fallback_endpoint_id === fallback.id) fallback = null
     await writeModelChoice(tx, task, primary, fallback)
