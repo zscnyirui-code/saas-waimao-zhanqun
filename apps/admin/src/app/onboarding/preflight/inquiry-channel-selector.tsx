@@ -15,6 +15,7 @@ export interface InquiryChannelSelectorProps {
   readonly copy: PreflightCopy
   readonly phase: PanelPhase
   readonly confirmState: ChannelConfirmState
+  readonly channelsUnsaved: boolean
   readonly emailSelected: boolean
   readonly emailMode: EmailDeliveryMode
   readonly webPushSelected: boolean
@@ -43,6 +44,7 @@ export function InquiryChannelSelector({
   copy,
   phase,
   confirmState,
+  channelsUnsaved,
   emailSelected,
   emailMode,
   webPushSelected,
@@ -306,13 +308,23 @@ export function InquiryChannelSelector({
             </div>
           ) : null}
 
+          {channelsUnsaved ? (
+            <div
+              data-channel-preference-error=""
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+            >
+              {copy.channels.channelsUnsavedError}
+            </div>
+          ) : null}
+
           {confirmState === 'confirmed' ? (
             <div
               data-channel-confirm-receipt="saved"
               role="status"
               className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3 text-sm text-ok"
             >
-              {copy.channels.confirmedReceipt}
+              {channelsUnsaved ? copy.channels.timersOnlyReceipt : copy.channels.confirmedReceipt}
             </div>
           ) : null}
 

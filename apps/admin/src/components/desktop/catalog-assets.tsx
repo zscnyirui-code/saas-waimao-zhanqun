@@ -843,6 +843,10 @@ export function AssetsDesktopWorkbench({
                     }
                   >
                     <div className="min-w-0 space-y-2">
+                      {asset.thumbnailUrl ? (
+                        // biome-ignore lint/performance/noImgElement: 素材内容接口需要会话，不走 next/image
+                        <img src={asset.thumbnailUrl} alt="" loading="lazy" className="aspect-video w-full rounded-[var(--radius-control)] object-contain" />
+                      ) : null}
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 type-caption text-ink">{lt.groups[asset.group]}</span>
                         <span className="rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 type-caption text-info">{lt.origins[originKey]}</span>
