@@ -110,19 +110,21 @@ export function AutonomyGrantsSummarySection({ copy, autonomy, grants }: Autonom
               </h2>
               <p className="type-caption text-ink-muted">{copy.standingGrants.subtitle}</p>
             </div>
-            <span
-              data-first-reply-undo-minutes={String(autonomy.firstReplyUndoWindowMinutes)}
-              className="type-caption inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-ok-soft px-3 py-1 font-medium text-ok"
-            >
-              {copy.standingGrants.undoWindowLabel}: {autonomy.firstReplyUndoWindowMinutes} {copy.standingGrants.undoWindowUnit}
-            </span>
+            {autonomy.firstReplyUndoWindowMinutes > 0 ? (
+              <span
+                data-first-reply-undo-minutes={String(autonomy.firstReplyUndoWindowMinutes)}
+                className="type-caption inline-flex items-center rounded-[var(--radius-pill)] bg-ok-soft px-3 py-1 font-medium text-ok"
+              >
+                {copy.standingGrants.undoWindowLabel}: {autonomy.firstReplyUndoWindowMinutes} {copy.standingGrants.undoWindowUnit}
+              </span>
+            ) : null}
           </div>
 
           {grants.length === 0 ? (
             <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 type-body text-ink-muted">{copy.standingGrants.empty}</p>
           ) : (
             <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
-              <table className="w-full min-w-full border-collapse text-left text-sm">
+              <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
                 <caption className="sr-only">{copy.standingGrants.heading}</caption>
                 <thead className="border-b border-line bg-canvas text-xs text-ink-muted">
                   <tr>

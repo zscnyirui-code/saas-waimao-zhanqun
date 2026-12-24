@@ -298,7 +298,7 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
   const usedGrantRefs = new Set<string>()
   const grants: StandingGrantSummaryItem[] = []
   rawGrants.forEach((entry, idx) => {
-    if (!isRecord(entry)) return
+    if (!isRecord(entry) || entry.status === 'revoked' || entry.status === 'expired') return
     const rawId = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `grt_${idx + 1}`
     const refCode = allocateUniqueRefCode(rawId, 'GRT', usedGrantRefs, idx)
     grants.push({
