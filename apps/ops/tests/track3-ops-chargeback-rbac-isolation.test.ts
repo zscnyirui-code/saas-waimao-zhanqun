@@ -1,12 +1,17 @@
-// OPS:/chargeback-cases：GET /api/ops/chargeback-cases 准确识别 FINANCE_OPS 可写与 REVIEWER 只读，并对受限 QA 会话严格隔离租户。
+// OPS:/chargeback-cases：GET/POST /api/ops/chargeback-cases 与 /chargeback-cases SSR HTML 零 36 位 UUID 泄漏、短编号解析、FINANCE_OPS 可写与 REVIEWER 只读、以及受限 QA 会话租户隔离。
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { GET } from '../src/app/api/ops/chargeback-cases/route'
+import { GET, POST } from '../src/app/api/ops/chargeback-cases/route'
+import ChargebackPage from '../src/app/chargeback-cases/page'
+import { toChargebackCaseRef } from '../src/server/ops-chargeback'
 import { OPS_SESSION_COOKIE, type OpsStaffRole, signOpsSession } from '../src/server/staff-session'
 
 const SECRET = 'ops-chargeback-rbac-test-secret-01'
+const ORIGIN = 'https://ops.example.test'
+const RAW_UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i
 const uid = (n: number) => `0f930000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const TENANT_A = uid(1)
 const TENANT_B = uid(2)
@@ -15,12 +20,21 @@ const OWNER_B = uid(12)
 const FINANCE = uid(21)
 const REVIEWER = uid(22)
 const SUPPORT = uid(23)
+const DISPUTE_A = uid(71)
 
 const { getOpsDbMock, jar } = vi.hoisted(() => ({ getOpsDbMock: vi.fn(), jar: new Map<string, string>() }))
 vi.mock('@/server/db', () => ({ getOpsDb: getOpsDbMock, hasConfiguredOpsDatabase: () => true }))
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined) }),
 }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  redirect: (to: string) => {
+    throw new Error(`NEXT_REDIRECT:${to}`)
+  },
+}))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => () => 'Skip to content' }))
+vi.mock('@/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 
 let tdb: TestDb
 
@@ -139,14 +153,20 @@ afterAll(async () => {
   vi.unstubAllEnvs()
 })
 
-describe('OPS:/chargeback-cases GET RBAC and QA tenant isolation', () => {
-  it('returns canWrite:true for FINANCE_OPS, canWrite:false for REVIEWER, 403 for SUPPORT, and isolates qaTenantIds', async () => {
+describe('OPS:/chargeback-cases RBAC, QA tenant isolation, and zero raw UUIDs', () => {
+  it('returns canWrite:true for FINANCE_OPS, canWrite:false for REVIEWER/SUPPORT, isolates qaTenantIds, and leaks zero raw UUIDs', async () => {
     await signIn(FINANCE, 'fin@cb.test', 'FINANCE_OPS')
-    const finRes = await GET()
+    const finRes = await GET(new Request(`${ORIGIN}/api/ops/chargeback-cases`))
     expect(finRes.status).toBe(200)
-    const finBody = (await finRes.json()) as { canWrite: boolean; cases: { externalDisputeRef: string }[] }
+    const finRaw = await finRes.text()
+    expect(finRaw).not.toMatch(RAW_UUID_RE)
+    const finBody = JSON.parse(finRaw) as { canWrite: boolean; cases: { caseId: string; externalDisputeRef: string }[] }
     expect(finBody.canWrite).toBe(true)
     expect(finBody.cases.map((c) => c.externalDisputeRef).sort()).toEqual(['PP-ALPHA-01', 'PP-BETA-02'])
+
+    const filteredRes = await GET(new Request(`${ORIGIN}/api/ops/chargeback-cases?keyword=PP-BETA-02`))
+    expect(filteredRes.status).toBe(200)
+    expect(((await filteredRes.json()) as { cases: { externalDisputeRef: string }[] }).cases.map((c) => c.externalDisputeRef)).toEqual(['PP-BETA-02'])
 
     await signIn(REVIEWER, 'rev@cb.test', 'REVIEWER')
     const revRes = await GET()
@@ -161,9 +181,41 @@ describe('OPS:/chargeback-cases GET RBAC and QA tenant isolation', () => {
     expect(qaBody.canWrite).toBe(false)
     expect(qaBody.cases.map((c) => c.externalDisputeRef)).toEqual(['PP-ALPHA-01'])
 
+    const qaHtml = renderToStaticMarkup(await ChargebackPage({ searchParams: Promise.resolve({}) }))
+    expect(qaHtml).toContain('PP-ALPHA-01')
+    expect(qaHtml).not.toContain('PP-BETA-02')
+    expect(qaHtml).not.toMatch(RAW_UUID_RE)
+
     await signIn(SUPPORT, 'sup@cb.test', 'OPS_SUPPORT')
     const supRes = await GET()
     expect(supRes.status).toBe(200)
     expect(((await supRes.json()) as { canWrite: boolean }).canWrite).toBe(false)
+  })
+
+  it('renders zero raw 36-char UUIDs in /chargeback-cases SSR HTML and resolves CBK-XXXXXXXX short refs on POST mutations', async () => {
+    await signIn(FINANCE, 'fin@cb.test', 'FINANCE_OPS')
+    const shortRefA = toChargebackCaseRef(DISPUTE_A)
+    const ssrHtml = renderToStaticMarkup(await ChargebackPage({ searchParams: Promise.resolve({}) }))
+    expect(ssrHtml).toContain(`data-chargeback-case="${shortRefA}"`)
+    expect(ssrHtml).not.toMatch(RAW_UUID_RE)
+
+    const postRes = await POST(
+      new Request(`${ORIGIN}/api/ops/chargeback-cases`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+        body: JSON.stringify({
+          action: 'evidence',
+          disputeId: shortRefA,
+          item: 'PROFORMA_INVOICE',
+          status: 'READY',
+          ref: 'PI-ALPHA-2026',
+        }),
+      }),
+    )
+    expect(postRes.status).toBe(200)
+
+    const afterHtml = renderToStaticMarkup(await ChargebackPage({ searchParams: Promise.resolve({}) }))
+    expect(afterHtml).toContain('PI-ALPHA-2026')
+    expect(afterHtml).not.toMatch(RAW_UUID_RE)
   })
 })
