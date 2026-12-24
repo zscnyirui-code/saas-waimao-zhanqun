@@ -43,6 +43,8 @@
     "confirmButton": "Confirm Inquiry Receiving Settings",
     "confirmingButton": "Saving settings...",
     "confirmedReceipt": "Inquiry receiving and escalation timers are saved. Your in-app inbox remains the authoritative baseline while external gateways are in sandbox mode.",
+    "channelsUnsavedError": "Your alert channel choices (email, web push, delivery cadence) were not saved. Confirm again to retry.",
+    "timersOnlyReceipt": "Unread reminder thresholds saved.",
     "unconfirmedError": "Inquiry notification timers could not be confirmed at this moment. Retry shortly or inspect Notification Settings.",
     "openNotificationSettings": "Open Notification Settings"
   },

@@ -1,6 +1,8 @@
 import { ERROR_CODES, isAppError, isSiteLocale } from '@platform/core'
+import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { readInquiryFieldInventory } from '@/server/inquiry-field-inventory'
+import { saveInquiryDesigner, saveInquiryDesignerSchema } from '@/server/inquiry-form-designer'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -29,5 +31,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ site
     // asTenant 在执行查询前还会复核在册资格。
     if (e instanceof Error && e.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
+  }
+}
+
+export async function PUT(request: Request, { params }: { params: Promise<{ siteId: string }> }): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request, { maxBytes: 16_384 })
+    if (gated instanceof Response) return gated
+    const { siteId } = await params
+    const parsed = saveInquiryDesignerSchema.safeParse(gated.body)
+    if (!uuid.test(siteId) || !parsed.success) return jsonFailure('invalid_input')
+    return jsonOk(await saveInquiryDesigner(await getDb(), gated.session, siteId, parsed.data))
+  } catch (e) {
+    return mapRouteError(e)
   }
 }
