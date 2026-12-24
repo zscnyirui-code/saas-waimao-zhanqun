@@ -92,6 +92,11 @@
       "daily": "日结",
       "monthly": "月结"
     },
+    "unknownFee": {
+      "fee": "未知",
+      "partialFee": "{amount} + 未知部分",
+      "net": "{amount}（未扣未知手续费）"
+    },
     "clearingInternalOnly": "外部渠道未接入（仅站内账本）",
     "table": {
       "caption": "财务日结与月结对账结算金额明细表",

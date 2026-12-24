@@ -17,7 +17,7 @@
     "forbiddenTitle": "You do not have permission to manage payment channels",
     "forbiddenDescription": "Configuring payment provider keys, running sandbox diagnostics, and enabling live settlement are restricted to workspace owners and finance administrators.",
     "backendUnconnectedTitle": "Payment channel persistence service not yet connected",
-    "backendUnconnectedBody": "The backend provider connection endpoint is not yet provisioned in this environment. You can validate input formats locally and save a masked draft summary without exposing plaintext keys."
+    "backendUnconnectedBody": "The service that stores connections could not be reached, so nothing has been saved. You can try saving again."
   },
   "environments": {
     "DRAFT": "Draft (Unactivated)",
@@ -54,7 +54,7 @@
     "providerLegend": "Select payment settlement channel",
     "clientIdLabel": "Merchant Client or Public Account ID",
     "clientIdPlaceholder": "e.g., awx_client_global_01 or acct_merchant_01",
-    "clientIdHint": "Public application or account identifier without private signing material.",
+    "clientIdHint": "Public application or account identifier without private signing material. A new client ID needs both keys entered again.",
     "apiSecretFieldLabel": "API Access Private Key (Write-Only)",
     "apiSecretFieldPlaceholder": "Enter the provider-issued API private key",
     "apiSecretRotatePlaceholder": "Masked key on file; enter a new key to rotate or leave blank to keep existing",
@@ -80,18 +80,17 @@
     "wireAccountFieldHint": "Full bank account numbers are cleared immediately after saving and displayed only as a last-four mask.",
     "returnUrlLabel": "Whitelisted Checkout Return URL (HTTPS)",
     "returnUrlPlaceholder": "https://pay.your-domain.com/checkout/return",
-    "returnUrlHint": "Must be a fixed HTTPS domain and path owned by your business; insecure http:// URLs and open-redirect parameters are rejected.",
+    "returnUrlHint": "HTTPS on a public domain only, without redirect parameters. The address is checked but not stored yet, so this field is blank after a reload.",
     "saveBtn": "Save Channel Configuration",
     "savingBtn": "Saving configuration...",
-    "saveDraftBtn": "Save Configuration Draft",
     "savedNoticeTitle": "Channel configuration updated and archived as masked summary",
     "savedNoticeBody": "Plaintext inputs have been cleared from form state; only the irreversible masked summary is retained.",
-    "draftSavedNoticeTitle": "Validated locally and saved as masked draft",
-    "draftSavedNoticeBody": "Plaintext inputs have been cleared into a masked summary. Sandbox testing will become available once the platform gateway is provisioned.",
+    "draftSavedNoticeTitle": "Saved, not connected yet",
+    "draftSavedNoticeBody": "The keys are stored encrypted and only a masked summary is shown. The provider has not confirmed them: nothing has been tested, connected or made live.",
     "errors": {
       "CLIENT_ID_REQUIRED": "Enter the merchant client or public account identifier.",
-      "API_SECRET_REQUIRED": "Enter the API access private key for initial setup.",
-      "WEBHOOK_SECRET_REQUIRED": "Enter the webhook signing key for initial setup.",
+      "API_SECRET_REQUIRED": "Enter the API private key (needed the first time and whenever the client ID changes).",
+      "WEBHOOK_SECRET_REQUIRED": "Enter the webhook signing key (needed the first time and whenever the client ID changes).",
       "BANK_NAME_REQUIRED": "Enter the beneficiary bank name.",
       "ACCOUNT_HOLDER_REQUIRED": "Enter the corporate beneficiary legal name.",
       "SWIFT_BIC_INVALID": "Enter a valid 8-character or 11-character alphanumeric SWIFT / BIC code.",
@@ -101,8 +100,19 @@
       "INVALID_PROTOCOL": "Unsupported URL protocol. Only https:// domain paths are permitted.",
       "OPEN_REDIRECT_RISK": "Potential open-redirect or embedded userinfo risk detected. Remove redirect query parameters, double slashes, or embedded userinfo.",
       "INVALID_URL_FORMAT": "Enter a complete HTTPS URL with a valid public domain name (localhost and raw IP addresses are not allowed).",
-      "SAVE_FAILED": "Unable to save payment channel configuration. Please try again."
-    }
+      "SAVE_FAILED": "Unable to save payment channel configuration. Please try again.",
+      "PROVIDER_NOT_AVAILABLE": "This channel is not available yet. Nothing was saved."
+    },
+    "notSavedNoticeTitle": "Not saved",
+    "notSavedNoticeBody": "The save service could not be reached, so nothing was stored. The key fields were cleared; enter the keys again later.",
+    "unsavedMaskPrefix": "Not saved:",
+    "notAvailableBadge": "Not available yet",
+    "notAvailableNotice": "This channel is not available yet and nothing entered for it is saved. Only Airwallex can be saved today.",
+    "stepUpRequired": "To save these keys, enter the current code from your authenticator app, then save again.",
+    "stepUpFailed": "That code was not accepted and nothing was saved. Wait for a new code and try again.",
+    "stepUpLocked": "Too many failed codes. Nothing was saved; try again in 15 minutes.",
+    "twoFactorRequired": "Saving payment keys needs two-factor authentication, which is not set up on your account. Nothing was saved.",
+    "twoFactorLink": "Set up two-factor authentication"
   },
   "sandboxSection": {
     "heading": "Sandbox Test Collection & Webhook Completeness Diagnostics",
@@ -111,7 +121,7 @@
     "testingBtn": "Verifying sandbox webhooks...",
     "pendingPlatformBtn": "Pending platform activation",
     "pendingPlatformTitle": "Platform sandbox gateway pending activation",
-    "pendingPlatformBody": "Platform-managed payment sandbox credentials have not yet been provisioned for this workspace. You can save your configuration as a draft; sandbox testing remains disabled until platform activation rather than simulating a false pass.",
+    "pendingPlatformBody": "Platform-managed payment sandbox credentials have not been provisioned for this workspace. Sandbox testing stays disabled until then; no result is simulated.",
     "untestedTitle": "Sandbox connectivity test not yet executed",
     "untestedBody": "After saving your masked channel configuration and HTTPS return URL, run a sandbox test charge to verify mandatory webhook callbacks.",
     "incompleteBadge": "Incomplete Sandbox Receipt",
