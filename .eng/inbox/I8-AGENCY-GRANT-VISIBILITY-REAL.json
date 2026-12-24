@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I8-AGENCY-GRANT-VISIBILITY-REAL",
+      "title": "Agency grants are visible only to the owner and admins",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I8",
+      "deps": [],
+      "accept": "Other roles get no grant data; other workspace sees nothing"
+    },
+    {
+      "op": "task_note",
+      "id": "I8-AGENCY-GRANT-VISIBILITY-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "I8-AGENCY-GRANT-VISIBILITY-REAL",
+      "title": "Agency grants are visible only to the owner and admins",
+      "summary": "Agency grants need member management rights to read"
+    }
+  ]
+}
