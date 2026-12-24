@@ -182,5 +182,10 @@
     "consentEnforced": "已开启前置同意拦截联动",
     "consentStandby": "同意横幅待命（当前未挂载第三方追踪脚本）",
     "consentRuleStatement": "执行策略：访客拒绝可选追踪时不加载第三方统计脚本，仅在买家明确授权后按需注入外部统计标识。"
+  },
+  "liveAddresses": {
+    "title": "当前已上线的页面",
+    "none": "尚未发布任何内容，买家还打不开任何页面。",
+    "publish": "去发布站点"
   }
 }

@@ -2,6 +2,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import {
+  canWriteWalletFinance,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
@@ -39,12 +40,13 @@ export default async function WalletTransferPage() {
   let walletCurrency: SupportedWalletCurrency = 'CNY'
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
+  let readOnly = false
 
   if (session && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
       const loaded = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-        await requireActiveWalletMemberRole(tx, session)
+        const role = await requireActiveWalletMemberRole(tx, session)
         const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
         const currency: SupportedWalletCurrency = snapshot.currency ?? 'CNY'
         const divisor = microsPerMinorUnit(currency)
@@ -114,7 +116,7 @@ export default async function WalletTransferPage() {
             }
           : null
 
-        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency, slips }
+        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency, slips, readOnly: !canWriteWalletFinance(role) }
       })
 
       initialBalanceCents = loaded.availMinor
@@ -126,6 +128,7 @@ export default async function WalletTransferPage() {
       walletCurrency = loaded.currency
       initialSlipRecords = loaded.slips
       liveApiEnabled = true
+      readOnly = loaded.readOnly
     } catch {
       liveApiEnabled = true
     }
@@ -158,6 +161,7 @@ export default async function WalletTransferPage() {
           initialSlipRecords={initialSlipRecords}
           walletCurrency={walletCurrency}
           liveApiEnabled={liveApiEnabled}
+          readOnly={readOnly}
         />
       </div>
     </AppShell>

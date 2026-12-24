@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, canAssignRole, type Role } from '@platform/core'
+import { AppError, can, canAssignRole, type Role } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AssignableInviteRole, DEFAULT_FREE_LIMIT_MEMBERS, issueMemberInviteInTx } from '@platform/db-repositories/member-invite'
 import {
@@ -231,6 +231,11 @@ async function fetchWorkspaceRowsInTx(
   }
 }
 
+/** A2-03/A2-09: pending invitations and other members' sign-in times are only for those who manage members. */
+function managesMembers(role: string): boolean {
+  return can({ role: role.toUpperCase() as Role }, 'member.manage')
+}
+
 export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSession): Promise<TeamWorkspaceSnapshotInput | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { seatLimit, memberRows, inviteRows } = await fetchWorkspaceRowsInTx(tx, session.tenantId)
@@ -238,7 +243,7 @@ export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSe
     if (!callerRow) return null
 
     const activeMembers = memberRows.filter((r) => r.status === 'ACTIVE')
-    const invitations: TeamInvitationInput[] = inviteRows
+    const invitations: TeamInvitationInput[] = (managesMembers(callerRow.role) ? inviteRows : [])
       .filter((inv) => !inv.is_expired)
       .map((inv) => ({
         id: inv.id,
@@ -326,6 +331,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
     )
     const lastLogin = new Map(signIns.rows.map((r) => [r.user_id, toIsoString(r.last_login_at)]))
 
+    const manages = managesMembers(callerRow.role)
     const members = memberRows.map((r, idx) => {
       const emailStr = r.email ?? ''
       const displayName = r.display_name || emailStr.split('@')[0] || 'Member'
@@ -333,7 +339,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
         code: `MBR-${String(idx + 1).padStart(4, '0')}`,
         id: r.member_id,
         targetId: r.member_id,
-        lastLoginAt: lastLogin.get(r.user_id) ?? null,
+        lastLoginAt: manages || r.user_id === session.userId ? (lastLogin.get(r.user_id) ?? null) : null,
         name: displayName,
         displayName,
         email: emailStr,
@@ -347,7 +353,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
       }
     })
 
-    const invites = inviteRows.map((inv, idx) => ({
+    const invites = (manages ? inviteRows : []).map((inv, idx) => ({
       code: `INV-${String(idx + 1).padStart(4, '0')}`,
       id: inv.id,
       targetId: inv.id,

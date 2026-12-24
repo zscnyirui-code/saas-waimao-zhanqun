@@ -12,7 +12,8 @@ const disputeBodySchema = z.strictObject({
   amountMinor: z.union([z.number().int().nonnegative(), z.string().regex(/^\d{1,16}$/)]),
   currency: z.enum(WALLET_CURRENCIES),
   category: z.string().trim().min(2).max(64),
-  detail: z.string().trim().min(10).max(4000),
+  // 与页面校验一致（至少 8 个字符）
+  detail: z.string().trim().min(8).max(4000),
 })
 
 export async function POST(request: Request): Promise<Response> {
