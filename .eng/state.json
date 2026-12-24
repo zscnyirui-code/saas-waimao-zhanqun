@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "1fc0f692615d3e763029aa5c754b2b27f1b68127e5cb161c1d71b6067b830e11",
+  "head": "fcf69b3f7a8481a42103625dbfecf7e59198459d9f097fcbd4eef38554c4196b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12382,
+  "seq": 12384,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79473,6 +79473,28 @@
       "status": "ready",
       "title": "Align /onboarding/first-fund (#065) transfer schema with live /api/wallet/transfers & /api/wallet/first-fund and wire /wallet/transfer (#138) SSR + transfer/budget persistence",
       "updated_at": "2026-12-24T01:22:37.672Z"
+    },
+    "TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE": {
+      "accept": "All locked tests, PGlite E2E tests (#098, #136, #133, #065, #138), migration-auditor, db baseline, typecheck, lint, secret scan, and Semgrep pass",
+      "attempts": 0,
+      "created_at": "2026-12-24T05:35:53.829Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-LAUNCH-SPEND-INVITE-GOVERNANCE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini:carbon-main",
+          "text": "Added migration 1185, /api/members/invites/[inviteId]/resend, /api/invites/[token] & /accept, /api/wallet/usage/charge & real OpsWalletWorkbench category figures without placeholders, /api/wallet/overrun-grants & persistent budget warning/freeze flags, and /onboarding/first-fund session sequencing. Built for independent live retest.",
+          "ts": "2026-12-24T05:35:54.165Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Close Track 2 launch blockers across #098 member invites, #136/#133 metered wallet spend, #065 first-fund, and #138 budget overrun governance",
+      "updated_at": "2026-12-24T05:35:54.165Z"
     },
     "TRACK2-MIGRATION-1150-RENUMBER": {
       "accept": "packages/db/migrations/1150_a2_member_version_and_offboard.sql strictly follows 1140_r3_marketing_evidence.sql so migrateUp passes monotonic ordering check and deploy.yml succeeds",
