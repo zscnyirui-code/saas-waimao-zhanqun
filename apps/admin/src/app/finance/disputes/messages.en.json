@@ -139,7 +139,7 @@
     "description": "All refunds return via the original payment route. Requested minor-unit amounts must be positive and within the refundable balance ceiling, followed by secondary modal confirmation.",
     "empty": "No captured payment records currently eligible for refund.",
     "capturedLabel": "Original Captured Total",
-    "alreadyRefundedLabel": "Cumulative Refunded",
+    "alreadyRefundedLabel": "Completed Refunds",
     "refundableBalanceLabel": "Max Refundable Balance",
     "statusBadges": {
       "refundable": "Eligible for Original-Route Refund",
@@ -202,6 +202,8 @@
       "honestyDisclaimer": "Status is awaiting_issuer_receipt only and does not mean funds have arrived in the buyer account; final settlement requires official acquirer receipt."
     },
     "loading": "Loading refundable payments…",
-    "loadError": "Unable to load refundable payments. Refresh to try again."
+    "loadError": "Unable to load refundable payments. Refresh to try again.",
+    "pendingRefundLabel": "Pending Refunds (awaiting provider)",
+    "hasMoreNotice": "Showing the 100 most recent payments only; older ones are not listed here."
   }
 }

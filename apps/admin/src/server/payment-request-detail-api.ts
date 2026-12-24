@@ -1537,6 +1537,8 @@ export async function updateMerchantPaymentRequestDispute(
   requestId: string,
   input: z.infer<typeof updateDisputeSchema>,
   routeDisputeId?: string,
+  /** Builds the new checklist from the stored one, under the row lock. */
+  merge?: (stored: readonly DisputeChecklistItemView[]) => DisputeChecklistItemView[],
 ) {
   if (input.status === 'WON' || input.status === 'LOST') {
     throw new AppError('forbidden', 'dispute adjudication outcomes WON/LOST can only be recorded by verified PSP callbacks')
@@ -1593,14 +1595,15 @@ export async function updateMerchantPaymentRequestDispute(
       throw new AppError('conflict', 'dispute evidence submission deadline has passed')
     }
 
-    if (input.checklist) {
+    const checklist = merge ? merge(cur.evidence_checklist) : input.checklist
+    if (checklist) {
       await tx.query(
         `UPDATE dispute
             SET evidence_checklist = $3::jsonb
           WHERE tenant_id = app_tenant_id()
             AND payment_request_id = $1::uuid
             AND id = $2::uuid`,
-        [pr.id, cur.id, JSON.stringify(input.checklist)],
+        [pr.id, cur.id, JSON.stringify(checklist)],
       )
     }
 

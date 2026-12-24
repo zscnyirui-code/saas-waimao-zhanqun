@@ -113,6 +113,7 @@ export function DisputeBankslipWorkbench({
   const [disputePhase, setDisputePhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
   const [bankSlipPhase, setBankSlipPhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
   const [refundPhase, setRefundPhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
+  const [refundsHaveMore, setRefundsHaveMore] = useState(false)
   // Set once the server asks for an authenticator code; the first submit goes without one.
   const [stepUp, setStepUp] = useState<{ readonly reason: RefundStepUpReason; readonly code: string } | null>(null)
   const [disputesHasMore, setDisputesHasMore] = useState(false)
@@ -246,6 +247,7 @@ export function DisputeBankslipWorkbench({
           if (seq !== reqSeqRef.current) return
           if (isPlainRecord(body) && Array.isArray(body.items)) {
             setRefundablePayments((body.items as RefundablePaymentInput[]).map((p) => normalizeRefundablePayment(p)))
+            setRefundsHaveMore(body.hasMore === true)
             setRefundPhase('ready')
           } else {
             setRefundPhase('error')
@@ -1146,6 +1148,11 @@ export function DisputeBankslipWorkbench({
           </p>
         ) : (
           <div className="space-y-4">
+            {refundsHaveMore ? (
+              <p role="status" className="text-xs text-ink-muted">
+                {copy.refunds.hasMoreNotice}
+              </p>
+            ) : null}
             {refundablePayments.map((payment) => {
               const draft = refundDrafts[payment.shortRef] ?? { rawMajor: '', reason: '' }
               const draftEval = evaluateRefundAmountDraft(draft.rawMajor, payment)
@@ -1187,9 +1194,10 @@ export function DisputeBankslipWorkbench({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                     <DataRow label={copy.refunds.capturedLabel} value={formatMinorAmount(payment.capturedMinor, payment.currency, locale)} />
                     <DataRow label={copy.refunds.alreadyRefundedLabel} value={formatMinorAmount(payment.alreadyRefundedMinor, payment.currency, locale)} />
+                    <DataRow label={copy.refunds.pendingRefundLabel} value={formatMinorAmount(payment.pendingRefundMinor, payment.currency, locale)} />
                     <DataRow label={copy.refunds.refundableBalanceLabel} value={formatMinorAmount(payment.refundableBalanceMinor, payment.currency, locale)} />
                   </div>
 

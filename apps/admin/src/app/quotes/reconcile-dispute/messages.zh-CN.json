@@ -150,7 +150,7 @@
     "emptyOrders": "当前暂无可发起在线退款的已结算收款单。",
     "orderSelectLabel": "选择已结算在线收款单",
     "paidAmountLabel": "订单实收总额",
-    "refundedAmountLabel": "累计已退金额",
+    "refundedAmountLabel": "已完成退款",
     "refundableBalanceLabel": "当前剩余可退余额",
     "channelLabel": "收单结算通道",
     "modeLegend": "选择退款类型",
@@ -192,7 +192,9 @@
       "confirmBtn": "验证并确认退款",
       "confirmingBtn": "验证续提中...",
       "codeNotEnrolledError": "你的账号尚未开启两步验证。请先在“设置”中开启，再发起退款。"
-    }
+    },
+    "pendingRefundLabel": "待处理退款（等待支付机构）",
+    "hasMoreNotice": "此处仅显示最近 100 笔收款，更早的未列出。"
   },
   "disputeSection": {
     "title": "商户争议举证清单与截止倒计时",

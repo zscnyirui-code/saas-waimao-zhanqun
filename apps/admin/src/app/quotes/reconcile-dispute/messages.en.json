@@ -150,7 +150,7 @@
     "emptyOrders": "No settled online payment orders are currently eligible for refund.",
     "orderSelectLabel": "Select Settled Online Payment Order",
     "paidAmountLabel": "Total Paid Amount",
-    "refundedAmountLabel": "Cumulative Refunded",
+    "refundedAmountLabel": "Completed Refunds",
     "refundableBalanceLabel": "Remaining Refundable Balance",
     "channelLabel": "Settlement Rail",
     "modeLegend": "Select Refund Mode",
@@ -192,7 +192,9 @@
       "confirmBtn": "Verify & Confirm Refund",
       "confirmingBtn": "Verifying & Submitting...",
       "codeNotEnrolledError": "Two-step verification is not turned on for your account. Turn it on in Settings, then request the refund."
-    }
+    },
+    "pendingRefundLabel": "Pending Refunds (awaiting provider)",
+    "hasMoreNotice": "Showing the 100 most recent payments only; older ones are not listed here."
   },
   "disputeSection": {
     "title": "Merchant Dispute Evidence Checklist & Deadline Countdown",

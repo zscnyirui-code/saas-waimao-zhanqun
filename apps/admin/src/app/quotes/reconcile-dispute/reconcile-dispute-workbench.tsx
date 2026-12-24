@@ -307,11 +307,12 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
         return
       }
 
-      const nextRefundedMinor = draft.order.refundedAmountMinor + draft.refundMinor
-      const nextRemainingMinor = draft.order.paidAmountMinor > nextRefundedMinor ? draft.order.paidAmountMinor - nextRefundedMinor : 0n
+      const nextPendingMinor = draft.order.pendingRefundMinor + draft.refundMinor
+      const committedMinor = draft.order.refundedAmountMinor + nextPendingMinor
+      const nextRemainingMinor = draft.order.paidAmountMinor > committedMinor ? draft.order.paidAmountMinor - committedMinor : 0n
       const safeConfirmationNo = normalizeRefundConfirmationNo(
         payload.confirmationNo ?? payload.refundId,
-        `${draft.order.paymentShortRef}-${nextRefundedMinor.toString()}`,
+        `${draft.order.paymentShortRef}-${committedMinor.toString()}`,
       )
       const processedAtDisplay = formatUtcDateTime(payload.processedAtIso ?? snapshot.referenceNowIso)
 
@@ -321,7 +322,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
           order.paymentShortRef === draft.order.paymentShortRef
             ? {
                 ...order,
-                refundedAmountMinor: nextRefundedMinor,
+                pendingRefundMinor: nextPendingMinor,
                 refundableBalanceMinor: nextRemainingMinor,
               }
             : order,
@@ -928,6 +929,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
           onlineGatewayConnected={snapshot.onlineGatewayConnected}
           actorRole={snapshot.actorRole}
           orders={snapshot.refundableOrders}
+          hasMoreOrders={snapshot.refundableOrdersHasMore}
           selectedOrderShortRef={selectedOrderShortRef}
           onSelectOrderShortRef={(ref) => {
             setSelectedOrderShortRef(ref)

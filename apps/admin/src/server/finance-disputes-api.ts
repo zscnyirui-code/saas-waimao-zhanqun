@@ -172,6 +172,7 @@ interface RefundableRow {
   currency: string
   amount_minor: string
   refunded_minor: string
+  pending_minor: string
   pending_refund_id: string | null
   provider: string
   paid_at: Date
@@ -179,20 +180,29 @@ interface RefundableRow {
   buyer: string
 }
 
-/** Captured provider payments, the only ones that have an original route to refund through. */
-async function queryRefundable(tx: Tx): Promise<RefundableRow[]> {
+const REFUNDABLE_LIST_LIMIT = 100
+
+/**
+ * Captured provider payments, the only ones that have an original route to refund through. The list is the newest
+ * hundred; a single payment is looked up by id, however old it is.
+ */
+async function queryRefundable(tx: Tx, requestId: string | null = null): Promise<RefundableRow[]> {
   const res = await tx.query<RefundableRow>(
     `SELECT pr.id, pr.label, pr.currency, pr.amount_minor::text AS amount_minor, pr.provider, pr.paid_at,
             q.number AS quote_number, ${BUYER} AS buyer,
             (SELECT coalesce(sum(r.amount_minor), 0)::text FROM refund r
-              WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status <> 'FAILED') AS refunded_minor,
+              WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status = 'SUCCEEDED') AS refunded_minor,
+            (SELECT coalesce(sum(r.amount_minor), 0)::text FROM refund r
+              WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status = 'PENDING') AS pending_minor,
             (SELECT r.id FROM refund r
               WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status = 'PENDING'
               ORDER BY r.created_at DESC LIMIT 1) AS pending_refund_id
        FROM payment_request pr ${REQUEST_JOINS}
       WHERE pr.tenant_id = app_tenant_id() AND pr.method = 'PSP' AND pr.status = 'SUCCEEDED'
+        AND ($1::uuid IS NULL OR pr.id = $1::uuid)
       ORDER BY pr.paid_at DESC
-      LIMIT 100`,
+      LIMIT $2`,
+    [requestId, REFUNDABLE_LIST_LIMIT + 1],
   )
   return res.rows
 }
@@ -200,13 +210,15 @@ async function queryRefundable(tx: Tx): Promise<RefundableRow[]> {
 export async function listFinanceRefunds(db: Db, session: AdminSession) {
   const rows = await asMember(db, session, 'refund.create', queryRefundable)
   return {
-    items: rows.map((row) => ({
+    hasMore: rows.length > REFUNDABLE_LIST_LIMIT,
+    items: rows.slice(0, REFUNDABLE_LIST_LIMIT).map((row) => ({
       id: row.id,
       orderTitle: [row.quote_number, row.label].filter(Boolean).join(' · '),
       buyerLabel: row.buyer,
       currency: row.currency,
       capturedMinor: row.amount_minor,
       alreadyRefundedMinor: row.refunded_minor,
+      pendingRefundMinor: row.pending_minor,
       status: row.pending_refund_id ? ('awaiting_issuer_receipt' as const) : ('refundable' as const),
       activeRefundRef: row.pending_refund_id,
       updatedAt: row.paid_at.toISOString(),
@@ -229,9 +241,9 @@ async function recordRefund(
     const all = await tx.query<{ id: string }>('SELECT id FROM payment_request WHERE tenant_id = app_tenant_id()')
     const id = all.rows.find((row) => match(row.id))?.id
     if (!id) throw new AppError('not_found', 'payment request not found')
-    const target = (await queryRefundable(tx)).find((row) => row.id === id)
+    const [target] = await queryRefundable(tx, id)
     if (!target || target.currency !== input.currency) throw new AppError('conflict', 'payment cannot be refunded')
-    if (BigInt(target.refunded_minor) + BigInt(input.amountMinor) > BigInt(target.amount_minor)) {
+    if (BigInt(target.refunded_minor) + BigInt(target.pending_minor) + BigInt(input.amountMinor) > BigInt(target.amount_minor)) {
       throw new AppError('conflict', 'refund amount exceeds remaining refundable balance')
     }
     const repeat = await tx.query(
@@ -314,6 +326,7 @@ export function readReconcileSnapshot(db: Db, session: AdminSession): Promise<Re
       actorRole,
       onlineGatewayConnected: hasExternalPspGatewayCredentials(),
       referenceNowIso: new Date().toISOString(),
+      refundableOrdersHasMore: orders.length > REFUNDABLE_LIST_LIMIT,
       bankSlips: slips.map((row) => ({
         id: row.id,
         paymentRequestId: row.payment_request_id,
@@ -331,13 +344,14 @@ export function readReconcileSnapshot(db: Db, session: AdminSession): Promise<Re
         reconciledReceiptNo: row.status === 'ACCEPTED' ? toShortEntityRef(row.id, 'RCN') : null,
         reconciledNote: row.review_note,
       })),
-      refundableOrders: orders.map((row) => ({
+      refundableOrders: orders.slice(0, REFUNDABLE_LIST_LIMIT).map((row) => ({
         paymentRequestId: row.id,
         quoteNumber: row.quote_number ?? '',
         buyerName: row.buyer,
         currency: row.currency,
         paidAmountMinor: row.amount_minor,
         refundedAmountMinor: row.refunded_minor,
+        pendingRefundMinor: row.pending_minor,
         channelLabel: row.provider,
         settledAtIso: row.paid_at.toISOString(),
       })),
@@ -356,18 +370,28 @@ export function readReconcileSnapshot(db: Db, session: AdminSession): Promise<Re
   })
 }
 
-/** Sets the given checklist items over the stored ones and marks the case submitted, once. */
+/**
+ * Keeps every stored piece of evidence and adds the new ones: the case is frozen afterwards. Only an exact repeat
+ * and an entry that says nothing (missing, no reference, no note) are left out.
+ */
+function addEvidence(stored: readonly DisputeChecklistItemView[], added: readonly DisputeChecklistItemView[]): DisputeChecklistItemView[] {
+  const blank = (entry: DisputeChecklistItemView) => entry.status === 'MISSING' && !entry.ref && !entry.note
+  const same = (a: DisputeChecklistItemView, b: DisputeChecklistItemView) => a.item === b.item && a.status === b.status && a.ref === b.ref && a.note === b.note
+  const kept = stored.filter((old) => !(blank(old) && added.some((entry) => entry.item === old.item && !blank(entry))))
+  const extra = added.filter((entry) => !kept.some((old) => same(old, entry) || (blank(entry) && old.item === entry.item)))
+  return [...kept, ...extra]
+}
+
+/** Adds the given evidence and marks the case submitted, once. */
 async function submitEvidence(db: Db, session: AdminSession, match: (disputeId: string) => boolean, changes: readonly DisputeChecklistItemView[]) {
   const dispute = await asMember(db, session, 'refund.create', async (tx) => {
-    const res = await tx.query<{ id: string; payment_request_id: string; evidence_checklist: DisputeChecklistItemView[] }>(
-      'SELECT id, payment_request_id, evidence_checklist FROM dispute WHERE tenant_id = app_tenant_id()',
-    )
+    const res = await tx.query<{ id: string; payment_request_id: string }>('SELECT id, payment_request_id FROM dispute WHERE tenant_id = app_tenant_id()')
     return res.rows.find((row) => match(row.id))
   })
   if (!dispute) throw new AppError('not_found', 'dispute not found')
-  const replaced = new Set(changes.map((entry) => entry.item))
-  const checklist = [...dispute.evidence_checklist.filter((entry) => !replaced.has(entry.item)), ...changes]
-  const result = await updateMerchantPaymentRequestDispute(db, session, dispute.payment_request_id, { checklist, submit: true }, dispute.id)
+  const result = await updateMerchantPaymentRequestDispute(db, session, dispute.payment_request_id, { submit: true }, dispute.id, (stored) =>
+    addEvidence(stored, changes),
+  )
   return { id: dispute.id, submittedAt: result.dispute?.evidenceSubmittedAtIso }
 }
 

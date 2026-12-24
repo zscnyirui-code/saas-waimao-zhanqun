@@ -30,6 +30,7 @@ export interface QuotesRefundDialogProps {
   readonly onlineGatewayConnected: boolean
   readonly actorRole: ReconcileActorRole
   readonly orders: readonly NormalizedRefundOrderItem[]
+  readonly hasMoreOrders?: boolean
   readonly selectedOrderShortRef: string
   readonly onSelectOrderShortRef: (paymentShortRef: string) => void
   readonly refundMode: RefundMode
@@ -58,6 +59,7 @@ export function QuotesRefundDialog({
   onlineGatewayConnected,
   actorRole,
   orders,
+  hasMoreOrders,
   selectedOrderShortRef,
   onSelectOrderShortRef,
   refundMode,
@@ -155,11 +157,13 @@ export function QuotesRefundDialog({
               </option>
             ))}
           </select>
+          {hasMoreOrders ? <p className="type-caption text-ink-muted">{refundCopy.hasMoreNotice}</p> : null}
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-4 sm:grid-cols-2">
           <DataRow label={refundCopy.paidAmountLabel} value={formatMinorAmount(activeOrder.paidAmountMinor, activeOrder.currency)} />
           <DataRow label={refundCopy.refundedAmountLabel} value={formatMinorAmount(activeOrder.refundedAmountMinor, activeOrder.currency)} />
+          <DataRow label={refundCopy.pendingRefundLabel} value={formatMinorAmount(activeOrder.pendingRefundMinor, activeOrder.currency)} />
           <div data-slot="refundable-balance">
             <DataRow label={refundCopy.refundableBalanceLabel} value={formatMinorAmount(activeOrder.refundableBalanceMinor, activeOrder.currency)} />
           </div>

@@ -139,7 +139,7 @@
     "description": "所有退款按原支付路径退回，分位金额必须大于零且不超过当前可退余额上限，并在提交前完成模态弹窗二次确认。",
     "empty": "当前暂无可发起退款的已收款记录。",
     "capturedLabel": "原始实收总额",
-    "alreadyRefundedLabel": "累计已退金额",
+    "alreadyRefundedLabel": "已完成退款",
     "refundableBalanceLabel": "当前可退余额上限",
     "statusBadges": {
       "refundable": "可发起原路退款",
@@ -202,6 +202,8 @@
       "honestyDisclaimer": "当前状态仅为等待机构退款回执（awaiting_issuer_receipt），不代表买方账户已退款到账；最终结算以收单机构正式回执为准。"
     },
     "loading": "正在读取可退款订单…",
-    "loadError": "读取可退款订单失败，请刷新重试。"
+    "loadError": "读取可退款订单失败，请刷新重试。",
+    "pendingRefundLabel": "待处理退款（等待支付机构）",
+    "hasMoreNotice": "此处仅显示最近 100 笔收款，更早的未列出。"
   }
 }
