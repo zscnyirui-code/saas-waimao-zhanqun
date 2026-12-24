@@ -35,7 +35,7 @@ export type KybMerchantReadbackStatus = 'UNDER_VERIFICATION' | 'ACTION_REQUIRED_
 
 export type OpsKybViewModeState = 'loading' | 'empty' | 'error' | 'not_connected' | 'forbidden' | 'locked'
 
-export type KybShortRefPrefix = 'KYB' | 'TNT' | 'AUD' | 'RCP' | 'STF'
+export type KybShortRefPrefix = 'KYB' | 'TNT' | 'AUD' | 'RCP' | 'STF' | 'ACT'
 
 export type KybValidationErrorCode =
   | 'REASON_TOO_SHORT'
@@ -68,7 +68,7 @@ export interface KybEntitySummary {
 }
 
 export interface KybBeneficialOwnerSummary {
-  readonly uboCount: number
+  readonly uboCount: number | null
   readonly ownershipBreakdownSummary: string
   readonly controlStructureSummary: string
   readonly rawDocumentRedacted: true
@@ -81,6 +81,9 @@ export interface KybScreeningSummary {
 }
 
 export interface KybCaseRecord {
+  /** API-only ID, never rendered or used as a public link. */
+  readonly apiCaseId?: string
+  readonly apiRiskKnown?: boolean
   readonly caseSafeKey: string
   readonly caseShortRef: string
   readonly tenantShortRef: string
@@ -279,7 +282,7 @@ export function filterKybQueueCases(cases: readonly KybCaseRecord[], filters: Ky
   })
 }
 
-export function findKybCaseByParam(cases: readonly KybCaseRecord[], caseParam: string): KybCaseRecord | null {
+export function findKybCaseByParam(cases: readonly KybCaseRecord[], caseParam: string, strict = false): KybCaseRecord | null {
   if (cases.length === 0) return null
   const normalized = caseParam.trim()
   if (!normalized) return cases[0] ?? null
@@ -294,7 +297,7 @@ export function findKybCaseByParam(cases: readonly KybCaseRecord[], caseParam: s
       item.caseSafeKey === candidateSafeKey ||
       item.caseShortRef === candidateShortRef,
   )
-  return matched ?? cases[0] ?? null
+  return matched ?? (strict ? null : (cases[0] ?? null))
 }
 
 export function isSnapshotEmpty(snapshot: KybReviewSnapshot): boolean {
@@ -358,7 +361,7 @@ function summarizeEntityForDiff(entity: KybEntitySummary): string {
 }
 
 function summarizeUboForDiff(ubo: KybBeneficialOwnerSummary): string {
-  return `${ubo.uboCount} · ${ubo.ownershipBreakdownSummary} · ${ubo.controlStructureSummary}`
+  return `${ubo.uboCount ?? '—'} · ${ubo.ownershipBreakdownSummary} · ${ubo.controlStructureSummary}`
 }
 
 function summarizeScreeningForDiff(screening: KybScreeningSummary): string {
@@ -578,6 +581,37 @@ export function parseSingleKybCasePayload(
   options?: { readonly forceScreeningDisconnected?: boolean; readonly defaultScreeningConnected?: boolean },
 ): KybCaseRecord | null {
   if (!isRecord(raw)) return null
+  // The live endpoint returns a redacted database row, not the preview schema.
+  if (typeof raw.id === 'string' && containsRawUuid(raw.id) && typeof raw.status === 'string') {
+    if (!['NOT_SUBMITTED', 'IN_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED'].includes(raw.status)) return null
+    const resolved = raw.status === 'APPROVED' || raw.status === 'REJECTED'
+    const riskKnown = typeof raw.riskLevel === 'string' && ['LOW', 'MEDIUM', 'HIGH'].includes(raw.riskLevel.toUpperCase())
+    const mapped = parseSingleKybCasePayload(
+      {
+        caseId: raw.id,
+        tenantId: raw.tenantId,
+        version: raw.version,
+        queueBucket: resolved ? 'RESOLVED' : raw.status === 'NEEDS_INFO' ? 'NEEDS_INFO' : 'PENDING',
+        lifecycleStatus: resolved ? raw.status : raw.status === 'NEEDS_INFO' ? 'MORE_INFO_REQUESTED' : 'PENDING_REVIEW',
+        riskLevel: raw.riskLevel,
+        caseLocked: resolved || raw.status === 'NOT_SUBMITTED',
+        entitySummary: {
+          legalEntityName: raw.legalName,
+          registrationJurisdiction: raw.registrationCountry,
+          registrationNumberMasked: raw.registrationNoMasked,
+        },
+        // A registry match is not proof of a connected sanctions screening provider.
+        screeningSummary: { screeningProviderConnected: false },
+        lastReviewerLabel: raw.decidedBy,
+        lastDecisionReason: raw.decisionReason,
+        updatedAt: raw.updatedAtIso,
+      },
+      options,
+    )
+    return mapped
+      ? { ...mapped, apiCaseId: raw.id, apiRiskKnown: riskKnown, beneficialOwnerSummary: { ...mapped.beneficialOwnerSummary, uboCount: null } }
+      : null
+  }
   const rawCaseId = typeof raw.caseId === 'string' ? raw.caseId.trim() : ''
   if (!rawCaseId) return null
 
