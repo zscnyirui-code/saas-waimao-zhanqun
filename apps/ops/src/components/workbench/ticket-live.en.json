@@ -53,5 +53,7 @@
       "REVOKED": "Ended by the merchant",
       "EXPIRED": "Expired"
     }
-  }
+  },
+  "resolve": "Mark resolved",
+  "close": "Close ticket"
 }

@@ -22,7 +22,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ ticketId: 
     const { ticketId } = await ctx.params
     const { action, body, idempotencyKey } = auth.body
     const actor = { staffId: auth.staff.staffId, ticketId }
-    if (action === 'claim') {
+    if (action === 'claim' || action === 'resolve' || action === 'close') {
       await mutateOpsTicketInDb(auth.db, { ...actor, action })
     } else if (action === 'reply') {
       const text = typeof body === 'string' ? body.trim() : ''

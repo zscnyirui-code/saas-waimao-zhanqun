@@ -4,10 +4,12 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { readWeeklyTodos } from '@/server/weekly-todos'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { normalizeWeeklyPeriod } from './weekly-analytics-model'
 import { WeeklyAnalyticsWorkbench } from './weekly-analytics-workbench'
+import { WeeklyTodosSection } from './weekly-todos-section'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +22,8 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
   ])
   const copy = locale === 'en' ? en : zhCN
   const initialPeriod = normalizeWeeklyPeriod(resolvedSearch?.period)
+
+  const todos = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readWeeklyTodos(session).catch(() => null) : null
 
   return (
     <AppShell current="/analytics/weekly" title={copy.pageTitle}>
@@ -35,6 +39,8 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
         </div>
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
       </div>
+
+      {todos && <WeeklyTodosSection locale={locale} todos={todos} />}
 
       {unprovisionedDemo ? (
         <div className="mt-5 max-w-6xl">
