@@ -18,6 +18,8 @@ export interface OpsStaffSession {
   readonly role: OpsStaffRole
   readonly staffRole?: StaffRole
   readonly sessionId?: string
+  /** Signed restricted test session; absent for all ordinary staff sessions. */
+  readonly qaTenantIds?: readonly string[]
   readonly mfaVerified: true
   readonly iat: number
   readonly exp: number
@@ -223,6 +225,21 @@ export async function verifyOpsSession(
 
   const normalizedStaffRole = normalizeToStaffRole(obj.staffRole ?? obj.role) ?? undefined
   const sessionId = typeof obj.sessionId === 'string' && isValidStaffUuid(obj.sessionId) ? obj.sessionId.toLowerCase() : undefined
+  let qaTenantIds: readonly string[] | undefined
+  if (obj.qaTenantIds !== undefined) {
+    if (
+      !Array.isArray(obj.qaTenantIds) ||
+      obj.qaTenantIds.length < 1 ||
+      obj.qaTenantIds.length > 2 ||
+      obj.qaTenantIds.some((id) => !isValidStaffUuid(id)) ||
+      new Set(obj.qaTenantIds).size !== obj.qaTenantIds.length ||
+      (normalizedStaffRole !== 'REVIEWER' && normalizedStaffRole !== 'SUPPORT') ||
+      !sessionId ||
+      obj.exp - obj.iat > 900
+    )
+      return null
+    qaTenantIds = obj.qaTenantIds.map((id) => id.toLowerCase())
+  }
 
   return {
     staffId: obj.staffId,
@@ -230,6 +247,7 @@ export async function verifyOpsSession(
     role: obj.role as OpsStaffRole,
     ...(normalizedStaffRole ? { staffRole: normalizedStaffRole } : {}),
     ...(sessionId ? { sessionId } : {}),
+    ...(qaTenantIds ? { qaTenantIds } : {}),
     mfaVerified: true,
     iat: obj.iat,
     exp: obj.exp,

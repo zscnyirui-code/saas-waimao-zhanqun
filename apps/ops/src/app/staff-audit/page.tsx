@@ -58,7 +58,11 @@ export default async function OpsStaffAuditPage({
   let explicitState = parseExplicitStaffAuditViewState(params.state)
   const initialFilters = createEmptyAuditFilterState({
     operatorQuery: firstParam(params.operatorQuery),
-    tenantId: firstParam(params.tenantId),
+    tenantId: session.qaTenantIds
+      ? session.qaTenantIds.includes(firstParam(params.tenantId)?.toLowerCase() ?? '')
+        ? firstParam(params.tenantId)
+        : session.qaTenantIds[0]
+      : firstParam(params.tenantId),
     actionType: firstParam(params.actionType),
     startTime: firstParam(params.startTime),
     endTime: firstParam(params.endTime),
