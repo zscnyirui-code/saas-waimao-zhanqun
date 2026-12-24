@@ -47,6 +47,7 @@
     "sectionHint": "非隐藏字段必须完整填写英文、简体中文与繁体中文标签；设为隐藏的字段不会编译进买家站表单。",
     "emailLockedBadge": "永久必填",
     "emailLockedHint": "商务邮箱是向买家发送报价与询盘回执的唯一必达渠道，锁定为必填且不可隐藏。",
+    "fixedFieldHint": "买家表单固定要求填写此项，保持必填。",
     "hiddenCollapsedHint": "此字段当前设为隐藏，编译发布时将从买家表单中完全剔除；切换为选填或必填后可继续编辑三语标签。",
     "visibilityGroupLabel": "字段可见模式",
     "modes": {
