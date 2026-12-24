@@ -307,8 +307,8 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     // Credit a settled MANUAL bank transfer ($20.00 = 2000 minor = 20,000,000 micros) via finance reconciliation so real metered tasks spend real balance
     await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'reconcile settled bank transfer for launch metered spend test' }, async (tx) => {
       const ins = await tx.query<{ id: string }>(
-        `INSERT INTO topup (tenant_id, currency, method, amount_minor, amount_micros, status, note, created_by)
-         VALUES ($1::uuid, 'USD', 'MANUAL', 2000, 20000000, 'PENDING', 'SETTLED-WIRE-001 | Maple Hardware Export LLC', $2::uuid)
+        `INSERT INTO topup (tenant_id, currency, method, amount_minor, status, note, created_by)
+         VALUES ($1::uuid, 'USD', 'MANUAL', 2000, 'PENDING', 'SETTLED-WIRE-001 | Maple Hardware Export LLC', $2::uuid)
          RETURNING id::text AS id`,
         [merchant.session.tenantId, merchant.session.userId],
       )
@@ -369,7 +369,7 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
 
     // Verify loadWalletOverview & OpsWalletWorkbench render real non-zero figures and ZERO '—' placeholders
     const overview = await loadWalletOverview(merchant.session)
-    if (!overview || !overview.categoryMicros) throw new Error('expected wallet overview')
+    if (!overview?.categoryMicros) throw new Error('expected wallet overview')
     expect(BigInt(overview.spentMicros)).toBeGreaterThan(0n)
     expect(BigInt(overview.categoryMicros.copy)).toBeGreaterThan(0n)
     expect(BigInt(overview.categoryMicros.translation)).toBeGreaterThan(0n)
