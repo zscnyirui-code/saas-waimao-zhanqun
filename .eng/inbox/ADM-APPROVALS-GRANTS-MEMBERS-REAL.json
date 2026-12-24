@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "title": "Approvals, automation grants and members audit work on stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H2",
+      "deps": [],
+      "accept": "Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "title": "Approvals, automation grants and members audit work on stored records",
+      "summary": "Approvals, automation grants and the members audit page now show and change real records."
+    }
+  ]
+}
