@@ -1,14 +1,17 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { AssetsDesktopWorkbench } from '@/components/desktop/catalog-assets'
-import { parseCatalogViewState } from '@/components/desktop/catalog-data'
+import { CATALOG_COPY, parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
 import { isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { listLibraryAssets } from '@/server/merchant-assets'
 import { requireSession } from '@/server/session'
+import { AssetsDesktopLive } from './assets-desktop-live'
+import { DEFAULT_DIRECT_UPLOAD_MAX_BYTES } from './direct-upload/asset-direct-upload-model'
 import en from './usage/en.json'
 import zhCN from './usage/zh-CN.json'
 
@@ -23,10 +26,38 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
   const liveParam = Array.isArray(params.live) ? params.live[0] : params.live
   const liveStorage = liveParam === '0' ? false : liveParam === '1' || (!unprovisionedDemo && isValidUuid(session.tenantId) && isValidUuid(session.userId))
 
+  // 手机端：有已存素材就列出来，读不到时仍是原来的说明页
+  const stored = liveStorage
+    ? await getDb()
+        .then(async (db) => listLibraryAssets(db, session))
+        .catch(() => [])
+    : []
+
   return (
     <AppShell current="/assets" title={title}>
       <div className="md:hidden">
-        <MobileCollectionView kind="assets" locale={locale} initialState={parseMobileViewState(params.state)} />
+        {stored.length > 0 ? (
+          <Button asChild className="mb-3 min-h-11 w-full">
+            <Link href="/assets/direct-upload">{CATALOG_COPY[locale === 'en' ? 'en' : 'zh-CN'].assets.uploadAsset}</Link>
+          </Button>
+        ) : null}
+        {stored.length > 0 ? (
+          <ul data-mobile-stored-assets="" className="grid grid-cols-2 gap-2.5">
+            {stored.map((asset) => (
+              <li key={asset.id} className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-2">
+                <a href={`/api/merchant/assets/${asset.id}/content`} className="block text-xs text-ink [overflow-wrap:anywhere]">
+                  {asset.thumbnailUrl ? (
+                    // biome-ignore lint/performance/noImgElement: 素材内容接口需要会话，不走 next/image
+                    <img src={asset.thumbnailUrl} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  ) : null}
+                  {asset.fileName}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <MobileCollectionView kind="assets" locale={locale} initialState={parseMobileViewState(params.state)} />
+        )}
         <div className="mx-auto mt-4 max-w-2xl">
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href="/assets/usage">{usageTitle}</Link>
@@ -34,7 +65,14 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
       <div className="hidden md:block">
-        <AssetsDesktopWorkbench locale={locale} usageTitle={usageTitle} initialState={parseCatalogViewState(params.state)} liveStorage={liveStorage} />
+        <AssetsDesktopLive
+          locale={locale}
+          usageTitle={usageTitle}
+          initialState={parseCatalogViewState(params.state)}
+          liveStorage={liveStorage}
+          maxFileSizeBytes={DEFAULT_DIRECT_UPLOAD_MAX_BYTES}
+          stored={stored}
+        />
       </div>
     </AppShell>
   )

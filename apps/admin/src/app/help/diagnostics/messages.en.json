@@ -106,7 +106,7 @@
       "reasons": {
         "live_release_healthy": "An active storefront release is live with zero preflight QA blockers or pending warnings.",
         "site_uninitialized": "Storefront workspace has not been initialized yet. Complete onboarding or create your first draft.",
-        "no_live_release_yet": "Storefront drafts exist, but no release has been published live for buyers yet.",
+        "no_live_release_yet": "The storefront is set up, but no release has been published live for buyers yet.",
         "no_live_release_qa_blocked": "No live release is active and recent release attempts failed preflight QA or build checks.",
         "live_release_degraded": "Current live release reports QA blocking findings or a degraded state requiring review or rollback.",
         "live_with_pending_or_warnings": "Storefront is live, with pending draft releases or non-blocking QA warnings awaiting review.",

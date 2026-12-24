@@ -73,7 +73,10 @@
       "submittingAction": "Saving…",
       "closeLabel": "Close return sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "unpricedError": "Not issued: the quote needs at least one line item, and every line needs a price. Open it under Desktop Quotes to add them.",
+    "forbiddenError": "Not issued: your role cannot approve quotes. Ask an owner or admin.",
+    "changedError": "Not issued: this quote is no longer a draft or was changed by someone else. Refresh the list."
   },
   "facts": {
     "sectionTitle": "Pending Publish Facts",
@@ -93,7 +96,7 @@
     "confirmingAction": "Confirming…",
     "rejectAction": "Flag issue",
     "confirmedReceiptPrefix": "Confirmed fact attribute: ",
-    "rejectedReceipt": "Flagged issue in current review session; the draft fact remains unconfirmed while the dedicated rejection mutation endpoint is pending.",
+    "rejectedReceipt": "This draft was not found, so nothing was saved. Refresh the list.",
     "conflictError": "This high-risk or expiring fact is missing verified evidence. Open the desktop Fact Ledger to attach proof first.",
     "actionError": "Could not confirm fact. Verify your permissions or connection and try again.",
     "rejectSheet": {
@@ -109,7 +112,8 @@
       "submitAction": "Record review issue",
       "closeLabel": "Close review sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "rejectedSavedReceipt": "Rejected. The draft was removed from the review queue and will not be published."
   },
   "site": {
     "sectionTitle": "Site Status & Quick Actions",

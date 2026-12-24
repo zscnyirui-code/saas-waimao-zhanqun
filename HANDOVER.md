@@ -124,15 +124,15 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
+| ADM-AI-CONSENT-MOBILE-REAL | P0 | The AI consent page is readable on a phone | At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload |
 | ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
+| ADM-ANALYTICS-FIGURES-REAL | P0 | Analytics figures match stored records for the chosen period | Figures equal stored page views, inquiries, quotes and deals for 7/30/90 days; tenants isolated |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
+| ADM-ASSET-FOLDER-UPLOAD-REAL | P0 | Upload into asset folders and keep the folder | An owner uploads into a folder and the file is still there after a reload; another workspace does not see it. |
+| ADM-ASSET-LIBRARY-REAL | P0 | The asset library lists, previews and keeps uploaded files | /assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither |
+| ADM-AUDIT-EXPORT-OWNERSHIP-REAL | P0 | Audit export downloads and ownership can be transferred | Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait |
 | ADM-AUDIT-EXPORTS-REAL | P0 | Step-up verified CSV audit log export for merchant workspace owners and admins | Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400. |
-| ADM-CONTENT-BRAND-PERSIST-REAL | P0 | Brand profile and brand archive saves persist | Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing |
-| ADM-FINANCE-DISPUTES-REAL | P0 | Disputes, refunds and bank slips work on stored records | Bank slips, refunds and dispute evidence persist on both finance pages, respect roles, balance and deadline, and stay inside the workspace |
-| ADM-INQUIRY-SPAM-DELIVERY-REAL | P0 | Inquiry quarantine, spam, resend and export work on stored records | Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace |
-| ADM-MODEL-CONSENT-REAL | P0 | Owners can sign and withdraw the domestic data-processing consent | The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected |
-| ADM-MODEL-OVERVIEW-CONSENT-REAL | P0 | Model overview shows the real consent status | After signing or withdrawing the consent, the model overview shows the real status, signer, time and version, and another workspace is unaffected |
-| ADM-MODEL-ROUTING-REAL | P0 | Model routing saves real choices; one AI consent page | An owner chooses a registered model per task and it survives reload, refusals say why, sales are read-only; /settings/ai/consent opens the one signed consent record |
+| ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | P0 | Stop switch, marketing grants and fact rejection work on stored records | Pausing and resuming automation, signing and revoking the FAQ grant and rejecting a draft fact each survive a reload, are refused for a role without the right and never affect another workspace |
 
 ### 恢复指令
 

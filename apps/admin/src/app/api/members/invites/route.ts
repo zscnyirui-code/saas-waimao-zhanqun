@@ -2,6 +2,7 @@ import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { sendInviteMail } from '@/server/invite-mail'
 import { currentSession } from '@/server/session'
 import {
   createTeamInvitationInDb,
@@ -9,7 +10,7 @@ import {
   readOptionalJsonObject,
   verifySameOriginMutationRequest,
 } from '@/server/team-members-pg'
-import { isVerificationMailConfigured, sendMail } from '@/server/verification-mail'
+import { isVerificationMailConfigured } from '@/server/verification-mail'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,7 +53,9 @@ export async function POST(request: Request): Promise<Response> {
     let mailSent = false
     if (isVerificationMailConfigured()) {
       const absoluteInviteUrl = `${publicUrl(request).origin}${outcome.inviteUrl}`
-      mailSent = await sendMail({
+      mailSent = await sendInviteMail(db, session, {
+        kind: 'MEMBER_INVITE',
+        invitationId: outcome.invitation.id,
         email: outcome.invitation.email,
         subject: `Workspace team invitation (${outcome.dbRole})`,
         text: `You have been invited to join a merchant workspace as ${outcome.dbRole}. Open the link below within 7 days to review and accept:\n\n${absoluteInviteUrl}`,

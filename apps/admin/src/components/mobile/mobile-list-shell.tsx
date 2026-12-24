@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import type { MobileAnalyticsMetrics } from './mobile-analytics-types'
 import { type MobileViewState, parseMobileViewState } from './view-state'
 
 export { type MobileViewState, parseMobileViewState }
@@ -155,7 +156,16 @@ export function MobileCollectionView({
  * 手机后台 M13「数据」移动视图（Figma 2:3 · 2292:10461）：
  * 分段切换（按日 / 按周 / 按月）+ 2x2 指标卡占位（接入前诚实显示待接入，不放写死假数字）+ 询盘漏斗卡 + 三态。
  */
-export function MobileAnalyticsView({ locale, initialState = 'empty' }: { locale: string; initialState?: MobileViewState }) {
+export function MobileAnalyticsView({
+  locale,
+  initialState = 'empty',
+  numbers,
+}: {
+  locale: string
+  initialState?: MobileViewState
+  /** 已读到的真实数字；'forbidden' 表示当前角色无权看 */
+  numbers?: MobileAnalyticsMetrics | 'forbidden'
+}) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.analytics
   const [range, setRange] = useState<AnalyticsRange>('week')
@@ -171,11 +181,22 @@ export function MobileAnalyticsView({ locale, initialState = 'empty' }: { locale
     ['month', copy.ranges.month],
   ]
 
+  const data = numbers && numbers !== 'forbidden' ? numbers[range] : null
+  const replyTime = (minutes: number) =>
+    minutes < 90 ? copy.minutes.replace('{n}', String(Math.round(minutes))) : copy.hours.replace('{n}', (minutes / 60).toFixed(1))
   const metrics = [
-    { key: 'visitors', label: copy.metricVisitors },
-    { key: 'inquiries', label: copy.metricInquiries },
-    { key: 'response', label: copy.metricResponse },
-    { key: 'conversion', label: copy.metricConversion },
+    { key: 'visitors', label: copy.metricVisitors, value: data ? copy.notMeasured : null },
+    { key: 'inquiries', label: copy.metricInquiries, value: data ? String(data.inquiries) : null },
+    {
+      key: 'response',
+      label: copy.metricResponse,
+      value: data ? (data.firstReplyMinutes === null ? copy.noReplies : replyTime(data.firstReplyMinutes)) : null,
+    },
+    {
+      key: 'conversion',
+      label: copy.metricConversion,
+      value: data ? (data.quotesSent === 0 ? copy.noQuotes : `${Math.round((data.quotesWon / data.quotesSent) * 100)}%`) : null,
+    },
   ]
 
   return (
@@ -235,13 +256,21 @@ export function MobileAnalyticsView({ locale, initialState = 'empty' }: { locale
         </section>
       ) : null}
 
-      {viewState === 'empty' ? (
+      {viewState === 'empty' && numbers === 'forbidden' ? (
+        <p role="status" className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink-muted">
+          {copy.ownerOnly}
+        </p>
+      ) : null}
+
+      {viewState === 'empty' && numbers !== 'forbidden' ? (
         <div data-view-state="empty" className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             {metrics.map((m) => (
               <article key={m.key} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
                 <p className="text-xs text-ink-muted">{m.label}</p>
-                <p className="mt-2 text-base font-semibold text-ink-subtle">{copy.pendingValue}</p>
+                <p data-metric={m.key} className="mt-2 text-base font-semibold text-ink-subtle">
+                  {m.value ?? copy.pendingValue}
+                </p>
               </article>
             ))}
           </div>
@@ -249,8 +278,28 @@ export function MobileAnalyticsView({ locale, initialState = 'empty' }: { locale
             <h2 className="text-sm font-medium text-ink">
               {copy.funnelTitle} · {copy.ranges[range]}
             </h2>
-            <p className="mt-2 text-base font-medium text-ink">{copy.emptyTitle}</p>
-            <p className="mt-1 text-sm text-ink-muted">{copy.emptyBody}</p>
+            {data ? (
+              <>
+                <dl className="mt-2 divide-y divide-line text-sm">
+                  {[
+                    [copy.funnelViews, String(data.pageviews)],
+                    [copy.funnelInquiries, String(data.inquiries)],
+                    [copy.funnelQuotes, String(data.quotesSent)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between gap-3 py-2">
+                      <dt className="text-ink-muted">{label}</dt>
+                      <dd className="font-semibold text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-1 text-xs text-ink-muted">{copy.viewsNote}</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-base font-medium text-ink">{copy.emptyTitle}</p>
+                <p className="mt-1 text-sm text-ink-muted">{copy.emptyBody}</p>
+              </>
+            )}
             <div className="mt-4">
               <Link
                 href="/analytics"

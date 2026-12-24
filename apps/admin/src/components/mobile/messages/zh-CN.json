@@ -104,6 +104,16 @@
     "emptyTitle": "还没有汇总数据",
     "emptyBody": "网站上线并产生真实访问与询盘后，这里按所选周期展示统计指标与漏斗。",
     "emptyAction": "查看流量来源",
-    "errorMessage": "数据看板没有加载出来：请检查网络后点“重新加载”。"
+    "errorMessage": "数据看板没有加载出来：请检查网络后点“重新加载”。",
+    "notMeasured": "未统计",
+    "noReplies": "还没有回复",
+    "noQuotes": "还没有发出报价",
+    "minutes": "{n} 分钟",
+    "hours": "{n} 小时",
+    "funnelViews": "页面浏览",
+    "funnelInquiries": "询盘",
+    "funnelQuotes": "已发报价",
+    "viewsNote": "页面浏览包含今天。不统计独立访客。",
+    "ownerOnly": "只有工作区所有者能看这些数字。"
   }
 }

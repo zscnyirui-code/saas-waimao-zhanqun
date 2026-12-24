@@ -417,9 +417,17 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
         markSessionExpired()
         return
       }
-      const payload = (await res.json().catch(() => null)) as { quote?: { number?: string | null } } | null
+      const payload = (await res.json().catch(() => null)) as { quote?: { number?: string | null }; code?: string; reason?: string } | null
       if (!res.ok) {
-        setQuoteErrors((prev) => ({ ...prev, [quote.id]: copy.quotes.actionError }))
+        const message =
+          payload?.reason === 'unpriced_lines'
+            ? copy.quotes.unpricedError
+            : payload?.code === 'forbidden'
+              ? copy.quotes.forbiddenError
+              : payload?.code === 'conflict'
+                ? copy.quotes.changedError
+                : copy.quotes.actionError
+        setQuoteErrors((prev) => ({ ...prev, [quote.id]: message }))
         return
       }
       const assignedNumber = typeof payload?.quote?.number === 'string' && payload.quote.number.trim() ? payload.quote.number : quote.id
@@ -507,12 +515,45 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
     }
   }
 
-  function handleSubmitFactReject() {
+  async function handleSubmitFactReject() {
     if (!factRejectTargetId || !factRejectReason) return
-    setFlaggedFactIds((prev) => ({ ...prev, [factRejectTargetId]: true }))
-    setFactRejectTargetId(null)
-    setFactRejectReason(null)
-    setFactRejectedReceipt(copy.facts.rejectedReceipt)
+    const targetId = factRejectTargetId
+    const lockKey = `fact-reject:${targetId}`
+    if (!acquireLock(lockKey)) return
+    setFactErrors((prev) => {
+      const next = { ...prev }
+      delete next[targetId]
+      return next
+    })
+    try {
+      const res = await fetch(`/api/merchant/facts/${targetId}/reject`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: factRejectReason }),
+      })
+      if (res.status === 401) {
+        markSessionExpired()
+        return
+      }
+      setFactRejectTargetId(null)
+      setFactRejectReason(null)
+      if (res.ok) {
+        setFactsState((prev) => (prev.status === 'ready' ? { status: 'ready', data: prev.data.filter((item) => item.id !== targetId) } : prev))
+        setFactRejectedReceipt(copy.facts.rejectedSavedReceipt)
+      } else if (res.status === 404) {
+        // Nothing was stored: keep the card, marked for this visit only.
+        setFlaggedFactIds((prev) => ({ ...prev, [targetId]: true }))
+        setFactRejectedReceipt(copy.facts.rejectedReceipt)
+      } else {
+        setFactErrors((prev) => ({ ...prev, [targetId]: copy.facts.actionError }))
+      }
+    } catch {
+      setFactErrors((prev) => ({ ...prev, [targetId]: copy.facts.actionError }))
+    } finally {
+      releaseLock(lockKey)
+    }
   }
 
   async function handleSitePreflight(releaseId: string) {
