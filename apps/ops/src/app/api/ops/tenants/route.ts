@@ -14,10 +14,10 @@ export async function GET(request: Request): Promise<Response> {
 
     const tenants = await listOpsTenantsFromDb(auth.db, {
       staffId: auth.staff.staffId,
-      search: url.searchParams.get('search') ?? undefined,
+      search: url.searchParams.get('search') ?? url.searchParams.get('q') ?? undefined,
       status: url.searchParams.get('status') ?? undefined,
       siteStatus: url.searchParams.get('siteStatus') ?? undefined,
-      trustLevel: url.searchParams.get('trustLevel') ?? undefined,
+      trustLevel: url.searchParams.get('trustLevel') ?? url.searchParams.get('tier') ?? undefined,
       limit: Number.isFinite(limit) ? limit : undefined,
     })
 

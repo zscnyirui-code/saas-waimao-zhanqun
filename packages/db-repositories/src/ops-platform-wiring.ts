@@ -1411,6 +1411,14 @@ export async function listOpsAuditLogsFromDb(
     readonly targetId?: string
     readonly requestId?: string
     readonly limit?: number
+    /** Server-side scan for the sanitized staff directory; raw cursor never leaves the server. */
+    readonly staffPage?: {
+      readonly actionType?: string
+      readonly startAt?: string
+      readonly endAt?: string
+      readonly through?: string
+      readonly after?: { readonly at: string; readonly id: string }
+    }
   },
 ): Promise<readonly OpsAuditLogRecord[]> {
   const verified = await verifyOpsPlatformStaffInDb(db, {
@@ -1446,6 +1454,40 @@ export async function listOpsAuditLogsFromDb(
     clauses.push(`a.request_id = $${params.length}`)
   }
 
+  // Use the same millisecond timestamp as the sanitized audit item, with UUID
+  // only as an internal scan tie-breaker (never part of the public cursor).
+  const scan = input.staffPage
+  const timeKey = scan ? "date_trunc('milliseconds', a.created_at)" : 'a.created_at'
+  if (scan) {
+    if (scan.actionType && scan.actionType.toUpperCase() !== 'ALL') {
+      params.push(scan.actionType.toUpperCase())
+      clauses.push(`upper(CASE
+        WHEN jsonb_typeof(a.metadata->'actionType') = 'string' THEN a.metadata->>'actionType'
+        WHEN jsonb_typeof(a.metadata->'action_type') = 'string' THEN a.metadata->>'action_type'
+        ELSE regexp_replace(a.action, '[.-]', '_', 'g') END) = $${params.length}`)
+    }
+    for (const [operator, boundary] of [
+      ['>=', scan.startAt],
+      ['<=', scan.endAt],
+      ['<=', scan.through],
+    ] as const) {
+      if (boundary) {
+        params.push(boundary)
+        clauses.push(`${timeKey} ${operator} $${params.length}::timestamptz`)
+      }
+    }
+    if (scan.after) {
+      params.push(scan.after.at, assertOpsUuid(scan.after.id, 'audit cursor id'))
+      clauses.push(`(${timeKey}, a.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`)
+    }
+    // A business audit row supersedes its trigger shadow even across scan batches.
+    clauses.push(`NOT (a.action IN ('staff_action.request', 'staff_action.execute')
+      AND a.target_type = 'staff_action' AND EXISTS (
+        SELECT 1 FROM audit_log paired
+        WHERE lower(paired.metadata->>'staffActionId') = a.target_id::text
+      ))`)
+  }
+
   const safeLimit = Math.min(Math.max(Math.trunc(input.limit ?? 50), 1), 200)
   params.push(safeLimit)
   const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
@@ -1467,7 +1509,7 @@ export async function listOpsAuditLogsFromDb(
          a.created_at
        FROM audit_log a
        ${whereSql}
-       ORDER BY a.created_at DESC, a.id DESC
+       ORDER BY ${timeKey} DESC, a.id DESC
        LIMIT $${params.length}`,
       params,
     )
