@@ -445,6 +445,8 @@ export interface OpenApiWorkspaceData {
     readonly lastStatusCode: number | null
     readonly lastDryRunAt: string | null
     readonly lastDryRunSignature: string | null
+    readonly latestDeliveryStatus: string | null
+    readonly latestDeliveryHttpStatus: number | null
   }[]
   readonly deliveries: readonly WebhookDeliveryItem[]
 }
@@ -1011,11 +1013,17 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       const hooks = await tx.query<Record<string, unknown>>(
-        `SELECT id, target_url, subscribed_events, active, delivery_verified, last_status_code, last_dry_run_at, last_dry_run_signature
-         FROM tenant_webhook_endpoint
-         WHERE tenant_id = $1::uuid
-         ORDER BY created_at DESC
-         LIMIT 20`,
+        `SELECT w.id, w.target_url, w.subscribed_events, w.active, w.delivery_verified, w.last_status_code, w.last_dry_run_at, w.last_dry_run_signature,
+                l.delivery_status AS latest_delivery_status, l.http_status_code AS latest_delivery_http_status
+           FROM tenant_webhook_endpoint w
+           LEFT JOIN LATERAL (
+             SELECT d.delivery_status, d.http_status_code FROM tenant_webhook_delivery d
+              WHERE d.tenant_id = w.tenant_id AND d.webhook_id = w.id
+              ORDER BY d.created_at DESC LIMIT 1
+           ) l ON true
+          WHERE w.tenant_id = $1::uuid
+          ORDER BY w.created_at DESC
+          LIMIT 20`,
         [session.tenantId],
       )
       const deliveries = await tx.query<Record<string, unknown>>(
@@ -1048,6 +1056,9 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
           lastStatusCode: r.last_status_code === null || r.last_status_code === undefined ? null : Number(r.last_status_code),
           lastDryRunAt: r.last_dry_run_at instanceof Date ? r.last_dry_run_at.toISOString() : typeof r.last_dry_run_at === 'string' ? r.last_dry_run_at : null,
           lastDryRunSignature: typeof r.last_dry_run_signature === 'string' ? r.last_dry_run_signature : null,
+          latestDeliveryStatus: typeof r.latest_delivery_status === 'string' ? r.latest_delivery_status : null,
+          latestDeliveryHttpStatus:
+            r.latest_delivery_http_status === null || r.latest_delivery_http_status === undefined ? null : Number(r.latest_delivery_http_status),
         })),
         deliveries: deliveries.rows.map((r) => {
           const payloadObj = r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {}

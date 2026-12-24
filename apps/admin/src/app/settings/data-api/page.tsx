@@ -294,14 +294,14 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           <p className="truncate font-mono text-xs text-ink">{w.targetUrl}</p>
                           <p className="mt-0.5 text-xs text-ink-muted">
                             {w.subscribedEvents.join(' · ')} ·{' '}
-                            {w.deliveryVerified
+                            {w.latestDeliveryStatus === 'FAILED'
                               ? isEn
-                                ? `Verified (HTTP ${w.lastStatusCode ?? 200})`
-                                : `已验证投递（HTTP ${w.lastStatusCode ?? 200}）`
-                              : w.lastStatusCode !== null
+                                ? `Last delivery failed${w.latestDeliveryHttpStatus !== null ? ` (HTTP ${w.latestDeliveryHttpStatus})` : ''}`
+                                : `最近一次投递失败${w.latestDeliveryHttpStatus !== null ? `（HTTP ${w.latestDeliveryHttpStatus}）` : ''}`
+                              : w.deliveryVerified
                                 ? isEn
-                                  ? `Last HTTP ${w.lastStatusCode}`
-                                  : `最近响应 HTTP ${w.lastStatusCode}`
+                                  ? `Verified (HTTP ${w.lastStatusCode ?? 200})`
+                                  : `已验证投递（HTTP ${w.lastStatusCode ?? 200}）`
                                 : isEn
                                   ? 'Awaiting First Delivery'
                                   : '待首次触发投递'}
@@ -410,6 +410,19 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                         {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
                       </p>
                       <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
+                      {d.deliveryStatus === 'FAILED' ? (
+                        <form method="POST" action="/api/r3r4/growth">
+                          <input type="hidden" name="action" value="retry_webhook_delivery" />
+                          <input type="hidden" name="deliveryId" value={d.id} />
+                          <input type="hidden" name="returnTo" value="/settings/data-api" />
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Retry delivery' : '重新投递'}
+                          </button>
+                        </form>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

@@ -451,6 +451,8 @@ export async function POST(request: Request): Promise<Response> {
     readonly eventType: WebhookEventType
     readonly webhookId?: string
     readonly summary: string
+    /** Set on retry: the failed delivery's own data is sent again. */
+    readonly data?: Record<string, unknown>
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -1239,6 +1241,43 @@ export async function POST(request: Request): Promise<Response> {
           summary: eventSummary || `Signed ${rawEventType} HTTPS webhook dispatch`,
         }
       }
+    } else if (action === 'retry_webhook_delivery') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const deliveryId = String(form.get('deliveryId') ?? '').trim()
+      if (!UUID_RE.test(deliveryId)) {
+        errorResp = { status: 400, body: { code: 'invalid_delivery_id' } }
+        return
+      }
+      const found = await tx.query<{
+        webhook_id: string
+        event_type: WebhookEventType
+        data: Record<string, unknown> | null
+        active: boolean
+        subscribed_events: string[]
+      }>(
+        `SELECT d.webhook_id::text AS webhook_id, d.event_type, d.payload -> 'data' AS data, w.active, w.subscribed_events
+           FROM tenant_webhook_delivery d
+           JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
+          WHERE d.tenant_id = $1::uuid AND d.id = $2::uuid AND d.delivery_status = 'FAILED'`,
+        [session.tenantId, deliveryId],
+      )
+      const failed = found.rows[0]
+      if (!failed?.data) {
+        errorResp = { status: 404, body: { code: 'webhook_delivery_not_found' } }
+        return
+      }
+      if (!failed.active) {
+        errorResp = { status: 409, body: { code: 'webhook_inactive' } }
+        return
+      }
+      if (!failed.subscribed_events.includes(failed.event_type)) {
+        errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook' } }
+        return
+      }
+      pendingLiveWebhookDispatch = { eventType: failed.event_type, webhookId: failed.webhook_id, summary: '', data: failed.data }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
     }
@@ -1259,13 +1298,14 @@ export async function POST(request: Request): Promise<Response> {
       readonly eventType: WebhookEventType
       readonly webhookId?: string
       readonly summary: string
+      readonly data?: Record<string, unknown>
     } = pendingLiveWebhookDispatch
     const outcomes = await dispatchMemberWebhookEvent({
       db,
       session,
       eventType: dispatchSpec.eventType,
       webhookId: dispatchSpec.webhookId,
-      payload: {
+      payload: dispatchSpec.data ?? {
         summary: dispatchSpec.summary,
         triggeredBy: session.userId,
       },
