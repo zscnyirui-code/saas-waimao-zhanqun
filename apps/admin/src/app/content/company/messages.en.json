@@ -133,7 +133,10 @@
       "custom_duplicate": "This payment method is already included.",
       "custom_limit": "Maximum of 32 payment methods reached."
     },
-    "keptTerm": { "moq": "The MOQ field was empty: the stored MOQ was kept, not cleared.", "lead_time_days": "The lead time field was empty: the stored lead time was kept, not cleared." },
+    "keptTerm": {
+      "moq": "The MOQ field was empty: the stored MOQ was kept, not cleared.",
+      "lead_time_days": "The lead time field was empty: the stored lead time was kept, not cleared."
+    },
     "savedDraftFactsStatus": "Payment methods and Incoterms saved. MOQ and lead time are saved as draft facts; confirm them in the fact ledger before public use.",
     "savedDraftFactsNoIncotermsStatus": "Payment methods saved; Incoterms were not saved. MOQ and lead time are saved as draft facts; confirm them in the fact ledger before public use."
   },
