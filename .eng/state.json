@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7e685b683b8e8fc77607f6ad1fdaae4e37642e1a7b3565cff306ec70439241fb",
+  "head": "49635e2434fc875207f0c667446d5bbad36e1e8070e11c8ba37609f896e8c931",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12639,
+  "seq": 12641,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34176,6 +34176,28 @@
       "status_reason": "主线已合入交付（commit de951a48c）",
       "title": "商户后台个人免打扰编辑器与 14 项通知事件渠道矩阵（UI-DX-07）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-NOTIFY-PREFS-HONEST": {
+      "accept": "The page loads without a hydration error and never reports the urgent switch as stored.",
+      "attempts": 0,
+      "created_at": "2026-12-24T20:26:26.438Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFY-PREFS-HONEST",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T20:26:26.813Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix the notification settings page error and saved message",
+      "updated_at": "2026-12-24T20:26:26.813Z"
     },
     "ADM-NOTIFY-PREFS-MOBILE": {
       "accept": "在独占路径 apps/admin/src/app/settings/notify-preferences/** 与独立锁测 apps/admin/tests/adm-notify-prefs-mobile.test.ts 内端到端交付 /settings/notify-preferences 专页工作台（UI-MB-09）：1) 完整补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 notify-prefs-model.ts、事件×渠道矩阵面板 event-channel-matrix-panel.tsx、免打扰与时区面板 quiet-hours-editor-panel.tsx、推送终端与 iOS 主屏幕推送四步引导面板 push-devices-ios-panel.tsx、主工作台 notify-prefs-workbench.tsx 及对称双语字典 messages.{zh-CN,en}.json；2) 并发读取 /api/notifications/preferences/effective 展示新询盘、高优升级、报价状态、站点发布质检、账单提醒与安全告警在站内信/邮件/网页推送及每日摘要上的开关，支持 PUT /api/notifications/preferences 保存并重新回读校验一致，推送通道未连接（B-008）时诚实隐藏网页推送列并说明原因，后端 404/501 时保留输入诚实降级；3) 对接 POST /api/notifications/quiet-hours 支持 IANA 时区选择、起止整点（含跨午夜次日标识与同小时前端拦截聚焦）及高优升级穿透开关编辑保存与一键清除；4) 对接 GET/DELETE /api/notifications/push-devices（支持游标分页与二次确认停用），内置 iOS Safari 分享->添加到主屏幕->主屏图标独立打开->授权通知四步环境检测引导卡与浏览器权限 denied 恢复指引；5) 严格遵循 Tokens v2 零硬编码色值、min-h-11（>=44px）、390px 移动优先零横向溢出、36 位 UUID 全量确定性脱敏与 zh-CN/en 双语 100% 递归对称。",
