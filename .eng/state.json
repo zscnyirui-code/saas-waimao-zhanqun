@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "e5f06c60cd26d70a37467fcc12b36166206972168fa26a6018611715bd021a55",
+  "head": "8a48a5e2061a7f4d1ef22ecca796788e297c475563f77eae81e2ea5829d93474",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12376,
+  "seq": 12378,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79600,6 +79600,28 @@
       "status": "in_progress",
       "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release",
       "updated_at": "2026-12-23T19:10:21.236Z"
+    },
+    "TRACK5-D6-F7-REAL-FLOWS": {
+      "accept": "apps/admin/tests/track5-d6-f7-upgrade.test.ts passes; D6-01..04 and F7-01..04 verified against real PostgreSQL/PGlite migrations",
+      "attempts": 0,
+      "created_at": "2026-12-24T02:48:37.995Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK5-D6-F7-REAL-FLOWS",
+      "kind": "feature",
+      "module": "D6",
+      "notes": [
+        {
+          "actor": "gemini:t5d6f7",
+          "text": "现代 Web 指南：forms、validate-input-after-interaction、accessibility（多文件上传表单语义化 label 关联、日期输入约束、44px min-h-11 触控目标与无内联 HTML 注入 SVG 二维码渲染）。交付 D6-01..04（展会展期校验、站点展会区块与专属展位落地页同步、自包含 ISO/IEC 18004 SVG 二维码与来访/询盘独立统计、多文件/文本名片批量识别归因展会、会后跟进清单与逾期提醒）及 F7-01..04（自有名单来源声明与禁抓取/禁买名单拦截、逐国 GDPR/CASL/PDPA 与 US CAN-SPAM 准入及法律声明、发信域预热限速/退订全局抑制/退信>=5%与投诉>=0.1%自动熔断暂停、首封人工确认及修改正文自动清除审批重审）。",
+          "ts": "2026-12-24T02:48:38.392Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track 5: D6 show site sync, booth QR page, batch card OCR & followups + F7 country rules & sender protection",
+      "updated_at": "2026-12-24T02:48:38.392Z"
     },
     "TRACK5-G5-G6-REAL-FLOWS": {
       "accept": "apps/admin/tests/track5-g5-g6-upgrade.test.ts, track5-blocked-fixes.test.ts, and t4t5-campaign-export-validation.test.ts pass 100%; G6 5-dataset exports, X-API-Key read-only /api/open/v1/[resource], webhook signed event ledger, and G5 live-page indexing diagnostics verified",
