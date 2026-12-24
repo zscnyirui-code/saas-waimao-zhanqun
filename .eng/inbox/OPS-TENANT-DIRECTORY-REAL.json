@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-TENANT-DIRECTORY-REAL",
+      "title": "Tenant directory opens the real 360 view and shows wallet balances",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Inspecting a tenant with a reason shows its stored data and writes the reason to the audit log; balances come from the wallet; Site frozen filters by site state; QA staff see only their own tenants"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-TENANT-DIRECTORY-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-TENANT-DIRECTORY-REAL",
+      "title": "Tenant directory opens the real 360 view and shows wallet balances",
+      "summary": "Ops staff can open a tenant's 360 view, with wallet balances and a working Site frozen filter."
+    }
+  ]
+}
