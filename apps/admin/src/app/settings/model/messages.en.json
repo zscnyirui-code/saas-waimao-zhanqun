@@ -219,6 +219,7 @@
     }
   },
   "live": {
+    "title": "Model overview",
     "subtitle": "Which model each AI task uses in this workspace, and the consent for processing data in mainland China.",
     "noKey": "The platform has no model configured, so no real model can be called yet.",
     "tasksTitle": "Model used by each task",

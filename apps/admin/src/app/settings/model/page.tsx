@@ -27,12 +27,14 @@ export default async function SettingsModelPage() {
       ? { view: await readCallableRouting(await getDb(), session), consent: await readConsentForOverview(session, locale) }
       : null
 
+  const title = live ? copy.live.title : copy.pageTitle
+
   return (
-    <AppShell current="/settings/model" title={copy.pageTitle}>
+    <AppShell current="/settings/model" title={title}>
       <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h1 className="sr-only md:not-sr-only type-h1 text-ink [overflow-wrap:anywhere]">{copy.pageTitle}</h1>
+            <h1 className="sr-only md:not-sr-only type-h1 text-ink [overflow-wrap:anywhere]">{title}</h1>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{live ? copy.live.subtitle : copy.pageSubtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
