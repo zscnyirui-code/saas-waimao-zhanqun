@@ -3,6 +3,9 @@ import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
+const CSP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+
 const config: NextConfig = {
   // 工作区里的包直接导出 TypeScript 源码，由这里转译
   transpilePackages: [
@@ -32,16 +35,21 @@ const config: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
-          },
+          { key: 'Content-Security-Policy', value: CSP },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // microphone=(self)：编辑器的“按住说话”（C4-10）用浏览器语音识别
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+        ],
+      },
+      // #124 the public preview shows merchant content on this origin: an opaque sandbox keeps its scripts away from the
+      // console and its forms inert. Later entries override the same header above.
+      {
+        source: '/api/preview/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: `sandbox allow-scripts; ${CSP}` },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
         ],
       },
     ]
