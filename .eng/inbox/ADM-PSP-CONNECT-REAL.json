@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PSP-CONNECT-REAL",
+      "title": "Payment provider connection is stored encrypted and shown honestly",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E2",
+      "deps": [],
+      "accept": "An owner or finance member can store an Airwallex connection after a two-factor code; secrets stay encrypted and masked and no live connection is claimed"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PSP-CONNECT-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-PSP-CONNECT-REAL",
+      "title": "Payment provider connection is stored encrypted and shown honestly",
+      "summary": "An Airwallex connection can be saved, encrypted and masked; the page says it is saved but not connected yet."
+    }
+  ]
+}
