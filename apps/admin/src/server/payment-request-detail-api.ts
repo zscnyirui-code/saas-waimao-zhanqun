@@ -1294,19 +1294,19 @@ export async function markMerchantPaymentRequestOffline(
       slipId = existing.id
     }
     // Reconciliation desk: a typed serial that is already on record would count one transfer twice, on this payment or another.
+    // A selected slip keeps its own reference: deposit and balance transfers often quote the same invoice number.
     // The workspace lock makes two simultaneous matches of one serial see each other.
     if (options?.requireFullPayment) {
       await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('bank_serial:' || app_tenant_id()::text, 0))`)
       const recorded = await tx.query(
-        `SELECT 1 FROM bank_transfer_claim
-          WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
-            AND id IS DISTINCT FROM $2::uuid
-            AND NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
+        `SELECT 1
+          WHERE NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
                              WHERE s.tenant_id = app_tenant_id() AND s.id = $2::uuid AND upper(btrim(s.payer_reference)) = $1)
-         UNION ALL
-         SELECT 1 FROM audit_log
-          WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1
-         LIMIT 1`,
+            AND (EXISTS (SELECT 1 FROM bank_transfer_claim
+                          WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
+                            AND id IS DISTINCT FROM $2::uuid)
+              OR EXISTS (SELECT 1 FROM audit_log
+                          WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1))`,
         [bankRef, input.slipId ?? null],
       )
       if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
