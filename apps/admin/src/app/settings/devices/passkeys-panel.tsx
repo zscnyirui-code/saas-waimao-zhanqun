@@ -17,7 +17,10 @@ export interface PasskeysPanelProps {
   readonly receiptMessage: string | null
   readonly registerNotice: string | null
   readonly onRetry: () => void
-  readonly onRegisterPasskey: () => Promise<void>
+  readonly onRegisterPasskey: (nickname: string) => Promise<boolean>
+  readonly codeRequired: boolean
+  readonly code: string
+  readonly onCodeChange: (code: string) => void
   readonly onDeletePasskey: (targetItem: PasskeyCredentialRecord) => Promise<void>
 }
 
@@ -49,6 +52,9 @@ export function PasskeysPanel({
   registerNotice,
   onRetry,
   onRegisterPasskey,
+  codeRequired,
+  code,
+  onCodeChange,
   onDeletePasskey,
 }: PasskeysPanelProps) {
   const t = copy.passkeys
@@ -57,6 +63,7 @@ export function PasskeysPanel({
 
   const [capability, setCapability] = useState<PasskeyCapabilityState>(() => getInitialCapability(capabilityOverride))
   const [registering, setRegistering] = useState(false)
+  const [nickname, setNickname] = useState('')
   const [pendingDelete, setPendingDelete] = useState<PasskeyCredentialRecord | null>(null)
 
   useEffect(() => {
@@ -103,7 +110,7 @@ export function PasskeysPanel({
     if (!backendConnected || capability !== 'supported' || registering) return
     setRegistering(true)
     try {
-      await onRegisterPasskey()
+      if (await onRegisterPasskey(nickname.trim())) setNickname('')
     } finally {
       setRegistering(false)
     }
@@ -162,7 +169,7 @@ export function PasskeysPanel({
       className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 grow basis-64 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="passkeys-heading" className="type-h2 text-ink">
               {t.heading}
@@ -200,6 +207,40 @@ export function PasskeysPanel({
           </Button>
         </div>
       </div>
+
+      {backendConnected ? (
+        <div className="flex flex-wrap gap-3">
+          {capability !== 'unsupported' ? (
+            <label className="flex min-w-0 grow basis-64 flex-col gap-1 text-sm font-medium text-ink">
+              {t.nicknameLabel}
+              <input
+                data-field="passkey-nickname"
+                type="text"
+                maxLength={64}
+                autoComplete="off"
+                value={nickname}
+                onChange={(event) => setNickname(event.target.value)}
+                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink"
+              />
+            </label>
+          ) : null}
+          {codeRequired ? (
+            <label className="flex min-w-0 grow basis-64 flex-col gap-1 text-sm font-medium text-ink">
+              {t.codeLabel}
+              <input
+                data-field="passkey-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(event) => onCodeChange(event.target.value.trim())}
+                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink"
+              />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
 
       {capability === 'unsupported' ? (
         <div

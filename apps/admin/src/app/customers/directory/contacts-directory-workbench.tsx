@@ -20,6 +20,7 @@ import {
   normalizeContactDetailPayload,
   normalizeContactsPagePayload,
   normalizeDirectoryRole,
+  normalizeFiledPrivacyRequests,
   normalizeImportFailuresPayload,
   type PrivacyActionKind,
   resolveDirectoryAccess,
@@ -121,6 +122,7 @@ export function ContactsDirectoryWorkbench({
   const visibleDetail = isCurrentTenantLoaded ? contactDetail : null
   const visibleHandoffReceipt = isCurrentTenantLoaded ? lastHandoffReceipt : null
   const visiblePrivacyReceipt = isCurrentTenantLoaded ? lastPrivacyReceipt : null
+  const [filedPrivacy, setFiledPrivacy] = useState<{ contactId: string; requests: ReturnType<typeof normalizeFiledPrivacyRequests> } | null>(null)
   const visibleFailuresPage = isCurrentTenantLoaded ? failuresPage : null
 
   const effectiveRole: DirectoryActorRole = useMemo(() => {
@@ -323,6 +325,28 @@ export function ContactsDirectoryWorkbench({
     [activeTenantId],
   )
 
+  // 已提交的隐私申请：刷新后仍能看到。
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refetch after a new request is filed
+  useEffect(() => {
+    if (!selectedContactId) return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const response = await fetch(CRM_DIRECTORY_ENDPOINTS.privacyRequest(selectedContactId), {
+          headers: { accept: 'application/json', 'x-tenant-id': activeTenantId },
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (!response.ok) return
+        const requests = normalizeFiledPrivacyRequests(await response.json())
+        if (!controller.signal.aborted) setFiledPrivacy({ contactId: selectedContactId, requests })
+      } catch {
+        // 读不到时不显示列表，不影响其它操作。
+      }
+    })()
+    return () => controller.abort()
+  }, [activeTenantId, selectedContactId, lastPrivacyReceipt])
+
   // 拉取导入失败行分页数据
   useEffect(() => {
     const trimmedJobId = activeJobId.trim()
@@ -351,7 +375,7 @@ export function ContactsDirectoryWorkbench({
 
         if (controller.signal.aborted || seq !== failuresReqSeqRef.current) return
 
-        if (response.status === 404 || response.status === 501 || response.status === 503) {
+        if (response.status === 404 || response.status === 501) {
           setFailuresPage(null)
           setFailuresStatus('unavailable')
           return
@@ -1034,6 +1058,23 @@ export function ContactsDirectoryWorkbench({
               ) : null}
             </div>
 
+            {filedPrivacy?.contactId === selectedContact.id && filedPrivacy.requests.length > 0 ? (
+              <div data-section="filed-privacy-requests" className="min-w-0 space-y-1.5 text-xs">
+                <h3 className="font-semibold text-ink">{copy.privacyDialog.filedHeading}</h3>
+                <ul className="space-y-1">
+                  {filedPrivacy.requests.map((request) => (
+                    <li key={request.receiptShortRef} className="text-ink-muted [overflow-wrap:anywhere]">
+                      <span className="font-mono text-ink">{request.receiptShortRef}</span> ·{' '}
+                      {request.action === 'erase' ? copy.privacyDialog.receiptActionErase : copy.privacyDialog.receiptActionExport} ·{' '}
+                      <span className="font-mono">
+                        {request.status} · {request.requestedAtIso}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {/* 关联询盘、报价与商机统一时间线 */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-ink">{copy.drawer.timelineHeading}</h3>
@@ -1161,8 +1202,10 @@ export function ContactsDirectoryWorkbench({
                           <div>{row.contactName || '-'}</div>
                           <div className="text-ink-muted">{row.email || '-'}</div>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-warn">{row.field}</td>
-                        <td className="px-3 py-2.5 text-ink-muted [overflow-wrap:anywhere]">{row.reason}</td>
+                        <td className="px-3 py-2.5 font-mono text-warn">{(copy.importFailures.fields as Record<string, string>)[row.field] ?? row.field}</td>
+                        <td className="px-3 py-2.5 text-ink-muted [overflow-wrap:anywhere]">
+                          {(copy.importFailures.reasons as Record<string, string>)[row.reason] ?? row.reason}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
