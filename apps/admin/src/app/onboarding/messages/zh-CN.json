@@ -216,5 +216,30 @@
     "syncReleasesAction": "按需读取服务端站点版本记录",
     "releasesStatusPrefix": "服务端发布版本数：",
     "releasesError": "暂时无法读取服务端站点发布记录，请稍后重试。"
+  },
+  "saved": {
+    "chooseModel": "行业包已在注册时设定。请选择业务类型以保存本步：",
+    "savedTitle": "本工作区已保存",
+    "savedNone": "尚未保存任何内容。请先在上方开始开通，再在下方保存行业与目标市场。",
+    "industry": "行业包",
+    "model": "业务类型",
+    "markets": "目标市场",
+    "locales": "站点语言",
+    "filesTitle": "本工作区已保存的资料",
+    "filesEmpty": "尚未保存任何资料。",
+    "filesHint": "PDF · Excel · Word · JPG/PNG · 单个最大 7 MB",
+    "uploading": "正在保存…",
+    "uploadError": "保存失败。请检查文件类型与大小（最大 7 MB）后重试。",
+    "saveError": "进度未能保存，请重试。",
+    "facts": "已确认事实",
+    "pending": "待您确认",
+    "generate": "生成网站草稿",
+    "regenerate": "应用所选风格",
+    "generating": "正在生成…",
+    "generated": "网站草稿已保存。内容来自标准版式和您已确认的公司事实，尚未发布。",
+    "pages": "草稿页面",
+    "openEditor": "在编辑器中打开",
+    "preview": "对比风格",
+    "generateError": "草稿生成失败，请重试。"
   }
 }

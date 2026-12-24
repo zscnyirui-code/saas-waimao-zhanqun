@@ -1,0 +1,276 @@
+'use client'
+
+// ADMIN #66: the parts of the wizard that read and write the workspace's stored data.
+import Link from 'next/link'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import type { SavedWizardState } from '@/server/onboarding-wizard'
+import en from './messages/en.json'
+import zhCN from './messages/zh-CN.json'
+import type { OnboardingSessionSnapshot } from './onboarding-step1-context'
+import type { StyleSchemeProfile } from './style-preview/style-preview-model'
+
+type Locale = 'en' | 'zh-CN'
+type Source = SavedWizardState['sources'][number]
+export const STEP_ORDER = ['industry', 'upload', 'capture', 'theme', 'generate', 'launch'] as const
+export type StepKey = (typeof STEP_ORDER)[number]
+
+const MAX_FILE_BYTES = 7 * 1024 * 1024
+const copyFor = (locale: Locale) => (locale === 'en' ? en : zhCN)
+
+async function post(url: string, body: unknown): Promise<Response | null> {
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return res.ok ? res : null
+  } catch {
+    return null
+  }
+}
+
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/, ''))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+export function useWizardStore(saved: SavedWizardState | undefined) {
+  const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
+  const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
+  const [theme, setTheme] = useState(saved?.theme ?? null)
+  const [busy, setBusy] = useState(false)
+  const [uploadFailed, setUploadFailed] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+
+  async function addSource(body: unknown): Promise<boolean> {
+    const res = await post('/api/onboarding/sources', body)
+    if (!res) return false
+    const { source } = (await res.json()) as { source: Source }
+    setSources((prev) => [...prev.filter((s) => s.id !== source.id), source])
+    return true
+  }
+
+  const completed = saved?.session?.completedSteps ?? []
+  const done: Record<StepKey, boolean> = {
+    industry: completed.includes('INDUSTRY') && completed.includes('MARKETS'),
+    upload: sources.length > 0,
+    capture: (saved?.confirmedFacts ?? 0) > 0,
+    theme: theme !== null,
+    generate: pages.length > 0,
+    launch: completed.includes('PUBLISH'),
+  }
+
+  // a new visit continues at the first step that still has nothing stored
+  function initialStep(): number {
+    if (!saved || saved.session?.status === 'COMPLETED') return 0
+    return Math.max(
+      0,
+      STEP_ORDER.findIndex((step) => !done[step]),
+    )
+  }
+
+  return {
+    initialSession: (saved?.session ?? null) as OnboardingSessionSnapshot | null,
+    sources,
+    pages,
+    setPages,
+    done,
+    busy,
+    uploadFailed,
+    saveFailed,
+    initialStep,
+    async chooseTheme(next: NonNullable<SavedWizardState['theme']>) {
+      setTheme(next)
+      setSaveFailed((await post('/api/onboarding/wizard', { theme: next })) === null)
+    },
+    async addFiles(files: readonly File[]) {
+      setBusy(true)
+      setUploadFailed(false)
+      for (const file of files) {
+        const ok =
+          file.size > 0 &&
+          file.size <= MAX_FILE_BYTES &&
+          (await addSource({
+            kind: 'file',
+            fileName: file.name,
+            fileSizeBytes: file.size,
+            mimeType: file.type || 'application/octet-stream',
+            contentBase64: await toBase64(file),
+          }))
+        if (!ok) setUploadFailed(true)
+      }
+      setBusy(false)
+    },
+    async addUrl(url: string) {
+      const ok = await addSource({ kind: 'website_url', url })
+      setSaveFailed(!ok)
+      return ok
+    },
+  }
+}
+
+export function SavedChoices({ locale, saved }: { readonly locale: Locale; readonly saved: SavedWizardState }) {
+  const [failed, setFailed] = useState(false)
+
+  async function chooseModel(businessType: string) {
+    if (await post('/api/onboarding/wizard', { businessType })) window.location.reload()
+    else setFailed(true)
+  }
+
+  const copy = copyFor(locale)
+  const t = copy.saved
+  const model = saved.businessType as keyof typeof copy.l09.models | null
+  const rows = [
+    [t.industry, saved.industryName?.[locale] ?? saved.industryCode],
+    [t.model, model ? copy.l09.models[model] : null],
+    [t.markets, saved.targetMarkets.join(', ')],
+    [t.locales, saved.siteLocales.join(', ')],
+  ].filter((row): row is [string, string] => Boolean(row[1]))
+
+  return (
+    <div data-onboarding-saved-choices="" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm">
+      <p className="font-medium text-ink">{t.savedTitle}</p>
+      {rows.length === 0 ? (
+        <p className="mt-1 text-ink-muted">{t.savedNone}</p>
+      ) : (
+        <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex min-w-0 flex-wrap gap-x-2">
+              <dt className="text-ink-muted">{label}</dt>
+              <dd className="min-w-0 break-words text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {saved.industryCode && !saved.industrySaved ? (
+        <fieldset className="mt-2 space-y-2">
+          <legend className="text-ink-muted">{t.chooseModel}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(['oem', 'hybrid', 'brand'] as const).map((key) => (
+              <Button
+                key={key}
+                type="button"
+                variant="outline"
+                className="min-h-11 whitespace-normal"
+                data-onboarding-adopt-model={key}
+                onClick={() => void chooseModel(key)}
+              >
+                {copy.l09.models[key]}
+              </Button>
+            ))}
+          </div>
+          {failed ? (
+            <p role="alert" className="text-danger">
+              {t.saveError}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
+    </div>
+  )
+}
+
+export function SavedSources({
+  locale,
+  sources,
+  busy,
+  failed,
+}: {
+  readonly locale: Locale
+  readonly sources: readonly Source[]
+  readonly busy: boolean
+  readonly failed: boolean
+}) {
+  const t = copyFor(locale).saved
+  return (
+    <div data-onboarding-saved-sources="" className="space-y-2">
+      <h3 className="text-sm font-medium text-ink">{t.filesTitle}</h3>
+      {sources.length === 0 ? (
+        <p className="rounded-[var(--radius-control)] border border-dashed border-line p-4 text-sm text-ink-muted">{t.filesEmpty}</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-[var(--radius-control)] border border-line">
+          {sources.map((source) => (
+            <li key={source.id} className="min-w-0 break-all px-3.5 py-2.5 text-sm text-ink">
+              {source.fileName ?? source.url}
+            </li>
+          ))}
+        </ul>
+      )}
+      {busy ? (
+        <p role="status" className="text-sm text-ink-muted">
+          {t.uploading}
+        </p>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="text-sm text-danger">
+          {t.uploadError}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+export function SavedDraft({
+  locale,
+  profile,
+  pages,
+  onGenerated,
+}: {
+  readonly locale: Locale
+  readonly profile: StyleSchemeProfile | undefined
+  readonly pages: readonly string[]
+  readonly onGenerated: (pages: readonly string[]) => void
+}) {
+  const t = copyFor(locale).saved
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle')
+
+  async function generate() {
+    if (!profile) return
+    setState('busy')
+    const res = await post('/api/onboarding/generate', {
+      scheme: profile.scheme,
+      theme: profile.themeSlug,
+      builtinThemeId: profile.builtinThemeId,
+      locale,
+    })
+    if (!res) return setState('error')
+    const { pages: made } = (await res.json()) as { pages: readonly string[] }
+    onGenerated(made.map((key) => (key === 'home' ? '/' : `/${key}`)))
+    setState('idle')
+  }
+
+  return (
+    <div className="space-y-3">
+      {pages.length > 0 ? (
+        <div data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
+          <p>{t.generated}</p>
+          <p className="mt-1 break-all">
+            {t.pages}: {pages.join('  ')}
+          </p>
+        </div>
+      ) : null}
+      {state === 'error' ? (
+        <p role="alert" className="text-sm text-danger">
+          {t.generateError}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" data-onboarding-action="start-draft" className="min-h-11" disabled={state === 'busy'} onClick={() => void generate()}>
+          {state === 'busy' ? t.generating : pages.length > 0 ? t.regenerate : t.generate}
+        </Button>
+        {pages.length > 0 ? (
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/editor">{t.openEditor}</Link>
+          </Button>
+        ) : null}
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/onboarding/style-preview" data-onboarding-subroute="style-preview">
+            {t.preview}
+          </Link>
+        </Button>
+      </div>
+    </div>
+  )
+}
