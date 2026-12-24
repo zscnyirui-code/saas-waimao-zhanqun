@@ -57,8 +57,8 @@ class Client {
   }
 
   async passGate() {
-    const res = await this.request('/__access', { method: 'POST', body: new URLSearchParams({ password, next: '/login' }) })
-    if (res.status !== 303) stop(`The team password was not accepted (${res.status}).`)
+    await this.request('/__access', { method: 'POST', body: new URLSearchParams({ password, next: '/login' }) })
+    if (!this.cookies.has('waimao_access')) stop('The team password was not accepted.')
   }
 
   storageState() {
