@@ -1,0 +1,344 @@
+{
+  "actor": "session:0853d01c",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017",
+    "B-025"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "7038490d232975957995d1ea040880966f05378f",
+    "branch": "claude/zealous-clarke-mrv0ek",
+    "changed_files": [],
+    "commit_requested": false,
+    "dirty": false,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/user/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/zealous-clarke-mrv0ek",
+        "head": "7038490d232975957995d1ea040880966f05378f",
+        "path": "/home/user/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "claude/lx-aipref",
+        "head": "a1e50b4cfcb8280bb662450cd22b135bdfe542a5",
+        "path": "/home/user/lanes/aipref"
+      },
+      {
+        "branch": "claude/lx-crm",
+        "head": "720df2aabbb85f768f433a0bb946ef390cb6c4bf",
+        "path": "/home/user/lanes/crm"
+      },
+      {
+        "branch": "claude/lx-fin-dispute",
+        "head": "499fd10b218f0daaf732e4c7da12970320b44aaa",
+        "path": "/home/user/lanes/fin-dispute"
+      },
+      {
+        "branch": "claude/lx-fin-recon",
+        "head": "a2e5e95a0d2515b4fd9edd6340480e5f4fd37c2d",
+        "path": "/home/user/lanes/fin-recon"
+      },
+      {
+        "branch": "claude/lx-inq",
+        "head": "727e26c2a296e6c8bfe6fef1ca2729e96bae640c",
+        "path": "/home/user/lanes/inq"
+      },
+      {
+        "branch": "scratch/integ",
+        "head": "2090408764185db3ef012c73897221b1c9617b31",
+        "path": "/home/user/lanes/integ"
+      },
+      {
+        "branch": "claude/lx-invite",
+        "head": "eee1a3dddc4dd275030a72a180458b6e2ac619e4",
+        "path": "/home/user/lanes/invite"
+      },
+      {
+        "branch": "claude/lx-isolation",
+        "head": "f6aad88224a75ff40f319281f09cbc798237ca00",
+        "path": "/home/user/lanes/isolation"
+      },
+      {
+        "branch": "claude/lx-lockout",
+        "head": "c7705fe6b06b2b6557f1f2b8c8b744f13a5a6393",
+        "path": "/home/user/lanes/lockout"
+      },
+      {
+        "branch": "claude/lx-ops-auto",
+        "head": "e270aaf8104df320163c17027648be8f95e2075f",
+        "path": "/home/user/lanes/ops-auto"
+      },
+      {
+        "branch": "claude/lx-ops-wallet",
+        "head": "d8f07fc23dd4aa45a541413de5da8fd68c888e82",
+        "path": "/home/user/lanes/ops-wallet"
+      },
+      {
+        "branch": "claude/lx-payout",
+        "head": "656352a60487d69ea742267ada49b2e95c5aa8ad",
+        "path": "/home/user/lanes/payout"
+      },
+      {
+        "branch": "claude/lx-prod",
+        "head": "b3abb769ac2d473c00acb12e2d604b64d85a2ff1",
+        "path": "/home/user/lanes/prod"
+      },
+      {
+        "branch": "claude/lx-psp",
+        "head": "7acca114382c67e8509e25c6de2faedd0a704894",
+        "path": "/home/user/lanes/psp"
+      },
+      {
+        "branch": "claude/lx-qa-fixture",
+        "head": "5f67d076e5c4f30bba07b26fe91c29ef75bb4a15",
+        "path": "/home/user/lanes/qa-fixture"
+      },
+      {
+        "branch": "claude/lx-seopub",
+        "head": "d59f4738d4fe27859ff45386068e9a5d98f0dd2c",
+        "path": "/home/user/lanes/seopub"
+      },
+      {
+        "branch": "claude/lx-weekly",
+        "head": "276de4c01b2e900a081b20ac41662781d03d1a71",
+        "path": "/home/user/lanes/weekly"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000402",
+  "note": "回合结束自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AUDIT-EXPORTS-REAL",
+      "ADM-MODEL-CONSENT-REAL",
+      "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "ADM-SECURITY-SESSIONS-REAL",
+      "ADM-SWITCH-WORKSPACE-REAL",
+      "ADM-TWO-FACTOR-REAL",
+      "ADM-WORKSPACE-SEARCH-REAL",
+      "D4-07-GOOGLE-VISION-OCR",
+      "I8-01-SANDBOX-FEATURE-DEBIT"
+    ]
+  },
+  "saved_at": "2026-12-24T14:37:25.225Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "0853d01c-f05b-5d97-b251-b8dd4a2cc9b5",
+  "sha256": "23962cfd0fa34b4ba55d42eaf58dfdab7ae9ce399f41429b8571985324dd95b2",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 1799,
+      "in_progress": 3,
+      "pending": 1,
+      "ready": 53
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude.lx-payout",
+        "id": "ADM-REFUND-PAYOUT-REAL",
+        "title": "Refund and payout page works on stored records"
+      },
+      {
+        "claimed_by": "claude.zvjfn2",
+        "id": "TRACK4-MARKETING-EVIDENCE-GATES",
+        "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release"
+      },
+      {
+        "claimed_by": "claude.track5",
+        "id": "TRACK5-GROWTH-BLOCKED-FIXES",
+        "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AUDIT-EXPORTS-REAL",
+      "ADM-MODEL-CONSENT-REAL",
+      "ADM-MODEL-OVERVIEW-CONSENT-REAL",
+      "ADM-SECURITY-SESSIONS-REAL",
+      "ADM-SWITCH-WORKSPACE-REAL",
+      "ADM-TWO-FACTOR-REAL",
+      "ADM-WORKSPACE-SEARCH-REAL",
+      "D4-07-GOOGLE-VISION-OCR",
+      "I8-01-SANDBOX-FEATURE-DEBIT"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000279",
+        "result": "fail",
+        "suite": "warranty-after-sales-baseline",
+        "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG"
+      },
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-001925",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-WWW-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001924",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-SITE-DELIVERY-SCHEDULE-UI"
+      },
+      {
+        "id": "TR-001923",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001922",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-ENV-KEY-DIAGNOSTIC"
+      },
+      {
+        "id": "TR-001921",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-I7-WWW-SIGNUP-HANDOFF"
+      },
+      {
+        "id": "TR-001920",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-ROUTE-STATE-BOUNDARIES"
+      },
+      {
+        "id": "TR-001919",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-FACT-REVIEW-QUEUE-UI"
+      },
+      {
+        "id": "TR-001918",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-NAV-FIGMA-ALIGN"
+      },
+      {
+        "id": "TR-001917",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-PARSE-JOB-PROGRESS-UI"
+      },
+      {
+        "id": "TR-001916",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}
