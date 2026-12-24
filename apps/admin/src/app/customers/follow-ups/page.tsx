@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
+import { loadDealWorkspace } from '../open-deals/workspace'
 import { DueFollowUps } from './due-follow-ups'
 import en from './en.json'
 import zhCN from './zh-CN.json'
@@ -11,7 +12,7 @@ import zhCN from './zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 export default async function DueFollowUpsPage() {
-  await requireSession()
+  const workspace = await loadDealWorkspace(await requireSession())
   const t = (await getLocale()) === 'en' ? en : zhCN
   return (
     <AppShell current="/customers/follow-ups" title={t.title}>
@@ -21,7 +22,7 @@ export default async function DueFollowUpsPage() {
         </Button>
         <h1 className="type-h2 text-ink">{t.title}</h1>
         {/* 服务端重新解析会话时，日期和查询结果都不能沿用。 */}
-        <DueFollowUps key={randomUUID()} t={t} />
+        <DueFollowUps key={randomUUID()} t={t} labels={workspace?.labels} />
       </div>
     </AppShell>
   )
