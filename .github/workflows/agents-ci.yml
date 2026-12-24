@@ -29,9 +29,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 锁定的测试没被改
         run: |
-          for f in .eng/test-locks/*.json; do
-            node tools/eng/collab.mjs verify-tests "$f"
-          done
+          printf '%s\0' .eng/test-locks/*.json | xargs -0 -n1 -P4 node tools/eng/collab.mjs verify-tests
       # I6-07 供应链：依赖漏洞扫描（pnpm audit，高危及以上不过；连不上包仓库记为没有验证，同样不过）、
       # 许可闸门与密钥扫描都是 accept 里的必过项（FIX-M-I6-CI，所有者 2026-12-03 批准）；
       # verify:locked-tests 由下方 locked-tests 3 分片并行执行，缩短 PR 门禁耗时并避免单 Runner 45m 超时假红
