@@ -35,6 +35,15 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
   }
 
+  // The website's /join hands over the visitor's language; keep it for signup and the workspace that follows
+  const locale = pathname === '/signup' ? request.nextUrl.searchParams.get('locale') : null
+  if (locale === 'en' || locale === 'zh-CN') {
+    request.cookies.set('locale', locale)
+    const response = NextResponse.next({ request })
+    response.cookies.set('locale', locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+    return response
+  }
+
   return NextResponse.next()
 }
 
