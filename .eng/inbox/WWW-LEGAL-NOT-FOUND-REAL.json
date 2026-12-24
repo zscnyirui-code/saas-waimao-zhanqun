@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-LEGAL-NOT-FOUND-REAL",
+      "title": "Unknown legal pages answer 404",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "Unknown legal documents and versions return HTTP 404, published ones return 200 in both languages"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-LEGAL-NOT-FOUND-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WWW-LEGAL-NOT-FOUND-REAL",
+      "title": "Unknown legal pages answer 404",
+      "summary": "Unknown legal page addresses now return a proper not-found response."
+    }
+  ]
+}
