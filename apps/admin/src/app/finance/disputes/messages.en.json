@@ -88,24 +88,24 @@
     }
   },
   "bankSlips": {
-    "heading": "Bank-Slip & Incoming Ledger Matching",
-    "description": "Compare buyer bank transfer slips against incoming ledger entries in exact integer minor units; mismatches, currency conflicts, reconciled slips, and escrow orders block manual write-off.",
-    "loading": "Loading bank slips and incoming ledger entries…",
+    "heading": "Bank-Slip Matching Against Amount Due",
+    "description": "Compare each bank transfer slip with the amount due on its payment request. There is no bank feed: check your bank statement before writing off.",
+    "loading": "Loading bank slips…",
     "backendPendingTitle": "Bank-Slip Reconciliation Endpoint Not Connected",
     "backendPendingBody": "The bank-slip ledger sync endpoint is not connected in this environment yet. No simulated deposits or fabricated write-offs are shown.",
     "loadError": "Unable to load bank-slip matching records. Refresh to try again.",
-    "empty": "No bank transfer slips awaiting ledger matching.",
+    "empty": "No bank transfer slips awaiting review.",
     "submitBackendPending": "The bank-slip write-off endpoint is not connected yet. This slip remains pending and no ledger balances were changed.",
     "submitFailed": "Manual write-off request failed. Please check your connection and retry.",
     "table": {
-      "caption": "Bank transfer slips compared against incoming ledger amounts in integer minor units",
+      "caption": "Bank transfer slips compared with the amount due on each payment request",
       "colSlipOrder": "Slip / Order Ref",
       "colPayerRef": "Payer & Bank Reference",
-      "colAmounts": "Slip Amount vs Ledger Entry",
+      "colAmounts": "Slip Amount vs Amount Due",
       "colStatusReason": "Match Verdict & Block Reason",
       "colAction": "Reconciliation Note & Action",
       "slipAmountPrefix": "Slip Declared",
-      "ledgerAmountPrefix": "Ledger Credited",
+      "ledgerAmountPrefix": "Amount due on payment request",
       "ledgerPendingText": "Incoming ledger entry not posted yet",
       "deltaPrefix": "Minor-Unit Delta",
       "exactMatchText": "Exact zero-delta minor-unit match",
@@ -117,9 +117,9 @@
       "writeOffBlockedBtn": "Manual Write-Off Blocked"
     },
     "blockReasons": {
-      "NONE": "Eligible for Manual Write-Off · Currency and minor-unit amounts match",
-      "AMOUNT_MISMATCH": "Manual Write-Off Blocked · Minor-unit amount mismatch between slip and ledger",
-      "CURRENCY_MISMATCH": "Manual Write-Off Blocked · Declared slip currency differs from credited ledger currency",
+      "NONE": "Eligible for Manual Write-Off · Slip matches the amount due",
+      "AMOUNT_MISMATCH": "Manual Write-Off Blocked · Slip differs from the amount due",
+      "CURRENCY_MISMATCH": "Manual Write-Off Blocked · Slip currency differs from the amount due",
       "ALREADY_RECONCILED": "Manual Write-Off Blocked · Bank slip has already been reconciled",
       "CHANNEL_ESCROW": "Manual Write-Off Blocked · Acquirer escrow order settles automatically via PSP",
       "LEDGER_PENDING": "Manual Write-Off Blocked · Incoming bank ledger entry has not arrived yet"
@@ -182,7 +182,15 @@
       "cancelBtn": "Cancel & Edit",
       "confirmBtn": "Confirm & Authorize Refund",
       "submittingBtn": "Submitting Refund Authorization…",
-      "submitFailed": "Unable to submit refund authorization. No funds were deducted; please retry shortly."
+      "submitFailed": "Unable to submit refund authorization. No funds were deducted; please retry shortly.",
+      "codeLabel": "6-digit authenticator code",
+      "codeErrors": {
+        "code_required": "Enter the 6-digit code from your authenticator app, then confirm again.",
+        "code_rejected": "That code was not accepted. Wait for a new code and try again.",
+        "not_enrolled": "Two-step verification is not turned on for your account. Turn it on first, then request the refund.",
+        "locked": "Too many failed attempts. Try again in 15 minutes."
+      },
+      "enrolLink": "Set up two-step verification"
     },
     "awaitingReceipt": {
       "badge": "Awaiting Issuer Refund Receipt",
@@ -192,6 +200,8 @@
       "refundAmountLabel": "Requested Refund Amount",
       "requestedAtLabel": "Submitted At",
       "honestyDisclaimer": "Status is awaiting_issuer_receipt only and does not mean funds have arrived in the buyer account; final settlement requires official acquirer receipt."
-    }
+    },
+    "loading": "Loading refundable payments…",
+    "loadError": "Unable to load refundable payments. Refresh to try again."
   }
 }

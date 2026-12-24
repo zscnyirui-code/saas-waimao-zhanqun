@@ -231,7 +231,7 @@ export const remindPaymentRequestSchema = z.strictObject({
   note: z.string().trim().max(500).optional(),
 })
 
-function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
+export function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
   const airwallexConfigured = Boolean(process.env.AIRWALLEX_CLIENT_ID?.trim() && process.env.AIRWALLEX_API_KEY?.trim())
   const hyperswitchConfigured = Boolean(process.env.HYPERSWITCH_API_KEY?.trim() && process.env.HYPERSWITCH_BASE_URL?.trim())
   const norm = (provider ?? '').trim().toUpperCase()
@@ -342,7 +342,7 @@ interface MemberGuardRow {
   allowed: boolean
 }
 
-async function assertTenantPermission(tx: Tx, permission: string, mode: 'read' | 'write'): Promise<{ viewerRole: string }> {
+export async function assertTenantPermission(tx: Tx, permission: string, mode: 'read' | 'write'): Promise<{ viewerRole: string }> {
   const res = await tx.query<MemberGuardRow>(
     `SELECT t.status AS tenant_status,
             app_member_role(app_tenant_id(), app_user_id()) AS viewer_role,
@@ -1150,7 +1150,20 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
   })
 }
 
-export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requestId: string, slipId: string, input: z.infer<typeof reviewBankSlipSchema>) {
+/** A caller's extra conditions, checked under the row locks before anything is written; it throws to refuse. */
+export type BankSlipReviewCheck = (
+  request: { status: string; amount_minor: string; currency: string; transfer_reference: string | null },
+  claim: { amount_minor: string; currency: string; payer_reference: string | null },
+) => void
+
+export async function reviewMerchantBankSlip(
+  db: Db,
+  session: AdminSession,
+  requestId: string,
+  slipId: string,
+  input: z.infer<typeof reviewBankSlipSchema>,
+  check?: BankSlipReviewCheck,
+) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment.reconcile', 'write')
 
@@ -1162,8 +1175,14 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
 
-    const claimRes = await tx.query<{ id: string; status: 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'; amount_minor: string }>(
-      `SELECT id, status, amount_minor::text AS amount_minor
+    const claimRes = await tx.query<{
+      id: string
+      status: 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+      amount_minor: string
+      currency: string
+      payer_reference: string | null
+    }>(
+      `SELECT id, status, amount_minor::text AS amount_minor, currency, payer_reference
          FROM bank_transfer_claim
         WHERE tenant_id = app_tenant_id()
           AND payment_request_id = $1::uuid
@@ -1178,6 +1197,7 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
     if (claim.status !== 'SUBMITTED') {
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
+    check?.(pr, claim)
 
     await tx.query(
       `UPDATE bank_transfer_claim
@@ -1387,8 +1407,9 @@ export async function createMerchantPaymentRequestRefund(
   requestId: string,
   stepUpCode: string | null | undefined,
   input: z.infer<typeof createRefundSchema>,
+  verifyStepUp: (db: Db, session: AdminSession, code: string | null | undefined) => Promise<unknown> = verifyStepUpCodeOrThrow,
 ) {
-  await verifyStepUpCodeOrThrow(db, session, stepUpCode)
+  await verifyStepUp(db, session, stepUpCode)
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'refund.create', 'write')
@@ -1426,6 +1447,16 @@ export async function createMerchantPaymentRequestRefund(
 
     const combinedReason = input.note?.trim() ? `${input.reason.trim()}: ${input.note.trim()}`.slice(0, 500) : input.reason.trim()
     const idemKey = input.idempotencyKey ?? `rfd-${pr.id.replace(/-/g, '').slice(0, 16)}-${randomBytes(8).toString('hex')}`
+
+    // Under the row lock: the same refund still waiting for the provider is a second click, not a second refund.
+    const repeat = await tx.query(
+      `SELECT 1 FROM refund
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'PENDING' AND amount_minor = $2::bigint AND reason = $3`,
+      [pr.id, requestedMinor.toString(), combinedReason],
+    )
+    if (repeat.rows.length > 0) {
+      throw new AppError('conflict', 'an identical refund is already awaiting the payment provider')
+    }
 
     let createdId = ''
     try {

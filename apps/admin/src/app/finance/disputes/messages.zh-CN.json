@@ -88,24 +88,24 @@
     }
   },
   "bankSlips": {
-    "heading": "银行水单与入账流水匹配",
-    "description": "按最小货币单位（整数分位）精确比对买方水单与银行入账流水；存在差额、币种不一致、已核销或属线上渠道托管单时自动阻断手工核销。",
-    "loading": "正在读取水单与入账流水列表…",
+    "heading": "银行水单与应收金额核对",
+    "description": "将银行转账水单与收款单应收金额逐笔核对。系统未接银行流水：核销前请先核对银行对账单。",
+    "loading": "正在读取水单列表…",
     "backendPendingTitle": "对公水单流水核销接口尚未接通",
     "backendPendingBody": "当前环境尚未接通银行水单流水同步服务，列表暂不展示任何模拟入账或假核销数字。",
     "loadError": "读取银行水单匹配列表失败，请刷新重试。",
-    "empty": "暂无待核对的银行水单与入账流水记录。",
+    "empty": "暂无待核对的银行水单。",
     "submitBackendPending": "后端水单核销写入接口尚未接通，该笔水单仍保持待核对状态，未改动账本余额。",
     "submitFailed": "手工核销请求失败，请核对网络后重试。",
     "table": {
-      "caption": "银行水单与实际入账流水分位金额匹配明细表",
+      "caption": "银行水单与收款单应收金额核对明细表",
       "colSlipOrder": "水单 / 订单短码",
       "colPayerRef": "付款方与银行附言",
-      "colAmounts": "水单金额 vs 入账流水",
+      "colAmounts": "水单金额 vs 应收金额",
       "colStatusReason": "匹配判定与阻断原因",
       "colAction": "核销备注与操作",
       "slipAmountPrefix": "水单申报",
-      "ledgerAmountPrefix": "实收流水",
+      "ledgerAmountPrefix": "收款单应收",
       "ledgerPendingText": "银行流水尚未到账",
       "deltaPrefix": "分位差额",
       "exactMatchText": "分位金额零差额匹配",
@@ -117,9 +117,9 @@
       "writeOffBlockedBtn": "不可手工核销"
     },
     "blockReasons": {
-      "NONE": "可手工核销 · 币种与分位金额完全一致",
-      "AMOUNT_MISMATCH": "不可手工核销 · 水单与实收流水存在分位金额差额",
-      "CURRENCY_MISMATCH": "不可手工核销 · 水单申报币种与银行入账币种不符",
+      "NONE": "可手工核销 · 水单与应收金额、币种一致",
+      "AMOUNT_MISMATCH": "不可手工核销 · 水单与应收金额存在差额",
+      "CURRENCY_MISMATCH": "不可手工核销 · 水单币种与应收币种不符",
       "ALREADY_RECONCILED": "不可手工核销 · 该笔水单已完成核销归档",
       "CHANNEL_ESCROW": "不可手工核销 · 线上收单渠道托管单由机构自动清分",
       "LEDGER_PENDING": "不可手工核销 · 银行入账流水尚未确认到账"
@@ -182,7 +182,15 @@
       "cancelBtn": "取消返回修改",
       "confirmBtn": "确认授权并提交退款",
       "submittingBtn": "正在提交退款授权…",
-      "submitFailed": "退款授权请求提交失败，未扣减任何资金，请稍后重试。"
+      "submitFailed": "退款授权请求提交失败，未扣减任何资金，请稍后重试。",
+      "codeLabel": "6 位身份验证器动态码",
+      "codeErrors": {
+        "code_required": "请输入身份验证器中的 6 位动态码后再次确认。",
+        "code_rejected": "动态码未通过，请等待新动态码后重试。",
+        "not_enrolled": "你的账号尚未开启两步验证。请先开启，再发起退款。",
+        "locked": "失败次数过多，请 15 分钟后再试。"
+      },
+      "enrolLink": "去开启两步验证"
     },
     "awaitingReceipt": {
       "badge": "等待机构退款回执",
@@ -192,6 +200,8 @@
       "refundAmountLabel": "申请退款金额",
       "requestedAtLabel": "提交时间",
       "honestyDisclaimer": "当前状态仅为等待机构退款回执（awaiting_issuer_receipt），不代表买方账户已退款到账；最终结算以收单机构正式回执为准。"
-    }
+    },
+    "loading": "正在读取可退款订单…",
+    "loadError": "读取可退款订单失败，请刷新重试。"
   }
 }

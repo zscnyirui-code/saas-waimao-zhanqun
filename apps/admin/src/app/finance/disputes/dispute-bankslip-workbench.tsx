@@ -42,7 +42,7 @@ import {
 } from './dispute-bankslip-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { RefundConfirmDialog, type RefundConfirmDialogTarget } from './refund-confirm-dialog'
+import { RefundConfirmDialog, type RefundConfirmDialogTarget, type RefundStepUpReason } from './refund-confirm-dialog'
 
 type PanelFetchPhase = 'idle' | 'loading' | 'ready' | 'backend_pending' | 'error'
 
@@ -112,6 +112,9 @@ export function DisputeBankslipWorkbench({
   const [httpForbidden, setHttpForbidden] = useState(false)
   const [disputePhase, setDisputePhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
   const [bankSlipPhase, setBankSlipPhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
+  const [refundPhase, setRefundPhase] = useState<PanelFetchPhase>(() => (autoFetch && !roleForbidden ? 'loading' : 'ready'))
+  // Set once the server asks for an authenticator code; the first submit goes without one.
+  const [stepUp, setStepUp] = useState<{ readonly reason: RefundStepUpReason; readonly code: string } | null>(null)
   const [disputesHasMore, setDisputesHasMore] = useState(false)
 
   const [disputes, setDisputes] = useState<readonly NormalizedDisputeCase[]>(() =>
@@ -166,10 +169,12 @@ export function DisputeBankslipWorkbench({
     const seq = reqSeqRef.current
     setDisputePhase('loading')
     setBankSlipPhase('loading')
+    setRefundPhase('loading')
 
-    const [disputeOutcome, slipOutcome] = await Promise.allSettled([
+    const [disputeOutcome, slipOutcome, refundOutcome] = await Promise.allSettled([
       runtimeFetch('/api/merchant/disputes/evidence-queue', { method: 'GET', cache: 'no-store' }),
       runtimeFetch('/api/finance/bank-slips', { method: 'GET', cache: 'no-store' }),
+      runtimeFetch('/api/finance/refunds', { method: 'GET', cache: 'no-store' }),
     ])
 
     if (seq !== reqSeqRef.current) return
@@ -229,9 +234,34 @@ export function DisputeBankslipWorkbench({
       setBankSlipPhase('error')
     }
 
+    if (refundOutcome.status === 'fulfilled') {
+      const res = refundOutcome.value
+      if (res.status === 401 || res.status === 403) {
+        encounteredForbidden = true
+      } else if (!res.ok) {
+        setRefundPhase('error')
+      } else {
+        try {
+          const body: unknown = await res.json()
+          if (seq !== reqSeqRef.current) return
+          if (isPlainRecord(body) && Array.isArray(body.items)) {
+            setRefundablePayments((body.items as RefundablePaymentInput[]).map((p) => normalizeRefundablePayment(p)))
+            setRefundPhase('ready')
+          } else {
+            setRefundPhase('error')
+          }
+        } catch {
+          setRefundPhase('error')
+        }
+      }
+    } else {
+      setRefundPhase('error')
+    }
+
     if (encounteredForbidden) {
       setDisputes([])
       setBankSlips([])
+      setRefundablePayments([])
       setDialogTarget(null)
       setHttpForbidden(true)
     }
@@ -469,6 +499,7 @@ export function DisputeBankslipWorkbench({
     setDialogAuthConfirmed(false)
     setDialogAuthError(null)
     setDialogSubmitError(null)
+    setStepUp(null)
     setDialogTarget({
       payment,
       requestedMinor: checked.refundMinor,
@@ -502,7 +533,7 @@ export function DisputeBankslipWorkbench({
     try {
       const res = await runtimeFetch('/api/finance/refunds', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(stepUp?.code ? { 'X-Step-Up-Code': stepUp.code.trim() } : {}) },
         cache: 'no-store',
         body: JSON.stringify({
           paymentRef: dialogTarget.payment.shortRef,
@@ -520,6 +551,12 @@ export function DisputeBankslipWorkbench({
       if (res.status === 404 || res.status === 501) {
         setDialogTarget(null)
         setRefundBackendPending(true)
+        return
+      }
+      if (res.status === 428 || res.status === 429) {
+        const asked: unknown = await res.json().catch(() => null)
+        const reason = isPlainRecord(asked) && typeof asked.reason === 'string' ? asked.reason : 'code_required'
+        setStepUp({ reason: reason in copy.refunds.dialog.codeErrors ? (reason as RefundStepUpReason) : 'code_required', code: '' })
         return
       }
       if (!res.ok) {
@@ -554,7 +591,7 @@ export function DisputeBankslipWorkbench({
     }
   }
 
-  const isAnyLoading = disputePhase === 'loading' || bankSlipPhase === 'loading'
+  const isAnyLoading = disputePhase === 'loading' || bankSlipPhase === 'loading' || refundPhase === 'loading'
 
   return (
     <div data-workbench="finance-dispute-bankslip" className="min-w-0 space-y-6">
@@ -746,6 +783,7 @@ export function DisputeBankslipWorkbench({
                           id={proofInputId}
                           name="deliveryProofRef"
                           type="text"
+                          maxLength={200}
                           value={draft.deliveryProofRef}
                           disabled={isSubmitting}
                           placeholder={copy.disputes.form.proofPlaceholder}
@@ -775,6 +813,7 @@ export function DisputeBankslipWorkbench({
                           id={summaryInputId}
                           name="evidenceSummary"
                           rows={3}
+                          maxLength={500}
                           value={draft.evidenceSummary}
                           disabled={isSubmitting}
                           placeholder={copy.disputes.form.summaryPlaceholder}
@@ -993,6 +1032,7 @@ export function DisputeBankslipWorkbench({
                                 id={noteInputId}
                                 name="writeOffNote"
                                 type="text"
+                                maxLength={1000}
                                 value={noteVal}
                                 disabled={isWritingOff}
                                 placeholder={copy.bankSlips.table.notePlaceholder}
@@ -1092,7 +1132,15 @@ export function DisputeBankslipWorkbench({
           </div>
         ) : null}
 
-        {refundablePayments.length === 0 ? (
+        {refundPhase === 'loading' ? (
+          <p role="status" className="text-sm text-ink-muted">
+            {copy.refunds.loading}
+          </p>
+        ) : refundPhase === 'error' ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
+            {copy.refunds.loadError}
+          </p>
+        ) : refundablePayments.length === 0 ? (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink-muted">
             {copy.refunds.empty}
           </p>
@@ -1216,6 +1264,7 @@ export function DisputeBankslipWorkbench({
                           id={reasonInputId}
                           name="refundReason"
                           type="text"
+                          maxLength={500}
                           value={draft.reason}
                           placeholder={copy.refunds.form.reasonPlaceholder}
                           aria-invalid={activeReasonErr ? 'true' : 'false'}
@@ -1251,6 +1300,8 @@ export function DisputeBankslipWorkbench({
         authConfirmed={dialogAuthConfirmed}
         authError={dialogAuthError}
         submitError={dialogSubmitError}
+        stepUp={stepUp}
+        onChangeStepUpCode={(code) => setStepUp((prev) => (prev ? { ...prev, code } : prev))}
         submitting={submittingRefund}
         onChangeAuthConfirmed={(checked) => {
           setDialogAuthConfirmed(checked)

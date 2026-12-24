@@ -110,7 +110,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
   const [stepUpOpen, setStepUpOpen] = useState(false)
   const [pendingStepUpDraft, setPendingStepUpDraft] = useState<PendingStepUpRefundDraft | null>(null)
   const [stepUpCodeInput, setStepUpCodeInput] = useState('')
-  const [stepUpErrorKind, setStepUpErrorKind] = useState<'INVALID_CODE' | 'REJECTED' | null>(null)
+  const [stepUpErrorKind, setStepUpErrorKind] = useState<'INVALID_CODE' | 'REJECTED' | 'NOT_ENROLLED' | null>(null)
 
   // 争议举证草稿状态
   const [disputeDrafts, setDisputeDrafts] = useState<Record<string, DisputeDraftState>>(() => buildInitialDisputeDrafts(snapshot))
@@ -293,7 +293,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
       if (isStepUpRequiredResponse(response.status, payload)) {
         setPendingStepUpDraft(draft)
         setStepUpCodeInput('')
-        setStepUpErrorKind(fromStepUpDialog ? 'REJECTED' : null)
+        setStepUpErrorKind(fromStepUpDialog ? ((payload as { reason?: string }).reason === 'not_enrolled' ? 'NOT_ENROLLED' : 'REJECTED') : null)
         setStepUpOpen(true)
         return
       }
@@ -1108,6 +1108,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                                 data-evidence-kind={entry.kind}
                                 disabled={countdown.isExpired || draft.submitting}
                                 value={entry.referenceNote}
+                                maxLength={200}
                                 placeholder={copy.disputeSection.evidenceRefPlaceholder}
                                 onChange={(event) => handleEvidenceRefChange(dispute.shortRef, entry.kind, event.target.value)}
                                 className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 type-body text-ink placeholder:text-ink-subtle disabled:bg-surface-muted"
@@ -1126,6 +1127,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                     <textarea
                       id={statementId}
                       data-field="dispute-statement"
+                      maxLength={500}
                       rows={2}
                       disabled={countdown.isExpired || draft.submitting}
                       value={draft.statement}
@@ -1148,11 +1150,12 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                   ) : null}
 
                   <div className="flex flex-wrap items-center justify-end gap-3">
+                    {/* Read-only roles cannot submit, and submitted evidence is frozen: the server refuses both. */}
                     <Button
                       type="button"
                       variant={countdown.isExpired ? 'outline' : 'default'}
                       data-action="submit-dispute-evidence"
-                      disabled={countdown.isExpired || draft.submitting}
+                      disabled={countdown.isExpired || draft.submitting || !snapshot.canWriteFinance || Boolean(dispute.submittedReceiptNo)}
                       aria-busy={draft.submitting ? 'true' : undefined}
                       onClick={() => void handleSubmitDisputeEvidence(dispute.shortRef)}
                       className="ui-press-primary min-h-11"

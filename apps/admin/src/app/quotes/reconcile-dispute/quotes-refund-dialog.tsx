@@ -48,7 +48,7 @@ export interface QuotesRefundDialogProps {
   readonly pendingStepUpAmountMinor: bigint | null
   readonly stepUpCodeInput: string
   readonly onStepUpCodeInputChange: (value: string) => void
-  readonly stepUpErrorKind: 'INVALID_CODE' | 'REJECTED' | null
+  readonly stepUpErrorKind: 'INVALID_CODE' | 'REJECTED' | 'NOT_ENROLLED' | null
   readonly onConfirmStepUpRefund: () => void
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly copy: ReconcileDisputeCopy
@@ -352,7 +352,11 @@ export function QuotesRefundDialog({
             />
             {stepUpErrorKind ? (
               <p id={dialogErrId} data-slot="step-up-error" role="alert" className="type-caption font-medium text-danger [overflow-wrap:anywhere]">
-                {stepUpErrorKind === 'INVALID_CODE' ? refundCopy.stepUpDialog.codeInvalidError : refundCopy.stepUpDialog.codeRejectedError}
+                {stepUpErrorKind === 'INVALID_CODE'
+                  ? refundCopy.stepUpDialog.codeInvalidError
+                  : stepUpErrorKind === 'NOT_ENROLLED'
+                    ? refundCopy.stepUpDialog.codeNotEnrolledError
+                    : refundCopy.stepUpDialog.codeRejectedError}
               </p>
             ) : null}
           </div>

@@ -579,11 +579,7 @@ export function normalizeBankSlipMatch(input: BankSlipMatchInput): NormalizedBan
   const ledgerCurrency = hasLedger ? normalizeCurrencyCode(input.ledgerCurrency) : null
   const ledgerAmountMinor =
     hasLedger && input.ledgerAmountMinor !== null && input.ledgerAmountMinor !== undefined ? toMinorUnitsBigInt(input.ledgerAmountMinor) : null
-  const ledgerTxnShortRef = input.ledgerTxnId?.trim()
-    ? toShortFinanceRef(input.ledgerTxnId.trim(), 'TXN')
-    : hasLedger
-      ? toShortFinanceRef(`${input.id}:txn`, 'TXN')
-      : null
+  const ledgerTxnShortRef = input.ledgerTxnId?.trim() ? toShortFinanceRef(input.ledgerTxnId.trim(), 'TXN') : null
 
   const channelMode: 'BANK_TRANSFER' | 'CHANNEL_ESCROW' = input.channelMode === 'CHANNEL_ESCROW' ? 'CHANNEL_ESCROW' : 'BANK_TRANSFER'
   const status: 'PENDING_MATCH' | 'RECONCILED' = input.status === 'RECONCILED' ? 'RECONCILED' : 'PENDING_MATCH'
