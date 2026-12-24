@@ -9,11 +9,10 @@ import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { referralWwwOrigin } from './referral-model'
 import { type ReferralSettingsState, ReferralSettingsView } from './referral-view'
 
 export const dynamic = 'force-dynamic'
-
-const WWW_URL = process.env.WWW_URL ?? 'http://localhost:3200'
 
 /** 商户后台 /settings/referral：本店推荐码、分享链接与返利收益（所有者 2026-12-18 决定，ADR-0009；所有者/管理员/财务可见） */
 export default async function SettingsReferralPage() {
@@ -42,7 +41,7 @@ export default async function SettingsReferralPage() {
             <Link href="/settings">{copy.backToSettings}</Link>
           </Button>
         </header>
-        <ReferralSettingsView locale={locale} state={state} wwwOrigin={WWW_URL} />
+        <ReferralSettingsView locale={locale} state={state} wwwOrigin={referralWwwOrigin(process.env)} />
       </div>
     </AppShell>
   )

@@ -5,6 +5,7 @@ import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, use
 import { Button } from '@/components/ui/button'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { VariantManageForm } from './variant-manage-form'
 import {
   buildIndustrySampleBundles,
   buildVariantWorkspaceContext,
@@ -602,6 +603,20 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         ) : null}
       </section>
 
+      {isUsingLive ? (
+        <VariantManageForm
+          key={activeContextKey}
+          locale={locale}
+          apiProductId={activeLiveProduct.apiProductId}
+          onChanged={async () => {
+            const fresh = await fetchVariantsForProduct(activeLiveProduct, null)
+            if (fresh.kind !== 'ok') return
+            setLiveVariantsByProductRef((prev) => ({ ...prev, [activeLiveProduct.productRef]: fresh.variants }))
+            setLiveNextCursorByProductRef((prev) => ({ ...prev, [activeLiveProduct.productRef]: fresh.nextCursor }))
+          }}
+        />
+      ) : null}
+
       {/* 四套跨品类行业包示例单行 Tab 切换栏（MWG tabs：单行横向滚动、下划线形状指示、无 aria-controls、支持方向键/Home/End） */}
       <section
         aria-labelledby={`${baseId}-packs-heading`}
@@ -704,11 +719,13 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
           onUpdateSpecSource={handleUpdateSpecSource}
           onUpdateSpecSourceRef={handleUpdateSpecSourceRef}
           onTogglePublicListing={handleTogglePublicListing}
+          storedOnly={isUsingLive}
         />
 
         <VariantPriceValidityPanel
           contextKey={isUsingLive ? `${activeContextKey}:${priceRevision}` : activeContextKey}
           canEdit={activeStoredPrice?.canEdit ?? true}
+          showProjection={!isUsingLive}
           copy={copy}
           todayIsoDate={todayIsoDate}
           activeVariant={activeVariant}

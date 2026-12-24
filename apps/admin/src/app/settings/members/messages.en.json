@@ -106,5 +106,12 @@
     "forbiddenError": "Your account is not authorized to issue an invitation for this role.",
     "seatCapError": "Active member seats have reached the workspace limit. New invitations are paused.",
     "submitError": "Failed to create member invitation. Try again shortly."
+  },
+  "salesVisibility": {
+    "title": "Inquiry visibility",
+    "label": "Sales see only the inquiries assigned to them",
+    "description": "When on, a sales member cannot open or list inquiries that are unassigned or assigned to someone else. Owner and admins still see everything.",
+    "saved": "Saved.",
+    "failed": "Could not save. The setting is unchanged."
   }
 }

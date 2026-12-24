@@ -31,6 +31,8 @@ export interface ReviewGateProps {
   readonly defaultActionType?: SupportedGateActionType
   readonly initialRecords?: readonly ReviewGateRecord[]
   readonly externalRecords?: readonly ReviewGateRecord[]
+  /** Only offer what the server stores: recorded requests and their second-person approval */
+  readonly persistedOnly?: boolean
   readonly isLiveConnected?: boolean
   readonly expectedTotpCode?: string
   readonly nowProvider?: () => number
@@ -192,6 +194,7 @@ export function ReviewGate({
   initialRecords,
   externalRecords,
   isLiveConnected = false,
+  persistedOnly = false,
   expectedTotpCode,
   nowProvider,
   onRecordSubmitted,
@@ -386,6 +389,26 @@ export function ReviewGate({
 
     const now = getNowMs()
     setClockMs(now)
+    if (persistedOnly) {
+      if (!isValidReviewReason(reviewReason)) {
+        setReviewReasonError('reason_too_short')
+        reviewReasonRef.current?.focus()
+        return
+      }
+      setApproving(true)
+      try {
+        const persisted = await onRecordApproved?.(target, { totpCode: '', reason: reviewReason.trim() })
+        if (!persisted) throw new Error('not_persisted')
+        upsertLocalRecord(persisted)
+        setApproveTargetId(null)
+      } catch {
+        setApproveBannerError(copy.errors.live_request_failed)
+      } finally {
+        setApproving(false)
+      }
+      return
+    }
+
     const result = approveReviewGateAction(target, {
       reviewerStaffId: currentStaffId,
       reviewerDisplayName: currentStaffDisplayName ?? null,
@@ -480,9 +503,9 @@ export function ReviewGate({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={headingId} className="text-sm font-semibold text-ink">
-            {copy.title}
+            {persistedOnly ? copy.persisted.title : copy.title}
           </h3>
-          <p className="mt-1 text-xs leading-5 text-ink-muted">{copy.subtitle}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">{persistedOnly ? copy.persisted.subtitle : copy.subtitle}</p>
         </div>
         <StatusBadge tone={isLiveConnected ? 'ok' : 'pending'}>{isLiveConnected ? copy.liveHint : copy.offlineHint}</StatusBadge>
       </div>
@@ -493,145 +516,147 @@ export function ReviewGate({
         </div>
       ) : null}
 
-      <form
-        data-review-gate-submit-form=""
-        aria-labelledby={submitFormHeadingId}
-        onSubmit={handleCreateSubmit}
-        noValidate
-        className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4"
-      >
-        <h4 id={submitFormHeadingId} className="text-xs font-semibold text-ink">
-          {copy.form.heading}
-        </h4>
+      {persistedOnly ? null : (
+        <form
+          data-review-gate-submit-form=""
+          aria-labelledby={submitFormHeadingId}
+          onSubmit={handleCreateSubmit}
+          noValidate
+          className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4"
+        >
+          <h4 id={submitFormHeadingId} className="text-xs font-semibold text-ink">
+            {copy.form.heading}
+          </h4>
 
-        <div>
-          <label htmlFor={actionTypeId} className="block text-xs font-medium text-ink-muted">
-            {copy.form.actionTypeLabel}
-          </label>
-          <select
-            id={actionTypeId}
-            name="actionType"
-            value={actionType}
-            onChange={(event) => {
-              const val = event.target.value
-              if (val === 'SITE_FREEZE' || val === 'SITE_TAKEDOWN' || val === 'TENANT_FREEZE') {
-                setActionType(val)
-              }
-            }}
-            className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
-          >
-            <option value="TENANT_FREEZE">{copy.form.actionTypes.TENANT_FREEZE}</option>
-            <option value="SITE_FREEZE">{copy.form.actionTypes.SITE_FREEZE}</option>
-            <option value="SITE_TAKEDOWN">{copy.form.actionTypes.SITE_TAKEDOWN}</option>
-          </select>
-        </div>
-
-        <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-ink-muted">{copy.form.modeLegend}</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {(['SECOND_PERSON', 'DELAYED'] as const).map((modeOption) => {
-              const checked = reviewMode === modeOption
-              return (
-                <label
-                  key={modeOption}
-                  className={`ui-interactive flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-medium ${
-                    checked ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="reviewMode"
-                    value={modeOption}
-                    checked={checked}
-                    onChange={() => {
-                      setReviewMode(modeOption)
-                      setEffectiveAtError(null)
-                    }}
-                  />
-                  <span>{copy.form.modes[modeOption]}</span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        {reviewMode === 'DELAYED' ? (
           <div>
-            <label htmlFor={effectiveAtId} className="block text-xs font-medium text-ink-muted">
-              {copy.form.effectiveAtLabel}
+            <label htmlFor={actionTypeId} className="block text-xs font-medium text-ink-muted">
+              {copy.form.actionTypeLabel}
             </label>
-            <p id={effectiveAtHintId} className="mt-0.5 text-xs text-ink-muted">
-              {copy.form.effectiveAtHint}
-            </p>
-            <input
-              ref={effectiveAtRef}
-              id={effectiveAtId}
-              name="effectiveAt"
-              type="datetime-local"
-              required
-              aria-invalid={effectiveAtError ? 'true' : 'false'}
-              aria-describedby={effectiveAtError ? `${effectiveAtHintId} ${effectiveAtErrorId}` : effectiveAtHintId}
-              value={effectiveAtInput}
+            <select
+              id={actionTypeId}
+              name="actionType"
+              value={actionType}
               onChange={(event) => {
-                setEffectiveAtInput(event.target.value)
-                if (effectiveAtError) setEffectiveAtError(null)
+                const val = event.target.value
+                if (val === 'SITE_FREEZE' || val === 'SITE_TAKEDOWN' || val === 'TENANT_FREEZE') {
+                  setActionType(val)
+                }
               }}
               className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+            >
+              <option value="TENANT_FREEZE">{copy.form.actionTypes.TENANT_FREEZE}</option>
+              <option value="SITE_FREEZE">{copy.form.actionTypes.SITE_FREEZE}</option>
+              <option value="SITE_TAKEDOWN">{copy.form.actionTypes.SITE_TAKEDOWN}</option>
+            </select>
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-medium text-ink-muted">{copy.form.modeLegend}</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(['SECOND_PERSON', 'DELAYED'] as const).map((modeOption) => {
+                const checked = reviewMode === modeOption
+                return (
+                  <label
+                    key={modeOption}
+                    className={`ui-interactive flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-medium ${
+                      checked ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="reviewMode"
+                      value={modeOption}
+                      checked={checked}
+                      onChange={() => {
+                        setReviewMode(modeOption)
+                        setEffectiveAtError(null)
+                      }}
+                    />
+                    <span>{copy.form.modes[modeOption]}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          {reviewMode === 'DELAYED' ? (
+            <div>
+              <label htmlFor={effectiveAtId} className="block text-xs font-medium text-ink-muted">
+                {copy.form.effectiveAtLabel}
+              </label>
+              <p id={effectiveAtHintId} className="mt-0.5 text-xs text-ink-muted">
+                {copy.form.effectiveAtHint}
+              </p>
+              <input
+                ref={effectiveAtRef}
+                id={effectiveAtId}
+                name="effectiveAt"
+                type="datetime-local"
+                required
+                aria-invalid={effectiveAtError ? 'true' : 'false'}
+                aria-describedby={effectiveAtError ? `${effectiveAtHintId} ${effectiveAtErrorId}` : effectiveAtHintId}
+                value={effectiveAtInput}
+                onChange={(event) => {
+                  setEffectiveAtInput(event.target.value)
+                  if (effectiveAtError) setEffectiveAtError(null)
+                }}
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              />
+              {effectiveAtError ? (
+                <p id={effectiveAtErrorId} role="alert" className="mt-1 text-xs text-danger">
+                  {resolveErrorText(effectiveAtError)}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div>
+            <label htmlFor={submitReasonId} className="block text-xs font-medium text-ink-muted">
+              {copy.form.reasonLabel}
+            </label>
+            <textarea
+              ref={submitReasonRef}
+              id={submitReasonId}
+              name="reason"
+              rows={3}
+              required
+              aria-invalid={submitReasonError ? 'true' : 'false'}
+              aria-describedby={submitReasonError ? submitReasonErrorId : undefined}
+              value={submitReason}
+              onChange={(event) => {
+                setSubmitReason(event.target.value)
+                if (submitReasonError && isValidReviewReason(event.target.value)) {
+                  setSubmitReasonError(null)
+                }
+              }}
+              placeholder={copy.form.reasonPlaceholder}
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
-            {effectiveAtError ? (
-              <p id={effectiveAtErrorId} role="alert" className="mt-1 text-xs text-danger">
-                {resolveErrorText(effectiveAtError)}
+            {submitReasonError ? (
+              <p id={submitReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
+                {resolveErrorText(submitReasonError)}
               </p>
             ) : null}
           </div>
-        ) : null}
 
-        <div>
-          <label htmlFor={submitReasonId} className="block text-xs font-medium text-ink-muted">
-            {copy.form.reasonLabel}
-          </label>
-          <textarea
-            ref={submitReasonRef}
-            id={submitReasonId}
-            name="reason"
-            rows={3}
-            required
-            aria-invalid={submitReasonError ? 'true' : 'false'}
-            aria-describedby={submitReasonError ? submitReasonErrorId : undefined}
-            value={submitReason}
-            onChange={(event) => {
-              setSubmitReason(event.target.value)
-              if (submitReasonError && isValidReviewReason(event.target.value)) {
-                setSubmitReasonError(null)
-              }
-            }}
-            placeholder={copy.form.reasonPlaceholder}
-            className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
-          />
-          {submitReasonError ? (
-            <p id={submitReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
-              {resolveErrorText(submitReasonError)}
+          {submitBannerError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+              {submitBannerError}
             </p>
           ) : null}
-        </div>
 
-        {submitBannerError ? (
-          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
-            {submitBannerError}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center justify-end">
-          <button
-            type="submit"
-            disabled={submitting}
-            data-review-gate-action="submit"
-            className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
-          >
-            {copy.form.submitButton}
-          </button>
-        </div>
-      </form>
+          <div className="flex flex-wrap items-center justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              data-review-gate-action="submit"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+            >
+              {copy.form.submitButton}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="space-y-3">
         <h4 className="text-xs font-semibold text-ink">{copy.queue.heading}</h4>
@@ -643,7 +668,7 @@ export function ReviewGate({
             const isAwaitingReview = record.status === 'PENDING_REVIEW' || record.status === 'POST_REVIEW_REQUIRED'
             const isSelfInitiated = record.initiatorStaffId === currentStaffId
             const canApprove = canStaffApproveReview(record, currentStaffId).allowed
-            const canRevoke = record.status === 'PENDING_REVIEW' || record.status === 'SCHEDULED_DELAYED'
+            const canRevoke = !persistedOnly && (record.status === 'PENDING_REVIEW' || record.status === 'SCHEDULED_DELAYED')
             const countdown =
               record.status === 'SCHEDULED_DELAYED' && record.scheduledEffectiveAt ? formatRemainingCountdown(record.scheduledEffectiveAt, clockMs) : null
             const showReceipt = record.status === 'EFFECTIVE' || record.status === 'POST_REVIEW_REQUIRED'
@@ -777,49 +802,51 @@ export function ReviewGate({
         open={approveTargetId !== null}
         onClose={() => setApproveTargetId(null)}
         modalId="totp-step-up"
-        title={copy.stepUpModal.title}
-        subtitle={copy.stepUpModal.subtitle}
+        title={persistedOnly ? copy.persisted.approveTitle : copy.stepUpModal.title}
+        subtitle={persistedOnly ? copy.persisted.approveSubtitle : copy.stepUpModal.subtitle}
         closeLabel={copy.stepUpModal.closeButton}
       >
         <form onSubmit={handleApproveSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor={totpInputId} className="block text-xs font-medium text-ink-muted">
-              {copy.stepUpModal.totpLabel}
-            </label>
-            <p id={totpHintId} className="mt-0.5 text-xs text-ink-muted">
-              {copy.stepUpModal.totpHint}
-            </p>
-            <input
-              ref={totpInputRef}
-              id={totpInputId}
-              name="totpCode"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="next"
-              maxLength={6}
-              required
-              aria-invalid={totpError ? 'true' : 'false'}
-              aria-describedby={totpError ? `${totpHintId} ${totpErrorId}` : totpHintId}
-              value={totpCode}
-              onChange={(event) => {
-                setTotpCode(event.target.value)
-                if (totpError && isValidTotpCode(event.target.value)) {
-                  setTotpError(null)
-                }
-              }}
-              placeholder={copy.stepUpModal.totpPlaceholder}
-              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm tracking-widest text-ink placeholder:text-ink-subtle"
-            />
-            {totpError ? (
-              <p id={totpErrorId} role="alert" className="mt-1 text-xs text-danger">
-                {resolveErrorText(totpError)}
+          {persistedOnly ? null : (
+            <div>
+              <label htmlFor={totpInputId} className="block text-xs font-medium text-ink-muted">
+                {copy.stepUpModal.totpLabel}
+              </label>
+              <p id={totpHintId} className="mt-0.5 text-xs text-ink-muted">
+                {copy.stepUpModal.totpHint}
               </p>
-            ) : null}
-          </div>
+              <input
+                ref={totpInputRef}
+                id={totpInputId}
+                name="totpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
+                maxLength={6}
+                required
+                aria-invalid={totpError ? 'true' : 'false'}
+                aria-describedby={totpError ? `${totpHintId} ${totpErrorId}` : totpHintId}
+                value={totpCode}
+                onChange={(event) => {
+                  setTotpCode(event.target.value)
+                  if (totpError && isValidTotpCode(event.target.value)) {
+                    setTotpError(null)
+                  }
+                }}
+                placeholder={copy.stepUpModal.totpPlaceholder}
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm tracking-widest text-ink placeholder:text-ink-subtle"
+              />
+              {totpError ? (
+                <p id={totpErrorId} role="alert" className="mt-1 text-xs text-danger">
+                  {resolveErrorText(totpError)}
+                </p>
+              ) : null}
+            </div>
+          )}
 
           <div>
             <label htmlFor={reviewReasonId} className="block text-xs font-medium text-ink-muted">
@@ -873,7 +900,7 @@ export function ReviewGate({
               data-review-gate-action="confirm-approve"
               className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
             >
-              {copy.stepUpModal.confirmButton}
+              {persistedOnly ? copy.queue.approveButton : copy.stepUpModal.confirmButton}
             </button>
           </div>
         </form>

@@ -1,15 +1,18 @@
 // A5 / 首笔充值工作台只读快照接口 GET /api/wallet/first-fund（直连 wallet 与 topup 表，保留原汇款附言并如实映射全部终态）。
-import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { z } from 'zod'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { parseManualTransferNote } from '@/server/manual-transfer-receipt'
 import {
   microsPerMinorUnit,
+  openOrLockWallet,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
   type SupportedWalletCurrency,
   toBigIntSafe,
   toIsoString,
   toShortWalletCode,
+  WALLET_CURRENCIES,
 } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -99,6 +102,28 @@ export async function GET(): Promise<Response> {
     })
 
     return jsonOk(payload)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+const lockCurrencySchema = z.strictObject({ currency: z.enum(WALLET_CURRENCIES) })
+
+/** A5-05：确认锁定结算币种。开钱包即锁定（wallet.currency 不可改）；已锁成别的币种时返回 conflict。 */
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    const parsed = lockCurrencySchema.safeParse(gated.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+
+    const { session } = gated
+    const db = await getDb()
+    await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      await openOrLockWallet(tx, session, parsed.data.currency)
+    })
+    return jsonOk({ currency: parsed.data.currency, currencyLocked: true })
   } catch (error) {
     return mapRouteError(error)
   }

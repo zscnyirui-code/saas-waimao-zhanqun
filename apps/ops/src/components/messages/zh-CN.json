@@ -867,7 +867,18 @@
         "actor": "操作人",
         "result": "状态"
       },
-      "activityEmptyRow": "暂无该租户的实时工作流与审计事件（审计与事件接口待接入）。"
+      "activityEmptyRow": "暂无该租户的实时工作流与审计事件（审计与事件接口待接入）。",
+      "live": {
+        "complianceTitle": "合规处置",
+        "complianceSubtitle": "每项操作都须填写理由，并写入审计日志。",
+        "noRoutesHint": "尚无已发布的站点地址",
+        "walletHint": "当前入账余额",
+        "noWallet": "尚未开通钱包",
+        "riskHint": "未结举报数",
+        "walletLink": "打开钱包与计量",
+        "activityEmpty": "该租户暂无审计记录。",
+        "reasonCol": "理由"
+      }
     },
     "ticketDetail": {
       "pageTitle": "商户支持工单详情",
