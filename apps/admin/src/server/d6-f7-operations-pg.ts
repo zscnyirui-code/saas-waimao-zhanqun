@@ -4,6 +4,7 @@ import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/
 import type { Db, Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { toPuckData } from '@/editor/puck-data'
+import { visibleInquirySql } from '@/server/own-inquiry-sql'
 import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
 import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
@@ -1954,6 +1955,7 @@ export async function loadD6ShowsOperationsWorkspace(session: AdminSession): Pro
                   WHERE i.tenant_id = e.tenant_id
                     AND i.is_test = false
                     AND i.status <> 'SPAM'
+                    AND ${visibleInquirySql('i')}
                     AND (i.external_ref IS NULL OR i.external_ref NOT LIKE ('show:' || e.id::text || ':lead:%'))
                     AND (
                       i.utm ->> 'campaign' = e.checkin_slug

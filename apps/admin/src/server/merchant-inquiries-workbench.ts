@@ -392,9 +392,7 @@ export async function assignMerchantInquiry(
     )
     const cur = inqRes.rows[0]
     if (!cur) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && cur.assignee_id !== null && cur.assignee_id !== session.userId) {
-      throw new AppError('forbidden', 'cannot claim inquiry assigned to another member')
-    }
+    if (ctx.ownOnly && cur.assignee_id !== session.userId) throw new AppError('not_found', 'inquiry not found')
 
     const nextStatus = cur.status === 'NEW' ? 'IN_PROGRESS' : cur.status
     await tx.query(`UPDATE inquiry SET assignee_id = $2::uuid, status = $3 WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
