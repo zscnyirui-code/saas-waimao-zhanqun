@@ -225,6 +225,8 @@
     "handedOffToHuman": "已将该询盘转交人工复核队列跟进处理。",
     "quoteCreated": "已生成关联报价草稿 {quoteRef}，正在跳转报价工作台。",
     "deliveryRetryQueued": "已提交该渠道投递重试请求。",
+    "deliveryRetrySent": "邮件服务商已接收该邮件。",
+    "deliveryRetryFailed": "邮件服务商拒收了该邮件。它已标记为失败，可以重试。",
     "pendingCleared": "已标记待确认商业条款核实完成，可继续保存或批准发送。",
     "actionError": "当前操作暂未成功，请核对网络连接或稍后重试。",
     "retryRefused": {
@@ -233,6 +235,7 @@
       "auto_mail": "自动回执和转发邮件不能手动重发。",
       "channel_unsupported": "此处只能重试邮件投递。",
       "already_resent": "该投递已重发过，且那一次也失败了。请重新加载后重试较新的记录。",
+      "quarantined": "该询盘已标记为垃圾，没有发送任何邮件。",
       "sending_paused": "本工作区的平台代发已暂停。"
     }
   },

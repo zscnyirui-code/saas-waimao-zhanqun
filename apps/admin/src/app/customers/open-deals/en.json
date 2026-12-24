@@ -16,5 +16,21 @@
   "deal": "Deal ID:",
   "day": "Next follow-up:",
   "amount": "Forecast (minor units):",
-  "unset": "Not set"
+  "unset": "Not set",
+  "create": {
+    "open": "Add deal",
+    "name": "Deal name",
+    "contact": "Contact (optional)",
+    "noContact": "No contact",
+    "day": "Next follow-up date (optional)",
+    "amount": "Forecast amount (optional)",
+    "currency": "Currency",
+    "save": "Save deal",
+    "saving": "Saving…",
+    "saved": "Deal saved. View or refresh the list to see it.",
+    "invalid": "Check the name, date and amount, then save again.",
+    "login": "Your session expired. Sign in again.",
+    "forbidden": "You do not have permission to add deals.",
+    "failed": "The deal was not saved. Try again."
+  }
 }

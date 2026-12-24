@@ -30,6 +30,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
 
 export interface StorefrontPublishTarget {
@@ -364,6 +365,24 @@ export interface ResolvedMerchantBuyerQuoteLinks {
 
 const VALID_ACTIVE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
+/** 线上版本里真的有这个语种的报价页吗：按边缘路由指向的发布目录查文件。查不到一律算没有（不带前缀的链接总是可用） */
+export async function hasPublishedQuoteLocale(params: {
+  readonly tenantId: string
+  readonly hostnames: readonly string[]
+  readonly locale: string
+  readonly target?: StorefrontPublishTarget | null
+}): Promise<boolean> {
+  const target = resolveEffectiveStorefrontPublishTarget(params.target)
+  if (!target?.storage || !target.edgeKv?.resolveHost || !isSiteLocale(params.locale)) return false
+  for (const hostname of params.hostnames) {
+    const route = await target.edgeKv.resolveHost(hostname)
+    if (route?.tenantId !== params.tenantId) continue
+    const page = `${route.storagePrefix.replace(/\/+$/, '')}/${params.locale}/quote/index.html`
+    return (await target.storage.getObject({ tenantId: params.tenantId, path: page })) !== null
+  }
+  return false
+}
+
 export function buildMerchantBuyerQuoteLinks(params: {
   readonly tenantId: string
   readonly tenantSlug: string
@@ -585,6 +604,8 @@ export interface AssembledMerchantSitePayload {
   readonly buyerPages: BuyerPagesCompileInput
   /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
   readonly redirectMap?: Readonly<Record<string, string>>
+  /** Saved in the form designer; absent when the merchant never configured the form */
+  readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -2721,13 +2742,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     trustLevel: asTrustLevel(snapshot.tenant?.trust_level),
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
-    siteSpec: { settings, pages },
+    siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
     authoredSpecPages,
     generatedCatalogPages,
     assets,
     binaryFiles,
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
+    inquiryForm: savedInquiryForm(snapshot.site?.settings),
   }
 }
 
@@ -2782,6 +2804,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       confirmedFacts,
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
+      inquiryForm: assembled.inquiryForm,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,

@@ -28,6 +28,7 @@ import {
   type ServerPublishValidationFinding,
   type SiteDomainsSnapshotView,
   type SiteInquirySettingsView,
+  saveInquiryChannelChoice,
   selectPreflightCandidateRelease,
 } from './preflight-done-model'
 
@@ -61,7 +62,9 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
   const copy = locale === 'en' ? enMessages : zhMessages
 
   // w9 询盘渠道状态
+  const loadedChannelsRef = useRef<readonly string[] | null>(null)
   const [channelPhase, setChannelPhase] = useState<PanelPhase>('loading')
+  const [channelsUnsaved, setChannelsUnsaved] = useState(false)
   const [confirmState, setConfirmState] = useState<ChannelConfirmState>('idle')
   const [emailSelected, setEmailSelected] = useState(true)
   const [emailMode, setEmailMode] = useState<EmailDeliveryMode>('instant')
@@ -149,6 +152,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
       }
 
       const channels = pref.channels
+      loadedChannelsRef.current = channels
       setEmailSelected(channels === null ? true : channels.includes('EMAIL'))
       setEmailMode(pref.digest === true ? 'digest' : 'instant')
       setWebPushSelected(Boolean(channels?.includes('WEB_PUSH')))
@@ -363,27 +367,20 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
     setConfirmState('saving')
 
     try {
-      const res = await fetch('/api/notifications/inquiry-escalation', {
-        method: 'POST',
-        mode: 'same-origin',
-        cache: 'no-store',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ remindMinutes, escalateMinutes }),
-        signal: controller.signal,
-      })
+      const { channelsSaved, timersSaved } = await saveInquiryChannelChoice(
+        { loadedChannels: loadedChannelsRef.current, emailSelected, emailMode, webPushSelected, remindMinutes, escalateMinutes },
+        controller.signal,
+      )
       if (controller.signal.aborted) return
-      if (!res.ok) {
-        setConfirmState('unconfirmed')
-        return
-      }
-      setConfirmState('confirmed')
-      setExternalChannelsDisabled(!emailSelected && !webPushSelected)
+      setChannelsUnsaved(!channelsSaved)
+      setConfirmState(timersSaved ? 'confirmed' : 'unconfirmed')
+      if (channelsSaved) setExternalChannelsDisabled(!emailSelected && !webPushSelected)
     } catch {
       if (!controller.signal.aborted) {
         setConfirmState('unconfirmed')
       }
     }
-  }, [emailSelected, escalateMinutes, remindMinutes, webPushSelected])
+  }, [emailMode, emailSelected, escalateMinutes, remindMinutes, webPushSelected])
 
   const checklistEvaluation = useMemo(
     () =>
@@ -537,6 +534,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
             copy={copy}
             phase={channelPhase}
             confirmState={confirmState}
+            channelsUnsaved={channelsUnsaved}
             emailSelected={emailSelected}
             emailMode={emailMode}
             webPushSelected={webPushSelected}

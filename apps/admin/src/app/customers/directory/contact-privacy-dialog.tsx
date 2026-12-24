@@ -118,8 +118,17 @@ export function ContactPrivacyDialog({ open, activeTenantId, action, contact, co
       }
 
       if (!response.ok) {
+        const failed = (await response.json().catch(() => null)) as { code?: unknown } | null
         setStep('step_up')
-        setError(copy.requestFailedError)
+        setError(
+          failed?.code === 'two_factor_required'
+            ? copy.twoFactorRequiredError
+            : response.status === 429
+              ? copy.lockedError
+              : response.status === 401
+                ? copy.wrongCodeError
+                : copy.requestFailedError,
+        )
         return
       }
 
@@ -280,6 +289,7 @@ export function ContactPrivacyDialog({ open, activeTenantId, action, contact, co
           <div className="min-w-0 space-y-4 px-5 py-4">
             <div className="space-y-2.5 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
               <p className="text-sm font-semibold text-ok">{copy.receiptHeading}</p>
+              <p className="text-xs text-ink">{copy.receiptNote}</p>
               <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                 <div>
                   <dt className="text-ink-muted">{copy.receiptIdLabel}</dt>

@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "ce4752c98fb6e198ad6e3f911b0fd81d060556f2dd6c06a42fa48fd50855dd09",
+  "head": "5ba19b869e7ec08f4146be1497d407377b28a8b17f1031574d8c1a527c3afba3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12493,
+  "seq": 12569,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27656,6 +27656,28 @@
       "title": "商户后台：按开放语种读取本租户单张图片的已存替代文本",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-ASSET-LIBRARY-REAL": {
+      "accept": "/assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:53:47.823Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ASSET-LIBRARY-REAL",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:53:48.161Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The asset library lists, previews and keeps uploaded files",
+      "updated_at": "2026-12-24T17:53:48.161Z"
+    },
     "ADM-ASSET-STORAGE-USAGE": {
       "accept": "从 /assets 打开独立 /assets/usage，中英双语、键盘可达、窄屏可读；复用已合并 #457 同源只读接口，精确保留素材、派生和合计字节字符串。区分未登录、无权与不可用，切换会话或重读时不得沿用旧值，不估算配额或费用，不读取对象。",
       "attempts": 0,
@@ -27865,6 +27887,28 @@
       "status_reason": "主线已合入交付（commit 2d1963b65）",
       "title": "素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（UI-CT-05a / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-AUDIT-EXPORT-OWNERSHIP-REAL": {
+      "accept": "Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:58:06.147Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUDIT-EXPORT-OWNERSHIP-REAL",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:58:06.634Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Audit export downloads and ownership can be transferred",
+      "updated_at": "2026-12-24T15:58:06.634Z"
     },
     "ADM-AUDIT-EXPORTS-REAL": {
       "accept": "Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400.",
@@ -28134,6 +28178,50 @@
       "title": "自动化一键暂停读写接口 GET/PUT /api/automation/pause",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL": {
+      "accept": "Pausing and resuming automation, signing and revoking the FAQ grant and rejecting a draft fact each survive a reload, are refused for a role without the right and never affect another workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:02.056Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL",
+      "kind": "feature",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:02.407Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Stop switch, marketing grants and fact rejection work on stored records",
+      "updated_at": "2026-12-24T16:11:02.407Z"
+    },
+    "ADM-BANK-TRANSFER-REQUEST-REAL": {
+      "accept": "Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:05.204Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BANK-TRANSFER-REQUEST-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:05.460Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Bank transfer payment requests can be created from a sent quote",
+      "updated_at": "2026-12-24T16:11:05.460Z"
+    },
     "ADM-BUTTON-SM-TOUCH-TARGET": {
       "accept": "ui/button.tsx 的 sm 尺寸加 min-h-11；改前跑全量 admin 锁测，不破坏既有锁测。",
       "attempts": 0,
@@ -28174,6 +28262,28 @@
       "status_reason": "主线已合入交付（commit dead2c3ad）",
       "title": "admin 按钮 sm 尺寸点击区补到 44px",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT": {
+      "accept": "At 390 px neither page scrolls sideways after an article is split into posts or a campaign is created; only the campaign table scrolls inside its own box",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:32.655Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT",
+      "kind": "feature",
+      "module": "F8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:33.096Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Campaigns and content hub fit a phone screen",
+      "updated_at": "2026-12-24T15:53:33.096Z"
     },
     "ADM-COMMAND-PALETTE-WORKBENCH": {
       "accept": "在独占路径 apps/admin/src/app/search/command-palette/** 与独立锁测 apps/admin/tests/adm-command-palette-workbench.test.ts 内交付商户后台全局快捷搜索命令面板与跨模块直达专页（零修改既有 command-palette.tsx、layout.tsx、全局 messages/*.json、.eng/state.json 或 .eng/events.jsonl）：1) 原生 <dialog>（showModal()、aria-labelledby、零冗余 role/aria-modal）支持点击触发按钮与 Meta+K / Ctrl+K 快捷键呼出（外部文本输入框与 IME 组合态不劫持），Esc 或关闭按钮关闭并将焦点精确归还触发按钮；2) 支持键盘 ArrowDown / ArrowUp 首尾循环移动高亮候选、Enter 跳转站内路由，强制执行站内路径安全白名单净化（拦截 //evil、javascript:、外部域名与未登记路径）；3) 聚合页面快捷导航、询盘与客户、产品与型号、报价单与收款、设置与合规五大分组，支持对接 GET /api/merchant/search?q=... 并在 404/501 时平滑降级为本地快捷导航目录且诚实提示，按角色权限自动裁剪高敏写操作命令（VIEWER 只读角色自动隐藏发布站点、创建报价等写命令）；4) 支持最近访问记录（上限 5 条去重、一键清空）、空查询展示最近访问与推荐入口、0 匹配结果清晰空态与一键重置关键词归焦、500 搜索异常 role=\"alert\" 可重试；5) 满足 Tokens v2 零硬编码色值、交互控件全量 min-h-11（>=44px）、36 位 UUID 全量脱敏、1440/390 双视口零横向溢出与 zh-CN/en 双语 100% 递归对称（零内部编号泄露）。",
@@ -28777,6 +28887,28 @@
       "title": "D4 在客户页按所选截止日查看本人最早到期的商机跟进",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-CRM-HANDOVER-PRIVACY-REAL": {
+      "accept": "Handover from the mobile list, privacy requests and import failure lists persist, respect roles and stay inside the workspace",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:37.530Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CRM-HANDOVER-PRIVACY-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:37.893Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Customer handover, privacy requests and import failures are stored",
+      "updated_at": "2026-12-24T15:53:37.893Z"
+    },
     "ADM-CRM-IMPORT-AGGREGATE-RECEIPT": {
       "accept": "仅修复 #1361 的 /customers/import/preview 首次导入与单行重试回执。现有同源导入后端只返回新增和跳过总数，只有汇总时展示可信总数，把未逐行确认的已提交条目标为结果待核实，不按提交次序推测具体成功、重复或失败行；无权威单行失败回执时不开放该行重试，不在后台重发。保留本地已明确的校验/文件内重复显示，保留服务端确实可匹配的逐行结果与已确认的失败行操作，分页与现有中英文及原确认机制不变。独立事前锁测用合成混合批次、纯汇总、不完整逐行回执和合法逐行回执验证，中英双语，旧锁不改。不改 API、dryRun 行为、租户权限、查询门禁、对外通知或真实资料，不部署。",
       "attempts": 0,
@@ -28935,6 +29067,28 @@
       "status_reason": "主线已合入交付（commit 170fe203f）",
       "title": "客户工作台直连 CRM 随访与商机基线 API、详情抽屉与隐私导出删除确认闭环（UI-DK-03 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-DEAL-CREATE-REAL": {
+      "accept": "A member adds a deal with contact, amount and follow-up date; it appears in open deals and due follow-ups after a reload with the right amount; other members' and other workspaces' deals stay out",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:11:08.188Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEAL-CREATE-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:11:08.427Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants can add deals, so open deals and follow-ups have records",
+      "updated_at": "2026-12-24T16:11:08.427Z"
     },
     "ADM-DELIVERY-RECEIPTS": {
       "accept": "站点发布台交付冒烟核验三态（核验中/通过/失败自动退回 vN 且线上 LIVE 版本回读不变）、诚实 TLS/域名证书状态、多语覆盖摘要与复制 DNS/预览地址确定性回执；历史版本 >=44px 查看质检报告原生 <dialog> 抽屉接入 GET /api/releases/[releaseId]/qa-report；新增 /mobile/qa-archive 390px 单列零横向溢出手机发布检查与历史质检归档页（含 loading.tsx/error.tsx）；J2-03 锁测与全套门禁通过。",
@@ -29141,6 +29295,28 @@
       "status_reason": "已合入并通过 XR #1574",
       "title": "商户后台 /settings/devices 设备会话与通行密钥管理工作台（UI-DK-20 / P1）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "ADM-DEVICES-SESSIONS-REAL": {
+      "accept": "The same person's devices appear on /settings/devices and /settings/security-diagnostics; signing one or all others out ends them; a passkey can be registered, listed, used to sign in and removed; nobody else's session or passkey is listed, ended or usable",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:01:14.187Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEVICES-SESSIONS-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Migration 1194 only adds PASSKEY to the allowed session login methods. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:01:14.562Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Device pages use real sessions and real passkeys",
+      "updated_at": "2026-12-24T16:01:14.562Z"
     },
     "ADM-DIALOGS-EXPORT-SPAM-PRODUCT": {
       "accept": "在独占路径 apps/admin/src/app/dialogs/export-spam-product/** 与独立锁测 apps/admin/tests/adm-dialogs-export-spam-product.test.ts 内交付 /dialogs/export-spam-product 专页工作台（UI-OV-09a）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 export-spam-product-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 export-spam-product-overlay.tsx、主工作台 export-spam-product-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) OT07 客户/数据导出隐私脱敏确认弹窗：支持选择导出范围与 CSV/JSON 格式、默认勾选 PII 隐私脱敏选项与掩码效果预览、取消脱敏时强制勾选明文导出合规责任声明、OX01 6 位 TOTP 再验证门禁、403 无权导出阻断与 404/501 后端未接入诚实态；3) OT08 垃圾询盘标记与拉黑确认弹窗：清晰区分仅归档垃圾箱与永久拉黑来源邮箱/域名，永久拉黑强制二次确认防误触，支持取消与一键撤销回执及未接入诚实态；4) OT11 新建产品与商品上架/下架/归档/删除生命周期确认弹窗：新建草稿商品调用 POST /api/merchant/products，上下架/归档调用 PATCH /api/merchant/products/[id]/basic，高危归档与删除前强制输入精确确认词并核实关联报价单/活跃询盘影响与不可逆警告；5) 原生 <dialog> 无冗余 ARIA、Escape 关闭与焦点归还、Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -31400,6 +31576,28 @@
       "title": "财务日结月结对账报表预览、无损 BigInt 金额汇总、五态导出回执与财务角色门禁专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-FORM-DESIGNER-PUBLISH-REAL": {
+      "accept": "Fields and labels saved in /editor/form-designer survive a reload and appear in the preview and on the published site; hidden fields are gone; /settings/notifications loads without a page error",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:53:51.080Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FORM-DESIGNER-PUBLISH-REAL",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:53:51.320Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The inquiry form a merchant designs is the form buyers see",
+      "updated_at": "2026-12-24T17:53:51.320Z"
+    },
     "ADM-FORM-INVENTORY-HANDOFF-QA": {
       "accept": "仅隔离迁移库合成配置：串联 #197 原 GET 与 #908 现有 FormInventory，只在主动查询后按真实游标续查 20+1 页，核对不同页及英简同区块标识的字段顺序、版本与无附加字段，不展示其他页或区块标识、不回退别的语种。仅新增独立验收与锁，不改业务源码、既有锁或 API；无真实请求、买家数据、提交流程、发送、预览和发布。",
       "attempts": 0,
@@ -31596,6 +31794,28 @@
       "status_reason": "主线已合入交付（commit 609d43796）",
       "title": "帮助中心抽屉、回答反馈、D48 自动脱敏预览与 /settings/tickets 工单跟踪（UI-AU-12）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-HELP-TICKET-SUBJECT": {
+      "accept": "A ticket filed on /help keeps its subject on /help and /settings/tickets after a reload; other members' and workspaces' tickets stay out",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:53:54.015Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-HELP-TICKET-SUBJECT",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:53:54.273Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The help page names stored tickets correctly after a reload",
+      "updated_at": "2026-12-24T17:53:54.273Z"
     },
     "ADM-HOME-SUMMARY-API": {
       "accept": "字段为 null 表示该模块未接入，不返回伪造 0；供 UI-DK-01 使用。",
@@ -32434,6 +32654,28 @@
       "title": "商户询价表单：核对保存草稿、盘点与本地编译预览字段一致",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-INQUIRY-MAIL-SEND-REAL": {
+      "accept": "Approving, resending or retrying an inquiry email sends it through Resend in the request and stores SENT with the provider id or FAILED with the reason; a repeat press does not send twice",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:53:57.060Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-MAIL-SEND-REAL",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:53:57.304Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inquiry replies and resends are really sent",
+      "updated_at": "2026-12-24T17:53:57.304Z"
+    },
     "ADM-INQUIRY-SPAM-DELIVERY-REAL": {
       "accept": "Quarantine release, spam mark and undo, delivery resend and inquiry export persist, respect roles and stay inside the workspace",
       "attempts": 0,
@@ -32617,6 +32859,28 @@
       "title": "商户后台登录限次锁定倒计时、会话过期横幅与短信降级状态（UI-AU-01 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-MARKETING-KILL-SWITCH-REAL": {
+      "accept": "#50 /marketing/kill-switch: pause and resume persist and stop automatic posts and comment replies",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:00.003Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-KILL-SWITCH-REAL",
+      "kind": "feature",
+      "module": "F3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:00.254Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Marketing kill switch really pauses automation",
+      "updated_at": "2026-12-24T17:54:00.254Z"
+    },
     "ADM-MEMBER-OFFBOARD-UI": {
       "accept": "在独占路径 apps/admin/src/app/team/member-offboard/** 与独立锁测 apps/admin/tests/adm-member-offboard-ui.test.ts 内交付 UI-DX-12 成员离任交接与即时会话吊销专页（零修改既有文件与全局 messages/*.json）：1) 读取 GET /api/members 与 GET /api/members/:id/open-work，清晰列出待离任成员名下未完成的买家询盘与跟进事项，显式承诺「移交接手人后严格保留原首次响应截止时间，不重新起算」，移交载荷与完成回执 1:1 保留原首响截止时刻不重置；2) 合格接手人下拉选择器严格仅列出同工作区在职（active）、非待离任本人且具备询盘跟进处理权限的成员（viewer 只读、已离任成员、无询盘权限角色及待离任本人一律排除）；3) 提交 POST /api/members/:id/offboard（携带 expectedVersion 乐观锁与接手人标识）前必须经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认与 6 位动态码验证（取消或未填/填错码时 0 写请求），成功后立即吊销全部活跃登录会话并展示正式交接回执；4) 闭环 start -> check_open_work -> completed_receipt、stale_conflict（409 提示「待移交事项已发生变化，请重新核对最新清单后再提交」并自动拉取最新快照）、cancelled_kept（取消后在职资格不变且 0 离任请求）、forbidden_deny（非工作区 owner 或 403 无权提示且严格 0 提交按钮）、already_offboarded_readonly（历史已离任成员只读归档）及 501/500 诚实降级保留草稿重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部规格代号泄露）。",
       "attempts": 0,
@@ -32727,6 +32991,28 @@
       "status_reason": "主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-22T04:03:07.938Z"
+    },
+    "ADM-MOBILE-ANALYTICS-REAL": {
+      "accept": "The owner sees stored inquiries, first reply time, quote win rate and page views for 1, 7 and 30 days; other roles see an owner-only notice; other workspaces' numbers stay out",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:02.949Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-ANALYTICS-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:03.191Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mobile analytics shows the workspace's stored numbers",
+      "updated_at": "2026-12-24T17:54:03.191Z"
     },
     "ADM-MOBILE-ANALYTICS-WIRE": {
       "accept": "在独占路径 apps/admin/src/app/mobile/analytics/funnel/** 与独立锁定测试 apps/admin/tests/adm-mobile-analytics-wire.test.ts 内交付 /mobile/analytics/funnel 专页工作台（UI-MB-05a）：1）补齐 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 mobile-funnel-model.ts、交互组件 mobile-funnel-workbench.tsx 及递归对称双语字典 messages.{zh-CN,en}.json；2）并发读取 GET /api/analytics/pageviews、GET /api/analytics/traffic-sources、GET /api/analytics/top-products（no-store、零查询参数、卸载自动 abort），支持 7d/30d/90d 时间窗口与来源渠道筛选并展示移动转化漏斗卡（浏览 -> 产品查看 -> 询盘转化）、热门产品与流量来源排行、首次响应时长与表单流失卡；3）严格区分真实零值 0（显示 \"0\"）、null/undefined/未接入观测（显示 \"未知\" / \"Unknown\"，绝不伪造 \"0\" 或 \"0%\"）、500/503 取数失败（A08 单模块故障隔离 + 一键重试，仅重发失败接口）；4）筛选条件下无匹配记录时渲染专属 A09「筛选无记录 + 一键重置筛选」空态；5）遵循 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、390x844 零横向溢出、36 位 UUID 全量脱敏与 J2-03 测试先行一次锁定。",
@@ -33257,6 +33543,28 @@
       "status_reason": "主线已合入交付（commit cc20f38d0）",
       "title": "手机更多导航 /content 入口、OG08/OG09 移动底部弹层挂载与开通向导真库接口贯通",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-MODEL-CHOICE-USED": {
+      "accept": "With a configured and registered model and signed consent, an owner's saved choice decides which model the next AI edit uses and the usage record shows it; without consent the provider is not called; other workspaces keep their own setting",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:05.930Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-CHOICE-USED",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:06.206Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The merchant's model choice decides which AI model is used",
+      "updated_at": "2026-12-24T17:54:06.206Z"
     },
     "ADM-MODEL-CONSENT-REAL": {
       "accept": "The owner's signature and withdrawal are stored and shown after a reload; other roles are refused; another workspace is never affected",
@@ -34314,6 +34622,28 @@
       "title": "开通向导资料抽取进度与仅重试失败页工作台（UI-DX-11 / W1–W8）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-PARTNER-GRANT-READABLE-ERRORS": {
+      "accept": "A duplicate grant and a grant by a role that may not grant both return to the partners page with a readable message in English and Chinese; JSON callers keep the same codes",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:42.384Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PARTNER-GRANT-READABLE-ERRORS",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:42.767Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Agency access form shows a readable message when a grant is refused",
+      "updated_at": "2026-12-24T15:53:42.767Z"
+    },
     "ADM-PAYMENT-REFUND-DIALOGS": {
       "accept": "在独占路径 apps/admin/src/app/payments/refund-payout/** 与独立锁测 apps/admin/tests/adm-payment-refund-dialogs.test.ts 内交付 /payments/refund-payout 专页工作台（UI-OV-09c）：1) 完整提供 page.tsx、loading.tsx、error.tsx、纯 RSC 领域模型 refund-payout-model.ts、1440 桌面原生 <dialog> + 390 移动底部弹层双形态原语 refund-payout-overlay.tsx、主工作台 refund-payout-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) BigInt 退款金额校验：严格使用 BigInt 整数最小货币单位校验 0n < refundMinor <= refundableMinor（支持 0/2/3 位小数币种与 >53 位超大整数），拦截超额、零/负数与非法精度输入；3) OX01 6 位数字 TOTP 二次验证门禁：高危退款与收款账户变更前强制通过 6 位 TOTP 校验，校验失败呈现标准 RM44 拒绝/失败态并确保 0 请求发出；4) OX02 线下银行水单人工对账确认弹窗：支持水单凭证勾选、币种/BigInt 金额/流水号核对及防误触二步确认；5) OX03/OT05 收款/提现账户 24 小时冷静期锁定：24h 内新绑或刚修改的账户严格阻止创建收款/提现请求并展示剩余冷静期；6) OT03/RM45-RM47 诚实展示 PSP sandbox、offline 手动与 B-007 未接入态，遵循 Tokens v2 零硬编码色值、min-h-11、390px 零横向溢出与 36 位 UUID 全量脱敏。",
       "attempts": 0,
@@ -34477,6 +34807,28 @@
       "title": "商户后台收款请求列表、状态筛选与详情抽屉闭环（UI-DX-14 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "ADM-PREFLIGHT-CHANNELS-REAL": {
+      "accept": "Email, delivery cadence and web push choices on /onboarding/preflight survive a reload; another workspace is unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:09.036Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PREFLIGHT-CHANNELS-REAL",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:09.285Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inquiry alert choices on the onboarding check page are saved",
+      "updated_at": "2026-12-24T17:54:09.285Z"
+    },
     "ADM-PRIVACY-DSAR-UI": {
       "accept": "在独占路径 apps/admin/src/app/settings/privacy-dsar/** 与独立锁测 apps/admin/tests/adm-privacy-dsar-ui.test.ts 内交付 UI-DX-04 商户后台数据主体请求专页（零修改 ops-settings-workbench.tsx、既有路由及全局 messages/*.json）：1) 四类数据主体请求菜单与发起流程（POST /api/privacy/requests、GET /api/privacy/requests）：完整支持 lookup（数据查阅）、portability（可携带导出）、rectification（资料更正）、erasure（账户与工作区删除），并提供暂不处理取消返回（0 写请求发出）；2) 所有者专属权限硬门禁：仅 owner 可发起 erasure 删除请求（非 owner 或 403 展示清晰的 forbidden 无权说明且 0 写请求发出），并在删除确认区显著提示“提交后享有 90 天冷静恢复期，90 天内可撤回恢复”；3) 高敏操作原生 <dialog> 二次验证门禁：提交 portability 或 erasure 前弹出原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）完成 6 位动态码二次验证（连错 5 次锁定），未通过或取消验证严格拦截且 0 次 POST /api/privacy/requests 发出；4) 完整生命周期五态（GET /api/privacy/requests/:id）：pending（法定处理期限与剩余天数倒计时）、ready（受限签名下载入口与显式下载过期时间）、partial（已完成范围及未包含数据类别与合规原因）、legal_hold（因法律保留暂停办理、禁用擦除并提供精准指向 /legal-hold 的核查链接）、denied（拒绝及合规理由），同时覆盖 501/404 未接入诚实态（绝不写死“历史导出任务 0 条”）与 500 重试态；5) 满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440 桌面表格 + 390 移动卡片零横向溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。",
       "attempts": 0,
@@ -34521,6 +34873,28 @@
       "status_reason": "主线已合入交付（commit 36416d73b）",
       "title": "商户后台：数据主体请求 DSAR（查阅 / 可携带导出 / 资料更正 / 账户删除）、二次验证与法律保留阻断专页（UI-DX-04 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-PRIVACY-SUPPORT-REPLY": {
+      "accept": "After support closes a data request with a reply, the member who filed it reads the full reply on the privacy page; no other member can read it",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:58:11.206Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRIVACY-SUPPORT-REPLY",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:58:11.610Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Members can read support's answer to their privacy request",
+      "updated_at": "2026-12-24T15:58:11.610Z"
     },
     "ADM-PROD": {
       "attempts": 0,
@@ -35229,6 +35603,28 @@
       "title": "商户后台商品内容来源核验、包装规格、有效期到期、不公开隔离与版本对比专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-PRODUCT-PAGES-REAL-DATA": {
+      "accept": "Tab counts match the rows; content states shows and saves the workspace's own products; values typed for a new SKU are kept as draft facts; read-only roles cannot save",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:58:16.162Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCT-PAGES-REAL-DATA",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:58:16.528Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Product list, content states and new SKU pages use the workspace's own products",
+      "updated_at": "2026-12-24T15:58:16.528Z"
+    },
     "ADM-PRODUCT-PRICING-UPLOAD-REAL": {
       "accept": "Prices, tiers and expiry persist and reach the site only through a confirmed fact; hidden prices are left out; uploads are checked, stored and listed; roles and workspaces are enforced",
       "attempts": 0,
@@ -35250,6 +35646,28 @@
       "status": "ready",
       "title": "Product prices and direct uploads are stored",
       "updated_at": "2026-12-24T15:21:56.669Z"
+    },
+    "ADM-PSP-CONNECT-REAL": {
+      "accept": "An owner or finance member can store an Airwallex connection after a two-factor code; secrets stay encrypted and masked and no live connection is claimed",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:47.272Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PSP-CONNECT-REAL",
+      "kind": "feature",
+      "module": "E2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:47.930Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Payment provider connection is stored encrypted and shown honestly",
+      "updated_at": "2026-12-24T15:53:47.930Z"
     },
     "ADM-PSP-ONBOARDING": {
       "accept": "在独占路径 apps/admin/src/app/settings/payments/** 与独立锁测 apps/admin/tests/adm-psp-onboarding.test.ts 内交付 /settings/payments 收款渠道接入与正式环境切换工作台（UI-DK-06 / D51 / RD45 / RD46 / RD47 / B-007 / OX01）：1) 支持 Airwallex、Stripe、PayPal 与线下对公电汇（Wire）渠道切换，敏感凭据输入框严格采用 type=\"password\" + autocomplete=\"off\" 只写不读机制，保存后立即清空明文输入并仅展示不可逆掩码摘要，同时严格校验 HTTPS 白名单回跳链接并拦截 http:// 与开放重定向风险，对接 GET/PUT /api/merchant/psp/connections 且在 404/501 未接入时诚实展示未接入横幅与本地草稿校验反馈；2) 对接 POST /api/merchant/psp/connections/[id]/sandbox-test：在 B-007 无平台沙箱凭据时允许保存草稿且按钮诚实显示“待平台开通”绝不伪造通过，RD46 回执不完整清晰列出缺失必选 Webhook 事件清单与排查修复指引，RD47 通过态展示全绿回执与验证时间戳；3) RD45 切换正式三项门禁（KYB T1/T2 达标、RD47 沙箱通过、跨境收款合规条款签署）任一未过时 Go Live 按钮严格 disabled 并通过 aria-describedby 精确指向原因说明节点；4) 三项全绿后点击弹出原生 <dialog> 强制要求 OX01 6 位数字 TOTP 二次验证，校验失败展示告警并确保 0 请求发往 /go-live，通过后调用 POST /api/merchant/psp/connections/[id]/go-live 并展示脱敏回执；5) 全面遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出、36 位 UUID 脱敏与 zh-CN/en 双语 100% 递归对称。",
@@ -35468,6 +35886,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "商户后台：报价单详情编辑器无损 BigInt 计价、PDF 双类预览失败保留重试、409 版本冲突弹窗、旧版已替代台账与权限发送门禁（UI-DK-04a / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "ADM-QUOTE-LINK-LANGUAGE-REAL": {
+      "accept": "A quote sent in a language the live site does not publish returns a link that opens with the right total; a published language keeps its prefix",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:12.073Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-LINK-LANGUAGE-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:12.299Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer quote links open even when the site is not published in the quote's language",
+      "updated_at": "2026-12-24T17:54:12.299Z"
     },
     "ADM-QUOTE-PRICE-SOURCE-GUARD": {
       "attempts": 0,
@@ -36485,6 +36925,28 @@
       "title": "商户后台成员与权限管理、企业验证提交与审计日志受控导出专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-SETTINGS-OVERVIEW-REAL": {
+      "accept": "Every tab on /settings shows the signed-in workspace's stored values and its buttons open the working detail pages; a member without audit access gets no audit entries; another workspace sees none of it",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:15.003Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SETTINGS-OVERVIEW-REAL",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:15.238Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Settings overview shows the workspace's stored values",
+      "updated_at": "2026-12-24T17:54:15.238Z"
+    },
     "ADM-SETTINGS-PROFILE-SAVE": {
       "accept": "在独占物理路径 apps/admin/src/app/settings/profile-brand/** 与独立锁测 apps/admin/tests/adm-settings-profile-save.test.ts 内交付 UI-DK-19 企业基本资料、通知偏好与品牌档案保存专页（零修改既有文件）：1) 企业基本资料编辑（企业名称、办公/注册地址、已确认员工人数、成立年份）接 PUT /api/company/profile，完整覆盖 idle / saving 防重入 / saved 权威回执 / error 失败完整保留未保存输入并支持原样重试，继续修改任意输入立即退出 saved 提示；2) 通知事件 × 渠道（站内信、网页推送、邮件）矩阵接 PUT /api/notifications/preferences，个人免打扰窗口接 POST/DELETE /api/notifications/quiet-hours，跨午夜清晰标注「次日」/ Next day，startHour === endHour 前端内联报错拦截且 0 请求发出，支持一键清除免打扰，保存后回读 GET /api/notifications/preferences/effective 核对生效值；3) 品牌档案内置纯同构 WCAG 2.2 相对亮度对比度计算器并接 /api/company/brand/color-contrast 复核，对比度低于 4.5:1 时强制禁用保存按钮并展示精确比值（如 2.85:1）及 aria-describedby 无障碍关联原因，支持品牌语气禁用词增删去重及自托管 woff2 字体选择与上传（零外部字体 CDN）；4) Tokens v2 零硬编码色值、min-h-11 触控目标、1440/390 零横向溢出、36 位 UUID 全量脱敏、zh-CN/en 100% 递归对称、403 只读成员 0 写按钮与 501 未接入诚实态。",
       "attempts": 0,
@@ -36807,6 +37269,28 @@
       "title": "商户后台：站点真实页面清单、主题深链、页面级 Meta 乐观锁保存与隐私同意统计联动工作台（UI-DK-07 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-SITE-PREVIEW-LINK-REAL": {
+      "accept": "A preview link made on /site/share-preview opens signed out, shows only that site with a preview banner, and stops working when revoked or expired",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:17.943Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-PREVIEW-LINK-REAL",
+      "kind": "feature",
+      "module": "C4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:18.175Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants can share a temporary preview of their site",
+      "updated_at": "2026-12-24T17:54:18.175Z"
+    },
     "ADM-SITE-TEMPLATE-CENTER": {
       "accept": "在独占路径 apps/admin/src/app/site/templates/** 与独立锁测 apps/admin/tests/adm-site-template-center.test.ts 内交付商户后台 /site/templates 站点模板中心专页（零修改既有路由、theme 目录、renderer 及全局 messages/*.json）：1) 十行业 × 明暗风格（不限 / 浅色 / 深色）双维即时筛选与完整 10 行业 × 8 页套件索引矩阵（80 页槽位），筛选计数与内置主题常量严格一致，0 匹配组合展示清晰空态与一键重置筛选，桌面 1440 四列网格（lg:grid-cols-4）、移动 390 单列（grid-cols-1 + min-w-0）零横向溢出；2) 点击任意模板进入八页完整详情预览态，全部缩略预览图具备非空语义化 alt 文本，顶部动态返回面包屑（如「返回 灯饰照明 · 浅色」或「返回 全部行业 · 不限」）点击后精确恢复进入前筛选条件；3) 当前已启用模板支持切换询盘强调配色预设（仅更新配色 token 预设并调用 PUT /api/merchant/sites/[siteId]/theme，不重排页面区块、不直接发布），换用其他模板必须先经原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认警告重排草稿区块，确认后写入站点草稿主题并回执「已写入站点草稿，需发布后对外生效」，绝不调用发布接口，覆盖 403 只读禁用、500 失败保留目标可重试与防连点同步互斥锁；4) 满足 Tokens v2 零硬编码色值、全部交互控件 min-h-11（>=44px）、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发或画框代号泄露）。",
       "attempts": 0,
@@ -36869,6 +37353,50 @@
       "status": "ready",
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
+    },
+    "ADM-SOURCE-READ-REAL": {
+      "accept": "A CSV, XLSX or text PDF uploaded during onboarding yields draft facts with file and position; unreadable files say why; another workspace sees none",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:20.911Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SOURCE-READ-REAL",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:21.149Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Uploaded price lists and catalogues are read into facts to confirm",
+      "updated_at": "2026-12-24T17:54:21.149Z"
+    },
+    "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL": {
+      "accept": "Step-up attempts by a member without a verified authenticator are refused without counting as failed logins; wrong codes of enrolled members still lock",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:58:21.013Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:58:21.355Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Members without two-factor are not locked out of signing in",
+      "updated_at": "2026-12-24T15:58:21.355Z"
     },
     "ADM-STYLE-PREVIEW-GENERATION-RECEIPT": {
       "accept": "仅修正已合入 #1346 的前端风格预览回执分类及中英文字：2xx 明示 AI 生成时，还必须有真实返回的非空草稿编号和至少一个受支持且实际返回的页面才进入 AI 草稿就绪；不得用占位编号或默认六页冒充返回值。互相冲突的模式与 AI 标志、缺号或无可用页面须进入未确认或错误状态，不冒充已生成；保留现有 404/501/503 和一致的明确非 AI 回执为仅模板预览，保留正常 AI 回执脱敏。独立事前锁测用合成响应覆盖正常、离线、字段不全和冲突，并保留旧锁。只调整风格预览页面范围，不新增或修改 API、鉴权、持久化、对外 AI、发布或充值。",
@@ -37891,6 +38419,28 @@
       "status_reason": "主线已合入交付（commit dcec165f7）",
       "title": "未用余额退款、单笔消耗争议回执、开票申请与已开具样票安全预览工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-SANDBOX-ROLE-CONTROLS": {
+      "accept": "With the sandbox on for a workspace, the test charge and test top-up show for owner, admin and finance only and the weekly report for the owner only; with it off nothing sandbox-related shows",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:58:25.927Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-SANDBOX-ROLE-CONTROLS",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:58:26.315Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet sandbox controls match what each role may do",
+      "updated_at": "2026-12-24T15:58:26.315Z"
     },
     "ADM-WALLET-TOPUP": {
       "accept": "在独占路径 apps/admin/src/app/wallet/topup/** 与独立锁测 apps/admin/tests/adm-wallet-topup.test.ts 内交付 /wallet/topup 专页工作台（UI-OV-06a / OW01–04 / OW09–10 及 390 移动底部弹层双形态）：1) 提供 page.tsx、loading.tsx、'use client' error.tsx、纯 RSC 同构领域模型 wallet-topup-model.ts、1440 桌面居中原生 <dialog> + 390 移动底部弹层双形态原语 wallet-topup-overlay.tsx、交互工作台 wallet-topup-workbench.tsx 及 100% 递归对称双语字典 messages.{zh-CN,en}.json；2) 快捷金额档位与自定义金额输入全程采用无损 BigInt 最小货币单位校验与格式化（对齐 @platform/core money.ts 小数位语义，拒绝 <= 0 或越界小数位）；3) 在线扫码/快捷支付覆盖完整四态：编辑选择 → scanning（role='status' + 倒计时/手动刷新，绝不伪造成功）→ succeeded 入账回执 / failed 失败可重试，完整覆盖 GET /api/wallet/summary、POST /api/wallet/topups、POST /api/wallet/transfers 的加载态、空态、500 错误可重试态与 404/501 后端接口未接入诚实态；4) 内测对公银行转账支持填写汇款附言/银行流水参考号并校验水单附件（PDF/JPG/PNG 白名单 MIME 与 <=10MB 大小上限），提交后进入待到账人工核对队列（pending_settlement），严守核心财务红线：待到账金额（pendingAmountMinor）单独列示，严禁计入当前可用余额（availableBalanceMinor），提交对公凭证后可用余额严格保持不变；5) B-007 支付机构未接入时自动隐藏在线充值按钮、禁用弹层内在线支付选项并清晰说明“支付机构未接入”，仅开放对公转账与人工核对，且对 viewer / 403 只读角色拦截提交并说明权限要求；6) 遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440/390 零横向溢出与 36 位 UUID 全量脱敏。",
@@ -52691,6 +53241,50 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "CI-SELF-HOSTED-RUNNER-INSTALL": {
+      "accept": "install.sh sets up limited runners with a fork guard; README covers install, proof, capacity, removal",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:23.837Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "CI-SELF-HOSTED-RUNNER-INSTALL",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:24.076Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Install script for CI runners on the test server",
+      "updated_at": "2026-12-24T17:54:24.076Z"
+    },
+    "CI-WORKFLOW-APPROVAL-DROP": {
+      "accept": "CODEOWNERS names no owner for .github/workflows/; agents-policy and agents-ci still required; locked tests unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:44:29.559Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "CI-WORKFLOW-APPROVAL-DROP",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:44:29.953Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Workflow changes no longer need the owner's personal approval",
+      "updated_at": "2026-12-24T16:44:29.953Z"
+    },
     "COMPILE-MERCHANT-FACTS-FULL-INPUT": {
       "accept": "【赛道 Track-1 · 独占路径边界：apps/admin/src/lib/merchant-site-compile.ts、apps/admin/tests/compile-merchant-facts-full-input.test.ts】消除 buildMerchantBuyerPagesInput 中 categories/certs/downloads/faqs 的空数组退化，仅将人类已确认（confirmed）的证书与事实喂入静态编译器，未确认事实严禁外发，含 PGlite J2-03 锁测。",
       "attempts": 0,
@@ -58962,6 +59556,28 @@
       "status_reason": "主线已合入交付（commit 26b830f19）",
       "title": "测试服部署支持 admin/www/ops 三端与 residential-agent.com 域名反代",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "DEPLOY-STACK-NO-APPS": {
+      "accept": "waimao-stack.service with --no-apps starts no app process; port 3100 belongs to waimao-admin; the status page is on the --port value",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:26.852Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-STACK-NO-APPS",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:27.100Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A deploy to the test server cannot take the merchant console's port",
+      "updated_at": "2026-12-24T17:54:27.100Z"
     },
     "DOCS-UI-AUDIT-ROUND3-HANDOVER": {
       "attempts": 0,
@@ -76925,6 +77541,28 @@
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE": {
+      "accept": "An article at least 70% similar to the merchant's own published article stays a draft; a member who cannot create campaigns is told who can",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:29.998Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE",
+      "kind": "feature",
+      "module": "F8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:30.251Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Keyword-swapped copies stay drafts and campaign refusals are readable",
+      "updated_at": "2026-12-24T17:54:30.251Z"
+    },
     "ONBOARDING-SOURCES-STYLE-ANALYTICS-REAL": {
       "accept": "Materials added in setup, the chosen style with its draft pages and the weekly report recipients survive reload, a sales member and another workspace cannot reach them",
       "attempts": 0,
@@ -76984,6 +77622,28 @@
       "title": "运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-AUTOMATION-ENFORCEMENT-REAL": {
+      "accept": "Pauses persist and are obeyed; scheduled resumes cannot lift newer or separate pauses; roles and second-person review are enforced",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:52.348Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-AUTOMATION-ENFORCEMENT-REAL",
+      "kind": "feature",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:52.713Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Automation pause and resume in ops really stop and start automation",
+      "updated_at": "2026-12-24T15:53:52.713Z"
+    },
     "OPS-AUTOMATION-PAUSE-RESUME": {
       "accept": "在独占路径 apps/ops/src/app/automation-control/** 与独立锁测 apps/ops/tests/ops-automation-pause-resume.test.ts 内交付 UI-OP-09 运营台自动化紧急暂停与延时恢复工作台（零修改 platform-ops.tsx 及任何既有路由与包）：1) 三层作用范围紧急暂停（PLATFORM 全平台 / INDUSTRY 指定行业 / TENANT 指定租户）：提交 POST /api/ops/automation/pause 前硬校验原因 >= 10 个有效字符、幂等键与目标标识（不足或缺失时前端拦截且 0 请求发出），经原生 <dialog> 高危确认后生成正式审计回执（含脱敏动作单号、影响剩余待发排期数量，并明确标注「恢复前必须通过授权范围复核」）；2) 恢复前授权核对与不合格租户硬剔除 + 已撤排期防复活硬守卫：清晰区分合格可恢复租户与不可恢复租户（冻结、授权已撤销、违规处置中：展示「此租户当前不得恢复自动化」并强制从恢复提交集合中剔除，请求载荷绝对不包含不合格租户），模型与界面仅针对未撤单的剩余有效排期余量（remainingActiveSlots）计算与提交恢复，商户已主动撤单（cancelledByMerchantSlots）或历史旧回执排期绝不计入恢复数、绝不复活；3) 延时生效（DELAYED）恢复生命周期闭环：提交 POST /api/ops/automation/resume 强制校验 effectiveAt > now（<= now 双重拒绝且 0 请求），覆盖 delayed_pending（可填原因调用 POST /api/ops/automation/resume/:actionId/cancel 取消排程变为 cancelled 且绝不执行）-> executed_pending_post_review（到期仅解除合格租户排期余量并进入待事后复查）-> post_reviewed（非发起人完成事后复查闭环，发起人自审硬拦截）；4) 完整覆盖 loading/empty/403 无权限态/REVIEWER 只读态/500·501 原路重试态，满足 Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 零横向溢出、原生 <dialog>（showModal、aria-labelledby、无冗余 role/aria-modal）、36 位 UUID 脱敏与 zh-CN/en 双语 100% 递归对称（零内部规格/画框编号泄漏）。",
       "attempts": 0,
@@ -77021,6 +77681,28 @@
       "title": "平台运营台：三层自动化紧急暂停、恢复前资格核对、已撤排期防复活与延时恢复事后复查工作台（UI-OP-09 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-BANK-TOPUP-CONFIRM-REAL": {
+      "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:33.032Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-BANK-TOPUP-CONFIRM-REAL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:33.282Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops staff can confirm a merchant's bank-transfer top-up",
+      "updated_at": "2026-12-24T17:54:33.282Z"
+    },
     "OPS-CHARGEBACK-CASE": {
       "accept": "完成 /chargeback-cases 拒付专案工作台：核对形式发票、沟通记录、物流签收三项核心举证并输出动态缺项诊断；超过举证截止期拒绝并返回 deadline_passed 且封存界面；同外部 disputeId 重复回调幂等归入原专案；收款限制处置走双人异体复核（拦截 self_review_forbidden）；REVIEWER 只读视图零可写控件；沙箱模式回执显式带沙箱/Sandbox 徽标。",
       "attempts": 0,
@@ -77057,6 +77739,28 @@
       "status_reason": "主线已合入交付（commit d4a7ab4e3）",
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-COMPLIANCE-MAP-REAL": {
+      "accept": "/compliance-map shows no invented cases: stored complaints and registered processing activities, or an honest empty state; without a staff session it reports a read failure",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:35.991Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMPLIANCE-MAP-REAL",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:36.231Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The compliance map shows stored records only",
+      "updated_at": "2026-12-24T17:54:36.231Z"
     },
     "OPS-COMPLIANCE-REGISTRY": {
       "accept": "交付 /compliance-registry 专页与工作台，覆盖五维合规数据地图语义化表格与辖区筛选、子处理方不足30天公告阻断（subprocessor_notice_window_short）与草稿保留、税务配置未经 FINANCE_OPS 核定禁启用（finance_approval_required）、条款同意草案诚实降级、三角色公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕。",
@@ -77828,6 +78532,28 @@
       "title": "平台运营台：侵权通知与反通知原单关联、监管来函来源范围核验及受限披露商户审计屏蔽工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-NOTICE-INTAKE-REAL": {
+      "accept": "A registered notice and letter are listed after a reload and audited; a reviewer is refused; merchants cannot read the audit entry",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:38.932Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-NOTICE-INTAKE-REAL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:39.186Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops staff can register incoming notices and official letters",
+      "updated_at": "2026-12-24T17:54:39.186Z"
+    },
     "OPS-O05-O43-DETAILS": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -78128,6 +78854,28 @@
       "title": "平台运营台：租户目录零隐私检索与带必填巡检理由审计留痕的租户 360 五维只读巡检工作台（UI-OP-04 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "OPS-TENANT-DIRECTORY-REAL": {
+      "accept": "Inspecting a tenant with a reason shows its stored data and writes the reason to the audit log; balances come from the wallet; Site frozen filters by site state; QA staff see only their own tenants",
+      "attempts": 0,
+      "created_at": "2026-12-24T16:01:19.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DIRECTORY-REAL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T16:01:19.857Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Tenant directory opens the real 360 view and shows wallet balances",
+      "updated_at": "2026-12-24T16:01:19.857Z"
+    },
     "OPS-TENANT-OFFBOARD-WORKFLOW": {
       "accept": "在独占路径 apps/ops/src/app/tenant-offboard/** 与独立锁测 apps/ops/tests/ops-tenant-offboard-workflow.test.ts 内交付平台运营台停用租户跨系统清理与数据保留策略专页（零修改既有路由、全局组件与全局 messages/*.json）：1) 法律保全互斥硬拦截（Legal Hold Guard）：处于 legalHoldActive: true 的租户所有跨系统删除请求双重硬拦截拒绝（0 写请求，返回 legal_hold_blocked），界面禁用删除触发按钮并展示保全案号摘要与禁止删除原因；2) 五子系统清理联动与诚实降级红线：逐项追踪数据库（database）、对象存储（object_storage）、边缘分发缓存（cdn_cache）、社媒外部授权（social_grants）、邮件投递队列（mail_queue）五项进度，当 cdnConfigured: false 时边缘分发缓存诚实显示待外部执行（pending_external）且绝不伪造完成，任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，支持仅针对失败子系统单独重试（请求载荷严格排除已成功子项），仅当五子系统全部成功后输出终局回执（活跃业务数据已清理完毕，冷备份将按法定保留周期滚动清除）；3) 同页只读数据保留策略清单、即将到期清理任务与历史删除审计记录（1440px 语义表格 / 390px 卡片），原生 <dialog> 二次确认（校验非空工单号、审计原因与 6 位动态验证码，支持 403 无权阻断、500 保稿重试与防连点互斥锁）；4) 满足 Tokens v2 零硬编码色值、min-h-11、36 位 UUID 全量脱敏及 zh-CN/en 100% 递归对称零内部编号泄露。",
       "attempts": 0,
@@ -78317,6 +79065,28 @@
       "status_reason": "主线已合入交付（commit 61e353a9b）",
       "title": "平台运营台：钱包人工调账、冲正、补偿额度与每日计量对账工作台（UI-OP-13 / O13·O22·O37·O38）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-WALLET-NOTICE-ACTIONS-REAL": {
+      "accept": "Wallet adjustments need a second staff member with an authenticator code and post once; notice steps are stored; complaint text stays out of the merchant's audit log",
+      "attempts": 0,
+      "created_at": "2026-12-24T15:53:57.204Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-WALLET-NOTICE-ACTIONS-REAL",
+      "kind": "feature",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T15:53:57.573Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet adjustments and notices in ops work on stored records",
+      "updated_at": "2026-12-24T15:53:57.573Z"
     },
     "PKG-01": {
       "attempts": 1,
@@ -80023,6 +80793,28 @@
       "title": "Signup page links the published agreements from the start",
       "updated_at": "2026-12-24T00:01:23.793Z"
     },
+    "SITE-BUYER-QUOTE-RESPOND-REAL": {
+      "accept": "Buyer opens and accepts a quote link; merchant list shows viewed and accepted after reload",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:41.897Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-BUYER-QUOTE-RESPOND-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:42.138Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyers can view and accept a quote, and the merchant sees it",
+      "updated_at": "2026-12-24T17:54:42.138Z"
+    },
     "SITE-DELIVERY-SCHEDULE-UI": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -80098,6 +80890,28 @@
       "status_reason": "主线已合入交付（commit e359e2fea）",
       "title": "站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "SITE-INQUIRY-RECEIPT-REAL": {
+      "accept": "a stored inquiry shows success and a receipt number; a refusal or unconfirmed answer never does",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:44.903Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-INQUIRY-RECEIPT-REAL",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:45.149Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyers see a receipt after sending the site's inquiry form",
+      "updated_at": "2026-12-24T17:54:45.149Z"
     },
     "TENANT-SITE-HTTPS": {
       "accept": "apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site",
@@ -81535,6 +82349,28 @@
       "status_reason": "主线已合入交付（commit 811b16481）",
       "title": "官网模板详情跳到注册时保留行业预填",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "WWW-TEMPLATE-SIGNUP-PATH": {
+      "accept": "Each card on the templates page opens its detail page, and signing up from a template opens the join form with that industry already chosen, in English and Chinese",
+      "attempts": 0,
+      "created_at": "2026-12-24T17:54:47.991Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-TEMPLATE-SIGNUP-PATH",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T17:54:48.242Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Template pages lead to sign-up with the industry chosen",
+      "updated_at": "2026-12-24T17:54:48.242Z"
     },
     "WWW-TEMPLATES-HELP-DETAIL-UI": {
       "accept": "在独占路径 apps/www/src/app/templates/[slug]/**、apps/www/src/app/help/[slug]/**、apps/www/src/components/detail-pages/** 与 apps/www/tests/www-templates-help-detail-ui.test.ts 内交付官网两套动态详情路由：1) /templates/[slug]（lighting / appliances）支持静态/SSR 行业元数据查询、示例非背书声明徽标、4 大页面区块结构、多语言与原生 RTL 排版支持、Lighthouse/SEO 纯静态零追踪基线、预览亮点、/join?template=<slug> 入驻向导主 CTA、规范化 generateMetadata 与独立 templates/[slug]/not-found.tsx 双语友好 404 边界（返回 /templates）；2) /help/[slug]（domain-email / payments / social-push）提供独立「连接网站不影响企业邮箱（不删 MX / 保留 SPF·DKIM·DMARC）」等结构化分步指南、分类徽标、预计阅读时长、页内目录锚点导航、相关指南交叉导航、/help 与 /join CTA 及独立 help/[slug]/not-found.tsx 404 边界；3) 严守 Tokens v2 零硬编码色值、交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、语义地标（<main>、<article>、唯一 <nav aria-label>、唯一 <h1>），J2-03 独立锁测与全量 @platform/www 测试套件 100% 通过。",
