@@ -1,17 +1,8 @@
 // /mobile/analytics 的真实数字：询盘与报价直接数表，浏览量读 analytics_daily（只含已结束的 UTC 日）。
 // 独立访客不计（VISITORS 没有汇总，且按日换盐无法跨天去重）。与 /api/analytics/pageviews 一样只给所有者。
+import type { MobileAnalyticsMetrics, MobileAnalyticsWindow } from '../components/mobile/mobile-analytics-types'
 import { getDb } from './db'
 import type { AdminSession } from './session'
-
-export interface MobileAnalyticsWindow {
-  readonly inquiries: number
-  readonly firstReplyMinutes: number | null
-  readonly quotesSent: number
-  readonly quotesWon: number
-  readonly pageviews: number | null
-}
-
-export type MobileAnalyticsMetrics = Readonly<Record<'day' | 'week' | 'month', MobileAnalyticsWindow>>
 
 export async function loadMobileAnalytics(session: AdminSession): Promise<MobileAnalyticsMetrics | 'forbidden'> {
   const db = await getDb()

@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import type { MobileAnalyticsMetrics } from '@/server/mobile-analytics'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import type { MobileAnalyticsMetrics } from './mobile-analytics-types'
 import { type MobileViewState, parseMobileViewState } from './view-state'
 
 export { type MobileViewState, parseMobileViewState }
